@@ -72,7 +72,7 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-25, at LOADING's routing green `3ae79098`; P3's own
+LAST UPDATED: 2026-08-25, at LOADING's mutation pass `b891dcc5`; P3's own
 progress lives in the NEXT block below, and everything in this paragraph is P2.
 **`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
 red at `cc106ec5`, the two pins mutation asked for at `a4d6565f`, D390 at
@@ -879,12 +879,46 @@ committed on its own.**
 | LOADING, the detector | `148d1a56` | `19ae0e05` | both modes' verdicts on five replayed windows, the quiet gate reading the CONFIRMED regime, the priors on the row, and DE-8's two definitions computed from the rows |
 | LOADING, the runner's config | - | `c94aadc9` | nothing, deliberately: construction only, so the routing can land red-first in the pair after it |
 | LOADING, the runner routing | `d6f1883c` | `3ae79098` | where each of the four routes sits, not merely that it exists: the trade route below both out-of-order guards, the sweep route above the level match and on the sweep's own price, the bar route as the layer's only clock, plus the size floor at 19 against 20 |
+| LOADING, the mutation pass | - | `b891dcc5` | the six arms the survivors asked for, all of them boundaries and branches the captured windows do not contain |
 
 `tests/episodes` reads **158 passed** at `77914988`, **167 passed** at
-`c94aadc9` and **175 passed** at `3ae79098`, where the whole suite reads **6661
-passed, 27 skipped** and `ruff check --no-cache src scripts tests` is clean.
+`c94aadc9`, **175 passed** at `3ae79098` and **186 passed** at `b891dcc5`, where
+the whole suite reads **6661 passed, 27 skipped** as of `3ae79098` and
+`ruff check --no-cache src scripts tests` is clean at `b891dcc5`.
 ✅ **BREAK_ACCEPT IS COMPLETE**: detector, runner wiring, mutation pass and
 replayed fixture.
+✅ **LOADING IS COMPLETE**: detector, runner config, runner routing, and
+mutation pass. **Twenty mutants over both files, all twenty dead**, on a clean null
+control and a clean revert.
+
+⚠️ **What the LOADING mutation pass is worth carrying for the two detectors
+still to write, because it is a property of REPLAYED fixtures rather than of
+this pattern.** Fourteen mutants died on the replayed windows and six survived,
+and the six were not a spread of oversights: **every one of them is a case the
+captured tape happens not to contain.** An event landing exactly on a deadline,
+a hold exactly on the band edge, a print straddling a roll, a same-side hold at
+a different level, an absorption that failed, a sweep that did not break. A
+window is evidence about the population it was drawn from, so the boundary
+values and the rare branches are missing for the same reason the tape is
+realistic. **Budget a hand-built arm per boundary on LEVEL_RESOLUTION and
+FLOW_ABSORPTION rather than expecting their fixtures to reach them**; both carry
+deadlines and both judge against a threshold, so both have the same shape of
+hole.
+
+Three narrower things from the same pass, each of which cost a rewrite:
+
+- **Pick the instrument for the arithmetic, not for the pattern.** The band-edge
+  arm is ES because four ticks of 0.25 is exactly 1.00 in binary and four ticks
+  of 0.10 is not, so the GC version of the same arm would have pinned a rounding
+  artefact rather than the comparison.
+- **An arm asserting on returned rows cannot see a failure that returns none.**
+  Two of the six survivors are exactly that: opening a campaign that should not
+  open, and discarding one that should survive, both produce an empty list. Those
+  arms assert on the tracked candidate.
+- **A mutation that deletes the only line in a block is invalid Python**, so it
+  dies at import as an `ERROR` rather than on an assertion, which counts as a
+  kill and is not one. Substitute `pass`. M-j was a false kill on the first run
+  and is genuinely dead on the second.
 
 ⚠️ **`c94aadc9` is inert ON PURPOSE and a resume must not read it as a
 half-finished wiring commit.** The routing was written, run green, and then
@@ -1064,18 +1098,28 @@ changes verdicts. And **passive mode is empty on GC**, so it is captured on ES:
 GC has 19 HELD absorptions with a non-null `absorbing_side` in ten days and none
 of them pair.
 
-**NEXT COMMAND:** the LOADING mutation pass, in a detached worktree, per
-`pin-the-defect`. The detector and its routing are both green, so what is left
-before LEVEL_RESOLUTION is proving the arms are load-bearing. The targets, in the
-order they are worth attacking: the quiet gate reading the CONFIRMED regime
-rather than the instant one; the arming count at two rather than one; the
-`prints == 1` burst-START detection, which is this file's one design departure
-and so the one nothing upstream pins; the expiry stamped AT the deadline rather
-than at the event that noticed it, and the fall-through that lets the same start
-open the next campaign; the same-side and opposite-side branches, which have to
-be told apart from each other and from a start that is consumed; the passive
-band's `<=`; the no-reopen on a promoting event; the clusterer reset on the roll;
-and the runner's size floor at `>=`.
+**NEXT COMMAND:** LEVEL_RESOLUTION, the third of P3's four detectors, starting
+with the fixture rather than with the detector. Agent A's
+`tests/fixtures/level_resolution_tape.json` is captured and is NOT yet judged:
+**drive it through the real primitives and read off what they do before writing
+a single expectation**, the same way LOADING's five windows were derived. That
+step is not a formality. An earlier LOADING capture had three windows labelled
+by a looser clustering rule, and two of the three resolved differently once the
+production clusterer saw them.
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/episodes -q --no-header
+```
+
+Then the pair, red committed on its own: an import-safe skeleton plus the replay
+test, then the logic. The design is section "Detector 3" of the approved plan and
+is not open: `RESOLUTION_DEADLINE_S = 900.0`, the trending gate, one open per
+level band, and PROMOTED carrying the answer in the terminal phase
+(`RESOLVED_BREAK` / `RESOLVED_HOLD`, planning decision 4) rather than splitting a
+two-answer question across two verdicts. ⚠️ **The R2 clean-HOLD arm has to be
+hand-built: no real-tape episode in the capture reaches it.** That is the same
+hole the LOADING mutation pass found six times over, so expect it rather than
+treating it as a gap in the capture.
 
 ✅ **The HELD-default interaction was MEASURED before the green rather than
 discovered by it, and the answer is that nothing moved.** `_absorption()` in the
