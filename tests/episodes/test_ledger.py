@@ -523,6 +523,34 @@ def test_an_invalidation_stops_an_older_positive_confirming():
     assert decision.emit is False
 
 
+def test_a_contradiction_at_the_same_instant_does_not_confirm():
+    """ON the boundary of the comparison, which is where it was unpinned.
+
+    The arm above puts the invalidation a minute after the promotion, so it
+    only ever exercises the strictly-newer side. `_fresh_confirmation` refuses
+    on `>=`, and its docstring says why in as many words - "two episodes
+    resolving on one minute close disagree, and disagreement is not
+    confirmation" - but relaxing that to `>` survived the whole suite. The
+    property was stated and unpinned, which is the shape six of the eight
+    review majors took.
+
+    Same instant is not a contrived case here: the detectors resolve on minute
+    closes, so two of them landing on one stamp is the ordinary way a
+    disagreement arrives rather than a coincidence.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)
+    later = T0 + timedelta(seconds=60)
+    ledger.observe(_event(resolved_at=later))
+    ledger.observe(_event(verdict=EpisodeVerdict.INVALIDATED, resolved_at=later))
+
+    decision = ledger.emission_check("LONG", later, enabled=True)
+
+    assert decision.conviction_met is True, "the finding is about the other limb"
+    assert decision.fresh_confirmation is None
+    assert decision.emit is False
+
+
 def test_the_changelog_names_the_decay_that_moved_the_case():
     """C3. `_describe` prints the raw undecayed weight, so the line asserted
     `previous + sum(weights) == current`, true only at zero elapsed time. The

@@ -102,6 +102,14 @@ def test_defaults_are_the_shipped_priors():
     assert config.decay_half_life_s == 1800.0
     assert config.freshness_window_s == 900.0
     assert config.conviction_threshold == 0.60
+    # Added after a mutation pass: `epsilon: 0.005 -> 0.004` survived the whole
+    # suite. It sets three things at once - the prune floor, the changelog's
+    # suppression threshold and the residual's reporting threshold - and every
+    # arm that touches it straddles the boundary rather than sitting on it, so
+    # nothing pinned where the boundary is. `invalidated_fraction` was
+    # unpinned for the same reason.
+    assert config.epsilon == 0.005
+    assert config.invalidated_fraction == 0.5
 
 
 def test_freshness_window_is_tighter_than_the_half_life():

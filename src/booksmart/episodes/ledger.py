@@ -98,10 +98,13 @@ class LedgerConfig:
                 raise ValueError(f"{field_name} must be positive, got {value!r}")
         if self.epsilon < 0:
             raise ValueError(f"epsilon must not be negative, got {self.epsilon!r}")
-        if not 0.0 <= self.invalidated_fraction <= 1.0:
+        if not 0.0 < self.invalidated_fraction <= 1.0:
             raise ValueError(
-                f"invalidated_fraction must be within [0, 1], got "
-                f"{self.invalidated_fraction!r}"
+                f"invalidated_fraction must be within (0, 1], got "
+                f"{self.invalidated_fraction!r} (zero files a contribution with "
+                f"no sign, and the freshness limb sorts evidence by sign; an "
+                f"invalidation that should count for nothing is EXPIRED's "
+                f"semantics, which is a weight of None)"
             )
         if not 0.0 < self.conviction_threshold <= 1.0:
             raise ValueError(
@@ -378,6 +381,11 @@ class BiasLedger:
         in_window = [
             c for c in self._case(side) if (at - c.at).total_seconds() <= window
         ]
+        # Strictly positive. A zero-weight contribution would sit on neither
+        # side of this split and could then confirm the case it was filed
+        # against; `__post_init__` refuses the one config that produces one, so
+        # this is now defensive rather than reachable. Mutating it to `>= 0`
+        # survives the suite for exactly that reason.
         positives = [c for c in in_window if c.weight > 0]
         if not positives:
             return None
