@@ -841,6 +841,51 @@ pattern description is how a test comes to encode the implementation. They repor
 raw facts and I judge. **The one command that shows whether they got far enough
 to leave anything behind:** `ls docs/p3-fixture-probe-*.md tests/fixtures/{loading,level_resolution,break_accept,flow_absorption}_tape.json`.
 
+**SHIPPED SO FAR IN P3, in commit order, every pair red-first with the red
+committed on its own.**
+
+| step | red | green | what the red pins |
+|---|---|---|---|
+| the tracker's two missing moments | `059d83a4` | `e464ba2b` | `ValueAreaExcursionEvent` STARTED and REJECTED, so VP.1's geometry keeps one owner and DE-7 gets its denominator |
+| BREAK_ACCEPT, the detector | `fcff3e32` | `a033a454` | the three verdicts, the deadline stamp, the side check on an acceptance |
+| BREAK_ACCEPT, the runner wiring | `dc96ac88` | `99d7500c` | the subscription, both seeding gates, the bar heartbeat, the session boundary |
+
+`tests/episodes` reads **148 passed** at `99d7500c`, and ruff is clean on
+`src/booksmart/episodes` and `tests/episodes` with `--no-cache`.
+
+🔑 **The runner red was verified red in a DETACHED WORKTREE at `a033a454`
+before it was committed, and that is the only honest way to keep red-first once
+the green is already sitting in a shared working tree.** Nine new arms failed
+there, plus three existing ones that fail on the `detector` to
+`stop_run_reclaim` rename the same commit carries. Recreate it with
+`git worktree add --detach <path> <sha>` and copy the single test file in; do
+not try to get there by reverting in place, because two other sessions are
+writing to this tree.
+
+**Three implementation calls were taken inside the ratified scope and are mine,
+not the operator's.** Each is a coding decision under the 2026-08-15 ruling.
+
+- **`reset_daily` resolves BREAK_ACCEPT and deliberately leaves STOP_RUN_RECLAIM
+  alone.** The same block in `main.py` calls `volume_profile.reset_session()`,
+  which drops the run inside `ValueAreaAcceptanceTracker` and publishes nothing,
+  so a candidate left in flight there is waiting for a rejection its own
+  upstream can no longer send. A reclaim, by contrast, can still legitimately
+  arrive after the boundary, because the candidate holds its own level price.
+  The stamp is the last print the runner saw rather than a wall clock.
+- **`VolumeProfileTracker._rebin` is a fourth reset path and is NOT wired in.**
+  It drops the run the same way and nothing calls into the runner. The orphan it
+  leaves resolves as EXPIRED at the deadline, or as INVALIDATED when the next
+  run starts, so a row is produced either way; wiring a fourth path to relabel a
+  rebin is more machinery than the distinction buys.
+- **The excursion event's `closes` and `volume_outside` are not taken onto the
+  row.** At a start they describe nothing, and at a rejection they say how far
+  the run got, which is a question DE-7 does not ask.
+
+**NEXT COMMAND:** the BREAK_ACCEPT mutation pass in a detached worktree, per
+`pin-the-defect`. Targets: `_SIDE_BY_EDGE`, the acceptance side check, the
+deadline comparison and the stamp it resolves at, the orphan guard on a second
+STARTED, the forward clamp in `reset`, and the runner's two seeding gates.
+
 ⛔ **Two things sit beside P3 rather than in front of it**, and a resume should
 read both before starting:
 
