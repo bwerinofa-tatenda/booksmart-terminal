@@ -73,6 +73,50 @@ class LedgerConfig:
     weight_loading_passive: float = 0.05
     weight_level_resolution: float = 0.08
 
+    def __post_init__(self) -> None:
+        """Refuse a prior outside its range, at construction.
+
+        `_section` in products/templates.py validates key NAMES and `_pick`
+        takes any value that is not `None`, so every bound below is reachable
+        from an `episodes:` block the moment one is written. Nothing downstream
+        rejects them either: a zero half-life divides by zero on the first
+        episode, a negative one makes evidence GROW with age, and a negative
+        `invalidated_fraction` files an invalidation as evidence FOR the side
+        it invalidated, which is what locked decision 7 forbids.
+
+        None of those raises where it is used. The first is caught by
+        `_feed_ledger`'s containment and logged once per episode forever; the
+        other two do not raise at all. All three leave a ledger that runs and
+        is wrong, with a healthy process around it - so the check belongs at
+        construction, where it fails the boot the bad block ships on.
+        """
+        for field_name, value in (
+            ("decay_half_life_s", self.decay_half_life_s),
+            ("freshness_window_s", self.freshness_window_s),
+        ):
+            if value <= 0:
+                raise ValueError(f"{field_name} must be positive, got {value!r}")
+        if self.epsilon < 0:
+            raise ValueError(f"epsilon must not be negative, got {self.epsilon!r}")
+        if not 0.0 <= self.invalidated_fraction <= 1.0:
+            raise ValueError(
+                f"invalidated_fraction must be within [0, 1], got "
+                f"{self.invalidated_fraction!r}"
+            )
+        if not 0.0 < self.conviction_threshold <= 1.0:
+            raise ValueError(
+                f"conviction_threshold must be within (0, 1], got "
+                f"{self.conviction_threshold!r}"
+            )
+        for episode_type, field_name in _WEIGHT_FIELDS.items():
+            weight = getattr(self, field_name)
+            if weight <= 0:
+                raise ValueError(
+                    f"{field_name} must be positive, got {weight!r} "
+                    f"(a non-positive weight makes {episode_type} present as a "
+                    f"pattern that fires and never moves the score)"
+                )
+
     def weight_for(self, episode_type: str) -> float:
         """The base weight for a resolved episode of this type.
 
@@ -321,16 +365,18 @@ class BiasLedger:
         contradiction at the same instant refuses too: two episodes resolving
         on one minute close disagree, and disagreement is not confirmation.
 
-        Age floors at zero for the same reason `decayed` does - a resolution
-        stamped just past the close being scored is a stamp ordering, not a
-        contribution from the future. Compared on the stamp rather than on
-        deque position, because the bus promises no arrival order.
+        Compared on the stamp rather than on deque position, because the bus
+        promises no arrival order. A contribution stamped just past the instant
+        being scored is a stamp ordering rather than one from the future, and
+        it is in the window on its own: a negative age is below any window, so
+        this needs no floor. `decayed` does need one, which is why this used to
+        carry a copy of it by analogy - there the floor stops a future stamp
+        being amplified ABOVE its own weight, and there is no equivalent here
+        to amplify.
         """
         window = self.config.freshness_window_s
         in_window = [
-            c
-            for c in self._case(side)
-            if max((at - c.at).total_seconds(), 0.0) <= window
+            c for c in self._case(side) if (at - c.at).total_seconds() <= window
         ]
         positives = [c for c in in_window if c.weight > 0]
         if not positives:

@@ -2148,12 +2148,19 @@ def test_a_contract_roll_rebinds_flow_absorption_as_well():
 # ledger needs. The load-bearing property is the ORDER and the isolation: the
 # row is the durable artifact and a ledger defect must not cost one.
 #
-# ⚠️ That is not a hypothetical. `EventBus` swallows handler exceptions
-# (`core/event_bus.py:74-79` sync, `:85-86` async), so an exception raised
-# inside `observe` would take out the rest of that handler's work with no
-# traceback anywhere - and `BiasLedger` raises on purpose for an unknown
-# episode type or an unknown side. A seventh detector shipped without a weight
-# would therefore silently stop the episode log, which is P3's working product.
+# ⚠️ That is not a hypothetical. `BiasLedger` raises on purpose for an unknown
+# episode type or an unknown side, so a seventh detector shipped without a
+# weight would take out the rest of that handler's work - and `_record`'s work
+# is the episode log, which is P3's working product.
+#
+# ⚠️ The mechanism here used to be stated as `EventBus` swallowing handler
+# exceptions "with no traceback anywhere", and that is wrong: the bus catches
+# and calls `logger.exception` (`core/event_bus.py:74-79` sync, `:85-86`
+# async), so the traceback IS there. What the bus does not do is finish the
+# handler, so the events after the raising one in the same `_record` list lose
+# their rows silently. That is the property these arms pin, and the inaccurate
+# version mattered because a reader trusting it during an incident would not go
+# looking for a traceback that exists.
 # --------------------------------------------------------------------------
 
 
@@ -2183,6 +2190,9 @@ def _stub_decision(side: str, at: datetime, enabled: bool) -> SimpleNamespace:
 
 class _SpyLedger:
     def __init__(self, *, raises: bool = False) -> None:
+        # The two ledger log lines are labelled by the ledger, so a stub needs
+        # one. See `test_the_ledger_lines_are_labelled_by_the_ledger`.
+        self.instrument = "GCZ6"
         self.observed: list[object] = []
         self.checked: list[bool] = []
         self._raises = raises
@@ -2208,6 +2218,7 @@ class _OrderSpyLedger:
     """
 
     def __init__(self, writer: _SpyWriter) -> None:
+        self.instrument = "GCZ6"
         self._writer = writer
         self.rows_at_observe: list[int] = []
 

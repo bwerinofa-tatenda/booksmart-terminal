@@ -575,10 +575,17 @@ class EpisodeRunner:
 
         Strictly AFTER the row, and contained. The row is the durable artifact
         and P3's whole product; the ledger is new and raises by design on an
-        unknown episode type or an unknown side. ``EventBus`` swallows handler
-        exceptions, so an escape here would not surface as a traceback - it
-        would surface as an episode log that quietly stopped recording, which
-        is the one failure shape this layer must not have.
+        unknown episode type or an unknown side, and on a prior outside its
+        range. ``EventBus`` catches a handler exception and calls
+        ``logger.exception``, so an escape here WOULD leave a traceback - what
+        it would also do is cost every remaining event in the same ``_record``
+        list its row, and that is the failure shape this layer must not have.
+        The bus's own logging does not give that property back.
+
+        The two lines below are labelled with the LEDGER's instrument rather
+        than the runner's. They report the ledger's state, and the roll rebinds
+        both, so while the rebind works the two labels agree; if it ever fails,
+        the line naming a retired contract is how that becomes visible.
 
         The gate is evaluated and logged even though it is off. Without the log
         the shipped-and-off state is indistinguishable from not built, and P5
@@ -591,7 +598,9 @@ class EpisodeRunner:
             line = self.ledger.changelog(event.side, event.resolved_at)
             if line is not None:
                 logger.info(
-                    "episodes.ledger_changed", instrument=self.instrument, change=line
+                    "episodes.ledger_changed",
+                    instrument=self.ledger.instrument,
+                    change=line,
                 )
             decision = self.ledger.emission_check(
                 event.side, event.resolved_at, enabled=self._emission_enabled()
@@ -599,7 +608,7 @@ class EpisodeRunner:
             fresh = decision.fresh_confirmation
             logger.info(
                 "episodes.emission_check",
-                instrument=self.instrument,
+                instrument=self.ledger.instrument,
                 side=decision.side,
                 emit=decision.emit,
                 enabled=decision.enabled,
