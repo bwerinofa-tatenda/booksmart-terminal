@@ -2157,6 +2157,30 @@ def test_a_contract_roll_rebinds_flow_absorption_as_well():
 # --------------------------------------------------------------------------
 
 
+def _stub_decision(side: str, at: datetime, enabled: bool) -> SimpleNamespace:
+    """Every field `_feed_ledger` reads off a decision, in one place.
+
+    Both stubs below build their return here rather than each holding its own
+    literal. The runner's log line is where the shadow record P5 fits against
+    comes from, so it grows a field whenever that record turns out to be
+    missing one, and a stub that has not grown with it takes the contained
+    error path instead of failing - see
+    `test_a_stub_ledger_is_not_silently_taking_the_failure_path`.
+    """
+    return SimpleNamespace(
+        side=side,
+        at=at,
+        emit=False,
+        enabled=enabled,
+        conviction=0.0,
+        raw_conviction=0.0,
+        threshold=0.60,
+        conviction_met=False,
+        fresh_confirmation=None,
+        reason="stub",
+    )
+
+
 class _SpyLedger:
     def __init__(self, *, raises: bool = False) -> None:
         self.observed: list[object] = []
@@ -2173,9 +2197,7 @@ class _SpyLedger:
 
     def emission_check(self, side: str, at: datetime, *, enabled: bool) -> object:
         self.checked.append(enabled)
-        return SimpleNamespace(
-            emit=False, enabled=enabled, conviction=0.0, reason="stub", side=side
-        )
+        return _stub_decision(side, at, enabled)
 
 
 class _OrderSpyLedger:
@@ -2196,9 +2218,7 @@ class _OrderSpyLedger:
         return None
 
     def emission_check(self, side: str, at: datetime, *, enabled: bool) -> object:
-        return SimpleNamespace(
-            emit=False, enabled=enabled, conviction=0.0, reason="stub", side=side
-        )
+        return _stub_decision(side, at, enabled)
 
 
 def test_the_row_is_written_before_the_ledger_is_fed():
