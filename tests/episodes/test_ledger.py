@@ -259,3 +259,136 @@ def test_the_two_cases_report_independently():
     assert ledger.changelog("SHORT", T0) == (
         "short case 0.10, up from 0.00: STOP_RUN_RECLAIM PROMOTED at 3400 (+0.10)"
     )
+
+
+# --------------------------------------------------------------------------
+# P4 step 4: the emission predicate.
+#
+# High conviction AND a fresh confirming episode. The AND is the whole phase:
+# conviction alone is what produced "right signal, wrong timing", and a fresh
+# episode alone is what the detectors already emit. Each limb is asserted on
+# its own, and each boundary is asserted ON the boundary and one step either
+# side of it.
+# --------------------------------------------------------------------------
+
+WINDOW = timedelta(seconds=LedgerConfig().freshness_window_s)
+
+
+def _stack(ledger: BiasLedger, n: int, *, at: datetime = T0, side: str = "LONG") -> None:
+    """n episodes at 0.10 each, so conviction is n/10 before any decay."""
+    for _ in range(n):
+        ledger.observe(_event(side, episode_type="STOP_RUN_RECLAIM", resolved_at=at))
+
+
+def test_both_limbs_together_is_a_yes():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)  # 0.70
+    assert ledger.emission_check("LONG", T0, enabled=True).emit is True
+
+
+def test_a_fresh_episode_with_low_conviction_is_a_no():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 1)  # 0.10
+    decision = ledger.emission_check("LONG", T0, enabled=True)
+    assert decision.emit is False
+    assert decision.fresh_confirmation is not None
+    assert decision.conviction_met is False
+
+
+def test_high_conviction_with_a_stale_episode_is_a_no():
+    """This is the timing bug, stated as a test.
+
+    0.90 of evidence decayed over 901 s still reads 0.64, comfortably over the
+    threshold, and nothing has confirmed in over fifteen minutes. Conviction
+    alone must not fire.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 9)  # 0.90
+    at = T0 + WINDOW + timedelta(seconds=1)
+    decision = ledger.emission_check("LONG", at, enabled=True)
+    assert decision.emit is False
+    assert decision.conviction_met is True
+    assert decision.fresh_confirmation is None
+
+
+def test_the_flag_off_is_a_no_whatever_the_numbers():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)
+    decision = ledger.emission_check("LONG", T0, enabled=False)
+    assert decision.emit is False
+    # Both limbs still evaluated and still reported, so the log shows what
+    # WOULD have fired. A breaker that hides the numbers cannot be reasoned
+    # about while it is pulled, which is exactly when someone needs them.
+    assert decision.conviction_met is True
+    assert decision.fresh_confirmation is not None
+
+
+def test_the_flag_is_read_per_evaluation_and_never_captured():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)
+    assert ledger.emission_check("LONG", T0, enabled=False).emit is False
+    assert ledger.emission_check("LONG", T0, enabled=True).emit is True
+
+
+def test_conviction_exactly_at_the_threshold_counts():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 6)  # exactly 0.60
+    assert ledger.emission_check("LONG", T0, enabled=True).conviction_met is True
+
+
+def test_conviction_one_weight_below_the_threshold_does_not():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 5)  # 0.50
+    assert ledger.emission_check("LONG", T0, enabled=True).conviction_met is False
+
+
+def test_an_episode_exactly_at_the_freshness_window_still_confirms():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 1)
+    decision = ledger.emission_check("LONG", T0 + WINDOW, enabled=True)
+    assert decision.fresh_confirmation is not None
+
+
+def test_an_episode_one_second_past_the_window_does_not_confirm():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 1)
+    at = T0 + WINDOW + timedelta(seconds=1)
+    assert ledger.emission_check("LONG", at, enabled=True).fresh_confirmation is None
+
+
+def test_an_invalidated_episode_does_not_confirm():
+    """It is fresh and it is on this side, but it is evidence AGAINST the case.
+
+    Letting it satisfy the confirm limb would mean a long case that is high on
+    older evidence fires the moment a long setup fails, which is worse than the
+    timing bug this predicate exists to fix.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)
+    ledger.observe(
+        _event(verdict=EpisodeVerdict.INVALIDATED, resolved_at=T0 + 3 * WINDOW)
+    )
+    at = T0 + 3 * WINDOW
+    decision = ledger.emission_check("LONG", at, enabled=True)
+    assert decision.fresh_confirmation is None
+    assert decision.emit is False
+
+
+def test_a_no_names_the_limb_that_refused():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 1)
+    assert "conviction" in ledger.emission_check("LONG", T0, enabled=True).reason
+    stale = BiasLedger("GCZ6")
+    _stack(stale, 9)
+    late = T0 + WINDOW + timedelta(seconds=1)
+    assert "confirm" in stale.emission_check("LONG", late, enabled=True).reason
+    off = BiasLedger("GCZ6")
+    _stack(off, 7)
+    assert "disabled" in off.emission_check("LONG", T0, enabled=False).reason
+
+
+def test_the_two_cases_are_evaluated_independently():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7, side="LONG")
+    assert ledger.emission_check("LONG", T0, enabled=True).emit is True
+    assert ledger.emission_check("SHORT", T0, enabled=True).emit is False
