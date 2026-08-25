@@ -73,19 +73,69 @@ class BreakAcceptDetector(EpisodeDetector):
         kind: str,
         side: str,
         edge_price: float,
-        closes: int,
-        volume_outside: int,
         min_closes: int,
         min_volume: int,
         instant_regime: str,
         confirmed_regime: str,
     ) -> list[EpisodeEvent]:
-        """Feed one `ValueAreaExcursionEvent`: a run starting or failing."""
-        return self._expire(at)
+        """Feed one `ValueAreaExcursionEvent`: a run starting or failing.
+
+        The event's own `closes` and `volume_outside` are deliberately not
+        taken. At a start they are one close and one minute of volume, which
+        describes nothing, and at a rejection they are how far the run got,
+        which is a question DE-7 does not ask. Adding a field to the row for
+        a question nobody has is how the log stops being queryable.
+        """
+        resolved = self._expire(at)
+        candidate = self.tracked
+        if kind == "REJECTED":
+            if candidate is not None:
+                resolved.append(self._close(candidate, EpisodeVerdict.INVALIDATED, at=at))
+            return resolved
+        if kind != "STARTED":
+            return resolved
+        direction = _SIDE_BY_EDGE.get(side)
+        if direction is None:
+            return resolved
+        if candidate is not None:
+            # The tracker ends a run before it starts the next one, so reaching
+            # here means an end went missing rather than that two runs are
+            # live. Resolving is the conservative reading: the old candidate
+            # lands in the denominator, which can never inflate the base rate,
+            # and clearing it silently would delete an opened episode with no
+            # row at all.
+            resolved.append(self._close(candidate, EpisodeVerdict.INVALIDATED, at=at))
+        self.tracked = self.open_candidate(
+            instrument=self.instrument,
+            side=direction,
+            level_price=edge_price,
+            at=at,
+            phase="EXCURSION",
+            instant_regime=instant_regime,
+            confirmed_regime=confirmed_regime,
+            priors={
+                "acceptance_min_closes": min_closes,
+                "acceptance_min_volume": min_volume,
+                "acceptance_deadline_s": self.ACCEPTANCE_DEADLINE_S,
+            },
+        )
+        return resolved
 
     def on_acceptance(self, *, at: datetime, side: str) -> list[EpisodeEvent]:
-        """Feed one `ValueAreaAcceptanceEvent`. The run met the prior."""
-        return self._expire(at)
+        """Feed one `ValueAreaAcceptanceEvent`. The run met the prior.
+
+        The side has to agree with the run in flight. Both events come from the
+        same tracker under the same vocabulary, so a mismatch means they belong
+        to different runs, and promoting on it would credit an acceptance above
+        the value area to a run that started below it.
+        """
+        resolved = self._expire(at)
+        candidate = self.tracked
+        if candidate is None or _SIDE_BY_EDGE.get(side) != candidate.side:
+            return resolved
+        self.advance(candidate, "ACCEPTED", at=at)
+        resolved.append(self._close(candidate, EpisodeVerdict.PROMOTED, at=at))
+        return resolved
 
     def on_bar(self, *, closed_at: datetime) -> list[EpisodeEvent]:
         """Feed one completed minute bar. Nothing here judges the close; this is
@@ -97,19 +147,50 @@ class BreakAcceptDetector(EpisodeDetector):
     ) -> list[EpisodeEvent]:
         """Rebind to a new contract, resolving what is in flight rather than
         dropping it: an opened episode with no row is a hole in the denominator
-        (locked decision 3)."""
-        return []
+        (locked decision 3).
+
+        A roll retires the contract whose value area the run was measured
+        against, so the run cannot still be judged on its merits. INVALIDATED is
+        the conservative reading of that. The stamp is clamped forward because a
+        roll can land behind a transition already recorded, and `resolve`
+        rejects a backwards stamp.
+        """
+        candidate = self.tracked
+        resolved = (
+            []
+            if candidate is None
+            else [
+                self._close(
+                    candidate,
+                    EpisodeVerdict.INVALIDATED,
+                    at=max(at, candidate.last_transition_at),
+                )
+            ]
+        )
+        if new_instrument is not None:
+            self.instrument = new_instrument
+        return resolved
 
     def _expire(self, at: datetime) -> list[EpisodeEvent]:
         """Resolve a run past its deadline, stamped at the deadline."""
-        return []
+        candidate = self.tracked
+        if candidate is None:
+            return []
+        deadline = self._deadline(candidate)
+        if at < deadline:
+            return []
+        return [self._close(candidate, EpisodeVerdict.EXPIRED, at=deadline)]
 
-    def _close(self, verdict: EpisodeVerdict, *, at: datetime) -> EpisodeEvent:
+    def _close(
+        self, candidate: EpisodeCandidate, verdict: EpisodeVerdict, *, at: datetime
+    ) -> EpisodeEvent:
         """Resolve FIRST, then stop tracking, for the reason `_close` in
         STOP_RUN_RECLAIM spells out: the candidate is the only handle on an
         episode that has not produced its row yet, so dropping it before a
         `resolve` that can raise loses the row for good."""
-        raise NotImplementedError
+        event = self.resolve(candidate, verdict, at=at)
+        self.tracked = None
+        return event
 
     def _deadline(self, candidate: EpisodeCandidate) -> datetime:
         return candidate.opened_at + timedelta(seconds=self.ACCEPTANCE_DEADLINE_S)
