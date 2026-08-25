@@ -30,8 +30,10 @@ import ast
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+from structlog.testing import capture_logs
 
 from booksmart.config import load_concentration_config
 from booksmart.core import runtime_flags
@@ -48,6 +50,7 @@ from booksmart.core.types import (
     ValueAreaAcceptanceEvent,
     ValueAreaExcursionEvent,
 )
+from booksmart.episodes.ledger import BiasLedger
 from booksmart.episodes.runner import EpisodeRunner
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "stop_run_reclaim_tape.json"
@@ -79,7 +82,12 @@ class _SpyWriter:
         self.calls.append((table_key, row))
 
 
-def _runner(instrument: str = "GCZ6") -> tuple[EpisodeRunner, _SpyWriter]:
+def _runner(
+    instrument: str = "GCZ6",
+    *,
+    ledger: object | None = None,
+    emission_enabled: object | None = None,
+) -> tuple[EpisodeRunner, _SpyWriter]:
     writer = _SpyWriter()
     runner = EpisodeRunner(
         instrument=instrument,
@@ -92,6 +100,8 @@ def _runner(instrument: str = "GCZ6") -> tuple[EpisodeRunner, _SpyWriter]:
             None, price_anchor="last", close_on_opposite=False, tick_size=_GC_TICK
         ),
         batch_writer=writer,
+        ledger=ledger,
+        emission_enabled=emission_enabled,
     )
     return runner, writer
 
@@ -2129,3 +2139,129 @@ def test_a_contract_roll_rebinds_flow_absorption_as_well():
 
     (row,) = _fa_rows(writer)
     assert row["instrument"] == "GCG7"
+
+
+# --------------------------------------------------------------------------
+# P4 step 5: the ledger seam.
+#
+# `_record` is the only route to the writer, so it is also the only route the
+# ledger needs. The load-bearing property is the ORDER and the isolation: the
+# row is the durable artifact and a ledger defect must not cost one.
+#
+# ⚠️ That is not a hypothetical. `EventBus` swallows handler exceptions
+# (`core/event_bus.py:74-79` sync, `:85-86` async), so an exception raised
+# inside `observe` would take out the rest of that handler's work with no
+# traceback anywhere - and `BiasLedger` raises on purpose for an unknown
+# episode type or an unknown side. A seventh detector shipped without a weight
+# would therefore silently stop the episode log, which is P3's working product.
+# --------------------------------------------------------------------------
+
+
+class _SpyLedger:
+    def __init__(self, *, raises: bool = False) -> None:
+        self.observed: list[object] = []
+        self.checked: list[bool] = []
+        self._raises = raises
+
+    def observe(self, event: object) -> None:
+        if self._raises:
+            raise RuntimeError("ledger is broken")
+        self.observed.append(event)
+
+    def changelog(self, side: str, at: datetime) -> str | None:
+        return None
+
+    def emission_check(self, side: str, at: datetime, *, enabled: bool) -> object:
+        self.checked.append(enabled)
+        return SimpleNamespace(
+            emit=False, enabled=enabled, conviction=0.0, reason="stub", side=side
+        )
+
+
+def test_an_episode_reaching_the_recorder_moves_the_ledger():
+    ledger = BiasLedger("GCZ6")
+    runner, writer = _runner(ledger=ledger)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+
+    (_, row) = writer.calls[0]
+    assert row["verdict"] == "PROMOTED"
+    assert ledger.score(row["side"], row["resolved_at"]) == pytest.approx(0.10)
+
+
+def test_a_runner_with_no_ledger_still_records_the_row():
+    """The default. P4 must be droppable without taking P3 with it."""
+    runner, writer = _runner(ledger=None)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+
+    assert len(writer.calls) == 1
+    assert writer.calls[0][1]["verdict"] == "PROMOTED"
+
+
+def test_a_ledger_that_raises_does_not_cost_the_episode_row():
+    """The row is written FIRST and the ledger call is contained.
+
+    Standing in for an exception that production would never show: the bus
+    swallows it, so without the containment here the failure is a silently
+    truncated episode log rather than a traceback.
+    """
+    ledger = _SpyLedger(raises=True)
+    runner, writer = _runner(ledger=ledger)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+
+    assert len(writer.calls) == 1
+    assert writer.calls[0][1]["verdict"] == "PROMOTED"
+
+
+def test_a_ledger_failure_is_logged_rather_than_swallowed():
+    ledger = _SpyLedger(raises=True)
+    runner, _ = _runner(ledger=ledger)
+
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+
+    assert any(entry["event"] == "episodes.ledger_failed" for entry in logs)
+
+
+def test_the_emission_decision_is_evaluated_and_logged_while_the_flag_is_off():
+    """The phase ships the gate wired, evaluated, logged and OFF. Without the
+    log there is no shadow record for P5 to fit the threshold against, and the
+    'off' half would be indistinguishable from 'not built'."""
+    runner, _ = _runner(ledger=BiasLedger("GCZ6"), emission_enabled=lambda: False)
+
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+
+    checks = [entry for entry in logs if entry["event"] == "episodes.emission_check"]
+    assert len(checks) == 1
+    assert checks[0]["emit"] is False
+    assert checks[0]["enabled"] is False
+
+
+def test_the_emission_flag_is_read_at_each_evaluation():
+    """A captured bool would defeat DE-24 before it is answered.
+
+    One of that evaluation's three candidate homes is a `runtime_triggers` file
+    read with no restart at all. A flag snapshotted at construction cannot honour
+    that home, so the runner takes a callable and calls it per evaluation.
+    """
+    flag = {"on": False}
+    ledger = _SpyLedger()
+    runner, _ = _runner(ledger=ledger, emission_enabled=lambda: flag["on"])
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+    flag["on"] = True
+    _feed(runner, _fixture_stream(_by_id(1720)))
+
+    assert ledger.checked == [False, True]
+
+
+def test_the_flag_defaults_off_when_no_reader_is_given():
+    ledger = _SpyLedger()
+    runner, _ = _runner(ledger=ledger, emission_enabled=None)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+
+    assert ledger.checked == [False]
