@@ -1,27 +1,38 @@
 # Absorption / sweep emission-quality fix plan
 
 ```
-STATUS: PLANNED — no phase started
+STATUS: Phase 0 COMPLETE — implementing Phases 1-3
 LAST UPDATED: 2026-08-25
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
-  - This plan written and committed
-NEXT: Phase 0 — run P0.1 (forward-return validation SQL below) and paste the
-  result table into this file under "P0.1 results"
+  - This plan written and committed (920ff50a)
+  - Phase 0 measurements run; results and revised decisions below
+NEXT: Phase 1 — red test for the _eval_sweep one_sided filter in
+  tests/test_bias_tracker*.py, committed alone, then the filter
 DECIDED:
   - Fold calibration measurement into the plan as Phase 0 rather than a separate
     investigation round (operator ratified my recommendation, 2026-08-25)
-  - Keep the RATIO path; do NOT reorder it ahead of IMPACT (see 2d — the
-    recalibrated bands give it a real window; delete only if the Phase 4 soak
-    shows it still dead)
-  - Mixed-flow breaks emit NOTHING (fizzle with a counted reason), not a
-    renamed neutral event — pending P0.1 confirmation that the class carries no
-    predictive content; if P0.1 refutes that, revisit before Phase 2
+  - Keep the RATIO path; do NOT reorder it ahead of IMPACT. STRENGTHENED by
+    P0.2: the recalibrated hold-to-break gap is 2->13 / 6->40 / 13->95 ticks,
+    so RATIO gets a real operating window for the first time.
+  - Mixed-flow breaks emit NOTHING (fizzle, counted reason "mixed-break").
+    RATIONALE REPLACED, see P0.1: the original rationale was "mixed is the noise
+    class and one-sided is the signal class". P0.1 refutes that framing — NO
+    class predicts. The gate now stands on LABEL TRUTH: an event named SWEEP
+    that was 55/45 two-way flow is false to its own name, and a channel that is
+    81% mislabeled cannot be measured for conditional information later. The
+    change is justified as measurement hygiene, not as edge capture.
+  - Completion criterion 2 (forward-return yardstick) is DROPPED as
+    unfalsifiable at available power; replaced by label-truth criteria below.
+  - Band rule CORRECTED twice during Phase 0 (see P0.2). Final rule:
+    break = p90 of anchor-relative excursion, hold = p25 of final displacement.
 OPEN:
-  - Why refill_ratio is NULL in 63-74% of HELD emissions (2e is a mini-diagnosis,
-    fix decided after its probe)
-  - Final band percentile knob (proposed p90 peak / p75 final; Phase 3 applies
-    the derived values, operator can veto on reading this plan)
+  - Why refill_ratio is NULL in 63-74% of HELD emissions (2e mini-diagnosis)
+  - ESCALATED, not in this sprint: does this channel carry information at all,
+    and under what conditioning? P0.1 says no unconditional directional edge at
+    any horizon on any product. Needs its own measurement design (conditional
+    on level/regime, MFE/MAE rather than close-to-close, level-relative
+    outcomes). Filed as a research item; do NOT fold into this fix sprint.
 ```
 
 **Problem (measured, 2026-08-25; full audit `docs/absorption-sweep-audit-2026-08-25.md`):**
@@ -32,10 +43,14 @@ path emitted twice in 10 days. The adaptive trigger floor barely engages. 23-34%
 sweeps arrive within 5s of the prior one. `_eval_sweep` (mech directive) and the AI context
 consume all of it unfiltered.
 
-**Completion criteria (binary, checked in Phase 4):**
-1. Post-fix sweeps are >= 95% one-sided on every product (gate property).
-2. Post-fix forward-return score of each surviving event class >= the best pre-fix class
-   (P0.1 yardstick, same SQL).
+**Completion criteria (binary, checked in Phase 4). Criterion 2 was REPLACED after P0.1;
+the original forward-return yardstick is unfalsifiable at available power.**
+1. Post-fix sweeps are 100% one-sided on every product (gate property, not a statistic).
+2. **(replaces the forward-return yardstick) Label truth:** every post-fix SWEEP has
+   `|displacement_ticks| > break_band` with `break_band` at the P0.2-derived value, and
+   every post-fix HELD has `|displacement_ticks| <= hold_band` at p25 of ambient. That is,
+   each emitted label is a statement that ambient tape does not make on its own. Checked
+   by re-running audit Probe 2 against the new band constants.
 3. No product's sweep channel goes fully dark for 3 consecutive RTH days (bands not
    over-widened; rollback knob below).
 4. `python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests` green;
@@ -102,7 +117,50 @@ REJECTED, and completion criterion 2's yardstick. Caveats: minute-close granular
 timestamps cluster (bursts share forward windows — effective n is below the row count), and
 `minute_bars` mixes live and history sources (fine: OHLC provenance does not matter here).
 
-**P0.1 results:** (paste table + 3-sentence reading here)
+**P0.1 results (run on the FULL 2.5-month history, 2026-06-08..2026-08-25, not the
+10-day window the plan first specified — the tables hold 1,742 sweeps and 1,292
+absorptions, ~4x the 10-day sample, so the deeper window was taken for power):**
+
+`z_vs_coinflip` is the continuation rate against a 0.5 null. 24 cells tested.
+
+| prod | class | n (5m) | pct_cont 5m | z 5m | pct_cont 15m | z 15m |
+|---|---|---|---|---|---|---|
+| ES | sweep_1s | 109 | 0.440 | -1.25 | 0.389 | **-2.31** |
+| ES | sweep_mixed | 384 | 0.443 | **-2.25** | 0.459 | -1.59 |
+| ES | HELD | 246 | 0.439 | -1.91 | 0.466 | -1.01 |
+| ES | REJECTED | 71 | 0.437 | -1.07 | 0.586 | 1.43 |
+| GC | sweep_1s | 792 | 0.472 | -1.56 | 0.494 | -0.32 |
+| GC | sweep_mixed | 78 | 0.487 | -0.23 | 0.500 | 0.00 |
+| GC | HELD | 239 | 0.485 | -0.45 | 0.438 | -1.89 |
+| GC | REJECTED | 495 | 0.491 | -0.40 | 0.521 | 0.95 |
+| NQ | sweep_1s | 250 | 0.548 | 1.52 | 0.492 | -0.25 |
+| NQ | sweep_mixed | 126 | 0.532 | 0.71 | 0.492 | -0.18 |
+| NQ | HELD | 87 | 0.517 | 0.32 | 0.500 | 0.00 |
+| NQ | REJECTED | 145 | 0.483 | -0.42 | 0.444 | -1.33 |
+
+**Reading. My prediction is REFUTED and so is the audit's framing.** I predicted GC
+one-sided sweeps would show continuation; at n=792 — the largest sample in the table
+and the class with the best flow character — they read 0.472 / 0.494, flat. Across 24
+cells only two exceed |z|=1.96, which is what 24 tests produce by chance (expected
+~1.2); the Bonferroni threshold is |z|>2.87 and nothing approaches it. Events also
+cluster in bursts, so effective n is below row n and the true z's are smaller still.
+**No event class, on any product, at either horizon, shows forward directional edge
+distinguishable from a coin flip.**
+
+**What this does and does not license.** It does NOT license "the events are
+worthless": close-to-close return at a fixed horizon is a crude instrument, and these
+events are context fed to specialists alongside other dimensions, not standalone entry
+signals. An absorption HELD asserts something about a LEVEL, not about the next five
+minutes' close. What it does license is dropping criterion 2 — a yardstick that cannot
+discriminate cannot certify a fix — and it strengthens the label-truth rationale: you
+cannot detect conditional information inside a class that is 81% mislabeled, so making
+the labels true is a precondition for ever answering the question properly. The
+question itself is escalated in OPEN above, not answered here.
+
+**Caveats:** minute-close granularity; burst clustering deflates effective n; the
+window spans config changes (ES/NQ band and trigger values were tuned inside it), so
+the emitted population is not stationary; `minute_bars` mixes live and history sources,
+which is immaterial for close-to-close.
 
 ### P0.2 Ambient 45s displacement distribution -> band values
 
@@ -137,7 +195,47 @@ window (~sqrt(45/60) = 0.87 scaling if it matters); apply the scaling, note it i
 derivation comment. Rough expectation: GC break moves 5t -> ~30t, ES 3t -> ~10t, NQ 12t ->
 ~60t — an order-of-magnitude regime change in what "BROKEN" means, which is the point.
 
-**P0.2 results + derived per-product values:** (paste here; these parameterize Phase 3)
+**TWO CORRECTIONS were made to the above rule during Phase 0. Both are recorded rather
+than silently applied, because each would have shipped a wrong band.**
+
+**Correction 1 — the statistic was wrong for `hold`.** The rule said `hold = p75_final`.
+That is backwards. A HELD absorption claims price did NOT move despite aggressive flow,
+so the evidence is final displacement in the LOW tail of ambient: at p75, three quarters
+of ordinary active minutes end within the band and "held" becomes the common case,
+meaning nothing. `hold` must be a LOW percentile. Taken at **p25**. `break` stays a high
+percentile (p90) for the symmetric reason: crossing it should be unusual.
+
+**Correction 2 — the measured quantity was wrong for `break`.** The first P0.2 run used
+`high - low`, a RANGE. The detector measures peak `|mid - anchor_mid|`, an excursion from
+a fixed start, which for a 1-minute bar is exactly `greatest(high - open, open - low)`.
+Range overstates one-sided excursion by roughly 2x, so the first run's p90 figures
+(ES 18 / GC 52 / NQ 137.6) are discarded. Re-measured with the correct expression; no
+fudge factor is needed.
+
+**P0.2 results (14 days, RTH, active minutes = volume at or above the product's own
+median minute volume; n ~1,960 per product):**
+
+| prod | p50 exc | p75 exc | p90 exc | **break** (p90 x 0.87) | p10 fin | p25 fin | **hold** (p25 x 0.87) |
+|---|---|---|---|---|---|---|---|
+| ES | 8 | 11 | 15 | **13** (from 3) | 1.0 | 2.0 | **2** (from 2) |
+| GC | 23 | 33 | 46 | **40** (from 5) | 2.0 | 7.0 | **6** (from 3) |
+| NQ | 52 | 76 | 109 | **95** (from 12) | 6.0 | 15.0 | **13** (from 8) |
+
+**Reading. The hold bands were roughly right all along; the break bands are wrong by 4x
+to 8x.** ES hold lands exactly on its current 2, GC 3 -> 6, NQ 8 -> 13. But break moves
+ES 3 -> 13, GC 5 -> 40, NQ 12 -> 95. That asymmetry has a clean explanation: both bands
+were derived from ATR fractions, which happens to approximate the low tail of final
+displacement (so `hold` survived) but is the wrong statistic entirely for the high tail
+of excursion (so `break` did not). The audit's "bands sit inside the noise" finding is
+confirmed and is specifically a BREAK-band defect.
+
+**Second-order consequence, and it is the one to watch in Phase 4.** Widening `break`
+makes HELD *more* reachable, not less: HELD requires `peak <= break_band`, and transient
+wobble that currently disqualifies a hold (and manufactures a sweep) will now be
+tolerated. Combined with `hold` at p25 the mix should invert — materially more HELD,
+materially fewer sweeps. That is the intended direction (a 6-tick wobble in a tape that
+routinely excurses 23 ticks is not a break), but "sweeps collapse to near zero" is the
+failure mode criterion 3 watches for.
 
 ---
 
