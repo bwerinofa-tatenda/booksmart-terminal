@@ -4547,7 +4547,7 @@ product's own measured ambient distribution, not carried across products by ADV 
 
 ## 8.16 Four in five flow-absorption events resolve to nothing in five minutes, and absorption beats continuation by only about seven to four
 
-Measured, 2026-08-25, on all 302 rows of `booksmart_data.flow_absorption_events` from 2026-07-08
+Measured, 2026-08-25, on all 302 rows of `booksmart_data.flow_absorption_events` dated 2026-07-08
 through 2026-08-25, against `public.minute_bars` closes. A dispatched probe measured this first and
 it was then re-run independently here; both readings agree exactly. The query is stated below so the
 next session re-measures rather than re-argues.

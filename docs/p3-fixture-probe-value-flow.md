@@ -48,8 +48,8 @@ WHERE table_name IN ('flow_absorption_events','volume_profile_snapshots','minute
 | created_at | timestamp with time zone |
 
 **Finding, stated plainly because the task described something this table does
-not have.** There is no timestamp column and no intraday granularity at all —
-one row per `(instrument, date)`. It is not "the value area published across
+not have.** There is no timestamp column and no intraday granularity at all—one
+row per `(instrument, date)`. It is not "the value area published across
 the session" in the sense of a series; it is the single value computed once,
 at end of session. Traced into `src/booksmart/indicators/volume_profile/tracker.py`
 and `src/booksmart/main.py:4688` (`reset_delta_session`): the row is written
@@ -57,18 +57,18 @@ by `volume_profile.snapshot(date=now.date(), instrument=...)` at the daily
 session-reset trigger (21:00 UTC during DST, confirmed active for the whole
 2026-08-04..08-24 sample), immediately before the tracker's bins are cleared
 for the next session. So `date=D` covers trades from `D-1` 21:00 UTC through
-`D` 21:00 UTC — the session that just ended, not calendar date `D`.
+`D` 21:00 UTC—the session that just ended, not calendar date `D`.
 
 **Second finding, and the more important one.** The value area actually
 judged against by the shipped `ValueAreaAcceptanceTracker`
 (`indicators/volume_profile/acceptance.py`, wired in `tracker.py:91-93`) is
-`_settled_value_area()` — the SAME session's bins, recomputed continuously as
+`_settled_value_area()`—the SAME session's bins, recomputed continuously as
 of each minute close, gated by `min_occupied_bins=16`. That live, moving
 quantity is never persisted; only the end-of-session settlement lands in this
 table. `snapshot()` (tracker.py:393-414) also does **not** apply the
 `min_occupied_bins` floor that `get_state()`/`_settled_value_area()` do, so a
 session whose bin accumulator barely populated still persists a non-null,
-sometimes degenerate, value area. See §3.3 — this is not a hypothetical, it
+sometimes degenerate, value area. See §3.3—this is not a hypothetical, it
 happened twice in the 14-session sample.
 
 ### `booksmart_data.flow_absorption_events`
@@ -93,7 +93,7 @@ happened twice in the 14-session sample.
 | created_at | timestamp with time zone |
 
 **Row count: 302. Date range: 2026-07-08 14:17:59 UTC to 2026-08-25 05:19:51
-UTC.** Not empty — the fixture can exist.
+UTC.** Not empty—the fixture can exist.
 
 Breakdown (instrument, detection_method, timeframe, side, count):
 
@@ -122,11 +122,11 @@ Breakdown (instrument, detection_method, timeframe, side, count):
 
 Two independent `detection_method`s exist and both are populated:
 `FLOW_DELTA` (263 rows, all four instruments) and `LARGE_TRADE_FT` (28 rows,
-GCZ6 and NQU6 only — ESU6 and GCQ6 never triggered a large-trade
+GCZ6 and NQU6 only—ESU6 and GCQ6 never triggered a large-trade
 follow-through absorption in this sample). `side` is the aggressor's own
 direction (traced in `indicators/absorption/flow_absorption.py`): `BUY` means
 net buying pressure the market did not reward with an up move, `SELL` the
-mirror. There is no separate `aggressor_side` column — unlike the
+mirror. There is no separate `aggressor_side` column—unlike the
 `sweep_events` model in the stop-run fixture, this table has one side field
 and it already means aggressor.
 
@@ -142,7 +142,7 @@ minute bar's close was classified `above` / `below` / inside against that
 session's own persisted `value_area_low`/`value_area_high`, and consecutive
 same-side closes were grouped into runs (gaps-and-islands over `LAG(side)`).
 Thresholds used to judge promotion: `acceptance_min_closes=2`,
-`acceptance_min_volume=150` — the `VolumeProfileConfig` dataclass defaults
+`acceptance_min_volume=150`—the `VolumeProfileConfig` dataclass defaults
 (`indicators/volume_profile/config.py:33-34`); gold carries no
 `for_gold()` override any more, so these are gold's live values.
 
@@ -156,7 +156,7 @@ WITH sess AS (...), bars AS (...), flags AS (...), lagged AS (...), grouped AS (
 SELECT session_date, side, n_closes, run_volume, run_start, run_end, val, vah
 FROM runs ORDER BY session_date, run_start;
 ```
-(Full query in `scripts/extract_break_accept_fixture.py`'s history — the
+(Full query in `scripts/extract_break_accept_fixture.py`'s history—the
 grouping CTEs, not carried into the extraction script itself, which only
 needs the four chosen windows.)
 
@@ -230,8 +230,8 @@ still only 1.10%; 2026-08-14/17/18 are 100% `history` bars and reach
 (`VolumeProfileTracker`) is pure in-process state fed by `on_trade`, cleared
 only by `reset_session`, with no backfill or replay path. A mid-session
 process restart would silently truncate it to whatever traded after the
-restart while `minute_bars` — populated on a separate, evidently more
-durable path — keeps the full session. This is not fixed here: it is a
+restart while `minute_bars`—populated on a separate, evidently more durable
+path—keeps the full session. This is not fixed here: it is a
 runtime defect in `src/booksmart/indicators/volume_profile/tracker.py`, out
 of this task's file-scope (`config/`, `skills/`, and `src/` were not
 touched, per the task's own constraint), and is flagged here as a finding
@@ -339,7 +339,7 @@ completeness but excluded from consideration as V1/V2 sources (§2.2-2.3).
 | 2026-08-12 | below | 1 | 764 | 16:56 | 16:56 | 4460.0 | 4494.0 |
 | 2026-08-12 | below | 8 | 717 | 17:58 | 18:05 | 4460.0 | 4494.0 |
 | 2026-08-13 (degenerate, see §2.2) | above | 1273 | 117056 | (08-12)22:00 | 19:12 | 4406.0 | 4406.0 |
-| 2026-08-13 | ... 24 more sub-minute-scale flip runs 19:13-20:59, all against VAL=VAH=4406.0 (omitted — see §2.2, this session is not a candidate) | | | | | | |
+| 2026-08-13 | plus 24 more sub-minute-scale flip runs 19:13-20:59, all against VAL=VAH=4406.0 (omitted—see §2.2, this session is not a candidate) | | | | | | |
 | 2026-08-14 | below | 3 | 419 | 00:29 | 00:31 | 4398.0 | 4450.0 |
 | 2026-08-14 | below | 432 | 31239 | 00:37 | 07:48 | 4398.0 | 4450.0 |
 | 2026-08-14 | above | 5 | 1723 | 13:36 | 13:40 | 4398.0 | 4450.0 |
@@ -414,26 +414,26 @@ completeness but excluded from consideration as V1/V2 sources (§2.2-2.3).
 | 2026-08-24 | below | 3 | 405 | 18:37 | 18:39 | 4687.0 | 4722.0 |
 
 **V3 (NULL/absent value area):** zero rows in `volume_profile_snapshots` have
-a NULL `value_area_low`/`value_area_high` — 14/14 non-null. The related
+a NULL `value_area_low`/`value_area_high`—14/14 non-null. The related
 phenomenon that does exist and is arguably worse (§2.2-2.3) is a
 non-null-but-degenerate value area on 2 of 14 sessions.
 
 ### 2.5 Chosen episodes
 
 Four, two sessions, both sides, both verdicts the task defines (this
-detector has no EXPIRED path per the task description — only PROMOTED and
+detector has no EXPIRED path per the task description—only PROMOTED and
 INVALIDATED are asked for):
 
 | name | session | side | window (UTC) | shape |
 |---|---|---|---|---|
 | `gcz6-2026-08-24-below-open` | 2026-08-24 (VAL 4687 / VAH 4722, 96.68% coverage) | below | 2026-08-23 21:58 - 22:30 | session opens outside at the first bar (22:00 close 4682.6), 2nd close (22:01, 4669.3) crosses both thresholds (2 closes, cumulative volume 579 >= 150); no "inside" lead-in exists because the excursion is present from bar 1 of the session |
-| `gcz6-2026-08-24-below-reject` | 2026-08-24 | below | 2026-08-24 01:57 - 02:05 | inside 01:57-01:59, single outside close 02:00 (4686.2, vol 326), back inside 02:01 (4688.4) — never reaches a 2nd close |
+| `gcz6-2026-08-24-below-reject` | 2026-08-24 | below | 2026-08-24 01:57 - 02:05 | inside 01:57-01:59, single outside close 02:00 (4686.2, vol 326), back inside 02:01 (4688.4)—never reaches a 2nd close |
 | `gcz6-2026-08-17-above-open` | 2026-08-17 (VAL 4440 / VAH 4472, 79.37% coverage) | above | 2026-08-17 14:10 - 14:45 | inside 14:10-14:16 (7 bars), breaks out 14:17 (4473.1), 2nd close 14:18 (4474.2, cumulative volume 2015 >= 150) promotes, stays above through 14:45 |
-| `gcz6-2026-08-17-below-reject` | 2026-08-17 | below | 2026-08-17 00:17 - 00:25 | inside 00:17-00:18, single outside close 00:19 (4439.9, vol 67), back inside 00:20 (4443.2) — never reaches a 2nd close |
+| `gcz6-2026-08-17-below-reject` | 2026-08-17 | below | 2026-08-17 00:17 - 00:25 | inside 00:17-00:18, single outside close 00:19 (4439.9, vol 67), back inside 00:20 (4443.2)—never reaches a 2nd close |
 
 Per-minute detail for all four (closes, volume, source) is what
 `scripts/extract_break_accept_fixture.py` captured verbatim into
-`tests/fixtures/break_accept_tape.json` — see §4 for bar counts. All 85
+`tests/fixtures/break_accept_tape.json`—see §4 for bar counts. All 85
 captured bars carry `source = 'history'`.
 
 ## 3. FLOW_ABSORPTION probe
@@ -442,7 +442,7 @@ captured bars carry `source = 'history'`.
 
 `directional_return_points` on the stored row is a TRAILING measure (over
 the event's own `window_seconds`, ending at `ts`) and every row satisfies
-`directional_return_points < returns_floor_points` by construction — that is
+`directional_return_points < returns_floor_points` by construction—that is
 the detector's own firing condition, traced in
 `indicators/absorption/flow_absorption.py:129-132` (FLOW_DELTA) and `:220-223`
 (LARGE_TRADE_FT). It cannot be reused to judge follow-through; a new,
@@ -477,7 +477,7 @@ has no gap around any of these dates. `public.trades` was not touched.
 | F3 (neither) | 218 | 21 | 239 |
 | **total** | **274** | **28** | **302** |
 
-### 3.3 F1 — against the aggressor (all 40)
+### 3.3 F1—against the aggressor (all 40)
 
 | id | ts (UTC) | instrument | method | tf | side | floor | close@0 | close@+1 | close@+5 | fwd5 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -523,11 +523,11 @@ has no gap around any of these dates. `public.trades` was not touched.
 | 88 | 2026-08-05 11:32:15 | GCZ6 | LARGE_TRADE_FT | 5m | SELL | 5 | 4239.70 | 4240.30 | 4245.80 | -6.10 |
 
 Note id 310 (2026-08-21 06:44:55, GCZ6, SELL) is the same second, same
-instrument, as sweep 1714 in the stop-run fixture (`2026-08-21T06:44:55.536189`)
-— very likely the same underlying market event seen by two different
-detectors.
+instrument, as sweep 1714 in the stop-run fixture
+(`2026-08-21T06:44:55.536189`)—very likely the same underlying market event
+seen by two different detectors.
 
-### 3.4 F2 — with the aggressor (all 23)
+### 3.4 F2—with the aggressor (all 23)
 
 | id | ts (UTC) | instrument | method | tf | side | floor | close@0 | close@+1 | close@+5 | fwd5 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -555,7 +555,7 @@ detectors.
 | 355 | 2026-08-25 01:51:38 | GCZ6 | LARGE_TRADE_FT | 5m | SELL | 5 | 4725.70 | 4726.50 | 4719.00 | 6.70 |
 | 177 | 2026-08-12 12:35:03 | GCZ6 | LARGE_TRADE_FT | 5m | BUY | 5 | 4476.00 | 4480.90 | 4489.10 | 13.10 |
 
-### 3.5 F3 — neither (sample: all 21 LARGE_TRADE_FT + 41 of 218 FLOW_DELTA; full count 239)
+### 3.5 F3—neither (sample: all 21 LARGE_TRADE_FT + 41 of 218 FLOW_DELTA; full count 239)
 
 All 21 LARGE_TRADE_FT F3 rows:
 
@@ -583,7 +583,7 @@ All 21 LARGE_TRADE_FT F3 rows:
 | 252 | 2026-08-18 01:58:24 | NQU6 | BUY | 30 | 29989.00 | 30011.50 | 30010.25 | 21.25 |
 | 58 | 2026-07-30 13:06:43 | NQU6 | SELL | 30 | 27854.25 | 27851.25 | 27832.00 | 22.25 |
 
-FLOW_DELTA F3 (41 of 218 — the query in §3.1 is reproducible for the rest):
+FLOW_DELTA F3 (41 of 218—the query in §3.1 is reproducible for the rest):
 
 | id | ts (UTC) | instrument | tf | side | floor | close@0 | close@+1 | close@+5 | fwd5 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -644,11 +644,11 @@ Six, both detection methods represented in every bucket:
 
 Full event rows (all stored columns) plus minute bars from -2 to +8 minutes
 around each are what `scripts/extract_flow_absorption_fixture.py` captured
-into `tests/fixtures/flow_absorption_tape.json` — see §4. Note id 196 sits on
+into `tests/fixtures/flow_absorption_tape.json`—see §4. Note id 196 sits on
 2026-08-13, the same session flagged degenerate in §2.2 for the volume-profile
 indicator; that defect is specific to `VolumeProfileTracker`'s own bin
 accumulator and does not touch `flow_absorption_events` or `minute_bars`,
-which are populated independently — confirmed by the bars around id 196
+which are populated independently—confirmed by the bars around id 196
 showing a normal, populated session (523, 317, 124, 184, 252, 146, 152, 335,
 172, 124, 59 contracts across the 11 captured bars).
 
@@ -662,7 +662,7 @@ python scripts/extract_flow_absorption_fixture.py > tests/fixtures/flow_absorpti
 Both ran clean (exit 0). One thing found and fixed in the capture step
 itself, not a probe finding: PowerShell's `>` redirection wrote a UTF-8 BOM
 at the start of both files (`ScriptBlock`/console-encoding default, not a
-Python or SQL artifact — the model fixture `stop_run_reclaim_tape.json` has
+Python or SQL artifact—the model fixture `stop_run_reclaim_tape.json` has
 none). Left in place, a plain `open(path).read()` / `json.load` without
 `encoding='utf-8-sig'` fails on the file. Stripped from both in place;
 content is otherwise unchanged.
@@ -691,16 +691,16 @@ content is otherwise unchanged.
 
 6 episodes, 66 bars total.
 
-Both `live` and `history` appear across the two fixtures combined — the
+Both `live` and `history` appear across the two fixtures combined—the
 BREAK_ACCEPT windows (all in the Aug 17/24 sessions) happen to land entirely
 on `history`-sourced bars, while five of six FLOW_ABSORPTION windows land on
-`live`. Per AGENTS.md, `source` records which writer ran, not provenance —
-this is not evidence about data quality either way, just what is present.
+`live`. Per AGENTS.md, `source` records which writer ran, not provenance—this
+is not evidence about data quality either way, just what is present.
 
 ## 5. Hazards checked
 
 - **`public.trades`** was not queried at all, by either extraction script or
-  any probe query in this document — its permanent RTH holes never entered
+  any probe query in this document—its permanent RTH holes never entered
   into this work.
 - **`minute_bars` source mix**, reported above per window and per session
   (§2.3, §4).
@@ -714,12 +714,12 @@ this is not evidence about data quality either way, just what is present.
 ## 6. Not settled
 
 - **Root cause of the `volume_profile_snapshots` volume undercount (§2.3)**
-  was not pinned down beyond "most plausible mechanism" — confirming it would
+  was not pinned down beyond "most plausible mechanism"—confirming it would
   need reading `VolumeProfileTracker`'s wiring against actual process-restart
   timestamps for these 14 sessions (deploy log, autoheal log), which is
   outside this task's scope and file allowance.
-- **Why NO session reaches 100% coverage**, not just the two degenerate ones —
-  even the best (2026-08-24, 96.68%) is short by over 6,000 contracts. Whether
-  that residual gap has the same cause as the two collapses, or is a smaller,
-  separate effect (e.g. trades the tracker's bin router legitimately excludes),
-  was not determined.
+- **Why NO session reaches 100% coverage**, not just the two degenerate
+  ones—even the best (2026-08-24, 96.68%) is short by over 6,000 contracts.
+  Whether that residual gap has the same cause as the two collapses, or is a
+  smaller, separate effect (for example, trades the tracker's bin router
+  legitimately excludes), was not determined.

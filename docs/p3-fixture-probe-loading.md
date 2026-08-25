@@ -60,7 +60,7 @@ Everything the task's own spec asked for has a column: `trades.side`/`.volume`/`
 The first pass dumped every GCZ6 trade with `volume >= 20` over 14 days with no `source` filter:
 2,115 rows. `source` splits `live|390` vs `backfill_vp|1,725` - 82% of that dump was synthetic
 volume-profile reconstruction, not tape. The tell was the `trade_id` shape: real ticks are
-`{instrument}:{unix_epoch}:{seq}` (e.g. `GCZ6:1787600533:411770`); the synthetic rows are
+`{instrument}:{unix_epoch}:{seq}` (for example `GCZ6:1787600533:411770`); the synthetic rows are
 `vp:{epoch}:{price}:{side}` and multiple "large prints" shared one `vp:...` id at the identical
 to-the-second timestamp. The single-burst candidate first picked for L2 was entirely synthetic.
 Every query below, and every episode in both fixtures, filters `trades.source = 'live'`.
@@ -225,7 +225,7 @@ exceptions across all thirteen in-band prints.** This matches the general GC pat
 
 **Role flickers at the exact level under test and must be pinned, not derived by nearest-match.**
 `liquidity_key_levels` for price 4620.0 alternates support/resistance repeatedly through
-06:34-06:44 as price crosses it (e.g. support at 06:40:31.396014 persistence 0.0, resistance 4
+06:34-06:44 as price crosses it (for example support at 06:40:31.396014 persistence 0.0, resistance 4
 seconds later at 06:40:35.740811 persistence 0.970). A blind nearest-timestamp lookup for the
 06:42:29 print resolves resistance; the already-committed `stop_run_reclaim_tape.json` resolved
 this exact level (sweep_id 1714, same instrument/price/timestamp family) as **support** for the
