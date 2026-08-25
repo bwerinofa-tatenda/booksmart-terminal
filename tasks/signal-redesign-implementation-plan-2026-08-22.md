@@ -1733,7 +1733,8 @@ recorded rather than surfaced. ⛔ **That release does NOT reach DE-24**, which 
 a registered deferred evaluation whose gate names a class of session rather than
 a class of decision; general autonomy is not a reversal of it.
 
-LAST UPDATED: 2026-08-25, when review leg B landed. Leg A is still running.
+LAST UPDATED: 2026-08-25, when both review legs had landed and the
+  consolidation was committed. The review gate is closed; fixes have not started.
 
 DONE:
 - `9c398cb8` red, `eb5f7b2b` green - step 1, the config surface. `LedgerConfig`
@@ -1774,6 +1775,18 @@ DONE:
 - `befa90c8` - review leg B written to `docs/signal-redesign-p4-codex.md` and
   committed. **No `--write` was passed**, so the file is written from the
   returned text by hand, header plus the whole capture verbatim.
+- `9216953f` - review leg A written to `docs/signal-redesign-p4-phase.md` and
+  committed. Its stray scratch file is deleted in the same commit. The reviewer
+  ran **no** pytest, ruff or `git show`: every Bash call in its session returned
+  empty output, including `echo hello`. It established working-tree
+  correspondence by line-count identity against the diff stat instead, said so,
+  and left its own STATUS at *in progress* for that reason.
+- `38a1bd56` - the two legs consolidated into
+  `docs/signal-redesign-p4-consolidated.md`. **15 findings reconciled from 14
+  and 8, of which 8 are major.** Three severity disagreements are settled
+  against the code, and there is one finding (C5)
+  that is in neither report because it comes out of putting leg A's mechanism
+  next to leg B's arithmetic.
 
 **MUTATION REPORT (step 6).** Detached worktree at `fc7ddda8`, driver in the
 session scratchpad, 25 mutants over `episodes/ledger.py` and
@@ -1807,47 +1820,52 @@ Verification at `911305c5`: `6803 passed, 27 skipped` on the whole suite,
 removed (`git worktree list` shows only the main tree and the peer's
 `booksmart-terminal-regime`).
 
-NEXT: **wait for review leg A, then consolidate.** Both legs were dispatched in
-one turn before either had reported, and neither is handed the other's findings.
+NEXT: **fix the consolidated findings, red-first, in the order the fix list
+gives.** Both review legs have landed and the consolidation is committed, so
+the gate is closed and this is ordinary implementation work again.
 
 | | leg A | leg B |
 |---|---|---|
 | reviewer | `opus-phase-reviewer`, Opus 5 xhigh | Codex `gpt-5.6-sol` xhigh |
 | report path | `docs/signal-redesign-p4-phase.md` | `docs/signal-redesign-p4-codex.md` |
 | commit under review | `911305c5` | `911305c5` |
-| state | **RUNNING**, agent `a2f3558e29d7286e5`, file part-written and NOT yet committed | ✅ **LANDED**, exit 0, committed at `befa90c8` |
-| verdict | not in yet | 0 blocker, 4 major (M1 to M4), 4 minor (m1 to m4) |
+| state | ✅ **LANDED**, committed at `9216953f` | ✅ **LANDED**, exit 0, committed at `befa90c8` |
+| verdict | fix-first, not an escalation. 0 blocker, 6 major, 8 minor, plus 7 written-out refutations | 0 blocker, 4 major (M1 to M4), 4 minor (m1 to m4) |
 
-⚠️ **Leg A's file is being written by a running agent, so it is that agent's
-until it reports.** Do not edit it, do not commit it, and do not read a
-part-written copy as its verdict. If the agent dies before finishing, the
-partial file is evidence of a **loss to escalate**, not a report to consolidate.
+**Consolidated at `38a1bd56`: `docs/signal-redesign-p4-consolidated.md`.**
+Fifteen findings reconciled from leg A's 14 and leg B's 8: **8 major and 7
+minor**. That document is the authority for the fix work; the two leg reports
+stay as written and are not edited.
 
-- **Scope, identical for both:** the decay, the emission predicate, and the
-  weight plumbing, against the eight files `git diff --stat 1586a979 911305c5
-  -- src tests` returns, plus this plan's locked decisions and the workspace
-  plan's Part five as design authority.
-- **Both `!docs/…` negations were added BEFORE the dispatch**, in the same
-  commit as this block, so a report that lands is tracked from the moment it is
-  written.
-- **The one command that shows whether either got far enough to leave anything
-  behind**, and it is the first thing a resume should run:
-
-  ```powershell
-  Get-ChildItem docs\signal-redesign-p4-*.md -ErrorAction SilentlyContinue
-  ```
-
-  Nothing there means neither report survived, which is a **loss to escalate**
-  and not a schedule item to carry forward.
+- **The three severity disagreements are settled there, against the code.** The
+  changelog arithmetic (C3) and the weight guard (C7) go to leg A as majors;
+  the pruning defect (C5) goes to leg B as a major over leg A's minor.
+- ⚠️ **C5 is in neither report as written, and it is the one a single reviewer
+  would have shipped.** Both legs reached `_prune`. Leg A bounded the damage per
+  item ("each survivor contributes under epsilon") and rated it minor; leg B
+  summed it and found 62 survivors coming to `-0.239`. Per-item reasoning about
+  an aggregate, which is the same shape as leg A's own point that "25 of 25
+  killed is a statement about the 25 chosen".
+- **The fix order is by dependency, not severity**, because C1's log line
+  carries C6's measurement and C4's clearing rule composes with C3's residual
+  term: C1 and C6, then C2, C3, C4, C5, then the test-only C7 and C8, then the
+  minors C9 to C15.
+- ⚠️ **C6 is deliberately HALF-fixed and that is a decision, not an omission.**
+  Leg A's own confidence line reads "high on the mechanism, unmeasured on
+  reachability". Changing the accumulator's arithmetic on an unmeasured estimate
+  is a stopgap taken as a default, so P4 ships the observability half (the raw
+  pre-clamp total on the log line, which C1 is adding anyway) and the dead zone
+  goes to **P5 as a recorded item**. The close-out must say so.
+- **Neither leg ran the mechanical gate.** Leg A's Bash tool returned empty
+  output for every command including `echo hello`; leg B was read-only by
+  construction. The `6803 passed, 27 skipped` and ruff-clean figures at
+  `911305c5` are the phase's own and are unconfirmed by either reviewer. The fix
+  work re-runs both, which settles it.
 - ⚠️ **Codex invocation, the gotcha that fails silently:** flags are parsed from
   ARGV tokens, so they go **before** the positional prompt or the run quietly
   uses the default model at the default effort and still returns a plausible
   review. `node <plugins>\openai-codex\codex\1.0.4\scripts\codex-companion.mjs
   task --model gpt-5.6-sol --effort xhigh "<prompt>"`, no `--write`.
-- **After both land:** consolidate into
-  `docs/signal-redesign-p4-consolidated.md` (negation already added),
-  adjudicate any disagreement on the code and record it, and only **then** fix
-  anything.
 
 DECIDED (so a resume does not re-argue them):
 1. **The case score is the decayed additive sum clamped to [0, 1]**, no
