@@ -1733,7 +1733,7 @@ recorded rather than surfaced. ⛔ **That release does NOT reach DE-24**, which 
 a registered deferred evaluation whose gate names a class of session rather than
 a class of decision; general autonomy is not a reversal of it.
 
-LAST UPDATED: 2026-08-25, at the §2.1 dual review dispatch.
+LAST UPDATED: 2026-08-25, when review leg B landed. Leg A is still running.
 
 DONE:
 - `9c398cb8` red, `eb5f7b2b` green - step 1, the config surface. `LedgerConfig`
@@ -1765,6 +1765,15 @@ DONE:
   in-flight resolutions, so those still file under the retired contract, and
   deliberately does **not** clear the two cases. Both halves pinned.
 - `911305c5` - step 6, the mutation pass, and it is reported in full below.
+- `eea01271` - `docs/*-codex.md` joins Vale tier E, `.vale.ini` and
+  `docs/style-guide.md` moved together. **D414.** A capture of an external
+  reviewer's session is third-party material in the sense
+  `docs/trader-manual/sources/**` already is, and restyling one would corrupt
+  the artifact. Measured first: 154 alerts on the P4 leg and zero of them on a
+  line I wrote.
+- `befa90c8` - review leg B written to `docs/signal-redesign-p4-codex.md` and
+  committed. **No `--write` was passed**, so the file is written from the
+  returned text by hand, header plus the whole capture verbatim.
 
 **MUTATION REPORT (step 6).** Detached worktree at `fc7ddda8`, driver in the
 session scratchpad, 25 mutants over `episodes/ledger.py` and
@@ -1798,15 +1807,21 @@ Verification at `911305c5`: `6803 passed, 27 skipped` on the whole suite,
 removed (`git worktree list` shows only the main tree and the peer's
 `booksmart-terminal-regime`).
 
-NEXT: **the §2.1 DUAL blind review is DISPATCHED in this turn**, both legs
-launched before either has reported, and neither is handed the other's
-findings.
+NEXT: **wait for review leg A, then consolidate.** Both legs were dispatched in
+one turn before either had reported, and neither is handed the other's findings.
 
 | | leg A | leg B |
 |---|---|---|
 | reviewer | `opus-phase-reviewer`, Opus 5 xhigh | Codex `gpt-5.6-sol` xhigh |
 | report path | `docs/signal-redesign-p4-phase.md` | `docs/signal-redesign-p4-codex.md` |
 | commit under review | `911305c5` | `911305c5` |
+| state | **RUNNING**, agent `a2f3558e29d7286e5`, file part-written and NOT yet committed | ✅ **LANDED**, exit 0, committed at `befa90c8` |
+| verdict | not in yet | 0 blocker, 4 major (M1 to M4), 4 minor (m1 to m4) |
+
+⚠️ **Leg A's file is being written by a running agent, so it is that agent's
+until it reports.** Do not edit it, do not commit it, and do not read a
+part-written copy as its verdict. If the agent dies before finishing, the
+partial file is evidence of a **loss to escalate**, not a report to consolidate.
 
 - **Scope, identical for both:** the decay, the emission predicate, and the
   weight plumbing, against the eight files `git diff --stat 1586a979 911305c5
