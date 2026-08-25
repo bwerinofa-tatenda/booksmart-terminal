@@ -190,6 +190,63 @@ def test_lifted_size_outweighs_resting_size():
     assert config.weight_loading_aggressive > config.weight_loading_passive
 
 
+@pytest.mark.parametrize(
+    ("field", "value", "why"),
+    [
+        # ZeroDivisionError inside `decayed` on the first episode, caught by
+        # `_feed_ledger` and logged once per episode forever. The ledger is
+        # dead and the process is healthy, which is the worst pairing.
+        ("decay_half_life_s", 0.0, "zero half-life divides by zero"),
+        # `0.5 ** (dt / -1800)` is `2 ** (dt / 1800)`, so evidence GROWS with
+        # age, the score pins at 1.0 permanently and `_prune` never prunes
+        # because magnitudes only increase.
+        ("decay_half_life_s", -1800.0, "negative half-life grows evidence"),
+        # Nothing is ever inside the window, so the confirm limb can never be
+        # satisfied and the gate is off in a way no log line distinguishes
+        # from tape that simply produced no fresh episode.
+        ("freshness_window_s", -1.0, "negative window admits nothing"),
+        # An INVALIDATED episode would file POSITIVE evidence and could then
+        # satisfy the confirm limb, which is exactly what locked decision 7
+        # forbids: a high long case confirmed at the moment a long failed.
+        ("invalidated_fraction", -0.5, "negative fraction inverts an invalidation"),
+        # An invalidation counting for more than the promotion it reverses.
+        ("invalidated_fraction", 1.5, "fraction above one outweighs a promotion"),
+        # Fires on every episode regardless of the case.
+        ("conviction_threshold", 0.0, "zero threshold is always met"),
+        # Never fires, and reads identically to quiet tape in the log.
+        ("conviction_threshold", 1.01, "threshold above one is never met"),
+        # Nothing is ever pruned and every move is reportable.
+        ("epsilon", -0.001, "negative epsilon prunes nothing"),
+        # A type that files no evidence at all, presenting as a pattern that
+        # fires and never moves the score.
+        ("weight_break_accept", 0.0, "zero weight files nothing"),
+        # Evidence FOR the case filed against it.
+        ("weight_stop_run_reclaim", -0.10, "negative weight files the wrong way"),
+    ],
+)
+def test_a_prior_outside_its_range_is_refused(field, value, why):
+    """Range validation, because `_section` only checks key NAMES.
+
+    `products/templates.py` validates that a key exists on the section and
+    `_pick` takes anything that is not `None`, so every value here is
+    reachable from a future `episodes:` block. None of them raises where it is
+    used: each one produces a ledger that runs, logs, and is wrong, and three
+    of them produce one that is silently dead while the process stays healthy.
+
+    Refused at construction so a bad block fails the boot it ships on rather
+    than the first episode after it. That is the louder failure and the one
+    an operator can act on.
+    """
+    with pytest.raises(ValueError, match=field):
+        LedgerConfig(**{field: value})
+
+
+def test_the_shipped_defaults_pass_their_own_validation():
+    """The positive control, and it is not free: validation written against
+    the priors could exclude a bound one of them sits exactly on."""
+    assert LedgerConfig().conviction_threshold == 0.60
+
+
 def test_template_section_overrides_the_default(tmp_path):
     p = tmp_path / "t.yaml"
     p.write_text("episodes:\n  conviction_threshold: 0.75\n", encoding="utf-8")

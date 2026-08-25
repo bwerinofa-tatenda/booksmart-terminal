@@ -2394,6 +2394,40 @@ def test_a_stub_ledger_is_not_silently_taking_the_failure_path():
     assert ledger.checked == [False]
 
 
+def test_the_ledger_lines_are_labelled_by_the_ledger():
+    """What makes the rebind below observable, rather than merely correct.
+
+    `BiasLedger.instrument` was assigned twice and read nowhere in `src`. The
+    rebind's own justification is that "a label that goes stale on a roll is a
+    log line naming a contract that is no longer trading", and there was no
+    such line: both ledger lines took the runner's copy, so the ledger's label
+    could go stale without a single log differing.
+
+    These two lines report the LEDGER's state - its changelog, its gate - so
+    they take the ledger's label. The arm desyncs the two deliberately,
+    because while they agree no assertion can tell which one was read, and a
+    divergence is exactly the condition the rebind exists to prevent: if it
+    ever happens, the log is where it has to be visible.
+    """
+    ledger = BiasLedger("GCZ6")
+    runner, _ = _runner(ledger=ledger)
+    ledger.instrument = "GCQ7"
+
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+
+    lines = [
+        entry
+        for entry in logs
+        if entry["event"] in ("episodes.ledger_changed", "episodes.emission_check")
+    ]
+    assert len(lines) >= 2
+    assert {entry["instrument"] for entry in lines} == {"GCQ7"}
+    # The row is still the runner's business and still carries the runner's
+    # label. This arm moves the two ledger lines and nothing else.
+    assert runner.instrument == "GCZ6"
+
+
 def test_a_contract_roll_rebinds_the_ledger_too():
     """The same pairing the detector list exists to enforce, one layer along.
 
