@@ -27,7 +27,7 @@ production: the episode layer is log-only and was not running over this tape.
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -332,3 +332,164 @@ def test_both_de8_arming_definitions_are_computable_from_the_rows() -> None:
     two_burst = sum(1 for event in rows if event.verdict is EpisodeVerdict.PROMOTED)
 
     assert (single_burst, two_burst) == (6, 4)
+
+
+# --- The boundaries and the branches real tape does not reach -----------------
+#
+# Forced by mutation. Six mutants survived the replayed windows above, and every
+# one of them is a case the captured tape happens not to contain: an event
+# landing exactly on a deadline or exactly on the band edge, a print straddling a
+# roll, an absorption that failed, a sweep that did not break. A window is
+# evidence about the population it was drawn from, which is why these are
+# hand-built rather than captured - the population is the reason they are
+# missing.
+
+_AT = datetime(2026, 8, 24, 19, 0, tzinfo=timezone.utc)
+
+
+def _built(instrument: str) -> LoadingDetector:
+    return LoadingDetector(
+        instrument=instrument,
+        config=load_concentration_config(
+            None,
+            price_anchor="last",
+            close_on_opposite=False,
+            tick_size=_TICK[instrument],
+        ),
+    )
+
+
+def _open_aggressive(detector: LoadingDetector, at: datetime, price: float = 4620.0):
+    return detector.on_trade(
+        at=at,
+        side="BUY",
+        price=price,
+        volume=25,
+        instant_regime="NEUTRAL",
+        confirmed_regime="NEUTRAL",
+    )
+
+
+def _hold(detector: LoadingDetector, at: datetime, price: float, outcome: str = "HELD"):
+    return detector.on_absorption(
+        at=at,
+        level_price=price,
+        outcome=outcome,
+        absorbing_side="SELL",
+        instant_regime="NEUTRAL",
+        confirmed_regime="NEUTRAL",
+    )
+
+
+def test_an_event_landing_exactly_on_the_deadline_expires() -> None:
+    """The window is closed at its own edge, and only an event ON the edge says
+    which side it falls.
+
+    Every expiry in the replayed windows above is noticed by a print well past
+    the deadline, so all of them pass on an exclusive comparison as readily as on
+    an inclusive one. The stamp is what makes this matter beyond a tick of
+    latency: an expiry is written AT the deadline, so an off-by-one here does not
+    move the row's timestamp, it decides whether the row exists on this event or
+    on some later one.
+    """
+    detector = _built("GCZ6")
+    assert _open_aggressive(detector, _AT) == []
+
+    resolved = detector.on_bar(closed_at=_AT + timedelta(seconds=CAMPAIGN_WINDOW_S))
+
+    assert [event.verdict for event in resolved] == [EpisodeVerdict.EXPIRED]
+    assert resolved[0].resolved_at == _AT + timedelta(seconds=CAMPAIGN_WINDOW_S)
+
+
+def test_a_roll_clears_the_clusterer_so_no_burst_spans_two_contracts() -> None:
+    """The roll resolves the campaign, and it also has to forget the prints.
+
+    The second print here is two seconds after the first at the same price, which
+    is well inside the burst timeout and the price tolerance, so a clusterer that
+    survived the roll would read it as extending the retired contract's burst.
+    That is not merely a stale burst: because a campaign opens on a burst START,
+    an extended burst opens nothing, so the first print on the new contract would
+    be swallowed silently rather than logged as the campaign it is.
+    """
+    detector = _built("GCZ6")
+    _open_aggressive(detector, _AT)
+
+    rolled = detector.reset(at=_AT + timedelta(seconds=1), new_instrument="GCG7")
+    assert [event.verdict for event in rolled] == [EpisodeVerdict.INVALIDATED]
+
+    assert _open_aggressive(detector, _AT + timedelta(seconds=2)) == []
+    tracked = detector.aggressive.tracked
+    assert tracked is not None
+    assert tracked.instrument == "GCG7"
+    assert tracked.opened_at == _AT + timedelta(seconds=2)
+
+
+def test_a_hold_exactly_at_the_band_edge_still_arms_the_campaign() -> None:
+    """The band is inclusive at its own edge, and ES is the instrument that can
+    say so exactly: four ticks of 0.25 is 1.00, and both prices below are
+    representable, so the comparison is the rule rather than a rounding artefact.
+
+    The replayed l4 window arms at one tick of drift, a quarter of the band, so
+    it passes whichever way the edge falls.
+    """
+    detector = _built("ESU6")
+    assert _hold(detector, _AT, 7674.5) == []
+
+    resolved = _hold(detector, _AT + timedelta(seconds=60), 7675.5)
+
+    assert [event.verdict for event in resolved] == [EpisodeVerdict.PROMOTED]
+    assert _phases(resolved[0]) == ["ABSORB_ONE", "ARMED_PASSIVE"]
+
+
+def test_a_hold_outside_the_band_neither_arms_nor_reopens() -> None:
+    """The other half of the same rule, and it fails in two directions at once.
+
+    A same-side hold at a different level is a different level being defended.
+    Arming on it would merge two campaigns into one row; reopening on it would
+    discard the campaign already in flight with no row at all, which is the
+    denominator hole locked decision 3 rules against. The assertion is on the
+    tracked candidate rather than on the absence of a row, because the second
+    failure produces no row either.
+    """
+    detector = _built("ESU6")
+    _hold(detector, _AT, 7674.5)
+
+    assert _hold(detector, _AT + timedelta(seconds=60), 7680.0) == []
+
+    tracked = detector.passive.tracked
+    assert tracked is not None
+    assert tracked.opened_at == _AT
+    assert tracked.level_price == pytest.approx(7674.5)
+
+
+@pytest.mark.parametrize("outcome", ["BROKEN", "REJECTED"])
+def test_an_absorption_that_did_not_hold_opens_nothing(outcome) -> None:
+    """The detector's subject is a level being DEFENDED, and the same detector
+    publishes all three outcomes on that axis. A level that broke, or one whose
+    absorption was rejected, is the opposite evidence, so admitting either would
+    log the pattern's own counterexample as an instance of it."""
+    detector = _built("ESU6")
+
+    assert _hold(detector, _AT, 7674.5, outcome=outcome) == []
+    assert detector.passive.tracked is None
+
+
+def test_a_sweep_that_did_not_break_leaves_the_campaign_open() -> None:
+    """What contradicts a passive campaign is the level GIVING WAY, not a sweep
+    arriving near it.
+
+    The live sweep detector emits only ``BROKEN`` today, so this arm pins the
+    rule rather than a case the feed currently produces. It is worth pinning
+    anyway: the field is a plain string carrying an outcome vocabulary that has
+    already grown once on the absorption side, and the direction of the failure
+    is the expensive one, killing a campaign on evidence that the level held.
+    """
+    detector = _built("ESU6")
+    _hold(detector, _AT, 7674.5)
+
+    resolved = detector.on_sweep(
+        at=_AT + timedelta(seconds=60), level_price=7674.5, outcome="HELD"
+    )
+
+    assert resolved == []
+    assert detector.passive.tracked is not None
