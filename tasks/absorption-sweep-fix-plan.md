@@ -1,7 +1,7 @@
 # Absorption / sweep emission-quality fix plan
 
 ```
-STATUS: Phases 0-3 COMPLETE — council dispatched, deploy pending its verdict
+STATUS: Phases 0-3 COMPLETE — all 3 reports landed and committed, UNREAD
 LAST UPDATED: 2026-08-25
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
@@ -20,7 +20,29 @@ DONE:
     for the five evaluations they depend on (0cbfdcb4). Allocated AFTER the
     dispatch rather than in the turn each call was taken, which is late by
     D373; recorded here rather than backdated.
-NEXT: Phase 4 step 1 — TWO COUNCIL AGENTS ARE RUNNING as of 2026-08-25.
+NEXT: Phase 4 step 2 — READ the three reports, which are on disk and
+  committed at e6143432 and have NOT been read by anyone:
+    docs/absorption-sweep-council-2026-08-25.md        (33.5 KB, opus)
+    docs/absorption-sweep-council-codex-2026-08-25.md  (10.6 KB, codex)
+    docs/absorption-sweep-scope-review.md              (11.4 KB, scope)
+  ⚠️ CHECK EACH FOR TRUNCATION BEFORE TRUSTING IT. Both Claude-side
+  agents died on a monthly spend limit immediately after writing, and
+  each one's last words suggest it may have been mid-write: the opus
+  leg's was "Now writing my blind leg in full" and the scope agent's
+  was "Let me record the confirmed findings before continuing". A
+  report that stops before its verdict line, or whose scope review is
+  missing one of its three required headings (Missing / Unasked /
+  Misread), is PARTIAL and its silence is not coverage. Re-dispatch
+  the missing part rather than reading an absence as a clean axis.
+  The codex leg is a separate process on separate billing and was
+  unaffected by the limit.
+  Full suite at that commit: 6653 passed, 27 skipped, 0 failed
+  (8m54s, PYTHONPATH=src). Ruff --no-cache clean on the sprint paths.
+  So completion criterion 4's mechanical half is GREEN; criteria 1-3
+  still need the deploy and the soak.
+
+  PRIOR DISPATCH RECORD, kept because the reports cite against it:
+  Phase 4 step 1 — TWO COUNCIL AGENTS WERE RUNNING as of 2026-08-25.
   Dispatched concurrently and blind to each other; both return findings,
   not edits. A resume cannot rebuild this from the tree, so:
     - Opus leg  -> docs/absorption-sweep-council-2026-08-25.md
