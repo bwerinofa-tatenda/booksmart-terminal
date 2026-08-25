@@ -199,13 +199,25 @@ def _absorption(
     )
 
 
-def _trade(at: datetime, price: float, instrument: str = "GCZ6") -> TradeEvent:
+def _trade(
+    at: datetime,
+    price: float,
+    instrument: str = "GCZ6",
+    volume: int = 1,
+    side: Side = Side.BUY,
+) -> TradeEvent:
+    """The default is one lot, which is BELOW the large-print floor on purpose.
+
+    Every arm written before LOADING existed uses this builder as a minute clock,
+    and a default at or above the floor would quietly turn all of them into
+    loading tape as well.
+    """
     return TradeEvent(
         instrument=instrument,
         exchange_timestamp=at,
         price=price,
-        volume=1,
-        side=Side.BUY,
+        volume=volume,
+        side=side,
     )
 
 
@@ -1451,3 +1463,202 @@ def test_a_contract_roll_rebinds_break_accept_as_well():
 
     (row,) = _break_accept_rows(writer)
     assert row["instrument"] == "GCG7"
+
+
+# --- P3: the LOADING routing --------------------------------------------------
+#
+# The detector is replayed against real tape in `test_loading.py`, which hands it
+# the fields it wants. These arms are the other half of the same question the
+# STOP_RUN_RECLAIM block above asks: whether the live streams reach those fields
+# at all, and whether each route sits where the guards around it require.
+#
+# Three of them are about POSITION rather than about presence, and each names a
+# way the route can be present and still wrong: the trade route below the
+# out-of-order guards, the sweep route above the level match, and the bar route
+# inside the minute close.
+
+_LOAD_AT = datetime(2026, 8, 21, 6, 45, tzinfo=_UTC)
+
+
+def _loading_rows(writer: _SpyWriter) -> list[dict]:
+    return [
+        row
+        for _, row in writer.calls
+        if row["episode_type"] in ("LOADING_AGGRESSIVE", "LOADING_PASSIVE")
+    ]
+
+
+def _quiet(runner: EpisodeRunner, at: datetime | None = None) -> None:
+    """The regime the aggressive mode's open gate admits. Passive has no gate,
+    so the arms that exercise it set a trending pair instead."""
+    runner.on_svi_update(_svi(at or _LOAD_AT, "NEUTRAL", "NEUTRAL"))
+
+
+def test_two_large_prints_on_one_side_reach_an_armed_campaign():
+    """The whole aggressive route in one arm: the size, the side, the price and
+    the regime pair all have to survive the trip from ``TradeEvent`` to the
+    detector, and the row is what proves it.
+
+    Twenty seconds apart is four burst timeouts, so the second print starts a
+    second burst rather than extending the first. That is the arming condition
+    Q-LOAD.1 states, and it is why the two prints cannot simply be adjacent.
+    """
+    runner, writer = _runner()
+    _quiet(runner)
+
+    runner.on_trade(_trade(_LOAD_AT.replace(second=10), 4620.0, volume=25))
+    runner.on_trade(_trade(_LOAD_AT.replace(second=30), 4620.0, volume=25))
+
+    (row,) = _loading_rows(writer)
+    assert row["episode_type"] == "LOADING_AGGRESSIVE"
+    assert row["verdict"] == "PROMOTED"
+    assert row["side"] == "LONG"
+    assert row["level_price"] == 4620.0
+    assert row["resolved_at"] == _LOAD_AT.replace(second=30)
+    assert row["confirmed_regime"] == "NEUTRAL"
+
+
+@pytest.mark.parametrize(
+    ("volume", "opens"),
+    [(20, True), (19, False)],
+    ids=["at-the-floor", "under-the-floor"],
+)
+def test_the_print_size_floor_decides_what_reaches_the_detector(volume, opens):
+    """Locked decision 8's twenty contracts, and the boundary rather than a
+    comfortable pair: the floor is stated as at-or-above, so nineteen and twenty
+    are the two prints that tell a ``>=`` from a ``>``.
+
+    Asserted on the tracked candidate rather than on a row, because a print that
+    opens a campaign writes nothing until something resolves it. A row-only
+    assertion here would pass on a floor that admitted neither print.
+    """
+    runner, _ = _runner()
+    _quiet(runner)
+
+    runner.on_trade(_trade(_LOAD_AT.replace(second=10), 4620.0, volume=volume))
+
+    assert (runner.loading.aggressive.tracked is not None) is opens
+
+
+def test_a_sweep_that_matches_no_level_still_contradicts_a_campaign():
+    """The sweep route takes the sweep's own price and sits ABOVE the level
+    match, and both halves are load-bearing.
+
+    A passive campaign's level came off an ``AbsorptionEvent``, which is a traded
+    price rather than a grid level, so matching the sweep to the grid first would
+    compare two vocabularies and hand the detector a level its candidate was
+    never opened at. Worse, a sweep matching no grid level at all returns early,
+    and this arm is that case: no level is ever published, so a routing placed
+    after the match writes nothing and the campaign survives the level giving
+    way. The detector applies its own identity band.
+
+    The trending pair is deliberate too. Passive has no regime gate, so this is
+    also the arm that shows the pair is recorded without being read.
+    """
+    runner, writer = _runner()
+    runner.on_svi_update(_svi(_LOAD_AT, "TRENDING_LONG", "TRENDING_LONG"))
+
+    runner.on_absorption(_absorption(_LOAD_AT.replace(second=40), 4620.0, Side.SELL))
+    runner.on_sweep(_sweep(_LOAD_AT.replace(minute=46, second=10), 4620.2, Side.BUY, 6.0))
+
+    assert runner.levels == {}
+    (row,) = _loading_rows(writer)
+    assert row["episode_type"] == "LOADING_PASSIVE"
+    assert row["verdict"] == "INVALIDATED"
+    assert row["side"] == "SHORT"
+    assert row["level_price"] == 4620.0
+    assert row["resolved_at"] == _LOAD_AT.replace(minute=46, second=10)
+    assert row["confirmed_regime"] == "TRENDING_LONG"
+
+
+def test_a_quiet_campaign_expires_on_a_minute_close():
+    """A campaign nobody is adding to has no next print of its own to notice its
+    deadline on, and an hour of silence is exactly what EXPIRED records. The
+    minute close is the only clock this layer has, so the bar route is what
+    turns that silence into a row.
+
+    Every print after the opening one is a single lot, below the floor, so none
+    of them can reach the detector directly. Without the bar route there is no
+    row at all.
+    """
+    runner, writer = _runner()
+    _quiet(runner)
+
+    runner.on_trade(_trade(_LOAD_AT.replace(second=10), 4620.0, volume=25))
+    # Closes 06:45 at 06:46:00, an hour short of the deadline.
+    runner.on_trade(_trade(_LOAD_AT.replace(hour=7, minute=46, second=30), 4620.0))
+    # Closes 07:46 at 07:47:00, which is past it.
+    runner.on_trade(_trade(_LOAD_AT.replace(hour=7, minute=47, second=30), 4620.0))
+
+    (row,) = _loading_rows(writer)
+    assert row["verdict"] == "EXPIRED"
+    assert row["resolved_at"] == _LOAD_AT.replace(hour=7, minute=45, second=10)
+
+
+def test_a_print_from_a_closed_minute_never_reaches_the_detector():
+    """The trade route sits at the BOTTOM of ``on_trade``, below both
+    out-of-order guards, and that position is the arm.
+
+    Both things the detector holds refuse a backwards stamp. The clusterer would
+    read a late print as extending whichever burst is open, at a price and a
+    distance that never happened; ``resolve`` raises outright on a transition
+    behind the one before it, which here would take the whole handler out. A
+    route at the top of the handler turns this arm into an error rather than a
+    failure, which is the loudest possible way to be wrong.
+    """
+    runner, writer = _runner()
+    _quiet(runner)
+
+    runner.on_trade(_trade(_LOAD_AT.replace(second=10), 4620.0, volume=25))
+    # Rolls the minute over, so 06:45 is judged and closed.
+    runner.on_trade(_trade(_LOAD_AT.replace(minute=46, second=30), 4620.0))
+    # A large print from the minute already closed, arriving late.
+    runner.on_trade(_trade(_LOAD_AT.replace(second=50), 4640.0, volume=25))
+
+    assert _loading_rows(writer) == []
+    tracked = runner.loading.aggressive.tracked
+    assert tracked is not None
+    assert tracked.level_price == 4620.0
+
+
+def test_seeding_drops_the_tape_loading_would_open_on():
+    """Both routes open a candidate, so both are gated. The second half is the
+    control: the same two events ungated open both campaigns, so the arm cannot
+    pass on a runner that never routes anything at all."""
+    runner, writer = _runner()
+    _quiet(runner)
+
+    runtime_flags.set_seeding_active(True)
+    try:
+        runner.on_trade(_trade(_LOAD_AT.replace(second=10), 4620.0, volume=25))
+        runner.on_absorption(_absorption(_LOAD_AT.replace(second=20), 4610.0, Side.SELL))
+    finally:
+        runtime_flags.set_seeding_active(False)
+
+    assert writer.calls == []
+    assert runner.loading.aggressive.tracked is None
+    assert runner.loading.passive.tracked is None
+
+    runner.on_trade(_trade(_LOAD_AT.replace(second=30), 4620.0, volume=25))
+    runner.on_absorption(_absorption(_LOAD_AT.replace(second=40), 4610.0, Side.SELL))
+
+    assert runner.loading.aggressive.tracked is not None
+    assert runner.loading.passive.tracked is not None
+
+
+def test_the_drain_resolves_both_loading_modes():
+    """The detector is in the lifecycle tuple, so the shutdown drain reaches it.
+    A campaign open at exit with no row is the same denominator hole the drain
+    was built for, reached by a fourth route."""
+    runner, writer = _runner()
+    _quiet(runner)
+
+    runner.on_trade(_trade(_LOAD_AT.replace(second=10), 4620.0, volume=25))
+    runner.on_absorption(_absorption(_LOAD_AT.replace(second=20), 4610.0, Side.SELL))
+
+    runner.drain(at=_LOAD_AT.replace(minute=46))
+
+    assert sorted((row["episode_type"], row["verdict"]) for row in _loading_rows(writer)) == [
+        ("LOADING_AGGRESSIVE", "INVALIDATED"),
+        ("LOADING_PASSIVE", "INVALIDATED"),
+    ]
