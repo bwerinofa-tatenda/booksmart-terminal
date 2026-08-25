@@ -2784,6 +2784,32 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
   populating the moment specialists are ever re-enabled, with no code change. Full reasoning and the
   rejected Option B (it re-arms a fatal boot gate at `main.py:2815`, and agreement without a chance
   baseline is uninterpretable) are D34 in `docs/mech-sprint-decision-log.md`. `in-progress`
+- **Absorption and sweep emission-quality soak (opened 2026-08-25, serves D391 to D396).** After the
+  sprint deploys, soak **3 to 5 RTH days**, then re-run audit Probe 2 from
+  `docs/absorption-sweep-audit-2026-08-25.md` against the new band constants and close **DE-25 to
+  DE-29**. Three binary criteria, from `tasks/absorption-sweep-fix-plan.md`: **(1)** post-fix sweeps
+  are 100% one-sided on every product, which is a gate property rather than a statistic;
+  **(2)** label truth, meaning every post-fix SWEEP carries `|displacement_ticks| > break_band` and
+  every post-fix HELD carries `|displacement_ticks| <= hold_band` at the P0.2 values; **(3)** no
+  product's sweep channel goes fully dark for 3 consecutive RTH days.
+  📏 **The pre-fix baselines to compare against, so the soak is a check rather than a fresh
+  investigation.** Sweeps over 10 days: ES 165, GC 159, NQ 131, one-sided at 19%, 91%, and 63%.
+  Absorption outcomes: ES 105 HELD against 21 REJECTED, GC 19 against 88, NQ 31 against 41.
+  `refill_ratio` NULL on 63-74% of HELD. RATIO emissions, 2 across all three products.
+  ⚠ **Criterion 2 is currently UNACHIEVABLE by construction and that is a council blocker, not a
+  soak result.** The RATIO path emits `outcome="BROKEN"` on `directional > hold_band_ticks`, which
+  after the recalibration fires at ES 3, GC 7, and NQ 14 ticks against break bands of 13, 40, and
+  95, so every RATIO sweep violates the criterion. Fix it before the soak starts or the soak
+  measures a known failure. Opus council leg finding O2.
+  ⚠ **Criterion 3 is a floor on emission and deliberately not a target**, because nobody knows how
+  many sweeps a healthy day holds. It catches the one-sidedness gate having eaten a product without
+  asserting a rate. The arithmetic prediction from the one-sided shares above is that GC barely
+  moves, ES loses roughly four fifths of its sweeps, and NQ about a third; a drop materially larger
+  than that on any product is a defect rather than the gate working.
+  ⚠ **A HELD-channel twin is owed and does not exist.** Three forces move the HELD rate at once,
+  which are the wider break band, the wider hold band, and the `refill_ratio` change tightening a
+  gate that used to auto-pass on NULL, and only the sweep channel has a darkness watch. Opus council
+  leg finding O8. `blocked` on the deploy, which is itself blocked on the two council blockers.
 
 ---
 
