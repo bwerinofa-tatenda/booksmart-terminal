@@ -1,5 +1,6 @@
 #!/bin/sh
-# Refuse a commit whose staged Python fails ruff.
+# Refuse a commit that introduces encoding damage, or whose staged Python fails
+# ruff. Two gates, in that order, and the order is load-bearing: see below.
 #
 # Why this exists: AGENTS.md has always required `ruff check src scripts tests`
 # before a commit, and on 2026-08-05 two committed test files were found with
@@ -26,6 +27,30 @@
 # session's back.
 
 set -e
+
+# ENCODING GATE. Runs FIRST, and over every staged path rather than Python
+# alone, which is why it sits above the Python-only early exit below. That exit
+# returns 0 as soon as no .py file is staged, so an encoding check placed after
+# it would be skipped entirely by a commit touching markdown, YAML or
+# PowerShell. Both recorded incidents happened to hit .py files; nothing about
+# the failure is specific to Python.
+#
+# Why it exists: twice a tracked file has been read as cp1252 and written back
+# as UTF-8, turning every non-ASCII character into a multi-character run.
+# 63370a2 did it to mech_dimensions.py; 1ab935cc did it to monitoring/
+# service.py, taking 25 em dashes, 439 box-drawing rules and 3 arrows across 37
+# lines, three of which are Telegram alert templates. Every gate in place was
+# blind to both, because the damage lands in comments, docstrings and strings
+# nothing asserts on: the suite stays green and ruff stays clean.
+if [ ! -f scripts/check_encoding.py ]; then
+    echo "pre-commit: scripts/check_encoding.py is missing." >&2
+    echo "pre-commit: without it the encoding gate silently passes, which is" >&2
+    echo "pre-commit: exactly what it exists to stop. Restore it rather than" >&2
+    echo "pre-commit: committing past it." >&2
+    exit 1
+fi
+
+python scripts/check_encoding.py || exit 1
 
 files=$(git diff --cached --name-only --diff-filter=ACM -z -- '*.py' | tr '\0' '\n')
 [ -z "$files" ] && exit 0
