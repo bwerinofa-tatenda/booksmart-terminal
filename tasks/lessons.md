@@ -247,6 +247,21 @@ COPY alembic/ alembic/
 `ADD`, no second `FROM`; one word on one line. That is the whole argument for skipping flag-shaped
 fields rather than trusting position.
 
+✅ **Confirmed by a4 end to end, which is a step past comparing path lists and is the version worth
+keeping.** On 9b's minimal Dockerfile, in a throwaway repo, with a commit that changes
+`src/app.py` and nothing else:
+
+```
+naive scope    -> 0 commit(s)
+hardened scope -> 2 commit(s)
+```
+
+**Git does not complain that `--chown=app:app` matches nothing.** It sits after the `--` as an
+ordinary pathspec, matches no file, and contributes silently. So the finished sentence is not "the
+path list is wrong", it is: **the deploy gate returns a clean zero on a tree where the application
+source just changed.** That is the failure in the form it would actually reach somebody, and it is
+indistinguishable from a real all-clear at the terminal.
+
 📌 **Note what the pattern across all four defects is, because it is the transferable part.** Every
 one was found by RUNNING a check rather than reading it, and every one was silent: two wrong path
 lists, an inert `--until`, and now a flag eaten as a pathspec. A pathspec matching nothing is not an
