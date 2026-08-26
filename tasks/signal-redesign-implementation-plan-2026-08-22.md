@@ -2935,16 +2935,17 @@ OPEN:
 
 ### P6 PROGRESS (live; update after every step that changes disk)
 
-STATUS: **P6 steps 1 to 5 of 6 done, plus an unplanned step 5b that closed a
-defect step 5 created. Mutation-gated at 32 of 32 across the phase, with two
-survivors that were resolved in opposite ways on purpose. Step 6, the gate, is
-next.** Started 2026-08-26 under the same autonomy release. P6 is
+STATUS: **P6 code is DONE and the step-6 gate is GREEN on all five legs. Six
+steps plus an unplanned 5b that closed a defect step 5 created, mutation-gated
+at 32 of 32 across the phase with two survivors resolved in opposite ways on
+purpose. Both phase reviews are DISPATCHED and outstanding - P6's, and P5's,
+which was never recorded. Nothing else blocks P7.** Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
 this phase carries it to a screen. No detector changes, no ledger changes, no
 new prior.
 
-LAST UPDATED: 2026-08-26, after step 5b's mutation pass closed at 5 of 5.
+LAST UPDATED: 2026-08-26, after the step-6 gate closed green on all five legs.
 
 🔀 **THE PUSH SUSPENSION IS LIFTED and a task ends at the commit AND the push
 again.** Operator ruling relayed by the peer session and verified in the tracked
@@ -2971,7 +2972,16 @@ then a clean `## main...origin/main`, at exit 255. Read the output, not the code
 The 2026-08-26 deploy is stamped `2026-08-26T06:24:58Z` from `98c2488c`, which
 is **before** the first P6 commit at 08:27. Measured by the peer session with
 `git merge-base --is-ancestor`: P5's `0b792e30` and `f0117977` are IN, and
-`273829d3` onward are OUT. So the process now emitting `episodes.ledger_priors`
+`273829d3` onward are OUT.
+✅ **RE-MEASURED INDEPENDENTLY at the step-6 gate rather than carried forward**,
+because AGENTS.md rules that a deploy lag rots from both ends and is the one
+figure guaranteed stale by the time it is needed. `docker image inspect
+booksmart-booksmart --format '{{.Created}}'` still returns
+`2026-08-26T06:24:58.905419676Z`, and five P6 shas spanning every step
+(`273829d3`, `00bc7344`, `99487182`, `a403a93c`, `56d3881f`) each report
+in-image=False. **A rebuild would ship 6 commits** against the Dockerfile-derived
+path list - far fewer than the 16 P6 shas, because `tests/` and `frontend/` are
+in no image. So the process now emitting `episodes.ledger_priors`
 and `episodes.emission_check` in production is running the P5 tree **without**
 the P6 broadcast seam. Looking for episode frames on the production bus and
 finding none is that, not a defect. A later rebuild picks them up; nothing
@@ -3277,14 +3287,28 @@ updated in the same turn:
    stale by one before this phase touched it.
 ~~5. The frontend wiring.~~ **DONE**, `a403a93c`, plus the unplanned 5b at
    `e8e2b7c8`, `56d3881f`, `f4a807ba`.
-6. **The gate.** `PYTHONPATH=src python -m pytest tests -q`,
-   `python -m ruff check --no-cache src scripts tests`, `npm run typecheck`,
-   `npx vitest run`, and `python scripts/vale_changed.py` on touched prose.
-   ⚠️ The Python suite runs past the 10-minute foreground cap - launch it with
-   `run_in_background` rather than watching it time out. The HEAD/porcelain
-   bracket from step 3 applies: a peer session shares this tree, so record HEAD
-   either side of the run and prove any delta inert rather than waving it
-   through.
+~~6. The gate.~~ **DONE and GREEN, all five legs:**
+
+   | leg | result |
+   |---|---|
+   | `PYTHONPATH=src python -m pytest tests -q` | **6891 passed, 27 skipped** in 597.30s, exit 0 |
+   | `python -m ruff check --no-cache src scripts tests` | All checks passed, exit 0 |
+   | `npm run typecheck` | clean, exit 0 |
+   | `npx vitest run` | **147 files / 1645 tests passed** in 128.39s |
+   | `python scripts/vale_changed.py --base ec9b8206` | **0 on changed lines**, 30 suppressed as pre-existing |
+
+   ⚠️ The Python suite runs past the 10-minute foreground cap at 9:57 - launch it
+   with `run_in_background` rather than watching it time out.
+   ⚠️ **The HEAD/porcelain bracket TRIPPED again and the run was kept, on a
+   measurement rather than on a judgement call**, exactly as in step 3. HEAD
+   moved `d66b12ec` to `95e8f856` mid-run. `git diff --name-only` between them
+   returns `docs/work-inventory.md` (a peer session's D421) and this file; the
+   same filter counts **zero** `.py` files under `src`, `scripts` or `tests`, so
+   `pytest tests` collects none of it and `ruff check src scripts tests` reads
+   none of it. Prove the delta inert or re-run - do not wave it through.
+   ⚠️ Vale found 2 alerts on lines this phase's own log added, and both were
+   fixed rather than suppressed: an Oxford comma, and `previously-hyphenated`
+   where Google's `LyHyphens` rule wants no hyphen after an `-ly` adverb.
 7. **The phase review.** ⏳ **DISPATCHED, both legs, this turn.** Two
    `opus-phase-reviewer` agents launched concurrently and blind to each other.
    The four facts a resume cannot re-derive, per the workflow-log ruling:
