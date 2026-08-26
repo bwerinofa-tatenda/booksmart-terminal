@@ -2935,14 +2935,24 @@ OPEN:
 
 ### P6 PROGRESS (live; update after every step that changes disk)
 
-STATUS: **P6 step 1 of 6 done, gate-green and mutation-gated. Step 2 (the
-serializer) is next.** Started 2026-08-26 under the same autonomy release. P6 is
+STATUS: **P6 steps 1 and 2 of 6 done, gate-green and mutation-gated at 9 of 9.
+Step 3 (the history route) is next.** Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
 this phase carries it to a screen. No detector changes, no ledger changes, no
 new prior.
 
-LAST UPDATED: 2026-08-26, after step 1's mutation pass closed at 3 of 3.
+LAST UPDATED: 2026-08-26, after step 2's mutation pass closed at 6 of 6.
+
+⚠️ **NONE OF THE P6 COMMITS ARE IN THE RUNNING IMAGE, and P7 turns on this.**
+The 2026-08-26 deploy is stamped `2026-08-26T06:24:58Z` from `98c2488c`, which
+is **before** the first P6 commit at 08:27. Measured by the peer session with
+`git merge-base --is-ancestor`: P5's `0b792e30` and `f0117977` are IN, and
+`273829d3` onward are OUT. So the process now emitting `episodes.ledger_priors`
+and `episodes.emission_check` in production is running the P5 tree **without**
+the P6 broadcast seam. Looking for episode frames on the production bus and
+finding none is that, not a defect. A later rebuild picks them up; nothing
+blocks one.
 
 DONE:
 - `03915bc5` `tasks(p6): open the dashboard tape phase` - this block.
@@ -2966,6 +2976,41 @@ DONE:
   same two, 2 failed / 326 passed.
 - Full suite green at `6861 passed, 27 skipped in 613.25s`, taken before the P6
   seam landed, which is what confirms P5's `booksmart.research` package move.
+  The peer session's independent run agreed at the same point.
+
+Step 2, the serializer and the server wiring:
+
+- `56fe8899` `test(p6): pin the EPISODE wire shape` - RED at 36 failed / 256
+  passed. Five are the new arms; the other 31 are every parametrized contract
+  arm, because `_serializer_event_payloads` builds the whole map per call and
+  raised partway through. The `ws_contract.json` entry is in the RED commit on
+  purpose: the contract is the requirement, the serializer is what satisfies it.
+- `00bc7344` `feat(p6): serialize the resolved episode for the tape` - GREEN,
+  `tests/episodes` plus `tests/websocket` 620 passed.
+- `a6c9dac7` / `021fbe95` - the replay class, red then green. EPISODE is a RING
+  of 50 mirroring REGIME_TRANSITION, not latest-only. ⚠️ **`_buffer_message`
+  drops an unregistered type by returning rather than raising**
+  (`server.py:702-709`), so without this the tape came back empty on every
+  reconnect with nothing in a log to say why.
+- `240d8f83` `test(p6): kill the surviving subscription mutant` - see M9 below.
+- **Mutation pass 6 of 6 killed, but ONLY after one survived and was closed.**
+  M4 `ts` renamed to `resolved_at` - killed, 3 arms. M5 `verdict` as `str(...)`
+  rather than `.value` - killed. M6 the datetime left in the `transitions` pair
+  - killed by the `json.dumps` arm. M7 `priors` put back on the wire - killed.
+  M8 EPISODE moved to `_LATEST_ONLY_TYPES` - killed.
+  🔑 **M9 `EpisodeEvent` deleted from `EVENT_TYPES` SURVIVED at 293 passed**, and
+  this is the finding of the step. The serializer was still registered, the
+  topic still valid and the ring still sized, so every arm asserting a SHAPE
+  kept passing while no frame would ever reach a client: the tape dark, silently,
+  with nothing to grep for. `test_a_published_episode_reaches_the_replay_ring`
+  closes it by publishing the real event on the real bus and reading the ring,
+  which a membership assertion on the list would not - and it covers the two
+  failures either side of the subscription too, because `_on_event` catches its
+  own exceptions, so an unregistered serializer and an unknown topic also end as
+  an empty ring rather than a traceback. Re-applying M9 now fails on that arm
+  alone. **The precedent it improves on is `test_ws_server_wiring_additive`
+  (`tests/websocket/test_history_regime_transitions.py:302-309`), which asserts
+  membership; REGIME_TRANSITION has the same gap.**
 
 DECIDED (from the reconnaissance, so a resume does not re-derive them):
 
@@ -3047,12 +3092,8 @@ NEXT, each step red-committed then green-committed, path-scoped, this block
 updated in the same turn:
 
 ~~1. The runner seam.~~ **DONE**, see the three shas above.
-2. **The serializer.** Red: the EPISODE wire shape - `ts` from `resolved_at`,
-   `verdict` as its `.value`, `transitions` as `[[phase, iso], ...]`, no
-   `priors`. Green: `@register(EpisodeEvent)` in `serializers.py`, plus
-   `EVENT_TYPES` and `VALID_TOPICS` in `server.py` and the `EPISODE` entry in
-   `frontend/contract/ws_contract.json`. `tests/websocket/test_frontend_contract.py`
-   is the gate that ties those together.
+~~2. The serializer.~~ **DONE**, five shas above. It grew a replay ring, which
+   the step as written did not name.
 3. **The history route.** Red: `tests/websocket/test_history_pattern_episodes.py`,
    on the `test_history_regime_transitions.py` template. Green:
    `normalize_pattern_episode_history` plus the `_DomainSpec` entry.
