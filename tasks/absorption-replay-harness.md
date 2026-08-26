@@ -1,0 +1,135 @@
+# Absorption/sweep offline replay harness
+
+Sub-task of `tasks/absorption-sweep-fix-plan.md`. It exists to answer **DE-26** from stored history
+instead of waiting on a deploy and a soak.
+
+---
+
+## STATUS
+
+- **STATUS:** spec written, implementation not started
+- **LAST UPDATED:** 2026-08-26
+- **DONE:**
+  - Design facts measured against the tree and the production DB (this file, "What the harness must
+    reproduce"). No commit yet; nothing on disk but this spec.
+- **NEXT:** write `scripts/replay_absorption_offline.py` per the steps below, then run step 4's
+  bounded 30-minute smoke on GCZ6 before widening to 14 days.
+- **DECIDED:**
+  - Drive the **real** `AbsorptionDetector`, never a SQL re-implementation of candidate formation.
+  - Run on the **host** against the current tree, not inside the container. The image is 11-12
+    commits behind and `src/` is COPY'd, not mounted, so an in-container run would replay a stale
+    detector.
+  - Extract data with `psql \copy` to CSV under the scratchpad; the harness reads CSV, never the DB.
+  - Stub the order book. The import is `TYPE_CHECKING`-only, so duck typing is safe.
+- **OPEN:**
+  - The break-band decision itself stays the operator's. This harness produces the distribution the
+    decision needs; it does not change a band.
+
+---
+
+## The question
+
+D392 set the break bands from the **ambient 1-minute bar range**: ES 13, GC 40, NQ 95 ticks
+(`config/templates/{es-draft,gc-default,nq-draft}.yaml`, the `break_band_ticks` line in each).
+
+The gate those numbers land on is not an ambient range. `detector.py:321` is
+
+```python
+if abs(disp_ticks) > self.config.break_band_ticks:
+```
+
+where `disp_ticks` is one candidate's mid displacement **from its own anchor** (`:317`), over a
+45-second confirmation window. Those are different statistics, and DE-26 is the claim that the second
+is much smaller than the first, so much so that NQ's 95 exceeds its highest observed excursion (62
+ticks in 14 days) and NQ's sweep channel is dark by construction.
+
+**What the harness returns:** the distribution of `peak_displacement_ticks` over every resolved
+candidate, per product, from stored history. That is the population a break band is a threshold on,
+and it is the half that is censored today because the emitted half is selected by the very threshold
+being calibrated.
+
+## Why offline rather than the soak
+
+The `_record_fizzle` INFO log (`96c6d106`) is the in-production instrument for the same question, and
+it is correct, but it only starts producing in processes launched after a deploy. There is no deploy
+coming. Stored history already holds everything the measurement needs, because peak excursion is a
+function of the **mid** alone, and `public.bbo_quotes` has 260.6M rows of it.
+
+`scripts/replay_emission_decision.py` is the wrong instrument here and should not be extended for it:
+it replays stored `signals` rows, and the fizzle population is by definition what never became a
+signal.
+
+## What the harness must reproduce
+
+Measured 2026-08-26 against the tree and the production DB.
+
+| Fact | Where | Consequence for the harness |
+|---|---|---|
+| Candidate formation gates on volume alone: `acc.total_volume < self._effective_trigger()` | `detector.py:236` | The book is **not** needed to form candidates. Trades alone drive promotion. |
+| `anchor_mid is None` makes a candidate skip the scan entirely | `detector.py:315` | The BBO stream is **load-bearing**, not a refinement. No mid, no peak, no emission. |
+| `_get_mid_price` uses only `bbo.bid` and `bbo.ask`, and rejects `<= 0` | `detector.py:142-148` | The stub needs two floats per timestamp. Nothing else. |
+| `OrderBook` is imported under `if TYPE_CHECKING` | `detector.py:42-43` | A duck-typed stub is safe at runtime; no subclassing, no import of the real book. |
+| Exactly two book methods are ever called: `get_bbo()`, `get_level_volume(price, side_str)` | `detector.py:145`, `:153` | That is the whole interface to satisfy. |
+| `get_level_volume` returns `0` for a level it cannot see | `order_book.py:409-411` | The stub returning 0 is what the real book does for an invisible level; it is not a lie. |
+| `peak_displacement_ticks` is in the initial commit | `git log -S`, `a8bfc439` | The measurement does **not** depend on the undeployed `96c6d106`. |
+| `trades.side` is a smallint: `1 = BUY`, `2 = SELL` | `nats_feed.py:103-104`; verified on GCZ6, 2 days live: 141,164 / 145,829 | Decode explicitly. Balanced counts confirm it is neither inverted nor degenerate. |
+| `trades` carries `source` | `models.py:468-478` | Filter `source='live'`. The backfill writes synthetic rows. |
+| `bbo_quotes` timestamp column is `ts`, not `time` | schema, 39 child tables | Both tables use `ts`. |
+
+### The trap that would silently produce wrong numbers
+
+`load_absorption_config(template, tick_size=...)` takes `tick_size` from the **ProductSpec**, never
+from the template, and its own docstring says omitting it "keeps the GC default → byte-identical"
+(`config.py:778-795`). GC is 0.10 and ES/NQ are 0.25. Omit the argument for NQ and every displacement
+in the run is inflated 2.5x, which is exactly the direction that would make DE-26 look refuted.
+
+**So the harness resolves the config through the product profile and asserts the tick size before
+replaying anything.** An assertion, not a comment.
+
+## Limits, recorded rather than discovered later
+
+1. **Candidate formation is incomplete.** `public.trades` has permanent RTH holes (120-371 of 390 RTH
+   minutes a day). The distribution survives that; a **count** would not. Report shape, never
+   "N sweeps would have fired per day".
+2. **The refill bucket cannot be rebuilt.** `bbo_quotes` holds top-of-book sizes only, not depth at
+   the candidate's price, so `anchor_bid_volume`/`anchor_ask_volume` stay 0, `refill_ratio` stays
+   `None` (`detector.py:485`), and `None` passes the HELD gate by default. IMPACT, REJECTED and RATIO
+   replay faithfully; the refill half of HELD does not.
+3. **This reconstructs what the detector WOULD have seen**, not what it did see. It is a
+   counterfactual over stored inputs, and it should be labelled that way wherever its numbers land.
+
+## Steps
+
+Each step names its own verification. Nothing is marked done without the check.
+
+1. **Extract.** `psql \copy` two CSVs per instrument+window into the scratchpad: trades
+   (`source='live'`) and bbo_quotes, both ordered by `ts`. Bind `statement_timeout` in the launching
+   call, per `593088fa`; the soak is live and an unbounded aggregate on this DB has already cost one
+   incident this sprint.
+   *Verify:* row counts printed and non-zero; first and last `ts` inside the requested window.
+2. **Stub + merge.** `_ReplayBook` with the two methods. Walk trades in order, advancing a BBO cursor
+   to the newest quote at or before each trade's `ts`.
+   *Verify:* a unit test that the cursor never advances past the trade timestamp, and that a trade
+   before the first quote yields no mid (so the candidate is correctly skipped rather than anchored
+   on a future quote).
+3. **Drive the detector.** Resolve the real per-product config with the explicit `tick_size`
+   assertion, wrap `_record_fizzle` and the three emit methods to capture
+   `(reason, price, final_disp, peak, refill)`, and `await detector.on_trade(...)` per row.
+   *Verify:* on a 30-minute GCZ6 window, candidates are formed and resolved, and the captured count
+   equals fizzles + emissions with nothing lost.
+4. **Smoke, then widen.** One 30-minute GCZ6 window end to end before any 14-day run.
+   *Verify:* the percentile table prints; re-running the same window gives identical numbers
+   (deterministic, per `diagnose` Phase 1).
+5. **Report.** Percentiles of `peak_displacement_ticks` per product against that product's current
+   band, plus the share of resolved candidates that clear it.
+   *Verify:* the prediction is written down **before** the 14-day run, per the `diagnose` measurement
+   branch. Predicted now: NQ's p99 sits below 95, GC's p90 sits near 40, ES's p90 sits near 13.
+
+## Prediction, stated before the measurement
+
+DE-26 is currently a hypothesis with one supporting number (NQ's 62-tick maximum over 14 days). If it
+is right, the 14-day run shows NQ's entire peak-excursion distribution below its 95-tick band, so the
+NQ sweep channel emits nothing whatever the flow does. If it is wrong, NQ shows a tail above 95 and
+the band is merely strict.
+
+Writing this down first is what makes the result a verdict rather than a confirmation.
