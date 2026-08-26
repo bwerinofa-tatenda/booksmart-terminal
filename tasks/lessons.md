@@ -4894,6 +4894,24 @@ afterwards. This is the same lesson the heatmap plan already learned twice in on
 legs, one level finer: there it was a leg going stale between sessions, here it is a leg going stale
 between two commands of the same leg.
 
+⚠️ **`bias-ledger-accumulator` corrected this the same afternoon and the correction is the sharper
+half: the hazard runs the OTHER way too, and that direction is silent.** A red arm at least prompts
+the question. A **green** arm at a sha that is not your HEAD produces no signal at all, so the check
+cannot be something you reach for when a result looks odd - it has to run unconditionally. Print HEAD
+**before and after** the leg, in the same command.
+
+🔑 **And then the refinement that makes that rule survivable here, measured on the very next run.**
+Taken literally, HEAD-moved-means-void fires on almost everything: my re-run went in at `08677b6a`
+and came out at `75a5e37c` because a peer landed `tasks(p6): record the rev 2 findings and close A1`
+mid-run. That leg was **not** void. `git log 08677b6a..75a5e37c -- frontend/` was empty and
+`git status --porcelain -- frontend/` was empty, so nothing the four arms read had moved, and the leg
+certifies `08677b6a`'s frontend state which is still current at `75a5e37c`. **Three sessions commit
+markdown continuously here, so a rule that voids on any HEAD movement voids nearly every run - and a
+check that cries wolf gets dropped exactly when it matters.** So: print HEAD before and after, and
+when they differ, run a scoped diff over what that leg actually reads. Empty scoped diff means the
+leg stands and certifies the newer sha as well. That keeps the silent-green property the correction
+was protecting without firing on a `docs/` commit.
+
 🔑 **The thread joining all three: on a tree three sessions write with no branches, every fact about
 "the tree" has a timestamp, and a command that does not print one is not evidence.** Not the
 authorship, not the pass, not the red. What made the whole episode recoverable was that the peers
