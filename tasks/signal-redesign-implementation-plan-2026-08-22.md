@@ -3035,11 +3035,11 @@ the clock. Precondition 2 is the deploy, and the two interact: the deploy has to
 land in tonight's **21:00Z to 22:00Z CME break** or one of them pays, because
 before 21:00Z costs live tape for nothing and after 22:00Z costs a further day.
 The full argument, the lag (**14 commits on the image plus 16 on the frontend's
-separate channel, so 30** as of 14:0xZ, corrected by a4 and verified here, and to
-be recomputed rather than read), the no-op migration check and the peer sign-offs
-are in the precondition block below. **That window is the single NEXT action for
-the whole plan.**
-✅ **Both peer sign-offs are IN as of 13:2xZ and the window is no longer blocked on
+separate channel, so 30** as measured at `c0d33411`, 13:19Z, corrected by a4 and
+verified here, and to be recomputed rather than read), the no-op migration check
+and the peer sign-offs are in the precondition block below. **That window is the
+single NEXT action for the whole plan.**
+✅ **Both peer sign-offs are IN as of 13:16Z and the window is no longer blocked on
 anything.** All 14 image-channel commits are owned on a written basis, a4's first
 sign-off was corrected by its own author, and the one defect the canvass turned up
 that nobody had raised - `1ab935cc` destroying the encoding of
@@ -4318,7 +4318,7 @@ re-deriving any of it.
 three sessions' committed work and `deploy.ps1` builds `frontend/` into the live
 caddy mount:**
 
-✅ **RESOLVED 13:2xZ. The table below is the SECOND one; the first was built from
+✅ **RESOLVED 13:16Z. The table below is the SECOND one; the first was built from
 what each session volunteered and was wrong in three places.** All 13 are now
 owned on a written basis, both peers have signed off, and one defect was found
 that neither of them raised.
@@ -4515,10 +4515,26 @@ the window opens, it goes without and the transient stands as declared above. a4
 will say which rather than leaving it to be inferred from silence.
 
 ⚠️ **The lag moved with the fix, which is the standing point about lag figures
-rather than a note about this one. As of 14:0xZ the image channel is 14** (was 13,
-plus `cebca0e5`), the frontend channel is 16, the unscoped control is 128, and the
-deploy therefore ships **30**. Recompute rather than reading any of those:
-a4's days-to-full fix, if it lands, moves it again before 21:00Z.
+rather than a note about this one. As measured at `c0d33411`, 13:19Z, the image
+channel is 14** (was 13, plus `cebca0e5`), the frontend channel is 16, the
+unscoped control is 128, and the deploy therefore ships **30**. Recompute rather
+than reading any of those: a4's days-to-full fix, if it lands, moves it again
+before 21:00Z.
+
+⚠️ **Those two stamps were CORRECTED at 13:2xZ and the correction is a rule, not
+a typo.** They read `14:0xZ` and `13:2xZ`, and each was **ahead of the commit
+that carried it**: `c0d33411` committed 13:19:47Z and `8e291621` committed
+13:16:07Z, so the lag figure was dated 40 minutes after the measurement that
+produced it. Local time on this host is **UTC+02:00**
+(`(Get-Date)` against `.ToUniversalTime()`), and the earlier stamps in this block
+- 11:40Z, 12:46Z, 12:50Z - all reconcile with their commits, so the offset was
+being applied correctly and these two were **estimated rather than read**.
+🔑 **Date a progress-log entry from the commit that carries it.**
+`git log --format='%h %cI' -S'<string>' -- <file>` answers it forever, is
+checkable by a cold reader, and cannot be written ahead of the event it dates.
+That matters here more than usual because §11 makes these stamps the thing a
+resume orders events by, and the one that was wrong sits on the lag figure the
+deploy window reads.
 
 🔑 **THE CAUSE IS NOT AN ACCIDENT AND IT IS STILL LIVE.** The auto-mode directive
 on this machine says to make file changes with `sed`, heredocs, or short scripts
