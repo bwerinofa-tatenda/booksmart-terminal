@@ -1431,7 +1431,12 @@ finish inside this harness's ten-minute cap and `pytest-xdist` is not installed 
 
 ⚠️ **This makes the system more active, which is flagged rather than assumed.** It is a new WARNING
 page to the monitoring channel. Three things bound it: it is gated on market-open, it needs two
-consecutive violating cycles, and 120 s is 2.7x the worst gap in 152 observed. On the 73-minute
+consecutive violating cycles, and 120 s is four missed beats and 2.7x the worst gap in 152 observed.
+The full distribution of those 152, against a 30 s nominal cadence, is 21.4 s min, 30.0 s median,
+36.5 s p95 and 45.1 s max, and the only gap above 45 s sat at the edge of a degraded episode through
+which market data kept flowing (`feed.last_tick_age_seconds` 0.0003 to 0.19 s), which is why the
+rule is a WARNING rather than a CRITICAL: this is a control channel gone quiet, not a dark desk. On
+the 73-minute
 sample in section 20a it would have fired **zero** times, including across the three
 `heartbeat_unanswered` events at 18:10, 18:11 and 18:14Z, because each was answered again inside the
 next cadence. The threshold is one number in `_THRESHOLDS` and the tests follow it, so a retune is

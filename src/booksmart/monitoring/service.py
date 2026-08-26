@@ -44,38 +44,18 @@ def _market_open(now: datetime | None = None) -> bool:
 
 # ── Threshold definitions ────────────────────────────────────────────────────
 
-# The one staleness number, shared with the signal loop's emission gate
-# (``main._record_stale_feed_skip``) so that an operator alert and a declined
-# slot can never be calibrated apart. Its calibration is recorded on the rule
-# that consumes it below. Note the two do not fire together: the gate declines
-# at this value, while the alert needs two consecutive violating cycles and so
-# pages at roughly 150 to 180 s.
+# Shared with the signal loop's emission gate (``main._record_stale_feed_skip``)
+# so an alert and a declined slot cannot be calibrated apart. D102.
 FEED_STALE_THRESHOLD_SECONDS = 120
 
-# The tape-stall detector, added after the 2026-08-19 outage
-# (docs/tape-persistence-outage-2026-08-19.md). It watches the SYMPTOM, so it
-# survives a cause nobody has thought of: the readiness race that caused that
-# outage is fixed, and this fires whatever stops the writes next.
-#
-# It reads the stored record rather than any process's own opinion of itself.
-# That is the lesson of the outage: four independent health signals stayed green
-# for 24 hours and every one of them was a process reporting on itself, while
-# the tape's absence existed only in the database.
-#
-# Calibrated 2026-08-20 over 2026-08-12 to 2026-08-18. The longest run of open
-# minutes carrying no live trade row was 61 minutes, starting 2026-08-17 13:51Z,
-# and every run at that scale sits inside RTH where public.trades has known
-# permanent holes with no backfill. Three hours is just under 3x that ceiling,
-# and it turns a 30-hour outage into a 3-hour one.
+# The tape-stall detector watches the SYMPTOM, so it survives a cause nobody has
+# thought of, and it reads the stored record rather than any process's own
+# opinion of itself. docs/tape-persistence-outage-2026-08-19.md.
 TAPE_STALE_THRESHOLD_SECONDS = 3 * 60 * 60
 
-# The market-open proxy, and the reason this is a comparison rather than a plain
-# freshness threshold: when the market shuts, both readings go stale together and
-# the alarm sleeps. Minute bars are the right partner because they are written by
-# whichever feed is serving, so they stayed current right through the outage --
-# which is what a detector needs. Pairing against LIVE-stamped bars instead would
-# have gone quiet in exactly the state this exists to catch, because a startup
-# replay re-stamps source and the 08-14 to 08-19 bars all read 'history'.
+# The market-open proxy: when the market shuts, both readings go stale together
+# and the alarm sleeps. Minute bars rather than LIVE-stamped bars, because a
+# startup replay re-stamps source and the 08-14 to 08-19 bars all read 'history'.
 BARS_FRESH_THRESHOLD_SECONDS = 10 * 60
 
 
@@ -114,11 +94,8 @@ _THRESHOLDS: list[dict] = [
         "template": "Database unreachable",
     },
     {
-        # Deliberately NOT conditioned on the recorder flags. The 2026-08-19
-        # outage was invisible because every check asked a process whether it
-        # thought it was healthy; this one asks the table what it actually
-        # holds, and it should keep working when the reason is one no guard
-        # anticipated.
+        # Deliberately NOT conditioned on the recorder flags: it asks the table
+        # what it holds, not a process whether it thinks it is healthy.
         "key": "db.tape_stalled",
         "op": "eq",
         "value": 1,
@@ -151,28 +128,9 @@ _THRESHOLDS: list[dict] = [
         "template": "Bridge heartbeat RTT high: {value:.0f}ms",
     },
     {
-        # The rule above cannot fire on the condition it appears to watch.
-        # ``BridgeMetrics.HeartbeatRttMs`` is assigned only on the path that
-        # handles a heartbeat REPLY, so when Rithmic stops answering the field
-        # keeps its last good value: the gauge freezes at ~30ms rather than
-        # climbing past 5000. ``bridge.connected`` misses it too, because the
-        # bridge goes on publishing state STREAMING throughout.
-        #
-        # 120s is calibrated, not guessed: over one bridge process life
-        # (2026-08-14, 73 minutes) the 152 gaps between answered heartbeats ran
-        # 21.4s min, 30.0s median, 36.5s p95, 45.1s max against a 30s nominal
-        # cadence, and the only gap above 45s sat at the edge of a degraded
-        # episode. 120s is four missed heartbeats and 2.7x the worst legitimate
-        # gap, so a bridge that is merely a beat late cannot trip it.
-        #
-        # WARNING, not CRITICAL: market data kept flowing through that same
-        # degraded episode (feed.last_tick_age_seconds 0.0003-0.19s). This is a
-        # control channel that has gone quiet, not a dark desk, and the alarm
-        # for a dark desk already exists below.
-        #
-        # sustain 0 for the same reason as feed.last_tick_age_seconds: the
-        # metric IS a duration, so a 120s age already means 120s of measured
-        # silence and the default sustain would only double-count it.
+        # The rule above cannot fire on the condition it appears to watch:
+        # ``HeartbeatRttMs`` is assigned only on the REPLY path, so it freezes at
+        # ~30ms rather than climbing. docs/session-2026-08-14-open-items.md, 21a.
         "key": "bridge.heartbeat_age_seconds",
         "op": "gt",
         "value": 120,
@@ -199,26 +157,9 @@ _THRESHOLDS: list[dict] = [
         "sustain": 0,
     },
     {
-        # Data freshness (2026-07-27 blackout, #119). The feed went dark for
-        # 3h36m and NOTHING fired: feed.connected and bridge.connected both read
-        # 1 the whole time because they measure the NATS link and the bridge's
-        # status stream, neither of which notices that Rithmic stopped sending.
-        # This is the only rule that watches the data itself.
-        #
-        # 120s is calibrated, not guessed: over 2026-07-27's open-and-connected
-        # windows the worst gap between consecutive quotes was 15.0s (GCQ6,
-        # thin overnight Globex; ES 6.6s, NQ 2.2s). Every gap above 60s that day
-        # began within ~100ms across all three products and ended on the same
-        # second — a shared-source outage, not market quiet. 120s is 8x the
-        # worst legitimate gap, so an instrument that is merely illiquid cannot
-        # trip it. The stamp behind this covers ALL tick types (trade, BBO,
-        # book), so a product that simply is not printing still looks fresh.
-        #
-        # sustain 0 because the metric IS a duration — a 120s age already means
-        # 120s of measured silence, and the default 120s sustain would only
-        # double-count it. Evaluation still needs two consecutive violating
-        # cycles (see _evaluate_thresholds), so this pages at ~150-180s of
-        # silence rather than the 3h36m it took a human to notice.
+        # The only rule that watches the data itself: feed.connected and
+        # bridge.connected both read 1 through the 2026-07-27 blackout, because
+        # neither notices that Rithmic stopped sending. Calibration: D102.
         "key": "feed.last_tick_age_seconds",
         "op": "gt",
         "value": FEED_STALE_THRESHOLD_SECONDS,
@@ -240,11 +181,8 @@ _THRESHOLDS: list[dict] = [
         "sustain": 300,
     },
     {
-        # Event-loop stall (2026-06-09 slow-consumer incident): the max lag
-        # sampled since the previous cycle. Sustained multi-second lag means
-        # synchronous work is starving the NATS read path. Must stay high
-        # across consecutive cycles to fire, so a single transient spike does
-        # not page.
+        # Event-loop stall (2026-06-09 slow-consumer incident): sustained
+        # multi-second lag means synchronous work is starving the NATS read path.
         "key": "event_loop.lag_ms",
         "op": "gt",
         "value": 2000,
@@ -252,16 +190,9 @@ _THRESHOLDS: list[dict] = [
         "template": "Event-loop lag sustained: {value:.0f}ms",
     },
     {
-        # The half of "the tape is not being stored" that the boot guard in
-        # main._require_postgres_for_recorder cannot see: the writer is alive
-        # and every flush is failing. The counter has been collected since
-        # before the 2026-08-19 outage and no rule has ever read it, so this
-        # condition stored nothing and said nothing.
-        #
-        # Read it against recorder.flush_retries, which counts the batches a
-        # retry saved: a rising pair says the database is unhealthy and the
-        # retry is holding, and a rise here with a flat retry count says the
-        # retry is not the right remedy.
+        # The writer is alive and every flush is failing, which the boot guard in
+        # main._require_postgres_for_recorder cannot see. Read it against
+        # recorder.flush_retries, which counts the batches a retry saved.
         "key": "recorder.write_errors",
         "op": "delta_gt",
         "value": 0,
@@ -282,24 +213,9 @@ _THRESHOLDS: list[dict] = [
         "sustain": 120,
     },
     {
-        # Commit-coupled ingest loss (Phase 5, C-1): any new loss row means a
-        # batch was dropped before commit and data_coverage was force-closed.
-        #
-        # #156, 2026-08-12: the old wording promised the window was "preserved
-        # as a gap for backfill", which reads as "this will be repaired". For
-        # trades that was false, and measurement is what settled it: repair ran
-        # through a LIMIT 1 over a backfill sub-range minutes to hours wide, and
-        # every hole measured in production sat inside 383 to 12,013 surviving
-        # rows, so synthesis was skipped and the range was re-detected and
-        # re-skipped on every boot forever.
-        #
-        # T24 Layer 1 closed that on 2026-08-18: the check is a contiguity test
-        # now, so the hole IS repaired. The wording still stands, for the second
-        # reason rather than the first. The repair is synthetic, derived from
-        # bar OHLCV and written source='backfill_vp', so what comes back is
-        # approximated signed volume and not the real tick history the recorder
-        # dropped. An alert that tells the operator the loss is already handled
-        # is worse than one that says nothing.
+        # Commit-coupled ingest loss (Phase 5, C-1, #156). The wording deliberately
+        # does not promise repair: T24 layer 1 does repair the hole, but
+        # synthetically from bar OHLCV, not from the tick history that was dropped.
         "key": "recorder.ingest_loss_rows",
         "op": "delta_gt",
         "value": 0,
@@ -347,30 +263,19 @@ _COLLECTION_INTERVAL = 30  # seconds between collection cycles
 _HEARTBEAT_INTERVAL = 300  # 5 minutes between Telegram heartbeats
 _LAG_PROBE_INTERVAL = 1.0  # seconds between event-loop lag samples
 # Seconds between heap censuses. The wedge cycle it was built for runs 1.4 to
-# 2.7 hours, so 10 minutes gives 8 to 16 samples to read growth across while
-# staying far sparser than the ~35 s collection cycle.
+# 2.7 hours, so 10 minutes gives 8 to 16 samples while staying far sparser than
+# the ~35 s collection cycle.
 _HEAP_CENSUS_INTERVAL = 600.0
 
 # Feed-reconnect rate alert (2026-06-09 incident signature: a reconnect every
-# 30 min). Fire when this many reconnects land inside the window, then hold off
-# for the cooldown so a flapping feed produces one alert per window, not a
-# storm.
+# 30 min). One alert per window rather than a storm, via the cooldown below.
 _RECONNECT_RATE_COUNT = 2
 _RECONNECT_RATE_WINDOW_SECONDS = 1800  # 30 minutes
 _RECONNECT_ALERT_COOLDOWN_SECONDS = 1800  # one rate alert per 30-min window
 
 # Options pipeline-duration WARNING threshold (Phase A timing). Env-tunable so
-# ops can retune without a redeploy.
-#
-# 30s, not the original 5s (bug register S24): the pipeline legitimately takes
-# ~27s (measured: gex_ms=14850 + buckets_ms=12494), it runs every 30 MINUTES
-# (OptionsEngine.PIPELINE_INTERVAL_SEC), and it runs OFF the event loop via
-# asyncio.to_thread — a 1.5% duty cycle that costs nothing operationally. A 5s
-# ceiling therefore fired on EVERY run, forever; the 10-minute cooldown only
-# capped how fast it spammed. An alert that is always true is worse than no
-# alert, because it trains the operator to ignore the channel — the same
-# disease as the latched watchdog (S22). This flags a genuine regression in
-# pipeline cost while staying quiet in normal operation.
+# ops can retune without a redeploy. 30s rather than the original 5s, which
+# fired on every run forever: bug register S24.
 _PIPELINE_DURATION_WARN_MS = float(
     os.getenv("OPTIONS_PIPELINE_DURATION_WARN_MS", "30000")
 )
@@ -386,29 +291,9 @@ _HYPERTABLE_SIZE_TABLES = (
     "uoa_events",
     "heatmap_columns",
 )
-# pgdata growth is measured over a TRAILING WINDOW of samples, not against the
-# immediately preceding 30s cycle: extrapolating a single short cycle to GB/day
-# false-fires on bursty WAL/autovacuum/chunk allocation (~745 KB in one 30s
-# cycle already exceeds 2 GB/day). Hold the gauge at 0 until the window is at
-# least MIN_WINDOW, then trim samples older than HORIZON.
-#
-# The window TRIMS and never resets, which is the whole of the difference from
-# the baseline-roll this replaces (D422). That version rolled the baseline onto
-# the current sample after HORIZON, which restarted the clock, so the gauge went
-# back to publishing a hard 0.0 until the new window reached MIN_WINDOW again.
-# Measured on GC over 24h: 30 such zero-runs, mean span 614s against the 600
-# predicted. 0.0 is not "unknown" downstream - it lands in system_metrics and is
-# read as a rate, where it cannot be told apart from a database that has stopped
-# growing.
-#
-# The horizon is 6h rather than the previous 1h because 1h is not actually
-# smooth: measured on GC over 24h the gauge's own non-zero readings have a
-# standard deviation of 4.6 GB/day around a mean of 4.1, against a true net of
-# 3.49. A single compression or vacuum event frees over a gigabyte at once (the
-# largest measured drop is 1.4887 GB), which a 1h window cannot absorb and a 6h
-# window can. Detection latency is not the binding constraint here: headroom is
-# 84 days, so a rate that settles over hours is still orders of magnitude faster
-# than the thing it is watching.
+# Growth is measured over a TRAILING WINDOW that trims and never resets. A
+# rolled baseline restarts the clock and republishes a hard 0.0, which nothing
+# downstream can tell from a database that has stopped growing. D422.
 _PGDATA_GROWTH_MIN_WINDOW_SECONDS = 600.0  # 10 min minimum before extrapolating
 _PGDATA_GROWTH_HORIZON_SECONDS = 21600.0  # trim samples older than ~6 h
 
@@ -417,42 +302,19 @@ _PGDATA_GROWTH_HORIZON_SECONDS = 21600.0  # trim samples older than ~6 h
 # disk the database actually grows into.
 _PGDATA_VOLUME_PATH = os.getenv("PGDATA_VOLUME_PATH", "/app/data")
 
-# Days of headroom below which the disk is worth acting on. A RATE threshold
-# cannot make this call: measured 2026-08-26 the database grows 3.49 GB/day
-# against 294.3 GB free, which is 84 days of headroom, and bbo_quotes reaches
-# its 90-day retention in about 42, so growth plateaus long before the disk is
-# threatened. Any rate threshold low enough to catch a real runaway also fires
-# continuously on that benign, self-limiting growth. Days-to-full carries both
-# terms and so can tell the two apart.
+# Days of headroom below which the disk is worth acting on. A rate threshold
+# cannot make this call, because growth here is benign and self-limiting; only
+# days-to-full carries both terms. D428, D422.
 _PGDATA_DAYS_TO_FULL_WARN = float(os.getenv("PGDATA_DAYS_TO_FULL_WARN", "21"))
 
 # Reported when growth is zero or not yet measurable. A large finite number
-# rather than inf or 0: inf does not survive the numeric(20,4) column the
-# metrics table uses, and 0 would read as "full now", which is the exact
-# inversion of what a flat database means.
+# rather than inf (which the metrics table's numeric column rejects) or 0
+# (which would read as "full now"). D427.
 _PGDATA_DAYS_TO_FULL_SENTINEL = 9999.0
 
-# Days-to-full needs a WIDER window than the rate gauge does, and the split is
-# the point rather than an inconsistency.
-#
-# The rate is an informational series, so a noisy early reading is honest and
-# 600 s is a reasonable place to start reporting one. Days-to-full is the input
-# to an alert compared against a fixed threshold, so it inherits the whole
-# extrapolation error instead of merely displaying it. At 600 s that error is a
-# 144x multiplier to a day: the largest single pgdata movement measured on GC
-# over 24h is 1.4887 GB, an ordinary compression or checkpoint event, and
-# 1.4887 x 144 is 214 GB/day, which against 294 GB free is 1.4 days and fires a
-# WARNING. The sample deque starts empty in a fresh process, so that fired ten
-# minutes into every container recreate.
-#
-# Half the horizon is the floor because it is the first width at which a single
-# largest-measured event cannot cross the threshold on its own: the alert needs
-# a rate above free_gb / 21, which is 14.0 GB/day today, and 1.4887 GB has to
-# spread over at least 1.4887 * 86400 / 14.0 = 9188 s to fall under it. 10800 s
-# clears that with margin and lands at an 8x multiplier.
-#
-# Expressed against the horizon rather than as a bare 10800 so retuning one
-# cannot silently leave the other behind.
+# Days-to-full needs a WIDER window than the rate gauge: it feeds an alert
+# against a fixed threshold, so it inherits the whole extrapolation error rather
+# than merely displaying it. Against the horizon, so a retune cannot split them. D427.
 _PGDATA_DAYS_TO_FULL_MIN_WINDOW_SECONDS = _PGDATA_GROWTH_HORIZON_SECONDS / 2
 
 
@@ -481,8 +343,7 @@ class MonitoringService:
         self._batch_writer = batch_writer
         # Shared-spine keying (WP5): every system_metrics row this process writes
         # is stamped with the product it serves, so the per-product watchdog's
-        # heartbeat query filters only its own. Defaults to the active product's
-        # root (no longer a GC pin) when the caller omits it.
+        # heartbeat query filters only its own.
         self._instrument = instrument or get_active_product().root_symbol
         self._thresholds = [
             *_THRESHOLDS,
@@ -505,10 +366,8 @@ class MonitoringService:
             },
             {
                 # The only firehose-rate BYTEA table, and the one whose retention
-                # is 7 days rather than 90, so it is the first place a runaway
-                # write rate shows up. 8 GiB binary, not 8e9: the difference is
-                # 590 MB, which is most of a day of tier 0 at 1 Hz, so the
-                # decimal form would fire late rather than merely differently.
+                # is 7 days rather than 90. 8 GiB binary, not 8e9: the decimal
+                # form fires 590 MB late, most of a day of tier 0 at 1 Hz.
                 "key": "db.hypertable_size.heatmap_columns",
                 "op": "gt",
                 "value": 8 * 1024**3,
@@ -523,9 +382,8 @@ class MonitoringService:
         self._last_threshold_values: dict[str, float] = {}
 
         # True once the options feed has reported connected at least once this
-        # service lifetime. The options.connected threshold is suppressed until
-        # then so a feed that has never come up (cold open / Sunday reopen)
-        # cannot fire a false CRITICAL.
+        # service lifetime, so a feed that has never come up (cold open, Sunday
+        # reopen) cannot fire a false CRITICAL.
         self._options_seen_connected = False
 
         self._last_heartbeat: datetime | None = None
@@ -538,10 +396,9 @@ class MonitoringService:
         self._lag_max_ms = 0.0
         self._lag_probe_task: asyncio.Task | None = None
 
-        # Feed-reconnect incident tracking. The cumulative counter is exported
-        # as a gauge; the window holds recent reconnect timestamps for the rate
-        # alert. Only reconnect-reason resets feed this — roll/daily resets are
-        # expected and must never trip the rate alert.
+        # Feed-reconnect incident tracking. Only reconnect-reason resets feed
+        # this: roll and daily resets are expected boundaries and must never
+        # trip the rate alert.
         self._feed_reconnects = 0
         self._reconnect_window: list[datetime] = []
         self._reconnect_alert_last: datetime | None = None
@@ -682,8 +539,7 @@ class MonitoringService:
             self._alert_state.pop("options.connected", None)
             # Required, not redundant with the filter above: _evaluate_thresholds
             # skips an absent key without clearing its state, so a sustain clock
-            # started before the 17:00-18:00 ET break (or the ES/NQ 16:15 halt)
-            # would survive it and fire on the first cycle after reopen.
+            # started before a session break would fire on the first cycle after.
             self._alert_state.pop("feed.last_tick_age_seconds", None)
             self._alert_state.pop("bridge.feed_age_seconds", None)
         await self._evaluate_thresholds(threshold_snapshot, now)
@@ -745,9 +601,8 @@ class MonitoringService:
             instrument=self._instrument,
             allocated_blocks=sys.getallocatedblocks(),
             # `complete` decides whether `largest` may be read as a ranking at
-            # all. Without it, a walk that stopped at its budget and one that
-            # saw everything log identically, so a path that did not move
-            # cannot be told from a path the walk never reached.
+            # all: without it, a walk that stopped at its budget and one that saw
+            # everything log identically.
             complete=result.complete,
             visits=result.visits,
             elapsed_ms=round(result.elapsed_ms, 1),
@@ -764,24 +619,9 @@ class MonitoringService:
             connected = 1.0  # no feed object → skip; assume OK
         self._registry.set_gauge("feed.connected", connected)
 
-        # Data freshness (#119). Read from the accessor rather than get_status()
-        # so the staleness alarm's only input does not sit behind the bridge
-        # block's blanket `except Exception: pass` — a diagnostic may fail
-        # silently, a CRITICAL alarm may not.
-        #
-        # No tick yet this process lifetime leaves the tick age at None, and
-        # this used to leave the gauge unset, which makes _evaluate_thresholds
-        # skip the rule entirely. That is the 2026-08-12 outage: the subscribe
-        # commands were lost to a dead bridge, not one tick ever arrived, and
-        # the alarm that exists for exactly this stayed silent for 5h11m
-        # because it had nothing to compare. The worse case had no alarm.
-        #
-        # So fall back to how long we have been waiting for data we asked for.
-        # This keeps the case the None was really protecting: before any
-        # subscribe there is no wait to report, the key stays absent, and a
-        # process that has not asked for anything cannot fire. After a
-        # subscribe the wait starts at ~0 and crosses the threshold on the same
-        # schedule a mid-session death does.
+        # Data freshness (#119). Read from the accessor, not get_status(), so the
+        # alarm's only input is not behind the bridge block's blanket except. The
+        # subscribe fallback is the 5h11m outage: tasks/todo.md, defect 2.
         age_fn = getattr(self._feed, "last_tick_age_seconds", None)
         if callable(age_fn):
             age = age_fn()
@@ -798,21 +638,16 @@ class MonitoringService:
                 status = self._feed.get_status()
                 if isinstance(status, dict) and "event_queue_depth" in status:
                     # Indicator-path backlog (#118): the recorder and the
-                    # indicator feed hold separate NATS connections, and only
-                    # this one buffers (50k slots). Exported for observation
-                    # under load; no threshold until the normal range is known.
+                    # indicator feed hold separate NATS connections and only this
+                    # one buffers (50k slots). Exported for observation only.
                     self._registry.set_gauge(
                         "feed.event_queue_depth",
                         float(status.get("event_queue_depth", 0)),
                     )
                 if isinstance(status, dict) and "queue_overflow_drops" in status:
-                    # #68 fix 2: depth says how far behind the consumer is;
-                    # this says how much market data was destroyed getting
-                    # there. Cumulative per process and exported like
-                    # `bridge.reconnects`, so the reading that matters is the
-                    # delta between samples. No threshold — D141 measured ES at
-                    # the cap on 2.30 % of samples, so any alarm set today would
-                    # sit permanently lit; the shape is an operator call.
+                    # #68 fix 2: depth says how far behind the consumer is, this
+                    # says how much market data was destroyed getting there.
+                    # Cumulative, so read the delta. No threshold: D141.
                     self._registry.set_gauge(
                         "feed.queue_overflow_drops",
                         float(status.get("queue_overflow_drops", 0)),
@@ -827,10 +662,9 @@ class MonitoringService:
                         ):
                             self._registry.set_gauge(key, float(value))
                 if isinstance(status, dict) and "bridge.state" in status:
-                    # Bridge-aware feed (NatsFeed)
-                    # "connected" only covers the NATS link; the bridge keeps publishing
-                    # status while Rithmic is unreachable (state CONNECTING), so the
-                    # Rithmic-side state must be consulted too.
+                    # Bridge-aware feed (NatsFeed). "connected" only covers the
+                    # NATS link; the bridge keeps publishing status while Rithmic
+                    # is unreachable, so the Rithmic-side state is consulted too.
                     bridge_state = str(status.get("bridge.state", "")).upper()
                     streaming = bridge_state in ("STREAMING", "CONNECTED")
                     bridge_connected = 1.0 if status.get("connected", False) and streaming else 0.0
@@ -840,9 +674,8 @@ class MonitoringService:
                         float(status.get("bridge.heartbeat_rtt_ms", 0)),
                     )
                     # Guarded rather than defaulted: the feed reports None when
-                    # the bridge's stamp is absent or unreadable, and a 0.0
-                    # gauge would read as "replied this instant" and sit
-                    # silently below the threshold forever.
+                    # the bridge's stamp is absent, and a 0.0 gauge would read as
+                    # "replied this instant" and sit below the threshold forever.
                     hb_age = status.get("bridge.heartbeat_age_seconds")
                     if hb_age is not None:
                         self._registry.set_gauge(
@@ -893,14 +726,9 @@ class MonitoringService:
             pass  # Don't let options metric collection crash the cycle
 
     def _collect_recorder_metric(self) -> None:
-        # Published first, on every path, and outside the try below. The
-        # 2026-08-19 tape outage was invisible for 24 hours because of the two
-        # lines that used to start this method: with no writer it returned at
-        # the gate, so every recorder series stopped EXISTING rather than going
-        # to zero. Nothing can chart an absent series and no threshold can read
-        # one, so the only signal was silence. Outside the try for the same
-        # reason one line further in: the body ends in a bare except, and a
-        # writer whose attributes raise is exactly the state worth recording.
+        # Published first, on every path, and outside the try below. With no
+        # writer the old gate returned early, so every recorder series stopped
+        # EXISTING rather than going to zero, which nothing can chart or alert on.
         self._registry.set_gauge(
             "recorder.enabled", 0.0 if self._batch_writer is None else 1.0
         )
@@ -920,10 +748,9 @@ class MonitoringService:
                 "recorder.ingest_loss_rows",
                 float(getattr(self._batch_writer, "ingest_loss_rows", 0)),
             )
-            # #156: batches a retry saved. Read it against write_errors, which
-            # counts the ones it did not: a rising pair says the database is
-            # unhealthy and the retry is holding, and a rising write_errors
-            # with a flat count here says the retry is not the right remedy.
+            # #156: batches a retry saved. Read against write_errors, which counts
+            # the ones it did not, so a rise there with a flat count here says the
+            # retry is not the right remedy.
             self._registry.set_gauge(
                 "recorder.flush_retries",
                 float(getattr(self._batch_writer, "flush_retries", 0)),
@@ -932,14 +759,9 @@ class MonitoringService:
                 "recorder.queue_depth_max",
                 float(getattr(self._batch_writer, "queue_depth_max", 0)),
             )
-            # Item I: which table owns a flush cycle. flush_once writes the
-            # tables sequentially, so a slow table delays every other table by
-            # its own duration and the aggregate below is the sum of the parts.
-            # Published together because the number that picks the remedy is the
-            # SHARE, and a share needs its denominator in the same table.
-            # One gauge NAME per table: the registry keys gauges by name and
-            # carries labels beside the value, so a single key relabelled per
-            # table would keep only the last one written.
+            # Item I: which table owns a flush cycle. flush_once writes tables
+            # sequentially, so the number that picks the remedy is the SHARE and
+            # needs its denominator beside it. One gauge NAME per table.
             self._registry.set_gauge(
                 "recorder.flush_ms",
                 float(getattr(self._batch_writer, "last_flush_ms", 0.0)),
@@ -976,10 +798,8 @@ class MonitoringService:
                 else:
                     self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
 
-                # Outside the pgdata_bytes branch: free disk is readable even
-                # when the size query fails, and it is the term an operator
-                # acts on. Losing both to one failed query is the avoidable
-                # half of that outage.
+                # Outside the pgdata_bytes branch: free disk is readable even when
+                # the size query fails, and it is the term an operator acts on.
                 self._update_pgdata_headroom_gauges()
 
                 for table_name in _HYPERTABLE_SIZE_TABLES:
@@ -989,10 +809,9 @@ class MonitoringService:
                     )
                     if total_bytes is None:
                         continue
-                    # Unique key per table — the registry keys gauges on the key
-                    # string alone, so a shared "db.hypertable_size" key would
-                    # let each table overwrite the previous (only the last
-                    # survives). One key per table keeps all series.
+                    # Unique key per table: the registry keys gauges on the key
+                    # string alone, so a shared key would let each table overwrite
+                    # the previous.
                     self._registry.set_gauge(
                         f"db.hypertable_size.{table_name}",
                         float(total_bytes),
@@ -1003,16 +822,9 @@ class MonitoringService:
             self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
             logger.warning("monitoring.db_metric_failed", exc_info=True)
 
-        # Its own session, and outside the block above, on purpose. Every probe
-        # there swallows its own exception and none of them rolls back, so one
+        # Its own session, and outside the block above, on purpose: one
         # invalidated connection leaves the shared session raising
-        # PendingRollbackError for the rest of the cycle. That is not
-        # hypothetical: on 2026-08-20 all three products logged thirteen failed
-        # probes per cycle for five consecutive cycles. Tape freshness is a
-        # CRITICAL alert that must survive a failure no guard anticipated, and
-        # tape_is_stalled treats a missing reading as absence of evidence, so a
-        # poisoned session publishes an affirmative "not stalled" rather than
-        # going absent. A capacity gauge must not be able to do that.
+        # PendingRollbackError for the rest of the cycle. D313.
         try:
             async with get_pg_session() as session:
                 await self._collect_tape_freshness(session)
@@ -1125,11 +937,9 @@ class MonitoringService:
     def _update_pgdata_growth_gauge(self, pgdata_bytes: int, now: datetime) -> None:
         self._pgdata_samples.append((now, pgdata_bytes))
 
-        # Trim from the left while the SECOND sample is itself already older
-        # than the horizon, which keeps the window spanning ~HORIZON without
-        # ever emptying it. This is the trim-not-reset property: once the
-        # window has opened it stays open, so the gauge never falls back to
-        # publishing a hard 0.0 while the database is still growing.
+        # Trim from the left while the SECOND sample is itself already older than
+        # the horizon, which keeps the window spanning ~HORIZON without ever
+        # emptying it. That is the trim-not-reset property.
         while (
             len(self._pgdata_samples) >= 2
             and (now - self._pgdata_samples[1][0]).total_seconds()
@@ -1147,11 +957,9 @@ class MonitoringService:
             self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
             return
 
-        # Clamped at 0 rather than reported negative: "growth" is the name of
-        # the series, a shrinking database is not an operational concern, and
-        # the alert is a floor on headroom rather than a ceiling on rate. Over
-        # a 6h window a single compression event no longer drags the whole
-        # reading to zero the way it did against a 1h baseline.
+        # Clamped at 0 rather than reported negative: "growth" is the name of the
+        # series, a shrinking database is not an operational concern, and the
+        # alert is a floor on headroom rather than a ceiling on rate.
         bytes_delta = max(0, pgdata_bytes - oldest_bytes)
         growth_gb_per_day = (bytes_delta / float(1024**3)) * (
             86400.0 / elapsed_seconds
@@ -1184,15 +992,9 @@ class MonitoringService:
             growth_gb_per_day <= 0.0
             or window_seconds < _PGDATA_DAYS_TO_FULL_MIN_WINDOW_SECONDS
         ):
-            # Not growing, not yet measurable, or measured over a window too
-            # narrow to extrapolate from. Report the sentinel rather than a
-            # division by zero or a fabricated infinity: a gauge of 0 days
-            # would read as "full now", which is the opposite of true.
-            #
-            # The window arm is what stops a compression event ten minutes
-            # after a restart reading as a disk about to fill. Free space is
-            # still published throughout, so the term an operator actually acts
-            # on is never dark, only the extrapolation built on top of it.
+            # Not growing, or measured over a window too narrow to extrapolate
+            # from. The sentinel rather than 0, which would read as "full now".
+            # Free space is published throughout, so the acted-on term is never dark.
             self._registry.set_gauge(
                 "db.pgdata_days_to_full", _PGDATA_DAYS_TO_FULL_SENTINEL
             )
@@ -1222,27 +1024,16 @@ class MonitoringService:
                     session.add_all([self._metric_row(p) for p in points])
                     await session.flush()
                 except Exception as exc:
-                    # One poisoned point must not take the batch down with it
-                    # (S39). On 2026-07-24 db.pgdata_bytes crossed 10 GB and
-                    # overflowed numeric(14,4), which failed the whole INSERT —
-                    # including the component='heartbeat' row the dead-man
-                    # switch reads (watchdog.py) — so the watchdog latched.
-                    # Migration 0024 removed that trigger; this removes the
-                    # mechanism.
+                    # One poisoned point must not take the batch down with it,
+                    # including the heartbeat row the dead-man switch reads
+                    # (watchdog.py). Bug register S39; migration 0024.
                     logger.warning(
                         "monitoring.persist_batch_failed",
                         points=len(points),
                         error_class=type(exc).__name__,
-                        # The class alone is not diagnosable (M0b lesson): only
-                        # the driver's message names the offending column/value.
-                        # `.orig` (the DBAPI error) rather than str(exc): the
-                        # SQLAlchemy wrapper appends [SQL: ...] AND the FULL
-                        # executemany [parameters: ...] list, so with ~30-40
-                        # points this is a multi-KB line emitted every 30 s for
-                        # as long as the poison persists. The incident this
-                        # guards against WAS disk growth — amplifying log
-                        # volume on that exact failure is self-defeating. The
-                        # per-point line below still names the culprit exactly.
+                        # The class alone is not diagnosable (M0b); only the
+                        # driver's message names the column. `.orig` not str(exc):
+                        # the wrapper appends the whole multi-KB parameter list.
                         error=str(getattr(exc, "orig", exc))[:500],
                     )
                     await self._persist_points_individually(session, points)
@@ -1428,10 +1219,8 @@ class MonitoringService:
         :meth:`record_feed_reconnect`, not this method, so roll/daily resets
         cannot trip it.
         """
-        # INFO, not WARNING: roll/daily resets are expected boundaries. Only the
-        # ``reconnect`` reason is the incident signature, and that is alerted by
-        # ``record_feed_reconnect``, so tagging this WARNING would cry wolf twice
-        # a day on the two benign reasons.
+        # INFO, not WARNING: only the ``reconnect`` reason is the incident
+        # signature, and ``record_feed_reconnect`` already alerts on it.
         self._safe_alert(f"Indicator state reset ({reason})", severity="INFO")
         logger.info("monitoring.indicator_reset", reason=reason)
 
