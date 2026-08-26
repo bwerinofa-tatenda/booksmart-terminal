@@ -146,8 +146,38 @@ def test_valid_topics_covers_every_serialized_event_type() -> None:
         "REGIME_UPDATE",
         "LEVEL_REACTION",
         "OPTIONS_LADDER",
+        "EPISODE",
     ):
         assert event_type in VALID_TOPICS
+
+
+async def test_episode_topic_is_registered() -> None:
+    """P6 review F3, and the same shape as ``test_heat_topic_is_registered``.
+
+    Membership was pinned by nothing, and the symptom of losing it is the worst
+    available one: the tape still works. ``_handle_subscribe`` rejects the WHOLE
+    request on one unknown topic, so the client's set is never recorded, and
+    ``_topics_allow`` reads an absent set as backwards compatibility and admits
+    everything. The operator would see their episodes arrive, along with every
+    other stream on the server, and nothing anywhere would report an error.
+
+    So the arm asserts the consequence rather than the membership alone. A
+    subscribe naming EPISODE is accepted, the set is recorded, and the recorded
+    set is what filters - which is the property that silently inverts.
+    """
+    assert "EPISODE" in VALID_TOPICS
+
+    server = _make_server()
+    ws = _wire_client(server)
+    replies: list[dict] = []
+    server._send_reply = _capture_reply(replies)
+
+    await server._handle_subscribe(ws, {"topics": ["EPISODE"]}, "r4")
+
+    assert replies[0]["ok"] is True, replies[0]
+    assert server._client_topics[ws] == frozenset({"EPISODE"})
+    assert server._topics_allow(ws, "EPISODE") is True
+    assert server._topics_allow(ws, "TRADE") is False
 
 
 def _capture_reply(sink: list[dict]):
