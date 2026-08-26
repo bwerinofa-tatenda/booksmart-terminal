@@ -309,6 +309,38 @@
      and never a fact you carry forward. Re-run it in the same turn as the build, together with
      `Memory\Available MBytes`, which is the other reading that can veto at 21:00Z exactly as it
      vetoes now.
+  5e. 📌 **"Is Phase 3 ready to start now?" RE-MEASURED 2026-08-26T23:44Z, and the block above has
+     moved in the good direction on everything except the one item only the operator can move.**
+     Three of the five are clear, and the two that are not are a word and a system setting.
+
+     | precondition | state at 23:44Z | |
+     |---|---|---|
+     | 1. the operator lifting "stop just before Phase 3" | never given in words | ⛔ **the only true blocker** |
+     | 2. the 2.8 gate, frontend leg | **0 commits under `frontend/` since `d07f3ea3`**, and `frontend/` is clean | ✅ intact, and this is the leg Phase 3 runs on |
+     | 2. the 2.8 gate, Python leg | 29 commits since `ee8f9a8c` | ⚠️ stale, and see below |
+     | 3. DE-10 band width | D426, band stays at 1024 | ✅ closed |
+     | 4. BENCH 4 live arm | Caddy CA untrusted, plus the passphrase | ⛔ **step 3.7 only**, the last step of the phase |
+     | 5. the CME-break deploy | did NOT run; image still `06:24:58Z`, containers up 17 h | 📌 not a Phase 3 precondition |
+
+     🔑 **The Python leg's staleness looked like it reached Phase 3 and does not, and the check is
+     what makes that a finding rather than a hope.** Two of the 29 touch `src/booksmart/heatmap` and
+     one touches `src/booksmart/websocket`, which are the exact backend surfaces Phase 3 renders
+     from, so the drift lands on the right files to be dangerous. Diffing `ee8f9a8c..HEAD` over both
+     directories with comment and blank lines dropped returns **0 changed lines** against a raw
+     stat of 3 insertions and 32 deletions: it is entirely D429 comment-budget collapse, and the
+     filter catches docstrings too, since a docstring line does not start with a hash. **Behaviour
+     on Phase 3's inputs is byte-identical to the sha the gate certified.** Do not read this as the
+     Python leg being green at HEAD; it is not, and 26 other commits are unexamined. It means the
+     staleness does not reach Phase 3.
+
+     ⚠️ **The tree is NOT quiet, which is precondition 2's own cheap condition for re-running the
+     gate whole.** `src/booksmart/news/calendar.py` is dirty with a peer mid-edit, 12 commits landed
+     in the preceding three hours with the most recent 10 minutes old, and 36 commits sit unpushed.
+     A whole-gate re-run wants a sha nobody is mid-sprint in.
+
+     📌 **And the phase's own close needs a subagent.** `opus-phase-reviewer` at `max`, a single leg,
+     which this session cannot launch without the operator's word under its standing instruction. So
+     the operator's go-ahead is needed twice: once to start and once to gate.
   6. ⛔ **Step 3.8's `dotnet test services/rithmic-bridge` does not run on this host.**
      `dotnet --list-sdks` is empty at exit 0, runtime only, and the error names a missing SDK in a
      way that reads like a PATH fault. It goes through `mcr.microsoft.com/dotnet/sdk:8.0`, which
