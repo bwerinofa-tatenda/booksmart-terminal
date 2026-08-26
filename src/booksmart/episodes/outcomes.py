@@ -1,0 +1,146 @@
+"""Score a resolved episode against a T3-scale target (P5, workspace plan 5.5).
+
+This is a measurement instrument, not a live component. Nothing under
+``main.py`` imports it; ``scripts/score_episode_outcomes.py`` drives it over
+``public.pattern_episodes`` and the result is a table recorded in a document.
+
+Three definitions are worth reading before the code, because each one is a
+decision that could reasonably have gone the other way:
+
+**T3-scale is the shipped minimum-T1 distance tripled.** ``TARGET_R_MULTIPLES``
+is ``(1.0, 2.0, 3.0)`` and T1 is floored at ``min_t1_ticks * tick``
+(``signals/geometry.py``), so T3 is three of those floors. An episode has no
+stop, so it has no R; using the floor as the 1R proxy is what makes every
+episode of a product comparable, and it borrows a shipped constant rather than
+introducing a new prior.
+
+**The statistic is maximum favourable excursion, not the close.** A target is
+hit on touch. Scoring the close would call a move that reached T3 and retraced
+the whole way a miss, which is not what a target ladder means.
+
+**UNSCORABLE is not MISS.** An episode with no forward bars did not fail to
+move; nothing is known about it. Pooling the two would drag every hit rate
+toward zero by however much of the window sits past the end of the data.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from enum import Enum
+from typing import Sequence
+
+from ..signals.construction import LOCKED_PRODUCT_PARAMS
+from ..signals.geometry import TARGET_R_MULTIPLES
+
+_UNKNOWN = "UNKNOWN"
+
+
+@dataclass(frozen=True)
+class Bar:
+    """One minute of tape, as ``public.minute_bars`` stores it."""
+
+    at: datetime
+    high: float
+    low: float
+    close: float
+
+
+class OutcomeVerdict(str, Enum):
+    HIT = "HIT"
+    MISS = "MISS"
+    UNSCORABLE = "UNSCORABLE"
+    """No forward bars, so the episode has no outcome. Distinct from MISS."""
+
+
+@dataclass(frozen=True)
+class CellKey:
+    """One cell of 5.5's matrix: type by regime by session by position in value."""
+
+    episode_type: str
+    regime: str
+    session: str
+    value_position: str
+
+
+@dataclass(frozen=True)
+class EpisodeScore:
+    excursion: float | None
+    t3: float
+    outcome: OutcomeVerdict
+
+
+def t3_distance(instrument_or_product: str) -> float:
+    """The T3-scale distance in points, for an instrument or a bare product.
+
+    Raises ``KeyError`` on anything unrecognised. Returning a default here
+    would score an unknown product against gold's distance and report the
+    result as measured, which is the one failure this module cannot have.
+    """
+    product = _product_of(instrument_or_product)
+    params = LOCKED_PRODUCT_PARAMS[product]
+    return TARGET_R_MULTIPLES[-1] * params["min_t1_ticks"] * params["tick"]
+
+
+def _product_of(instrument_or_product: str) -> str:
+    """``GCZ6`` to ``GC``; a bare ``GC`` passes through.
+
+    The month and year codes are the trailing two characters, so the product is
+    the leading two. Anything else is left alone and fails at the lookup, which
+    is where the error belongs.
+    """
+    symbol = instrument_or_product.split(":", 1)[0].strip().upper()
+    if symbol in LOCKED_PRODUCT_PARAMS:
+        return symbol
+    return symbol[:2]
+
+
+def favourable_excursion(
+    side: str, reference: float, bars: Sequence[Bar]
+) -> float | None:
+    """How far the move went the episode's way, in points, floored at zero.
+
+    ``None`` when there are no bars. Zero when the move only went the other
+    way: the excursion is favourable by definition, and letting it go negative
+    would make a mean over it stop meaning "how far it got".
+    """
+    if side not in ("LONG", "SHORT"):
+        raise ValueError(f"side must be LONG or SHORT, got {side!r}")
+    if not bars:
+        return None
+    if side == "LONG":
+        return max(0.0, max(bar.high for bar in bars) - reference)
+    return max(0.0, reference - min(bar.low for bar in bars))
+
+
+def score_episode(
+    instrument: str, side: str, reference: float, bars: Sequence[Bar]
+) -> EpisodeScore:
+    """Score one episode. Touching T3 is a HIT, so the boundary belongs to HIT."""
+    t3 = t3_distance(instrument)
+    excursion = favourable_excursion(side, reference, bars)
+    if excursion is None:
+        return EpisodeScore(None, t3, OutcomeVerdict.UNSCORABLE)
+    outcome = OutcomeVerdict.HIT if excursion >= t3 else OutcomeVerdict.MISS
+    return EpisodeScore(excursion, t3, outcome)
+
+
+def cell_key(
+    *,
+    episode_type: str,
+    confirmed_regime: str | None,
+    session_bucket: str | None,
+    value_position: str | None,
+) -> CellKey:
+    """Build a matrix cell, mapping a missing axis to UNKNOWN rather than None.
+
+    ``None`` would collapse into whatever the aggregation does with nulls.
+    UNKNOWN stays its own cell and can be counted, which is what makes a
+    coverage gap visible instead of silently pooled.
+    """
+    return CellKey(
+        episode_type=episode_type,
+        regime=confirmed_regime or _UNKNOWN,
+        session=session_bucket or _UNKNOWN,
+        value_position=value_position or _UNKNOWN,
+    )
