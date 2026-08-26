@@ -19,6 +19,8 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
+
 from booksmart.research.episode_outcomes import Bar, OutcomeVerdict
 
 _SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "score_episode_outcomes.py"
@@ -320,6 +322,38 @@ def test_an_invalidated_episode_is_scored_on_its_own_side_not_the_opposite():
     assert score.outcome is OutcomeVerdict.HIT, "a LONG excursion scored a LONG row"
 
 
+def test_the_tally_sorts_a_hit_a_miss_and_an_unscorable_into_their_own_columns():
+    """P5-3, and it is the one gap F6 left. Every published rate and every
+    published lift comes out of eight lines in ``tally``, and before this arm no
+    test asserted that a scorable episode lands in ``hits`` rather than in
+    ``misses``. Measured: replacing that branch with ``if True:`` makes every
+    episode UNSCORABLE, every rate and lift print ``n/a``, and all 43 arms still
+    pass, because the bucket is created by ``out[key(episode)]`` before the
+    branch and the report arms assert on headers and keys.
+
+    So the quadruple is asserted whole. The expected term is deliberately 0.5
+    rather than 0.0: zero is also the value of an accumulator that was never
+    added to, which is what makes the neighbouring side arm unable to tell a
+    correctly scored row from a dropped one."""
+    series = _bars(list(range(241)))
+    series[45] = Bar(at=T0 + timedelta(minutes=45), high=3409.0, low=3400.0, close=3400.0)
+    episodes = [
+        _episode(id=1, episode_type="HIT_ROW"),
+        _episode(id=2, episode_type="MISS_ROW", resolved_at=T0 + timedelta(minutes=60)),
+        _episode(id=3, episode_type="NO_CONTROL_ROW", side="SHORT"),
+    ]
+    scored = S.score_all(episodes, {"GCZ6": series}, HORIZON)
+    samples = {
+        ("GCZ6", "LONG"): [(T0 + timedelta(minutes=m), m < 30) for m in range(60)]
+    }
+    counted = S.tally(scored, S.keyed(lambda e: e.episode_type), samples, HORIZON)
+    by_type = {k.key[0]: v for k, v in counted.items()}
+
+    assert by_type["HIT_ROW"] == (1, 0, 0, pytest.approx(0.5))
+    assert by_type["MISS_ROW"] == (0, 1, 0, pytest.approx(0.5))
+    assert by_type["NO_CONTROL_ROW"] == (0, 0, 1, 0.0), "scored against no control"
+
+
 def test_the_expected_rate_uses_the_side_the_row_was_scored_on():
     """The control is keyed by (instrument, side) and the lift is observed
     minus expected. A row scored on one side and credited against the other
@@ -332,7 +366,8 @@ def test_the_expected_rate_uses_the_side_the_row_was_scored_on():
     samples[("GCZ6", "LONG")] = [(T0 + timedelta(minutes=m), True) for m in range(120)]
 
     counted = S.tally(scored, S.keyed(lambda e: e.episode_type), samples, HORIZON)
-    ((_, (_, _, _, expected)),) = counted.items()
+    ((_, (h, m, _, expected)),) = counted.items()
+    assert h + m == 1, "the row was dropped, so 0.0 below proves nothing"
     assert expected == 0.0, "credited against the LONG baseline for a SHORT row"
 
 
