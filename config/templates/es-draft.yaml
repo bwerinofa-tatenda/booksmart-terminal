@@ -11,7 +11,7 @@ absorption:
   confirmation_window_ms: 45000  # [time; H]
   cooldown_ms: 30000             # [time; H]
   sweep_min_volume: 750          # [RTH-rate; GC 100; L band 500-1250]
-  break_band_ticks: 13           # [p90 anchor-excursion x0.87 (was 3, ATR 0.42%); GC 40t; H]
+  break_band_ticks: 18           # [p90 of the 45s peak, MEASURED on 10d of tape (D425); was 13; H]
   hold_band_ticks: 2             # [p25 final-displacement x0.87, confirms the ATR value; GC 6t; H]
 
 flow_absorption:

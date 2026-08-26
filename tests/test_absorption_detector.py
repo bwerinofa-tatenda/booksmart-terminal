@@ -1637,7 +1637,7 @@ def _resolved_bands(monkeypatch, tmp_path) -> dict:
 def test_each_product_template_resolves_its_own_displacement_bands(
     monkeypatch, tmp_path
 ) -> None:
-    """ES 13 / 2, GC 40 / 6, NQ 95 / 13, resolved through the runtime's loader.
+    """ES 18 / 2, GC 40 / 6, NQ 95 / 13, resolved through the runtime's loader.
 
     The bands are per product because they are cut from each product's own tape:
     break is p90 of the anchor excursion and hold is p25 of the final
@@ -1645,6 +1645,15 @@ def test_each_product_template_resolves_its_own_displacement_bands(
     these three pairs before, which left the whole of D392's product visible only
     in a YAML file no test read; a band edited to the wrong value, or dropped
     into the wrong template, shipped silently.
+
+    ES moved 13 to 18 under D425, and this arm is what caught the move being
+    described as unpinned. D392 derived all three breaks from a one-minute-bar
+    proxy scaled by sqrt(45/60); measured directly against 10 days of tape, that
+    proxy is within 4% on GC and 2% on NQ and 28% LOW on ES, which had ES
+    breaking at its own p81 rather than at the p90 the rule specifies. GC and NQ
+    are deliberately not moved: their proxies were close enough that a retune
+    would be noise, and GC's pair is additionally pinned to the dataclass
+    default by the test below.
 
     ``hold_band_ticks`` also sets the width of the emission cooldown band (D393,
     ``_apply_cooldown``), so these literals decide how many neighbouring levels
@@ -1654,7 +1663,7 @@ def test_each_product_template_resolves_its_own_displacement_bands(
 
     assert {
         n: (c.break_band_ticks, c.hold_band_ticks) for n, c in resolved.items()
-    } == {"es-draft": (13, 2), "gc": (40, 6), "nq-draft": (95, 13)}
+    } == {"es-draft": (18, 2), "gc": (40, 6), "nq-draft": (95, 13)}
 
 
 def test_each_product_resolves_its_own_tick_size_into_a_price_width(
@@ -1669,9 +1678,10 @@ def test_each_product_resolves_its_own_tick_size_into_a_price_width(
     still passes because it never multiplies.
 
     The widths are also the only form a trader reads. NQ tolerating 23.75 index
-    points of excursion before it calls a break, against ES's 3.25, is the
+    points of excursion before it calls a break, against ES's 4.5, is the
     single most surprising number D392 produced, and it survives here in the
-    unit it was surprising in.
+    unit it was surprising in. ES read 3.25 until D425 measured its break band
+    directly and moved it 13 to 18 ticks.
     """
     resolved = _resolved_bands(monkeypatch, tmp_path)
 
@@ -1686,7 +1696,7 @@ def test_each_product_resolves_its_own_tick_size_into_a_price_width(
         for n, c in resolved.items()
     }
     assert widths == {
-        "es-draft": (3.25, 0.5), "gc": (4.0, 0.6), "nq-draft": (23.75, 3.25),
+        "es-draft": (4.5, 0.5), "gc": (4.0, 0.6), "nq-draft": (23.75, 3.25),
     }
 
 
