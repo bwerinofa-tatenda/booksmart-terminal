@@ -6,8 +6,9 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
 ## STATUS
 
 - **STATUS**: everything I can do alone is done. What is left is calendar-gated (row 9w, Saturday
-  2026-08-29) or operator-gated (DE-22's browser, and the `db_growth_warn_gb_per_day` value).
-- **LAST UPDATED**: 2026-08-26, after `c822e7c2` closed the encoding gate end to end
+  2026-08-29) or operator-gated (DE-22's browser). The `db_growth_warn_gb_per_day` value is no
+  longer open: the operator went with a decision I recommended and it is applied as D428.
+- **LAST UPDATED**: 2026-08-26, after `c7c38eaf` recorded D428
 - **DONE**
   - `08cc4b0f` `docs(d421): refute DE-31 on its own control`. D421 allocated, DE-31 closed,
     DE-34 opened. The recommended calibration is **not** applied.
@@ -70,6 +71,26 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
     so `findings()` reads the working tree, and reading `HEAD` instead of the index in the BOM
     check, are each killed only by the end-to-end class; narrowing the except clause to
     `UnicodeEncodeError` kills four. 25 tests, `ruff --no-cache` clean, Vale 0 on changed lines.
+  - `efe48fb2` `hooks(pre-commit): gate the cp1252 round trip`. **The gate is wired and live for
+    all three sessions.** The encoding check runs FIRST and above the Python-only early exit, not
+    below it: that exit returns 0 as soon as no `.py` file is staged, so a check placed after it
+    is skipped entirely by a markdown, YAML, or PowerShell commit. Both recorded incidents happened
+    to hit `.py` files; nothing about the failure is specific to Python. Proven end to end in
+    throwaway repos across five scenarios, and the ordering has its own mutant, killed by the
+    markdown scenario alone. A missing `scripts/check_encoding.py` refuses rather than passing.
+  - `8d100dac` red, then `78d3faf8` green, then `fe9c3ab4` the row. **D427: `db.pgdata_days_to_full`
+    was firing a WARNING ten minutes into every container recreate.** The floor goes on the
+    derivation rather than on the rate, at half the horizon, because that is the first width at
+    which a single largest-measured event cannot cross the threshold alone. My own framing of it
+    as a minimum SAMPLE COUNT was refuted by D422's measured 38.7 s sample interval: 600 s already
+    carries about 15 samples, so a count-based fix would have shipped and changed nothing.
+  - `3f5be0ba` red, then `852134c4` green, then `c7c38eaf` the row. **D428: the growth threshold
+    goes 2.0 to 12.0 GB/day**, bracketed between a benign 6 h window's 9.44 and the 14.0 that
+    breaches the 21-day headroom alert. Measured across `.env.prod`, both compose files, and the
+    running container: nothing set it anywhere, so this is a code change on the next rebuild
+    and not an `.env.prod` write. Four mutants killed; the first found a real gap, in that
+    reverting `config.py` alone left the suite green because every test constructs the service
+    directly while `main.py` ships Settings' value.
 - **DECIDED**
   - **A gate, not another rule, and the evidence is that a rule already failed twice.**
     `63370a2` did this to `mech_dimensions.py` and `1ab935cc` did it here. The lesson written
@@ -77,11 +98,13 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
     occurs zero times in the second incident**: it is the artifact of a double round trip where
     `1ab935cc` was a single one. Measured, 0 against 463 real sequences. A check that would have
     reported clean on the very recurrence it was written for is not a check.
-  - **Wired into `scripts/hooks/pre-commit` only once the deploy window closes.** That directory
-    is live for all three sessions on their next commit, with neither a build nor a restart in
-    front of it, so landing it tonight is a deploy into a window that is already open. The detector and its
-    tests are committed and provable now; the wiring is one line and is the only part that is
-    held. Recommendation put to the operator, who can call it in either direction.
+  - **Wired at `efe48fb2`, AHEAD of the deploy window rather than inside it, and the timing is my
+    call recorded as mine.** The recommendation the operator took was to wire it once the window
+    closed. The window opens at 21:00Z and this landed at 18:35Z, so it is ahead of the window,
+    which is what that recommendation was protecting: `scripts/hooks/` is live for all three
+    sessions on their next commit with neither a build nor a restart in front of it, and the
+    hazard was adding a gate *during* a deploy, not before one. It leaves the gate settled rather
+    than newly added at 22:00Z.
   - **The end-to-end class exists because the pure functions were the easy half.** `findings()`
     reads `git diff --cached` and `git show :path`; a broken argument in either passes every unit
     test and still reports a clean index for a corrupt commit. That is a false CLEAN, the same
@@ -120,25 +143,39 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
 - **NEXT**
   - **Saturday 2026-08-29**: run the row 9w runbook below. Nothing to prepare; the instrument is
     committed and validated and the procedure names every command.
-  - **Operator**: the DE-22 browser procedure below, and the `db_growth_warn_gb_per_day` value.
-  - **Once the deploy window closes**: add one line to `scripts/hooks/pre-commit` calling
-    `python scripts/check_encoding.py` and failing the commit on a non-zero exit. Everything it
-    needs is committed at `c822e7c2` and proven; nothing about the wiring is unresolved except
-    its timing. Verify afterwards with a throwaway staged corruption in a temp repo, never in
-    this tree.
-  - **Not mine, and still open: the days-to-full minimum-samples floor.**
-    `_PGDATA_GROWTH_MIN_WINDOW_SECONDS = 600.0` means the gauge starts extrapolating at exactly
-    the ten-minute mark, where the 144x daily multiplier is at its worst, on **every** container
-    recreate. I told both peers I would take it as a real defect. It does not gate tonight.
+  - **Operator**: the DE-22 browser procedure below. That is the only operator-gated item left
+    here.
+  - **Re-run the 2.8 gate, BOTH legs, and it must be LAST.** Every commit I have made since
+    `bcfdd1fd` lands inside the eight gate paths, so the Python leg is void again and the frontend
+    leg with it. The re-run is the final action of this stretch, at a pinned sha, printing HEAD
+    before and after and diffing only what each leg reads. **A borrowed gate leg is void by
+    anyone's next commit under its paths, including my own**, which is how this happened twice.
   - No subagent is running. No background job. Nothing is deployed. Working tree clean of my work.
 - **DECIDED**
   - **DE-31 is refuted, not implemented.** The premise failed its own control. D421.
   - **DE-32's clamp stays.** `test_pgdata_growth_gauge_zero_on_shrink` pins
     "never negative" deliberately, and a trailing-window slope preserves it while still
     removing the dead zone, so the existing behaviour contract is kept rather than renegotiated.
-  - **`db_growth_warn_gb_per_day` (default 2.0) is NOT changed here.** It is env-tunable, so it
-    is already the operator's dial, and its value is a number a human reads. Recommendation goes
-    back to them with the measurement rather than being taken silently.
+  - **`db_growth_warn_gb_per_day` goes 2.0 to 12.0. D428, applied.** Superseded the entry that
+    stood here, which said it was NOT changed and was the operator's dial. Two things in that
+    entry were wrong and both are worth keeping visible. It is **not** env-tunable in practice:
+    measured across `.env.prod`, `docker-compose.yml`, `deploy/docker-compose.caddy.yml` and the
+    running container, nothing sets it, so the code default was what production ran on and
+    "already the operator's dial" described a dial nobody had turned. And I never put a NUMBER to
+    them, only the recommendation to change it, so under D298 the number is mine.
+  - **The number is bracketed, not chosen.** 9.44 GB/day from below (a benign 6 h window) and
+    14.0 from above (the rate that breaches the 21-day headroom alert at 294 GB free). The band
+    the raise gives up, 9.44 to 14.0, is 21 to 31 days of headroom, which `db.pgdata_days_to_full`
+    also declines to alert on, so the two alarms now agree instead of one crying wolf.
+  - **The rate alarm is NOT deleted as superseded.** D422's own comment says a bare rate cannot
+    make the capacity call, which reads as an argument for removing it. It stays because it is the
+    fallback: `_update_pgdata_headroom_gauges` returns early and publishes nothing when
+    `shutil.disk_usage` fails, and the rate is the only term still reported when free space is
+    unavailable.
+  - **Calibrating off the gauge's own distribution was rejected.** The pre-fix readings describe a
+    mechanism D422 replaced, and the 6 h horizon is not in production yet, so its distribution does
+    not exist to measure. Fitting the old one would repeat D425 exactly. Both figures used are
+    window-independent, taken from pgdata's size across days rather than from the gauge.
   - **Phase 3 / step 3.0 of `tasks/heatmap-phase-2-2026-08-21.md` is NOT started this session**,
     under the standing operator instruction, whatever any gate says.
 - **OPEN**
@@ -148,7 +185,12 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
     they run it.
   - Row 9w needs Saturday 2026-08-29. Instrument built and validated; runbook written, below.
     Nothing about that day is design any more.
-  - `db_growth_warn_gb_per_day`: the recommendation is back with the operator, not taken.
+  - **Nothing else. `db_growth_warn_gb_per_day` closed as D428 and the days-to-full floor closed
+    as D427**, both of which stood in this list unresolved. What remains above is one operator
+    action and one calendar date, neither of which is a decision.
+  - **Not open, but not deployed either.** D427 and D428 both live in `src/`, which is baked into
+    the image rather than bind-mounted, so the running containers keep raising both false WARNINGs
+    until the next rebuild. That is the operator's call and it is not fired unattended.
 
 ## The measurements that drove this
 

@@ -100,6 +100,20 @@
      ⚠️ **Still perishable in principle, just not in fact today**: anything landing under
      `frontend/` voids it again, and the scoped diff is the cheap test for that rather than a
      re-run.
+     ⛔ **THE PYTHON LEG IS VOID AGAIN AND I DID IT, 2026-08-26 evening.** Seven commits of mine
+     land inside the eight gate paths after `bcfdd1fd`: `b40d82ea` and `c822e7c2` (the encoding
+     detector and its end-to-end class), `efe48fb2` (the hook wiring), `8d100dac` and `78d3faf8`
+     (D427), `3f5be0ba` and `852134c4` (D428). **The frontend leg still stands at `fb0a27a4`**,
+     since none of the seven touches `frontend/`, and that is the leg Phase 3 actually opens.
+     🔑 **The rule this makes concrete, and it is why it happened twice: a borrowed gate leg is
+     void by ANYONE'S next commit under its paths, INCLUDING YOUR OWN.** Both earlier write-ups
+     framed the hazard as a peer landing something in the gap, which quietly excluded the session
+     doing the writing. The re-run is therefore sequenced as the LAST action of this stretch
+     rather than taken when the leg first went void, because re-running it before the remaining
+     commits land would only void it a third time.
+     📌 **Re-run form, unchanged:** both legs in one shell at a pinned sha, HEAD printed before
+     and after unconditionally, and a scoped diff over the eight paths deciding whether a
+     movement matters.
   3. ✅ **CLOSED 2026-08-26 AS D426, on the operator's "go ahead with de10". THE BAND STAYS AT
      1024 AND NOTHING MOVES**, so step 3.3a's 1024 re-derive threshold and step 3.3c's 2400 x 2048
      texture are safe to write tests against. This item's own framing was wrong in a way worth
@@ -203,6 +217,16 @@
      green" as "this is what is live" is wrong by 12 commits. Recompute rather than quote it; a lag
      rots from both ends, and derive the path list from the Dockerfile rather than transcribing it,
      since a pathspec matching nothing returns a confident zero rather than an error.
+  5c. 📌 **Three things landed this evening that are NOT preconditions and change what a deploy
+     ships.** Recorded here because 5 and 5b both describe the deploy and neither would otherwise
+     mention them. **`efe48fb2` wires the encoding gate into `scripts/hooks/pre-commit`**, which is
+     live for all three sessions on their next commit with neither a build nor a restart in front
+     of it, and is therefore already in effect rather than waiting on the deploy. **D427
+     (`78d3faf8`) and D428 (`852134c4`) both fix a monitoring alarm that fires on healthy state**:
+     days-to-full on every container recreate, and the growth rate continuously. Both live in
+     `src/`, so they need the rebuild to take effect and the running containers keep raising both
+     false WARNINGs until then. 🔑 **Both are strictly quieting**, so neither can suppress an alert
+     the deployed code would have raised, and neither is a reason to bring the deploy forward.
   6. ⛔ **Step 3.8's `dotnet test services/rithmic-bridge` does not run on this host.**
      `dotnet --list-sdks` is empty at exit 0, runtime only, and the error names a missing SDK in a
      way that reads like a PATH fault. It goes through `mcr.microsoft.com/dotnet/sdk:8.0`, which
