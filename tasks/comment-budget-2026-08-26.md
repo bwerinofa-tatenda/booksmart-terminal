@@ -1,8 +1,9 @@
 # Comment budget: standard, gate, cleanup
 
 **STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
-committed and verified. Wave 2 is started: `mech_dimensions.py` is finished and
-the two gates that blocked it are fixed; the remaining 532 chunks are not.
+committed and verified. Wave 2 is started: `mech_dimensions.py` and
+`monitoring/service.py` are finished and the two gates that blocked them are
+fixed; the remaining 509 chunks are not.
 **LAST UPDATED** 2026-08-27
 **DONE**
 - `c7cdda21` measurement and this plan
@@ -109,7 +110,29 @@ the two gates that blocked it are fixed; the remaining 532 chunks are not.
   used to emit one for 100%, `tasks/f16-five-state-2026-08-13.md` does not carry
   it, and it was not measured here. Collapsing a comment onto a record is not a
   licence to write an unmeasured number into the record
-**NEXT** Wave 2, the remaining **532 chunks / 4,163 lines over budget**, worked
+- `b23aa7b8` `monitoring/service.py` finished: **38 over-budget regions to zero,
+  206 lines over budget gone, the file from 1,520 lines to 1,309**. Token stream
+  byte-identical, 5,052 tokens with 0 differing, and no docstring was touched so
+  the check needed no allowance. Ruff `--no-cache` clean, `comment_budget`
+  clean, `vale_changed` 0 on changed lines, 342 passed on the monitoring
+  selection. 🔑 **The 23 marker-carrying chunks the scanner names are not the
+  whole file**: it holds 38 over-budget regions, and leaving the 15 unmarked
+  ones at 4 to 8 lines beside collapsed 3-line neighbours reads as an unfinished
+  pass, so the file was taken to zero rather than to the wave-2 subset. That is
+  why the wave-2 total falls by 23 chunks and the no-marker pool by 23 as well.
+  ⚠️ **Rule 4's clause bound once and the gap was a DISTRIBUTION, not a fact**:
+  `docs/session-2026-08-14-open-items.md` section 21a carried the heartbeat gap
+  median, p95, and max but not the 21.4 s minimum, the 30 s nominal cadence, or
+  the WARNING-not-CRITICAL reasoning, so all three were written there first, in
+  the same commit. 🔑 **Every other citation resolved as it stood, and checking
+  that is cheap when done in one pass**: one script mapped each measured figure
+  in the file to the row that owns it, which settled D102, D141, D313, D422,
+  D427, D428, S22, S24, S39, `#156` and `tasks/todo.md` defect 2 in a single
+  command. ⚠️ **One belief carried in from the previous turn was wrong and the
+  same pass caught it**: `614 s`, the mean zero-run span, was recorded as absent
+  from every record and is in fact in D422's own row. Grep the record before
+  writing to it
+**NEXT** Wave 2, the remaining **509 chunks / 3,982 lines over budget**, worked
 worst-first from `<scratch>/wave2_sites.json` (regenerate with
 `<scratch>/wave2_scan.py`; the marker key in that JSON is `marks`, not
 `markers`). ⚠️ **Read the scanner's own printed "wave 2 split", never a tally
@@ -118,10 +141,10 @@ marker, so `marks` non-empty; the **1,018 chunks with no marker at all are wave
 3 or wave 4** and must not be added in. Doing exactly that on 2026-08-26 turned
 541 chunks into 1,559 and 4,420 lines into 8,119, which reads as the cleanup
 having gone backwards. Two halves, and they cost very different amounts. The
-cheap half is **139 chunks / 838 lines that already cite a `Dnnn`**: confirm the
+cheap half is **137 chunks / 814 lines that already cite a `Dnnn`**: confirm the
 row says
 what the comment says, then collapse the comment to one line plus the citation.
-The expensive half is **393 chunks / 3,325 lines that carry a record but cite
+The expensive half is **372 chunks / 3,168 lines that carry a record but cite
 nothing**, where rule 4's clause binds and the record must be located or
 WRITTEN first, in the same commit. One path-scoped commit per subsystem,
 `python -m ruff check --no-cache src scripts tests`,
@@ -130,20 +153,21 @@ time. The token-identity check still applies to any pure deletion; a docstring
 move must allow exactly ONE differing token, because a docstring is a STRING
 token where a comment is not; a comment that is rewritten rather than deleted is
 covered by neither and needs the suite. Worst wave-2 files, over-budget lines,
-re-derived from the scanner after `de62bfbb`: `monitoring/service.py` 181,
-`ai/orchestrator.py` 166, `main.py` 145, `news/calendar.py` 108,
-`ai/specialists/fusion.py` 103, `tests/ai/test_fusion_flow_collapse.py` 93,
-`config.py` 92, `heatmap/sampler.py` 76,
-`scripts/extract_break_accept_fixture.py` 70, `signals/geometry.py` 64.
-⚠️ **`ai/mech_dimensions.py` led this list at 257 and is now ZERO**, which is
-what one file costs: four records written, two warnings relocated, one false
-claim corrected and one unverifiable figure dropped. Budget the expensive half
-accordingly. Largest single chunks left in the cheap half:
-`monitoring/service.py:389` at 20, `tests/signals/test_signal_construction.py`
-`:452` at 20, `heatmap/sampler.py:295` at 19,
-`indicators/volume_profile/config.py:50` at 19, then a run at 18 and 17. **The
-cheap half no longer has a big chunk in it**, so from here it is volume rather
-than depth, and the expensive half is where the remaining 3,582 lines sit.
+re-derived from the scanner after `b23aa7b8`: `ai/orchestrator.py` 166,
+`main.py` 145, `news/calendar.py` 108, `ai/specialists/fusion.py` 103,
+`tests/ai/test_fusion_flow_collapse.py` 93, `config.py` 92,
+`heatmap/sampler.py` 76, `scripts/extract_break_accept_fixture.py` 70,
+`signals/geometry.py` 64, `ai/context_engine.py` 63.
+⚠️ **`ai/mech_dimensions.py` led this list at 257 and `monitoring/service.py`
+at 181, and both are now ZERO**, which is what a file costs: between them five
+records written, two warnings relocated, one false claim corrected, and one
+unverifiable figure dropped. Budget the expensive half accordingly. Largest
+single chunks left: `scripts/extract_break_accept_fixture.py:1` at 85,
+`scripts/extract_flow_absorption_fixture.py:1` at 69,
+`scripts/extract_level_resolution_fixture.py:1` at 68 and
+`scripts/report_dark_branches.py:2` at 68, all four module docstrings carrying a
+date and a measurement, so they are the shape `4200154f` and `f406bcd4` handled:
+move the provenance to a `docs/` record and leave a pointer.
 ⚠️ **19 `inspect.getsource` call sites sit across 11 test files, and the token
 identity check cannot see any of them.** Measured 2026-08-26. Four are
 `ast.parse(getsource(main_module))` (`test_delta_feed_gap.py:351`,
