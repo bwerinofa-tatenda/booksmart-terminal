@@ -581,8 +581,40 @@ class EpisodeRunner:
         return level_price, meta
 
     def _record(self, events: list[EpisodeEvent]) -> None:
+        """Fan one detector's resolutions out to the row, the case and the tape.
+
+        Gated as a whole rather than at ``record_episode`` alone. Every tape
+        handler returns early while the seeder runs, so the gate looks total
+        from outside; ``reset``, ``reset_daily`` and ``drain`` reach here past
+        all of them, on candidates opened from live tape before the flag went
+        up, and ``reseed_svi`` sets that flag on a WARM system after the daily
+        session reset. Under the old split the store dropped the row while the
+        other two consumers did not, which moved a case on tape the next
+        restart replays - the exact double-count the store refuses the row to
+        avoid - and wrote an ``episodes.emission_check`` line with no row to
+        join it back to, into the shadow record P5 fits its threshold against.
+        The gate sitting here rather than at the three call sites is also what
+        makes a fourth lifecycle path inherit it instead of remembering it.
+        ``record_episode`` keeps its own gate: it is the seam, and a second
+        caller is not this function's to assume away.
+
+        The row write is contained for the reason ``_feed_ledger`` gives for
+        containing itself, one step upstream. An escape here costs every
+        REMAINING event in the list its row, its case and its frame, which is a
+        strictly worse failure than the one row that could not be queued.
+        """
+        if runtime_flags.SEEDING_ACTIVE:
+            return
         for event in events:
-            record_episode(event, batch_writer=self._batch_writer)
+            try:
+                record_episode(event, batch_writer=self._batch_writer)
+            except Exception:
+                logger.exception(
+                    "episodes.record_failed",
+                    instrument=self.instrument,
+                    episode_type=event.episode_type,
+                    side=event.side,
+                )
             self._feed_ledger(event)
             self._broadcast(event)
 
