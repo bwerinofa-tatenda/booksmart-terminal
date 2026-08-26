@@ -507,8 +507,18 @@ export interface EpisodeEvent {
   session_bucket: string | null;
   instant_regime: string | null;
   confirmed_regime: string | null;
-  /** `[[phase, iso], ...]` — the JSONB shape the writer already stores. */
-  transitions: [string, string][];
+  /**
+   * `[[phase, iso], ...]` — the JSONB shape the writer already stores.
+   *
+   * Nullable, and it is the only one of the five nullable `pattern_episodes`
+   * columns that was declared otherwise. `core/models.py:298` is a bare
+   * `Column(JSONB)` with no `nullable=False`, `phaseChain` is written for a null,
+   * and the suite asserts that a null renders an em dash — so the runtime already
+   * handles a value the type said could not arrive. No stored row is null today,
+   * because the writer at `core/models.py:792` always builds a list; the type is
+   * the contract a later consumer reads before writing a `.map()` over it.
+   */
+  transitions: [string, string][] | null;
 }
 
 /**
