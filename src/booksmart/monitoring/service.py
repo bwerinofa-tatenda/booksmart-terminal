@@ -1,4 +1,4 @@
-"""MonitoringService — asyncio background task for metrics collection and alerting.
+﻿"""MonitoringService â€” asyncio background task for metrics collection and alerting.
 
 Runs inside the main BookSmart process.  Every 30 s it:
 
@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import asyncio
 import os
+import shutil
 import sys
+from collections import deque
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -37,10 +39,10 @@ logger = structlog.get_logger(__name__)
 
 
 def _market_open(now: datetime | None = None) -> bool:
-    """Market-hours gate — delegates to the ACTIVE product spec (no GC pin)."""
+    """Market-hours gate â€” delegates to the ACTIVE product spec (no GC pin)."""
     return get_active_product().market_hours.is_open(now)
 
-# ── Threshold definitions ────────────────────────────────────────────────────
+# â”€â”€ Threshold definitions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 # The one staleness number, shared with the signal loop's emission gate
 # (``main._record_stale_feed_skip``) so that an operator alert and a declined
@@ -188,7 +190,7 @@ _THRESHOLDS: list[dict] = [
         # disconnected or stalled: it had fallen to ~38% of real time under the
         # ES/NQ option chains and was publishing 13,000-15,500 msg/s of
         # increasingly old data. feed.last_tick_age_seconds is the rule that
-        # hurts here — it measures how long since a tick ARRIVED, and ticks
+        # hurts here â€” it measures how long since a tick ARRIVED, and ticks
         # were arriving every 50 microseconds, so it read the healthiest number
         # on the board throughout.
         #
@@ -230,12 +232,12 @@ _THRESHOLDS: list[dict] = [
         # windows the worst gap between consecutive quotes was 15.0s (GCQ6,
         # thin overnight Globex; ES 6.6s, NQ 2.2s). Every gap above 60s that day
         # began within ~100ms across all three products and ended on the same
-        # second — a shared-source outage, not market quiet. 120s is 8x the
+        # second â€” a shared-source outage, not market quiet. 120s is 8x the
         # worst legitimate gap, so an instrument that is merely illiquid cannot
         # trip it. The stamp behind this covers ALL tick types (trade, BBO,
         # book), so a product that simply is not printing still looks fresh.
         #
-        # sustain 0 because the metric IS a duration — a 120s age already means
+        # sustain 0 because the metric IS a duration â€” a 120s age already means
         # 120s of measured silence, and the default 120s sustain would only
         # double-count it. Evaluation still needs two consecutive violating
         # cycles (see _evaluate_thresholds), so this pages at ~150-180s of
@@ -245,7 +247,7 @@ _THRESHOLDS: list[dict] = [
         "value": FEED_STALE_THRESHOLD_SECONDS,
         "severity": "CRITICAL",
         "template": (
-            "FEED STALE: no market data for {value:.0f}s — the link is up but "
+            "FEED STALE: no market data for {value:.0f}s â€” the link is up but "
             "the source is silent; check the Rithmic gateway."
         ),
         "sustain": 0,
@@ -342,7 +344,7 @@ _THRESHOLDS: list[dict] = [
         "value": 0,
         "severity": "WARNING",
         "template": (
-            "BRIDGE FAILOVER: rotated Rithmic gateway ({value:.0f} rotation(s)) — "
+            "BRIDGE FAILOVER: rotated Rithmic gateway ({value:.0f} rotation(s)) â€” "
             "verify feed continuity; regional gateway may be down."
         ),
         "sustain": 0,
@@ -356,7 +358,7 @@ _THRESHOLDS: list[dict] = [
         "severity": "WARNING",
         "template": (
             "BRIDGE BACKPRESSURE: {value:.0f} tick(s) dropped at the NATS publisher "
-            "queue — downstream may have gaps; check NATS health."
+            "queue â€” downstream may have gaps; check NATS health."
         ),
         "sustain": 0,
     },
@@ -386,10 +388,10 @@ _RECONNECT_ALERT_COOLDOWN_SECONDS = 1800  # one rate alert per 30-min window
 # 30s, not the original 5s (bug register S24): the pipeline legitimately takes
 # ~27s (measured: gex_ms=14850 + buckets_ms=12494), it runs every 30 MINUTES
 # (OptionsEngine.PIPELINE_INTERVAL_SEC), and it runs OFF the event loop via
-# asyncio.to_thread — a 1.5% duty cycle that costs nothing operationally. A 5s
+# asyncio.to_thread â€” a 1.5% duty cycle that costs nothing operationally. A 5s
 # ceiling therefore fired on EVERY run, forever; the 10-minute cooldown only
 # capped how fast it spammed. An alert that is always true is worse than no
-# alert, because it trains the operator to ignore the channel — the same
+# alert, because it trains the operator to ignore the channel â€” the same
 # disease as the latched watchdog (S22). This flags a genuine regression in
 # pipeline cost while staying quiet in normal operation.
 _PIPELINE_DURATION_WARN_MS = float(
@@ -407,13 +409,51 @@ _HYPERTABLE_SIZE_TABLES = (
     "uoa_events",
     "heatmap_columns",
 )
-# pgdata growth is measured against a baseline sample, not the immediately
-# preceding 30s cycle: extrapolating a single short cycle to GB/day false-fires
-# on bursty WAL/autovacuum/chunk allocation (~745 KB in one 30s cycle already
-# exceeds 2 GB/day). Hold the gauge at 0 until the window is at least
-# MIN_WINDOW, then roll the baseline forward only after HORIZON.
+# pgdata growth is measured over a TRAILING WINDOW of samples, not against the
+# immediately preceding 30s cycle: extrapolating a single short cycle to GB/day
+# false-fires on bursty WAL/autovacuum/chunk allocation (~745 KB in one 30s
+# cycle already exceeds 2 GB/day). Hold the gauge at 0 until the window is at
+# least MIN_WINDOW, then trim samples older than HORIZON.
+#
+# The window TRIMS and never resets, which is the whole of the difference from
+# the baseline-roll this replaces (D422). That version rolled the baseline onto
+# the current sample after HORIZON, which restarted the clock, so the gauge went
+# back to publishing a hard 0.0 until the new window reached MIN_WINDOW again.
+# Measured on GC over 24h: 30 such zero-runs, mean span 614s against the 600
+# predicted. 0.0 is not "unknown" downstream - it lands in system_metrics and is
+# read as a rate, where it cannot be told apart from a database that has stopped
+# growing.
+#
+# The horizon is 6h rather than the previous 1h because 1h is not actually
+# smooth: measured on GC over 24h the gauge's own non-zero readings have a
+# standard deviation of 4.6 GB/day around a mean of 4.1, against a true net of
+# 3.49. A single compression or vacuum event frees over a gigabyte at once (the
+# largest measured drop is 1.4887 GB), which a 1h window cannot absorb and a 6h
+# window can. Detection latency is not the binding constraint here: headroom is
+# 84 days, so a rate that settles over hours is still orders of magnitude faster
+# than the thing it is watching.
 _PGDATA_GROWTH_MIN_WINDOW_SECONDS = 600.0  # 10 min minimum before extrapolating
-_PGDATA_GROWTH_HORIZON_SECONDS = 3600.0  # roll the baseline after ~1 h
+_PGDATA_GROWTH_HORIZON_SECONDS = 21600.0  # trim samples older than ~6 h
+
+# The path whose free space bounds pgdata. The container mount and the host's
+# D:/booksmart-data/pgdata are the same physical volume, so this measures the
+# disk the database actually grows into.
+_PGDATA_VOLUME_PATH = os.getenv("PGDATA_VOLUME_PATH", "/app/data")
+
+# Days of headroom below which the disk is worth acting on. A RATE threshold
+# cannot make this call: measured 2026-08-26 the database grows 3.49 GB/day
+# against 294.3 GB free, which is 84 days of headroom, and bbo_quotes reaches
+# its 90-day retention in about 42, so growth plateaus long before the disk is
+# threatened. Any rate threshold low enough to catch a real runaway also fires
+# continuously on that benign, self-limiting growth. Days-to-full carries both
+# terms and so can tell the two apart.
+_PGDATA_DAYS_TO_FULL_WARN = float(os.getenv("PGDATA_DAYS_TO_FULL_WARN", "21"))
+
+# Reported when growth is zero or not yet measurable. A large finite number
+# rather than inf or 0: inf does not survive the numeric(20,4) column the
+# metrics table uses, and 0 would read as "full now", which is the exact
+# inversion of what a flat database means.
+_PGDATA_DAYS_TO_FULL_SENTINEL = 9999.0
 
 
 class MonitoringService:
@@ -454,6 +494,16 @@ class MonitoringService:
                 "template": "Postgres growth high: {value:.2f} GB/day",
             },
             {
+                # The actionable half of D422. The rate threshold above cannot
+                # separate benign pre-plateau growth from a disk about to fill,
+                # because it carries only one of the two terms that decide it.
+                "key": "db.pgdata_days_to_full",
+                "op": "lt",
+                "value": _PGDATA_DAYS_TO_FULL_WARN,
+                "severity": "WARNING",
+                "template": "Postgres disk headroom low: {value:.1f} days left",
+            },
+            {
                 # The only firehose-rate BYTEA table, and the one whose retention
                 # is 7 days rather than 90, so it is the first place a runaway
                 # write rate shows up. 8 GiB binary, not 8e9: the difference is
@@ -468,8 +518,8 @@ class MonitoringService:
         ]
 
         # Alert state tracking
-        self._alert_state: dict[str, datetime] = {}  # key → first-seen UTC
-        self._alert_cooldown: dict[str, datetime] = {}  # key → last-fired UTC
+        self._alert_state: dict[str, datetime] = {}  # key â†’ first-seen UTC
+        self._alert_cooldown: dict[str, datetime] = {}  # key â†’ last-fired UTC
         self._last_threshold_values: dict[str, float] = {}
 
         # True once the options feed has reported connected at least once this
@@ -490,15 +540,17 @@ class MonitoringService:
 
         # Feed-reconnect incident tracking. The cumulative counter is exported
         # as a gauge; the window holds recent reconnect timestamps for the rate
-        # alert. Only reconnect-reason resets feed this — roll/daily resets are
+        # alert. Only reconnect-reason resets feed this â€” roll/daily resets are
         # expected and must never trip the rate alert.
         self._feed_reconnects = 0
         self._reconnect_window: list[datetime] = []
         self._reconnect_alert_last: datetime | None = None
-        self._last_pgdata_sample_at: datetime | None = None
-        self._last_pgdata_bytes: int | None = None
+        # Trailing window of (sampled_at, pgdata_bytes). Trimmed, never reset:
+        # see the HORIZON comment for why a reset is the defect D422 fixes.
+        self._pgdata_samples: deque[tuple[datetime, int]] = deque()
+        self._pgdata_growth_gb_per_day: float = 0.0
 
-    # ── Lifecycle ─────────────────────────────────────────────────────────
+    # â”€â”€ Lifecycle â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     async def start(self) -> None:
         """Send startup message and prepare for collection (loop started externally)."""
@@ -548,10 +600,10 @@ class MonitoringService:
             float(synthetic_trades_written),
         )
 
-    # ── Main collection loop (called as asyncio task from main.py) ───────
+    # â”€â”€ Main collection loop (called as asyncio task from main.py) â”€â”€â”€â”€â”€â”€â”€
 
     async def run_loop(self) -> None:
-        """Infinite collection loop — meant to be wrapped in ``asyncio.create_task``."""
+        """Infinite collection loop â€” meant to be wrapped in ``asyncio.create_task``."""
         # Lag probe lives and dies with the collection loop (2026-06-09
         # slow-consumer incident: event-loop stalls must stay observable).
         self._lag_probe_task = asyncio.create_task(self._lag_probe_loop())
@@ -582,7 +634,7 @@ class MonitoringService:
             if lag_ms > self._lag_max_ms:
                 self._lag_max_ms = lag_ms
 
-    # ── Internal: single collection cycle ─────────────────────────────────
+    # â”€â”€ Internal: single collection cycle â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     async def _collect_cycle(self) -> None:
         now = datetime.now(timezone.utc)
@@ -596,7 +648,7 @@ class MonitoringService:
         await self._collect_db_metric(now)
         self._registry.set_gauge("heartbeat.alive", 1.0)
 
-        # Cumulative reconnect count — exported every cycle so it is always
+        # Cumulative reconnect count â€” exported every cycle so it is always
         # visible (not only on the cycle a reconnect happens to land in).
         self._registry.set_gauge("feed.reconnects", float(self._feed_reconnects))
 
@@ -642,7 +694,7 @@ class MonitoringService:
                 await self._send_heartbeat(now, snapshot)
                 self._last_heartbeat = now
 
-    # ── Metric collectors ─────────────────────────────────────────────────
+    # â”€â”€ Metric collectors â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     def _collect_process_metrics(self) -> None:
         mem_mb = self._process.memory_info().rss / 1024**2
@@ -706,12 +758,12 @@ class MonitoringService:
         if self._feed is not None and hasattr(self._feed, "is_connected"):
             connected = 1.0 if self._feed.is_connected() else 0.0
         else:
-            connected = 1.0  # no feed object → skip; assume OK
+            connected = 1.0  # no feed object â†’ skip; assume OK
         self._registry.set_gauge("feed.connected", connected)
 
         # Data freshness (#119). Read from the accessor rather than get_status()
         # so the staleness alarm's only input does not sit behind the bridge
-        # block's blanket `except Exception: pass` — a diagnostic may fail
+        # block's blanket `except Exception: pass` â€” a diagnostic may fail
         # silently, a CRITICAL alarm may not.
         #
         # No tick yet this process lifetime leaves the tick age at None, and
@@ -755,7 +807,7 @@ class MonitoringService:
                     # this says how much market data was destroyed getting
                     # there. Cumulative per process and exported like
                     # `bridge.reconnects`, so the reading that matters is the
-                    # delta between samples. No threshold — D141 measured ES at
+                    # delta between samples. No threshold â€” D141 measured ES at
                     # the cap on 2.30 % of samples, so any alarm set today would
                     # sit permanently lit; the shape is an operator call.
                     self._registry.set_gauge(
@@ -946,6 +998,12 @@ class MonitoringService:
                 else:
                     self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
 
+                # Outside the pgdata_bytes branch: free disk is readable even
+                # when the size query fails, and it is the term an operator
+                # acts on. Losing both to one failed query is the avoidable
+                # half of that outage.
+                self._update_pgdata_headroom_gauges()
+
                 for table_name in _HYPERTABLE_SIZE_TABLES:
                     total_bytes = await self._load_hypertable_size_bytes(
                         session,
@@ -953,7 +1011,7 @@ class MonitoringService:
                     )
                     if total_bytes is None:
                         continue
-                    # Unique key per table — the registry keys gauges on the key
+                    # Unique key per table â€” the registry keys gauges on the key
                     # string alone, so a shared "db.hypertable_size" key would
                     # let each table overwrite the previous (only the last
                     # survives). One key per table keeps all series.
@@ -1087,39 +1145,76 @@ class MonitoringService:
         return None if value is None else int(value)
 
     def _update_pgdata_growth_gauge(self, pgdata_bytes: int, now: datetime) -> None:
-        # _last_pgdata_* hold the BASELINE sample (rolled forward only after the
-        # horizon), so growth is always measured over a >=10 min window rather
-        # than a single 30s cycle.
-        baseline_at = self._last_pgdata_sample_at
-        baseline_bytes = self._last_pgdata_bytes
+        self._pgdata_samples.append((now, pgdata_bytes))
 
-        # First sample (or after a reset): establish the baseline, report 0.
-        if baseline_at is None or baseline_bytes is None:
-            self._last_pgdata_sample_at = now
-            self._last_pgdata_bytes = pgdata_bytes
-            self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
-            return
+        # Trim from the left while the SECOND sample is itself already older
+        # than the horizon, which keeps the window spanning ~HORIZON without
+        # ever emptying it. This is the trim-not-reset property: once the
+        # window has opened it stays open, so the gauge never falls back to
+        # publishing a hard 0.0 while the database is still growing.
+        while (
+            len(self._pgdata_samples) >= 2
+            and (now - self._pgdata_samples[1][0]).total_seconds()
+            >= _PGDATA_GROWTH_HORIZON_SECONDS
+        ):
+            self._pgdata_samples.popleft()
 
-        elapsed_seconds = (now - baseline_at).total_seconds()
+        oldest_at, oldest_bytes = self._pgdata_samples[0]
+        elapsed_seconds = (now - oldest_at).total_seconds()
 
-        # Too little history to extrapolate safely — hold at 0, keep baseline.
+        # Too little history to extrapolate safely. This is the ONE legitimate
+        # zero and it happens once per process, at cold start.
         if elapsed_seconds < _PGDATA_GROWTH_MIN_WINDOW_SECONDS:
             self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
             return
 
-        bytes_delta = max(0, pgdata_bytes - baseline_bytes)
+        # Clamped at 0 rather than reported negative: "growth" is the name of
+        # the series, a shrinking database is not an operational concern, and
+        # the alert is a floor on headroom rather than a ceiling on rate. Over
+        # a 6h window a single compression event no longer drags the whole
+        # reading to zero the way it did against a 1h baseline.
+        bytes_delta = max(0, pgdata_bytes - oldest_bytes)
         growth_gb_per_day = (bytes_delta / float(1024**3)) * (
             86400.0 / elapsed_seconds
         )
+        self._pgdata_growth_gb_per_day = growth_gb_per_day
         self._registry.set_gauge("db.pgdata_growth_gb_per_day", growth_gb_per_day)
 
-        # Roll the baseline forward only once it is older than the horizon, so
-        # the measurement window stays >= ~1 h in steady state.
-        if elapsed_seconds >= _PGDATA_GROWTH_HORIZON_SECONDS:
-            self._last_pgdata_sample_at = now
-            self._last_pgdata_bytes = pgdata_bytes
+    def _update_pgdata_headroom_gauges(self) -> None:
+        """Publish free disk and days-to-full for the volume pgdata grows into.
 
-    # ── Persistence ───────────────────────────────────────────────────────
+        Free space is the input DE-32 named as missing. Without it a rate is
+        uninterpretable: 3.49 GB/day is alarming on a full disk and irrelevant
+        on an empty one, and only the pair distinguishes them.
+        """
+        try:
+            usage = shutil.disk_usage(_PGDATA_VOLUME_PATH)
+        except OSError:
+            logger.warning(
+                "monitoring.pgdata_volume_unreadable",
+                path=_PGDATA_VOLUME_PATH,
+                exc_info=True,
+            )
+            return
+
+        self._registry.set_gauge("db.pgdata_free_bytes", float(usage.free))
+
+        growth_gb_per_day = self._pgdata_growth_gb_per_day
+        if growth_gb_per_day <= 0.0:
+            # Not growing, or not yet measurable. Report the sentinel rather
+            # than a division by zero or a fabricated infinity: a gauge of
+            # 0 days would read as "full now", which is the opposite of true.
+            self._registry.set_gauge(
+                "db.pgdata_days_to_full", _PGDATA_DAYS_TO_FULL_SENTINEL
+            )
+            return
+
+        free_gb = usage.free / float(1024**3)
+        self._registry.set_gauge(
+            "db.pgdata_days_to_full", free_gb / growth_gb_per_day
+        )
+
+    # â”€â”€ Persistence â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     def _metric_row(self, point) -> SystemMetricModel:
         return SystemMetricModel(
@@ -1140,9 +1235,9 @@ class MonitoringService:
                 except Exception as exc:
                     # One poisoned point must not take the batch down with it
                     # (S39). On 2026-07-24 db.pgdata_bytes crossed 10 GB and
-                    # overflowed numeric(14,4), which failed the whole INSERT —
+                    # overflowed numeric(14,4), which failed the whole INSERT â€”
                     # including the component='heartbeat' row the dead-man
-                    # switch reads (watchdog.py) — so the watchdog latched.
+                    # switch reads (watchdog.py) â€” so the watchdog latched.
                     # Migration 0024 removed that trigger; this removes the
                     # mechanism.
                     logger.warning(
@@ -1156,7 +1251,7 @@ class MonitoringService:
                         # executemany [parameters: ...] list, so with ~30-40
                         # points this is a multi-KB line emitted every 30 s for
                         # as long as the poison persists. The incident this
-                        # guards against WAS disk growth — amplifying log
+                        # guards against WAS disk growth â€” amplifying log
                         # volume on that exact failure is self-defeating. The
                         # per-point line below still names the culprit exactly.
                         error=str(getattr(exc, "orig", exc))[:500],
@@ -1174,7 +1269,7 @@ class MonitoringService:
         common case keeps its single flush and pays no extra round-trip per
         point.
         """
-        # The failed flush aborted the transaction — nothing can run until it
+        # The failed flush aborted the transaction â€” nothing can run until it
         # is rolled back, and that also discards the whole poisoned batch.
         await session.rollback()
 
@@ -1200,14 +1295,14 @@ class MonitoringService:
             failed=failed,
         )
 
-    # ── Threshold evaluation ──────────────────────────────────────────────
+    # â”€â”€ Threshold evaluation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     async def _evaluate_thresholds(self, snapshot: dict[str, float], now: datetime) -> None:
         for rule in self._thresholds:
             key: str = rule["key"]
 
             # The options feed cannot alert until it has been up at least once
-            # this lifetime — a cold open / Sunday reopen otherwise looks like a
+            # this lifetime â€” a cold open / Sunday reopen otherwise looks like a
             # sustained outage from the first cycle.
             if key == "options.connected" and not self._options_seen_connected:
                 self._alert_state.pop(key, None)
@@ -1224,8 +1319,10 @@ class MonitoringService:
                 delta = 0.0 if previous is None else value - previous
                 violated = delta > rule["value"]
             else:
-                violated = (op == "gt" and value > rule["value"]) or (
-                    op == "eq" and value == rule["value"]
+                violated = (
+                    (op == "gt" and value > rule["value"])
+                    or (op == "lt" and value < rule["value"])
+                    or (op == "eq" and value == rule["value"])
                 )
 
             if violated:
@@ -1258,10 +1355,10 @@ class MonitoringService:
                 del self._alert_state[key]
                 self._alert_cooldown[key] = now
             else:
-                # Condition cleared — reset tracking
+                # Condition cleared â€” reset tracking
                 self._alert_state.pop(key, None)
 
-    # ── Incident alerting (called from critical reset/reconnect paths) ────
+    # â”€â”€ Incident alerting (called from critical reset/reconnect paths) â”€â”€â”€â”€
 
     def _safe_alert(self, text: str, *, severity: str) -> None:
         """Deliver a Telegram alert without ever raising into the caller.
@@ -1271,8 +1368,8 @@ class MonitoringService:
         scheduled as a fire-and-forget task; any failure is logged, not raised.
 
         ``severity`` is passed separately rather than baked into ``text`` as a
-        ``"WARNING: "`` prefix. The prefix was not universal — the indicator-reset
-        alert never carried one — so recovering it by splitting on ``": "`` would
+        ``"WARNING: "`` prefix. The prefix was not universal â€” the indicator-reset
+        alert never carried one â€” so recovering it by splitting on ``": "`` would
         have been guesswork on exactly the message that has no severity to find.
         """
         try:
@@ -1386,7 +1483,7 @@ class MonitoringService:
             breakdown=breakdown,
         )
 
-    # ── Heartbeat ─────────────────────────────────────────────────────────
+    # â”€â”€ Heartbeat â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     async def _send_heartbeat(self, now: datetime, snapshot: dict[str, float]) -> None:
         feed_status = "connected" if snapshot.get("feed.connected", 1.0) == 1.0 else "disconnected"
@@ -1421,7 +1518,7 @@ class MonitoringService:
             )
         )
 
-    # ── Helpers ───────────────────────────────────────────────────────────
+    # â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     def _resolve_feed_mode(self) -> str:
         if self._feed is None:

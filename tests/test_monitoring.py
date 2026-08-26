@@ -205,7 +205,10 @@ class TestMarketHours:
 # MonitoringService
 # ═══════════════════════════════════════════════════════════════════════════════
 
-from booksmart.monitoring.service import MonitoringService  # noqa: E402
+from booksmart.monitoring.service import (  # noqa: E402
+    _PGDATA_DAYS_TO_FULL_WARN,
+    MonitoringService,
+)
 
 _SERVICE_LOGGER = "booksmart.monitoring.service.logger"
 
@@ -1221,16 +1224,21 @@ class TestMonitoringService:
 
         0.0 is not "unknown" to anything downstream. It is published into
         system_metrics and read as a rate, where it is indistinguishable from a
-        database that has stopped growing. This walks 3 hours at a steady 24
+        database that has stopped growing. This walks 14 hours at a steady 24
         GiB/day and asserts the gauge never once reports zero after the window
         first opens.
+
+        The span is 14h and not 3h on purpose, and the reason is worth keeping.
+        At 3h a mutant that restores the reset SURVIVES, because the horizon is
+        6h and a 3h walk never reaches the trim at all. The arm has to outrun
+        the horizon or it pins nothing.
         """
         svc, _, registry = self._make_service()
         t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
-        per_minute = 1024**3 // (24 * 60)  # exactly 24 GiB/day
+        per_minute = 1024**3 // 60  # 1 GiB/hour, so exactly 24 GiB/day
 
         readings: list[tuple[int, float]] = []
-        for minute in range(181):
+        for minute in range(841):
             svc._update_pgdata_growth_gauge(
                 1_000_000_000 + per_minute * minute,
                 t0 + timedelta(minutes=minute),
@@ -1279,6 +1287,31 @@ class TestMonitoringService:
 
         days = registry._gauges["db.pgdata_days_to_full"][0]
         assert days == pytest.approx(294.0 / 3.0, rel=0.02)
+
+    @pytest.mark.asyncio
+    async def test_pgdata_days_to_full_is_not_zero_when_not_growing(self, monkeypatch):
+        """A flat database must not read as a full one.
+
+        days_to_full is the numerator of an alert that fires when the value is
+        LOW, so the zero-growth case is the dangerous one: 0.0 would mean "full
+        now" and would fire on every process start, before any growth has been
+        measured at all. That is the always-true alert this whole change exists
+        to remove, reintroduced through the back door.
+        """
+        svc, _, registry = self._make_service()
+        monkeypatch.setattr(
+            "booksmart.monitoring.service.shutil.disk_usage",
+            lambda _path: SimpleNamespace(
+                total=453 * 1024**3, used=159 * 1024**3, free=294 * 1024**3
+            ),
+        )
+
+        # Cold start: no samples at all, so no rate has been measured.
+        svc._update_pgdata_headroom_gauges()
+        days = registry._gauges["db.pgdata_days_to_full"][0]
+        assert days > _PGDATA_DAYS_TO_FULL_WARN, (
+            "a database with no measured growth must not read as nearly full"
+        )
 
     @pytest.mark.asyncio
     async def test_pgdata_headroom_alert_fires_when_days_to_full_is_low(self):
