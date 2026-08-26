@@ -591,27 +591,15 @@ class AIOrchestrator:
     ) -> list[tuple[str, str]]:
         """Build the ordered (provider, model) attempt chain.
 
-        Used by both macro and brief generation paths through
-        :meth:`_generate_text_with_fallback`.
+        Order: the primary repeated ``1 + PRIMARY_RETRIES`` times, the duplicates
+        being the retries; then the configured fallback models; then the legacy
+        per-provider alternates; then the cross-provider fallback and its own
+        alternates. Providers not registered with the ``ProviderManager`` are
+        skipped, so a known-unusable provider is never attempted.
 
-        Order:
-        1. Primary provider/model with ``PRIMARY_RETRIES`` extra retries
-           (duplicate entries are intentional — each is a separate retry).
-        2. Same provider with alternate models (e.g. deepseek-v4-flash if primary
-           was deepseek-v4-pro), deduplicated against the primary.
-        3. Cross-provider fallback if one is configured for the primary provider
-           (deepseek primaries have none and stay within deepseek alternates),
-           using its default model + alternate models.
-
-        Providers that are not registered with the ``ProviderManager`` are
-        skipped so we never attempt a known-unusable provider.
-
-        ``max_attempts`` caps the number of PRIMARY (provider, model) entries
-        kept in the chain. ``None`` (the default) preserves the legacy
-        ``1 + PRIMARY_RETRIES`` primary attempts. Specialists pass a small value
-        (e.g. 1) so the per-specialist retry budget is explicit and bounded here,
-        without compounding an outer retry. Fallback models/providers are
-        appended unchanged — only the primary-retry budget is capped.
+        ``max_attempts`` caps the PRIMARY entries only, fallbacks being appended
+        unchanged. Specialists pass a small value so their retry budget is
+        bounded here rather than compounding an outer retry.
         """
         chain: list[tuple[str, str]] = []
         seen: set[tuple[str, str]] = set()
@@ -687,22 +675,15 @@ class AIOrchestrator:
     def _veto_reserve_seconds(self) -> float:
         """Slot budget held back so the veto chain can still run (S09 fix 1a).
 
-        ``_VETO_RESERVE_SECONDS`` normally, clamped to
-        ``_VETO_RESERVE_MAX_FRACTION`` of the budget so a short configured cadence
-        cannot hand the whole slot to the veto and starve the micro chain. At the
-        production 600 s interval the two agree exactly (0.25 x 480 s = 120 s).
+        ``_VETO_RESERVE_SECONDS``, clamped to ``_VETO_RESERVE_MAX_FRACTION`` of
+        the budget so a short cadence cannot hand the whole slot to the veto and
+        starve the micro chain. Zero when there is no budget and zero when the
+        veto is off. Derivation: docs/slot-budget-calibration.md.
 
-        Zero when there is no budget, and zero when the veto is switched off —
-        holding a quarter of the slot back for a chain that will never run would
-        shorten the micro chain for nothing.
-
-        Deliberately keyed on the SWITCH alone, not on Phase 6's per-cycle
-        retirement (council #3, revising D17). The reserve is staked out before
-        the directive's provenance is known, and under ``mech_candidate_enabled``
-        an LLM-authored directive still falls through to the micro AND the veto.
-        Releasing the reserve on the flag would starve exactly the cycles that
-        went on to need it. Over-reserving costs a mechanical cycle nothing: it
-        makes no LLM call to be shortened.
+        Keyed on the SWITCH alone, not on Phase 6's per-cycle retirement
+        (council #3, revising D17): the reserve is staked out before the
+        directive's provenance is known, and over-reserving costs a mechanical
+        cycle nothing, since it makes no LLM call to be shortened.
         """
         budget = self._llm_slot_budget_seconds
         if budget is None or not self._signal_veto_enabled:
@@ -998,23 +979,15 @@ class AIOrchestrator:
         """Stash a NON-EXECUTABLE ARMED_SETUP advisory on a fresh watch arm-edge.
 
         Self-gating so ``generate_signal`` can call it unconditionally: a no-op
-        unless ``AI_ARMED_SETUP_ENABLED`` and this is the PROD orchestrator
-        (``_specialist_runtime is None`` — the disconnected specialist shadow never
-        double-emits). On the prod path it reads the standing ``DirectionalWatch``
-        and, on a NEW arm EPISODE (a watch whose ``episode_at`` differs from the last
-        emitted one) whose brief ``primary_p`` clears ``armed_setup_min_p``, stashes
-        an advisory payload for the main loop to broadcast to the briefs thread.
-        Emits exactly once per arm EPISODE (first arm or direction flip ⇒ new
-        ``episode_at`` ⇒ new advisory; a same-direction hourly re-state refreshes only the
-        TTL clock and does NOT re-emit).
+        unless ``AI_ARMED_SETUP_ENABLED`` and this is the PROD orchestrator. On a
+        NEW arm EPISODE whose brief ``primary_p`` clears ``armed_setup_min_p`` it
+        stashes a payload for the main loop to broadcast. Once per EPISODE: a
+        same-direction re-state refreshes the TTL clock and does NOT re-emit.
 
-        NOTE (verified 2026-07-01): the sole LIVE prod signal loop is
-        ``specialist_live_signal_loop``, which calls ``generate_signal`` WITH a
-        ``macro_brief_override`` (the fused specialist directive). The plan's v1
-        ``macro_brief_override is None`` gate predates the specialist-always-on
-        promotion and would suppress every prod emission, so the prod discriminator
-        here is ``_specialist_runtime is None`` (excludes the specialist shadow),
-        matching the plan-review's corrected consume anchor at that loop.
+        The prod discriminator is ``_specialist_runtime is None``, NOT the plan's
+        v1 ``macro_brief_override is None``. That gate predates the
+        specialist-always-on promotion and would suppress every prod emission,
+        because the sole live loop passes a fused directive (verified 2026-07-01).
         """
         if not self._armed_setup_enabled or self._specialist_runtime is not None:
             return
@@ -1070,22 +1043,15 @@ class AIOrchestrator:
     def _maybe_build_hunt_directive(self, *, now: datetime | None = None) -> str:
         """Compose the ``<hunt_directive>`` priming block when a watch is armed (P2).
 
-        Self-gating so ``generate_signal`` can call it unconditionally: returns ``""``
-        — which the conditional-kwargs idiom turns into NO kwarg ⇒ the signal prompt
-        is BYTE-IDENTICAL — unless ``AI_HUNT_DIRECTIVE_ENABLED`` AND a
-        ``DirectionalWatch`` is armed LONG/SHORT within TTL. When armed, the block
-        primes the micro to actively score the armed-direction entry and permits a
-        LOW-tier emission in the armed direction ONLY, with every GATE intact.
+        Self-gating so ``generate_signal`` can call it unconditionally: ``""``
+        becomes NO kwarg under the conditional-kwargs idiom, so the prompt stays
+        byte-identical unless ``AI_HUNT_DIRECTIVE_ENABLED`` and a watch is armed
+        within TTL. The block permits a LOW-tier emission in the armed direction
+        only, with every gate intact, and vanishes the cycle the watch disarms.
 
-        It vanishes the cycle the watch disarms (opposing-flip / TTL), so the hunt is
-        TTL-bounded (≤180 min) and cannot suppress a sanctioned reversal. Read-only:
-        mirrors ``_maybe_stash_armed_setup``'s watch read and never mutates tracker
-        state. ``now`` (UTC) is injectable for tests (defaults to the wall clock).
-
-        Note: the TTL clock is ``armed_at``, refreshed on every same-direction
-        re-state, so the ≤180 min bound is measured from the macro's LAST re-state of
-        the watch (not first-arm). Unchanged behavior — the ARMED_SETUP dedup key is
-        the separate ``episode_at``; this note just makes the bound honest.
+        Read-only, and ``now`` is injectable for tests. The TTL clock is
+        ``armed_at``, refreshed on every same-direction re-state, so the 180 min
+        bound runs from the macro's LAST re-state rather than from first arm.
         """
         if not self._hunt_directive_enabled:
             return ""
@@ -2176,21 +2142,16 @@ class AIOrchestrator:
     ) -> BriefGenerationResult | None:
         """Generate a market brief with provider retry and fallback metadata.
 
-        ``specialist_panel`` (empty on prod) injects the rendered fused panel +
-        flips raw sections to ``<evidence_only>`` inside ``build_brief_prompt`` —
-        byte-identical when empty. ``ctx`` lets the specialist shadow path reuse a
-        context already built for the panel. ``cache`` False keeps the generated
-        brief OUT of prod's ``_latest_canonical_brief`` (the shadow path owns its
-        own cache); the default True preserves prod behaviour exactly.
-        ``previous_daily`` optionally injects a fact-anchored prior-session
-        carry-forward block.
+        ``specialist_panel`` (empty on prod) injects the rendered fused panel and
+        flips raw sections to ``<evidence_only>``; it is byte-identical when
+        empty. ``ctx`` lets the shadow path reuse a context. ``cache`` False keeps
+        the brief out of prod's ``_latest_canonical_brief``, the shadow path
+        owning its own. ``previous_daily`` injects a carry-forward block.
 
-        ``mech_override`` (Plan 3 §D.1) makes the mechanical synthesizer canonical:
-        when non-None the brain LLM (and ALL of its context work) is skipped and
-        the result is built directly from the rendered directive — see the override
-        branch at the top of the try below. Only the two specialist cycle methods
-        pass it (in ``mech`` / ``mech_shadow`` modes); every other caller leaves it
-        None and gets the byte-identical brain path.
+        ``mech_override`` (Plan 3 §D.1) makes the mechanical synthesizer
+        canonical: the brain LLM and all of its context work are skipped and the
+        result is built from the rendered directive. Only the two specialist
+        cycle methods pass it; every other caller gets the brain path unchanged.
         """
         try:
             if mech_override is not None:
@@ -2339,22 +2300,16 @@ class AIOrchestrator:
         """Build the mechanical directive for the bias cycle (Plan 3 §B.2). Best-effort.
 
         Returns the ``MechDirective``, or None when ``brief_mode == "llm"`` or on
-        any failure — the cycle then persists no B.3 row and behaves exactly as
-        before. Built BEFORE the ``generate_brief_result`` call (the §B.2 placement
-        that Commit D relies on to pass it as ``mech_override``); at the Commit-B
-        tree state it is only diffed, never overridden.
+        any failure, in which case the cycle persists no B.3 row and behaves as
+        before. Built BEFORE ``generate_brief_result`` so §D.1 can pass it as
+        ``mech_override``.
 
-        Ladder is read via the SYNC ``DeltaTracker.get_regime_ladder`` (Plan 2
-        defines it sync — no await); the incoming squeeze carry is sourced from
-        ``_current_squeeze_watch`` ON THE PROD ORCHESTRATOR (via the
-        ``brief_source`` seam) so ``BiasStatusTracker`` stays the sole carry
-        owner: main.py installs the cycle snapshot into the prod orchestrator,
-        whose signal-path ``evaluate()`` arms/disarms the standing watch — this
-        specialist orchestrator's own tracker never ingests a live directive, so
-        reading ``self`` here would always see NONE and archetype-D/§1.7 carry
-        could never engage. The brain-prompt squeeze reads stay on ``self``
-        (llm/shadow bytes unchanged). ``level_grid`` is the live per-product
-        grid the fusion path uses.
+        The squeeze carry is sourced from ``_current_squeeze_watch`` ON THE PROD
+        ORCHESTRATOR through the ``brief_source`` seam, so ``BiasStatusTracker``
+        stays the sole carry owner: this specialist orchestrator's own tracker
+        never ingests a live directive, so reading ``self`` would always see None
+        and archetype-D carry could never engage. The brain-prompt squeeze reads
+        stay on ``self``, which keeps llm/shadow bytes unchanged.
         """
         if self._brief_mode == "llm":
             return None
@@ -2401,19 +2356,15 @@ class AIOrchestrator:
     ) -> None:
         """Persist the B.3 mech-vs-brain diff row (Plan 3 §B.3). Best-effort.
 
-        Called only in non-``llm`` modes, AFTER the canonical brief result is
-        parsed. ``brief_mode`` is the EFFECTIVE mode this row is written under
-        (the C.1 scope key — never inferred from NULL brain fields):
-          * ``"shadow"``      — ``brain_*`` come from the SAME cycle's canonical
-            brain parsed brief; ``brain_text`` stays NULL (the brain brief is
-            already persisted via ``save_staging_market_brief``, never duplicated).
-          * ``"mech"``        — brain retired on the bias path; ``brain_parsed`` is
-            None so every ``brain_*`` is NULL by design (no reference call).
-          * ``"mech_shadow"`` — ``brain_*`` come from the §1.9 reference call's
-            parsed brief and ``brain_text`` from its ``result.content`` (both NULL
-            on a reference-call failure).
-        A failure here NEVER alters the canonical brief or its persistence
-        (§B STOP-IF).
+        Called only in non-``llm`` modes, AFTER the canonical brief is parsed.
+        ``brief_mode`` is the EFFECTIVE mode this row is written under, the C.1
+        scope key, and is never inferred from NULL brain fields:
+          * ``"shadow"``: ``brain_*`` from the SAME cycle's canonical brain, with
+            ``brain_text`` NULL because that brief is already persisted.
+          * ``"mech"``: brain retired on the bias path, so every ``brain_*`` is
+            NULL by design and no reference call is made.
+          * ``"mech_shadow"``: both from the §1.9 reference call, NULL on failure.
+        A failure here NEVER alters the canonical brief or its persistence.
         """
         if mech is None:
             return
@@ -2458,23 +2409,14 @@ class AIOrchestrator:
         requires all six keys, a key with no input being a typed DEFER rather
         than absent, because fusion and persistence both count over the dict.
 
-        Call accounting is stamped honestly — ``invoked_keys`` is empty because
-        no paid call was made, and ALL SIX keys land in ``no_call_keys`` (D14).
-        The Phase 7 gauges read those, so inventing a call count here would forge
-        the very measurement the sprint closes against.
+        Call accounting is stamped honestly: ``invoked_keys`` is empty and ALL SIX
+        keys land in ``no_call_keys`` (D14, council F18). The three tuples
+        partition the panel's keys by what each COST, and a mechanical key that
+        answers costs nothing exactly like one that defers, so filtering on
+        ``degraded`` stopped them summing to six. The Phase 7 gauges read them.
 
-        All six, not just the degraded ones (council F18). ``no_call_keys`` is
-        call accounting: the three tuples partition the panel's keys by what each
-        one COST, and a mechanical key that answers costs nothing exactly like
-        one that defers. Filtering on ``degraded`` left every answered key in
-        none of the three, so ``calls + cache_hits + no_calls`` silently stopped
-        summing to six and the missing keys read as unaccounted-for calls — the
-        opposite of the fact. The existing test asserted six because its fixture
-        degrades all six; it would have passed on any ctx-blind rule.
-
-        ``ladder`` and ``now`` come from the cycle rather than being read here, so
-        this panel, the directive distilled from it and the parity line all
-        describe the same instant (council #21).
+        ``ladder`` and ``now`` come from the cycle, so this panel, the directive
+        distilled from it and the parity line describe one instant (council #21).
         """
         from .mech_dimensions import classify_panel_findings
         from .specialists.runtime import SpecialistPanel
@@ -2493,33 +2435,18 @@ class AIOrchestrator:
     def _apply_mech_dimensions(self, panel, ctx: dict, *, ladder: dict, now):
         """Return ``(panel_the_directive_is_built_from, parity_or_None)``.
 
-        Council #4. The Phase 4a swap happened inside ``build_synth_inputs``,
-        which meant it only reached ``findings``: ``dominant_side``, the long/short
-        dimension counts and the flow vote all came from ``fuse_panel(panel)`` and
-        so stayed the LLM's. Conviction is derived from those counts, so the tier
-        a "mechanical" directive was emitted at could be — and on a divergent
-        cycle would be — an LLM's verdict. Swapping the PANEL, before fusion, is
-        what makes the swap the all-or-nothing thing its docstring always claimed.
+        Council #4. Phase 4a swapped inside ``build_synth_inputs``, so it reached
+        only ``findings``: the counts and flow vote still came from ``fuse_panel``,
+        and conviction derives from those, so a "mechanical" directive could carry
+        an LLM's tier. Swapping the PANEL, before fusion, makes it all-or-nothing.
 
-        MEASURING and PUTTING IN FORCE are separate questions, and the flag only
-        answers the first. ``mech_dimensions_enabled`` with ``brief_mode`` still
-        ``llm``/``shadow`` is a legal, shipped combination (Phase 4a's dark wiring
-        — see ``test_the_dimensions_alone_are_not_refused``), and in those modes
-        the BRAIN is canonical: it is handed ``render_panel_block(fusion, panel)``
-        and it writes the directive. Swapping there would rewrite the brain's own
-        prompt with findings it did not produce, breaking this file's standing
-        "llm/shadow bytes unchanged" contract — and in practice killing the cycle
-        outright, because the brain's ``dimensions_aligned`` then disagrees with
-        the code count and the repair fails. So the swap is gated on the mech
-        panel actually BEING the canonical source, which is the same set that
-        decides ``mech_override`` below. The comparison still runs in every mode,
-        because a measurement conditional on the switch it informs is worthless.
-
-        Returns ``panel`` unchanged, with no parity, when the switch is off. When
-        it is on and the panel was already built mechanically (Phase 5,
-        specialists off) the classification is not re-run — that panel IS the
-        mech findings, and re-running would compare it against itself and print
-        the result under an ``llm|mech`` header (council #10).
+        MEASURING and PUTTING IN FORCE are separate, and the flag answers only
+        the first. Under ``llm``/``shadow`` the BRAIN is canonical and is handed
+        ``render_panel_block``, so swapping there would rewrite its own prompt
+        and kill the cycle on the repair. The swap is gated on the mech panel
+        BEING canonical; the comparison runs in every mode, a measurement
+        conditional on the switch it informs being worthless. An already-
+        mechanical panel is not re-classified (council #10).
         """
         if not self._mech_dimensions_enabled:
             return panel, None
@@ -2867,27 +2794,18 @@ class AIOrchestrator:
     ) -> dict | None:
         """Drive ONE isolated specialist shadow cycle end-to-end (Phase 6c/6d).
 
-        Only entered when a ``specialist_runtime`` is attached (the isolated
-        shadow orchestrator); the prod orchestrator constructs ``specialist_runtime
-        =None`` so this is never called and the prod path is byte-identical.
+        Only entered when a ``specialist_runtime`` is attached, so the prod path
+        is byte-identical. Every write goes to the ``staging_*`` tables and prod's
+        ``_latest_canonical_brief`` is NEVER touched.
 
-        Pipeline (all writes go to the staging_* tables; prod's
-        ``_latest_canonical_brief`` is NEVER touched):
-          1. build context (once);
-          2. ``specialist_runtime.generate_panel`` → persist 8 findings (6a);
-          3. ``fuse_panel`` → persist the fusion panel (6b);
-          4. render the fused ``<specialist_panel>``;
-          5. generate the FUSED shadow brief with the panel injected
-             (``cache=False`` ⇒ own cache), validate its directive against the
-             code-owned ``dimensions_aligned`` (one repair, then fail), persist to
-             ``staging_market_briefs`` (6c), cache in
-             ``_latest_shadow_canonical_brief``;
-          6. generate TWO paired signals on the same ``cycle_id`` — a CONTROL
-             (prod raw-data directive, no panel) and a SPECIALIST (fused brief +
-             panel) — persisting both with cycle_id/panel_id lineage (6d).
+        Pipeline: build the context once, generate and persist the findings (6a),
+        fuse and persist the fusion panel (6b), render the fused panel, generate
+        the shadow brief with it injected and validate its directive against the
+        code-owned count before persisting and caching it (6c), then run TWO
+        paired signals on one ``cycle_id``, a CONTROL on prod's raw-data directive
+        with no panel and a SPECIALIST on the fused brief plus panel (6d).
 
-        Returns a small summary dict for the loop/digest, or ``None`` on a
-        build/panel failure. Best-effort: never raises into the loop.
+        Returns a summary dict, or ``None`` on a build/panel failure. Never raises.
         """
         import uuid as _uuid
 
@@ -3230,14 +3148,11 @@ class AIOrchestrator:
         captured snapshot passed to both paired streams so they evaluate the
         identical indicator context. Best-effort: never raises.
 
-        Returns ``(signal, persisted_ok)``. ``persisted_ok`` is ``True`` only when
-        this stream actually wrote a lineage ATTEMPT row (NO_SIGNAL / WAIT / EMITTED
-        all record one) AND any emitted LONG/SHORT signal landed in
-        ``staging_signals``. It is ``False`` when the attempt row FAILED to persist,
-        when an emitted signal failed to persist, OR when NO attempt row was written
-        at all — e.g. a CLOSED-market early return in ``generate_signal`` records no
-        attempt — so the cycle_complete gate keeps that half-persisted / zero-attempt
-        cycle out of the G2/G4 lineage.
+        Returns ``(signal, persisted_ok)``, the second being True only when this
+        stream wrote a lineage ATTEMPT row and any emitted LONG/SHORT landed in
+        ``staging_signals``. It is False on either write failing and also when NO
+        attempt was written at all, as a CLOSED-market early return does, so the
+        cycle_complete gate keeps that cycle out of the G2/G4 lineage.
         """
         from ..signals import repository as _repo
 
@@ -3417,35 +3332,18 @@ class AIOrchestrator:
     ) -> str | None:
         """Pre-trade veto pass: steelman the opposite case.
 
-        Sends the proposed signal to a low-temperature adversarial check.
-        Returns the veto reason if VETO, or ``None`` if PASS. The caller treats
-        a fired veto as a one-step tier DOWNGRADE (never a block) — the signal
-        still emits, capped one conviction tier lower (see ``_VETO_DOWNGRADE``).
+        A low-temperature adversarial check. Returns the reason on VETO, ``None``
+        on PASS, and ``VETO_UNAVAILABLE`` when it could not RUN at all; a fired
+        veto is a one-step tier DOWNGRADE, never a block. Returning ``None`` for
+        that third state was indistinguishable from a clean PASS, which erased the
+        P1 penalty and the B1 block. See docs/slot-budget-calibration.md.
 
-        Third return value: ``VETO_UNAVAILABLE`` when the veto could not RUN at
-        all (budget exhausted, every provider down, a parse crash). This used to
-        return ``None`` — byte-identical to a clean PASS — which erased the P1
-        penalty and the B1 block from the emission decision and flipped GATED
-        signals to EMITTED on the enforce path. Fail-CLOSED: "did not run" is now
-        its own state, and the caller blocks on it in enforce mode.
-
-        The dimension threshold is CONFIDENCE-ADJUSTED to match the tier the
-        micro skill emits (GATE 3 conviction tiers): HIGH needs >=3 independent
-        dimensions, MEDIUM >=2, LOW >=1 + a tight trigger-invalidation stop
-        (structural level or the trigger's own reversal, <=5 ticks). A flat >=3 here
-        (the old behaviour) vetoed every MEDIUM/LOW signal the skill is allowed
-        to produce — the veto was stricter than the skill it audits. ``None``
-        confidence falls back to the MEDIUM threshold (defensive — the live
-        caller always supplies the parsed tier, which defaults to LOW).
-
-        Gated at the call site by ``self._signal_veto_enabled and not
-        mech_produced`` — the operator switch AND Phase 6's retirement of the
-        veto under the mechanical producer. Those are two conditions on purpose:
-        the ``_veto_active`` property that once folded them together (D17) was
-        removed at council review, because the slot RESERVE must be keyed on the
-        switch alone. Whether this cycle's directive turned out to be mechanical
-        is not known when the budget is split, so a reserve keyed on it would be
-        released for a veto that then runs (council B6).
+        The dimension threshold is CONFIDENCE-ADJUSTED to the tier the micro skill
+        emits: HIGH needs >=3 dimensions, MEDIUM >=2, LOW >=1 plus a tight
+        trigger-invalidation stop; a flat >=3 made the veto stricter than the
+        skill it audits. Gated at the call site on the switch AND on
+        ``mech_produced``, which stay two conditions because the slot RESERVE is
+        keyed on the switch alone (council B6, revising D17).
         """
         opposite = "SHORT" if signal_type == "LONG" else "LONG"
         declared = (confidence or "MEDIUM").upper()
@@ -3566,32 +3464,18 @@ class AIOrchestrator:
     ) -> dict:
         """Build the signal candidate from the mechanical directive. No LLM.
 
-        The mechanical counterpart of ``_parse_signal_response`` — it returns the
-        SAME dict shape so everything downstream (target clamp, emission
-        decision, veto, persistence) is untouched and cannot tell the two
-        producers apart.
+        The mechanical counterpart of ``_parse_signal_response``, returning the
+        SAME dict shape so nothing downstream can tell the producers apart.
+        ``confidence_explicit`` is True on every directional candidate, so a WEAK
+        to LOW one is DELIBERATE, not a missing-field default. ``bias_status``
+        and ``instrument`` carry the micro's two old checks (council #5, #2).
 
-        Declines, each recorded as its own gate rather than folded together:
-          * no directive, one that failed to parse, or a conviction outside the
-            STRONG/MODERATE/WEAK/WAIT vocabulary → ``MECH_NO_DIRECTIVE``. A
-            broken directive is NOT read as "no setup" — that would report a
-            failed synthesizer as a quiet market.
-          * the directive's premise no longer holds → ``MECH_BIAS_INVALID``.
-          * a live same-direction position → ``MECH_POSITION_OPEN``.
-          * a non-directional bias or a WAIT conviction → ``MECH_WAIT``.
-          * no placeable stop → ``NO_MECHANICAL_STOP``, the same gate and the
-            same reasoning as the LLM path (``signals.geometry``).
-
-        ``confidence_explicit`` is True on every directional candidate: the
-        directive always states a conviction, so a WEAK→LOW candidate is a
-        DELIBERATE low-tier call and the LOW-broadcast gate should treat it as
-        one. It is never the parser's "field was missing" default.
-
-        ``bias_status`` and ``instrument`` carry the two checks the micro used to
-        make on this path and nothing replaced (council #5, #2). Both default to
-        the inert value so a direct unit construction still works, but the live
-        caller passes both — a decline that depends on an argument nobody supplies
-        is not a gate.
+        Declines, each its own gate: no or unparseable directive, or a conviction
+        outside the vocabulary, is ``MECH_NO_DIRECTIVE``, never "no setup", which
+        would report a failed synthesizer as a quiet market. Then
+        ``MECH_BIAS_INVALID`` for a lapsed premise, ``MECH_POSITION_OPEN`` for a
+        live same-direction position, ``MECH_WAIT`` for a non-directional bias and
+        ``NO_MECHANICAL_STOP`` for no placeable stop.
         """
         raw = getattr(parsed_brief, "raw", None) or ""
         signal = {
@@ -3819,20 +3703,17 @@ class AIOrchestrator:
         """Write ``stop_loss`` / ``targets`` mechanically. THE sole writer.
 
         Returns ``True`` when a complete plan was written. ``False`` means the
-        caller must NOT emit a directional signal: on that path the two fields
-        are cleared, so a directional signal can never carry a NULL stop.
+        caller must NOT emit a directional signal: on that path both fields are
+        cleared, so a directional signal can never carry a NULL stop.
 
-        A tier-cap breach does NOT decline the signal — it is recorded on the
-        payload as ``stop_cap_exceeded`` and logged (see ``signals.geometry`` for
-        the measurement that ruled out enforcing it). ``stop_cap_ticks`` carries
-        the cap that was applied so the breach can be scored after the fact.
+        A tier-cap breach does NOT decline the signal. It is recorded on the
+        payload as ``stop_cap_exceeded`` alongside the ``stop_cap_ticks`` that was
+        applied, so it can be scored after the fact; ``signals.geometry`` carries
+        the measurement that ruled out enforcing it.
 
-        Idempotent — it re-derives from ``context`` every time, so it is safe to
-        re-run after a later tier change (the veto downgrade, the code-owned
-        enforce tier) that moves the cap under an already-placed stop.
-
-        Never raises: on any internal failure the plan is cleared and ``False``
-        is returned, which declines the signal rather than shipping a guess.
+        Idempotent, re-deriving from ``context`` every time, so it is safe to
+        re-run after a tier change that moves the cap under a placed stop. Never
+        raises: an internal failure clears the plan and declines the signal.
         """
         direction = signal.get("signal_type")
         if direction not in ("LONG", "SHORT"):
@@ -4028,24 +3909,18 @@ class AIOrchestrator:
     ) -> None:
         """Cross active signals against the latest trade price (spec 2.5).
 
-        Called synchronously from the hot feed loop on each (throttled) trade
-        print — so it must be cheap and MUST NOT raise. For every ACTIVE signal
-        on ``instrument`` it publishes the first-ever ``SignalUpdated`` events:
+        Called synchronously from the hot feed loop on each throttled print, so it
+        must be cheap and MUST NOT raise. For every ACTIVE signal on
+        ``instrument`` it publishes the first ``SignalUpdated`` event of each kind:
 
-        - STOP_HIT: price has reached the stop (LONG: ``last_price <= stop_loss``;
-          SHORT: ``last_price >= stop_loss``). The signal is marked INVALIDATED
-          and no targets are checked this tick — the stop wins ties on the same
-          print, so it is evaluated first.
-        - TARGET_HIT: price has reached an as-yet-unhit target (LONG:
-          ``last_price >= target`` price; SHORT: ``<=``). Each newly-hit target
-          flips ``hit=True`` and publishes one event carrying ``target_index`` =
-          the target's position in the ladder. The ``hit`` flag makes duplicate
-          ticks idempotent (a hit target never re-publishes).
+        - STOP_HIT marks the signal INVALIDATED and skips targets this tick, the
+          stop winning ties on the same print, which is why it is evaluated first.
+        - TARGET_HIT flips ``hit=True`` on the newly-reached target and publishes
+          one event carrying its ``target_index``. The flag makes duplicate ticks
+          idempotent, a hit target never re-publishing.
 
-        Signals lacking a parsed stop / targets (None / []) are skipped
-        silently. SHORT mirrors LONG (stop ABOVE entry, targets BELOW).
-        ``publish_sync`` schedules onto the running loop; with no loop the event
-        is dropped (the feed loop always runs one).
+        Signals with no parsed stop or targets are skipped silently, and SHORT
+        mirrors LONG throughout. ``publish_sync`` schedules onto the running loop.
         """
         if not isinstance(last_price, (int, float)):
             return
@@ -4243,24 +4118,18 @@ class AIOrchestrator:
     async def rehydrate_active_signals(self) -> int:
         """Re-seed ``_active_signals`` from persisted ACTIVE rows on boot.
 
-        Deploys always restart containers and ``_active_signals`` is in-memory,
-        so without this the TARGET_HIT / STOP_HIT lifecycle resets every deploy.
-        Loads recent (<=24h) ACTIVE signal payloads from the ``signals`` table
-        and restores each into ``_active_signals``, keyed by the human-readable
-        ``signal["id"]`` the publisher used (DDMMYY+session+seq) — NOT the DB row
-        id. ``save_signal`` assigns its own autoincrement row id that is
-        unrelated to ``signal["id"]``; the payload carries the signal code and
-        that is the lifecycle key. The per-session sequence is derived from the
-        persisted count at emit time, so no counter floor is needed on restart.
+        ``_active_signals`` is in-memory and every deploy restarts the container,
+        so without this the TARGET_HIT / STOP_HIT lifecycle resets each time. It
+        restores ACTIVE payloads from the last 24h, keyed by the publisher's
+        human-readable ``signal["id"]``, NOT the autoincrement row id
+        ``save_signal`` assigns, since the payload's code is the lifecycle key.
 
-        Payloads missing a usable string ``id`` are skipped (they cannot be
-        keyed or de-duplicated safely). Restored ``targets[*].hit`` flags carry
-        over verbatim so an already-hit target does not re-fire after restart.
-        The latest persisted directional signal also restores the cooldown
-        anchor, including signals whose lifecycle is no longer ACTIVE.
+        Payloads with no usable string ``id`` are skipped, being unkeyable.
+        ``targets[*].hit`` carries over verbatim so an already-hit target does not
+        re-fire, and the latest persisted directional signal restores the cooldown
+        anchor even when its lifecycle is no longer ACTIVE.
 
-        Returns the number of signals restored. Defensive: a missing table /
-        columns or any load error logs a warning and returns 0.
+        Returns the count restored, or 0 with a warning on any load error.
         """
         try:
             payloads = await self._repo.load_active_signals(max_age_hours=24)
