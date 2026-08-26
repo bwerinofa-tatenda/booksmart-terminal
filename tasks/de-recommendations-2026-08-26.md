@@ -6,7 +6,7 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
 ## STATUS
 
 - **STATUS**: in progress
-- **LAST UPDATED**: 2026-08-26, after correcting the 667400 record on `9b`'s report
+- **LAST UPDATED**: 2026-08-26, after writing both operator-facing procedures
 - **DONE**
   - `08cc4b0f` `docs(d421): refute DE-31 on its own control`. D421 allocated, DE-31 closed,
     DE-34 opened. The recommended calibration is **not** applied.
@@ -16,13 +16,25 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
     an `lt` operator so a headroom floor can be alerted at all. Four mutants applied, killed and
     reverted. Ruff `--no-cache` clean; 6896 passed, 27 skipped.
   - `7bbe03a3` `docs(d422): close DE-32 on a measured mechanism`. D422 allocated, DE-32 closed.
-  - This file plus the two 667400 corrections, below.
+  - This file plus the two 667400 corrections, below. `ea89ede0` and `ab4f2eaa`.
+  - `0f44d924` `docs(style): correct the heading rule on a measurement`. The claim that an id in
+    brackets at the end of a heading passes is FALSE as a general rule; `Google.Headings` has two
+    independent mechanisms and one of them is a 0.80 ratio. `STATUS` added to the vocabulary.
+  - `2a8d6753..0f44d924` pushed under the pinned-tip form, verified by printed range and by
+    `git merge-base --is-ancestor`. Two positive controls on the secret scan.
+  - `7d6b6cfd` `tooling(9w): probe the heatmap archive over the wire`, and `e86ac524`
+    `tooling(9w): separate a frozen book from a live one`. Row 9w's missing instrument, validated
+    against all three products today, read-only.
+  - Both operator-facing procedures, below: the row 9w Saturday runbook and the DE-22 browser
+    procedure.
 - **NEXT**
-  - Record the pinned-tip push form in `tasks/lessons.md` and use it for the next push:
+  - Push `7d6b6cfd` and `e86ac524` under the pinned-tip form:
     `$tip = git rev-parse HEAD`, scan `origin/main..$tip`, then `git push origin "${tip}:main"`.
     It is the only form that cannot carry a peer's newer commit that arrived mid-turn.
-  - Write the DE-22 procedure for the operator (a real browser is the only instrument) and the
-    row 9w Saturday runbook, both into this file, so 2026-08-29 is execution and not design.
+  - Correct the stale `DO NOT PUSH` at `tasks/book-persistence-plan.md:860-862`. The operator
+    lifted the suspension and I have pushed under the lifting, so a cold reader would obey a line
+    that is no longer true.
+  - Check `tasks/operator-rulings.md` carries the push-lifting ruling and its destination.
   - Reply to `9b` accepting both corrections.
   - No subagent is running. No background job. Nothing is deployed.
 - **DECIDED**
@@ -36,9 +48,13 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
   - **Phase 3 / step 3.0 of `tasks/heatmap-phase-2-2026-08-21.md` is NOT started this session**,
     under the standing operator instruction, whatever any gate says.
 - **OPEN**
-  - DE-22 needs an action only the operator can take (a real browser). Procedure written for
-    them; the row cannot close until they run it.
-  - Row 9w needs Saturday 2026-08-29. The runbook makes that day execution rather than design.
+  - DE-22 needs an action only the operator can take (a real browser). Procedure is written,
+    below, and it carries a second gate the row never recorded: Caddy's internal CA is untrusted
+    on this host, so Chrome shows an interstitial before the page. The row cannot close until
+    they run it.
+  - Row 9w needs Saturday 2026-08-29. Instrument built and validated; runbook written, below.
+    Nothing about that day is design any more.
+  - `db_growth_warn_gb_per_day`: the recommendation is back with the operator, not taken.
 
 ## The measurements that drove this
 
@@ -109,3 +125,112 @@ files, so it belongs in the log rather than in a reply.
 Applied to `tasks/book-persistence-plan.md` (both the row-9 close and the parked-item paragraph)
 and to `tasks/lessons.md` (the escalation section). Neither correction rescues the original
 argument: the temp-file case gets **weaker**, which is the point that section was already making.
+
+## The Saturday runbook for row 9w
+
+**Date: Saturday 2026-08-29.** The market has been closed since Friday 21:00Z. Nothing below is a
+decision; every step is a command and a comparison. The instrument is
+`scripts/probe_heatmap_weekend.py`, committed at `7d6b6cfd` and extended at `e86ac524`, and it was
+validated against all three products on 2026-08-26 while the market was open.
+
+**Step 0, and skipping it is the one way to get a confident wrong answer.** Read each product's
+live instrument out of its own log rather than typing it. A roll makes a stale symbol return zero
+columns, which is indistinguishable from an empty archive:
+
+```powershell
+foreach ($c in 'booksmart-booksmart-1','booksmart-booksmart-es-1','booksmart-booksmart-nq-1') {
+  $line = (cmd /c "docker logs --tail 60 $c 2>&1") | Select-String '"instrument": "' | Select-Object -Last 1
+  [regex]::Match($line.ToString(), '"instrument":\s*"([^"]+)"').Groups[1].Value
+}
+```
+
+On 2026-08-26 that returned `GCZ6`, `ESU6`, `NQU6`. Copy the probe into each container once:
+
+```powershell
+foreach ($s in 'booksmart','booksmart-es','booksmart-nq') {
+  docker compose --env-file .env.prod -p booksmart cp scripts/probe_heatmap_weekend.py "${s}:/tmp/probe_heatmap_weekend.py"
+}
+```
+
+### Half one, the stability comparison, and it is asserted
+
+Issue the **same fixed window** twice, several hours apart. Use the last three hours of Friday's
+session, which are entirely in the past at the first read and cannot move under either issue:
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T booksmart-nq `
+  python /tmp/probe_heatmap_weekend.py NQU6 fixed 2026-08-28T18:00:00Z 2026-08-28T21:00:00Z
+```
+
+Run it for all three products in the morning, save the JSON, and run the identical commands again
+in the evening. **The comparison is one field.** `payload_sha256` covers every column's timestamp
+and every column's bytes, so a single string settles all three of rev 1's criteria at once;
+`columns` and `newest_ts` are printed beside it so a mismatch says which one moved. Identical means
+PASS. Any difference is a defect with no benign reading, and the archive changing while the market
+is shut is the finding, not the window.
+
+Proven on 2026-08-26 that the method is deterministic: two issues of one fixed window returned 891
+columns, 2,366,672 bytes and `6b7b168cb1d36d0fb9609bf990a72360ee407269ee192190d6ee40a195723311`
+both times. ⚠️ **That pair was seconds apart, so it proves determinism and NOT stability across a
+long gap.** The gap is the whole of what Saturday adds.
+
+### Half two, the session-close profile, and it is reported
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T booksmart-nq `
+  python /tmp/probe_heatmap_weekend.py NQU6 trailing 72
+```
+
+Record `columns`, `oldest_ts`, `newest_ts`, the `level_count` triple, `level_count_zero_columns`,
+`distinct_frame_bodies`, `longest_identical_run` and `dropped_total` for each product. **Read the
+outcome off the last two fields**, because `level_count` alone cannot separate a frozen book from a
+live one:
+
+| outcome | signature | what follows |
+|---|---|---|
+| the book empties | `level_count` at or near 0 across the closed period, `level_count_zero_columns` close to `columns` | nothing to do, the picture is honest |
+| the book freezes | `distinct_frame_bodies` near 1 and `longest_identical_run` near `columns`, on a steady non-zero `level_count` | **STOP.** Hand the `age_s` decision to the operator. Do not implement an age filter |
+| the sampler stops | no columns at all across the close | least harmful, and what section 52 fact 1 predicts for the daily break |
+
+**The weekday control that makes those readings unambiguous**, measured 2026-08-26 on a live NQ
+hour: 891 columns carry **885 distinct bodies** and the longest identical run is **7**, and those
+seven are the seven header-only columns. So a live book is essentially all-distinct, and anything
+approaching a run of hundreds is the frozen case.
+
+Write both results to `docs/heatmap-feasibility.md` and `docs/market-dynamics-ledger.md`. The
+session-close behaviour is a fact about how the tape behaves and it is recorded nowhere today.
+
+### What the operator has to do for `DE-22`
+
+**This one cannot be closed from here, and the reason is now sharper than the row says.** DE-22 asks
+whether a real browser drains the 20 Hz `HEAT_COLUMN` stream without shedding columns. The Claude
+browser extension **is** connected today, which was the only blocker the row recorded, and it still
+does not get there. Two gates, both measured 2026-08-26:
+
+- **The certificate.** `https://localhost` serves Caddy's internal CA, which is not in this host's
+  trust store: `curl` without `-k` exits **60**, and Chrome shows an interstitial rather than the
+  page, so the extension reports an error frame and can neither screenshot nor read it. Clicking
+  through a certificate warning is a security decision and trusting the CA is a change to system
+  security settings, so neither is mine to take. **This gate is not in the row and would have
+  stopped the operator too**, so it is worth knowing before they start.
+- **The passphrase.** `WS_AUTH_ENABLED` is truthy and `WS_AUTH_PASSPHRASE_HASH` is set on the NQ
+  container, so the dashboard's session login is armed. Entering a passphrase into a field is
+  prohibited whatever the passphrase is.
+
+**The procedure, and the `?heat=1` is not optional**, because without it the app never subscribes
+and the whole measurement is of nothing:
+
+1. Open `https://localhost/nq/chart?heat=1` in Chrome. On the certificate interstitial choose
+   **Advanced**, then **Proceed to localhost**.
+2. Log in at the session prompt if it appears.
+3. Leave the tab open and in the FOREGROUND for a measured window. Two to five minutes is enough,
+   and note the start and end time. Foreground matters: a backgrounded tab is throttled, which
+   measures the throttle rather than the client.
+4. Close the tab. The eviction total is written on disconnect.
+5. Tell me the window and I run the grep. `docker logs` on the NQ container for `heat_evictions`,
+   which returned **nothing** in the 200 lines before the attempt, so any line found is the answer.
+
+**What the number means.** The handoff predicts exactly one line reading `total=0`. The baseline to
+beat is 571 delivered plus 24 evicted over 29.95 s, from a Python receive loop; the browser drains
+through a Web Worker, which is the reason to expect it may do better. A small non-zero total may
+well be the normal healthy state, in which case the handoff sentence is what changes.
