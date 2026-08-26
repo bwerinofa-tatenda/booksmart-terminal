@@ -1,8 +1,8 @@
 # Comment budget: standard, gate, cleanup
 
 **STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
-committed and verified. Wave 2 is started: four sites are moved and the gate
-itself was fixed to let them through; the remaining 555 chunks are not.
+committed and verified. Wave 2 is started: eighteen sites are moved and the gate
+itself was fixed to let them through; the remaining 541 chunks are not.
 **LAST UPDATED** 2026-08-26
 **DONE**
 - `c7cdda21` measurement and this plan
@@ -55,11 +55,37 @@ itself was fixed to let them through; the remaining 555 chunks are not.
   Token stream byte-identical on all five bar one docstring STRING each; full
   suite 7,004 passed / 27 skipped, which is the 6,998 baseline plus this
   session's six new gate tests
-**NEXT** Wave 2, the remaining **549 chunks / 4,653 lines over budget**, worked
+- `6c83a2ce` this log, through `d2f1dcfb`, plus the `getsource` warning below
+- `1e457a12` eight sites across six test and probe files. 247 lines out, 119
+  in. `test_svi_pressure_calibration.py` (84-line docstring: D234 and D245 with
+  the measurement in `docs/session-2026-08-14-open-items.md` 15, D378 measured
+  in `tasks/step2-d377-d378-2026-08-24.md`, shares in the ledger 2.16 and 3.12),
+  `probe_column_stream.py` (51, heatmap-poc-plan G10/M2/S3), `probe_gateway_rtt`
+  (49, D305), `sweep_regime_anchors.py` (38, D118 and D140),
+  `test_delta_feed_gap.py` (42: D113 and ledger 2.26) and
+  `tests/ai/test_context_engine_excursion_onset.py` (four docstrings and four
+  blocks, D267, D268 and `tasks/va-trigger-state-2026-08-05.md`).
+  🔑 **Three things a collapse must keep in the file, learned here:** the
+  invocation a script is run by, a warning whose whole job is to fire at the
+  moment of misuse (`probe_gateway_rtt`'s do-not-reorder, which cost 35.1 hours
+  of tape when it was ignored), and any phrase the RECORD quotes back, since
+  `docs/work-inventory.md` quotes this probe's own "presents no credential and
+  logs in to nothing". Rewording that would have broken the record, not the
+  code. ⚠️ **Two stale facts fell out of rule 4's clause and are fixed in the
+  same commit**: the ES headroom note read 0.05 to 0.065 and ES has been 0.031
+  since D378, and `tasks/feed-dark-2026-08-20.md` cited
+  `docs/work-inventory.md:1971`, which has drifted, so it now names the row
+**NEXT** Wave 2, the remaining **541 chunks / 4,420 lines over budget**, worked
 worst-first from `<scratch>/wave2_sites.json` (regenerate with
 `<scratch>/wave2_scan.py`; the marker key in that JSON is `marks`, not
-`markers`). Two halves, and they cost very different amounts. The cheap half is
-**147 chunks / 1,071 lines that already cite a `Dnnn`**: confirm the row says
+`markers`). ⚠️ **Read the scanner's own printed "wave 2 split", never a tally
+you write yourself over the JSON.** Wave 2 is the chunks carrying a record
+marker, so `marks` non-empty; the **1,018 chunks with no marker at all are wave
+3 or wave 4** and must not be added in. Doing exactly that on 2026-08-26 turned
+541 chunks into 1,559 and 4,420 lines into 8,119, which reads as the cleanup
+having gone backwards. Two halves, and they cost very different amounts. The
+cheap half is **139 chunks / 838 lines that already cite a `Dnnn`**: confirm the
+row says
 what the comment says, then collapse the comment to one line plus the citation.
 The expensive half is **402 chunks / 3,582 lines that carry a record but cite
 nothing**, where rule 4's clause binds and the record must be located or
@@ -69,13 +95,17 @@ WRITTEN first, in the same commit. One path-scoped commit per subsystem,
 time. The token-identity check still applies to any pure deletion; a docstring
 move must allow exactly ONE differing token, because a docstring is a STRING
 token where a comment is not; a comment that is rewritten rather than deleted is
-covered by neither and needs the suite. Worst files, over-budget lines:
-`ai/orchestrator.py` 166, `main.py` 145, `news/calendar.py` 108,
-`ai/specialists/fusion.py` 103, `tests/ai/test_fusion_flow_collapse.py` 93,
-`config.py` 92. Largest single chunks left in the cheap half:
-`tests/test_svi_pressure_calibration.py:1` at 69,
-`scripts/probe_column_stream.py:1` at 36, `scripts/probe_gateway_rtt.py:1` at
-34, `tests/test_delta_feed_gap.py:208` at 27.
+covered by neither and needs the suite. Worst wave-2 files, over-budget lines:
+`ai/mech_dimensions.py` 257, `monitoring/service.py` 181, `ai/orchestrator.py`
+166, `main.py` 145, `news/calendar.py` 108, `ai/specialists/fusion.py` 103,
+`tests/ai/test_fusion_flow_collapse.py` 93, `config.py` 92. The first two were
+missing from the list this replaces, which is the same tally error the warning
+above records. Largest single chunks left in the cheap half:
+`monitoring/service.py:389` at 20, `tests/signals/test_signal_construction.py`
+`:452` at 20, `heatmap/sampler.py:295` at 19,
+`indicators/volume_profile/config.py:50` at 19, then a run at 18 and 17. **The
+cheap half no longer has a big chunk in it**, so from here it is volume rather
+than depth, and the expensive half is where the remaining 3,582 lines sit.
 ⚠️ **19 `inspect.getsource` call sites sit across 11 test files, and the token
 identity check cannot see any of them.** Measured 2026-08-26. Four are
 `ast.parse(getsource(main_module))` (`test_delta_feed_gap.py:351`,
