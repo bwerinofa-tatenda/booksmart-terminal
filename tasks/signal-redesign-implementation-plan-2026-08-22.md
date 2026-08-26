@@ -2715,6 +2715,103 @@ the desk's to answer for.**
 
 ---
 
+### P5 PROGRESS (live; update after every step that changes disk)
+
+STATUS: **P5 IN FLIGHT**, started 2026-08-26 under the same autonomy release,
+which the operator confirmed that day covers **the whole plan and not P4
+alone**. P5 is a measurement phase: its product is a table plus the instrument
+that produced it, and **no live component**.
+
+LAST UPDATED: 2026-08-26, at the spec. Nothing built yet.
+
+DONE:
+- Nothing yet. The four probes below are the Phase 1 work and are recorded
+  because each one changes what P5 can honestly claim.
+
+**PROBE RESULTS, run before any code was written.**
+
+⚠️ **The episode log is LIVE and P4's ledger is NOT, and both halves were
+measured rather than assumed.** `public.pattern_episodes` holds **104 rows**
+spanning **2026-08-25 18:20:40Z to 2026-08-26 03:46:59Z**, about 9.5 hours,
+across all three products. The image is built at `2026-08-25T18:13:21Z` and all
+three containers were created at `18:13:40Z`, which is the peer session's
+rebuild that D410 records. **All eleven P4 commits post-date that image**, so
+`episodes/ledger.py` is in the tree and in no container, exactly as D415 says,
+while P3's detectors shipped with the image and have been writing ever since.
+
+📊 **The sample by type, and two of the six are effectively absent:**
+
+| episode type | rows | note |
+|---|---:|---|
+| BREAK_ACCEPT | 48 | the only type with a usable sample on all three products |
+| LOADING_AGGRESSIVE | 42 | ES 24, NQ 12, GC 6 |
+| FLOW_ABSORPTION | 8 | **every one EXPIRED**, so no resolved direction |
+| LOADING_PASSIVE | 5 | 4 EXPIRED, 1 PROMOTED |
+| LEVEL_RESOLUTION | 1 | EXPIRED |
+| STOP_RUN_RECLAIM | **0** | the worked example of workspace plan 5.6 has never fired |
+
+⛔ **THE REPLAY-AT-SCALE PATH DOES NOT EXIST, and this is the finding that sets
+P5's ceiling.** Workspace plan 5.4 says "the replay infrastructure becomes the
+load-bearing asset", and `scripts/replay_session.py` is built to replay recorded
+tick sessions from `D:/booksmart-data/recordings/`. **That directory holds two
+files, both ZERO BYTES, both dated 2026-03-30, both on `GCM5`**, a contract that
+expired months ago. So there is no way to manufacture a larger episode sample by
+re-running the detectors over history; the 104 live rows are the whole
+population, and the only thing that grows it is wall-clock time.
+
+📊 **Bars cover the window.** `public.minute_bars` has `source='history'` to
+`2026-08-25 20:59Z`, and `source='live'` starting `22:00Z` and running to
+`2026-08-26 05:21Z`, on all three instruments. The one-hour hole that opens at
+21:00Z is the CME break, not a gap.
+
+DECIDED (so a resume does not re-argue them):
+1. **T3-scale is `3 * min_t1_ticks * tick`, per product, from the shipped
+   construction params.** `TARGET_R_MULTIPLES` is `(1.0, 2.0, 3.0)`
+   (`signals/geometry.py:96`) and T1 is floored at `min_t1_ticks * tick`
+   (`:445`), so T3 is three times that floor: **GC 9.00 points, ES 7.50 points,
+   NQ 56.25 points**. 🔑 **An episode has no stop, so it has no R**, which is
+   why the floor is used as the 1R proxy rather than a per-episode risk: it
+   makes every episode of a product comparable, and it is a shipped constant
+   rather than a new prior.
+2. **The horizon is 1h, per D374**, which is the ruling P0 step 1 produced when
+   it refuted its own question. 30m is recorded as secondary context.
+3. **The outcome is maximum favourable excursion, not the close.** For a LONG
+   episode it is `max(high) - reference` over the forward hour; for a SHORT it
+   is `reference - min(low)`. A target is hit when price *touches* it, so
+   measuring the close would score a move that reached T3 and came back as a
+   miss.
+4. **The reference price is the close of the minute bar containing
+   `resolved_at`**, because `pattern_episodes` stores `level_price` and no
+   resolution price.
+5. **The control is a BASELINE over every minute of the same window**, run
+   first and reported whatever it shows. If an episode type carries no
+   information its hit rate equals the baseline's, and without the baseline any
+   hit rate at all reads as a result. This is DE-9 §3's shape, whose control was
+   what made its forward table interpretable.
+6. **The arithmetic lives in `src/booksmart/episodes/outcomes.py` and the DB
+   driving in `scripts/score_episode_outcomes.py`.** A measurement that seeds a
+   calibration table has to be tested, and a test importing a file out of
+   `scripts/` by path is worse than a small module. Nothing in `main.py`
+   imports it, so it stays "not a live component" as P5 requires.
+
+NEXT: build `episodes/outcomes.py` red-first (MFE arithmetic, the hit rule, the
+cell key), then the script, then run it and write
+`docs/p5-episode-outcome-scores-2026-08-26.md` with its `!docs/...` negation.
+
+⚠️ **Expect the honest answer to be that the sample supports almost no cell.**
+104 episodes against a matrix of 6 types by 4 sessions by regime by value
+position is a few hundred cells. The design already says so: operator priors
+seed every cell and measurement replaces them **where the sample allows**. The
+deliverable is the instrument plus a table that says which cells are measured
+and which are still priors, not a full matrix.
+
+OPEN:
+- Whether P7's precondition 1 ("P5's scorer has run, and its table has replaced
+  the operator priors wherever the sample supports it") is satisfiable on this
+  sample at all. It is answered by the run, not before it.
+
+---
+
 ## 1. Authorities, and what this file is
 
 This plan turns decided design into an execution order. It decides nothing new.
