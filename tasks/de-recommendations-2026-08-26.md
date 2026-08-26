@@ -5,8 +5,9 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
 
 ## STATUS
 
-- **STATUS**: in progress
-- **LAST UPDATED**: 2026-08-26, after writing both operator-facing procedures
+- **STATUS**: everything I can do alone is done. What is left is calendar-gated (row 9w, Saturday
+  2026-08-29) or operator-gated (DE-22's browser, and the `db_growth_warn_gb_per_day` value).
+- **LAST UPDATED**: 2026-08-26, after pushing to `0898d9fe` and replying to `9b`
 - **DONE**
   - `08cc4b0f` `docs(d421): refute DE-31 on its own control`. D421 allocated, DE-31 closed,
     DE-34 opened. The recommended calibration is **not** applied.
@@ -27,16 +28,24 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
     against all three products today, read-only.
   - Both operator-facing procedures, below: the row 9w Saturday runbook and the DE-22 browser
     procedure.
+  - `aad8190d` `tasks(9w): write the Saturday runbook and the DE-22 procedure`, and `0898d9fe`
+    `tasks(9w): retire the stale push hold from the current state`. The 08-26 paragraph of
+    `tasks/book-persistence-plan.md` carried `DO NOT PUSH` after the operator lifted it, so a cold
+    reader would have obeyed a line that was no longer true; the 08-25 paragraph keeps it as a
+    dated record and the two are now labelled. `tasks/operator-rulings.md` already carried the
+    lifting, so nothing was added there.
+  - **Pushed to `0898d9fe`.** Pinned-tip form, five commits in the range, two of them a peer's.
+    Verified by the printed range `6e5ff7cf..0898d9fe`, by `merge-base --is-ancestor`, and by
+    `origin/main` matching the pinned sha exactly, which also proves nothing landed between the
+    scan and the push. Secret scan over all 645 added lines: 9 hits, every one a variable NAME or
+    prose, no value; both positive controls fired.
+  - Replied to `9b` accepting both corrections, and passed on the path-scoping sweep and the
+    push lifting.
 - **NEXT**
-  - Push `7d6b6cfd` and `e86ac524` under the pinned-tip form:
-    `$tip = git rev-parse HEAD`, scan `origin/main..$tip`, then `git push origin "${tip}:main"`.
-    It is the only form that cannot carry a peer's newer commit that arrived mid-turn.
-  - Correct the stale `DO NOT PUSH` at `tasks/book-persistence-plan.md:860-862`. The operator
-    lifted the suspension and I have pushed under the lifting, so a cold reader would obey a line
-    that is no longer true.
-  - Check `tasks/operator-rulings.md` carries the push-lifting ruling and its destination.
-  - Reply to `9b` accepting both corrections.
-  - No subagent is running. No background job. Nothing is deployed.
+  - **Saturday 2026-08-29**: run the row 9w runbook below. Nothing to prepare; the instrument is
+    committed and validated and the procedure names every command.
+  - **Operator**: the DE-22 browser procedure below, and the `db_growth_warn_gb_per_day` value.
+  - No subagent is running. No background job. Nothing is deployed. Working tree clean of my work.
 - **DECIDED**
   - **DE-31 is refuted, not implemented.** The premise failed its own control. D421.
   - **DE-32's clamp stays.** `test_pgdata_growth_gauge_zero_on_shrink` pins
