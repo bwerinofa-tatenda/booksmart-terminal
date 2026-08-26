@@ -49,13 +49,21 @@ describe('normalizeTapeEvent — the six v1 wire shapes + D-H9 dedup ids', () =>
   });
 
   it('LARGE_TRADE: id=trade_id, bold when volume ≥ 3×threshold', () => {
+    // Four figures deliberately: every other size in this file is under 1000, so
+    // nothing else reaches the thousands separator at all. Removing it renders
+    // `1500`, and dropping the explicit 'en-US' renders whatever the reader's
+    // browser says — `1.500` under de-DE, which is one and a half contracts.
+    // The second of those two is only caught where the RUNNER's default locale
+    // differs from en-US: it is en-ZA on this host, which groups with a narrow
+    // no-break space, so the mutant dies here and would be silently equivalent on
+    // a US-locale CI box. Pin the exact string rather than a separator class.
     const big = norm('LARGE_TRADE', {
-      ts: 2000, price: 2651, volume: 150, side: 'BUY', threshold: 40, trade_id: 'LT99',
+      ts: 2000, price: 2651, volume: 1500, side: 'BUY', threshold: 400, trade_id: 'LT99',
     });
     expect(big.id).toBe('LT99');
-    expect(big.size).toBe(150);
-    expect(big.bold).toBe(true); // 150 ≥ 3×40=120
-    expect(big.fields).toBe('BUY 150 @ 2651.0 (≥40)');
+    expect(big.size).toBe(1500);
+    expect(big.bold).toBe(true); // 1500 ≥ 3×400=1200
+    expect(big.fields).toBe('BUY 1,500 @ 2651.0 (≥400)');
 
     const small = norm('LARGE_TRADE', {
       ts: 2001, price: 2651, volume: 100, side: 'BUY', threshold: 40, trade_id: 'LT100',
@@ -248,12 +256,29 @@ describe('normalizeTapeEvent — EPISODE, the seventh kind', () => {
     expect(norm('EPISODE', episode({ duration_seconds: 45 })).fields).toContain('· 45s ·');
     expect(norm('EPISODE', episode({ duration_seconds: 3661 })).fields).toContain('· 61m01s ·');
     expect(norm('EPISODE', episode({ duration_seconds: null })).fields).toContain('· — ·');
+    // ON the boundary, not either side of it. 45 and 3661 bracket the `< 60`
+    // branch without ever evaluating it, so relaxing it to `<= 60` renders a
+    // one-minute episode as `60s` and survives the whole suite. One minute is an
+    // ordinary duration for a stop-run reclaim.
+    expect(norm('EPISODE', episode({ duration_seconds: 60 })).fields).toContain('· 1m00s ·');
   });
 
   it('an absent or empty phase chain renders an em dash rather than throwing', () => {
     expect(norm('EPISODE', episode({ transitions: [] })).fields).toMatch(/· —$/);
     expect(norm('EPISODE', episode({ transitions: null })).fields).toMatch(/· —$/);
     expect(norm('EPISODE', episode({ transitions: 'nonsense' })).fields).toMatch(/· —$/);
+  });
+
+  it('a chain with malformed ELEMENTS drops them rather than rendering "null"', () => {
+    // The three arms above are all caught by `!Array.isArray(raw)` or by the
+    // empty array, so none of them reaches the per-element filter. That filter
+    // is the reason the redundant `raw.length === 0` clause was deleted at
+    // 8903929a, so it has to be pinned on the case its docstring claims: drop
+    // the filter and `['junk']` renders the literal string `null` into a
+    // trader-visible field.
+    expect(norm('EPISODE', episode({ transitions: ['junk'] })).fields).toMatch(/· —$/);
+    expect(norm('EPISODE', episode({ transitions: [['SWEPT', OPENED], 'junk'] })).fields)
+      .toMatch(/· SWEPT$/);
   });
 
   it('returns null when id-critical fields are missing', () => {
