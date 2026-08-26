@@ -3672,7 +3672,12 @@ updated in the same turn:
    4. ~~**P5-F1 and F2**, the driver defects.~~ **DONE, and it took F3 and F4
       with it.** Red `b42eb1ca`, green `3d7b9d98`.
    5. ~~**P5-F6**~~ **DONE**, in the same pair: `tests/scripts/test_score_episode_outcomes.py`,
-      15 arms.
+      **14 arms** at `3d7b9d98`, up from 11 at the red `b42eb1ca`. ⚠️ **This line said
+      15, which was wrong, and P5 review finding F6 caught it.** Counted rather than
+      remembered:
+      `git show 3d7b9d98:tests/scripts/test_score_episode_outcomes.py | Select-String '^\s*def test_'`.
+      The file carries **28** at the P5 close, so read any arm count in this document
+      against the commit it names and not against the working tree.
    6. ~~**Leg A's two OUTSTANDING candidates**, which the review named and never
       reached.~~ **DONE.** Red `6ba9df15` then green `a811046e`;
       `tests/episodes` 330 passed; 6 mutants applied and 6 killed.
@@ -4077,19 +4082,47 @@ OPEN:
   `docs/p5-episode-outcome-scores-2026-08-26.md` cannot be quoted until a re-run.**
   Its `:37` and `:105` are known false as they stand.
 
+  ✅ **EVERY CODING FINDING IS NOW CLOSED**, each red-first where it had behaviour
+  to pin, each mutant applied and reverted by `Edit` rather than by
+  `git checkout --`:
+
+  | id | what it was | red | green |
+  |---|---|---|---|
+  | P5-4 | neighbourhood-width diagnostic: F4 closed only the artificial one-sided window, and the real bound is that the last usable control minute sits a horizon before the tape ends | `ccc39287` | `70e319c3` |
+  | P5-12 | `CellKey` had one caller and was destructured on the next line; `EpisodeScore.t3` was written and never read | — | `7285e124` |
+  | T2 | `matrix_key` hardcoded `value_position=None`, so the fourth axis of 5.5's matrix was a single UNKNOWN column | `3562dbeb` | `0e9c09cf` |
+  | T1 | 5.5's last clause asks every cell to carry an evidence label, and the one place it names had no label column | `f42c4b8e` | `62ceedbe` |
+  | P5-10 | the false T3 justification in the module docstring | — | `4c96e472` |
+  | F6 | arm-count at `:3675` — 14, not 15 | — | this commit |
+
+  **11 mutants across the four behavioural closes, all killed by the arm written
+  for each.** Two calls taken on the operator's behalf, both the stronger of the
+  two options available:
+
+  - **T2 reads the field rather than commenting the literal**, on §6's no-stopgap
+    rule and the reviewer's own point that this half lands *before* DE-33.
+  - **T1's label derives from EFFECTIVE n, not the row count.** That is the
+    review's own P5-6 arithmetic made operational instead of merely documented:
+    overlapping forward windows off one tape are not independent, so a bucket
+    holds at most `(span + horizon) / horizon` blocks. On the run this was written
+    against that is about **10** for all 104 rows and about **3** for the nineteen
+    gold shorts carrying the headline, against a bar of 100. A label off the row
+    count would have read *measured* on every one of them.
+
+  🔑 **A defect of mine that the mutation pass would not have caught, found while
+  writing T1:** `evidence_label(n_eff, scored_n)`'s second term could never change
+  the answer, because `effective_n` is built from exactly the rows `scored_n`
+  counts, so a bucket with none is absent and reads 0.0. Removed, with a boundary
+  arm in its place. A dead term is invisible to mutation testing by construction —
+  every mutant of it is equivalent.
+
   **Still open, and the split is D298's:**
 
   | item | whose | what |
   |---|---|---|
-  | P5-4 | mine | neighbourhood-width diagnostic |
-  | P5-10 | mine | the false T3 justification in `episode_outcomes.py:15-20` |
-  | P5-12 | mine | `CellKey` single-use, `EpisodeScore.t3` unread |
-  | T1 | mine | evidence-label column on the matrix |
-  | T2 | mine | `matrix_key`'s hardcoded `value_position=None`, paired with DE-33 and landing **before** it |
-  | F6 | mine | arm-count correction at `:3675` — 14, not 15 |
   | P5-5 part 1, P5-11 | mine | a dated notice on the results document naming `f27f7e52`, the four findings and the direction of each bias, correcting `:37`, `:105` and `:36` |
   | P5-5 part 3, P5-6 | **operator's** | whether the headline and D418's magnitude survive, and the n_eff arithmetic — text a human reads |
-  | P5-9 | mine | sensitivity sweep at `--control-window-minutes 30/60/120` |
+  | P5-9 | mine | sensitivity sweep at `--control-window-minutes 30/60/120`, which is also the re-run the two tables above are waiting on |
 
   Nothing in P5 gates the 21:00Z deploy: nothing under `src/` imports
   `booksmart.research`.
