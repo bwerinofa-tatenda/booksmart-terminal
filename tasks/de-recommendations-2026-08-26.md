@@ -41,6 +41,45 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
     prose, no value; both positive controls fired.
   - Replied to `9b` accepting both corrections, and passed on the path-scoping sweep and the
     push lifting.
+  - `cebca0e5` `fix(monitoring): undo the cp1252 round trip in service.py`. **`1ab935cc`
+    corrupted the encoding of the whole file** and nothing caught it for a day: it was read as
+    cp1252 and written back as UTF-8 with a BOM, so 25 em dashes, 439 box-drawing rules and 3
+    arrows became 466 mojibake sequences over 37 lines. Reported by `bias-ledger-accumulator`,
+    measured independently by `9b` and again by me, all three agreeing on the bytes. **Three of
+    the 37 lines are alert templates** (`FEED STALE`, `BRIDGE FAILOVER`, the NATS queue
+    warning), so it renders on the operator's phone during the incidents where nobody can spare
+    the attention to decode it. Reversed exactly rather than retyped, because a clean cp1252
+    round trip is invertible. `ruff --no-cache` exit 0; 132 monitoring tests pass.
+- **DECIDED**
+  - **The `Dnnn` for this is not allocated and that is deliberate.** `cebca0e5` restores bytes
+    `1ab935cc` should never have changed, so it decides nothing; the decision worth recording is
+    the *cause*, and that belongs in `tasks/lessons.md`, which `bias-ledger-accumulator` claimed
+    in the turn they found it. I sent them the generalisation rather than writing it myself, to
+    avoid tearing their edit on a shared tree.
+  - **Cause, and it is a standing hazard rather than a one-off slip.** The auto-mode directive
+    on this machine instructs file changes through `sed`, heredocs or short scripts rather than
+    `Edit`. This host's shell decodes as cp1252, so any such rewrite of a file holding a non-ASCII
+    character produces exactly this, and `Set-Content` without `-Encoding utf8` adds the BOM.
+    **That is the concrete failure the operator's 2026-08-13 ruling predicted, now with a
+    worked example in this repo's own history.** The directive re-fires every few turns and
+    declining it each time is not the same as never having complied once.
+  - **Two controls that should be reused on any encoding repair.** Strip every non-ASCII
+    character from both sides and compare line by line: all 37 came out byte-identical, which
+    proves no code, identifier, or string literal moved. Mojibake is precisely what cannot be
+    eyeballed, so a visual diff cannot establish this. And apply with `write_bytes`, never
+    `write_text`: the worktree here is 1533 CRLF against an LF blob because `core.autocrlf` is
+    true, so `write_text` would have flipped every line and buried 37 real changes inside a
+    whole-file diff hours before a deploy. Confirmed after the fact rather than assumed:
+    `git diff --numstat` returned `37 37`.
+  - **The finding underneath all of it, worth more than the fix.** Three instruments failed the
+    same way within one hour, and none failed loudly. My `git log -- <paths>` could not return a
+    commit outside those paths, so it could not return my own largest change. `9b`'s sweep was
+    blind to `tests/`. The peer's mojibake grep matched the em-dash form only, so it was
+    structurally incapable of seeing the 439 box rules and returned a confident 27 against a true
+    466. **Each returned a small plausible number rather than an error.** AGENTS.md already
+    carries this rule for the knowledge graph, that a zero is never evidence of absence; nobody
+    had noticed it binds `git log` and `grep` just as hard. State what an instrument cannot see
+    before reading its output as coverage.
 - **NEXT**
   - **Saturday 2026-08-29**: run the row 9w runbook below. Nothing to prepare; the instrument is
     committed and validated and the procedure names every command.

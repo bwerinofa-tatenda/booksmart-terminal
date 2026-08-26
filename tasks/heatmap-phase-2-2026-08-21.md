@@ -104,13 +104,52 @@
      passphrase. 🔑 **Trusting that CA locally clears DE-22 and BENCH 4 together**, which is the
      argument for doing it once. It is a system security setting either way, so it is the
      operator's. 📌 **The operator's machine, given 2026-08-26:** ASUS TUF 2021, 16 GB RAM,
-     quad-core / 8 threads, RTX 3050 Ti with 4 GB. **VRAM is not a constraint and does no work in
-     the sizing**, since the ring texture is 2400 x 2048 at four bytes a texel, **18.75 MiB, under
-     0.5% of that card**. The exposure is the other arm: a full re-derive repacks ~4.9M texels in
-     JavaScript on the **main thread**, which is a quad-core question rather than a GPU one.
-     ⚠️ **Read `chrome://gpu` before trusting any BENCH 4 number**: a 2021 TUF is hybrid graphics,
-     so Chrome may be running on the integrated Intel GPU, and recording that as a 3050 Ti result
-     is the premise error the bench exists to avoid.
+     quad-core / 8 threads, RTX 3050 Ti with 4 GB. The exposure is the main-thread arm: a full
+     re-derive repacks ~4.9M texels in JavaScript on the **main thread**, which is a quad-core
+     question rather than a GPU one.
+
+     ✅ **`chrome://gpu` MEASURED 2026-08-26, and the hybrid-graphics warning below was right, so
+     read the rest of this item with the 3050 Ti struck out.** The operator pasted it:
+
+     ```
+     GL_RENDERER: ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49)
+                  Direct3D11 vs_5_0 ps_5_0, D3D11-31.0.101.5333)
+     WebGL / WebGPU / Canvas / Rasterization / Video decode: all Hardware accelerated
+     Direct Rendering Display Compositor: Disabled
+     ```
+
+     🔑 **Chrome runs on the INTEGRATED Intel Iris Xe. The RTX 3050 Ti does no work in the browser
+     at all**, which is the ordinary default on a hybrid laptop, where the discrete GPU is reserved
+     for applications Windows has been told to route to it.
+
+     ⚠️ **So the VRAM sentence that used to sit here was reasoning off the wrong device.** It said
+     the 18.75 MiB ring texture is "under 0.5% of that card", against the 3050 Ti's 4 GB. The Iris
+     Xe **has no dedicated VRAM**; it carves out of the same 16 GB the application, the OS, and the
+     re-derive are already using. **The conclusion survives and the reasoning does not**: 18.75 MiB
+     is negligible against 16 GB shared just as it was against 4 GB dedicated, so texture memory is
+     still not the constraint. Keeping the correction visible because the arithmetic was right and
+     the premise was wrong, which is the failure mode that reads as verified.
+
+     🔑 **BENCH 4 must be run exactly as it stands, on the Iris Xe, and NOT forced onto the 3050
+     Ti.** The bench exists to predict what the operator sees, and this is what the operator's
+     Chrome uses. Routing it to the discrete card would produce a number that is both better and
+     false. Integrated is the pessimistic case and the honest one.
+
+     ✅ **D426 is confirmed on the real device rather than on the spec floor.** `ROW_COUNT = 1024`
+     gives `texRows = 2048`, which is exactly the WebGL2 guaranteed minimum, so it is inside limits
+     on any conformant implementation including this one. *Mechanism, not measured:* `vs_5_0 ps_5_0`
+     is Shader Model 5.0, so this is D3D11 feature level 11_0, whose `MAX_TEXTURE_SIZE` floor is
+     16384. **BENCH 4 should read and record the actual value rather than inherit that inference.**
+     Had DE-10 gone the other way, a doubled band needs 4096 rows, above the WebGL2 floor and
+     resting entirely on that unmeasured inference.
+
+     📌 **Armoury Crate is not needed and should not be installed for this.** `chrome://gpu`
+     answered the whole question. The one thing it might add is which GPU Windows routes Chrome to,
+     which is both readable from Settings > Display > Graphics and irrelevant, since the integrated
+     result is the one BENCH 4 wants.
+
+     📌 `Direct Rendering Display Compositor: Disabled` is noted and is not a defect: it is a Chrome
+     internal compositing path, off by default on many configurations, and it does not gate WebGL2.
   5. 📌 **A DEPLOY IS PROPOSED FOR TONIGHT'S CME BREAK, 21:00Z to 22:00Z, and I signed off on the
      heatmap half. Added 2026-08-26.** `bias-ledger-accumulator` asked before scheduling because
      `deploy.ps1` ships every session's committed work, not only theirs. ✅ **My sign-off rests on a
