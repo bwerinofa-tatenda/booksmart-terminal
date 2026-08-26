@@ -2948,8 +2948,11 @@ commits with seven mutants applied and seven killed; the table is at NEXT step
 `3d7b9d98`, with **11 mutants applied and 11 killed** and the tree restored
 byte-identical afterwards. Only **F5 is deferred**, and deliberately: error
 terms need a decision about effective n under overlapping windows, which is a
-method call rather than a defect. Next is step 9's operator decision, then the
-close-out rows and the re-dispatch.
+method call rather than a defect. ✅ **Leg A's two OUTSTANDING candidates are
+CLOSED as well**, red `6ba9df15` then green `a811046e`, **6 mutants applied and
+6 killed**, both source files restored byte-identical. Next is step 9's operator
+decision, then the close-out rows, then a re-dispatch that now needs only the
+vitest-guard and trace-to-request axes.
 Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
@@ -2957,8 +2960,9 @@ this phase carries it to a screen. No detector changes, no ledger changes, no
 new prior.
 
 LAST UPDATED: 2026-08-26, after the three P6 review findings were closed at
-`4283f4de`, `7e0c83d3`, `bbc549ff`, `3156e705` and `b7d158b0`, and five of
-P5's at `b42eb1ca` then `3d7b9d98`.
+`4283f4de`, `7e0c83d3`, `bbc549ff`, `3156e705` and `b7d158b0`, five of
+P5's at `b42eb1ca` then `3d7b9d98`, and leg A's two outstanding runner
+candidates at `6ba9df15` then `a811046e`.
 
 🔀 **THE PUSH SUSPENSION IS LIFTED and a task ends at the commit AND the push
 again.** Operator ruling relayed by the peer session and verified in the tracked
@@ -3447,6 +3451,46 @@ updated in the same turn:
       with it.** Red `b42eb1ca`, green `3d7b9d98`.
    5. ~~**P5-F6**~~ **DONE**, in the same pair: `tests/scripts/test_score_episode_outcomes.py`,
       15 arms.
+   6. ~~**Leg A's two OUTSTANDING candidates**, which the review named and never
+      reached.~~ **DONE.** Red `6ba9df15` then green `a811046e`;
+      `tests/episodes` 330 passed; 6 mutants applied and 6 killed.
+
+   ✅ **BOTH RUNNER CANDIDATES ARE CLOSED**, and they turned out to be one
+   mistake read from opposite sides: the three consumers inside `_record` were
+   never required to agree with each other.
+
+   | candidate | what it was | killed by |
+   |---|---|---|
+   | (a) `_broadcast` ungated on the seeder | the store dropped the row while the ledger moved and the bus published | the `_record` gate removed; the `_record` gate inverted |
+   | (b) one bad row costs every later event | the row write was the one uncontained call in the loop | the write uncontained again; the log renamed; a lost row skipping its other two consumers |
+
+   🔑 **The gate goes on `_record` rather than on the three call sites**, which
+   is the part a later phase inherits. Every TAPE handler already returned early
+   under `SEEDING_ACTIVE`, so the gate looked total from outside; `reset`,
+   `reset_daily` and `drain` call `_record` directly and reach past all of them,
+   on candidates opened from live tape before the flag went up. **This is not a
+   cold-start-only window** - `reseed_svi` sets the flag on a WARM system after
+   the daily session reset, which `tests/episodes/test_episode_runner.py:923-930`
+   already records as the reason the "another handler is gated so this one is
+   redundant" argument was accepted once and was wrong.
+   🔑 **The consequence that reaches a decision is P5's, not P3's.** The row was
+   correctly dropped; what was not dropped is the `episodes.emission_check`
+   line, and that line IS the shadow record P5 fits its threshold against. So
+   the log carried contributions from episodes with no row to join back to, and
+   the ledger moved a case on tape the next restart replays - the exact
+   double-count `store.py` refuses the row to avoid.
+   ⚠️ **A sixth mutant was run that is not about this fix at all**, because the
+   new gate sits IN FRONT of `record_episode`'s own gate and a guard in front of
+   a guard can unpin it. Removing the store's gate is still killed by
+   `test_recording_is_suppressed_while_the_seeder_runs`, so the older guard is
+   independently pinned and `record_episode` keeps it: it is the seam, and a
+   second caller is not `_record`'s to assume away.
+   ⚠️ **The first mutation run reported four of six NOT APPLIED and it was the
+   harness, not the code.** The working copy is CRLF (git converts on checkout)
+   and the byte anchors were written with `\n`, so every multi-line anchor hit
+   zero times; a single-line anchor applied fine, which is what made the failure
+   look selective rather than systematic. A `NOT APPLIED` is a negative result
+   and gets the same suspicion as a survivor.
 
    ✅ **P5-F1 TO F4 AND F6 ARE CLOSED. 11 mutants applied, 11 killed.**
 
@@ -3492,9 +3536,20 @@ updated in the same turn:
    unrecoverable at the same numbers.
 10. **Then** the close-out rows in `docs/work-inventory.md` and any tape learning
    to `docs/market-dynamics-ledger.md`.
-11. **Then re-dispatch both legs after 12:20 local**, scoped to what each left
-   outstanding: leg A never reached the runner's two candidates, the vitest
-   pass, or trace-to-request; leg B owes only the two mechanical gates.
+11. **Then re-dispatch ONE leg after 12:20 local, not two**, and the scope has
+   shrunk twice since this step was written.
+   - **Leg B needs no re-dispatch at all.** Its own report says nothing is
+     outstanding except the two mechanical gates, and those are mine to run.
+   - **Leg A's two runner candidates are done** (step 8 item 6), so what is left
+     of its scope is the two axes it never began: the vitest suites
+     (`tapeEvent`, `tapeFilter`, `eventFilters`) read for guards that survive a
+     mutation, and `trace-to-request` against workspace-plan §5.5.
+   - **Dispatch it against a CURRENT tree**, not `d66b12ec`: five P6 fixes and
+     the two runner commits have landed since, so a report citing the reviewed
+     revision is the only way its line numbers resolve. Log the dispatch in the
+     turn it happens with the four facts the workflow ruling requires - report
+     path, reviewed commit, scope, and the `ls` that shows whether it left
+     anything behind.
 
 OPEN:
 - **The badge label and the `fields` string are the operator's to overrule.**
