@@ -5,6 +5,7 @@ silent about the 2.4M words around them. Both halves fail silently if the parsin
 wrong: a filter that drops everything looks exactly like a clean run, and a filter that
 keeps everything looks exactly like a legacy file nobody can fix.
 """
+import io
 import subprocess
 import sys
 from pathlib import Path
@@ -122,6 +123,36 @@ def test_a_commit_range_never_asks_for_untracked_files(monkeypatch, capsys):
     assert vale_changed.main() == 0
     assert [cmd[1] for cmd in calls] == ["diff"]
     assert "no changed Markdown lines" in capsys.readouterr().out
+
+
+def _fake_vale_run(alert):
+    """A subprocess.run stand-in: one added line in docs/a.md, one alert on it."""
+
+    def run(cmd, **kwargs):
+        if cmd[0] == "vale":
+            return subprocess.CompletedProcess(cmd, 1, stdout=alert + "\n", stderr="")
+        out = "--- a/docs/a.md\n+++ b/docs/a.md\n@@ -1,0 +2,1 @@\n" if cmd[1] == "diff" else ""
+        return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
+
+    return run
+
+
+def test_an_alert_carrying_an_emoji_reaches_a_cp1252_stdout(monkeypatch):
+    # Inputs are decoded with replacement and the output was not, so the gate raised
+    # UnicodeEncodeError exactly when it had something to say about a line carrying an
+    # emoji, which this repo's Markdown is ruled to contain. D432.
+    alert = "docs/a.md:2:5:Google.Headings:'⚠ Heading' should use sentence case."
+    monkeypatch.setattr(vale_changed.subprocess, "run", _fake_vale_run(alert))
+    monkeypatch.setattr(sys, "argv", ["vale_changed.py"])
+    stdout = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", newline="")
+    monkeypatch.setattr(sys, "stdout", stdout)
+
+    assert vale_changed.main() == 1
+
+    stdout.flush()
+    written = stdout.buffer.getvalue().decode("cp1252")
+    assert "docs/a.md:2:5:Google.Headings:" in written
+    assert "1 on changed lines" in written
 
 
 def test_an_added_body_line_is_not_read_as_a_file_header():
