@@ -5293,3 +5293,91 @@ here the arms cannot exist at all, because the input they need never happened.
 Related: [[feedback-tests-that-pin-the-defect]], [[a-statistic-asserted-only-at-saturation]],
 [[surviving-mutant-may-be-a-harness-defect]], [[equivalent-mutant-is-a-prompt-not-a-pass]],
 [[new-guard-unpins-the-old-guard]].
+
+## 2026-08-26. A guard that scans a DIRECTORY is invisible to every check smaller than the full suite
+
+P5's outcome scorer shipped into `src/booksmart/episodes/` and left the suite red for four commits.
+`tests/episodes/test_episode_runner.py::test_the_episode_layer_imports_no_delivery_path` walks the
+whole `episodes` package by AST and rejects any import whose dotted parts hit `{telegram,
+formatters, bot, signals, ai}`. The scorer needs `signals.construction.LOCKED_PRODUCT_PARAMS` and
+`signals.geometry.TARGET_R_MULTIPLES`, so it broke a test that sits in a file it does not import,
+does not touch, and shares no symbol with.
+
+**Nothing in the loop I was running could see it.** Ruff per changed file was clean. A targeted
+26-arm run on the scorer's own test file was green, and stayed green the whole time, because the
+failing test is in a different file about a different module. Red before green was followed for
+every behaviour change. The mutation question does not even arise. Every local instrument said the
+work was sound, and it was not.
+
+**The peer session found it, on their own full-suite run, and spent eleven minutes of wall clock on
+my defect before tracing it back to my commit with `git log -S`.** That is the real cost: the check
+I skipped got paid for by somebody else, later, on their budget, at a moment when it also blocked
+their deploy.
+
+**The general shape is what makes this worth writing down: a directory-scanning guard has no import
+edge to the thing it guards.** Every instinct for "which tests could my change affect" runs on
+imports, and that instinct is precisely inverted here. The same shape covers `npm run
+check:no-legacy-client`, the golden-config test that counts the files in `config/templates/`, and
+anything else that globs a tree instead of importing a symbol. **Adding a FILE to a guarded
+directory is a change to every such guard, and not one of them appears anywhere near the file you
+wrote.**
+
+So: a full `PYTHONPATH=src python -m pytest tests -q` before declaring a phase done, not a sum of
+targeted runs. That rule was already in AGENTS.md and I simply had not run it since before the
+module existed. The specific trigger to remember is CREATING A FILE IN AN EXISTING PACKAGE, which
+feels like the cheapest kind of change and is the one kind that can break a test nothing links it
+to.
+
+**The fix direction matters as much as the catch.** The guard was right and the file was in the
+wrong package, so the module moved to a new `booksmart.research` rather than the guard gaining an
+exclusion. A directory guard is worth something only while its exclusion list is empty: the first
+exemption teaches the next reader that exemptions are available. D420 carries the two rejected
+alternatives, and the subtler one is worth knowing because it looks like a fix. Passing the T3
+distance in from the driver script turns the suite green, hides the identical coupling one level
+out, and drops `t3_distance` and `_product_of` out of the suite along with the rule that an
+unrecognised product must raise rather than default to gold's distance.
+
+Related: [[feedback-no-claim-without-a-command]], [[new-guard-unpins-the-old-guard]],
+[[two-sessions-one-working-tree]].
+
+## 2026-08-26. To sweep for a defect, grep the mechanism's rare half, not its common half
+
+**D419.** The heatmap column sampler read the wall clock exactly once, at start, and then advanced
+its grid by monotonic sleeps alone, so a host suspend left every stored column uniformly stamped
+11m14s in the past for the life of the process. Once it was fixed, the obvious next question was
+whether anything else in `src/` does the same thing. The obvious sweep is a grep for the clock call,
+and it is the wrong one.
+
+**A clock call is the common half and it does not discriminate.** `datetime.now`, `time.time` and
+`monotonic` appear all over `src/`, and almost every one of them is correct: a duration measured with
+the same clock on both ends, a timeout, an age helper, or a `now = now or datetime.now(...)` default
+that re-reads fresh on every call. Grepping the clock flags all of those. `booksmart-terminal-9b`
+made the point that closed it, while clearing two of the sprint's own consumers: **the defect
+REQUIRES A LOOP.** A read-once, plus an advance driven by sleeps. A file with no sleep loop cannot
+have it however many clock calls it makes, and `signals/bias_tracker.py`'s three
+`datetime.now(timezone.utc)` calls are immune for exactly that reason despite looking like hits.
+
+🔑 **So grep the ADVANCE, which is the rare half, and grep both ways of writing it.** There are only
+two: `base + k * interval` and `base += interval`. Measured on `src/` that morning, the first returns
+**two** hits and both are `heatmap/sampler.py` itself, and the second returns **three**, all of them
+options strike ladders in `options/feeds/config.py` with no clock in them at all. Every remaining
+`monotonic`/`perf_counter` site is a duration or a timeout with the same clock on both sides, which
+is the correct use and is immune by construction. So the sampler was the only instance, and the whole
+sweep is two greps rather than a file-by-file read of nineteen candidates.
+
+**The generalisation, which is what makes this worth a rule rather than a note about clocks.** A
+defect made of two ingredients is searched on whichever ingredient is RARER in the codebase, not on
+whichever one names the bug. Naming the bug pulls you toward its subject, which is usually the
+common half, because that is what the bug is *about*. Here the bug is about clocks and clocks are
+everywhere; the arithmetic that makes it a bug appears twice. The same shape applies to any
+two-ingredient defect: an unawaited coroutine is `async def` plus a bare call, and there are far
+fewer bare calls than `async def`s.
+
+**And a negative from a grep is only as good as the enumeration behind it.** This one is defensible
+because the two patterns are exhaustive of the mechanism rather than a sample of it: an advance that
+does not accumulate and does not multiply is not an advance. State that argument when reporting a
+zero, because [[feedback-no-claim-without-a-command]] and the graph-coverage rule in `AGENTS.md`
+both say a zero is not evidence of absence on its own.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
+[[deploy-verify-the-premise-not-just-the-code]], [[feedback-tests-that-pin-the-defect]].
