@@ -231,6 +231,22 @@ somebody stops running the image as root, a change with no apparent connection t
 hardened form is correct on all three because it skips flag-shaped fields rather than trusting
 position. Confirmed identical to the naive form on the real Dockerfile, so this is free to adopt.
 
+🔴 **Reproduced by `9b`, and the minimal case is worse than the one above: on a PLAIN single-stage
+Dockerfile with one `--chown` and nothing else exotic, the naive form loses `src`.**
+
+```
+FROM python:3.12-slim          naive     --chown=app:app alembic pyproject.toml
+COPY pyproject.toml .          hardened  alembic pyproject.toml src
+COPY --chown=app:app src/ src/
+COPY alembic/ alembic/
+```
+
+`Dockerfile:15` here is `COPY src/ src/`. So the exact edit a4 names as likeliest, adding
+`--chown=app:app` to it when somebody stops running the image as root, makes the check blind to
+**the path that holds the entire application** while still returning zero. No builder stage, no
+`ADD`, no second `FROM`; one word on one line. That is the whole argument for skipping flag-shaped
+fields rather than trusting position.
+
 📌 **Note what the pattern across all four defects is, because it is the transferable part.** Every
 one was found by RUNNING a check rather than reading it, and every one was silent: two wrong path
 lists, an inert `--until`, and now a flag eaten as a pathspec. A pathspec matching nothing is not an
