@@ -39,6 +39,25 @@
      proves its own premise: `b369d0bb` is the red test, committed before the run, so a green is
      unreachable unless `13c17429`'s fix was on disk at collection, which git cannot evidence
      directly since it stamps the commit and not the write.
+     ⚠️ **VOIDED AND RE-CLOSED THE SAME DAY, BY ME, AND THE CAUSE IS THE POINT.** The Python leg
+     below certifies `13c17429`. I then committed **`cebca0e5`** to
+     `src/booksmart/monitoring/service.py`, which is inside the eight gate paths, so the borrowed
+     leg was void the moment it landed and **I voided the gate I was reporting as closed**. Nothing
+     warned me: the voiding rule is written four lines up in this same item, and committing a fix
+     to a defect somebody else found does not feel like touching the gate.
+     🔑 **This is the standing hazard of a BORROWED leg rather than a mistake peculiar to today.**
+     A leg you ran yourself is void by your own next commit, which you know about. A leg borrowed
+     from another session is void by *anyone's* next commit under those paths, including your own,
+     and the borrower has no reason to re-read the scope before committing. **So re-check the
+     scoped diff at the moment of reporting, not at the moment of borrowing.**
+     ✅ **RE-RUN AND GREEN AT `bcfdd1fd`, 2026-08-26, mine this time rather than borrowed.**
+     `PYTHONPATH=src python -m pytest tests -q` gives **6914 passed, 27 skipped**, 592.62 s, exit 0;
+     `python -m ruff check --no-cache src scripts tests` answers **All checks passed!**;
+     `git status --porcelain` is clean for all eight paths. 📌 **HEAD moved twice around this leg
+     and it still stands, by the same rule the frontend leg produced**: in at `a4160729`, out at
+     `bcfdd1fd`, with `git log a4160729..bcfdd1fd -- <the eight paths>` **empty**, nothing landing
+     since, and `cebca0e5` confirmed an ancestor of HEAD. **6914 matches 9b's independent count
+     exactly**, which is a second witness at a different sha rather than a restatement.
      ✅ **PRECONDITION 2 IS NOW CLOSED. THE 2.8 GATE IS WHOLE AND GREEN, 2026-08-26, BOTH LEGS.**
      **Python**, `booksmart-terminal-9b`'s run, certifying the Python state of **`13c17429`**:
      `PYTHONPATH=src python -m pytest tests -q` gives **6914 passed, 27 skipped**, exit 0, 656.86 s;
