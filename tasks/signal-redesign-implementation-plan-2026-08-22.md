@@ -2933,6 +2933,135 @@ OPEN:
 
 ---
 
+### P6 PROGRESS (live; update after every step that changes disk)
+
+STATUS: **P6 OPEN. Reconnaissance done, nothing on disk yet.** Started
+2026-08-26 under the same autonomy release. P6 is a wiring phase and it changes
+no arithmetic: the resolved episode already exists as a row in
+`public.pattern_episodes` and as an `EpisodeEvent` dataclass, and this phase
+carries it to a screen. No detector changes, no ledger changes, no new prior.
+
+LAST UPDATED: 2026-08-26, at this block's creation, before the first code edit.
+
+DONE:
+- Nothing on disk yet beyond this block.
+
+DECIDED (from the reconnaissance, so a resume does not re-derive them):
+
+1. **The live route is the event bus, and the WS is a READ-ONLY subscriber.**
+   Exactly the `RegimeTransition` precedent at `websocket/server.py:139-146`.
+   `EpisodeRunner.subscribe` keeps the bus it is already handed, and `_record`
+   publishes through `EventBus.publish_sync` (`core/event_bus.py:88`) because
+   `_record` is synchronous and that method exists for this case.
+   🔑 **The publish inherits P4's gate for free.** `subscribe` is called only
+   under `settings.episode_log_enabled` (`main.py:2664`), so a runner that was
+   never subscribed holds no bus and publishes nothing. No second flag, and
+   the tape is deliberately **NOT** gated on `episode_emission_enabled`: the
+   tape is what P7 diagnoses a misfiring detector with, so gating it on the
+   emission switch would make it dark in the one situation it exists for.
+   Ordering inside `_record` is row, then ledger, then publish - most durable
+   first, the same reason `_feed_ledger` already runs after `record_episode`.
+   ⚠️ **The AST guard is not touched and does not need to be.**
+   `booksmart.core.event_bus` is imported at `runner.py:64` today and is not in
+   `_FORBIDDEN_PARTS`. Publishing is not a delivery path; a *subscriber* is one,
+   and the only subscriber this phase adds is a serializer.
+
+2. **The wire field carrying the stamp is `ts`, and this is not cosmetic.**
+   `frontend/src/services/ws/protocol.ts:89` coerces ISO to epoch seconds for
+   exactly two top-level names, `ts` and `timestamp`; `frontend/src/lib/
+   historyRow.ts:33-35` does the same for history rows plus that domain's own
+   cursor field. `tapeEvent.ts` then reads the stamp through `finiteNumber`,
+   which returns null for a string, and a null stamp **skips the row**. So a
+   frame naming its stamp `resolved_at` would be dropped from the tape one row
+   at a time with no error on either side. `ts` carries `resolved_at`.
+   Precedent for the rename: `large_trade_fts` ships `"ts": _iso(row.
+   triggered_at)` against `ts_attr="triggered_at"`.
+
+3. **`side` is LONG/SHORT, so the tape's shared colour rule cannot be reused.**
+   `tapeEvent.ts:57-62` matches buy/sell and returns `neut` for anything else,
+   so reusing it would paint every episode grey and look deliberate. EPISODE
+   gets its own rule, the way LEVEL_REACTION does: PROMOTED with LONG is bull,
+   PROMOTED with SHORT is bear, **INVALIDATED and EXPIRED are neutral**. The
+   verdict is the pattern's own answer, and `episodes/events.py:24-32` rules
+   that INVALIDATED "counts against the pattern" - against the pattern, not in
+   favour of the other side. Neutral is the honest colour here, not the lazy one.
+
+4. **History domain `pattern_episodes`: `pg` store, cursor `resolved_at`,
+   `keying="optional"` with `product_stamped=True`.** The runner is built
+   `instrument=active_symbol` (`main.py:2648`), which is the bare contract
+   (`GCQ6`) - the same stamp `RegimeTransitionDetector` uses and the reason that
+   domain keys this way. ⚠️ **`keying="futures"` resolves the front month to the
+   `GCQ6:COMEX` form and would match zero rows.**
+   The domain is named for the table rather than shortened to `episodes`,
+   following the table's own reason: `core/models.py:273` records that
+   `refill_episodes` already uses the bare word for a narrower unrelated thing.
+   Cursor is `resolved_at` rather than the indexed `opened_at`, because the tape
+   is a stream of resolutions and a long-running episode would otherwise sort by
+   when it opened. `resolved_at` carries no index; at P5's measured rate (104
+   rows in 9.5 hours across three products) that is not worth one yet.
+
+5. **The wire shape mirrors the durable row subset**
+   (`core/models.episode_event_to_row_dict`) so the live frame and the history
+   domain feed ONE client model, which is the rule REGIME_TRANSITION set.
+   `verdict` ships as `.value`; `transitions` as `[[phase, iso], ...]`, the exact
+   JSONB shape the writer stores. **`priors` is deliberately not on the wire**:
+   it is a detector-parameter dump, it is the field DE-33 records as incomplete,
+   and the tape has nowhere to put it.
+
+6. **EPISODE is a seventh `TAPE_KIND`, not a new panel.** `features/orderflow/
+   tapeEvent.ts` already collapses six wire shapes into one row model, and the
+   list, the filter, the CSS and the perf gate are built. So the only judgement
+   in this phase is the badge label and the `fields` string. Those follow the
+   existing table, and they are **text a human reads**, so they are recorded in
+   OPEN below as the operator's to overrule rather than presented as settled.
+
+7. **Frontend checks are `npm run typecheck` and `npx vitest run`.**
+   ⚠️ Corrects this file's own P5 NEXT block, which said `npx tsc -b`:
+   `frontend/package.json:9` defines `typecheck` as `tsc -b --noEmit`, and the
+   bare `-b` form emits. ⛔ **Never a bare `npm run build`** - `frontend/dist` is
+   the live caddy mount, and `scripts/deploy.ps1`'s `dist.next` swap is the only
+   build allowed to produce one.
+
+NEXT, each step red-committed then green-committed, path-scoped, this block
+updated in the same turn:
+
+1. **The runner seam.** Red: an episode reaching `_record` publishes an
+   `EpisodeEvent` on the bus; a runner that was never handed a bus publishes
+   nothing and still writes its row. Green: keep the bus in `subscribe`, publish
+   in `_record` after the ledger.
+2. **The serializer.** Red: the EPISODE wire shape - `ts` from `resolved_at`,
+   `verdict` as its `.value`, `transitions` as `[[phase, iso], ...]`, no
+   `priors`. Green: `@register(EpisodeEvent)` in `serializers.py`, plus
+   `EVENT_TYPES` and `VALID_TOPICS` in `server.py` and the `EPISODE` entry in
+   `frontend/contract/ws_contract.json`. `tests/websocket/test_frontend_contract.py`
+   is the gate that ties those together.
+3. **The history route.** Red: `tests/websocket/test_history_pattern_episodes.py`,
+   on the `test_history_regime_transitions.py` template. Green:
+   `normalize_pattern_episode_history` plus the `_DomainSpec` entry.
+4. **The tape row.** Red: a `tapeEvent.test.ts` arm covering the dedup id, the
+   stamp, the verdict-by-side colour rule and the fields string. Green:
+   `normEpisode`, `TAPE_KINDS`, `TAPE_KIND_LABEL`.
+5. **The frontend wiring.** `types/events.ts`, `types/history.ts`,
+   `services/ws/topics.ts`, the `useTapeLive` subscription list, the
+   `useOrderflowHistory` domain list, and the mock fixtures.
+6. **The gate.** `PYTHONPATH=src python -m pytest tests -q`,
+   `python -m ruff check --no-cache src scripts tests`, `npm run typecheck`,
+   `npx vitest run`, and `python scripts/vale_changed.py` on touched prose.
+
+OPEN:
+- **The badge label and the `fields` string are the operator's to overrule.**
+  They are the only part of this phase whose product is text a human reads. They
+  ship following the existing tape table so the phase is not blocked on a
+  wording decision, and changing either is a one-line edit that nothing
+  structural depends on.
+- **Whether the tape should show unresolved candidates.** It cannot today: a
+  candidate becomes an `EpisodeEvent` only when it resolves, so the tape shows
+  outcomes and not the pattern forming. That is the right first version and it
+  is not obviously the right last one. Not in scope here, recorded so P7 does
+  not read it as an oversight.
+
+---
+
 ## 1. Authorities, and what this file is
 
 This plan turns decided design into an execution order. It decides nothing new.
