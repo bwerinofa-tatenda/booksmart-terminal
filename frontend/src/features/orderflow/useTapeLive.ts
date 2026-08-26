@@ -1,7 +1,7 @@
 /**
  * `useTapeLive` (§5 P6) — one subscription hub for the live event tape. Merges the
- * six wire shapes (ABSORPTION, SWEEP, LARGE_TRADE, LARGE_TRADE_FT,
- * LIQUIDITY_MARKER, LEVEL_REACTION) into a deduped, newest-first `TapeEvent[]`,
+ * seven wire shapes (ABSORPTION, SWEEP, LARGE_TRADE, LARGE_TRADE_FT,
+ * LIQUIDITY_MARKER, LEVEL_REACTION, EPISODE) into a deduped, newest-first `TapeEvent[]`,
  * capped at `CAP`. Dedup is by the D-H9 stable identity (source-local today; once
  * P8-0 lands the same id also collapses hydrate/replay rows). Auto-on-open
  * historical hydration is DEFERRED to backfill Phase D (P5 precedent) — this hook
@@ -28,6 +28,7 @@ const SUBSCRIPTIONS: readonly { event: ContractEventType; kind: TapeKind }[] = [
   { event: 'LARGE_TRADE_FT', kind: 'LARGE_TRADE_FT' },
   { event: 'LIQUIDITY_MARKER', kind: 'LIQUIDITY_MARKER' },
   { event: 'LEVEL_REACTION', kind: 'LEVEL_REACTION' },
+  { event: 'EPISODE', kind: 'EPISODE' },
 ];
 
 export function useTapeLive(product: ProductId, decimals: number, enabled = true): readonly TapeEvent[] {
@@ -49,7 +50,7 @@ export function useTapeLive(product: ProductId, decimals: number, enabled = true
       if (!ev || seenRef.current.has(ev.id)) return;
       seenRef.current.add(ev.id);
       setEvents((prev) => {
-        // `prev` is newest-first (descending ts). This is a 6-way merge of
+        // `prev` is newest-first (descending ts). This is a 7-way merge of
         // independently-timed analytics, so an OLDER-ts event can arrive late; insert
         // it at its ordered position rather than blindly prepending (which would pin a
         // stale event to the top). RANGE already sorts (`sortTapeNewestFirst`) — LIVE

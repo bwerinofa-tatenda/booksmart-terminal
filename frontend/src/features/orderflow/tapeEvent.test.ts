@@ -17,7 +17,7 @@ function norm(kind: TapeKind, raw: Record<string, unknown>, decimals = D): TapeE
   return ev;
 }
 
-describe('normalizeTapeEvent — the six wire shapes + D-H9 dedup ids', () => {
+describe('normalizeTapeEvent — the six v1 wire shapes + D-H9 dedup ids', () => {
   it('ABSORPTION: ts=timestamp, px=price_level, size=volume, id=timestamp+price_level+side, side color', () => {
     const ev = norm('ABSORPTION', {
       timestamp: 1000,

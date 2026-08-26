@@ -10,7 +10,14 @@
 import type { ProductId } from '../../products/registry';
 import type { ContractHistoryDomain } from '../../types/history';
 import { buildMockDecision } from './emissionDecision';
-import { MARKER_STATES, MOCK_PRODUCT_FACTS, REGIME_COMBOS, regimeTransitionFields } from './fixtures/events';
+import {
+  EPISODE_SHAPES,
+  episodeFields,
+  MARKER_STATES,
+  MOCK_PRODUCT_FACTS,
+  REGIME_COMBOS,
+  regimeTransitionFields,
+} from './fixtures/events';
 import { pick, randFloat, randInt, roundTo, roundToTick, seededStream, type Rng } from './prng';
 import { MOCK_SIGNAL_COUNT, mockSignalCode } from './signalIds';
 
@@ -52,6 +59,10 @@ const CURSOR_FIELD: Partial<Record<ContractHistoryDomain, string>> = {
   // P14-0 regime-transitions domain: the wire cursor is `created_at` (history_api
   // `normalize_regime_transition_history` → `_iso(row.created_at)`).
   regime_transitions: 'created_at',
+  // P6 pattern-episode domain: the DB column is `resolved_at` but the wire field is
+  // `ts` (history_api `normalize_pattern_episode_history` -> `_iso(row.resolved_at)`),
+  // renamed so the stamp gets `lib/historyRow`'s unconditional ts/timestamp coercion.
+  pattern_episodes: 'ts',
 };
 function cursorField(domain: ContractHistoryDomain): string {
   return CURSOR_FIELD[domain] ?? 'timestamp';
@@ -107,6 +118,11 @@ function cursorField(domain: ContractHistoryDomain): string {
  * `normalize_regime_transition_history` → `_iso(row.created_at)`) feeds the
  * #m-regime-transitions ribbon; `useRegimeTransitions` coerces it back via `lib/historyRow`.
  * Left numeric the real-backend ISO `created_at` reads as NaN and every marker drops.
+ *
+ * P6 addition: `pattern_episodes` (cursor `ts`; real `normalize_pattern_episode_history`
+ * -> `_iso(row.resolved_at)`) feeds the EPISODE rows of the event tape;
+ * `useOrderflowHistory` coerces it back via `lib/historyRow` like the other six tape
+ * domains. Left numeric the real-backend ISO reads as NaN and every episode drops.
  */
 const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'absorption',
@@ -132,11 +148,17 @@ const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'mech_directives',
   'signal_attempts',
   'regime_transitions',
+  'pattern_episodes',
 ]);
 
 /** Regime transitions are rare — space the synthetic series hourly (24 markers span the
  *  ribbon's 24h window, ⇒ two full passes of the 12-combo cycle → every kind/grade shows). */
 const REGIME_STEP = 3600;
+
+/** Resolved episodes are rarer than the six per-print tape domains but far commoner than
+ *  a regime transition — space them at 15 minutes, so a 240-row series spans ~60h and any
+ *  13 consecutive rows cover the whole shape table. */
+const EPISODE_STEP = 900;
 
 /** Cursor step (seconds) per domain — spaces the synthetic series. */
 const STEP: Partial<Record<ContractHistoryDomain, number>> = {
@@ -154,6 +176,7 @@ const STEP: Partial<Record<ContractHistoryDomain, number>> = {
   // Signal attempts fire per signal-loop tick — spaced ~15m so ~240 rows span ~2.5 days.
   signal_attempts: 900,
   regime_transitions: REGIME_STEP,
+  pattern_episodes: EPISODE_STEP,
 };
 function step(domain: ContractHistoryDomain): number {
   return STEP[domain] ?? 300;
@@ -743,6 +766,16 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
     const idx = Math.round((HISTORY_ANCHOR_S - ts) / REGIME_STEP);
     const combo = REGIME_COMBOS[((idx % REGIME_COMBOS.length) + REGIME_COMBOS.length) % REGIME_COMBOS.length];
     return { created_at: ts, ...regimeTransitionFields(combo, rng) };
+  },
+  // One resolved episode per cursor, cycling the SHARED shape table DETERMINISTICALLY by
+  // cursor index so any 13 consecutive rows cover all six episode types, both sides, all
+  // three verdicts, and a single-phase chain. Fields are EXACTLY the P6 pattern_episodes
+  // contract set; `ts` is the resolve stamp, which is what the phase chain is spread back
+  // from, so a row's `opened_at` + duration agree with its own transitions.
+  pattern_episodes: (p, rng, ts) => {
+    const idx = Math.round((HISTORY_ANCHOR_S - ts) / EPISODE_STEP);
+    const shape = EPISODE_SHAPES[((idx % EPISODE_SHAPES.length) + EPISODE_SHAPES.length) % EPISODE_SHAPES.length];
+    return { ts, ...episodeFields(p, shape, rng, ts) };
   },
 };
 

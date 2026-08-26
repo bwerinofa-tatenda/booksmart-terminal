@@ -41,7 +41,7 @@ describe('useTapeLive — newest-first ordering', () => {
     );
     const { result } = renderHook(() => useTapeLive('gc', 1), { wrapper });
 
-    // Live is a 6-way merge of independently-timed analytics; a lower-ts event can
+    // Live is a 7-way merge of independently-timed analytics; a lower-ts event can
     // arrive after a higher-ts one. The list must stay newest-first regardless.
     ds.emit('LARGE_TRADE', lt(100, 'A'));
     ds.emit('LARGE_TRADE', lt(90, 'B')); // OLDER, arrives late → must NOT jump to the top

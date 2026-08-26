@@ -7,7 +7,13 @@
  * empty `rows` page is terminal.
  */
 
-/** The exact 28 keys of `ws_contract.history` (order matches the file). */
+/**
+ * Every key of `ws_contract.history`, in the file's own order. Deliberately not
+ * given a count here: the previous wording said "the exact 28 keys" and was
+ * stale by one before P6 added another, and `services/mock/fixtures/contract.
+ * test.ts` already asserts the length against the contract, which a comment
+ * cannot.
+ */
 export const CONTRACT_HISTORY_DOMAINS = [
   'delta',
   'session_cvd',
@@ -46,6 +52,10 @@ export const CONTRACT_HISTORY_DOMAINS = [
   'signal_attempts',
   // P14-0 Plan-2 regime-transitions domain (regime_transitions; product-stamped).
   'regime_transitions',
+  // P6 pattern-episode tape domain (public.pattern_episodes; product-stamped).
+  // Cursor is `resolved_at` and it ships under the wire name `ts`, matching the
+  // live EPISODE frame field for field so one normalizer serves both.
+  'pattern_episodes',
 ] as const;
 
 export type ContractHistoryDomain = (typeof CONTRACT_HISTORY_DOMAINS)[number];

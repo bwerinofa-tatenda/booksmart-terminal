@@ -283,7 +283,7 @@ describe('useOrderflowHistory — D-H1 connection gate', () => {
 
   afterEach(() => useConnectionStore.getState().reset());
 
-  it('sends NOTHING while connecting, then pages all six domains on connect', async () => {
+  it('sends NOTHING while connecting, then pages all seven domains on connect', async () => {
     const { ds, requests, set } = gatedDs('connecting');
     const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), {
       wrapper: wrap(ds),
@@ -295,7 +295,15 @@ describe('useOrderflowHistory — D-H1 connection gate', () => {
     act(() => pushStore('connected'));
     await waitFor(() => expect(result.current.status).toBe('done'));
     expect(new Set(requests.map((p) => p.domain))).toEqual(
-      new Set(['absorption', 'sweeps', 'large_trades', 'large_trade_fts', 'liquidity_markers', 'level_reactions']),
+      new Set([
+        'absorption',
+        'sweeps',
+        'large_trades',
+        'large_trade_fts',
+        'liquidity_markers',
+        'level_reactions',
+        'pattern_episodes',
+      ]),
     );
   });
 

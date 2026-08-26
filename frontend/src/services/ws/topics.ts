@@ -48,6 +48,7 @@ const SECTION_TOPICS: Record<SectionId, readonly ContractEventType[]> = {
     'LARGE_TRADE_FT',
     'LIQUIDITY_MARKER',
     'LEVEL_REACTION',
+    'EPISODE',
   ],
   structure: ['LIQUIDITY_KEY_LEVEL', 'VOLUME_PROFILE', 'LEVEL_REACTION', 'COB_SNAPSHOT'],
   options: ['UOA'],

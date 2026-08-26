@@ -17,7 +17,9 @@ export interface TapeFilter {
   minSize: number;
 }
 
-/** Default filter: all six types on, side ALL, no size floor. */
+/** Default filter: every type on, side ALL, no size floor. Derived from `TAPE_KINDS`,
+ *  so a kind added later is on by default here; the PERSISTED store is the one that
+ *  needs a migration (see `store/eventFilters`). */
 export function defaultTapeFilter(): TapeFilter {
   return { kinds: new Set(TAPE_KINDS), side: 'ALL', minSize: 0 };
 }

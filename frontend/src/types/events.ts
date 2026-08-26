@@ -14,7 +14,13 @@
 
 import type { HelloData } from './hello';
 
-/** The exact 29 broadcast event keys of `ws_contract.events` (order matches the file). */
+/**
+ * Every broadcast event key of `ws_contract.events`, in the file's own order.
+ * Deliberately not given a count here: the previous wording said "the exact 29"
+ * and would have gone stale the moment P6 appended another, and
+ * `services/mock/fixtures/contract.test.ts` already asserts the length against
+ * the contract, which a comment cannot.
+ */
 export const CONTRACT_EVENT_TYPES = [
   'HELLO',
   'TRADE',
@@ -45,6 +51,7 @@ export const CONTRACT_EVENT_TYPES = [
   'OPTIONS_LADDER',
   'KILLZONE_UPDATE',
   'REGIME_TRANSITION',
+  'EPISODE',
 ] as const;
 
 export type ContractEventType = (typeof CONTRACT_EVENT_TYPES)[number];
@@ -476,6 +483,34 @@ export interface RegimeTransitionEvent {
   advisory_sent: boolean;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
+export interface EpisodeEvent {
+  eventType: 'EPISODE';
+  /** ISO string, carrying the row's `resolved_at`. The name is `ts` on purpose:
+   *  the worker's `normalizeFrame` and `lib/historyRow` coerce `ts`/`timestamp`
+   *  UNCONDITIONALLY, and `tapeEvent` reads the stamp through `finiteNumber`,
+   *  which returns null for a string and SKIPS the row. Shipped as
+   *  `resolved_at` the tape would silently drop every episode. The
+   *  `pattern_episodes` history domain ships the identical field. */
+  ts: string;
+  instrument: string;
+  /** STOP_RUN_RECLAIM, FAILED_BREAKOUT, LOADING_AGGRESSIVE, ... — the badge. */
+  episode_type: string;
+  /** LONG or SHORT, NOT buy/sell; the tape's shared side rule does not apply. */
+  side: string;
+  level_price: number | null;
+  /** PROMOTED, INVALIDATED or EXPIRED — the `EpisodeVerdict` value. */
+  verdict: string;
+  /** ISO; stays a string on the wire (only `ts`/`timestamp` are coerced). */
+  opened_at: string;
+  duration_seconds: number | null;
+  session_bucket: string | null;
+  instant_regime: string | null;
+  confirmed_regime: string | null;
+  /** `[[phase, iso], ...]` — the JSONB shape the writer already stores. */
+  transitions: [string, string][];
+}
+
 /**
  * Maps each contract event type to its flat wire payload.
  * @public — the contract-mirror mapped type; anchors the `*Event` interface
@@ -511,6 +546,7 @@ export interface WireEventMap {
   OPTIONS_LADDER: OptionsLadderEvent;
   KILLZONE_UPDATE: KillzoneUpdateEvent;
   REGIME_TRANSITION: RegimeTransitionEvent;
+  EPISODE: EpisodeEvent;
 }
 
 /* -- consumed nested shapes (produced by the `types/guards.ts` guards) ----- */

@@ -1,5 +1,5 @@
 /**
- * `useOrderflowHistory` (§4.4 / §5 P6) — pages the six tape `get_history` domains
+ * `useOrderflowHistory` (§4.4 / §5 P6) — pages the seven tape `get_history` domains
  * over `[sinceS, beforeS]`, normalizes + merges them into one newest-first
  * `TapeEvent[]`, and (via `computeStats`) feeds the three stat tiles. Follows the
  * P5 `useRangeHistory` pager verbatim (five `before`/`since` pages per domain,
@@ -52,6 +52,10 @@ const DOMAINS: readonly DomainSpec[] = [
   { domain: 'large_trade_fts', kind: 'LARGE_TRADE_FT', cursor: 'ts' },
   { domain: 'liquidity_markers', kind: 'LIQUIDITY_MARKER', cursor: 'timestamp' },
   { domain: 'level_reactions', kind: 'LEVEL_REACTION', cursor: 'ts' },
+  // `ts` carries the row's `resolved_at`; the server renames it so the stamp gets
+  // `lib/historyRow`'s unconditional ISO-to-epoch coercion. Declaring the cursor
+  // as `resolved_at` here would page on a field the rows do not carry.
+  { domain: 'pattern_episodes', kind: 'EPISODE', cursor: 'ts' },
 ];
 
 type HistoryStatus = 'idle' | 'loading' | 'done' | 'error';

@@ -14,7 +14,7 @@ export interface OrderflowStats {
   ftDistinct: number;
   /** count of LARGE_TRADE rows. */
   ltCount: number;
-  /** total tape events in the range (all six domains). */
+  /** total tape events in the range (every domain). */
   total: number;
 }
 

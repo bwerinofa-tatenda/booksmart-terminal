@@ -952,21 +952,121 @@ export function regimeTransitionFields(combo: RegimeCombo, rng: Rng): Record<str
   };
 }
 
+/* -- EPISODE (§5 P6) ------------------------------------------------------- */
+
+/**
+ * One resolved pattern episode. `phases` is the REAL chain the matching detector
+ * records — the `open_candidate(phase=...)` opener followed by that detector's own
+ * `advance(...)` routes in `episodes/detectors/*.py` — and the verdict rides with the
+ * chain rather than being drawn separately, because the two are not independent: a
+ * break that never reclaims expires on the opener alone, and a `RESOLVED_HOLD` is
+ * PROMOTED by construction.
+ *
+ * The set covers all six shipped `episode_type` values, both sides, all three
+ * `EpisodeVerdict` values and a single-phase chain, so the tape row's badge, its
+ * LONG/SHORT tint (PROMOTED only) and its `→` chain each render one of every case.
+ * SHARED by the live emitter and the `pattern_episodes` history domain so the two
+ * never drift.
+ */
+interface EpisodeShape {
+  episode_type: string;
+  side: 'LONG' | 'SHORT';
+  verdict: 'PROMOTED' | 'INVALIDATED' | 'EXPIRED';
+  phases: readonly string[];
+}
+
+export const EPISODE_SHAPES: readonly EpisodeShape[] = [
+  { episode_type: 'STOP_RUN_RECLAIM', side: 'LONG', verdict: 'PROMOTED', phases: ['BROKEN', 'RECLAIMED', 'CONFIRMED_MARKER'] },
+  { episode_type: 'STOP_RUN_RECLAIM', side: 'SHORT', verdict: 'PROMOTED', phases: ['BROKEN_VACUUM', 'RECLAIMED', 'CONFIRMED_ABSORPTION'] },
+  { episode_type: 'STOP_RUN_RECLAIM', side: 'SHORT', verdict: 'INVALIDATED', phases: ['BROKEN_VACUUM', 'RECLAIMED'] },
+  { episode_type: 'STOP_RUN_RECLAIM', side: 'LONG', verdict: 'EXPIRED', phases: ['BROKEN'] },
+  { episode_type: 'BREAK_ACCEPT', side: 'LONG', verdict: 'PROMOTED', phases: ['EXCURSION', 'ACCEPTED'] },
+  { episode_type: 'BREAK_ACCEPT', side: 'SHORT', verdict: 'INVALIDATED', phases: ['EXCURSION'] },
+  // The opener is the absorption event's own `detection_method`, so FLOW_DELTA and
+  // LARGE_TRADE_FT are phase names here rather than episode types.
+  { episode_type: 'FLOW_ABSORPTION', side: 'LONG', verdict: 'PROMOTED', phases: ['FLOW_DELTA', 'EARLY_WITH'] },
+  { episode_type: 'FLOW_ABSORPTION', side: 'SHORT', verdict: 'INVALIDATED', phases: ['LARGE_TRADE_FT', 'EARLY_AGAINST'] },
+  { episode_type: 'LEVEL_RESOLUTION', side: 'LONG', verdict: 'PROMOTED', phases: ['CONTESTED', 'DEFENDED_ONCE', 'RESOLVED_HOLD'] },
+  { episode_type: 'LEVEL_RESOLUTION', side: 'SHORT', verdict: 'PROMOTED', phases: ['CONTESTED', 'RESOLVED_BREAK'] },
+  { episode_type: 'LOADING_AGGRESSIVE', side: 'LONG', verdict: 'PROMOTED', phases: ['BURST_ONE', 'ARMED'] },
+  { episode_type: 'LOADING_AGGRESSIVE', side: 'SHORT', verdict: 'EXPIRED', phases: ['BURST_ONE'] },
+  { episode_type: 'LOADING_PASSIVE', side: 'SHORT', verdict: 'PROMOTED', phases: ['ABSORB_ONE', 'ARMED_PASSIVE'] },
+];
+
+/**
+ * The scheduler's four-session model (`killzones/scheduler.py get_current_session`),
+ * which is what stamps the real column. DERIVED from the resolve stamp rather than
+ * picked, so a surface that grouped episodes by session under the mock gets a real
+ * grouping instead of noise. Same UTC boundaries as the `SESSIONS` table above.
+ */
+function sessionBucketOf(epochS: number): string {
+  const hour = new Date(epochS * 1000).getUTCHours();
+  if (hour >= 21) return 'SYDNEY';
+  if (hour < 7) return 'ASIA';
+  if (hour < 13) return 'LONDON';
+  return 'NEW_YORK';
+}
+
+/**
+ * The 11 non-cursor / non-eventType wire fields for one resolved episode.
+ *
+ * Phase stamps are spread backwards from the resolve, so `opened_at` IS the first
+ * transition's stamp and `duration_seconds` IS their span. A surface that derived
+ * either from anything else disagrees with the chain it is rendering beside.
+ */
+export function episodeFields(
+  product: ProductId,
+  shape: EpisodeShape,
+  rng: Rng,
+  resolvedAtS: number,
+): Record<string, unknown> {
+  const f = facts(product);
+  const perPhase = randInt(rng, 20, 240);
+  const openedAtS = resolvedAtS - perPhase * shape.phases.length;
+  return {
+    instrument: instrumentOf(product),
+    episode_type: shape.episode_type,
+    side: shape.side,
+    level_price: roundToTick(basePrice(product, rng), f.tick_size),
+    verdict: shape.verdict,
+    opened_at: new Date(openedAtS * 1000).toISOString(),
+    duration_seconds: roundTo(resolvedAtS - openedAtS, 2),
+    session_bucket: sessionBucketOf(resolvedAtS),
+    instant_regime: pick(rng, FLOW_REGIMES),
+    confirmed_regime: pick(rng, FLOW_REGIMES),
+    transitions: shape.phases.map((phase, i) => [
+      phase,
+      new Date((openedAtS + perPhase * i) * 1000).toISOString(),
+    ]),
+  };
+}
+
 // Mock live REGIME_TRANSITION frames land in the hour just AFTER the mock history series'
 // newest cursor (== mock/history HISTORY_ANCHOR_S) so the ribbon's 24h axis shows the
 // hydrated history + the live appends in ONE era. A wall-clock `new Date()` cursor would jump
 // the axis ~50 days past every history marker (the mock history is anchored in the fixed
 // past) — mirrors the mock bars' single-contiguous-series design. Real backends serialize
 // `created_at` as an ISO string ≈ now; the ribbon coerces it back via lib/historyRow either
-// way.
-const REGIME_LIVE_BASE_S = 1_780_000_000; // == mock/history HISTORY_ANCHOR_S
+// way. EPISODE shares the anchor for the same reason one era down: the tape merges its
+// live frames with the `pattern_episodes` hydrate in one newest-first list.
+const MOCK_LIVE_BASE_S = 1_780_000_000; // == mock/history HISTORY_ANCHOR_S
 
 function buildRegimeTransition(_product: ProductId, rng: Rng): Record<string, unknown> {
   const combo = pick(rng, REGIME_COMBOS);
   return {
     eventType: 'REGIME_TRANSITION',
-    created_at: new Date((REGIME_LIVE_BASE_S + 3600 + randInt(rng, 0, 3600)) * 1000).toISOString(),
+    created_at: new Date((MOCK_LIVE_BASE_S + 3600 + randInt(rng, 0, 3600)) * 1000).toISOString(),
     ...regimeTransitionFields(combo, rng),
+  };
+}
+
+function buildEpisode(product: ProductId, rng: Rng): Record<string, unknown> {
+  const resolvedAtS = MOCK_LIVE_BASE_S + 3600 + randInt(rng, 0, 3600);
+  return {
+    eventType: 'EPISODE',
+    // ISO, and named `ts` on purpose — see the `EpisodeEvent` note in types/events.
+    ts: new Date(resolvedAtS * 1000).toISOString(),
+    ...episodeFields(product, pick(rng, EPISODE_SHAPES), rng, resolvedAtS),
   };
 }
 
@@ -1004,6 +1104,7 @@ export const EVENT_BUILDERS: Record<ContractEventType, EventBuilder> = {
   OPTIONS_LADDER: buildOptionsLadder,
   KILLZONE_UPDATE: buildKillzoneUpdate,
   REGIME_TRANSITION: buildRegimeTransition,
+  EPISODE: buildEpisode,
 };
 
 export function buildEvent(
