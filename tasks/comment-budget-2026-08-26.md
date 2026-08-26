@@ -1,0 +1,198 @@
+# Comment budget: standard, gate, cleanup
+
+**STATUS** PROPOSED, awaiting operator approval of the standard's wording
+**LAST UPDATED** 2026-08-26
+**DONE** Measurement only (this file). No code touched.
+**NEXT** Operator approves or amends section 2. Then: write section 2 into
+`AGENTS.md` Conventions + `docs/style-guide.md` tier D, register in
+`tasks/operator-rulings.md`, log in `tasks/lessons.md`, allocate D428 for the
+thresholds. Gate and cleanup follow, in that order.
+**DECIDED** Nothing yet. The standard is prose a human reads, so it comes back.
+**OPEN** Thresholds (3 / 15), whether wave 4 runs at all, sweep vs on-touch.
+
+Operator, 2026-08-26: *"Your comments are far too long, you are explaining
+research methodology and entire motivations in comments. This is not good
+software engineering practice - I want this to change, its bloating our code and
+giving us LOC we really dont need."*
+
+---
+
+## 1. What is actually there
+
+`src` + `scripts` + `tests`, measured 2026-08-26.
+
+| | lines | share of tree |
+|---|---:|---:|
+| Python lines | 252,665 | |
+| comment tokens | 19,639 | 7.8% |
+| docstring lines | 34,148 | 13.5% |
+| **combined** | **53,787** | **21.3%** |
+
+Oversized chunks, defined as a comment block of 4+ consecutive lines or a
+docstring of 20+ lines: **1,432 chunks, 16,210 lines, 6.4% of the tree.**
+
+Every one of those lines was authored in 2026-07 or 2026-08. The repo has no
+pre-agent history, so all of it is mine. The trend the operator noticed is real
+and is accelerating:
+
+| ISO week | lines | share |
+|---|---:|---:|
+| W28 | 3,282 | 19.9% |
+| W29 | 960 | 5.8% |
+| W30 | 1,338 | 8.1% |
+| W31 | 932 | 5.7% |
+| W32 | 1,370 | 8.3% |
+| W33 | 2,752 | 16.7% |
+| W34 | 3,196 | 19.4% |
+| W35 (3 days) | 2,648 | 16.1% |
+
+W33 to W35 is 52% of the whole bulk in the last three weeks, and W35 is the
+highest daily rate in the repo's history.
+
+**Half of it is a record, not a comment.** 7,928 of the 16,210 lines (49%) carry
+a `Dnnn`, a date, or a measurement word. That is the shape of the defect: the
+content is a decision log, an incident narrative or a calibration derivation
+that has a home already, transcribed inline instead of cited.
+
+Worst offenders:
+
+| lines | site | what it is |
+|---:|---|---|
+| 263 | `tests/ai/test_prod_orchestrator_unchanged.py:225` | append-only changelog for golden hashes |
+| 175 | `tests/ai/test_wp4_prompt_byte_identity.py:42` | same shape |
+| 125 | `signals/construction.py:709` `_collect_value_edge_candidates` | docstring carrying a full review history |
+| 58 | `ai/mech_dimensions.py:1158` | |
+| 26 | `monitoring/service.py:187` | 26 comment lines for a 5-line dict, citing D351 which already holds it |
+| 986 | `ai/orchestrator.py` (file total) | worst file |
+| 600 | `main.py` (file total) | |
+
+---
+
+## 2. The standard, to be written into `AGENTS.md` Conventions
+
+**A comment says what the code cannot say about itself. It is not the place for
+the record of how the code came to be.**
+
+1. **Default is no comment.** Prefer a better name, a named constant, or an
+   extracted function. If the comment restates the code, delete it.
+2. **Comment the non-obvious why, in one or two lines.** A constraint that is
+   not visible locally, an ordering that looks wrong and is not, a workaround
+   for an external bug.
+3. **A calibrated number gets one line and a pointer.**
+   `# 180s: 2.15x the worst self-recovering spike (D351).` The derivation, the
+   incident and the alternatives ruled out live in `docs/work-inventory.md`.
+4. **The record goes to the record.** Incident narratives, measurement tables,
+   review history, regeneration changelogs and dated provenance go to
+   `docs/work-inventory.md` (`Dnnn`), `docs/market-dynamics-ledger.md` (market
+   facts) or `tasks/lessons.md` (how to work). The comment cites the identifier
+   and stops.
+5. **Docstrings: one-line summary, then `Args` / `Returns` / `Raises` only
+   where they are not obvious from the signature.** No essay, no history, no
+   review log.
+6. **In tests, the test name carries the intent.** A test needing a paragraph
+   to explain what it pins needs a better name, or the paragraph belongs in the
+   plan file that asked for it.
+7. **Budgets, because a rule with no number is not enforceable:** a comment
+   block caps at **3** consecutive lines, a docstring at **15**. Over either,
+   the site carries `# budget: <one-line reason>` so the exception is visible
+   in review rather than silent.
+
+Calibration for those two numbers, from the same measurement:
+
+| cap | blocks over | excess lines | share of comment bulk |
+|---:|---:|---:|---:|
+| 2 | 1,921 (25.6%) | 6,772 | 38.9% |
+| **3** | **1,164 (15.5%)** | **4,851** | **27.9%** |
+| 4 | 755 (10.1%) | 3,687 | 21.2% |
+
+| cap | docstrings over | excess lines | share of docstring bulk |
+|---:|---:|---:|---:|
+| 10 | 877 (14.3%) | 7,566 | 22.2% |
+| **15** | **422 (6.9%)** | **4,214** | **12.3%** |
+| 20 | 234 (3.8%) | 2,507 | 7.3% |
+
+15 rather than 10 for docstrings because a Google-style docstring for a
+five-argument function is legitimately 10 to 12 lines, and a cap that fights
+correct `Args:` blocks trains people to reach for the pragma.
+
+**Not governed by this:** `# type: ignore`, `# noqa`, pragmas, and licence
+headers. Plans, decision logs and task specs under `docs/` and `tasks/` keep
+prose as they are; this rule is about code files only, the same split the
+no-emoji ruling of 2026-08-16 already draws.
+
+---
+
+## 3. The gate, so it holds without me remembering
+
+`scripts/comment_budget.py`, called from the existing
+`scripts/hooks/pre-commit` (already installed via `core.hooksPath`, no new
+install step). Same shape and same precedent as `scripts/vale_changed.py`.
+
+**It scores ADDED lines only.** A block fails when the staged diff adds more
+than 3 comment lines to it; a docstring fails when the diff adds more than 15
+docstring lines. Touching one line of a legacy 20-line block passes. This is the
+same forward-only property that makes `vale_changed.py` return 3 alerts where
+bare Vale returns 196, and it is what keeps the gate from blocking the other
+session on this working tree.
+
+No cache, for the reason the ruff `--no-cache` note in AGENTS.md gives: a
+mtime-keyed cache turns a silent false clean into the default failure mode.
+
+A standalone `--range <base>..<head>` mode for checking a branch or a PR.
+
+---
+
+## 4. The cleanup, in waves, ordered by risk
+
+Committed one path-scoped commit per wave per subsystem, because two sessions
+share this tree and a 333-file sweep would collide.
+
+**Wave 1, pure deletion, zero risk.** Comments that restate the code,
+commented-out code, and the 236 decorative rule lines (`# ─────`, `# =====`).
+No content moves anywhere.
+
+**Wave 2, pointer swaps, the biggest win.** The 7,928 lines carrying a `Dnnn`,
+a date or a measurement marker. Per site: confirm the record exists in
+`docs/work-inventory.md`, move it there first if it does not, then collapse the
+comment to one line plus the citation. Loses no knowledge. The two test-file
+changelogs (438 lines between them) go to `docs/prompt-hash-provenance.md`.
+
+**Wave 3, docstrings.** The 422 docstrings over 15 lines, cut to summary plus
+`Args`/`Returns`. Body content that is a record follows wave 2's route.
+
+**Wave 4, the remaining 8,282 "plain" lines.** Judgement per site: a genuinely
+non-obvious why gets kept and shortened; narrative gets deleted. This is the
+slowest wave and the one worth deferring or dropping. **Operator call.**
+
+**Excluded from every wave, do not touch:**
+- anything a test asserts on (check before editing a comment near a golden hash)
+- `# type: ignore`, `# noqa`, ruff and mypy pragmas
+- the `[tool.ruff.lint]` comments in `pyproject.toml`, which are a decision
+  record on a config file, not code
+- comments a recorded decision or an operator ruling deliberately put there
+- pre-existing code I did not write, per AGENTS.md design principles
+
+---
+
+## 5. Verification
+
+- **Waves 1 and 2 are provably behaviour-preserving.** They touch comments
+  only, never docstrings, so the tokenized non-comment token stream must be
+  byte-identical before and after. That check runs per file and is cheap; a
+  diff in it is a bug in the edit, not a judgement call.
+- **Wave 3 changes docstrings**, so it gets `python -m pytest tests -q` and any
+  doctest path, plus a grep for `__doc__` reads.
+- **Every wave:** `python -m ruff check --no-cache src scripts tests`, and
+  `git diff --stat` for the LOC actually removed.
+- The gate is tested the way `pin-the-defect` requires: a fixture file with a
+  4-line block and a 16-line docstring must fail it, and mutating each
+  threshold must be what breaks the test.
+
+---
+
+## 6. What needs an answer before anything is written
+
+1. Section 2's wording, since a standard is prose a human reads.
+2. Thresholds 3 and 15, or different ones.
+3. Wave 4: run it, defer it, or drop it.
+4. Sweep the waves now, or apply them on-touch as files come up in other work.
