@@ -4,8 +4,8 @@ The review's own words for why this file exists: everything hard went into a
 file with no coverage and everything easy went into a file with 26 arms. The
 window arithmetic, the completeness rule, the control's bounds and the pooling
 of three verdicts all live in the driver, and every published number came out
-of it. ``tests/research/test_episode_outcomes.py`` pins the half that did not
-produce the result.
+of it. ``tests/research/test_episode_outcome_scorer.py`` pins the half that did
+not produce the result.
 
 Loaded by path rather than imported, following ``tests/scripts/`` next door.
 Nothing here touches Postgres: ``query`` is the only door to the container and
@@ -410,6 +410,20 @@ def test_an_episode_with_no_control_is_absent_from_the_widths_not_zero_wide():
     series = _bars(list(range(241)))
     scored = S.score_all([_episode(side="SHORT")], {"GCZ6": series}, HORIZON)
     samples = {("GCZ6", "LONG"): [(T0 + timedelta(minutes=m), False) for m in range(121)]}
+
+    assert S.neighbourhood_widths(scored, samples, HORIZON) == {}
+
+
+def test_an_unscorable_episode_with_a_control_around_it_is_absent_too():
+    """The other way a row reaches no lift: its own forward window ran out, so
+    it is UNSCORABLE however good the control minutes around it look. Counting
+    its width would report a truncation that no published number rests on,
+    which is a false alarm in a diagnostic whose whole job is alarms."""
+    series = _bars(list(range(91)))
+    scored = S.score_all([_episode(resolved_at=T0 + timedelta(minutes=60))], {"GCZ6": series}, HORIZON)
+    ((_, score),) = scored
+    assert score.outcome is OutcomeVerdict.UNSCORABLE, "the premise of this arm"
+    samples = {("GCZ6", "LONG"): [(T0 + timedelta(minutes=m), False) for m in range(91)]}
 
     assert S.neighbourhood_widths(scored, samples, HORIZON) == {}
 

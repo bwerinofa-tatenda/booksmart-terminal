@@ -178,6 +178,36 @@ def local_rate(
     return sum(inside) / len(inside)
 
 
+def local_span(
+    samples: Sequence[tuple[datetime, bool]],
+    at: datetime,
+    window: timedelta,
+) -> tuple[timedelta, timedelta] | None:
+    """How far the neighbourhood behind ``local_rate`` actually reached.
+
+    Offsets from ``at``, earliest first, so a full neighbourhood is
+    ``(-window, +window)`` and one that ran out of tape on the forward side is
+    ``(-window, 0)``. None on an empty neighbourhood, on the same terms and for
+    the same reason as ``local_rate``.
+
+    P5 review finding P5-4. F4 closed the artificial form of the one-sided
+    neighbourhood by padding the minutes sampled. The real bound is that a
+    control minute survives only if its own forward window is complete, so the
+    last usable one sits about a horizon before the tape ends and no amount of
+    padding reaches past it. An episode resolving in that last hour is scored
+    against minutes drawn entirely from before it, at half the intended width,
+    and ``local_rate`` returns a number that looks like any other.
+
+    Offsets rather than one width because the two cost the same and answer
+    different questions: the width says how much was lost, the signs say which
+    side lost it, and which side it is decides the direction of the bias.
+    """
+    inside = sorted(at_ - at for at_, _ in samples if abs(at_ - at) <= window)
+    if not inside:
+        return None
+    return inside[0], inside[-1]
+
+
 def cell_key(
     *,
     episode_type: str,

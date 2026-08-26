@@ -45,6 +45,7 @@ from booksmart.research.episode_outcomes import (  # noqa: E402
     cell_key,
     favourable_excursion,
     local_rate,
+    local_span,
     score_episode,
     t3_distance,
 )
@@ -425,6 +426,42 @@ def tally(
     return {k: (int(v[0]), int(v[1]), int(v[2]), v[3]) for k, v in out.items()}
 
 
+def neighbourhood_widths(
+    scored: list[tuple[Episode, object]],
+    samples: dict[tuple[str, str], list[tuple[datetime, bool]]],
+    neighbourhood: timedelta,
+) -> dict[tuple[str, str], tuple[int, timedelta, timedelta, int]]:
+    """Per instrument and side: how narrow the worst neighbourhood got.
+
+    Episodes counted, the narrowest backward reach, the narrowest forward
+    reach, and how many of them stood in less than a full two-sided window.
+
+    P5 review finding P5-4. Only the rows a published lift rests on are here,
+    which is the same set ``tally`` puts in its hit and miss columns: a row
+    with no control is already counted UNSCORABLE and contributes to no lift,
+    so reporting it as zero-wide would flag a truncation nothing depends on.
+
+    The reach is the narrowest rather than the mean on purpose. One episode
+    scored against half a window is what a reader needs to know about, and an
+    average over a bucket where the rest were fine hides exactly that.
+    """
+    out: dict[tuple[str, str], list] = {}
+    for episode, score in scored:
+        if score is None or score.outcome is OutcomeVerdict.UNSCORABLE:
+            continue
+        cell = (episode.instrument, episode.side)
+        span = local_span(samples.get(cell, []), episode.resolved_at, neighbourhood)
+        if span is None:
+            continue
+        back, forward = -span[0], span[1]
+        row = out.setdefault(cell, [0, neighbourhood, neighbourhood, 0])
+        row[0] += 1
+        row[1] = min(row[1], back)
+        row[2] = min(row[2], forward)
+        row[3] += back < neighbourhood or forward < neighbourhood
+    return {k: (v[0], v[1], v[2], v[3]) for k, v in out.items()}
+
+
 def lift(hits: int, scored_n: int, expected: float) -> str:
     """Observed minus expected, in points of hit rate. The whole result."""
     if not scored_n:
@@ -530,6 +567,36 @@ def main() -> None:
         " scored on the side the candidate opened\non, and the verdict says a"
         " rule refused it, so lift BELOW the baseline is the refusal\nhaving"
         " been right. The two must never be added together."
+    )
+
+    print("\n## Neighbourhood widths behind those lifts\n")
+    widths = neighbourhood_widths(scored, samples, neighbourhood)
+    rows = [
+        [
+            inst,
+            side,
+            str(n),
+            f"{back // timedelta(minutes=1)}",
+            f"{forward // timedelta(minutes=1)}",
+            str(short),
+        ]
+        for (inst, side), (n, back, forward, short) in sorted(widths.items())
+    ]
+    print(
+        table(
+            rows,
+            ["instrument", "side", "scored", "back", "forward", "truncated"],
+        )
+    )
+    print(
+        f"\nMinutes reached each way, narrowest of the bucket, against the"
+        f" {args.control_window_minutes} min asked for.\nA control minute"
+        " survives only if its own forward window is complete, so the last"
+        " usable\none sits about a horizon before the tape ends and padding"
+        " cannot reach past it. An\nepisode resolving in that last hour is"
+        " scored against minutes drawn from before it\nonly, at half the width,"
+        " and its lift reads like any other. Truncated counts the rows\nwhere"
+        " that happened."
     )
 
     print("\n## EXPIRED, held out of every table above\n")
