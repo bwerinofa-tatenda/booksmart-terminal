@@ -3536,8 +3536,26 @@ updated in the same turn:
    unrecoverable at the same numbers.
 10. **Then** the close-out rows in `docs/work-inventory.md` and any tape learning
    to `docs/market-dynamics-ledger.md`.
-11. **Then re-dispatch ONE leg after 12:20 local, not two**, and the scope has
-   shrunk twice since this step was written.
+11. ⏳ **RE-DISPATCHED, one leg, this turn**, at 13:35 local, past the 12:20
+   spend reset. The four facts a resume cannot re-derive:
+
+   | | leg A rev 2 |
+   |---|---|
+   | report path | `docs/p6-tape-phase-review-rev2.md` |
+   | reviewed commit | `4b228292` |
+   | scope | two axes only: the `tapeEvent` / `tapeFilter` / `eventFilters` vitest suites read for guards a mutation would survive, and `trace-to-request` against workspace-plan §5.5 |
+   | left-behind check | `ls docs/p6-tape-phase-review-rev2.md` |
+
+   It owns that path and the `.gitignore` negation until it reports; nothing
+   else touches either. It was told up front that **the Bash tool returns empty
+   without executing**, so it can run nothing and its product is a reading -
+   and told to ship each mutation claim as a before/after snippet, so a claim I
+   cannot act on costs it nothing to make and me nothing to settle. It was also
+   pointed at leg A's committed report so it does not re-find the three closed
+   findings, and told that the two `OPEN` items are the operator's.
+
+   **Why one leg and not two**, and the scope has shrunk twice since this step
+   was written:
    - **Leg B needs no re-dispatch at all.** Its own report says nothing is
      outstanding except the two mechanical gates, and those are mine to run.
    - **Leg A's two runner candidates are done** (step 8 item 6), so what is left
