@@ -61,19 +61,8 @@ class OutcomeVerdict(str, Enum):
 
 
 @dataclass(frozen=True)
-class CellKey:
-    """One cell of 5.5's matrix: type by regime by session by position in value."""
-
-    episode_type: str
-    regime: str
-    session: str
-    value_position: str
-
-
-@dataclass(frozen=True)
 class EpisodeScore:
     excursion: float | None
-    t3: float
     outcome: OutcomeVerdict
 
 
@@ -141,12 +130,12 @@ def score_episode(
     t3 = t3_distance(instrument)
     excursion = favourable_excursion(side, reference, bars)
     if excursion is None:
-        return EpisodeScore(None, t3, OutcomeVerdict.UNSCORABLE)
+        return EpisodeScore(None, OutcomeVerdict.UNSCORABLE)
     if excursion >= t3:
-        return EpisodeScore(excursion, t3, OutcomeVerdict.HIT)
+        return EpisodeScore(excursion, OutcomeVerdict.HIT)
     if not window_complete:
-        return EpisodeScore(excursion, t3, OutcomeVerdict.UNSCORABLE)
-    return EpisodeScore(excursion, t3, OutcomeVerdict.MISS)
+        return EpisodeScore(excursion, OutcomeVerdict.UNSCORABLE)
+    return EpisodeScore(excursion, OutcomeVerdict.MISS)
 
 
 def local_rate(
@@ -214,16 +203,22 @@ def cell_key(
     confirmed_regime: str | None,
     session_bucket: str | None,
     value_position: str | None,
-) -> CellKey:
-    """Build a matrix cell, mapping a missing axis to UNKNOWN rather than None.
+) -> tuple[str, str, str, str]:
+    """One cell of 5.5's matrix: type by regime by session by position in value.
 
-    ``None`` would collapse into whatever the aggregation does with nulls.
-    UNKNOWN stays its own cell and can be counted, which is what makes a
-    coverage gap visible instead of silently pooled.
+    A missing axis maps to UNKNOWN rather than None. ``None`` would collapse
+    into whatever the aggregation does with nulls; UNKNOWN stays its own cell
+    and can be counted, which is what makes a coverage gap visible instead of
+    silently pooled. That defaulting is the whole of what this function is for.
+
+    A plain tuple rather than a dataclass, which is P5 review finding P5-12: the
+    frozen ``CellKey`` had one caller and was destructured back into this exact
+    tuple on the line after it was built, so the type pinned a wrapper and the
+    defaulting above went untested through it.
     """
-    return CellKey(
-        episode_type=episode_type,
-        regime=confirmed_regime or _UNKNOWN,
-        session=session_bucket or _UNKNOWN,
-        value_position=value_position or _UNKNOWN,
+    return (
+        episode_type,
+        confirmed_regime or _UNKNOWN,
+        session_bucket or _UNKNOWN,
+        value_position or _UNKNOWN,
     )

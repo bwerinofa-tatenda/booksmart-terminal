@@ -546,13 +546,12 @@ def main() -> None:
         emit(title, key, headers)
 
     def matrix_key(e: Episode) -> tuple[str, ...]:
-        cell = cell_key(
+        return cell_key(
             episode_type=e.episode_type,
             confirmed_regime=e.confirmed_regime,
             session_bucket=e.session_bucket,
             value_position=None,
         )
-        return (cell.episode_type, cell.regime, cell.session, cell.value_position)
 
     matrix = emit(
         "## The 5.5 matrix", matrix_key, ["type", "regime", "session", "value"]

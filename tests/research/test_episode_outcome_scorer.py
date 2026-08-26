@@ -15,7 +15,6 @@ import pytest
 
 from booksmart.research.episode_outcomes import (
     Bar,
-    CellKey,
     OutcomeVerdict,
     cell_key,
     favourable_excursion,
@@ -242,7 +241,7 @@ class TestCellKey:
             session_bucket="NY",
             value_position="ABOVE",
         )
-        assert key == CellKey("BREAK_ACCEPT", "TRENDING", "NY", "ABOVE")
+        assert key == ("BREAK_ACCEPT", "TRENDING", "NY", "ABOVE")
 
     def test_a_missing_axis_becomes_unknown_rather_than_none(self) -> None:
         # None would collapse into whatever a groupby does with nulls; UNKNOWN
@@ -253,5 +252,4 @@ class TestCellKey:
             session_bucket="NY",
             value_position=None,
         )
-        assert key.regime == "UNKNOWN"
-        assert key.value_position == "UNKNOWN"
+        assert key == ("BREAK_ACCEPT", "UNKNOWN", "NY", "UNKNOWN")
