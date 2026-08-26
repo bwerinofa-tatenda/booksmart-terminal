@@ -225,6 +225,17 @@ class TestShareCap:
         source = _source(*[f"x{i} = {i}" for i in range(20)])
         assert _commentary(source) == 0
 
+    def test_deleting_more_comment_than_it_adds_passes(self):
+        """The share is a backstop against a diff that ADDS commentary, and a
+        comment being cut down is the opposite of one. Counting added lines
+        alone makes every such change read as 100% comment."""
+        assert comment_budget.over_share(14, 14, removed=110) is False
+
+    def test_a_removal_does_not_licence_a_net_addition(self):
+        """So the removed side subtracts rather than exempting: deleting five
+        lines while adding forty is still mostly new prose."""
+        assert comment_budget.over_share(40, 40, removed=5) is True
+
 
 class TestUnparseableSource:
     def test_a_file_that_does_not_parse_is_reported_not_skipped(self):
@@ -289,3 +300,25 @@ class TestEndToEnd:
         body = "".join(f"# note {i}\n" for i in range(6)) + "x = 1\n"
         (repo / "seed.py").write_text(body, encoding="utf-8")
         assert self._run(repo).returncode == 0
+
+    def test_shrinking_a_docstring_is_not_a_mostly_comment_diff(self, tmp_path):
+        """Wave 2's shape, end to end: a 30-line docstring collapses to 12 and
+        a pointer. Every added line is prose, so the share reads 100% until the
+        removed side is counted, and the cleanup gate refuses the cleanup."""
+        repo = self._repo(tmp_path)
+        head = ["def f():", f"    {Q}summary."]
+        tail = [f"    {Q}", "    return 1"]
+        long_doc = head + [f"    detail {i}" for i in range(28)] + tail
+        (repo / "shrink.py").write_text("\n".join(long_doc) + "\n", encoding="utf-8")
+        subprocess.run(["git", "add", "shrink.py"], cwd=repo, check=True)
+        subprocess.run(
+            ["git", "-c", "user.email=t@e.st", "-c", "user.name=t", "commit", "-qm", "long"],
+            cwd=repo,
+            check=True,
+        )
+
+        short_doc = head + [f"    the record now lives elsewhere, part {i}" for i in range(12)] + tail
+        (repo / "shrink.py").write_text("\n".join(short_doc) + "\n", encoding="utf-8")
+        subprocess.run(["git", "add", "shrink.py"], cwd=repo, check=True)
+        result = self._run(repo)
+        assert result.returncode == 0, result.stderr
