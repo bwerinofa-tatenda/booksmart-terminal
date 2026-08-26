@@ -1184,6 +1184,53 @@ class TestMonitoringService:
         assert bot.broadcast_monitoring.call_count == 0
 
     @pytest.mark.asyncio
+    async def test_pgdata_growth_default_threshold_clears_benign_growth(self):
+        """The DEFAULT must stay quiet on the growth this database actually has.
+
+        D428, and it deliberately takes the default rather than passing one, so
+        it pins the shipped value. The two tests above pass 2.0 explicitly and
+        stay green whatever the default becomes; nothing pinned the default.
+
+        Measured from pgdata's own size across days, net growth is 3.49 GB/day
+        and the largest single movement is 1.4887 GB. On the 6 h horizon that
+        burst enters the rate as 1.4887 * 4 = 5.95 GB/day on top of the 3.49
+        baseline, so a wholly benign window can read 9.44 GB/day. A default at
+        or below that alerts on a healthy database, which is what 2.0 did.
+        """
+        svc, bot, _ = self._make_service()
+
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        for offset in (0, 121):
+            await svc._evaluate_thresholds(
+                {"db.pgdata_growth_gb_per_day": 9.44},
+                t0 + timedelta(seconds=offset),
+            )
+        assert "db.pgdata_growth_gb_per_day" not in svc._alert_state
+        assert bot.broadcast_monitoring.call_count == 0
+
+    @pytest.mark.asyncio
+    async def test_pgdata_growth_default_threshold_still_catches_a_runaway(self):
+        """The other side of D428, and it is why the fix cannot just be a big
+        number. Free space measured 294 GB and the headroom alert warns under
+        21 days, so the rate that breaches it is 294 / 21 = 14.0 GB/day. A
+        default above that would leave the rate alarm silent while days-to-full
+        was already firing.
+
+        Green before the fix as well as after. It is the control: it brackets
+        the default from above while the test above brackets it from below.
+        """
+        svc, bot, _ = self._make_service()
+
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        for offset in (0, 121):
+            await svc._evaluate_thresholds(
+                {"db.pgdata_growth_gb_per_day": 14.0},
+                t0 + timedelta(seconds=offset),
+            )
+        assert bot.broadcast_monitoring.call_count == 1
+        assert "WARNING" in bot.broadcast_monitoring.call_args[0][0].text
+
+    @pytest.mark.asyncio
     async def test_pgdata_growth_gauge_measures_over_baseline_window(self):
         svc, _, registry = self._make_service()
         t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
