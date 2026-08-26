@@ -232,6 +232,16 @@ produced mechanically. The stamp is `provider == "mech" and not directive_repair
 `.content` and `.parsed_brief` but not `.provider`. Without the second conjunct a repaired LLM
 directive reports as mechanical.
 
+⚠️ **With no override the stamp is `None` and the gate reads "not mechanical". That is not merely
+the safe default, it is the FACT.** Both `mech_override` call sites pass `cache=False`, so
+`_latest_canonical_brief`, the only thing `_ensure_canonical_brief` can return, never holds a
+mech-produced brief. **Do not "fix" that by threading a `producer` through the cache without first
+making the cache able to hold one.** The fall-through is also the honest outcome: an LLM-authored
+directive IS an LLM signal and should be vetted like one, which is why a miss falls back to the
+micro rather than emitting. The micro call is skipped rather than ignored under `mech`, because it
+is the one LLM call left on the signal path and leaving it running would keep every LLM failure
+class alive in the M5 close. Phase 7 checks exactly that.
+
 **D24. The combination is refused at construction, not at the use site** (B8, `44bfda9`).
 The three flags are set independently by env and nothing at their use sites can see the others.
 `mech_candidate_enabled` without `mech_dimensions_enabled`, or with `brief_mode` still `llm`, yields
@@ -266,6 +276,22 @@ stored on `staging_fusion_panels` (`findings_agree`, `findings_parity`, `finding
 table rather than `staging_mech_directives`, which is the closer semantic fit but writes no row in
 `llm` mode — precisely the dark mode the measurement serves. NULL means *not measured* and is kept
 distinct from 0, *measured, agreed on nothing*.
+
+**Council #5. `MECH_BIAS_INVALID` needs its OWN gate** (`44bfda9`). The premise a directive was
+written on can stop holding: its invalidation trigger fires, or the bias flips under it. Emission
+already has branches for that, E3 FLIPPED and INVALIDATED_AMBIGUOUS, and for a mechanical signal
+they are structurally unreachable: the mechanical candidate sets `signal_type = parsed_brief.bias`,
+which makes `brief_bias == sig` a tautology. Against the 4500 s freshness TTL at `main.py:649` that
+is up to 75 minutes of emitting a bias the tracker has explicitly invalidated. So the check moves
+into the producer, under its own gate name, where the tautology cannot swallow it.
+
+**Council #2. `MECH_POSITION_OPEN` needs its own gate for the same reason** (`44bfda9`). The
+mechanical candidate is a pure function of a directive that is regenerated hourly and valid for 75
+minutes, so every slot inside its life reproduces the identical candidate. The dedup cooldown cannot
+catch that: `signal_dedup_window_minutes` is 10 against a `signal_interval_seconds` of 600, so which
+side of the threshold a repeat lands on is decided by sub-second latency jitter, and with the LLM out
+of the loop that jitter is all that is left. A live same-direction position is therefore checked
+directly rather than inferred from the cooldown.
 
 ---
 

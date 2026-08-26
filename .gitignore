@@ -278,3 +278,4 @@ docs/archive/*
 # resolves on this machine only.
 !docs/mech-dimension-feasibility.md
 !docs/mech-sprint-decision-log.md
+!docs/slot-budget-calibration.md
