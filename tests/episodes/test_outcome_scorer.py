@@ -19,6 +19,7 @@ from booksmart.episodes.outcomes import (
     OutcomeVerdict,
     cell_key,
     favourable_excursion,
+    local_rate,
     score_episode,
     t3_distance,
 )
@@ -147,6 +148,46 @@ class TestScoreEpisode:
         # pooled the products would report this as a hit.
         bars = [_bar(1, high=20010.0, low=20000.0)]
         assert score_episode("NQU6", "LONG", 20000.0, bars).outcome is OutcomeVerdict.MISS
+
+
+class TestLocalRate:
+    """The control has to be time-matched or it reports the day's one move.
+
+    Measured 2026-08-26 on the first 104 episodes: 18 of the 19 gold short
+    episodes resolved inside the two hours gold fell 44 points, and a target
+    9 points away. Against a baseline averaged over the whole session, which
+    includes hours whose entire range was 1.2 points, that bucket reads +37
+    points of lift. Against the minutes around it, it reads like the move it
+    was standing in. The window is the difference between a finding and an
+    artifact.
+    """
+
+    def test_the_rate_is_the_mean_of_the_neighbourhood(self) -> None:
+        samples = [(_AT + timedelta(minutes=i), i < 3) for i in range(4)]
+        assert local_rate(samples, _AT, timedelta(minutes=10)) == pytest.approx(0.75)
+
+    def test_a_sample_outside_the_window_is_excluded(self) -> None:
+        # The far sample would move the mean from 1.0 to 0.5 if it counted.
+        samples = [
+            (_AT, True),
+            (_AT + timedelta(minutes=61), False),
+        ]
+        assert local_rate(samples, _AT, timedelta(minutes=60)) == pytest.approx(1.0)
+
+    def test_the_window_boundary_is_inclusive_on_both_sides(self) -> None:
+        samples = [
+            (_AT - timedelta(minutes=60), False),
+            (_AT + timedelta(minutes=60), False),
+            (_AT, True),
+        ]
+        assert local_rate(samples, _AT, timedelta(minutes=60)) == pytest.approx(1 / 3)
+
+    def test_an_empty_neighbourhood_is_none_not_zero(self) -> None:
+        # Zero would say the market could not move there. None says nothing
+        # is known, and an episode with no control must not be scored as lift.
+        samples = [(_AT + timedelta(hours=5), True)]
+        assert local_rate(samples, _AT, timedelta(minutes=60)) is None
+        assert local_rate([], _AT, timedelta(minutes=60)) is None
 
 
 class TestCellKey:
