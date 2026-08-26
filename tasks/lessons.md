@@ -6277,3 +6277,33 @@ pre-existing** (`backfill/orchestrator.py` 3, `monitoring/consumer_stall.py` 7, 
 6, plus BOMs on `ai/cross_context.py`, `websocket/history_api.py` and `scripts/docker_autoheal.ps1`,
 the last being normal for PowerShell) and are recorded rather than swept, per the pre-existing-damage
 rule.
+
+## 2026-08-26. I dated two progress-log entries ahead of the commits that carried them
+
+**Both stamps were in the future when they were written**, which is the tell that settles it without
+any other evidence. `tasks/signal-redesign-implementation-plan-2026-08-22.md` carried the deploy lag
+"as of 14:0xZ" in `c0d33411`, whose own commit stamp is **13:19:47Z**, and the peer sign-offs "as of
+13:2xZ" in `8e291621`, whose stamp is **13:16:07Z**. A commit cannot record an event 40 minutes after
+itself.
+
+**It was not a timezone error, which is what makes it worth writing down.** Local on this host is
+UTC+02:00 (`(Get-Date)` against `(Get-Date).ToUniversalTime()`), and the three earlier stamps in the
+same block - 11:40Z, 12:46Z, 12:50Z - all reconcile with their commits exactly. So the offset was
+being applied correctly throughout and these two were **estimated instead of read**, at the end of a
+long turn, on the two numbers that had moved most recently.
+
+🔑 **The rule: date a progress-log entry from the commit that carries it, never from the wall clock.**
+`git log --format='%h %cI' -S'<string>' -- <file>` answers it for any line in any tracked file, is
+checkable by a cold reader who was not there, and structurally cannot be written ahead of the event
+it dates. Where a stamp has to be written before its commit exists, read the clock rather than
+recalling it, and say which command produced it.
+
+**Why this is a §11 defect and not a typo.** The progress log's whole function is letting a resume
+order events it did not witness, so the stamps are the load-bearing part, not decoration. The one
+that was wrong sat on the **deploy lag** - the single number the deploy window reads - and made a
+measurement look 40 minutes fresher than it was, on a figure this same file elsewhere insists must be
+recomputed rather than read. A stamp that is merely imprecise is harmless; one that is ahead of its
+own evidence inverts the order a resume reconstructs.
+
+Related: [[feedback-log-progress-for-resume]], [[feedback-no-claim-without-a-command]],
+[[ctime-is-worthless-after-an-edit]].
