@@ -863,6 +863,26 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       day; read it as history and this line as current. **Push with the pinned-tip form**
       (`tasks/lessons.md`), never `origin/main..HEAD`, because three sessions write this tree and that
       range is re-evaluated at push time.
+      ⚠️ **AUTHORISED BUT MECHANICALLY BROKEN, measured 2026-08-26 by two sessions independently.
+      `git push` fails for the DEFAULT `gh` account and the error names the wrong cause.** It returns
+      `remote: Repository not found` and `fatal: repository
+      'https://github.com/bwerinofa-tatenda/booksmart-terminal.git/' not found`, exit 128, which reads
+      as a deleted remote and is not one: the active account is **`tatenda-dev`**, the repo is
+      **private** and owned by **`bwerinofa-tatenda`**, and GitHub reports a private repo the caller
+      cannot see as *not found* rather than as forbidden. `git fetch` fails identically, so it is not
+      push-specific. 🔑 **The ruling above is unaffected - the permission is granted and the transport
+      is broken**, which are different things, and a session that conflates them will read this as the
+      suspension coming back. ⛔ **The known workaround is `gh auth switch -u bwerinofa-tatenda`
+      around the push with a `finally` that switches back, and it is NOT taken autonomously.** `gh`
+      auth is **machine-global rather than repo-local**, so the switch changes the active account
+      under every session on this host for the width of the push, and a peer's `gh` call landing in
+      that window fails looking like a credential fault of its own. It is also an account setting.
+      **Left for the operator**, with the note that the repo-local form does not work here: setting
+      `credential."https://github.com".username` makes gh 2.67.0's helper return nothing and git then
+      dies on `could not read Password ... terminal prompts disabled`.
+      📌 **So commits accumulate locally and that is expected, not a lapse.** Keep committing at the
+      same cadence; a push that rides along on another session's account is not verification of
+      anything past what that session measured.
       ⛔ **DO NOT START PHASE 3 OR STEP 3.0** of `tasks/heatmap-phase-2-2026-08-21.md`. That standing
       operator instruction is unchanged and the lifting above does not touch it.
 
