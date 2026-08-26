@@ -561,9 +561,18 @@ class AbsorptionDetector:
         self._fizzle_counts[reason] += 1
         if one_sided:
             self._level_fizzles[candidate.price] += 1
-        logger.debug(
-            "absorption candidate fizzled [%s] @ %.2f: disp=%.1ft refill=%s",
+        # INFO rather than DEBUG, and carrying the peak, because this line is
+        # the only record a non-emitting candidate leaves. _fizzle_counts is
+        # read by nothing outside the tests, so at DEBUG the whole population
+        # that travelled and emitted nothing is invisible in production. That
+        # is the half a break band has to be calibrated against: the emitted
+        # half is censored by the very threshold being calibrated. The peak,
+        # not final_disp, is the excursion the band is a threshold on.
+        logger.info(
+            "absorption candidate fizzled [%s] @ %.2f: "
+            "disp=%.1ft peak=%.1ft refill=%s",
             reason, candidate.price, final_disp,
+            candidate.peak_displacement_ticks,
             f"{refill_ratio:.2f}" if refill_ratio is not None else "N/A",
         )
 

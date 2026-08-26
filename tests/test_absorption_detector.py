@@ -607,6 +607,11 @@ async def test_a_fizzle_reaches_production_logs_carrying_its_peak(caplog):
             _trade(Side.BUY, 1, _BASE_TS + timedelta(milliseconds=500), price=3345.0)
         )
         assert detector._candidates[3350.0].peak_displacement_ticks == pytest.approx(4.0)
+        # Settle back to +3.5 ticks, still past the hold band. The peak and the
+        # final displacement now DIFFER, which is what makes this test able to
+        # tell them apart: with both at 4.0 a mutation logging final_disp under
+        # the name peak would survive, and the peak is the whole point.
+        book.mid = 3350.35
         await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
         await asyncio.sleep(0)
 
@@ -614,7 +619,8 @@ async def test_a_fizzle_reaches_production_logs_carrying_its_peak(caplog):
     at_level = [m for m in fizzled if "3350.00" in m]
     assert len(at_level) == 1, f"no INFO fizzle record for the candidate: {fizzled}"
     assert "in-band-no-hold" in at_level[0]
-    assert "peak=4.0" in at_level[0]
+    assert "disp=3.5t" in at_level[0]
+    assert "peak=4.0t" in at_level[0]
 
 
 @pytest.mark.asyncio
