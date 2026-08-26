@@ -2950,9 +2950,18 @@ byte-identical afterwards. Only **F5 is deferred**, and deliberately: error
 terms need a decision about effective n under overlapping windows, which is a
 method call rather than a defect. ✅ **Leg A's two OUTSTANDING candidates are
 CLOSED as well**, red `6ba9df15` then green `a811046e`, **6 mutants applied and
-6 killed**, both source files restored byte-identical. Next is step 9's operator
-decision, then the close-out rows, then a re-dispatch that now needs only the
-vitest-guard and trace-to-request axes.
+6 killed**, both source files restored byte-identical. ✅ **The close-out rows are
+written too**, D423, D424 and DE-35 at `3f07488b`, with ledger 8.21's two lift
+figures flagged at `0dc02d8d`.
+✅ **THE FULL GATE IS GREEN ON ALL FIVE LEGS against the committed tree**, and the
+Python leg was re-run after the runner fix rather than carried over: `pytest tests`
+**6914 passed, 27 skipped in 573s**, `ruff check --no-cache src scripts tests`
+clean, `npm run typecheck` clean, `npx vitest run` **147 files / 1650 tests**, and
+`vale_changed.py` 0 on changed lines. ⚠️ **The pytest leg read as stalled for
+several minutes and was not**: a backgrounded `pytest | Select-Object -Last 12`
+buffers the whole stream, so nothing prints until the run ends. Redirect to a file
+instead. What remains is step 9's operator decision and the leg A re-dispatch,
+which now needs only the vitest-guard and trace-to-request axes.
 Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
@@ -2961,8 +2970,9 @@ new prior.
 
 LAST UPDATED: 2026-08-26, after the three P6 review findings were closed at
 `4283f4de`, `7e0c83d3`, `bbc549ff`, `3156e705` and `b7d158b0`, five of
-P5's at `b42eb1ca` then `3d7b9d98`, and leg A's two outstanding runner
-candidates at `6ba9df15` then `a811046e`.
+P5's at `b42eb1ca` then `3d7b9d98`, leg A's two outstanding runner
+candidates at `6ba9df15` then `a811046e`, and the close-out rows at `3f07488b`
+and `0dc02d8d`.
 
 🔀 **THE PUSH SUSPENSION IS LIFTED and a task ends at the commit AND the push
 again.** Operator ruling relayed by the peer session and verified in the tracked
@@ -3534,8 +3544,27 @@ updated in the same turn:
    kept growing, so any re-run scores a different population. Leg B's F7 records
    that 17 of the 20 populated cells were never written down and are now
    unrecoverable at the same numbers.
-10. **Then** the close-out rows in `docs/work-inventory.md` and any tape learning
-   to `docs/market-dynamics-ledger.md`.
+10. ~~**Then** the close-out rows in `docs/work-inventory.md` and any tape learning
+   to `docs/market-dynamics-ledger.md`.~~ ✅ **DONE at `3f07488b` and `0dc02d8d`.**
+   Three rows, and the split between them is the point rather than a formality.
+   **D423** is the P5-F1 refutation, which needed writing down precisely because
+   it is a review recommendation REFUSED rather than applied: an `INVALIDATED`
+   row keeps its own side and the reading inverts, because `ledger.observe`
+   files the negative weight into the episode's own case, so scoring it against
+   the opposite side tests a symmetry the ledger declines to make. **D424** is
+   the `_record` fix, carrying the gate-on-`_record`-not-the-call-sites call and
+   the M6 guard-in-front-of-a-guard check. **DE-35** is P5-F5, and it is a
+   **DE row rather than a `Dnnn` row by D373**, because a deferred evaluation
+   has the opposite access pattern to a decision: nobody goes looking for it,
+   since the decision it belongs to reads as settled. Its gate has two halves
+   and the sample is the harder one.
+   ⚠️ **One tape learning, and it is narrow on purpose.** Ledger 8.21 cites
+   the +37 and the +4.3, and F5 shows neither carries an error term, so those
+   two figures are flagged with the effective-n arithmetic and a pointer to
+   DE-35. **The table in that entry is NOT flagged**: it is a direct count over
+   every minute of nine hours with no episode selection in front of it, so the
+   entry's own claim about the hourly swing stands on its own evidence. Nothing
+   in the flag restates the P5 headline, which is step 9 and not mine.
 11. ⏳ **RE-DISPATCHED, one leg, this turn**, at 13:35 local, past the 12:20
    spend reset. The four facts a resume cannot re-derive:
 
