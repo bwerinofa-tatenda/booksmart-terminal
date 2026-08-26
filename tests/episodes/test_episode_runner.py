@@ -89,8 +89,9 @@ def _runner(
     *,
     ledger: object | None = None,
     emission_enabled: object | None = None,
+    writer: _SpyWriter | None = None,
 ) -> tuple[EpisodeRunner, _SpyWriter]:
-    writer = _SpyWriter()
+    writer = writer or _SpyWriter()
     runner = EpisodeRunner(
         instrument=instrument,
         tick_size=_GC_TICK,
@@ -2639,3 +2640,109 @@ async def test_a_ledger_failure_does_not_cost_the_broadcast():
 
     assert len(writer.calls) == 1
     assert len(spy.seen) == 1
+
+
+# -- What _record's three consumers owe each other (P6 review, leg A) ----------
+
+
+class _FailingWriter(_SpyWriter):
+    """Records the attempt, then raises on the row at ``fails_at`` (1-based).
+
+    Recording before raising is what lets an arm tell "the row was never
+    attempted" apart from "the row was attempted and lost".
+    """
+
+    def __init__(self, *, fails_at: int) -> None:
+        super().__init__()
+        self._fails_at = fails_at
+
+    def add(self, table_key: str, row: dict) -> None:
+        super().add(table_key, row)
+        if len(self.calls) == self._fails_at:
+            raise RuntimeError("batch writer is broken")
+
+
+async def test_a_lifecycle_resolution_during_seeding_reaches_nothing():
+    """``record_episode`` is gated on the seeder; its two siblings were not.
+
+    Every TAPE handler on this runner returns early while
+    ``runtime_flags.SEEDING_ACTIVE`` is set, so the gate looks total from
+    outside. Three paths reach ``_record`` past all of them: ``reset``,
+    ``reset_daily`` and ``drain`` call it directly, on candidates opened from
+    live tape before the flag went up. That window is not a cold-start
+    curiosity: ``reseed_svi`` sets the flag on a WARM system after the daily
+    session reset.
+
+    In it the row is dropped by ``record_episode``'s own gate while the ledger
+    still moves and the bus still carries a frame. Two costs, and the second
+    one reaches a decision. The seeder replays a bounded recent window on every
+    restart, so a case moved here is moved again on the next one, which is the
+    exact double-count the store refuses the row to avoid. And the
+    ``episodes.emission_check`` line is the shadow record P5 fits its threshold
+    against, so a line written here is one with no row to join back to,
+    because the row is the thing that was dropped.
+    """
+    bus = EventBus()
+    spy = _BusSpy()
+    bus.subscribe(EpisodeEvent, spy)
+    ledger = _SpyLedger()
+    runner, writer = _runner(ledger=ledger)
+    runner.subscribe(bus)
+
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+
+    runtime_flags.set_seeding_active(True)
+    try:
+        with capture_logs() as logs:
+            runner.drain(at=at + timedelta(seconds=30))
+            await asyncio.sleep(0)
+    finally:
+        runtime_flags.set_seeding_active(False)
+
+    assert writer.calls == []
+    assert ledger.observed == []
+    assert spy.seen == []
+    assert [e for e in logs if e["event"] == "episodes.emission_check"] == []
+
+
+async def test_a_row_that_fails_to_write_costs_only_its_own_row():
+    """``_feed_ledger``'s docstring names this failure shape as one this layer
+    must not have, and contains itself against it. The row write in front of it
+    is uncontained, so the shape survives one step upstream: a writer raising
+    on the first of two drained candidates costs the second its row, its
+    ledger contribution and its tape frame, as well as the first one's.
+
+    ``add`` is a queue append and does not raise in production, which is the
+    same footing the ledger containment already sits on. What makes it worth
+    pinning is where the exception goes: on the tape handlers the bus swallows
+    it, so the failure reads as a silently truncated episode log rather than as
+    a traceback, and on this path it escapes into the shutdown that called
+    ``drain``.
+    """
+    bus = EventBus()
+    spy = _BusSpy()
+    bus.subscribe(EpisodeEvent, spy)
+    ledger = _SpyLedger()
+    runner, writer = _runner(ledger=ledger, writer=_FailingWriter(fails_at=1))
+    runner.subscribe(bus)
+
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+    runner.on_key_level(_key_level(seen, 4610.0, "support", 20))
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    runner.on_sweep(_sweep(at, 4610.0, Side.SELL, -6.0))
+
+    with capture_logs() as logs:
+        runner.drain(at=at + timedelta(seconds=30))
+        await asyncio.sleep(0)
+
+    # Both rows attempted, the first one lost, and neither event's other two
+    # consumers paid for it.
+    assert len(writer.calls) == 2
+    assert len(ledger.observed) == 2
+    assert len(spy.seen) == 2
+    assert any(entry["event"] == "episodes.record_failed" for entry in logs)
