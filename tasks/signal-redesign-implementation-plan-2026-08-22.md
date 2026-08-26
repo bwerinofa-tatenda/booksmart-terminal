@@ -1,4 +1,4 @@
-# Signal redesign: implementation plan (2026-08-22)
+﻿# Signal redesign: implementation plan (2026-08-22)
 
 ## Status
 
@@ -2717,16 +2717,64 @@ the desk's to answer for.**
 
 ### P5 PROGRESS (live; update after every step that changes disk)
 
-STATUS: **P5 IN FLIGHT**, started 2026-08-26 under the same autonomy release,
-which the operator confirmed that day covers **the whole plan and not P4
-alone**. P5 is a measurement phase: its product is a table plus the instrument
-that produced it, and **no live component**.
+STATUS: **P5 MEASURED, closing.** Started 2026-08-26 under the same autonomy
+release, which the operator confirmed that day covers **the whole plan and not
+P4 alone**. P5 is a measurement phase: its product is a table plus the
+instrument that produced it, and **no live component**. The instrument, the
+driver and the results document are committed; two close-out items remain, in
+NEXT below.
 
-LAST UPDATED: 2026-08-26, at the spec. Nothing built yet.
+LAST UPDATED: 2026-08-26, at the close of the first run. The scorer, the driver
+and the results document are all committed.
 
 DONE:
-- Nothing yet. The four probes below are the Phase 1 work and are recorded
-  because each one changes what P5 can honestly claim.
+- `114b2212` `feat(p5): score an episode against a T3-scale target` - the
+  module. T3-scale, MFE, the hit rule, the cell key. ⚠️ **Its red commit was
+  swallowed by the peer session**: `git add` left the test staged when the
+  commit-msg hook rejected my message, and the peer's next bare `git commit`
+  took it into `a8a498d0 tasks(soak): record checkpoint 1`. The red state is
+  still readable at that revision, which holds the test and no `outcomes.py`,
+  but it is mislabelled and cannot be relabelled without rewriting a peer's
+  commit on a shared tree. **The pattern that avoids it: write and validate the
+  message file FIRST, then `git add <path> && git commit -F msg -- <path>` in
+  one invocation.** Every commit after this one used it.
+- `1a8cced0` red / `98af3414` green - a partly stored horizon is UNSCORABLE,
+  not MISS, unless it already hit. Zero episodes hit this in the run, because
+  the tape runs an hour past the last one, but it is what stops the newest hour
+  reading as failure on every future run.
+- `27a8026b` `feat(p5): drive the outcome scorer over the episode log` - the
+  DB driver. Reads only, through `docker compose exec`, since the caddy overlay
+  publishes no host port for Postgres.
+- `93311968` red / `3e093673` green - `local_rate`, the time-matched control.
+- `f27f7e52` `fix(p5): score each episode against its own neighbourhood` - the
+  driver switched onto it.
+- `5116cc5b` `docs(p5): record the first outcome scores and the control` -
+  `docs/p5-episode-outcome-scores-2026-08-26.md` plus its `.gitignore`
+  negation. Vale clean on changed lines.
+
+🔴 **THE RESULT, AND IT REVERSED ITSELF ONCE.** The first run compared each
+bucket against one baseline per instrument and side over the whole session, and
+read gold shorts at 78.9% for **+37.0 points of lift**, break acceptance at
+**+14.0**. Then the clustering was measured: **18 of the 19 gold short episodes
+resolved inside the two hours gold fell 44 points**, against a target 9 points
+away, while the session baseline averaged those hours together with the 04:00
+hour whose entire range was 5.5 points and the 05:00 hour whose range was 1.2.
+Against a ±60 minute neighbourhood the same buckets read **+4.3** and **−4.1**.
+
+**No episode type in the sample beats the tape it was standing in.** The three
+cells carrying ten or more episodes read −7.9, −2.9 and −0.3. So P7's
+precondition 1 is answered: the sample does not support replacing any operator
+prior, and nothing here moves a weight in either direction.
+
+📊 **Two structural gaps the run exposed, both worth acting on:**
+- **`priors` carries no value position**, on any of the 104 rows: every key is
+  a detector parameter. The 5.5 matrix is three-dimensional in practice. This
+  is the same shape as **D417** and has the same fix, which needs no migration
+  because `priors` is JSONB: stamp the context in at resolution time. One
+  change closes both.
+- **The session vocabulary differs from DE-9's.** Episodes carry `ASIA`,
+  `NEW_YORK`, `SYDNEY`; DE-9 measured on `NY`, `SYD`, `LON`. A cross-reference
+  joins empty without a map, and `LONDON` does not appear in this sample.
 
 **PROBE RESULTS, run before any code was written.**
 
@@ -2788,27 +2836,54 @@ DECIDED (so a resume does not re-argue them):
    information its hit rate equals the baseline's, and without the baseline any
    hit rate at all reads as a result. This is DE-9 §3's shape, whose control was
    what made its forward table interpretable.
+   ⚠️ **AMENDED after the first run, and the amendment is the phase's main
+   finding: the baseline must be TIME-MATCHED, not session-wide.** Episodes
+   cluster in time because the conditions that produce them cluster in time,
+   and so does volatility, so a flat session baseline hands every cluster that
+   landed in a move a lift it did not earn. Every lift is now measured against a
+   ±60 minute neighbourhood of the episode (`local_rate`), and the session rate
+   still prints, labelled as context. The magnitude of the correction was 33
+   points of lift on the largest positive bucket.
+   🔑 **An empty neighbourhood returns None, not zero.** Zero asserts the market
+   could not travel there, which is a measurement; no control minutes is not
+   one. This turned out to matter immediately: `FLOW_ABSORPTION` SHORT,
+   `LOADING_PASSIVE` SHORT and `LEVEL_RESOLUTION` all score 0.0% in windows
+   where **the control also scored zero**, so the tape could not reach the
+   target from any minute near them. Read as failures they would have been the
+   strongest evidence in the document for retiring two detectors.
 6. **The arithmetic lives in `src/booksmart/episodes/outcomes.py` and the DB
    driving in `scripts/score_episode_outcomes.py`.** A measurement that seeds a
    calibration table has to be tested, and a test importing a file out of
    `scripts/` by path is worse than a small module. Nothing in `main.py`
    imports it, so it stays "not a live component" as P5 requires.
 
-NEXT: build `episodes/outcomes.py` red-first (MFE arithmetic, the hit rule, the
-cell key), then the script, then run it and write
-`docs/p5-episode-outcome-scores-2026-08-26.md` with its `!docs/...` negation.
+NEXT: close P5. Two items, both small, then the phase gate.
+1. A `Dnnn` row in `docs/work-inventory.md` for the time-matched control, and a
+   `docs/market-dynamics-ledger.md` entry for the measured hourly baseline
+   spread, which is a fact about the tape rather than about the code.
+2. Stamp the matrix context into `priors` at resolution time, closing D417 and
+   the value-position gap together. No migration; `priors` is JSONB.
 
-⚠️ **Expect the honest answer to be that the sample supports almost no cell.**
-104 episodes against a matrix of 6 types by 4 sessions by regime by value
-position is a few hundred cells. The design already says so: operator priors
-seed every cell and measurement replaces them **where the sample allows**. The
-deliverable is the instrument plus a table that says which cells are measured
-and which are still priors, not a full matrix.
+Then **P6**, the dashboard tape surface: WS event type, serializer entry,
+`frontend/contract/ws_contract.json` nullable fields per D370, history route,
+tape rendering. Checks are `npx tsc -b` and `npx vitest run`. ⛔ **Never a bare
+`npm run build`** - `frontend/dist` is the live caddy mount.
+
+⚠️ **The honest answer WAS that the sample supports almost no cell**, as this
+block predicted before the run. 20 populated cells, three of them carrying 68
+of the 104 episodes, and all three at or below their control.
 
 OPEN:
-- Whether P7's precondition 1 ("P5's scorer has run, and its table has replaced
-  the operator priors wherever the sample supports it") is satisfiable on this
-  sample at all. It is answered by the run, not before it.
+- ✅ **ANSWERED by the run.** P7's precondition 1 ("P5's scorer has run, and its
+  table has replaced the operator priors wherever the sample supports it") is
+  satisfied in the only way it can be: the scorer has run, and the sample
+  supports replacing **nothing**. The priors stand as written. Recorded so P7
+  does not read an empty replacement list as an unfinished phase.
+- **Whether `LOADING_AGGRESSIVE` LONG at −24.9 on 29 episodes is the detector or
+  the session.** One session that fell is exactly the shape that produces a
+  uniform long-side penalty, and ES and NQ longs read −30.6 and −28.7 beside it.
+  A hypothesis with a number attached. It needs a second session, which only
+  wall-clock time provides, and nothing is done about it before then.
 
 ---
 
