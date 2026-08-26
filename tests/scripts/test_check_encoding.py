@@ -32,6 +32,7 @@ described in words above rather than quoted.
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 
@@ -51,9 +52,19 @@ check_encoding = _load("check_encoding")
 EM_DASH = "—"
 BOX_RULE = "─"
 ARROW = "→"
-EMOJI_WARN = "⚠️"
+# Built from codepoints rather than written literally, because the operator
+# ruling of 2026-08-16 keeps emoji out of code files. U+26A0 plus the U+FE0F
+# variation selector is the warning glyph AGENTS.md and the task files use.
+EMOJI_WARN = chr(0x26A0) + chr(0xFE0F)
 E_ACUTE = "é"
-UNDEFINED_MIX = "ƒˆ‰ mixed"
+
+# Two different ways a line can fail the re-encode, and the detector swallows
+# both. NOT_IN_CP1252 has no cp1252 byte at all, so encode() raises. CP1252_ONLY
+# encodes to 0x83 0x88 0x89, which is then not a valid UTF-8 sequence, so the
+# decode() raises instead. One fixture each, because a single one would leave
+# half the except clause unpinned.
+NOT_IN_CP1252 = "中文 mixed"
+CP1252_ONLY = "ƒˆ‰ mixed"
 
 
 def _corrupt(text: str) -> str:
@@ -106,10 +117,17 @@ class TestNoFalsePositives:
     def test_accented_latin_is_clean(self):
         assert check_encoding.mojibake_lines(f"# caf{E_ACUTE} au lait") == []
 
-    def test_undecodable_bytes_do_not_crash(self):
-        """cp1252 leaves 0x81, 0x8d, 0x8f, 0x90 and 0x9d undefined, so the
-        re-encode raises on some real text. That is a clean line, not an error."""
-        assert check_encoding.mojibake_lines(UNDEFINED_MIX) == []
+    def test_text_with_no_cp1252_form_is_clean(self):
+        """The encode() branch of the except clause. Text outside cp1252 cannot
+        be the product of the round trip, so it is a clean line, not an error."""
+        assert check_encoding.mojibake_lines(NOT_IN_CP1252) == []
+
+    def test_cp1252_that_is_not_valid_utf8_is_clean(self):
+        """The decode() branch, which the fixture above never reaches. These
+        characters DO encode to cp1252, as 0x83 0x88 0x89, and those bytes are
+        not a valid UTF-8 sequence. Without this the except clause is half
+        pinned and dropping UnicodeDecodeError from it would survive."""
+        assert check_encoding.mojibake_lines(CP1252_ONLY) == []
 
 
 class TestPerLineScoping:
@@ -224,3 +242,87 @@ class TestAgainstTheRealIncident:
         assert check_encoding.mojibake_lines(original) == []
         corrupted = _corrupt(original)
         assert [n for n, _ in check_encoding.mojibake_lines(corrupted)] == [3, 4, 5, 7]
+
+
+class TestEndToEndThroughGit:
+    """The whole path against a real index: staged blob in, exit code out.
+
+    The classes above exercise the pure functions, which leaves the wiring
+    unpinned. findings() reads `git diff --cached` and `git show :path`, so a
+    broken argument there passes every unit test and reports a clean index for
+    a corrupt commit, which is a silent false CLEAN. That is the same failure
+    direction as the ruff cache and it is invisible by construction, because
+    the pass IS empty output.
+
+    Every scenario runs in its own throwaway repo. Three sessions share this
+    working tree, so a test that staged anything into it would be a hazard
+    well past its own assertions.
+    """
+
+    CLEAN = f'ALERT = "FEED STALE{EM_DASH}the link is up"\n# {BOX_RULE * 5}\n'
+
+    @staticmethod
+    def _repo(tmp_path):
+        for args in (
+            ["init", "-q"],
+            ["config", "user.email", "gate@test.invalid"],
+            ["config", "user.name", "gate"],
+            # Determinism: the shared tree runs core.autocrlf=true, which would
+            # otherwise rewrite the blob underneath the byte-exact assertions.
+            ["config", "core.autocrlf", "false"],
+            ["config", "commit.gpgsign", "false"],
+        ):
+            subprocess.run(["git", *args], cwd=tmp_path, capture_output=True, check=True)
+        return tmp_path
+
+    def _stage(self, tmp_path, monkeypatch, mutate):
+        repo = self._repo(tmp_path)
+        target = repo / "svc.py"
+        target.write_bytes(self.CLEAN.encode("utf-8"))
+        subprocess.run(["git", "add", "svc.py"], cwd=repo, capture_output=True, check=True)
+        subprocess.run(
+            ["git", "commit", "-q", "-m", "base"], cwd=repo, capture_output=True, check=True
+        )
+
+        mutate(target)
+        subprocess.run(["git", "add", "svc.py"], cwd=repo, capture_output=True, check=True)
+
+        monkeypatch.chdir(repo)
+        return check_encoding.findings(), check_encoding.main()
+
+    def test_the_real_round_trip_is_refused(self, tmp_path, monkeypatch):
+        """Exactly what 1ab935cc did, on a file shaped like the one it hit."""
+
+        def corrupt(path):
+            path.write_bytes(path.read_bytes().decode("cp1252").encode("utf-8"))
+
+        found, rc = self._stage(tmp_path, monkeypatch, corrupt)
+        assert rc == 1
+        assert [f.split(":")[1] for f in found] == ["1", "2"]
+
+    def test_a_new_bom_is_refused(self, tmp_path, monkeypatch):
+        def add_bom(path):
+            path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
+
+        found, rc = self._stage(tmp_path, monkeypatch, add_bom)
+        assert rc == 1
+        assert any("BOM" in f for f in found)
+
+    def test_a_clean_ascii_edit_passes(self, tmp_path, monkeypatch):
+        def edit(path):
+            path.write_bytes(path.read_bytes() + b'NOTE = "added"\n')
+
+        found, rc = self._stage(tmp_path, monkeypatch, edit)
+        assert (found, rc) == ([], 0)
+
+    def test_real_unicode_added_passes(self, tmp_path, monkeypatch):
+        """The false-positive control, and the one that decides whether anyone
+        can commit through this gate at all. A dash, a rule and a glyph, all
+        added on new lines, all legitimate."""
+
+        def edit(path):
+            extra = f"# {EM_DASH} {BOX_RULE * 3} {EMOJI_WARN} {ARROW} {E_ACUTE}\n"
+            path.write_bytes(path.read_bytes() + extra.encode("utf-8"))
+
+        found, rc = self._stage(tmp_path, monkeypatch, edit)
+        assert (found, rc) == ([], 0)
