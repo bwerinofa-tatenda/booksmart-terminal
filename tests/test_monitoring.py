@@ -1314,6 +1314,81 @@ class TestMonitoringService:
         )
 
     @pytest.mark.asyncio
+    async def test_pgdata_days_to_full_ignores_a_burst_in_the_first_minutes(
+        self, monkeypatch
+    ):
+        """A write burst just after a restart must not read as a full disk.
+
+        The growth window opens at 10 minutes, which is a 144x extrapolation to
+        a day. The largest single pgdata movement measured on GC over 24h is
+        1.4887 GB, an ordinary compression or checkpoint event, and 1.4887 x 144
+        is 214 GB/day. Against 294 GB free that is 1.4 days to full, well under
+        the 21-day floor, so it fires a WARNING.
+
+        This happens on EVERY container recreate, ten minutes in, because the
+        sample deque starts empty in a fresh process. The three product
+        containers were all recreated at 06:25:23Z today.
+
+        The rate gauge itself is fine at that width: it is an informational
+        series and a noisy early reading is honest. What is not fine is
+        deriving an ALERT from it, because days-to-full inherits the full 144x
+        error and is compared against a fixed threshold. So the floor belongs
+        on the derivation, not on the rate.
+        """
+        svc, _, registry = self._make_service()
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        monkeypatch.setattr(
+            "booksmart.monitoring.service.shutil.disk_usage",
+            lambda _path: SimpleNamespace(
+                total=453 * 1024**3, used=159 * 1024**3, free=294 * 1024**3
+            ),
+        )
+
+        svc._update_pgdata_growth_gauge(1_000_000_000, t0)
+        burst = int(1.4887 * 1024**3)
+        svc._update_pgdata_growth_gauge(
+            1_000_000_000 + burst, t0 + timedelta(minutes=10)
+        )
+        svc._update_pgdata_headroom_gauges()
+
+        days = registry._gauges["db.pgdata_days_to_full"][0]
+        assert days > _PGDATA_DAYS_TO_FULL_WARN, (
+            f"a {burst / 1024**3:.4f} GiB burst 10 minutes after a restart "
+            f"extrapolated to {days:.2f} days to full, which fires a WARNING "
+            f"on every recreate"
+        )
+
+    @pytest.mark.asyncio
+    async def test_pgdata_days_to_full_still_fires_on_a_sustained_high_rate(
+        self, monkeypatch
+    ):
+        """The positive control, and without it the test above is satisfied by
+        a fix that simply never publishes days-to-full again.
+
+        Same disk, same alert threshold, but the rate is measured over a window
+        wide enough to trust. 10 GiB over 6 hours is 40 GiB/day, which is 7.35
+        days against 294 GB free, and that must still be reported as low.
+        """
+        svc, _, registry = self._make_service()
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        monkeypatch.setattr(
+            "booksmart.monitoring.service.shutil.disk_usage",
+            lambda _path: SimpleNamespace(
+                total=453 * 1024**3, used=159 * 1024**3, free=294 * 1024**3
+            ),
+        )
+
+        svc._update_pgdata_growth_gauge(1_000_000_000, t0)
+        svc._update_pgdata_growth_gauge(
+            1_000_000_000 + 10 * 1024**3, t0 + timedelta(hours=6)
+        )
+        svc._update_pgdata_headroom_gauges()
+
+        days = registry._gauges["db.pgdata_days_to_full"][0]
+        assert days == pytest.approx(294.0 / 40.0, rel=0.02)
+        assert days < _PGDATA_DAYS_TO_FULL_WARN
+
+    @pytest.mark.asyncio
     async def test_pgdata_headroom_alert_fires_when_days_to_full_is_low(self):
         """The alert that replaces a rate nobody can act on.
 
