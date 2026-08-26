@@ -3046,11 +3046,12 @@ recomputed rather than read), the no-op migration check and the peer sign-offs
 are in the precondition block below. **That window is the single NEXT action for
 the whole plan.**
 ⏳ **RE-MEASURED 18:15Z: nothing has shipped, the window is intact, and it opens
-in 2h45m.** Image and all three containers unchanged, both channels unchanged at
-14 and 16. The unscoped control moved 128 to 136 while the image channel moved
-zero, so the eight new commits deploy nothing. a4's days-to-full floor is **not
-committed yet** and still does not gate. Recompute the lag at 21:00Z rather than
-reading the 30 here.
+in 2h45m.** Image and all three containers unchanged. **The deploy now ships 31**,
+the image channel having moved 14 to 15 when a peer's mojibake pre-commit gate
+landed under `scripts/`; the frontend channel is still 16 and the unscoped
+control is 138. a4's days-to-full floor is **not committed yet** and still does
+not gate. **Recompute at 21:00Z rather than reading the 31 here** - it moved
+twice inside two minutes while this line was being written.
 ✅ **Both peer sign-offs are IN as of 13:16Z and the window is no longer blocked on
 anything.** All 14 image-channel commits are owned on a written basis, a4's first
 sign-off was corrected by its own author, and the one defect the canvass turned up
@@ -4613,6 +4614,16 @@ image channel above, which is correct and is 9b's own finding restated: the red
 half of a red-green pair lives in `tests/`, and `tests/` is not a Dockerfile path.
 If its green half lands under `scripts/hooks/` before the window, the image
 channel becomes 15.
+
+✅ **It landed one minute later and the prediction held exactly, which is the
+cheapest possible demonstration of the rule.** `b40d82ea`,
+*tooling(hooks): detect the cp1252 round trip*, is 181 lines of
+`scripts/check_encoding.py`; `scripts` **is** a derived Dockerfile path, so the
+image channel went **14 to 15** and the deploy now ships **31**. Its red half
+`e9734383` is 226 lines of `tests/scripts/test_check_encoding.py` and is still
+invisible to the same list. **One red-green pair, both halves real work, and a
+path-derived list sees exactly half of it** - which is why "what ships" and "what
+was done" need two different commands and the unscoped control is now 138.
 
 🔑 **THE CAUSE IS NOT AN ACCIDENT AND IT IS STILL LIVE.** The auto-mode directive
 on this machine says to make file changes with `sed`, heredocs, or short scripts
