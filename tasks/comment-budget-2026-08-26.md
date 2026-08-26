@@ -2,8 +2,9 @@
 
 **STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
 committed and verified. Wave 2 is started: `mech_dimensions.py`,
-`monitoring/service.py` and `ai/orchestrator.py`'s blocks are finished and the
-two gates that blocked them are fixed; the rest is not.
+`monitoring/service.py` and `ai/orchestrator.py` are finished, the last of those
+at zero over-budget regions in both halves, and the two gates that blocked them
+are fixed; `news/calendar.py` is in progress; the rest is not.
 **LAST UPDATED** 2026-08-27
 **DONE**
 - `c7cdda21` measurement and this plan
@@ -150,11 +151,26 @@ two gates that blocked them are fixed; the rest is not.
   `# ── section ──` line counts as line 1 of its block, so a capped block has
   only TWO prose lines, and a blank line does not end a block because only a line
   of CODE does. Rescan after every batch rather than trusting the edit.
-**NEXT** `ai/orchestrator.py`'s **16 remaining docstrings**, 113 lines over
-budget, as its second commit: `592`, `688`, `998`, `1071`, `2177`, `2339`,
-`2402`, `2455`, `2494`, `2868`, `3225`, `3418`, `3567`, `3819`, `4029`, `4244`,
-against a 15-line cap. Token identity needs `--allow N` for N rewritten
-docstrings plus the one already differing. Then wave 2, the remaining chunks, worked
+- `cd2711d6` `ai/orchestrator.py` DOCSTRINGS finished, which takes **the worst
+  file in the tree to zero over-budget regions**: 16 docstrings, 290 lines out
+  against 159 in. Nothing needed a new home, because a docstring is API
+  documentation rather than a record: what came out was restatement of the code
+  below it, the history of a reading later corrected, and reasoning already
+  written down elsewhere. Two collapse onto `docs/slot-budget-calibration.md`,
+  the record the previous commit wrote. Token stream identical at 16,431 tokens
+  with exactly the 16 STRING tokens differing, full suite 7,006 passed / 27
+  skipped, ruff `--no-cache` clean, `vale_changed` clean.
+**NEXT** `news/calendar.py`, **165 lines over across 14 regions**, worked as one
+path-scoped commit. Rule 4's clause binds twice here and both records are being
+written in the same commit: the 46-line `COUNTRIES` block at `:33` answers the
+open question **S41** poses in `docs/bug-register-2026-07-24.md:870` (whether
+non-USD events carry a reduced CAUTION weight; they do not, and the premise that
+the mech news gate was "tuned against a US-only stream" is refuted, since the
+gate never reads `impact`), and `_persist_events`' 52-line docstring carries an
+S05 residue the S05 row does not: a **concrete to concrete** FF time revision
+still mints a second row, where the row only records the `Tentative` to concrete
+twin as closed. S27's row already carries the 429 window measurement and the
+60 s / 300 s backoff, so `_fetch_ff_xml` collapses onto it as it stands. Then wave 2, the remaining chunks, worked
 worst-first from `<scratch>/wave2_sites.json` (regenerate with
 `<scratch>/wave2_scan.py`; the marker key in that JSON is `marks`, not
 `markers`). ⚠️ **Read the scanner's own printed "wave 2 split", never a tally
