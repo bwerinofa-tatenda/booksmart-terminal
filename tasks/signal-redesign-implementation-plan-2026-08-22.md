@@ -2721,11 +2721,11 @@ STATUS: **P5 MEASURED, closing.** Started 2026-08-26 under the same autonomy
 release, which the operator confirmed that day covers **the whole plan and not
 P4 alone**. P5 is a measurement phase: its product is a table plus the
 instrument that produced it, and **no live component**. The instrument, the
-driver and the results document are committed; two close-out items remain, in
-NEXT below.
+driver, the results document and both close-out records are committed. What is
+left is the full verification gate, then P6.
 
-LAST UPDATED: 2026-08-26, at the close of the first run. The scorer, the driver
-and the results document are all committed.
+LAST UPDATED: 2026-08-26, after D418, ledger §8.21 and DE-33. Everything P5's
+own scope covers is now on disk.
 
 DONE:
 - `114b2212` `feat(p5): score an episode against a T3-scale target` - the
@@ -2751,6 +2751,19 @@ DONE:
 - `5116cc5b` `docs(p5): record the first outcome scores and the control` -
   `docs/p5-episode-outcome-scores-2026-08-26.md` plus its `.gitignore`
   negation. Vale clean on changed lines.
+- `8e8226b7` - **D418** (the time-matched control) and ledger **§8.21** (the
+  measured hourly baseline spread).
+- `0b792e30` `fix(p5): move the outcome scorer out of the episode layer` -
+  🔴 **the phase left the suite RED for four commits and I did not see it.**
+  `episodes/` is guarded by AST against importing `signals`, the scorer must
+  import it, so both lines scored from `114b2212` onward. Per-file ruff and a
+  targeted 26-arm run were green the whole time; **only a full suite could see
+  it, and I had not run one since before the module existed.** The peer session
+  `booksmart-terminal-a4` found it on their own full run and traced it to my
+  commit rather than reporting a bare failure. Fixed by moving the module to a
+  new `booksmart.research` package, not by exempting it from the guard;
+  arithmetic byte-identical, so the results document stands. **D420** carries
+  the two rejected alternatives.
 
 🔴 **THE RESULT, AND IT REVERSED ITSELF ONCE.** The first run compared each
 bucket against one baseline per instrument and side over the whole session, and
@@ -2771,7 +2784,8 @@ prior, and nothing here moves a weight in either direction.
   a detector parameter. The 5.5 matrix is three-dimensional in practice. This
   is the same shape as **D417** and has the same fix, which needs no migration
   because `priors` is JSONB: stamp the context in at resolution time. One
-  change closes both.
+  change closes both. **Registered as DE-33, not fixed here**: the stamping is
+  D417's architecture call and P5's scope is the scorer and its table.
 - **The session vocabulary differs from DE-9's.** Episodes carry `ASIA`,
   `NEW_YORK`, `SYDNEY`; DE-9 measured on `NY`, `SYD`, `LON`. A cross-reference
   joins empty without a map, and `LONDON` does not appear in this sample.
@@ -2851,18 +2865,50 @@ DECIDED (so a resume does not re-argue them):
    where **the control also scored zero**, so the tape could not reach the
    target from any minute near them. Read as failures they would have been the
    strongest evidence in the document for retiring two detectors.
-6. **The arithmetic lives in `src/booksmart/episodes/outcomes.py` and the DB
-   driving in `scripts/score_episode_outcomes.py`.** A measurement that seeds a
-   calibration table has to be tested, and a test importing a file out of
-   `scripts/` by path is worse than a small module. Nothing in `main.py`
+6. **The arithmetic lives in `src/booksmart/research/episode_outcomes.py` and
+   the DB driving in `scripts/score_episode_outcomes.py`.** A measurement that
+   seeds a calibration table has to be tested, and a test importing a file out
+   of `scripts/` by path is worse than a small module. Nothing in `main.py`
    imports it, so it stays "not a live component" as P5 requires.
+   ⚠️ **CORRECTED 2026-08-26. It shipped at `src/booksmart/episodes/outcomes.py`
+   and that left the suite RED for four commits**, which the peer session
+   `booksmart-terminal-a4` found on a full-suite run and traced before
+   reporting. `tests/episodes/test_episode_runner.py::test_the_episode_layer_imports_no_delivery_path`
+   walks the `episodes` package by AST and rejects any import whose dotted parts
+   hit `{telegram, formatters, bot, signals, ai}`; the scorer imports
+   `signals.construction.LOCKED_PRODUCT_PARAMS` and
+   `signals.geometry.TARGET_R_MULTIPLES`, so both lines scored.
+   🔑 **The guard was right and the file was in the wrong package**, which is
+   why the fix is a move rather than an exemption. The `episodes` package is the
+   live detection layer and its whole architectural property is that it cannot
+   grow an emission route; a scorer that reads Postgres history and compares an
+   episode against the shipped target ladder is offline measurement, has no
+   runtime presence at all, and needs precisely the import the layer may not
+   have. **Weakening the guard would have satisfied the test and broken the
+   rule**, and so, more quietly, would passing the T3 distance in from the
+   script: that hides the same coupling one level out and drops
+   `t3_distance`/`_product_of` out of the suite, which is the thing this
+   decision existed to prevent. New package `booksmart.research`, matching the
+   name the Postgres side already uses for stored-history work, with the reason
+   in its own `__init__` docstring so the next file to land there is placed on
+   purpose. Test moved with it, to `tests/research/`.
 
-NEXT: close P5. Two items, both small, then the phase gate.
-1. A `Dnnn` row in `docs/work-inventory.md` for the time-matched control, and a
-   `docs/market-dynamics-ledger.md` entry for the measured hourly baseline
-   spread, which is a fact about the tape rather than about the code.
-2. Stamp the matrix context into `priors` at resolution time, closing D417 and
-   the value-position gap together. No migration; `priors` is JSONB.
+NEXT: run the full gate, then P6. P5's close-out is done.
+1. ✅ `8e8226b7` - **D418** for the time-matched control, and ledger **§8.21**
+   for the measured hourly baseline spread, which is a fact about the tape
+   rather than about the code.
+2. ✅ **DE-33** for the value-position gap, in the DEFERRED EVALUATIONS table
+   rather than as a `Dnnn` row, per D373. ⚠️ **The second item this block
+   carried until now said to stamp the matrix context into `priors` here, and
+   that was scope I had no standing to take.** P5's own section of this plan
+   scopes the phase to the scorer and the table it produces; stamping context
+   onto the row is an architecture call the approved plan never designed, and
+   **D417 already owns it**. Widening a measurement phase into a schema change
+   because the measurement exposed the gap is exactly how a phase grows a tail.
+3. ✅ **The gate ran and it caught something.** `6860 passed, 27 skipped` with
+   **one failure, mine**, fixed at `0b792e30` above; `ruff check --no-cache src
+   scripts tests` clean. Re-run the suite once after that fix before P6 starts,
+   since the 6860 figure predates it.
 
 Then **P6**, the dashboard tape surface: WS event type, serializer entry,
 `frontend/contract/ws_contract.json` nullable fields per D370, history route,
