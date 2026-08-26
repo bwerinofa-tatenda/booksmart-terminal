@@ -378,7 +378,6 @@ def _row_to_dict(row: SignalModel) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
 # Shadow "staging" signals — a parallel copy of the prod signals table on its
 # own ``staging_signals`` table. Written only by the shadow orchestrator; the
 # prod signal path never touches these. Every row carries panel_id / cycle_id so
@@ -547,7 +546,6 @@ async def count_staging_signals_for_session(prefix: str, instrument: str | None 
         return 0
 
 
-# ---------------------------------------------------------------------------
 # Specialist-runtime lineage (Phase 6a/6b/6c). These tables keep their historic
 # ``staging_*`` names, but production live-bias cycles write here too
 # (cycle_mode="live_bias"). Every row carries panel_id / cycle_id so the lineage

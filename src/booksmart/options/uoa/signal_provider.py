@@ -184,7 +184,6 @@ class UOASignalProvider:
             return elapsed >= self._rate_config.extreme_cooldown_sec
         if event.severity == Severity.HIGH:
             return elapsed >= self._rate_config.high_cooldown_sec
-        # MEDIUM or LOW
         return elapsed >= self._rate_config.low_medium_cooldown_sec
 
     def _update_rate_limit(self, event: UOAEvent) -> None:
@@ -200,10 +199,8 @@ class UOASignalProvider:
         # Calculate conviction weight based on severity and signal type
         conviction = self._calculate_conviction(event)
 
-        # Build headline
         headline = self._build_headline(event)
 
-        # Build details
         details = self._build_details(event)
 
         return UOAAlert(
@@ -297,7 +294,6 @@ class UOASignalProvider:
         """Build detailed alert text."""
         lines = []
 
-        # Strike and expiry
         lines.append(
             f"Strike: ${event.strike:.2f} | Expiry: {event.expiry.strftime('%Y-%m-%d')} ({event.dte}d)"
         )
@@ -308,7 +304,6 @@ class UOASignalProvider:
         else:
             lines.append(f"Volume: {event.volume:,}")
 
-        # Premium
         if event.premium >= 1_000_000:
             lines.append(f"Premium: ${event.premium / 1_000_000:.2f}M")
         elif event.premium >= 1_000:
@@ -316,7 +311,6 @@ class UOASignalProvider:
         else:
             lines.append(f"Premium: ${event.premium:.0f}")
 
-        # Delta and moneyness
         lines.append(f"Delta: {event.delta:.2f} | {event.moneyness.value}")
 
         return " | ".join(lines)

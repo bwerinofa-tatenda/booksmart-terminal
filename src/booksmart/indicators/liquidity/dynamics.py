@@ -336,8 +336,6 @@ class LiquidityMarker:
         elif norm == "MODIFY":
             self._mbo_modify_count += 1
 
-    # ── Sub-Comparison ───────────────────────────────────────────────────────
-
     def _run_sub_comparison(
         self,
         bid_levels: dict[float, int],
@@ -371,8 +369,6 @@ class LiquidityMarker:
                 acc.stacking_count += 1
             else:
                 acc.pulling_count += 1
-
-    # ── Window Flush ─────────────────────────────────────────────────────────
 
     def _flush_window(
         self,
@@ -739,8 +735,6 @@ class LiquidityMarker:
                 "ask_shift=%.2f",
                 new_regime, confidence, bid_shift, ask_shift,
             )
-
-    # ── Session Reset ───────────────────────────────────────────────────────
 
     def reset_session(self) -> None:
         self._sub_bid.clear()

@@ -117,8 +117,6 @@ def _parse_env_instrument(env_value: str, root_symbol: str) -> str | None:
     return None
 
 
-# ── Provider ───────────────────────────────────────────────────────────────────
-
 
 class ActiveInstrumentProvider:
     """Provides the authoritative active instrument for all runtime components.

@@ -65,7 +65,6 @@ logger = logging.getLogger(__name__)
 
 # §1.1 concept → verified live-context key path (the B.1 preflight record).
 KEYMAP: dict[str, str] = {
-    # fusion
     "dominant_side": "fusion.dominant_side",
     "long_dims": "fusion.long_dimensions_aligned",
     "short_dims": "fusion.short_dimensions_aligned",
@@ -77,9 +76,7 @@ KEYMAP: dict[str, str] = {
     # a future rule; recorded here so a reader does not assume the synthesizer
     # weighs the flow's quality when it does not.
     "flow_quality": "fusion.flow_vote.quality (CARRIED, UNREAD)",
-    # findings
     "findings": "panel.findings[key]",
-    # ctx
     "price": "current_price_from_context(ctx)",
     "vah": "ctx['volume_profile']['value_area_high']",
     "val": "ctx['volume_profile']['value_area_low']",
@@ -100,7 +97,6 @@ KEYMAP: dict[str, str] = {
     # inert — degrade to False (never arms a token that could not fire; §1.6).
     "value_reject_active": "CONST False (orchestrator-owned flag; synthesizer never emits VALUE_REJECT)",
     "calendar_next": "min(ctx['calendar'][*] by minutes_until): event_name / minutes_until / impact",
-    # ladder
     "trend_1h": "ladder['1h']['price_regime']",
     "trend_30m": "ladder['30m']['price_regime']",
     "vol_30m": "ladder['30m']['vol_regime']",
@@ -247,10 +243,8 @@ def build_synth_inputs(
     if now is None:
         now = datetime.now(timezone.utc)
 
-    # ── fusion ────────────────────────────────────────────────────────────────
     flow_vote = fusion.flow_vote
 
-    # ── findings ──────────────────────────────────────────────────────────────
     findings = dict(getattr(panel, "findings", None) or {})
 
     # ── ctx: value area + POC ───────────────────────────────────────────────────
@@ -324,7 +318,6 @@ def build_synth_inputs(
             impact=nearest.get("impact"),
         )
 
-    # ── ladder ──────────────────────────────────────────────────────────────────
     def _ladder(window: str, field: str) -> str | None:
         row = ladder.get(window)
         return row.get(field) if isinstance(row, dict) else None

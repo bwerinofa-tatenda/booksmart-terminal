@@ -356,7 +356,6 @@ def format_eval_report(
                 f"| {axis} | {mean:.2f} | {min(axis_scores)} | {max(axis_scores)} |"
             )
 
-    # Overall
     means = [r.mean_score for r in valid]
     overall = sum(means) / len(means) if means else 0
     passing = sum(1 for r in valid if r.passes_threshold())

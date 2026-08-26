@@ -104,9 +104,7 @@ def extract_trigger(ctx: dict[str, Any], squeeze_watch: str | None = None) -> st
     return None
 
 
-# ---------------------------------------------------------------------------
 # Per-indicator checks
-# ---------------------------------------------------------------------------
 
 
 def _check_svi(

@@ -4496,7 +4496,6 @@ async def main() -> None:
         calendar.mark_weekly_posted(week_key)
         logger.info("Weekly macro schedule posted to news thread (%d events)", len(upcoming))
 
-    # Daily signal-attempts digest
     if bot:
         from .monitoring.signal_attempts_digest import publish_daily_digest
 
@@ -6577,7 +6576,6 @@ async def main() -> None:
 
     asyncio.create_task(_startup_bias_brief())
 
-    # Start UOA signal provider
     uoa_signal_provider.start()
     logger.info("BookSmart is LIVE")
 

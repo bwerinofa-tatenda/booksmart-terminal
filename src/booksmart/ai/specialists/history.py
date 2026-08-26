@@ -263,7 +263,6 @@ class SpecialistHistoryProvider:
                 best = dev
         return best
 
-    # ── liquidity ────────────────────────────────────────────────────────────
     async def _liquidity_lines(self, db, ctx: HistoryQueryContext) -> list[str]:
         spot = ctx.spot
         lo, hi = spot - _BAND_DOLLARS, spot + _BAND_DOLLARS
@@ -430,7 +429,6 @@ class SpecialistHistoryProvider:
             f"tier B {holds['B']}/{totals['B']} held, traps {traps}"
         )
 
-    # ── large_trades ─────────────────────────────────────────────────────────
     async def _large_trades_lines(self, db, ctx: HistoryQueryContext) -> list[str]:
         today_start, today_end = self._today_window(ctx)
         prior_dates = self._prior_dates(ctx)
@@ -508,7 +506,6 @@ class SpecialistHistoryProvider:
                 by_order[key] = {"side": r["side"], "net": r["net"], "we": r["we"]}
         return list(by_order.values())
 
-    # ── options ──────────────────────────────────────────────────────────────
     async def _options_lines(self, db, ctx: HistoryQueryContext) -> list[str]:
         today_start, today_end = self._today_window(ctx)
         lines: list[str] = []

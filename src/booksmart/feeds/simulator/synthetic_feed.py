@@ -120,7 +120,6 @@ class SyntheticFeed(BaseFeed):
         while self._running:
             now = datetime.now(timezone.utc)
 
-            # 1. Generate trade
             trade = self._generate_trade(instrument, now)
             yield trade
             self._trade_count += 1

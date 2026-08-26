@@ -155,7 +155,6 @@ class ADVFetcher:
         # Fallback cache (previous day's ADV)
         self._fallback_cache: dict[str, float] = {}
 
-        # Unsupported symbols
         self._unsupported_symbols_logged: set[str] = set()
 
     @property
@@ -315,7 +314,6 @@ class ADVFetcher:
                 days_of_data=self.days_of_data,
             )
 
-        # No data available
         logger.warning("No ADV data available - returning empty baseline")
         return ADVBaseline(
             underlying=underlying,

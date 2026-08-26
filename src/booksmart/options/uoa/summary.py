@@ -88,10 +88,8 @@ class UOASummaryGenerator:
         # Determine positioning bias
         bias = self._calculate_bias(uoa_summary)
 
-        # Extract notable strikes
         notable_strikes = self._extract_notable_strikes(uoa_summary.top_events)
 
-        # Build summary text
         text = self._build_summary_text(uoa_summary, bias)
 
         # Significant if HIGH/EXTREME events or large premium flow
@@ -272,7 +270,6 @@ No significant unusual options activity detected in the prior session."""
         else:
             lines.append(f"**{summary.total_events} unusual events detected:**")
 
-        # Top events
         for event in summary.top_events[: self._max_notable_events]:
             lines.append(self._format_event_line(event))
 
@@ -285,14 +282,12 @@ No significant unusual options activity detected in the prior session."""
                 f"(${block.premium:,.0f} premium)"
             )
 
-        # Net flow summary
         if summary.net_call_premium != 0 or summary.net_put_premium != 0:
             lines.append(
                 f"- **Net flow:** calls ${summary.net_call_premium:+,.0f}, "
                 f"puts ${summary.net_put_premium:+,.0f}"
             )
 
-        # Call/put ratio
         if summary.call_put_ratio != 1.0:
             ratio_desc = (
                 "bullish"
@@ -320,14 +315,12 @@ No significant unusual options activity detected in the prior session."""
         elif event.trade_side == TradeSide.SELL:
             side_desc = "sold"
 
-        # Moneyness
         money_desc = {
             Moneyness.ITM: "ITM",
             Moneyness.ATM: "ATM",
             Moneyness.OTM: "OTM",
         }.get(event.moneyness, "")
 
-        # Volume vs ADV
         adv_desc = ""
         if event.volume_vs_adv >= 2.0:
             adv_desc = f" ({event.volume_vs_adv:.1f}x ADV)"

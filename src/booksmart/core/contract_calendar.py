@@ -321,7 +321,6 @@ class ContractCalendar:
         year = as_of.year
         month = as_of.month
 
-        # Find the next contract month
         for _ in range(12):  # Max 12 iterations to find next contract
             # Find next delivery month
             if month not in self.contract_months:

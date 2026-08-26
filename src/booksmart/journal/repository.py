@@ -48,8 +48,6 @@ class JournalRepository:
         self._session_factory = session_factory
         self._provider = provider
 
-    # ── deals ───────────────────────────────────────────────────────────────
-
     async def upsert_deals(self, deals: Sequence[JournalDeal]) -> int:
         """Insert or refresh each deal, keyed on (provider, account, ticket).
 
@@ -115,8 +113,6 @@ class JournalRepository:
             rows = (await session.execute(stmt)).scalars().all()
             return [_deal_of(row) for row in rows]
 
-    # ── positions ───────────────────────────────────────────────────────────
-
     async def upsert_positions(self, positions: Sequence[JournalPosition]) -> int:
         """Insert or refresh each derived position."""
         if not positions:
@@ -165,8 +161,6 @@ class JournalRepository:
                 ",".join(str(pid) for pid in position_ids),
             )
         return removed
-
-    # ── symbol map ──────────────────────────────────────────────────────────
 
     async def seed_symbol_map(self) -> int:
         """Add any missing default mappings; never touch an existing row.

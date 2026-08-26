@@ -574,7 +574,6 @@ If no clear setup exists, state "NO SIGNAL" with reasoning about which framework
         if value_reject_detector_active:
             detector_section = '<detectors value_reject="ACTIVE"/>\n'
 
-        # UOA section
         uoa_section = ""
         if uoa_summary_text:
             uoa_section = f"""
@@ -955,13 +954,11 @@ Be specific about what data supports your conclusion.
             score_str = f" ({h_score:+.4f})" if h_score is not None else ""
             lines.append(f"- Hedging: {h_dir}{score_str}")
 
-        # Absorption
         abs_count = prev.get("absorption_count")
         abs_side = prev.get("absorption_dominant_side")
         if abs_count is not None:
             lines.append(f"- Absorption: {abs_count} events, dominant side {abs_side or 'N/A'}")
 
-        # Key levels
         key_levels = prev.get("key_levels", [])
         if key_levels:
             level_strs = [f"${lv['price']:.2f} ({lv['role']})" for lv in key_levels]
@@ -1094,7 +1091,6 @@ Be specific about what data supports your conclusion.
         if macro_section.strip():
             sections.append(macro_section)
 
-        # Delta
         delta = context.get("delta")
         if delta:
             dm = meta.get("delta", {})
@@ -1188,7 +1184,6 @@ Be specific about what data supports your conclusion.
                 f"{body}\n</delta>"
             )
 
-        # SVI
         svi = context.get("svi")
         if svi and svi.get("buckets_completed", 0) >= 5:
             sm = meta.get("svi", {})
@@ -1231,7 +1226,6 @@ Be specific about what data supports your conclusion.
                 f"{body}\n</svi>"
             )
 
-        # Absorption
         absorption = context.get("absorption")
         if absorption:
             am = meta.get("absorption", {})
@@ -1605,7 +1599,6 @@ Be specific about what data supports your conclusion.
         if lr_section:
             sections.append(lr_section)
 
-        # Dynamics
         dynamics = context.get("heatmap_dynamics")
         if dynamics:
             stacking = dynamics.get("active_stacking", [])
@@ -1846,7 +1839,6 @@ Be specific about what data supports your conclusion.
                 + "\n</absorption_at_levels>"
             )
 
-        # Options
         options = context.get("options")
         if options:
             om = meta.get("options", {})
@@ -1882,7 +1874,6 @@ Be specific about what data supports your conclusion.
                 f"{body}\n</options>"
             )
 
-        # Hedging pressure
         hp = context.get("hedging_pressure")
         if hp:
             hpm = meta.get("hedging_pressure", {})
@@ -1942,7 +1933,6 @@ Be specific about what data supports your conclusion.
                     + "\n</hedging_pressure_buckets>"
                 )
 
-        # Calendar
         calendar = context.get("calendar")
         if calendar:
             cm = meta.get("calendar", {})

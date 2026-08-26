@@ -106,8 +106,6 @@ def classify_horizon(window_seconds: float) -> SignalHorizon:
     return SignalHorizon.STRUCTURAL
 
 
-# ── Instrument ──────────────────────────────────────────────────────────────
-
 
 @dataclass(frozen=True)
 class Instrument:

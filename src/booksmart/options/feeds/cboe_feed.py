@@ -200,8 +200,6 @@ class CboeOptionsFeed(BaseOptionsFeed):
             error=self._last_error,
         )
 
-    # ── Fetch + parse ───────────────────────────────────────────────────────
-
     async def fetch_chain(self, underlying: str) -> OptionsChainSnapshot | None:
         """GET the delayed-quotes payload, parse, filter, basis-translate."""
         try:

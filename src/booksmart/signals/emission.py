@@ -339,7 +339,6 @@ def _construction_gate_rows(
     else:  # "SKIPPED_NO_VOID_GEOMETRY" / "SKIPPED"
         gates["H7"] = void_status
 
-    # H8 STOP_HUNT
     stop_hunt = assessment.stop_hunt_status
     if stop_hunt == "PASS":
         gates["H8"] = "PASS"
@@ -444,7 +443,6 @@ def decide_emission(inputs: EmissionInputs, params: EmissionParams) -> EmissionD
         else:
             gates["H3"] = "PASS"
 
-        # H4 GEOMETRY
         if _geometry_fails(sig, entry, stop, inputs.targets, inputs.tick_size):
             gates["H4"] = "FAIL"
             reasons["H4"] = "H4_GEOMETRY"
@@ -575,7 +573,6 @@ def decide_emission(inputs: EmissionInputs, params: EmissionParams) -> EmissionD
     # Behavioral net/tier: enforce folds P3/P4 in, legacy/shadow do not.
     net = counterfactual_net if enforce_construction else base_net
 
-    # --- tier + clamp ---
     final_tier = _min_tier(_tier_for_net(net, params), _clamp_cap(aligned, params))
 
     # --- primary reason + emit --- (enforce interleaves H5–H11 per §1.8) ------

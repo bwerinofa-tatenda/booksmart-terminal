@@ -245,7 +245,6 @@ class DeltaTracker:
         self._range_provider = range_provider
         self._vol_regime_enabled = vol_regime_enabled
 
-        # Timeframe states
         self._states: dict[str, _TimeframeState] = {}
         for name, seconds in TIMEFRAMES.items():
             self._states[name] = _TimeframeState(
@@ -254,7 +253,6 @@ class DeltaTracker:
                 buckets=deque(maxlen=seconds),
             )
 
-        # Current second bucket
         self._current_bucket = _SecondBucket()
         self._current_second: int = 0
 

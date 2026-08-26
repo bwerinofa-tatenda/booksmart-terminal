@@ -66,7 +66,6 @@ VALID_OUTCOMES: tuple[str, ...] = (
 )
 
 
-# ---------------------------------------------------------------------------
 # Helpers
 
 
@@ -107,7 +106,6 @@ def _validate_outcome(outcome: str) -> str:
     return outcome
 
 
-# ---------------------------------------------------------------------------
 # Public API
 
 
@@ -427,7 +425,6 @@ def _row_to_record(row: SignalAttemptModel) -> AttemptRecord:
     )
 
 
-# ---------------------------------------------------------------------------
 # Shadow "staging" attempts — a parallel copy of the prod attempts table on its
 # own ``staging_signal_attempts`` table, plus a ``suppressed_duplicate`` flag the
 # shadow loop sets when its dedup gate hides an already-paid-out repeat. Written

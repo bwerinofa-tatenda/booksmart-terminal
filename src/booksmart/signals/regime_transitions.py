@@ -372,7 +372,6 @@ class RegimeTransitionDetector:
                 )
         return anchors
 
-    # ------------------------------------------------------------------
     # internals
 
     def _cooldown_allows(self, event: RegimeTransition, now: datetime) -> bool:

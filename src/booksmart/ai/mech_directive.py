@@ -101,7 +101,6 @@ _EVIDENCE_SENTENCE: dict[tuple[str, str], str] = {
         "Signed volume imbalance is choppy with no coherent direction; bias reads {bias}."
     ),
     ("svi", "NEUTRAL"): "Signed volume imbalance is neutral, with weak and lagging pressure.",
-    # cumulative_delta
     ("cumulative_delta", "TRENDING"): (
         "Cumulative delta is trending {bias} and the move is {traj}."
     ),
@@ -128,7 +127,6 @@ _EVIDENCE_SENTENCE: dict[tuple[str, str], str] = {
     ("liquidity", "TWO_SIDED"): (
         "The book is two-sided: balanced stacking, with no tested wall or absorption event."
     ),
-    # volume_profile
     ("volume_profile", "CONTINUATION"): (
         "Value is migrating with price and acceptance favours continuation; bias reads {bias}."
     ),
@@ -139,7 +137,6 @@ _EVIDENCE_SENTENCE: dict[tuple[str, str], str] = {
     ("volume_profile", "BALANCE"): (
         "Price is inside a balanced profile near the POC, with no directional edge."
     ),
-    # large_trades
     ("large_trades", "CONTINUATION"): (
         "Large prints are showing follow-through; bias reads {bias} and is {traj}."
     ),

@@ -423,7 +423,6 @@ class LevelReactionMonitor:
         prints_delta = lvl.prints_at_level - lvl.prints_at_test_start
         self._maybe_rearm_pull_on_approach(lvl, size)
 
-        # ── TRACKING <-> APPROACH ────────────────────────────────────────────
         if lvl.state == TRACKING:
             if dist <= approach:
                 self._reset_interaction_evidence(lvl)

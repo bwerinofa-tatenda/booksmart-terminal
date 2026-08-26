@@ -314,8 +314,6 @@ def serialize_liquidity_key_level(event: LiquidityKeyLevelEvent) -> dict:
     return d
 
 
-# ── Economic Calendar ────────────────────────────────────────────────────────
-
 
 @register(CalendarEvent)
 def serialize_calendar(event: CalendarEvent) -> dict:
@@ -444,8 +442,6 @@ def serialize_signal_updated(event: SignalUpdated) -> dict:
         "target_index": event.target_index,
     }
 
-
-# ── Market Brief ─────────────────────────────────────────────────────────────
 
 
 @register(MarketBriefEvent)

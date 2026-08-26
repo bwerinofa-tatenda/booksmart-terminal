@@ -244,7 +244,6 @@ class NatsOptionsFeed(BaseOptionsFeed):
         # Error state
         self._last_error: str | None = None
 
-        # Available expirations
         self._available_expirations: list[datetime] = []
 
         # Debounce state

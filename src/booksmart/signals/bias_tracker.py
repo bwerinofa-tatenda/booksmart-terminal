@@ -87,9 +87,7 @@ _MOMENTARY_TYPES = frozenset(_LEVEL_REACTION_SCENARIOS)
 _VALUE_REJECT_ROLE = {"ABOVE": "resistance", "BELOW": "support"}
 
 
-# ---------------------------------------------------------------------------
 # Dataclasses (the public API names other agents import)
-# ---------------------------------------------------------------------------
 
 
 @dataclass(slots=True)
@@ -188,9 +186,7 @@ class DirectionalWatch:
     ttl: int
 
 
-# ---------------------------------------------------------------------------
 # Trigger parsing
-# ---------------------------------------------------------------------------
 
 # TYPE[:VALUE][@PRICE][#ROLE] — TYPE is letters/digits/underscores (digits allow
 # the S1/S2/S3 level-reaction scenario tokens), VALUE is the run up to an @/#
@@ -269,9 +265,7 @@ def parse_trigger(token: str | None) -> Trigger | None:
     )
 
 
-# ---------------------------------------------------------------------------
 # Directive parsing (Contract 1)
-# ---------------------------------------------------------------------------
 
 _DIRECTIVE_BLOCK_RE = re.compile(
     r"<brief_directive>(?P<body>.*?)</brief_directive>",
@@ -404,9 +398,7 @@ def parse_brief_directive(brief_text: str | None) -> ParsedBrief | None:
     return parsed
 
 
-# ---------------------------------------------------------------------------
 # Context helpers
-# ---------------------------------------------------------------------------
 
 
 def current_price_from_context(ctx: dict) -> float | None:
@@ -476,9 +468,7 @@ def _as_float(value) -> float | None:
     return None
 
 
-# ---------------------------------------------------------------------------
 # Trigger evaluation (Contract 2)
-# ---------------------------------------------------------------------------
 
 
 def evaluate_trigger(trigger: Trigger | None, ctx: dict) -> bool:
@@ -764,9 +754,7 @@ def _confirmation_age_seconds(ts_raw) -> float | None:
         return None
 
 
-# ---------------------------------------------------------------------------
 # Bias status evaluation (Contract 5)
-# ---------------------------------------------------------------------------
 
 _NON_DIRECTIONAL = {"NEUTRAL", "", None}
 
@@ -842,9 +830,7 @@ def _trigger_token(trigger: Trigger | None) -> str | None:
     return out
 
 
-# ---------------------------------------------------------------------------
 # Stateful bias tracking (edge-triggered confirmation)
-# ---------------------------------------------------------------------------
 
 
 @dataclass(slots=True)

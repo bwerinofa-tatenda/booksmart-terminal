@@ -48,8 +48,6 @@ logger = logging.getLogger(__name__)
 PG_COMMAND_TIMEOUT_S = 30.0
 
 
-# ── SQLAlchemy Base ─────────────────────────────────────────────────────────
-
 
 class Base(DeclarativeBase):
     """Shared declarative base for all SQLAlchemy models."""

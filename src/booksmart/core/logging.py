@@ -31,7 +31,6 @@ def setup_logging(
     log_path = Path(log_dir) if log_dir else Path("data/logs")
     log_path.mkdir(parents=True, exist_ok=True)
 
-    # Shared processors
     shared_processors: list = [
         structlog.contextvars.merge_contextvars,
         structlog.stdlib.add_log_level,
@@ -93,7 +92,6 @@ def setup_logging(
         ],
     )
 
-    # Console handler (stderr)
     console_handler = logging.StreamHandler(sys.stderr)
     console_handler.setFormatter(formatter)
 

@@ -78,8 +78,6 @@ def _compile_bigint_sqlite(element, compiler, **kw) -> str:  # noqa: ANN001
     return "INTEGER"
 
 
-# ── Async engine + session factory ──────────────────────────────────────────
-
 
 _bd_engine: AsyncEngine | None = None
 _bd_session_factory: async_sessionmaker[AsyncSession] | None = None

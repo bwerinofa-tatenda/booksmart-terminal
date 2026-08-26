@@ -1197,8 +1197,6 @@ class HistoryApi:
         # daily-fallback memo (finding: uncached full-tape scan per 1D request).
         self._daily_agg_cache: dict[tuple, tuple[float, list]] = {}
 
-    # ── get_history ─────────────────────────────────────────────────────────
-
     async def get_history(self, msg: dict[str, Any]) -> dict:
         domain_name = str(msg.get("domain") or "")
         spec = DOMAINS.get(domain_name)

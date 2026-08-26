@@ -182,8 +182,6 @@ class ColumnSampler:
         """The open bucket's accumulated sizes for one tier above 0."""
         return self._states[tier].levels
 
-    # -- the sample ------------------------------------------------------
-
     def sample(self, now_ms: int, *, emit: Callable[[bytes, int, int], None] | None = None) -> bytes:
         """Take one column, feed every tier, emit whatever closed.
 

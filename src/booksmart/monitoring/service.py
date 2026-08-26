@@ -1520,8 +1520,6 @@ class MonitoringService:
             breakdown=breakdown,
         )
 
-    # ── Heartbeat ─────────────────────────────────────────────────────────
-
     async def _send_heartbeat(self, now: datetime, snapshot: dict[str, float]) -> None:
         feed_status = "connected" if snapshot.get("feed.connected", 1.0) == 1.0 else "disconnected"
         mem = snapshot.get("process.memory_mb", 0)

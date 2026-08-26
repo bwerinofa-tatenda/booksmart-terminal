@@ -108,8 +108,6 @@ class RithmicBarFeed:
             return
         logger.error("Bar feed NATS error: %s", e)
 
-    # ── subscription ────────────────────────────────────────────────────────
-
     async def subscribe(self, symbol: str, exchange: str) -> None:
         """Subscribe to the live-bar subject for ``symbol``/``exchange``.
 
@@ -371,8 +369,6 @@ class RithmicBarFeed:
                 logger.warning("Bar feed NATS drain error: %s", e)
             self._nats = None
         logger.info("Bar feed disconnected")
-
-    # ── status ──────────────────────────────────────────────────────────────
 
     def get_status(self) -> dict[str, Any]:
         """Return a snapshot of feed health for monitoring."""

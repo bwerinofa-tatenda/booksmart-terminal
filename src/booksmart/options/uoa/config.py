@@ -143,7 +143,6 @@ DEFAULT_UOA_CONFIG = UOAConfig()
 #   >>> when one becomes available.
 #
 # TODO: Replace hardcoded seeds with a dynamic ADV data source.
-# ────────────────────────────────────────────────────────────────────────────
 
 FUTURES_ADV_SEED: int = 200_000
 """Hardcoded futures average daily volume seed (contracts/day)."""

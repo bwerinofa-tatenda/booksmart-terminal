@@ -772,7 +772,6 @@ class ContextEngine:
                 }
             meta["hedging_pressure"] = hp_meta
 
-        # Calendar
         if context.get("calendar"):
             meta["calendar"] = {
                 "freshness": "live",

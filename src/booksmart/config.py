@@ -517,7 +517,6 @@ class Settings(BaseSettings):
     # Centralized data root — all recordings, logs, caches go here
     data_root: str = "D:/booksmart-data"
 
-    # Feed mode
     feed_mode: FeedMode = FeedMode.NATS
     replay_file: str = ""
     replay_speed: float = 1.0  # 0=instant, 1=real-time, 10=10x faster
@@ -527,7 +526,6 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_format: LogFormat = LogFormat.JSON
 
-    # Database
     database_url: str = "postgresql+asyncpg://booksmart:password@localhost:5432/booksmart"
 
     # Live capture recorder

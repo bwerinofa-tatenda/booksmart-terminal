@@ -193,7 +193,6 @@ class UOASnapshotAdapter:
                 if event:
                     events.append(event)
 
-            # Update state
             volume_state.last_volume = quote.volume
             volume_state.last_update = now
 
