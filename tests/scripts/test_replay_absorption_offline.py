@@ -18,6 +18,7 @@ import importlib.util
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -146,6 +147,78 @@ async def test_pending_candidates_are_drained_at_the_tail():
     assert detector.drained_at == trades[-1].exchange_timestamp + timedelta(
         milliseconds=46000
     )
+
+
+class _HookOnly:
+    """A detector that only carries the four hooked attributes.
+
+    _instrument_detector rebinds them, so the originals need to exist and to
+    accept the call; nothing else about a detector is exercised here.
+    """
+
+    async def _emit_sweep(self, *a, **k) -> None:
+        return None
+
+    async def _emit_rejected(self, *a, **k) -> None:
+        return None
+
+    async def _emit_absorption(self, *a, **k) -> None:
+        return None
+
+    def _record_fizzle(self, *a, **k) -> None:
+        return None
+
+
+def _stub_candidate(deadline: datetime) -> SimpleNamespace:
+    return SimpleNamespace(
+        price=3350.0, peak_displacement_ticks=20.0, deadline=deadline
+    )
+
+
+async def test_resolution_records_whether_its_peak_was_truncated():
+    """An early break ends the observation, so its peak is a lower bound.
+
+    _scan_impact pops the candidate the moment the band is cleared
+    (detector.py:318-321, :333), while the deadline safety net at :467 emits
+    under the SAME "IMPACT" label after the full confirmation window has run.
+    The outcome column therefore cannot separate them, and only the deadline
+    resolutions carry an exact peak. Calibrating the band off a distribution
+    that mixes the two reads a truncated tail as the real one, which is the
+    single statistic this harness exists to report.
+
+    HELD and every fizzle are unconditionally deadline resolutions:
+    _emit_absorption is reached only from :531 and _record_fizzle only from
+    :496, both inside _finalize.
+    """
+    out: list = []
+    detector = _HookOnly()
+    replay_mod._instrument_detector(detector, out)
+
+    deadline = _T0 + timedelta(seconds=45)
+    candidate = _stub_candidate(deadline)
+
+    await detector._emit_sweep(
+        candidate, "GCZ6", _T0 + timedelta(seconds=10), "IMPACT",
+        displacement_ticks=20.0,
+    )
+    await detector._emit_sweep(
+        candidate, "GCZ6", deadline, "IMPACT", displacement_ticks=20.0
+    )
+    await detector._emit_rejected(
+        candidate, _T0 + timedelta(seconds=5), disp_ticks=-20.0
+    )
+    detector._record_fizzle(candidate, 1.0, False, None)
+    await detector._emit_absorption(
+        SimpleNamespace(
+            price_level=3350.0, peak_displacement_ticks=4.0,
+            displacement_ticks=1.0,
+        )
+    )
+
+    assert [r.outcome for r in out] == [
+        "IMPACT", "IMPACT", "REJECTED", "FIZZLE", "HELD",
+    ]
+    assert [r.early for r in out] == [True, False, True, False, False]
 
 
 def test_side_decode_matches_the_writer():
