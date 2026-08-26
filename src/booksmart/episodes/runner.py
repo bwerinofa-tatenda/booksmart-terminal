@@ -120,6 +120,10 @@ class EpisodeRunner:
         # snapshotted here could not honour that home. Reading it per evaluation
         # is what keeps this layer indifferent to which one DE-24 picks.
         self._emission_enabled = emission_enabled or (lambda: False)
+        # P6. Set by `subscribe`, which is what ties the broadcast to the
+        # episode log's own gate. None means this runner was never wired to a
+        # bus, so there is nothing to broadcast to.
+        self._event_bus: EventBus | None = None
         self.stop_run_reclaim = StopRunReclaimDetector(
             instrument=instrument, tick_size=tick_size, near_max_ticks=near_max_ticks
         )
@@ -271,8 +275,19 @@ class EpisodeRunner:
             self._record(detector.reset(at=drained_at))
 
     def subscribe(self, event_bus: EventBus) -> None:
-        """Wire every stream a break needs. Nothing is published back: the only
-        thing this layer emits is the row."""
+        """Wire every stream a break needs, and keep the bus for the broadcast.
+
+        P6. The bus is kept rather than passed to the constructor so that the
+        broadcast inherits the log's own gate instead of needing a second flag:
+        ``main.py`` calls this only under ``episode_log_enabled``, so a runner
+        that was never subscribed holds no bus and can reach no client.
+
+        This layer still emits nothing that DECIDES anything. It publishes the
+        resolved episode and a serializer reads it; the WS bridge is read-only,
+        which is the shape ``RegimeTransition`` already has. The AST guard on
+        this package is untouched and stays that way.
+        """
+        self._event_bus = event_bus
         event_bus.subscribe(LiquidityKeyLevelEvent, self.on_key_level)
         event_bus.subscribe(SVIUpdate, self.on_svi_update)
         event_bus.subscribe(SweepEvent, self.on_sweep)
@@ -569,6 +584,24 @@ class EpisodeRunner:
         for event in events:
             record_episode(event, batch_writer=self._batch_writer)
             self._feed_ledger(event)
+            self._broadcast(event)
+
+    def _broadcast(self, event: EpisodeEvent) -> None:
+        """Put the resolved episode on the bus for the dashboard tape (P6).
+
+        Last of the three, because it is the least durable: the row is the
+        artifact, the ledger is the state, and this is a frame a client may or
+        may not be connected to receive. Outside ``_feed_ledger``'s try/except
+        on purpose, so a ledger fault cannot also take the tape down; the tape
+        is what a misfiring detector gets diagnosed on.
+
+        ``publish_sync`` because this is called from synchronous handlers. It
+        drops the event with a warning when no loop is running, which is the
+        right behaviour: the only caller with no loop is a test harness.
+        """
+        if self._event_bus is None:
+            return
+        self._event_bus.publish_sync(event)
 
     def _feed_ledger(self, event: EpisodeEvent) -> None:
         """Move the case, log what moved, and evaluate the gate.
