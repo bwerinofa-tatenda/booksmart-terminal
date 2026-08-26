@@ -333,8 +333,40 @@ error in git, so each failure surfaced as a confident zero from a command that l
 check whose pass is a zero has to be run against a case you know is non-zero before its zero counts**,
 which is the same rule three levels up, arriving for the fourth time in one day.
 
+🔴 **A FIFTH defect, found by a4 and verified by `bias-ledger-accumulator`, and it is the largest of
+the five because it is not in the derivation at all - it is in what the derivation is FOR. The
+derived list answers "what would a REBUILD ship". It does not answer "what would a DEPLOY ship", and
+`deploy.ps1` does more than rebuild.**
+
+Four rounds above hardened the path list against `--from=`, `ADD`, `--chown=` and a transcription
+gap, and every one of them stayed inside the Dockerfile. **The Dockerfile contains zero mentions of
+`frontend`.** So a perfectly derived list is blind to the frontend by construction, and
+`deploy.ps1:311` builds `frontend/dist.next` and `:326-355` swaps it into the live caddy mount as a
+**second, independent channel**. Measured on the 2026-08-26 deploy canvass:
+
+| channel | how it is derived | commits since the running image |
+|---|---|---|
+| the image | the hardened Dockerfile derivation | **13** |
+| `frontend/dist` | `git log --since=<image> -- frontend/` | **16** |
+| what the deploy actually ships | both | **29** |
+
+**The blast radius was reported as 13 and it was under half.** Nothing was wrong with the derivation;
+the question it was asked was the wrong one.
+
+🔑 **And the two channels do not fail alike, which is why one number cannot stand for both.** The
+image is cached-until-restart, so an edit lands on the next process. Caddy re-reads per request, so
+the frontend half is live on the next page load with no grace period at all. A single figure hides a
+difference in kind, not merely in size.
+
+**So the rule is: derive the image list from the Dockerfile, then ask separately what else the DEPLOY
+SCRIPT ships.** Read `deploy.ps1` for it rather than inferring; here it is `frontend/`, and anything
+later added to that script joins it silently. The same trap in one sentence: **an artifact that is
+not COPYed can still be deployed.**
+
 ⚠️ **`AGENTS.md` itself is NOT edited here.** It is doctrine, so the correction is the operator's to
-make; this row is the measurement, not the fix. **Both sessions independently reached that same call
+make; this row is the measurement, not the fix. **That now covers two things**: the missing
+`alembic.ini` at `:484`, and the fact that the block there is titled as a deploy-lag check while
+computing a rebuild lag. **Both sessions independently reached that same call
 and neither took it**, so it is genuinely open rather than dropped: the fix is one line, adding
 `alembic.ini` at `:484` or replacing that line with the derivation above.
 
