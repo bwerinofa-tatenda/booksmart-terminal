@@ -3325,6 +3325,28 @@ updated in the same turn:
    leg A appends to the same file. **Neither was given a commit RANGE**, because
    a peer session's unrelated commits are interleaved through both ranges on this
    branch; each got its shas as a list to read individually.
+
+   **LIVE STATE, measured 2026-08-26T08:25:48Z. BOTH REPORTS EXIST ON DISK AND
+   NEITHER AGENT HAS REPORTED BACK.** This is the state a resume cannot rebuild,
+   so it is written down rather than held in a context window:
+
+   | | leg A (P6) | leg B (P5) |
+   |---|---|---|
+   | report on disk | **yes**, 4,636 bytes | **yes**, 11,371 bytes |
+   | last written | 08:15:27Z | 08:19:13Z |
+   | `.gitignore` negation | **added by the agent** | not yet |
+   | returned to me | **no** | **no** |
+
+   🔑 **So a cold reader's first move is `ls docs/p6-tape-phase-review.md
+   docs/p5-outcome-scorer-phase-review.md`, and if either is there, READ IT - the
+   review may be finished even though nothing was reported.** A size on disk is
+   not proof of completeness; check for a findings table and a verdict before
+   acting on one.
+   ⚠️ **Both files are UNCOMMITTED and `docs/` is gitignored**, which is the exact
+   shape of the 2026-08-14 loss. `!docs/*-review.md` already globs both, so the
+   negation is not the blocker; committing them is, and that happens the moment
+   each agent reports. Until then the files belong to their agent and are
+   off-limits to me, so they are logged rather than touched.
    🔑 **Leg B is P5's review, which was never recorded** - see OPEN. It is run
    here rather than filed as a note, since the whole point of the finding is that
    a review nobody ran is indistinguishable on disk from one that was lost.
