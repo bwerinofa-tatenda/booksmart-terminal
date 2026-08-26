@@ -267,6 +267,45 @@ NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
       existing "Session profile loaded" log line at main.py:2290, whose
       timestamp is the process's own start. Compare Created against
       StartedAt to separate a recreate from a restart.
+    - ATTRIBUTED, 2026-08-26T06:05Z: it was booksmart-terminal-a4,
+      flipping HEATMAP_STORE_ENABLED false to true on ES and NQ for row
+      9b of the book-persistence plan (their commit 2caa96c9). GC was
+      left alone deliberately. They have ONE more recreate coming, a
+      full-stack deploy including GC, targeted before 09:00Z and held
+      until after 17:30Z if it slips past 11:30Z, so it will not land
+      inside the RTH window I am measuring. They will message first.
+
+  SOAK EVENT 2, THE HOST SUSPENDED FOR 11m14s INSIDE THE SOAK WINDOW,
+  and this sprint is NOT exposed to it. Raised by booksmart-terminal-a4
+  on 2026-08-26, measured from GC's pid 1: 40,388.74s monotonic elapsed
+  against 41,063.30s wall-clock elapsed since the container started, a
+  divergence of 674.56s. CLOCK_MONOTONIC does not tick while the
+  machine sleeps and CLOCK_REALTIME is corrected on resume, so any
+  process that reads the wall clock ONCE and then advances it by
+  monotonic sleeps is now that far behind, silently and permanently,
+  until it restarts. It left no gap in the data to notice, only a
+  uniform shift, which is what makes it worth writing down.
+    ✅ THE ABSORPTION DETECTOR IS IMMUNE, and this was checked
+    positively rather than resting on a grep zero. `time.monotonic`,
+    `time.time`, `datetime.now`, `utcnow`, `loop.time` and
+    `perf_counter` all return NO matches in
+    indicators/absorption/detector.py. Positively, it runs on tape
+    time: `trade.exchange_timestamp` at :165 and :264, with BOTH
+    cooldowns computed from it rather than from any host clock -
+    `exchange_ts + timedelta(milliseconds=cooldown_ms)` at :612 and
+    `event.timestamp + timedelta(...)` at :685. The confirmation window
+    and the cooldown therefore advance in tape time, so a suspend
+    cannot age or expire a candidate.
+    ✅ `created_at` IS ALSO SAFE, and the reason generalises. It is
+    app-side (core/models.py:75,
+    `default=lambda: datetime.now(timezone.utc)`) but the lambda is
+    evaluated PER ROW, so it re-reads CLOCK_REALTIME on every insert
+    instead of anchoring once. Read-once-then-advance is the defective
+    shape; a per-row re-read is immune to both the sleep and the
+    correction.
+    ✅ AND THE O4 MEASUREMENT ABOVE IS UNAFFECTED TWICE OVER, because
+    it cuts same-scan pairs on created_at EQUALITY, which is invariant
+    under any uniform shift whatever its size.
 
 NEXT (b): the deploy question, and it is the OPERATOR'S, not mine.
   RE-MEASURED A THIRD TIME 2026-08-25T16:20Z. Still NOT SAFE, and BOTH
