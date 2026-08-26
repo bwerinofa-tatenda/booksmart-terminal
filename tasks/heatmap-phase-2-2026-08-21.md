@@ -7,6 +7,62 @@
   the old one.** NQ carries the 50 ms live column, GC and ES do not. No tape lost: neither
   `timescaledb` nor `nats` was recreated. Full outcome, the four-attempt tally and the two
   post-deploy findings are in NEXT. **Phase 3 is NOT started and is not started in this session.**
+
+  📌 **2026-08-26, THE NEWEST STATE, and it is about the ENTRY CONDITION rather than about Phase 2.
+  The operator asked what is needed before Phase 3 and then said Phase 3 is the next thing, so the
+  five preconditions are measured below. Phase 3 is still NOT started; no go-ahead has been given
+  in words and I am not starting on an inference.**
+  1. ⛔ **The operator lifting "stop just before Phase 3".** Never recorded in
+     `tasks/operator-rulings.md`, only in this file and `tasks/book-persistence-plan.md`, so the
+     lifting goes into the register in the turn it is given.
+  2. ⛔ **The 2.8 gate is VOID ON BOTH LEGS and it is the operator's own "everything before is
+     clean" condition.** Measured 2026-08-26: frontend, last green at `f56353f0`, is **42 files,
+     1,723 insertions, 222 deletions** across 23 commits; Python, last green at `df5bd6b0`, is
+     **105 files, 23,671 insertions, 332 deletions** across 148. 410 commits total. None of it
+     mine. 🔑 **The frontend leg is the one that matters most, because Phase 3 is frontend only**,
+     so the stale gate is the gate on the exact code Phase 3 opens.
+     ✅ **THE PYTHON LEG IS BORROWED, NOT SKIPPED, AND THIS IS THE STATE A RESUME CANNOT REBUILD.**
+     `booksmart-terminal-9b` started a full suite at **13:45:05+02:00** and it certifies the Python
+     state of **`13c17429`**. Their invocation is `PYTHONPATH=src python -m pytest tests -q` plus
+     `ruff check --no-cache src scripts tests`, so it covers this gate's Python half with margin;
+     the plan text quotes ruff **without** `--no-cache`, which AGENTS.md requires and which the
+     bare form silently voids on an mtime-keyed cache. Verified independently rather than taken:
+     `13c17429..HEAD` is empty and `git status --porcelain` is clean **for all of** `src tests
+     scripts config skills alembic alembic.ini pyproject.toml`. 🔑 **The widening past 9b's own
+     three-path check is load-bearing**: `tests/test_svi.py` pins the `config/templates/` count at
+     exactly three and `prompt_builder` loads `skills/` and raises rather than degrading, so a
+     commit to either moves the verdict while a three-path check still reads clean.
+     ⚠️ **What voids it: any commit under those eight paths before their run reports.** `myspan-93`
+     is committing source actively (`b42eb1ca`, `a811046e`, both today) and has been asked to hold;
+     I am holding my own, and everything I have left is markdown. **If the result comes back RED it
+     is ambiguous and must be re-run at a pinned sha**, because green is the only outcome that also
+     proves its own premise: `b369d0bb` is the red test, committed before the run, so a green is
+     unreachable unless `13c17429`'s fix was on disk at collection, which git cannot evidence
+     directly since it stamps the commit and not the write.
+  3. ⛔ **DE-10, the band decision, is not taken and is upstream of step 3.1.** BENCH 3 supplied
+     the input on 2026-08-23 and nobody has spent it: out-of-band max distance **2838 ticks**
+     against D7's +/-512, on 65.76% of columns at 4.20 levels each. Step 3.3a hardcodes the 1024
+     re-derive threshold and 3.3c the 2048 x 2400 texture, so writing those tests first pins a
+     width that is about to move. Its gate ("BENCH 3 on live tape") is satisfied, so it is takeable
+     now. A coding decision, so mine, unless the operator takes it.
+  4. ⛔ **Two instruments this session does not have.** Step 3.7 BENCH 4's live arm is ten minutes
+     of live NQ rendered in a real browser on a real GPU, and 3.6 needs a GPU that headless
+     Chromium is not. Same wall as DE-22 and the same two gates: Caddy's internal CA is untrusted
+     on this host (`curl` exits 60) and then the passphrase. 🔑 **Trusting that CA locally clears
+     DE-22 and BENCH 4 together**, which is the argument for doing it once. It is a system security
+     setting either way, so it is the operator's.
+  5. ⛔ **Step 3.8's `dotnet test services/rithmic-bridge` does not run on this host.**
+     `dotnet --list-sdks` is empty at exit 0, runtime only, and the error names a missing SDK in a
+     way that reads like a PATH fault. It goes through `mcr.microsoft.com/dotnet/sdk:8.0`, which
+     costs deploy-scale memory: read `Memory\Available MBytes` first, because a build is what
+     bounced the Docker engine mid-RTH on 2026-08-18.
+  ✅ **NOT a blocker: DE-22.** Step 3.5 mounts a renderer that actually consumes columns, which is
+  the one client DE-22 has been waiting for, so Phase 3 closes it as a by-product rather than
+  queueing behind it.
+  ⚠️ **And when it does start, the gate is `opus-phase-reviewer` at `max`, a single leg, not a
+  council; effort binds on the `agent()` call and omitting it runs a tier low with nothing
+  reporting the difference.** That is a subagent, which this session needs the operator's word to
+  launch under its standing instruction.
   ✅ **AND 2.9 BENCH 3 HAS NOW RUN ON LIVE TAPE, 2026-08-23, SO EVERY STEP OF PHASE 2 IS CLOSED
   AND THE ONLY THING IN FRONT OF PHASE 3 IS THE OPERATOR.** S3 PASSES on all four bounded rows,
   measured on NQU6.CME through the deployed image for 300.2s: column rate sustained **20.00/s**
