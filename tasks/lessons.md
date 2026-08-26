@@ -6305,5 +6305,35 @@ measurement look 40 minutes fresher than it was, on a figure this same file else
 recomputed rather than read. A stamp that is merely imprecise is harmless; one that is ahead of its
 own evidence inverts the order a resume reconstructs.
 
+### Amended three hours later, because the rule above was FOLLOWED and it still went wrong
+
+**Same session, same file, third occurrence.** A peer's red-green pair was logged as *"red at 18:38Z
+and green at 20:45Z"*. Both figures came from `git log`, so the rule was obeyed; the second is the
+**local** stamp with a `Z` on the end, and it shipped in a commit message, where it is now immutable.
+
+🔑 **The instrument was the failure, not the recall, and that is why the first rule could not catch
+it.** `git log --format=%cd` prints **local** time by default. Writing
+`--date=format-local:'%Y-%m-%dT%H:%M:%SZ'` to get an ISO stamp appends a literal `Z` to a local
+reading, so the output is wrong by the offset and **carries a UTC marker asserting that it is not**.
+Nothing about it looks estimated. It looks like exactly the measured stamp the rule asked for.
+
+**Use a format that cannot be mislabelled:**
+
+```
+git log --format='%h %cI' -1 <sha>          # 2026-08-26T20:45:29+02:00, offset included
+TZ=UTC git log --format='%h %cd' --date=iso-strict-local -1 <sha>   # 18:45:29+00:00
+```
+
+`%cI` is the one to reach for by default: it carries its own offset, so a reader converts rather than
+trusting, and there is no format string to get wrong. Run both when a stamp is going somewhere
+immutable; they agreed here, which is what identified which of the two written figures was the bad
+one.
+
+**The generalisation, and it is the useful half.** The first rule replaced a *recalled* number with a
+*measured* one, and stopped there. A measured number still has to be measured in the units it claims.
+The dangerous shape is any format string where the unit is **asserted by a literal you typed** rather
+than emitted by the tool: `Z` on a local timestamp, `%` on a raw ratio, `ms` on a value in seconds. The
+tool cannot contradict you, so the label is never checked against the value.
+
 Related: [[feedback-log-progress-for-resume]], [[feedback-no-claim-without-a-command]],
-[[ctime-is-worthless-after-an-edit]].
+[[feedback-use-the-existing-instrument]], [[ctime-is-worthless-after-an-edit]].

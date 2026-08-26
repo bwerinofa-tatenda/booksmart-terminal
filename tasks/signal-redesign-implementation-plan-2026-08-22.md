@@ -3993,7 +3993,11 @@ OPEN:
   | `npm run check:no-legacy-client` | `CLEAN - no residual client/ references`, exit 0 |
   | `npx vitest run` | **148 files / 1655 tests passed**, 202.44s, exit 0 |
   | `python scripts/vale_changed.py` | 0 on changed lines, 3 suppressed as pre-existing, 2 files |
-  | `PYTHONPATH=src python -m pytest tests -q` | ⏳ **RUNNING**, background job `b01ni7pjr`, output redirected to the scratchpad at `gate_pytest.txt`, 35% at 20:47Z |
+  | `PYTHONPATH=src python -m pytest tests -q` | ✅ **6941 passed, 27 skipped, 0 failed** in 656.11s (10m56s), exit 0 |
+
+  ✅ **ALL FIVE LEGS GREEN. The tree the 21:00Z window captures is verified.**
+  The Python count moves from P6 step 6's 6891 to 6941 because three sessions have
+  committed tests since; nothing in this phase's own scope changed.
 
   ⚠️ **Redirect the Python leg to a FILE rather than piping it through
   `Select-Object -Last N`.** A backgrounded pipeline buffers the whole stream, so
@@ -4001,14 +4005,31 @@ OPEN:
   backgrounding it. The redirect makes progress readable at any moment, which is
   how the 35% above is known.
 
-  ⚠️ **The HEAD bracket has already moved under this run and the delta is inert,
-  measured rather than waved through.** Two peer commits landed after the gate
-  started: `8d100dac` at 18:38Z, the red half of the days-to-full restart-burst
-  floor, and `78d3faf8` at 20:45Z, its green half. Both are the peer's monitoring
-  work, both are the a4 item this file already declared non-gating for the window,
-  and the pair is now complete rather than half-landed. **Re-run the Python leg if
-  the second half is to be certified**; the four legs above certify the tree as it
-  stood at `c1eb14ed`.
+  ⚠️ **The HEAD bracket moved under this run and the delta is CLEARED by a
+  control, not by an argument.** Two peer commits straddled the suite:
+  `8d100dac` at **18:38:56Z**, the red half of the days-to-full restart-burst
+  floor (75 lines into `tests/test_monitoring.py`), and `78d3faf8` at
+  **18:45:29Z**, its green half (`src/booksmart/monitoring/service.py`). pytest
+  imports source at COLLECTION, which happened around 18:39Z, so the run held the
+  pre-fix module in memory while the post-fix file was on disk. That is the torn
+  read this file recorded at the P6 step 6 gate, and the suite passing is not by
+  itself proof it did not happen. **Control, at HEAD after both halves landed:**
+  `PYTHONPATH=src python -m pytest tests/test_monitoring.py -q` returns **100
+  passed in 42.90s**, exit 0. So the pair is green as a pair and the full-suite
+  green stands.
+
+  ⚠️ **CORRECTION, and it is the SAME defect this file logged three hours ago.**
+  The first writing of this block dated the pair *"red at 18:38Z and green at
+  20:45Z"*. The second figure is the LOCAL stamp wearing a `Z`, and the commit
+  message carrying it is immutable. The rule from the earlier entry said to date
+  from the commit; that was followed, and it still went wrong, because
+  **`git log --format=%cd` prints local time and appending a literal `Z` to it in
+  the format string produces a stamp that is false and looks authoritative.**
+  🔑 **Use `%cI`, which carries its own offset and cannot be mislabelled**, or set
+  `TZ=UTC` and read `--date=iso-strict-local`. Both were run here and agree:
+  `%cI` gives `+02:00` on both, and UTC gives 18:38:56 and 18:45:29. **The
+  instrument was the failure, not the recall**, which is why the earlier rule did
+  not catch it.
 
 ---
 
