@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 import pytest
+
 from booksmart.episodes.outcomes import (
     Bar,
     CellKey,
@@ -114,6 +115,32 @@ class TestScoreEpisode:
         verdict = score_episode("GCZ6", "LONG", 2000.0, [])
         assert verdict.outcome is OutcomeVerdict.UNSCORABLE
         assert verdict.excursion is None
+
+    def test_a_truncated_window_that_already_hit_is_still_a_hit(self) -> None:
+        # The target was touched inside the bars that exist. Nothing the
+        # missing tail could contain takes that back.
+        bars = [_bar(1, high=2009.5, low=2000.0)]
+        score = score_episode("GCZ6", "LONG", 2000.0, bars, window_complete=False)
+        assert score.outcome is OutcomeVerdict.HIT
+
+    def test_a_truncated_window_that_has_not_hit_is_unscorable_not_a_miss(self) -> None:
+        # This is the arm that stops the last hour of tape reading as failure.
+        # An episode resolved 20 minutes ago has 40 minutes of its horizon
+        # still ahead of it, so calling it a MISS scores the clock, not the
+        # market, and it biases every recent cell downward.
+        bars = [_bar(1, high=2001.0, low=2000.0)]
+        score = score_episode("GCZ6", "LONG", 2000.0, bars, window_complete=False)
+        assert score.outcome is OutcomeVerdict.UNSCORABLE
+        assert score.excursion == pytest.approx(1.0)
+
+    def test_a_complete_window_that_has_not_hit_is_a_miss(self) -> None:
+        bars = [_bar(1, high=2001.0, low=2000.0)]
+        score = score_episode("GCZ6", "LONG", 2000.0, bars, window_complete=True)
+        assert score.outcome is OutcomeVerdict.MISS
+
+    def test_the_window_defaults_to_complete(self) -> None:
+        bars = [_bar(1, high=2001.0, low=2000.0)]
+        assert score_episode("GCZ6", "LONG", 2000.0, bars).outcome is OutcomeVerdict.MISS
 
     def test_nq_uses_its_own_distance_not_golds(self) -> None:
         # 10 points is a hit on gold and nowhere near one on NQ. A scorer that
