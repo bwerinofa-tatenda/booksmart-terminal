@@ -1,14 +1,22 @@
 # Comment budget: standard, gate, cleanup
 
-**STATUS** PROPOSED, awaiting operator approval of the standard's wording
+**STATUS** APPROVED, implementing. Step 1 of 4 (standard) done.
 **LAST UPDATED** 2026-08-26
-**DONE** Measurement only (this file). No code touched.
-**NEXT** Operator approves or amends section 2. Then: write section 2 into
-`AGENTS.md` Conventions + `docs/style-guide.md` tier D, register in
-`tasks/operator-rulings.md`, log in `tasks/lessons.md`, allocate D428 for the
-thresholds. Gate and cleanup follow, in that order.
-**DECIDED** Nothing yet. The standard is prose a human reads, so it comes back.
-**OPEN** Thresholds (3 / 15), whether wave 4 runs at all, sweep vs on-touch.
+**DONE**
+- `c7cdda21` measurement and this plan
+- `608839dc` D429 allocated in `docs/work-inventory.md` (D428 was taken by the
+  other session mid-task, so the number here moved from 428 to 429)
+- standard written into `AGENTS.md` Conventions, `docs/style-guide.md` tier D,
+  `tasks/operator-rulings.md`, `tasks/lessons.md`, and the `~/.claude` memory
+  `feedback-comments-are-not-the-decision-log.md` plus its `MEMORY.md` line
+**NEXT** Step 2, the gate. Write `tests/scripts/test_comment_budget.py` FIRST
+and commit it red on its own, then `scripts/comment_budget.py`, then one line in
+`scripts/hooks/pre-commit`. Mutate all three thresholds per `pin-the-defect`.
+**DECIDED** Operator went with all four of my recommendations, so per D298 they
+are mine: (1) section 2 as drafted plus the write-the-record-if-absent clause,
+(2) caps 3 / 15 / 30%-past-10, (3) wave 4 becomes on-touch and is not scheduled,
+(4) sweep waves 1 to 3. Order is standard, gate, waves 1 and 2, wave 3.
+**OPEN** Nothing blocking.
 
 Operator, 2026-08-26: *"Your comments are far too long, you are explaining
 research methodology and entire motivations in comments. This is not good

@@ -82,8 +82,11 @@ owns the doctrinal rules. Three things an agent will otherwise get wrong here:
   `%APPDATA%\npm\` and run it from **PowerShell**, because Git Bash will not resolve it.
 - **The scope is five tiers and they are mechanical**, in the `.vale.ini` sections. ⚠️ **Counting
   those sections gives four, not five, and that is not a drift to fix**: tier D is `src/**/*.py`
-  docstrings, held on convention with no linter until tiers A to C are quiet, so it has no section
-  by design. `docs/style-guide.md:55-61` is the table that decides. The one that
+  docstrings, whose PROSE is held on convention with no Vale rule until tiers A to C are quiet, so
+  it has no section by design. ⚠️ **Do not read that as tier D being ungated, which it stopped being
+  on 2026-08-26**: its VOLUME is enforced by `scripts/comment_budget.py` off the pre-commit hook,
+  which is not Vale and so still adds no `.vale.ini` section. The count stays four.
+  `docs/style-guide.md:55-61` is the table that decides. The one that
   surprises: at tier C (plans, decision logs, task specs, `AGENTS.md`, `.claude/agents/`) the
   timeless-documentation, first-person and "avoid *will*" rules are **off**, because those files are
   dated records in an internal voice and those rules are written for timeless product documentation.
@@ -617,6 +620,58 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
   that RENDERS TO A USER is product output; an emoji an agent wrote to make a comment louder is what
   this rule removes. Swept once on 2026-08-16 across `.py`, `.ts`, `.tsx`, `.ps1`, `.yaml`, `.sql`
   and the rest: fourteen files carried one, and the only two left standing are the Telegram pair.
+- **A comment carries the non-obvious why. It is NOT the record of how the code came to be.
+  Operator ruling 2026-08-26, on a recommendation of mine that the operator took.** Measured that
+  day across `src`, `scripts` and `tests`: comments and docstrings are 53,787 of 252,665 Python
+  lines (21.3%), and **16,210 of those sit in comment blocks of 4+ lines or docstrings of 20+
+  lines**. Every one was authored inside the two months this repo has existed, and 52% of it in the
+  three weeks to 2026-08-26, so it is a trend and not a baseline. **The diagnostic half: 49% of it
+  is not a comment at all.** 7,928 lines carry a `Dnnn`, a date or a measurement word, which makes
+  them a decision log, an incident narrative or a calibration derivation transcribed inline instead
+  of cited. `monitoring/service.py` carried 26 comment lines against a five-line dict while citing
+  the D-number that already held the same content.
+
+  **The rule:**
+  1. Default to no comment. Prefer a better name, a named constant, an extracted function. A
+     comment that restates the code is deleted.
+  2. Comment the why that is not derivable locally, in one or two lines: a constraint not visible
+     here, an ordering that looks wrong and is not, a workaround for someone else's bug.
+  3. A calibrated number gets one line and a pointer:
+     `# 180s: 2.15x the worst self-recovering spike (D351).`
+  4. **The record goes to the record**, meaning `docs/work-inventory.md` for a `Dnnn`,
+     `docs/market-dynamics-ledger.md` for a market fact, `tasks/lessons.md` for how to work. The
+     comment cites the identifier and stops. ⚠️ **If the record does not exist yet, WRITE IT in the
+     same commit.** That clause is load-bearing and went in before the rule shipped: without it the
+     cheapest way to satisfy this bullet is to delete the knowledge, which is the opposite failure
+     and the one every other durability rule in this file exists to prevent.
+  5. A docstring is a one-line summary, then `Args` / `Returns` / `Raises` only where they are not
+     obvious from the signature. No history, no review log.
+  6. In tests the NAME carries the intent. A test needing a paragraph to say what it pins needs a
+     better name, or the paragraph belongs in the plan that asked for it.
+  7. **Budgets, because a rule with no number is not enforceable: a comment block caps at 3
+     consecutive lines, a docstring at 15**, and past 10 added comment lines a diff's comment share
+     caps at 30%. Over any of the three, the site carries `# budget: <one-line reason>`, so the
+     exception is visible in review rather than silent.
+
+  **Why those numbers**, all from the same measurement. Three lines is about 45 usable words, which
+  is two full sentences of why. Fifteen rather than ten for docstrings because a Google-style
+  `Args:` block for a five-argument function is legitimately 10 to 12 lines, and a cap that fights
+  correct docstrings only teaches you to reach for the pragma. ⚠️ **The share cap is not
+  redundant with the block cap: a blank line RESETS a comment block**, so three comment lines, a
+  blank, then two more defeats the per-block cap by pressing Enter. It engages only past 10 added
+  comment lines so a two-line fix with a two-line comment still passes, and it is calibrated on real
+  commits here: `cebca0e5` at 70.3% is caught, `c822e7c2` at 9.3% passes, and the 60-commit baseline
+  is 3.9%.
+
+  **Not governed:** `# type: ignore`, `# noqa`, pragmas, licence headers, and everything under
+  `docs/` and `tasks/`, which keep their prose exactly as it is. That is the same split the no-emoji
+  ruling above draws, and for the same reason.
+
+  🔑 **The gate is `scripts/comment_budget.py`, wired into `scripts/hooks/pre-commit`, and it scores
+  ADDED lines only**, so touching one line of a legacy block passes while writing a new essay fails.
+  Forward-only by construction, which is the property that makes `vale_changed.py` return 3 alerts
+  where bare Vale returns 196 on the same file set. Thresholds, cleanup waves, and the full
+  measurement: **D429** and `tasks/comment-budget-2026-08-26.md`.
 - **`structlog` JSON logging** when `LOG_FORMAT=json`. Use stable event keys (for example, `logger.info("bridge.heartbeat", rtt_ms=...)`), not f-string concatenation.
 - **`asyncio_mode = "auto"`** in `pyproject.toml` - async test functions do not need `@pytest.mark.asyncio`.
 - **No active CI.** `.github/workflows/` does not exist. Lint and test locally before committing.

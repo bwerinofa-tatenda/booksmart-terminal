@@ -2005,3 +2005,47 @@ that is expected rather than a lapse. `86869d64` and everything after it are unp
 | push is down until the operator says so | `tasks/book-persistence-plan.md`, the push block, which already carried today's lift |
 | the `gh` workaround is declined, not deferred | same block, replacing "left for the operator" with the operator's actual answer |
 | commit cadence unchanged | unchanged, `~/.claude` memory `feedback-commit-and-push-each-task.md` |
+
+## 2026-08-26 - code comments are far too long, and the fix is a budget with a gate
+
+**Ruled**, quoted verbatim in a fence because it is a transcript rather than our prose, and Vale
+would otherwise correct the operator's own sentence:
+
+```text
+I've noticed a trend with the code output from you lately. Your comments are far too long, you are
+explaining research methodology and entire motivations in comments. This is not good software
+engineering practice - I want this to change, its bloating our code and giving us LOC we really
+dont need, lets apply best practices for code comments please - there is no need for an essay as a
+comment
+```
+
+Then, on being handed the measurement and four recommendations: *"ok great ill go with your
+recommendations, implement."*
+
+🔑 **The ruling is the operator's; the four decisions inside it are MINE and are recorded that way,
+per D298.** They ruled that the comments are too long and must change. What they then took were my
+recommendations on the wording, the three thresholds, dropping wave 4 to on-touch, and sweeping
+waves 1 to 3 rather than applying them on touch. Ratifying is not authoring, so if any of those four
+turns out wrong, it is mine.
+
+**Why this needed a register row at all**, given that the substance is in `AGENTS.md` and D429: the
+ruling is a **behavioural** one about how I write, and it names no file. Every other ruling here
+lands on a surface that owns it. This one would otherwise live only in a decision row about
+thresholds, where a reader looking for "what did the operator say about comments" would never find
+it, and the thresholds are the *implementation* of the ruling rather than the ruling itself.
+
+⚠️ **The counterintuitive half, and the reason the standard was written the way it was: the operator
+asked for LESS text, and the honest response includes writing MORE of it, elsewhere.** Half the
+bloat is a record that has a home, so the rule routes it to `docs/work-inventory.md` rather than
+deleting it. A reading of this ruling that only shortens comments and files nothing loses the
+knowledge, which is not what was asked for and is the failure every durability rule here exists to
+prevent. Rule 4's "if the record does not exist, write it in the same commit" clause is that
+protection, and it is mine rather than theirs.
+
+| what was ruled | where it lives now |
+|---|---|
+| code comments carry the why, never the research record | `AGENTS.md`, Conventions, the bullet after the no-emoji ruling |
+| docstring and comment volume is gated, prose stays on convention | `docs/style-guide.md`, the tier D row |
+| the three thresholds and every rejected alternative | **D429** in `docs/work-inventory.md` |
+| the cleanup waves, exclusions, and verification | `tasks/comment-budget-2026-08-26.md` |
+| the pattern to avoid repeating | `tasks/lessons.md`, entry of 2026-08-26 |

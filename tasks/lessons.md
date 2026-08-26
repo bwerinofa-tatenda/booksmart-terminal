@@ -6337,3 +6337,49 @@ tool cannot contradict you, so the label is never checked against the value.
 
 Related: [[feedback-log-progress-for-resume]], [[feedback-no-claim-without-a-command]],
 [[feedback-use-the-existing-instrument]], [[ctime-is-worthless-after-an-edit]].
+
+## 2026-08-26. I was writing the decision log into the code, and every rule in this repo encouraged it
+
+**The operator's words:** *"Your comments are far too long, you are explaining research methodology
+and entire motivations in comments."* The full message is in `tasks/operator-rulings.md`.
+
+**Measured before answering, because the shape of the defect was not what the complaint literally
+said.** Across `src`, `scripts` and `tests`: comments and docstrings are **53,787 of 252,665 Python
+lines, 21.3%**, and **16,210 of those sit in blocks of 4+ comment lines or docstrings of 20+ lines**.
+`git blame` attributes **100% of it to 2026-07 and 2026-08**, and **52% to the three weeks ending
+today**, with today's week already the highest daily rate in the repo's history. So "lately" was
+literally correct and I would not have believed it without the blame pass.
+
+🔑 **The finding that changes what the fix is: 49% of those lines are not comments at all.** 7,928 of
+them carry a `Dnnn`, a date or a measurement word, which makes them a decision log, an incident
+narrative or a calibration derivation **transcribed inline**. The worst single example indicts the
+habit on its own: `monitoring/service.py` carried 26 comment lines against a five-line dict, and the
+comment **cited D351**, which already held the same content. That is not documentation. That is the
+same paragraph in two places, one of which is a trading system.
+
+⚠️ **The uncomfortable half, and the reason this is a lesson rather than a style note: this repo's
+own rules trained it.** `AGENTS.md` requires that a measurement be recorded, that ruled-out causes
+survive, that a stopgap carry an owner, that nothing be re-derived by the next session. Every one of
+those is right. What I did was satisfy them **at the nearest available surface** instead of the
+correct one, because a comment is where I already was and a `Dnnn` row is a second file, a number to
+allocate and a race with the other session. **The rules said "record it" and I heard "record it
+here".** The cost was invisible for two months because each individual paragraph was defensible.
+
+🔑 **The rule: durability is a ROUTING question before it is a length question.** Ask *which file
+owns this sentence*, not *how do I keep it near the code*. The record goes to `docs/work-inventory.md`,
+`docs/market-dynamics-ledger.md` or this file; the comment cites the identifier in one line and
+stops. ⚠️ **And the clause that makes it safe rather than lossy: if the record does not exist yet,
+write it in the same commit.** Without that, the cheapest way to obey a comment budget is to delete
+the knowledge, which is the opposite failure and strictly worse than the bloat.
+
+**The tell to recognise next time, since the paragraphs never feel wrong while you are writing them:
+you are about to type a DATE, a measured number with its derivation, or the words "rejected",
+"refuted" or "we tried" into a `.py` file.** All four are the vocabulary of a decision record. None
+of them describes what the code does. A comment explaining *why this line is here* is one or two
+lines and needs none of that vocabulary; the moment the vocabulary appears, the content has a
+different home.
+
+Gate, thresholds and cleanup: **D429**, `AGENTS.md` Conventions, `tasks/comment-budget-2026-08-26.md`.
+
+Related: [[feedback-no-emoji-in-code]], [[feedback-technical-writing-standard]],
+[[feedback-say-only-what-matters]], [[feedback-finish-it-dont-hand-it-back]].
