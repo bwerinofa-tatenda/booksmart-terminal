@@ -59,6 +59,11 @@ export interface UiSettingsV1 {
   /** per-product EVENTS tape filters (B10/B11), keyed by product id. Optional —
    *  blobs written before the slice existed simply lack it. */
   eventFilters?: Partial<Record<string, ProductEventFilter>>;
+  /** the EVENT_FILTERS_VERSION `eventFilters` was written at. Absent means the blob
+   *  predates this field, which is v1 — and the difference matters, because the
+   *  allowlist in `withEventFilterDefaults` cannot tell a kind added after the blob
+   *  was written from one the operator turned off. Same role as `collapseRev`. */
+  eventFiltersRev?: number;
   peek?: PeekSettings;
   collapse?: CollapseSettings;
   /** collapse schema rev (store/collapse.ts COLLAPSE_REV) — `collapse` is applied

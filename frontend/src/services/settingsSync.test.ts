@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../store/chartSettings';
 import { useCollapseStore } from '../store/collapse';
 import { migrateDrawings, useDrawingsStore } from '../store/drawings';
-import { migrateEventFilters, useEventFiltersStore } from '../store/eventFilters';
+import { EVENT_FILTERS_VERSION, migrateEventFilters, useEventFiltersStore } from '../store/eventFilters';
+import { TAPE_KINDS } from '../features/orderflow/tapeEvent';
 import { useOverlaySettingsStore, withOverlayDefaults } from '../store/overlaySettings';
 import { usePeekStore } from '../store/peek';
 import { useThemeStore } from '../store/theme';
@@ -116,6 +117,52 @@ describe('collectBlob / applyBlob', () => {
       kinds: ['ABSORPTION'],
       side: 'ALL',
       minSize: 0,
+    });
+  });
+
+  /**
+   * P6 review F1. The persisted store migrates v1 to v2 and unions in the kinds
+   * added since, and that guard is mutation-gated — but the SAME selection also
+   * lives in the server blob, and `applyBlob` runs after hydrate with server
+   * winning. Applying an unversioned blob through the plain coercion drops the
+   * new kind, the store subscription then pushes the short set back and persists
+   * it AT VERSION 2, and the migration can never fire again for that operator on
+   * any machine. The feature reads as deployed and the tape is simply empty.
+   *
+   * The sibling `collapse` slice already version-guards its half of the blob
+   * (`applyBlob`, `blob.collapseRev === COLLAPSE_REV`), which is what makes this
+   * a gap rather than a decision.
+   */
+  describe('applyBlob — the server blob must not undo the filter migration', () => {
+    const V1_KINDS = ['ABSORPTION', 'SWEEP', 'LARGE_TRADE', 'LARGE_TRADE_FT', 'LIQUIDITY_MARKER', 'LEVEL_REACTION'];
+
+    it('a blob with no rev is v1-era, so the kinds added since are unioned back in', () => {
+      applyBlob({ version: 1, eventFilters: { gc: { kinds: V1_KINDS } } } as unknown as UiSettingsV1);
+      expect(useEventFiltersStore.getState().get('gc').kinds).toEqual(TAPE_KINDS);
+    });
+
+    it('an empty v1-era selection stays empty — absent really does mean show nothing', () => {
+      applyBlob({ version: 1, eventFilters: { gc: { kinds: [] } } } as unknown as UiSettingsV1);
+      expect(useEventFiltersStore.getState().get('gc').kinds).toEqual([]);
+    });
+
+    it('a current-rev blob is taken at face value, so a deselected kind stays off', () => {
+      applyBlob({
+        version: 1,
+        eventFiltersRev: EVENT_FILTERS_VERSION,
+        eventFilters: { gc: { kinds: V1_KINDS } },
+      } as unknown as UiSettingsV1);
+      expect(useEventFiltersStore.getState().get('gc').kinds).toEqual(V1_KINDS);
+    });
+
+    it('a product absent from the blob keeps its local value rather than resetting', () => {
+      useEventFiltersStore.getState().set('es', { minSize: 42 });
+      applyBlob({ version: 1, eventFilters: { gc: { kinds: V1_KINDS } } } as unknown as UiSettingsV1);
+      expect(useEventFiltersStore.getState().get('es').minSize).toBe(42);
+    });
+
+    it('a pushed blob carries the rev, so the next reader knows what it was written at', () => {
+      expect(collectBlob().eventFiltersRev).toBe(EVENT_FILTERS_VERSION);
     });
   });
 
