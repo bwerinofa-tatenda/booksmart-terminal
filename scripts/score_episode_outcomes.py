@@ -425,7 +425,7 @@ def tally(
                 neighbourhood,
             )
         )
-        if score is None or expected is None or score.outcome is OutcomeVerdict.UNSCORABLE:
+        if not reaches_a_lift(score) or expected is None:
             bucket[2] += 1
             continue
         bucket[3] += expected
@@ -434,6 +434,70 @@ def tally(
         else:
             bucket[1] += 1
     return {k: (int(v[0]), int(v[1]), int(v[2]), v[3]) for k, v in out.items()}
+
+
+def reaches_a_lift(score: object) -> bool:
+    """Whether a row is one of the ones a published lift is computed from.
+
+    The hit and miss columns, and nothing else. Named once and called from the
+    three places that need it, because it is the same rule each time and P5-7
+    was already one instance of this file carrying two implementations of one
+    statistic. They agreed then; that was luck.
+    """
+    return score is not None and score.outcome is not OutcomeVerdict.UNSCORABLE
+
+
+RESOLVABLE_N_EFF = 100.0
+"""Effective n at which a 10 point lift is resolvable at two standard errors.
+
+``SE = sqrt(p(1-p)/n_eff)``, worst case ``p = 0.5``, so ``SE <= 0.05`` needs
+``n_eff >= 100``. P5 review finding P5-6. This is the bar the evidence label
+is set against, and on a single session's tape nothing comes close to it: the
+whole 104-episode run spans 566 minutes, which is about 10 blocks pooled.
+"""
+
+
+def effective_n(
+    scored: list[tuple[Episode, object]],
+    key,
+    horizon: timedelta,
+) -> dict[object, float]:
+    """Independent horizon-length blocks a bucket's episodes could contain.
+
+    Overlapping forward windows drawn from one tape are not independent
+    samples, so the row count overstates what a bucket can resolve, and it
+    overstates it worst exactly where episodes cluster in one move, which is
+    where the largest lifts come from. The bound is the bucket's own span plus
+    one horizon, over the horizon.
+
+    Counts only the rows a lift is computed from, for the same reason
+    ``neighbourhood_widths`` does: an unscorable row that happens to sit six
+    hours away would otherwise hand its bucket resolving power drawn from a
+    row that contributed nothing.
+    """
+    stamps: dict[object, list[datetime]] = defaultdict(list)
+    for episode, score in scored:
+        if reaches_a_lift(score):
+            stamps[key(episode)].append(episode.resolved_at)
+    return {k: (max(v) - min(v) + horizon) / horizon for k, v in stamps.items()}
+
+
+def evidence_label(n_eff: float) -> str:
+    """One of the manual's four labels, derived rather than typed.
+
+    Derived so it cannot go stale against the counts printed beside it, which
+    is the failure mode of a label written by hand into a table. Only two of
+    the four are reachable here: a cell either has enough independent tape to
+    resolve its lift or it does not. ``convention`` and ``mechanism`` describe
+    where a number came from, and every number in this matrix came from the
+    tape.
+
+    The effective n alone decides it. A count of scored rows would be a second
+    term that can never change the answer, because ``effective_n`` is built
+    from exactly the rows the scored count counts, so a bucket with none of
+    them is absent from it and reads zero.
+    """
+    return "measured" if n_eff >= RESOLVABLE_N_EFF else "not measured and it matters"
 
 
 def neighbourhood_widths(
@@ -457,7 +521,7 @@ def neighbourhood_widths(
     """
     out: dict[tuple[str, str], list] = {}
     for episode, score in scored:
-        if score is None or score.outcome is OutcomeVerdict.UNSCORABLE:
+        if not reaches_a_lift(score):
             continue
         cell = (episode.instrument, episode.side)
         span = local_span(samples.get(cell, []), episode.resolved_at, neighbourhood)
@@ -512,12 +576,16 @@ def main() -> None:
 
     scored = score_all(episodes, bars, horizon)
 
-    def emit(title: str, key, headers: list[str], verdicts=DIRECTIONAL):
+    def emit(title: str, key, headers: list[str], verdicts=DIRECTIONAL, *, label=False):
         """One table, biggest bucket first, with its lift over the control.
 
         Split by verdict, always. Every row says which claim it is counting.
+
+        ``label`` adds the effective n and the evidence label 5.5 asks each
+        cell to carry. On the matrix only, which is where the clause puts it.
         """
         counted = tally(scored, keyed(key), samples, neighbourhood)
+        n_eff = effective_n(scored, keyed(key), horizon)
         shown = [kv for kv in counted.items() if kv[0].verdict in verdicts]
         ranked = sorted(
             shown, key=lambda kv: (-(kv[1][0] + kv[1][1]), kv[0].verdict, kv[0].key)
@@ -531,6 +599,11 @@ def main() -> None:
                 str(u),
                 rate(h, h + m),
                 lift(h, h + m, x),
+                *(
+                    [f"{n_eff.get(k, 0.0):.1f}", evidence_label(n_eff.get(k, 0.0))]
+                    if label
+                    else []
+                ),
             ]
             for k, (h, m, u, x) in ranked
         ]
@@ -538,7 +611,16 @@ def main() -> None:
         print(
             table(
                 rows,
-                [*headers, "verdict", "scored", "hit", "unscorable", "rate", "lift"],
+                [
+                    *headers,
+                    "verdict",
+                    "scored",
+                    "hit",
+                    "unscorable",
+                    "rate",
+                    "lift",
+                    *(["n_eff", "label"] if label else []),
+                ],
             )
         )
         return counted
@@ -564,7 +646,10 @@ def main() -> None:
         )
 
     matrix = emit(
-        "## The 5.5 matrix", matrix_key, ["type", "regime", "session", "value"]
+        "## The 5.5 matrix",
+        matrix_key,
+        ["type", "regime", "session", "value"],
+        label=True,
     )
     directional = {k: v for k, v in matrix.items() if is_directional(k.verdict)}
     populated = sum(1 for v in directional.values() if v[0] + v[1])

@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from booksmart.research.episode_outcomes import Bar, OutcomeVerdict
+from booksmart.research.episode_outcomes import Bar, EpisodeScore, OutcomeVerdict
 
 _SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "score_episode_outcomes.py"
 _spec = importlib.util.spec_from_file_location("score_episode_outcomes", _SCRIPT)
@@ -539,11 +539,11 @@ def test_effective_n_counts_blocks_of_tape_not_rows():
         _episode(id=i, resolved_at=T0 + timedelta(minutes=60 * i)) for i in range(3)
     ]
     clustered = [_episode(id=i) for i in range(3)]
-    hit = (None, S.OutcomeVerdict.MISS)
+    miss = EpisodeScore(0.0, OutcomeVerdict.MISS)
 
     key = S.keyed(lambda e: e.episode_type)
-    assert S.effective_n([(e, hit) for e in spread], key, HORIZON).popitem()[1] == 3.0
-    assert S.effective_n([(e, hit) for e in clustered], key, HORIZON).popitem()[1] == 1.0
+    assert S.effective_n([(e, miss) for e in spread], key, HORIZON).popitem()[1] == 3.0
+    assert S.effective_n([(e, miss) for e in clustered], key, HORIZON).popitem()[1] == 1.0
 
 
 def test_an_unscorable_row_does_not_widen_the_effective_n_of_its_bucket():
@@ -551,13 +551,23 @@ def test_an_unscorable_row_does_not_widen_the_effective_n_of_its_bucket():
     bucket with resolving power drawn from a row that contributed nothing."""
     key = S.keyed(lambda e: e.episode_type)
     rows = [
-        (_episode(id=1), (None, S.OutcomeVerdict.MISS)),
+        (_episode(id=1), EpisodeScore(0.0, OutcomeVerdict.MISS)),
         (
             _episode(id=2, resolved_at=T0 + timedelta(hours=6)),
-            (None, S.OutcomeVerdict.UNSCORABLE),
+            EpisodeScore(None, OutcomeVerdict.UNSCORABLE),
         ),
     ]
     assert S.effective_n(rows, key, HORIZON).popitem()[1] == 1.0
+
+
+def test_the_label_turns_measured_exactly_at_the_bar_that_resolves_a_lift():
+    """The bar is P5-6's arithmetic: SE is sqrt(p(1-p)/n_eff), worst case at
+    p = 0.5, so resolving a 10 point lift at two standard errors needs SE at
+    or under 0.05 and therefore n_eff at or over 100. Asserted ON the boundary
+    in both directions, because a threshold checked only far from it does not
+    say where it is."""
+    assert S.evidence_label(S.RESOLVABLE_N_EFF) == "measured"
+    assert S.evidence_label(S.RESOLVABLE_N_EFF - 0.1) == "not measured and it matters"
 
 
 def test_the_matrix_labels_every_cell_and_the_label_is_derived(monkeypatch, capsys):
