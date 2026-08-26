@@ -2944,7 +2944,12 @@ P7's precondition 1**, which was answered off a table that pools three verdicts
 with three different directional meanings. Both reviews died on a spend limit
 before finishing. ✅ **All three P6 findings are now CLOSED, F1 included**, five
 commits with seven mutants applied and seven killed; the table is at NEXT step
-8. Next is P5-F1/F2 in `scripts/score_episode_outcomes.py`, then P5-F6.
+8. ✅ **P5-F1, F2, F3, F4 and F6 are now CLOSED too**, red `b42eb1ca` then green
+`3d7b9d98`, with **11 mutants applied and 11 killed** and the tree restored
+byte-identical afterwards. Only **F5 is deferred**, and deliberately: error
+terms need a decision about effective n under overlapping windows, which is a
+method call rather than a defect. Next is step 9's operator decision, then the
+close-out rows and the re-dispatch.
 Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
@@ -2952,7 +2957,8 @@ this phase carries it to a screen. No detector changes, no ledger changes, no
 new prior.
 
 LAST UPDATED: 2026-08-26, after the three P6 review findings were closed at
-`4283f4de`, `7e0c83d3`, `bbc549ff`, `3156e705` and `b7d158b0`.
+`4283f4de`, `7e0c83d3`, `bbc549ff`, `3156e705` and `b7d158b0`, and five of
+P5's at `b42eb1ca` then `3d7b9d98`.
 
 🔀 **THE PUSH SUSPENSION IS LIFTED and a task ends at the commit AND the push
 again.** Operator ruling relayed by the peer session and verified in the tracked
@@ -3437,11 +3443,45 @@ updated in the same turn:
       publish.
    3. ~~**P6-F3.**~~ **DONE.** One arm, `"EPISODE" in VALID_TOPICS`, matching what
       `test_heat_stream.py` and `test_history_regime_transitions.py` already do.
-   4. ⏳ **IN PROGRESS. P5-F1 and F2**, the driver defects. Split every tally by verdict, hold
-      EXPIRED out of numerator and denominator, and make `complete` a contiguity
-      test rather than a last-stamp test.
-   5. **P5-F6**, which is the root cause of F1 to F4: everything hard went in a
-      file with no test and everything easy went in a file with 26 arms.
+   4. ~~**P5-F1 and F2**, the driver defects.~~ **DONE, and it took F3 and F4
+      with it.** Red `b42eb1ca`, green `3d7b9d98`.
+   5. ~~**P5-F6**~~ **DONE**, in the same pair: `tests/scripts/test_score_episode_outcomes.py`,
+      15 arms.
+
+   ✅ **P5-F1 TO F4 AND F6 ARE CLOSED. 11 mutants applied, 11 killed.**
+
+   | finding | what it was | killed by |
+   |---|---|---|
+   | F1 blocker | three verdicts pooled into one bucket | `keyed` dropping the verdict; `keyed` never passing a tuple through; `is_directional` admitting EXPIRED; the control looked up on the opposite side |
+   | F2 major | `complete` tested the END OF THE DATA, not the window | contiguity dropped; `starts_immediately` dropped; `reaches_horizon` dropped; `BAR` set to two minutes |
+   | F3 major | control measured under a different rule than the episodes | `control_window` back to `bisect_left`; `forward_window`'s end back to `bisect_left` |
+   | F4 major | one-sided neighbourhood at both ends of the sample | the control bounds unpadded |
+
+   **Scope went wider than the step as written, and each widening is a defect
+   the same two functions carried.** F3 and F4 are one line each inside
+   `forward_window` and `control_samples`, which F1 and F2 rewrite anyway;
+   verifying them and leaving them is the shape AGENTS.md forbids.
+   ⚠️ **The review's recommended F1 fix is REFUTED and not taken.** It said to
+   score `INVALIDATED` rows against the OPPOSITE side. `ledger.observe` files
+   the negative weight into `_case(event.side)`, the episode's OWN case, so what
+   the ledger asserts is that the long case is weaker and NOT that the short
+   case is stronger; flipping the side tests a symmetry the ledger declines to
+   make. The row keeps its own side and the READING inverts instead, which the
+   report now says under the matrix. An arm records the decision so it is not
+   silently reversed.
+   🔑 **Two arms exist only because the mutant survived without them**, which is
+   the whole argument for mutating rather than counting: a gap immediately after
+   the resolution (contiguity cannot see it - the bars that come back ARE
+   consecutive and DO reach the horizon), and an episode resolving exactly ON a
+   stamp (off a stamp the two window rules already agree, so the bias is born on
+   the boundary and only an arm sitting on it can see it).
+   🔑 **The report's own print path got an arm too.** The tables are where the
+   split has to survive and printing was the one path nothing pinned; the
+   `keyed`-always-wraps mutant is killed by that arm alone.
+   ⚠️ **Mutated with a BYTE-LEVEL round trip** (read bytes, replace, write,
+   restore), not `Set-Content`, which is what re-encoded two frontend sources in
+   the P6 pass above. `TARGET.read_bytes() == original` is asserted at the end
+   and `git status --porcelain` is empty.
 9. **What is NOT mine**, and it goes to the operator as a decision rather than a
    fix: whether the P5 results document's headline and D418's magnitude stand
    once F1 and F5 are applied. That is a published measurement's interpretation,
