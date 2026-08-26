@@ -1,7 +1,19 @@
 # Absorption / sweep emission-quality fix plan
 
 ```
-STATUS: DEPLOYED and SOAKING, day 1 pre-RTH. Every council finding O1 to
+STATUS: 🔴 SOAKING, AND THE SOAK IS NOW KNOWN TO BE MEASURING A CHANNEL
+  THAT IS DARK BY CONSTRUCTION. DE-26 was answered early from stored
+  history on 2026-08-26T06:35Z: D392's break bands were derived from the
+  ambient 1-minute bar range, while the gate they feed compares a single
+  level's mid displacement from its anchor, and the two differ by 3 to 6
+  times. NQ's band of 95 ticks exceeds its highest observed excursion of
+  62 in 14 days, so NQ cannot emit a sweep at all; ES and GC are
+  near-dark. Criterion 3 fails by construction and criterion 2 is a
+  tautology for IMPACT sweeps. FINISHED BUT UNAPPLIED, awaiting one
+  operator decision, because lowering a break band makes the system more
+  active. The absorption channel is unaffected and still soaking
+  normally. Full record under "DE-26 ANSWERED EARLY" below.
+PRIOR STATUS: DEPLOYED and SOAKING, day 1 pre-RTH. Every council finding O1 to
   O16 and all four scope-review findings are closed, and 60fcb32a is live
   as of 2026-08-25T18:14Z with all gates green. Soak checkpoint 1 taken
   2026-08-26T05:25Z: deploy holding, new code has emitted 18 absorption
@@ -233,6 +245,75 @@ NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
     - First RTH open is 12:20Z today. Hour 13 UTC alone carries 41-60
       sweeps on recent days, so it is the first hour that will produce
       a testable sample. Re-read DE-29 and the HELD rate after it.
+
+  🔴 DE-26 ANSWERED EARLY AND THE ANSWER IS THAT D392'S BANDS ARE
+  DERIVED FROM THE WRONG DISTRIBUTION. Measured 2026-08-26T06:35Z from
+  stored history, which is why it did not need the soak's 3 to 5 days.
+  This is THIS SPRINT'S OWN defect, not an inherited one.
+    - THE DEFECT. D392's rule, as DE-26 states it at
+      work-inventory.md:614, is "break at p90 of active-RTH-minute
+      excursion". That is the AMBIENT 1-MINUTE BAR RANGE, and audit
+      Probe 3 measured its median at ES 8, GC 22, NQ 50 ticks; p90 of
+      it times 0.87 reproduces the shipped 13 / 40 / 95 exactly, so
+      the derivation is confirmed rather than guessed at.
+      But the gate those bands feed, detector.py:321, compares against
+      `(current_mid - candidate.anchor_mid) / tick_size`, which is ONE
+      LEVEL'S MID DISPLACEMENT FROM ITS ANCHOR over that candidate's
+      life. How far the whole market ranges in a minute and how far a
+      single level's mid travels before it resolves are different
+      quantities, and here they differ by 3 to 6 times.
+    - THE MEASUREMENT, over 14 days, on the quantity the gate actually
+      sees. Both tables unioned so swept candidates are not dropped:
+      absorption_events.peak_displacement_ticks for the ones that did
+      not sweep, abs(sweep_events.displacement_ticks) for the ones
+      that did.
+        prod    n   p50   p90    max   shipped break band
+        ES    529   4.0   4.0   15.0   13
+        GC    480   6.0   8.5   41.0   40
+        NQ    343  13.0  15.5   62.0   95
+    - 🔑 THE ROBUST CLAIM, AND IT SURVIVES THE CIRCULARITY BELOW: NQ's
+      break band of 95 ticks EXCEEDS NQ'S HIGHEST OBSERVED EXCURSION OF
+      62 IN FOURTEEN DAYS. No NQ candidate can reach the gate, so NQ's
+      sweep channel is DARK BY CONSTRUCTION, not quiet. ES clears its
+      band once in 529 and GC four times in 480, so both are near-dark
+      at roughly 0.07 and 0.29 events per day. Across all three
+      products, 5 of 1,352 resolved candidates would emit.
+      The tape agrees: ZERO sweeps in the 12 hours since deploy, on any
+      product, which checkpoint 1 attributed to the hour. The hour was
+      a real and sufficient explanation for an overnight window; it is
+      not sufficient for what RTH is about to show.
+    - ⚠️ CRITERION 3 THEREFORE FAILS BY CONSTRUCTION, and the soak as
+      designed would spend 3 to 5 RTH days rediscovering that. Its
+      criterion 3 is "no product's sweep channel goes fully dark for 3
+      consecutive RTH days". ES and NQ cannot pass it.
+    - ⚠️ AND CRITERION 2 IS NEAR-VACUOUS, which is the second thing
+      hiding here. detector.py:321 gates emission on the SAME
+      inequality criterion 2 tests, so for IMPACT sweeps the criterion
+      is a tautology and cannot fail. Its only real content is whether
+      D398 closed the RATIO leak, and RATIO ran 4 events in 14 days,
+      about 0.36 a day. A post-fix zero on that channel needs roughly
+      600 sweeps before it carries information, which at the pre-fix
+      rate of 89 sweeps a day is 7 trading days, not 3 to 5.
+    - ⚠️ WHAT IS NOT ESTABLISHED, stated so the next session does not
+      over-read the table. THE CORRECTED BAND VALUES ARE CIRCULAR. The
+      population above was shaped by the OLD gate: sweeps exist in it
+      because they crossed the old band, and non-sweeping candidates
+      are in absorption_events because they did not. So p90 of that
+      union is not a clean estimate of the true excursion
+      distribution, and "p90 x 0.87 gives ES 3.5, GC 7.4, NQ 13.5"
+      should NOT be shipped as a number merely because it lands near
+      the pre-recalibration 3 / 5 / 12. The MAXIMA are what the claim
+      above rests on, because a gate censors from below and cannot
+      manufacture an excursion that was never observed.
+    - STATUS: FINISHED BUT UNAPPLIED, deliberately, and it is bin 2
+      rather than bin 1. Lowering a break band makes the system MORE
+      ACTIVE, which carries the operator's standing flag, and it would
+      edit config/templates/*.yaml, a live bind mount, while a peer
+      session's build is running. Root cause, measurement and the
+      exact shape of the fix are all above so the decision is one word.
+      NOT ALLOCATED a Dnnn yet: the number belongs to the change when
+      it ships, and this supersedes part of D392 rather than adding to
+      it.
 
   SOAK EVENT 1, 2026-08-26T05:32:00Z: ES AND NQ WERE RECREATED. Not by
   me, and not a deploy. Recorded because it is a discontinuity in the
