@@ -1,0 +1,228 @@
+"""The P5 driver's own tests, which is P5 review F6.
+
+The review's own words for why this file exists: everything hard went into a
+file with no coverage and everything easy went into a file with 26 arms. The
+window arithmetic, the completeness rule, the control's bounds and the pooling
+of three verdicts all live in the driver, and every published number came out
+of it. ``tests/research/test_episode_outcomes.py`` pins the half that did not
+produce the result.
+
+Loaded by path rather than imported, following ``tests/scripts/`` next door.
+Nothing here touches Postgres: ``query`` is the only door to the container and
+no arm goes through it.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from booksmart.research.episode_outcomes import Bar, OutcomeVerdict
+
+_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "score_episode_outcomes.py"
+_spec = importlib.util.spec_from_file_location("score_episode_outcomes", _SCRIPT)
+assert _spec and _spec.loader
+S = importlib.util.module_from_spec(_spec)
+# Registered BEFORE exec: `Episode` is a dataclass, and `dataclasses` resolves a
+# field's type through `sys.modules[cls.__module__]`, which is None for a module
+# loaded by path and never registered. The failure is an AttributeError on
+# NoneType raised from inside dataclasses, naming neither this file nor the
+# script, so it reads as a corrupt dataclass rather than a missing registration.
+sys.modules[_spec.name] = S
+_spec.loader.exec_module(S)
+
+HORIZON = timedelta(minutes=60)
+T0 = datetime(2026, 8, 25, 18, 0, tzinfo=timezone.utc)
+
+
+def _bars(minutes: list[int], *, close: float = 3400.0) -> list[Bar]:
+    """A flat series at the given minute offsets from ``T0``.
+
+    Flat on purpose: every arm here is about which bars are in the window, not
+    about what the price did in them, and a flat series scores MISS so a HIT
+    can only come from a bar deliberately given an excursion.
+    """
+    return [
+        Bar(at=T0 + timedelta(minutes=m), high=close, low=close, close=close)
+        for m in minutes
+    ]
+
+
+def _stamps(series: list[Bar]) -> list[datetime]:
+    return [b.at for b in series]
+
+
+def _episode(**kw) -> S.Episode:
+    base = {
+        "id": 1,
+        "episode_type": "BREAK_ACCEPT",
+        "instrument": "GCZ6",
+        "side": "LONG",
+        "verdict": "PROMOTED",
+        "resolved_at": T0 + timedelta(minutes=30),
+        "session_bucket": "LONDON",
+        "confirmed_regime": "TREND",
+    }
+    return S.Episode(**{**base, **kw})
+
+
+# ── F2: an interior gap must not read as a complete window ───────────────────
+
+
+def test_a_contiguous_hour_is_complete():
+    series = _bars(list(range(121)))
+    _, window, complete = S.forward_window(
+        series, _stamps(series), T0 + timedelta(minutes=30, seconds=20), HORIZON
+    )
+    assert complete is True
+    assert len(window) == 60
+
+
+def test_a_window_with_an_interior_hole_is_not_complete():
+    """The published run's actual shape. The 21:00 hour holds no bars, so a
+    window opened at 20:55 skips straight over it and comes back an hour later
+    with four bars in hand. ``series[start:end]`` returns those four silently
+    and the episode is scored MISS rather than UNSCORABLE, which is the
+    difference between the tape being flat and there being no tape."""
+    series = _bars(list(range(40)) + list(range(50, 121)))  # 40..49 missing
+    _, window, complete = S.forward_window(
+        series, _stamps(series), T0 + timedelta(minutes=30, seconds=20), HORIZON
+    )
+    assert complete is False, f"{len(window)} bars spanning a 10-minute hole"
+
+
+def test_a_window_that_runs_off_the_end_of_the_series_is_not_complete():
+    series = _bars(list(range(61)))
+    _, _, complete = S.forward_window(
+        series, _stamps(series), T0 + timedelta(minutes=30, seconds=20), HORIZON
+    )
+    assert complete is False
+
+
+def test_the_reference_is_the_bar_containing_the_resolution_not_the_next_one():
+    series = _bars(list(range(121)))
+    series[30] = Bar(at=T0 + timedelta(minutes=30), high=1.0, low=1.0, close=1.0)
+    reference, window, _ = S.forward_window(
+        series, _stamps(series), T0 + timedelta(minutes=30, seconds=20), HORIZON
+    )
+    assert reference == 1.0
+    assert window[0].at == T0 + timedelta(minutes=31)
+
+
+# ── F3: the control must be measured under the episode's rule ────────────────
+
+
+def test_the_control_window_is_the_same_length_as_the_episodes():
+    """A control measured under a different rule is not a control. The episode
+    window is the bars in the half-open interval after the resolution instant;
+    the control's reference sits exactly ON a bar stamp, so a rule keyed on
+    ``bisect_left`` gives it one bar fewer and every lift inherits the
+    difference as a positive bias."""
+    series = _bars(list(range(241)))
+    bars = {"GCZ6": series}
+    samples = S.control_samples(bars, HORIZON, T0, T0 + timedelta(minutes=180))
+
+    _, episode_window, _ = S.forward_window(
+        series, _stamps(series), T0 + timedelta(minutes=30, seconds=20), HORIZON
+    )
+    control_at_30 = S.control_window(series, _stamps(series), 30, HORIZON)
+    assert len(control_at_30) == len(episode_window)
+    assert samples[("GCZ6", "LONG")], "the control produced no samples at all"
+
+
+def test_the_control_skips_a_minute_whose_window_has_an_interior_hole():
+    """F2's other half. The completeness check the phase added tests the last
+    stamp of the whole series, so on this data it never fired once on either
+    side and the mechanism is inert against the only gaps the tape has."""
+    series = _bars(list(range(40)) + list(range(50, 241)))
+    samples = S.control_samples(
+        {"GCZ6": series}, HORIZON, T0, T0 + timedelta(minutes=180)
+    )
+    kept = {at for at, _ in samples[("GCZ6", "LONG")]}
+    assert T0 + timedelta(minutes=30) not in kept, "a window spanning the hole was kept"
+    assert T0 + timedelta(minutes=60) in kept, "a clean window after the hole was dropped"
+
+
+# ── F4: the neighbourhood must be two-sided at both ends of the sample ───────
+
+
+def test_the_control_covers_the_neighbourhood_on_both_sides_of_the_sample():
+    """An episode resolving in the first minute of the sample needs control
+    minutes BEFORE it, and the bars were already loaded: ``load`` pads by two
+    hours back and four forward and the bounds then throw that away, so every
+    episode within an hour of either end is scored against a one-sided
+    neighbourhood without anything saying so."""
+    series = _bars(list(range(-120, 241)))
+    lo, hi = T0, T0 + timedelta(minutes=60)
+    samples = S.control_samples({"GCZ6": series}, HORIZON, lo, hi, pad=HORIZON)
+    stamps = {at for at, _ in samples[("GCZ6", "LONG")]}
+    assert min(stamps) <= lo - timedelta(minutes=59)
+    assert max(stamps) >= hi
+
+
+# ── F1: the three verdicts must not pool ─────────────────────────────────────
+
+
+def test_an_expired_episode_is_held_out_of_the_directional_tables():
+    """EXPIRED is the deadline passing with nothing decided. The ledger files
+    it as ``None`` and says in as many words that it says nothing about
+    direction, so asking whether price moved ``side`` afterwards is asking a
+    question the row does not answer. It is counted, separately."""
+    assert S.is_directional("PROMOTED") is True
+    assert S.is_directional("INVALIDATED") is True
+    assert S.is_directional("EXPIRED") is False
+
+
+def test_the_tally_keys_carry_the_verdict_so_the_three_cannot_pool():
+    """The blocker. ``side`` is fixed when the candidate OPENS and rides onto
+    the row unchanged whatever the verdict, so a PROMOTED long and an
+    INVALIDATED long are the same two letters and opposite claims. Pooled, a
+    negative lift is the expected reading of the mixture even for a detector
+    working perfectly."""
+    series = _bars(list(range(241)))
+    bars = {"GCZ6": series}
+    episodes = [
+        _episode(id=1, verdict="PROMOTED"),
+        _episode(id=2, verdict="INVALIDATED"),
+        _episode(id=3, verdict="EXPIRED"),
+    ]
+    scored = S.score_all(episodes, bars, HORIZON)
+    samples = S.control_samples(bars, HORIZON, T0, T0 + timedelta(minutes=180))
+    counted = S.tally(scored, S.keyed(lambda e: e.episode_type), samples, HORIZON)
+
+    assert len(counted) == 3, counted
+    assert {k.verdict for k in counted} == {"PROMOTED", "INVALIDATED", "EXPIRED"}
+    assert all(k.key == ("BREAK_ACCEPT",) for k in counted)
+
+
+def test_an_invalidated_episode_is_scored_on_its_own_side_not_the_opposite():
+    """The review recommended scoring INVALIDATED against the OPPOSITE side.
+    That is not what the ledger asserts and it is not taken: ``observe`` files
+    the negative weight into ``_case(event.side)``, the episode's OWN case, so
+    the claim is that the long case is weaker and NOT that the short case is
+    stronger. Flipping the side would test a symmetry the ledger declines to
+    make. Scored on its own side, the reading is simply inverted: for an
+    INVALIDATED row a lift BELOW the baseline is the detector working."""
+    series = _bars(list(range(241)))
+    series[45] = Bar(at=T0 + timedelta(minutes=45), high=3420.0, low=3400.0, close=3400.0)
+    scored = S.score_all([_episode(verdict="INVALIDATED")], {"GCZ6": series}, HORIZON)
+    (_, score) = scored[0]
+    assert score.outcome is OutcomeVerdict.HIT, "a LONG excursion scored a LONG row"
+
+
+def test_the_expected_rate_uses_the_side_the_row_was_scored_on():
+    """The control is keyed by (instrument, side) and the lift is observed
+    minus expected. A row scored on one side and credited against the other
+    side's baseline would carry the difference between the two baselines as
+    lift, and the two differ here by up to 19 points."""
+    series = _bars(list(range(241)))
+    bars = {"GCZ6": series}
+    scored = S.score_all([_episode(side="SHORT")], bars, HORIZON)
+    samples = S.control_samples(bars, HORIZON, T0, T0 + timedelta(minutes=180))
+    samples[("GCZ6", "LONG")] = [(T0 + timedelta(minutes=m), True) for m in range(120)]
+
+    counted = S.tally(scored, S.keyed(lambda e: e.episode_type), samples, HORIZON)
+    ((_, (_, _, _, expected)),) = counted.items()
+    assert expected == 0.0, "credited against the LONG baseline for a SHORT row"
