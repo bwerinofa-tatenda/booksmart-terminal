@@ -8,8 +8,11 @@ STATUS: DEPLOYED and SOAKING, day 1 pre-RTH. Every council finding O1 to
   events, feed at normal overnight rate by hour-matched control, and
   DE-29 is NOT yet testable (zero sweep denominator). The only remaining
   work is the measurement tranche, which needs 3 to 5 RTH days of tape
-  and cannot be hurried. See NEXT (c).
-LAST UPDATED: 2026-08-26T05:25Z
+  and cannot be hurried. See NEXT (c). A full-stack rebuild from another
+  session lands before 09:00Z and the soak SURVIVES it: the 18 commits
+  it ships touch none of the emission path, checked file by file under
+  SOAK EVENT 3, so emission either side of the image change is poolable.
+LAST UPDATED: 2026-08-26T06:25Z
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
   - This plan written and committed (920ff50a)
@@ -324,6 +327,79 @@ NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
     A per-call or per-row re-read is immune, because CLOCK_REALTIME is
     corrected on resume. Look for the pairing of a single hoisted read
     with a sleep-driven loop, not for the clock call on its own.
+    ✅ CLASS CLOSED between two sessions, 2026-08-26T06:15Z. a4 swept
+    src/ using the pairing test above, grepping the ADVANCE rather than
+    the clock: `base + k * interval` returns two hits, both inside
+    heatmap/sampler.py itself, and `base += interval` returns three,
+    all options strike ladders with no clock in them. Every other
+    monotonic/perf_counter site in src/ is a duration or a timeout with
+    the same clock on both sides, which is the correct use. So the
+    sampler was the ONLY instance and D419 is not a latent class.
+
+  SOAK EVENT 3, 2026-08-26T06:20Z: A FULL-STACK REBUILD IS COMING,
+  INCLUDING GC, and the soak survives it. a4 is deploying before 09:00Z
+  from HEAD 9275a68b. Checked BEFORE it lands rather than after, so the
+  emission counts stay attributable.
+    - WHAT IT SHIPS: 18 commits against the code paths, all of them
+      P4/P5 episode and bias-ledger work plus 96e81429, the D419
+      sampler fix. None of mine; my sprint's code has been in the image
+      since 60fcb32a and I have touched nothing but tasks/ since.
+    - ✅ MY EMISSION PATH IS UNTOUCHED, and this is the fact the soak
+      turns on. The changed-file list holds no
+      indicators/absorption/detector.py, no signals/bias_tracker.py, no
+      ai/mech_dimensions.py and no config/templates/*.yaml. Three
+      shared files DO change and were checked individually rather than
+      waved through, because each can reach the detector:
+        - config.py owns load_absorption_config: its only
+          absorption-flavoured diff lines are an import and a hunk
+          header, both for load_FLOW_absorption_config, a different
+          loader.
+        - main.py constructs the detector at :2542: both hits are
+          context lines in an import block.
+        - products/templates.py adds ONE line, and it is the only
+          genuine addition in the three: `weight_flow_absorption` at
+          :250. Traced rather than assumed from the name: its sole
+          consumer is episodes/ledger.py:41, which maps the case string
+          "FLOW_ABSORPTION" onto it, defaulting 0.08 at :69. It is a
+          bias-ledger WEIGHT, so it is inert twice over, since the
+          ledger itself is log-only on this deploy.
+      🔑 ABSORPTION AND FLOW ABSORPTION ARE TWO SEPARATE PATHS THAT
+      SHARE A PACKAGE AND HALF A NAME, and telling them apart is the
+      whole of this check. They diverge at every level: class
+      AbsorptionDetector (detector.py:106) against FlowAbsorption
+      (flow_absorption.py:75); AbsorptionConfig against
+      FlowAbsorptionConfig (config.py:51); load_absorption_config
+      (config.py:778) against load_flow_absorption_config (:797);
+      constructed at main.py:2542 against :2598; and they write
+      public.absorption_events against
+      booksmart_data.flow_absorption_events. THIS SPRINT OWNS THE
+      FIRST OF EACH PAIR. A grep for "absorption" over a diff matches
+      both, so read the identifier to the end before reading a hit as
+      a hit on this sprint.
+    - CONSEQUENCE, and it is favourable: a full-stack recreate lands
+      pre-RTH and resets all three products together, which REMOVES the
+      day-1 asymmetry recorded under SOAK EVENT 1, where GC had run
+      continuously since 18:13:58Z while ES and NQ restarted at 05:32Z.
+      After this, day 1 starts clean and symmetric on all three.
+      Emission before and after the image change is poolable BECAUSE
+      the path is unchanged; that is what licenses pooling, not the
+      fact that both sides are called day 1.
+    - EXPECT NEW LOG NOISE, not a fault: the rebuild puts P4's bias
+      ledger into production for the first time, log-only. Constructed
+      unconditionally at main.py:2644, fed only behind the
+      EPISODE_LOG_ENABLED subscribe gate at :2664, with
+      episode_emission_enabled defaulting False, so the emission check
+      is evaluated and logged and its answer goes nowhere. New INFO
+      changelog lines on all three products when a case moves.
+    - RUN AFTER IT LANDS, and do not skip it on the strength of the
+      diff above: confirm the four emission-path artefacts are
+      byte-identical in the new image to 60fcb32a, the same way the
+      P4 non-shipment was proved rather than assumed. For each of
+      detector.py, bias_tracker.py and mech_dimensions.py, compare
+      `docker compose exec` sha1 of the in-image file against
+      `git show 60fcb32a:<path> | sed 's/$/\r/' | sha1sum`. The CRLF
+      translation is required or every hash mismatches on line endings
+      alone.
 
 NEXT (b): the deploy question, and it is the OPERATOR'S, not mine.
   RE-MEASURED A THIRD TIME 2026-08-25T16:20Z. Still NOT SAFE, and BOTH
