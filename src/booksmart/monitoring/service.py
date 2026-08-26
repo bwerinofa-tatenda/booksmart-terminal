@@ -1,4 +1,4 @@
-﻿"""MonitoringService â€” asyncio background task for metrics collection and alerting.
+"""MonitoringService — asyncio background task for metrics collection and alerting.
 
 Runs inside the main BookSmart process.  Every 30 s it:
 
@@ -39,10 +39,10 @@ logger = structlog.get_logger(__name__)
 
 
 def _market_open(now: datetime | None = None) -> bool:
-    """Market-hours gate â€” delegates to the ACTIVE product spec (no GC pin)."""
+    """Market-hours gate — delegates to the ACTIVE product spec (no GC pin)."""
     return get_active_product().market_hours.is_open(now)
 
-# â”€â”€ Threshold definitions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Threshold definitions ────────────────────────────────────────────────────
 
 # The one staleness number, shared with the signal loop's emission gate
 # (``main._record_stale_feed_skip``) so that an operator alert and a declined
@@ -190,7 +190,7 @@ _THRESHOLDS: list[dict] = [
         # disconnected or stalled: it had fallen to ~38% of real time under the
         # ES/NQ option chains and was publishing 13,000-15,500 msg/s of
         # increasingly old data. feed.last_tick_age_seconds is the rule that
-        # hurts here â€” it measures how long since a tick ARRIVED, and ticks
+        # hurts here — it measures how long since a tick ARRIVED, and ticks
         # were arriving every 50 microseconds, so it read the healthiest number
         # on the board throughout.
         #
@@ -232,12 +232,12 @@ _THRESHOLDS: list[dict] = [
         # windows the worst gap between consecutive quotes was 15.0s (GCQ6,
         # thin overnight Globex; ES 6.6s, NQ 2.2s). Every gap above 60s that day
         # began within ~100ms across all three products and ended on the same
-        # second â€” a shared-source outage, not market quiet. 120s is 8x the
+        # second — a shared-source outage, not market quiet. 120s is 8x the
         # worst legitimate gap, so an instrument that is merely illiquid cannot
         # trip it. The stamp behind this covers ALL tick types (trade, BBO,
         # book), so a product that simply is not printing still looks fresh.
         #
-        # sustain 0 because the metric IS a duration â€” a 120s age already means
+        # sustain 0 because the metric IS a duration — a 120s age already means
         # 120s of measured silence, and the default 120s sustain would only
         # double-count it. Evaluation still needs two consecutive violating
         # cycles (see _evaluate_thresholds), so this pages at ~150-180s of
@@ -247,7 +247,7 @@ _THRESHOLDS: list[dict] = [
         "value": FEED_STALE_THRESHOLD_SECONDS,
         "severity": "CRITICAL",
         "template": (
-            "FEED STALE: no market data for {value:.0f}s â€” the link is up but "
+            "FEED STALE: no market data for {value:.0f}s — the link is up but "
             "the source is silent; check the Rithmic gateway."
         ),
         "sustain": 0,
@@ -344,7 +344,7 @@ _THRESHOLDS: list[dict] = [
         "value": 0,
         "severity": "WARNING",
         "template": (
-            "BRIDGE FAILOVER: rotated Rithmic gateway ({value:.0f} rotation(s)) â€” "
+            "BRIDGE FAILOVER: rotated Rithmic gateway ({value:.0f} rotation(s)) — "
             "verify feed continuity; regional gateway may be down."
         ),
         "sustain": 0,
@@ -358,7 +358,7 @@ _THRESHOLDS: list[dict] = [
         "severity": "WARNING",
         "template": (
             "BRIDGE BACKPRESSURE: {value:.0f} tick(s) dropped at the NATS publisher "
-            "queue â€” downstream may have gaps; check NATS health."
+            "queue — downstream may have gaps; check NATS health."
         ),
         "sustain": 0,
     },
@@ -388,10 +388,10 @@ _RECONNECT_ALERT_COOLDOWN_SECONDS = 1800  # one rate alert per 30-min window
 # 30s, not the original 5s (bug register S24): the pipeline legitimately takes
 # ~27s (measured: gex_ms=14850 + buckets_ms=12494), it runs every 30 MINUTES
 # (OptionsEngine.PIPELINE_INTERVAL_SEC), and it runs OFF the event loop via
-# asyncio.to_thread â€” a 1.5% duty cycle that costs nothing operationally. A 5s
+# asyncio.to_thread — a 1.5% duty cycle that costs nothing operationally. A 5s
 # ceiling therefore fired on EVERY run, forever; the 10-minute cooldown only
 # capped how fast it spammed. An alert that is always true is worse than no
-# alert, because it trains the operator to ignore the channel â€” the same
+# alert, because it trains the operator to ignore the channel — the same
 # disease as the latched watchdog (S22). This flags a genuine regression in
 # pipeline cost while staying quiet in normal operation.
 _PIPELINE_DURATION_WARN_MS = float(
@@ -518,8 +518,8 @@ class MonitoringService:
         ]
 
         # Alert state tracking
-        self._alert_state: dict[str, datetime] = {}  # key â†’ first-seen UTC
-        self._alert_cooldown: dict[str, datetime] = {}  # key â†’ last-fired UTC
+        self._alert_state: dict[str, datetime] = {}  # key → first-seen UTC
+        self._alert_cooldown: dict[str, datetime] = {}  # key → last-fired UTC
         self._last_threshold_values: dict[str, float] = {}
 
         # True once the options feed has reported connected at least once this
@@ -540,7 +540,7 @@ class MonitoringService:
 
         # Feed-reconnect incident tracking. The cumulative counter is exported
         # as a gauge; the window holds recent reconnect timestamps for the rate
-        # alert. Only reconnect-reason resets feed this â€” roll/daily resets are
+        # alert. Only reconnect-reason resets feed this — roll/daily resets are
         # expected and must never trip the rate alert.
         self._feed_reconnects = 0
         self._reconnect_window: list[datetime] = []
@@ -550,7 +550,7 @@ class MonitoringService:
         self._pgdata_samples: deque[tuple[datetime, int]] = deque()
         self._pgdata_growth_gb_per_day: float = 0.0
 
-    # â”€â”€ Lifecycle â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # ── Lifecycle ─────────────────────────────────────────────────────────
 
     async def start(self) -> None:
         """Send startup message and prepare for collection (loop started externally)."""
@@ -600,10 +600,10 @@ class MonitoringService:
             float(synthetic_trades_written),
         )
 
-    # â”€â”€ Main collection loop (called as asyncio task from main.py) â”€â”€â”€â”€â”€â”€â”€
+    # ── Main collection loop (called as asyncio task from main.py) ───────
 
     async def run_loop(self) -> None:
-        """Infinite collection loop â€” meant to be wrapped in ``asyncio.create_task``."""
+        """Infinite collection loop — meant to be wrapped in ``asyncio.create_task``."""
         # Lag probe lives and dies with the collection loop (2026-06-09
         # slow-consumer incident: event-loop stalls must stay observable).
         self._lag_probe_task = asyncio.create_task(self._lag_probe_loop())
@@ -634,7 +634,7 @@ class MonitoringService:
             if lag_ms > self._lag_max_ms:
                 self._lag_max_ms = lag_ms
 
-    # â”€â”€ Internal: single collection cycle â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # ── Internal: single collection cycle ─────────────────────────────────
 
     async def _collect_cycle(self) -> None:
         now = datetime.now(timezone.utc)
@@ -648,7 +648,7 @@ class MonitoringService:
         await self._collect_db_metric(now)
         self._registry.set_gauge("heartbeat.alive", 1.0)
 
-        # Cumulative reconnect count â€” exported every cycle so it is always
+        # Cumulative reconnect count — exported every cycle so it is always
         # visible (not only on the cycle a reconnect happens to land in).
         self._registry.set_gauge("feed.reconnects", float(self._feed_reconnects))
 
@@ -694,7 +694,7 @@ class MonitoringService:
                 await self._send_heartbeat(now, snapshot)
                 self._last_heartbeat = now
 
-    # â”€â”€ Metric collectors â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # ── Metric collectors ─────────────────────────────────────────────────
 
     def _collect_process_metrics(self) -> None:
         mem_mb = self._process.memory_info().rss / 1024**2
@@ -758,12 +758,12 @@ class MonitoringService:
         if self._feed is not None and hasattr(self._feed, "is_connected"):
             connected = 1.0 if self._feed.is_connected() else 0.0
         else:
-            connected = 1.0  # no feed object â†’ skip; assume OK
+            connected = 1.0  # no feed object → skip; assume OK
         self._registry.set_gauge("feed.connected", connected)
 
         # Data freshness (#119). Read from the accessor rather than get_status()
         # so the staleness alarm's only input does not sit behind the bridge
-        # block's blanket `except Exception: pass` â€” a diagnostic may fail
+        # block's blanket `except Exception: pass` — a diagnostic may fail
         # silently, a CRITICAL alarm may not.
         #
         # No tick yet this process lifetime leaves the tick age at None, and
@@ -807,7 +807,7 @@ class MonitoringService:
                     # this says how much market data was destroyed getting
                     # there. Cumulative per process and exported like
                     # `bridge.reconnects`, so the reading that matters is the
-                    # delta between samples. No threshold â€” D141 measured ES at
+                    # delta between samples. No threshold — D141 measured ES at
                     # the cap on 2.30 % of samples, so any alarm set today would
                     # sit permanently lit; the shape is an operator call.
                     self._registry.set_gauge(
@@ -1011,7 +1011,7 @@ class MonitoringService:
                     )
                     if total_bytes is None:
                         continue
-                    # Unique key per table â€” the registry keys gauges on the key
+                    # Unique key per table — the registry keys gauges on the key
                     # string alone, so a shared "db.hypertable_size" key would
                     # let each table overwrite the previous (only the last
                     # survives). One key per table keeps all series.
@@ -1214,7 +1214,7 @@ class MonitoringService:
             "db.pgdata_days_to_full", free_gb / growth_gb_per_day
         )
 
-    # â”€â”€ Persistence â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # ── Persistence ───────────────────────────────────────────────────────
 
     def _metric_row(self, point) -> SystemMetricModel:
         return SystemMetricModel(
@@ -1235,9 +1235,9 @@ class MonitoringService:
                 except Exception as exc:
                     # One poisoned point must not take the batch down with it
                     # (S39). On 2026-07-24 db.pgdata_bytes crossed 10 GB and
-                    # overflowed numeric(14,4), which failed the whole INSERT â€”
+                    # overflowed numeric(14,4), which failed the whole INSERT —
                     # including the component='heartbeat' row the dead-man
-                    # switch reads (watchdog.py) â€” so the watchdog latched.
+                    # switch reads (watchdog.py) — so the watchdog latched.
                     # Migration 0024 removed that trigger; this removes the
                     # mechanism.
                     logger.warning(
@@ -1251,7 +1251,7 @@ class MonitoringService:
                         # executemany [parameters: ...] list, so with ~30-40
                         # points this is a multi-KB line emitted every 30 s for
                         # as long as the poison persists. The incident this
-                        # guards against WAS disk growth â€” amplifying log
+                        # guards against WAS disk growth — amplifying log
                         # volume on that exact failure is self-defeating. The
                         # per-point line below still names the culprit exactly.
                         error=str(getattr(exc, "orig", exc))[:500],
@@ -1269,7 +1269,7 @@ class MonitoringService:
         common case keeps its single flush and pays no extra round-trip per
         point.
         """
-        # The failed flush aborted the transaction â€” nothing can run until it
+        # The failed flush aborted the transaction — nothing can run until it
         # is rolled back, and that also discards the whole poisoned batch.
         await session.rollback()
 
@@ -1295,14 +1295,14 @@ class MonitoringService:
             failed=failed,
         )
 
-    # â”€â”€ Threshold evaluation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # ── Threshold evaluation ──────────────────────────────────────────────
 
     async def _evaluate_thresholds(self, snapshot: dict[str, float], now: datetime) -> None:
         for rule in self._thresholds:
             key: str = rule["key"]
 
             # The options feed cannot alert until it has been up at least once
-            # this lifetime â€” a cold open / Sunday reopen otherwise looks like a
+            # this lifetime — a cold open / Sunday reopen otherwise looks like a
             # sustained outage from the first cycle.
             if key == "options.connected" and not self._options_seen_connected:
                 self._alert_state.pop(key, None)
@@ -1355,10 +1355,10 @@ class MonitoringService:
                 del self._alert_state[key]
                 self._alert_cooldown[key] = now
             else:
-                # Condition cleared â€” reset tracking
+                # Condition cleared — reset tracking
                 self._alert_state.pop(key, None)
 
-    # â”€â”€ Incident alerting (called from critical reset/reconnect paths) â”€â”€â”€â”€
+    # ── Incident alerting (called from critical reset/reconnect paths) ────
 
     def _safe_alert(self, text: str, *, severity: str) -> None:
         """Deliver a Telegram alert without ever raising into the caller.
@@ -1368,8 +1368,8 @@ class MonitoringService:
         scheduled as a fire-and-forget task; any failure is logged, not raised.
 
         ``severity`` is passed separately rather than baked into ``text`` as a
-        ``"WARNING: "`` prefix. The prefix was not universal â€” the indicator-reset
-        alert never carried one â€” so recovering it by splitting on ``": "`` would
+        ``"WARNING: "`` prefix. The prefix was not universal — the indicator-reset
+        alert never carried one — so recovering it by splitting on ``": "`` would
         have been guesswork on exactly the message that has no severity to find.
         """
         try:
@@ -1483,7 +1483,7 @@ class MonitoringService:
             breakdown=breakdown,
         )
 
-    # â”€â”€ Heartbeat â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # ── Heartbeat ─────────────────────────────────────────────────────────
 
     async def _send_heartbeat(self, now: datetime, snapshot: dict[str, float]) -> None:
         feed_status = "connected" if snapshot.get("feed.connected", 1.0) == 1.0 else "disconnected"
@@ -1518,7 +1518,7 @@ class MonitoringService:
             )
         )
 
-    # â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # ── Helpers ───────────────────────────────────────────────────────────
 
     def _resolve_feed_mode(self) -> str:
         if self._feed is None:
