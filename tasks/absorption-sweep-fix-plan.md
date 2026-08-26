@@ -12,7 +12,10 @@ STATUS: 🔴 SOAKING, AND THE SOAK IS NOW KNOWN TO BE MEASURING A CHANNEL
   tautology for IMPACT sweeps. FINISHED BUT UNAPPLIED, awaiting one
   operator decision, because lowering a break band makes the system more
   active. The absorption channel is unaffected and still soaking
-  normally. Full record under "DE-26 ANSWERED EARLY" below.
+  normally. The one piece of instrumentation that answer needs is
+  committed at 96c6d106 and deliberately UNDEPLOYED; it rides the next
+  deploy rather than costing a recreate mid-soak. Full record under
+  "DE-26 ANSWERED EARLY" below.
 PRIOR STATUS: DEPLOYED and SOAKING, day 1 pre-RTH. Every council finding O1 to
   O16 and all four scope-review findings are closed, and 60fcb32a is live
   as of 2026-08-25T18:14Z with all gates green. Soak checkpoint 1 taken
@@ -24,7 +27,7 @@ PRIOR STATUS: DEPLOYED and SOAKING, day 1 pre-RTH. Every council finding O1 to
   session lands before 09:00Z and the soak SURVIVES it: the 18 commits
   it ships touch none of the emission path, checked file by file under
   SOAK EVENT 3, so emission either side of the image change is poolable.
-LAST UPDATED: 2026-08-26T06:25Z
+LAST UPDATED: 2026-08-26T07:00Z
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
   - This plan written and committed (920ff50a)
@@ -170,9 +173,47 @@ DONE (Phase 4, continued):
     It is a 3-minute window past the 17:30Z pit close on a quiet tape,
     and the detector only logs on a fizzle drop. The soak answers it.
 
+  - ✅ FIZZLE OBSERVABILITY IN THE TREE, 96c6d106. This is the one piece
+    of instrumentation DE-26's answer needs to stop resting on an
+    assumption. `_record_fizzle` logged at DEBUG and `_fizzle_counts` is
+    read by nothing in src/, so in production the entire population of
+    candidates that travelled and emitted nothing left no trace at all.
+    That population is exactly what a break band has to be calibrated
+    against: the emitted half is censored by the very threshold under
+    calibration, so calibrating on it alone is circular. The line is now
+    INFO and carries `peak=` beside `disp=`, because the PEAK excursion
+    is what the break-band gate is a threshold on and the final
+    displacement is not.
+    Red test alone at 619706d7; red reason `no INFO fizzle record for
+    the candidate: []`. Fix and test hardening at 96c6d106.
+    🧪 3 mutations, 3 killed, each confirmed collected: info to debug,
+    peak to final_disp, and dropping the peak field.
+    ⚠️ The hardening was load-bearing, not tidying. In the first draft
+    peak and final_disp were BOTH 4.0, so the peak-to-final_disp mutant
+    would have survived on a tautology and the test could not tell apart
+    the two quantities that are the whole point of the change. The
+    scenario now settles the mid to +3.5t against a +4.0t peak.
+    ⚠️ NOT DEPLOYED, deliberately. Shipping it alone costs a container
+    recreate mid-soak for telemetry only, which breaks the pooling
+    established under SOAK EVENT 3. It rides the next deploy instead.
+    🔬 The assumption it exists to TEST rather than assert: the fizzle
+    buckets omitted from DE-26's percentiles are predominantly
+    low-excursion, so their absence biases those percentiles HIGH, which
+    is conservative against my own conclusion. A fat high-peak fizzle
+    tail in the shipped logs refutes that and moves DE-26's numbers.
+
 NEXT (a): NOTHING RUNNING. The scope review returned and is committed;
   the deploy is done; no subagent, background job or suite is
   outstanding on this sprint.
+
+NEXT (d): ON THE NEXT DEPLOY FROM ANY SESSION, measure the fizzle log
+  volume in its first hour and revert 96c6d106 to DEBUG if it floods.
+  From the host, in PowerShell:
+    docker compose --env-file .env.prod -p booksmart logs --tail 200 booksmart |
+      Select-String "candidate fizzled"
+  Then pull `peak=` off those lines and re-run DE-26's percentiles with
+  the fizzle population INCLUDED. That is what turns DE-26's "not
+  established" clause into a measurement rather than an argument.
 
 NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
   from 2026-08-26, then the measurement tranche (O3, O4, Codex's MAJOR,
