@@ -2935,14 +2935,14 @@ OPEN:
 
 ### P6 PROGRESS (live; update after every step that changes disk)
 
-STATUS: **P6 steps 1 and 2 of 6 done, gate-green and mutation-gated at 9 of 9.
-Step 3 (the history route) is next.** Started 2026-08-26 under the same autonomy release. P6 is
+STATUS: **P6 steps 1, 2 and 3 of 6 done, gate-green and mutation-gated at 16 of
+16. Step 4 (the tape row) is next, and it is the first FRONTEND step.** Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
 this phase carries it to a screen. No detector changes, no ledger changes, no
 new prior.
 
-LAST UPDATED: 2026-08-26, after step 2's mutation pass closed at 6 of 6.
+LAST UPDATED: 2026-08-26, after step 3's mutation pass closed at 7 of 7.
 
 ⚠️ **NONE OF THE P6 COMMITS ARE IN THE RUNNING IMAGE, and P7 turns on this.**
 The 2026-08-26 deploy is stamped `2026-08-26T06:24:58Z` from `98c2488c`, which
@@ -3011,6 +3011,44 @@ Step 2, the serializer and the server wiring:
   alone. **The precedent it improves on is `test_ws_server_wiring_additive`
   (`tests/websocket/test_history_regime_transitions.py:302-309`), which asserts
   membership; REGIME_TRANSITION has the same gap.**
+
+Step 3, the history route:
+
+- `dee864fc` `test(p6): pin the pattern-episodes history route` - RED at 12
+  failed / 62 passed, each arm for its own reason: the store-backed arms raise
+  `unknown_domain`, the projection arm fails to import the normalizer, and the
+  two contract arms fail on the registry set and a `KeyError`. Ten arms on the
+  `test_history_regime_transitions.py` template. The `ws_contract.json` entry
+  is in the RED commit, same reason as step 2.
+- `99487182` `feat(p6): route pattern episodes through get_history` - GREEN.
+  `normalize_pattern_episode_history`, the `_DomainSpec` entry and the
+  `_WIRE_COLUMNS` projection, 82 lines.
+- **Mutation pass 7 of 7 killed**, run against the committed fix so each revert
+  is `git checkout -- src/booksmart/websocket/history_api.py`:
+  **M1** wire key `ts` renamed to `resolved_at` - killed by 5 arms.
+  **M2** cursor `resolved_at` to `opened_at` - killed by 2.
+  **M3** `keying="optional"` plus `product_stamped` to `keying="futures"` -
+  killed by 9, which is the zero-row trap caught rather than shipped.
+  **M4** `level_price` drops `_f` - killed by 2. **M5** the same for
+  `duration_seconds` - killed by 2. **M6** `transitions` dropped from
+  `_WIRE_COLUMNS` - killed by 9. **M7** `opened_at` made to carry
+  `resolved_at` - killed by 2.
+  ⚠️ **Three of those seven first reported ANCHOR NOT UNIQUE (count=0) and were
+  SKIPPED, which is a survivor reported as nothing at all.** The tree is CRLF on
+  disk and the multi-line anchors were written with bare `\n`; the four
+  single-line anchors matched and hid it. A skip line and a kill line sit in the
+  same column of the same output, so the run reads as complete at 4 of 4 rather
+  than as 4 of 7. Any mutation driver that matches text must assert its anchor
+  count and treat a zero as a failure of the driver.
+- Full suite green at `6884 passed, 27 skipped in 604.11s`; ruff clean with
+  `--no-cache`. ⚠️ **The HEAD/porcelain bracket TRIPPED and the run was kept
+  anyway, on a measurement rather than on a judgement call.** HEAD moved
+  `2e90d0fe` to `e03690a7` mid-run. `git diff --name-only` between them returns
+  exactly `tasks/lessons.md`, a peer session's commit, which `pytest tests` does
+  not collect and `ruff check src scripts tests` does not read; and
+  `history_api.py` was last written 09:00:39 against a gate that started
+  09:11:40, so the suite ran the file that is committed. Prove the delta inert
+  or re-run - do not wave it through.
 
 DECIDED (from the reconnaissance, so a resume does not re-derive them):
 
@@ -3094,15 +3132,31 @@ updated in the same turn:
 ~~1. The runner seam.~~ **DONE**, see the three shas above.
 ~~2. The serializer.~~ **DONE**, five shas above. It grew a replay ring, which
    the step as written did not name.
-3. **The history route.** Red: `tests/websocket/test_history_pattern_episodes.py`,
-   on the `test_history_regime_transitions.py` template. Green:
-   `normalize_pattern_episode_history` plus the `_DomainSpec` entry.
+~~3. The history route.~~ **DONE**, `dee864fc` then `99487182`.
 4. **The tape row.** Red: a `tapeEvent.test.ts` arm covering the dedup id, the
    stamp, the verdict-by-side colour rule and the fields string. Green:
    `normEpisode`, `TAPE_KINDS`, `TAPE_KIND_LABEL`.
+   🔑 **Two findings from the step-3 recon that belong to this step rather than
+   to a later sweep.** First, `store/eventFilters.ts:52-65` is
+   `TAPE_KINDS.filter((k) => raw.includes(k))`, so a kind ABSENT from an
+   operator's persisted array reads as deselected rather than as new. EPISODE
+   would therefore ship silently OFF for every existing operator, which is the
+   worst failure available here: the feature looks deployed and shows nothing.
+   The persist config is `{ name: 'bs.eventFilters.v1', version: 1, migrate }`
+   and the migrate ignores its version argument, so the fix is version 2 plus a
+   union of the kinds introduced after v1. Second, `frontend/src/services/mock/
+   fixtures/contract.test.ts:29` and `:34` hardcode `toHaveLength(29)` for both
+   the event enum and the history domains, and `frontend/src/types/history.ts:10`
+   says "the exact 28 keys" and is ALREADY stale by one. Both are part of this
+   edit, not a follow-up.
 5. **The frontend wiring.** `types/events.ts`, `types/history.ts`,
    `services/ws/topics.ts`, the `useTapeLive` subscription list, the
    `useOrderflowHistory` domain list, and the mock fixtures.
+   **The red for this step already exists and is measured**: `npx vitest run` at
+   `99487182` returns `2 failed / 1624 passed` in 205.76s, both in
+   `contract.test.ts`, on the enum-versus-contract set equality (EPISODE from
+   step 2, `pattern_episodes` from step 3). Nothing else on the frontend is red,
+   so that pair is the exact scope this step closes.
 6. **The gate.** `PYTHONPATH=src python -m pytest tests -q`,
    `python -m ruff check --no-cache src scripts tests`, `npm run typecheck`,
    `npx vitest run`, and `python scripts/vale_changed.py` on touched prose.
