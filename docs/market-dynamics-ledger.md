@@ -4816,6 +4816,60 @@ sits beside D387's separate finding that the cross-session ratio of prints per b
 under any uniform resize, and the two together are why resizing keeps failing to solve the problems
 it is reached for.
 
+## 8.21 The chance of travelling a fixed distance in an hour swings from nothing to certainty between adjacent clock hours, so a session-average baseline describes no hour in the session
+
+Measured, 2026-08-26, over 2026-08-25 18:20Z to 2026-08-26 03:46Z, from `public.minute_bars` on all
+three products. For every minute of the window with a full hour of tape after it, the question asked
+is whether maximum favourable excursion over that hour reaches a T3-scale distance, which is
+`3 * min_t1_ticks * tick` from `LOCKED_PRODUCT_PARAMS`: **GC 9.00 points, ES 7.50, NQ 56.25**. No
+condition, no signal, no event. This is the unconditional reach rate of the tape.
+
+Short side, by clock hour. The long side has the same shape with the peak hours swapped.
+
+| hour UTC | GC | ES | NQ |
+|---|---|---|---|
+| 18:00 | 0.0% | 33.3% | 12.8% |
+| 19:00 | 1.7% | 1.7% | 0.0% |
+| 20:00 | 23.7% | 0.0% | 0.0% |
+| 22:00 | 43.3% | 30.0% | 38.3% |
+| 23:00 | **100.0%** | 76.7% | **100.0%** |
+| 00:00 | 70.0% | 63.3% | 70.0% |
+| 01:00 | 5.0% | 0.0% | 0.0% |
+| 02:00 | 86.7% | 0.0% | 0.0% |
+| 03:00 | 29.8% | 0.0% | 0.0% |
+| **session** | **42.0%** | **23.6%** | **26.5%** |
+
+The 21:00 hour is the CME break and holds no bars.
+
+**Three things in that table are worth separating.** The swing is the first: gold runs 0.0% at 18:00
+and 100.0% at 23:00, and the two sit five hours apart in one session. The second is that the session
+figure describes no hour in it: gold's 42.0% is within ten points of exactly one of the nine hours
+measured, and it is the average of a bimodal distribution whose modes are near zero and near one.
+The third is the cross-product synchrony: 23:00 is at or near ceiling on all three at once and 01:00
+through 03:00 is at floor on both index products, so this is not an instrument-specific artifact.
+
+**The mechanism is that the target is fixed and the hour's range is not.** An hour whose entire
+range is smaller than the target cannot produce a hit from any minute inside it, and an hour that
+travels several multiples of the target hits from nearly every minute. Gold's hourly ranges in this
+window run from 1.2 to 31.5 points against a 9.00-point target, which is the same distribution seen
+from the other side.
+
+**The practical consequence is a measurement trap, and it has already fired once.** Any statistic
+that compares an event's forward outcome against a session-average baseline is, to first order,
+measuring which hour the event happened in. Events cluster in time because the conditions that
+produce them cluster in time, so the two are not independent and the error does not average out. On
+the first P5 run this manufactured a **+37 point** lift for one bucket of nineteen episodes, of
+which eighteen sat inside the two hours at the top of that table; against a time-matched control the
+same bucket read +4.3. The rule that follows is that a forward-outcome control has to be measured in
+the neighbourhood of the events it is controlling for, not across the window they were drawn from.
+Recorded as **D418**; the run is `docs/p5-episode-outcome-scores-2026-08-26.md`.
+
+**Not measured and it matters:** this is one session, and a falling one. Whether the bimodality is a
+general property of the tape or a feature of this particular day is exactly what a second and third
+session would settle, and nothing here should be read as a distribution until then. The direction of
+the trap, though, does not depend on the shape: any within-session variation at all makes a flat
+baseline favour whichever hours the events landed in.
+
 **Second finding, on the same rows: bucket-to-bucket persistence differs sharply by product and is
 not ordered by bucket size.** Mean lag-1 persistence of signed pressure reads **NQ 0.1879, ES 0.0572,
 GC 0.0030**. Gold's flow is close to memoryless from one bucket to the next; the Nasdaq's carries a
