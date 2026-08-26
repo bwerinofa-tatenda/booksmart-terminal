@@ -79,14 +79,27 @@ class _StubBook:
 
 
 class _Clock:
-    """A monotonic clock the test advances by hand."""
+    """A monotonic clock the test advances by hand, and the wall clock with it.
 
-    def __init__(self, start: float = 1000.0) -> None:
+    Pass ``epoch_ms=clock.epoch_ms`` to any arm that moves ``now`` by more than
+    ``ColumnSampler._RESYNC_DRIFT_MS``. ``run`` re-anchors its grid when the two
+    clocks disagree, so a hand-advanced monotonic paired with either the real
+    wall clock or a frozen ``epoch_ms`` is an incoherent pair that reads as a
+    host suspend and re-anchors mid-test. A stall advances both clocks, which is
+    what this models; only a suspend advances one.
+    """
+
+    def __init__(self, start: float = 1000.0, epoch_start_ms: int = 1_750_000_000_000) -> None:
         self.now = start
+        self._mono_start = start
+        self._epoch_start_ms = epoch_start_ms
         self.slept: list[float] = []
 
     def monotonic(self) -> float:
         return self.now
+
+    def epoch_ms(self) -> int:
+        return int(self._epoch_start_ms + (self.now - self._mono_start) * 1000)
 
     async def sleep(self, seconds: float) -> None:
         self.slept.append(seconds)
@@ -211,7 +224,7 @@ async def test_a_multi_period_stall_resynchronises_and_emits_one_column() -> Non
         clock.slept.append(seconds)
         clock.now += seconds
 
-    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep)
+    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep, epoch_ms=clock.epoch_ms)
 
     def emit(frame, ts, tier):
         nonlocal stalled
@@ -307,7 +320,7 @@ async def test_the_re_anchor_lands_on_the_slot_it_is_in_not_the_next_one() -> No
         clock.slept.append(seconds)
         clock.now += seconds
 
-    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep)
+    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep, epoch_ms=clock.epoch_ms)
 
     def emit(frame, ts, tier):
         nonlocal stalled
@@ -328,8 +341,18 @@ async def test_the_re_anchor_lands_on_the_slot_it_is_in_not_the_next_one() -> No
     assert len(clock.slept) == 1, "and it samples immediately rather than waiting"
 
 
-async def test_a_host_suspend_does_not_leave_the_grid_behind_the_wall_clock() -> None:
-    """The grid must not slide away from real time when the host sleeps.
+@pytest.mark.parametrize(
+    ("step_ms", "what"),
+    [(600_000, "a ten minute suspend"), (-600_000, "a ten minute step back")],
+)
+async def test_a_wall_clock_step_does_not_leave_the_grid_behind(step_ms, what) -> None:
+    """The grid must not slide away from real time when the wall clock moves.
+
+    Both directions, because they are one guard and it is an absolute value.
+    Forward is the host suspend measured in production. Backward is an NTP step
+    back, which leaves the grid AHEAD and stamps columns in the future; that is
+    the same defect and the same repair, and without this arm the ``abs`` is
+    unpinned.
 
     ``run`` reads the wall clock exactly once, in ``first_ms``, and from then on
     advances the grid by monotonic sleeps alone. Those two clocks are not the
@@ -345,18 +368,17 @@ async def test_a_host_suspend_does_not_leave_the_grid_behind_the_wall_clock() ->
     it. Measured in production on 2026-08-26, GC's stored columns were 11m14s
     early against a predicted 11m14s of monotonic-versus-wall divergence.
 
-    Ten minutes of suspend, injected between the first column and the second.
+    The step is injected between the first column and the second.
     """
     book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
     clock = _Clock()
     mono_start = clock.now
     wall_start = 1_750_000_000_000
-    suspend_ms = 600_000
-    suspended = False
+    stepped = False
 
     def epoch_ms() -> int:
-        slept_through = suspend_ms if suspended else 0
-        return int(wall_start + (clock.now - mono_start) * 1000 + slept_through)
+        moved = step_ms if stepped else 0
+        return int(wall_start + (clock.now - mono_start) * 1000 + moved)
 
     out: list[int] = []
     drifts: list[int] = []
@@ -370,27 +392,28 @@ async def test_a_host_suspend_does_not_leave_the_grid_behind_the_wall_clock() ->
     sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep, epoch_ms=epoch_ms)
 
     def emit(frame, ts, tier):
-        nonlocal suspended
+        nonlocal stepped
         if tier != 0:
             return
         out.append(ts)
         drifts.append(epoch_ms() - ts)
         if len(out) == 1:
-            suspended = True
+            stepped = True
         if len(out) == 4:
             raise _StopRun
 
     with pytest.raises(_StopRun):
         await sampler.run(emit)
 
-    assert len(drifts) >= 2, "the run has to get past the suspend to say anything"
+    assert len(drifts) >= 2, "the run has to get past the step to say anything"
     # A tier-0 row is stamped at its bucket CLOSE, so on time reads as one whole
     # period ahead of the wall clock. Two periods is that, plus room to spare.
     assert abs(drifts[-1]) <= 2000, (
-        f"the grid is {drifts[-1] / 1000:.0f}s from the wall clock after a "
-        f"{suspend_ms / 1000:.0f}s suspend; it reads the wall clock once at "
-        "start and never again, so every stored column is stamped that far out"
+        f"the grid is {drifts[-1] / 1000:.0f}s from the wall clock after "
+        f"{what}; it reads the wall clock once at start and never again, so "
+        "every stored column is stamped that far out"
     )
+    assert sampler.resyncs == 1, "one step, one re-anchor, and it is countable"
 
 
 def test_bucket_spanning_full_downtime_is_absent_not_shifted() -> None:
@@ -1651,7 +1674,7 @@ async def test_one_bad_store_slot_does_not_end_the_column_stream() -> None:
             interval_ms=1000,
             monotonic=clock.monotonic,
             sleep=sleep,
-            epoch_ms=lambda: 1_750_000_000_000,
+            epoch_ms=clock.epoch_ms,
         )
         with pytest.raises(_StopRun):
             await sampler.run(emit)

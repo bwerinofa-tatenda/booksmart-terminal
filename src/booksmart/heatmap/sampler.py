@@ -158,11 +158,23 @@ class ColumnSampler:
         # sampler failing once a minute all day reported zero forever.
         self.failed_slots = 0
 
+        # Public and cumulative for the same reason failed_slots is: a host that
+        # suspends nightly re-anchors nightly, and that is worth being able to
+        # read from outside without parsing logs.
+        self.resyncs = 0
+
     # How often N4's containment breaks its own silence while a failure
     # persists. 1,200 consecutive failed slots is one traceback a minute at
     # 50 ms and one every twenty minutes at 1 Hz, which is the same trade N4
     # made and simply does not stop making it after the first record.
     _RELOG_EVERY_SLOTS = 1200
+
+    # How far the wall clock may move out from under the grid before run()
+    # re-anchors. Not expressed in periods: at 50 ms two periods is 100 ms,
+    # which ordinary scheduling jitter clears, and the check would re-anchor
+    # constantly. Two seconds is above any plausible jitter or NTP slew step
+    # and still bounds the mis-stamp at about one second either way.
+    _RESYNC_DRIFT_MS = 2000
 
     # -- introspection the tests and A4 use -------------------------------
 
@@ -282,6 +294,42 @@ class ColumnSampler:
                 # loop spins on the same already-elapsed target and never awaits.
                 slot_ms = first_ms + k * self._interval_ms
                 k += 1
+                # The grid is anchored to the wall clock ONCE, above, and then
+                # advanced by monotonic sleeps. Those are not the same clock
+                # across a host suspend: monotonic does not tick while the
+                # machine sleeps and realtime is corrected on resume, so the
+                # grid comes back exactly one nap behind and stays there for the
+                # life of the process. None of A-D23's three branches can see
+                # it, because all three compute delay from the monotonic clock
+                # on both sides and so remain perfectly on time by their own
+                # reckoning. The result is not a gap but a silent mis-stamp:
+                # columns keep arriving on cadence, all dated in the past, so
+                # nothing counts short. Measured in production 2026-08-26 at
+                # 11m14s on GC, matching its process clock to the second.
+                #
+                # Re-anchored rather than stamped from the wall clock per slot,
+                # which would give up A-D3's absolute alignment and POC D22's
+                # absolute-target clock to fix a rare event.
+                #
+                # Nothing is emitted for the jump. That is A-D23's own rule for
+                # a re-anchor: the buckets slept through are absent rather than
+                # back-dated. The open tier accumulators need no handling here,
+                # because _accumulate banks each one at its own ts as soon as it
+                # sees a bucket number it is not already holding.
+                epoch_now = self._epoch_ms()
+                drift_ms = epoch_now - slot_ms
+                if abs(drift_ms) >= self._RESYNC_DRIFT_MS:
+                    self.resyncs += 1
+                    logger.warning(
+                        "heatmap sampler re-anchoring, the grid was %.1fs from "
+                        "the wall clock (%d resync(s) this session)",
+                        drift_ms / 1000.0,
+                        self.resyncs,
+                    )
+                    first_ms = ((epoch_now // self._interval_ms) + 1) * self._interval_ms
+                    t0 = self._monotonic() + (first_ms - epoch_now) / 1000.0
+                    k = 0
+                    continue
                 # N4. One bad slot is not a reason to end the stream. Nothing
                 # restarts this task: main.py attaches log_background_task_exception,
                 # which records the death and stops there, so an escaping exception
