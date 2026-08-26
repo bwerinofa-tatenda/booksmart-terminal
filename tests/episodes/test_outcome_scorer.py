@@ -1,0 +1,147 @@
+"""The P5 outcome scorer's arithmetic.
+
+The scorer seeds a calibration table, so a defect here does not crash: it
+produces a number that gets recorded as *measured* and then argued from. These
+arms exist because that failure is silent.
+
+Red before green: written and run against a module that does not exist yet.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from booksmart.episodes.outcomes import (
+    Bar,
+    CellKey,
+    OutcomeVerdict,
+    cell_key,
+    favourable_excursion,
+    score_episode,
+    t3_distance,
+)
+
+_AT = datetime(2026, 8, 25, 19, 30, tzinfo=timezone.utc)
+
+
+def _bar(minute: int, *, high: float, low: float, close: float | None = None) -> Bar:
+    return Bar(
+        at=_AT + timedelta(minutes=minute),
+        high=high,
+        low=low,
+        close=close if close is not None else (high + low) / 2,
+    )
+
+
+class TestT3Distance:
+    """T3 is the shipped minimum-T1 distance tripled, per product."""
+
+    @pytest.mark.parametrize(
+        ("product", "expected"),
+        [("GC", 9.00), ("ES", 7.50), ("NQ", 56.25)],
+    )
+    def test_the_three_shipped_products(self, product: str, expected: float) -> None:
+        assert t3_distance(product) == pytest.approx(expected)
+
+    def test_an_unknown_product_raises(self) -> None:
+        # Silently returning a default would score an unknown product against
+        # gold's distance and report it as measured.
+        with pytest.raises(KeyError):
+            t3_distance("CL")
+
+    def test_the_instrument_resolves_to_its_product(self) -> None:
+        assert t3_distance("GCZ6") == pytest.approx(9.00)
+        assert t3_distance("ESU6") == pytest.approx(7.50)
+        assert t3_distance("NQU6") == pytest.approx(56.25)
+
+
+class TestFavourableExcursion:
+    """Maximum favourable excursion, not the close.
+
+    A target is hit on touch, so a move that reaches T3 and comes all the way
+    back is a HIT. Measuring the close would call it a miss.
+    """
+
+    def test_long_reads_the_highest_high(self) -> None:
+        bars = [_bar(1, high=10.0, low=9.0), _bar(2, high=14.0, low=9.5)]
+        assert favourable_excursion("LONG", 10.0, bars) == pytest.approx(4.0)
+
+    def test_short_reads_the_lowest_low(self) -> None:
+        bars = [_bar(1, high=10.0, low=9.0), _bar(2, high=10.5, low=6.0)]
+        assert favourable_excursion("SHORT", 10.0, bars) == pytest.approx(4.0)
+
+    def test_a_move_that_reaches_and_retraces_keeps_its_excursion(self) -> None:
+        bars = [_bar(1, high=20.0, low=10.0, close=10.0)]
+        assert favourable_excursion("LONG", 10.0, bars) == pytest.approx(10.0)
+
+    def test_an_adverse_move_only_is_zero_not_negative(self) -> None:
+        # The excursion is favourable by definition; the adverse side is a
+        # separate statistic and this one must not go under zero, or a mean
+        # over it stops meaning "how far it got".
+        bars = [_bar(1, high=9.0, low=8.0)]
+        assert favourable_excursion("LONG", 10.0, bars) == pytest.approx(0.0)
+
+    def test_no_bars_is_none_not_zero(self) -> None:
+        # Zero is a measurement. None is the absence of one, and the two must
+        # not pool: an episode with no forward bars did not fail to move.
+        assert favourable_excursion("LONG", 10.0, []) is None
+
+    def test_an_unknown_side_raises(self) -> None:
+        with pytest.raises(ValueError, match="side"):
+            favourable_excursion("FLAT", 10.0, [_bar(1, high=11.0, low=9.0)])
+
+
+class TestScoreEpisode:
+    """The hit rule, on the boundary and one step either side."""
+
+    def test_exactly_at_t3_is_a_hit(self) -> None:
+        # Touch is a hit, so the boundary belongs to HIT.
+        bars = [_bar(1, high=2009.0, low=2000.0)]
+        verdict = score_episode("GCZ6", "LONG", 2000.0, bars)
+        assert verdict.excursion == pytest.approx(9.0)
+        assert verdict.outcome is OutcomeVerdict.HIT
+
+    def test_one_tick_under_t3_is_a_miss(self) -> None:
+        bars = [_bar(1, high=2008.9, low=2000.0)]
+        assert score_episode("GCZ6", "LONG", 2000.0, bars).outcome is OutcomeVerdict.MISS
+
+    def test_one_tick_over_t3_is_a_hit(self) -> None:
+        bars = [_bar(1, high=2009.1, low=2000.0)]
+        assert score_episode("GCZ6", "LONG", 2000.0, bars).outcome is OutcomeVerdict.HIT
+
+    def test_no_forward_bars_is_unscorable(self) -> None:
+        verdict = score_episode("GCZ6", "LONG", 2000.0, [])
+        assert verdict.outcome is OutcomeVerdict.UNSCORABLE
+        assert verdict.excursion is None
+
+    def test_nq_uses_its_own_distance_not_golds(self) -> None:
+        # 10 points is a hit on gold and nowhere near one on NQ. A scorer that
+        # pooled the products would report this as a hit.
+        bars = [_bar(1, high=20010.0, low=20000.0)]
+        assert score_episode("NQU6", "LONG", 20000.0, bars).outcome is OutcomeVerdict.MISS
+
+
+class TestCellKey:
+    """The matrix axes: type, regime, session, position in value."""
+
+    def test_the_four_axes_are_carried(self) -> None:
+        key = cell_key(
+            episode_type="BREAK_ACCEPT",
+            confirmed_regime="TRENDING",
+            session_bucket="NY",
+            value_position="ABOVE",
+        )
+        assert key == CellKey("BREAK_ACCEPT", "TRENDING", "NY", "ABOVE")
+
+    def test_a_missing_axis_becomes_unknown_rather_than_none(self) -> None:
+        # None would collapse into whatever a groupby does with nulls; UNKNOWN
+        # stays visible as its own cell and can be counted.
+        key = cell_key(
+            episode_type="BREAK_ACCEPT",
+            confirmed_regime=None,
+            session_bucket="NY",
+            value_position=None,
+        )
+        assert key.regime == "UNKNOWN"
+        assert key.value_position == "UNKNOWN"

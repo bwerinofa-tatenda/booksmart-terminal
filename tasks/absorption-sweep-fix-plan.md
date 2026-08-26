@@ -1,12 +1,15 @@
 # Absorption / sweep emission-quality fix plan
 
 ```
-STATUS: DEPLOYED and SOAKING. Every council finding O1 to O16 and all four
-  scope-review findings are closed, and 60fcb32a is live as of
-  2026-08-25T18:14Z with all gates green. The only remaining work is the
-  measurement tranche, which needs 3 to 5 RTH days of tape and cannot be
-  hurried. See NEXT (c).
-LAST UPDATED: 2026-08-25T18:22Z
+STATUS: DEPLOYED and SOAKING, day 1 pre-RTH. Every council finding O1 to
+  O16 and all four scope-review findings are closed, and 60fcb32a is live
+  as of 2026-08-25T18:14Z with all gates green. Soak checkpoint 1 taken
+  2026-08-26T05:25Z: deploy holding, new code has emitted 18 absorption
+  events, feed at normal overnight rate by hour-matched control, and
+  DE-29 is NOT yet testable (zero sweep denominator). The only remaining
+  work is the measurement tranche, which needs 3 to 5 RTH days of tape
+  and cannot be hurried. See NEXT (c).
+LAST UPDATED: 2026-08-26T05:25Z
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
   - This plan written and committed (920ff50a)
@@ -180,6 +183,53 @@ NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
       error as "maybe the recorder dropped it" sends you to the
       wrong half, and reading a real zero as "probably my schema
       again" re-checks the query instead of the incident.
+
+  SOAK CHECKPOINT 1, 2026-08-26T05:25Z, T+11h, PRE-RTH. The soak has
+  started and the new code has emitted, but nothing decision-grade has
+  accumulated yet, and the reason is the clock rather than a fault.
+    - Deploy holding: 60fcb32a up 11h, RestartCount 0, infra untouched
+      (timescaledb and nats both at 7 days, so no tape went in a hole).
+    - NEW CODE HAS EMITTED: 18 absorption events post-18:13:58Z across
+      all three products (ES 12, NQ 5, GC 1), 18:35:36Z to 20:02:25Z.
+      All 18 are HELD and one_sided=t, with zero REJECTED. Do NOT read
+      that as a HELD-rate finding: n=18, and the whole window is past
+      the 17:30Z pit close. It is a thing to re-read at RTH, not a
+      result.
+    - ⚠️ DE-29 IS NOT YET TESTABLE, AND THIS IS THE TRAP TO AVOID.
+      Post-deploy RATIO count is 0, which LOOKS like D398 confirmed.
+      It is not: post-deploy sweeps of ANY method are also 0, so the
+      denominator is zero and the count carries no information. The
+      one RATIO row on 08-25 is at 15:38:24Z, which is PRE-deploy and
+      therefore old code. D398 needs a session with IMPACT sweeps
+      firing before its zero means anything.
+    - The absorption/sweep quiet is NORMAL for the hour, established
+      by control rather than assumed. Hour-matched refill_episodes for
+      hours 0-5 UTC: today GC 18 / ES 400 / NQ 16, against 08-25's
+      52 / 340 / 10 and 08-24's 18 / 438 / 8. So the book machinery is
+      running at its usual overnight rate and the feed is fine.
+      Absorption and sweep for hours 0-5 run 0-14 and 0-15 on prior
+      days, and 08-20 was a zero across hours 0-12 in both tables, so
+      today's zero is inside the observed range. A fresh 2000-line ES
+      capture spanning 23:24:07Z to 05:24:59Z holds zero absorption or
+      sweep lines, which agrees with the DB.
+      🔑 The comparison that misleads here, because I made it first:
+      NQ's 16 overnight refills against its ~2775/day total reads as a
+      collapse. It is not. NQ's daily total is almost entirely RTH.
+      Hour-match before alarming.
+    - Errors are 10 across the three product containers (GC 6, ES 3,
+      NQ 3), ALL of them telegram.ext.Updater network-polling
+      exceptions clustered 01:12-02:16Z, plus one "Giving up sending
+      to topic thread 1" on ES. None touch the absorption path. This
+      is the host's known intermittent DNS resolver, already written
+      up in the deploy notes register; it is not this sprint's and not
+      a soak fault.
+    - Episode coupling baseline has MOVED: public.pattern_episodes is
+      104 rows post-deploy, last write 03:47:01Z, against the 0 rows
+      recorded above at deploy time. 0 recorder.batch_write_failed.
+      Their detectors are producing against the new semantics.
+    - First RTH open is 12:20Z today. Hour 13 UTC alone carries 41-60
+      sweeps on recent days, so it is the first hour that will produce
+      a testable sample. Re-read DE-29 and the HELD rate after it.
 
 NEXT (b): the deploy question, and it is the OPERATOR'S, not mine.
   RE-MEASURED A THIRD TIME 2026-08-25T16:20Z. Still NOT SAFE, and BOTH
