@@ -106,3 +106,51 @@ describe('migrateEventFilters', () => {
     expect(migrateEventFilters({ nope: 1 }).byProduct.nq).toEqual(EVENT_FILTER_DEFAULTS);
   });
 });
+
+/**
+ * A kind introduced AFTER a blob was persisted is not a deselected kind (§5 P6
+ * step 4). `withEventFilterDefaults` allowlists with `TAPE_KINDS.filter((k) =>
+ * raw.includes(k))`, so a v1 array written before EPISODE existed cannot contain
+ * it and the kind arrives switched OFF for every existing operator. That is the
+ * worst failure shape available here: the tape looks deployed and shows nothing,
+ * with no error to grep for. The persist version is what separates "did not
+ * exist" from "turned off", so the migration has to read it.
+ */
+describe('migrateEventFilters — a kind added after v1 is ON, not deselected', () => {
+  it('a v1 blob gains EPISODE, in TAPE_KINDS order', () => {
+    const out = migrateEventFilters(
+      { byProduct: { gc: { kinds: ['SWEEP'], side: 'ALL', minSize: 0 } } },
+      1,
+    );
+    expect(out.byProduct.gc.kinds).toEqual(['SWEEP', 'EPISODE']);
+  });
+
+  it('a deliberately EMPTY selection stays empty', () => {
+    // The one case where absent really does mean "show me nothing". Unioning a
+    // kind into it would resurrect a selection the operator cleared on purpose,
+    // and the existing arm above rules that an empty array is preserved.
+    const out = migrateEventFilters({ byProduct: { gc: { kinds: [] } } }, 1);
+    expect(out.byProduct.gc.kinds).toEqual([]);
+  });
+
+  it('a current-version blob is left exactly as stored', () => {
+    const out = migrateEventFilters(
+      { byProduct: { gc: { kinds: ['SWEEP'], side: 'ALL', minSize: 0 } } },
+      2,
+    );
+    expect(out.byProduct.gc.kinds).toEqual(['SWEEP']);
+  });
+
+  it('the store persists at version 2 and hands the version to the migration', () => {
+    // The load-bearing arm. A migration that reads the version is inert if the
+    // persist config drops it on the way in, which is exactly what the v1 lambda
+    // did, and nothing above would notice.
+    const opts = useEventFiltersStore.persist.getOptions();
+    expect(opts.version).toBe(2);
+    const migrated = opts.migrate?.(
+      { byProduct: { gc: { kinds: ['SWEEP'], side: 'ALL', minSize: 0 } } },
+      1,
+    ) as { byProduct: Record<string, ProductEventFilter> };
+    expect(migrated.byProduct.gc.kinds).toContain('EPISODE');
+  });
+});

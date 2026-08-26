@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeTapeEvent, sortTapeNewestFirst, type TapeEvent, type TapeKind } from './tapeEvent';
+import {
+  TAPE_KINDS,
+  TAPE_KIND_LABEL,
+  normalizeTapeEvent,
+  sortTapeNewestFirst,
+  type TapeEvent,
+  type TapeKind,
+} from './tapeEvent';
 
 const D = 1; // GC decimals
 
@@ -155,6 +162,108 @@ describe('normalizeTapeEvent — the six wire shapes + D-H9 dedup ids', () => {
     const live = norm('ABSORPTION', { timestamp: 1, price_level: 2650.5, volume: 5, side: 'BUY', price_impact: 0 }, 1);
     const hist = norm('ABSORPTION', { timestamp: 1, price_level: 2650.5, volume: 5, side: 'BUY', price_impact: 0 }, 2);
     expect(live.id).toBe(hist.id);
+  });
+});
+
+/**
+ * EPISODE, the seventh kind (§5 P6 step 4). The wire shape is
+ * `websocket/serializers.serialize_episode` minus `eventType` for the live frame
+ * and `history_api.normalize_pattern_episode_history` for the replayed one; the
+ * two are field-identical on purpose, so one normalizer serves both.
+ */
+describe('normalizeTapeEvent — EPISODE, the seventh kind', () => {
+  const OPENED = '2026-06-20T11:57:00+00:00';
+  const RESOLVED = '2026-06-20T12:00:00+00:00';
+
+  /** A resolved episode as it arrives, stamp already coerced to epoch seconds. */
+  function episode(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      ts: 6000,
+      instrument: 'GCQ6',
+      episode_type: 'STOP_RUN_RECLAIM',
+      side: 'LONG',
+      level_price: 2348,
+      verdict: 'PROMOTED',
+      opened_at: OPENED,
+      duration_seconds: 180,
+      session_bucket: 'NEW_YORK',
+      instant_regime: 'TRENDING_LONG',
+      confirmed_regime: 'DRIFT_LONG',
+      transitions: [
+        ['SWEPT', OPENED],
+        ['RECLAIMED', RESOLVED],
+      ],
+      ...overrides,
+    };
+  }
+
+  it('EPISODE is a tape kind and carries a rail label', () => {
+    expect(TAPE_KINDS).toContain('EPISODE');
+    expect(TAPE_KIND_LABEL.EPISODE).toBe('EPISODE');
+  });
+
+  it('PROMOTED LONG: bull, badge is the episode_type, size-less, id=ts+level+type', () => {
+    const ev = norm('EPISODE', episode());
+    expect(ev.ts).toBe(6000);
+    expect(ev.px).toBe(2348);
+    expect(ev.size).toBeNull(); // size-less → always passes the MIN SIZE filter
+    expect(ev.side).toBe('LONG');
+    expect(ev.id).toBe('6000+2348+STOP_RUN_RECLAIM');
+    expect(ev.badgeLabel).toBe('STOP_RUN_RECLAIM');
+    expect(ev.badgeVariant).toBe('bull');
+    expect(ev.terminal).toBeNull();
+    expect(ev.bold).toBe(false);
+    expect(ev.fields).toBe('STOP_RUN_RECLAIM LONG · PROMOTED @ 2348.0 · 3m00s · SWEPT→RECLAIMED');
+  });
+
+  it('PROMOTED SHORT → bear', () => {
+    const ev = norm('EPISODE', episode({ side: 'SHORT', episode_type: 'FAILED_BREAKOUT' }));
+    expect(ev.badgeVariant).toBe('bear');
+    expect(ev.id).toBe('6000+2348+FAILED_BREAKOUT');
+  });
+
+  it('INVALIDATED and EXPIRED are neutral whatever the side', () => {
+    // episodes/events.py rules that INVALIDATED "counts against the pattern" —
+    // against the pattern, not in favour of the other side. Painting an
+    // invalidated LONG bear would read as a short signal the detector never gave.
+    for (const side of ['LONG', 'SHORT']) {
+      expect(norm('EPISODE', episode({ side, verdict: 'INVALIDATED' })).badgeVariant).toBe('neut');
+      expect(norm('EPISODE', episode({ side, verdict: 'EXPIRED' })).badgeVariant).toBe('neut');
+    }
+  });
+
+  it('the colour rule is the EPISODE one, not the shared BUY/SELL one', () => {
+    // The control. `sideVariant` regexes buy/sell, and `side` here is LONG/SHORT,
+    // so reusing it would return neut for every episode ever emitted — a whole
+    // tape kind rendered grey, looking deliberate. Same payload side through a
+    // kind that DOES use the shared rule, to prove the difference is the rule.
+    expect(norm('EPISODE', episode({ side: 'LONG' })).badgeVariant).toBe('bull');
+    const shared = norm('ABSORPTION', {
+      timestamp: 6000, price_level: 2348, volume: 10, side: 'LONG', price_impact: 0,
+    });
+    expect(shared.badgeVariant).toBe('neut');
+  });
+
+  it('a sub-minute episode reports seconds; an absent duration is an em dash', () => {
+    expect(norm('EPISODE', episode({ duration_seconds: 45 })).fields).toContain('· 45s ·');
+    expect(norm('EPISODE', episode({ duration_seconds: 3661 })).fields).toContain('· 61m01s ·');
+    expect(norm('EPISODE', episode({ duration_seconds: null })).fields).toContain('· — ·');
+  });
+
+  it('an absent or empty phase chain renders an em dash rather than throwing', () => {
+    expect(norm('EPISODE', episode({ transitions: [] })).fields).toMatch(/· —$/);
+    expect(norm('EPISODE', episode({ transitions: null })).fields).toMatch(/· —$/);
+    expect(norm('EPISODE', episode({ transitions: 'nonsense' })).fields).toMatch(/· —$/);
+  });
+
+  it('returns null when id-critical fields are missing', () => {
+    expect(normalizeTapeEvent('EPISODE', episode({ ts: undefined }), D)).toBeNull();
+    expect(normalizeTapeEvent('EPISODE', episode({ level_price: undefined }), D)).toBeNull();
+    expect(normalizeTapeEvent('EPISODE', episode({ episode_type: undefined }), D)).toBeNull();
+  });
+
+  it('the id is stable across live vs history (decimals-independent)', () => {
+    expect(norm('EPISODE', episode(), 1).id).toBe(norm('EPISODE', episode(), 2).id);
   });
 });
 
