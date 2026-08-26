@@ -20,7 +20,9 @@ the whole way a miss, which is not what a target ladder means.
 
 **UNSCORABLE is not MISS.** An episode with no forward bars did not fail to
 move; nothing is known about it. Pooling the two would drag every hit rate
-toward zero by however much of the window sits past the end of the data.
+toward zero by however much of the window sits past the end of the data. The
+same applies to an episode whose horizon is only partly stored, which is every
+episode resolved inside the last hour.
 """
 
 from __future__ import annotations
@@ -114,15 +116,32 @@ def favourable_excursion(
 
 
 def score_episode(
-    instrument: str, side: str, reference: float, bars: Sequence[Bar]
+    instrument: str,
+    side: str,
+    reference: float,
+    bars: Sequence[Bar],
+    *,
+    window_complete: bool = True,
 ) -> EpisodeScore:
-    """Score one episode. Touching T3 is a HIT, so the boundary belongs to HIT."""
+    """Score one episode. Touching T3 is a HIT, so the boundary belongs to HIT.
+
+    ``window_complete`` is False when the forward horizon runs past the end of
+    the stored tape, which is true of every episode resolved inside the last
+    hour. The asymmetry is deliberate: a HIT stands, because nothing the
+    missing tail could contain takes a touch back, but a not-yet-hit episode is
+    UNSCORABLE rather than MISS. Calling it a MISS would score the clock rather
+    than the market, and it would bias downward exactly the cells the newest
+    tape fills.
+    """
     t3 = t3_distance(instrument)
     excursion = favourable_excursion(side, reference, bars)
     if excursion is None:
         return EpisodeScore(None, t3, OutcomeVerdict.UNSCORABLE)
-    outcome = OutcomeVerdict.HIT if excursion >= t3 else OutcomeVerdict.MISS
-    return EpisodeScore(excursion, t3, outcome)
+    if excursion >= t3:
+        return EpisodeScore(excursion, t3, OutcomeVerdict.HIT)
+    if not window_complete:
+        return EpisodeScore(excursion, t3, OutcomeVerdict.UNSCORABLE)
+    return EpisodeScore(excursion, t3, OutcomeVerdict.MISS)
 
 
 def cell_key(
