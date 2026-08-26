@@ -7,7 +7,7 @@ instead of waiting on a deploy and a soak.
 
 ## STATUS
 
-- **STATUS:** harness built, tested and committed; NQ measurement extraction running
+- **STATUS:** harness done; NQ and GC measured, ES extraction running
 - **LAST UPDATED:** 2026-08-26
 - **DONE:**
   - `a2551993` spec (this file).
@@ -25,16 +25,51 @@ instead of waiting on a deploy and a soak.
     what makes a multi-day window affordable against a database that is mid-soak.
   - Front-month instruments carrying live tape over 10 days: `ESU6` 3,442,577 trades, `NQU6`
     1,988,020, `GCZ6` 652,665.
-- **NEXT:** background extraction `bu0cw0tx7` is running the NQU6 per-trade mid pull.
-  - **Writes:** `<scratchpad>/nq_bbo.csv`, errors to `nq_err.txt`.
-  - **Scope:** `NQU6`, `source='live'`, 2026-08-24T00:00Z to 2026-08-26T00:00Z, ~951,653 probes,
-    bounded by `SET statement_timeout='1500s'` and a 10-minute lookback per probe.
-  - **Trades side already extracted:** `<scratchpad>/nq_trades.csv`, 951,653 rows.
-  - **Did it leave anything behind:** `wc -l <scratchpad>/nq_bbo.csv` against the trades count; the
-    two must match. If the query was killed, the CSV is short or holds an error string rather than
-    being absent, so check the tail, not the existence.
-  - **Then:** `python scripts/replay_absorption_offline.py --product nq --instrument NQU6 --trades
-    <scratchpad>/nq_trades.csv --bbo <scratchpad>/nq_bbo.csv`, then the same for ES and GC.
+### Results, 2026-08-24T00:00Z to 2026-08-26T00:00Z, `source='live'`
+
+| | GC (GCZ6) | NQ (NQU6) | ES (ESU6) |
+|---|---|---|---|
+| `break_band_ticks` | 40 | 95 | 13 |
+| `hold_band_ticks` | 6 | 13 | 2 |
+| trades replayed | 300,816 | 951,653 | pending |
+| resolved candidates | 210 | 232 | pending |
+| peak p50 | 23.0 | 37.0 | |
+| peak p90 | 41.0 | 76.0 | |
+| peak p95 | 43.0 | 95.5 | |
+| peak p99 | 59.5 | 101.5 | |
+| peak max | 71.5 | 147.5 | |
+| **band's own percentile** | **~p88** | **~p95** | |
+| peak cleared the band | 39 (18.6%) | 14 (6.0%) | |
+| IMPACT / REJECTED | 19 / 17 | 5 / 8 | |
+| HELD (upper bound) | 50 | 51 | |
+| FIZZLE | 124 | 168 | |
+| total emissions | 86 | 64 | |
+
+**DE-26 is REFUTED and my own prediction with it.** The spec predicted NQ's p99 below its 95-tick
+band, so the sweep channel would be dark by construction. Measured p99 is **101.5** and the max is
+**147.5 in two days**, which also contradicts the "62 ticks in 14 days" figure DE-26 rested on. NQ
+emits: 5 IMPACT and 8 REJECTED over the window.
+
+**The harness validates internally, which is worth keeping as the check to re-run.** NQ: 14 candidates
+cleared the band, 1 was a `mixed-break`, and 14 - 1 = 13 = 5 IMPACT + 8 REJECTED exactly. GC: 39
+cleared, 2 `mixed-break`, 1 that broke while mixed and came back one-sided to finalise as
+`in-band-no-hold`, leaving 36 = 19 + 17. Both close against the taxonomy at `detector.py:545-560`.
+
+**`refill-fail` is 0 in both products, which confirms limit 2 empirically.** That branch needs a
+non-None `refill_ratio`, and replay never has one, so it is unreachable here. HELD is therefore an
+upper bound in both columns; IMPACT and REJECTED are faithful.
+
+- **NEXT:** background extraction `b2863ou2j` is running the ESU6 per-trade mid pull.
+  - **Writes:** `<scratchpad>/es_bbo.csv`, errors to `es_err.txt`.
+  - **Scope:** `ESU6`, `source='live'`, same window, ~1,599,000 probes, bounded by
+    `SET statement_timeout='2400s'` and a 10-minute lookback per probe.
+  - **Trades side already extracted:** `<scratchpad>/es_trades.csv`, 1,599,000 rows.
+  - **Did it leave anything behind:** `wc -l <scratchpad>/es_bbo.csv` against the trades count; the
+    two must match. A killed query leaves a SHORT file or an error string, not an absent one, so
+    check the tail rather than existence.
+  - **Then:** `python scripts/replay_absorption_offline.py --product es --instrument ESU6 --trades
+    <scratchpad>/es_trades.csv --bbo <scratchpad>/es_bbo.csv`, then write all three distributions
+    into `docs/market-dynamics-ledger.md` and put the band recommendation to the operator.
 - **DECIDED:**
   - Drive the **real** `AbsorptionDetector`, never a SQL re-implementation of candidate formation.
   - Run on the **host** against the current tree, not inside the container. The image is 11-12
