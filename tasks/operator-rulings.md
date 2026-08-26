@@ -1943,3 +1943,27 @@ lessons entry.
 
 **Second half of the ruling:** run the 10-day measure. Dispatched the same turn; the running
 extraction is logged in `tasks/absorption-replay-harness.md`'s STATUS block.
+
+## 2026-08-26 - push is down again until the operator logs back in
+
+*"Also, you wont be able to push for a while, I will let you know when I log back in"*, given the same
+day as the lifting above and reversing its practical effect. **This is the THIRD state of this
+question in one day** and the three are easy to collapse, so they are named apart: 2026-08-25
+suspended it as a rule; earlier today lifted it because the remote was back; this suspends it again
+because the **transport** is down and the operator is the one who restores it.
+
+🔑 **It is a resolution, not a new prohibition, and that is the part a resume needs.** I had surfaced
+the `gh` account failure to them as an open decision, with the note that the repo-local escape is
+closed and the choice is the global default account or a different credential helper. This answers it:
+**do not take the `gh auth switch` workaround, do not chase it, wait for their signal.** A session that
+reads only the words could take it as a bare instruction and go looking for a way to comply anyway,
+which is exactly what the workaround offers and exactly what is being declined.
+
+**Commit at the same cadence.** Nothing about the commit rule changes; commits accumulate locally and
+that is expected rather than a lapse. `86869d64` and everything after it are unpushed by design.
+
+| what was ruled | where it lives now |
+|---|---|
+| push is down until the operator says so | `tasks/book-persistence-plan.md`, the push block, which already carried today's lift |
+| the `gh` workaround is declined, not deferred | same block, replacing "left for the operator" with the operator's actual answer |
+| commit cadence unchanged | unchanged, `~/.claude` memory `feedback-commit-and-push-each-task.md` |

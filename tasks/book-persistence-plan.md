@@ -880,6 +880,16 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       **Left for the operator**, with the note that the repo-local form does not work here: setting
       `credential."https://github.com".username` makes gh 2.67.0's helper return nothing and git then
       dies on `could not read Password ... terminal prompts disabled`.
+      🔴 **THE OPERATOR ANSWERED THE SAME DAY AND PUSH IS DOWN UNTIL THEY SAY OTHERWISE:** *"Also, you
+      wont be able to push for a while, I will let you know when I log back in"*. **So the `gh auth
+      switch` workaround is DECLINED rather than deferred** - do not take it, do not chase it, and do
+      not read the words as a bare "you cannot push" that a workaround would satisfy, because the
+      workaround is precisely what is being declined. Wait for their signal. ⚠️ **This is the THIRD
+      state of this question in one day and they collapse easily, so keep them apart:** 08-25
+      suspended push as a RULE, this morning lifted it because the remote was back, and this suspends
+      it again because the TRANSPORT is down and the operator is the one who restores it. The register
+      entry is `tasks/operator-rulings.md`, 2026-08-26, "push is down again until the operator logs
+      back in".
       📌 **So commits accumulate locally and that is expected, not a lapse.** Keep committing at the
       same cadence; a push that rides along on another session's account is not verification of
       anything past what that session measured.
