@@ -75,4 +75,15 @@ describe('applyTapeFilter — EPISODE side is LONG/SHORT, not BUY/SELL', () => {
   it('side ALL keeps both', () => {
     expect(applyTapeFilter(episodes, defaultTapeFilter())).toHaveLength(2);
   });
+
+  // The alias table is keyed uppercase and sits BEHIND `passesSide`'s pre-existing
+  // case fold, so the fold is now load-bearing for the mapping and not only for the
+  // literal BUY/SELL compare. Nothing on the wire ships a lower-case side today;
+  // what this pins is that the function is case-insensitive whoever feeds it.
+  // Found by mutation: dropping `.toUpperCase()` survived the three arms above.
+  it('the mapping is case-insensitive', () => {
+    const lower = [ev({ kind: 'EPISODE', side: 'long', size: null })];
+    expect(applyTapeFilter(lower, { ...defaultTapeFilter(), side: 'BUY' })).toHaveLength(1);
+    expect(applyTapeFilter(lower, { ...defaultTapeFilter(), side: 'SELL' })).toHaveLength(0);
+  });
 });
