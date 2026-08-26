@@ -259,3 +259,8 @@ docs/archive/*
 # `!docs/*-review.md` glob above and written explicitly anyway, so the path is
 # legible in this file rather than only via a wildcard.
 !docs/p6-tape-phase-review.md
+# Leg A's continuation, which finished the two axes leg A never began. This line
+# is NOT redundant with the `!docs/*-review.md` glob: that pattern requires the
+# name to END in `-review.md`, and this one ends in `-rev2.md`, so without this
+# line the file is ignored.
+!docs/p6-tape-phase-review-rev2.md
