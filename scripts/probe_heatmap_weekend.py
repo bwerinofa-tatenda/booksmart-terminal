@@ -50,7 +50,7 @@ from datetime import datetime, timezone
 
 import websockets
 
-from booksmart.heatmap.column import decode_header
+from booksmart.heatmap.column import HEADER_SIZE, decode_header
 from booksmart.websocket.auth import issue_session_token
 
 WS_URL = os.environ.get("PROBE_WS_URL", "ws://127.0.0.1:8765")
@@ -180,6 +180,13 @@ async def _read_window(instrument: str, from_ms: int, to_ms: int) -> dict:
     level_counts: list[int] = []
     dropped_total = 0
     undecodable = 0
+    # Goal criterion 9's three outcomes are not separable from level_count
+    # alone: a book that FREEZES and a book that keeps updating both report a
+    # steady non-zero count. What separates them is whether the levels change,
+    # so the body of each frame is hashed with its header timestamp removed and
+    # the repeats are counted. A long identical run over a closed session is
+    # the "frozen wall" signature and is the only one that needs a decision.
+    body_hashes: list[str] = []
     for epoch_ms, frame in columns:
         digest.update(str(epoch_ms).encode("ascii"))
         digest.update(frame)
@@ -191,6 +198,15 @@ async def _read_window(instrument: str, from_ms: int, to_ms: int) -> dict:
             continue
         level_counts.append(header.level_count)
         dropped_total += header.dropped
+        body_hashes.append(hashlib.sha256(frame[HEADER_SIZE:]).hexdigest())
+
+    longest_run = 0
+    current_run = 0
+    previous = None
+    for body in body_hashes:
+        current_run = current_run + 1 if body == previous else 1
+        longest_run = max(longest_run, current_run)
+        previous = body
 
     level_counts.sort()
     return {
@@ -211,6 +227,8 @@ async def _read_window(instrument: str, from_ms: int, to_ms: int) -> dict:
         "level_count_median": level_counts[len(level_counts) // 2] if level_counts else None,
         "level_count_max": level_counts[-1] if level_counts else None,
         "level_count_zero_columns": sum(1 for value in level_counts if value == 0),
+        "distinct_frame_bodies": len(set(body_hashes)),
+        "longest_identical_run": longest_run,
         "dropped_total": dropped_total,
         "read_seconds": round(time.monotonic() - started, 3),
         "read_at": datetime.now(tz=timezone.utc).isoformat(),
