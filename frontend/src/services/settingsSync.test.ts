@@ -108,9 +108,12 @@ describe('collectBlob / applyBlob', () => {
     const blob = collectBlob();
     expect(blob.eventFilters?.gc).toEqual({ kinds: ['SWEEP'], side: 'BUY', minSize: 25 });
 
-    // A server blob replaces local, and is coerced on the way in.
+    // A server blob replaces local, and is coerced on the way in. Stamped at the
+    // current rev so this arm stays about COERCION alone — an unstamped blob is
+    // v1-era and unions the post-v1 kinds back in, which the F1 block below owns.
     applyBlob({
       version: 1,
+      eventFiltersRev: EVENT_FILTERS_VERSION,
       eventFilters: { gc: { kinds: ['ABSORPTION', 'junk'], side: 'nope', minSize: -1 } },
     } as unknown as UiSettingsV1);
     expect(useEventFiltersStore.getState().get('gc')).toEqual({

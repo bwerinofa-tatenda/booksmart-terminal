@@ -27,8 +27,9 @@ import { useChartSettingsStore, withChartDefaults, type ProductChartSettings } f
 import { COLLAPSE_REV, useCollapseStore } from '../store/collapse';
 import { coerceDrawings, useDrawingsStore, type Drawing } from '../store/drawings';
 import {
+  EVENT_FILTERS_VERSION,
+  migrateProductEventFilter,
   useEventFiltersStore,
-  withEventFilterDefaults,
   type ProductEventFilter,
 } from '../store/eventFilters';
 import {
@@ -88,6 +89,7 @@ export function collectBlob(): UiSettingsV1 {
     chartSettings: { ...useChartSettingsStore.getState().byProduct },
     overlaySettings: { ...useOverlaySettingsStore.getState().byProduct },
     eventFilters: { ...useEventFiltersStore.getState().byProduct },
+    eventFiltersRev: EVENT_FILTERS_VERSION,
     peek: { show: p.show, position: p.position },
     collapse: useCollapseStore.getState().collapsed,
     collapseRev: COLLAPSE_REV,
@@ -133,12 +135,18 @@ export function applyBlob(blob: UiSettingsV1): void {
     }
     useOverlaySettingsStore.setState({ byProduct: next });
   }
+  // Read at the version the blob was WRITTEN at, exactly as the persisted store
+  // does. An absent `eventFiltersRev` means the blob predates the field, which is
+  // v1. Coercing it at the current version instead would silently drop every kind
+  // added since, and the debounced push would then persist that loss at the
+  // current version, spending the migration without it having fired.
   if (isObject(blob.eventFilters)) {
+    const rev = typeof blob.eventFiltersRev === 'number' ? blob.eventFiltersRev : 1;
     const cur = useEventFiltersStore.getState().byProduct;
     const next = { ...cur };
     for (const id of PRODUCT_IDS) {
       const v = blob.eventFilters[id];
-      if (isObject(v)) next[id] = withEventFilterDefaults(v as Partial<ProductEventFilter>);
+      if (isObject(v)) next[id] = migrateProductEventFilter(v as Partial<ProductEventFilter>, rev);
     }
     useEventFiltersStore.setState({ byProduct: next });
   }

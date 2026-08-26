@@ -106,13 +106,31 @@ export function migrateEventFilters(
   const bp = persisted.byProduct;
   const out = {} as Record<ProductId, ProductEventFilter>;
   for (const p of PRODUCTS) {
-    const filter = withEventFilterDefaults(bp[p.id] as Partial<ProductEventFilter>);
-    out[p.id] =
-      version < 2 && filter.kinds.length > 0
-        ? { ...filter, kinds: withKindsAddedAfterV1(filter.kinds) }
-        : filter;
+    out[p.id] = migrateProductEventFilter(bp[p.id] as Partial<ProductEventFilter>, version);
   }
   return { byProduct: out };
+}
+
+/**
+ * The version-aware read of ONE product's stored filter, which is the whole of
+ * what the migration above does per product.
+ *
+ * Exported because the persisted store is not the only copy of this slice: the
+ * same selection travels in the `ui.v1` server blob, and `settingsSync.applyBlob`
+ * runs AFTER hydrate with the server winning. A blob read through the plain
+ * coercion therefore overwrites the migrated store with the unmigrated selection,
+ * and the debounced push writes that back to localStorage at the current version,
+ * so the migration is spent without ever having fired. Both readers must apply
+ * the same rule, keyed on the version the copy in front of them was written at.
+ */
+export function migrateProductEventFilter(
+  stored: Partial<ProductEventFilter> | undefined,
+  version: number = EVENT_FILTERS_VERSION,
+): ProductEventFilter {
+  const filter = withEventFilterDefaults(stored);
+  return version < 2 && filter.kinds.length > 0
+    ? { ...filter, kinds: withKindsAddedAfterV1(filter.kinds) }
+    : filter;
 }
 
 /** Union in the post-v1 kinds, keeping `TAPE_KINDS` order. */
