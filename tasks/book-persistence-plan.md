@@ -690,6 +690,17 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       `booksmart-terminal-9b` asked for the new image id and its `Created` stamp, for their
       byte-equivalence check and to date the second segment of their absorption soak. Those are
       `sha256:23808a60` and `2026-08-26T06:24:58Z`.
+      ✅ **AND §74.4's OPEN CAVEAT IS CLOSED, because turning the store on for all three products is
+      exactly the step it named.** `docs/heatmap-feasibility.md` **§75**. The extrapolation was tested
+      rather than trusted: the column **rate** generalises exactly (803 / 803 / 801 per ten minutes,
+      which is a property of the clock, since the sampler is timer-driven), but the column **size**
+      does not, ES running **+28.3%** on GC's payload and NQ **-6.8%**, measured per product with
+      `pg_column_size`. That moves the 7-day three-product steady state from D410's extrapolated
+      **about 2.0 GiB** to a measured **about 2.3 GiB**, so about **29%** of A-D21's 8 GiB ceiling
+      rather than about 25%, and about **3.5x** headroom rather than 4x. **The decision D410 took is
+      unchanged and its number was 15% light**: the model was not wrong about gold, it was wrong to
+      assume ES looked like gold. Compression re-measured at **4.61x**, corroborating §74.2's 4.43x
+      on a larger sample.
       ⚠️ **AND ONE ITEM IS PARKED FOR THE OPERATOR, deliberately not acted on:** backend **pid
       667400** is a 37-hour runaway `delta_metrics` query. Both peer sessions have confirmed it is
       not their live work and neither objects to cancelling it, and the lineage supports that
