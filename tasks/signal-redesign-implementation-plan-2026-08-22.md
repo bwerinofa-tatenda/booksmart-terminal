@@ -4116,13 +4116,38 @@ OPEN:
   arm in its place. A dead term is invisible to mutation testing by construction —
   every mutant of it is equivalent.
 
-  **Still open, and the split is D298's:**
+  ✅ **P5 IS CLOSED. Every item that was mine is done; three remain and all three are the
+  operator's.** Recorded as **D430**. The document to quote is
+  `docs/p5-episode-outcome-scores-rerun-2026-08-26.md` at `a83153f8`; the first run is
+  superseded and carries a notice naming each defect's direction.
 
-  | item | whose | what |
-  |---|---|---|
-  | P5-5 part 1, P5-11 | mine | a dated notice on the results document naming `f27f7e52`, the four findings and the direction of each bias, correcting `:37`, `:105` and `:36` |
-  | P5-5 part 3, P5-6 | **operator's** | whether the headline and D418's magnitude survive, and the n_eff arithmetic — text a human reads |
-  | P5-9 | mine | sensitivity sweep at `--control-window-minutes 30/60/120`, which is also the re-run the two tables above are waiting on |
+  | item | what closed it |
+  |---|---|
+  | P5-5 part 1, P5-11 | the notice on the first document: four defects, the direction each pushes, and `:36`, `:37`, `:105` named false. `a83153f8` |
+  | P5-9 | the sweep at 30/60/120, in §4 of the re-run. `a83153f8` |
+  | P5-6 | the n_eff arithmetic is now **operational**, not documented: every matrix cell carries a label derived from it. `62ceedbe`, and ledger 8.23 at `d90ac724` |
+  | a defect of mine, found by running the instrument | the `truncated` column fired on 290 of 290 rows. Red `78f6ee99`, green `5c443a23`, 3 mutants |
+
+  **The re-run's headline, so a cold reader does not have to open it.** 323 episodes against 104.
+  **The headline survives and strengthens:** the two buckets with weight read **−7.9** and
+  **−19.5** against −10.1 and −4.1 before. Gold shorts, which produced the original **+37.0**,
+  now read **−17.3** promoted. The sweep says every bucket past 25 episodes keeps its sign, so the
+  ±60 min prior does not produce the result, but nine of twelve move by 5+ points, so **no lift is
+  readable to the tenth**.
+
+  🔑 **Nothing here is *measured*, and the ceiling is a property of the run rather than of any
+  bucket.** `n_eff <= (span + horizon) / horizon`, and 25h20m of tape against a 1-hour horizon
+  holds **at most ~26** effective observations however it is sliced. Largest measured: **23.5**.
+  Bar for a 10-point lift: **100**. Sub-dividing cannot help and collecting more episodes in the
+  same session cannot help; **roughly a week of continuous tape is the floor**.
+
+  **Still open, and all three are the operator's** (§7 of the re-run has them in full):
+
+  | item | what |
+  |---|---|
+  | the headline's wording | it survives as written; the question is whether it is still the sentence to lead with now the two big buckets read −7.9 and −19.5 |
+  | D418's magnitudes | its **direction** is independently measured and is not in question. The `+37.0 → +4.3` figures came from the defective run, and that bucket now reads −17.3 |
+  | GCZ6 SHORT INVALIDATED at **+17.8** | the largest stable effect in the run, holding its sign across all three windows. Read inverted it says a rule refused candidates the tape then paid. n_eff 18.5, so it is a lead and not a finding |
 
   Nothing in P5 gates the 21:00Z deploy: nothing under `src/` imports
   `booksmart.research`.

@@ -6383,3 +6383,53 @@ Gate, thresholds and cleanup: **D429**, `AGENTS.md` Conventions, `tasks/comment-
 
 Related: [[feedback-no-emoji-in-code]], [[feedback-technical-writing-standard]],
 [[feedback-say-only-what-matters]], [[feedback-finish-it-dont-hand-it-back]].
+
+---
+
+## 2026-08-26 - A fixture tidier than the tape pins the wrong thing, and only running the instrument shows it
+
+**What happened.** P5 review finding P5-4 asked for a diagnostic reporting how wide the control
+neighbourhood behind each lift actually got, with a `truncated` count for the rows that stood in
+less than a full two-sided window. I built it red-first, wrote four arms for it, mutated it, and
+every mutant died. Then I ran it over 323 real episodes and **the column flagged 290 rows out of
+290**. Only **21** were genuinely short. The median shortfall was **6.8 seconds**.
+
+**The cause.** Bars sit on minute boundaries and episodes do not. An episode resolving at
+`:40.795649` past the minute cannot reach a bar exactly 60 minutes away on both sides, because the
+far one lands at 60:19 and falls outside the window. Its widest achievable neighbourhood is a bar
+short **before any tape is missing**. The predicate had no tolerance, so it was reporting the
+resolution offset, which is a property of the clock and is present on every row.
+
+🔑 **The tell, and it is the transferable part: every arm I wrote resolved its episode exactly on
+a minute boundary.** `T0 + timedelta(minutes=60)`. `T0 + timedelta(minutes=30)`. Not one fixture
+had a fractional second in it, because fractional seconds are noise and a test fixture is supposed
+to strip noise. **That instinct is right almost everywhere and it was exactly wrong here, because
+the quantity under test was a boundary comparison and the noise was the whole subject.** The
+fixtures were cleaner than production in the one dimension that decided the answer, so the suite
+was green, the mutants all died, and the column measured the clock.
+
+⚠️ **Mutation testing cannot catch this and it is worth being precise about why.** A mutant asks
+whether the code and the tests agree about the code's behaviour on the inputs the tests supply. It
+never questions the inputs. Every mutant I applied to that predicate died honestly. The defect
+lived entirely in the gap between the fixture's input distribution and production's, which is a
+region no mutant visits. `pin-the-defect` closes the *test-derived-from-implementation* failure;
+this is a different one, and neither it nor red-before-green would have caught it.
+
+🔑 **The rule: when a guard is a comparison against a boundary, at least one fixture must sit OFF
+the boundary the way production does.** Ask what the real inputs look like in the dimension the
+comparison reads - fractional seconds, unaligned timestamps, off-grid prices, non-round sizes -
+and put one of those in a fixture. If every fixture is round in exactly the dimension being
+compared, the arm proves nothing about production.
+
+**And the second rule, which is cheaper and caught this one: RUN the instrument on real data
+before reporting it done.** A green suite said the diagnostic worked. One run said it flagged
+100% of rows, which is a number no diagnostic should ever produce and which took ten seconds to
+notice. For anything that computes a statistic, the sanity check is not the suite - it is one
+look at the output distribution, asking whether an alarm that fires on everything could be right.
+
+Fix: one bar of tolerance, the same slack `_window_complete` already carries and for the same
+reason. Red `78f6ee99`, green `5c443a23`, three mutants. Full record: **D430**.
+
+Related: [[feedback-tests-that-pin-the-defect]], [[feedback-no-claim-without-a-command]],
+[[surviving-mutant-may-be-a-harness-defect]], [[feedback-use-the-existing-instrument]],
+[[a-statistic-asserted-only-at-saturation]].
