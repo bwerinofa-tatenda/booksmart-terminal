@@ -12,12 +12,28 @@ docstring: the guard was right and the file was in the wrong package.
 Three definitions are worth reading before the code, because each one is a
 decision that could reasonably have gone the other way:
 
-**T3-scale is the shipped minimum-T1 distance tripled.** ``TARGET_R_MULTIPLES``
-is ``(1.0, 2.0, 3.0)`` and T1 is floored at ``min_t1_ticks * tick``
-(``signals/geometry.py``), so T3 is three of those floors. An episode has no
-stop, so it has no R; using the floor as the 1R proxy is what makes every
-episode of a product comparable, and it borrows a shipped constant rather than
-introducing a new prior.
+**T3-scale is three times the shipped minimum-T1 distance, and that is a
+yardstick defined here rather than a distance the live ladder produces.** An
+episode has no stop, so it has no R, so none of the shipped targets can be
+computed for one. Using ``3 * min_t1_ticks * tick`` as a fixed per-product bar
+is what makes every episode of a product comparable, and it borrows a shipped
+constant instead of introducing a new prior.
+
+The earlier wording here said the live ladder's own T3 **is** three of those
+floors. It is not, and P5 review finding P5-10 is right about the arithmetic.
+``_target_prices`` (``signals/geometry.py``) walks
+``max(nR, previous + R)`` from a first rung floored at ``floor``, so with
+``R >= floor`` the ladder is ``R, 2R, 3R`` and with ``R <= floor`` it is
+``floor, floor + R, floor + 2R``. Those coincide with ``3 * floor`` only at
+``R == floor`` exactly. For gold the floor is 3.00 points and a real stop is
+usually well inside it, so the shipped T3 for a small-R signal is nearer 3
+points than 9.
+
+What that costs, stated plainly: nothing on any **lift**, because episodes and
+their controls are measured against the same yardstick. It does mean the
+absolute hit rates are taken against a bar that can be more than twice the
+shipped T3 of a tight-stop signal, so they understate what the live ladder
+would have reached.
 
 **The statistic is maximum favourable excursion, not the close.** A target is
 hit on touch. Scoring the close would call a move that reached T3 and retraced
