@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import json
 import subprocess
 import sys
 from bisect import bisect_right
@@ -70,7 +71,7 @@ PSQL = [
 EPISODES_SQL = """
 COPY (
     SELECT id, episode_type, instrument, side, verdict, resolved_at,
-           session_bucket, confirmed_regime
+           session_bucket, confirmed_regime, priors
     FROM public.pattern_episodes
     ORDER BY resolved_at
 ) TO STDOUT WITH CSV HEADER
@@ -96,6 +97,14 @@ class Episode:
     resolved_at: datetime
     session_bucket: str
     confirmed_regime: str | None
+    value_position: str | None = None
+    """Where the level sat in value, the fourth axis of 5.5's matrix.
+
+    Read out of the row's ``priors`` json. None on every stored row today,
+    which is DE-33 and is a data gap rather than a code one: no detector
+    stamps the field yet. The read is here so that closing DE-33 populates
+    the axis with no further change, which is P5 review finding T2.
+    """
 
 
 def query(sql: str) -> list[dict[str, str]]:
@@ -128,6 +137,7 @@ def load() -> tuple[list[Episode], dict[str, list[Bar]]]:
             resolved_at=datetime.fromisoformat(row["resolved_at"]),
             session_bucket=row["session_bucket"],
             confirmed_regime=row["confirmed_regime"] or None,
+            value_position=json.loads(row["priors"] or "{}").get("value_position"),
         )
         for row in query(EPISODES_SQL)
     ]
@@ -550,7 +560,7 @@ def main() -> None:
             episode_type=e.episode_type,
             confirmed_regime=e.confirmed_regime,
             session_bucket=e.session_bucket,
-            value_position=None,
+            value_position=e.value_position,
         )
 
     matrix = emit(
