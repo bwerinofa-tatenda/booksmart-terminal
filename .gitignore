@@ -250,3 +250,7 @@ docs/archive/*
 !docs/signal-redesign-p4-phase.md
 !docs/signal-redesign-p4-codex.md
 !docs/signal-redesign-p4-consolidated.md
+
+# P5's measurement. The numbers the calibration matrix would be seeded from,
+# and the record of the control that reversed them.
+!docs/p5-episode-outcome-scores-2026-08-26.md
