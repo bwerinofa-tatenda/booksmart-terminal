@@ -678,15 +678,24 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       and is committed at 5e2ab75. This block is the live progress log again; the dispatch table in
       docs/implementation-order-2026-08-15.md is the dispatch record only.
 
-      ▶ **CURRENT STATE, 2026-08-26 06:10Z. THIS PARAGRAPH SUPERSEDES THE 08-25 AND 08-21 ONES
+      ▶ **CURRENT STATE, 2026-08-26 06:35Z. THIS PARAGRAPH SUPERSEDES THE 08-25 AND 08-21 ONES
       BELOW AND IS THE ONE TO READ FIRST.** Everything under it is history.
-      🔻 **NO SUBAGENT, GATE, BACKGROUND JOB OR SCHEDULED TASK OF MINE IS RUNNING**, so there is no
-      report path to recover. **What IS outstanding is two cross-session asks awaiting a reply**,
-      which a resume cannot rebuild from disk, so both are recorded with their ids: `301ac0ce` to
-      `bias-ledger-accumulator` (their dirty tree blocks my deploy, plus a third re-ask on pid
-      667400) and `81c6be9b` to `booksmart-terminal-9b` (notice that the rebuild is held, not
-      started). Neither needs chasing; both sessions are live and messages drain at their next tool
-      round.
+      🔻 **NO SUBAGENT, GATE, BACKGROUND JOB OR SCHEDULED TASK OF MINE IS RUNNING.** The deploy that
+      was in flight when the 06:10Z version of this paragraph was written is **finished, exit 0**,
+      and `BookSmartDockerAutoHeal` is confirmed back at `Ready` rather than left disabled. Both
+      cross-session asks recorded here at 06:10Z are **discharged**: `301ac0ce` to
+      `bias-ledger-accumulator` was answered by them landing `0b792e30` and `f0117977`, and
+      `81c6be9b` to `booksmart-terminal-9b` was a notice that is now superseded by the deploy result
+      owed to them. **One thing is still owed and a resume cannot rebuild it from disk:**
+      `booksmart-terminal-9b` asked for the new image id and its `Created` stamp, for their
+      byte-equivalence check and to date the second segment of their absorption soak. Those are
+      `sha256:23808a60` and `2026-08-26T06:24:58Z`.
+      ⚠️ **AND ONE ITEM IS PARKED FOR THE OPERATOR, deliberately not acted on:** backend **pid
+      667400** is a 37-hour runaway `delta_metrics` query. Both peer sessions have confirmed it is
+      not their live work and neither objects to cancelling it, and the lineage supports that
+      reading (backend opened 16:19:39Z, the workaround committed as `a7f1a263` 18 minutes later).
+      **A peer's agreement is not the operator's approval**, so the cancel goes to the operator
+      rather than being taken on a peer's say-so.
       ✅ **ROW 9b IS COMPLETE. THE COLUMN STORE IS ON FOR ALL THREE PRODUCTS.** The hold described in
       the 08-25 paragraph below was checked and found spent. `HEATMAP_STORE_ENABLED: "true"` is now
       set on all three services in `docker-compose.yml` at `:53`, `:129` and `:188`, committed at
@@ -706,22 +715,38 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       uniform MIS-STAMP, not a gap. Columns keep arriving on cadence and are simply all dated in the
       past, so nothing counts short, no gap detector fires, and row 9a's harvest would have measured
       the right volume against the wrong timestamps.
-      ⏳ **THE FIX IS NOT DEPLOYED. IT IS PYTHON IN THE IMAGE, SO IT NEEDS A REBUILD**, exactly like
-      step 12's D309 fix.
-      🛑 **THE REBUILD WAS PREFLIGHTED AT 06:07Z AND IS HELD. IT IS NOT RUNNING AND WAS NOT STARTED.**
-      Both hazards the peer named came back CLEAR, so neither is the blocker: DNS resolves
-      (`registry-1.docker.io` to three A records) and VM-side `free -m` inside `docker-desktop` reads
-      **6,013 MB available of 10,954**, against the 4,737 MB a peer measured a successful build at.
-      **What blocks it is a dirty tracked tree owned by `bias-ledger-accumulator`, and specifically
-      two working-tree DELETIONS of source files:** `src/booksmart/episodes/outcomes.py` and
-      `tests/episodes/test_outcome_scorer.py`, alongside a modified `scripts/score_episode_outcomes.py`.
-      🔑 **The reason that blocks rather than merely annoys, and it is the whole of the call:**
+      ✅ **THE FIX IS DEPLOYED AND VERIFIED IN PRODUCTION.** It is Python in the image, so it needed a
+      rebuild, exactly like step 12's D309 fix. `scripts/deploy.ps1` ran from HEAD `98c2488c` and
+      returned **exit 0**: image `sha256:23808a60` created **`2026-08-26T06:24:58Z`**, the three
+      product containers created `06:25:23Z`, five containers green on the health gate, caddy edge
+      green, DB already at `0041 (head)` so the migration was a no-op, and `BookSmartDockerAutoHeal`
+      disabled for the build then confirmed back at `Ready`.
+      📏 **The acceptance criterion was written down BEFORE the deploy started**, which is what makes
+      the result a check rather than a description: all three instruments inside a second of `now()`.
+      Before, `public.heatmap_columns` read ESU6 `-00:00:00.53` on 786 rows in ten minutes, NQU6
+      `00:00:00.46` on 761, and **GCZ6 `00:11:14.46` on ZERO**. Three minutes after the recreate all
+      three read a lag of **`00:00:00.09`** and **exactly 240 columns in three minutes each**, one per
+      750 ms, which is the configured cadence. **Two facts carry it, not one:** GC writing 240 instead
+      of nothing is the fix landing, and the three counts being *identical* is the grid being shared
+      again rather than each product free-running on its own drifted anchor.
+      🛑 **THE REBUILD WAS PREFLIGHTED AT 06:07Z AND HELD FOR FOUR MINUTES BEFORE THE BLOCKER CLEARED;
+      the hold is kept here because the reasoning is the reusable part.** Both hazards the peer named
+      came back CLEAR, so neither was the blocker: DNS resolved (`registry-1.docker.io` to three A
+      records) and VM-side `free -m` inside `docker-desktop` read **6,013 MB available of 10,954**,
+      against the 4,737 MB a peer measured a successful build at. **What blocked it was a dirty
+      tracked tree owned by `bias-ledger-accumulator`, and specifically two working-tree DELETIONS of
+      source files:** `src/booksmart/episodes/outcomes.py` and `tests/episodes/test_outcome_scorer.py`,
+      alongside a modified `scripts/score_episode_outcomes.py`.
+      🔑 **The reason that blocked rather than merely annoyed, and it is the whole of the call:**
       `Dockerfile:11-27` copies `src/` and `scripts/` from the **working tree**, not from `HEAD`, so a
-      `-Force` build would bake a half-finished refactor, with that module deleted while their
+      `-Force` build would have baked a half-finished refactor, with that module deleted while their
       committed P5 commits `114b2212` to `f27f7e52` are written against it. **D344 is the precedent
       for deploying dirty and it does not cover this**: it allowed `-Force` only after MEASURING that
-      the dirty set could not reach the image, and here it plainly can. Asked them for a clean tree or
-      a time; the ask is `301ac0ce`.
+      the dirty set could not reach the image, and here it plainly could. Asked them for a clean tree
+      or a time (ask `301ac0ce`); they landed the refactor as `0b792e30` and `f0117977` at 06:11Z,
+      recorded as their **D420**, and the tree was then re-read as EMPTY **here** rather than taken on
+      their word. Waiting cost four minutes and bought a clean `:$sha` image tag instead of
+      `:$sha-dirty`, which is what keeps a later byte-equivalence check a statement about a commit.
       🤝 **TWO COORDINATION COMMITMENTS MADE TO `booksmart-terminal-9b`, AND THEY BIND THE DEPLOY
       WINDOW.** Message that session before starting the rebuild, which was done at the hold
       (`81c6be9b`) and is owed again before any actual start. Target before **09:00Z**; if it slips
@@ -7710,7 +7735,7 @@ them A3 had five open findings against it.
 | 8 | **C3 step 14**, harvest D7's seeded geometry into the feasibility doc and the ledger | **RELEASED** | `high` | step 6a |
 | 9 | **A4 steps 1 to 4**, wire in per A-D28, compose plumbing, deploy with the flag false everywhere | CONTESTED | `xhigh` | **the releasing gate (A-D33)**, then steps 6b, **7w**, 7g. ⚠️ rev 7 re-points this from step 7 to step 7w, which is where the `Settings` fields A4 reads now live (F3) |
 | 9a | **A4 step 5**, turn it on for one product. ⚠️ **Rev 6 replaces this row's blocker.** It named **O3**, which closed as **A-D30**; the surviving blocker is the thing A-D30 gates it on, which is C2 at row 5. Rev 4's point still holds: this is the only A4 step the activation ruling ever touched, and rev 3's single row 9 made it look like a blocker on the code as well | CONTESTED | `xhigh` | **step 5 (C2) PASSING**, then step 9, and **row 8** if the C2 gate passed. ⚠️ **Rev 7 corrects "step 8 where it exists"** (gate 5 minor **F18**): every other referent in this column is a schedule row, but "step 8" collides with A3 step 8 and A4 has no step 8 at all, so the phrase read as a phase step that does not exist. The referent is **schedule row 8**, C3 step 14's harvest into `docs/heatmap-feasibility.md`, which A-D30 requires be read before the turn-on; "where it exists" meant "if the C2 gate passed, since row 8 descends from row 6a" |
-| 9b | **A4 step 6**, the other two products, then the 24-hour harvest of the size **and the compression ratio**. ✅ **THE HARVEST HALF IS DONE, 2026-08-25, on GC**, and it is the half that carried the deliverable: §72's model confirmed to within 1% on both terms, columnar compression **4.43x** against a per-row TOAST ratio of 0.999, and A-D21's headroom restored to **about 2.0 GiB against 8 GiB** where §72 left it at 6.365. `docs/heatmap-feasibility.md` §74, **D410**. ✅ **THE TURN-ON HALF IS NOW DONE TOO, 2026-08-26.** The hold below was checked and found spent. `HEATMAP_STORE_ENABLED: "true"` on all three services at `docker-compose.yml:53`, `:129` and `:188`, `2caa96c9`, recreated 05:32:12Z with the two-file command; verified by flag read-back, by boot logs carrying no `heatmap.store_inert`, and by ESU6 and NQU6 rows landing on the five-tier cascade at exact 4:1 ratios. 🔧 **And the verification found a real defect: GC's columns were stamped 11m14s in the past because the sampler read the wall clock once and then ran on monotonic sleeps alone. Fixed, `9e0b243f` red and `96e81429` green, D419, NOT YET DEPLOYED because it is Python in the image.** ⚖️ *The hold this row used to carry, kept as history:* a peer recreated all three containers at 18:13:40Z arming NQ's phase-2 live tail, so flipping NQ then would have landed inside another session's deploy validation | **DONE**, sampler fix awaiting rebuild | `xhigh` | step 9a |
+| 9b | **A4 step 6**, the other two products, then the 24-hour harvest of the size **and the compression ratio**. ✅ **THE HARVEST HALF IS DONE, 2026-08-25, on GC**, and it is the half that carried the deliverable: §72's model confirmed to within 1% on both terms, columnar compression **4.43x** against a per-row TOAST ratio of 0.999, and A-D21's headroom restored to **about 2.0 GiB against 8 GiB** where §72 left it at 6.365. `docs/heatmap-feasibility.md` §74, **D410**. ✅ **THE TURN-ON HALF IS NOW DONE TOO, 2026-08-26.** The hold below was checked and found spent. `HEATMAP_STORE_ENABLED: "true"` on all three services at `docker-compose.yml:53`, `:129` and `:188`, `2caa96c9`, recreated 05:32:12Z with the two-file command; verified by flag read-back, by boot logs carrying no `heatmap.store_inert`, and by ESU6 and NQU6 rows landing on the five-tier cascade at exact 4:1 ratios. 🔧 **And the verification found a real defect: GC's columns were stamped 11m14s in the past because the sampler read the wall clock once and then ran on monotonic sleeps alone. Fixed, `9e0b243f` red and `96e81429` green, D419.** ✅ **DEPLOYED 2026-08-26 06:25Z from HEAD `98c2488c`, exit 0, and the acceptance check passed**: GC moved from a lag of `00:11:14.46` on **zero** rows in ten minutes to `00:00:00.09` on **exactly 240 columns in three minutes**, the same count as ES and NQ, which is one per 750 ms and is the configured cadence. ⚖️ *The hold this row used to carry, kept as history:* a peer recreated all three containers at 18:13:40Z arming NQ's phase-2 live tail, so flipping NQ then would have landed inside another session's deploy validation | **DONE**, verified live | `xhigh` | step 9a |
 | 9w | **A4 step 7**, the weekend test (success criterion 9) | CONTESTED | `high` | step 9b, and a Saturday |
 | 10 | **A5**, the read path plus the deflate observation | CONTESTED | `high` | **the releasing gate (A-D33)**, then steps 7w, **9**. ⚠️ **Rev 7 decouples this row from 9b** (gate 5 F11's second half). A5 is the server-side read path; it needs the schema (7m), the settings (7w) and the wiring (9), and it does **not** need the store switched on in production, because it is developed and tested against fixtures. Leaving it behind 9b made the entire frontend chain, rows 10, 11 and 12, hostage to the C2 gate passing, which is a reach A-D30 explicitly declined: that decision gates the **turn-on** and says so in one sentence, *"it blocks A4 step 5 only"* |
 | 11 | **A6**, the TypeScript decoder and the join | CONTESTED | `high` | **the releasing gate (A-D33)**, then steps 3p, 10 |
