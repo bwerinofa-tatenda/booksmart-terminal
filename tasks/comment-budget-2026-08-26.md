@@ -1,21 +1,34 @@
 # Comment budget: standard, gate, cleanup
 
-**STATUS** APPROVED, implementing. Step 1 of 4 (standard) done.
+**STATUS** APPROVED, implementing. Steps 1 and 2 of 4 done, gate live.
 **LAST UPDATED** 2026-08-26
 **DONE**
 - `c7cdda21` measurement and this plan
 - `608839dc` D429 allocated in `docs/work-inventory.md` (D428 was taken by the
   other session mid-task, so the number here moved from 428 to 429)
-- standard written into `AGENTS.md` Conventions, `docs/style-guide.md` tier D,
-  `tasks/operator-rulings.md`, `tasks/lessons.md`, and the `~/.claude` memory
-  `feedback-comments-are-not-the-decision-log.md` plus its `MEMORY.md` line
-**NEXT** Step 2, the gate. Write `tests/scripts/test_comment_budget.py` FIRST
-and commit it red on its own, then `scripts/comment_budget.py`, then one line in
-`scripts/hooks/pre-commit`. Mutate all three thresholds per `pin-the-defect`.
+- `02e16fd1` the standard, in `AGENTS.md` Conventions, `docs/style-guide.md`
+  tier D, `tasks/operator-rulings.md` and `tasks/lessons.md`, plus the
+  `~/.claude` memory `feedback-comments-are-not-the-decision-log.md` and its
+  `MEMORY.md` line
+- `7d3a20cf` the gate's test, committed RED on its own
+- `b2be6645` the gate: `scripts/comment_budget.py` plus one line in
+  `scripts/hooks/pre-commit`. 14 mutants, none surviving. Full suite 6,998
+  passed / 27 skipped, ruff `--no-cache` clean
+**NEXT** Step 3, wave 1. Delete restated-code comments, commented-out code and
+the 236 decorative rule lines, one path-scoped commit per subsystem. Verify by
+tokenizing each file before and after and requiring the NON-COMMENT token
+stream to be byte-identical; a difference there is a bug in the edit.
 **DECIDED** Operator went with all four of my recommendations, so per D298 they
 are mine: (1) section 2 as drafted plus the write-the-record-if-absent clause,
-(2) caps 3 / 15 / 30%-past-10, (3) wave 4 becomes on-touch and is not scheduled,
-(4) sweep waves 1 to 3. Order is standard, gate, waves 1 and 2, wave 3.
+(2) the caps, (3) wave 4 becomes on-touch and is not scheduled, (4) sweep waves
+1 to 3. Order is standard, gate, waves 1 and 2, wave 3.
+⚠️ **The share cap moved from 30% to 50% and the block rule changed, both after
+the gate was built and both because the original numbers came from the wrong
+instrument.** The 30% was calibrated on comment tokens with docstrings left out;
+scored by the gate the same corpus has a 34.5% median and 30% refuses 16 of the
+last 23 commits with Python changes. And the share was justified as covering the
+blank-line evasion, which is better fixed at its root: only a line of CODE now
+ends a comment block. Both corrections are mine, and both are in D429.
 **OPEN** Nothing blocking.
 
 Operator, 2026-08-26: *"Your comments are far too long, you are explaining
@@ -101,9 +114,11 @@ the record of how the code came to be.**
    to explain what it pins needs a better name, or the paragraph belongs in the
    plan file that asked for it.
 7. **Budgets, because a rule with no number is not enforceable:** a comment
-   block caps at **3** consecutive lines, a docstring at **15**. Over either,
-   the site carries `# budget: <one-line reason>` so the exception is visible
-   in review rather than silent.
+   block caps at **3** consecutive lines, a docstring at **15**, and a diff's
+   comment share at **50%** once it adds more than 10 comment lines. Only a
+   line of code ends a block, so blank lines buy nothing. Over any of the
+   three, the site carries `# budget: <one-line reason>` so the exception is
+   visible in review rather than silent.
 
 Calibration for those two numbers, from the same measurement:
 

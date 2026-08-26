@@ -6379,6 +6379,28 @@ of them describes what the code does. A comment explaining *why this line is her
 lines and needs none of that vocabulary; the moment the vocabulary appears, the content has a
 different home.
 
+⚠️ **A second lesson from the same task, added after the gate was built, because two of the numbers
+this rule shipped with were wrong: a threshold has to be calibrated with the instrument that will
+ENFORCE it, never with a script written to argue for it.** The share cap went out at 30%, measured by
+a bespoke pass that counted comment tokens and left docstrings out. The gate counts both. Scored by
+the gate, the same corpus has a **34.5% median** and 30% refuses **16 of the last 23 commits** with
+Python changes, so the rule as written would have blocked most ordinary work on this tree. The
+companion error is the same shape: the share was justified as covering an evasion, on the claim that
+a blank line resets a comment block, which was true only of my first implementation and is better
+fixed at its root by having only a line of code end a block.
+
+🔑 **What makes this worth writing down is how cheap the check was and how late it came.** Both
+errors surfaced within minutes of first running the gate, on two commits I had *already cited by sha
+as calibration evidence* in D429. Nothing new had to be built to find them; the instrument simply had
+to be pointed at the same data before the number was written down instead of after. The two
+measurements disagreed by a factor of three on one of those commits, 9.3% against 30.6%, and I had
+committed the smaller one to a decision row as fact.
+
+**The rule: a number in a gate is not calibrated until the gate itself produced it.** Applies to
+alert thresholds, budget caps, sampling windows and anything else where a side script can plausibly
+stand in. Related: [[feedback-no-claim-without-a-command]],
+[[deploy-verify-the-premise-not-just-the-code]].
+
 Gate, thresholds and cleanup: **D429**, `AGENTS.md` Conventions, `tasks/comment-budget-2026-08-26.md`.
 
 Related: [[feedback-no-emoji-in-code]], [[feedback-technical-writing-standard]],

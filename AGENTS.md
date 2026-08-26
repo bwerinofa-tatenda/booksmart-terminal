@@ -650,18 +650,28 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
      better name, or the paragraph belongs in the plan that asked for it.
   7. **Budgets, because a rule with no number is not enforceable: a comment block caps at 3
      consecutive lines, a docstring at 15**, and past 10 added comment lines a diff's comment share
-     caps at 30%. Over any of the three, the site carries `# budget: <one-line reason>`, so the
-     exception is visible in review rather than silent.
+     caps at 50%. Over any of the three, the site carries `# budget: <one-line reason>`, so the
+     exception is visible in review rather than silent. **Only a line of CODE ends a block**; blank
+     lines do not, so two comment paragraphs with nothing between them are one block of both.
 
-  **Why those numbers**, all from the same measurement. Three lines is about 45 usable words, which
-  is two full sentences of why. Fifteen rather than ten for docstrings because a Google-style
-  `Args:` block for a five-argument function is legitimately 10 to 12 lines, and a cap that fights
-  correct docstrings only teaches you to reach for the pragma. ⚠️ **The share cap is not
-  redundant with the block cap: a blank line RESETS a comment block**, so three comment lines, a
-  blank, then two more defeats the per-block cap by pressing Enter. It engages only past 10 added
-  comment lines so a two-line fix with a two-line comment still passes, and it is calibrated on real
-  commits here: `cebca0e5` at 70.3% is caught, `c822e7c2` at 9.3% passes, and the 60-commit baseline
-  is 3.9%.
+  **Why those numbers.** Three lines is about 45 usable words, which is two full sentences of why.
+  Fifteen rather than ten for docstrings because a Google-style `Args:` block for a five-argument
+  function is legitimately 10 to 12 lines, and a cap that fights correct docstrings only teaches you
+  to reach for the pragma. The share is a BACKSTOP rather than an instrument: the only thing it sees
+  that the other two cannot is many individually legal regions adding up, such as ten functions each
+  carrying a lawful 15-line docstring. 50% sits in the widest gap in the measured distribution of
+  the last 23 commits with Python changes, which runs 59.0% then 45.8%.
+
+  ⚠️ **Two things this bullet said before the gate was built were WRONG, and both are worth keeping
+  visible because they are the same error twice.** First, the share was 30%, calibrated as
+  "`cebca0e5` at 70.3% caught, `c822e7c2` at 9.3% passes, 60-commit baseline 3.9%". Those figures
+  counted comment TOKENS and not docstrings, which is not what the gate scores; measured with the
+  gate itself the same corpus has a **34.5% median**, and 30% would have refused **16 of the last 23
+  commits**. Second, the share was justified as covering an evasion, on the claim that a blank line
+  resets a comment block. That was true only of the first implementation, and the direct fix was to
+  stop blank lines ending a block at all. **Both were premises asserted from a side measurement
+  rather than from the instrument that would enforce them**, which is the failure `diagnose` Phase 1
+  and "no claim without a command" both exist to stop.
 
   **Not governed:** `# type: ignore`, `# noqa`, pragmas, licence headers, and everything under
   `docs/` and `tasks/`, which keep their prose exactly as it is. That is the same split the no-emoji
