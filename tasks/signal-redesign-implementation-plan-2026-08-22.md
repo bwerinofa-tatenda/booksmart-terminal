@@ -3030,11 +3030,13 @@ possible is the session opening **2026-08-26 22:00Z**. ⚠️ **That recreate wa
 UNRECORDED production deploy** - it was not run from this session and appears in no
 plan file, so a resume reading only the commit log would see neither of its two
 effects. ✅ **Step 12 is now COMPLETE: all eight minors are closed and so is O1**,
-which leaves **A6 alone**, pre-existing and mentioned rather than fixed. **Nothing
-actionable remains inside my scope.** What remains outside it is step 9's operator
-decision, the P7 preconditions, and **P5's missing phase review**, which is in
-OPEN below and needs reviewer subagents this session is told not to spawn
-unrequested.
+which leaves **A6 alone**, pre-existing and mentioned rather than fixed.
+🔄 **P5's missing phase review is DISPATCHED, 18:39Z**, one `opus-phase-reviewer`
+leg and not the §2.1 dual gate, which is P2-and-P4-scoped. Reviewing `f316e82f`,
+report to `docs/signal-redesign-p5-phase.md`, `ls` that path to see whether it
+left anything behind. Full dispatch record in OPEN below.
+What remains outside my scope is step 9's operator decision and the P7
+preconditions.
 ⏳ **Re-measured 12:46Z: unchanged, and precondition 2 is a DEPLOY rather than a
 clock, so the whole plan now turns on one scheduled action.** Precondition 4 is
 the clock. Precondition 2 is the deploy, and the two interact: the deploy has to
@@ -3947,6 +3949,37 @@ OPEN:
   **So it is bin 2: finished but unapplied, and one word releases it.** Everything
   the dispatch needs is written here, so whoever authorises it runs a dispatch
   rather than a re-derivation.
+
+  ✅ **RELEASED AND DISPATCHED 2026-08-26 18:39Z**, clock read rather than
+  recalled. The operator's word arrived as
+  *"continue, I'll continue with your recommendations. lets finish off cleanly"*,
+  given directly in answer to the paragraph above naming this as the one gate
+  needing it. Per D298 this is **a recommendation I made and the operator went
+  with**, not a decision the operator authored.
+  ⚠️ **It is ONE leg, not the dual gate, and getting that wrong would have been
+  the expensive error.** §2.1's Codex second review is scoped to **P2 and P4 only**
+  by the operator's 2026-08-22 ruling, and D374's lift of the no-subagent block is
+  scoped the same way; §2 routes the standing per-phase review to
+  `opus-phase-reviewer` at xhigh, single leg. P5 is not a §2.1 phase, so it gets
+  that one reviewer and no Codex leg.
+
+  **The dispatch, with the four things a resume cannot re-derive:**
+
+  | | |
+  |---|---|
+  | report path | `docs/signal-redesign-p5-phase.md`, `.gitignore` negation written **before** the dispatch so the file cannot land untracked |
+  | commit being reviewed | **`f316e82f`**, HEAD on `main`. Findings cite lines against that revision, so resolve one with `git show f316e82f:<path>` and not by opening the working copy, which three sessions are moving |
+  | scope | `src/booksmart/research/episode_outcomes.py`, `research/__init__.py`, `tests/research/test_episode_outcome_scorer.py`, `scripts/score_episode_outcomes.py`, `docs/p5-episode-outcome-scores-2026-08-26.md`. Both axes, kept separate. F5, DE-33 and the DE-9 vocabulary mismatch declared as known-open so they are not re-reported; F1 to F4 and F6 handed over as **claimed** closed with instructions to verify rather than trust |
+  | the one command that shows whether it left anything behind | `ls docs/signal-redesign-p5-phase.md` |
+
+  🔑 **What it was pointed at hardest, because this is the part a cold reader
+  would not reconstruct from the file list.** P5's result **reversed itself**: a
+  session-wide baseline read gold shorts at +37.0 points of lift, and a ±60 minute
+  neighbourhood read the same buckets at +4.3 and −4.1. The reviewer is told to
+  attack the **second** number as hard as the first, on the ground that a control
+  which overturns a result is exactly as capable of being wrong as the result it
+  overturned, and this one arrived under time pressure with nobody reviewing it.
+  That number is the whole of P7's precondition 1.
 
 ---
 

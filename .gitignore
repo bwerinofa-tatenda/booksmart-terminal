@@ -264,3 +264,8 @@ docs/archive/*
 # name to END in `-review.md`, and this one ends in `-rev2.md`, so without this
 # line the file is ignored.
 !docs/p6-tape-phase-review-rev2.md
+
+# P5's phase review, dispatched 2026-08-26 after the OPEN block recorded that P5
+# had closed without one. The plan requires a review per phase and P5 is the only
+# one missing it. Written before the negation so the file cannot land untracked.
+!docs/signal-redesign-p5-phase.md
