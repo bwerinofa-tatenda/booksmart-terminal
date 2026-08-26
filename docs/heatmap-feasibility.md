@@ -7870,6 +7870,12 @@ out-of-band share does not, and NQ's `dropped` runs at 1,574 against GC's 637. T
 on GC alone, so the honest statement is one product measured and two assumed similar. Row 9b's other
 half, turning the store on for ES and NQ, is exactly the step that closes this, and it is
 recommended and unapplied for the reason recorded in **D410**.
+✅ **CLOSED 2026-08-26 by §75, and the assumption was optimistic rather than wrong.** The store is
+now on for all three products and the extrapolation was tested against measurement: the column
+**rate** generalises exactly, at 803 / 803 / 801 per ten minutes, but the column **size** does not,
+ES running **+28.3%** on GC's payload and NQ **-6.8%**. That moves the 7-day three-product steady
+state from about 2.0 GiB to **about 2.3 GiB**, leaving about 3.5x headroom rather than about 4x. The
+conclusion of §74.3 is unchanged and its number is 15% light. Read §75 rather than this paragraph.
 
 **The compression ratio is a three-chunk sample from one product over 33.5 hours**, taken in the
 first two days of the table's life. A ratio measured before the table has ever reached its 7-day
@@ -7885,3 +7891,79 @@ some point in every hour while peaking at 26, so its instantaneous value should 
 rate; the two-day average of `pgdata_bytes` moved 11.17 GB to 14 GB over the same period, which is
 the figure to reason from. Whether that alert is calibrated to fire on anything actionable is a
 separate question from this section's, and is tracked as **DE-32** in `docs/work-inventory.md`.
+
+## 75. All three products measured: the extrapolation held, and it was optimistic by about 15% (2026-08-26)
+
+§74.4 named its own open item precisely: "the three-product figure extrapolates GC's geometry to ES
+and NQ, and that is arithmetic rather than measurement", and it named the step that would close it,
+"row 9b's other half, turning the store on for ES and NQ". That half is now done and deployed, so
+this section is that measurement. **The headline is that §74.3's conclusion survives and its number
+moves**: 7-day steady state goes from the extrapolated **about 2.0 GiB** to a measured **about 2.3
+GiB**, which is about **29% of the 8 GiB ceiling** rather than about 25%, leaving **about 3.5x**
+headroom rather than about 4x.
+
+### 75.1 The column RATE generalises exactly, because it is a property of the clock
+
+`ESU6` 803, `GCZ6` 803, `NQU6` 801 columns per ten minutes. That is one column per 750 ms on all
+three, which is the configured cadence, and the agreement is not evidence about the products: the
+sampler is timer-driven and emits whether or not the book changed, so the count is a function of the
+clock alone. It is worth stating only because it is the half of §72's model that could have been
+wrong and is not, and because it isolates the remaining question to bytes per column.
+
+### 75.2 The column SIZE does not generalise, and ES is the one that matters
+
+Measured directly with `pg_column_size` over a 30-minute window rather than inferred from chunk
+totals, which is what makes it per-product at all:
+
+| | `ESU6` | `GCZ6` | `NQU6` |
+|---|---:|---:|---:|
+| mean payload bytes | **3,670.9** | 2,861.2 | 2,666.2 |
+| standard deviation | 579.8 | 424.2 | 348.4 |
+| maximum | 3,844 | 3,512 | 3,500 |
+| against GC | **+28.3%** | 1.00 | -6.8% |
+
+**ES carries a materially heavier book than gold and NQ carries a slightly lighter one.** §73 had
+already found that in-band density generalises to NQ within 5% while the out-of-band share does not,
+so the direction is not a surprise; the size of it is. ES is also the widest in dispersion, and its
+mean sits within 5% of its own maximum, which says the ES column is close to saturated most of the
+time rather than occasionally spiking.
+
+⚠️ **One column of that query is NOT comparable across products and should not be read as one.** The
+row counts in the same 30-minute window were ES 2,347, GC 1,450 and NQ 2,332, which looks like GC
+producing a third fewer columns. It is not: that window straddles **D419**'s fix, which reached GC at
+06:25:23Z, and GC's earlier rows are stamped in the past and fall outside the window. The ten-minute
+counts in §75.1, taken wholly after the fix, are the comparable ones and they agree to two rows.
+
+### 75.3 A-D21's headroom, re-stated on three measured products
+
+Applying §74.3's measured 1.19x page-and-index overhead to each product's own payload gives on-disk
+uncompressed costs of ES 4,368, GC 3,405 and NQ 3,173 bytes per row, a three-product mean of
+**3,649** against the **3,405** §74.3 extrapolated from gold alone. That is the whole of the 15%:
+**the model was not wrong about gold, it was wrong to assume ES looked like gold.**
+
+Compression re-measured on this table at **4.61x** (122,381 rows in 79 MB compressed against 99,126
+rows in 295 MB uncompressed, so 676.9 against 3,120.6 bytes per row), which corroborates §74.2's
+4.43x independently and on a larger sample.
+
+| | §74.3, extrapolated | §75, measured |
+|---|---:|---:|
+| 7 days, 3 products | about 2.0 GiB | **about 2.3 GiB** |
+| against the 8 GiB ceiling | about 25% occupied | **about 29% occupied** |
+| headroom | about 4x | **about 3.5x** |
+
+**The ceiling is not breached and is not close to breached**, which is §74.3's finding unchanged. The
+honest summary is that turning the store on for all three products cost about 15% more disk than the
+arithmetic predicted, and that the prediction was still good enough to have decided correctly.
+
+### 75.4 What this still does not cover
+
+**The compression ratio remains a ratio on a young table.** §74.4's caveat stands untouched: the
+table's oldest row is 2026-08-24 10:23Z, so it has never reached its 7-day retention horizon and the
+policy has never dropped a chunk. The steady state above is a projection from a table that has not
+yet reached one.
+
+**ES and NQ have hours of history, not days.** The store reached them at 05:32:12Z and D419's fix
+reached GC at 06:25:23Z, so the per-product payload figures are a 30-minute window inside a single
+session. ES's book is not the same width at 03:00 as at 15:00, and this measurement does not span a
+full session, let alone a week. Treat the +28.3% as the right sign and the right order of magnitude
+rather than as a constant.
