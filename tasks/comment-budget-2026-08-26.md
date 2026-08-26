@@ -1,8 +1,8 @@
 # Comment budget: standard, gate, cleanup
 
 **STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
-committed and verified. Wave 2 is started: the two test-file changelogs are
-moved, the remaining 556 chunks are not.
+committed and verified. Wave 2 is started: four sites are moved and the gate
+itself was fixed to let them through; the remaining 555 chunks are not.
 **LAST UPDATED** 2026-08-26
 **DONE**
 - `c7cdda21` measurement and this plan
@@ -26,21 +26,43 @@ moved, the remaining 556 chunks are not.
 - `4200154f` wave 2's first site: both golden-hash changelogs moved verbatim
   into `docs/prompt-hash-provenance.md` (438 lines out of two test files,
   4,936 words with none missing), leaving a 3-line and a 2-line pointer
-**NEXT** Wave 2, the remaining **556 chunks / 5,128 lines over budget**, worked
-worst-first from `<scratch>/wave2_sites.json`. Two halves, and they cost very
-different amounts. The cheap half is **154 chunks / 1,546 lines that already
-cite a `Dnnn`**: confirm the row says what the comment says, then collapse the
-comment to one line plus the citation. The expensive half is **402 chunks /
-3,582 lines that carry a record but cite nothing**, where rule 4's clause binds
-and the record must be located or WRITTEN first, in the same commit. One
-path-scoped commit per subsystem, `python -m ruff check --no-cache src scripts
-tests` and `python scripts/comment_budget.py` each time. The token-identity
-check still applies to any pure deletion; a comment that is rewritten rather
-than deleted is not covered by it and needs the suite. Worst files, over-budget
-lines: `ai/mech_dimensions.py` 312, `monitoring/service.py` 229,
-`ai/orchestrator.py` 166, `tests/test_config_golden_snapshot.py` 152,
-`main.py` 145, `signals/construction.py` 144, `news/calendar.py` 108,
-`ai/specialists/fusion.py` 103, `heatmap/sampler.py` 97.
+- `f406bcd4` the 167-line module docstring of
+  `tests/test_config_golden_snapshot.py` moved to
+  `docs/golden-config-provenance.md`, leaving 9 lines. The doc's header states
+  the rule the docstring carried: a move is APPENDED there, never rewritten
+- `0e9bee66` **D431** plus the `AGENTS.md` correction it produced. Following
+  rule 4's clause (a citation has to resolve before a comment collapses to it)
+  measured five duplicate `Dnnn` allocations, of which three are genuine
+  collisions on different content, and 24 sprint-only numbers. No number is
+  renumbered; `AGENTS.md` now names all three rather than two
+- `d566f9af` / `d7b400d2` the share floor reads the NET. The gate refused the
+  cleanup it exists to drive, because a wave-2 commit deletes 110 comment lines
+  and adds 14 as a pointer, which is 100% comment by the added side alone. Red
+  first, then the fix plus `removed_lines_by_file`. Six mutants, all killed
+- `4fd9e839` the 125-line `_collect_value_edge_candidates` docstring in
+  `signals/construction.py` moved to `tasks/va-trigger-state-2026-08-05.md`,
+  leaving 15 lines. First wave-2 site to pass the gate on its own
+**NEXT** Wave 2, the remaining **555 chunks / 4,867 lines over budget**, worked
+worst-first from `<scratch>/wave2_sites.json` (regenerate with
+`<scratch>/wave2_scan.py`; the marker key in that JSON is `marks`, not
+`markers`). Two halves, and they cost very different amounts. The cheap half is
+**153 chunks / 1,285 lines that already cite a `Dnnn`**: confirm the row says
+what the comment says, then collapse the comment to one line plus the citation.
+The expensive half is **402 chunks / 3,582 lines that carry a record but cite
+nothing**, where rule 4's clause binds and the record must be located or
+WRITTEN first, in the same commit. One path-scoped commit per subsystem,
+`python -m ruff check --no-cache src scripts tests`,
+`python scripts/comment_budget.py` and `python scripts/vale_changed.py` each
+time. The token-identity check still applies to any pure deletion; a docstring
+move must allow exactly ONE differing token, because a docstring is a STRING
+token where a comment is not; a comment that is rewritten rather than deleted is
+covered by neither and needs the suite. Worst files, over-budget lines:
+`ai/mech_dimensions.py` 312, `monitoring/service.py` 229, `ai/orchestrator.py`
+166, `main.py` 145, `news/calendar.py` 108, `ai/specialists/fusion.py` 103,
+`heatmap/sampler.py` 97, `tests/ai/test_fusion_flow_collapse.py` 93,
+`config.py` 92. Largest single chunks in the cheap half:
+`signals/regime_transitions.py:1` and `tests/test_svi_pressure_calibration.py:1`
+at 69 each, then `ai/mech_dimensions.py:1158` at 55.
 **DECIDED** Operator went with all four of my recommendations, so per D298 they
 are mine: (1) section 2 as drafted plus the write-the-record-if-absent clause,
 (2) the caps, (3) wave 4 becomes on-touch and is not scheduled, (4) sweep waves
