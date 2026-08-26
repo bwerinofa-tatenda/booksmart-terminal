@@ -1876,8 +1876,8 @@ never written. The memory entry `feedback-commit-and-push-each-task.md` carries 
 since it held the suspension as a red flag and would otherwise keep asserting it every session.
 
 **What it restores.** The standing instruction returns to its full form: *commit and push after each
-complete task*, gate REVIEWED and COMPLETED. The commit half never moved, so only the push half
-resumes. This is the exact removal trigger the 08-25 section named, fired by the operator in the
+complete task*. The gate is unchanged and still reads REVIEWED and COMPLETED. The commit half never
+moved, so only the push half resumes. This is the exact removal trigger the 08-25 section named, fired by the operator in the
 words it anticipated, which is why it lifts cleanly rather than needing interpretation.
 
 **Scope: every session on this repo, the same as the suspension.** Two sessions share this working
