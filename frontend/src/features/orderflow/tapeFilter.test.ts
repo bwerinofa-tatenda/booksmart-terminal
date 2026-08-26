@@ -48,3 +48,31 @@ describe('applyTapeFilter', () => {
     expect(defaultTapeFilter().kinds.size).toBe(TAPE_KINDS.length);
   });
 });
+
+/**
+ * EPISODE carries LONG/SHORT, which is the episode layer's word for the same
+ * direction the BUY/SELL chips select. Left unmapped, `'LONG' !== 'BUY'` drops
+ * every episode from a directional view, and a SELL view drops them too, so the
+ * kind reads as broken rather than as deselected. It is not the side-LESS case
+ * either: an episode has a direction and must not survive the opposite chip.
+ */
+describe('applyTapeFilter — EPISODE side is LONG/SHORT, not BUY/SELL', () => {
+  const episodes: TapeEvent[] = [
+    ev({ kind: 'EPISODE', side: 'LONG', size: null }),
+    ev({ kind: 'EPISODE', side: 'SHORT', size: null }),
+  ];
+
+  it('side BUY keeps the LONG episode and drops the SHORT one', () => {
+    const out = applyTapeFilter(episodes, { ...defaultTapeFilter(), side: 'BUY' });
+    expect(out.map((r) => r.side)).toEqual(['LONG']);
+  });
+
+  it('side SELL keeps the SHORT episode and drops the LONG one', () => {
+    const out = applyTapeFilter(episodes, { ...defaultTapeFilter(), side: 'SELL' });
+    expect(out.map((r) => r.side)).toEqual(['SHORT']);
+  });
+
+  it('side ALL keeps both', () => {
+    expect(applyTapeFilter(episodes, defaultTapeFilter())).toHaveLength(2);
+  });
+});
