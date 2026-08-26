@@ -455,6 +455,29 @@ _PGDATA_DAYS_TO_FULL_WARN = float(os.getenv("PGDATA_DAYS_TO_FULL_WARN", "21"))
 # inversion of what a flat database means.
 _PGDATA_DAYS_TO_FULL_SENTINEL = 9999.0
 
+# Days-to-full needs a WIDER window than the rate gauge does, and the split is
+# the point rather than an inconsistency.
+#
+# The rate is an informational series, so a noisy early reading is honest and
+# 600 s is a reasonable place to start reporting one. Days-to-full is the input
+# to an alert compared against a fixed threshold, so it inherits the whole
+# extrapolation error instead of merely displaying it. At 600 s that error is a
+# 144x multiplier to a day: the largest single pgdata movement measured on GC
+# over 24h is 1.4887 GB, an ordinary compression or checkpoint event, and
+# 1.4887 x 144 is 214 GB/day, which against 294 GB free is 1.4 days and fires a
+# WARNING. The sample deque starts empty in a fresh process, so that fired ten
+# minutes into every container recreate.
+#
+# Half the horizon is the floor because it is the first width at which a single
+# largest-measured event cannot cross the threshold on its own: the alert needs
+# a rate above free_gb / 21, which is 14.0 GB/day today, and 1.4887 GB has to
+# spread over at least 1.4887 * 86400 / 14.0 = 9188 s to fall under it. 10800 s
+# clears that with margin and lands at an 8x multiplier.
+#
+# Expressed against the horizon rather than as a bare 10800 so retuning one
+# cannot silently leave the other behind.
+_PGDATA_DAYS_TO_FULL_MIN_WINDOW_SECONDS = _PGDATA_GROWTH_HORIZON_SECONDS / 2
+
 
 class MonitoringService:
     """Asyncio background service for metrics collection and alerting."""
@@ -549,6 +572,9 @@ class MonitoringService:
         # see the HORIZON comment for why a reset is the defect D422 fixes.
         self._pgdata_samples: deque[tuple[datetime, int]] = deque()
         self._pgdata_growth_gb_per_day: float = 0.0
+        # How wide the window behind that rate currently is. Days-to-full reads
+        # it to decide whether the rate is trustworthy enough to alert on.
+        self._pgdata_growth_window_seconds: float = 0.0
 
     # ── Lifecycle ─────────────────────────────────────────────────────────
 
@@ -1161,6 +1187,7 @@ class MonitoringService:
 
         oldest_at, oldest_bytes = self._pgdata_samples[0]
         elapsed_seconds = (now - oldest_at).total_seconds()
+        self._pgdata_growth_window_seconds = elapsed_seconds
 
         # Too little history to extrapolate safely. This is the ONE legitimate
         # zero and it happens once per process, at cold start.
@@ -1200,10 +1227,20 @@ class MonitoringService:
         self._registry.set_gauge("db.pgdata_free_bytes", float(usage.free))
 
         growth_gb_per_day = self._pgdata_growth_gb_per_day
-        if growth_gb_per_day <= 0.0:
-            # Not growing, or not yet measurable. Report the sentinel rather
-            # than a division by zero or a fabricated infinity: a gauge of
-            # 0 days would read as "full now", which is the opposite of true.
+        window_seconds = self._pgdata_growth_window_seconds
+        if (
+            growth_gb_per_day <= 0.0
+            or window_seconds < _PGDATA_DAYS_TO_FULL_MIN_WINDOW_SECONDS
+        ):
+            # Not growing, not yet measurable, or measured over a window too
+            # narrow to extrapolate from. Report the sentinel rather than a
+            # division by zero or a fabricated infinity: a gauge of 0 days
+            # would read as "full now", which is the opposite of true.
+            #
+            # The window arm is what stops a compression event ten minutes
+            # after a restart reading as a disk about to fill. Free space is
+            # still published throughout, so the term an operator actually acts
+            # on is never dark, only the extrapolation built on top of it.
             self._registry.set_gauge(
                 "db.pgdata_days_to_full", _PGDATA_DAYS_TO_FULL_SENTINEL
             )
