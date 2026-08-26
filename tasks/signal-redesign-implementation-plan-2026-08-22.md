@@ -4440,11 +4440,18 @@ normal for PowerShell. Those are not in scope: pre-existing damage is mentioned,
 not swept. **`service.py` is the only file this lag damaged**, and the only
 BOM-free-to-BOM transition in it.
 
-✅ **FIXED BY a4, VERIFIED HERE READ-ONLY AT 13:4xZ, uncommitted in the working
-tree at the time of the check.** a4 claimed it, asked that this session not touch
-the file, and did it inside the hour. The fallback that was written here - if a4
-goes quiet, I take it - was not needed and is left in the record because it is
-what made the handoff safe to make.
+✅ **FIXED AND COMMITTED BY a4 as `cebca0e5`, *fix(monitoring): undo the cp1252
+round trip in service.py*, path-scoped to that one file, with 37 insertions
+against 37 deletions. Verified here read-only: first in the working tree, then
+again against the committed blob.**
+a4 claimed it, asked that this session not touch the file, and did it inside the
+hour. The fallback that was written here - if a4 goes quiet, I take it - was not
+needed and is left in the record because it is what made the handoff safe to make.
+Gates: a4 reports `ruff --no-cache` exit 0 and 132 monitoring tests green; this
+session ran `PYTHONPATH=src python -m pytest tests/test_monitoring.py -q`
+independently at **98 passed** in 46.90 s. The integration monitoring tests want
+live NATS and hang, so the unit set is the right scope for a change with no
+movement in the ASCII skeleton.
 
 | check | result |
 |---|---|
@@ -4470,6 +4477,28 @@ and nothing but the corruption. A whole-file line-ending diff would have shown a
 `cp1252`, decode `utf-8`, write **bytes**. The write-bytes half is the part that
 matters - `write_text` on Windows is what flips the line endings. `sed`,
 `Set-Content` and `Out-File` reproduce the original defect.
+
+🔑 **a4's own control is stronger than the 37 and belongs here beside it: strip
+every non-ASCII character from both sides and compare, and all 37 lines come out
+byte-identical.** Mine bounds the diff's **size**; a4's bounds its **kind**, by
+showing that code, identifiers and string skeletons did not move - which is
+precisely what a visual diff of mojibake cannot show, because every line looks
+changed. Run both.
+
+📌 **a4 has taken 9b's days-to-full transient as a defect in its own right and is
+pinning it red-first now.** `_PGDATA_GROWTH_MIN_WINDOW_SECONDS` is already 600, so
+the gauge starts publishing at exactly the 10-minute mark where the 144x
+multiplier is worst; that fires on **every** recreate rather than only tonight's,
+and a spurious alert that is declared-and-tolerated once is how it becomes
+permanent. **It does not gate this window.** If it is not committed and green when
+the window opens, it goes without and the transient stands as declared above. a4
+will say which rather than leaving it to be inferred from silence.
+
+⚠️ **The lag moved with the fix, which is the standing point about lag figures
+rather than a note about this one. As of 14:0xZ the image channel is 14** (was 13,
+plus `cebca0e5`), the frontend channel is 16, the unscoped control is 128, and the
+deploy therefore ships **30**. Recompute rather than reading any of those:
+a4's days-to-full fix, if it lands, moves it again before 21:00Z.
 
 🔑 **THE CAUSE IS NOT AN ACCIDENT AND IT IS STILL LIVE.** The auto-mode directive
 on this machine says to make file changes with `sed`, heredocs, or short scripts
