@@ -702,11 +702,32 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       assume ES looked like gold. Compression re-measured at **4.61x**, corroborating §74.2's 4.43x
       on a larger sample.
       ⚠️ **AND ONE ITEM IS PARKED FOR THE OPERATOR, deliberately not acted on:** backend **pid
-      667400** is a 37-hour runaway `delta_metrics` query. Both peer sessions have confirmed it is
-      not their live work and neither objects to cancelling it, and the lineage supports that
-      reading (backend opened 16:19:39Z, the workaround committed as `a7f1a263` 18 minutes later).
-      **A peer's agreement is not the operator's approval**, so the cancel goes to the operator
-      rather than being taken on a peer's say-so.
+      667400** is a runaway `delta_metrics` query, **39 hours** at the last read. **A peer's
+      agreement is not the operator's approval**, so the cancel goes to the operator rather than
+      being taken on a peer's say-so.
+      🔴 **THE EVIDENCE THIS PARAGRAPH USED TO REST ON IS REFUTED, 2026-08-26, AND THE CORRECTION
+      MATTERS MORE THAN THE ITEM.** It said both peers had disowned it "and the lineage supports that
+      reading". `booksmart-terminal-9b` then hit the same failure in their own hands: they
+      backgrounded an unbounded aggregate, called `TaskStop`, reported it killed, and found five
+      workers still active fifteen minutes later, because `TaskStop` ends the `docker compose exec`
+      **client** and the backend never sees a cancellation. **So a session that started this would
+      honestly believe it had stopped it, which makes "not mine" close to uninformative rather than
+      merely weak.** `pg_stat_activity` corroborates the mechanism for this backend specifically:
+      `client_addr` NULL, `client_port` **-1** (a Unix socket), `application_name` `psql`, and
+      `backend_start` 27 ms before `query_start`, which is the signature of a one-shot
+      `docker compose exec ... psql -c` whose client exits by construction.
+      🔑 **What that settles: the client is gone, so NOTHING CAN RECEIVE THE RESULT.** Postgres does
+      not notice the disconnect until the query finishes and tries to write, so this backend is
+      guaranteed to spend 39 hours and discard the answer. Cancelling it therefore destroys no
+      session's work, which is a stronger basis than any peer's agreement was. It is not free either:
+      `pg_ls_tmpdir()` reads **8,567 MB across 12 temp files** and `wait_event` is `BufFileRead`, so
+      it is actively spilling; D: has 294 GB free, so this is waste rather than an emergency.
+      ⛔ **AND THE CANCEL IS NOT MINE TO RUN FOR A SECOND REASON NOW.** `9b` reports
+      `pg_cancel_backend` was **denied to them by the classifier**. Running it here after that is the
+      permission-laundering shape whether or not they asked, and they did not ask. It stays with the
+      operator, with the command and the evidence. Their prevention fix is the right shape precisely
+      because the cleanup path can be blocked: bind `statement_timeout` in the same call that
+      launches a long query rather than relying on cancelling it later.
       ✅ **ROW 9b IS COMPLETE. THE COLUMN STORE IS ON FOR ALL THREE PRODUCTS.** The hold described in
       the 08-25 paragraph below was checked and found spent. `HEATMAP_STORE_ENABLED: "true"` is now
       set on all three services in `docker-compose.yml` at `:53`, `:129` and `:188`, committed at
@@ -770,14 +791,37 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       peer's P5 commit `114b2212` at **2026-08-26T05:29:29Z**, landed while I was working. My working
       tree touched only the two heatmap files. The STOP condition on a test that was already failing
       applies; it is reported to the owner and left alone.
-      🛑 **A 37-HOUR RUNAWAY QUERY IS STILL ALIVE AND IS DELIBERATELY NOT KILLED.** pid **667400**, a
-      `psql` backend started **2026-08-24T16:19:39Z**, running a `delta_metrics` percentile query
-      whose `CROSS JOIN LATERAL` re-scans its own CTE per row. `booksmart-terminal-9b` disowned it
-      and named `bias-ledger-accumulator` as the likely owner. Waiting on that session's answer. **Do
-      not cancel it without the owner's word or the operator's.**
+      🛑 **A RUNAWAY QUERY IS STILL ALIVE AND IS DELIBERATELY NOT KILLED.** pid **667400**, a `psql`
+      backend started **2026-08-24T16:19:39Z**, running a `delta_metrics` percentile query whose
+      `CROSS JOIN LATERAL` re-scans its own CTE per row. **Do not cancel it without the operator's
+      word.**
+      ⚠️ **The ownership question this row used to be waiting on is CLOSED as unanswerable, and that
+      is the finding rather than a delay.** It read "`booksmart-terminal-9b` disowned it and named
+      `bias-ledger-accumulator` as the likely owner. Waiting on that session's answer." Both sessions
+      have now disowned it, and the forensics recorded in `NEXT` above show why that settles nothing:
+      a one-shot `psql` client exits by construction and the backend never sees the cancellation, so
+      the originating session would sincerely report it stopped. **Waiting for an owner to admit it is
+      waiting for evidence that cannot exist.** What replaces the ownership test is a better one:
+      with the client gone there is no recipient for the result, so cancelling destroys nobody's work.
       📍 **ROW 9w CANNOT BE COMPLETED THIS SESSION AT ALL, AND THAT IS A DATE, NOT A DECISION.** It
       needs the Saturday maintenance window, which is **2026-08-29**. So "the plan is complete" is
       not reachable today and must be reported as such rather than glossed.
+      📌 **A SECOND ITEM IS PARKED FOR THE OPERATOR AND IT AFFECTS EVERY FUTURE DEPLOY GATE ON THIS
+      PLAN, SO IT IS RECORDED HERE AND NOT ONLY IN `tasks/lessons.md`: `AGENTS.md:484`, the project's
+      own canonical deploy-lag command, has a path list that is short by one.** It omits
+      `alembic.ini`, which `Dockerfile:17` does copy into the image. Exposure today is nil because
+      `alembic.ini` has exactly one commit in the whole history, the initial one, which is luck rather
+      than design. `AGENTS.md` is doctrine, so the fix is the operator's; `booksmart-terminal-9b` and
+      this session found it independently and **both** stopped short of editing it, which is recorded
+      so it reads as open rather than as each assuming the other would take it. The one-line fix is
+      adding `alembic.ini` at `:484`, or replacing the transcription with the derivation now in
+      `tasks/lessons.md`, which reads the list out of the Dockerfile and self-corrects.
+      ⚠️ **Why it belongs in THIS file: the window-2 check that guards this plan's deploys is that
+      same path list**, and four separate defects in it were found on 2026-08-26, every one silent and
+      every one surfacing as a confident zero. The worst is a bare `COPY --chown=` on `Dockerfile:15`,
+      which needs no multi-stage build and makes the gate blind to `src/` entirely while still
+      returning zero. Measured end to end: on a tree whose only commit changed the application source,
+      the naive scope returned **0 commits** and the corrected scope returned **2**.
       ⛔ **DO NOT PUSH**, and ⛔ **DO NOT START PHASE 3 OR STEP 3.0** of
       `tasks/heatmap-phase-2-2026-08-21.md`. Both standing operator instructions, unchanged, and both
       restated in full in the 08-25 paragraph immediately below.
