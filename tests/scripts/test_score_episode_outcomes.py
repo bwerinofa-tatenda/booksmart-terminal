@@ -403,6 +403,54 @@ def test_the_widths_report_the_narrowest_reach_each_way_and_count_the_truncated(
     assert truncated == 1, "and exactly one of the two is short of a full neighbourhood"
 
 
+def test_an_episode_resolving_off_a_minute_boundary_is_not_called_truncated():
+    """Bars sit on minute boundaries and episodes do not. An episode resolving
+    at :40.79 past the minute can never reach a bar exactly 60 minutes away on
+    both sides, because the far one lands at 60:19 and falls outside the window,
+    so its widest possible neighbourhood is a bar short by construction.
+
+    Every arm above resolves exactly on a boundary, which is the one dimension
+    where the fixture was tidier than the tape: measured on the 321-episode run,
+    290 of the 290 rows reaching a lift read truncated while only 21 were short
+    by more than a bar, and the median shortfall was 6.8 seconds. A column that
+    fires on every row is not a diagnostic. The tolerance is one bar, the same
+    slack and the same reason as ``_window_complete``'s ``+ BAR``."""
+    series = _bars(list(range(241)))
+    at = T0 + timedelta(minutes=90, seconds=40, microseconds=795649)
+    scored = S.score_all([_episode(resolved_at=at)], {"GCZ6": series}, HORIZON)
+    samples = {
+        ("GCZ6", "LONG"): [(T0 + timedelta(minutes=m), False) for m in range(181)]
+    }
+    counted, back, forward, truncated = S.neighbourhood_widths(
+        scored, samples, HORIZON
+    )[("GCZ6", "LONG")]
+
+    assert counted == 1
+    assert HORIZON - back < S.BAR, "short of the full window only by the offset"
+    assert HORIZON - forward < S.BAR
+    assert truncated == 0, "and a bar of quantisation is not a truncated neighbourhood"
+
+
+def test_a_neighbourhood_short_by_more_than_a_bar_is_still_truncated():
+    """The other side of the tolerance, which is the finding P5-4 actually is.
+    Two minutes of missing tape is the control running out, not the clock, and
+    it stays reported. Without this arm the fix above could be written as
+    dropping the column."""
+    series = _bars(list(range(241)))
+    at = T0 + timedelta(minutes=90, seconds=40, microseconds=795649)
+    scored = S.score_all([_episode(resolved_at=at)], {"GCZ6": series}, HORIZON)
+    samples = {
+        ("GCZ6", "LONG"): [(T0 + timedelta(minutes=m), False) for m in range(149)]
+    }
+    counted, _, forward, truncated = S.neighbourhood_widths(
+        scored, samples, HORIZON
+    )[("GCZ6", "LONG")]
+
+    assert counted == 1
+    assert HORIZON - forward > S.BAR, "the premise: the tape stops inside the window"
+    assert truncated == 1
+
+
 def test_an_episode_with_no_control_is_absent_from_the_widths_not_zero_wide():
     """It is already counted as UNSCORABLE and contributes to no lift, so a zero
     width for it would report a truncation that no published number depends on.
