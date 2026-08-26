@@ -1,9 +1,9 @@
 # Comment budget: standard, gate, cleanup
 
 **STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
-committed and verified. Wave 2 is started: `mech_dimensions.py` and
-`monitoring/service.py` are finished and the two gates that blocked them are
-fixed; the remaining 509 chunks are not.
+committed and verified. Wave 2 is started: `mech_dimensions.py`,
+`monitoring/service.py` and `ai/orchestrator.py`'s blocks are finished and the
+two gates that blocked them are fixed; the rest is not.
 **LAST UPDATED** 2026-08-27
 **DONE**
 - `c7cdda21` measurement and this plan
@@ -132,7 +132,29 @@ fixed; the remaining 509 chunks are not.
   same pass caught it**: `614 s`, the mean zero-run span, was recorded as absent
   from every record and is in fact in D422's own row. Grep the record before
   writing to it
-**NEXT** Wave 2, the remaining **509 chunks / 3,982 lines over budget**, worked
+- `43a3510b` `ai/orchestrator.py` BLOCK comments finished: **120 over-budget
+  chunks to zero blocks, 744 lines out against 502 in**, the 16 docstrings left
+  for the next commit. Token stream identical at 16,431 tokens with one
+  differing STRING, the `SlotBudgetExhausted` docstring rewritten in the same
+  pass. Full suite 7,006 passed / 27 skipped, ruff `--no-cache` clean,
+  `comment_budget` clean, `vale_changed` 0 on changed lines.
+  🔑 **Rule 4's clause bound three times and every record was written first**:
+  `docs/slot-budget-calibration.md` is new and carries the whole S09 derivation
+  verbatim out of five constants, because measured percentiles do not fit in
+  code and do not fit in a decision-log cell either; Council #5 and Council #2
+  were appended to the mech log so `MECH_BIAS_INVALID` and `MECH_POSITION_OPEN`
+  resolve; and D23 gained the warning that with no override the provenance stamp
+  is `None` as a FACT rather than as a safe default, since both `mech_override`
+  call sites pass `cache=False`.
+  ⚠️ **The separator trap cost eight re-trims in this file alone**: a
+  `# ── section ──` line counts as line 1 of its block, so a capped block has
+  only TWO prose lines, and a blank line does not end a block because only a line
+  of CODE does. Rescan after every batch rather than trusting the edit.
+**NEXT** `ai/orchestrator.py`'s **16 remaining docstrings**, 113 lines over
+budget, as its second commit: `592`, `688`, `998`, `1071`, `2177`, `2339`,
+`2402`, `2455`, `2494`, `2868`, `3225`, `3418`, `3567`, `3819`, `4029`, `4244`,
+against a 15-line cap. Token identity needs `--allow N` for N rewritten
+docstrings plus the one already differing. Then wave 2, the remaining chunks, worked
 worst-first from `<scratch>/wave2_sites.json` (regenerate with
 `<scratch>/wave2_scan.py`; the marker key in that JSON is `marks`, not
 `markers`). ⚠️ **Read the scanner's own printed "wave 2 split", never a tally
@@ -153,8 +175,9 @@ time. The token-identity check still applies to any pure deletion; a docstring
 move must allow exactly ONE differing token, because a docstring is a STRING
 token where a comment is not; a comment that is rewritten rather than deleted is
 covered by neither and needs the suite. Worst wave-2 files, over-budget lines,
-re-derived from the scanner after `b23aa7b8`: `ai/orchestrator.py` 166,
-`main.py` 145, `news/calendar.py` 108, `ai/specialists/fusion.py` 103,
+re-derived from the scanner after `b23aa7b8`: `ai/orchestrator.py` 166 (now 113,
+docstrings only), `main.py` 145, `news/calendar.py` 108,
+`ai/specialists/fusion.py` 103,
 `tests/ai/test_fusion_flow_collapse.py` 93, `config.py` 92,
 `heatmap/sampler.py` 76, `scripts/extract_break_accept_fixture.py` 70,
 `signals/geometry.py` 64, `ai/context_engine.py` 63.
