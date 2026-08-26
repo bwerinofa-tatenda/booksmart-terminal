@@ -46,6 +46,7 @@ dates. ES pending; its extraction is still running.
 | peak max | 71.50 | 147.50 | |
 | peak mean | 22.56 | 50.52 | |
 | **band against p90** | **1.2% below** | **2.2% above** | |
+| **band's own percentile** | **p87.9** | **p90.6** | |
 | peak cleared the band | 47 (12.08%) | 44 (9.44%) | |
 | IMPACT / REJECTED | 21 / 24 | 16 / 17 | |
 | HELD (upper bound) | 102 | 89 | |
@@ -79,12 +80,18 @@ quarter on a statistic that had not converged.**
 | peak p95 | 43.0 | 95.5 | 20.0 |
 | peak p99 | 59.5 | 101.5 | 36.0 |
 | peak max | 71.5 | 147.5 | 63.0 |
-| **band's own percentile** | **~p88** | **~p95** | **~p87** |
+| **band's own percentile** | **p81.4** | **p94.0** | **p83.1** |
 | peak cleared the band | 39 (18.6%) | 14 (6.0%) | 59 (16.9%) |
 | IMPACT / REJECTED | 19 / 17 | 5 / 8 | 7 / 5 |
 | HELD (upper bound) | 50 | 51 | 22 |
 | FIZZLE | 124 | 168 | 315 |
 | total emissions | 86 | 64 | 34 |
+
+⚠️ **The "band's own percentile" row was CORRECTED 2026-08-26.** It read `~p88 / ~p95 / ~p87`, read
+off the quantile curve by interpolating between p75 and p90. The row directly below it gives the
+exact answer from the count - the band's percentile is `1 - cleared share` - and the two disagreed by
+six points on GC and four on ES. Interpolation on a discrete, tied distribution is an estimate where
+an exact figure was already in the table. Use the count.
 
 **DE-26 is REFUTED and my own prediction with it.** The spec predicted NQ's p99 below its 95-tick
 band, so the sweep channel would be dark by construction. Measured p99 is **101.5** and the max is
