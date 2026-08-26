@@ -434,17 +434,37 @@ NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
       built from `absorption_events.peak_displacement_ticks` unioned
       with `abs(sweep_events.displacement_ticks)`, on the reasoning
       that "a gate censors from below and cannot manufacture an
-      excursion that was never observed". The censoring runs the other
-      way. A FIZZLE writes NO ROW IN EITHER TABLE, and fizzles are the
-      majority of resolved candidates - 168 of 232 on NQ in the replay
-      - so the whole high-excursion non-emitting population was
-      absent. On top of that, the only outcome `absorption_events`
-      stores is HELD, and HELD requires
-      `peak_displacement_ticks <= break_band_ticks`
-      (detector.py:492), so that half of the union is censored from
-      ABOVE at exactly the number it was being compared against. The
-      62-tick maximum was an artefact of the band, not a fact about
-      the tape. THE FIZZLE POPULATION IS THE MEASUREMENT, which is why
+      excursion that was never observed". Two things are wrong with
+      that, and the second is decisive.
+      (a) A FIZZLE WRITES NO ROW IN EITHER TABLE, and fizzles are the
+      majority of resolved candidates - 344 of 466 on NQ over ten days
+      in the replay - so the whole high-excursion non-emitting
+      population was simply absent from the sample.
+      (b) 🔑 THE SAMPLE WAS GENERATED UNDER THE OLD BANDS, AND A BAND
+      DOES NOT MERELY FILTER, IT ENDS THE OBSERVATION. `9d3315c4`
+      moved the bands NQ 12 to 95, GC 5 to 40 and ES 3 to 13; it was
+      committed 2026-08-25T07:20Z and reached a running process only
+      at the 18:14Z deploy, so essentially the entire 14-day window
+      predates it. Under a band of 12 a candidate resolves and is
+      popped as soon as its mid crosses 12, so its recorded peak can
+      never grow much past 12. MEASURED over 2026-08-16 to 08-26, the
+      maximum stored `peak_displacement_ticks` is NQ 22.5, GC 28.5 and
+      ES 9.0, against old bands of 12, 5 and 3. A sample whose ceiling
+      is set by a band of 12 carries no information about whether the
+      tape reaches 95. That is what "the MAXIMA are what the claim
+      rests on" missed.
+      ⚠️ CORRECTION TO THIS CORRECTION, made the same day and left
+      visible: the first version of this paragraph said "the only
+      outcome `absorption_events` stores is HELD". It is not.
+      `_emit_rejected` publishes an AbsorptionEvent with
+      `outcome="REJECTED"` (detector.py:667), and the table holds both
+      - measured over the same window, NQ 38 HELD against 48
+      REJECTED. The claim was written from the HELD path alone without
+      reading the REJECTED one, which is the same defect this block
+      exists to correct, one level down. Commit 7c3a688b's message
+      carries the wrong version; it is not rewritten, because three
+      sessions share this tree.
+      THE FIZZLE POPULATION IS THE MEASUREMENT, which is why
       96c6d106's INFO line exists and why the replay had to drive the
       detector rather than read its output.
     - ⚠️ SECOND CORRECTION, to the statistic's NAME. This block calls
