@@ -306,6 +306,24 @@ NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
     ✅ AND THE O4 MEASUREMENT ABOVE IS UNAFFECTED TWICE OVER, because
     it cuts same-scan pairs on created_at EQUALITY, which is invariant
     under any uniform shift whatever its size.
+    ✅ EXTENDED TO THE WHOLE SPRINT SURFACE, 2026-08-26T06:20Z, after
+    a4 registered the defect as D419. Clearing the detector alone was
+    not enough: this sprint also changed two CONSUMERS of the sweep
+    stream, and a skewed consumer would corrupt the same measurement.
+      - ai/mech_dimensions.py: no time source of any kind, no matches.
+      - signals/bias_tracker.py: three `datetime.now(timezone.utc)`
+        calls, at :762, :942 and :1137, and NONE is the defective
+        shape. Two are `now = now or datetime.now(...)` defaulted
+        parameters and the third is an age helper, so all three read
+        fresh at call time. The file contains no `asyncio.sleep` at
+        all, and the defect REQUIRES a loop: read once, then advance
+        by monotonic sleeps. With no loop the shape cannot form.
+    🔑 The general test, worth keeping because a grep for `datetime.now`
+    alone flags all the safe cases too: the defect is not "uses the wall
+    clock", it is "reads the wall clock ONCE and then advances it".
+    A per-call or per-row re-read is immune, because CLOCK_REALTIME is
+    corrected on resume. Look for the pairing of a single hoisted read
+    with a sleep-driven loop, not for the clock call on its own.
 
 NEXT (b): the deploy question, and it is the OPERATOR'S, not mine.
   RE-MEASURED A THIRD TIME 2026-08-25T16:20Z. Still NOT SAFE, and BOTH
