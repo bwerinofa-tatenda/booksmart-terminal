@@ -136,7 +136,6 @@ async def drill_kill_bridge(nats_url: str) -> tuple[bool, str]:
 
     _log("INFO", "Bridge confirmed STREAMING")
 
-    # Kill the bridge
     if not kill_container("rithmic-bridge"):
         return False, "Failed to kill rithmic-bridge container"
 
@@ -172,7 +171,6 @@ async def drill_kill_nats(nats_url: str) -> tuple[bool, str]:
     _log("INFO", "DRILL 2: Kill NATS container")
     _log("INFO", "=" * 50)
 
-    # Kill NATS
     if not kill_container("nats"):
         return False, "Failed to kill nats container"
 
@@ -180,7 +178,6 @@ async def drill_kill_nats(nats_url: str) -> tuple[bool, str]:
     _log("INFO", "NATS killed, waiting 10s before restart...")
     await asyncio.sleep(10)
 
-    # Restart NATS
     if not start_container("nats"):
         return False, "Failed to restart nats container"
 
@@ -220,7 +217,6 @@ async def drill_kill_booksmart(nats_url: str) -> tuple[bool, str]:
     if not is_container_running("booksmart"):
         return False, "booksmart not running before drill"
 
-    # Kill booksmart
     if not kill_container("booksmart"):
         return False, "Failed to kill booksmart container"
 
@@ -233,7 +229,6 @@ async def drill_kill_booksmart(nats_url: str) -> tuple[bool, str]:
 
     _log("INFO", "booksmart confirmed down")
 
-    # Restart it
     if not start_container("booksmart"):
         return False, "Failed to restart booksmart container"
 

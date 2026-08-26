@@ -133,7 +133,6 @@ async def run_eval(
         print(f"WARNING: Judge provider '{judge_provider}' not available. Using: {available[0]}")
         judge_provider = available[0]
 
-    # Load briefs
     print(f"Loading briefs from database (limit={limit}, killzone={killzone or 'all'})...")
     briefs = _load_briefs_from_db(limit=limit, killzone=killzone)
 
@@ -143,7 +142,6 @@ async def run_eval(
 
     print(f"Loaded {len(briefs)} briefs")
 
-    # Judge
     judge = BriefJudge(
         providers,
         judge_provider=judge_provider,
@@ -153,7 +151,6 @@ async def run_eval(
     brief_texts = [b["content"] for b in briefs]
     results = await judge.score_batch(brief_texts)
 
-    # Report
     report = format_eval_report(results, axes=BRIEF_AXES, title="Macro Brief Evaluation")
     print("\n" + report)
 

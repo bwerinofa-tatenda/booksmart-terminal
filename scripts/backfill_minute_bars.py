@@ -57,9 +57,7 @@ try:
 except ImportError:
     websockets = None
 
-# ---------------------------------------------------------------------------
 # Protobuf helpers (hand-encoded, copied from scripts/probe_history_depth.py)
-# ---------------------------------------------------------------------------
 
 
 def _encode_varint(value: int) -> bytes:
@@ -138,9 +136,7 @@ def unframe_all(raw: bytes) -> list[bytes]:
     return payloads
 
 
-# ---------------------------------------------------------------------------
 # Rithmic field registry + templates (subset used for minute-bar replay)
-# ---------------------------------------------------------------------------
 TEMPLATE_ID = 154467
 TEMPLATE_VERSION = 153634
 USER_MSG = 132760
@@ -197,9 +193,7 @@ def fmt_ts(ssboe: int) -> str:
     return datetime.fromtimestamp(ssboe, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 
-# ---------------------------------------------------------------------------
 # Connection / replay plumbing
-# ---------------------------------------------------------------------------
 
 
 class _Done(Exception):
@@ -398,9 +392,7 @@ async def replay_chunk(
     return bars, error
 
 
-# ---------------------------------------------------------------------------
 # Backfill driver
-# ---------------------------------------------------------------------------
 
 
 def _chunk_windows(start: int, end: int, chunk_days: int) -> list[tuple[int, int]]:

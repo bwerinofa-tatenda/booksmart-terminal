@@ -265,7 +265,6 @@ def main():
     A = lines.append
     A(f"\n# REGIME-ONSET STUDY — {root}  (flow: {'yes' if flow is not None else 'none'})")
 
-    # ---- baselines ----
     A("\n## Baselines: unconditional fwd returns (signed UP, points)")
     A("")
     A("| W | Era | horizon | N | mean | median | P(up) |")

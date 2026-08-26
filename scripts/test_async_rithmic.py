@@ -129,11 +129,9 @@ async def test_connection():
 
         print(f"\nSubscribing to {symbol} on {exchange}...")
 
-        # Subscribe to last trade
         await client.subscribe_to_market_data(symbol, exchange, DataType.LAST_TRADE)
         print("[OK] Subscribed to LAST_TRADE")
 
-        # Subscribe to BBO
         await client.subscribe_to_market_data(symbol, exchange, DataType.BBO)
         print("[OK] Subscribed to BBO")
 
@@ -164,7 +162,6 @@ async def test_connection():
             for msg in sample_msgs[:10]:
                 print(f"  {msg}")
 
-        # Analysis
         print("\n=== Analysis ===")
         if msg_counts["tick"] > 0:
             print("[OK] Receiving trade ticks")

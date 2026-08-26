@@ -113,7 +113,6 @@ async def run_eval(
         print(f"WARNING: Judge provider '{judge_provider}' not available. Using: {available[0]}")
         judge_provider = available[0]
 
-    # Load signals
     print(f"Loading signals (limit={limit})...")
     signals = _load_signals_from_db(limit=limit)
 
@@ -127,7 +126,6 @@ async def run_eval(
 
     print(f"Loaded {len(signals)} signals")
 
-    # Judge
     judge = SignalJudge(
         providers,
         judge_provider=judge_provider,
@@ -137,7 +135,6 @@ async def run_eval(
     signal_texts = [s.get("raw_response", str(s)) for s in signals]
     results = await judge.score_batch(signal_texts)
 
-    # Report
     report = format_eval_report(results, axes=SIGNAL_AXES, title="Signal Evaluation")
     print("\n" + report)
 

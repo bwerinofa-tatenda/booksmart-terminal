@@ -28,9 +28,7 @@ from dotenv import load_dotenv  # noqa: E402
 load_dotenv(PROJECT_ROOT / ".env")
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # 1. TELEGRAM PIPELINE AUDIT
-# ═══════════════════════════════════════════════════════════════════════════════
 
 async def audit_telegram() -> dict[str, str]:
     """Send a test message to every configured Telegram topic thread.
@@ -84,9 +82,7 @@ async def audit_telegram() -> dict[str, str]:
     return results
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # 2. AI PROVIDER API AUDIT
-# ═══════════════════════════════════════════════════════════════════════════════
 
 SYSTEM_PROMPT = "You are a test assistant. Reply with exactly: AUDIT_OK"
 USER_PROMPT = "Respond with the single word AUDIT_OK and nothing else."
@@ -297,9 +293,7 @@ async def audit_ai_providers() -> dict[str, dict]:
     return results
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # 3. BACKEND STRUCTURE AUDIT
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def audit_backend_structure() -> dict[str, str]:
     """Verify that all critical backend modules can be imported."""
@@ -335,9 +329,7 @@ def audit_backend_structure() -> dict[str, str]:
     return results
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # 4. EVENT BUS WIRING AUDIT
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def audit_event_wiring() -> dict[str, str]:
     """Check that every event type used in main.py has a corresponding formatter."""
@@ -386,9 +378,7 @@ def audit_event_wiring() -> dict[str, str]:
     return results
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # 5. CONFIG CONSISTENCY AUDIT
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def audit_config_consistency() -> dict[str, str]:
     """Verify .env config values are consistent with code defaults."""
@@ -424,9 +414,7 @@ def audit_config_consistency() -> dict[str, str]:
     return results
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # MAIN
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def print_section(title: str, results: dict, indent: int = 2) -> None:
     """Pretty-print an audit section."""

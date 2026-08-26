@@ -54,8 +54,6 @@ def _log(level: str, msg: str, **kw):
     print(f"[{ts}] {level:8s} {msg} {extra}".rstrip())
 
 
-# ── Latency Tracker ───────────────────────────────────────────────────────────
-
 
 class LatencyTracker:
     """Tracks tick latency from exchange ssboe timestamp to Python receipt."""
@@ -101,8 +99,6 @@ class LatencyTracker:
             return 0
         return sum(self.samples) / len(self.samples)
 
-
-# ── Status Tracker ─────────────────────────────────────────────────────────────
 
 
 class StatusTracker:

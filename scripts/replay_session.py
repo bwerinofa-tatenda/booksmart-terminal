@@ -308,7 +308,6 @@ def main():
         )
         print(stats.summary())
 
-        # Exit with error if no events processed
         if stats.total_events == 0:
             logger.error("No events processed!")
             sys.exit(1)

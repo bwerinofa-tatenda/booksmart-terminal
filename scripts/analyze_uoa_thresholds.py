@@ -54,7 +54,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# ─── Target Distribution ────────────────────────────────────────────────────
 TARGET_DISTRIBUTION = {
     Severity.LOW: 0.60,
     Severity.MEDIUM: 0.30,
@@ -238,7 +237,6 @@ def generate_synthetic_trades(
             )
         )
 
-    # Sort by timestamp
     trades.sort(key=lambda t: t.timestamp)
     return trades, adv_map
 
@@ -646,7 +644,6 @@ def print_report(results: dict, config: UOAConfig) -> None:
     print(f"Time span:           {results['time_span_hours']:.1f} hours")
     print(f"Killzones (~2hr):    {results['killzones']:.1f}")
 
-    # Severity distribution
     print("\n-- Severity Distribution -----------------------------------------------")
     print(f"{'Severity':<10} {'Count':>7} {'Actual':>8} {'Target':>8} {'Status':>10}")
     print("-" * 50)
@@ -662,12 +659,10 @@ def print_report(results: dict, config: UOAConfig) -> None:
             status = f"{'^ ' if diff > 0 else 'v '}{abs(diff):.0%} off"
         print(f"{sev.value:<10} {count:>7} {actual:>7.1%} {target:>7.0%} {status:>10}")
 
-    # Signal type breakdown
     print("\n-- Signal Type Breakdown -----------------------------------------------")
     for sig_type, count in sorted(results["type_counts"].items(), key=lambda x: -x[1]):
         print(f"  {sig_type.value:<20} {count:>6}")
 
-    # Alert rate
     print("\n-- Alert Rate (with rate limiting) -------------------------------------")
     print(f"Raw events:              {results['total_events']:>6}")
     print(f"After rate limiting:     {results['total_rate_limited']:>6}")
@@ -683,7 +678,6 @@ def print_report(results: dict, config: UOAConfig) -> None:
     else:
         print("Status: [!!] Below target -- consider lowering thresholds")
 
-    # Current config
     print("\n-- Current Thresholds --------------------------------------------------")
     vol = config.volume
     blk = config.block
@@ -696,14 +690,12 @@ def print_report(results: dict, config: UOAConfig) -> None:
         f"extreme_premium=${blk.extreme_premium_usd:,.0f}"
     )
 
-    # Distribution check
     issues = check_distribution(results["distribution"])
     if issues:
         print("\n-- Distribution Issues -------------------------------------------------")
         for issue in issues:
             print(f"  [!!] {issue}")
 
-    # Suggestions
     suggestions = suggest_adjustments(results, config)
     print("\n-- Suggestions ---------------------------------------------------------")
     for suggestion in suggestions:

@@ -30,10 +30,8 @@ except ImportError:
     print("ERROR: pip install websockets")
     sys.exit(1)
 
-# ---------------------------------------------------------------------------
 # Protobuf helpers — hand-encode/decode the few messages we need.
 # Wire type 0 = varint, 2 = length-delimited (string/bytes)
-# ---------------------------------------------------------------------------
 
 
 def _encode_varint(value: int) -> bytes:
@@ -106,9 +104,7 @@ def _decode_fields(data: bytes) -> dict:
     return fields
 
 
-# ---------------------------------------------------------------------------
 # Proto field numbers (from .proto files)
-# ---------------------------------------------------------------------------
 TEMPLATE_ID = 154467
 TEMPLATE_VERSION = 153634
 USER_MSG = 132760
@@ -147,9 +143,7 @@ def unframe(data: bytes) -> bytes:
     return data[4 : 4 + length]
 
 
-# ---------------------------------------------------------------------------
 # Main test
-# ---------------------------------------------------------------------------
 
 
 async def scan_gateway(gw_host: str, port: int, ssl_ctx) -> list[str]:

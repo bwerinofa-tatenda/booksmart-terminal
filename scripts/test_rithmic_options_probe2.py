@@ -250,7 +250,6 @@ async def main() -> bool:
         exp_dates = sorted(expiries)
         primary_exp = exp_dates[0] if exp_dates else ""
 
-        # 2. GetInstrumentByUnderlying with expiration variants.
         print("\n[2] GetInstrumentByUnderlying (102) with expiration_date")
         total_102 = 0
         variants: list[tuple[str, str]] = []

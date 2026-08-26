@@ -41,9 +41,7 @@ except ImportError:
     print("ERROR: pip install websockets")
     sys.exit(1)
 
-# ---------------------------------------------------------------------------
 # Protobuf helpers (hand-encoded, same approach as test_rithmic_connection.py)
-# ---------------------------------------------------------------------------
 
 
 def _encode_varint(value: int) -> bytes:
@@ -142,9 +140,7 @@ def unframe_all(raw: bytes) -> list[bytes]:
     return payloads
 
 
-# ---------------------------------------------------------------------------
 # Shared Rithmic field registry + templates
-# ---------------------------------------------------------------------------
 TEMPLATE_ID = 154467
 TEMPLATE_VERSION = 153634
 USER_MSG = 132760
@@ -229,9 +225,7 @@ def fmt_ts(ssboe: int) -> str:
     return datetime.fromtimestamp(ssboe, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 
-# ---------------------------------------------------------------------------
 # Connection / replay plumbing
-# ---------------------------------------------------------------------------
 
 
 class _Done(Exception):
@@ -370,9 +364,7 @@ async def run_replay(cfg, request: bytes, expected_tmpl: int, kind: str,
     return bars, error, raws
 
 
-# ---------------------------------------------------------------------------
 # Request builders
-# ---------------------------------------------------------------------------
 
 
 def time_bar_req(sym, exch, bar_type, period, start, finish, max_count=None, oldest=False):
@@ -422,9 +414,7 @@ def vp_minute_req(sym, exch, period, start, finish, max_count):
     )
 
 
-# ---------------------------------------------------------------------------
 # Probes
-# ---------------------------------------------------------------------------
 
 BAR_TYPE_NAMES = {1: "SECOND", 2: "MINUTE", 3: "DAILY", 4: "WEEKLY"}
 
@@ -651,10 +641,6 @@ async def probe_live_bars(cfg, sym, exch, wait_s=80):
             except Exception:
                 pass
 
-
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
 
 
 async def main():

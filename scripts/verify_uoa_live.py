@@ -35,9 +35,7 @@ except ImportError:
     sys.exit(1)
 
 
-# ---------------------------------------------------------------------------
 # Configuration
-# ---------------------------------------------------------------------------
 
 DEFAULT_WS_URL = "ws://localhost:8765"
 MONITOR_DURATION_SECONDS = 30
@@ -45,9 +43,7 @@ UOA_EVENT_TYPE = "UOA"
 UOA_STATUS_EVENT_TYPE = "UOA_STATUS"
 
 
-# ---------------------------------------------------------------------------
 # Event Tracking
-# ---------------------------------------------------------------------------
 
 
 class UOAEventTracker:
@@ -112,7 +108,6 @@ class UOAEventTracker:
         print("UOA PIPELINE VERIFICATION SUMMARY")
         print("=" * 60)
 
-        # UOA Status
         if self.uoa_status:
             degraded = self.uoa_status.get("degraded", False)
             print("\n[OK] UOA_STATUS received on connect")
@@ -122,7 +117,6 @@ class UOAEventTracker:
         else:
             print("\n[FAIL] UOA_STATUS NOT received (expected on connect)")
 
-        # UOA Events
         print(f"\n[OK] UOA events detected: {len(self.uoa_events)}")
         if self.uoa_events:
             by_type: dict[str, int] = {}
@@ -136,7 +130,6 @@ class UOAEventTracker:
             print(f"  By signal type: {by_type}")
             print(f"  By severity: {by_severity}")
 
-        # Other events
         print(f"\n  Other events received: {len(self.other_events)}")
         if self.other_events:
             event_types = {}
@@ -155,10 +148,6 @@ class UOAEventTracker:
             print("WARNING: UOA_STATUS not received - pipeline may not be configured")
         print("-" * 60)
 
-
-# ---------------------------------------------------------------------------
-# WebSocket Monitor
-# ---------------------------------------------------------------------------
 
 
 async def monitor_websocket(ws_url: str, duration: int) -> UOAEventTracker:
@@ -207,9 +196,7 @@ async def monitor_websocket(ws_url: str, duration: int) -> UOAEventTracker:
     return tracker
 
 
-# ---------------------------------------------------------------------------
 # Test Snapshot Injection (for testing without live market data)
-# ---------------------------------------------------------------------------
 
 
 def create_test_snapshot_payload(
@@ -262,9 +249,7 @@ async def inject_test_snapshots(ws_url: str, count: int = 5) -> None:
     print("  3. Use the test fixtures in tests/e2e/test_uoa_e2e.py as reference")
 
 
-# ---------------------------------------------------------------------------
 # Main
-# ---------------------------------------------------------------------------
 
 
 def parse_args() -> argparse.Namespace:

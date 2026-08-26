@@ -167,7 +167,6 @@ class RithmicProofOfLife:
 
         self._set_state(ConnectionState.CONNECTED)
 
-        # Send message and receive response
         await self._send_raw_message()
         await self._receive_raw_response()
 
@@ -276,7 +275,6 @@ class RithmicProofOfLife:
 
         self._set_state(ConnectionState.CONNECTED)
 
-        # Send system info request and receive response
         await self._send_system_info_request()
         await self._receive_response()
 

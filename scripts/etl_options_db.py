@@ -503,8 +503,6 @@ async def _backfill_brief_type(engine) -> tuple[int, int]:
     return weekly, daily
 
 
-# ── Quarantine doc ───────────────────────────────────────────────────────────
-
 
 def _write_quarantine_doc(stats_by_table: dict[str, TableStats], now: datetime) -> None:
     counts = {t: s.quarantined for t, s in stats_by_table.items() if s.quarantined}

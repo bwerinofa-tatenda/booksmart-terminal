@@ -143,7 +143,6 @@ class MBOChecker:
                     break
                 await asyncio.sleep(0.1)
 
-            # Analyze results
             return self._analyze_results()
 
         except Exception as e:

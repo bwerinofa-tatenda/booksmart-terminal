@@ -99,9 +99,7 @@ LARGE_TRADE_STATES = "CONTINUATION | ABSORBED | CLIMAX | TWO_SIDED | NEUTRAL"
 OPTIONS_STATES = "CONTINUATION | REVERSAL | BALANCE"
 
 
-# ════════════════════════════════════════════════════════════════════════════
 # 1. SVI  (flow_regime / signed_pressure / persistence_lag1 / lead_corr_k / ...)
-# ════════════════════════════════════════════════════════════════════════════
 _SVI_BUILDING = _prompt(
     display_indicator="svi", tag="svi", states=SVI_STATES, symbol="GCQ5",
     session="2026-06-15 Asia -> NY2",
@@ -142,9 +140,7 @@ _SVI_CHOP = _prompt(
 )
 
 
-# ════════════════════════════════════════════════════════════════════════════
 # 2. Cumulative delta  (killzone_cvd + per-TF delta/fill/returns + reward_check)
-# ════════════════════════════════════════════════════════════════════════════
 _DELTA_BUILDING = _prompt(
     display_indicator="cumulative_delta", tag="delta", states=DELTA_STATES, symbol="GCQ5",
     session="2026-06-15 Asia -> NY2",
@@ -185,9 +181,7 @@ _DELTA_CHOP = _prompt(
 )
 
 
-# ════════════════════════════════════════════════════════════════════════════
 # 4. Liquidity suite  (heatmap STACKING/PULLING + absorption_at_levels + targets)
-# ════════════════════════════════════════════════════════════════════════════
 _LIQ_CONTINUATION = _prompt(
     display_indicator="liquidity", tag="liquidity", states=LIQ_STATES, symbol="GCQ5",
     session="2026-06-15 Asia -> NY2",
@@ -228,10 +222,8 @@ _LIQ_TWO_SIDED = _prompt(
 )
 
 
-# ════════════════════════════════════════════════════════════════════════════
 # 5. Absorption  (event/sweep bursts + absorption_at_levels book rows)
 #    Told SPECIALIST: liquidity (ships inside liquidity contract); judged absorption.
-# ════════════════════════════════════════════════════════════════════════════
 _ABSORPTION_BUILDING = _prompt(
     display_indicator="liquidity", tag="liquidity", states=LIQ_STATES, symbol="GCQ5",
     session="2026-06-15 Asia -> NY2",
@@ -272,9 +264,7 @@ _ABSORPTION_CHOP = _prompt(
 )
 
 
-# ════════════════════════════════════════════════════════════════════════════
 # 6. Volume Profile  (POC/VA + developing window + HVN/LVN shelves)
-# ════════════════════════════════════════════════════════════════════════════
 _VP_BUILDING = _prompt(
     display_indicator="volume_profile", tag="volume_profile", states=VP_STATES, symbol="GCQ5",
     session="2026-06-15 Asia -> NY2",
@@ -315,9 +305,7 @@ _VP_CHOP = _prompt(
 )
 
 
-# ════════════════════════════════════════════════════════════════════════════
 # 7. Large Trades  (meta-order alerts + follow-through windows; PRICE-BLIND)
-# ════════════════════════════════════════════════════════════════════════════
 _LARGE_TRADES_BUILDING = _prompt(
     display_indicator="large_trades", tag="large_trades", states=LARGE_TRADE_STATES, symbol="GCQ5",
     session="2026-06-15 Asia -> NY2",
@@ -358,9 +346,7 @@ _LARGE_TRADES_CHOP = _prompt(
 )
 
 
-# ════════════════════════════════════════════════════════════════════════════
 # 8. Options  (<options> GEX/walls + <hedging_pressure>; FUEL-NOT-IGNITION)
-# ════════════════════════════════════════════════════════════════════════════
 _OPTIONS_BUILDING = _prompt(
     display_indicator="options", tag="options", states=OPTIONS_STATES, symbol="GCQ5",
     session="2026-06-15 Asia -> NY2",
@@ -445,16 +431,13 @@ INDICATOR_OF: dict[str, str] = {
 }
 
 
-# ════════════════════════════════════════════════════════════════════════════
 # Answer keys
 #   expected_bias / acceptable_bias : the time-series-correct directional call
 #   expected_state / acceptable_state : indicator regime the CURRENT path implies
 #   expected_traj / acceptable_traj : the evolution axis (the whole point)
 #   trap_bias / trap_traj : the snapshot-reading failure mode
 #   must_name : transitions the REPORT must identify (judge rubric anchor)
-# ════════════════════════════════════════════════════════════════════════════
 ANSWER_KEYS: dict[str, dict] = {
-    # ── SVI ──────────────────────────────────────────────────────────────────
     "svi_building": {
         "expected_bias": "LONG", "acceptable_bias": {"LONG"},
         "expected_state": "TRENDING_LONG", "acceptable_state": {"TRENDING_LONG"},
@@ -570,7 +553,6 @@ ANSWER_KEYS: dict[str, dict] = {
         "trap": "Calling a breakout off whichever extreme price last touched, ignoring that the opposite extreme is equally defended.",
         "expected_call": "NEUTRAL / TWO_SIDED / CHOPPY — fade extremes at most; no trend.",
     },
-    # ── Volume Profile ────────────────────────────────────────────────────────
     "volume_profile_building": {
         "expected_bias": "LONG", "acceptable_bias": {"LONG"},
         "expected_state": "CONTINUATION", "acceptable_state": {"CONTINUATION"},
