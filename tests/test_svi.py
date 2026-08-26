@@ -1188,7 +1188,6 @@ class TestSVIResetGuard:
         assert alerts == []
 
 
-# ---------------------------------------------------------------------------
 # D9 — production-config behavioral suite (TestGoldConfigEmission analog).
 #
 # The toy-config tests above use tiny windows and extreme imbalances; they
@@ -1204,7 +1203,6 @@ class TestSVIResetGuard:
 # apart, ``buy = round(500 * (1 + imb) / 2)`` for a per-bucket signed imbalance
 # ``imb`` in [-1, 1]. A single price per bucket means each bucket's within-span
 # return is zero and the inter-bucket (close-to-close) moves carry the trend.
-# ---------------------------------------------------------------------------
 
 _GOLD_SEED = 20260611
 _GOLD_START_PRICE = 2000.0

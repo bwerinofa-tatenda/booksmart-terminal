@@ -56,7 +56,6 @@ def _make_event(
     )
 
 
-# ---------------------------------------------------------------------------
 # Schema / wiring
 
 
@@ -100,7 +99,6 @@ class TestLevelReactionsTableCreation:
         assert not missing, f"missing columns: {missing}"
 
 
-# ---------------------------------------------------------------------------
 # Record / read round-trip
 
 
@@ -264,7 +262,6 @@ class TestRecordLevelReaction:
         assert rows[0]["evidence"]["tests"] == 1
 
 
-# ---------------------------------------------------------------------------
 # Best-effort: never raises when the store is unavailable (degraded mode)
 
 
@@ -280,7 +277,6 @@ async def test_record_on_missing_db_does_not_raise():
     await level_reactions.record_level_reaction(_make_event(), signal_id=1)
 
 
-# ---------------------------------------------------------------------------
 # list_level_reactions: scenario filter, limit, order
 
 

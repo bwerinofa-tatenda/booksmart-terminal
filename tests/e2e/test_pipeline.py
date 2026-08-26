@@ -133,9 +133,7 @@ async def test_multiple_clients_receive_events(
             await client.disconnect()
 
 
-# ---------------------------------------------------------------------------
 # Regression: payload shape alignment (mock ↔ live)
-# ---------------------------------------------------------------------------
 
 # Canonical field sets per eventType. If a serializer adds or removes a field,
 # these assertions will catch the drift before it reaches the frontend.

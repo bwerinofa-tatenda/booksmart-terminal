@@ -36,8 +36,6 @@ from booksmart.products.templates import load_product_template, load_template
 _ET = ZoneInfo("America/New_York")
 
 
-# ── Δ3: GC reference_price refresh ───────────────────────────────────────────
-
 
 def test_delta3_gc_reference_price_refreshed():
     """GC reference price is the soak-start 4585.0 refresh (D317).
@@ -60,8 +58,6 @@ def test_delta3_flows_to_options_spot_fallback_and_synthetic_base():
     assert SyntheticConfig().base_price == 4585.0
     assert NatsOptionsFeed._SPOT_FALLBACK["GC"] == 4585.0
 
-
-# ── ES / NQ instrument facts ─────────────────────────────────────────────────
 
 
 def test_es_instrument_facts():

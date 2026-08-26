@@ -249,7 +249,6 @@ class TestCalculateStrikeRange:
         # Should include ATM strikes
         assert 3000.0 in strikes
 
-        # Should be sorted
         assert strikes == sorted(strikes)
 
     def test_near_atm_fine_intervals(self):

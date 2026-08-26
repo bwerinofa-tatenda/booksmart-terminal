@@ -78,7 +78,6 @@ async def test_replay_with_indicators(event_bus: EventBus, order_book: OrderBook
     delta = DeltaTracker(event_bus)
     svi = SVITracker(event_bus)
 
-    # Replay
     feed = ReplayFeed(str(SAMPLE_SESSION), speed=0)
     await feed.connect()
 
@@ -97,7 +96,6 @@ async def test_replay_with_indicators(event_bus: EventBus, order_book: OrderBook
     # Verify indicators processed trades (check internal state)
     assert trade_count == 15, f"Expected 15 trades, got {trade_count}"
 
-    # Delta tracker should have accumulated state
     state = delta.get_state("GCM5:COMEX")
     assert state["session_cvd"] != 0, "DeltaTracker should have accumulated CVD"
 

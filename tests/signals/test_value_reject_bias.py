@@ -43,8 +43,6 @@ def _reject_ctx(role: str, price: float = 2352.0, age_seconds: float = 20.0, **e
     return ctx
 
 
-# ── parse ────────────────────────────────────────────────────────────────────
-
 
 def test_parse_value_reject_token_shape() -> None:
     t = bt.parse_trigger("VALUE_REJECT:ABOVE@VAH")

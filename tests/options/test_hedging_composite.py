@@ -48,8 +48,6 @@ def _snapshot(
     }
 
 
-# ── regime-conditioned wall gravity ──────────────────────────────────────────
-
 
 class TestWallGravityRegimeConditioned:
     def test_momentum_above_call_wall_is_full_continuation(self) -> None:

@@ -480,7 +480,6 @@ class TestGreeksCalculator:
         assert enriched.gamma is not None
         assert enriched.iv is not None
 
-        # ATM call delta should be ~0.5
         assert 0.3 < enriched.delta < 0.7, f"ATM call delta should be ~0.5, got {enriched.delta}"
 
         # Gamma should be positive
@@ -519,7 +518,6 @@ class TestGreeksCalculator:
         # Should either have greeks or return original quote (no crash)
         assert enriched is not None
         if enriched.delta is not None:
-            # ITM call delta should be > 0.5
             assert enriched.delta > 0.5, f"ITM call delta should be >0.5, got {enriched.delta}"
 
     def test_calculator_handles_deep_otm_put(self):

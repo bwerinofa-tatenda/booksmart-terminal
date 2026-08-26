@@ -233,9 +233,7 @@ class TestMockLiveAlignment:
             pytest.skip("No SIGNAL_CREATED events - signal generation may be disabled")
 
 
-# ---------------------------------------------------------------------------
 # Unit-level replay buffer tests (no live server required)
-# ---------------------------------------------------------------------------
 
 def _make_auth_config() -> WebSocketAuthConfig:
     return WebSocketAuthConfig(
@@ -461,9 +459,7 @@ class TestReplayBufferUnit:
         assert server._options_feed_connected is False
 
 
-# ---------------------------------------------------------------------------
 # DEPTH_SNAPSHOT contract tests (unit-level, no live server required)
-# ---------------------------------------------------------------------------
 
 DEPTH_SNAPSHOT_FIELDS = {"eventType", "t", "mid", "levels"}
 DEPTH_LEVEL_FIELDS = {"p", "bs", "as"}
@@ -606,9 +602,7 @@ class TestDepthSnapshotContract:
         assert msg["mid"] is None
 
 
-# ---------------------------------------------------------------------------
 # Phase 4 — MessagePack binary wire-format contract tests
-# ---------------------------------------------------------------------------
 
 class TestBinaryWireFormat:
     """Unit tests for the Phase 4 MessagePack wire-format negotiation.

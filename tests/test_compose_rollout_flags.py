@@ -69,7 +69,6 @@ def test_staged_flag_is_declared_on_every_product(service: str, flag: str) -> No
     )
 
 
-# ---------------------------------------------------------------------------
 # The live column tail, heatmap POC Phase 2, re-review opus F2.
 #
 # The plan rolled this out with an .env.prod write. That file is shared by all
@@ -83,7 +82,6 @@ def test_staged_flag_is_declared_on_every_product(service: str, flag: str) -> No
 # What is pinned is the PAIRING and the FORMAT, not which products carry it,
 # for the same reason the block above gives: which product is being rolled
 # moves at every step.
-# ---------------------------------------------------------------------------
 
 LIVE_FLAG = "HEATMAP_LIVE_ENABLED"
 LIVE_INTERVAL = "HEATMAP_SAMPLE_INTERVAL_MS"

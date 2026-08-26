@@ -352,8 +352,6 @@ async def test_fusion_panels_flow_vote_passthrough(store) -> None:
     assert row["shared_level_weight"] == 1.5
 
 
-# ── staging_market_briefs: content + directive fields ─────────────────────────
-
 
 async def test_staging_market_briefs_fields(store) -> None:
     bd, api = store

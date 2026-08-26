@@ -20,7 +20,6 @@ def _load_micro_skill() -> str:
     return (SKILLS_DIR / "gc" / "trader_expert.md").read_text(encoding="utf-8")
 
 
-# ---------------------------------------------------------------------------
 # Skill-side contract
 
 
@@ -58,7 +57,6 @@ class TestNoSignalContractSection:
         assert examples >= 4, f"expected >= 4 NO_SIGNAL examples, found {examples}"
 
 
-# ---------------------------------------------------------------------------
 # Parser-side extraction
 
 
@@ -102,7 +100,6 @@ class TestFailedGateExtraction:
         assert _extract_failed_gate(text) == "GATE_3"
 
 
-# ---------------------------------------------------------------------------
 # Parser integration via _parse_signal_response
 
 

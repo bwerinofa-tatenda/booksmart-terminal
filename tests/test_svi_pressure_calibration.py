@@ -175,7 +175,6 @@ def test_gold_bucket_volume_and_gate_moved_together():
     assert SVIConfig().bucket_volume == 400
 
 
-# ---------------------------------------------------------------------------
 # D378: the neutral floor gets the same per-product treatment, one step earlier
 # in the ladder. It decides CHOPPY against directional, which is the gate that
 # was actually keeping ES quiet.

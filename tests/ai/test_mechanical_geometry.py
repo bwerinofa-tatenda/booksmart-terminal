@@ -89,7 +89,6 @@ def _signal(signal_type: str = "LONG", confidence: str = "MEDIUM", entry=None) -
     }
 
 
-# ---------------------------------------------------------------------------
 # The entry fallback (the 9d2d62d lesson, carried forward)
 
 
@@ -136,7 +135,6 @@ def test_no_price_anywhere_declines_the_signal():
     assert signal["targets"] == []
 
 
-# ---------------------------------------------------------------------------
 # Sole-writer behaviour through the production parser
 
 

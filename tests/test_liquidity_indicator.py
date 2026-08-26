@@ -107,8 +107,6 @@ def test_heatmap_settings_overlay_ws_b_knobs(monkeypatch):
     assert cfg.verified_band_dollars == 31.5
 
 
-# ── Phase 1: Persistence Counter ─────────────────────────────────────────────
-
 
 class TestPersistenceCounter:
     """Phase 1 regression: _total_frames tracks buffer size, not lifetime."""
@@ -550,8 +548,6 @@ class TestImbalanceRatioEdgeCases:
         ratio = dyn._last_imbalance["resting_depth_ratio"]
         assert ratio == pytest.approx(0.0, abs=0.01)
 
-
-# ── Phase 6: TRANSITIONAL Regime ─────────────────────────────────────────────
 
 
 class TestRegimeTransitional:
@@ -1168,8 +1164,6 @@ class TestAbsorptionBaseline:
         assert (3300.0, "t1") not in hm._absorption_baselines
         assert (3300.0, "t2") in hm._absorption_baselines
 
-
-# ── At-levels rows carry source absorption fields ────────────────────────────
 
 
 class TestAbsorptionAtLevelFields(TestAbsorptionBaseline):

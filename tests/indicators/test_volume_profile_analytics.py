@@ -34,8 +34,6 @@ def _bins(spec: dict[float, tuple[int, int]]) -> dict[float, _Acc]:
     return {price: _Acc(buy, sell) for price, (buy, sell) in spec.items()}
 
 
-# ── Config ────────────────────────────────────────────────────────────────────
-
 
 def test_config_defaults() -> None:
     cfg = VolumeProfileConfig()
@@ -45,8 +43,6 @@ def test_config_defaults() -> None:
     assert cfg.lvn_max_pct == 0.40
     assert cfg.naked_poc_lookback_sessions == 10
 
-
-# ── compute_poc ─────────────────────────────────────────────────────────────
 
 
 def test_poc_empty_returns_none() -> None:
@@ -69,8 +65,6 @@ def test_poc_tie_breaks_to_lowest_price() -> None:
     # 3.0 and 1.0 both total 40 → lowest price 1.0 wins; delta = 25-15 = 10
     assert compute_poc(bins) == (1.0, 40, 10)
 
-
-# ── compute_value_area ──────────────────────────────────────────────────────
 
 
 def test_value_area_empty_returns_none_none() -> None:
@@ -116,8 +110,6 @@ def test_value_area_full_coverage_when_target_high() -> None:
     bins = _bins({1.0: (5, 5), 2.0: (30, 20), 3.0: (5, 5)})
     assert compute_value_area(bins, 1.0) == (1.0, 3.0)
 
-
-# ── compute_hvns ────────────────────────────────────────────────────────────
 
 
 def test_hvns_empty_returns_empty() -> None:

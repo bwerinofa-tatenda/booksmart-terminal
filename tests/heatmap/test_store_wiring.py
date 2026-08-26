@@ -297,7 +297,6 @@ async def test_started_sampler_runs_and_carries_both_of_its_live_arguments(
     assert rows[0][1]["instrument"] == "GCZ6"
 
 
-# ---------------------------------------------------------------------------
 # Phase 2 step 2.4a, second half: the two settings D345 splits the seam on.
 #
 # HEATMAP_SAMPLE_INTERVAL_MS is the cadence and HEATMAP_LIVE_ENABLED is the
@@ -306,7 +305,6 @@ async def test_started_sampler_runs_and_carries_both_of_its_live_arguments(
 # well. D23's cost argument lands on the flag rather than on the frame: with a
 # single sampler the book walk precedes any per-client work, so the only place
 # left to not pay it is the sampler's start.
-# ---------------------------------------------------------------------------
 
 
 def _live_settings(*, interval_ms=None, live_enabled=None):
@@ -603,14 +601,12 @@ def test_the_two_settings_bind_to_their_env_names(monkeypatch, tmp_path) -> None
     assert settings.heatmap_live_enabled is True
 
 
-# ---------------------------------------------------------------------------
 # Phase 2 step 2.4b: D21's DIVERGED bit finally gets a producer.
 #
 # The monitor rides the sampler's existing ``extra_flags`` seam, which part A
 # already pins all the way to the frame, so what is left to bind here is that
 # the monitor is BUILT and HANDED OVER, watching the same book, on the ruled
 # dwell, with M8's counters attached.
-# ---------------------------------------------------------------------------
 
 
 class _FeedDouble:

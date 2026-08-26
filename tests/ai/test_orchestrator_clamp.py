@@ -69,7 +69,6 @@ def _short(targets: list[dict], rows: list[dict]) -> dict:
     return sig
 
 
-# ---------------------------------------------------------------------------
 # LONG (resistance above price)
 
 
@@ -106,7 +105,6 @@ def test_long_target_already_in_front_untouched():
     assert "clamped" not in t
 
 
-# ---------------------------------------------------------------------------
 # SHORT (support below price) — mirror
 
 
@@ -130,7 +128,6 @@ def test_short_target_already_in_front_untouched():
     assert "clamped" not in sig["targets"][0]
 
 
-# ---------------------------------------------------------------------------
 # Row eligibility
 
 
@@ -177,7 +174,6 @@ def test_nearest_offending_wall_chosen_for_long():
     assert sig["targets"][0]["price"] == 4452.80
 
 
-# ---------------------------------------------------------------------------
 # Idempotency / never-move-away
 
 

@@ -123,9 +123,7 @@ def _by_tier(emissions, tier: int):
     return [(decode_column(f), ts) for f, ts, k in emissions if k == tier]
 
 
-# --------------------------------------------------------------------------
 # Bucketing and the clock
-# --------------------------------------------------------------------------
 
 
 def test_tier_ladder_is_one_four_sixteen_sixtyfour_twofiftysix() -> None:
@@ -437,9 +435,7 @@ def test_bucket_spanning_full_downtime_is_absent_not_shifted() -> None:
     assert tier1 == [4000, 12000]
 
 
-# --------------------------------------------------------------------------
 # The rollup
-# --------------------------------------------------------------------------
 
 
 def test_tier_rolls_from_tier_zero() -> None:
@@ -574,9 +570,7 @@ def test_the_tier_ladder_does_no_work_when_nothing_consumes_it() -> None:
         )
 
 
-# --------------------------------------------------------------------------
 # The coarse header (A-D25)
-# --------------------------------------------------------------------------
 
 
 def test_coarse_base_tick_follows_the_last_source() -> None:
@@ -663,9 +657,7 @@ def test_coarse_mixed_window_sets_unconfirmed_and_not_unseeded() -> None:
     assert not column.flags & FLAG_UNSEEDED
 
 
-# --------------------------------------------------------------------------
 # mid, scale_ref and the seed states
-# --------------------------------------------------------------------------
 
 
 def test_mid_fallback_chain() -> None:
@@ -829,7 +821,6 @@ def test_seed_state_flags(state: SeedState, bit: int) -> None:
 # forgotten.
 
 
-# --------------------------------------------------------------------------
 # Phase 2 step 2.4a: the ingestion seam.
 #
 # sample() stamps its returned frame with _bucket_close_ms(now_ms, 0), which
@@ -844,7 +835,6 @@ def test_seed_state_flags(state: SeedState, bit: int) -> None:
 # two lines"; it does not, because _pack_tier's divisor is the tier PERIOD, so
 # a tier-0 bucket fed twenty samples would report twenty times the resting
 # size. Recorded rather than folded in silently.
-# --------------------------------------------------------------------------
 
 
 def test_live_frame_is_stamped_on_the_sample_grid() -> None:

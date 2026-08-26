@@ -23,9 +23,7 @@ import logging
 from booksmart.signals import bias_tracker as bt
 from booksmart.signals.bias_tracker import BiasStatus, ParsedBrief
 
-# ---------------------------------------------------------------------------
 # Directive parsing (Contract 1)
-# ---------------------------------------------------------------------------
 
 
 _WELL_FORMED_DIRECTIVE = """<brief_directive>
@@ -151,9 +149,7 @@ def test_parse_brief_directive_known_conviction_does_not_warn(caplog):
         assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
 
 
-# ---------------------------------------------------------------------------
 # squeeze_watch directive field (Phase D)
-# ---------------------------------------------------------------------------
 
 
 def _directive_with_squeeze(value_line: str) -> str:
@@ -202,18 +198,14 @@ def test_parse_squeeze_watch_absent_is_none_and_not_malformed():
     assert parsed.squeeze_watch == "NONE"
 
 
-# ---------------------------------------------------------------------------
 # Trigger parsing + evaluation (Contract 2)
-# ---------------------------------------------------------------------------
 
 
 def test_parse_trigger_shapes():
     # TYPE only
     assert bt.parse_trigger("DELTA_FLIP").type == "DELTA_FLIP"
-    # TYPE:VALUE
     t = bt.parse_trigger("SVI_REGIME:TRENDING_SHORT")
     assert t.type == "SVI_REGIME" and t.value == "TRENDING_SHORT"
-    # TYPE@PRICE#ROLE
     t = bt.parse_trigger("ABSORPTION_BROKEN@3310.5#resistance")
     assert t.type == "ABSORPTION_BROKEN" and t.price == 3310.5 and t.role == "resistance"
     # SVI_PERSISTENCE:LT0.10 splits the comparator out of VALUE
@@ -405,9 +397,7 @@ def test_evaluate_trigger_value_accept_above_vah():
     assert bt.evaluate_trigger(t, ctx_below) is False
 
 
-# ---------------------------------------------------------------------------
 # Canonical current-price helper (F6 preference chain)
-# ---------------------------------------------------------------------------
 
 
 def test_current_price_prefers_delta_last_price():
@@ -482,9 +472,7 @@ def test_price_close_evaluates_with_only_delta_last_price():
     assert bt.evaluate_trigger(above, {"delta": {"last_price": 3310.0}}) is False
 
 
-# ---------------------------------------------------------------------------
 # Bias-status evaluation (Contract 5)
-# ---------------------------------------------------------------------------
 
 
 def _directive(invalidation: str, *alt_lines: str) -> str:

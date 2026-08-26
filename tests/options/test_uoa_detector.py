@@ -292,8 +292,6 @@ class TestOptionTrade:
         assert trade.trade_side == TradeSide.BUY
 
 
-# ── Volume Spike Detection Tests ────────────────────────────────────────────
-
 
 class TestVolumeSpike:
     """Tests for volume spike detection."""
@@ -498,8 +496,6 @@ class TestBlockTrade:
         assert event.trade_side == TradeSide.BUY
 
 
-# ── Short-Dated OTM Detection Tests ─────────────────────────────────────────
-
 
 class TestShortDatedOTM:
     """Tests for short-dated OTM detection (wired via process_trade)."""
@@ -649,8 +645,6 @@ class TestShortDatedOTM:
         assert UOASignalType.SHORT_DATED_OTM in signal_types
 
 
-# ── Pushed-Greeks Delta Tests ───────────────────────────────────────────────
-
 
 class TestPushedGreeksDelta:
     """Tests for engine-pushed deltas used when the trade carries no delta."""
@@ -732,8 +726,6 @@ class TestPushedGreeksDelta:
         assert event.moneyness == Moneyness.OTM
 
 
-# ── Moneyness Classification Tests ──────────────────────────────────────────
-
 
 class TestMoneynessClassification:
     """Tests for moneyness classification."""
@@ -781,8 +773,6 @@ class TestMoneynessClassification:
         assert result == Moneyness.ATM
 
 
-# ── Severity Classification Tests ───────────────────────────────────────────
-
 
 class TestSeverityClassification:
     """Tests for severity classification based on volume ratio."""
@@ -803,8 +793,6 @@ class TestSeverityClassification:
         """40x+ should be EXTREME."""
         assert detector._classify_volume_severity(50.0) == Severity.EXTREME
 
-
-# ── Session Summary Tests ───────────────────────────────────────────────────
 
 
 class TestSessionSummary:
@@ -863,8 +851,6 @@ class TestSessionSummary:
         assert len(summary.top_events) <= 5
 
 
-# ── Config Tests ────────────────────────────────────────────────────────────
-
 
 class TestUOAConfig:
     """Tests for UOA configuration."""
@@ -901,8 +887,6 @@ class TestUOAConfig:
         assert cfg.short_dated.min_contracts == 10
 
 
-# ── Integration Tests ───────────────────────────────────────────────────────
-
 
 class TestIntegration:
     """Integration tests for full detection flow."""
@@ -925,7 +909,6 @@ class TestIntegration:
             trade = make_trade(size=50)
             detector.process_trade(trade)
 
-        # Reset
         detector.reset_session()
 
         # Summary should be empty

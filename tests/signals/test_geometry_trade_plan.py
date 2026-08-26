@@ -50,9 +50,6 @@ def _risk_ticks(entry: float, stop: float, params) -> float:
     return abs(entry - stop) / params.tick
 
 
-# ---------------------------------------------------------------------------
-# The cap
-
 
 @pytest.mark.parametrize("product", PRODUCTS)
 @pytest.mark.parametrize("direction", ["LONG", "SHORT"])
@@ -221,7 +218,6 @@ def test_medium_and_high_are_uncapped_and_low_is_the_capped_tier():
     assert tier_cap_ticks(None, params) == params.low_risk_cap_ticks
 
 
-# ---------------------------------------------------------------------------
 # Source priority
 
 
@@ -346,9 +342,6 @@ def test_a_sub_tick_stop_is_skipped_for_the_next_source():
     )
 
 
-# ---------------------------------------------------------------------------
-# Targets
-
 
 @pytest.mark.parametrize("product", PRODUCTS)
 @pytest.mark.parametrize("direction", ["LONG", "SHORT"])
@@ -396,7 +389,6 @@ def test_a_wide_stop_makes_the_targets_pure_r_multiples():
     assert plan.targets == (1004.0, 1008.0, 1012.0)
 
 
-# ---------------------------------------------------------------------------
 # Refusals
 
 
@@ -428,7 +420,6 @@ def test_non_numeric_levels_are_skipped_without_raising():
     assert plan.stop_reference == 997.0
 
 
-# ---------------------------------------------------------------------------
 # The volatility floor (F1)
 #
 # Measured 2026-08-20 over 27 emitted signals reconstructed against T3

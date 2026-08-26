@@ -11,7 +11,6 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-# ---------------------------------------------------------------------------
 # Schema / wiring
 
 
@@ -61,7 +60,6 @@ class TestSignalAttemptsTableCreation:
         assert not missing, f"missing columns: {missing}"
 
 
-# ---------------------------------------------------------------------------
 # Record / read round-trip
 
 
@@ -147,7 +145,6 @@ class TestRecordAttempt:
             )
 
 
-# ---------------------------------------------------------------------------
 # Context payload (gzip)
 
 
@@ -217,7 +214,6 @@ class TestContextPayload:
         assert "2026-05-16" in restored["ts"]
 
 
-# ---------------------------------------------------------------------------
 # D377(1): ATR availability, recorded per attempt
 
 
@@ -325,7 +321,6 @@ class TestAttemptRecordsATR:
             assert stored.atr_points == pytest.approx(3.25)
 
 
-# ---------------------------------------------------------------------------
 # Summary aggregation
 
 
@@ -415,9 +410,6 @@ class TestSummarize:
         assert last_week["total"] == 2
 
 
-# ---------------------------------------------------------------------------
-# List
-
 
 class TestListAttempts:
     async def test_list_returns_most_recent_first(self, bd_session):
@@ -463,7 +455,6 @@ class TestListAttempts:
         assert len(rows) == 3
 
 
-# ---------------------------------------------------------------------------
 # Staging attempts: mark_last_staging_attempt_suppressed round-trip
 
 

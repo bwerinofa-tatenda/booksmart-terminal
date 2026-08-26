@@ -252,8 +252,6 @@ class TestPerSideSelection:
         assert {lv["price_zone"] for lv in above} == {4509.0, 4510.0}
 
 
-# ── Ages / blocks ───────────────────────────────────────────────────────────────
-
 
 class TestAgesAndBlocks:
     def test_side_relevant_ages_and_largest(self):
@@ -313,8 +311,6 @@ class TestAgesAndBlocks:
         assert lv["largest_resting_level"] == 15
         assert lv["block_flag"] is False
 
-
-# ── VP fusion ───────────────────────────────────────────────────────────────────
 
 
 class TestVolumeProfileFusion:
@@ -779,8 +775,6 @@ class TestExtraCandidatesChannel:
             == b.compute_key_levels(mid, volume_profile=None)
         )
 
-
-# ── Distance bands ──────────────────────────────────────────────────────────────
 
 
 class TestDistanceBands:

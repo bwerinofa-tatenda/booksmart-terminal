@@ -26,7 +26,6 @@ from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import SignalUpdated
 
-# ---------------------------------------------------------------------------
 # Stubs (no AI round-trip is exercised here)
 
 
@@ -112,7 +111,6 @@ def _short_signal(**over) -> dict:
     return sig
 
 
-# ---------------------------------------------------------------------------
 # check_signal_levels — TARGET_HIT (LONG)
 
 
@@ -170,7 +168,6 @@ async def test_long_one_tick_crossing_two_targets_publishes_both_in_order():
     assert all(t["hit"] is True for t in sig["targets"])
 
 
-# ---------------------------------------------------------------------------
 # check_signal_levels — STOP_HIT (LONG)
 
 
@@ -216,7 +213,6 @@ async def test_long_invalidated_signal_no_longer_checked():
     assert len(captured) == 1
 
 
-# ---------------------------------------------------------------------------
 # check_signal_levels — SHORT mirror
 
 
@@ -267,7 +263,6 @@ async def test_short_one_tick_crossing_two_targets_publishes_both():
     assert all(t["hit"] is True for t in sig["targets"])
 
 
-# ---------------------------------------------------------------------------
 # check_signal_levels — skip / isolation paths
 
 
@@ -318,7 +313,6 @@ async def test_no_signal_type_payload_skipped():
     assert captured == []
 
 
-# ---------------------------------------------------------------------------
 # rehydrate_active_signals — restore from persisted SQLite
 
 

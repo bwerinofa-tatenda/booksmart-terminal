@@ -32,8 +32,6 @@ def _cfg(**overrides) -> TierConfig:
     return TierConfig(**overrides)
 
 
-# --- classify_target_tier -------------------------------------------------
-
 
 def test_block_flag_resting_is_tier_a() -> None:
     level = _level(block_flag=True, level_type="resting")
@@ -158,8 +156,6 @@ def test_phantom_price_not_in_set_stays_a() -> None:
     assert classify_target_tier(level, None, _cfg(), phantom_prices={4444.0}) == "A"
 
 
-# --- place_in_front -------------------------------------------------------
-
 
 def test_place_in_front_resistance_subtracts_ticks() -> None:
     # LONG target below the ask wall: 4500.0 - 2 * 0.10 = 4499.8.
@@ -183,8 +179,6 @@ def test_place_in_front_snaps_to_tick_grid() -> None:
     # result lands cleanly on the 0.10 grid
     assert round(result / 0.10) * 0.10 == pytest.approx(result)
 
-
-# --- rank_targets ---------------------------------------------------------
 
 
 def test_rank_targets_qualifies_t1_boundary() -> None:
@@ -348,8 +342,6 @@ def test_rank_targets_safe_on_none_cob_blocks() -> None:
 def test_rank_targets_safe_on_empty_targets() -> None:
     assert rank_targets([], cob_blocks=None, mid_price=4496.0, cfg=_cfg()) == []
 
-
-# --- tier_config_from_heatmap ---------------------------------------------
 
 
 def test_tier_config_from_heatmap_maps_fields() -> None:

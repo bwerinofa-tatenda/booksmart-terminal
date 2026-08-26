@@ -401,8 +401,6 @@ def test_seed_bar_close_non_positive_skips() -> None:
     assert state["coverage_end"] is None
 
 
-# ── _round_to_bin grid ────────────────────────────────────────────────────────
-
 
 def test_round_to_bin_snaps_to_grid() -> None:
     tracker = VolumeProfileTracker(bin_size=2.5)
@@ -418,8 +416,6 @@ def test_on_trade_groups_near_prices_into_same_bin() -> None:
     tracker.on_trade(_trade(2503.0, 6, Side.BUY))  # rounds to 2502.5
     assert tracker.get_volume_at_bin(2502.5) == 10
 
-
-# ── get_state: empty ──────────────────────────────────────────────────────────
 
 
 def test_get_state_empty_is_none_safe() -> None:
@@ -502,8 +498,6 @@ def test_get_top_volume_bins_empty_is_empty() -> None:
     tracker = VolumeProfileTracker(bin_size=2.5)
     assert tracker.get_top_volume_bins(10) == []
 
-
-# ── snapshot ──────────────────────────────────────────────────────────────────
 
 
 def test_snapshot_empty_returns_none() -> None:
@@ -598,8 +592,6 @@ def test_get_state_publishes_price_buckets_below_the_occupied_bin_floor() -> Non
 def test_get_state_price_buckets_empty_when_nothing_traded() -> None:
     assert VolumeProfileTracker(bin_size=2.5).get_state("GCM5")["price_buckets"] == []
 
-
-# ── set_prior_day ─────────────────────────────────────────────────────────────
 
 
 def test_set_prior_day_from_snapshot_reflected_in_get_state() -> None:

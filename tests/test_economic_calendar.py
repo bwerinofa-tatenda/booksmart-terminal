@@ -1457,8 +1457,6 @@ class TestCalendarPersistsRevisions:
         assert seen == ["0.35%"], "the callback must not be able to see a pre-persist row"
 
 
-# ── Headline writer (S05 gap 1) ───────────────────────────────────────────
-
 
 # Frozen for the same reason TestBreakingNewsFiltering is, and the comment above
 # that class is the full account. This class dates its story "45 min ago" and

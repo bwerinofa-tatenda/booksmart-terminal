@@ -66,9 +66,7 @@ async def _recv_until_event(ws, event_type: str, *, timeout: float = 2.0, max_fr
     raise AssertionError(f"{event_type} not received within {max_frames} frames")
 
 
-# ---------------------------------------------------------------------------
 # Expected frontend contract fields for UOA events
-# ---------------------------------------------------------------------------
 
 UOA_EVENT_REQUIRED_FIELDS = {
     "eventType",
@@ -103,9 +101,7 @@ UOA_STATUS_REQUIRED_FIELDS = {
 }
 
 
-# ---------------------------------------------------------------------------
 # Fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -165,9 +161,7 @@ def make_snapshot(
     )
 
 
-# ---------------------------------------------------------------------------
 # Unit Tests: UOASnapshotAdapter
-# ---------------------------------------------------------------------------
 
 
 async def test_adapter_processes_snapshots_and_emits_volume_spike(
@@ -218,9 +212,7 @@ async def test_adapter_supported_signals() -> None:
     assert "SHORT_DATED_OTM" in unsupported
 
 
-# ---------------------------------------------------------------------------
 # Integration Tests: EventBus Publishing
-# ---------------------------------------------------------------------------
 
 
 async def test_uoa_event_published_to_event_bus(
@@ -249,7 +241,6 @@ async def test_uoa_event_published_to_event_bus(
     snapshot = make_snapshot([quote])
     events = uoa_adapter.process_snapshot(snapshot)
 
-    # Publish to bus
     for event in events:
         await event_bus.publish(event)
 
@@ -257,9 +248,7 @@ async def test_uoa_event_published_to_event_bus(
     assert received_events[0].signal_type.value == "VOLUME_SPIKE"
 
 
-# ---------------------------------------------------------------------------
 # Integration Tests: Serialization
-# ---------------------------------------------------------------------------
 
 
 async def test_uoa_event_serialization_matches_frontend_contract(
@@ -282,7 +271,6 @@ async def test_uoa_event_serialization_matches_frontend_contract(
     assert len(events) == 1
     event = events[0]
 
-    # Serialize
     serialized = serialize(event)
 
     # Check all required fields present
@@ -311,9 +299,7 @@ async def test_uoa_event_serialization_matches_frontend_contract(
     assert isinstance(serialized["adv_multiple"], (int, float))
 
 
-# ---------------------------------------------------------------------------
 # E2E Tests: WebSocket Server
-# ---------------------------------------------------------------------------
 
 
 async def test_websocket_server_broadcasts_uoa_event() -> None:
@@ -466,9 +452,7 @@ async def test_uoa_pipeline_volume_spike_reaches_frontend() -> None:
         await ws_server.stop()
 
 
-# ---------------------------------------------------------------------------
 # Regression: UOA degraded behavior
-# ---------------------------------------------------------------------------
 
 
 async def test_adapter_only_emits_volume_spike_signal_type(
@@ -545,9 +529,7 @@ async def test_adapter_supported_and_unsupported_are_disjoint() -> None:
     )
 
 
-# ---------------------------------------------------------------------------
 # Live System Tests (require running server)
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.skipif(

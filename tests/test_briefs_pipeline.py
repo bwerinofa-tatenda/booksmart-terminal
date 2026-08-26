@@ -51,9 +51,7 @@ NARRATIVE: Gold settled into balance after buyers defended value.
 """
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # Fixtures
-# ═══════════════════════════════════════════════════════════════════════════════
 
 
 @pytest.fixture()
@@ -69,9 +67,7 @@ async def brief_repo(_init_bd):
     return repository
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # 1. Repository — CRUD
-# ═══════════════════════════════════════════════════════════════════════════════
 
 
 class TestBriefRepository:
@@ -292,9 +288,7 @@ class TestBriefRepository:
         assert latest["session"] == "NEW_YORK"
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # 2. MarketBriefEvent Serialization
-# ═══════════════════════════════════════════════════════════════════════════════
 
 
 class TestMarketBriefEventSerialization:
@@ -348,9 +342,7 @@ class TestMarketBriefEventSerialization:
         assert set(result.keys()) == expected_keys
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # 3. On-Demand Brief Generation (WebSocket handler)
-# ═══════════════════════════════════════════════════════════════════════════════
 
 
 class TestOnDemandBriefGeneration:
@@ -528,9 +520,7 @@ class TestOnDemandBriefGeneration:
         # No exception raised
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # 5. Latest Brief on WebSocket Connect
-# ═══════════════════════════════════════════════════════════════════════════════
 
 
 class TestLatestBriefOnConnect:
@@ -607,9 +597,7 @@ class TestLatestBriefOnConnect:
         assert payload["briefId"] == brief_id
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # 6. Database Table Creation
-# ═══════════════════════════════════════════════════════════════════════════════
 
 
 class TestBriefsTableCreation:

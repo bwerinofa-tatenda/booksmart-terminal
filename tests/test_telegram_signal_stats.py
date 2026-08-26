@@ -27,7 +27,6 @@ from booksmart.telegram.formatters import (
     format_signal_stats_invalid_window,
 )
 
-# ---------------------------------------------------------------------------
 # Fixtures
 
 
@@ -47,7 +46,6 @@ def _make_context(args: list[str] | None):
     return SimpleNamespace(args=args or [])
 
 
-# ---------------------------------------------------------------------------
 # Window parsing
 
 
@@ -117,7 +115,6 @@ class TestParseSignalStatsWindow:
         assert BookSmartBot._parse_signal_stats_window(["6h", "LON1"]) is None
 
 
-# ---------------------------------------------------------------------------
 # Formatter
 
 
@@ -234,7 +231,6 @@ class TestFormatSignalStats:
         assert "TARGET_HIT" in msg.text
 
 
-# ---------------------------------------------------------------------------
 # Handler integration
 
 

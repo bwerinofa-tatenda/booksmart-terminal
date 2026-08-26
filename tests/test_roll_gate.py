@@ -31,9 +31,7 @@ D2 = date(2026, 8, 14)
 D3 = date(2026, 8, 13)
 
 
-# ---------------------------------------------------------------------------
 # D3 and D4: the pure function
-# ---------------------------------------------------------------------------
 
 
 def test_two_higher_settled_sessions_confirm_the_crossover():
@@ -139,9 +137,7 @@ def test_only_the_newest_sessions_are_read():
     assert crossover_confirmed(confirmed, candidate, today=TODAY) is True
 
 
-# ---------------------------------------------------------------------------
 # D2: naming the candidate
-# ---------------------------------------------------------------------------
 
 
 def _gc():
@@ -209,10 +205,6 @@ def test_the_candidate_follows_the_confirmed_contract_not_the_calendar():
     )
     assert calendar.get_next_contract(behind).symbol != calendar.get_next_contract(front).symbol
 
-
-# ---------------------------------------------------------------------------
-# The gate
-# ---------------------------------------------------------------------------
 
 
 class _Bar:
@@ -605,9 +597,7 @@ async def test_a_bar_count_that_agrees_still_rolls():
     )
 
 
-# ---------------------------------------------------------------------------
 # Settled means the period ENDED, not that its date reads as yesterday
-# ---------------------------------------------------------------------------
 #
 # D4 excludes today's bar because it is still forming. It implements that by
 # comparing the bar's DATE against today's, which is only the same question when

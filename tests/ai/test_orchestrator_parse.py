@@ -73,9 +73,6 @@ def _parse(text: str, around: float = 4450.0) -> dict:
     return _make_orchestrator()._parse_signal_response(text, _ctx(around))
 
 
-# ---------------------------------------------------------------------------
-# Entry
-
 
 def test_entry_range_midpoint():
     sig = _parse(
@@ -139,7 +136,6 @@ def test_unparseable_entry_falls_back_to_the_live_price():
     assert sig["entry_price"] == 4450.0
 
 
-# ---------------------------------------------------------------------------
 # The retired fields
 
 
@@ -167,7 +163,6 @@ def test_a_body_with_no_plan_lines_at_all_still_gets_geometry():
     assert len(sig["targets"]) == 3
 
 
-# ---------------------------------------------------------------------------
 # Defensive paths
 
 

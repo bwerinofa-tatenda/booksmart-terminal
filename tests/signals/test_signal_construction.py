@@ -157,8 +157,6 @@ def test_s3_entry_reference_is_the_anchor_not_the_break_extreme() -> None:
     assert cand.target_suggestions == (4010.0,)
 
 
-# ── qualifier boundaries ─────────────────────────────────────────────────────
-
 
 def test_qualifier_boundaries() -> None:
     assert _menu(_lc_ctx("S1_CONFIRMED", 3999.0, "support", "A", 0.79)).candidates == ()
@@ -583,7 +581,6 @@ def test_void_pass_fail_skip() -> None:
     # stop lands inside the void -> FAIL.
     status, _ = C._assess_void(4001.0, 3995.0, "LONG", peaks, lvns, p)
     assert status == "H7_STOP_INSIDE_VOID"
-    # No LVNs -> NO_VOID.
     status, _ = C._assess_void(4001.0, 3989.5, "LONG", peaks, (), p)
     assert status == "NO_VOID"
     # LVN on the segment but only one peak -> geometry unavailable -> SKIP.
@@ -829,7 +826,6 @@ def test_declaration_required_and_matched() -> None:
     a = C.assess_construction(signal_nodecl, menu, 4000.0, p, require_declaration=True)
     assert a.recipe_status == "H5_DECLARATION_MISMATCH"
 
-    # Wrong id -> mismatch.
     signal_wrong = dict(signal, raw_response="Construction Recipe: S3_TRAP_REVERSAL @ 3999.0")
     a = C.assess_construction(signal_wrong, menu, 4000.0, p, require_declaration=True)
     assert a.recipe_status == "H5_DECLARATION_MISMATCH"

@@ -39,9 +39,7 @@ def _ctx(scenario: str, price: float, age_seconds: float) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
 # extract_trigger (signals.trigger) — emit side
-# ---------------------------------------------------------------------------
 
 
 def test_extract_trigger_emits_s1_reversal_from_fresh_confirmation():
@@ -96,9 +94,7 @@ def test_extract_trigger_confirmation_without_price_emits_bare_token():
     assert token == "S1_REVERSAL"
 
 
-# ---------------------------------------------------------------------------
 # evaluate_trigger (signals.bias_tracker) — consume side
-# ---------------------------------------------------------------------------
 
 
 def test_evaluate_trigger_s3_trap_fires_on_matching_fresh_confirmation():

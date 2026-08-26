@@ -130,7 +130,6 @@ def test_fixture_report_contains_every_bullet(tmp_path):
     assert "S3_TRAP_REVERSAL" in report
     assert "## Construction primary reasons" in report
     assert "H9_TARGET_UNSOURCED" in report
-    # activation / no-touch / pre-entry-stop.
     assert "activation (entry touched): 4" in report
     assert "no-touch (ENTRY_NOT_TOUCHED): 1" in report
     assert "pre_entry_stop" in report

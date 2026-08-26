@@ -17,9 +17,7 @@ from booksmart.core.types import BBO, OrderBookEvent
 from booksmart.feeds.rithmic.order_book import OrderBook
 from booksmart.websocket.depth_streamer import DepthStreamer
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 _NOW = datetime(2026, 4, 16, 10, 0, 0, tzinfo=timezone.utc)
 _INSTRUMENT = "GCM6"
@@ -74,10 +72,6 @@ def _make_streamer(book: OrderBook) -> DepthStreamer:
     """Return a rate-limit-disabled streamer wrapping the given book."""
     return DepthStreamer(book, interval_ms=0)
 
-
-# ---------------------------------------------------------------------------
-# Tests
-# ---------------------------------------------------------------------------
 
 
 class TestDepthStreamerIntegration:

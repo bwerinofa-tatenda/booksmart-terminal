@@ -68,8 +68,6 @@ def _by_symbol(snapshot):
     return {q.symbol: q for q in snapshot.quotes}
 
 
-# ── Snapshot golden ─────────────────────────────────────────────────────────
-
 
 def test_snapshot_golden_field_mapping_and_filters():
     feed = _feed((5010.0, _FUTURES_TS))

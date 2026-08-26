@@ -26,8 +26,6 @@ from booksmart.core.active_instrument import (
     _parse_env_instrument,
 )
 
-# ── Fake NatsFeed ──────────────────────────────────────────────────────────────
-
 
 class FakeFeed:
     """Minimal stand-in for NatsFeed exposing only the surface
@@ -68,8 +66,6 @@ class FakeFeed:
                 await result
 
 
-# ── _decode_decade ─────────────────────────────────────────────────────────────
-
 
 class TestDecodeDecade:
     def test_current_year_digit_picks_current_decade(self):
@@ -95,8 +91,6 @@ class TestDecodeDecade:
         assert _decode_decade(2020, 0) == 2020
         assert _decode_decade(2020, 9) == 2019  # 2019 vs 2029, 2019 wins
 
-
-# ── _parse_env_instrument ──────────────────────────────────────────────────────
 
 
 class TestParseEnvInstrument:

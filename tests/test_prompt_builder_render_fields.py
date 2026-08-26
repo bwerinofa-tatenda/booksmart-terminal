@@ -691,8 +691,6 @@ def test_options_renders_gex_basis_volume_fallback():
     assert "GEX Basis: volume_fallback" in out
 
 
-# --- F11: calendar impact/forecast/previous/actual -------------------------
-
 
 def test_f11_calendar_renders_impact_forecast_previous_actual():
     pb = PromptBuilder()
@@ -1207,13 +1205,9 @@ def test_level_reaction_section_omitted_when_empty_or_missing():
     assert "<level_reaction" not in pb._format_context_sections(_ctx())
 
 
-# ============================================================================
 # Phase E — demand/supply weighting (legend roles, reward_check, decision
 # relevance, bias_status squeeze attrs, brief squeeze line, 0DTE sub-block)
-# ============================================================================
 
-
-# --- E1: legend role sentences ---------------------------------------------
 
 
 def test_e1_legend_contains_role_class_sentences():
@@ -1455,8 +1449,6 @@ def test_e4_bias_status_squeeze_attrs_default_none():
     assert 'armed_minutes="0"' in user
 
 
-# --- E5: brief prompt squeeze line -----------------------------------------
-
 
 def test_e5_brief_prompt_renders_squeeze_line_when_armed():
     pb = PromptBuilder()
@@ -1533,11 +1525,9 @@ def test_e6_options_block_byte_identical_when_0dte_absent():
     assert options_section.rstrip().endswith("</options>")
 
 
-# ============================================================================
 # Specialist panel (Phase 4) — optional specialist_panel arg on both prompts.
 # Empty ⇒ BYTE-IDENTICAL to today; non-empty ⇒ panel injected + raw sections
 # relabelled <evidence_only>.
-# ============================================================================
 
 _PANEL = "<specialist_panel id=\"p1\"><flow_vote vote=\"+1\"/></specialist_panel>"
 

@@ -12,9 +12,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from sqlalchemy.exc import PendingRollbackError
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# MetricsRegistry
-# ═══════════════════════════════════════════════════════════════════════════════
 from booksmart.monitoring.registry import MetricPoint, MetricsRegistry
 
 
@@ -130,10 +127,6 @@ class TestMetricsRegistry:
         assert len(points) == 4 * n
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Market Hours
-# ═══════════════════════════════════════════════════════════════════════════════
-
 from booksmart.core.market_hours import CME_HOLIDAYS_2026, is_gc_market_open  # noqa: E402
 
 
@@ -200,10 +193,6 @@ class TestMarketHours:
     def test_holidays_list_complete(self):
         assert len(CME_HOLIDAYS_2026) == 9
 
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# MonitoringService
-# ═══════════════════════════════════════════════════════════════════════════════
 
 from booksmart.monitoring.service import (  # noqa: E402
     _PGDATA_DAYS_TO_FULL_WARN,
@@ -1119,8 +1108,6 @@ class TestMonitoringService:
 
         assert bot.broadcast_monitoring.call_count == 1
 
-    # ── Event-loop lag sustained threshold ────────────────────────────────
-
     @pytest.mark.asyncio
     async def test_lag_gauge_sustained_threshold_alerts(self):
         """event_loop.lag_ms above 2s, sustained past the window, fires a WARNING."""
@@ -1756,10 +1743,6 @@ class TestMonitoringService:
         assert "numeric field overflow" in kwargs["error"]
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# SystemMetricModel
-# ═══════════════════════════════════════════════════════════════════════════════
-
 
 class TestSystemMetricModel:
     def test_model_tablename(self):
@@ -1781,10 +1764,6 @@ class TestSystemMetricModel:
         # WP5 / 0020: instrument joins the PK so each product's heartbeat is distinct.
         assert pk_cols == {"time", "component", "metric_name", "instrument"}
 
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# Watchdog dead-man delivery
-# ═══════════════════════════════════════════════════════════════════════════════
 
 
 class TestWatchdogDeadManDelivery:

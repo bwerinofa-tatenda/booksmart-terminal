@@ -542,7 +542,6 @@ def test_p1_not_fired_is_zero():
 
 
 def test_p2_bands():
-    # R >= 1.0 -> 0.0
     assert _d(_inp(sig_type="LONG", entry=100.0, stop=95.0, targets=[110.0])).components["P2"] == 0.0
     # 0.6 <= R < 1.0 -> -0.5  (R = 4/5 = 0.8)
     assert _d(_inp(sig_type="LONG", entry=100.0, stop=95.0, targets=[104.0])).components["P2"] == -0.5

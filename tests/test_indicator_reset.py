@@ -14,8 +14,6 @@ from booksmart.indicators.delta.tracker import DeltaTracker
 from booksmart.indicators.liquidity.config import HeatmapConfig
 from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
 
-# ── LiquidityHeatmap ───────────────────────────────────────────────────────────
-
 
 def test_heatmap_reset_clears_frames_and_relabels():
     bus = EventBus()
@@ -57,8 +55,6 @@ def test_heatmap_reset_clears_frames_and_relabels():
     # New clusterer instance — old one's accumulated state is dropped.
     assert heatmap._clusterer is not original_clusterer
 
-
-# ── DeltaTracker ───────────────────────────────────────────────────────────────
 
 
 def test_delta_reset_clears_buckets_and_session_cvd():

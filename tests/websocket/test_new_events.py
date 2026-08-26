@@ -64,8 +64,6 @@ def test_large_trade_ft_fields_and_values() -> None:
     assert out["originating_trade_id"] == "lt-1"
 
 
-# ── LEVEL_REACTION ───────────────────────────────────────────────────────────
-
 
 def test_level_reaction_fields_and_naked_flag() -> None:
     out = S.serialize(make_level_reaction(naked=False, scenario="S1_CONFIRMED"))
@@ -175,8 +173,6 @@ def test_volume_profile_price_buckets_default_to_empty() -> None:
     assert out["price_buckets"] == []
 
 
-# ── COB_SNAPSHOT ─────────────────────────────────────────────────────────────
-
 
 def _cob_snapshot(n_rows: int = 150, n_blocks: int = 5) -> CobSnapshot:
     return CobSnapshot(
@@ -261,8 +257,6 @@ def test_cob_snapshot_size_cap() -> None:
     )
     assert _encoded_size(out) < SIZE_CAP
 
-
-# ── REGIME_UPDATE ────────────────────────────────────────────────────────────
 
 
 def test_regime_update_nine_rungs_nulls_preserved() -> None:

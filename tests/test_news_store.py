@@ -43,8 +43,6 @@ def _event(minutes_ahead: int, name: str = "CPI m/m") -> dict:
     }
 
 
-# ── Natural key ───────────────────────────────────────────────────────────────
-
 
 def test_econ_event_natural_key_shape():
     ev = {"event_date": "2026-07-10", "event_time": "12:30", "country": "usd", "event_name": "CPI m/m"}

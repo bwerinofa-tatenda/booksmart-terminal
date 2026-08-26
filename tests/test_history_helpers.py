@@ -54,8 +54,6 @@ async def _insert_signal(code, payload, ts):
         )
 
 
-# ── Briefs ───────────────────────────────────────────────────────────────────
-
 
 async def test_list_recent_briefs_newest_first_and_limit(_init_bd):
     for i in range(3):

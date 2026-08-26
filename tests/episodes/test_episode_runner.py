@@ -2190,7 +2190,6 @@ def test_a_contract_roll_rebinds_flow_absorption_as_well():
     assert row["instrument"] == "GCG7"
 
 
-# --------------------------------------------------------------------------
 # P4 step 5: the ledger seam.
 #
 # `_record` is the only route to the writer, so it is also the only route the
@@ -2210,7 +2209,6 @@ def test_a_contract_roll_rebinds_flow_absorption_as_well():
 # their rows silently. That is the property these arms pin, and the inaccurate
 # version mattered because a reader trusting it during an incident would not go
 # looking for a traceback that exists.
-# --------------------------------------------------------------------------
 
 
 def _stub_decision(side: str, at: datetime, enabled: bool) -> SimpleNamespace:

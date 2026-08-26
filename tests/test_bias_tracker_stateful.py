@@ -65,7 +65,6 @@ _ALT = "bias: SHORT; p: 0.30; activation: PRICE_CLOSE:ABOVE@3320"
 _HOLDS = BiasStatus("HOLDS", None, None)
 
 
-# ---------------------------------------------------------------------------
 # Prime-then-edge (born-true suppression) + directive identity
 
 
@@ -101,7 +100,6 @@ def test_new_directive_raw_self_resets():
     assert tracker.evaluate(parsed_b, _ctx(3330.0)) == _HOLDS
 
 
-# ---------------------------------------------------------------------------
 # Edge + confirmation
 
 
@@ -168,7 +166,6 @@ def test_confirmation_cycles_clamped_to_minimum_one():
     assert tracker.evaluate(parsed, _ctx(3330.0)).status == "FLIPPED"  # acts as N=1
 
 
-# ---------------------------------------------------------------------------
 # Status derivation parity over the confirmed set
 
 
@@ -198,7 +195,6 @@ def test_highest_p_directional_alt_wins_after_confirmation():
     assert status.new_bias == "LONG"  # p=0.35 beats SHORT p=0.20
 
 
-# ---------------------------------------------------------------------------
 # Parse-failure semantics
 
 
@@ -249,7 +245,6 @@ def test_transient_malformed_does_not_wipe_confirmation_progress():
     assert tracker.evaluate(parsed, _ctx(3330.0)).status == "FLIPPED"
 
 
-# ---------------------------------------------------------------------------
 # SQUEEZE watch (Phase D)
 #
 # The watch lives outside the per-directive confirmation state. ``evaluate``
@@ -405,7 +400,6 @@ def test_holds_exposes_none_when_no_watch_armed():
     assert status.squeeze_watch_armed_minutes == 0
 
 
-# ---------------------------------------------------------------------------
 # Momentary level-reaction terminals fire on-edge (A1)
 #
 # S1/S2/S3/VALUE_REJECT are already multi-step-confirmed inside

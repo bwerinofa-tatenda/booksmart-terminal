@@ -371,8 +371,6 @@ async def test_seconds_since_subscribe_resets_after_a_resubscribe(feed):
     assert waited < 5.0
 
 
-# ── last_tick_age_seconds ──────────────────────────────────────────────────────
-
 
 async def test_last_tick_age_none_before_any_tick(feed):
     assert feed.last_tick_age_seconds() is None

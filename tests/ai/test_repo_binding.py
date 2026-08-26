@@ -124,7 +124,6 @@ async def test_injected_binding_routes_all_four_calls():
     )
     o = _make(repo_binding=binding)
 
-    # count
     assert await o._repo.count_signals_for_session("050626NY") == 7
     assert calls["count"] == ["050626NY"]
 
@@ -142,7 +141,6 @@ async def test_injected_binding_routes_all_four_calls():
     assert calls["record"][0]["instrument"] == "GC"
     assert calls["record"][0]["outcome"] == signal_attempts.OUTCOME_NO_SIGNAL
 
-    # update
     await o._persist_signal_mutation({"id": "050626NY1", "status": "INVALIDATED"})
     assert calls["update"] == [{"id": "050626NY1", "status": "INVALIDATED"}]
 

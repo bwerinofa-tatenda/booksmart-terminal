@@ -62,8 +62,6 @@ def current_ssboe() -> int:
     return int(datetime.now(timezone.utc).timestamp())
 
 
-# ── TradeHandler Tests ───────────────────────────────────────────────────────
-
 
 class TestTradeHandler:
     """Tests for TradeHandler normalization and validation."""
@@ -285,8 +283,6 @@ class TestTradeHandler:
         assert event.price == 2345.60
         assert event.side == Side.BUY
 
-
-# ── MBOHandler Tests ─────────────────────────────────────────────────────────
 
 
 class TestMBOHandler:
@@ -614,8 +610,6 @@ class TestMBOHandler:
         assert event is None
         assert handler.events_dropped_invalid == 1
 
-
-# ── Integration Tests ────────────────────────────────────────────────────────
 
 
 class TestHandlerIntegration:

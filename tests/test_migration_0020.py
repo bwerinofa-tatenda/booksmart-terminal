@@ -32,8 +32,6 @@ def _sql() -> str:
     return MIGRATION_PATH.read_text(encoding="utf-8")
 
 
-# ── Revision chain ────────────────────────────────────────────────────────────
-
 
 def test_revision_chain():
     module = _load_migration()

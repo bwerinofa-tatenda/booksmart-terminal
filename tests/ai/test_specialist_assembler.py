@@ -553,7 +553,6 @@ def test_svi_lgt_label_narrowed_and_delivers_single_print_evidence():
     assert "one-sided" not in out.user.lower()
 
 
-# ── absent cross-input renders the marker ────────────────────────────────────
 def test_absent_cross_input_renders_missing_marker():
     # OWN input present (svi) but every CROSS input absent.
     ctx = {"instrument": "GCM6", "svi": {"flow_regime": "CHOPPY"}}
@@ -567,7 +566,6 @@ def test_absent_cross_input_renders_missing_marker():
     assert set(out.missing) == {s.label for s in CROSS_INPUT_SPEC["svi"]}
 
 
-# ── missing OWN input ⇒ no-call DEFER ─────────────────────────────────────────
 def test_missing_own_input_yields_no_call_defer():
     # No svi slice at all ⇒ the OWN input is missing ⇒ no LLM call.
     out = assemble_cross_inputs("svi", {"instrument": "GCM6"})

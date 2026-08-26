@@ -109,8 +109,6 @@ class TestDoubleFlushing:
         assert count == 1
 
 
-# ── Phase 2 — Instrument Tracking ────────────────────────────────────────────
-
 
 class TestInstrumentTracking:
     """Phase 2 regression: instrument from trades, not hardcoded."""
@@ -171,8 +169,6 @@ class TestDeltaRate:
         tf = tracker._compute_state("GCM6")["timeframes"]["5m"]
         assert tf["delta_rate"] == 0.0
 
-
-# ── Phase 4 — Session Reset ───────────────────────────────────────────────────
 
 
 class TestSessionReset:
@@ -244,8 +240,6 @@ class TestSessionReset:
         # Timeframe buckets must be preserved (only the running CVD is reset)
         assert any(len(s.buckets) > 0 for s in tracker._states.values())
 
-
-# ── Phase 5 — Async Publish ───────────────────────────────────────────────────
 
 
 class TestAsyncPublish:
@@ -368,8 +362,6 @@ class TestTimeframeDivergence:
             )
             prev_delta = current_delta
 
-
-# ── Window Fill (Trimmed Sparse Window) ──────────────────────────────────────
 
 
 class TestWindowFill:

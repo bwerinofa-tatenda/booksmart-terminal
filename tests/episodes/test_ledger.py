@@ -214,7 +214,6 @@ def test_every_detector_files_into_a_case_the_ledger_knows():
         assert set(source.values()) <= set(BiasLedger.SIDES), source
 
 
-# --------------------------------------------------------------------------
 # P4 step 3: the changelog.
 #
 # The plan said to reproduce 5.3's worked line "byte-for-byte". Its NUMBERS
@@ -226,7 +225,6 @@ def test_every_detector_files_into_a_case_the_ledger_knows():
 # prose table that belongs to P7's Telegram layer. So the assertion is on the
 # score, the "up from", and the three signed magnitudes in order, with labels
 # built from the row.
-# --------------------------------------------------------------------------
 
 
 def _reach_048(ledger: BiasLedger) -> None:
@@ -325,7 +323,6 @@ def test_the_two_cases_report_independently():
     )
 
 
-# --------------------------------------------------------------------------
 # P4 step 4: the emission predicate.
 #
 # High conviction AND a fresh confirming episode. The AND is the whole phase:
@@ -333,7 +330,6 @@ def test_the_two_cases_report_independently():
 # episode alone is what the detectors already emit. Each limb is asserted on
 # its own, and each boundary is asserted ON the boundary and one step either
 # side of it.
-# --------------------------------------------------------------------------
 
 WINDOW = timedelta(seconds=LedgerConfig().freshness_window_s)
 

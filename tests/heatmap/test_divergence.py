@@ -83,8 +83,6 @@ def _monitor(book, clock: _Clock, **kwargs) -> BboDivergenceMonitor:
     return BboDivergenceMonitor(book, monotonic=clock.monotonic, **kwargs)
 
 
-# -- the dwell -----------------------------------------------------------
-
 
 def test_a_disagreement_held_past_the_dwell_sets_diverged() -> None:
     clock = _Clock()

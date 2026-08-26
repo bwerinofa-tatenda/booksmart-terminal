@@ -94,8 +94,6 @@ def _deal_row(
     )
 
 
-# ── parser ──────────────────────────────────────────────────────────────────
-
 
 class TestParser:
     def test_reads_the_metadata_block(self):
@@ -232,8 +230,6 @@ class TestParserRefusesAnUnusableFile:
             parse_export(text)
 
 
-# ── the clock ───────────────────────────────────────────────────────────────
-
 
 class TestServerClock:
     def test_naive_server_time_becomes_utc(self):
@@ -353,8 +349,6 @@ class TestServerClock:
         assert stored.offset_applied_seconds == 7200
         assert stored.export_offset_seconds == 10800
 
-
-# ── the symbol map ──────────────────────────────────────────────────────────
 
 
 class TestSymbolMap:
@@ -509,8 +503,6 @@ class TestAccountGuard:
 
         assert await _stored_deals(bd_session) == []
 
-
-# ── persistence ─────────────────────────────────────────────────────────────
 
 
 class TestPersistence:

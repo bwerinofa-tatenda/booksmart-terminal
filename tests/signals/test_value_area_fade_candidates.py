@@ -730,8 +730,6 @@ def test_the_floor_reaches_the_emitted_stop_through_plan_trade_geometry() -> Non
     ) is None
 
 
-# ── freshness (Q2b) ──────────────────────────────────────────────────────────
-
 
 def test_freshness_window_is_the_locked_660s_from_the_production_params() -> None:
     """Spec §3.2: -5s .. 660s. Resolved through the production params factory."""

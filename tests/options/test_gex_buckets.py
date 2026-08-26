@@ -176,8 +176,6 @@ def test_weekly_and_monthly_buckets_split_on_is_weekly():
     assert buckets["1dte"]["quote_count"] == 1
 
 
-# ── absent keys for empty buckets ────────────────────────────────────────────
-
 
 def test_empty_buckets_keys_absent():
     """A chain with only a far-dated monthly yields no 0dte/1dte/weekly keys."""

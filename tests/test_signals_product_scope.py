@@ -58,7 +58,6 @@ async def _insert_signal(bd, model, instrument: str, code: str, generated_at, pa
         )
 
 
-# ---------------------------------------------------------------------------
 # The predicate itself
 
 
@@ -132,7 +131,6 @@ class TestProductScopePredicate:
         assert not collisions, f"root prefixes another root: {collisions}"
 
 
-# ---------------------------------------------------------------------------
 # Live path: signals
 
 
@@ -286,7 +284,6 @@ class TestLiveSignalWritesAreScoped:
         assert [r["instrument"] for r in rows] == ["GC"]
 
 
-# ---------------------------------------------------------------------------
 # Staging mirrors — where ES and NQ actually run
 
 
@@ -357,7 +354,6 @@ class TestStagingSignalScoping:
         assert instruments == ["GC"]
 
 
-# ---------------------------------------------------------------------------
 # Attempts
 
 
@@ -429,7 +425,6 @@ class TestStagingAttemptWriteIsScoped:
         assert not flags[FOREIGN]
 
 
-# ---------------------------------------------------------------------------
 # The scope is a default, not a hard-wire
 
 

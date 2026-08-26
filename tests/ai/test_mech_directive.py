@@ -369,7 +369,6 @@ _REGIME_BIAS = {
 def _assert_consistent(d: MechDirective):
     # regime ↔ bias structural mapping.
     assert _REGIME_BIAS[d.regime] == d.bias
-    # BALANCE / COILING ⇒ WAIT conviction.
     if d.regime in {"BALANCE", "COILING"}:
         assert d.conviction == "WAIT"
     # probability bounds + step.
@@ -1005,8 +1004,6 @@ def test_squeeze_none():
     inp = base_inputs(dominant_side="NONE")
     assert synth(inp, carry=None).squeeze_watch == "NONE"
 
-
-# ── Conviction tiers ─────────────────────────────────────────────────────────
 
 
 def test_conviction_tiers_by_dimension_count():

@@ -158,8 +158,6 @@ def test_dynamics_regime_labels_are_the_producer_s_own():
     assert '_current_regime = "UNKNOWN"' in src
 
 
-# ── ABSORPTION_WALL ──────────────────────────────────────────────────────────
-
 
 def test_repeated_held_absorption_is_an_absorption_wall():
     ctx = _ctx(at_levels=[
@@ -321,8 +319,6 @@ def test_depletion_broken_without_level_swept_is_not_a_clean_break():
     ctx = _ctx(at_levels=[_at_level(3400.0, "BROKEN", swept=False, minute=20)])
     assert classify_liquidity(ctx, None, NOW).state == "TWO_SIDED"
 
-
-# ── BREAKOUT — prospective break ─────────────────────────────────────────────
 
 
 def test_pulling_ahead_and_stacking_behind_is_a_prospective_breakout():

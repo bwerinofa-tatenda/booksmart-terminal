@@ -401,7 +401,6 @@ async def test_shadow_mode_persists_one_mech_row_with_match_flags(_init_bd):
     assert row.primary_p is not None
     assert row.dimensions_aligned is not None
     assert row.digest_text
-    # rules_fired is JSON.
     import json
 
     assert isinstance(json.loads(row.rules_fired), list)

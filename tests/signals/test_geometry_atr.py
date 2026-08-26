@@ -71,7 +71,6 @@ def _flat_specs(count: int, *, high: float, low: float, close: float):
     return [(high, low, close)] * count
 
 
-# ---------------------------------------------------------------------------
 # aggregation
 
 
@@ -126,9 +125,6 @@ def test_a_bucket_below_the_coverage_floor_is_dropped():
         )
     ) == 1
 
-
-# ---------------------------------------------------------------------------
-# true range
 
 
 def test_true_range_uses_the_prior_close_not_the_bars_own_span():
@@ -203,7 +199,6 @@ def test_a_zero_range_series_is_none_rather_than_zero():
     assert average_true_range(bars, period=ATR_PERIOD) is None
 
 
-# ---------------------------------------------------------------------------
 # end to end over minute bars
 
 

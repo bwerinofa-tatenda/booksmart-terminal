@@ -120,8 +120,6 @@ def _provider(override: str | None = None) -> ActiveInstrumentProvider:
     return ActiveInstrumentProvider(root_symbol="GC", contract_override=override)
 
 
-# -- the store -----------------------------------------------------------------
-
 
 async def test_load_returns_none_before_anything_was_ever_confirmed(store):
     assert await store.load("GC") is None

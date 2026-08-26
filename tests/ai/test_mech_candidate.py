@@ -216,8 +216,6 @@ def test_the_switch_off_leaves_the_micro_as_the_producer(_init_bd, monkeypatch):
     assert calls == ["Signal"]
 
 
-# ── Conviction → tier ────────────────────────────────────────────────────────
-
 
 @pytest.mark.parametrize(
     ("conviction", "tier"),

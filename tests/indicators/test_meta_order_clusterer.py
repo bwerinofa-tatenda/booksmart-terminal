@@ -113,8 +113,6 @@ def test_single_open_burst_is_fully_concentrated() -> None:
     assert clus.top_share(Side.BUY) == pytest.approx(1.0)
 
 
-# ── Burst close: timeout ─────────────────────────────────────────────────────
-
 
 def test_close_on_timeout_opens_new_burst() -> None:
     clus = MetaOrderClusterer(_config())
@@ -132,8 +130,6 @@ def test_close_on_timeout_opens_new_burst() -> None:
     assert clus.concentration(Side.BUY) == pytest.approx(expected)
     assert clus.top_share(Side.BUY) == pytest.approx(10 / 14)
 
-
-# ── Burst close: price drift ─────────────────────────────────────────────────
 
 
 def test_close_on_price_drift_opens_new_burst() -> None:
@@ -280,8 +276,6 @@ def test_concentration_none_picks_dominant_side_by_window_volume() -> None:
     assert clus.top_share(None) == pytest.approx(clus.top_share(Side.BUY))
 
 
-# ── Window pruning ───────────────────────────────────────────────────────────
-
 
 def test_window_pruning_drops_old_closed_bursts() -> None:
     clus = MetaOrderClusterer(_config(burst_timeout_seconds=5.0, window_seconds=60.0))
@@ -338,8 +332,6 @@ def test_observe_evicts_stale_completed_bursts_without_concentration_call() -> N
     assert len(completed) == 3
     assert all(c.end_timestamp >= _ts(460) for c in completed)
 
-
-# ── min_window_volume guard ──────────────────────────────────────────────────
 
 
 def test_min_window_volume_guard_returns_zero() -> None:

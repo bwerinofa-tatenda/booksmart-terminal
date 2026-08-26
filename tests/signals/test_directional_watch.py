@@ -130,8 +130,6 @@ def test_projection_is_read_only_does_not_disarm():
     assert still.armed_at == _T0  # armed_at untouched by the read
 
 
-# ── opposing confirmed flip ─────────────────────────────────────────────────
-
 
 def test_opposing_confirmed_flip_projects_none():
     tracker = BiasStatusTracker(confirmation_cycles=2)

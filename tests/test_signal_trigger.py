@@ -15,9 +15,7 @@ def _minutes_ago(n: int) -> str:
     return (datetime.now(timezone.utc) - timedelta(minutes=n)).isoformat()
 
 
-# ---------------------------------------------------------------------------
 # Empty / sparse context
-# ---------------------------------------------------------------------------
 
 
 def test_extract_trigger_none_on_empty():
@@ -28,10 +26,6 @@ def test_extract_trigger_none_on_no_indicators():
     ctx = {"instrument": "GCM6", "timestamp": _now_iso()}
     assert extract_trigger(ctx) is None
 
-
-# ---------------------------------------------------------------------------
-# SVI regime
-# ---------------------------------------------------------------------------
 
 
 def test_svi_trending_long_fires_event():
@@ -77,10 +71,6 @@ def test_svi_absorbing_fires_regime_event():
     assert result is not None
     assert "SVI_REGIME:ABSORBING" in result
 
-
-# ---------------------------------------------------------------------------
-# Absorption
-# ---------------------------------------------------------------------------
 
 
 def test_absorption_broken_recent_fires_event():
@@ -216,9 +206,7 @@ def test_absorption_held_ranks_by_level_persistence_pct():
     assert parts[0] == "ABSORPTION_HELD:3320.0"
 
 
-# ---------------------------------------------------------------------------
 # Multiple indicators combine
-# ---------------------------------------------------------------------------
 
 
 def test_multiple_events_combined():
@@ -264,10 +252,6 @@ def test_event_cap_at_three():
     assert len(parts) <= 3
 
 
-# ---------------------------------------------------------------------------
-# Large trades
-# ---------------------------------------------------------------------------
-
 
 def test_large_trade_alert_fires_event():
     ctx = {
@@ -297,9 +281,7 @@ def test_large_trade_uses_newest_alert():
     assert "LARGE_TRADE:BUY:80" in result
 
 
-# ---------------------------------------------------------------------------
 # Heatmap dynamics (stacking / pulling)
-# ---------------------------------------------------------------------------
 
 
 def test_stacking_at_key_level_fires_event():
@@ -326,9 +308,7 @@ def test_pulling_at_key_level_fires_event():
     assert "PULLING_AT_LEVEL:3308.0" in result
 
 
-# ---------------------------------------------------------------------------
 # Fallback to extremes only
-# ---------------------------------------------------------------------------
 
 
 def test_fallback_to_extremes_when_no_events():
@@ -340,9 +320,7 @@ def test_fallback_to_extremes_when_no_events():
     assert "SVI_PRESSURE" in result
 
 
-# ---------------------------------------------------------------------------
 # SQUEEZE_SETUP annotation trigger (Phase F)
-# ---------------------------------------------------------------------------
 
 
 def test_squeeze_setup_fires_when_armed_and_no_other_event():

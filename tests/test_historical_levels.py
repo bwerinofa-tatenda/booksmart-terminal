@@ -100,8 +100,6 @@ class TestParseHiloTag:
         assert hilo_horizon("poc") is None
 
 
-# ── candidates() contract ─────────────────────────────────────────────────────
-
 
 class TestCandidatesContract:
     def test_empty_before_refresh(self):
@@ -183,8 +181,6 @@ class TestComputeHiLo:
         }
         assert monthly == {"Jun"}
 
-
-# ── distance clip ─────────────────────────────────────────────────────────────
 
 
 class TestDistanceClip:

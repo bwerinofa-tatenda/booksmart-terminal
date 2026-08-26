@@ -87,8 +87,6 @@ def test_initialize_normalizes_reversed_bounds():
     assert path["entry_zone_high"] == 101.0
 
 
-# ── activation ───────────────────────────────────────────────────────────────
-
 
 def test_inclusive_activation_uses_current_price():
     s = SignalPathSampler(0.5)
@@ -138,8 +136,6 @@ def test_no_activation_when_segment_does_not_span_zone():
     assert out.activated is False
     assert path["state"] == STATE_PENDING
 
-
-# ── exact MFE / MAE ──────────────────────────────────────────────────────────
 
 
 def test_long_exact_mfe_mae():
@@ -314,8 +310,6 @@ def test_lifecycle_terminal_ignores_unknown_reason_and_terminal_path():
     assert out.terminal is None
     assert path["terminal_reason"] == TERMINAL_STOP_HIT
 
-
-# ── rehydration ──────────────────────────────────────────────────────────────
 
 
 def test_rehydration_resumes_non_terminal_path():

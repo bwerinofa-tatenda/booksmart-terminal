@@ -18,7 +18,6 @@ from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
 
-# ---------------------------------------------------------------------------
 # Stubs
 
 
@@ -139,7 +138,6 @@ def _build_orchestrator(
     )
 
 
-# ---------------------------------------------------------------------------
 # Fixtures
 
 
@@ -148,7 +146,6 @@ async def _init_bd(bd_session):
     yield bd_session
 
 
-# ---------------------------------------------------------------------------
 # Exit-path coverage — one row per call, correct outcome each time
 
 
@@ -542,7 +539,6 @@ async def test_market_closed_does_not_record_attempt(_init_bd):
     assert (await attempts.summarize())["total"] == 0
 
 
-# ---------------------------------------------------------------------------
 # Cross-path: all four outcomes captured in one summary
 
 
@@ -562,7 +558,6 @@ async def test_signal_paths_produce_expected_outcomes(_init_bd):
     )
     await o1.generate_signal("GCM6")
 
-    # 2. NO_SIGNAL
     o2 = _build_orchestrator(
         brief_responses=["macro 2"],
         deepseek_responses=["SIGNAL TYPE: NO SIGNAL\nFrameworks missing."],
@@ -606,7 +601,6 @@ async def test_signal_paths_produce_expected_outcomes(_init_bd):
     assert "structural" in downgraded[0].veto_reason.lower()
 
 
-# ---------------------------------------------------------------------------
 # Emitted path: mechanical trade plan + deterministic front-run clamp
 
 
@@ -707,7 +701,6 @@ async def test_emitted_long_builds_mechanical_plan_and_clamps_offending_target(_
     assert row.signal_id == signal["id"]
 
 
-# ---------------------------------------------------------------------------
 # Stateful bias tracking wiring (bias-refresh tuning sprint)
 
 
@@ -878,7 +871,6 @@ async def test_squeeze_watch_lands_in_attempt_context_payload(_init_bd):
     assert bias_block.get("squeeze_watch_armed_minutes", -1) >= 0
 
 
-# ---------------------------------------------------------------------------
 # D377(1): the orchestrator stamps ATR availability onto every attempt
 
 

@@ -244,8 +244,6 @@ def test_far_unverified_uses_strict_verified_band() -> None:
     assert by_price[4466.0].far_unverified is False
 
 
-# ── cob_blocks_as_dicts ─────────────────────────────────────────────────────────
-
 
 def test_cob_blocks_as_dicts_none_returns_empty() -> None:
     assert cob_blocks_as_dicts(None) == []

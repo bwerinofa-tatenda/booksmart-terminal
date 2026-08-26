@@ -138,8 +138,6 @@ def _read(event: LiquidityMarkerEvent) -> tuple[str, str]:
     return event.marker_state, event.implication
 
 
-# ── STACKING ─────────────────────────────────────────────────────────────────
-
 
 async def test_stacking_near_price_is_a_defended_level_and_keeps_todays_sign():
     """The obstacle arm, unchanged by the ruling.
@@ -164,8 +162,6 @@ async def test_stacking_far_from_price_is_a_target_and_emits_no_direction():
     assert _read(m[_FAR_BELOW]) == ("MAGNET_TARGET", "NEUTRAL")
     assert _read(m[_FAR_ABOVE]) == ("MAGNET_TARGET", "NEUTRAL")
 
-
-# ── PULLING ──────────────────────────────────────────────────────────────────
 
 
 async def test_pulling_far_from_price_is_fading_interest_and_emits_no_direction():

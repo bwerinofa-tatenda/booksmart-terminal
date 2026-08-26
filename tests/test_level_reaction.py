@@ -207,8 +207,6 @@ def _make(tier: str = "A", row=None, **cfg_overrides):
     return _Driver(m, book, events)
 
 
-# ── tracking / approach / test ───────────────────────────────────────────────
-
 
 async def test_tracking_to_approach_to_test() -> None:
     d = _make()
@@ -755,8 +753,6 @@ def test_reset_changes_instrument() -> None:
     assert m.instrument == "GCQ6"
     assert m.get_state()["tracked"] == []
 
-
-# ── get_state contract shape ─────────────────────────────────────────────────
 
 
 async def test_get_state_shape_matches_contract() -> None:
