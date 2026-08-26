@@ -2942,13 +2942,17 @@ coverage claim, see below. **P6-F1 fires on the deploy that ships P6** and
 `settingsSync` is where it lives, not in anything P6 wrote. **P5-F1 invalidates
 P7's precondition 1**, which was answered off a table that pools three verdicts
 with three different directional meanings. Both reviews died on a spend limit
-before finishing. Next is the fix list at NEXT step 8, blocker first. Started 2026-08-26 under the same autonomy release. P6 is
+before finishing. ✅ **All three P6 findings are now CLOSED, F1 included**, five
+commits with seven mutants applied and seven killed; the table is at NEXT step
+8. Next is P5-F1/F2 in `scripts/score_episode_outcomes.py`, then P5-F6.
+Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
 this phase carries it to a screen. No detector changes, no ledger changes, no
 new prior.
 
-LAST UPDATED: 2026-08-26, after the step-6 gate closed green on all five legs.
+LAST UPDATED: 2026-08-26, after the three P6 review findings were closed at
+`4283f4de`, `7e0c83d3`, `bbc549ff`, `3156e705` and `b7d158b0`.
 
 🔀 **THE PUSH SUSPENSION IS LIFTED and a task ends at the commit AND the push
 again.** Operator ruling relayed by the peer session and verified in the tracked
@@ -3382,21 +3386,58 @@ updated in the same turn:
 8. **The fixes, in this order.** Each is a CODING call and therefore mine to
    take; each gets verified first, because a review that could not run a command
    produced it. Red before green on every behaviour change.
-   1. **P6-F1**, the blocker. Route the server blob through
+
+   ✅ **ALL THREE P6 FINDINGS ARE CLOSED**, five commits, each verified against
+   source before being acted on rather than taken from the report:
+
+   | finding | red | green | what killed the mutants |
+   |---|---|---|---|
+   | F1 blocker | `4283f4de` | `7e0c83d3` | 4 applied, 4 killed: absent rev read as current, push stops stamping, empty-selection exemption dropped, boundary off by one |
+   | F2 major | `bbc549ff` | `3156e705` | 2 applied, 2 killed: the sanctioned publish deleted, a second publish added |
+   | F3 major | n/a, guard only | `b7d158b0` | 1 applied, 1 killed: EPISODE removed from `VALID_TOPICS` |
+
+   **F1 was NOT fixed the way the review proposed, and the difference is the
+   part worth keeping.** Routing the whole blob through `migrateEventFilters`
+   rebuilds every product from the blob, so a product the blob happens not to
+   carry would reset to defaults, where `applyBlob`'s loop preserves the local
+   value. The per-product half is extracted to `migrateProductEventFilter`
+   instead and both readers call it. There is now an arm pinning that
+   preservation, so the review's version cannot be reinstated silently.
+   ⚠️ **The round-trip arm at `settingsSync.test.ts` was an ORPHAN of this fix
+   and is stamped at the current rev in the green commit.** Written against the
+   old behaviour, it asserted the six-kind result that IS the defect, so left
+   alone it would have gone green on the bug. This is the case AGENTS.md warns
+   about, found in the wild rather than in the abstract.
+   **F2 went further than the fix as written**, which was to add one name to the
+   tuple. A transcribed list is what failed, so the list is read off `EventBus`,
+   with an arm asserting the derivation still resolves, since a name set can
+   fail by going empty just as easily and an empty set reports clean on
+   everything. The allowlist is asserted as EQUALITY, so deleting the sanctioned
+   broadcast fails too and the entry cannot outlive the call it describes.
+   **F3 asserts the consequence, not the membership**, which is what
+   `test_heat_topic_is_registered` does: the subscribe is accepted, the set is
+   recorded, and the recorded set is what filters. That last line is the
+   property that silently inverts, and a membership check cannot see it.
+   ⚠️ **`Set-Content` re-encodes a file it rewrites** and left both frontend
+   sources dirty by 22 lines after the mutation loop, all of them non-ASCII
+   punctuation. Restored from HEAD, which was safe only because the fix was
+   already committed. Mutating an UNCOMMITTED fix has the opposite property.
+
+   1. ~~**P6-F1**, the blocker.~~ **DONE.** Route the server blob through
       `migrateEventFilters` rather than `withEventFilterDefaults`, carrying the
       written-at version in the blob. ⛔ **Do NOT close it by bumping
       `UI_SETTINGS_VERSION`**: `parseUiSettings` returns null on a version
       mismatch, so that discards the operator's theme, chart settings, overlays,
       peek and scale as collateral and raises a toast.
-   2. **P6-F2.** Add `publish_sync` to the AST guard's tuple in
+   2. ~~**P6-F2.**~~ **DONE.** Add `publish_sync` to the AST guard's tuple in
       `tests/episodes/test_episode_runner.py` plus an allowlist for the one
       intended site, so the invariant reads "nothing leaves except `_broadcast`"
       rather than being silently weakened. Today the guard stayed green through
       the one change in the project's history designed to make that layer
       publish.
-   3. **P6-F3.** One arm, `"EPISODE" in VALID_TOPICS`, matching what
+   3. ~~**P6-F3.**~~ **DONE.** One arm, `"EPISODE" in VALID_TOPICS`, matching what
       `test_heat_stream.py` and `test_history_regime_transitions.py` already do.
-   4. **P5-F1 and F2**, the driver defects. Split every tally by verdict, hold
+   4. ⏳ **IN PROGRESS. P5-F1 and F2**, the driver defects. Split every tally by verdict, hold
       EXPIRED out of numerator and denominator, and make `complete` a contiguity
       test rather than a last-stamp test.
    5. **P5-F6**, which is the root cause of F1 to F4: everything hard went in a
