@@ -6242,6 +6242,31 @@ is exactly the number of corrupted lines**, where a real line-ending diff would 
 A surgical diff whose size equals the defect's size is the confirmation that the fix is the defect and
 nothing else.
 
+🔑 **A SECOND control, from a4, and it is stronger than mine because it tests the property that
+actually matters: strip every non-ASCII character from both sides of the diff and compare.** All 37
+lines come out byte-identical, so code, identifiers and string skeletons did not move - which is
+exactly what a visual diff of mojibake cannot show you, since every line looks changed. Mine ("37
+equals the corrupted-line count") proves the diff is no *larger* than the defect; a4's proves it is
+the *same* defect. Run both: one bounds the size, the other bounds the kind.
+
+🔴 **AND THE REAL LESSON IS NOT THE ENCODING. THREE INSTRUMENTS FAILED THE SAME WAY IN ONE DAY, EACH
+SCOPED SO IT COULD NOT RETURN THE THING IT WAS BEING USED TO RULE OUT, AND EACH REPORTING A CLEAN SMALL
+NUMBER RATHER THAN AN ERROR.**
+
+| instrument | scoped to | structurally could not see | reported |
+|---|---|---|---|
+| the Dockerfile path list | what the image `COPY`s | `frontend/`, a whole second delivery channel | **13**, when 29 ship |
+| a4's ownership query | the absorption harness paths | a monitoring commit, so their own largest change | 4 commits, 2 of them not theirs |
+| my mojibake pattern | `â` followed by `€` | the box-drawing form, the larger casualty | **27**, when it was 466 |
+
+Add 9b's `tests/` blindness and it is four. **None of them errored.** A pathspec matching nothing, a
+regex matching nothing and a path list omitting a channel all return successfully, which is why a
+scoped instrument is more dangerous than a broken one: a broken one announces itself.
+
+**The habit that closes all four is one sentence: state what the instrument CANNOT see before you read
+its output as coverage.** Not after, and not only when the number surprises you - all four numbers were
+unsurprising, which is what let them stand.
+
 **What no gate here would have caught, which is why it is a lesson rather than a bug.** `ruff` does not
 read prose, `pytest` does not compare characters, the mutation pass mutates behaviour, and the review
 reads the diff **rendered**, which is precisely where the corruption is invisible if your own terminal
