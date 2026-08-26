@@ -4886,3 +4886,53 @@ volatility regimes is also unmeasured, and the NY-only window is the calmest cas
 times there are within about 2x across the three products where they diverge by up to 17x in Asia.
 Neighbouring entry: 8.12 makes the related point that a statistic scaled to a product cannot be
 compared across products at a shared absolute threshold.
+
+## 8.22 The one-minute bar proxy behind the break bands is accurate on gold and the Nasdaq and 28% low on the S&P
+
+**Measured**, 2026-08-26, ten days of `source='live'` tape from `2026-08-16T00:00Z` to
+`2026-08-26T00:00Z`, nine trading dates from the Sunday reopen, replayed through the shipped
+absorption detector by `scripts/replay_absorption_offline.py`. 622,903 GC trades, 1,935,527 NQ,
+3,387,585 ES. Method and every intermediate number: `tasks/absorption-replay-harness.md`.
+
+8.18 measured the excursion `greatest(high - open, open - low)` at p90 over active RTH minutes and
+got **ES 15, GC 46, NQ 109** in each product's own ticks. D392 scales that one-minute figure to the
+detector's 45-second confirmation window by `sqrt(45/60) = 0.866`. That reproduces all three shipped
+bands exactly, so the provenance is not in doubt: `15 x 0.866 = 12.99` against a shipped 13,
+`46 x 0.866 = 39.84` against 40, `109 x 0.866 = 94.40` against 95.
+
+Measuring the same quantity **directly**, as the detector itself computes it, gives a different
+answer on one product:
+
+| | GC | NQ | ES |
+|---|---|---|---|
+| bar proxy, scaled to 45 s | 39.84 | 94.40 | 12.99 |
+| directly measured p90 | **41.5** | **93.0** | **18.0** |
+| proxy / direct | 0.96 | 1.02 | **0.72** |
+
+The proxy is within 4% on gold and within 2% on the Nasdaq. On the S&P it is **28% low**. The
+consequence is that the S&P's break band fires as a **p81** event rather than the p90 event it is
+defined to be: 19.18% of resolved candidates clear it, against 12.08% on gold and 9.44% on the
+Nasdaq.
+
+**Mechanism, for why a direct measurement needs care at all.** The band censors the statistic it is
+calibrated from. `indicators/absorption/detector.py:318-321` updates a candidate's peak and tests the
+band on the same tick, and a candidate that clears it with one-sided flow is emitted and popped, so
+its observation ends and its recorded peak is a lower bound. Reading the raw p90 off such a sample
+returns a truncated tail, which on the S&P reads 16.0 rather than 18.0. The figures above are taken
+from runs where the bracket between the truncated floor and the untruncated ceiling collapses to a
+point, confirmed at two separate band settings per product.
+
+**Not measured and it matters.** Why the proxy fails on the S&P alone is not established. Two
+candidate causes, neither tested: the two statistics are taken over **different populations**, since
+the bar figure conditions on active RTH minutes while the detector's sample is candidates promoted by
+a per-price-level volume burst; and `sqrt` time scaling assumes independent increments, which a
+sub-minute path with directional persistence would violate, understating the shorter window. 8.20
+measured lag-1 persistence of signed pressure at NQ 0.1879, ES 0.0572, GC 0.0030, which does **not**
+order the products the way this discrepancy does, so persistence alone does not explain it. Whether
+ten days is itself long enough is also open: over two days the Nasdaq's p90 read 76.0 and over ten it
+reads 93.0, so a two-day window would have cut that band by roughly a quarter on a statistic that had
+not converged.
+
+Neighbouring entries: 8.18 is the bar-derived measurement this one checks, and it already warns that
+two natural choices of statistic and sample can agree by accident on this tape. 8.15 quotes a range
+where an excursion was meant, which is the error 8.18 corrected.

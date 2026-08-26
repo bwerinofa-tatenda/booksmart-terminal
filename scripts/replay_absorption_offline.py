@@ -133,6 +133,9 @@ class _Resolution:
     price: float
     peak_ticks: float
     disp_ticks: float | None
+    # True when the candidate resolved BEFORE its deadline, so peak_ticks is a
+    # lower bound on the peak the full confirmation window would have recorded.
+    early: bool = False
 
 
 def _instrument_detector(detector: AbsorptionDetector, out: list[_Resolution]) -> None:
@@ -146,6 +149,15 @@ def _instrument_detector(detector: AbsorptionDetector, out: list[_Resolution]) -
     The fizzle REASON is not re-derived here. _record_fizzle already keeps that
     histogram in _fizzle_counts, and duplicating the branch logic is how a
     report comes to disagree with the code it is reporting on.
+
+    Each resolution also records whether it arrived EARLY, meaning before the
+    candidate's deadline. An early resolution ends the observation, so its peak
+    is whatever the displacement was on the tick that resolved it rather than
+    the maximum over the confirmation window. The outcome label cannot carry
+    this: the deadline safety net at detector.py:467 emits under the same
+    "IMPACT" as the early break at :333. HELD and every fizzle are deadline
+    resolutions by construction, since _emit_absorption is reached only from
+    :531 and _record_fizzle only from :496, both inside _finalize.
     """
     emit_sweep = detector._emit_sweep
     emit_rejected = detector._emit_rejected
@@ -155,14 +167,15 @@ def _instrument_detector(detector: AbsorptionDetector, out: list[_Resolution]) -
     async def sweep(candidate, instrument, exchange_ts, method, **kw):
         out.append(
             _Resolution(method, candidate.price, candidate.peak_displacement_ticks,
-                        kw.get("displacement_ticks"))
+                        kw.get("displacement_ticks"),
+                        early=exchange_ts < candidate.deadline)
         )
         return await emit_sweep(candidate, instrument, exchange_ts, method, **kw)
 
     async def rejected(candidate, ts, **kw):
         out.append(
             _Resolution("REJECTED", candidate.price, candidate.peak_displacement_ticks,
-                        kw.get("disp_ticks"))
+                        kw.get("disp_ticks"), early=ts < candidate.deadline)
         )
         return await emit_rejected(candidate, ts, **kw)
 
@@ -305,6 +318,45 @@ def _report(product: str, band: float, resolutions: list[_Resolution],
         print("  every candidate peaked inside the band: this channel cannot emit "
               "a break at the current setting")
 
+    _report_truncation(resolutions, peaks, pct["p90"])
+
+
+def _report_truncation(resolutions: list[_Resolution], peaks: list[float],
+                       p90_measured: float) -> None:
+    """Bracket the true p90, because the band truncates its own measurement.
+
+    A candidate popped before its deadline stops accumulating peak, so its
+    recorded value is a lower bound and the measured tail is thin. The
+    deadline resolutions are exact, which brackets the answer: the measured
+    p90 is the floor, and the ceiling is where p90 lands if every early peak
+    is assumed to sit above it. Setting the band from the floor alone reads a
+    truncated tail as the real one.
+
+    This is also why --break-band must not be used to widen the band and then
+    read the resulting distribution as the unbiased one. A pending candidate
+    blocks promotion at its own price (detector.py:190-193) and an emission
+    sets a cooldown that suppresses new ones (:186), so changing the band
+    changes which candidates exist at all. That makes a band-X run a faithful
+    simulation of SHIPPING band X, and an invalid measurement of the tail at
+    any other band. Counterfactual yes, calibration no.
+    """
+    n_early = sum(1 for r in resolutions if r.early)
+    if not n_early:
+        print("\nno candidate resolved early: every peak is a full-window peak")
+        return
+
+    exact = sorted(r.peak_ticks for r in resolutions if not r.early)
+    idx = int(0.90 * len(peaks))
+    print("\npeak truncation (an early resolution ends the observation)")
+    print(f"  early / resolved  {n_early:>6}/{len(peaks)} "
+          f"({n_early / len(peaks):.2%})")
+    print(f"  p90 floor       {p90_measured:>8.2f}   as measured")
+    if idx < len(exact):
+        print(f"  p90 ceiling     {exact[idx]:>8.2f}   every early peak assumed above it")
+    else:
+        print("  p90 ceiling         none   over a tenth resolved early, so the "
+              "top decile can be entirely truncated")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -312,11 +364,19 @@ def main() -> int:
     ap.add_argument("--instrument", required=True, help="e.g. GCZ6")
     ap.add_argument("--trades", required=True, type=Path)
     ap.add_argument("--bbo", required=True, type=Path)
+    ap.add_argument(
+        "--break-band", type=float, default=None,
+        help="override break_band_ticks to simulate a PROPOSED setting. Use "
+             "this for the counterfactual (what would ship at band X) and "
+             "never for calibration: see the note on _report_truncation.",
+    )
     args = ap.parse_args()
 
     spec, template_path = _PRODUCTS[args.product]
     template = load_template(Path(template_path))
     config = load_absorption_config(template, tick_size=spec.tick_size)
+    if args.break_band is not None:
+        config.break_band_ticks = args.break_band
 
     # tick_size is an instrument fact injected from the ProductSpec and is never
     # template-fed; omitting it silently keeps GC's 0.10 (config.py:778-795),
@@ -332,6 +392,9 @@ def main() -> int:
     quotes = _load_bbo(args.bbo)
     print(f"{args.instrument}: {len(trades)} trades, {len(quotes)} quotes, "
           f"tick_size {config.tick_size:g}")
+    if args.break_band is not None:
+        print(f"  COUNTERFACTUAL: break_band_ticks overridden to "
+              f"{args.break_band:g}, not the shipped setting")
     if trades:
         print(f"  trades  {trades[0].exchange_timestamp} .. "
               f"{trades[-1].exchange_timestamp}")

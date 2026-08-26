@@ -7,9 +7,28 @@ instead of waiting on a deploy and a soak.
 
 ## STATUS
 
-- **STATUS:** harness done; all three measured over 2 days; 10-day extraction running
+- **STATUS:** 10-day measure COMPLETE on all three; band recommendation ready, unapplied
 - **LAST UPDATED:** 2026-08-26
+- **NEXT:** nothing running. The band recommendation is in "The recommendation" below and is
+  *finished but unapplied*: one value, `config/templates/es-draft.yaml:14`, `13` to `18`. It is on
+  the `config/` live bind mount, and `tasks/absorption-sweep-fix-plan.md:1218` already rules the
+  timing, which is to edit the template immediately before the next deploy so one restart picks up
+  code and bands together. Do not apply it mid-soak as a standalone edit.
+- **DECIDED:**
+  - The peak distribution is **truncated by the band it is used to calibrate**, so it is reported as
+    a bracket and not as a point. Mechanism and the collapse method: "Truncation" below.
+  - `--break-band` is for the **counterfactual only** (what ships at band X), never for calibration,
+    because the band changes which candidates exist. Measured effect on ES: 803/804/805 resolved
+    across bands 13/16/18/20, so the population effect is real and immaterial there.
+  - GC and NQ are **not** retuned. Their bands sit within 3.6% and 2.2% of their true p90.
+  - `hold_band_ticks` is deliberately NOT recommended here; see "What this measure does not cover".
+- **OPEN:** whether the 10-day window has itself converged. Two days had not: NQ's p90 read 76.0
+  then 93.0. Nothing here proves ten days is enough, only that it is more than two.
 - **DONE:**
+  - `b369d0bb` the failing test pinning whether a resolution truncated its peak, committed on its
+    own so the red state is in history. Three mutants applied and killed: `early=False` on the sweep
+    hook, `<` to `<=` on its boundary, `early=False` on the rejected hook, each failing at the
+    predicted index.
   - `a2551993` spec (this file).
   - `584e5b84` `scripts/replay_absorption_offline.py` plus
     `tests/scripts/test_replay_absorption_offline.py`. Ruff clean uncached, full suite 6891 passed /
@@ -31,41 +50,168 @@ instead of waiting on a deploy and a soak.
 ### Results, 2026-08-16T00:00Z to 2026-08-26T00:00Z, `source='live'` (the 10-day run)
 
 Tape starts at the Sunday reopen, `2026-08-16 22:05Z`, so this is one full trading week over nine
-dates. ES pending; its extraction is still running.
+dates. All six extractions closed `rc=0` with zero stderr, and trades and BBO returned identical row
+counts per product, which is what the per-trade `LEFT JOIN LATERAL` guarantees by construction.
 
 | | GC (GCZ6) | NQ (NQU6) | ES (ESU6) |
 |---|---|---|---|
 | `break_band_ticks` | 40 | 95 | 13 |
-| trades replayed | 622,903 | 1,935,527 | pending |
-| resolved candidates | 389 | 466 | |
-| peak p50 | 20.50 | 47.50 | |
-| peak p75 | 31.00 | 68.50 | |
-| peak p90 | 40.50 | 93.00 | |
-| peak p95 | 41.50 | 96.00 | |
-| peak p99 | 59.00 | 121.00 | |
-| peak max | 71.50 | 147.50 | |
-| peak mean | 22.56 | 50.52 | |
-| **band against p90** | **1.2% below** | **2.2% above** | |
-| **band's own percentile** | **p87.9** | **p90.6** | |
-| peak cleared the band | 47 (12.08%) | 44 (9.44%) | |
-| IMPACT / REJECTED | 21 / 24 | 16 / 17 | |
-| HELD (upper bound) | 102 | 89 | |
-| FIZZLE | 242 | 344 | |
-| - `in-band-no-hold` | 204 | 150 | |
-| - `mixed` | 36 | 191 | |
-| - `mixed-break` | 2 | 3 | |
-| total emissions | 147 | 122 | |
+| trades replayed | 622,903 | 1,935,527 | 3,387,585 |
+| resolved candidates | 389 | 466 | 803 |
+| peak p50 | 20.50 | 47.50 | 7.00 |
+| peak p75 | 31.00 | 68.50 | 12.00 |
+| peak p90 (as measured) | 40.50 | 93.00 | 16.00 |
+| peak p95 | 41.50 | 96.00 | 20.00 |
+| peak p99 | 59.00 | 121.00 | 28.00 |
+| peak max | 71.50 | 147.50 | 63.00 |
+| peak mean | 22.56 | 50.52 | 8.75 |
+| **band's own percentile** | **p87.9** | **p90.6** | **p80.8** |
+| peak cleared the band | 47 (12.08%) | 44 (9.44%) | 154 (19.18%) |
+| IMPACT / REJECTED | 21 / 24 | 16 / 17 | 24 / 16 |
+| HELD (upper bound) | 102 | 89 | 54 |
+| FIZZLE | 242 | 344 | 709 |
+| - `in-band-no-hold` | 204 | 150 | 99 |
+| - `mixed` | 36 | 191 | 541 |
+| - `mixed-break` | 2 | 3 | 68 |
+| - `peak-excursion` | 0 | 0 | 1 |
+| total emissions | 147 | 122 | 94 |
 
-**Conservation checked before any percentile was read, and it is exact on both.** GC
-`242 + 102 + 24 + 21 = 389`; NQ `344 + 89 + 17 + 16 = 466`. Fizzle reasons sum to the fizzle total on
-both. `refill-fail`, `peak-excursion` and `no_mid` are all 0 on both, so limit 2 holds again and every
-candidate had a mid.
+**Conservation checked before any percentile was read, and it is exact on all three.** GC
+`242 + 102 + 24 + 21 = 389`; NQ `344 + 89 + 17 + 16 = 466`; ES `709 + 54 + 24 + 16 = 803`. Fizzle
+reasons sum to the fizzle total on all three. `refill-fail` and `no_mid` are 0 everywhere, so limit 2
+holds again and every candidate had a mid.
+
+⚠️ **The "peak p90 (as measured)" row is a FLOOR, not the p90.** It is truncated by the band it is
+being used to calibrate. The next section measures the real value; do not quote this row on its own.
 
 ⚠️ **THE 10-DAY RUN CHANGES THE NQ VERDICT, AND THIS IS WHY THE OPERATOR ASKED FOR IT.** Over two
 days NQ's p90 was 76.0 against a band of 95, which read as 25% wide and made NQ the one product worth
 retuning. Over ten days its p90 is **93.0**, and the band sits 2.2% above it. GC moves barely at all,
 p90 41.0 to 40.5. **A band recommendation off the two-day window would have cut NQ's band by roughly a
 quarter on a statistic that had not converged.**
+
+### Truncation: the band censors the statistic it is calibrated from
+
+**Mechanism, read this session, not remembered.** `detector.py:318-321` updates
+`peak_displacement_ticks` and then tests the band on the same tick. A candidate that clears the band
+with **one-sided** flow emits and is popped (`:333`, `:339`, pops at `:619` and `:679`), so its
+observation ends there and its recorded peak is whatever the displacement happened to be on that
+tick, not the maximum over the confirmation window. A candidate that clears the band with **mixed**
+flow does not resolve at all: `:328-329` continues, leaving it pending to the deadline, which is what
+the `mixed-break` fizzle counts. So truncation is narrower than "everything that cleared the band" -
+it is exactly the early resolutions.
+
+**The outcome column cannot identify them**, because the deadline safety net at `:467` emits under the
+same `IMPACT` label as the early break at `:333`. HELD and every fizzle are deadline resolutions by
+construction, `_emit_absorption` being reachable only from `:531` and `_record_fizzle` only from
+`:496`, both inside `_finalize`. The harness therefore records an `early` flag per resolution, pinned
+by `test_resolution_records_whether_its_peak_was_truncated` and by three killed mutants.
+
+**The bracket.** For an early resolution the true peak is `>=` the recorded one; for a deadline
+resolution it is exact. So the true p90 is bracketed: the **floor** is the measured p90, obtained by
+leaving every early value where it is, and the **ceiling** is where p90 lands when every early value
+is pushed above it, which is `sorted(exact)[int(0.90 * N)]` when that index is still inside the exact
+subset and unbounded when it is not.
+
+| at the shipped band | GC (40) | NQ (95) | ES (13) |
+|---|---|---|---|
+| resolved early | 43 (11.05%) | 31 (6.65%) | 37 (4.61%) |
+| p90 floor | 40.50 | 93.00 | 16.00 |
+| p90 ceiling | unbounded | 93.00 | 20.00 |
+
+NQ's bracket collapses at its own shipped band, so NQ needed nothing further. GC's does not: over a
+tenth of its sample resolves early, so the top decile can be entirely truncated and no finite ceiling
+follows.
+
+**Collapsing the remaining two.** Widening the band lowers the early share, and once the p90 index
+falls inside the exact subset the bracket closes on a point. Runs at a wider band are counterfactuals
+rather than measurements of the shipped setting, which is safe here only because the population
+barely moves: ES resolved 803 / 804 / 804 / 805 at bands 13 / 16 / 18 / 20.
+
+| run | early share | p90 floor | p90 ceiling |
+|---|---|---|---|
+| ES @ 16 | 3.61% | 17.00 | 19.00 |
+| ES @ 18 | 2.61% | **18.00** | **18.00** |
+| ES @ 20 | 1.74% | **18.00** | **18.00** |
+| GC @ 50 | 5.12% | **41.50** | **41.50** |
+| NQ @ 120 (control) | 2.79% | **93.00** | **93.00** |
+
+**The nesting is the check.** ES brackets `[16, 20]`, then `[17, 19]`, then the point `18.0` twice at
+two different bands. Every bracket contains 18.0 and no adjustment was needed to make them agree.
+GC's point 41.5 is consistent with its own floor of 40.5 at band 40. NQ's control at 120 returns
+93.00 against 93.00 at band 95, unchanged across a 26% band move, on an identical population of 466.
+All six runs conserve exactly.
+
+**True p90 of the 45 s peak excursion, and the verdict on each band:**
+
+| | GC | NQ | ES |
+|---|---|---|---|
+| shipped band | 40 | 95 | 13 |
+| true p90 | 41.5 | 93.0 | 18.0 |
+| band against p90 | 3.6% tight | 2.2% wide | **27.8% tight** |
+| clears at the shipped band | 12.08% | 9.44% | **19.18%** |
+| clears at p90 | ~10% | ~10% | 9.83% (measured at 18) |
+
+### The recommendation
+
+**ES `break_band_ticks` 13 to 18. GC and NQ unchanged.** *Finished but unapplied.*
+
+The argument is not that 13 differs from a percentile. It is that the band is defined to be a p90
+event, and on ES it is firing as a **p81** event: 19.18% of resolved candidates clear it, so a
+"break" on ES is close to a one-in-five occurrence and says little. At 18 the clear rate is 9.83%,
+which is the design point. `tasks/absorption-sweep-fix-plan.md:1103` already states the rule as
+`break_band_ticks = p90_peak`.
+
+Per-item basis, checked separately rather than inherited from the first item:
+
+| item | basis | pinned by | takes effect on |
+|---|---|---|---|
+| ES 13 to 18 | p90 = 18.0, bracket collapsed at two bands | nothing | `config/` live bind mount, cached per process |
+| GC unchanged | p90 = 41.5, gap 3.6% | `golden_config_gc.json:193` and `test_absorption_detector.py:1714-1715` | n/a |
+| NQ unchanged | p90 = 93.0, confirmed twice, gap 2.2% | nothing | n/a |
+
+⚠️ **The asymmetry is the opposite of the intuition:** ES's band is pinned by no test and is the
+cheapest of the three to change, while GC's is pinned in two places and a GC retune would have to
+carry a fixture update in the same commit. A blanket "retune all three to their p90" would have
+broken two tests on the GC leg alone.
+
+**Timing is already ruled and is not a fresh judgement.**
+`tasks/absorption-sweep-fix-plan.md:1218` says to edit the template immediately before a deploy so one
+restart picks up code and bands together. A standalone edit mid-soak would be live in the containers
+the instant the `Edit` returns, cached by every already-running process, and would also destroy the
+running soak's own baseline.
+
+⚠️ **Do not read the discarded P0.2 figures as corroboration.** `tasks/absorption-sweep-fix-plan.md:1120-1124`
+records a first P0.2 run that used `high - low`, a range, and discarded its p90s of ES 18 / GC 52 /
+NQ 137.6 for overstating a one-sided excursion. Measured here: ES 18.0 / GC 41.5 / NQ 93.0. The range
+figure does overstate on GC by 25% and on NQ by 48%, and on ES it does not overstate at all. **The
+exact ES agreement is therefore the anomaly in that set, not a second witness**, and it is the same
+shape as the coincidence that produced the wrong "arithmetic closes exactly" claim: two numbers
+matching on the product with the smallest band.
+
+### The prediction, and where it missed
+
+Stated before the counterfactual ran: widening ES 13 to 16 shifts the mix from break-type toward HELD
+and moves total emissions by less than 20%.
+
+- **Right on the total.** 94 to 87 at band 16 (-7.4%) and to 79 at band 18 (-16.0%). At band 20 it is
+  72, which is -23.4% and outside the stated bound.
+- **Wrong on the mechanism.** HELD went 54 to 55, essentially flat, so its *share* rose only because
+  FIZZLE grew. The HELD gate at `:492` carries conditions besides `peak <= break_band_ticks`, so
+  relaxing the peak condition alone admits almost nobody. The shift is out of IMPACT and REJECTED
+  (40 to 32 to 24 to 17) and into `mixed` fizzles (541 to 571 to 585 to 594).
+
+The direction that matters for the sprint's complaint holds either way: widening ES's band **reduces**
+ES emissions, so the retune is aligned with the over-emission complaint rather than in tension with it.
+
+### What this measure does not cover
+
+`hold_band_ticks` is paired with `break` in the plan's Phase 3 and is **not** recommended here, for a
+specific reason rather than as a hedge. The plan defines `hold = p25 of final displacement` over
+**active minutes** taken from bars (`:1095-1100`), whereas this harness measures final displacement per
+**resolved candidate**. Those are different populations, and quoting one against a value derived from
+the other is exactly the substitution that Correction 2 in that plan already had to undo once. A hold
+recommendation needs its own decision about which population is the right one.
 
 ### Results, 2026-08-24T00:00Z to 2026-08-26T00:00Z, `source='live'` (the earlier 2-day run)
 
