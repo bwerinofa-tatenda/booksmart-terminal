@@ -1,10 +1,9 @@
-"""Pin the comment budget gate: caps of 3, 15 and 30% past 10, added lines only.
+"""Pin the comment budget gate: caps of 3, 15 and 50% past 10, added lines only.
 
-The third cap is not redundant with the first. A blank line resets a comment
-block, so the per-block cap alone is defeated by pressing Enter every three
-lines. TestBlockCap pins that evasion PASSING the block rule, and TestShareCap
-pins the share catching it, so the reason the third cap exists is readable from
-the tests rather than only from D429.
+The first two caps are the instruments and the share is a backstop, so the
+tests are weighted that way. Only a line of CODE ends a comment block, which is
+what stops the block cap being evaded by pressing Enter every three lines, and
+it is pinned directly rather than left to the share.
 
 Thresholds and their calibration: tasks/comment-budget-2026-08-26.md.
 """
@@ -78,15 +77,25 @@ class TestBlockCap:
         source = _source("x = 1", "# one", "# two", "# three", "# four")
         assert [v.lineno for v in _check(source)] == [2]
 
-    def test_a_blank_line_resets_the_block(self):
-        """The evasion. Pinned as passing on purpose: the share cap is what
-        catches it, and without this test nobody can see why that cap exists."""
+    def test_a_blank_line_does_not_end_the_block(self):
+        """The evasion, killed at its root. Two comment paragraphs with no code
+        between them describe the same next statement, so they are one block."""
         source = _source("# one", "# two", "# three", "", "# four", "# five", "# six")
-        assert _check(source) == []
+        assert [(v.kind, v.added) for v in _check(source)] == [("block", 6)]
 
-    def test_a_code_line_resets_the_block(self):
+    def test_several_blank_lines_do_not_end_the_block(self):
+        source = _source("# one", "# two", "", "", "# three", "# four", "x = 1")
+        assert [v.added for v in _check(source)] == [4]
+
+    def test_a_code_line_ends_the_block(self):
         source = _source("# one", "# two", "# three", "x = 1", "# four", "# five")
         assert _check(source) == []
+
+    def test_pressing_enter_every_three_lines_does_not_help(self):
+        rows: list[str] = []
+        for group in range(4):
+            rows += [f"# note {group}a", f"# note {group}b", f"# note {group}c", ""]
+        assert [v.added for v in _check(_source(*rows, "x = 1"))] == [12]
 
     def test_trailing_comments_do_not_form_a_block(self):
         """Five commented statements are five statements, not a comment block."""
@@ -176,26 +185,27 @@ class TestShareCap:
     def test_eleven_added_comment_lines_at_full_share_fail(self):
         assert comment_budget.over_share(11, 11) is True
 
-    def test_exactly_thirty_percent_passes(self):
-        assert comment_budget.over_share(30, 100) is False
+    def test_exactly_fifty_percent_passes(self):
+        assert comment_budget.over_share(50, 100) is False
 
-    def test_just_over_thirty_percent_fails(self):
-        assert comment_budget.over_share(31, 100) is True
+    def test_just_over_fifty_percent_fails(self):
+        assert comment_budget.over_share(51, 100) is True
 
     def test_a_diff_with_no_added_lines_is_not_a_division_by_zero(self):
         assert comment_budget.over_share(0, 0) is False
 
-    def test_the_blank_line_evasion_is_caught_by_the_share(self):
-        """The same source TestBlockCap pins as passing, run through the cap
-        that is meant to catch it. Twelve comment lines in seventeen."""
+    def test_many_individually_legal_regions_still_fail(self):
+        """The share's actual job, and the only thing it can see that the other
+        two caps cannot. Six functions, every docstring inside the cap of 15,
+        and the change is still two thirds prose."""
         rows: list[str] = []
-        for group in range(4):
-            rows += [f"# note {group}a", f"# note {group}b", f"# note {group}c", ""]
-        rows += ["x = 1"]
+        for index in range(6):
+            rows += [f"def f{index}():", f"    {Q}summary."]
+            rows += [f"    detail {n}" for n in range(8)]
+            rows += [f"    {Q}", "    return 1"]
         source = _source(*rows)
         assert _check(source) == []
-        assert _commentary(source) == 12
-        assert comment_budget.over_share(12, len(source.splitlines())) is True
+        assert comment_budget.over_share(_commentary(source), len(source.splitlines())) is True
 
     def test_commentary_counts_added_lines_only(self):
         source = _source(*[f"# legacy {i}" for i in range(20)], "x = 1")
@@ -272,8 +282,10 @@ class TestEndToEnd:
 
     def test_an_unstaged_oversized_block_is_not_refused(self, tmp_path):
         """Staged scope, for the reason the ruff gate is staged-scoped: two
-        sessions share the working tree and neither may block the other."""
+        sessions share the working tree and neither may block the other. The
+        bloat goes in a TRACKED file, because an untracked one is invisible to
+        every form of git diff and so would pin nothing."""
         repo = self._repo(tmp_path)
-        body = "".join(f"# note {i}\n" for i in range(6)) + "y = 2\n"
-        (repo / "bloat.py").write_text(body, encoding="utf-8")
+        body = "".join(f"# note {i}\n" for i in range(6)) + "x = 1\n"
+        (repo / "seed.py").write_text(body, encoding="utf-8")
         assert self._run(repo).returncode == 0

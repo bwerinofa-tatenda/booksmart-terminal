@@ -69,3 +69,7 @@ if ! printf '%s\n' "$files" | xargs -d '\n' python -m ruff check; then
     echo "pre-commit: then re-stage. --no-verify is not the answer." >&2
     exit 1
 fi
+
+# COMMENT BUDGET, last because it is about volume and the two gates above are
+# about correctness. It scores the staged blobs itself, over added lines only.
+python scripts/comment_budget.py || exit 1
