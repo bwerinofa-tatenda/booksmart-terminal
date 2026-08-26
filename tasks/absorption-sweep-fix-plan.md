@@ -231,6 +231,43 @@ NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
       sweeps on recent days, so it is the first hour that will produce
       a testable sample. Re-read DE-29 and the HELD rate after it.
 
+  SOAK EVENT 1, 2026-08-26T05:32:00Z: ES AND NQ WERE RECREATED. Not by
+  me, and not a deploy. Recorded because it is a discontinuity in the
+  window being measured and would otherwise be invisible later.
+    - What: new container ids, Created 05:32:00Z, StartedAt 05:32:12Z,
+      on the SAME image 60fcb32a. GC untouched, still on its
+      2026-08-25T18:13:40Z create. Both recovered clean and were
+      writing refill episodes again within minutes.
+    - Ruled out, each by a command rather than by inference: not a
+      rebuild or deploy (all three images still 60fcb32a, created
+      18:13:21Z), not autoheal (its runs at 05:29:47Z and 05:34:44Z
+      straddle the event and log no heal action, lastHealthyUtc
+      advancing normally), not the watchdog (last line 2026-08-25
+      19:26:22Z). Asked booksmart-terminal-a4, the session busy on this
+      tree.
+    - ✅ ENVIRONMENT-NEUTRAL, checked BEFORE anything else because a
+      recreate is precisely the event that fires a staged .env.prod
+      edit. D340's cheap discriminator: .env.prod LastWriteTimeUtc is
+      2026-08-20T12:09:59Z, which predates all three creates, so ES and
+      NQ came up on the same environment GC already holds. Nothing was
+      staged and there is no divergence.
+    - CONSEQUENCE FOR THE SOAK, and it is small but real: the ES and NQ
+      detectors lost their in-memory candidate state at 05:32Z while
+      GC's has run continuously since 18:13:58Z. Day 1 therefore has an
+      asymmetry, and any cross-product comparison of day-1 counts
+      should carry it. Pre-RTH, so the cost is close to nothing; the
+      same event inside 12:20-17:30Z would not be.
+    ⚠️ TWO INSTRUMENT TRAPS THIS COST ME, both worth knowing:
+      `docker ps` "Up 11 hours" was TRUE when read at 05:23Z and stale
+      by 05:32Z, so a uptime read taken early in a session is not
+      evidence later in it. And `RestartCount=0` does NOT mean the
+      container never went down: it counts Docker's restart POLICY
+      firing, and a recreate produces a fresh container that starts its
+      own count at zero. The thing that actually caught this was the
+      existing "Session profile loaded" log line at main.py:2290, whose
+      timestamp is the process's own start. Compare Created against
+      StartedAt to separate a recreate from a restart.
+
 NEXT (b): the deploy question, and it is the OPERATOR'S, not mine.
   RE-MEASURED A THIRD TIME 2026-08-25T16:20Z. Still NOT SAFE, and BOTH
   blocking counts moved the WRONG WAY again. Deltas against 15:03Z:
@@ -461,10 +498,21 @@ OPEN:
         - GCZ6: absorption 11 pairs, all 1-3t; sweep 2 pairs, 2-5t.
         - NQU6: absorption 8 pairs, 1-8t; sweep 5 pairs, 1-11t.
       So the radius that covers every observed duplicate is 3 ticks on
-      ES, 5 on GC and 11 on NQ. NQ is the widest on both channels, which
-      is consistent with it having by far the widest ambient range
-      (median 1-min 50 ticks against ES 22 and GC 8), but the ratios do
-      not scale cleanly and I am not deriving a formula from 13 pairs.
+      ES, 5 on GC and 11 on NQ.
+      ⚠️ The first version of this paragraph had ES and GC's ambient
+      ranges SWAPPED, committed at 835bbb4a and corrected here. Probe 3
+      measured the median RTH 1-minute range as ES 8t, GC 22t, NQ 50t,
+      not ES 22 / GC 8.
+      Corrected, the relationship is BETTER than the version that had
+      the error, which is why it is worth restating rather than just
+      striking. Radius tracks ambient range monotonically and in the
+      same order: ES 8t->3t, GC 22t->5t, NQ 50t->11t, so the wider a
+      product's ordinary vibration the further apart one scan's
+      duplicates land. GC and NQ both sit at about 0.22 of the ambient
+      range and ES at 0.375. That is suggestive, not a formula: 13 pairs
+      per product cannot carry a fitted constant, and ES being the
+      outlier is exactly what the thinnest sample would look like by
+      chance. Re-read it once the soak adds days.
       RATE: same-scan duplicates are 2.2% of consecutive absorption
       pairs on ES, 3.8% on GC, 3.6% on NQ, and 0.5-1.4% on sweeps. That
       is the size of the over-emission this closes, and it is real but
