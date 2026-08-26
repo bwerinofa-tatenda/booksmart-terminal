@@ -35,6 +35,7 @@ from booksmart.episodes.outcomes import (  # noqa: E402
     Bar,
     OutcomeVerdict,
     cell_key,
+    local_rate,
     score_episode,
     t3_distance,
 )
@@ -187,19 +188,24 @@ def score_all(
     return scored
 
 
-def baseline(
+def control_samples(
     bars: dict[str, list[Bar]],
     horizon: timedelta,
     lo: datetime,
     hi: datetime,
-) -> dict[tuple[str, str], tuple[int, int]]:
-    """Hit rate of no information: every minute of the window, both sides."""
-    out: dict[tuple[str, str], tuple[int, int]] = {}
+) -> dict[tuple[str, str], list[tuple[datetime, bool]]]:
+    """One entry per minute of the window: would an episode here have hit?
+
+    This is the hit rate of no information, kept per minute rather than
+    collapsed to one number, so ``local_rate`` can read the neighbourhood an
+    episode actually stood in.
+    """
+    out: dict[tuple[str, str], list[tuple[datetime, bool]]] = {}
     for instrument, series in bars.items():
         stamps = [b.at for b in series]
         t3 = t3_distance(instrument)
         for side in ("LONG", "SHORT"):
-            hits = scored = 0
+            samples: list[tuple[datetime, bool]] = []
             for index, bar in enumerate(series):
                 if not (lo <= bar.at <= hi):
                     continue
@@ -211,9 +217,8 @@ def baseline(
                     excursion = max(b.high for b in window) - bar.close
                 else:
                     excursion = bar.close - min(b.low for b in window)
-                scored += 1
-                hits += excursion >= t3
-            out[(instrument, side)] = (hits, scored)
+                samples.append((bar.at, excursion >= t3))
+            out[(instrument, side)] = samples
     return out
 
 
@@ -238,23 +243,38 @@ def table(rows: list[list[str]], headers: list[str]) -> str:
 def tally(
     scored: list[tuple[Episode, object]],
     key,
-    control: dict[tuple[str, str], float],
+    samples: dict[tuple[str, str], list[tuple[datetime, bool]]],
+    control_window: timedelta,
 ) -> dict[object, tuple[int, int, int, float]]:
     """Hits, misses, unscorables and EXPECTED hits per key.
 
-    The expected count is the sum of each episode's own baseline rate, taken
-    for its instrument and its side. This is what makes a pooled row readable:
-    the three products' baselines run from 23% to 42% here, so a single hit
-    rate compared against a single baseline would report whichever product
-    happened to dominate the bucket. Comparing against the sum removes that.
+    The expected count is the sum of each episode's own control rate, taken for
+    its instrument, its side, and the minutes around the time it resolved. Two
+    confounds make that necessary rather than fussy. The three products
+    baseline between 23% and 42% here, so a pooled rate against one baseline
+    would report whichever product filled the bucket; and episodes cluster in
+    time with volatility, so a session-wide baseline hands every cluster that
+    landed in a move a lift it did not earn.
+
+    An episode with no control minutes near it is counted UNSCORABLE rather
+    than scored against nothing.
     """
     out: dict[object, list[float]] = defaultdict(lambda: [0, 0, 0, 0.0])
     for episode, score in scored:
         bucket = out[key(episode)]
-        if score is None or score.outcome is OutcomeVerdict.UNSCORABLE:
+        expected = (
+            None
+            if score is None
+            else local_rate(
+                samples.get((episode.instrument, episode.side), []),
+                episode.resolved_at,
+                control_window,
+            )
+        )
+        if score is None or expected is None or score.outcome is OutcomeVerdict.UNSCORABLE:
             bucket[2] += 1
             continue
-        bucket[3] += control.get((episode.instrument, episode.side), 0.0)
+        bucket[3] += expected
         if score.outcome is OutcomeVerdict.HIT:
             bucket[0] += 1
         else:
@@ -272,8 +292,10 @@ def lift(hits: int, scored_n: int, expected: float) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--horizon-minutes", type=int, default=60)
+    parser.add_argument("--control-window-minutes", type=int, default=60)
     args = parser.parse_args()
     horizon = timedelta(minutes=args.horizon_minutes)
+    control_window = timedelta(minutes=args.control_window_minutes)
 
     episodes, bars = load()
     lo = min(e.resolved_at for e in episodes)
@@ -285,19 +307,22 @@ def main() -> None:
     print("targets:  " + ", ".join(f"{i} T3={t3_distance(i):g}" for i in sorted(bars)))
 
     print("\n## Control: the hit rate of no information\n")
-    counts = baseline(bars, horizon, lo, hi)
-    control = {k: h / n for k, (h, n) in counts.items() if n}
+    samples = control_samples(bars, horizon, lo, hi)
     rows = [
-        [inst, side, str(n), str(h), rate(h, n)]
-        for (inst, side), (h, n) in sorted(counts.items())
+        [inst, side, str(len(s)), str(sum(h for _, h in s)), rate(sum(h for _, h in s), len(s))]
+        for (inst, side), s in sorted(samples.items())
     ]
     print(table(rows, ["instrument", "side", "minutes", "hits", "rate"]))
+    print(
+        "\nSession-wide, shown for context only. Every lift below is against"
+        f" the +/-{args.control_window_minutes} min neighbourhood of the episode instead."
+    )
 
     scored = score_all(episodes, bars, horizon)
 
     def emit(title: str, key, headers: list[str], cells):
         """One table, biggest bucket first, with its lift over the control."""
-        counted = tally(scored, key, control)
+        counted = tally(scored, key, samples, control_window)
         ranked = sorted(
             counted.items(), key=lambda kv: (-(kv[1][0] + kv[1][1]), cells(kv[0]))
         )
