@@ -254,6 +254,7 @@ docs/archive/*
 # P5's measurement. The numbers the calibration matrix would be seeded from,
 # and the record of the control that reversed them.
 !docs/p5-episode-outcome-scores-2026-08-26.md
+!docs/p5-episode-outcome-scores-rerun-2026-08-26.md
 
 # P6's phase review (leg A of the two dispatched 2026-08-26). Redundant with the
 # `!docs/*-review.md` glob above and written explicitly anyway, so the path is

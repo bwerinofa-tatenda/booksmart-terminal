@@ -1,5 +1,41 @@
 ﻿# P5: episode outcome scores, first run
 
+> ⚠️ **SUPERSEDED 2026-08-26 by `docs/p5-episode-outcome-scores-rerun-2026-08-26.md`. Do not quote
+> a number from this document.** The P5 phase review found four defects in the instrument that
+> produced it, `scripts/score_episode_outcomes.py` at `f27f7e52`, and the population has since
+> grown from 104 episodes to 323.
+>
+> **What is wrong, and which way each one pushes:**
+>
+> - **P5-1** - `_window_complete`'s `+ BAR` slack admitted a control window missing its final bar,
+>   and every control minute sits exactly on that boundary, so the baseline was measured over
+>   slightly different minutes than the episodes were.
+> - **P5-2** - `control_samples` dropped a truncated window *before* computing the excursion while
+>   `score_episode` tests the target *first*. Right-censoring applied to the control and not to
+>   the episodes, which **inflates lift**. P5-1 and P5-2 move the numbers in **opposite**
+>   directions, so the net effect on any single figure here is not predictable from this notice.
+> - **T2** - the matrix's fourth axis was hardcoded to None, so it was three-dimensional while
+>   claiming four. No lift moved.
+> - **P5-10** - the T3-scale justification was arithmetically false; corrected at `4c96e472`. The
+>   choice it defends is unchanged, and no number here depends on it.
+>
+> **Three specific lines are false as they stand:**
+>
+> - `:36`, the reference-price row - the justification given describes when the forward **window**
+>   starts, not what the **reference price** is. The two are different choices and only one is
+>   argued.
+> - `:37` - "Zero episodes in this run were affected" by the partial-horizon rule. P5-1 and P5-2
+>   change which windows count, so this cannot stand as written.
+> - `:105` - "All 104 episodes scored; none unscorable." False for the same reason; the re-run
+>   returns non-zero unscorable counts in most buckets.
+>
+> **What survives, and it is most of the document's value.** Section 3 is unaffected: the
+> session-wide control inflated the result, the reasoning is the measured hourly low argument
+> rather than the scorer's arithmetic, and the re-run reaches the same conclusion on three times
+> the data. The headline in section 1 also survives. The **magnitudes** quoted in section 3 and in
+> D418 came from the defective run and are the operator's call to restate; see section 7 of the
+> re-run.
+
 **Date:** 2026-08-26
 **Instrument:** `scripts/score_episode_outcomes.py` at `f27f7e52`, over `src/booksmart/research/episode_outcomes.py`
 (it ran as `src/booksmart/episodes/outcomes.py`; the module moved package on 2026-08-26 and the
