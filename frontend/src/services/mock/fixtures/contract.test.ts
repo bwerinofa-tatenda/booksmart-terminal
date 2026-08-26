@@ -23,15 +23,22 @@ function keysExcept(obj: Record<string, unknown>, except: string): Set<string> {
   return new Set(Object.keys(obj).filter((k) => k !== except));
 }
 
+// The length arms below catch duplicates, which the set equality above cannot:
+// set equality plus equal lengths implies no repeat. They are DERIVED from the
+// contract rather than written as a literal, because the literal is the thing
+// that went stale. It read 29 in two files at once before this phase, and a
+// hand-maintained count has to be edited by whoever adds a key while nothing
+// makes them. The derived form keeps the duplicate-catching property with no
+// maintenance, and it cannot go stale by one.
 describe('contract enumerations match ws_contract.json', () => {
   it('event types equal the contract event keys', () => {
     expect(new Set(CONTRACT_EVENT_TYPES)).toEqual(new Set(Object.keys(contract.events)));
-    expect(CONTRACT_EVENT_TYPES).toHaveLength(30);
+    expect(CONTRACT_EVENT_TYPES).toHaveLength(Object.keys(contract.events).length);
   });
 
   it('history domains equal the contract history keys', () => {
     expect(new Set(CONTRACT_HISTORY_DOMAINS)).toEqual(new Set(Object.keys(contract.history)));
-    expect(CONTRACT_HISTORY_DOMAINS).toHaveLength(30);
+    expect(CONTRACT_HISTORY_DOMAINS).toHaveLength(Object.keys(contract.history).length);
   });
 });
 
