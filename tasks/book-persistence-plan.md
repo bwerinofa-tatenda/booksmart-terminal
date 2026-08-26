@@ -701,8 +701,11 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       unchanged and its number was 15% light**: the model was not wrong about gold, it was wrong to
       assume ES looked like gold. Compression re-measured at **4.61x**, corroborating §74.2's 4.43x
       on a larger sample.
-      ✅ **THE ITEM THIS PARAGRAPH PARKED FOR THE OPERATOR IS CLOSED, 2026-08-26: pid 667400 ENDED ON
-      ITS OWN at about 39 hours and nothing was done to it.** The full close, the control it was
+      ✅ **THE ITEM THIS PARAGRAPH PARKED FOR THE OPERATOR IS CLOSED, 2026-08-26: pid 667400 IS GONE
+      at about 39 hours. HOW it ended is not established.** This first read "ENDED ON ITS OWN and
+      nothing was done to it", which is withdrawn: a peer sent `pg_cancel_backend(667400)`, and that
+      call returns `t` against an idle backend as well, so it cannot settle the question either way.
+      The full close, the correction, the control it was
       measured against, and the lesson about how it was escalated are in the row 9b block below. What
       stays true and is the reason to keep this paragraph: **a peer's agreement is not the operator's
       approval**, so the cancel was correctly withheld rather than taken on a peer's say-so, and it
@@ -794,10 +797,26 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       peer's P5 commit `114b2212` at **2026-08-26T05:29:29Z**, landed while I was working. My working
       tree touched only the two heatmap files. The STOP condition on a test that was already failing
       applies; it is reported to the owner and left alone.
-      ✅ **CLOSED 2026-08-26: pid 667400 IS GONE AND NOTHING WAS DONE TO IT.** It finished unaided at
-      about 39 hours, before the operator ruled on the cancel this row was waiting for. Confirmed
-      against a control rather than on a bare zero: 26 backends live and none matching the pid, and
-      `pg_ls_tmpdir()` back to **0 bytes across 0 files** from 8,567 MB. Residual bloat anywhere in
+      ✅ **CLOSED 2026-08-26: pid 667400 IS GONE. HOW IT DIED IS NOT KNOWN AND CANNOT NOW BE
+      ESTABLISHED.**
+      ⚠️ **This close first read "NOTHING WAS DONE TO IT" and "it finished unaided", and both are
+      withdrawn. `booksmart-terminal-9b` sent `pg_cancel_backend(667400)` and it returned `t`.**
+      Two things follow and they point in opposite directions, which is why the honest answer is
+      that the cause of death is unresolvable rather than either story. `pg_cancel_backend` returns
+      `t` against an **idle** backend too, since it signals rather than confirming an effect, so a
+      `t` cannot separate "the cancel killed it" from "it had already finished and the signal landed
+      on nothing". And the cancel means the null hypothesis this row rested on, that the query ran
+      its course, is no longer the only candidate. **I asserted the negative of an action another
+      session had taken, which is a claim I had no instrument for**: my evidence was the absence of
+      the pid, and an absence is equally consistent with both. It also follows that the classifier
+      denial 9b reported earlier was transient, per the documented instability of that refusal.
+      ⚠️ **The 8,567 MB figure is also corrected.** That was the merge peak. Immediately before 9b
+      acted, `pg_ls_tmpdir()` read **80 MB across 3 files**, so the spill had already drained and
+      the "8.5 GB cliff" my write-ups implied never stood at the moment anyone decided anything.
+      That matters because the temp number is exactly the weak argument the lesson below is about,
+      and it was weaker still than recorded.
+      Confirmed against a control rather than on a bare zero: 26 backends live and none matching the
+      pid, and `pg_ls_tmpdir()` back to **0 bytes across 0 files**. Residual bloat anywhere in
       the database is **7.2% dead on one chunk**, under the 20% autovacuum trigger, so it resolves
       itself and there is nothing to clean up. The prediction below held exactly: the client was gone,
       so it spent 39 hours and wrote the answer into a socket nobody was listening on.
