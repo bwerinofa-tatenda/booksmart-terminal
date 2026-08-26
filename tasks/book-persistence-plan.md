@@ -701,10 +701,13 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       unchanged and its number was 15% light**: the model was not wrong about gold, it was wrong to
       assume ES looked like gold. Compression re-measured at **4.61x**, corroborating §74.2's 4.43x
       on a larger sample.
-      ⚠️ **AND ONE ITEM IS PARKED FOR THE OPERATOR, deliberately not acted on:** backend **pid
-      667400** is a runaway `delta_metrics` query, **39 hours** at the last read. **A peer's
-      agreement is not the operator's approval**, so the cancel goes to the operator rather than
-      being taken on a peer's say-so.
+      ✅ **THE ITEM THIS PARAGRAPH PARKED FOR THE OPERATOR IS CLOSED, 2026-08-26: pid 667400 ENDED ON
+      ITS OWN at about 39 hours and nothing was done to it.** The full close, the control it was
+      measured against, and the lesson about how it was escalated are in the row 9b block below. What
+      stays true and is the reason to keep this paragraph: **a peer's agreement is not the operator's
+      approval**, so the cancel was correctly withheld rather than taken on a peer's say-so, and it
+      was withheld a second time once a peer reported `pg_cancel_backend` denied to them by the
+      classifier. Both calls were right; the escalation that produced them was weaker than it read.
       🔴 **THE EVIDENCE THIS PARAGRAPH USED TO REST ON IS REFUTED, 2026-08-26, AND THE CORRECTION
       MATTERS MORE THAN THE ITEM.** It said both peers had disowned it "and the lineage supports that
       reading". `booksmart-terminal-9b` then hit the same failure in their own hands: they
@@ -791,10 +794,23 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       peer's P5 commit `114b2212` at **2026-08-26T05:29:29Z**, landed while I was working. My working
       tree touched only the two heatmap files. The STOP condition on a test that was already failing
       applies; it is reported to the owner and left alone.
-      🛑 **A RUNAWAY QUERY IS STILL ALIVE AND IS DELIBERATELY NOT KILLED.** pid **667400**, a `psql`
-      backend started **2026-08-24T16:19:39Z**, running a `delta_metrics` percentile query whose
-      `CROSS JOIN LATERAL` re-scans its own CTE per row. **Do not cancel it without the operator's
-      word.**
+      ✅ **CLOSED 2026-08-26: pid 667400 IS GONE AND NOTHING WAS DONE TO IT.** It finished unaided at
+      about 39 hours, before the operator ruled on the cancel this row was waiting for. Confirmed
+      against a control rather than on a bare zero: 26 backends live and none matching the pid, and
+      `pg_ls_tmpdir()` back to **0 bytes across 0 files** from 8,567 MB. Residual bloat anywhere in
+      the database is **7.2% dead on one chunk**, under the 20% autovacuum trigger, so it resolves
+      itself and there is nothing to clean up. The prediction below held exactly: the client was gone,
+      so it spent 39 hours and wrote the answer into a socket nobody was listening on.
+      🔑 **The lesson is about the escalation, not the query, and it is in `tasks/lessons.md` under
+      2026-08-26.** This row raised it to the operator twice leading with the temp-file number, which
+      was the weakest of its three arguments and the only one I had measured; the strongest, that a
+      held snapshot starves autovacuum database-wide, was never checked and turned out to be nil. An
+      item whose cost is bounded and self-limiting needed a timer rather than a decision, and the
+      transferable fix is `statement_timeout` bound at launch.
+      🛑 **What the row said while it was open, kept because the reasoning is the reusable part:** pid
+      **667400**, a `psql` backend started **2026-08-24T16:19:39Z**, running a `delta_metrics`
+      percentile query whose `CROSS JOIN LATERAL` re-scans its own CTE per row. **Do not cancel it
+      without the operator's word.**
       ⚠️ **The ownership question this row used to be waiting on is CLOSED as unanswerable, and that
       is the finding rather than a delay.** It read "`booksmart-terminal-9b` disowned it and named
       `bias-ledger-accumulator` as the likely owner. Waiting on that session's answer." Both sessions
