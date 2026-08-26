@@ -1,6 +1,7 @@
 # Comment budget: standard, gate, cleanup
 
-**STATUS** APPROVED, implementing. Steps 1 and 2 of 4 done, gate live.
+**STATUS** APPROVED, implementing. Steps 1 and 2 of 4 done, gate live. Step 3
+(wave 1) is applied to the working tree and unverified.
 **LAST UPDATED** 2026-08-26
 **DONE**
 - `c7cdda21` measurement and this plan
@@ -14,10 +15,19 @@
 - `b2be6645` the gate: `scripts/comment_budget.py` plus one line in
   `scripts/hooks/pre-commit`. 14 mutants, none surviving. Full suite 6,998
   passed / 27 skipped, ruff `--no-cache` clean
-**NEXT** Step 3, wave 1. Delete restated-code comments, commented-out code and
-the 236 decorative rule lines, one path-scoped commit per subsystem. Verify by
-tokenizing each file before and after and requiring the NON-COMMENT token
-stream to be byte-identical; a difference there is a bug in the edit.
+- `da22b90e` the share cap corrected from 30% to 50% across all five documents
+  that carried it
+**NEXT** Step 3, wave 1 is APPLIED to the working tree and NOT yet committed:
+131 files, 616 deletions, 0 insertions, ruff `--no-cache` clean. Regenerate it
+with `python <scratch>/wave1_rebuild.py`, which rebuilds every file from HEAD
+so the tree state is reproducible rather than incremental. RUNNING NOW:
+`PYTHONPATH=src python -m pytest tests -q`, output at
+`<session tasks dir>/b69c5857n.output`, against the working tree described
+above. It is the only instrument that covers the one risk the token check
+cannot: about a dozen tests substring-match `inspect.getsource(...)`, which
+returns comments, so a deleted comment can fail one. If it is green, commit
+path-scoped as src / scripts / tests. If a `getsource` test fails, restore that
+one comment rather than editing the test.
 **DECIDED** Operator went with all four of my recommendations, so per D298 they
 are mine: (1) section 2 as drafted plus the write-the-record-if-absent clause,
 (2) the caps, (3) wave 4 becomes on-touch and is not scheduled, (4) sweep waves
@@ -29,6 +39,15 @@ scored by the gate the same corpus has a 34.5% median and 30% refuses 16 of the
 last 23 commits with Python changes. And the share was justified as covering the
 blank-line evasion, which is better fixed at its root: only a line of CODE now
 ends a comment block. Both corrections are mine, and both are in D429.
+⚠️ **Wave 1 found two things the plan had wrong, both recorded here rather than
+quietly absorbed.** There is no commented-out code to speak of: the detector
+returned 26 candidates and all but two were prose that happens to parse, and
+the two real ones (a quoted CPython excerpt in `ai/orchestrator.py`, protobuf
+field labels in `scripts/rithmic_proof_of_life.py`) are legitimate. And a
+deleted comment can leave a blank-line run that ruff rejects, which is why the
+rebuild also drops one flanking blank when a deleted run had a blank line on
+both sides. A first attempt collapsed blank runs file-wide instead and removed
+2,039 lines, most of them pre-existing formatting nobody asked me to touch.
 **OPEN** Nothing blocking.
 
 Operator, 2026-08-26: *"Your comments are far too long, you are explaining
