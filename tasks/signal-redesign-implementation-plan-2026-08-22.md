@@ -2982,8 +2982,15 @@ possible is the session opening **2026-08-26 22:00Z**. ⚠️ **That recreate wa
 UNRECORDED production deploy** - it was not run from this session and appears in no
 plan file, so a resume reading only the commit log would see neither of its two
 effects. What remains inside my scope is step 12's eight minor findings; what
-remains outside it is step 9's operator decision and the P7 preconditions, which
-are a clock rather than a task.
+remains outside it is step 9's operator decision and the P7 preconditions.
+⏳ **Re-measured 12:46Z: unchanged, and precondition 2 is a DEPLOY rather than a
+clock, so the whole plan now turns on one scheduled action.** Precondition 4 is
+the clock. Precondition 2 is the deploy, and the two interact: the deploy has to
+land in tonight's **21:00Z to 22:00Z CME break** or one of them pays, because
+before 21:00Z costs live tape for nothing and after 22:00Z costs a further day.
+The full argument, the derived 13-commit lag, the no-op migration check and the
+two peer sign-offs it waits on are in the precondition block below. **That window
+is the single NEXT action for the whole plan.**
 Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
@@ -3061,7 +3068,24 @@ makes gh 2.67.0's credential helper return nothing at all, after which git dies
 on `could not read Password ... terminal prompts disabled`, which is a worse
 error than the one it was meant to fix. Unset again. A permanent fix is the
 operator's, because something switched the active account deliberately and this
-session does not know what for.
+session does not know what for - and note that with the repo-local route closed,
+their options are the global account or a different credential helper. There is
+no per-repo escape.
+
+⚠️ **`booksmart-terminal-a4` reproduced the failure, refused the workaround, and
+they are right: it is a defect in what I recommended rather than a preference.
+`gh auth switch` is MACHINE-GLOBAL.** It writes `~/.config/gh/hosts.yml` and the
+active account is read per invocation, so the exposed window is not my push - it
+is every `gh` call any session on this host makes between the switch and the
+restore. A peer's call landing inside it fails as *their* credential problem, in
+a repo they can normally reach, with nothing on their side to point at. That is
+worse than the failure being routed around, which at least names the same repo
+every time. **I checked the blast radius of the push and not the blast radius of
+the workaround**, which is the same miss D298 is about, one object over. Two
+things narrow it and neither closes it: the window is one `git push` long, and
+the induced failure is loud rather than silent. Used twice, both pushes done,
+**no third is planned** - anything committed-and-unpushed at the end of a task
+gets reported unpushed with the reason named instead.
 
 ⚠️ **AND THE COUNTED RANGE IS PERISHABLE ON THIS TREE. `git push origin main`
 pushes whatever `main` points at WHEN IT RUNS, not the range you read a minute
@@ -4185,6 +4209,82 @@ the phase is the opposite of helpful: it recreated the containers mid-session,
 which is what breaks precondition 4, and it shipped an image that stops one
 commit short of the tape, which is what leaves precondition 2 open. **A resume
 reading only the commit log would see neither.**
+
+⏳ **RE-MEASURED 2026-08-26 at 12:46Z. Nothing has changed and 2 and 4 still
+fail.** The image is still `2026-08-26T06:24:58Z`, all three product containers
+are still the `08:25:23 +0200` ones at 6h uptime, and the lag on the Dockerfile's
+own paths has gone from 12 to **13** with `f605228f`. The path list is derived
+from the Dockerfile per AGENTS.md rather than transcribed
+(`alembic alembic.ini config Dockerfile pyproject.toml scripts skills src`), and
+the unscoped control returns **120**, so the scoped number is a measurement and
+not a broken pathspec. All four tape commits are inside the 13. **DB head is
+`0041` and the newest migration file is `0041`**, so `alembic upgrade head` is a
+no-op and this deploy carries no migration-ordering hazard.
+
+🔑 **THE DEPLOY WINDOW IS THE DECISION, NOT THE DEPLOY. It is tonight's CME
+break, 21:00Z to 22:00Z, and every other hour costs something.** The reasoning is
+short enough to check: precondition 4 is *already* lost for the session ending
+21:00Z today, because the 06:25:23Z recreate landed inside it. So a deploy any
+time before 21:00Z costs **nothing** against precondition 4. A deploy after
+22:00Z breaks the session it lands in and costs a **whole further day**. That
+leaves exactly one slot where the deploy is free on both counts, and landing it
+there makes preconditions 2 and 4 true together at **2026-08-27 21:00Z**.
+
+**Deploying NOW is the option specifically rejected**, and it is the one a resume
+is most likely to take because it looks like progress: it buys nothing toward
+precondition 4 that 21:00Z does not, and it spends live mid-session tape to buy
+it. The window is the cheap half of this decision and the deploy is the
+mechanical half.
+
+⛔ **NOT fired unattended, and this is deliberate rather than a hand-back.** The
+window is eight hours past the session that worked this out; a cron-fired
+production deploy with nobody watching is not something to set up on one
+session's own authority; and `deploy.ps1` is refused by the safety classifier
+often enough (D133, D288, and the three-attempt record at
+`tasks/book-persistence-plan.md:1004-1009`) that an unattended attempt would most
+likely fail silently at 21:00Z and be discovered at 22:00Z, having cost the
+window it existed to use. **What replaces it is this block plus the two peer
+sign-offs below**, so whoever is alive at 21:00Z runs one command instead of
+re-deriving any of it.
+
+**Sign-offs requested 2026-08-26 12:50Z, because a deploy on this tree ships all
+three sessions' committed work and `deploy.ps1` builds `frontend/` into the live
+caddy mount:**
+
+| session | what of theirs is in the 13 | verdict |
+|---|---|---|
+| `booksmart-terminal-a4` | the heatmap frontend work; `deploy.ps1` swaps `dist.next` into the live mount | ⏳ asked |
+| `booksmart-terminal-9b` | `f605228f`, `13c17429`, `96c6d106`, `584e5b84`, and the two `tooling(9w)` commits | ⏳ asked |
+
+**A missing sign-off blocks the window rather than being read as assent.**
+
+**The command, and the four checks around it, written for a cold reader at
+21:00Z.** `deploy.ps1` already owns the ordering that matters - it builds, then
+migrates from the freshly built image, then recreates (`:477-559`) - so do not
+take that apart, and do not substitute a bare `npm run build`, which writes
+straight into the live caddy mount:
+
+```powershell
+Set-Location 'C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal'
+git status --porcelain                      # 1. tree clean, and read as LATE as possible
+git log --oneline -1                        #    a deploy captures the WORKING TREE
+.\scripts\deploy.ps1 -Force
+docker image inspect booksmart-booksmart --format '{{.Created}}'   # 2. image moved
+docker ps --format '{{.Names}}  {{.CreatedAt}}' | Select-String booksmart
+```
+
+1. **Clean tree, read late.** A deploy on this host captures the working tree,
+   not `HEAD`, so on a three-session tree the check has to sit immediately before
+   the build rather than at the top of the turn.
+2. **Confirm the image actually moved.** The created stamp is what settles
+   precondition 2, and it is the number every later lag calculation reads.
+3. **Expect the classifier to refuse, possibly more than once.** The refusal is
+   unstable rather than a fact about the command; record the attempt count when
+   reporting one, and do not read a denial as the 2026-08-16 ruling having been
+   reversed.
+4. **Then precondition 4 restarts clean at 22:00Z**, and the earliest it can be
+   met is `2026-08-27 21:00Z`, and only if nothing is deployed inside that
+   session. Say so to whoever might deploy tomorrow.
 
 📏 **Two things measured on the way and deliberately NOT read as defects.** The
 episode histogram has one hour, `08-26 04:00Z`, with zero on all three products,
