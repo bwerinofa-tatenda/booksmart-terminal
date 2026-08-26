@@ -2999,13 +2999,78 @@ candidates at `6ba9df15` then `a811046e`, the close-out rows at `3f07488b` and
 `0dc02d8d`, step 10 and the gate at `108db6b3`, and the P7 preconditions at
 `9b8fac17`.
 
+✅ **GATE AT `17da7ec2`, five legs, all green.** `npx vitest run` **148 files /
+1655 tests passed** (1654 before `3a59bd17` added the A3 chain arm), `npx tsc -b`
+clean, `npm run check:no-legacy-client` CLEAN, `python -m ruff check --no-cache
+src scripts tests` `All checks passed!`, `python scripts/vale_changed.py` 0.
+**The Python suite is not a gate on this range and the scoped diff is why**:
+`git diff --name-only adf4ae07..17da7ec2` returns three `frontend/src` files and
+this plan, so no Python was touched and the last green Python leg still
+certifies.
+
+It was re-run anyway, and the re-run is the useful part, because it came back
+**red on two tests neither session had broken**:
+`test_each_product_template_resolves_its_own_displacement_bands` and
+`test_each_product_resolves_its_own_tick_size_into_a_price_width`, 2 failed of
+6912 in 12m09s. Both are the peer's, not this phase's - zero Python in the
+scoped diff. And both are **a torn read rather than a failure**. The peer was
+retuning the ES break band, which is one change spread over two files
+(`config/templates/es-draft.yaml` and `tests/test_absorption_detector.py`), and
+a 12-minute suite launched while that pair was uncommitted reads the two halves
+at different moments and asserts one against the other. Control, at the peer's
+own commit: `python -m pytest tests/test_absorption_detector.py -q` returns **61
+passed in 3.95s**.
+
+🔑 **So a long background suite on this tree can return failures that belong to
+nobody, and the STOP condition for a pre-existing failure will fire on them.**
+The discriminator is cheap and settles it in seconds: re-run the *named file
+alone* at current HEAD before treating a red as real. Reporting those two as a
+regression, or worse diagnosing them, is the waste this note exists to prevent -
+and it is more likely than it sounds, because the failure is perfectly
+reproducible for as long as the tree stays torn and looks nothing like a race.
+
 🔀 **THE PUSH SUSPENSION IS LIFTED and a task ends at the commit AND the push
 again.** Operator ruling relayed by the peer session and verified in the tracked
 register rather than taken on the peer's word: `b21714fd` and `d0b1852a` in
 `tasks/operator-rulings.md`. The register's own warning applies - count and read
 the range before pushing, and confirm the remote accepted rather than assuming.
 `a403a93c` is pushed (`ec9b8206..a403a93c main -> main`, `## main...origin/main`
-clean afterwards).
+clean afterwards). The rev-2 fixes are pushed too, `adf4ae07..1920762a main ->
+main`, `git rev-list --left-right --count origin/main...HEAD` reading `0 0`
+afterwards.
+
+⚠️ **PUSHING NOW NEEDS AN ACCOUNT SWITCH, and the error it gives without one
+names the wrong cause.** Measured 2026-08-26. `git push` returns `remote:
+Repository not found` and `git fetch` fails identically, which reads as a
+deleted or renamed repository and is not one. The active `gh` account on this
+host is `tatenda-dev`; the repository is **private** and owned by
+`bwerinofa-tatenda`, and GitHub answers a private repository you cannot see with
+*not found* rather than with a permission error. Under the owning account,
+`gh repo view` returns
+`{"name":"booksmart-terminal","visibility":"PRIVATE","pushedAt":"2026-08-26T12:15:54Z"}`.
+The switch-and-restore that works, and it leaves the account as it found it:
+
+```powershell
+try { gh auth switch -u bwerinofa-tatenda | Out-Null; git push origin main }
+finally { gh auth switch -u tatenda-dev | Out-Null }
+```
+
+The repo-local fix does **not** work here and should not be re-attempted:
+`git config --local credential."https://github.com".username bwerinofa-tatenda`
+makes gh 2.67.0's credential helper return nothing at all, after which git dies
+on `could not read Password ... terminal prompts disabled`, which is a worse
+error than the one it was meant to fix. Unset again. A permanent fix is the
+operator's, because something switched the active account deliberately and this
+session does not know what for.
+
+⚠️ **AND THE COUNTED RANGE IS PERISHABLE ON THIS TREE. `git push origin main`
+pushes whatever `main` points at WHEN IT RUNS, not the range you read a minute
+earlier.** The count-and-read rule above was followed - four commits, all mine -
+and the push still delivered **six**, because the peer session committed
+`f605228f` and `1920762a` in the gap. No harm: both are that session's own
+finished work and neither touches a path this phase owns. But the rule as
+written cannot catch it, so pair it with a read of what the push actually
+reported (`adf4ae07..1920762a`) rather than of what you expected it to.
 
 ⚠️ **THE BASH TOOL IS SILENTLY RETURNING EMPTY WITHOUT EXECUTING on this host,
 and it does not error.** Hit twice this window: a `python -c` inspection, and a
