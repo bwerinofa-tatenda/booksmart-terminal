@@ -386,3 +386,28 @@ def test_depth_snapshot_not_written_or_restored(monkeypatch, tmp_path) -> None:
     reader = _server()
     assert "DEPTH_SNAPSHOT" not in reader._latest_events
     assert "DELTA" in reader._latest_events
+
+
+# ── EPISODE replay class (P6) ────────────────────────────────────────────────
+
+
+async def test_episode_frames_replay_in_order_on_reconnect() -> None:
+    """A RING, not latest-only, and the failure it guards is silent.
+
+    ``_buffer_message`` drops an event type that is in neither replay class
+    without raising, so a tape wired everywhere else would still come back empty
+    on every reconnect with nothing in a log to say why. Episodes resolve a few
+    times an hour per product (P5 measured 104 rows in 9.5 hours across three),
+    so latest-only would throw away all but the newest of a whole session's
+    worth. REGIME_TRANSITION is the precedent at the same order of rate.
+    """
+    server = _server()
+    server._buffer_message("EPISODE", json.dumps({"eventType": "EPISODE", "seq": 1}))
+    server._buffer_message("EPISODE", json.dumps({"eventType": "EPISODE", "seq": 2}))
+
+    ws = _FakeWS()
+    _register(server, ws)
+    await server._replay_buffer(ws)
+
+    # [] means unbuffered, [2] means latest-only. Both are wrong for a tape.
+    assert [json.loads(m)["seq"] for m in _replayed(server, ws)] == [1, 2]
