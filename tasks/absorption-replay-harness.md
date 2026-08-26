@@ -28,7 +28,45 @@ instead of waiting on a deploy and a soak.
     3,442,577, `NQU6` 1,988,020 and `GCZ6` 652,665 without pinning its bounds. The extraction below
     is bounded at `2026-08-16T00:00Z` to `2026-08-26T00:00Z` and returns 3,387,585 / 1,935,527 /
     622,903, which are the counts every 10-day figure here is computed from.
-### Results, 2026-08-24T00:00Z to 2026-08-26T00:00Z, `source='live'`
+### Results, 2026-08-16T00:00Z to 2026-08-26T00:00Z, `source='live'` (the 10-day run)
+
+Tape starts at the Sunday reopen, `2026-08-16 22:05Z`, so this is one full trading week over nine
+dates. ES pending; its extraction is still running.
+
+| | GC (GCZ6) | NQ (NQU6) | ES (ESU6) |
+|---|---|---|---|
+| `break_band_ticks` | 40 | 95 | 13 |
+| trades replayed | 622,903 | 1,935,527 | pending |
+| resolved candidates | 389 | 466 | |
+| peak p50 | 20.50 | 47.50 | |
+| peak p75 | 31.00 | 68.50 | |
+| peak p90 | 40.50 | 93.00 | |
+| peak p95 | 41.50 | 96.00 | |
+| peak p99 | 59.00 | 121.00 | |
+| peak max | 71.50 | 147.50 | |
+| peak mean | 22.56 | 50.52 | |
+| **band against p90** | **1.2% below** | **2.2% above** | |
+| peak cleared the band | 47 (12.08%) | 44 (9.44%) | |
+| IMPACT / REJECTED | 21 / 24 | 16 / 17 | |
+| HELD (upper bound) | 102 | 89 | |
+| FIZZLE | 242 | 344 | |
+| - `in-band-no-hold` | 204 | 150 | |
+| - `mixed` | 36 | 191 | |
+| - `mixed-break` | 2 | 3 | |
+| total emissions | 147 | 122 | |
+
+**Conservation checked before any percentile was read, and it is exact on both.** GC
+`242 + 102 + 24 + 21 = 389`; NQ `344 + 89 + 17 + 16 = 466`. Fizzle reasons sum to the fizzle total on
+both. `refill-fail`, `peak-excursion` and `no_mid` are all 0 on both, so limit 2 holds again and every
+candidate had a mid.
+
+⚠️ **THE 10-DAY RUN CHANGES THE NQ VERDICT, AND THIS IS WHY THE OPERATOR ASKED FOR IT.** Over two
+days NQ's p90 was 76.0 against a band of 95, which read as 25% wide and made NQ the one product worth
+retuning. Over ten days its p90 is **93.0**, and the band sits 2.2% above it. GC moves barely at all,
+p90 41.0 to 40.5. **A band recommendation off the two-day window would have cut NQ's band by roughly a
+quarter on a statistic that had not converged.**
+
+### Results, 2026-08-24T00:00Z to 2026-08-26T00:00Z, `source='live'` (the earlier 2-day run)
 
 | | GC (GCZ6) | NQ (NQU6) | ES (ESU6) |
 |---|---|---|---|
