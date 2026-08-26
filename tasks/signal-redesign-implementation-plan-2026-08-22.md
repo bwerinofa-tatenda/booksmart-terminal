@@ -2960,19 +2960,39 @@ clean, `npm run typecheck` clean, `npx vitest run` **147 files / 1650 tests**, a
 `vale_changed.py` 0 on changed lines. ⚠️ **The pytest leg read as stalled for
 several minutes and was not**: a backgrounded `pytest | Select-Object -Last 12`
 buffers the whole stream, so nothing prints until the run ends. Redirect to a file
-instead. What remains is step 9's operator decision and the leg A re-dispatch,
-which now needs only the vitest-guard and trace-to-request axes.
+instead.
+✅ **THE LEG A RE-DISPATCH REPORTED AND ITS REPORT IS TRACKED**, 635 lines at
+`778b8a8d` with its own `.gitignore` negation, verdict **fix-first**: ten verified
+findings, fourteen refuted, one open. **A1 is the only major one and it is CLOSED**,
+red `6e417cf2` then green `08677b6a` - the event-filter migration keyed its union
+on a flat version literal, which can express exactly one introduction point, so the
+SECOND kind added would have shipped dark for every operator under a feature that
+looked deployed. Eight minor findings are queued at NEXT step 12 and one, A6, is
+pre-existing code that is not mine to fix.
+⛔ **P7 CANNOT START TODAY and neither blocker is fixable by writing code.** All
+four preconditions were measured: 1 and 3 hold, **2 fails** because the running
+image was built at `06:24:58Z` and predates the four P6 tape commits, and **4
+fails** because all three containers were recreated at `06:25:23Z` mid-session, so
+no product has run one session end to end since the episode log began. Earliest
+possible is the session opening **2026-08-26 22:00Z**. ⚠️ **That recreate was an
+UNRECORDED production deploy** - it was not run from this session and appears in no
+plan file, so a resume reading only the commit log would see neither of its two
+effects. What remains inside my scope is step 12's eight minor findings; what
+remains outside it is step 9's operator decision and the P7 preconditions, which
+are a clock rather than a task.
 Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
 this phase carries it to a screen. No detector changes, no ledger changes, no
 new prior.
 
-LAST UPDATED: 2026-08-26, after the three P6 review findings were closed at
-`4283f4de`, `7e0c83d3`, `bbc549ff`, `3156e705` and `b7d158b0`, five of
-P5's at `b42eb1ca` then `3d7b9d98`, leg A's two outstanding runner
-candidates at `6ba9df15` then `a811046e`, and the close-out rows at `3f07488b`
-and `0dc02d8d`.
+LAST UPDATED: 2026-08-26, after the rev-2 review report was tracked at `778b8a8d`
+and its A1 closed, red `6e417cf2` then green `08677b6a`. Before that: the three P6
+review findings at `4283f4de`, `7e0c83d3`, `bbc549ff`, `3156e705` and `b7d158b0`,
+five of P5's at `b42eb1ca` then `3d7b9d98`, leg A's two outstanding runner
+candidates at `6ba9df15` then `a811046e`, the close-out rows at `3f07488b` and
+`0dc02d8d`, step 10 and the gate at `108db6b3`, and the P7 preconditions at
+`9b8fac17`.
 
 🔀 **THE PUSH SUSPENSION IS LIFTED and a task ends at the commit AND the push
 again.** Operator ruling relayed by the peer session and verified in the tracked
@@ -3305,8 +3325,17 @@ updated in the same turn:
 ~~3. The history route.~~ **DONE**, `dee864fc` then `99487182`.
 ~~4. The tape row.~~ **DONE**, `47299676`, `0af642dc`, `8903929a`. The
    `eventFilters` finding it carried is closed with it: the store persists at
-   version 2, `TAPE_KINDS_AFTER_V1` lives beside `TAPE_KINDS` so adding a kind
+   version 2, the introduction record lives beside `TAPE_KINDS` so adding a kind
    and declaring it new are one edit, and an empty selection stays empty.
+   ⚠️ **That closure was only two-thirds true and the rev-2 review's A1 found the
+   third, fixed at `6e417cf2` then `08677b6a`.** The record shipped as a flat list
+   of kinds added after v1, read behind a literal `version < 2`, which can express
+   exactly ONE introduction point: the two agree only while the list holds a single
+   entry, so the whole suite stayed green because today's data cannot separate them.
+   The SECOND kind added would have been unioned into v1 blobs and withheld from v2
+   ones, which after this phase deploys is every operator, shipping dark under a
+   feature that looked deployed. It is now `TAPE_KIND_INTRODUCED_AT`, a map from
+   kind to the version that introduced it, and the union asks the per-kind question.
    ⚠️ **The SECOND finding is still open and belongs to step 5**:
    `frontend/src/services/mock/fixtures/contract.test.ts:29` and `:34` hardcode
    `toHaveLength(29)` for the event enum and the history domains, and
@@ -3598,6 +3627,53 @@ updated in the same turn:
      path, reviewed commit, scope, and the `ls` that shows whether it left
      anything behind.
 
+   ✅ **IT REPORTED AND THE REPORT IS SAVED**, 635 lines at `778b8a8d`, together
+   with the `.gitignore` negation. Verdict **fix-first**: twenty-five raw
+   candidates culled to ten verified, fourteen refuted and one open, one of them
+   major and the rest minor.
+   ⚠️ **The negation needed its OWN line and reasoning from the existing glob
+   would have lost the report.** `.gitignore:146` is `!docs/*-review.md`, which
+   does not match `-rev2.md`, so a continuation leg named `revN` falls straight
+   back under `docs/*` and is invisible to git. The explicit negation is now at
+   `.gitignore:262-266`. Any future `revN` leg needs the same.
+   ⚠️ **This leg ran with a dead Bash tool too**, and said so up front, so every
+   claim in it is static reading of the working tree at `4b228292`. Verify against
+   source before acting on any of them - which is how A1 was settled, and it held.
+
+12. **Working the rev-2 findings.** Each one is verified against source first,
+   then red-committed and green-committed, path-scoped, per-finding.
+
+   | # | subject | verdict | state |
+   |---|---|---|---|
+   | A1 | `migrateProductEventFilter` version gate | major, CONFIRMED | ✅ red `6e417cf2`, green `08677b6a` |
+   | A2 | `dur()` minute boundary, `tapeEvent.ts` | minor | queued |
+   | A3 | `phaseChain` malformed-element filter | minor | queued |
+   | A4 | thousands separator unreachable from the suite | minor | queued |
+   | A5 | `contract.test.ts:29,34` hand-maintained literals | minor | queued, and it is step 4's second finding above |
+   | A6 | `tapeEvent.ts:123` `>= 3 *` boundary | minor, PRE-EXISTING | not mine to fix; mention only |
+   | B1 | plan `:3564` trace pointer names the wrong §5.5 | minor | queued, a fix to THIS file |
+   | B2 | `types/events.ts:511` `transitions` non-nullable but tested as nullable | minor | queued |
+   | B3 | the "tape is LIVE" precondition | minor | ✅ answered by the P7 precondition measurement below |
+   | B4 | plan `:3186` says three-entry alias table, `tapeFilter.ts:31` ships two | minor | queued, a fix to THIS file |
+   | O1 | provenance of `contract.test.ts:122-165` | OPEN | carried to OPEN below |
+
+   ⚠️ **A1 is the one worth reading, because the suite could not have caught it
+   and nothing about it looked wrong.** The version gate was a flat literal
+   `version < 2` reading a flat list of every kind added after v1. Those two agree
+   only while the list holds ONE entry, so the whole suite stayed green: today's
+   data cannot separate them. The second kind added would have been unioned into
+   v1 blobs and withheld from v2 ones - which after this phase deploys is every
+   operator - and would have shipped dark under a feature that looked deployed,
+   which is verbatim the failure `eventFilters.ts`'s own docstring says the code
+   exists to prevent. The red test mocks an eighth kind introduced at version 3,
+   because that is the first moment the two rules disagree.
+   🔑 **Three sessions share this tree with no branches, and a deliberate red is
+   indistinguishable from a broken gate from any other session's side.** The red
+   commit landed inside a peer's in-flight step 2.8 gate and turned its vitest arm
+   red; a heads-up carrying the exact expected failure text turned what the peer
+   called "a plausible hour" of hunting into two minutes. Red-first is not the
+   thing to change - announce the red, and send the green sha the moment it lands.
+
 OPEN:
 - **The badge label and the `fields` string are the operator's to overrule.**
   They are the only part of this phase whose product is text a human reads. They
@@ -3609,6 +3685,13 @@ OPEN:
   outcomes and not the pattern forming. That is the right first version and it
   is not obviously the right last one. Not in scope here, recorded so P7 does
   not read it as an oversight.
+- **O1, from the rev-2 review: the provenance of `contract.test.ts:122-165`.**
+  The reviewer could not tell whether that block asserts a contract somebody
+  decided or a shape somebody transcribed from the implementation, and it could
+  run nothing to find out. It is left open rather than guessed at, because the
+  two readings call for opposite fixes: a decided contract stays and gains its
+  missing arms, a transcription is a test derived from the code and is worth less
+  than it looks.
 - ⚠️ **P5 HAS NO PHASE REVIEW RECORDED**, and this file requires one for every
   phase. Carried here rather than left in a closed block, because an artifact
   that exists only in a context window is an incident to raise and not a
