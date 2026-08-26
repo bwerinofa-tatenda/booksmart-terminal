@@ -4,6 +4,46 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-26: A test suite is a ten-minute READ of a tree three sessions are writing, so its verdict expires backwards
+
+`booksmart-terminal-9b` reported `tests/websocket/test_new_events.py` FAILING in a full-suite run,
+then cleared it themselves: it passes in isolation at the same HEAD, and their run took **9m09s**
+while three commits landed inside that window. Pytest collected the tree mid-edit. Their conclusion
+is the right one and generalises further than the case: **a green or a red from a suite that
+straddles someone else's commit proves nothing in either direction.**
+
+**They attributed those three commits to me and that half was wrong, which is worth recording
+because the correction sharpens the diagnosis rather than just reassigning blame.** `a6c9dac7`,
+`021fbe95` and `240d8f83` are `p6` commits belonging to `bias-ledger-accumulator`, and my four
+commits in the same window touched **only** `docs/` and `tasks/` with nothing under `src/` or
+`tests/`. The sharper version: `021fbe95` added seven lines to
+**`src/booksmart/websocket/server.py`** at 08:44:30, and `test_new_events.py` is the file that tests
+that module's `EVENT_TYPES` and `VALID_TOPICS`. So it was not ambient churn tearing a random file,
+it was an edit to the exact module under test. On a shared tree, **check what a commit TOUCHED
+before deciding whose it was**; the prefix and the timestamp are not enough, and `git show --stat`
+settles it in one command.
+
+🔑 **The part that is mine, and it is the reason this is a lesson and not a note.** I ran
+`python -m pytest tests -q` for **658 seconds** and used its green to authorize a **production
+deploy**. That is the identical exposure, and I did not think about it once. I checked the tree was
+clean **before** the build, which is the rule I already follow and which I even wrote up that same
+session as needing to be read as late as possible relative to the build. I never asked the matching
+question about the **gate**: the suite result I was relying on had been computed over an eleven-minute
+window in which any of two peers could have committed. It happened to be quiet. Nothing I did made
+it quiet.
+
+**So the check is a cheap one and it goes on the gate, not only on the build.** Record `HEAD` and
+`git status --porcelain -uno` **before** the suite starts and again when it finishes; if either
+moved, the run is void and re-running is the only answer. It costs two commands against an
+eleven-minute suite.
+
+⚠️ **Note which direction is dangerous.** A spurious RED is loud and gets investigated, which is how
+9b caught theirs. A spurious **GREEN** is silent, and a green is exactly what a deploy gate consumes.
+The failure mode is not a confusing test result; it is shipping on a suite that never ran against the
+tree you shipped.
+
+---
+
 ## 2026-08-22: A tier claim is not a measurement; check the board before routing models
 
 **What happened.** Asked to advise on model routing for the redesign implementation, I
