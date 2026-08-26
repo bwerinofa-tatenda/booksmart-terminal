@@ -4948,3 +4948,50 @@ not converged.
 Neighbouring entries: 8.18 is the bar-derived measurement this one checks, and it already warns that
 two natural choices of statistic and sample can agree by accident on this tape. 8.15 quotes a range
 where an excursion was meant, which is the error 8.18 corrected.
+
+---
+
+## 8.23 A day of tape holds about 26 independent hour-observations however it is sliced, so no single-session study of a one-hour outcome can measure anything
+
+**Measured**, 2026-08-26, over all 323 rows of `public.pattern_episodes` spanning
+`2026-08-25T18:20:40Z` to `2026-08-26T19:40:44Z`, scored by `scripts/score_episode_outcomes.py` at
+`5c443a23`. Full run: `docs/p5-episode-outcome-scores-rerun-2026-08-26.md`.
+
+**Mechanism.** Outcomes measured over a forward window are not independent when the windows
+overlap. Two episodes five minutes apart share 55 of their 60 forward minutes and very nearly
+always agree, so counting them as two observations overstates what is known. The effective count
+is bounded by the non-overlapping horizon-length blocks the sample spans:
+
+```
+n_eff <= (span + horizon) / horizon
+```
+
+**The consequence is sharper than it first looks, and it is why this is a tape fact rather than a
+statistics note: the bound is a property of the SPAN, not of the sample.** This population spans
+25h20m against a one-hour horizon, so **no slice of it can exceed about 26 effective observations
+however it is cut**. Collecting more episodes inside the same day does not help. Sub-dividing into
+finer cells cannot help. Only more days can.
+
+Measured against that ceiling: the largest n_eff anywhere in the run is **23.5**, on the biggest
+matrix cell there is (47 episodes). Sliced by instrument, side and verdict instead, the twelve
+scored buckets run **17.5 to 23.4**. Every one of them would read as a hundred-odd samples on a
+naive row count.
+
+**What it takes to resolve a real effect.** `SE = sqrt(p(1-p)/n_eff)`, worst case `p = 0.5`, so a
+10-point lift at two standard errors needs `n_eff >= 100`. That is a span of about 100 hours of
+continuously logged tape, so **roughly a week is the floor** before the first and largest cell
+becomes measurable, and proportionally longer for the finer ones.
+
+**Convention this sets.** An outcome study on this tape labels its cells from the effective n and
+not from the row count. `scripts/score_episode_outcomes.py` does this in code, so the label cannot
+drift from the counts printed beside it.
+
+**Not measured and it matters.** The bound above is a ceiling, not an estimate. The true effective
+count is lower whenever episodes cluster inside the span, which 8.21 establishes they do, and no
+attempt was made here to measure how much lower. Treat 23.5 as the optimistic end.
+
+Neighbouring entries: 8.21 is the same problem seen from the control side, where a session-average
+baseline describes no hour in the session; this entry is why the *episode* side cannot be rescued
+by collecting more episodes in that session. 8.19 reports no forward directional edge
+distinguishable from a coin flip, and this entry bounds how much of that is a real absence rather
+than a sample too small to have shown one.
