@@ -7,14 +7,13 @@ instead of waiting on a deploy and a soak.
 
 ## STATUS
 
-- **STATUS:** 10-day measure COMPLETE on all three. The band recommendation is ready, unapplied,
-  and registered as **DE-36**
+- **STATUS:** CLOSED. 10-day measure complete on all three, and the ES band retune is applied in
+  `f605228f` on the operator releasing the timing gate
 - **LAST UPDATED:** 2026-08-26
-- **NEXT:** nothing running. The band recommendation is in "The recommendation" below and is
-  *finished but unapplied*: one value, `config/templates/es-draft.yaml:14`, `13` to `18`. It is on
-  the `config/` live bind mount, and `tasks/absorption-sweep-fix-plan.md:1218` already rules the
-  timing, which is to edit the template immediately before the next deploy so one restart picks up
-  code and bands together. Do not apply it mid-soak as a standalone edit.
+- **NEXT:** nothing running and nothing owed. The one thing a cold reader should know is that
+  `config/templates/es-draft.yaml:14` now reads `18` and the **running processes are still on 13**,
+  because the template is read once at start. They converge on their next restart, which nothing here
+  gates. If an ES sweep count looks wrong before then, that split is why.
 - **DECIDED:**
   - The peak distribution is **truncated by the band it is used to calibrate**, so it is reported as
     a bracket and not as a point. Mechanism and the collapse method: "Truncation" below.
@@ -23,6 +22,10 @@ instead of waiting on a deploy and a soak.
     across bands 13/16/18/20, so the population effect is real and immaterial there.
   - GC and NQ are **not** retuned. Their bands sit within 3.6% and 2.2% of their true p90.
   - `hold_band_ticks` is deliberately NOT recommended here; see "What this measure does not cover".
+  - 🔴 **All three bands ARE pinned by tests, and this file said ES and NQ were not.** Corrected
+    2026-08-26 when the edit was attempted and the pins fired. See the note under the per-item basis
+    table; the short version is that a grep for `break_band_ticks` cannot find a dict literal keyed
+    on `"es-draft"`, and a negative from grep is not evidence of absence.
 - **OPEN:** whether the 10-day window has itself converged. Two days had not: NQ's p90 read 76.0
   then 93.0. Nothing here proves ten days is enough, only that it is more than two.
 - **DONE:**
@@ -54,6 +57,11 @@ instead of waiting on a deploy and a soak.
   - `b95a84cf` **D425** (the harness fix, carrying the rejected wide-band control as well as the
     found cause) and **DE-36** (the ES retune plus the evaluation of the bar-proxy rule itself),
     both in `docs/work-inventory.md`.
+  - `f605228f` the retune itself: `es-draft.yaml:14` 13 to 18, plus the two band pins in
+    `tests/test_absorption_detector.py` that move with it. Both pins shown killing the old value
+    first, each failing on the ES entry alone. 165 passed across the absorption, template,
+    golden-config and svi suites; `ruff check --no-cache src scripts tests` clean. Verified live
+    inside `booksmart-booksmart-es-1` on the `config/` mount.
   - **Gates at `13c17429`, all shown.** `ruff check --no-cache src scripts tests` "All checks
     passed!"; `python scripts/vale_changed.py` 0 on changed lines; harness suite 7 to 8 tests;
     full suite `PYTHONPATH=src python -m pytest tests -q` **6,914 passed, 27 skipped in 656.86s**,
@@ -171,7 +179,12 @@ All six runs conserve exactly.
 
 ### The recommendation
 
-**ES `break_band_ticks` 13 to 18. GC and NQ unchanged.** *Finished but unapplied.*
+**ES `break_band_ticks` 13 to 18. GC and NQ unchanged.** ✅ **APPLIED 2026-08-26 in `f605228f`**, on
+the operator releasing the timing gate ("do it, I want to close this work out"). `es-draft.yaml:14`
+reads 18, confirmed inside `booksmart-booksmart-es-1` on the `config/` mount; the running processes
+cached the template at start, so it binds on their next restart. ⚠️ **DE-26's and DE-28's ES legs are
+cut short by this**, since both score outcomes against the bands that were live when their window
+opened. Their GC and NQ legs are untouched.
 
 The argument is not that 13 differs from a percentile. It is that the band is defined to be a p90
 event, and on ES it is firing as a **p81** event: 19.18% of resolved candidates clear it, so a
@@ -183,20 +196,35 @@ Per-item basis, checked separately rather than inherited from the first item:
 
 | item | basis | pinned by | takes effect on |
 |---|---|---|---|
-| ES 13 to 18 | p90 = 18.0, bracket collapsed at two bands | nothing | `config/` live bind mount, cached per process |
-| GC unchanged | p90 = 41.5, gap 3.6% | `golden_config_gc.json:193` and `test_absorption_detector.py:1714-1715` | n/a |
-| NQ unchanged | p90 = 93.0, confirmed twice, gap 2.2% | nothing | n/a |
+| ES 13 to 18 | p90 = 18.0, bracket collapsed at two bands | `test_absorption_detector.py:1657` (the pair) and `:1689` (the 3.25 width) | `config/` live bind mount, cached per process |
+| GC unchanged | p90 = 41.5, gap 3.6% | the same two arms, plus `golden_config_gc.json:193` and `test_absorption_detector.py:1714-1715` | n/a |
+| NQ unchanged | p90 = 93.0, confirmed twice, gap 2.2% | the same two arms | n/a |
 
-⚠️ **The asymmetry is the opposite of the intuition:** ES's band is pinned by no test and is the
-cheapest of the three to change, while GC's is pinned in two places and a GC retune would have to
-carry a fixture update in the same commit. A blanket "retune all three to their p90" would have
-broken two tests on the GC leg alone.
+🔴 **The "pinned by" column read `nothing` for ES and NQ until the edit was actually attempted on
+2026-08-26, and that was wrong. Every one of the three is pinned, by the same two arms.**
+`test_each_product_template_resolves_its_own_displacement_bands` asserts the whole three-product dict
+`{"es-draft": (13, 2), "gc": (40, 6), "nq-draft": (95, 13)}`, and
+`test_each_product_resolves_its_own_tick_size_into_a_price_width` asserts ES's band in points at
+3.25. Both were written for exactly this event; the first one's docstring says its job is to catch "a
+band edited to the wrong value, or dropped into the wrong template". They did their job.
 
-**Timing is already ruled and is not a fresh judgement.**
-`tasks/absorption-sweep-fix-plan.md:1218` says to edit the template immediately before a deploy so one
-restart picks up code and bands together. A standalone edit mid-soak would be live in the containers
-the instant the `Edit` returns, cached by every already-running process, and would also destroy the
-running soak's own baseline.
+⚠️ **The error is worth keeping because of its DIRECTION and its METHOD.** It ran in the flattering
+direction, since "ES is the cheapest of the three to change" is an argument that the recommendation
+is easy to take. And it came from grepping for `break_band_ticks` and reading the hits: ES's value
+lives in a **dict literal where the key is `"es-draft"` and the number is bare**, so the identifier
+and the value it pins are not on the same line and no grep for the parameter name can find it. The
+check that would have worked is running the edit and seeing what fails, which costs one command.
+**A "pinned by nothing" claim is a negative, and a negative from grep is not evidence of absence.**
+GC's entry was right by luck rather than by method: it was found through the *fixture*, not through
+these arms, which pin it too.
+
+**Timing was ruled by `tasks/absorption-sweep-fix-plan.md:1218`**, which says to edit the template
+immediately before a deploy so one restart picks up code and bands together, and the edit was held on
+that basis. ✅ **The operator released it on 2026-08-26 after being told the constraint, so the edit
+is standalone and the deploy is not part of it.** What that means in practice, measured rather than
+assumed: the new value is already inside the running containers on the `config/` mount, and every
+already-running process is holding the old one until it restarts. Nothing gates the next restart, so
+a watchdog recreate applies it without anyone choosing the moment.
 
 ⚠️ **Do not read the discarded P0.2 figures as corroboration.** `tasks/absorption-sweep-fix-plan.md:1120-1124`
 records a first P0.2 run that used `high - low`, a range, and discarded its p90s of ES 18 / GC 52 /
