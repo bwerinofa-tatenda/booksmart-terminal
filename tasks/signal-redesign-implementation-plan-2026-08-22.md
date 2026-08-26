@@ -2935,14 +2935,15 @@ OPEN:
 
 ### P6 PROGRESS (live; update after every step that changes disk)
 
-STATUS: **P6 steps 1, 2 and 3 of 6 done, gate-green and mutation-gated at 16 of
-16. Step 4 (the tape row) is next, and it is the first FRONTEND step.** Started 2026-08-26 under the same autonomy release. P6 is
+STATUS: **P6 steps 1 to 4 of 6 done, mutation-gated at 27 of 27 with one
+equivalent mutant resolved by deleting the line rather than pinning it. Step 5
+(the frontend wiring) is next, and its red is already measured.** Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
 this phase carries it to a screen. No detector changes, no ledger changes, no
 new prior.
 
-LAST UPDATED: 2026-08-26, after step 3's mutation pass closed at 7 of 7.
+LAST UPDATED: 2026-08-26, after step 4's mutation pass closed at 11 of 11.
 
 ⚠️ **NONE OF THE P6 COMMITS ARE IN THE RUNNING IMAGE, and P7 turns on this.**
 The 2026-08-26 deploy is stamped `2026-08-26T06:24:58Z` from `98c2488c`, which
@@ -3050,6 +3051,38 @@ Step 3, the history route:
   09:11:40, so the suite ran the file that is committed. Prove the delta inert
   or re-run - do not wave it through.
 
+Step 4, the tape row:
+
+- `47299676` `test(p6): pin the episode tape row and the filter migration` -
+  RED at 11 failed / 23 passed, across two files.
+- `0af642dc` `feat(p6): add episode as the seventh tape kind` - GREEN.
+  `normEpisode`, the `TAPE_KINDS` and `TAPE_KIND_LABEL` entries, and the
+  version-aware `eventFilters` migration. 34 passed on the two files, 151 across
+  `orderflow` and `store`, `npm run typecheck` clean.
+- `8903929a` `refactor(p6): drop the redundant empty-chain clause` - see M7.
+- **Mutation pass 11 of 11 killed.** M1 colour falls back to the shared
+  BUY/SELL rule - killed by 3. M2 the `verdict === 'PROMOTED'` guard dropped -
+  killed by 1. M3 the row stops being size-less - killed by 1. M4 badge is the
+  static rail label - killed by 1. M5 the id keyed on `verdict` - killed by 2.
+  M6 the duration seconds unpadded - killed by 2. M8 the v1 union never fires -
+  killed by 2. M9 an empty selection gets the kind unioned in - killed by 1.
+  M10 persist drops the version argument - killed by 1. M11 persist left at
+  version 1 - killed by 1.
+  🔑 **M7 SURVIVED and the answer was to DELETE the line, not to pin it.**
+  Removing `raw.length === 0` from `phaseChain`'s early return left every arm
+  green, because an empty array already falls out of the `names.length === 0`
+  check two lines below, which also covers a chain of malformed pairs. That is
+  an equivalent mutant, and an equivalent mutant is a prompt: the honest reading
+  is that the clause was dead code, so `8903929a` removes it and **M7b** puts
+  the mutant on the line that actually decides, where it dies.
+- ⚠️ **`git checkout --` restores CONTENT, not BYTES, and the mutation driver
+  aborted on it.** This tree is LF in the working copy and git normalises to
+  CRLF on the way back out, so a raw byte comparison reports a failed restore on
+  a file `git status` calls clean; the run died after M8 with M9 to M11 never
+  attempted. Assert a restore with `git diff --quiet -- <path>`. Related and
+  worse: `git checkout --` also **deletes an uncommitted fix**, so the
+  `phaseChain` simplification had to be committed before the second driver ran.
+
 DECIDED (from the reconnaissance, so a resume does not re-derive them):
 
 1. **The live route is the event bus, and the WS is a READ-ONLY subscriber.**
@@ -3133,22 +3166,15 @@ updated in the same turn:
 ~~2. The serializer.~~ **DONE**, five shas above. It grew a replay ring, which
    the step as written did not name.
 ~~3. The history route.~~ **DONE**, `dee864fc` then `99487182`.
-4. **The tape row.** Red: a `tapeEvent.test.ts` arm covering the dedup id, the
-   stamp, the verdict-by-side colour rule and the fields string. Green:
-   `normEpisode`, `TAPE_KINDS`, `TAPE_KIND_LABEL`.
-   🔑 **Two findings from the step-3 recon that belong to this step rather than
-   to a later sweep.** First, `store/eventFilters.ts:52-65` is
-   `TAPE_KINDS.filter((k) => raw.includes(k))`, so a kind ABSENT from an
-   operator's persisted array reads as deselected rather than as new. EPISODE
-   would therefore ship silently OFF for every existing operator, which is the
-   worst failure available here: the feature looks deployed and shows nothing.
-   The persist config is `{ name: 'bs.eventFilters.v1', version: 1, migrate }`
-   and the migrate ignores its version argument, so the fix is version 2 plus a
-   union of the kinds introduced after v1. Second, `frontend/src/services/mock/
-   fixtures/contract.test.ts:29` and `:34` hardcode `toHaveLength(29)` for both
-   the event enum and the history domains, and `frontend/src/types/history.ts:10`
-   says "the exact 28 keys" and is ALREADY stale by one. Both are part of this
-   edit, not a follow-up.
+~~4. The tape row.~~ **DONE**, `47299676`, `0af642dc`, `8903929a`. The
+   `eventFilters` finding it carried is closed with it: the store persists at
+   version 2, `TAPE_KINDS_AFTER_V1` lives beside `TAPE_KINDS` so adding a kind
+   and declaring it new are one edit, and an empty selection stays empty.
+   ⚠️ **The SECOND finding is still open and belongs to step 5**:
+   `frontend/src/services/mock/fixtures/contract.test.ts:29` and `:34` hardcode
+   `toHaveLength(29)` for the event enum and the history domains, and
+   `frontend/src/types/history.ts:10` says "the exact 28 keys" and was ALREADY
+   stale by one before this phase touched it.
 5. **The frontend wiring.** `types/events.ts`, `types/history.ts`,
    `services/ws/topics.ts`, the `useTapeLive` subscription list, the
    `useOrderflowHistory` domain list, and the mock fixtures.
