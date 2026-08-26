@@ -173,6 +173,58 @@ def test_the_control_skips_a_minute_whose_window_has_an_interior_hole():
     assert T0 + timedelta(minutes=60) in kept, "a clean window after the hole was dropped"
 
 
+# ── P5 review P5-1 and P5-2: the two rules must agree ON a stamp ─────────────
+
+
+def test_a_control_minute_missing_only_the_last_bar_of_its_window_is_dropped():
+    """P5-1. ``reaches_horizon`` compares ``last + BAR`` against
+    ``at + horizon``, and the ``+ BAR`` slack exists because an episode
+    resolves BETWEEN stamps. A control minute sits exactly ON one, so at
+    ``s = 0`` the slack is worth a whole bar and a window missing its final bar
+    is admitted. Every control minute sits on that boundary, so this is the
+    control's rule being one bar laxer than the episodes' on every row.
+
+    The hole is at the window's LAST stamp, which is the only position where
+    ``reaches_horizon`` decides: ``contiguous`` catches an interior hole and
+    ``starts_immediately`` catches one at the front."""
+    series = _bars(list(range(60)) + list(range(61, 241)))  # minute 60 missing
+    samples = S.control_samples(
+        {"GCZ6": series}, HORIZON, T0, T0 + timedelta(minutes=120)
+    )
+    kept = {at for at, _ in samples[("GCZ6", "LONG")]}
+    assert T0 not in kept, "a window one bar short of the horizon was admitted"
+    assert T0 + timedelta(minutes=61) in kept, "a clean window after the hole was dropped"
+
+
+def test_the_control_keeps_a_minute_that_hit_before_its_window_ran_out():
+    """P5-2, and it is the same asymmetry seen from the other side.
+    ``score_episode`` tests the target BEFORE completeness, so an episode with a
+    truncated window enters the tables if and only if it ALREADY HIT.
+    ``control_samples`` drops the minute before it ever computes the excursion,
+    so the control population has no equivalent set.
+
+    That is right-censoring on one side only. The scored episodes are
+    ``{complete} union {incomplete that hit}``, and the second set has a hit
+    rate of 1.0 by construction, so every such episode adds ``(1 - p)`` to the
+    lift numerator with nothing on the control side to match it."""
+    series = _bars(list(range(40)) + list(range(50, 241)))  # 40..49 missing
+    series[5] = Bar(at=T0 + timedelta(minutes=5), high=3409.0, low=3400.0, close=3400.0)
+    samples = S.control_samples(
+        {"GCZ6": series}, HORIZON, T0, T0 + timedelta(minutes=120)
+    )
+    kept = dict(samples[("GCZ6", "LONG")])
+
+    _, window, complete = S.forward_window(
+        series, _stamps(series), T0 + timedelta(seconds=20), HORIZON
+    )
+    episode = S.score_episode(
+        "GCZ6", "LONG", 3400.0, window, window_complete=complete
+    )
+    assert complete is False, "the fixture no longer truncates the window"
+    assert episode.outcome is OutcomeVerdict.HIT, "the episode rule kept it"
+    assert kept.get(T0) is True, "the control rule discarded the same touch"
+
+
 # ── F4: the neighbourhood must be two-sided at both ends of the sample ───────
 
 
