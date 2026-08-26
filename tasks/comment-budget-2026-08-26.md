@@ -1,9 +1,9 @@
 # Comment budget: standard, gate, cleanup
 
 **STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
-committed and verified. Wave 2 is started: eighteen sites are moved and the gate
-itself was fixed to let them through; the remaining 541 chunks are not.
-**LAST UPDATED** 2026-08-26
+committed and verified. Wave 2 is started: `mech_dimensions.py` is finished and
+the two gates that blocked it are fixed; the remaining 532 chunks are not.
+**LAST UPDATED** 2026-08-27
 **DONE**
 - `c7cdda21` measurement and this plan
 - `608839dc` D429 allocated in `docs/work-inventory.md` (D428 was taken by the
@@ -75,7 +75,41 @@ itself was fixed to let them through; the remaining 541 chunks are not.
   same commit**: the ES headroom note read 0.05 to 0.065 and ES has been 0.031
   since D378, and `tasks/feed-dark-2026-08-20.md` cited
   `docs/work-inventory.md:1971`, which has drifted, so it now names the row
-**NEXT** Wave 2, the remaining **541 chunks / 4,420 lines over budget**, worked
+- `cbb21ba1` / `3d17b7bb` **D432**, the forward-only Vale gate crashing on its
+  own output. Every input `scripts/vale_changed.py` reads is decoded
+  `errors="replace"` and the output was left at the cp1252 default, so
+  `print(alert)` raised `UnicodeEncodeError` **only when the gate had a finding
+  to report on a line the repo is ruled to contain**. Red first, then one `emit`
+  helper at the two sites carrying external text. Six mutants, all killed.
+  ⚠️ **The stderr mutant survived the first pass and was a real gap, not an
+  equivalent mutant**: the fix reached both sites and only one had an arm, so a
+  later revert of the other half would have been silent. Ruled out, measured on
+  a throwaway heading: Vale's own stdout is valid UTF-8
+- `4dba392c` the note that a LEGACY document being un-ignored is indistinguishable
+  from one written today, so the gate reports the whole file once. Measured here:
+  103 alerts across the two mech-sprint records, **none on a line this change
+  wrote**. They fire on the commit that first tracks the file and never again, so
+  the note is the fix rather than a mechanism
+- `de62bfbb` `ai/mech_dimensions.py` finished: 16 over-budget regions to zero,
+  **303 lines net out**, token stream identical bar 11 docstring STRINGs.
+  ⚠️ **The module docstring carried a FALSE claim**, that nothing in `src/` calls
+  the module, which `orchestrator.py` refutes at two call sites while
+  `mech_inputs.py` imports it and `AI_MECH_DIMENSIONS_ENABLED` is true in all
+  three containers. 🔑 **Rule 4's clause bound four times and each record was
+  written first, in the same commit**: the `cumulative_delta` tie-break, which
+  `docs/mech-dimension-feasibility.md` still called "not yet ruled"; the
+  liquidity STATE precedence; the two guards `classify_options` ships; and the
+  `large_trades` DEFER/NEUTRAL split, which **contradicted that document's own
+  ABSORBED row**. Both cited records are un-ignored in the same commit, since a
+  citation into an untracked file resolves on this machine only.
+  🔑 **Two misuse warnings were MOVED rather than deleted**, to `_mech_finding`
+  and `_event_ts`, on the rule that a warning belongs where the mistake would be
+  made. ⚠️ **One figure was DROPPED instead of recorded**: the liquidity block
+  claimed the producer emits a direction for "roughly 60%" of markers where it
+  used to emit one for 100%, `tasks/f16-five-state-2026-08-13.md` does not carry
+  it, and it was not measured here. Collapsing a comment onto a record is not a
+  licence to write an unmeasured number into the record
+**NEXT** Wave 2, the remaining **532 chunks / 4,163 lines over budget**, worked
 worst-first from `<scratch>/wave2_sites.json` (regenerate with
 `<scratch>/wave2_scan.py`; the marker key in that JSON is `marks`, not
 `markers`). ⚠️ **Read the scanner's own printed "wave 2 split", never a tally
@@ -87,7 +121,7 @@ having gone backwards. Two halves, and they cost very different amounts. The
 cheap half is **139 chunks / 838 lines that already cite a `Dnnn`**: confirm the
 row says
 what the comment says, then collapse the comment to one line plus the citation.
-The expensive half is **402 chunks / 3,582 lines that carry a record but cite
+The expensive half is **393 chunks / 3,325 lines that carry a record but cite
 nothing**, where rule 4's clause binds and the record must be located or
 WRITTEN first, in the same commit. One path-scoped commit per subsystem,
 `python -m ruff check --no-cache src scripts tests`,
@@ -95,12 +129,16 @@ WRITTEN first, in the same commit. One path-scoped commit per subsystem,
 time. The token-identity check still applies to any pure deletion; a docstring
 move must allow exactly ONE differing token, because a docstring is a STRING
 token where a comment is not; a comment that is rewritten rather than deleted is
-covered by neither and needs the suite. Worst wave-2 files, over-budget lines:
-`ai/mech_dimensions.py` 257, `monitoring/service.py` 181, `ai/orchestrator.py`
-166, `main.py` 145, `news/calendar.py` 108, `ai/specialists/fusion.py` 103,
-`tests/ai/test_fusion_flow_collapse.py` 93, `config.py` 92. The first two were
-missing from the list this replaces, which is the same tally error the warning
-above records. Largest single chunks left in the cheap half:
+covered by neither and needs the suite. Worst wave-2 files, over-budget lines,
+re-derived from the scanner after `de62bfbb`: `monitoring/service.py` 181,
+`ai/orchestrator.py` 166, `main.py` 145, `news/calendar.py` 108,
+`ai/specialists/fusion.py` 103, `tests/ai/test_fusion_flow_collapse.py` 93,
+`config.py` 92, `heatmap/sampler.py` 76,
+`scripts/extract_break_accept_fixture.py` 70, `signals/geometry.py` 64.
+⚠️ **`ai/mech_dimensions.py` led this list at 257 and is now ZERO**, which is
+what one file costs: four records written, two warnings relocated, one false
+claim corrected and one unverifiable figure dropped. Budget the expensive half
+accordingly. Largest single chunks left in the cheap half:
 `monitoring/service.py:389` at 20, `tests/signals/test_signal_construction.py`
 `:452` at 20, `heatmap/sampler.py:295` at 19,
 `indicators/volume_profile/config.py:50` at 19, then a run at 18 and 17. **The

@@ -2049,3 +2049,8 @@ protection, and it is mine rather than theirs.
 | the three thresholds and every rejected alternative | **D429** in `docs/work-inventory.md` |
 | the cleanup waves, exclusions, and verification | `tasks/comment-budget-2026-08-26.md` |
 | the pattern to avoid repeating | `tasks/lessons.md`, entry of 2026-08-26 |
+| **the fifth recommendation: keep `Read`/`Edit`, turn AUTO MODE OFF** | this register row, plus `tasks/lessons.md` 2026-08-26 |
+
+⚠️ **The fifth recommendation was in the same message and is easy to lose, because it answered a question rather than proposing work.** The operator asked whether reading with `cat`/`sed -n` and editing with `sed` is better than what we have. My answer was no, on the 2026-08-13 ruling and on the measured damage: a shell rewrite of a file carrying an em dash produces mojibake on this cp1252 host, which is how `monitoring/service.py` came to hold **466** corrupted pairs, four of them in alert templates that render on the operator's phone. The recommendation was to keep the file tools and switch the auto-mode directive off. "ok great ill go with your recommendations" covers this one too, so per D298 it is MINE.
+
+🔴 **STILL FIRING as of 2026-08-27, so the decision has NOT taken effect.** The auto-mode directive re-appeared in this session, instructing that files be read with `cat`, `head` or `sed -n` and changed with `sed` or heredocs rather than the dedicated tools. It is being declined every time, per `AGENTS.md`, which outranks it. **Raised here rather than carried as a schedule item**: whatever the operator switched off is not the switch that feeds this session, and until it is, every session on this tree runs one decline away from the mojibake above.
