@@ -58,6 +58,7 @@ from booksmart.core.models import (
     DailyBarModel,
     DataCoverageModel,
     DeltaMetricModel,
+    EpisodeLogModel,
     HedgingPressureModel,
     LargeTradeAlertModel,
     LargeTradeFollowThroughModel,
@@ -658,6 +659,52 @@ def normalize_regime_transition_history(row: BdRegimeTransitionModel) -> dict:
     }
 
 
+def normalize_pattern_episode_history(row: EpisodeLogModel) -> dict:
+    """pattern_episodes row -> the EPISODE tape wire shape (P6 step 3).
+
+    Field-identical to ``serialize_episode`` minus ``eventType``, so the dashboard
+    tape consumes a replayed episode and a live one through ONE model.
+
+    The stamp ships as ``ts`` and carries ``resolved_at``. The dispatcher orders and
+    pages on the ``resolved_at`` column, but the WIRE name is ``ts``, which is one of
+    the two names ``frontend/src/lib/historyRow.ts`` coerces from ISO to epoch seconds
+    unconditionally. A stamp shipped under its own column name is coerced only while
+    the client's declared ``cursorField`` still matches it, and a mismatch is silent
+    on both sides: the un-coerced string reads as null through ``finiteNumber`` and
+    the tape skips the row. ``large_trade_fts`` does the same thing with
+    ``triggered_at``.
+
+    ``resolved_at`` is the cursor rather than the indexed ``opened_at`` because the
+    tape is a stream of RESOLUTIONS: an episode that ran for an hour would otherwise
+    sort into the page by when it opened and arrive already out of order against its
+    neighbours.
+
+    ``level_price`` and ``duration_seconds`` are Numeric columns, so the driver hands
+    back ``Decimal``, which the JSON encoder refuses; ``_f`` is what keeps the page
+    serializable at all. ``transitions`` is JSONB whose stamps are ALREADY ISO strings
+    (``core.models.episode_event_to_row_dict``), so it passes through untouched.
+
+    ``priors`` is deliberately absent. It is the per-episode calibration record that
+    P5 reads out of the database, nothing on the dashboard consumes it, and it is the
+    one unbounded column on the row; ``_WIRE_COLUMNS`` keeps it out of the SELECT as
+    well as off the wire.
+    """
+    return {
+        "ts": _iso(row.resolved_at),
+        "instrument": row.instrument,
+        "episode_type": row.episode_type,
+        "side": row.side,
+        "level_price": _f(row.level_price),
+        "verdict": row.verdict,
+        "opened_at": _iso(row.opened_at),
+        "duration_seconds": _f(row.duration_seconds),
+        "session_bucket": row.session_bucket,
+        "instant_regime": row.instant_regime,
+        "confirmed_regime": row.confirmed_regime,
+        "transitions": row.transitions,
+    }
+
+
 def normalize_market_brief_summary(row: MarketBriefModel) -> dict:
     """market_briefs summary row (plan §4.4): id/created_at/brief_type/killzone.
 
@@ -1015,6 +1062,24 @@ DOMAINS: dict[str, _DomainSpec] = {
         keying="optional",
         product_stamped=True,
     ),
+    # P6 step 3 pattern-episode domain (plan §5.5): core.models.pattern_episodes, the P3
+    # episode log, cursored on ``resolved_at`` and NOT on the indexed ``opened_at`` (the
+    # tape is a stream of resolutions; see the normalizer). A ``core.models`` table, so
+    # the ``pg`` store rather than the ``bd`` one the P12-0/P13-0/P14-0 domains use.
+    # The runner is built main.py EpisodeRunner(instrument=active_symbol), where
+    # active_symbol = active_instrument.split(":",1)[0], so the column holds the BARE
+    # contract "GCQ6" exactly as regime_transitions does -- keying="optional" with
+    # ``product_stamped`` for the "GC%" root-prefix match that spans a roll and reaches
+    # no sibling product. keying="futures" would resolve the front month to the
+    # "GCQ6:COMEX" form and match ZERO rows, which reads as "no episodes yet".
+    "pattern_episodes": _DomainSpec(
+        EpisodeLogModel,
+        "resolved_at",
+        "pg",
+        normalize_pattern_episode_history,
+        keying="optional",
+        product_stamped=True,
+    ),
 }
 
 # Domains whose SELECT projects only the wire-serialized columns; every name
@@ -1046,6 +1111,23 @@ _WIRE_COLUMNS: dict[str, tuple[str, ...]] = {
     # trades is narrow already, but it is the highest-row-count domain here and the
     # projection keeps aggressor_raw and source off every page.
     "trades": ("ts", "instrument", "price", "volume", "side", "trade_id"),
+    # pattern_episodes excludes priors, the per-episode calibration record P5 reads out
+    # of the database directly. It is the one unbounded column on the row and nothing on
+    # the dashboard consumes it, so it is neither selected nor serialized.
+    "pattern_episodes": (
+        "resolved_at",
+        "instrument",
+        "episode_type",
+        "side",
+        "level_price",
+        "verdict",
+        "opened_at",
+        "duration_seconds",
+        "session_bucket",
+        "instant_regime",
+        "confirmed_regime",
+        "transitions",
+    ),
 }
 
 
