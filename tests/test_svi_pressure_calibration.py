@@ -1,86 +1,17 @@
-"""T9: the SVI pressure gate is calibrated per product, not once for gold.
+"""T9 and D378: the SVI regime gates are calibrated per product, not once for gold.
 
-``regime_pressure_threshold`` gates TRENDING_LONG / TRENDING_SHORT
-(``tracker.py:511-527``). It shipped as a single dataclass default of 0.13,
-calibrated 2026-06 against a GC sample, and all three products inherited it
-because ``SVITemplate`` carried no key for it.
+Pins ``regime_pressure_threshold`` and ``neutral_threshold`` against the samples
+that produced them. Both are calibration constants, so re-deriving one means
+re-running its measurement rather than adjusting until something passes. They
+are not interchangeable: pressure decides DRIFT against TRENDING inside the
+DRIFT branch, neutral decides CHOPPY against directional one rung earlier.
 
-Measured 2026-08-13 over 7 days of ``svi_metrics``, p95 of
-``|signed_pressure_short|``:
+Pressure: D234 and D245, measured in ``docs/session-2026-08-14-open-items.md``
+section 15. Neutral: D378, measured in ``tasks/step2-d377-d378-2026-08-24.md``.
+Per-product regime shares: ``docs/market-dynamics-ledger.md`` 2.16 and 3.12.
 
-    GC (GCZ6, n=698)   0.1316      0.13 sits at p95, as designed
-    ES (ESU6, n=353)   0.0647      0.13 is beyond p99 (0.1059)
-    NQ (NQU6, n=553)   0.0753      0.13 is between p95 and p99 (0.1412)
-
-So the gate passed 5.16 % of GC buckets against 0.28 % of ES and 1.63 % of NQ,
-and TRENDING is effectively unreachable on ES. The gate is the binding conjunct:
-over the same sample the SNR conjunct passed 15.8 % to 39.4 %.
-
-These tests pin the per-product values. They are calibration constants, so the
-figures are quoted here with the sample that produced them; re-deriving them
-means re-running the p95 measurement, not adjusting until something passes.
-
-Gold re-derived 2026-08-14 (D234 follow-on), because ``bucket_volume`` moved
-500 -> 400 and the two have to move together. Replaying ``SVITracker`` over
-GCZ6, 08-06 to 08-13, 323,791 trades:
-
-    bucket_volume  RTH median close-to-close   p95 |spl_short|   clears 0.13
-    500 (was)      350.7 s                     0.1272            4.48 %
-    400 (now)      297.7 s                     0.1435            7.98 %
-
-400 lands the cash-session median on the ruled ~300 s target, missing by 0.8 %,
-and no neighbouring value is close (450 gives 326.2 s, 350 gives 249.2 s).
-
-The gate is derived from the RATIO, not from the absolute p95. Measured over
-three windows the 400/500 p95 ratio is 1.128 / 1.114 / 1.121 against a
-theoretical sqrt(500/400) = 1.118, while the absolute p95 at 500 moves 0.1136
-to 0.1272 across the same windows. So the level of any one window is not stable
-enough to re-derive from, and only 12 days of GCZ6 tape exist. Hence
-0.13 * sqrt(500/400) = 0.1453, taken as **0.145**, which preserves the original
-calibration's provenance instead of substituting a quieter window for it. The
-direct measurement on the widest window, 0.1435, agrees to within 1.3 %.
-
-Cost, priced on 1,480 closes at 500 against 1,850 at 400: gold gets 25 % more
-closes by identity and 54.5 % more clearing the gate. Leaving the gate at 0.13
-would have trebled them, which is why D234 called the re-derivation forced.
-
-``neutral_threshold`` joins it 2026-08-24 (D378), for the same reason one step
-earlier in the ladder. It had never been given the per-product treatment its
-sibling got: a bare dataclass default of 0.05 shared by all three products with
-no key on ``SVITemplate`` at all. The two thresholds do different jobs, and that
-is why moving the pressure gate could not have fixed ES. ``neutral_threshold``
-is the base chop gate (``tracker.py:554``) and produces DRIFT at ``:562``, so it
-decides CHOPPY against directional; ``regime_pressure_threshold`` is tested only
-INSIDE the DRIFT branch at ``:565``, so it decides DRIFT against TRENDING and
-nothing else.
-
-Shared, the 0.05 landed in a different place on each product. Measured over
-``svi_metrics`` 2026-08-17 to 08-22 on ``|signed_pressure_short|``:
-
-    GC (GCZ6, n=863)   p50 0.0415  p75 0.0778  p90 0.1054   0.05 sits at p57.71
-    ES (ESU6, n=544)   p50 0.0265  p75 0.0449  p90 0.0643   0.05 sits at p79.04
-    NQ (NQU6, n=664)   p50 0.0304  p75 0.0517  p90 0.0730   0.05 sits at p74.25
-
-Predicted directional share is ``100 - percentile(0.05)``, giving ES 22 %,
-NQ 26 % and GC 43 % against measured 14.3 %, 22.4 % and 34.4 %: the ordering is
-exact and NQ matches to a tenth.
-
-**GC's percentile is the anchor**, because GC's regime mix is the one accepted
-as correct. Each product's value is its own distribution read at p57.71:
-
-    GC  0.0502 -> 0.050   (back at p57.71)
-    ES  0.0314 -> 0.031   (p57.54 after rounding)
-    NQ  0.0357 -> 0.036   (p57.83 after rounding)
-
-GC's 0.0502 rounding back to the 0.050 it already ships is the check on the
-whole derivation: the anchor round-trips to the shipped default. Three decimal
-places holds every product within 0.3 percentile points of the anchor.
-
-**Not measured and it matters, and this is part of what was ruled rather than
-commentary on it:** regime mix is an input to the directive and nobody has
-scored what changing it does downstream. *ES speaks more* is not *ES speaks
-better*, and a later reader finding ES more talkative must not read these
-constants as evidence the change helped.
+Not measured and it matters, and it is part of what D378 ruled: regime mix is an
+input to the directive and the downstream effect has never been scored.
 """
 
 from __future__ import annotations
@@ -137,8 +68,8 @@ def test_the_gate_stays_above_the_neutral_band(template_name, expected):
 
     ``SVIConfig.__post_init__`` raises when it inverts, so a future recalibration
     that lowers a gate onto the neutral floor would fail at construction rather
-    than silently erase DRIFT. ES has the least headroom (0.05 to 0.065), so this
-    is the arm most likely to be tripped by the next re-derivation.
+    than silently erase DRIFT. ES has the least headroom (0.031 to 0.065), so
+    this is the arm most likely to be tripped by the next re-derivation.
     """
     config = load_svi_config(load_template(TEMPLATES_DIR / template_name))
     assert config.neutral_threshold < config.regime_pressure_threshold

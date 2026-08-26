@@ -227,12 +227,9 @@ async def test_above_to_below_flip_restamps_and_the_candidate_carries_the_flip_s
     assert below_stamp != above_stamp
     assert _parse(above_stamp) < between < _parse(below_stamp)
 
-    # And the construction candidate is stamped with the flip slot, not the
-    # original above-VAH onset. Not at the flip slot itself: there the extreme
-    # IS the live price, and a fade whose stop would sit one buffer off its own
-    # entry is declined by ``_collect_value_edge_candidates``. The first slot
-    # that can carry a candidate is the next one that retraces off the new
-    # extreme, which is still inside this same below-VAL excursion.
+    # Stamped with the flip slot, not the original above-VAH onset, but not at
+    # the flip slot itself: there the extreme IS the live price, so
+    # _collect_value_edge_candidates declines the fade. The next retrace carries.
     at_flip = C.build_construction_menu(
         ctx_below, datetime.now(timezone.utc), _es()
     )
@@ -371,10 +368,9 @@ async def test_leg2_price_drives_the_side_of_the_onset() -> None:
 
 
 # ── excursion extreme (Q1) ───────────────────────────────────────────────────
-#
 # Q1 rules the fade's anchor and stop to the poke extreme. Nothing else in the
-# tree publishes it: ``session_high``/``session_low`` are session-scoped and
-# survive a re-entry, which is what makes them the wrong number.
+# tree publishes it: session_high/session_low are session-scoped and survive a
+# re-entry, which is what makes them the wrong number.
 
 
 @pytest.mark.asyncio
@@ -529,24 +525,16 @@ def _params(product: str) -> C.ConstructionParams:
 def _production_bin(product: str) -> float:
     """The bin size ``main.py`` actually builds the tracker with.
 
-    ``main.py:1933`` uses ``VolumeProfileTracker.from_heatmap_config``, and
-    ``tracker.py:77`` takes the tick COUNT from the profile's own config when it
-    names one, falling back to the heatmap's ``cluster_ticks``. Since D268 all
-    three templates name one, so the production bin is ES 1.00, GC 1.00,
-    NQ 5.00.
+    ``main.py`` uses ``VolumeProfileTracker.from_heatmap_config``, which takes the
+    tick COUNT from the profile's own config when it names one. Since D268 all
+    three templates name one, so the production bin is ES 1.00, GC 1.00, NQ 5.00.
 
-    It is deliberately NOT derived from ``_PRODUCT_ROWS`` any more. That table is
-    the CONSTRUCTION grid, and until D267 the two were the same number by
-    construction: ``main.py:3006`` passes the heatmap's ``cluster_ticks`` in as
-    ``level_grid_ticks``, which ``construction_params_for_product`` rejects
-    unless it equals ``entry_anchor_max_ticks`` (``construction.py:207``). D267
-    gave the profile its own count and the two are now independent, which is
-    exactly what ``test_two_occupied_bins_no_longer_reach_the_live_stop_seam``
-    below states outright.
-
-    This helper used to hardcode 0.25, a SIXTEENTH of the ES bin of the day,
-    which is why the test certifying the maturity fix never exercised the
-    geometry the fix has to hold in. Found by the 2026-08-05 council.
+    Deliberately NOT derived from ``_PRODUCT_ROWS``, which is the CONSTRUCTION
+    grid. Until D267 the two were the same number by construction; D267 gave the
+    profile its own count and they are now independent, which
+    ``test_two_occupied_bins_no_longer_reach_the_live_stop_seam`` states outright.
+    This helper used to hardcode 0.25, a SIXTEENTH of the ES bin of the day, so the
+    test certifying the maturity fix never exercised the production geometry.
     """
     return {"ES": 4 * 0.25, "GC": 10 * 0.10, "NQ": 20 * 0.25}[product]
 
@@ -600,18 +588,16 @@ async def _fade_after_a_reset(
         """``bins`` prints, one per bin, stepping up from ``base`` and evenly
         spread across ``span_s``.
 
-        ``base`` is snapped onto the bin grid first. ``tracker._round_to_bin`` is
-        ``round(price / bin_size)``, and Python rounds a halfway case to even, so
-        a base sitting half a bin off the grid collapses the prints into PAIRS
-        and an arm asking for N bins quietly gets N/2 of them. Harmless while
-        nothing counted bins, and the reason a "thirteen bin" arm slipped under
-        an eight bin floor the moment one existed.
+        ``base`` is snapped onto the bin grid first, because
+        ``tracker._round_to_bin`` is ``round(price / bin_size)`` and Python
+        rounds a halfway case to even, so an off-grid base collapses the prints
+        into PAIRS and an arm asking for N bins quietly gets N/2. That is how a
+        "thirteen bin" arm slipped under an eight bin floor once one existed.
 
-        Twenty-five evenly weighted bins draw a value area several bins wide,
-        which is a normal shape and clears both floors on all three products.
-        One bin draws the band a session reset leaves behind. ``poc_lots`` far
-        above the rest draws the degenerate band a single dominant print leaves
-        behind at any bin count.
+        Twenty-five evenly weighted bins draw a normal value area and clear both
+        floors on all three products. One bin draws the band a session reset
+        leaves behind. ``poc_lots`` far above the rest draws the degenerate band
+        a single dominant print leaves behind at any bin count.
         """
         base = round(base / step) * step
         for i in range(bins):
@@ -646,12 +632,9 @@ async def _fade_after_a_reset(
     session(rebuild_base, rebuild_bins, rebuild_span_s, now, poc_lots=rebuild_poc_lots)
 
     rebuilt = tracker.get_state(INSTRUMENT)
-    # A below-side run: the extreme is the LOW, so it is seeded first and the
-    # retrace is price coming back UP off it, still under the rebuilt VAL.
-    # Under the participation floor there is no VAL to open a run beneath, so the
-    # run opens beneath the rebuild's own base instead. The arm asserting that
-    # case claims nothing is proposed WHEREVER the price is, so the anchor it
-    # measures from only has to be on the correct side of the rebuilt prints.
+    # A below-side run: the extreme is the LOW, seeded first, and the retrace is
+    # price coming back UP off it. Under the participation floor there is no VAL
+    # to open beneath, so the run opens beneath the rebuild's own base instead.
     val = rebuilt["value_area_low"]
     anchor = val if val is not None else rebuild_base
     delta.price = anchor - 2 * retrace                # opens the run, seeds the low
@@ -672,39 +655,17 @@ def _fades(menu):
 async def test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing(product) -> None:
     """The reset re-anchors "value" under the current price, at a handful of prints.
 
-    Measured before either floor existed: a handful of prints produced a
-    1.00-wide value area, and the price that had just traded through it read as
-    a below-side excursion at confidence 1.0. A full-confidence fade anchored on
-    a boundary drawn by three trades.
+    Measured before either floor existed: a handful of prints produced a 1.00-wide
+    value area, and the price that had just traded through it read as a below-side
+    excursion at confidence 1.0.
 
-    Four arms, each isolating ONE thing, all at the production bin size and the
-    product's own participation floor:
-
-    1. Wide enough, too young. Twenty-five bins over 120 seconds: both the width
-       and the participation floors are satisfied and only the span floor can
-       decline it.
-    2. Old enough, one bin. A six-hour span across a single bin: the span floor
-       is satisfied and the PARTICIPATION floor declines it, at the producer,
-       before the menu is ever offered a band to measure.
-    3. Old enough, twenty-five bins, one of them dominant. Participation and span
-       are both satisfied and only the WIDTH floor can decline it. This is the
-       arm that keeps the width floor honest: a 70% band can close on a single
-       bin at any bin count, so the participation floor does not subsume it.
-    4. A genuinely rebuilt session, twenty-five bins over six hours, evenly
-       weighted. It proposes.
-
-    The bin counts here are 25 rather than the 13 they were written at because
-    D268 refined the grid and raised the floors with it. Thirteen is under all
-    three of the new floors, which would have collapsed arms 1, 3 and 4 into arm
-    2 and left the suite green while testing one thing three times over.
-
-    Arm 2 used to be three prints spread over 700 seconds, asserted to decline.
-    At the test grid of 0.25 that was true; at the ES bin of 4.00 those same
-    prints straddle TWO bins, cleared both floors of the day and were OFFERED.
-    The test certifying the fix was the one place the fix did not hold. That gap
-    is what the participation floor closed;
-    ``test_two_occupied_bins_no_longer_reach_the_live_stop_seam`` below pins the
-    closure at the seam it used to reach.
+    Four arms, each isolating ONE floor at the production bin size and the
+    product's own participation floor, and each labelled at its own call site
+    below. Bin counts are 25 rather than the 13 they were written at, because D268
+    refined the grid and raised the floors with it and 13 is under all three of the
+    new floors, which would have collapsed arms 1, 3 and 4 into arm 2. Arm 2 was
+    itself an instance of the defect it certifies against; that is recorded in
+    ``tasks/va-trigger-state-2026-08-05.md``.
     """
     before, young, rebuilt, params = await _fade_after_a_reset(
         product=product, rebuild_bins=25, rebuild_span_s=120.0,
@@ -729,13 +690,9 @@ async def test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing(pro
     assert thin.status == "MENU_OK"
     assert _fades(thin) == []
 
-    # Arm 3: participation and span both satisfied, band still degenerate.
-    # Twenty-five bins over six hours, the first holding 100x the rest, so the
-    # 70% band closes on that one bin and the WIDTH floor is all that is left to
-    # decline it. Deleting the width floor as redundant would pass arms 1, 2
-    # and 4 and fail here. The dominant lot rose with the bin count: at 2000 it
-    # is only 62% of a 25-bin session, so the band would open to six bins and
-    # this arm would stop testing the width floor at all.
+    # Arm 3: participation and span both satisfied, band still degenerate, so
+    # the WIDTH floor is all that is left to decline it. The dominant lot rose
+    # with the bin count: at 2000 the band opens to six bins and this arm dies.
     _, flat, flat_rebuilt, _ = await _fade_after_a_reset(
         product=product, rebuild_bins=25, rebuild_span_s=6 * 3600,
         rebuild_poc_lots=5000,
@@ -758,35 +715,18 @@ async def test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing(pro
 async def test_two_occupied_bins_no_longer_reach_the_live_stop_seam() -> None:
     """The gap the width floor left open, closed at the producer.
 
-    The width floor is ``entry_anchor_max_ticks * tick``, and it USED to be
-    exactly one volume-profile bin: ``construction_params_for_product`` raises
-    unless ``level_grid_ticks == entry_anchor_max_ticks``
-    (``construction.py:207``), ``main.py:3006`` passes the heatmap's
-    ``cluster_ticks`` in as ``level_grid_ticks``, and ``tracker.py:77`` used to
-    build the profile with that same count. So the width floor said "at least
-    two occupied bins" and nothing about participation.
+    The width floor is ``entry_anchor_max_ticks * tick`` and USED to be exactly one
+    volume-profile bin, so it said "at least two occupied bins" and nothing about
+    participation. D267 broke that identity by giving the profile its own tick
+    count: on ES the floor is still 4.00 points and is now FOUR bins. The floor's
+    absolute value did not move, because D268 left the construction grid alone;
+    the profile got finer underneath it.
 
-    D267 broke that identity by giving the profile its own tick count, and this
-    test states the break rather than describing around it: on ES the width
-    floor is still 4.00 points, and it is now FOUR bins rather than one. Note
-    which side moved. The floor's absolute value did not: it is derived from the
-    construction grid, which D268 deliberately left alone because that same
-    count is also the key-level bucket and the specialist co-location grid.
-    Nothing loosened; the profile got finer underneath a floor that stayed put.
-
-    Three one-lot prints landing in two adjacent bins used to clear BOTH floors
-    and hand a live ``required_stop`` to ``plan_trade_geometry``, where recipe
-    stops outrank every structural and ATR stop. Found by the 2026-08-05 council
-    after the width floor shipped, and recorded here as an executable
-    characterization pin whose docstring said it must go red when the decision
-    landed.
-
-    It landed. ``tasks/va-trigger-state-2026-08-05.md`` measured occupied-bin
-    count as the discriminating quantity and ruled a per-product floor, now ES
-    20, GC 16, NQ 18 after D268. Two bins is under every one of them, so the
-    producer publishes no band and the same three prints reach nothing. This
-    test replaces the pin: same shape, same real tracker, engine, menu and
-    orchestrator, opposite assertion.
+    Three one-lot prints in two adjacent bins used to clear BOTH floors and hand a
+    live ``required_stop`` to ``plan_trade_geometry``, where recipe stops outrank
+    every structural and ATR stop. ``tasks/va-trigger-state-2026-08-05.md`` ruled a
+    per-product occupied-bin floor instead (ES 20, GC 16, NQ 18 after D268), and
+    this test replaces the characterization pin it left, opposite assertion.
     """
     params = _params("ES")
     step = _production_bin("ES")

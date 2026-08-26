@@ -1,53 +1,17 @@
 """BENCH 3: the 50 ms column stream measured against success criterion S3.
 
-``docs/heatmap-poc-plan.md`` step 2.9. S3's table is a set of BOUNDS, not a set
-of statistics, so this exits non-zero when a bounded row fails. Rev 2 listed six
-numbers with no bound on any of them and was therefore satisfied by producing
-the report whatever the values; a sampler achieving 2 Hz with 90 percent index
-loss yielded every listed number.
-
-What this probe runs is the PRODUCTION objects, not a model of them:
-
-* the real ``OrderBook``, fed by ``replace_mbp_levels`` from the same NATS MBP
-  subject the product consumes;
-* the real ``ColumnSampler``, at the deployed ``row_count`` and the 50 ms
-  cadence, driven through ``ColumnSampler.run(live=...)`` and NOT through a loop
-  of this probe's own. That is council gate G10, and it is the difference
-  between measuring the clock that ships and measuring the clock written for the
-  benchmark. The period distribution below is the production loop's.
-* the real ``BboDivergenceMonitor`` on the ``extra_flags`` seam, because
-  ``main.py`` attaches one and it is polled once per slot. Leaving it out would
-  measure a sampler nothing deploys.
-
-``emit`` is None on purpose. D345 puts the store and the wire behind separate
-settings and the POC deploys with the store off, so the tier ladder does not
-run here either; that is the configuration being benchmarked. It also means
-``_accumulate`` is absent from the breakdown rather than measured at zero.
-
-WHAT THE BREAKDOWN IS FOR, because the row it replaces was wrong. The plan's
-original row was "the wall time ``sample()`` spends in ``get_resting_levels()``
-and ``_to_ticks()``". Council major M2 measured those two at under 20 percent
-while ``_recompute_scale_ref`` was stalling the loop, so the criterion run as
-written would have reported a healthy number and passed while the loop was
-196 ms late. The row is now whole-``sample()`` wall time, a per-method
-breakdown, and the event-loop lateness of a co-resident ticker.
-
-Read-only and PASSIVE ONLY. It subscribes to ``rithmic.mbp.*`` and
-``rithmic.bbo.*`` and publishes nothing at all, so it cannot disturb a live
-subscription. There is no fresh-subscribe branch: if the symbol is not already
-on the tape the probe says so and exits, the same rule
-``probe_scale_ref.py`` follows. With no subscribe there is no ``SNAPSHOT_IMAGE``
-to seed from, so the book is rebuilt from increments and is synced on first
-agreement with the independent BBO stream before any column is counted. Depth
-for levels that never update is a lower bound, which biases the occupancy and
-out-of-band rows DOWNWARD and is stated in the report rather than hidden.
-
-Run it inside the compose network; the host cannot reach NATS (the caddy
-overlay clears the published port on purpose, D323)::
+``docs/heatmap-poc-plan.md`` step 2.9 holds the reasoning. S3 is a set of
+BOUNDS, so this exits non-zero when a bounded row fails. It drives the
+production ``OrderBook``, ``ColumnSampler.run(live=...)`` and
+``BboDivergenceMonitor`` rather than models of them (G10), times
+whole-``sample()`` rather than two named methods (M2), and passes ``emit=None``
+because the POC ships with the store off (D345). Read-only and PASSIVE, and
+with no subscribe there is no snapshot, so depth is a lower bound. Run it
+inside the compose network; the host cannot reach NATS (D323)::
 
     docker run --rm --network booksmart_default -v "<repo>/scripts:/probe:ro" \
-      -e NATS_URL=nats://nats:4222 \
-      booksmart-booksmart python /probe/probe_column_stream.py NQZ6 CME 600
+      -e NATS_URL=nats://nats:4222 booksmart-booksmart \
+      python /probe/probe_column_stream.py NQZ6 CME 600
 """
 
 from __future__ import annotations

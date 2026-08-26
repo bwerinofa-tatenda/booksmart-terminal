@@ -1,51 +1,17 @@
 """F2a: measure TCP and TLS round-trip time to each configured Rithmic gateway.
 
-Why this exists. GatewaySelector treats the gateway list as an ORDERED preference
-and returns to the head whenever a session proves stable, so the head gateway is
-preferred on position alone. Nothing in the bridge has ever measured whether the
-head is also the fastest, or even whether it is currently usable. If it is not,
-every stable-session reset moves the tick feed onto a worse path.
+It presents no credential and logs in to nothing, so it takes no login slot.
+TCP and TLS are timed SEPARATELY: collapsed, a fast TCP with a dead handshake
+reads as unreachable. Read the SPREAD, not the absolutes. Run it on compose::
 
-What it measures. `RithmicConfig.GetWssUri` dials `wss://{gateway}:443/`, so the
-transport under test is TLS on 443, which is what this probe completes. It sends
-no Rithmic protocol, presents no credential and logs in to nothing, so it cannot
-disturb a live session or consume a login slot.
+  docker run --rm --network booksmart_default -v "<repo>/scripts:/probe:ro" \
+    booksmart-booksmart:latest python /probe/probe_gateway_rtt.py
 
-TCP and TLS are timed and reported SEPARATELY, and that separation is the point.
-The first version of this probe collapsed them into one failure count, so a
-gateway that accepted TCP in 34 ms and then aborted the TLS handshake was
-reported as "all connects failed" and dropped from the ranking entirely. That
-reads as an unreachable host when the truth is a broken handshake on a fast path,
-which is a different defect with a different owner.
-
-Run it on the compose network so the egress path matches the bridge's:
-
-  docker run --rm --network booksmart_default \
-    -v "<repo>/scripts:/probe:ro" booksmart-booksmart:latest \
-    python /probe/probe_gateway_rtt.py
-
-Read the SPREAD between gateways, not the absolute numbers. A single sample set
-from one host on one day is not a latency budget; it answers the narrower
-question of whether the ordering in RITHMIC_GATEWAYS reflects reality.
-
-WHAT THIS PROBE CANNOT ANSWER, AND IT IS THE QUESTION YOU ARE PROBABLY ASKING.
-A fast gateway is not a gateway that serves you. This probe stops at the TLS
-handshake, which every Rithmic head completes for anyone; whether a head carries
-MARKET DATA for this account is decided after the login, by rp_code on
-subscribe_market_data, and nothing here goes near it. The two properties are
-independent, and on this account they point in opposite directions.
-
-That is not a caution, it is the record of an outage. On 2026-08-18 this probe
-ranked rprotocol-za first on a 30 ms handshake, that ranking became the head of
-RITHMIC_GATEWAYS, and the change fired on the next container recreate two days
-later. ZA accepts the socket, takes the login and then refuses market data; SG
-refuses it with rp_code 14 on a healthy socket. Cost: 35.1 hours of tape. NYC is
-slow from here by a factor of eight and is the only head measured to serve this
-account. See tasks/feed-dark-2026-08-20.md and D305.
-
-So a ranking out of this script is never sufficient to reorder RITHMIC_GATEWAYS.
-The precondition is docs/work-inventory.md:1971, which is the vendor telling us
-which hostnames serve market data for this account, and it is still open.
+A RANKING OUT OF THIS SCRIPT IS NEVER SUFFICIENT TO REORDER RITHMIC_GATEWAYS.
+It stops at the TLS handshake, and whether a head serves MARKET DATA is settled
+after login by rp_code. Reordering on it cost 35.1 hours of tape: D305 and
+tasks/feed-dark-2026-08-20.md. The precondition is the vendor answer under
+"Enable RITHMIC_GATEWAYS failover" in docs/work-inventory.md, still open.
 """
 
 from __future__ import annotations

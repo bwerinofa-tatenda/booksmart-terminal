@@ -207,45 +207,18 @@ class TestSessionEndStillClears:
 class TestWindowFillPctSeesTheHole:
     """A SECOND defect in the same scenario, found reviewing #117 (D103), now fixed.
 
-    #117 made the windows SURVIVE a gap. That is right, and it exposed the next
-    question: a survived window is mostly hole, and nothing downstream could
-    tell.
+    ``window_fill_pct`` WAS a span, so a survived-but-mostly-hole window read warm
+    and cleared the 0.5 warmth gate that four live consumers use, one of them a
+    specialist cross-input (D108, D112). It is now time-COVERAGE: wall-clock reach
+    MINUS every hole longer than ``_gap_threshold`` (D113).
 
-    ``window_fill_pct`` is the field four live consumers use as exactly that
-    warmth gate — ``flow_absorption.on_delta_update`` (``min_window_fill_pct``,
-    default 0.5, and failing it freezes the timeframe entirely),
-    ``prompt_builder._format_reward_check`` (the same 0.5, hardcoded), the same
-    ``_format_reward_check`` reached a second way through
-    ``specialists/adapters.py`` as the ``FlowRewardAdapter`` cross-input to the
-    liquidity specialist (D112), and the persisted row itself. It WAS computed
-    as a SPAN, ``(last_ts - first_ts) / window_seconds``, so tape at both ends
-    of a window spanned the whole of it however large the hole between them.
-    ``_flush_second`` returns early on ``trade_count == 0``, so a hole appends
-    no buckets and leaves nothing to read the hole off.
-
-    It is now time-COVERAGE: wall-clock reach MINUS every hole longer than
-    ``_gap_threshold``. Both halves are load-bearing and each test below kills a
-    different wrong repair, because both were measured and both are wrong alone:
-
-    * WALL CLOCK alone still reads 0.7500 on the gap case. The hole is INTERIOR,
-      and tape at both ends of a window spans the whole of it whatever the
-      reference point is. It does fix the TRAILING hole (feed still down: 0.7500
-      → 0.0027), which is a different shape. Killed by ``honest_ceiling`` below;
-    * ``bucket_count / window_seconds`` reads the gap case right (0.0029) and
-      healthy QUIET tape wrong — one trade every 5s across a complete 4h window
-      scores 0.1999 and would be frozen out by the same 0.5 gate. Overnight GC
-      (02:00–07:00 UTC, 7d) runs a p01 of 3 trades/min, so that is the live
-      shape, not a synthetic one. Killed by
-      ``test_quiet_but_connected_tape_still_reads_warm``.
-
-    The field used to conflate REACH (does the window extend back far enough)
-    with CONTINUITY (is there a hole), and computed only reach. See D108.
-
-    ``elapsed_seconds`` is still wrong by the same span, which makes
-    ``delta_rate`` (delta ÷ elapsed) read a gap-sized denominator — 2.32/min
-    here for a delta that accrued inside 42 seconds. Left alone deliberately:
-    repairing it moves ``delta_rate`` for every consumer and the persisted
-    column, which is a separate blast radius from the gated field.
+    Both halves are load-bearing and each test below kills a different wrong
+    repair. Reach alone still reads 0.7500 on this interior gap; density
+    (``bucket_count / window_seconds``) reads the gap right and healthy QUIET tape
+    wrong at 0.1999, a live shape rather than a synthetic one
+    (``docs/market-dynamics-ledger.md`` 2.26). Threshold calibration, the mutation
+    results and why ``elapsed_seconds`` is deliberately left as the old span are
+    all D113.
     """
 
     # Shorter than the 4h window under test, so the pre-gap buckets stay inside

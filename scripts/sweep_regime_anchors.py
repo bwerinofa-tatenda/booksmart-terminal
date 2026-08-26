@@ -1,40 +1,17 @@
 #!/usr/bin/env python3
 """Sweep the regime ladder's anchor schedule and replay the transition detector.
 
-This is the control that ruled D118 (#129 — the tapered re-seed) and D140 (R3 —
-the short end stays at p85). Both rulings were produced by scratchpad scripts
-plus a 10 MB bars.csv that lived nowhere, which is the same reproducibility gap
-scripts/{gc,es,nq}_regime_cdf.json closed for the CDF seeds. Bars now come from
-the repository, so there is no CSV and no hardcoded contract.
+The control that ruled D118 (#129, the tapered re-seed) and D140 (R3, the short
+end stays at p85). One pass answers two questions: what share of minutes each
+rung labels BALANCED/QUIET, and how many CONFIRMED transitions
+regime_transitions.py publishes under each ladder, which is emission volume.
 
-Two questions, one pass over the same bars:
+CONTROL FIRST: the shipped short end is re-derived, diffed against the
+product's own template, and a disagreement stops the run. Conventions are
+IMPORTED from scripts/calibrate_regime_cdf.py; the replay follows
+tasks/regime-transitions-build-sheet.md 1.1 to 1.4 and evaluates every minute,
+bar or no bar, since skipping empties under-counts NO-READ. Read-only::
 
-  1. DISPLAY  — what share of minutes does each of the nine rungs label
-     BALANCED / QUIET? (the operator's original complaint)
-  2. DETECTOR — how many CONFIRMED and PUBLISHED transitions does
-     regime_transitions.py produce under each candidate ladder? 15m/30m/1h price
-     and 30m/1h vol are exactly the pairs it fires on, so an anchor move changes
-     emission volume, not only the card.
-
-CONTROL FIRST. The shipped short end is re-derived and diffed against the
-product's own template. If the two disagree, no other row is about the deployed
-system and the run says so rather than reporting numbers.
-
-Conventions are IMPORTED from scripts/calibrate_regime_cdf.py rather than
-restated — front-month resolution, matched-anchor sampling, the sparse-table
-RMQ, the log2 anchor schedule. The scratchpad version claimed to copy them
-verbatim; importing is how that claim stays true.
-
-The detector replay reproduces RegimeTransitionDetector minute for minute: K=3
-streak confirm, reseed at >= 2K consecutive NO-READs, and the 600 s cooldown
-keyed (axis, window, prev, new) with PRICE ESCALATION and the two vol escalation
-edges exempt. Every minute in the span is evaluated, including minutes with no
-bar — that is what production does, and skipping them would under-count NO-READ
-and therefore the reseeds.
-
-Read-only. Prints a report; writes a JSON only when --json is given.
-
-    $env:PYTHONPATH='src'; python scripts/sweep_regime_anchors.py
     $env:PYTHONPATH='src'; python scripts/sweep_regime_anchors.py --root GC --anchors 85 70
 """
 
