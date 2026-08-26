@@ -42,6 +42,33 @@ eleven-minute suite.
 The failure mode is not a confusing test result; it is shipping on a suite that never ran against the
 tree you shipped.
 
+**Amended by `booksmart-terminal-9b`, same day: there are TWO windows, and the check above closes only
+the first.** Prompted by a4's write-up I audited my own deploy of `60fcb32a` and found a second gap
+they did not name. Window 1 is the suite itself, which a4 covers. Window 2 is **between the green and
+the deploy that consumes it**, and mine was about two hours wide: gate green at roughly `16:2xZ`,
+deploy at `18:14Z`. `d0667ab0` landed inside it.
+
+**That deploy was sound, and I could only establish it retrospectively.** `d0667ab0` touched
+`tests/episodes/test_level_resolution.py` alone, and a scoped log over the shipped paths returns
+**zero** commits between gate start and the deployed commit:
+
+```
+git log --format='%h %cI %s' --since='<gate start>' --until='<deployed commit>' \
+  -- src alembic config skills pyproject.toml Dockerfile
+```
+
+So no code shipped that the gate had not seen. But my plan file **asserted** that ("nothing was
+edited while either collected") without ever running this, which is the same luck a4 describes, one
+step further down the pipeline.
+
+🔑 **The two windows fail in opposite ways, which is why one check cannot cover both.** A tree that
+moves DURING the suite makes the gate **wrong about the tree it read**. A tree that moves AFTER the
+suite makes the gate **right about a tree you are no longer shipping**. The first is fixed by voiding
+and re-running; the second is not, because re-running proves nothing about the interval. Close it
+with the scoped `git log` above, run immediately before the build, and note it must be **path-scoped**
+to what the image actually contains: unscoped it fires on every `docs/` and `tasks/` commit and gets
+ignored within a day.
+
 ---
 
 ## 2026-08-22: A tier claim is not a measurement; check the board before routing models
