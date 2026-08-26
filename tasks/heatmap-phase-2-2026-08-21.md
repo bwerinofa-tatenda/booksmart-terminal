@@ -65,10 +65,22 @@
      differ, a SCOPED diff decides** - the accepted run went in at `08677b6a` and out at `75a5e37c`,
      and stands, because `git log 08677b6a..75a5e37c -- frontend/` is empty. Full write-up in
      `tasks/lessons.md`.
-     ⚠️ **This leg goes stale again the moment anything lands under `frontend/`**, and
-     `bias-ledger-accumulator` has A2 to A5 plus B2 queued there. They will send the last sha; the
-     leg is re-run once against it rather than chased per commit. **Do not read this tick as
-     durable - re-measure before Phase 3 opens.**
+     ✅ **RE-RUN AND NOW DURABLE, 2026-08-26.** The queued `frontend/` work landed and
+     `bias-ledger-accumulator` sent the last sha touching that tree, **`5f6f68bd`** (A2 to A5 in
+     `tapeEvent.test.ts` at `3a59bd17` and `8b5f7b90`, then B2's nullable transitions in
+     `types/events.ts`). All four arms were re-run in one shell rather than only the ones that
+     looked exposed: **`vitest` 148 files / 1655 tests passed**, `typecheck` rc=0,
+     `check:no-legacy-client` **CLEAN** rc=0, scoped `eslint` rc=0 and silent. The count moves
+     1654 to 1655, which is `3a59bd17`'s A3 arm and nothing else. 🔑 **It matches the peer's own
+     independent run at 1655 exactly**, which is a second witness rather than a restatement,
+     because they ran it in their own shell against the whole tree. 📌 **HEAD moved twice around
+     this leg and it still stands, by the rule the void attempt above produced**: in at
+     `e63111cd`, out at `fb0a27a4`, with `git log e63111cd..fb0a27a4 -- frontend/` **empty** and
+     `git status --porcelain -- frontend/` empty. So the leg certifies `fb0a27a4` as well, and the
+     movement was other sessions' markdown and an absorption retune under `config/`.
+     ⚠️ **Still perishable in principle, just not in fact today**: anything landing under
+     `frontend/` voids it again, and the scoped diff is the cheap test for that rather than a
+     re-run.
   3. ✅ **CLOSED 2026-08-26 AS D426, on the operator's "go ahead with de10". THE BAND STAYS AT
      1024 AND NOTHING MOVES**, so step 3.3a's 1024 re-derive threshold and step 3.3c's 2400 x 2048
      texture are safe to write tests against. This item's own framing was wrong in a way worth
