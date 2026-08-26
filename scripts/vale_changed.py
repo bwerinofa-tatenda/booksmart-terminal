@@ -96,6 +96,19 @@ def untracked_added_lines(names, line_count):
     return added
 
 
+def emit(text, stream=None):
+    """Print external text to a stream whose encoding may not cover it.
+
+    Vale quotes the source line, and this repo's Markdown carries emoji by ruling, so
+    an alert can hold a character cp1252 cannot encode. Every input here is decoded
+    with replacement and stdout was not, which made the gate raise only when it had a
+    finding to report. D432.
+    """
+    stream = sys.stdout if stream is None else stream
+    encoding = getattr(stream, "encoding", None) or "utf-8"
+    print(text.encode(encoding, "replace").decode(encoding), file=stream)
+
+
 def filter_alerts(alerts, added):
     """Keep the alerts that land on an added line, and anything that is not an alert."""
     kept = []
@@ -166,13 +179,13 @@ def main():
         )
         return 2
     if result.returncode > 1:
-        print(result.stderr.strip(), file=sys.stderr)
+        emit(result.stderr.strip(), sys.stderr)
         return result.returncode
 
     alerts = [line for line in result.stdout.splitlines() if line.strip()]
     kept = filter_alerts(alerts, added)
     for alert in kept:
-        print(alert)
+        emit(alert)
     print(
         f"vale_changed: {len(kept)} on changed lines, "
         f"{len(alerts) - len(kept)} suppressed as pre-existing, "

@@ -155,6 +155,27 @@ def test_an_alert_carrying_an_emoji_reaches_a_cp1252_stdout(monkeypatch):
     assert "1 on changed lines" in written
 
 
+def test_a_config_error_reaches_a_cp1252_stderr(monkeypatch):
+    # Same defect, second print site. Vale quotes the offending file, so its own error
+    # text carries what an alert carries, and a fix applied to one print and not the
+    # other leaves the gate crashing on the config error it is reporting. D432.
+    def run(cmd, **kwargs):
+        if cmd[0] == "vale":
+            return subprocess.CompletedProcess(cmd, 2, stdout="", stderr="⚠ bad config")
+        out = "--- a/docs/a.md\n+++ b/docs/a.md\n@@ -1,0 +2,1 @@\n" if cmd[1] == "diff" else ""
+        return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
+
+    monkeypatch.setattr(vale_changed.subprocess, "run", run)
+    monkeypatch.setattr(sys, "argv", ["vale_changed.py"])
+    stderr = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", newline="")
+    monkeypatch.setattr(sys, "stderr", stderr)
+
+    assert vale_changed.main() == 2
+
+    stderr.flush()
+    assert "bad config" in stderr.buffer.getvalue().decode("cp1252")
+
+
 def test_an_added_body_line_is_not_read_as_a_file_header():
     # With --unified=0 a NEW line of prose that begins "++ " renders as "+++ ...", which
     # matches the file-header shape on its own. git always writes "--- a/x" first, so the
