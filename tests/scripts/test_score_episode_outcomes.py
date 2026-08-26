@@ -478,3 +478,47 @@ def test_the_report_carries_the_neighbourhood_widths_beside_the_lifts(
     header = next(ln for ln in widths.splitlines() if ln.startswith("| "))
     assert "back" in header and "forward" in header and "truncated" in header, header
     assert "GCZ6" in widths
+
+
+# ── T2: the fourth matrix axis, whose data half is DE-33 ─────────────────────
+
+
+def test_load_reads_the_value_position_out_of_the_priors_json(monkeypatch):
+    """The code half of T2. DE-33 is the data half: no stored row carries a
+    value position yet. If the driver does not READ the field, closing DE-33
+    stamps it and the matrix still reports UNKNOWN on every row, with nothing
+    pointing at the line that dropped it."""
+    rows = [
+        {
+            "id": "1",
+            "episode_type": "BREAK_ACCEPT",
+            "instrument": "GCZ6",
+            "side": "LONG",
+            "verdict": "PROMOTED",
+            "resolved_at": (T0 + timedelta(minutes=30)).isoformat(),
+            "session_bucket": "LONDON",
+            "confirmed_regime": "TREND",
+            "priors": priors,
+        }
+        for priors in ('{"value_position": "ABOVE", "other": 1}', "{}", "")
+    ]
+    monkeypatch.setattr(S, "query", lambda sql: rows if "pattern_episodes" in sql else [])
+    episodes, _ = S.load()
+
+    assert [e.value_position for e in episodes] == ["ABOVE", None, None]
+
+
+def test_the_matrix_reports_the_value_position_rather_than_unknown(monkeypatch, capsys):
+    """And it has to survive as far as the printed axis, which is the only
+    place a reader meets it."""
+    series = _bars(list(range(241)))
+    episodes = [_episode(id=1, value_position="ABOVE"), _episode(id=2)]
+    monkeypatch.setattr(S, "load", lambda: (episodes, {"GCZ6": series}))
+    monkeypatch.setattr(sys, "argv", ["score_episode_outcomes.py"])
+    S.main()
+
+    (matrix,) = [
+        t for t in capsys.readouterr().out.split("\n## ") if t.startswith("The 5.5")
+    ]
+    values = [ln.split("|")[4].strip() for ln in matrix.splitlines() if "BREAK_ACCEPT" in ln]
+    assert sorted(values) == ["ABOVE", "UNKNOWN"], matrix
