@@ -2535,6 +2535,18 @@ anything on that series.
 The gap is a fact about the data; whether a 17-hour-old wall still holds price on the following
 session was not tested here.
 
+⚠️ **The 29.8 / 26.3 / 60.4 figures answer "at a uniformly random moment", and they are the wrong
+instrument for "at a restart".** Recorded here 2026-08-26, out of a docstring in
+`ai/mech_dimensions.py`, because they had been re-quoted for the second question and they overstate
+it badly. **Measured 2026-08-14 against the 29 real recoveries in `docker-autoheal.jsonl`**, the
+payload a hydrate would restore is stale and still accepted on **6.9% of ES recoveries, 3.4% of
+gold's and 48.3% of NQ's**. The proxy overstates ES by about 4x and gold by about 8x; NQ is the
+product that survives the correction, and it survives it for the reason this whole entry gives, that
+the RTH-only chain leaves a 17.7-hour p95 gap which still falls under a 24-hour acceptance cut. The
+mechanism behind the divergence is that restarts are not uniformly distributed over the clock, so
+weighting by occupied time answers a different question from counting real events. **Evidence:**
+*measured*, both halves. **Do not re-quote the time-weighted figures as a recovery rate.**
+
 ## 3.11 The maintenance-break asymmetry did not reproduce on the trade record
 
 **Manual:** risk (study design). **Evidence:** *measured*. **Source:** production Timescale,

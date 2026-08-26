@@ -272,3 +272,9 @@ docs/archive/*
 # had closed without one. The plan requires a review per phase and P5 is the only
 # one missing it. Written before the negation so the file cannot land untracked.
 !docs/signal-redesign-p5-phase.md
+# The mechanization sprint's two remaining untracked records. Un-ignored
+# 2026-08-26 because src/booksmart/ai/mech_dimensions.py now cites both as the
+# record its comments were collapsed onto, and a citation into an untracked file
+# resolves on this machine only.
+!docs/mech-dimension-feasibility.md
+!docs/mech-sprint-decision-log.md
