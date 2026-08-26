@@ -6,7 +6,9 @@ import json
 from datetime import datetime, timezone
 
 from _events import (
+    EPISODE_OPENED_AT,
     TS,
+    make_episode,
     make_killzone_update,
     make_large_trade,
     make_large_trade_ft,
@@ -14,6 +16,7 @@ from _events import (
 )
 
 from booksmart.core.types import BBO, Side, TradeEvent
+from booksmart.episodes.events import EpisodeVerdict
 from booksmart.feeds.rithmic.order_book import OrderBook
 from booksmart.indicators.liquidity.cob import (
     CobBlock,
@@ -516,3 +519,64 @@ def test_delta_extension_is_additive_and_legacy_field_unchanged() -> None:
     assert out["full_session_cvd"] != out["killzone_cvd"]
     # timeframes still carry the live shape.
     assert out["timeframes"]["5m"]["delta"] == 120
+
+
+# ── EPISODE (P6 — the pattern-episode tape) ──────────────────────────────────
+
+
+def test_episode_fields_and_values() -> None:
+    out = S.serialize(make_episode())
+    assert out["eventType"] == "EPISODE"
+    assert _contract_fields("EPISODE") <= set(out.keys())
+    assert out["instrument"] == "GCQ6"
+    assert out["episode_type"] == "STOP_RUN_RECLAIM"
+    assert out["side"] == "LONG"
+    assert out["level_price"] == 2348.0
+    assert out["session_bucket"] == "NEW_YORK"
+    assert out["instant_regime"] == "TRENDING_LONG"
+    assert out["confirmed_regime"] == "DRIFT_LONG"
+    # Derived on the dataclass, so the wire cannot disagree with the stamps.
+    assert out["duration_seconds"] == 180.0
+
+
+def test_episode_stamp_is_resolved_at_carried_under_the_name_ts() -> None:
+    """The field NAME is load-bearing here, not cosmetic.
+
+    protocol.ts coerces ISO to epoch seconds for exactly two top-level names,
+    ts and timestamp. The tape then reads the stamp through a finite-number
+    guard and SKIPS any row whose stamp came back null, so a frame naming this
+    field resolved_at would be dropped one row at a time with no error at
+    either end. large_trade_fts already ships triggered_at under ts for the
+    same reason.
+    """
+    out = S.serialize(make_episode())
+    assert out["ts"] == TS.isoformat()
+    assert "resolved_at" not in out
+    assert out["opened_at"] == EPISODE_OPENED_AT.isoformat()
+
+
+def test_episode_verdict_ships_as_the_bare_value() -> None:
+    """EpisodeVerdict is a str-Enum, which stringifies to EpisodeVerdict.PROMOTED
+    through some paths and PROMOTED through others. The row writer pins .value
+    for exactly this reason and the wire has to make the same choice."""
+    for verdict in EpisodeVerdict:
+        out = S.serialize(make_episode(verdict=verdict))
+        assert out["verdict"] == verdict.value
+        assert "EpisodeVerdict" not in out["verdict"]
+
+
+def test_episode_transitions_are_json_ready_pairs() -> None:
+    out = S.serialize(make_episode())
+    assert out["transitions"] == [
+        ["SWEPT", EPISODE_OPENED_AT.isoformat()],
+        ["RECLAIMED", TS.isoformat()],
+    ]
+    # A datetime left inside the pair raises here rather than at broadcast time.
+    json.dumps(out)
+
+
+def test_episode_priors_are_not_on_the_wire() -> None:
+    """A detector-parameter dump the tape has nowhere to put, and the field
+    DE-33 records as incomplete. It stays on the row."""
+    out = S.serialize(make_episode())
+    assert "priors" not in out

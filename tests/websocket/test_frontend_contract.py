@@ -118,6 +118,7 @@ def _serializer_event_payloads() -> dict[str, dict]:
         ),
         "KILLZONE_UPDATE": S.serialize(E.make_killzone_update()),
         "REGIME_TRANSITION": S.serialize(E.make_regime_transition()),
+        "EPISODE": S.serialize(E.make_episode()),
     }
 
 

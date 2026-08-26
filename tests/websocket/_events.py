@@ -6,7 +6,7 @@ contract, new-event, and subscription tests build identical shapes.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from booksmart.core.types import (
     AbsorptionEvent,
@@ -30,6 +30,7 @@ from booksmart.core.types import (
     SweepEvent,
     TradeEvent,
 )
+from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
 from booksmart.indicators.large_trades import (
     LargeTradeAlert,
     LargeTradeFollowThroughAlert,
@@ -343,4 +344,37 @@ def make_regime_transition(
         direction="LONG" if new_label.endswith("_UP") else "SHORT" if new_label.endswith("_DOWN") else None,
         conjunction=conjunction,
         message=f"{axis} {window} {previous_label} -> {new_label} ({kind})",
+    )
+
+
+EPISODE_OPENED_AT = TS - timedelta(seconds=180)
+
+
+def make_episode(
+    *,
+    episode_type: str = "STOP_RUN_RECLAIM",
+    side: str = "LONG",
+    verdict: EpisodeVerdict = EpisodeVerdict.PROMOTED,
+) -> EpisodeEvent:
+    """A representative resolved episode (P6).
+
+    Two shapes here are deliberate rather than filler. ``opened_at`` is 180 s
+    before TS so ``duration_seconds`` is a number a test can name instead of a
+    zero that would pass against an unset field; and ``transitions`` carries two
+    phases so the pair-with-a-datetime shape is exercised, which is the half of
+    the wire that cannot go through ``json.dumps`` unconverted.
+    """
+    return EpisodeEvent(
+        episode_type=episode_type,
+        instrument="GCQ6",
+        side=side,
+        level_price=2348.0,
+        verdict=verdict,
+        opened_at=EPISODE_OPENED_AT,
+        resolved_at=TS,
+        session_bucket="NEW_YORK",
+        instant_regime="TRENDING_LONG",
+        confirmed_regime="DRIFT_LONG",
+        transitions=(("SWEPT", EPISODE_OPENED_AT), ("RECLAIMED", TS)),
+        priors={"reclaim_window_minutes": 5},
     )
