@@ -3981,6 +3981,35 @@ OPEN:
   overturned, and this one arrived under time pressure with nobody reviewing it.
   That number is the whole of P7's precondition 1.
 
+- ⏳ **THE PRE-DEPLOY GATE IS RUNNING against the tree the 21:00Z window will
+  capture.** Four legs are back and green; the fifth is still going. Logged here
+  rather than at the end because a gate result that exists only in a terminal is
+  the thing §11 exists to stop losing.
+
+  | leg | result |
+  |---|---|
+  | `python -m ruff check --no-cache src scripts tests` | `All checks passed!`, exit 0 |
+  | `npx tsc -b` (in `frontend/`) | exit 0 |
+  | `npm run check:no-legacy-client` | `CLEAN - no residual client/ references`, exit 0 |
+  | `npx vitest run` | **148 files / 1655 tests passed**, 202.44s, exit 0 |
+  | `python scripts/vale_changed.py` | 0 on changed lines, 3 suppressed as pre-existing, 2 files |
+  | `PYTHONPATH=src python -m pytest tests -q` | ⏳ **RUNNING**, background job `b01ni7pjr`, output redirected to the scratchpad at `gate_pytest.txt`, 35% at 20:47Z |
+
+  ⚠️ **Redirect the Python leg to a FILE rather than piping it through
+  `Select-Object -Last N`.** A backgrounded pipeline buffers the whole stream, so
+  the tail is unreadable until the run ends, which defeats the point of
+  backgrounding it. The redirect makes progress readable at any moment, which is
+  how the 35% above is known.
+
+  ⚠️ **The HEAD bracket has already moved under this run and the delta is inert,
+  measured rather than waved through.** Two peer commits landed after the gate
+  started: `8d100dac` at 18:38Z, the red half of the days-to-full restart-burst
+  floor, and `78d3faf8` at 20:45Z, its green half. Both are the peer's monitoring
+  work, both are the a4 item this file already declared non-gating for the window,
+  and the pair is now complete rather than half-landed. **Re-run the Python leg if
+  the second half is to be certified**; the four legs above certify the tree as it
+  stood at `c1eb14ed`.
+
 ---
 
 ## 1. Authorities, and what this file is
