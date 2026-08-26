@@ -6053,3 +6053,40 @@ and rebuilding the pipeline around the threshold carries the censoring along unl
 itself is moved. Ask of every new measuring instrument: *which of the mechanisms I am trying to see
 past does this instrument still contain?* An instrument built out of the system under test contains
 all of them by default.
+
+## 2026-08-26. A negative from grep is not evidence of absence, and it fails on the case that matters
+
+I wrote into a recommendation, a decision row and a spec that ES's `break_band_ticks` was "pinned by
+no test and the cheapest of the three to move". It is pinned by two arms in
+`tests/test_absorption_detector.py`, and both fired the second the edit was attempted. Nothing
+shipped wrong, because the guards did their job; what was wrong was a stated basis for a
+recommendation that the operator had already taken.
+
+**Why the grep could not have found it, which is the reusable half.** I searched the tree for
+`break_band_ticks`. ES's value lives in a dict literal asserted whole:
+
+```python
+} == {"es-draft": (18, 2), "gc": (40, 6), "nq-draft": (95, 13)}
+```
+
+The parameter name is nowhere on that line. The key is `"es-draft"` and the value is a bare number
+inside a tuple, so **the identifier and the value it pins never co-occur**, and no search for the
+identifier can reach it. A second arm pins the same band multiplied by the tick size, as `4.5`, where
+even the raw number is gone. This is the same failure as reading a graph zero as an absence, one tool
+down, and grep feels more trustworthy precisely because it is exact.
+
+**The direction matters as much as the fact.** The error made my own recommendation look cheaper to
+adopt. An error that flatters the thing you are proposing gets less scrutiny than one that
+complicates it, so it survives longer.
+
+**How to apply.**
+
+- **A "nothing pins this" claim is a NEGATIVE and needs the same treatment as any other negative.**
+  Grep is the wrong instrument for it, whatever it returns.
+- **The right instrument is the edit itself.** Change the value, run the suite, read what fails,
+  revert if you are not proceeding. One command, and it enumerates the pins exhaustively instead of
+  sampling the ones that mention the name.
+- **Suspect any claim about coupling that was established textually.** A test can pin a value through
+  a key, a tuple position, an arithmetic transform or a fixture, and only the last of those greps
+  reliably. My GC entry was right by luck, having been found through a fixture rather than through
+  the two arms that actually pin all three products.
