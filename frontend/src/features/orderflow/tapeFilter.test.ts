@@ -44,7 +44,7 @@ describe('applyTapeFilter', () => {
     expect(out.map((r) => r.kind).sort()).toEqual(['ABSORPTION', 'LEVEL_REACTION']);
   });
 
-  it('defaultTapeFilter selects all six types', () => {
+  it('defaultTapeFilter selects every type', () => {
     expect(defaultTapeFilter().kinds.size).toBe(TAPE_KINDS.length);
   });
 });
