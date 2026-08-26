@@ -363,6 +363,35 @@ SCRIPT ships.** Read `deploy.ps1` for it rather than inferring; here it is `fron
 later added to that script joins it silently. The same trap in one sentence: **an artifact that is
 not COPYed can still be deployed.**
 
+🔴 **A SIXTH, found by 9b the same hour, and it is the mirror image of the fifth: the list is blind to
+the RED HALF OF EVERY RED-GREEN PAIR, because `tests/` is not a Dockerfile path.** The fifth defect is
+something that ships and is not counted; this one is something counted work that does not ship, and
+both come from using one list to answer two questions.
+
+The worked example is the same commit that produced the fifth. `1ab935cc` is the largest source change
+in the 2026-08-26 lag; its red half is `bfd3e63f`, *test(monitoring): pin the pgdata gauge dead zone*,
+`tests/` only, 2h 19m earlier. **`bfd3e63f` does not appear in the 13 at all.** So the derived list is
+correct about what ships and silently loses half of every change made the way this project requires
+changes to be made.
+
+**It matters wherever the list is used for something other than "what ships", which is most of the time
+it gets used.** Enumerating a session's work, scoping a review, or asking who owns what all read the
+list as *the work in the lag*, and it is not that. On this deploy it cost four sessions a round trip
+each: the largest change was unowned in the table, and its own author could not find it because their
+enumerating query named only their harness paths - so the biggest piece of their work was invisible to
+the instrument they used to enumerate it.
+
+**Rule: never let one commit list answer two questions.** "What ships" is the Dockerfile derivation
+plus whatever `deploy.ps1` adds. "What was done" is `git log --since=<image>` with **no pathspec at
+all** - here 120 against the scoped 13, and the gap is where the tests, the docs, the plans, and the
+decision rows live. Say which of the two a number is every time you write one down.
+
+🔑 **9b's durable fix, endorsed and worth more than either derivation: a commit touching `src/` on this
+tree should name its workstream in the decision-log row it lands beside.** `7bbe03a3` did exactly that,
+63 seconds after `1ab935cc`, and D422 answered the whole "what does it do" half of the question before
+it was asked. Git cannot answer authorship here - every session commits as `devTate` - so the record
+has to, and one line of attribution would have saved four round trips.
+
 ⚠️ **`AGENTS.md` itself is NOT edited here.** It is doctrine, so the correction is the operator's to
 make; this row is the measurement, not the fix. **That now covers two things**: the missing
 `alembic.ini` at `:484`, and the fact that the block there is titled as a deploy-lag check while
@@ -6157,3 +6186,69 @@ complicates it, so it survives longer.
   a key, a tuple position, an arithmetic transform or a fixture, and only the last of those greps
   reliably. My GC entry was right by luck, having been found through a fixture rather than through
   the two arms that actually pin all three products.
+
+## 2026-08-26. A red-first, mutation-gated commit destroyed 466 characters of a runtime file, because nothing in that process looks at bytes
+
+`1ab935cc` is exemplary by every gate this project has. Red at `bfd3e63f` two hours ahead of the fix,
+four mutants applied and killed, a decision-log row 63 seconds after the commit, a measured
+justification for every constant. **It also read `src/booksmart/monitoring/service.py` as cp1252 and
+wrote it back as UTF-8, converting every non-ASCII character in the file into mojibake and adding a
+BOM.** Measured on the blobs:
+
+| | before | after |
+|---|---|---|
+| BOM | absent | `EF BB BF` |
+| em dash U+2014 | 25 | 0 |
+| box drawing U+2500 | 439 | 0 |
+| mojibake `C3 A2` pairs | 0 | **466** |
+
+**It is not cosmetic in four places out of 466, and those four are the ones that reach a human.**
+`:250` FEED STALE, `:347` BRIDGE FAILOVER and `:361` the NATS queue warning are alert templates that
+render on the operator's phone, during exactly the incidents where nobody has spare attention to
+decode a garbled dash. The other 462 are comments and section rules, which cost only readability.
+
+🔑 **The cause is live and it is not an accident: the auto-mode directive on this machine says to make
+file changes with `sed`, heredocs or short scripts rather than the `Edit` tool.** On this host the
+shell decodes as cp1252, so any such rewrite of a file containing an em dash produces exactly this,
+and `Set-Content` without `-Encoding utf8` adds the BOM. The directive re-fired in a4's session in the
+same message that carried the report of the damage. a4 has been declining it all day and put the point
+better than I would: **"a decline is not the same as never having complied, and I would rather find out
+I slipped than argue I did not."** This is the concrete realisation of the operator's 2026-08-13
+`Read`/`Edit` ruling, which named the cp1252 hazard in advance, arriving in a runtime file with a
+deploy eight hours out.
+
+🔑 **THE FREE CONTROL, and it is the only part of this worth memorising.** A Windows pipe fabricates
+this exact artefact, so mojibake on your screen is not evidence about the file - 9b had it in their own
+grep output the same day and could not tell. **`git show`'s `-` lines and `+` lines come through one
+pipe and one decoder. If the `-` side renders the em dash correctly and the `+` side does not, the
+difference is in the bytes.** Same stream, two renderings, no second command. Then confirm with
+`ReadAllBytes` before acting.
+
+⚠️ **My detector undercounted the damage 17x, and the way it was wrong is the transferable half.** I
+reported 27 by matching `â` followed by `€`, which is the em-dash mojibake only; the box-drawing form
+is `â` followed by `”` and never matched. So **the largest casualty, 439 section rules, was invisible
+to the instrument built to find the damage**, and a line-based count collapses a 34-character rule to
+one hit besides. **Count the `C3 A2` byte pair, on bytes rather than on lines**: it catches every
+mojibake character whatever follows it. That was the third time in one day that a scoped pattern
+returned a confident, wrong, small number, after the Dockerfile path list and a4's ownership query, and
+all three failed silently in the same direction.
+
+⚠️ **The obvious fix has a trap of its own and 9b caught it before it landed.** `write_text` on Windows
+flips every LF to CRLF, which puts a whole-file diff on top of a whole-file diff. The recipe that works
+is read `utf-8-sig`, encode `cp1252`, decode `utf-8`, **write bytes**. Here `core.autocrlf` is `true`
+with a `.gitattributes` present, so git normalised the flip away anyway - but that was luck, not
+design, and the check that proved it is the one to run: **git saw 37 insertions and 37 deletions, which
+is exactly the number of corrupted lines**, where a real line-ending diff would have shown 1533/1533.
+A surgical diff whose size equals the defect's size is the confirmation that the fix is the defect and
+nothing else.
+
+**What no gate here would have caught, which is why it is a lesson rather than a bug.** `ruff` does not
+read prose, `pytest` does not compare characters, the mutation pass mutates behaviour, and the review
+reads the diff **rendered**, which is precisely where the corruption is invisible if your own terminal
+decodes the same way. Nothing in the standard sequence looks at bytes. The cheap standing check is a
+sweep for `EF BB BF` at byte 0 and for `C3 A2` anywhere, across tracked sources, whenever a commit
+touched a file containing non-ASCII. Run on this tree it found seven files, of which **six are
+pre-existing** (`backfill/orchestrator.py` 3, `monitoring/consumer_stall.py` 7, `tests/test_recorder.py`
+6, plus BOMs on `ai/cross_context.py`, `websocket/history_api.py` and `scripts/docker_autoheal.ps1`,
+the last being normal for PowerShell) and are recorded rather than swept, per the pre-existing-damage
+rule.
