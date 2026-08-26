@@ -1,24 +1,34 @@
 # Absorption / sweep emission-quality fix plan
 
 ```
-STATUS: 🔴 SOAKING, AND THE SOAK IS NOW KNOWN TO BE MEASURING A CHANNEL
-  THAT IS DARK BY CONSTRUCTION. DE-26 was answered early from stored
-  history on 2026-08-26T06:35Z: D392's break bands were derived from the
-  ambient 1-minute bar range, while the gate they feed compares a single
-  level's mid displacement from its anchor, and the two differ by 3 to 6
-  times. NQ's band of 95 ticks exceeds its highest observed excursion of
-  62 in 14 days, so NQ cannot emit a sweep at all; ES and GC are
-  near-dark. Criterion 3 fails by construction and criterion 2 is a
-  tautology for IMPACT sweeps. FINISHED BUT UNAPPLIED, awaiting one
-  operator decision, because lowering a break band makes the system more
-  active. The absorption channel is unaffected and still soaking
-  normally. The one piece of instrumentation that answer needs is
-  committed at 96c6d106 and is UNDEPLOYED with no deploy coming, which
-  no longer blocks anything: `public.bbo_quotes` is a per-tick capture
-  at 21 to 39 quotes per second per product, so the peak excursion can
-  be reconstructed from 14 days of stored history instead of waiting on
-  live logs. See NEXT (d). Full record under "DE-26 ANSWERED EARLY"
-  below.
+STATUS: 🔴 SOAKING. DE-26'S EARLY ANSWER OF 2026-08-26T06:35Z IS
+  REFUTED BY MEASUREMENT AND THE SWEEP CHANNEL IS NOT DARK. That answer
+  said D392's bands exceed what the tape achieves, that NQ "cannot emit
+  a sweep at all", that ES and GC are near-dark, and that criterion 3
+  fails by construction. An offline replay of stored trades and quotes
+  through the REAL detector refutes all four
+  (tasks/absorption-replay-harness.md). Over 2026-08-24 to 08-26, NQ's
+  peak excursion reaches 147.5 ticks with p99 at 101.5 against its
+  95-tick band, and every product emits: GC 86 events, NQ 64, ES 34.
+  🔑 WHY THE EARLIER ANSWER WAS WRONG, because the shape of the error
+  is reusable: its maximum was taken from `absorption_events` unioned
+  with `sweep_events`, and NEITHER TABLE HOLDS A FIZZLE. The fizzle
+  population is where the high non-emitting excursions live, and it is
+  the majority of resolved candidates. Worse, `absorption_events` is
+  censored from ABOVE at exactly the break band, because the only
+  outcome it stores is HELD and HELD requires
+  `peak <= break_band_ticks` (detector.py:492). So that section's
+  "robust claim" - that a gate censors from below and cannot
+  manufacture an excursion that was never observed - had the censoring
+  the wrong way round, and its 62-tick NQ maximum was an artefact of
+  the band it was being compared against. A 10-day replay across all
+  three products is running; GC is in and holds (p90 40.5 against a
+  band of 40). The band question is a CALIBRATION question, not a
+  darkness one, and it stays the operator's. Criterion 3 does not fail
+  by construction. Criterion 2's tautology point is unaffected and
+  still stands. The absorption channel is unaffected and still soaking
+  normally. Full record and the correction in place under "DE-26
+  ANSWERED EARLY" below.
 PRIOR STATUS: DEPLOYED and SOAKING, day 1 pre-RTH. Every council finding O1 to
   O16 and all four scope-review findings are closed, and 60fcb32a is live
   as of 2026-08-25T18:14Z with all gates green. Soak checkpoint 1 taken
@@ -334,6 +344,10 @@ NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
       sweeps on recent days, so it is the first hour that will produce
       a testable sample. Re-read DE-29 and the HELD rate after it.
 
+  ⛔ EVERYTHING IN THIS BLOCK IS SUPERSEDED. It is kept in full, not
+  rewritten, because the shape of the error is worth more than the
+  conclusion was. READ THE CORRECTION IMMEDIATELY BELOW IT FIRST.
+
   🔴 DE-26 ANSWERED EARLY AND THE ANSWER IS THAT D392'S BANDS ARE
   DERIVED FROM THE WRONG DISTRIBUTION. Measured 2026-08-26T06:35Z from
   stored history, which is why it did not need the soak's 3 to 5 days.
@@ -402,6 +416,68 @@ NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
       NOT ALLOCATED a Dnnn yet: the number belongs to the change when
       it ships, and this supersedes part of D392 rather than adding to
       it.
+
+  ✅ CORRECTION, 2026-08-26. THE BLOCK ABOVE IS REFUTED ON ITS CENTRAL
+  CLAIM. The instrument is scripts/replay_absorption_offline.py, which
+  drives the REAL AbsorptionDetector over stored trades and quotes
+  rather than querying the tables the detector wrote. Spec, limits and
+  full numbers: tasks/absorption-replay-harness.md.
+    - REFUTED: "NQ's break band of 95 ticks exceeds NQ's highest
+      observed excursion of 62 in fourteen days". Replayed over
+      2026-08-24 to 08-26, NQ's peak excursion has p99 101.5 and max
+      147.5, in TWO days. NQ emitted 5 IMPACT and 8 REJECTED.
+    - REFUTED: "ES and GC are near-dark at roughly 0.07 and 0.29
+      events per day". Over the same two days GC produced 86 events
+      and ES 34.
+    - REFUTED: "criterion 3 therefore fails by construction".
+    - 🔑 THE ERROR, and it is the reusable part. The 14-day table was
+      built from `absorption_events.peak_displacement_ticks` unioned
+      with `abs(sweep_events.displacement_ticks)`, on the reasoning
+      that "a gate censors from below and cannot manufacture an
+      excursion that was never observed". The censoring runs the other
+      way. A FIZZLE writes NO ROW IN EITHER TABLE, and fizzles are the
+      majority of resolved candidates - 168 of 232 on NQ in the replay
+      - so the whole high-excursion non-emitting population was
+      absent. On top of that, the only outcome `absorption_events`
+      stores is HELD, and HELD requires
+      `peak_displacement_ticks <= break_band_ticks`
+      (detector.py:492), so that half of the union is censored from
+      ABOVE at exactly the number it was being compared against. The
+      62-tick maximum was an artefact of the band, not a fact about
+      the tape. THE FIZZLE POPULATION IS THE MEASUREMENT, which is why
+      96c6d106's INFO line exists and why the replay had to drive the
+      detector rather than read its output.
+    - ⚠️ SECOND CORRECTION, to the statistic's NAME. This block calls
+      D392's input "the AMBIENT 1-MINUTE BAR RANGE". D392's own row
+      states the rule as p90 of `greatest(high-open, open-low)` over
+      active RTH minutes, scaled by `sqrt(45/60)`. That is an
+      EXCURSION FROM THE BAR'S OPEN, not the bar's range, and D392
+      records that the two were conflated once already and differ by
+      about 0.78x. The 0.87 in every template comment is that
+      `sqrt(45/60)` = 0.866, i.e. a 60-second-to-45-second time
+      conversion, NOT a safety haircut.
+    - ⚠️ THIRD CORRECTION, and it is to MY OWN recommendation of
+      2026-08-26, which applied that 0.87 a second time. The replay's
+      peak is already measured over the detector's 45-second window
+      (`deadline = ts + confirmation_window_ms`, detector.py:249,
+      45000 ms in all three templates), so multiplying it by 0.87
+      converts a 45-second statistic to 45 seconds again. The band
+      compares against the replay p90 DIRECTLY. What that changes:
+        product  replay p90  band   band vs p90   what I said
+        ES         15.0      13     13% TIGHT     "exact"
+        GC         41.0      40      2% tight     "+12% wide"
+        NQ         76.0      95     25% WIDE      "+44% wide"
+      The direction on NQ survives and the magnitude nearly halves;
+      GC is essentially on target rather than wide; ES inverts from
+      correct to slightly tight. GC's 10-day replay puts p90 at 40.5
+      against its band of 40, which is the same verdict on five times
+      the tape.
+    - STILL TRUE from the block above: criterion 2 is a tautology for
+      IMPACT sweeps, since detector.py:321 gates on the same
+      inequality the criterion tests. Nothing here touches that.
+    - STILL UNAPPLIED and still bin 2. The band decision is the
+      operator's, unchanged, and the case for it is now a calibration
+      argument rather than a darkness one.
 
   SOAK EVENT 1, 2026-08-26T05:32:00Z: ES AND NQ WERE RECREATED. Not by
   me, and not a deploy. Recorded because it is a discontinuity in the

@@ -23,8 +23,11 @@ instead of waiting on a deploy and a soak.
     LATERAL` returns 6,986 rows where the full stream returns 150,864, and the harness output off
     the two is **identical**. That is a 20x cheaper extraction with zero fidelity loss, and it is
     what makes a multi-day window affordable against a database that is mid-soak.
-  - Front-month instruments carrying live tape over 10 days: `ESU6` 3,442,577 trades, `NQU6`
-    1,988,020, `GCZ6` 652,665.
+  - Front-month instruments carrying live tape. ⚠️ **Two counts appear in this file and they are
+    different windows, so read the window rather than the number.** A first canvass returned `ESU6`
+    3,442,577, `NQU6` 1,988,020 and `GCZ6` 652,665 without pinning its bounds. The extraction below
+    is bounded at `2026-08-16T00:00Z` to `2026-08-26T00:00Z` and returns 3,387,585 / 1,935,527 /
+    622,903, which are the counts every 10-day figure here is computed from.
 ### Results, 2026-08-24T00:00Z to 2026-08-26T00:00Z, `source='live'`
 
 | | GC (GCZ6) | NQ (NQU6) | ES (ESU6) |
@@ -119,7 +122,8 @@ upper bound in every column; IMPACT and REJECTED are faithful.
 
 ## The question
 
-D392 set the break bands from the **ambient 1-minute bar range**: ES 13, GC 40, NQ 95 ticks
+D392 set the break bands from **p90 of `greatest(high-open, open-low)` over active RTH minutes,
+scaled by `sqrt(45/60)`**: ES 13, GC 40, NQ 95 ticks
 (`config/templates/{es-draft,gc-default,nq-draft}.yaml`, the `break_band_ticks` line in each).
 
 The gate those numbers land on is not an ambient range. `detector.py:321` is
@@ -193,6 +197,22 @@ replaying anything.** An assertion, not a comment.
    quote, which may be older still. That matches production, where the real book also holds its last
    BBO across a gap, so it is not a fidelity defect - but do not read the lookback as a freshness
    guarantee, because it is only a bound on the query's own work.
+5. **The promotion trigger is ADAPTIVE, and the harness never resets it, so a multi-day replay is
+   not a longer version of a one-day one.** `_effective_trigger` (`detector.py:155-161`) returns
+   `max(trigger_volume, mean + sd_multiplier * std)` over a rolling 600-sample volume history once
+   that history is warm, and the static `trigger_volume` while it is cold. Production calls
+   `absorption.reset_session()` at three sites in `main.py` (`:2805`, `:4716`, `:6163`), which clears
+   the history (`:823`); the harness calls it nowhere, so the history carries across every session
+   boundary in the window. **The direction is knowable from `:160`: the warm trigger is a `max()`
+   over the static one, so it is always the higher of the two.** Replay therefore runs a trigger at
+   or above production's around each session open and forms **fewer** candidates there than
+   production would. Two consequences, and the second matters to the band recommendation:
+   - The 2-day and 10-day tables are **not nested samples**. The same trades in the overlapping days
+     are evaluated against a different trigger, so a difference between the two columns is expected
+     and is not drift.
+   - Session opens are where the largest excursions live, so under-forming candidates there biases
+     the measured tail **thin**. A band recommendation read off this distribution is therefore biased
+     toward being too tight, not too loose. Say so wherever the recommendation lands.
 
 ## Steps
 
