@@ -857,9 +857,14 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       which needs no multi-stage build and makes the gate blind to `src/` entirely while still
       returning zero. Measured end to end: on a tree whose only commit changed the application source,
       the naive scope returned **0 commits** and the corrected scope returned **2**.
-      ⛔ **DO NOT PUSH**, and ⛔ **DO NOT START PHASE 3 OR STEP 3.0** of
-      `tasks/heatmap-phase-2-2026-08-21.md`. Both standing operator instructions, unchanged, and both
-      restated in full in the 08-25 paragraph immediately below.
+      ✅ **PUSHING IS RESTORED**, operator ruling 2026-08-26: *"all unpushed work can now be pushed
+      the remote is back online"*. This line read ⛔ **DO NOT PUSH** until the ruling landed, and the
+      08-25 paragraph below still carries the suspension in full because it is a dated record of that
+      day; read it as history and this line as current. **Push with the pinned-tip form**
+      (`tasks/lessons.md`), never `origin/main..HEAD`, because three sessions write this tree and that
+      range is re-evaluated at push time.
+      ⛔ **DO NOT START PHASE 3 OR STEP 3.0** of `tasks/heatmap-phase-2-2026-08-21.md`. That standing
+      operator instruction is unchanged and the lifting above does not touch it.
 
       ▶ **CURRENT STATE, 2026-08-25 ABOUT 20:15Z. SUPERSEDED BY THE 08-26 PARAGRAPH ABOVE; kept
       because its hold and its check are the history of how row 9b came to be released.**
