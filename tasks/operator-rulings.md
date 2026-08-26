@@ -1621,6 +1621,22 @@ nothing landed between the scan and the push, and a secret scan over every added
 positive controls fired. Three sessions commit to this tree, so a push carries peers' commits as
 well as mine and the scan has to cover the whole range rather than my own paths.
 
+✅ **Executed: `6f6f6b9d..f42c4b8e`, 49 commits across three sessions, 3,649 added lines scanned,
+no hits.** `origin/main` matches the pinned sha exactly and `--is-ancestor` returns 0.
+
+⚠️ **And the control earned its keep, which is why it is written down rather than just run.** The
+second positive control **failed on the first attempt**, and it failed because the scanner was
+wrong rather than because the control was. The named-secret rule required the separator to follow
+the keyword immediately (`SECRET\s*[=:]`), so it matched `SECRET=` and missed
+`aws_secret_access_key = ...`, which is the canonical shape: **in every real-world key name the
+keyword is followed by more word characters before the `=`** (`api_key_id`, `db_password_file`).
+Fixed with `[A-Za-z0-9_]*` between the two, plus a base64-shaped rule that tolerates `/` and `+`
+and requires mixed case so a 40-character lowercase git sha cannot score. 🔑 **The tempting move
+was to change the control to something the scanner already caught**, which would have produced a
+green scan, a clean push, and an instrument blind to the most common secret shape there is. A
+scanner whose pass is empty output is silent by construction; the control is the only thing
+standing between "found nothing" and "cannot find anything".
+
 **My staging-thread recommendation was residue I had not checked, and it is the second unmeasured
 recommendation in one day.** I proposed emitting to "staging signals thread 78468" on the strength
 of a `config.py` comment. It fails twice over: its env id is unset, and `signals_staging` is absent
