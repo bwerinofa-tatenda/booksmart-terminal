@@ -82,6 +82,7 @@ Thumbs.db
 *.stackdump
 
 docs/*
+!docs/prompt-hash-provenance.md
 !docs/vp-dp-phase-b-v7-v8-review.md
 !docs/vp-dp-phase-b-v9-review.md
 !docs/work-inventory.md
