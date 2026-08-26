@@ -145,11 +145,15 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
     committed and validated and the procedure names every command.
   - **Operator**: the DE-22 browser procedure below. That is the only operator-gated item left
     here.
-  - **Re-run the 2.8 gate, BOTH legs, and it must be LAST.** Every commit I have made since
-    `bcfdd1fd` lands inside the eight gate paths, so the Python leg is void again and the frontend
-    leg with it. The re-run is the final action of this stretch, at a pinned sha, printing HEAD
-    before and after and diffing only what each leg reads. **A borrowed gate leg is void by
-    anyone's next commit under its paths, including my own**, which is how this happened twice.
+  - ✅ **The 2.8 gate is RE-RUN and green on both legs.** Frontend at `d07f3ea3`, four arms, 148
+    files / 1655 tests. Python at `ee8f9a8c`, **6948 passed, 27 skipped**, ruff `--no-cache` clean.
+    All seven of my commits are inside `ee8f9a8c`, so **for my work the gate is whole**. It does
+    not extend to HEAD: four peer P5 commits landed under the eight paths during and just after
+    the run, re-verified by a bounded argument rather than a second full run. Detail and its
+    stated limit in `tasks/heatmap-phase-2-2026-08-21.md`, precondition 2.
+  - **Push is UP again**, operator, 2026-08-26 evening, recorded in `tasks/operator-rulings.md` in
+    the turn it was given. The `gh auth switch` workaround stays DECLINED and does not return with
+    the hold.
   - No subagent is running. No background job. Nothing is deployed. Working tree clean of my work.
 - **DECIDED**
   - **DE-31 is refuted, not implemented.** The premise failed its own control. D421.

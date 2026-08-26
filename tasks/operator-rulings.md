@@ -1599,6 +1599,28 @@ run.** Episode emissions go to each product's own Signals thread. Measured again
 matching the live topic link in the operator's screenshot. That needs no provisioning, no config
 change and **no `.env.prod` write**, which deletes a precondition rather than adding one.
 
+## 2026-08-26 evening - The push hold is lifted
+
+**"also note that ive logged back in so you can push again"**, given mid-turn while the 2.8 gate's
+Python leg was being closed out.
+
+**Destination: here, and `tasks/de-recommendations-2026-08-26.md`'s STATUS, plus the memory index
+entry that had it down.** This is the second lifting of the same hold in two days and the first one
+went stale in a task file rather than being retired, so a cold reader obeyed a `DO NOT PUSH` line
+that was no longer true. That is why it lands in the register on arrival: it is a one-line answer,
+and per the rule above, **the shorter the reply the more likely it needs a file**.
+
+⚠️ **What it does NOT lift.** The `gh auth switch` workaround was DECLINED rather than deferred, so
+it does not come back with the hold; a normal push is what is authorised. Nothing about Phase 3
+moves either. The standing instruction is still *"stop just before phase 3"*, and a push
+authorisation is not a Phase 3 go-ahead.
+
+📌 **Form, unchanged:** pinned tip, the range printed and verified with
+`git merge-base --is-ancestor`, `origin/main` confirmed to match the pinned sha afterwards so that
+nothing landed between the scan and the push, and a secret scan over every added line with both
+positive controls fired. Three sessions commit to this tree, so a push carries peers' commits as
+well as mine and the scan has to cover the whole range rather than my own paths.
+
 **My staging-thread recommendation was residue I had not checked, and it is the second unmeasured
 recommendation in one day.** I proposed emitting to "staging signals thread 78468" on the strength
 of a `config.py` comment. It fails twice over: its env id is unset, and `signals_staging` is absent

@@ -142,6 +142,34 @@
      every published number comes out of` landed in the gap and is a peer's, so a failure confined
      to `tests/episodes/` or `tests/scripts/test_score_episode_outcomes.py` is theirs and possibly
      a deliberate red-first state. Anything outside those paths is mine.
+
+     ✅ **PYTHON LEG GREEN, and it certifies `ee8f9a8c` EXACTLY.** `PYTHONPATH=src python -m pytest
+     tests -q` gives **6948 passed, 27 skipped**, exit 0, 743.14 s; `python -m ruff check
+     --no-cache src scripts tests` answers **All checks passed!**, exit 0. Read the count against
+     the previous green of 6914 at `13c17429`: the 34-test delta is my 10 arms (5 encoding, 2 for
+     D427, 3 for D428) plus a peer's P5 work, and naming the sha is what makes the two comparable
+     at all.
+     ⛔ **The scoped diff came back NON-EMPTY this time, so the leg does NOT extend to HEAD.** In
+     at `ee8f9a8c`, out at `7285e124`, with three peer commits landing under the eight paths
+     mid-run (`ccc39287`, `70e319c3`, `7285e124`) and a fourth, `3562dbeb`, immediately after. **A
+     suite that ran to completion is still only a statement about the sha it collected at.**
+     🔬 **Re-verified at HEAD by a TARGETED argument rather than a second 12-minute run**, because
+     the peer is still committing and a re-run would be void before it finished. The delta is
+     **four files and they are one closed unit**: `scripts/score_episode_outcomes.py`,
+     `src/booksmart/research/episode_outcomes.py` and their two test files. `git grep -l
+     episode_outcomes -- src tests scripts` returns **exactly those four and nothing else**, so
+     nothing outside the unit imports it, and every test file that touches it passes at HEAD (354
+     in `tests/episodes` plus `tests/scripts/test_score_episode_outcomes.py`, then 53 in
+     `tests/research/test_episode_outcome_scorer.py`, which had changed and which the first pass
+     missed).
+     🔑 **State the limit rather than rounding it up.** That argument is a *bounded* re-verify, not
+     a whole gate: it proves the changed unit is self-contained and green, not that the full 6948
+     still pass at HEAD. **For my work the gate is whole** - all seven of my commits are inside
+     `ee8f9a8c` and that sha is certified outright. Whoever opens Phase 3 should re-run both legs
+     at a quiet sha if they want the gate whole *there*, and the cheap precondition for that is a
+     tree nobody is mid-sprint in.
+     📌 **The frontend leg is untouched by all of this** and still stands: none of the four peer
+     commits goes near `frontend/`.
   3. ✅ **CLOSED 2026-08-26 AS D426, on the operator's "go ahead with de10". THE BAND STAYS AT
      1024 AND NOTHING MOVES**, so step 3.3a's 1024 re-derive threshold and step 3.3c's 2400 x 2048
      texture are safe to write tests against. This item's own framing was wrong in a way worth
