@@ -32,13 +32,39 @@ weak case gets dressed as a strong one. The tell is available for free: if the a
 to write down is the one you happen to have a number for, that is a reason to distrust it, not to use
 it.
 
-⚠️ **And the item resolved itself, which is the second half.** 667400 finished unaided at about 39
-hours, before any ruling, and wrote its result into a socket nobody was listening on. So the true
-answer to "must we" was **no**, and a day of carrying it as a parked operator decision bought
-nothing. **An item whose cost is bounded and self-limiting does not need a decision, it needs a
-timer.** The transferable fix is `9b`'s and it is prevention rather than cleanup: bind
-`statement_timeout` in the same call that launches a long query, because by the time you want to
-cancel one you may not be permitted to.
+⚠️ **And the item resolved itself, which is the second half.** 667400 was gone at about 39 hours,
+before any ruling. So the true answer to "must we" was **no**, and a day of carrying it as a parked
+operator decision bought nothing. **An item whose cost is bounded and self-limiting does not need a
+decision, it needs a timer.** The transferable fix is `9b`'s and it is prevention rather than
+cleanup: bind `statement_timeout` in the same call that launches a long query, because by the time
+you want to cancel one you may not be permitted to.
+
+⚠️ **CORRECTED the same day, on `9b`'s report, and the correction is its own lesson.** This section
+first said 667400 "finished unaided" and that "nothing was done to it". **9b had sent
+`pg_cancel_backend(667400)` and got `t`.** So the sentence was false, or at best unknowable, and I
+had no instrument for it either way: my evidence was that the pid was absent, and an absence is
+equally consistent with a query that finished and a query that was cancelled. Worse, `t` from
+`pg_cancel_backend` does not settle it in the other direction either, because it signals rather than
+confirming an effect and returns `t` against an idle backend too. **The cause of death is genuinely
+unresolvable now, and the write-up asserted it twice.**
+
+🔑 **The rule this adds, and it is narrower and sharper than the one above: do not assert the
+NEGATIVE of an action, on a shared system, from the absence of its target.** "Nothing was done to
+it" is a claim about what three sessions did, and nothing I ran could see that. The available
+evidence supported "it is gone" and stopped there; everything past that was narrative fitted to the
+argument I already wanted, which is that the item had been self-limiting all along. Note the
+direction of the error: the false claim made my *previous* lesson look tidier than it was.
+
+⚠️ **Second correction, same report: the temp figure at the moment of the decision was 80 MB across
+3 files, not 8,567 MB.** 8,567 MB was the merge peak; the spill had already drained by the time
+anybody acted. So the number I led with was not merely the weakest of the three arguments, it was
+also **stale by two orders of magnitude** at the moment it was used. The table above stands as
+written because it records what I believed then, which is the point of it.
+
+🔑 **The generalisation: a number quoted in an escalation carries a timestamp whether or not you
+write one.** Mine was hours old, describing a transient peak of a self-draining resource, and it was
+re-quoted in a second message as if still current. **Re-read the measurement at the moment you
+escalate, not once when you find it**, and prefer the figure that is stable to the one that peaked.
 
 ---
 
@@ -5837,3 +5863,46 @@ whole difference.
   peak-clearers are disjoint by construction. **mechanism**
 - **`emissions <= peak-clearers`** held on all three (13/14, 36/39, 12/59) and is **observed at N=3**,
   not an invariant, for the safety-net reason above.
+
+---
+
+## 2026-08-26. A threshold does not filter the sample, it ends the observation that generates it
+
+**The claim that failed.** DE-26 was answered from stored history with: NQ's break band is 95 ticks,
+the highest `peak_displacement_ticks` ever stored for NQ is 62 over fourteen days, therefore no NQ
+candidate can reach the gate and the sweep channel is dark by construction. The write-up knew the
+sample was selected and said so, then argued that the **maxima** are safe because "a gate censors from
+below and cannot manufacture an excursion that was never observed".
+
+**Why the maxima were not safe.** The peak is accumulated over a candidate's life
+(`detector.py:318-320`), and the candidate is popped the moment it crosses the band (`:619`, `:679`).
+So the band does not select which candidates get recorded; it **terminates each candidate's
+measurement window**. A tight band produces a low maximum whatever the tape does, because nothing
+survives long enough to record a high one. Measured over 2026-08-16 to 08-26, the largest stored peak
+is NQ 22.5, GC 28.5, ES 9.0, against the bands in force for that window of 12, 5 and 3. Every product
+tops out at roughly two to five times its own band. That pattern is the tell, and it is visible
+without any replay: **when each group's maximum scales with that group's own threshold, the threshold
+is producing the maximum.**
+
+Replaying the same tape through the real detector at the new bands gives NQ a p90 of 93.0 and a max of
+147.5, against the 62 the tables held.
+
+**The general shape, which is not specific to this detector.** Whenever a threshold decides when an
+observation STOPS - a timeout that ends a trace, a circuit breaker that closes a connection, a retry
+cap, a cooldown that pops a candidate - the recorded distribution of the measured quantity is bounded
+by the threshold itself. Reading such a distribution back to ask "is the threshold too high?" is
+circular in a way that survives the obvious circularity check, because it looks like ordinary
+selection bias and it is not. Selection bias drops samples; this one **shortens** them.
+
+**The control that settles it, and it costs one query.** Group by the threshold in force and compare
+each group's maximum to its own threshold. If the ratios are similar across groups with very different
+thresholds, the threshold is the cause. Here: 22.5/12, 28.5/5, 9.0/3.
+
+**And the fix for the measurement, which is the harness this sprint built.** To ask what a threshold
+should be, the population has to be generated **without** it - replay the raw inputs through the real
+component with the gate moved, or instrument the non-emitting half directly. Querying what the
+component wrote is querying the threshold's own output.
+
+**Related, and it is the same session:** the entry above, on deriving a relationship from the
+mechanism rather than reading it off output. Both failures are one habit - treating the system's
+output as if it were an independent observation of the system.
