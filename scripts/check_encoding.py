@@ -1,0 +1,181 @@
+"""Refuse a commit that introduces cp1252-to-UTF-8 mojibake or a new BOM.
+
+Why this exists: twice a tracked source file has been read as cp1252 and written
+back as UTF-8, replacing every non-ASCII character with a multi-character run.
+63370a2 did it to mech_dimensions.py through a PowerShell mutation harness that
+used ReadAllText/WriteAllText. 1ab935cc did it to monitoring/service.py, taking
+25 em dashes, 439 box-drawing rules and 3 arrows across 37 lines, three of which
+are Telegram alert templates that render to a human during an incident.
+
+Every gate in place was blind to both, which is the whole argument for a gate
+rather than another rule. The damage falls in comments, docstrings and strings
+that nothing asserts on, so the suite stays green, ruff stays clean, and the
+existing pre-commit hook passes. This is the same reasoning that put ruff in
+that hook ("the rule was not missing, it was unenforced") and that made the
+prose standard a linter rather than a skill.
+
+WHY THIS IS NOT A SIGNATURE GREP. The lesson written after the first incident
+says to grep for one two-character signature. That signature occurs zero times
+in the second incident, because it is the artifact of a DOUBLE round trip while
+1ab935cc was a single one. A signature matches one incident's output; this
+matches the transformation, so it catches every form at once.
+
+THE TEST. A line is mojibake when all three hold: it is valid UTF-8, it
+re-encodes cleanly to cp1252, and that result is also valid UTF-8 and differs.
+Real text almost never satisfies all three, because a lone cp1252 byte is not a
+valid UTF-8 sequence. Measured across 1,864 tracked files: 6 flagged, every one
+genuine, no false positives. AGENTS.md, with 94 emoji and warning glyphs, is
+clean.
+
+PER LINE, NOT PER FILE. A single character outside cp1252, such as an emoji,
+makes a whole-file re-encode raise, which would return CLEAN for a file that is
+half corrupt. Both this repo's documents and its source mix the two freely.
+
+FORWARD-ONLY, over added lines, the same principle as scripts/vale_changed.py.
+Six tracked files already carry mojibake. They are not this gate's to fix, and a
+whole-file check would make them uncommittable by anyone.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+
+BOM = b"\xef\xbb\xbf"
+
+
+def mojibake_lines(text: str) -> list[tuple[int, str]]:
+    """Return (lineno, line) for every line carrying a cp1252 round trip."""
+    hits: list[tuple[int, str]] = []
+    for lineno, line in enumerate(text.split("\n"), 1):
+        if line.isascii():
+            continue
+        try:
+            recovered = line.encode("cp1252").decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            # Not representable in cp1252, or not valid UTF-8 once it is. Either
+            # way this line cannot be the product of the round trip.
+            continue
+        if recovered != line:
+            hits.append((lineno, line))
+    return hits
+
+
+def gained_bom(staged: bytes, head: bytes | None) -> bool:
+    """True when the staged blob starts with a BOM and the old one did not.
+
+    The signature is the transition. Two files under src/ and one PowerShell
+    script carry a BOM legitimately, and flagging their presence would be a gate
+    on files nobody touched.
+    """
+    return staged.startswith(BOM) and not (head or b"").startswith(BOM)
+
+
+def added_lines_by_file(diff_text: str) -> dict[str, list[tuple[int, str]]]:
+    """Map path to the (lineno, content) of each line the diff ADDS."""
+    result: dict[str, list[tuple[int, str]]] = {}
+    path: str | None = None
+    lineno = 0
+    previous_was_minus_header = False
+
+    for raw in diff_text.split("\n"):
+        # A "+++ " header only ever follows a "--- " header. Without that guard
+        # an added line whose own content starts with "++ " parses as a header.
+        if previous_was_minus_header and raw.startswith("+++ "):
+            target = raw[4:].strip()
+            path = None if target == "/dev/null" else target.removeprefix("b/")
+            previous_was_minus_header = False
+            continue
+        previous_was_minus_header = raw.startswith("--- ")
+
+        if raw.startswith(("diff --git", "--- ", "index ", "new file mode", "deleted file mode")):
+            continue
+        if raw.startswith("@@"):
+            after = raw.split("+", 1)
+            if len(after) > 1:
+                lineno = int(after[1].split(" ", 1)[0].split(",")[0])
+            continue
+        if path is None:
+            continue
+        if raw.startswith("+"):
+            result.setdefault(path, []).append((lineno, raw[1:]))
+            lineno += 1
+        elif not raw.startswith("-"):
+            lineno += 1
+    return result
+
+
+def _git(args: list[str]) -> bytes:
+    return subprocess.run(["git", *args], capture_output=True, check=False).stdout
+
+
+def _blob(rev: str, path: str) -> bytes | None:
+    proc = subprocess.run(
+        ["git", "show", f"{rev}:{path}"], capture_output=True, check=False
+    )
+    return proc.stdout if proc.returncode == 0 else None
+
+
+def findings() -> list[str]:
+    """Every reason this commit should be refused, as printable lines."""
+    out: list[str] = []
+
+    diff = _git(["diff", "--cached", "-U0", "--diff-filter=ACM"]).decode(
+        "utf-8", errors="replace"
+    )
+    for path, lines in sorted(added_lines_by_file(diff).items()):
+        for lineno, line in lines:
+            if mojibake_lines(line):
+                out.append(f"{path}:{lineno}: mojibake on an added line: {line.strip()[:70]}")
+
+    staged = _git(["diff", "--cached", "--name-only", "--diff-filter=ACM", "-z"])
+    for path in (p for p in staged.decode("utf-8", errors="replace").split("\0") if p):
+        blob = _blob("", path)
+        if blob is None:
+            continue
+        if gained_bom(blob, _blob("HEAD", path)):
+            out.append(f"{path}:1: this commit adds a UTF-8 BOM the file did not have")
+    return out
+
+
+def main() -> int:
+    problems = findings()
+    if not problems:
+        return 0
+    print("check_encoding: refusing the commit.", file=sys.stderr)
+    for line in problems:
+        print(f"check_encoding: {line}", file=sys.stderr)
+    print(file=sys.stderr)
+    print(
+        "check_encoding: a file was read as cp1252 and written back as UTF-8.",
+        file=sys.stderr,
+    )
+    print(
+        "check_encoding: recover it, do not retype it. The round trip is exact:",
+        file=sys.stderr,
+    )
+    print(
+        "check_encoding:   raw = path.read_bytes()",
+        file=sys.stderr,
+    )
+    print(
+        "check_encoding:   body = raw.removeprefix(b'\\xef\\xbb\\xbf')",
+        file=sys.stderr,
+    )
+    print(
+        "check_encoding:   path.write_bytes(body.decode('utf-8').encode('cp1252'))",
+        file=sys.stderr,
+    )
+    print(
+        "check_encoding: write_bytes, never write_text, which flips line endings.",
+        file=sys.stderr,
+    )
+    print(
+        "check_encoding: then re-stage. --no-verify is not the answer.",
+        file=sys.stderr,
+    )
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
