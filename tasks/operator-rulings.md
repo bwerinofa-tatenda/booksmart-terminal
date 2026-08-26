@@ -1882,7 +1882,15 @@ words it anticipated, which is why it lifts cleanly rather than needing interpre
 
 **Scope: every session on this repo, the same as the suspension.** Two sessions share this working
 tree with no branches, so a peer still holding the suspension will keep accumulating unpushed commits
-and reporting a task closed at the commit. Both peers were messaged in the same turn as this record.
+and reporting a task closed at the commit. Both peers were messaged immediately before the first
+push, `booksmart-terminal-9b` and `bias-ledger-accumulator`.
+
+⚠️ **That sentence originally read "messaged in the same turn as this record" and was written one
+turn before the messages were actually sent, so it is corrected here rather than left standing.** It
+is a small thing and it is exactly the family of defect this session spent the day measuring in other
+people's work: a claim about one's own change, asserted in the commit that makes the change, and
+false at the moment it is written. The check costs nothing and is the same one every time, which is
+to send the message before writing that it was sent.
 
 ⚠️ **The unpushed backlog is a real quantity, not a formality, and it is the reason the first push
 needs looking at rather than firing blind.** The suspension ran about a day across three concurrent
