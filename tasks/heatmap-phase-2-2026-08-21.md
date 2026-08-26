@@ -39,6 +39,36 @@
      proves its own premise: `b369d0bb` is the red test, committed before the run, so a green is
      unreachable unless `13c17429`'s fix was on disk at collection, which git cannot evidence
      directly since it stamps the commit and not the write.
+     ✅ **PRECONDITION 2 IS NOW CLOSED. THE 2.8 GATE IS WHOLE AND GREEN, 2026-08-26, BOTH LEGS.**
+     **Python**, `booksmart-terminal-9b`'s run, certifying the Python state of **`13c17429`**:
+     `PYTHONPATH=src python -m pytest tests -q` gives **6914 passed, 27 skipped**, exit 0, 656.86 s;
+     `python -m ruff check --no-cache src scripts tests` answers **All checks passed!**. They
+     re-verified the pinning independently rather than taking mine, over nine paths - my eight plus
+     `Dockerfile`, which the suite does not read but which decides what a rebuild ships.
+     ⚠️ **The count is 6914, not the 6860 in D420, and the two are NOT comparable** without naming
+     the sha each ran at; the 54-test delta is the P5/P6 work plus one harness arm.
+     **Frontend**, mine, all four arms in one shell at **`08677b6a`**: `npm run typecheck` rc=0,
+     `npm run check:no-legacy-client` CLEAN rc=0, `npx eslint src/services/ws src/features/heatmap
+     src/app src/products` rc=0, and `npx vitest run` **148 files / 1654 tests passed**, rc=0,
+     128.81 s. That matches `bias-ledger-accumulator`'s independent run at the same sha exactly.
+     🔑 **Read the vitest count against this gate's last green, because the delta is why the re-run
+     was needed rather than ceremonial**: 145 files / 1603 tests at `f56353f0`, so 3 files and 51
+     tests had never once been executed by this gate.
+     ⚠️ **The first attempt at this leg was VOID and the reason is worth carrying.** Three arms
+     returned green at `b95a84cf` and then `vitest` ran at `6e417cf2`, because a peer landed a
+     deliberate **red-first** commit under `frontend/src/store/` in the gap; the arm failed on
+     `eventFilters.migration.test.ts` expecting `['SWEEP','FUTURE_KIND']`. Three green arms at one
+     sha and a red at another certify no tree, and re-running only the red arm would have been wrong
+     because `typecheck` and `eslint` both read that same store file. 🔑 **The generalisation, and
+     the peer supplied its sharper half: a green arm at the wrong sha is SILENT, so HEAD is printed
+     before and after the leg unconditionally rather than when something looks odd. When the two
+     differ, a SCOPED diff decides** - the accepted run went in at `08677b6a` and out at `75a5e37c`,
+     and stands, because `git log 08677b6a..75a5e37c -- frontend/` is empty. Full write-up in
+     `tasks/lessons.md`.
+     ⚠️ **This leg goes stale again the moment anything lands under `frontend/`**, and
+     `bias-ledger-accumulator` has A2 to A5 plus B2 queued there. They will send the last sha; the
+     leg is re-run once against it rather than chased per commit. **Do not read this tick as
+     durable - re-measure before Phase 3 opens.**
   3. ⛔ **DE-10, the band decision, is not taken and is upstream of step 3.1.** BENCH 3 supplied
      the input on 2026-08-23 and nobody has spent it: out-of-band max distance **2838 ticks**
      against D7's +/-512, on 65.76% of columns at 4.20 levels each. Step 3.3a hardcodes the 1024
@@ -51,7 +81,16 @@
      on this host (`curl` exits 60) and then the passphrase. 🔑 **Trusting that CA locally clears
      DE-22 and BENCH 4 together**, which is the argument for doing it once. It is a system security
      setting either way, so it is the operator's.
-  5. ⛔ **Step 3.8's `dotnet test services/rithmic-bridge` does not run on this host.**
+  5. ⚠️ **A green suite certifies the TREE, not the DEPLOYMENT, and the gap is 12 commits.**
+     Measured by `bias-ledger-accumulator` at 11:40Z: the running image was built
+     **2026-08-26T06:24:58Z** and all three product containers were recreated at 06:25:23Z, leaving
+     12 commits of lag on the Dockerfile's own paths. 🔑 **This sits UNDERNEATH Phase 3 rather than
+     in front of it**, because Phase 3 rebuilds no image and deploys through `deploy.ps1` alone, so
+     it is not a sixth precondition. It is recorded here because anything that reads "2.8 gate
+     green" as "this is what is live" is wrong by 12 commits. Recompute rather than quote it; a lag
+     rots from both ends, and derive the path list from the Dockerfile rather than transcribing it,
+     since a pathspec matching nothing returns a confident zero rather than an error.
+  6. ⛔ **Step 3.8's `dotnet test services/rithmic-bridge` does not run on this host.**
      `dotnet --list-sdks` is empty at exit 0, runtime only, and the error names a missing SDK in a
      way that reads like a PATH fault. It goes through `mcr.microsoft.com/dotnet/sdk:8.0`, which
      costs deploy-scale memory: read `Memory\Available MBytes` first, because a build is what
