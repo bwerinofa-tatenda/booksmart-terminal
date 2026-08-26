@@ -2812,6 +2812,52 @@ while P3's detectors shipped with the image and have been writing ever since.
 | LEVEL_RESOLUTION | 1 | EXPIRED |
 | STOP_RUN_RECLAIM | **0** | the worked example of workspace plan 5.6 has never fired |
 
+📊 **RE-MEASURED 2026-08-26 at 12:52Z, and the sample has nearly doubled without
+either absence moving.** `public.pattern_episodes` now holds **180 rows** over
+**2026-08-25 18:16:40Z to 2026-08-26 12:52:58Z**, about 18.6 hours. Against the
+9.5-hour reading above: BREAK_ACCEPT 48 to 82, LOADING_AGGRESSIVE 42 to 78,
+FLOW_ABSORPTION 8 to 11, LOADING_PASSIVE 5 to 6 - and **STOP_RUN_RECLAIM is still
+exactly 0 and LEVEL_RESOLUTION is still exactly 1.** Every other type roughly
+tracked the extra hours. Those two did not move at all, which is a different
+statement from the single reading above and is what makes them worth a hypothesis
+rather than a note.
+
+✅ **THE PLUMBING IS RULED OUT, END TO END, MEASURED RATHER THAN READ - which is
+the expensive half of DE-2 already paid for.** Every link is present and every
+link is in the DEPLOYED image, not merely in the tree:
+
+| link | evidence |
+|---|---|
+| the grid is fed | `event_bus.subscribe(LiquidityKeyLevelEvent, self.on_key_level)`, `runner.py:291`; the publisher is `heatmap.py:293` (`NEW_LEVEL`) and `:329` (`LEVEL_REMOVED`) |
+| sweeps reach the runner | `event_bus.subscribe(SweepEvent, self.on_sweep)`, `runner.py:293` |
+| the detector is called | `self.stop_run_reclaim.on_sweep(...)`, `runner.py:348` |
+| **it is all in the RUNNING image** | `inspect.getsource` inside `booksmart-booksmart-1` returns the detector constructed and all four callbacks (`on_sweep`, `on_marker`, `on_absorption`, `on_bar`) present |
+
+**So the zero is about the tape or the priors, and not about wiring or about the
+13-commit deploy lag.** Whoever picks up DE-2 should not re-derive that.
+
+🔑 **Where DE-2 starts, and it is one structural asymmetry.** `stop_run_reclaim`
+is the **only** sweep consumer routed BELOW `_match_level` (`runner.py:343-348`);
+`loading` and `level_resolution` are routed above it on purpose; the reason sits
+in the comments at `:318-342`. So it alone carries a gate the others do
+not - the sweep has to print inside **half** a key level's zone
+(`_match_level`, `runner.py:571-581`) - and then two more inside the detector:
+`outcome == "BROKEN"` and `abs(displacement_ticks) >= min_penetration_ticks`
+(`stop_run_reclaim.py:158-164`). Three gates in series, each individually
+reasonable, is the shape that produces an exact zero.
+
+⚠️ **Do NOT diagnose the two absences together.** `LEVEL_RESOLUTION` is routed
+**above** the match, so it does not carry the grid gate at all and its 1 row has
+a different cause. Pairing them is the anchoring error that would make one probe
+look like it explained both.
+
+⛔ **Not chased further here, and the reason is a rule rather than a budget.**
+What would settle it is a counter on each of the three gates, which is a change
+to production code in the live emission path, so it is a deploy - and it is
+precisely the fit DE-2 exists to do off the episode log in P8. Adding
+instrumentation ahead of the phase that owns the question would put a change into
+tonight's deploy that nothing in this plan asked for.
+
 ⛔ **THE REPLAY-AT-SCALE PATH DOES NOT EXIST, and this is the finding that sets
 P5's ceiling.** Workspace plan 5.4 says "the replay infrastructure becomes the
 load-bearing asset", and `scripts/replay_session.py` is built to replay recorded
@@ -2988,9 +3034,10 @@ clock, so the whole plan now turns on one scheduled action.** Precondition 4 is
 the clock. Precondition 2 is the deploy, and the two interact: the deploy has to
 land in tonight's **21:00Z to 22:00Z CME break** or one of them pays, because
 before 21:00Z costs live tape for nothing and after 22:00Z costs a further day.
-The full argument, the derived 13-commit lag, the no-op migration check and the
-two peer sign-offs it waits on are in the precondition block below. **That window
-is the single NEXT action for the whole plan.**
+The full argument, the lag (**13 commits on the image plus 16 on the frontend's
+separate channel, so 29**, corrected by a4 and verified here), the no-op
+migration check and the two peer sign-offs it waits on are in the precondition
+block below. **That window is the single NEXT action for the whole plan.**
 Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
@@ -4251,12 +4298,92 @@ re-deriving any of it.
 three sessions' committed work and `deploy.ps1` builds `frontend/` into the live
 caddy mount:**
 
-| session | what of theirs is in the 13 | verdict |
+| session | what of theirs is in the image channel | verdict |
 |---|---|---|
-| `booksmart-terminal-a4` | the heatmap frontend work; `deploy.ps1` swaps `dist.next` into the live mount | ⏳ asked |
-| `booksmart-terminal-9b` | `f605228f`, `13c17429`, `96c6d106`, `584e5b84`, and the two `tooling(9w)` commits | ⏳ asked |
+| `booksmart-terminal-a4` | claims `13c17429`, `584e5b84`, `e86ac524`, `7d6b6cfd` - all host-run offline scripts | ✅ **signed off 13:0xZ**, and on a stronger ground than "finished": `git log --since=<image> -- src/booksmart/heatmap` is **empty**, so Phase 2's backend is already inside the running image and Phase 3 has not started. **Nothing of theirs ships.** No runtime component imports any of the four scripts. |
+| `booksmart-terminal-9b` | claims `f605228f`, `96c6d106`, `584e5b84`, `13c17429` | ✅ **signed off 13:01Z**, three inert and one not, with the not-inert one diagnosed better than I had it - see the correction below. |
+| this session | `fa8756b5`, `00bc7344`, `021fbe95`, `99487182`, `3d7b9d98`, `a811046e` - P5 and P6 | ✅ gate-green at `17da7ec2`, and P6 is log-and-broadcast only |
+| **nobody** | ⛔ **`1ab935cc`** | ⛔ **NO SIGN-OFF, and it is the largest source change in the lag** |
 
 **A missing sign-off blocks the window rather than being read as assent.**
+
+⛔ **RE-DERIVING THE LIST RATHER THAN READING THE TABLE FOUND A HOLE IN IT, and
+the hole is runtime code.** The two rows above were built from what each session
+volunteered, so they cover what each session remembered doing. `git log
+--since=<image> -- <derived paths>` returns **13** commits and the two claim-sets
+account for **12** of them. The thirteenth is `1ab935cc`, *fix(monitoring): trim
+the pgdata window instead of resetting it*, **231 lines of
+`src/booksmart/monitoring/service.py`** plus its tests, which is more source
+change than the other twelve put together. Nobody has claimed it and this session
+did not write it. **Its ownership question is out at 13:0xZ to both peers and the
+window does not open until it is answered.**
+
+📌 **What it does, read from its own commit message rather than assumed**, so the
+answer is a confirmation rather than a discovery: the growth gauge stops resetting
+its baseline hourly (which published a hard `0.0` for about 614 s at a time, 30
+times over 24 h on GC), its horizon moves **1 h to 6 h**, it adds free-disk and
+days-to-full, and **the threshold engine gains an `lt` operator**. Red at
+`bfd3e63f`, four mutants killed. It is disciplined work and it is not the trading
+path - but it is a live behaviour change that can put **new** alerts in the
+monitoring thread on the next recreate, so it is not inert and cannot be waved
+through on the strength of its own rigour.
+
+⚠️ **Two of the thirteen are claimed TWICE and two are claimed by the session that
+disowns them.** a4 and 9b both claim `584e5b84` and `13c17429`; 9b explicitly
+disowns `e86ac524` and `7d6b6cfd`, which a4 claims and which are the two
+`tooling(9w):` commits. **Both disputed pairs are `scripts/` only** (`git show
+--stat`: one file and two files respectively, all under `scripts/` or `tests/`),
+so every one of them is covered by at least one sign-off with the same verdict and
+**the collision changes no deploy decision**. It is recorded because the scope
+`9w` is not either peer's identifier, so either a4 over-claimed or a fourth
+session is committing to this tree, and that second reading would matter.
+
+⚠️ **CORRECTION from a4, verified here independently, and it changes the number
+this block was built on: THE DEPLOY SHIPS 29 COMMITS ACROSS TWO CHANNELS, NOT
+13.** The Dockerfile contains **zero** mentions of `frontend`, so a path list
+derived from it correctly returns 13 for the **image** and is blind to the
+frontend by construction. `deploy.ps1` ships the frontend on a **separate
+channel**: `:311` builds into `frontend/dist.next` and `:326-355` swaps it into
+the live caddy mount. `git log --since=<image> -- frontend/` is **16 commits**,
+all P6 episode work. **13 + 16 = 29.**
+
+🔑 **The two channels do not even fail the same way**, which is why one number
+cannot stand for both: the image is cached-until-restart, and caddy re-reads the
+file per request. The frontend half is not a risk - a4's leg certified it at
+`fb0a27a4` an hour before, 148 files / 1655 tests, typecheck, legacy-client gate
+and scoped eslint all clean - but "13" read as the blast radius and it is under
+half of it. **A derived path list answers "what would a REBUILD ship", not "what
+would a DEPLOY ship", and `deploy.ps1` does more than rebuild.**
+
+📌 **Corroborated from a second direction while checking:**
+`git log --since=<image> -- alembic alembic.ini` is **empty**, which confirms the
+`0041`/`0041` no-op independently of the DB read; and `-- config skills` returns
+**only `f605228f`**, so that is the sole live-mount exposure in the entire lag.
+
+⚠️ **And one thing precondition 4 has to carry regardless of the window: ES is
+already not clean.** `f605228f` retunes ES's absorption break band, and
+`config/templates/es-draft.yaml:14` reads **18** on the mount now while
+`booksmart-booksmart-es-1` booted at `08:25:23 +0200` holding the cached **13**.
+The recreate is the moment ES's live band actually moves - the live-mount split
+this file warns about, arriving on schedule. Per DE-36 that is **released** and
+not a blocker: the operator lifted the timing gate having been told the
+constraint, and nothing gates the restart, so a watchdog recreate would apply it
+with nobody choosing the moment. The deploy only makes the moment chosen.
+**DE-26's and DE-28's ES legs are cut short by it**, GC and NQ unaffected, so
+"one full session per product with no gaps" is **not** clean for ES on the
+absorption rows whenever the deploy lands.
+
+📊 **9b's own numbers for what it does when it fires, which this block did not
+have**: ES sweep candidates need **18** ticks of 45 s peak displacement instead of
+13, so the direction is **fewer ES sweeps**, sized at **-16.0% of total ES
+emissions** over 10 days of replayed tape (**D425**). The basis is that 18 is the
+measured true p90 of the ES 45 s peak with a bracket of [18.00, 18.00], while the
+shipped 13 was a bar-range proxy sitting at **p81**, so 27.8% tight against its
+own definition. GC (40) and NQ (95) are within 4% of their true p90 and are not
+touched. 9b reads the session boundary as the right place for it rather than a
+hazard, because a calibration change wants a clean process start and not a
+mid-soak one, and I agree: the alternative is a watchdog recreate applying it at a
+moment nobody chose.
 
 **The command, and the four checks around it, written for a cold reader at
 21:00Z.** `deploy.ps1` already owns the ordering that matters - it builds, then
