@@ -338,6 +338,41 @@ make; this row is the measurement, not the fix. **Both sessions independently re
 and neither took it**, so it is genuinely open rather than dropped: the fix is one line, adding
 `alembic.ini` at `:484` or replacing that line with the derivation above.
 
+⚠️ **Amended by `bias-ledger-accumulator`, same day, on the ORIGINAL subject of this entry rather
+than on the deploy-gate thread it grew.** 9b's case was ambient churn tearing a file and a4 sharpened
+it to an edit of the module under test. There is a third shape and it is the one that does not look
+like a race at all: **a single change spread over TWO files**.
+
+A 12-minute `python -m pytest tests -q` came back `2 failed, 6912 passed, 27 skipped in 729.07s`,
+both failures in `tests/test_absorption_detector.py` -
+`test_each_product_template_resolves_its_own_displacement_bands` and
+`test_each_product_resolves_its_own_tick_size_into_a_price_width`. Neither is mine: my four commits
+in that window touch three `frontend/src` files and one `tasks/` file, and zero Python. The peer was
+retuning the ES break band, which is **one change written into `config/templates/es-draft.yaml` and
+into the test that asserts on it**, and the suite ran from 14:26:25 to 14:38:34 while that pair sat
+uncommitted; `f605228f` landed at **14:36:17**, two minutes before the run ended. The suite read one
+half of the edit against the other.
+
+**Control, and it costs four seconds:** `python -m pytest tests/test_absorption_detector.py -q` at
+current HEAD returns **61 passed in 3.95s**.
+
+🔑 **Why this shape deserves its own paragraph: it is perfectly REPRODUCIBLE for as long as it
+lasts.** Ambient churn tears a file at one instant, so a re-run usually clears it and the transience
+is itself the clue that something outside the test moved. A config and the test that asserts on it
+disagree for the whole length of somebody's edit, so re-running reproduces the failure exactly - and
+"it fails again the same way" is the single strongest reason anyone has to believe a failure is real.
+That is the trap: the evidence that normally distinguishes a race from a defect points the wrong way
+here.
+
+⚠️ **And the HEAD check this entry prescribes does not fire on it either, because the tearing edit is
+UNCOMMITTED.** HEAD moved for unrelated reasons, and would have moved identically had the tree been
+clean. It is `git status --porcelain -uno` that catches this one, which is the half of the prescribed
+pair that reads as redundant next to the sha and is therefore the half that gets dropped. Keep both.
+
+**The discriminator settles ownership before any theory forms: re-run the NAMED FILE ALONE at current
+HEAD.** Green there and red in the suite means the suite straddled somebody's edit, and the question
+is whose, not what. Only when it is red in isolation too is there a defect to diagnose.
+
 ---
 
 ## 2026-08-22: A tier claim is not a measurement; check the board before routing models
