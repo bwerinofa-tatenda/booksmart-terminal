@@ -4031,6 +4031,78 @@ OPEN:
   instrument was the failure, not the recall**, which is why the earlier rule did
   not catch it.
 
+- ✅ **THE P5 PHASE REVIEW IS BACK, SAVED AND ADJUDICATED.**
+  `docs/signal-redesign-p5-phase.md`, 863 lines, committed **unread** at
+  `78d5cfc3` on the rule that a report outside git is the loss. Verdict
+  **NEEDS-FIXES**. Its line numbers cite `f316e82f`; resolve one with
+  `git show f316e82f:<path>`, never by opening the working copy.
+
+  ⚠️ **The reviewer's Bash tool was dead for the whole run, and it says so in its
+  own section 0.** So every finding it returned is a *hypothesis*, not a
+  measurement, and each one below was re-derived here with a command before being
+  acted on. Its section 4 lists **10 candidates it refuted**; those must not be
+  re-opened.
+
+  🔑 **The finding worth the whole review, independently confirmed here before any
+  fix:** replacing the classification branch at
+  `scripts/score_episode_outcomes.py:394` with `if True:` makes every episode
+  UNSCORABLE, so every published rate and every lift prints `n/a` — and **all 43
+  arms still passed**. The bucket is created by `out[key(episode)]` *before* the
+  branch, so the arm counting three verdicts sees three buckets whatever the
+  branch does, and the report arm asserts on header text and on a key appearing in
+  the held-out section, both of which come from the key rather than from the
+  counters. Two arms now kill it.
+
+  **Closed this window, red-first, each mutant applied and reverted by `Edit`:**
+
+  | id | what it was | red | green |
+  |---|---|---|---|
+  | P5-1 | `_window_complete`'s `+BAR` slack admits a control window missing its last bar, and every control minute sits exactly on that boundary | `a1c54a4b` | `36b2e0b9` |
+  | P5-2 | `control_samples` drops a truncated window before computing the excursion, while `score_episode` tests the target *first* — right-censoring on one side only, which inflates lift | `a1c54a4b` | `36b2e0b9` |
+  | P5-7 | the control re-implemented `favourable_excursion` instead of calling it (the two agreed, so nothing published was wrong) | — | `36b2e0b9` |
+  | P5-3 | nothing asserted a scorable episode lands in hits rather than misses | — | `1a45dbb0` |
+
+  | mutant | killed by |
+  |---|---|
+  | restore `last + BAR >= at + horizon` | only the final-bar arm |
+  | restore drop-incomplete-first | only the truncated-hit arm |
+  | re-inline the control's excursion on `close` | the agreement arm + P5-2's arm |
+  | `if True:` at the classification branch | **survived all 43 arms**; now the tally arm and the strengthened side arm |
+  | swap `bucket[0]` / `bucket[1]` | only the tally arm |
+
+  Verification at `1a45dbb0`: **44 passed** in 0.55s, `ruff --no-cache` clean,
+  `git diff --stat -- scripts tests` empty.
+
+  ⚠️ **Both P5-1 and P5-2 move measured numbers, in OPPOSITE directions, so
+  `docs/p5-episode-outcome-scores-2026-08-26.md` cannot be quoted until a re-run.**
+  Its `:37` and `:105` are known false as they stand.
+
+  **Still open, and the split is D298's:**
+
+  | item | whose | what |
+  |---|---|---|
+  | P5-4 | mine | neighbourhood-width diagnostic |
+  | P5-10 | mine | the false T3 justification in `episode_outcomes.py:15-20` |
+  | P5-12 | mine | `CellKey` single-use, `EpisodeScore.t3` unread |
+  | T1 | mine | evidence-label column on the matrix |
+  | T2 | mine | `matrix_key`'s hardcoded `value_position=None`, paired with DE-33 and landing **before** it |
+  | F6 | mine | arm-count correction at `:3675` — 14, not 15 |
+  | P5-5 part 1, P5-11 | mine | a dated notice on the results document naming `f27f7e52`, the four findings and the direction of each bias, correcting `:37`, `:105` and `:36` |
+  | P5-5 part 3, P5-6 | **operator's** | whether the headline and D418's magnitude survive, and the n_eff arithmetic — text a human reads |
+  | P5-9 | mine | sensitivity sweep at `--control-window-minutes 30/60/120` |
+
+  Nothing in P5 gates the 21:00Z deploy: nothing under `src/` imports
+  `booksmart.research`.
+
+- ⛔ **THE BASH TOOL IS DEAD IN THIS SESSION WINDOW. Use PowerShell for
+  everything.** Measured 2026-08-26 ~21:08Z: `echo "probe" && pwd` returns
+  **empty**, exit reported as success. The same shape the P5 reviewer hit. **The
+  failure mode is the dangerous one** — a `git commit` issued through it returned
+  no output and simply did not run, which reads as a silent success. It was caught
+  only because the follow-up `git log` was also empty and PowerShell showed the
+  file still modified. 🔑 **After any Bash call that returns nothing, re-verify the
+  effect in PowerShell before believing it happened.**
+
 ---
 
 ## 1. Authorities, and what this file is
