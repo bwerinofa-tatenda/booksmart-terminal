@@ -133,8 +133,24 @@ Verified to reproduce a4's set exactly. It also self-corrects when the Dockerfil
 which is the case that produced the AGENTS.md gap in the first place. Still run the unscoped control
 beside it, per the rule above; deriving the paths fixes defect 1 and cannot fix defect 2.
 
+✅ **Checked by a4 rather than assumed, because a derived list can over-report as easily as a
+transcribed one under-reports, and an alarm that fires for nothing gets ignored.** The derivation
+takes `scripts` whole, while `.dockerignore:21` excludes `scripts/_*` from the image, so a commit
+there would fire the check on a file that never ships. It cannot: **`.gitignore:66` excludes the same
+pattern**, so such a file never reaches `git log` at all. The two ignore files agree, and
+`.dockerignore:19` says they are meant to. No over-report, and nothing further to guard.
+
+⚠️ **One case the derivation does NOT self-correct, and it is the one that would matter: a
+multi-stage build.** `awk '{print $2}'` is correct only because this Dockerfile has a single `FROM`,
+no `ADD` and no `COPY --from=`, measured today. Add a builder stage and `$2` becomes `--from=builder`
+on that line, which silently contributes a garbage pathspec and drops a real one. Since a pathspec
+matching nothing does not error, the result is another confident zero. **If a `FROM` is ever added,
+re-derive from `$NF` and the fields before it, and re-run the unscoped control that day.**
+
 ⚠️ **`AGENTS.md` itself is NOT edited here.** It is doctrine, so the correction is the operator's to
-make; this row is the measurement, not the fix.
+make; this row is the measurement, not the fix. **Both sessions independently reached that same call
+and neither took it**, so it is genuinely open rather than dropped: the fix is one line, adding
+`alembic.ini` at `:484` or replacing that line with the derivation above.
 
 ---
 
