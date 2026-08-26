@@ -562,7 +562,21 @@ class Settings(BaseSettings):
     # A-D30: the heatmap column store is the only firehose-rate BYTEA table, so
     # it gets its own short retention rather than sharing the depth window.
     retention_heatmap_days: int = 7
-    db_growth_warn_gb_per_day: float = 2.0
+    # D428. Was 2.0, which sat BELOW this database's measured growth of 3.49
+    # GB/day, so the rate alarm fired on a healthy system continuously. Bracketed
+    # rather than guessed, and tests/test_monitoring.py pins both ends:
+    #
+    #   from below, a benign 6 h window reads up to 9.44 GB/day (3.49 baseline
+    #   plus the largest single movement measured, 1.4887 GB, which enters a 6 h
+    #   rate as 5.95);
+    #   from above, 294 GB free against the 21-day headroom alert makes 14.0
+    #   GB/day the rate that breaches it, and a threshold above that would stay
+    #   silent while days-to-full was already firing.
+    #
+    # 12.0 has margin on both sides. It is a coarse anomaly floor, not the
+    # capacity alarm: db.pgdata_days_to_full carries both terms and is what
+    # actually decides whether the disk is filling (D422).
+    db_growth_warn_gb_per_day: float = 12.0
 
     # The episode log's circuit breaker (P2.4). ON by default, which is the
     # design rather than an oversight: the layer publishes nothing and reaches

@@ -492,7 +492,7 @@ class MonitoringService:
         options_feed=None,
         recorder=None,
         batch_writer=None,
-        db_growth_warn_gb_per_day: float = 2.0,
+        db_growth_warn_gb_per_day: float = 12.0,  # D428, derivation in config.py
         instrument: str | None = None,
     ) -> None:
         self._bot = bot

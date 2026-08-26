@@ -1230,6 +1230,25 @@ class TestMonitoringService:
         assert bot.broadcast_monitoring.call_count == 1
         assert "WARNING" in bot.broadcast_monitoring.call_args[0][0].text
 
+    def test_pgdata_growth_default_matches_the_shipped_setting(self):
+        """The two defaults must agree, because only one of them ships.
+
+        main.py passes settings.db_growth_warn_gb_per_day into the service, so
+        Settings is the value production runs on and the constructor default is
+        reached only by direct construction, which is what these tests do. The
+        bracket tests above therefore pin the constructor and would not notice
+        Settings drifting away from it. Found by mutating config.py alone and
+        watching the suite stay green.
+        """
+        import inspect
+
+        from booksmart.config import Settings
+
+        ctor_default = inspect.signature(MonitoringService.__init__).parameters[
+            "db_growth_warn_gb_per_day"
+        ].default
+        assert ctor_default == Settings.model_fields["db_growth_warn_gb_per_day"].default
+
     @pytest.mark.asyncio
     async def test_pgdata_growth_gauge_measures_over_baseline_window(self):
         svc, _, registry = self._make_service()
