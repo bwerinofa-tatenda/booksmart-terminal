@@ -114,6 +114,34 @@
      📌 **Re-run form, unchanged:** both legs in one shell at a pinned sha, HEAD printed before
      and after unconditionally, and a scoped diff over the eight paths deciding whether a
      movement matters.
+
+     ✅ **FRONTEND LEG RE-RUN AND GREEN, 2026-08-26 21:12Z, all four arms in one shell.** In at
+     `d07f3ea3`: `npm run typecheck` rc=0, `npm run check:no-legacy-client` **CLEAN** rc=0, scoped
+     `npx eslint src/services/ws src/features/heatmap src/app src/products` rc=0 and silent,
+     `npx vitest run` **148 files / 1655 tests passed**, rc=0, 196.60 s. The count matches the
+     previous green exactly, which is what says no frontend test appeared or vanished under it.
+     📌 **HEAD moved during the leg, `d07f3ea3` out at `ee8f9a8c`, and the leg STANDS** by the
+     scoped-diff rule: `git log d07f3ea3..ee8f9a8c -- frontend/` is **empty** and
+     `git status --porcelain -- frontend/` is empty, so it certifies both shas. The movement was
+     a peer's P5 work under `scripts/` and `tests/`.
+     ⏳ **PYTHON LEG IS RUNNING AS A BACKGROUND JOB AT THIS MOMENT.** Logged here because a
+     running job is the one kind of state an interruption destroys with no trace in git.
+     - **Report path:** `<scratchpad>/gate-python.txt`, and the harness copy at
+       `<session tasks>/bu9p7kcp4.output`.
+     - **Pinned at:** `ee8f9a8c`, with `git status --porcelain` measured **clean for all eight
+       paths** immediately before the start. That is the first time this stretch the tree was
+       pinnable: minutes earlier a peer had `scripts/score_episode_outcomes.py`, its test, and a
+       live `.tmp.16088.` file uncommitted, which would have made a red uninterpretable.
+     - **Scope:** `PYTHONPATH=src python -m pytest tests -q`, then
+       `python -m ruff check --no-cache src scripts tests`. The `--no-cache` is not tidiness; the
+       bare form silently voids this gate on an mtime-keyed cache.
+     - **Did it leave anything behind:** `Get-Content <report> -Tail 20`, looking for the
+       `PYTEST_EXIT=` and `RUFF_EXIT=` lines the job writes itself. Their absence means it died
+       mid-flight rather than reporting.
+     ⚠️ **How to read a RED, decided before seeing one.** `1a45dbb0` `test(p5): pin the branch
+     every published number comes out of` landed in the gap and is a peer's, so a failure confined
+     to `tests/episodes/` or `tests/scripts/test_score_episode_outcomes.py` is theirs and possibly
+     a deliberate red-first state. Anything outside those paths is mine.
   3. ✅ **CLOSED 2026-08-26 AS D426, on the operator's "go ahead with de10". THE BAND STAYS AT
      1024 AND NOTHING MOVES**, so step 3.3a's 1024 re-derive threshold and step 3.3c's 2400 x 2048
      texture are safe to write tests against. This item's own framing was wrong in a way worth
