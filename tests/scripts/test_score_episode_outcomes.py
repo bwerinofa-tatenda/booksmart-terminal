@@ -93,6 +93,20 @@ def test_a_window_with_an_interior_hole_is_not_complete():
     assert complete is False, f"{len(window)} bars spanning a 10-minute hole"
 
 
+def test_a_window_that_starts_on_the_far_side_of_a_gap_is_not_complete():
+    """The hole's other position, and contiguity alone cannot see it. Here the
+    missing minutes sit immediately after the resolution, so the bars that come
+    back ARE consecutive and they DO reach the horizon; what is missing is the
+    quarter hour right after the episode resolved, which is the part of the
+    window it has most to say about."""
+    series = _bars(list(range(31)) + list(range(45, 121)))  # 31..44 missing
+    _, window, complete = S.forward_window(
+        series, _stamps(series), T0 + timedelta(minutes=30, seconds=20), HORIZON
+    )
+    assert window and window[0].at == T0 + timedelta(minutes=45)
+    assert complete is False
+
+
 def test_a_window_that_runs_off_the_end_of_the_series_is_not_complete():
     series = _bars(list(range(61)))
     _, _, complete = S.forward_window(
@@ -130,6 +144,20 @@ def test_the_control_window_is_the_same_length_as_the_episodes():
     control_at_30 = S.control_window(series, _stamps(series), 30, HORIZON)
     assert len(control_at_30) == len(episode_window)
     assert samples[("GCZ6", "LONG")], "the control produced no samples at all"
+
+
+def test_an_episode_resolving_on_a_stamp_gets_the_control_s_window_exactly():
+    """The other half of F3, and the arm above cannot see it. That one holds
+    the episode off a stamp, where the two rules already agree; the bias is
+    born on the boundary itself. An episode CAN resolve on a stamp, and when it
+    does it must get the same interval as the control minute standing there, or
+    the two rules differ on exactly the rows where they are compared."""
+    series = _bars(list(range(241)))
+    stamps = _stamps(series)
+    _, window, _ = S.forward_window(series, stamps, T0 + timedelta(minutes=30), HORIZON)
+    assert [b.at for b in window] == [
+        b.at for b in S.control_window(series, stamps, 30, HORIZON)
+    ]
 
 
 def test_the_control_skips_a_minute_whose_window_has_an_interior_hole():
@@ -226,3 +254,36 @@ def test_the_expected_rate_uses_the_side_the_row_was_scored_on():
     counted = S.tally(scored, S.keyed(lambda e: e.episode_type), samples, HORIZON)
     ((_, (_, _, _, expected)),) = counted.items()
     assert expected == 0.0, "credited against the LONG baseline for a SHORT row"
+
+
+# ── The report itself, which is the only thing anybody reads ─────────────────
+
+
+def test_the_report_splits_by_verdict_and_reports_expired_apart(monkeypatch, capsys):
+    """The tables are where the split has to survive, and printing is the one
+    path with nothing else pinning it. A verdict column on every table and an
+    EXPIRED section under them is the whole shape of the F1 fix as a reader
+    meets it; the arms above only prove the counts underneath are separable."""
+    series = _bars(list(range(241)))
+    episodes = [
+        _episode(id=1, verdict="PROMOTED"),
+        _episode(id=2, verdict="INVALIDATED"),
+        _episode(id=3, verdict="EXPIRED"),
+    ]
+    monkeypatch.setattr(S, "load", lambda: (episodes, {"GCZ6": series}))
+    monkeypatch.setattr(sys, "argv", ["score_episode_outcomes.py"])
+    S.main()
+
+    out = capsys.readouterr().out
+    tables = out.split("\n## ")
+    scored_tables = [t for t in tables if t.startswith(("By ", "The 5.5"))]
+    assert len(scored_tables) == 4, [t.splitlines()[0] for t in tables]
+    for section in scored_tables:
+        header = next(ln for ln in section.splitlines() if ln.startswith("| "))
+        assert "verdict" in header, section
+        assert "EXPIRED" not in section, section
+
+    (held_out,) = [t for t in tables if t.startswith("EXPIRED, held out")]
+    header = next(ln for ln in held_out.splitlines() if ln.startswith("| "))
+    assert "lift" not in header, header
+    assert "BREAK_ACCEPT" in held_out

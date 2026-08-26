@@ -10,6 +10,14 @@ nothing, its hit rate equals the baseline's; without the baseline printed beside
 it, any hit rate at all reads as a result. This is DE-9's method, and it is the
 reason that phase's forward numbers survived.
 
+**Every table is split by verdict, and that is not a refinement.** ``side`` is
+fixed when a candidate opens and rides onto the row unchanged whatever the
+verdict, so a PROMOTED long and an INVALIDATED long are the same two letters
+and opposite claims. Pooled, a negative lift is the expected reading of the
+mixture even for a detector working perfectly, and nothing downstream can
+separate them again. EXPIRED makes no claim about direction at all and is held
+out of the scored tables entirely, counted on its own at the end.
+
 Run from the host. Postgres publishes no host port here (the caddy overlay
 clears it), so every query goes through ``docker compose exec``.
 
@@ -24,7 +32,7 @@ import csv
 import io
 import subprocess
 import sys
-from bisect import bisect_left, bisect_right
+from bisect import bisect_right
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -139,22 +147,57 @@ def load() -> tuple[list[Episode], dict[str, list[Bar]]]:
     return episodes, dict(bars)
 
 
+BAR = timedelta(minutes=1)
+"""The tape's bar interval. ``public.minute_bars`` is one row a minute.
+
+Named rather than inferred from the series, because the completeness rule below
+counts bars against elapsed time and the series it is handed is exactly the one
+suspected of having holes in it.
+"""
+
+
+def _window_complete(window: list[Bar], at: datetime, horizon: timedelta) -> bool:
+    """Whether ``window`` really covers the interval ``(at, at + horizon]``.
+
+    Three things have to hold, and the rule this replaces tested none of them.
+    It asked whether the LAST stamp of the whole series reached the horizon,
+    which is a fact about the end of the data and says nothing about the hour
+    in question. On tape with interior holes, and that is the tape the
+    published run scored, a window opens, steps over a missing hour and comes
+    back with a handful of bars an hour later. ``series[start:end]`` returns
+    those bars silently and the episode is scored MISS, which is absent tape
+    read as flat tape.
+
+    The three: the bars are consecutive, the first one arrives immediately
+    after ``at`` rather than on the far side of a gap, and the last one is
+    close enough to the horizon that no whole bar is missing off the end.
+    """
+    if not window:
+        return False
+    first, last = window[0].at, window[-1].at
+    contiguous = last - first == (len(window) - 1) * BAR
+    starts_immediately = first - at <= BAR
+    reaches_horizon = last + BAR >= at + horizon
+    return contiguous and starts_immediately and reaches_horizon
+
+
 def forward_window(
     series: list[Bar], stamps: list[datetime], at: datetime, horizon: timedelta
 ) -> tuple[float | None, list[Bar], bool]:
-    """The reference price, the bars ahead of it, and whether they run out.
+    """The reference price, the bars ahead of it, and whether they cover it.
 
     The reference is the close of the bar containing ``at``. The window is
     strictly after it, so the bar the episode resolved inside cannot be scored
-    as its own outcome.
+    as its own outcome, and it runs to the horizon inclusive: the interval is
+    the half-open ``(at, at + horizon]``, which is the same interval
+    ``control_window`` uses.
     """
     prior = bisect_right(stamps, at) - 1
     if prior < 0:
         return None, [], False
     start = bisect_right(stamps, at)
-    end = bisect_left(stamps, at + horizon)
-    complete = bool(stamps) and stamps[-1] >= at + horizon
-    return series[prior].close, series[start:end], complete
+    window = series[start : bisect_right(stamps, at + horizon)]
+    return series[prior].close, window, _window_complete(window, at, horizon)
 
 
 def score_all(
@@ -188,17 +231,41 @@ def score_all(
     return scored
 
 
+def control_window(
+    series: list[Bar], stamps: list[datetime], index: int, horizon: timedelta
+) -> list[Bar]:
+    """The bars a control minute is scored over, under the episode's own rule.
+
+    Separate from ``forward_window`` only because the reference here is a bar
+    rather than an instant, and it must produce the same interval or the
+    control is not a control. A control reference sits exactly ON a stamp where
+    an episode's almost never does, so a rule keyed on ``bisect_left`` hands
+    the control one bar fewer than the episodes it is the baseline for, and
+    every lift in every table carries the difference as a positive bias.
+    """
+    return series[index + 1 : bisect_right(stamps, series[index].at + horizon)]
+
+
 def control_samples(
     bars: dict[str, list[Bar]],
     horizon: timedelta,
     lo: datetime,
     hi: datetime,
+    *,
+    pad: timedelta = timedelta(0),
 ) -> dict[tuple[str, str], list[tuple[datetime, bool]]]:
     """One entry per minute of the window: would an episode here have hit?
 
     This is the hit rate of no information, kept per minute rather than
     collapsed to one number, so ``local_rate`` can read the neighbourhood an
     episode actually stood in.
+
+    ``pad`` widens the minutes sampled beyond the episode span on both sides,
+    and it wants to be the neighbourhood radius. Without it an episode
+    resolving in the first minute of the sample is scored against control
+    minutes that all lie AFTER it, and one resolving in the last minute against
+    minutes that all lie before, with nothing in the output saying so. The bars
+    are already loaded: ``load`` pads two hours back and four forward.
     """
     out: dict[tuple[str, str], list[tuple[datetime, bool]]] = {}
     for instrument, series in bars.items():
@@ -207,11 +274,10 @@ def control_samples(
         for side in ("LONG", "SHORT"):
             samples: list[tuple[datetime, bool]] = []
             for index, bar in enumerate(series):
-                if not (lo <= bar.at <= hi):
+                if not (lo - pad <= bar.at <= hi + pad):
                     continue
-                end = bisect_left(stamps, bar.at + horizon)
-                window = series[index + 1 : end]
-                if not window or stamps[-1] < bar.at + horizon:
+                window = control_window(series, stamps, index, horizon)
+                if not _window_complete(window, bar.at, horizon):
                     continue
                 if side == "LONG":
                     excursion = max(b.high for b in window) - bar.close
@@ -240,11 +306,56 @@ def table(rows: list[list[str]], headers: list[str]) -> str:
     return "\n".join([line, rule, *body])
 
 
+@dataclass(frozen=True)
+class VerdictKey:
+    """A bucket, and the verdict of the rows in it. Never one without the other.
+
+    ``side`` is fixed when a candidate OPENS and rides onto the row unchanged
+    whatever the verdict, so a PROMOTED long and an INVALIDATED long are the
+    same two letters and opposite claims: the first says the long case was
+    confirmed, the second says a rule said no to it. Pooled into one bucket,
+    a negative lift is the EXPECTED reading of the mixture even for a detector
+    working perfectly, and there is no way back to the two numbers afterwards.
+    """
+
+    verdict: str
+    key: tuple[str, ...]
+
+
+def keyed(fn):
+    """Wrap a key function so every bucket it makes carries the verdict too.
+
+    A scalar key becomes a one-tuple, so every bucket prints as a row of cells
+    whatever the caller returned.
+    """
+
+    def wrapped(episode: Episode) -> VerdictKey:
+        raw = fn(episode)
+        return VerdictKey(episode.verdict, raw if isinstance(raw, tuple) else (raw,))
+
+    return wrapped
+
+
+DIRECTIONAL = ("PROMOTED", "INVALIDATED")
+"""The verdicts that make a claim about direction. EXPIRED is not one.
+
+EXPIRED is the pattern's own deadline passing with nothing decided, and
+``ledger.py`` files it as no evidence at all rather than as weak evidence.
+Asking whether price then moved ``side`` is asking a question the row does not
+answer, so those rows are counted and reported on their own rather than mixed
+into a hit rate.
+"""
+
+
+def is_directional(verdict: str) -> bool:
+    return verdict in DIRECTIONAL
+
+
 def tally(
     scored: list[tuple[Episode, object]],
     key,
     samples: dict[tuple[str, str], list[tuple[datetime, bool]]],
-    control_window: timedelta,
+    neighbourhood: timedelta,
 ) -> dict[object, tuple[int, int, int, float]]:
     """Hits, misses, unscorables and EXPECTED hits per key.
 
@@ -258,6 +369,15 @@ def tally(
 
     An episode with no control minutes near it is counted UNSCORABLE rather
     than scored against nothing.
+
+    The control is looked up on the side the row was SCORED on, which is the
+    row's own side for every verdict. An INVALIDATED long stays a long here:
+    ``ledger.observe`` files its negative weight into ``_case(event.side)``,
+    the episode's own case, so what the ledger asserts is that the long case is
+    weaker and not that the short case is stronger. Scoring it against the
+    short side would test a symmetry the ledger declines to make. What changes
+    for an INVALIDATED row is the READING, not the side: a lift below the
+    baseline is the detector working.
     """
     out: dict[object, list[float]] = defaultdict(lambda: [0, 0, 0, 0.0])
     for episode, score in scored:
@@ -268,7 +388,7 @@ def tally(
             else local_rate(
                 samples.get((episode.instrument, episode.side), []),
                 episode.resolved_at,
-                control_window,
+                neighbourhood,
             )
         )
         if score is None or expected is None or score.outcome is OutcomeVerdict.UNSCORABLE:
@@ -295,7 +415,7 @@ def main() -> None:
     parser.add_argument("--control-window-minutes", type=int, default=60)
     args = parser.parse_args()
     horizon = timedelta(minutes=args.horizon_minutes)
-    control_window = timedelta(minutes=args.control_window_minutes)
+    neighbourhood = timedelta(minutes=args.control_window_minutes)
 
     episodes, bars = load()
     lo = min(e.resolved_at for e in episodes)
@@ -307,7 +427,7 @@ def main() -> None:
     print("targets:  " + ", ".join(f"{i} T3={t3_distance(i):g}" for i in sorted(bars)))
 
     print("\n## Control: the hit rate of no information\n")
-    samples = control_samples(bars, horizon, lo, hi)
+    samples = control_samples(bars, horizon, lo, hi, pad=neighbourhood)
     rows = [
         [inst, side, str(len(s)), str(sum(h for _, h in s)), rate(sum(h for _, h in s), len(s))]
         for (inst, side), s in sorted(samples.items())
@@ -315,57 +435,94 @@ def main() -> None:
     print(table(rows, ["instrument", "side", "minutes", "hits", "rate"]))
     print(
         "\nSession-wide, shown for context only. Every lift below is against"
-        f" the +/-{args.control_window_minutes} min neighbourhood of the episode instead."
+        f" the +/-{args.control_window_minutes} min neighbourhood of the episode instead,"
+        f"\nand the minutes sampled run {args.control_window_minutes} min past each end of"
+        " the episode span so that neighbourhood is two-sided throughout."
     )
 
     scored = score_all(episodes, bars, horizon)
 
-    def emit(title: str, key, headers: list[str], cells):
-        """One table, biggest bucket first, with its lift over the control."""
-        counted = tally(scored, key, samples, control_window)
+    def emit(title: str, key, headers: list[str], verdicts=DIRECTIONAL):
+        """One table, biggest bucket first, with its lift over the control.
+
+        Split by verdict, always. Every row says which claim it is counting.
+        """
+        counted = tally(scored, keyed(key), samples, neighbourhood)
+        shown = [kv for kv in counted.items() if kv[0].verdict in verdicts]
         ranked = sorted(
-            counted.items(), key=lambda kv: (-(kv[1][0] + kv[1][1]), cells(kv[0]))
+            shown, key=lambda kv: (-(kv[1][0] + kv[1][1]), kv[0].verdict, kv[0].key)
         )
         rows = [
-            [*cells(k), str(h + m), str(h), str(u), rate(h, h + m), lift(h, h + m, x)]
+            [
+                *k.key,
+                k.verdict,
+                str(h + m),
+                str(h),
+                str(u),
+                rate(h, h + m),
+                lift(h, h + m, x),
+            ]
             for k, (h, m, u, x) in ranked
         ]
         print(f"\n{title}\n")
-        print(table(rows, [*headers, "scored", "hit", "unscorable", "rate", "lift"]))
+        print(
+            table(
+                rows,
+                [*headers, "verdict", "scored", "hit", "unscorable", "rate", "lift"],
+            )
+        )
         return counted
 
-    emit(
-        "## By instrument",
-        lambda e: (e.instrument, e.side),
-        ["instrument", "side"],
-        lambda k: k,
-    )
-    emit(
-        "## By episode type",
-        lambda e: e.episode_type,
-        ["episode type"],
-        lambda k: (k,),
-    )
-    emit(
-        "## By type and side",
-        lambda e: (e.episode_type, e.side),
-        ["episode type", "side"],
-        lambda k: k,
-    )
-    matrix = emit(
-        "## The 5.5 matrix",
-        lambda e: cell_key(
+    keys: list[tuple[str, object, list[str]]] = [
+        ("## By instrument", lambda e: (e.instrument, e.side), ["instrument", "side"]),
+        ("## By episode type", lambda e: e.episode_type, ["episode type"]),
+        (
+            "## By type and side",
+            lambda e: (e.episode_type, e.side),
+            ["episode type", "side"],
+        ),
+    ]
+    for title, key, headers in keys:
+        emit(title, key, headers)
+
+    def matrix_key(e: Episode) -> tuple[str, ...]:
+        cell = cell_key(
             episode_type=e.episode_type,
             confirmed_regime=e.confirmed_regime,
             session_bucket=e.session_bucket,
             value_position=None,
-        ),
-        ["type", "regime", "session", "value"],
-        lambda k: (k.episode_type, k.regime, k.session, k.value_position),
+        )
+        return (cell.episode_type, cell.regime, cell.session, cell.value_position)
+
+    matrix = emit(
+        "## The 5.5 matrix", matrix_key, ["type", "regime", "session", "value"]
     )
-    populated = sum(1 for v in matrix.values() if v[0] + v[1])
-    print(f"\ncells: {len(matrix)}, of which scored: {populated}")
+    directional = {k: v for k, v in matrix.items() if is_directional(k.verdict)}
+    populated = sum(1 for v in directional.values() if v[0] + v[1])
+    print(f"\ncells: {len(directional)}, of which scored: {populated}")
     print("lift is observed minus baseline-expected, in points of hit rate.")
+    print(
+        "Read a PROMOTED row the usual way: positive lift is the detector"
+        " carrying information.\nRead an INVALIDATED row inverted. The row is"
+        " scored on the side the candidate opened\non, and the verdict says a"
+        " rule refused it, so lift BELOW the baseline is the refusal\nhaving"
+        " been right. The two must never be added together."
+    )
+
+    print("\n## EXPIRED, held out of every table above\n")
+    expired = tally(scored, keyed(lambda e: (e.instrument, e.episode_type)), samples, neighbourhood)
+    rows = [
+        [*k.key, str(h + m + u), str(h), str(m), str(u)]
+        for k, (h, m, u, _) in sorted(expired.items(), key=lambda kv: kv[0].key)
+        if not is_directional(k.verdict)
+    ]
+    print(table(rows, ["instrument", "episode type", "episodes", "hit", "miss", "unscorable"]))
+    print(
+        "\nThe deadline passing with nothing decided. Counted, not scored: the"
+        " hit and miss\ncolumns are what price did afterwards, and the row makes"
+        " no claim that it should have\ndone either. No lift column, because"
+        " there is no claim for a baseline to beat."
+    )
 
 
 if __name__ == "__main__":
