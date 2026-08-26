@@ -518,6 +518,15 @@ def neighbourhood_widths(
     The reach is the narrowest rather than the mean on purpose. One episode
     scored against half a window is what a reader needs to know about, and an
     average over a bucket where the rest were fine hides exactly that.
+
+    ``truncated`` carries one bar of tolerance, the same slack and the same
+    reason as ``_window_complete``'s ``+ BAR``. Bars sit on minute boundaries
+    and episodes do not, so an episode resolving mid-minute cannot reach a bar
+    a full window away on both sides and is short by the resolution offset
+    before any tape is missing. Without the tolerance the column fired on 290
+    of the 290 rows reaching a lift, where 21 were genuinely short; the median
+    shortfall was under 7 seconds. A column that flags the whole population is
+    not a diagnostic, and it is worse than none: it reads as an alarm.
     """
     out: dict[tuple[str, str], list] = {}
     for episode, score in scored:
@@ -532,7 +541,7 @@ def neighbourhood_widths(
         row[0] += 1
         row[1] = min(row[1], back)
         row[2] = min(row[2], forward)
-        row[3] += back < neighbourhood or forward < neighbourhood
+        row[3] += back < neighbourhood - BAR or forward < neighbourhood - BAR
     return {k: (v[0], v[1], v[2], v[3]) for k, v in out.items()}
 
 
