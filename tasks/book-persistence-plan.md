@@ -678,8 +678,59 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       and is committed at 5e2ab75. This block is the live progress log again; the dispatch table in
       docs/implementation-order-2026-08-15.md is the dispatch record only.
 
-      ▶ **CURRENT STATE, 2026-08-25 ABOUT 20:15Z. THIS PARAGRAPH SUPERSEDES THE 08-21 ONE BELOW AND
-      IS THE ONE TO READ FIRST.** Everything under it is history.
+      ▶ **CURRENT STATE, 2026-08-26 ABOUT 06:40Z. THIS PARAGRAPH SUPERSEDES THE 08-25 AND 08-21 ONES
+      BELOW AND IS THE ONE TO READ FIRST.** Everything under it is history.
+      🔻 **NOTHING OF MINE IS RUNNING.** No subagent, no gate, no background job and no scheduled
+      task, so there is no report path to recover and nothing was dispatched this turn. What IS
+      outstanding is two things owned by other people, both named below.
+      ✅ **ROW 9b IS COMPLETE. THE COLUMN STORE IS ON FOR ALL THREE PRODUCTS.** The hold described in
+      the 08-25 paragraph below was checked and found spent. `HEATMAP_STORE_ENABLED: "true"` is now
+      set on all three services in `docker-compose.yml` at `:53`, `:129` and `:188`, committed at
+      `2caa96c9`, and the stack was recreated with the two-file command at **2026-08-26T05:32:12Z**.
+      **Verified three ways rather than one**: a flag read-back showing one variable moved on each
+      product, boot logs carrying no `heatmap.store_inert` and no traceback with the recorder
+      connected, and DB rows showing ESU6 and NQU6 writing on the five-tier cascade at the exact 4:1
+      per-tier ratios the 1/4/16/64/256 s design predicts.
+      🔧 **AND THE VERIFICATION FOUND A REAL DEFECT IN THE SAMPLER, WHICH IS FIXED. D419.** GC's
+      stored columns were stamped **11m14s in the past**, constant across three samples minutes
+      apart. Root cause: `ColumnSampler.run()` read the wall clock exactly once and then advanced its
+      grid by monotonic sleeps alone, so a host suspend leaves the grid permanently behind. GC pid 1
+      reported **674.56 s** of monotonic-versus-wall divergence, which is 00:11:14 and agrees with
+      the measured lag to the second. Six causes were ruled out first and are recorded in D419. Red
+      test committed alone at `9e0b243f`, fix at `96e81429`, decision row at `7ab25337`.
+      ⚠️ **THE FAILURE MODE IS WHY NOBODY SAW IT AND IS WORTH CARRYING FORWARD:** it is a silent
+      uniform MIS-STAMP, not a gap. Columns keep arriving on cadence and are simply all dated in the
+      past, so nothing counts short, no gap detector fires, and row 9a's harvest would have measured
+      the right volume against the wrong timestamps.
+      ⏳ **THE FIX IS NOT DEPLOYED. IT IS PYTHON IN THE IMAGE, SO IT NEEDS A REBUILD**, exactly like
+      step 12's D309 fix. Before starting it: check DNS resolution on the host and read `free -m`
+      **from inside the VM** rather than the Windows host, because a peer reported a live resolver
+      problem that "will bite a build" and separately measured a deploy succeeding at 574 MB host
+      free while the VM had 4,737 MB of 10,954 available.
+      🤝 **TWO COORDINATION COMMITMENTS MADE TO `booksmart-terminal-9b`, AND THEY BIND THE DEPLOY
+      WINDOW.** Message that session before starting the rebuild. Target before **09:00Z**; if it
+      slips past **11:30Z**, hold until after **17:30Z** rather than land inside 12:20-17:30Z.
+      🛑 **ONE SUITE FAILURE IS OPEN AND IT IS NOT MINE, SO IT IS NOT FIXED.** The full run is
+      **1 failed, 6,860 passed, 27 skipped**, and the failure is
+      `tests/episodes/test_episode_runner.py::test_the_episode_layer_imports_no_delivery_path` on the
+      import at `src/booksmart/episodes/outcomes.py:35-36`. `git log -S` traces that import to a
+      peer's P5 commit `114b2212` at **2026-08-26T05:29:29Z**, landed while I was working. My working
+      tree touched only the two heatmap files. The STOP condition on a test that was already failing
+      applies; it is reported to the owner and left alone.
+      🛑 **A 37-HOUR RUNAWAY QUERY IS STILL ALIVE AND IS DELIBERATELY NOT KILLED.** pid **667400**, a
+      `psql` backend started **2026-08-24T16:19:39Z**, running a `delta_metrics` percentile query
+      whose `CROSS JOIN LATERAL` re-scans its own CTE per row. `booksmart-terminal-9b` disowned it
+      and named `bias-ledger-accumulator` as the likely owner. Waiting on that session's answer. **Do
+      not cancel it without the owner's word or the operator's.**
+      📍 **ROW 9w CANNOT BE COMPLETED THIS SESSION AT ALL, AND THAT IS A DATE, NOT A DECISION.** It
+      needs the Saturday maintenance window, which is **2026-08-29**. So "the plan is complete" is
+      not reachable today and must be reported as such rather than glossed.
+      ⛔ **DO NOT PUSH**, and ⛔ **DO NOT START PHASE 3 OR STEP 3.0** of
+      `tasks/heatmap-phase-2-2026-08-21.md`. Both standing operator instructions, unchanged, and both
+      restated in full in the 08-25 paragraph immediately below.
+
+      ▶ **CURRENT STATE, 2026-08-25 ABOUT 20:15Z. SUPERSEDED BY THE 08-26 PARAGRAPH ABOVE; kept
+      because its hold and its check are the history of how row 9b came to be released.**
       🔻 **NOTHING OF MINE IS RUNNING.** No subagent, no gate, no background job, and no scheduled
       task, so there is no report path to recover and nothing was dispatched this turn. The
       `bnnol6nf8` watch named in the 08-21 paragraph is long finished.
@@ -7642,7 +7693,7 @@ them A3 had five open findings against it.
 | 8 | **C3 step 14**, harvest D7's seeded geometry into the feasibility doc and the ledger | **RELEASED** | `high` | step 6a |
 | 9 | **A4 steps 1 to 4**, wire in per A-D28, compose plumbing, deploy with the flag false everywhere | CONTESTED | `xhigh` | **the releasing gate (A-D33)**, then steps 6b, **7w**, 7g. ⚠️ rev 7 re-points this from step 7 to step 7w, which is where the `Settings` fields A4 reads now live (F3) |
 | 9a | **A4 step 5**, turn it on for one product. ⚠️ **Rev 6 replaces this row's blocker.** It named **O3**, which closed as **A-D30**; the surviving blocker is the thing A-D30 gates it on, which is C2 at row 5. Rev 4's point still holds: this is the only A4 step the activation ruling ever touched, and rev 3's single row 9 made it look like a blocker on the code as well | CONTESTED | `xhigh` | **step 5 (C2) PASSING**, then step 9, and **row 8** if the C2 gate passed. ⚠️ **Rev 7 corrects "step 8 where it exists"** (gate 5 minor **F18**): every other referent in this column is a schedule row, but "step 8" collides with A3 step 8 and A4 has no step 8 at all, so the phrase read as a phase step that does not exist. The referent is **schedule row 8**, C3 step 14's harvest into `docs/heatmap-feasibility.md`, which A-D30 requires be read before the turn-on; "where it exists" meant "if the C2 gate passed, since row 8 descends from row 6a" |
-| 9b | **A4 step 6**, the other two products, then the 24-hour harvest of the size **and the compression ratio**. ✅ **THE HARVEST HALF IS DONE, 2026-08-25, on GC**, and it is the half that carried the deliverable: §72's model confirmed to within 1% on both terms, columnar compression **4.43x** against a per-row TOAST ratio of 0.999, and A-D21's headroom restored to **about 2.0 GiB against 8 GiB** where §72 left it at 6.365. `docs/heatmap-feasibility.md` §74, **D410**. ⚖️ **The turn-on half is recommended and UNAPPLIED**: a peer recreated all three containers at 18:13:40Z arming NQ's phase-2 live tail, so flipping NQ now lands inside another session's deploy validation | **HARVEST DONE**, turn-on unapplied | `xhigh` | step 9a |
+| 9b | **A4 step 6**, the other two products, then the 24-hour harvest of the size **and the compression ratio**. ✅ **THE HARVEST HALF IS DONE, 2026-08-25, on GC**, and it is the half that carried the deliverable: §72's model confirmed to within 1% on both terms, columnar compression **4.43x** against a per-row TOAST ratio of 0.999, and A-D21's headroom restored to **about 2.0 GiB against 8 GiB** where §72 left it at 6.365. `docs/heatmap-feasibility.md` §74, **D410**. ✅ **THE TURN-ON HALF IS NOW DONE TOO, 2026-08-26.** The hold below was checked and found spent. `HEATMAP_STORE_ENABLED: "true"` on all three services at `docker-compose.yml:53`, `:129` and `:188`, `2caa96c9`, recreated 05:32:12Z with the two-file command; verified by flag read-back, by boot logs carrying no `heatmap.store_inert`, and by ESU6 and NQU6 rows landing on the five-tier cascade at exact 4:1 ratios. 🔧 **And the verification found a real defect: GC's columns were stamped 11m14s in the past because the sampler read the wall clock once and then ran on monotonic sleeps alone. Fixed, `9e0b243f` red and `96e81429` green, D419, NOT YET DEPLOYED because it is Python in the image.** ⚖️ *The hold this row used to carry, kept as history:* a peer recreated all three containers at 18:13:40Z arming NQ's phase-2 live tail, so flipping NQ then would have landed inside another session's deploy validation | **DONE**, sampler fix awaiting rebuild | `xhigh` | step 9a |
 | 9w | **A4 step 7**, the weekend test (success criterion 9) | CONTESTED | `high` | step 9b, and a Saturday |
 | 10 | **A5**, the read path plus the deflate observation | CONTESTED | `high` | **the releasing gate (A-D33)**, then steps 7w, **9**. ⚠️ **Rev 7 decouples this row from 9b** (gate 5 F11's second half). A5 is the server-side read path; it needs the schema (7m), the settings (7w) and the wiring (9), and it does **not** need the store switched on in production, because it is developed and tested against fixtures. Leaving it behind 9b made the entire frontend chain, rows 10, 11 and 12, hostage to the C2 gate passing, which is a reach A-D30 explicitly declined: that decision gates the **turn-on** and says so in one sentence, *"it blocks A4 step 5 only"* |
 | 11 | **A6**, the TypeScript decoder and the join | CONTESTED | `high` | **the releasing gate (A-D33)**, then steps 3p, 10 |
