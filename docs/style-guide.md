@@ -183,9 +183,30 @@ cause. That misreading cost a session one wrong hypothesis and two probe rounds.
 **Wrap the identifier in a code span.** Vale ignores the `code` scope by default, so
 `` ### `Q-ABS.1` How to weigh a rejection `` passes where the bare form does not, and the same
 applies to a state name or a work-item id sitting in a heading. This is the honest fix rather than a
-workaround, since these are identifiers and the markup now says so. Putting the id in brackets at
-the end of the heading also passes, and a colon after it does not. Prefer the vocabulary over either
-when the term is a real word the project owns; reach here when it is an id.
+workaround, since these are identifiers and the markup now says so. Prefer the vocabulary over
+backticks when the term is a real word the project owns; reach here when it is an id.
+
+⚠️ **The sentence that used to close this section, "putting the id in brackets at the end of the
+heading also passes, and a colon after it does not", is FALSE as a general rule and is removed.
+Re-measured 2026-08-26.** `### Refuted on its own control [DE-31, D421]` fails, and so does the
+same heading with the ids in parentheses. What made the original observation look like a rule about
+brackets is the second mechanism below, which nothing here had noticed.
+
+**There are TWO mechanisms, and only one of them is about the token.** `Google.Headings` extends
+Vale's `capitalization` check, which scores a heading as the fraction of its words that conform and
+passes it at **0.80 or better**. So a heading tolerates roughly **one non-conforming token per five
+words**, and the identical id passes in a long heading and fails in a short one. Bisected that day
+on `DE-31`, with everything else lowercase: four words fail (0.75), five words pass (0.80), six pass
+(0.83); with two ids, five words fail (0.60), ten pass (0.80), eleven pass (0.82).
+
+**That is what makes the rule feel arbitrary, and it is the half you can predict.** The token half
+is real as well and stays unpredictable: at the same seven-word length,
+`Q-LIQ.1 Weights for the five marker states` passes while
+`Q-DLT.1 Which timeframes to trust for divergence` fails, and in a matched pair
+`Aaa bbb ccc LIQ` passes where `Aaa bbb ccc ABS` fails. So some all-caps tokens are counted as
+violations and some are not, `ABS` and `DLT` among the first group and `LIQ` and `SVI` among the
+second, with no rule for it visible from outside the tool. **Do not reason from one heading that
+passed.** Backtick the id and the question does not arise.
 
 ### Terms Google would flag and we keep
 
@@ -201,6 +222,12 @@ when the term is a real word the project owns; reach here when it is an id.
   term the project owns and not an identifier: it names a panel in the terminal, a Telegram thread
   and a whole family of indicators. Probed before it was adopted, since the tool's own limits are
   not readable from outside it: the alert stands with the term absent and clears with it present.
+- **"STATUS"**, added 2026-08-26. `AGENTS.md` requires every multi-step task to carry a `STATUS`
+  block at the top of its spec file, so `## STATUS` is a **standing structural heading** that every
+  new progress log reproduces, and `Google.Headings` flags it in each one. That is what makes the
+  vocabulary right here rather than backticks: the previous section reserves backticks for an
+  identifier naming one thing, and this names the same section in dozens of files. Same control as
+  `CVD`: with the term removed the probe raises the alert, and with it present the alert clears.
 
 ## Em dashes
 

@@ -25,3 +25,4 @@ gitignored
 British
 English
 CVD
+STATUS
