@@ -224,9 +224,13 @@ function dur(seconds: number | null): string {
   return `${Math.floor(whole / 60)}m${String(whole % 60).padStart(2, '0')}s`;
 }
 
-/** `[[phase, iso], ...]` → `SWEPT→RECLAIMED`; anything else → `—`. */
+/**
+ * `[[phase, iso], ...]` → `SWEPT→RECLAIMED`; anything else → `—`. The empty-array
+ * case needs no clause of its own: it falls out of the name count below, which
+ * also covers a chain of malformed pairs.
+ */
 function phaseChain(raw: unknown): string {
-  if (!Array.isArray(raw) || raw.length === 0) return '—';
+  if (!Array.isArray(raw)) return '—';
   const names = raw.map((t) => (Array.isArray(t) ? str(t[0]) : null)).filter((n): n is string => n !== null);
   return names.length === 0 ? '—' : names.join('→');
 }
