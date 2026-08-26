@@ -341,30 +341,9 @@ class ColumnSampler:
                 # The slot was taken above, so a failure is a hole rather than a
                 # shift and the grid does not re-anchor around it (A-D23).
                 try:
-                    # B2. Asked per slot rather than captured once, because a
-                    # subscriber can arrive and leave while this loop runs. The
-                    # grid advanced above, so the sampler resumes on the same
-                    # absolute clock rather than re-anchoring to whenever somebody
-                    # connected.
-                    #
-                    # Re-review opus F1. extra_flags is still polled on a skipped
-                    # slot and its answer thrown away, because the one caller is
-                    # BboDivergenceMonitor.check and that is a STATEFUL observer of
-                    # the tape, not a formatter of this frame: it opens an episode
-                    # on the first disagreement and only check() itself can close
-                    # one. Skipping it freezes the episode for the length of the
-                    # gap, so the first column after a subscriber returns measures a
-                    # 0 ms-old disagreement against a start that can be hours stale
-                    # and clears a 100 ms dwell that exists to tell a quote update
-                    # apart from a real loss. firings would report events that never
-                    # happened, which is the number D21 put there to make the
-                    # false-positive rate observable.
-                    #
-                    # Inside the try and not above it. It is a call out to a
-                    # collaborator and can raise, and an escape here would end the
-                    # sampler for the life of the process, which is the whole of
-                    # what N4 exists to prevent. Cost is two BBO reads and a counter
-                    # compare, against the O(levels) book walk B2 is saving.
+                    # Two things here look removable and are not. The discarded
+                    # _extra_flags() call is F1's fix (the monitor is stateful), and
+                    # it sits inside the try per N4. tasks/heatmap-phase-2-2026-08-21.md.
                     if emit is None and live_wanted is not None and not live_wanted():
                         if self._extra_flags is not None:
                             self._extra_flags()

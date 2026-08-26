@@ -15,30 +15,9 @@ without reworking the call sites.
 
 from __future__ import annotations
 
-# Per-window (drift, trend) magnitude ladder in absolute points. ``|ret| < drift``
-# = BALANCED; ``drift <= |ret| < trend`` = DRIFT_(UP|DOWN); ``|ret| >= trend`` =
-# TRENDING_(UP|DOWN). These are GC's rungs, kept byte-identical to
-# ``config/templates/gc-default.yaml`` — the template overwrites this dict in place
-# at boot (``products/templates.py:configure_price_regime``), so a divergence here
-# is only ever visible pre-boot, but it is what ``calibrate_regime_cdf.py --root GC``
-# validates against and what the WP0 golden snapshot pins.
-#
-# Re-seeded 2026-07-28 (#129 / D118) from GCQ6's own 120d displacement CDF
-# (2026-03-30..07-28, matched-anchor sampling) at anchor percentiles TAPERED
-# linearly in log2(window): drift p85@5m -> p63@24h, trend p96@5m -> p86.5@24h.
-#
-# The ladder this replaces was anchored per-window with no monotonicity
-# constraint, which put 30m's drift rung ABOVE both its neighbours (p94.7 vs
-# p88.0 at 15m and p88.6 at 1h) — a 30m read was LESS likely to leave BALANCED
-# than either side — and left the five short rungs BALANCED 88-97% of the time.
-# A FLAT percentile was measured and rejected: it costs 3x the published
-# transitions for no gain in label persistence, and it makes the cross-horizon
-# read tautological (every rung leaves BALANCED equally often BY CONSTRUCTION,
-# so the ladder can no longer say the horizons differ). The taper keeps short
-# windows quieter than long ones, which is the statement the ladder exists to
-# make. Monotone in points across windows; drift < trend at every rung — both
-# enforced by ``tests/indicators/test_regime_ladder_shape.py``, for this dict,
-# for the vol ladder, and for all five live templates.
+# Per-window (drift, trend) ladder in absolute points: |ret| under drift is
+# BALANCED, under trend is DRIFT, at or over is TRENDING. GC's rungs, overwritten
+# at boot by the template (products/templates.py:configure_price_regime). D118.
 PRICE_REGIME_THRESHOLDS: dict[str, dict[str, float]] = {
     "5m": {"drift": 5.0, "trend": 9.0},
     "10m": {"drift": 6.5, "trend": 12.0},

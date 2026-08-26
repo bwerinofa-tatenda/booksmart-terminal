@@ -184,32 +184,9 @@ _THRESHOLDS: list[dict] = [
         "sustain": 0,
     },
     {
-        # Data CURRENCY, which is not data ARRIVAL (2026-08-21 feed lag, D351).
-        # The bridge served a tape 470-489s behind the market for most of one
-        # cash session and every rule above stayed silent, because it had not
-        # disconnected or stalled: it had fallen to ~38% of real time under the
-        # ES/NQ option chains and was publishing 13,000-15,500 msg/s of
-        # increasingly old data. feed.last_tick_age_seconds is the rule that
-        # hurts here — it measures how long since a tick ARRIVED, and ticks
-        # were arriving every 50 microseconds, so it read the healthiest number
-        # on the board throughout.
-        #
-        # 180s is calibrated, not guessed. Reconstructed from 46 large_trade
-        # emissions that day, each carrying the log's wall clock beside the
-        # Rithmic exchange ssboe of the print behind it: 08:03 to 13:11 ran
-        # 0-9s behind with three self-correcting spikes at 17.9s, 69.5s and
-        # 83.6s, then climbed monotonically from the 13:30 cash open through
-        # 47.8s, 86.6s, 175.2s to 491.0s. 180s is 2.15x the worst spike that
-        # recovered unaided, and it is also where a human noticed with no
-        # instrument at all.
-        #
-        # CRITICAL, unlike the heartbeat rule above. That one is a degraded
-        # control channel while market data still flows. This is worse than a
-        # dark feed: a dark feed is visibly dark, and this one looks live while
-        # every price on it is wrong, so signals get emitted against it.
-        #
-        # sustain 0 for the same reason as its two neighbours: the metric IS a
-        # duration, so a 180s age already means 180s of measured lag.
+        # Data CURRENCY, not data ARRIVAL: last_tick_age_seconds read healthiest
+        # on the board through the whole 2026-08-21 lag (D351). Why 180s, why
+        # CRITICAL and why sustain 0: tasks/feed-lag-2026-08-21.md, Prevention.
         "key": "bridge.feed_age_seconds",
         "op": "gt",
         "value": 180,
@@ -841,34 +818,9 @@ class MonitoringService:
                         float(status.get("queue_overflow_drops", 0)),
                     )
                 if isinstance(status, dict):
-                    # #154 layer 1, export half. All seven counters go out:
-                    # mbo_sequence.first, .absent, .repeat, .advance, .gap,
-                    # .backwards and .missing. The ordinary outcomes are the
-                    # denominator, so exporting the two anomalies alone would
-                    # give a number with nothing to divide it by; and .repeat
-                    # against .advance is what says whether one sequence still
-                    # covers a whole DepthByOrder batch, which is the fact
-                    # D296 defers the action half on.
-                    #
-                    # The prefix is the gate, which is why this block carries
-                    # no `"mbo_sequence.gap" in status` clause like its
-                    # neighbours above: a feed that decodes no MBO reports no
-                    # such key and the loop publishes nothing, and keying the
-                    # guard on one member of the set would silently drop the
-                    # other six if the feed ever reported a subset.
-                    #
-                    # Iterated rather than enumerated, so the list stays
-                    # maintained in nats_feed alone. The isinstance test is
-                    # load-bearing, not defensive: mbo_sequence.by_instrument
-                    # is a nested dict, float() raises on it, and this block
-                    # sits inside a blanket except that would swallow the
-                    # raise together with every bridge gauge below.
-                    #
-                    # No threshold, for D141's reason at
-                    # feed.queue_overflow_drops above. The base rate is
-                    # unmeasured, which is why the item exists, so an alert
-                    # set today would either sit permanently lit or never fire
-                    # and there is no way to tell which from here.
+                    # #154 layer 1, D5 to D7 of tasks/ddia-154-mbo-sequence-2026-08-20.md:
+                    # all seven counters, selected by prefix, no threshold. The isinstance
+                    # is load-bearing rather than defensive, since by_instrument is nested.
                     for key, value in status.items():
                         if key.startswith("mbo_sequence.") and isinstance(
                             value, (int, float)

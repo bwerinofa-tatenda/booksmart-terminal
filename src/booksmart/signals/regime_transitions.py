@@ -1,86 +1,16 @@
-"""Regime-transition detector (Plan 2, tasks/regime-transitions-build-sheet.md).
+"""Regime-transition detector: publishes ``RegimeTransition`` on a confirmed
+label change.
 
-Pure, injection-only: constructed with read callables and an event bus; never
-imports DeltaTracker/SVITracker (Commit B binds the real methods). Evaluated
-once per closed minute by main.py's ``regime_transition_loop``. No LLM, no DB,
-no Telegram in here — it only publishes ``RegimeTransition`` events.
+Pure and injection-only: constructed with read callables and an event bus, and
+never imports DeltaTracker or SVITracker. Evaluated once per closed minute by
+main.py's ``regime_transition_loop``. No LLM, no DB, no Telegram in here, and
+``window_fill_pct`` is observability only rather than a gate.
 
-Locked design (verbatim from the sheet — do not redesign):
-
-Monitored (window, axis) set — exactly these windows/axes, a module constant:
-
-    | axis  | windows       | confirmed label domain                                    |
-    |-------|---------------|-----------------------------------------------------------|
-    | PRICE | 15m, 30m, 1h  | BALANCED, DRIFT_UP, DRIFT_DOWN, TRENDING_UP, TRENDING_DOWN |
-    | VOL   | 30m, 1h       | QUIET, ELEVATED, EXPANDED                                  |
-
-The table whitelists only axes/windows; it is NOT an edge whitelist. Every
-confirmed previous->new label change within a monitored axis/window updates
-detector state and produces a RegimeTransition with a total ``kind``. The
-send matrix (Commit C) alone decides which persisted events become advisories.
-
-Streak machine (per (axis, window); K = confirm_minutes, default 3):
-  - current confirmed label L; fresh label F.
-  - F == L -> clear pending.
-  - F != L: if pending.label == F -> pending.streak += 1; else pending = (F, 1).
-  - pending.streak >= K -> CONFIRMED transition L->F: publish event (subject to
-    cooldown), set confirmed label = F, clear pending.
-
-Hard NO-READ predicate per window: ``price_regime is None OR vol_regime is
-None`` -> neither axis advances or resets its streak; ``last_no_read``
-recorded. ``window_fill_pct`` is observability-only — NEVER a gate.
-
-Startup / gaps: on first evaluation (or after >= 2*K consecutive NO-READ
-minutes for a window) confirmed labels SEED from the fresh read without
-emitting events.
-
-PRICE ``kind`` — total over all 20 distinct ordered pairs (intensity
-BALANCED=0, DRIFT=1, TRENDING=2; direction from ``_UP``/``_DOWN``):
-
-    | previous->new PRICE relation                          | kind         |
-    |-------------------------------------------------------|--------------|
-    | new is BALANCED, previous is DRIFT_*                  | FLAP_RESOLVE |
-    | new is BALANCED, previous is TRENDING_*               | FADE         |
-    | BALANCED->DRIFT_* or BALANCED->TRENDING_*             | ONSET        |
-    | same direction DRIFT_x->TRENDING_x                    | ESCALATION   |
-    | same direction TRENDING_x->DRIFT_x                    | FADE         |
-    | opposite direction, either intensity (8 ordered pairs)| REVERSAL     |
-
-Every VOL label change is VOL_SHIFT. For ONSET/REVERSAL, ``direction`` derives
-from the NEW label (``*_UP``->LONG, ``*_DOWN``->SHORT); other kinds None.
-
-Cooldown: per (axis, window, previous_label->new_label) key, suppress an
-identical re-publication for ``cooldown_seconds`` (default 600). ESCALATION
-and QUIET->ELEVATED / ELEVATED->EXPANDED are EXEMPT (strictly-more-information,
-mirroring SVI's non-escalating-only cooldown). Suppressed confirmations still
-update the confirmed label.
-
-``held_minutes`` (added 2026-07-27, D92 — an addition to the sheet, not a
-redesign of it): how long ``previous_label`` was confirmed before this
-transition. Tracked here, in ``_label_started``, because it CANNOT be recovered
-from the persisted rows — the line above is exactly why. A suppressed
-confirmation moves the label without writing a row, so consecutive rows for an
-(axis, window) are not consecutive labels, and a hold derived by differencing
-their timestamps would silently span every muted change in between. ``None``
-where the previous label was SEEDED (boot or gap recovery) rather than observed
-beginning, since a seed genuinely does not know when the label started.
-
-Conjunction gate (PRICE kind in {ONSET, REVERSAL} only), recorded verbatim
-into ``event.conjunction``:
-
-    | check   | predicate                                                      |
-    |---------|----------------------------------------------------------------|
-    | C1_VOL  | same-window vol label in {ELEVATED, EXPANDED}                  |
-    | C3_FLOW | NEW dir UP: flow_regime in {TRENDING_LONG, DRIFT_LONG};        |
-    |         | NEW dir DOWN mirrors {TRENDING_SHORT, DRIFT_SHORT};            |
-    |         | ``await svi_getter()`` None / missing flow_regime = fail       |
-    | C4_BRIEF| snapshot_getter() non-None AND (parsed_brief.bias == NEW dir   |
-    |         | OR any Alt.bias == NEW dir)                                    |
-
-    grade: ALIGNED = C1 AND C3 AND C4; WATCH = C1 AND exactly one of C3, C4;
-    MUTE = NOT C1, or (C1 and neither C3 nor C4).
-
-(There is no C2 — the K-minute confirmation IS the survival check.)
+The design is locked and this module transcribes it rather than deciding it.
+The monitored axis and window set, the streak machine, the NO-READ predicate,
+the total ``kind`` mapping, the cooldown exemptions and the conjunction gate
+are ``tasks/regime-transitions-build-sheet.md`` sections 1.1 to 1.4.
+``held_minutes`` is the one addition to the sheet, and it is D92.
 """
 
 from __future__ import annotations

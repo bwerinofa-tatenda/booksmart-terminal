@@ -1156,63 +1156,6 @@ def classify_large_trades(
 
 
 # ── volume_profile ───────────────────────────────────────────────────────────
-#
-# **This dimension emits DEFER and nothing else**, and since 2026-08-21 that is
-# a missing RULE rather than a missing INPUT. Read the two states apart before
-# changing anything here, because the code below looks the same in both.
-#
-# ``developing_va_enabled`` gates both the accumulation and the read in
-# ``VolumeProfileTracker``, so while it was off, ``developing_value_area_low/high``,
-# ``developing_poc`` and ``developing_coverage_minutes`` were None on every
-# ``get_state``. F8a turned it on on 2026-08-21, reversing T16/D202 on the
-# operator's ruling: ``true`` in all three shipped templates
-# (``gc-default.yaml``, ``es-draft.yaml``, ``nq-draft.yaml``) and True on the
-# dataclass, which had to move with GC's template because the golden fixture
-# renders the two into one key. Verified from inside the three running
-# containers rather than read off the repo: each product resolves the flag True
-# with a 120-minute window and a 30-minute slice, and no ``VOLUME_PROFILE_*``
-# variable is set on any of them, so nothing overrides the template either way.
-#
-# So the fields ARE populated in production once the window reaches
-# ``developing_min_coverage_minutes``, and this classifier still DEFERS - only
-# the ``failure_class`` moves, from ``developing_va_disabled`` to
-# ``developing_va_unimplemented``. F8b is what implements the rule.
-#
-# The spec's doctrine is unambiguous and is the reason no BALANCE is emitted
-# instead (``skills/specialists/volume_profile.md:59-66``): the live vote must be
-# read off the DEVELOPING value area, and the session VA is CONTEXT only — "The
-# session VA widens through the day, so by the afternoon nearly every move falls
-# 'inside value' — that manufactures false Balance." A confident BALANCE off the
-# session VA is exactly the manufactured claim the spec names.
-#
-# ``excursion_started_at`` (``context_engine.py:380-430``) is deliberately NOT
-# used as an acceptance proxy. It is uncalibrated and has no spec basis, and it
-# feeds the very rule it would corrupt: one of R8's stand-down conditions is
-# ``_fstate(vp) != "CONTINUATION"``, so an invented CONTINUATION would SUPPRESS a
-# WAIT on a live directional call.
-#
-# **What deferring costs, checked at source rather than assumed:**
-#   * ``_fstate(vp)`` has exactly ONE call site — R8's ``r8_raw``, testing
-#     ``!= "CONTINUATION"``. ``None`` (degraded) satisfies it identically to
-#     ``"BALANCE"``, so ``r8_raw`` is set on precisely the same cycles. That
-#     identity is why the escape was dead code and why F7 had to source R8's
-#     real stand-down from the price trend instead; see D332.
-#   * ``_flevel(vp)`` (``:717``, invalidation selection) returns None either way:
-#     the contract's PRIMARY_LEVEL is the developing POC / developing VA edge
-#     (``volume_profile.md:102-103``), also None today, and publishing the SESSION
-#     poc instead would move the VP↔book co-location weight
-#     (``fusion.py:293-319``) onto a level the spec calls context, not a vote.
-#   * In fusion the vote would be NEUTRAL either way, and ``fuse_panel`` skips
-#     every ``dv.vote == 0`` dimension before tallying (``fusion.py:390-393``), so
-#     ``alignment_score`` / ``dimensions_aligned`` are unchanged.
-#   The one observable difference is the ``present=`` attribute on the VP row of
-#   the rendered panel XML — prompt text, never a decision.
-#
-# Now that the flag is on, the three states are computable (feasibility audit
-# §5) but this phase implements no rule for them, so the DEFER carries a DIFFERENT
-# ``failure_class`` rather than a hardcoded "disabled" that would now be a lie.
-# ``DEFER_STATE["volume_profile"]`` is "BALANCE" — the same label a computed read
-# would carry — so ``degraded`` and ``failure_class`` are the only disambiguators.
 
 _DEVELOPING_VA_FIELDS = (
     "developing_value_area_low",
@@ -1233,6 +1176,11 @@ def classify_volume_profile(
              "every non-DEFER finding carries a bias" invariant holds vacuously
              and is pinned by test as such.
     level  — none.
+
+    Since F8a (D339) the DEFER means a missing RULE rather than a missing input,
+    which is what ``developing_va_unimplemented`` says; F8b implements it. The
+    discriminators, why no proxy is offered and what the DEFER costs are in
+    ``docs/mech-dimension-feasibility.md:267-287``, and D332 is the rule it reaches.
 
     ``ladder`` and ``now`` are unused; kept for signature uniformity.
     """
