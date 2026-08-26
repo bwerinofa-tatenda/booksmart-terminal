@@ -3973,6 +3973,33 @@ paid rather than described.
 4. The episode log has run a full session per product with no gaps, which is
    what proves the detectors survive a real day rather than a fixture.
 
+⏳ **MEASURED 2026-08-26 at 11:40Z, all four, and TWO ARE NOT MET. Neither is
+fixable by writing code, so P7 cannot start today whatever else is finished.**
+
+| # | verdict | the measurement |
+|---|---|---|
+| 1 | ✅ **met** | The scorer has run and the sample supports replacing **nothing**, so the priors stand as written. **P5-F1 and F5 do not overturn this and F5 strengthens it**: F1 was a pooling defect in how buckets were keyed and is fixed, and F5 says every cell sits inside its own measurement error, which is a stronger version of "supports replacing nothing" rather than a contradiction of it. What is still open is the results document's own wording, which is step 9 and the operator's. |
+| 2 | ❌ **NOT met** | **The running image predates P6's tape work by minutes.** `booksmart-booksmart` was built `2026-08-26T06:24:58Z` and all three product containers were recreated `06:25:23Z`; the four commits that carry the tape (`fa8756b5`, `00bc7344`, `021fbe95`, `99487182`) land from 08:29 local, which is 06:29Z. Lag on the Dockerfile's own paths is **12 commits**. So the dashboard tape is not live and precondition 2 needs a deploy, not an edit. |
+| 3 | ✅ **met** | Both §2.1 dual reviews ran with both legs and were consolidated: P2 at `docs/signal-redesign-p2-{codex,phase,consolidated}.md`, both legs REJECT, adjudicated `c16eb1be`, three batches of gate fixes committed; P4 at `docs/signal-redesign-p4-{codex,phase,consolidated}.md`, all 15 consolidated findings closed at `c4056832`. No unresolved blocker in either. |
+| 4 | ❌ **NOT met, and only wall-clock time fixes it** | The episode log's first row is `2026-08-25 18:16:40Z`, so it has existed for under a day; and the recreate at `06:25:23Z` sits inside the session that opened `2026-08-25 22:00Z`. **No product has yet run one session end to end without a restart.** The earliest that can be true is the session opening `2026-08-26 22:00Z` and closing `2026-08-27 21:00Z`, and only if nothing is deployed inside it. |
+
+⚠️ **A deploy happened this morning that this plan did not record, and recording
+it is the point of this block.** It was not run from this session. Its effect on
+the phase is the opposite of helpful: it recreated the containers mid-session,
+which is what breaks precondition 4, and it shipped an image that stops one
+commit short of the tape, which is what leaves precondition 2 open. **A resume
+reading only the commit log would see neither.**
+
+📏 **Two things measured on the way and deliberately NOT read as defects.** The
+episode histogram has one hour, `08-26 04:00Z`, with zero on all three products,
+which is unremarkable for a sparse event log and is not separable from quiet tape
+without a control nobody has built. And `minute_bars` carries `source='history'`
+rather than `'live'` for every hour before the recreate, with full 60-bar
+coverage throughout; that is the documented meaning of the column, which records
+**which writer ran** and not where the data came from, so it is not a tape hole.
+Filtering on `source='live'` made it look like one, which is the trap that column
+sets.
+
 **The emission path reuses what exists. No second path is built.**
 
 - Deliver through the existing broadcast methods in `telegram/bot.py`.
