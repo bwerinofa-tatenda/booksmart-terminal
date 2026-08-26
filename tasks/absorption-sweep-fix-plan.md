@@ -13,9 +13,12 @@ STATUS: 🔴 SOAKING, AND THE SOAK IS NOW KNOWN TO BE MEASURING A CHANNEL
   operator decision, because lowering a break band makes the system more
   active. The absorption channel is unaffected and still soaking
   normally. The one piece of instrumentation that answer needs is
-  committed at 96c6d106 and deliberately UNDEPLOYED; it rides the next
-  deploy rather than costing a recreate mid-soak. Full record under
-  "DE-26 ANSWERED EARLY" below.
+  committed at 96c6d106 and is UNDEPLOYED with no deploy coming, which
+  no longer blocks anything: `public.bbo_quotes` is a per-tick capture
+  at 21 to 39 quotes per second per product, so the peak excursion can
+  be reconstructed from 14 days of stored history instead of waiting on
+  live logs. See NEXT (d). Full record under "DE-26 ANSWERED EARLY"
+  below.
 PRIOR STATUS: DEPLOYED and SOAKING, day 1 pre-RTH. Every council finding O1 to
   O16 and all four scope-review findings are closed, and 60fcb32a is live
   as of 2026-08-25T18:14Z with all gates green. Soak checkpoint 1 taken
@@ -27,7 +30,7 @@ PRIOR STATUS: DEPLOYED and SOAKING, day 1 pre-RTH. Every council finding O1 to
   session lands before 09:00Z and the soak SURVIVES it: the 18 commits
   it ships touch none of the emission path, checked file by file under
   SOAK EVENT 3, so emission either side of the image change is poolable.
-LAST UPDATED: 2026-08-26T07:00Z
+LAST UPDATED: 2026-08-26T07:15Z
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
   - This plan written and committed (920ff50a)
@@ -206,14 +209,58 @@ NEXT (a): NOTHING RUNNING. The scope review returned and is committed;
   the deploy is done; no subagent, background job or suite is
   outstanding on this sprint.
 
-NEXT (d): ON THE NEXT DEPLOY FROM ANY SESSION, measure the fizzle log
-  volume in its first hour and revert 96c6d106 to DEBUG if it floods.
-  From the host, in PowerShell:
+NEXT (d): ⚠️ THE PREMISE THIS STEP WAS WRITTEN ON IS DEAD, corrected
+  2026-08-26T07:15Z. It said 96c6d106 "rides the next deploy". There is
+  no deploy coming: booksmart-terminal-a4 states they have no further
+  deploy planned and the running image is sha256:23808a60 from 98c2488c
+  at 06:24:58Z, so everything committed after that is out. Left alone,
+  the instrumentation would have sat unshipped while DE-26's numbers
+  kept resting on an untested assumption, and nothing would have said so.
+
+  🔑 IT NO LONGER MATTERS, because the measurement does not need the
+  deploy at all. `public.bbo_quotes` is a PER-TICK BBO capture, and the
+  peak excursion the break-band gate thresholds on is computed from the
+  mid alone. Measured 2026-08-26T07:10Z:
+    approximate_row_count            260,600,064
+    30-min overnight window, quotes  NQU6 71,056 (~39/s)
+                                     GCZ6 38,839 (~22/s)
+                                     ESU6 37,742 (~21/s)
+  That is two to three orders of magnitude denser than a confirmation
+  window needs, so a candidate's whole mid trajectory is reconstructable
+  from stored history over the full 14 days rather than waiting 3 to 5
+  RTH days for live logs.
+  ⚠️ Prediction was stated before the probe ran, per the diagnose
+  measurement branch: per-tick capture would show millions of rows and a
+  periodic snapshot thousands. Millions is what came back, so the read
+  is a verdict rather than a confirmation of what I already wanted.
+
+  THREE LIMITS on the offline route, none fatal to DE-26 and all worth
+  stating before anyone builds it:
+    - `public.trades` has permanent RTH holes and its backfill writes
+      SYNTHETIC rows, so candidate FORMATION is incomplete and the
+      replay needs `source='live'`. The excursion DISTRIBUTION survives
+      an incomplete sample; a candidate COUNT would not.
+    - `bbo_quotes` carries top-of-book `bid_size`/`ask_size` only, not
+      depth at the candidate's price, so the refill-ratio bucket cannot
+      be reconstructed. Peak excursion does not need it.
+    - It reconstructs what the detector WOULD have seen, not what it
+      did. Same class of approximation as
+      scripts/replay_emission_decision.py, whose own docstring says the
+      authoritative calibration is the live soak.
+  ⚠️ scripts/replay_emission_decision.py is the WRONG instrument here
+  and reads like the right one. It replays stored `signals` rows, and
+  the fizzle population is by definition what never became a signal.
+
+  STILL TRUE whenever 96c6d106 does ship: measure the fizzle log volume
+  in the first hour and revert it to DEBUG if it floods. In PowerShell:
     docker compose --env-file .env.prod -p booksmart logs --tail 200 booksmart |
       Select-String "candidate fizzled"
-  Then pull `peak=` off those lines and re-run DE-26's percentiles with
-  the fizzle population INCLUDED. That is what turns DE-26's "not
-  established" clause into a measurement rather than an argument.
+
+  ⚠️ Do NOT re-run the unbounded form of the coverage probe. The first
+  attempt was an ungrouped aggregate over all 39 chunks of a 260M-row
+  hypertable, on the PRODUCTION database, during the soak. It returned
+  nothing in 120s and was killed. Bound it by instrument and by a short
+  `ts` window, and use `approximate_row_count()` for size.
 
 NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
   from 2026-08-26, then the measurement tranche (O3, O4, Codex's MAJOR,
