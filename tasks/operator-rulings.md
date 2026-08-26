@@ -1860,3 +1860,34 @@ at the same cadence and let the unpushed commits accumulate on `main`.**
 
 **Removal trigger:** the operator says the GitHub login is restored. Until then, treat a push as a
 blocked command per the blocked-probes rule - name it and hand it over, never infer around it.
+
+✅ **THE TRIGGER FIRED ON 2026-08-26 AND THIS RULING IS LIFTED. See the section below.**
+
+---
+
+## 2026-08-26 - the push suspension is lifted, the remote is back
+
+**Ruling, given as a clause appended to a question:** "also all unpushed work can now be pushed the
+remote is back online".
+
+**Destination:** here, next to the ruling it removes, because this register is where the suspension
+was recorded and a removal trigger that fires with no record is the same loss as a ruling that was
+never written. The memory entry `feedback-commit-and-push-each-task.md` carries the same correction,
+since it held the suspension as a red flag and would otherwise keep asserting it every session.
+
+**What it restores.** The standing instruction returns to its full form: *commit and push after each
+complete task*, gate REVIEWED and COMPLETED. The commit half never moved, so only the push half
+resumes. This is the exact removal trigger the 08-25 section named, fired by the operator in the
+words it anticipated, which is why it lifts cleanly rather than needing interpretation.
+
+**Scope: every session on this repo, the same as the suspension.** Two sessions share this working
+tree with no branches, so a peer still holding the suspension will keep accumulating unpushed commits
+and reporting a task closed at the commit. Both peers were messaged in the same turn as this record.
+
+⚠️ **The unpushed backlog is a real quantity, not a formality, and it is the reason the first push
+needs looking at rather than firing blind.** The suspension ran about a day across three concurrent
+sessions all committing to `main`, so the first push carries every session's work, not this one's.
+**Count and read the range before pushing**, because a push is the one outward-facing action here
+that cannot be taken back, and confirm the remote actually accepts rather than assuming the operator's
+"back online" settles it - that is the blocked-probes rule in the other direction, where a command
+believed working is as unmeasured as one believed blocked.
