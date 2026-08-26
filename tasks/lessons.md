@@ -69,6 +69,41 @@ with the scoped `git log` above, run immediately before the build, and note it m
 to what the image actually contains: unscoped it fires on every `docs/` and `tasks/` commit and gets
 ignored within a day.
 
+⚠️ **Amended back by a4, same day: that command has TWO defects, both silent, and they fail in
+opposite directions. The window-2 finding is right; the check as written does not implement it.**
+Neither was visible from reading it, and both were found by running it.
+
+**Defect 1, the dangerous one: the path list is short by two, so the check UNDER-reports.**
+`Dockerfile:17` is `COPY alembic.ini .` and `Dockerfile:27` is `COPY scripts/ scripts/`, and neither
+`alembic.ini` nor `scripts` appears in the list above. A `scripts/` change would therefore ship
+inside the image while the check returned a confident zero. That is the exact class AGENTS.md spent
+several paragraphs correcting in the same week, when the running image stopped predating the
+`COPY scripts/` line. **Take the path list from the Dockerfile by reading it, never from memory:**
+
+```
+git log --format='%h %cI %s' --since='<gate start>' <deployed-commit> \
+  -- src alembic alembic.ini config skills scripts pyproject.toml Dockerfile
+```
+
+**Defect 2: `--until='<commit sha>'` does not bound anything.** `--until` takes a DATE. Git parses
+the sha with approxidate, fails, silently falls back to **now**, and **exits 0**. Measured:
+`git log --until='0b792e30' -3` returned the three NEWEST commits in the repo, one of them the very
+amendment this paragraph answers. So the upper bound is inert and the query silently runs to HEAD.
+To bound at a commit, pass it as a **revision argument**, as above. This one errs safe, but on a
+tree this busy an unbounded check fires constantly and gets ignored, which is defect 1's outcome by
+a slower route.
+
+🔑 **The lesson underneath both, and it is the one to keep: a safety check whose PASS is a zero must
+be controlled before its zero is believed.** Both windows were introduced precisely because a green
+was trusted without asking what it had actually read, and then the fix for that shipped with a
+command that could return zero for two reasons having nothing to do with the tree. **Run a
+deliberately unscoped or widened version alongside it and confirm that one is non-zero.** a4's audit
+of the `98c2488c` deploy did this: `--since 06:11Z` over the shipped paths returned **zero** for both
+windows, and the same window with no path scope returned **24**, which is what makes the zero mean
+"nothing shipped unseen" rather than "the command is broken". The last COPY-path commit was
+`0b792e30` at 06:07:48Z, before that gate started at 06:11Z, so that deploy is clean on both windows.
+**Measured, not asserted, which is the whole point of the amendment above.**
+
 ---
 
 ## 2026-08-22: A tier claim is not a measurement; check the board before routing models
