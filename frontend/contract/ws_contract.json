@@ -62,6 +62,7 @@
     "staging_market_briefs": ["generated_at", "cycle_id", "panel_id", "session", "dimensions_aligned", "code_dimensions_aligned", "directive_ok", "directive_repaired", "content"],
     "mech_directives": ["generated_at", "cycle_id", "panel_id", "brief_mode", "bias", "brain_bias", "match_bias"],
     "signal_attempts": ["created_at", "outcome", "signal_id", "signal_type", "confidence", "failed_gate", "veto_reason", "bias_status", "suppressed_duplicate", "decision_json"],
-    "regime_transitions": ["created_at", "axis", "window", "previous_label", "new_label", "kind", "magnitude", "vol_regime", "window_fill_pct", "confirmed_minutes", "held_minutes", "grade", "conjunction_json", "advisory_sent"]
+    "regime_transitions": ["created_at", "axis", "window", "previous_label", "new_label", "kind", "magnitude", "vol_regime", "window_fill_pct", "confirmed_minutes", "held_minutes", "grade", "conjunction_json", "advisory_sent"],
+    "pattern_episodes": ["ts", "instrument", "episode_type", "side", "level_price", "verdict", "opened_at", "duration_seconds", "session_bucket", "instant_regime", "confirmed_regime", "transitions"]
   }
 }

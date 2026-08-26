@@ -32,6 +32,7 @@ from booksmart.core.models import (
     DailyBarModel,
     DataCoverageModel,
     DeltaMetricModel,
+    EpisodeLogModel,
     HedgingPressureModel,
     LargeTradeAlertModel,
     LargeTradeFollowThroughModel,
@@ -351,6 +352,17 @@ def _history_model_instances() -> dict[str, object]:
             vol_regime="ELEVATED", window_fill_pct=0.9, confirmed_minutes=3, grade="WATCH",
             conjunction_json='{"C1_VOL": true, "C3_FLOW": true, "C4_BRIEF": false, "grade": "WATCH"}',
             advisory_sent=True,
+        ),
+        # transitions carries ISO STRINGS, not datetimes — the column is JSONB and the
+        # writer converts (core.models episode_event_to_row_dict).
+        "pattern_episodes": EpisodeLogModel(
+            episode_type="STOP_RUN_RECLAIM", instrument="GCQ6", side="LONG",
+            level_price=2348.0, verdict="PROMOTED",
+            opened_at=TS, resolved_at=TS, duration_seconds=180.0,
+            session_bucket="NEW_YORK", instant_regime="TRENDING_LONG",
+            confirmed_regime="DRIFT_LONG",
+            transitions=[["SWEPT", TS.isoformat()], ["RECLAIMED", TS.isoformat()]],
+            priors={"reclaim_window_minutes": 5},
         ),
     }
 
