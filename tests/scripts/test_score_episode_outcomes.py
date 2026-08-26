@@ -522,3 +522,59 @@ def test_the_matrix_reports_the_value_position_rather_than_unknown(monkeypatch, 
     ]
     values = [ln.split("|")[4].strip() for ln in matrix.splitlines() if "BREAK_ACCEPT" in ln]
     assert sorted(values) == ["ABOVE", "UNKNOWN"], matrix
+
+
+# ── T1: the evidence label 5.5 asks every cell to carry ──────────────────────
+
+
+def test_effective_n_counts_blocks_of_tape_not_rows():
+    """Overlapping forward windows drawn from one tape are not independent
+    samples. The most a bucket can contain is the number of non-overlapping
+    horizon-length blocks its episodes span, which for episodes clustered
+    inside one move is a small number however many rows there are.
+
+    Three episodes an hour apart on a 60 minute horizon span two hours, so
+    three blocks; three inside the same minute span one."""
+    spread = [
+        _episode(id=i, resolved_at=T0 + timedelta(minutes=60 * i)) for i in range(3)
+    ]
+    clustered = [_episode(id=i) for i in range(3)]
+    hit = (None, S.OutcomeVerdict.MISS)
+
+    key = S.keyed(lambda e: e.episode_type)
+    assert S.effective_n([(e, hit) for e in spread], key, HORIZON).popitem()[1] == 3.0
+    assert S.effective_n([(e, hit) for e in clustered], key, HORIZON).popitem()[1] == 1.0
+
+
+def test_an_unscorable_row_does_not_widen_the_effective_n_of_its_bucket():
+    """It reaches no lift, so letting it stretch the span would credit the
+    bucket with resolving power drawn from a row that contributed nothing."""
+    key = S.keyed(lambda e: e.episode_type)
+    rows = [
+        (_episode(id=1), (None, S.OutcomeVerdict.MISS)),
+        (
+            _episode(id=2, resolved_at=T0 + timedelta(hours=6)),
+            (None, S.OutcomeVerdict.UNSCORABLE),
+        ),
+    ]
+    assert S.effective_n(rows, key, HORIZON).popitem()[1] == 1.0
+
+
+def test_the_matrix_labels_every_cell_and_the_label_is_derived(monkeypatch, capsys):
+    """5.5's final clause: each cell carries the manual's evidence label, so the
+    matrix never hides which kind of number it is showing. Derived from the
+    effective n beside it rather than typed, so it cannot go stale against the
+    counts it sits next to, and derived from the EFFECTIVE n rather than the
+    row count because that is the one the lift's resolving power turns on."""
+    series = _bars(list(range(241)))
+    monkeypatch.setattr(S, "load", lambda: ([_episode()], {"GCZ6": series}))
+    monkeypatch.setattr(sys, "argv", ["score_episode_outcomes.py"])
+    S.main()
+
+    (matrix,) = [
+        t for t in capsys.readouterr().out.split("\n## ") if t.startswith("The 5.5")
+    ]
+    header = next(ln for ln in matrix.splitlines() if ln.startswith("| "))
+    assert "n_eff" in header and "label" in header, header
+    row = next(ln for ln in matrix.splitlines() if "BREAK_ACCEPT" in ln)
+    assert "not measured and it matters" in row, row
