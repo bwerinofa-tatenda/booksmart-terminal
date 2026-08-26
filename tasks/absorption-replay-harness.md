@@ -7,13 +7,34 @@ instead of waiting on a deploy and a soak.
 
 ## STATUS
 
-- **STATUS:** spec written, implementation not started
+- **STATUS:** harness built, tested and committed; NQ measurement extraction running
 - **LAST UPDATED:** 2026-08-26
 - **DONE:**
-  - Design facts measured against the tree and the production DB (this file, "What the harness must
-    reproduce"). No commit yet; nothing on disk but this spec.
-- **NEXT:** write `scripts/replay_absorption_offline.py` per the steps below, then run step 4's
-  bounded 30-minute smoke on GCZ6 before widening to 14 days.
+  - `a2551993` spec (this file).
+  - `584e5b84` `scripts/replay_absorption_offline.py` plus
+    `tests/scripts/test_replay_absorption_offline.py`. Ruff clean uncached, full suite 6891 passed /
+    27 skipped. Lookahead mutant (cursor allowed 1s past the trade) applied and killed by
+    `test_quote_cursor_never_runs_ahead_of_the_trade`, restored from a scratchpad copy rather than
+    `git checkout` because the fix was uncommitted.
+  - Step 4 smoke: 30 RTH minutes of GCZ6, 6,986 trades / 150,864 quotes, four resolved candidates
+    covering all four routes, byte-identical across two runs.
+  - **Extraction cost control, measured not assumed.** The detector reads the mid only inside
+    `on_trade`, so one quote per trade is exact rather than a downsample. A per-trade `LEFT JOIN
+    LATERAL` returns 6,986 rows where the full stream returns 150,864, and the harness output off
+    the two is **identical**. That is a 20x cheaper extraction with zero fidelity loss, and it is
+    what makes a multi-day window affordable against a database that is mid-soak.
+  - Front-month instruments carrying live tape over 10 days: `ESU6` 3,442,577 trades, `NQU6`
+    1,988,020, `GCZ6` 652,665.
+- **NEXT:** background extraction `bu0cw0tx7` is running the NQU6 per-trade mid pull.
+  - **Writes:** `<scratchpad>/nq_bbo.csv`, errors to `nq_err.txt`.
+  - **Scope:** `NQU6`, `source='live'`, 2026-08-24T00:00Z to 2026-08-26T00:00Z, ~951,653 probes,
+    bounded by `SET statement_timeout='1500s'` and a 10-minute lookback per probe.
+  - **Trades side already extracted:** `<scratchpad>/nq_trades.csv`, 951,653 rows.
+  - **Did it leave anything behind:** `wc -l <scratchpad>/nq_bbo.csv` against the trades count; the
+    two must match. If the query was killed, the CSV is short or holds an error string rather than
+    being absent, so check the tail, not the existence.
+  - **Then:** `python scripts/replay_absorption_offline.py --product nq --instrument NQU6 --trades
+    <scratchpad>/nq_trades.csv --bbo <scratchpad>/nq_bbo.csv`, then the same for ES and GC.
 - **DECIDED:**
   - Drive the **real** `AbsorptionDetector`, never a SQL re-implementation of candidate formation.
   - Run on the **host** against the current tree, not inside the container. The image is 11-12
