@@ -328,6 +328,71 @@ async def test_the_re_anchor_lands_on_the_slot_it_is_in_not_the_next_one() -> No
     assert len(clock.slept) == 1, "and it samples immediately rather than waiting"
 
 
+async def test_a_host_suspend_does_not_leave_the_grid_behind_the_wall_clock() -> None:
+    """The grid must not slide away from real time when the host sleeps.
+
+    ``run`` reads the wall clock exactly once, in ``first_ms``, and from then on
+    advances the grid by monotonic sleeps alone. Those two clocks are not the
+    same clock across a host suspend: CLOCK_MONOTONIC does not tick while the
+    machine is asleep and CLOCK_REALTIME is corrected on resume, so the grid
+    comes back exactly one nap behind and stays there for the life of the
+    process. Nothing in A-D23's three branches sees it, because ``delay`` is
+    computed from the monotonic clock on both sides and so stays perfectly on
+    time by its own reckoning.
+
+    That is a silent mis-stamp rather than a gap: the columns keep arriving one
+    a second, they are simply all dated in the past, and only a restart clears
+    it. Measured in production on 2026-08-26, GC's stored columns were 11m14s
+    early against a predicted 11m14s of monotonic-versus-wall divergence.
+
+    Ten minutes of suspend, injected between the first column and the second.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    mono_start = clock.now
+    wall_start = 1_750_000_000_000
+    suspend_ms = 600_000
+    suspended = False
+
+    def epoch_ms() -> int:
+        slept_through = suspend_ms if suspended else 0
+        return int(wall_start + (clock.now - mono_start) * 1000 + slept_through)
+
+    out: list[int] = []
+    drifts: list[int] = []
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 12:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep, epoch_ms=epoch_ms)
+
+    def emit(frame, ts, tier):
+        nonlocal suspended
+        if tier != 0:
+            return
+        out.append(ts)
+        drifts.append(epoch_ms() - ts)
+        if len(out) == 1:
+            suspended = True
+        if len(out) == 4:
+            raise _StopRun
+
+    with pytest.raises(_StopRun):
+        await sampler.run(emit)
+
+    assert len(drifts) >= 2, "the run has to get past the suspend to say anything"
+    # A tier-0 row is stamped at its bucket CLOSE, so on time reads as one whole
+    # period ahead of the wall clock. Two periods is that, plus room to spare.
+    assert abs(drifts[-1]) <= 2000, (
+        f"the grid is {drifts[-1] / 1000:.0f}s from the wall clock after a "
+        f"{suspend_ms / 1000:.0f}s suspend; it reads the wall clock once at "
+        "start and never again, so every stored column is stamped that far out"
+    )
+
+
 def test_bucket_spanning_full_downtime_is_absent_not_shifted() -> None:
     """A-D3, A. Risks, gate 3 minor 19.
 
