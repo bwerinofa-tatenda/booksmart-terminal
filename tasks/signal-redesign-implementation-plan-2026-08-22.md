@@ -3041,10 +3041,16 @@ the clock. Precondition 2 is the deploy, and the two interact: the deploy has to
 land in tonight's **21:00Z to 22:00Z CME break** or one of them pays, because
 before 21:00Z costs live tape for nothing and after 22:00Z costs a further day.
 The full argument, the lag (**14 commits on the image plus 16 on the frontend's
-separate channel, so 30** as measured at `c0d33411`, 13:19Z, corrected by a4 and
-verified here, and to be recomputed rather than read), the no-op migration check
-and the peer sign-offs are in the precondition block below. **That window is the
-single NEXT action for the whole plan.**
+separate channel, so 30**, corrected by a4 and verified here, and to be
+recomputed rather than read), the no-op migration check and the peer sign-offs
+are in the precondition block below. **That window is the single NEXT action for
+the whole plan.**
+⏳ **RE-MEASURED 18:15Z: nothing has shipped, the window is intact, and it opens
+in 2h45m.** Image and all three containers unchanged, both channels unchanged at
+14 and 16. The unscoped control moved 128 to 136 while the image channel moved
+zero, so the eight new commits deploy nothing. a4's days-to-full floor is **not
+committed yet** and still does not gate. Recompute the lag at 21:00Z rather than
+reading the 30 here.
 ✅ **Both peer sign-offs are IN as of 13:16Z and the window is no longer blocked on
 anything.** All 14 image-channel commits are owned on a written basis, a4's first
 sign-off was corrected by its own author, and the one defect the canvass turned up
@@ -4572,6 +4578,41 @@ checkable by a cold reader, and cannot be written ahead of the event it dates.
 That matters here more than usual because §11 makes these stamps the thing a
 resume orders events by, and the one that was wrong sits on the lag figure the
 deploy window reads.
+
+⏳ **RE-MEASURED 18:15Z, clock read rather than recalled. NOTHING HAS SHIPPED AND
+THE WINDOW IS INTACT, and it now opens in 2h45m rather than the eight hours this
+block was written against.**
+
+| | at 13:19Z | at 18:15Z |
+|---|---|---|
+| image `booksmart-booksmart` built | `2026-08-26T06:24:58Z` | **unchanged** |
+| all three product containers created | `08:25:23 +0200` | **unchanged** |
+| image channel (derived Dockerfile paths) | 14 | **14** |
+| frontend channel (`-- frontend`) | 16 | **16** |
+| the deploy therefore ships | 30 | **30** |
+| unscoped control | 128 | **136** |
+
+🔑 **The control moved 8 while the image channel moved 0, which is the
+two-questions-one-list point arriving live rather than as a warning.** All eight
+are `tasks/`, `docs/` and `tests/` work from three sessions; none is in any
+`COPY` line, so none of it deploys. Read either number alone and you get a wrong
+answer to the other question.
+
+⛔ **a4's days-to-full minimum-samples floor is NOT committed as of 18:15Z** -
+nothing on the image channel carries it. Per the declaration above that is fine
+and does not gate: if it is not green when the window opens, the window goes
+without it and the post-recreate transient stands as declared. **2h45m is still
+long enough for it to land**, so recompute the lag at 21:00Z rather than reading
+the 30 above.
+
+📌 **A peer has taken the encoding defect structurally, which is the outcome to
+want from it.** `e9734383`, *test(hooks): pin the mojibake gate red*, landed
+18:13Z as a **red half committed on its own** - a pre-commit gate for exactly the
+`C3 A2` and BOM sweep this block had to run by hand. It does **not** appear in the
+image channel above, which is correct and is 9b's own finding restated: the red
+half of a red-green pair lives in `tests/`, and `tests/` is not a Dockerfile path.
+If its green half lands under `scripts/hooks/` before the window, the image
+channel becomes 15.
 
 🔑 **THE CAUSE IS NOT AN ACCIDENT AND IT IS STILL LIVE.** The auto-mode directive
 on this machine says to make file changes with `sed`, heredocs, or short scripts
