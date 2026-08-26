@@ -678,11 +678,15 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       and is committed at 5e2ab75. This block is the live progress log again; the dispatch table in
       docs/implementation-order-2026-08-15.md is the dispatch record only.
 
-      ▶ **CURRENT STATE, 2026-08-26 ABOUT 06:40Z. THIS PARAGRAPH SUPERSEDES THE 08-25 AND 08-21 ONES
+      ▶ **CURRENT STATE, 2026-08-26 06:10Z. THIS PARAGRAPH SUPERSEDES THE 08-25 AND 08-21 ONES
       BELOW AND IS THE ONE TO READ FIRST.** Everything under it is history.
-      🔻 **NOTHING OF MINE IS RUNNING.** No subagent, no gate, no background job and no scheduled
-      task, so there is no report path to recover and nothing was dispatched this turn. What IS
-      outstanding is two things owned by other people, both named below.
+      🔻 **NO SUBAGENT, GATE, BACKGROUND JOB OR SCHEDULED TASK OF MINE IS RUNNING**, so there is no
+      report path to recover. **What IS outstanding is two cross-session asks awaiting a reply**,
+      which a resume cannot rebuild from disk, so both are recorded with their ids: `301ac0ce` to
+      `bias-ledger-accumulator` (their dirty tree blocks my deploy, plus a third re-ask on pid
+      667400) and `81c6be9b` to `booksmart-terminal-9b` (notice that the rebuild is held, not
+      started). Neither needs chasing; both sessions are live and messages drain at their next tool
+      round.
       ✅ **ROW 9b IS COMPLETE. THE COLUMN STORE IS ON FOR ALL THREE PRODUCTS.** The hold described in
       the 08-25 paragraph below was checked and found spent. `HEATMAP_STORE_ENABLED: "true"` is now
       set on all three services in `docker-compose.yml` at `:53`, `:129` and `:188`, committed at
@@ -703,13 +707,26 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       past, so nothing counts short, no gap detector fires, and row 9a's harvest would have measured
       the right volume against the wrong timestamps.
       ⏳ **THE FIX IS NOT DEPLOYED. IT IS PYTHON IN THE IMAGE, SO IT NEEDS A REBUILD**, exactly like
-      step 12's D309 fix. Before starting it: check DNS resolution on the host and read `free -m`
-      **from inside the VM** rather than the Windows host, because a peer reported a live resolver
-      problem that "will bite a build" and separately measured a deploy succeeding at 574 MB host
-      free while the VM had 4,737 MB of 10,954 available.
+      step 12's D309 fix.
+      🛑 **THE REBUILD WAS PREFLIGHTED AT 06:07Z AND IS HELD. IT IS NOT RUNNING AND WAS NOT STARTED.**
+      Both hazards the peer named came back CLEAR, so neither is the blocker: DNS resolves
+      (`registry-1.docker.io` to three A records) and VM-side `free -m` inside `docker-desktop` reads
+      **6,013 MB available of 10,954**, against the 4,737 MB a peer measured a successful build at.
+      **What blocks it is a dirty tracked tree owned by `bias-ledger-accumulator`, and specifically
+      two working-tree DELETIONS of source files:** `src/booksmart/episodes/outcomes.py` and
+      `tests/episodes/test_outcome_scorer.py`, alongside a modified `scripts/score_episode_outcomes.py`.
+      🔑 **The reason that blocks rather than merely annoys, and it is the whole of the call:**
+      `Dockerfile:11-27` copies `src/` and `scripts/` from the **working tree**, not from `HEAD`, so a
+      `-Force` build would bake a half-finished refactor, with that module deleted while their
+      committed P5 commits `114b2212` to `f27f7e52` are written against it. **D344 is the precedent
+      for deploying dirty and it does not cover this**: it allowed `-Force` only after MEASURING that
+      the dirty set could not reach the image, and here it plainly can. Asked them for a clean tree or
+      a time; the ask is `301ac0ce`.
       🤝 **TWO COORDINATION COMMITMENTS MADE TO `booksmart-terminal-9b`, AND THEY BIND THE DEPLOY
-      WINDOW.** Message that session before starting the rebuild. Target before **09:00Z**; if it
-      slips past **11:30Z**, hold until after **17:30Z** rather than land inside 12:20-17:30Z.
+      WINDOW.** Message that session before starting the rebuild, which was done at the hold
+      (`81c6be9b`) and is owed again before any actual start. Target before **09:00Z**; if it slips
+      past **11:30Z**, hold until after **17:30Z** rather than land inside 12:20-17:30Z. So a clean
+      tree before about **11:00Z** keeps the deploy on today, and after that it goes to this evening.
       🛑 **ONE SUITE FAILURE IS OPEN AND IT IS NOT MINE, SO IT IS NOT FIXED.** The full run is
       **1 failed, 6,860 passed, 27 skipped**, and the failure is
       `tests/episodes/test_episode_runner.py::test_the_episode_layer_imports_no_delivery_path` on the
