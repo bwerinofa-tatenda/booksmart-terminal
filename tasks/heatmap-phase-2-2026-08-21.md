@@ -111,7 +111,32 @@
      ⚠️ **Read `chrome://gpu` before trusting any BENCH 4 number**: a 2021 TUF is hybrid graphics,
      so Chrome may be running on the integrated Intel GPU, and recording that as a 3050 Ti result
      is the premise error the bench exists to avoid.
-  5. ⚠️ **A green suite certifies the TREE, not the DEPLOYMENT, and the gap is 12 commits.**
+  5. 📌 **A DEPLOY IS PROPOSED FOR TONIGHT'S CME BREAK, 21:00Z to 22:00Z, and I signed off on the
+     heatmap half. Added 2026-08-26.** `bias-ledger-accumulator` asked before scheduling because
+     `deploy.ps1` ships every session's committed work, not only theirs. ✅ **My sign-off rests on a
+     measurement rather than on the work being finished: `git log --since="2026-08-26T06:24:58Z" --
+     src/booksmart/heatmap` is EMPTY.** Phase 2's backend is already inside the running image and
+     unchanged, and Phase 3 has not started, so there is no frontend heatmap code either. **Nothing
+     of the heatmap ships**, which is why the deploy cannot catch it mid-flight. What of mine is in
+     the lag is `13c17429`, `584e5b84`, `e86ac524` and `7d6b6cfd`, all host-run offline scripts
+     that no runtime component imports. ⚠️ **Two corrections I sent back, and the first changes the
+     blast radius.** The 13-commit figure counts the IMAGE only: the Dockerfile has no `COPY
+     frontend`, while `deploy.ps1:307` separately builds `dist.next` and swaps it into the live
+     caddy mount at `:326-355`, and `git log --since=<image> -- frontend/` is **16 more commits**.
+     So the deploy ships **29 commits across two channels with different failure modes**, the image
+     cached-until-restart and caddy re-reading per request. The frontend half is green at
+     `fb0a27a4` by precondition 2's leg, so this is a miscount rather than a risk. **Second:
+     `f605228f` moves ES's `break_band_ticks` 13 to 18 on the `config/` live mount**, and the
+     recreate is when it takes effect, since `booksmart-booksmart-es-1` booted at 08:25:23 +0200
+     holding 13. Checked before flagging: **DE-36 owns it and the operator released the timing gate
+     explicitly**, so it is a note rather than a blocker, and DE-26's and DE-28's ES legs are
+     already cut short by it regardless of when the deploy lands. 🔬 **Corroborated independently
+     for the scheduler:** `-- alembic alembic.ini` is empty in the lag, so their 0041/0041 no-op
+     holds from a second direction, and `-- config skills` returns only `f605228f`, so that is the
+     whole live-mount exposure. ⛔ **Not fired, and not to be fired unattended** - it is the
+     operator's call, it is surfaced to them, and a cron-fired production deploy with nobody
+     watching is refused on both sides.
+  5b. ⚠️ **A green suite certifies the TREE, not the DEPLOYMENT, and the gap is 12 commits.**
      Measured by `bias-ledger-accumulator` at 11:40Z: the running image was built
      **2026-08-26T06:24:58Z** and all three product containers were recreated at 06:25:23Z, leaving
      12 commits of lag on the Dockerfile's own paths. 🔑 **This sits UNDERNEATH Phase 3 rather than
