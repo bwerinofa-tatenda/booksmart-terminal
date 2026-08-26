@@ -369,8 +369,10 @@ _BUS_PUBLISHERS = frozenset(
 )
 _PUBLISHING_METHODS = _BUS_PUBLISHERS | {"send_message", "send_photo"}
 
-# (file, enclosing function) allowed to publish, and it is exhaustive.
-_SANCTIONED_PUBLISH: frozenset[tuple[str, str]] = frozenset()
+# (file, enclosing function, method) allowed to publish, and it is exhaustive.
+# One entry: P6's tape broadcast, which is a frame for a dashboard client and
+# not a delivery path. Adding a second is a decision, so it fails here first.
+_SANCTIONED_PUBLISH = frozenset({("runner.py", "_broadcast", "publish_sync")})
 
 
 def _owner(tree: ast.Module) -> dict[int, str]:
@@ -469,6 +471,11 @@ def test_the_episode_layer_publishes_nothing_back_onto_the_bus():
     is the exact failure it was written to prevent, one method name over. A
     name-matching guard is only as good as its list, so the list is now pinned
     against the bus rather than kept in step by hand.
+
+    Equality against the allowlist rather than a subtraction, so it fails in
+    BOTH directions. A new publish anywhere in the package fails, and so does
+    the sanctioned one going away, which is what stops the entry outliving the
+    call it describes and quietly licensing whatever later takes its name.
     """
     assert {"publish", "publish_sync"} <= _BUS_PUBLISHERS  # the derivation still resolves
 
@@ -483,7 +490,7 @@ def test_the_episode_layer_publishes_nothing_back_onto_the_bus():
             and node.func.attr in _PUBLISHING_METHODS
         ]
 
-    assert [h for h in hits if h[:2] not in _SANCTIONED_PUBLISH] == []
+    assert sorted(set(hits)) == sorted(_SANCTIONED_PUBLISH)
 
 
 def test_main_constructs_the_runner_and_wires_all_four_call_sites():
