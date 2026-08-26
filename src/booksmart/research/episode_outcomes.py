@@ -4,6 +4,11 @@ This is a measurement instrument, not a live component. Nothing under
 ``main.py`` imports it; ``scripts/score_episode_outcomes.py`` drives it over
 ``public.pattern_episodes`` and the result is a table recorded in a document.
 
+It lives here rather than under ``episodes`` because the episode package is the
+live detection layer and is guarded by AST against importing ``signals``, which
+this module must do to read the shipped target ladder. See ``research``'s own
+docstring: the guard was right and the file was in the wrong package.
+
 Three definitions are worth reading before the code, because each one is a
 decision that could reasonably have gone the other way:
 

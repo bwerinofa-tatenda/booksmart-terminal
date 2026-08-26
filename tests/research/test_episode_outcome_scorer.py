@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from booksmart.episodes.outcomes import (
+from booksmart.research.episode_outcomes import (
     Bar,
     CellKey,
     OutcomeVerdict,

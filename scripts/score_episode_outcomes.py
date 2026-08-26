@@ -31,7 +31,7 @@ from datetime import datetime, timedelta
 
 sys.path.insert(0, "src")
 
-from booksmart.episodes.outcomes import (  # noqa: E402
+from booksmart.research.episode_outcomes import (  # noqa: E402
     Bar,
     OutcomeVerdict,
     cell_key,

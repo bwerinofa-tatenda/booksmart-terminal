@@ -1,7 +1,9 @@
 ﻿# P5: episode outcome scores, first run
 
 **Date:** 2026-08-26
-**Instrument:** `scripts/score_episode_outcomes.py` at `f27f7e52`, over `src/booksmart/episodes/outcomes.py`
+**Instrument:** `scripts/score_episode_outcomes.py` at `f27f7e52`, over `src/booksmart/research/episode_outcomes.py`
+(it ran as `src/booksmart/episodes/outcomes.py`; the module moved package on 2026-08-26 and the
+arithmetic did not change)
 **Command:** `python scripts/score_episode_outcomes.py`
 **Population:** all 104 rows of `public.pattern_episodes`, resolved 2026-08-25T18:20:40Z to 2026-08-26T03:46:59Z
 
@@ -61,7 +63,7 @@ range was 1.2. Those are hours in which a 9-point target cannot be reached from 
 So the 78.9% was the move. The detector's contribution to it, once the comparison is against the
 minutes the episodes actually stood in, is +4.3 points on 19 samples, which is nothing.
 
-**The fix.** `local_rate` (`episodes/outcomes.py`) takes the control's per-minute hit series and
+**The fix.** `local_rate` (`research/episode_outcomes.py`) takes the control's per-minute hit series and
 returns the mean over a ±60 minute neighbourhood of the episode. Every lift below is against
 that. The session-wide table still prints, labelled as context only.
 
@@ -217,6 +219,6 @@ python scripts/score_episode_outcomes.py --horizon-minutes 30 --control-window-m
 ```
 
 Reads only, through `docker compose exec`, since the caddy overlay publishes no host port for
-Postgres. The arithmetic is pinned by `tests/episodes/test_outcome_scorer.py` (26 arms), which
+Postgres. The arithmetic is pinned by `tests/research/test_episode_outcome_scorer.py` (26 arms), which
 includes the boundary at exactly T3, the partial-horizon rule, and the empty-neighbourhood case
 that keeps a control of zero apart from no control at all.
