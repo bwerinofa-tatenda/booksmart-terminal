@@ -361,6 +361,34 @@ async def test_subscribe_routes_every_stream_the_runner_needs():
 _PACKAGE = Path(__file__).resolve().parents[2] / "src" / "booksmart" / "episodes"
 _FORBIDDEN_PARTS = frozenset({"telegram", "formatters", "bot", "signals", "ai"})
 
+# Read off EventBus rather than transcribed, because a transcribed list is what
+# F2 was: the tuple named four methods, the bus grew a fifth, and the guard went
+# on reporting clean. Anything the bus offers for putting an event out counts.
+_BUS_PUBLISHERS = frozenset(
+    name for name in dir(EventBus) if name.startswith(("publish", "emit", "broadcast"))
+)
+_PUBLISHING_METHODS = _BUS_PUBLISHERS | {"send_message", "send_photo"}
+
+# (file, enclosing function) allowed to publish, and it is exhaustive.
+_SANCTIONED_PUBLISH: frozenset[tuple[str, str]] = frozenset()
+
+
+def _owner(tree: ast.Module) -> dict[int, str]:
+    """Map each node to the name of the function that lexically contains it.
+
+    ``ast.walk`` is breadth-first from the module, so an outer function is
+    visited before anything nested in it and plain assignment leaves the
+    innermost name standing. Line numbers would be the easy key and the wrong
+    one: they move under any edit above them, so the allowlist would drift onto
+    a neighbouring call without anything failing.
+    """
+    owner: dict[int, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for child in ast.walk(node):
+                owner[id(child)] = node.name
+    return owner
+
 
 def _parsed_package() -> list[tuple[Path, ast.Module]]:
     return [
@@ -434,17 +462,28 @@ def test_the_episode_layer_publishes_nothing_back_onto_the_bus():
     the arm above would stay green through it. The layer's defining property is
     that the only thing that leaves is the row, and a property enforced by half
     a check is not enforced.
-    """
-    offenders = [
-        (path.name, node.lineno, node.func.attr)
-        for path, tree in _parsed_package()
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr in ("publish", "emit", "send_message", "send_photo")
-    ]
 
-    assert offenders == []
+    P6 review F2. The tuple named four methods and the bus has a fifth,
+    ``publish_sync``, which is the one P6 went on to use. So the guard stayed
+    green through the single change designed to make this layer publish, which
+    is the exact failure it was written to prevent, one method name over. A
+    name-matching guard is only as good as its list, so the list is now pinned
+    against the bus rather than kept in step by hand.
+    """
+    assert {"publish", "publish_sync"} <= _BUS_PUBLISHERS  # the derivation still resolves
+
+    hits: list[tuple[str, str, str]] = []
+    for path, tree in _parsed_package():
+        owners = _owner(tree)
+        hits += [
+            (path.name, owners.get(id(node), "<module>"), node.func.attr)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in _PUBLISHING_METHODS
+        ]
+
+    assert [h for h in hits if h[:2] not in _SANCTIONED_PUBLISH] == []
 
 
 def test_main_constructs_the_runner_and_wires_all_four_call_sites():
