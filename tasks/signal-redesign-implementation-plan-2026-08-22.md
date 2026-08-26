@@ -2935,15 +2935,37 @@ OPEN:
 
 ### P6 PROGRESS (live; update after every step that changes disk)
 
-STATUS: **P6 steps 1 to 4 of 6 done, mutation-gated at 27 of 27 with one
-equivalent mutant resolved by deleting the line rather than pinning it. Step 5
-(the frontend wiring) is next, and its red is already measured.** Started 2026-08-26 under the same autonomy release. P6 is
+STATUS: **P6 steps 1 to 5 of 6 done, plus an unplanned step 5b that closed a
+defect step 5 created. Mutation-gated at 32 of 32 across the phase, with two
+survivors, each resolved differently and deliberately. Step 6, the gate, is
+next.** Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
 this phase carries it to a screen. No detector changes, no ledger changes, no
 new prior.
 
-LAST UPDATED: 2026-08-26, after step 4's mutation pass closed at 11 of 11.
+LAST UPDATED: 2026-08-26, after step 5b's mutation pass closed at 5 of 5.
+
+🔀 **THE PUSH SUSPENSION IS LIFTED and a task ends at the commit AND the push
+again.** Operator ruling relayed by the peer session and verified in the tracked
+register rather than taken on the peer's word: `b21714fd` and `d0b1852a` in
+`tasks/operator-rulings.md`. The register's own warning applies - count and read
+the range before pushing, and confirm the remote accepted rather than assuming.
+`a403a93c` is pushed (`ec9b8206..a403a93c main -> main`, `## main...origin/main`
+clean afterwards).
+
+⚠️ **THE BASH TOOL IS SILENTLY RETURNING EMPTY WITHOUT EXECUTING on this host,
+and it does not error.** Hit twice this window: a `python -c` inspection, and a
+`git commit` that reported nothing and had not run (`git log --oneline -1` still
+showed the previous sha). The peer session `booksmart-terminal-a4` reported the
+same shape independently in its own context, so it is the host and not one
+session. **PowerShell works.** Run everything through it, and check the EFFECT of
+any state-changing call rather than trusting the absence of an error - an empty
+return is indistinguishable from a silent success.
+⚠️ Second PowerShell trap, and it is the opposite direction: **`2>&1` on a native
+exe wraps stderr lines as `NativeCommandError` and reports a non-zero exit on a
+run that SUCCEEDED.** `git push` printed `ec9b8206..a403a93c main -> main` and
+then a clean `## main...origin/main`, at exit 255. Read the output, not the code.
 
 ⚠️ **NONE OF THE P6 COMMITS ARE IN THE RUNNING IMAGE, and P7 turns on this.**
 The 2026-08-26 deploy is stamped `2026-08-26T06:24:58Z` from `98c2488c`, which
@@ -3083,6 +3105,84 @@ Step 4, the tape row:
   worse: `git checkout --` also **deletes an uncommitted fix**, so the
   `phaseChain` simplification had to be committed before the second driver ran.
 
+Step 5, the frontend wiring:
+
+- `a403a93c` `feat(p6): wire episodes through the frontend contract` - GREEN, 13
+  files, 214 insertions / 18 deletions. **PUSHED.** It closes the exact red the
+  step was scoped against: `contract.test.ts`'s two set-equality arms, on the
+  event enum and on the history domains.
+- **Green measured at each seam, not only at the end**: contract plus
+  regimeCoherence `75 passed`; `npm run typecheck` clean twice; the full
+  `npx vitest run` at **147 files / 1641 tests passed in 109.94s**.
+- **The mock is built from the Python source, not from invented vocabulary.**
+  Every `episode_type`, phase name, verdict and session bucket in
+  `EPISODE_SHAPES` was read out of `episodes/detectors/*.py`, `episodes/
+  ledger.py` and `killzones/scheduler.py`, and each shape's phase chain follows
+  that detector's own `open_candidate(phase=...)` opener and its `advance(...)`
+  routes. Two consequences worth keeping: `FLOW_DELTA` and `LARGE_TRADE_FT` are
+  PHASE names under a `FLOW_ABSORPTION` episode rather than episode types of
+  their own, because the opener is the absorption event's `detection_method`;
+  and `session_bucket` is DERIVED from the resolve stamp rather than drawn, so a
+  surface that groups episodes by session gets a real grouping under the mock
+  instead of noise.
+- **One shape table feeds both the live emitter and the history domain**, the
+  `REGIME_COMBOS` precedent, so the two cannot drift into disagreeing about what
+  an episode looks like.
+- ⚠️ **`useOrderflowHistory.test.tsx:297` went red as an ORPHAN OF THIS CHANGE**,
+  not as a regression: it pinned the request set at six domains and the change
+  makes it seven. Fixed in the same commit, title included.
+- **The stale "six" comments were TRIAGED, not swept.** A sentence describing
+  current behaviour was corrected (`useTapeLive.ts:3` and `:53`,
+  `useOrderflowHistory.ts:2`, `orderflowStats.ts:17`, `useTapeLive.test.tsx:44`,
+  `tapeEvent.test.ts:20`); a sentence describing a DATED INCIDENT was left
+  exactly as written (`useOrderflowHistory.ts:17` and `:23`,
+  `useOrderflowHistory.test.tsx:255`, `lastSession.ts:6`, `TapePage.test.tsx:214`)
+  because rewriting it would falsify the record. The same distinction closed
+  step 5's other inherited finding: `types/events.ts`'s docstring now refuses to
+  state a count at all, since `contract.test.ts` asserts the length against the
+  contract and a comment cannot.
+
+Step 5b, the side filter (UNPLANNED - a defect step 5 created):
+
+- **Bin 1, not a report line.** Adding EPISODE to `TAPE_KINDS` is what creates
+  it, so finding it, red-testing it, fixing it and mutation-gating it belong to
+  the step that caused it.
+- The defect: `passesSide` compares the row's side to the chip verbatim, and an
+  episode's side is **LONG/SHORT** while the chips are **BUY/SELL**. So a
+  directional view showed ZERO episodes in EITHER direction - the view where
+  that evidence is worth the most - and the kind read as broken rather than as
+  deselected.
+- `e8e2b7c8` `test(p6): pin the episode side against the tape chips` - RED at
+  `2 failed / 7 passed`, BUY returning `[]` where LONG was expected and SELL
+  returning `[]` where SHORT was.
+- `56d3881f` `fix(p6): map episode LONG/SHORT onto the side chips` - GREEN. A
+  three-entry alias table resolved inside `passesSide`, rather than a branch on
+  the kind: the vocabulary belongs to the VALUE, not to which detector produced
+  it, so a later kind that speaks the same way needs no second branch.
+  🔑 **Deliberately NOT the side-less escape `LEVEL_REACTION` takes.** An episode
+  has a real direction, so the opposite chip has to keep hiding it; waving it
+  through would have made both chips show both sides, which is a quieter wrong
+  answer than the one being fixed.
+- `f4a807ba` `test(p6): pin the case fold the side aliases sit behind` - the
+  survivor resolution, see M5.
+- **Mutation pass 5 of 5 killed, after one survived and was closed.**
+  **M1** `SHORT` mapped to `'BUY'` - killed. **M2** the alias lookup dropped,
+  which is the original defect - killed. **M3** an aliased side always passes -
+  killed. **M4** side-less rows dropped - killed.
+  🔑 **M5 `const raw = ev.side.toUpperCase()` reduced to `ev.side` SURVIVED**,
+  and the resolution is the OPPOSITE of step 4's M7, which is the point worth
+  keeping. There is the same superficial reading available - nothing on the wire
+  ships a lower-case side today, checked against `serializers.py`'s
+  `_serialize_enum` and the `side="BUY"/"SELL"` literals, so the fold looks
+  dead - but `toUpperCase()` is **pre-existing code I did not write** (§3), and
+  my alias table is keyed uppercase, so the fold is now load-bearing for the
+  mapping and not only for the literal compare. Deleting it was not available.
+  One arm pins case-insensitivity instead, and then **the WHOLE set was re-run**,
+  not only the new mutant, because a new guard can unpin an older one.
+- Driver: `scratchpad/mutate_p6s5b.py`, carrying both previously-measured traps
+  in its own docstring - CRLF anchors, and `git diff --quiet` as the restore
+  assertion. Its restore ran clean on every mutant.
+
 DECIDED (from the reconnaissance, so a resume does not re-derive them):
 
 1. **The live route is the event bus, and the WS is a READ-ONLY subscriber.**
@@ -3175,17 +3275,22 @@ updated in the same turn:
    `toHaveLength(29)` for the event enum and the history domains, and
    `frontend/src/types/history.ts:10` says "the exact 28 keys" and was ALREADY
    stale by one before this phase touched it.
-5. **The frontend wiring.** `types/events.ts`, `types/history.ts`,
-   `services/ws/topics.ts`, the `useTapeLive` subscription list, the
-   `useOrderflowHistory` domain list, and the mock fixtures.
-   **The red for this step already exists and is measured**: `npx vitest run` at
-   `99487182` returns `2 failed / 1624 passed` in 205.76s, both in
-   `contract.test.ts`, on the enum-versus-contract set equality (EPISODE from
-   step 2, `pattern_episodes` from step 3). Nothing else on the frontend is red,
-   so that pair is the exact scope this step closes.
+~~5. The frontend wiring.~~ **DONE**, `a403a93c`, plus the unplanned 5b at
+   `e8e2b7c8`, `56d3881f`, `f4a807ba`.
 6. **The gate.** `PYTHONPATH=src python -m pytest tests -q`,
    `python -m ruff check --no-cache src scripts tests`, `npm run typecheck`,
    `npx vitest run`, and `python scripts/vale_changed.py` on touched prose.
+   ⚠️ The Python suite runs past the 10-minute foreground cap - launch it with
+   `run_in_background` rather than watching it time out. The HEAD/porcelain
+   bracket from step 3 applies: a peer session shares this tree, so record HEAD
+   either side of the run and prove any delta inert rather than waving it
+   through.
+7. **The phase review**, and this is a step rather than a formality. Dispatch
+   `opus-phase-reviewer` over the whole P6 range, write the report to a tracked
+   `docs/` file with its `!docs/...` negation BEFORE the next action, and log the
+   dispatch here in the turn it happens with the report path, the commit being
+   reviewed, the scope given, and the `ls` that shows whether it left anything
+   behind.
 
 OPEN:
 - **The badge label and the `fields` string are the operator's to overrule.**
@@ -3198,6 +3303,13 @@ OPEN:
   outcomes and not the pattern forming. That is the right first version and it
   is not obviously the right last one. Not in scope here, recorded so P7 does
   not read it as an oversight.
+- ⚠️ **P5 HAS NO PHASE REVIEW RECORDED**, and this file requires one for every
+  phase. Carried here rather than left in a closed block, because an artifact
+  that exists only in a context window is an incident to raise and not a
+  schedule item: if that review ran and was read in conversation, it is already
+  lost, and if it never ran, P5 closed without its gate. Either way the fix is
+  the same and it is cheap - run it over P5's range when P6's review runs, and
+  write both reports to tracked files.
 
 ---
 
