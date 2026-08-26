@@ -2935,11 +2935,14 @@ OPEN:
 
 ### P6 PROGRESS (live; update after every step that changes disk)
 
-STATUS: **P6 code is DONE and the step-6 gate is GREEN on all five legs. Six
-steps plus an unplanned 5b that closed a defect step 5 created, mutation-gated
-at 32 of 32 across the phase with two survivors resolved in opposite ways on
-purpose. Both phase reviews are DISPATCHED and outstanding - P6's, and P5's,
-which was never recorded. Nothing else blocks P7.** Started 2026-08-26 under the same autonomy release. P6 is
+STATUS: **P6 code is done and its gate is green on all five legs, but BOTH
+PHASE REVIEWS CAME BACK WITH A BLOCKER and P7 is not clear to start.** Six steps
+plus an unplanned 5b, mutation-gated at 32 of 32 - a figure leg A refutes as a
+coverage claim, see below. **P6-F1 fires on the deploy that ships P6** and
+`settingsSync` is where it lives, not in anything P6 wrote. **P5-F1 invalidates
+P7's precondition 1**, which was answered off a table that pools three verdicts
+with three different directional meanings. Both reviews died on a spend limit
+before finishing. Next is the fix list at NEXT step 8, blocker first. Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
 this phase carries it to a screen. No detector changes, no ledger changes, no
@@ -3326,33 +3329,91 @@ updated in the same turn:
    a peer session's unrelated commits are interleaved through both ranges on this
    branch; each got its shas as a list to read individually.
 
-   **LIVE STATE, measured 2026-08-26T08:25:48Z. BOTH REPORTS EXIST ON DISK AND
-   NEITHER AGENT HAS REPORTED BACK.** This is the state a resume cannot rebuild,
-   so it is written down rather than held in a context window:
+   ✅ **BOTH LEGS ARE DEAD AND BOTH REPORTS ARE SAVED**, at `c7f0f19e`, 971
+   lines across the two files plus leg A's `.gitignore` negation. Committed
+   BEFORE being read and before any fix, on the rule that a report outside git is
+   the loss; reading first risks acting on it and never saving it.
+   ⚠️ **Both died on the same API error: the monthly spend limit, resetting
+   12:20 local.** So neither finished its scope, and a re-dispatch before that
+   reset fails the same way. Do not resume either agent - a resume replays the
+   whole context, so a retry is LESS likely to survive than the original run.
+   Re-dispatch fresh, scoped to what is outstanding, after the reset.
+   ⚠️ **Both ran with a DEAD Bash tool**, which each recorded up front. So there
+   is no `git show`, no pytest, no ruff and no vitest behind either report: every
+   finding is static reading of the working tree at `d66b12ec`. **Treat each one
+   as a hypothesis with a citation, not as a measurement** - the same rule this
+   repo applies to a graph result. Verify before acting, and expect line numbers
+   to have moved.
 
-   | | leg A (P6) | leg B (P5) |
-   |---|---|---|
-   | report on disk | **yes**, 4,636 bytes | **yes**, 11,371 bytes |
-   | last written | 08:15:27Z | 08:19:13Z |
-   | `.gitignore` negation | **added by the agent** | not yet |
-   | returned to me | **no** | **no** |
+   **What they found. 14 findings, 2 of them blockers, and neither blocker is in
+   the code P6 wrote:**
 
-   🔑 **So a cold reader's first move is `ls docs/p6-tape-phase-review.md
-   docs/p5-outcome-scorer-phase-review.md`, and if either is there, READ IT - the
-   review may be finished even though nothing was reported.** A size on disk is
-   not proof of completeness; check for a findings table and a verdict before
-   acting on one.
-   ⚠️ **Both files are UNCOMMITTED and `docs/` is gitignored**, which is the exact
-   shape of the 2026-08-14 loss. `!docs/*-review.md` already globs both, so the
-   negation is not the blocker; committing them is, and that happens the moment
-   each agent reports. Until then the files belong to their agent and are
-   off-limits to me, so they are logged rather than touched.
+   | leg | verdict | findings | the blocker |
+   |---|---|---|---|
+   | A (P6) | incomplete, 3 written up | 1 BLOCKER, 2 MAJOR | `settingsSync.ts` server blob silently undoes the persisted-filter migration, so EPISODE ships dark permanently |
+   | B (P5) | fix-first, 11 written up + 6 refuted | 1 BLOCKER, 6 MAJOR, 4 MINOR | the scorer never reads `verdict`, so INVALIDATED episodes are scored in the direction they invalidated |
+
+   🔑 **Leg A's blocker is the more urgent one and it is PRE-DEPLOY**: none of
+   the P6 commits are in the running image, so it has not happened in production
+   and it fires on the deploy that ships P6. Its shape is worth naming, because
+   the phase built the guard and the guard is real: `eventFilters` migrates
+   localStorage v1 to v2 and unions EPISODE in, correctly and mutation-gated at
+   four mutants - and then `settingsSync.applyBlob` overwrites the store from an
+   unversioned server blob, server wins, and the six-kind selection is written
+   back to localStorage AT VERSION 2, so the migration can never fire again for
+   that operator on any machine. **The tell it is a gap rather than a choice is
+   nine lines below in the same function**, where the sibling `collapse` slice
+   does version-guard its blob for exactly this reason.
+   🔑 **Leg B's blocker invalidates P7's precondition 1**, which the phase
+   answered off the P5 results table. Every per-type and per-cell number there
+   pools three verdicts with three different directional meanings, one of them
+   measured with the sign flipped, and a negative lift is the expected reading of
+   that mixture even for a detector working correctly. **P7 must not treat
+   precondition 1 as answered on that table.**
+
+   ⚠️ **Leg A also refutes this block's own "32 of 32" as a coverage claim.** It
+   is true of the mutants that were RUN and overstates the file: there is no
+   mutant anywhere on `VALID_TOPICS`, and `"EPISODE" in VALID_TOPICS` is pinned
+   by nothing, where the two most recent topics each got their own membership
+   arm. A mutation score counts what you thought to mutate.
    🔑 **Leg B is P5's review, which was never recorded** - see OPEN. It is run
    here rather than filed as a note, since the whole point of the finding is that
    a review nobody ran is indistinguishable on disk from one that was lost.
-8. **Then the fixes**, if either report has any, followed by the close-out rows
-   in `docs/work-inventory.md` and any tape learning to
-   `docs/market-dynamics-ledger.md`.
+8. **The fixes, in this order.** Each is a CODING call and therefore mine to
+   take; each gets verified first, because a review that could not run a command
+   produced it. Red before green on every behaviour change.
+   1. **P6-F1**, the blocker. Route the server blob through
+      `migrateEventFilters` rather than `withEventFilterDefaults`, carrying the
+      written-at version in the blob. ⛔ **Do NOT close it by bumping
+      `UI_SETTINGS_VERSION`**: `parseUiSettings` returns null on a version
+      mismatch, so that discards the operator's theme, chart settings, overlays,
+      peek and scale as collateral and raises a toast.
+   2. **P6-F2.** Add `publish_sync` to the AST guard's tuple in
+      `tests/episodes/test_episode_runner.py` plus an allowlist for the one
+      intended site, so the invariant reads "nothing leaves except `_broadcast`"
+      rather than being silently weakened. Today the guard stayed green through
+      the one change in the project's history designed to make that layer
+      publish.
+   3. **P6-F3.** One arm, `"EPISODE" in VALID_TOPICS`, matching what
+      `test_heat_stream.py` and `test_history_regime_transitions.py` already do.
+   4. **P5-F1 and F2**, the driver defects. Split every tally by verdict, hold
+      EXPIRED out of numerator and denominator, and make `complete` a contiguity
+      test rather than a last-stamp test.
+   5. **P5-F6**, which is the root cause of F1 to F4: everything hard went in a
+      file with no test and everything easy went in a file with 26 arms.
+9. **What is NOT mine**, and it goes to the operator as a decision rather than a
+   fix: whether the P5 results document's headline and D418's magnitude stand
+   once F1 and F5 are applied. That is a published measurement's interpretation,
+   which is text a human reads. The code fix is mine; the re-reading is not.
+   ⚠️ And a re-run cannot restore the old numbers - `public.pattern_episodes` has
+   kept growing, so any re-run scores a different population. Leg B's F7 records
+   that 17 of the 20 populated cells were never written down and are now
+   unrecoverable at the same numbers.
+10. **Then** the close-out rows in `docs/work-inventory.md` and any tape learning
+   to `docs/market-dynamics-ledger.md`.
+11. **Then re-dispatch both legs after 12:20 local**, scoped to what each left
+   outstanding: leg A never reached the runner's two candidates, the vitest
+   pass, or trace-to-request; leg B owes only the two mechanical gates.
 
 OPEN:
 - **The badge label and the `fields` string are the operator's to overrule.**
