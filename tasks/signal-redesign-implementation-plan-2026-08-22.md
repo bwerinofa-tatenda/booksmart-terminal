@@ -4298,45 +4298,200 @@ re-deriving any of it.
 three sessions' committed work and `deploy.ps1` builds `frontend/` into the live
 caddy mount:**
 
-| session | what of theirs is in the image channel | verdict |
+✅ **RESOLVED 13:2xZ. The table below is the SECOND one; the first was built from
+what each session volunteered and was wrong in three places.** All 13 are now
+owned on a written basis, both peers have signed off, and one defect was found
+that neither of them raised.
+
+| owner | commits | verdict |
 |---|---|---|
-| `booksmart-terminal-a4` | claims `13c17429`, `584e5b84`, `e86ac524`, `7d6b6cfd` - all host-run offline scripts | ✅ **signed off 13:0xZ**, and on a stronger ground than "finished": `git log --since=<image> -- src/booksmart/heatmap` is **empty**, so Phase 2's backend is already inside the running image and Phase 3 has not started. **Nothing of theirs ships.** No runtime component imports any of the four scripts. |
-| `booksmart-terminal-9b` | claims `f605228f`, `96c6d106`, `584e5b84`, `13c17429` | ✅ **signed off 13:01Z**, three inert and one not, with the not-inert one diagnosed better than I had it - see the correction below. |
+| `booksmart-terminal-a4` | `e86ac524`, `7d6b6cfd` (`tooling(9w)`), **`1ab935cc`** and its red half `bfd3e63f` | ✅ **signed off, then CORRECTED by its author.** a4's first sign-off said "no live behaviour changes from my side" and that was false on both halves: `1ab935cc` is theirs and it does change live behaviour. The heatmap half is unchanged and still ships nothing (`git log --since=<image> -- src/booksmart/heatmap` empty). |
+| `booksmart-terminal-9b` | `f605228f`, `96c6d106`, `584e5b84`, `13c17429` | ✅ **signed off 13:01Z**, three inert and one not, with the not-inert one diagnosed better than I had it - see the ES block above. |
 | this session | `fa8756b5`, `00bc7344`, `021fbe95`, `99487182`, `3d7b9d98`, `a811046e` - P5 and P6 | ✅ gate-green at `17da7ec2`, and P6 is log-and-broadcast only |
-| **nobody** | ⛔ **`1ab935cc`** | ⛔ **NO SIGN-OFF, and it is the largest source change in the lag** |
 
 **A missing sign-off blocks the window rather than being read as assent.**
 
 ⛔ **RE-DERIVING THE LIST RATHER THAN READING THE TABLE FOUND A HOLE IN IT, and
-the hole is runtime code.** The two rows above were built from what each session
-volunteered, so they cover what each session remembered doing. `git log
---since=<image> -- <derived paths>` returns **13** commits and the two claim-sets
-account for **12** of them. The thirteenth is `1ab935cc`, *fix(monitoring): trim
-the pgdata window instead of resetting it*, **231 lines of
-`src/booksmart/monitoring/service.py`** plus its tests, which is more source
-change than the other twelve put together. Nobody has claimed it and this session
-did not write it. **Its ownership question is out at 13:0xZ to both peers and the
-window does not open until it is answered.**
+the hole is runtime code.** The first table covered what each session *remembered*
+doing. `git log --since=<image> -- <derived paths>` returns **13** commits and the
+two claim-sets accounted for **12**. The thirteenth was `1ab935cc`, *fix(monitoring):
+trim the pgdata window instead of resetting it*, **231 lines of
+`src/booksmart/monitoring/service.py`** plus its tests, more source change than the
+other twelve put together. Nobody claimed it and it was not written here. Four sessions
+were asked; **a4 owns it**, on a written source rather than recall
+(`tasks/de-recommendations-2026-08-26.md:14-15` carries `bfd3e63f` then `1ab935cc`,
+red then green).
 
-📌 **What it does, read from its own commit message rather than assumed**, so the
-answer is a confirmation rather than a discovery: the growth gauge stops resetting
-its baseline hourly (which published a hard `0.0` for about 614 s at a time, 30
-times over 24 h on GC), its horizon moves **1 h to 6 h**, it adds free-disk and
-days-to-full, and **the threshold engine gains an `lt` operator**. Red at
-`bfd3e63f`, four mutants killed. It is disciplined work and it is not the trading
-path - but it is a live behaviour change that can put **new** alerts in the
-monitoring thread on the next recreate, so it is not inert and cannot be waved
-through on the strength of its own rigour.
+🔑 **How the author lost their own largest commit is the transferable part.** a4
+ran `git log --since=<image> -- <the absorption harness paths>` and read the output
+as an ownership answer. It is not one: it names commits that touched *those paths*.
+The query named the harness files, so **it could not return a monitoring commit at
+all**, and the largest piece of their own work was invisible to the instrument they
+used to enumerate it. Same defect as this file's own "13", one level up. a4 asked
+for it to be recorded as a check skipped rather than as a slip, and had written a
+lesson about exactly this six hours earlier, on an unrelated project.
 
-⚠️ **Two of the thirteen are claimed TWICE and two are claimed by the session that
-disowns them.** a4 and 9b both claim `584e5b84` and `13c17429`; 9b explicitly
-disowns `e86ac524` and `7d6b6cfd`, which a4 claims and which are the two
-`tooling(9w):` commits. **Both disputed pairs are `scripts/` only** (`git show
---stat`: one file and two files respectively, all under `scripts/` or `tests/`),
-so every one of them is covered by at least one sign-off with the same verdict and
-**the collision changes no deploy decision**. It is recorded because the scope
+📌 **The author's account existed the whole time and was not attached to a name.**
+`7bbe03a3`, 63 seconds after the fix, is **D422** in `docs/work-inventory.md`,
+naming `_update_pgdata_growth_gauge`, `_PGDATA_GROWTH_HORIZON_SECONDS` and
+`_PGDATA_GROWTH_MIN_WINDOW_SECONDS` and closing DE-32. 9b's suggested durable fix,
+which I endorse: **a commit touching `src/` on this tree should name its workstream
+in the decision-log row it lands beside**, which D422 does. Four sessions spent a
+round trip each on a question one line of attribution would have answered.
+
+⚠️ **WHAT `1ab935cc` FIRES ON THE RECREATE. Two independent readings, and they are
+complementary rather than contradictory - a4 read steady state, 9b read the
+transient, and the transient is the one inside this window.**
+
+| rule | reading | fires? |
+|---|---|---|
+| `db.pgdata_days_to_full` `lt` **21** d, *steady state* | a4: measured headroom **84** days; needs growth above 13.98 GB/day, which is roughly the entire 15.3 GB database arriving in one day | **no** |
+| same, **first 10 minutes after the recreate** | 9b: the gauge extrapolates linearly, so at the 10-minute mark the multiplier is **144/day** and about **0.3 GB** of pgdata growth holds it under 21 past the 120 s sustain | ⚠️ **possible, and self-clearing** |
+| cold start below `_PGDATA_GROWTH_MIN_WINDOW_SECONDS` (600 s) | gauge is `0.0`, so days-to-full publishes the **9999.0** sentinel, and `9999 < 21` is false | **no**, by construction |
+| `db.pgdata_free_bytes` | gauge only, no threshold attached | **no** |
+| the new `lt` operator | used by exactly one rule, the one above | cannot affect any existing rule |
+| `db.pgdata_growth_gb_per_day` `gt` **2.0** | a4: already fired before this commit. The fix removes an *artificial suppression* - the old code published a hard `0.0` for ~614 s in every hour, and `0.0` is not `> 2.0`, so those windows silenced it | **YES, and ~21% more of the day is now eligible**, on growth that is benign and self-limiting |
+
+⛔ **NOT MEASURED and it is the open term:** nobody has sampled pgdata growth over
+the first ten minutes after a recreate, and that single number decides whether the
+transient row above is a non-event or one WARNING tonight. 9b's cheap probe is to
+sample the pgdata directory size at recreate+0 and recreate+10min and compare the
+delta against 0.097 GB. **The window is deliberately NOT gated on it**: one
+self-clearing WARNING declared in advance is cheaper than a day of tape, and the
+thing declaring it prevents is an operator reading a disk warning at 21:30Z as a
+real disk event.
+
+🔑 **AN OPERATOR LINE, not a task, and its timing is the same as the deploy's.**
+`db_growth_warn_gb_per_day` is **2.0** against measured benign growth of **3.49
+GB/day**, so the noisy row above is a dial already set below the normal operating
+point. It reaches the container through the environment, so it is
+staged-until-recreate and **this deploy is the recreate**. If the monitoring thread
+should stay quiet, raising it above 3.49 with a targeted `sed -i` on that single
+key *before* 21:00Z lands in the same event; afterwards costs a second recreate or
+the noise. **Not for an agent to write** - `.env.prod` is operator-or-targeted-sed
+here - and D422 deliberately left the value alone for the same reason, that the
+right number is one a human reads.
+
+⚠️ **~~Two of the thirteen are claimed TWICE and two are claimed by the session
+that disowns them.~~ RESOLVED, in 9b's favour, and a4 conceded it.** `584e5b84`
+and `13c17429` are **9b's** (the offline absorption replay harness and its
+spec `tasks/absorption-replay-harness.md`, which carries 9b's own STATUS block);
+a4 claimed them without running `git show` on any of the four. `e86ac524` and
+`7d6b6cfd` are **a4's** after all, so **`9w` is a scope a4 used, not a fifth
+session** - which retires the reading below and is why it is struck rather than
+deleted. Four live sessions were polled and all four answered; `cv-e9` declined to
+confirm an analysis it had not read, which was the right call and is worth as much
+as the answers.
+
+~~It is recorded because the scope
 `9w` is not either peer's identifier, so either a4 over-claimed or a fourth
-session is committing to this tree, and that second reading would matter.
+session is committing to this tree, and that second reading would matter.~~
+
+---
+
+🔴 **AND `1ab935cc` CARRIES A SECOND DEFECT THAT NEITHER PEER RAISED AND THAT ITS
+OWN REVIEW DID NOT CATCH: it corrupted the character encoding of the whole of
+`src/booksmart/monitoring/service.py`.** Found while reading its diff for the
+alert question above. Measured on the bytes rather than on a rendering:
+
+| | at `1ab935cc^` | at HEAD |
+|---|---|---|
+| bytes 0-2 | no BOM | **`ef bb bf`**, a UTF-8 BOM |
+| real em dashes (U+2014) | **25** | **0** |
+| box-drawing rules (U+2500) | **439** | **0** |
+| mojibake (`C3 A2` pairs) | **0** | **466**, on 37 lines |
+| CRLF | 0 | 0 |
+
+Every non-ASCII character in the file was read as cp1252 and written back as
+UTF-8. Em dashes became `â€"`, the box-drawing section rules became runs of `â”€`,
+and the `->` arrows in the two `_alert_state` comments became `â†'`. The
+accounting closes exactly: 25 + 439 + 2 = **466** in, 466 out.
+
+⚠️ **My first count was 27 and it was an undercount by about 17x, corrected by 9b
+and re-measured here. The way it was wrong is worth more than the number.** I
+matched `â` followed by `€`, which is the em-dash form only; the box-drawing form
+is `â` followed by `”` and never matched, so **the largest casualty - 439 section
+rules - was invisible to the instrument built to find the damage.** Count the
+`C3 A2` byte pair instead, which catches every mojibake character whatever
+followed it, and count on bytes rather than on lines: a line-based grep collapses
+a 34-character rule into one hit. **Third time today that a scoped pattern
+returned a confident, wrong, small number** - after the Dockerfile path list and
+a4's ownership query.
+
+🔑 **The control that makes this the FILE and not the terminal**, and it is free:
+`git show`'s `-` lines and `+` lines come through one pipe and one decoder, and
+**the `-` lines render the em dash correctly while the `+` lines do not**. Same
+stream, two renderings, so the difference is in the bytes. Confirmed directly with
+`[System.IO.File]::ReadAllBytes`.
+
+⚠️ **It is not cosmetic, because four of the 37 lines are alert templates and
+those strings go to the operator's phone**: `:250` FEED STALE, `:347` BRIDGE
+FAILOVER, `:361` the NATS queue warning. Those fire during exactly the incidents
+where nobody has spare attention to decode a mojibake dash. The rest is comments
+and docstrings, which is a readability cost only.
+
+📌 **Swept rather than assumed, and the sweep is what bounds the fix.** Across
+every tracked `.py` and `.ps1` under `src`, `scripts` and `tests`, seven files
+carry a BOM or mojibake. **Six are pre-existing** at `98c2488c`, the last commit
+before the image build - `backfill/orchestrator.py` (3), `monitoring/consumer_stall.py`
+(7), `tests/test_recorder.py` (6), plus BOMs on `ai/cross_context.py`,
+`websocket/history_api.py` and `scripts/docker_autoheal.ps1`, the last of which is
+normal for PowerShell. Those are not in scope: pre-existing damage is mentioned,
+not swept. **`service.py` is the only file this lag damaged**, and the only
+BOM-free-to-BOM transition in it.
+
+✅ **FIXED BY a4, VERIFIED HERE READ-ONLY AT 13:4xZ, uncommitted in the working
+tree at the time of the check.** a4 claimed it, asked that this session not touch
+the file, and did it inside the hour. The fallback that was written here - if a4
+goes quiet, I take it - was not needed and is left in the record because it is
+what made the handoff safe to make.
+
+| check | result |
+|---|---|
+| BOM | gone, first bytes `22 22 22` |
+| mojibake `C3 A2` | 466 to **0** |
+| box drawing U+2500 | 0 to **439**, matching the pre-corruption count exactly |
+| em dash U+2014 | 0 to **24** (25 before; the commit deleted a line carrying one) |
+| U+FFFD replacements | **0**, so no lossy round trip |
+| `python -m py_compile` | rc=**0** |
+| `:250`, `:347`, `:361` | all three alert templates carry a real em dash again |
+
+🔑 **9b's CRLF warning was real and turns out not to bite here, and the reason it
+does not is the same measurement that confirms the fix.** The working file is now
+1533 CRLF out of 1533 lines, exactly the flip 9b predicted a `write_text` would
+cause, but `core.autocrlf` is **true** on this clone with a `.gitattributes`
+present, so git normalises on the way in and sees **37 insertions, 37 deletions
+and nothing else**. That 37 is the confirmation rather than a reassurance: it is
+exactly the count of lines measured as corrupted, so the diff is the corruption
+and nothing but the corruption. A whole-file line-ending diff would have shown as
+1533/1533.
+
+📌 **The fix a4 used, recorded because it is reusable**: read `utf-8-sig`, encode
+`cp1252`, decode `utf-8`, write **bytes**. The write-bytes half is the part that
+matters - `write_text` on Windows is what flips the line endings. `sed`,
+`Set-Content` and `Out-File` reproduce the original defect.
+
+🔑 **THE CAUSE IS NOT AN ACCIDENT AND IT IS STILL LIVE.** The auto-mode directive
+on this machine says to make file changes with `sed`, heredocs, or short scripts
+rather than the `Edit` tool. On this host the shell decodes as **cp1252**, so any
+such rewrite of a file containing an em dash produces exactly this, and
+`Set-Content` without `-Encoding utf8` adds the BOM. a4 reports the directive
+**re-fired in their session in the same message as my report**, and has been
+declining it all day - their own words, worth keeping: *"a decline is not the same
+as never having complied, and I would rather find out I slipped than argue I did
+not."* This is the concrete failure the operator's 2026-08-13 `Read`/`Edit` ruling
+predicted, arriving in a runtime file with a deploy eight hours out. Written up in
+`tasks/lessons.md`.
+
+📌 **a4 has also taken 9b's days-to-full transient as a defect rather than a
+quirk of this window**, which is the right reading: linear extrapolation off a
+10-minute sample is a 144x multiplier, so the rule trips on **every** recreate,
+not only tonight's. They are deciding separately whether a minimum-samples floor
+before publishing days-to-full is small enough to ride tonight with the encoding
+fix or needs a `Dnnn` and a wait. That is a coding call and therefore theirs.
+**Either answer arrives before the window**, so it does not gate it.
+
+---
 
 ⚠️ **CORRECTION from a4, verified here independently, and it changes the number
 this block was built on: THE DEPLOY SHIPS 29 COMMITS ACROSS TWO CHANNELS, NOT
