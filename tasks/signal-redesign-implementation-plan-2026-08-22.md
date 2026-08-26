@@ -2935,16 +2935,37 @@ OPEN:
 
 ### P6 PROGRESS (live; update after every step that changes disk)
 
-STATUS: **P6 OPEN. Reconnaissance done, nothing on disk yet.** Started
-2026-08-26 under the same autonomy release. P6 is a wiring phase and it changes
-no arithmetic: the resolved episode already exists as a row in
-`public.pattern_episodes` and as an `EpisodeEvent` dataclass, and this phase
-carries it to a screen. No detector changes, no ledger changes, no new prior.
+STATUS: **P6 step 1 of 6 done, gate-green and mutation-gated. Step 2 (the
+serializer) is next.** Started 2026-08-26 under the same autonomy release. P6 is
+a wiring phase and it changes no arithmetic: the resolved episode already exists
+as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
+this phase carries it to a screen. No detector changes, no ledger changes, no
+new prior.
 
-LAST UPDATED: 2026-08-26, at this block's creation, before the first code edit.
+LAST UPDATED: 2026-08-26, after step 1's mutation pass closed at 3 of 3.
 
 DONE:
-- Nothing on disk yet beyond this block.
+- `03915bc5` `tasks(p6): open the dashboard tape phase` - this block.
+- `273829d3` `test(p6): pin the episode broadcast seam` - RED, three arms, two
+  failing on `assert 0 == 1`. The spy handler is **sync on purpose**:
+  `EventBus.publish` calls a sync handler inline (`core/event_bus.py:70-73`) and
+  defers only coroutine ones, so one `await asyncio.sleep(0)` is a deterministic
+  wait rather than a slept-on race.
+- `fa8756b5` `feat(p6): broadcast the resolved episode on the bus` - GREEN,
+  `tests/episodes` 328 passed. `_broadcast` sits in `_record` after the ledger
+  and **outside** `_feed_ledger`'s try/except; the bus is captured in `subscribe`.
+- **Mutation pass 3 of 3 killed**, each applied against the committed fix so a
+  revert is `git checkout -- src/booksmart/episodes/runner.py`:
+  **M1** drop the `if self._event_bus is None: return` guard - killed by the four
+  `test_the_live_event_shapes_reach_the_recorded_verdict` arms plus
+  `test_a_runner_that_was_never_subscribed_broadcasts_nothing`.
+  **M2** move `_broadcast` inside `_feed_ledger`'s try, after `observe` - killed
+  by `test_a_ledger_failure_does_not_cost_the_broadcast` and
+  `test_a_resolved_episode_is_published_on_the_bus`, 2 failed / 326 passed.
+  **M3** remove `self._event_bus = event_bus` from `subscribe` - killed by the
+  same two, 2 failed / 326 passed.
+- Full suite green at `6861 passed, 27 skipped in 613.25s`, taken before the P6
+  seam landed, which is what confirms P5's `booksmart.research` package move.
 
 DECIDED (from the reconnaissance, so a resume does not re-derive them):
 
@@ -3025,10 +3046,7 @@ DECIDED (from the reconnaissance, so a resume does not re-derive them):
 NEXT, each step red-committed then green-committed, path-scoped, this block
 updated in the same turn:
 
-1. **The runner seam.** Red: an episode reaching `_record` publishes an
-   `EpisodeEvent` on the bus; a runner that was never handed a bus publishes
-   nothing and still writes its row. Green: keep the bus in `subscribe`, publish
-   in `_record` after the ledger.
+~~1. The runner seam.~~ **DONE**, see the three shas above.
 2. **The serializer.** Red: the EPISODE wire shape - `ts` from `resolved_at`,
    `verdict` as its `.value`, `transitions` as `[[phase, iso], ...]`, no
    `priors`. Green: `@register(EpisodeEvent)` in `serializers.py`, plus
