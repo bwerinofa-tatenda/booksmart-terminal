@@ -14,6 +14,8 @@ import json
 import os
 from collections import deque
 
+from _events import make_episode
+
 from booksmart.config import WebSocketAuthConfig
 from booksmart.core.event_bus import EventBus
 from booksmart.websocket import auth as ws_auth
@@ -411,3 +413,29 @@ async def test_episode_frames_replay_in_order_on_reconnect() -> None:
 
     # [] means unbuffered, [2] means latest-only. Both are wrong for a tape.
     assert [json.loads(m)["seq"] for m in _replayed(server, ws)] == [1, 2]
+
+
+async def test_a_published_episode_reaches_the_replay_ring() -> None:
+    """The whole live seam in one arm, and it exists because a mutant survived.
+
+    Deleting EpisodeEvent from EVENT_TYPES left every other episode test green:
+    the serializer was still registered, the topic still valid, the ring still
+    sized, and no frame would ever have reached a client. That is the tape going
+    silently dark with nothing to grep for, so a membership assertion on the
+    list is not enough - publishing the real event and reading what landed is.
+
+    It also covers the two failures on either side of the subscription, because
+    _on_event catches its own exceptions: an unregistered serializer and an
+    unknown topic both end here as an empty ring rather than as a traceback.
+    """
+    server = _server()
+    server._install_subscriptions()
+
+    # _on_event is a coroutine handler, so publish defers it as a task.
+    await server._event_bus.publish(make_episode())
+    await asyncio.sleep(0)
+
+    frames = [json.loads(m) for m in server._history_buffers["EPISODE"]]
+    assert [f["eventType"] for f in frames] == ["EPISODE"]
+    assert frames[0]["episode_type"] == "STOP_RUN_RECLAIM"
+    assert frames[0]["verdict"] == "PROMOTED"
