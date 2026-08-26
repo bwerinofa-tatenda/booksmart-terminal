@@ -42,6 +42,7 @@ from booksmart.core.types import (
     SweepEvent,
     TradeEvent,
 )
+from booksmart.episodes.events import EpisodeEvent
 from booksmart.feeds.bars.series import SOURCE_HISTORY, SOURCE_LIVE
 from booksmart.indicators.large_trades import (
     LargeTradeAlert,
@@ -144,6 +145,16 @@ EVENT_TYPES: list[type] = [
     # its advisory + persistence + THIS WS subscriber side by side). Dark until the detector
     # enables (AI_REGIME_TRANSITION_ENABLED): no event fires ⇒ zero behavioral change.
     RegimeTransition,
+    # P6: the pattern-episode tape. Same read-only bridge shape as
+    # RegimeTransition above - the episode layer publishes and this subscribes,
+    # so nothing in booksmart.episodes learns about a delivery path. Dark unless
+    # the episode log enables: EpisodeRunner.subscribe is what captures the bus,
+    # and main.py calls it only under episode_log_enabled, so an unsubscribed
+    # runner publishes nothing and no frame reaches a client. Deliberately NOT
+    # gated on episode_emission_enabled - the tape is what a misfiring detector
+    # gets diagnosed on, so gating it there would make it dark in the one
+    # situation it exists for.
+    EpisodeEvent,
 ]
 
 # Frontend v2 topic subscriptions (plan §4.2). ``subscribe`` replaces a
@@ -179,6 +190,7 @@ VALID_TOPICS = frozenset(
         "OPTIONS_LADDER",
         "KILLZONE_UPDATE",
         "REGIME_TRANSITION",
+        "EPISODE",
         # The heatmap column. Registered here and deliberately absent from
         # frontend/contract/ws_contract.json: a binary frame discriminated by a
         # 4-byte magic is not a JSON contract event. Registration is not

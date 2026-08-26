@@ -34,6 +34,7 @@ from booksmart.core.types import (
     SweepEvent,
     TradeEvent,
 )
+from booksmart.episodes.events import EpisodeEvent
 from booksmart.indicators.delta.reward import axis_r_verdict, delta_state
 from booksmart.indicators.large_trades import (
     LargeTradeAlert,
@@ -1037,4 +1038,45 @@ def serialize_regime_transition(event: RegimeTransition) -> dict:
         "grade": conjunction.get("grade") if conjunction else None,
         "conjunction_json": json.dumps(conjunction) if conjunction else None,
         "advisory_sent": False,
+    }
+
+
+# EPISODE - the pattern-episode tape (P6). Mirrors the durable ``pattern_episodes``
+# ROW SUBSET (core/models.episode_event_to_row_dict) so the live frame and the
+# ``pattern_episodes`` history domain feed ONE client model, which is the rule
+# REGIME_TRANSITION set above. Three departures from the row, each load-bearing:
+#
+# ``ts`` carries ``resolved_at``. The NAME is not cosmetic. protocol.ts coerces ISO
+# to epoch seconds for exactly two top-level names, ``ts`` and ``timestamp``, and the
+# tape reads the stamp through a finite-number guard that SKIPS a row whose stamp came
+# back null. A frame naming this field ``resolved_at`` would be dropped one row at a
+# time with no error at either end. ``large_trade_fts`` ships ``triggered_at`` under
+# ``ts`` for the same reason.
+#
+# ``verdict`` ships as ``.value``. It is a str-Enum, which stringifies to
+# ``EpisodeVerdict.PROMOTED`` through some paths and ``PROMOTED`` through others.
+#
+# ``priors`` is deliberately NOT on the wire: a detector-parameter dump the tape has
+# nowhere to put, and the field DE-33 records as incomplete.
+#
+# Dark unless the episode log enables. ``EpisodeRunner.subscribe`` is what captures the
+# bus, and main.py calls it only under ``episode_log_enabled``, so an unsubscribed
+# runner publishes nothing and no frame reaches a client.
+@register(EpisodeEvent)
+def serialize_episode(event: EpisodeEvent) -> dict:
+    """Serialize EpisodeEvent to the EPISODE wire shape."""
+    return {
+        "eventType": "EPISODE",
+        "ts": _serialize_datetime(event.resolved_at),
+        "instrument": event.instrument,
+        "episode_type": event.episode_type,
+        "side": event.side,
+        "level_price": event.level_price,
+        "verdict": event.verdict.value,
+        "opened_at": _serialize_datetime(event.opened_at),
+        "duration_seconds": event.duration_seconds,
+        "session_bucket": event.session_bucket,
+        "instant_regime": event.instant_regime,
+        "confirmed_regime": event.confirmed_regime,
+        "transitions": [[phase, at.isoformat()] for phase, at in event.transitions],
     }
