@@ -1211,6 +1211,116 @@ class TestMonitoringService:
         assert registry._gauges["db.pgdata_growth_gb_per_day"][0] == 0.0
 
     @pytest.mark.asyncio
+    async def test_pgdata_growth_gauge_never_reports_zero_while_still_growing(self):
+        """The gauge must not publish a hard 0.0 while the database is growing.
+
+        The baseline rolls after HORIZON, and the old implementation then held
+        the gauge at 0.0 until the NEW window reached MIN_WINDOW. Measured on
+        GC over 24h that is 30 zero-runs averaging 614s, which is DE-32's
+        "reads 0.00 at some point in every single hour".
+
+        0.0 is not "unknown" to anything downstream. It is published into
+        system_metrics and read as a rate, where it is indistinguishable from a
+        database that has stopped growing. This walks 3 hours at a steady 24
+        GiB/day and asserts the gauge never once reports zero after the window
+        first opens.
+        """
+        svc, _, registry = self._make_service()
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        per_minute = 1024**3 // (24 * 60)  # exactly 24 GiB/day
+
+        readings: list[tuple[int, float]] = []
+        for minute in range(181):
+            svc._update_pgdata_growth_gauge(
+                1_000_000_000 + per_minute * minute,
+                t0 + timedelta(minutes=minute),
+            )
+            readings.append(
+                (minute, registry._gauges["db.pgdata_growth_gb_per_day"][0])
+            )
+
+        # Before MIN_WINDOW there is genuinely nothing to report; that is the
+        # one legitimate zero and it happens once per process.
+        settled = [(m, v) for m, v in readings if m >= 10]
+        zeros = [m for m, v in settled if v == 0.0]
+        assert not zeros, f"gauge reported a hard 0.0 at minutes {zeros}"
+
+        # And the rate it does report is the real one, throughout.
+        for _, value in settled:
+            assert value == pytest.approx(24.0, rel=0.05)
+
+    @pytest.mark.asyncio
+    async def test_pgdata_free_space_and_headroom_gauges_published(self, monkeypatch):
+        """Free disk is the input DE-32 named as missing, so it gets a gauge.
+
+        days_to_full is the actionable form: absolute size against free space
+        at the measured rate. Measured 2026-08-26 the real numbers are 294.3 GB
+        free at 3.49 GB/day, which is 84 days.
+        """
+        svc, _, registry = self._make_service()
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+
+        monkeypatch.setattr(
+            "booksmart.monitoring.service.shutil.disk_usage",
+            lambda _path: SimpleNamespace(
+                total=453 * 1024**3, used=159 * 1024**3, free=294 * 1024**3
+            ),
+        )
+
+        # Establish a window with a known rate: exactly 3 GiB/day.
+        svc._update_pgdata_growth_gauge(1_000_000_000, t0)
+        svc._update_pgdata_growth_gauge(
+            1_000_000_000 + (3 * 1024**3) // 2, t0 + timedelta(hours=12)
+        )
+        svc._update_pgdata_headroom_gauges()
+
+        free = registry._gauges["db.pgdata_free_bytes"][0]
+        assert free == pytest.approx(float(294 * 1024**3))
+
+        days = registry._gauges["db.pgdata_days_to_full"][0]
+        assert days == pytest.approx(294.0 / 3.0, rel=0.02)
+
+    @pytest.mark.asyncio
+    async def test_pgdata_headroom_alert_fires_when_days_to_full_is_low(self):
+        """The alert that replaces a rate nobody can act on.
+
+        A rate alert cannot separate benign pre-plateau growth from a disk
+        about to fill; days-to-full can, because it carries both terms.
+        """
+        svc, bot, _ = self._make_service()
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+
+        await svc._evaluate_thresholds({"db.pgdata_days_to_full": 9.0}, t0)
+        assert bot.broadcast_monitoring.call_count == 0
+        assert "db.pgdata_days_to_full" in svc._alert_state
+
+        await svc._evaluate_thresholds(
+            {"db.pgdata_days_to_full": 9.0}, t0 + timedelta(seconds=121)
+        )
+        assert bot.broadcast_monitoring.call_count == 1
+        msg = bot.broadcast_monitoring.call_args[0][0].text
+        assert "WARNING" in msg
+
+    @pytest.mark.asyncio
+    async def test_pgdata_headroom_alert_quiet_at_todays_real_headroom(self):
+        """The positive control, and it is the arm that stops this alert being
+        the thing it replaces.
+
+        Today's measured headroom is 84 days. An alert that fires on that is
+        another always-true alert, so this pins the quiet case with the real
+        production number rather than an arbitrary comfortable one.
+        """
+        svc, bot, _ = self._make_service()
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+
+        await svc._evaluate_thresholds({"db.pgdata_days_to_full": 84.0}, t0)
+        await svc._evaluate_thresholds(
+            {"db.pgdata_days_to_full": 84.0}, t0 + timedelta(seconds=121)
+        )
+        assert "db.pgdata_days_to_full" not in svc._alert_state
+        assert bot.broadcast_monitoring.call_count == 0
+
+    @pytest.mark.asyncio
     async def test_hypertable_size_gauges_unique_per_table(self, monkeypatch):
         svc, _, registry = self._make_service()
 
