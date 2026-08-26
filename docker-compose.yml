@@ -42,9 +42,11 @@ services:
       WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
       # Heatmap column store (Part A), per-service rather than in .env.prod,
       # which all three share and so cannot express a one-product rollout.
-      # A4 step 5 turned this on for GC alone on 2026-08-24, schedule row 9a.
-      # ES stays off because it is step 13's control; NQ stays off because it
-      # carries the heatmap POC. Turning this on also arms this product's
+      # A4 step 5 turned this on for GC alone on 2026-08-24, schedule row 9a,
+      # and A4 step 6 rolled it to ES and NQ on 2026-08-26, row 9b, once GC's
+      # 24 h harvest had confirmed the sizing model (D410). All three carry it
+      # now, so this is no longer a staged rollout, only a staged flag.
+      # Turning this on also arms this product's
       # recorder boot refusal, since wants_recorder is
       # "recorder_enabled or heatmap_store_enabled": a Postgres that is not
       # ready now refuses the boot rather than dropping the tape silently.
@@ -118,8 +120,13 @@ services:
       WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
       # Heatmap column store (Part A), per-service rather than in .env.prod,
       # which all three share and so cannot express a one-product rollout.
-      # Off everywhere until A4 step 5, which is gated on C2 passing.
-      HEATMAP_STORE_ENABLED: "false"
+      # ON since A4 step 6, the roll-out to the remaining two products after
+      # GC ran alone for 24 h and its harvest confirmed the sizing model
+      # (D410). Turning this on also arms this product's recorder boot
+      # refusal, since wants_recorder is
+      # "recorder_enabled or heatmap_store_enabled": a Postgres that is not
+      # ready now refuses the boot rather than dropping the tape silently.
+      HEATMAP_STORE_ENABLED: "true"
       # Book re-seed lever (Part C). See the GC service above for why this is
       # staged here rather than in .env.prod, and why omitting the line turns
       # the lever ON rather than leaving it off.
@@ -170,8 +177,15 @@ services:
       WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
       # Heatmap column store (Part A), per-service rather than in .env.prod,
       # which all three share and so cannot express a one-product rollout.
-      # Off everywhere until A4 step 5, which is gated on C2 passing.
-      HEATMAP_STORE_ENABLED: "false"
+      # ON since A4 step 6, the roll-out to the remaining two products after
+      # GC ran alone for 24 h and its harvest confirmed the sizing model
+      # (D410). This is the STORE and the line below is the WIRE; they are
+      # independent, and this product is now the only one carrying both.
+      # Turning this on also arms this product's recorder boot refusal, since
+      # wants_recorder is "recorder_enabled or heatmap_store_enabled": a
+      # Postgres that is not ready now refuses the boot rather than dropping
+      # the tape silently.
+      HEATMAP_STORE_ENABLED: "true"
       # The live column tail, heatmap POC Phase 2. NQ ONLY, and here for the
       # same reason the line above is: .env.prod is shared by all three, so it
       # cannot express a one-product rollout at all.
