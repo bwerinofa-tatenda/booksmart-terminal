@@ -85,6 +85,10 @@ def untracked_added_lines(names, line_count):
     Non-Markdown is dropped before `line_count` is called rather than after. Vale is
     given Markdown only, so counting anything else is a read with no consumer, and the
     untracked set is precisely where a binary turns up.
+
+    A LEGACY document being un-ignored looks identical to one written today, and git
+    holds no signal that separates them, so the whole file is reported once. Read the
+    alerts against the lines you wrote and commit; the next run is scoped normally.
     """
     added = {}
     for name in names:
