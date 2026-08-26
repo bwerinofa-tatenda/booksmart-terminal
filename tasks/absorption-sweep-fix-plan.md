@@ -391,6 +391,16 @@ DECIDED:
     RATIO has already satisfied IMPACT. The keep-and-do-not-reorder half
     still stands; the path is documented dead logic, not a detector with
     room to speak in. DE-29 forces the post-deploy count either way.
+  - O4's spatial dedupe is MEASURED NOW but IMPLEMENTED AFTER THE SOAK.
+    Same reasoning as O1's guard below, and it is the reason to state
+    once rather than re-argue: shipping a dedupe mid-soak puts a second
+    variable into the window that is supposed to be measuring the bands
+    and the one-sidedness gate, and it would move the emission counts
+    those criteria are read against. Measuring costs nothing and needed
+    no new tape, so the measurement is taken now and the change is
+    queued behind the soak. Criterion 3 (no channel dark 3 RTH days) is
+    read on the CURRENT code, so a mid-soak dedupe would also
+    contaminate it.
   - O1's `not cooling` guard on the RATIO call is KEPT where it is and not
     moved. Reason, stated once here because it is not obvious from the
     code: D398 already makes RATIO unreachable through `on_trade`, so
@@ -410,11 +420,14 @@ DECIDED:
   - Band rule CORRECTED twice during Phase 0 (see P0.2). Final rule:
     break = p90 of anchor-relative excursion, hold = p25 of final displacement.
 OPEN:
-  - ⛔ OPERATOR'S CALL, blocking the deploy: a deploy ships the peer
+  - ✅ CLOSED 2026-08-25T18:14Z, kept for the reasoning. This read
+    "⛔ OPERATOR'S CALL, blocking the deploy: a deploy ships the peer
     session's 25 code-path commits and their 52 uncommitted lines along
-    with this sprint's 3. See NEXT count (2). Either wait for their clean
-    stopping point and deploy the whole tree, or hold and revert
-    9d3315c4's template hunks to close the X1 window meanwhile.
+    with this sprint's 3. Either wait for their clean stopping point and
+    deploy the whole tree, or hold and revert 9d3315c4's template hunks
+    to close the X1 window meanwhile." The operator took the first
+    branch. Both peer sessions were canvassed and cleared first, and the
+    deploy ran at 60fcb32a. Recorded as D408.
   - One council tranche remains. The cheap half (O5, O7, all four Codex
     MINORs) is CLOSED — see DONE.
       NEEDS TAPE MEASUREMENT, same class as D392, do not guess a number —
@@ -430,10 +443,52 @@ OPEN:
       darkness watch).
     ⚠️ D397 closed the STARVATION half of Codex's MAJOR only. The
     duplicate-publish half is untouched and still reproduces.
-  - The scope review's `Unasked` axis was never swept (truncated). Its
-    silence is not coverage; re-dispatch trace-to-request for that axis
-    alone, now against 3cb718ef rather than d549e780, since the cheap
-    tranche added three commits after that point.
+    ✅ O4's MISSING NUMBER IS NOW MEASURED, 2026-08-26T05:40Z, against
+    30 days of stored history. It did NOT need the soak: a dedupe radius
+    is a property of how the scanner publishes, not of the new bands, so
+    pre-deploy rows measure it just as well. Implementation is still
+    owed and is deliberately NOT being done mid-soak; see DECIDED.
+      METHOD, and the discriminator is the whole of it: same-scan pairs
+      are `created_at = lag(created_at)` (dt_written = 0), NOT a small
+      gap in the exchange `timestamp`. Using the exchange timestamp
+      contaminates the sample and I read it wrong on the first pass:
+      NQ's 44-tick and 12-tick pairs sit 0.249s and 0.448s apart in
+      exchange time, which looks same-scan, but they were WRITTEN 353.6s
+      and 3.4s apart, so they are genuinely distinct levels rather than
+      duplicates. Cut on the write time.
+      RESULT, same-scan gaps in ticks (GC 0.10, ES/NQ 0.25):
+        - ESU6: absorption 7 pairs, all 1-3t; sweep 4 pairs, 1-3t.
+        - GCZ6: absorption 11 pairs, all 1-3t; sweep 2 pairs, 2-5t.
+        - NQU6: absorption 8 pairs, 1-8t; sweep 5 pairs, 1-11t.
+      So the radius that covers every observed duplicate is 3 ticks on
+      ES, 5 on GC and 11 on NQ. NQ is the widest on both channels, which
+      is consistent with it having by far the widest ambient range
+      (median 1-min 50 ticks against ES 22 and GC 8), but the ratios do
+      not scale cleanly and I am not deriving a formula from 13 pairs.
+      RATE: same-scan duplicates are 2.2% of consecutive absorption
+      pairs on ES, 3.8% on GC, 3.6% on NQ, and 0.5-1.4% on sweeps. That
+      is the size of the over-emission this closes, and it is real but
+      small next to the one-sidedness gate.
+      🔑 DESIGN CONCLUSION, worth more than the number: the dedupe must
+      be SCAN-SCOPED, not time-windowed. Genuine re-tests of a level
+      1-3 ticks away recur at about 1.0-1.2s (ES 1.19s/1t, 1.03s/2t, GC
+      1.07s/3t, all written >1s apart), so ANY time window of a second
+      or more falsely suppresses real events. Scoped to the scan there
+      is no false-suppression risk by construction.
+      ⚠️ SAMPLE IS THIN: 11 same-scan pairs on ES, 13 on GC, 13 on NQ
+      over 30 days. The ES and GC signature is unambiguous (every
+      same-scan pair inside the radius, zero contamination); NQ's is
+      not clean and its 11t should be re-read once the soak adds days.
+      NO Dnnn ALLOCATED YET, on purpose: the number ships as config and
+      may move when the soak adds data, so it gets its row when it
+      ships rather than now. Recorded here so it is not re-derived.
+  - ✅ CLOSED. This read "the scope review's `Unasked` axis was never
+    swept (truncated), its silence is not coverage; re-dispatch
+    trace-to-request for that axis alone." It WAS re-dispatched and it
+    returned: docs/absorption-sweep-scope-review-unasked.md, committed
+    at 13633981. Verdict Unasked 0, and that zero is a verified real
+    zero rather than another truncation. Missing came back 4 (M2 to
+    M5), all four since closed.
   - Why refill_ratio is NULL in 63-74% of HELD emissions. Cause found (the
     _retry_anchor `is None` checks were dead code against a book that
     returns 0), fix shipped in e805452c, and the HELD gate's pass-on-None
