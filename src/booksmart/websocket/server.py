@@ -296,6 +296,13 @@ class WebSocketServer:
         # a short replay ring mirroring SVI_ALERT so a reconnecting Flow client re-sees the
         # recent ribbon markers without a history round-trip.
         "REGIME_TRANSITION": 50,
+        # P6: resolved pattern episodes. A RING rather than latest-only, because
+        # the tape is a list of discrete outcomes and latest-only would throw
+        # away all but the newest of a session's worth. 50 mirrors
+        # REGIME_TRANSITION at the same order of rate: P5 measured 104 rows in
+        # 9.5 hours across three products, so a ring this size holds well over a
+        # session per product.
+        "EPISODE": 50,
     }
 
     # FIX 1 (round-4): event types that must NOT drive replay-state persistence and are
