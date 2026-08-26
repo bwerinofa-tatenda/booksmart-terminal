@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -570,6 +571,50 @@ async def test_in_band_drift_fizzles_with_counter():
     assert sweeps == []
     assert absorptions == []
     assert detector._fizzle_counts["in-band-no-hold"] == 1
+
+
+@pytest.mark.asyncio
+async def test_a_fizzle_reaches_production_logs_carrying_its_peak(caplog):
+    """A fizzle has to be observable in production, and carry its excursion.
+
+    ``_record_fizzle`` says it counts non-emissions "so silent drops are
+    observable". They are not: nothing reads ``_fizzle_counts``, and the line
+    it wrote was DEBUG, which is off in production. So the only candidates
+    visible to a band calibration are the ones that DID emit, which is the
+    censored half.
+
+    The peak is the field that matters rather than the final displacement.
+    A break band is a threshold on how far a candidate travels, so the
+    calibration needs the excursion of the candidates that travelled and
+    then emitted nothing.
+    """
+    bus = EventBus()
+    cfg = _impact_cfg(confirmation_window_ms=1000)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    with caplog.at_level(
+        logging.INFO, logger="booksmart.indicators.absorption.detector"
+    ):
+        assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+        book.mid = 3350.4  # +4 ticks: past hold band, short of break band
+        # An away-price print drives the scan that advances the peak. Without
+        # it the peak stays 0.0 and this test would assert a value the code
+        # never computes. It has to land INSIDE the confirmation window: on
+        # the deadline itself the same call finalises the candidate through
+        # _scan_deadlines and pops it before the assertion below.
+        await detector.on_trade(
+            _trade(Side.BUY, 1, _BASE_TS + timedelta(milliseconds=500), price=3345.0)
+        )
+        assert detector._candidates[3350.0].peak_displacement_ticks == pytest.approx(4.0)
+        await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+        await asyncio.sleep(0)
+
+    fizzled = [r.getMessage() for r in caplog.records if "fizzled" in r.getMessage()]
+    at_level = [m for m in fizzled if "3350.00" in m]
+    assert len(at_level) == 1, f"no INFO fizzle record for the candidate: {fizzled}"
+    assert "in-band-no-hold" in at_level[0]
+    assert "peak=4.0" in at_level[0]
 
 
 @pytest.mark.asyncio
