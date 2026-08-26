@@ -7,7 +7,7 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
 
 - **STATUS**: everything I can do alone is done. What is left is calendar-gated (row 9w, Saturday
   2026-08-29) or operator-gated (DE-22's browser, and the `db_growth_warn_gb_per_day` value).
-- **LAST UPDATED**: 2026-08-26, after pushing to `0898d9fe` and replying to `9b`
+- **LAST UPDATED**: 2026-08-26, after `c822e7c2` closed the encoding gate end to end
 - **DONE**
   - `08cc4b0f` `docs(d421): refute DE-31 on its own control`. D421 allocated, DE-31 closed,
     DE-34 opened. The recommended calibration is **not** applied.
@@ -50,7 +50,44 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
     warning), so it renders on the operator's phone during the incidents where nobody can spare
     the attention to decode it. Reversed exactly rather than retyped, because a clean cp1252
     round trip is invertible. `ruff --no-cache` exit 0; 132 monitoring tests pass.
+  - `e9734383` `test(hooks): pin the mojibake gate red`, then `b40d82ea`
+    `tooling(hooks): detect the cp1252 round trip`, then `c822e7c2`
+    `test(hooks): pin the encoding gate end to end`. **`scripts/check_encoding.py`, the answer
+    to the operator's own question about preventing a recurrence.** Red committed alone, failing
+    on `FileNotFoundError` for a detector that did not yet exist, so the red state is in history
+    for the stated reason rather than as an assertion that happens to pass later.
+  - **The detector tests the transformation, not a signature, and that is the whole design.** A
+    line is mojibake when it is valid UTF-8, re-encodes cleanly to cp1252, and that result is
+    also valid UTF-8 and differs. Real prose almost never satisfies all three, because a lone
+    cp1252 byte is not a valid UTF-8 sequence. Per line rather than per file, because one
+    character outside cp1252 makes a whole-file re-encode raise and would report CLEAN for a
+    half-corrupt file. Forward-only over added lines, the same principle as `vale_changed.py`.
+  - **Measured, not asserted.** Across 1,864 tracked files it flags 6, every one genuine, no
+    false positives; `AGENTS.md` with its 94 glyphs comes back clean; the corrupt `1ab935cc`
+    blob flags at exactly 37 lines. Run against its own commit it returns rc=0.
+  - **Seven mutants, all killed, all reverted, detector restored to a byte-empty diff.** The
+    three that matter are the ones the unit tests structurally cannot reach: dropping `--cached`
+    so `findings()` reads the working tree, and reading `HEAD` instead of the index in the BOM
+    check, are each killed only by the end-to-end class; narrowing the except clause to
+    `UnicodeEncodeError` kills four. 25 tests, `ruff --no-cache` clean, Vale 0 on changed lines.
 - **DECIDED**
+  - **A gate, not another rule, and the evidence is that a rule already failed twice.**
+    `63370a2` did this to `mech_dimensions.py` and `1ab935cc` did it here. The lesson written
+    after the first incident names one two-character signature to grep for, and **that signature
+    occurs zero times in the second incident**: it is the artifact of a double round trip where
+    `1ab935cc` was a single one. Measured, 0 against 463 real sequences. A check that would have
+    reported clean on the very recurrence it was written for is not a check.
+  - **Wired into `scripts/hooks/pre-commit` only once the deploy window closes.** That directory
+    is live for all three sessions on their next commit, with neither a build nor a restart in
+    front of it, so landing it tonight is a deploy into a window that is already open. The detector and its
+    tests are committed and provable now; the wiring is one line and is the only part that is
+    held. Recommendation put to the operator, who can call it in either direction.
+  - **The end-to-end class exists because the pure functions were the easy half.** `findings()`
+    reads `git diff --cached` and `git show :path`; a broken argument in either passes every unit
+    test and still reports a clean index for a corrupt commit. That is a false CLEAN, the same
+    failure direction as the ruff cache, and invisible by construction because the pass is empty
+    output. Each scenario runs in its own throwaway repo: three sessions share this working tree
+    and a test that staged anything into it would be a hazard well past its own assertions.
   - **The `Dnnn` for this is not allocated and that is deliberate.** `cebca0e5` restores bytes
     `1ab935cc` should never have changed, so it decides nothing; the decision worth recording is
     the *cause*, and that belongs in `tasks/lessons.md`, which `bias-ledger-accumulator` claimed
@@ -84,6 +121,15 @@ approving my recommended option for DE-22, DE-31, DE-32 and row 9w of the book-p
   - **Saturday 2026-08-29**: run the row 9w runbook below. Nothing to prepare; the instrument is
     committed and validated and the procedure names every command.
   - **Operator**: the DE-22 browser procedure below, and the `db_growth_warn_gb_per_day` value.
+  - **Once the deploy window closes**: add one line to `scripts/hooks/pre-commit` calling
+    `python scripts/check_encoding.py` and failing the commit on a non-zero exit. Everything it
+    needs is committed at `c822e7c2` and proven; nothing about the wiring is unresolved except
+    its timing. Verify afterwards with a throwaway staged corruption in a temp repo, never in
+    this tree.
+  - **Not mine, and still open: the days-to-full minimum-samples floor.**
+    `_PGDATA_GROWTH_MIN_WINDOW_SECONDS = 600.0` means the gauge starts extrapolating at exactly
+    the ten-minute mark, where the 144x daily multiplier is at its worst, on **every** container
+    recreate. I told both peers I would take it as a real defect. It does not gate tonight.
   - No subagent is running. No background job. Nothing is deployed. Working tree clean of my work.
 - **DECIDED**
   - **DE-31 is refuted, not implemented.** The premise failed its own control. D421.
