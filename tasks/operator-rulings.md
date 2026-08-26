@@ -1899,3 +1899,47 @@ sessions all committing to `main`, so the first push carries every session's wor
 that cannot be taken back, and confirm the remote actually accepts rather than assuming the operator's
 "back online" settles it - that is the blocked-probes rule in the other direction, where a command
 believed working is as unmeasured as one believed blocked.
+
+---
+
+## 2026-08-26 - a confident wrong claim is the thing to prevent, not the particular claim
+
+**Ruling, given after I self-corrected one wrong claim and the operator rejected the pattern rather
+than accepting the correction:** *"you claimed something confidently here where you were wrong, and
+this isnt the first time. I want these kinds of errors prevented at all costs, use extra verifications
+steps if you must (for example) but we cannot afford this ... note that this extends to wrong
+recommendations and wrong claims in general. Sort this out and then run the 10 day measure."*
+
+**Destination.** The substance is in `tasks/lessons.md`, dated 2026-08-26, under *"A number that fits
+twice is not a law"*, because the fix is a working procedure and that file is where working procedure
+lives. This register holds the ruling and points at it, per its own rule that it is an index and not a
+home. The instance it fired on is corrected in place in `tasks/absorption-replay-harness.md`.
+
+**What was claimed and what was true.** The replay harness's emission counts and its band-clearing
+counts happened to satisfy `cleared - mixed_break = emissions` on NQ and, with one extra term added,
+on GC. I wrote *"the emission arithmetic closes exactly"* and recorded it as the harness's internal
+validation. ES broke it fourfold. The relationship had never been derived from anything; it was read
+off two outputs, and the code I had open says why the two quantities cannot be equated -
+`mixed-break` keys on final displacement, "cleared" keys on peak.
+
+**What the ruling changes, in one line:** every claim I make now carries one of three labels -
+**measured** (a command already run, whose output is about the exact quantity), **mechanism** (a
+`file:line` that forces it, read this session), or **observed** (a pattern over N, and it must be
+written as such). The failure is always an observed claim written in the vocabulary of a derived one.
+Four triggers make the check mandatory rather than aspirational; they are in the lessons entry.
+
+**Why this is not new machinery.** The manuals already carry four mandatory evidence labels, because
+prose a trader reads must not blur what is known with what is inferred. I was exempting my own
+reasoning from the standard I enforce on the manual. The ruling closes that exemption, and it reaches
+recommendations as well as claims, which puts it alongside **D298** rather than replacing it: D298
+says verify what each item of a recommendation takes effect on and that a ratified recommendation
+stays mine; this says the same diligence binds every load-bearing sentence, not only ordered lists.
+
+**The check proved itself in the turn it was written.** Correcting the bad claim, I was about to
+assert a replacement invariant as *provable*, and deriving it rather than pattern-matching it showed
+it is not - the detector's second emission path tests final displacement and never updates the peak.
+The false claim's correction would have carried a second false claim. The full derivation is in the
+lessons entry.
+
+**Second half of the ruling:** run the 10-day measure. Dispatched the same turn; the running
+extraction is logged in `tasks/absorption-replay-harness.md`'s STATUS block.

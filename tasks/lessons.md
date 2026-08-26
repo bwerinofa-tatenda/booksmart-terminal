@@ -5740,3 +5740,100 @@ freeze it to an identifier before reviewing it.
 
 Related: [[two-sessions-one-working-tree]], [[feedback-commit-and-push-each-task]],
 [[feedback-no-claim-without-a-command]], [[feedback-recommendations-stay-mine]].
+
+---
+
+## 2026-08-26. A number that fits twice is not a law, and the tell was the free term I added to make it fit
+
+**Operator ruling, and it is about the CLASS rather than the instance:** *"you claimed something
+confidently here where you were wrong, and this isnt the first time. I want these kinds of errors
+prevented at all costs, use extra verifications steps if you must (for example) but we cannot afford
+this ... note that this extends to wrong recommendations and wrong claims in general. Sort this out."*
+
+**The instance.** The replay harness returned, for NQ, 14 candidates whose peak displacement cleared
+the break band, 1 `mixed-break` fizzle, and 5 IMPACT + 8 REJECTED emissions. I wrote that
+`14 - 1 = 13 = 5 + 8` and called it internal validation: *"the emission arithmetic closes exactly"*,
+recorded as *"the check to re-run"*. GC appeared to confirm it. ES broke it by a factor of four: 59
+cleared, 12 emitted, `mixed-break` 25, and the gap is 47.
+
+**Why it is worth an entry rather than a shrug, which matters because "be more careful" has no
+mechanism.** The relationship was never derived from anything. It was read off two outputs. Both
+quantities in it are produced by the same code I had open, and the code says plainly why they cannot
+be equated: `mixed-break` keys on the **final** displacement (`detector.py:548-552`) while "cleared
+the band" keys on the **peak** (`:318-320`). A candidate that leaves the band while two-sided and
+drifts back inside is `mixed`, not `mixed-break`, so it is a clearer that the subtraction never sees.
+On ES, with a 13-tick band against a p90 of 15, that population is most of the sample. GC and NQ have
+wide bands relative to their tapes, so it was nearly empty there, and two nearly-empty samples read as
+a law.
+
+**Two tells, both available at the time, and both cheap.**
+
+1. **I added a free term to make the second sample fit.** NQ was `cleared - mixed_break = emissions`.
+   GC did not fit that, so I wrote *"39 cleared, 2 `mixed-break`, 1 that broke while mixed and came
+   back one-sided to finalise as `in-band-no-hold`, leaving 36"*. Introducing a term to preserve a
+   relationship across a second sample is the refutation arriving and being absorbed. It is not
+   confirmation, and the moment it takes an adjustment to fit is the moment to stop and say the
+   earlier claim was wrong.
+2. **The claim certified my own instrument.** "The harness validates internally" is the most
+   flattering thing a harness author can say, and I gave it the lowest evidentiary bar in the report
+   rather than the highest. A claim that my own tool is sound is exactly where an independent check is
+   mandatory, because nothing else in the report is going to catch it.
+
+A third, weaker but real: **N was 2 and the integers were small.** Among small integers an arbitrary
+relationship with one free term fits often. Two fits is not evidence; it is the minimum a coincidence
+produces.
+
+**The procedure, and it reuses machinery this project already trusts.** The manuals carry four
+mandatory evidence labels (*measured*, *convention*, *mechanism*, *not measured and it matters*)
+because prose a trader reads must not blur what is known with what is inferred. I have been exempting
+my own claims from the standard I enforce on the manual. That is the whole fix.
+
+Before any sentence carrying a number, an equality, a causal *because*, or a *should* goes to the
+operator, into a commit message, or into a tracked file, it takes one of three labels, and the label
+says what has to exist:
+
+| Label | What must exist | How it may be written |
+|---|---|---|
+| **measured** | a command already run whose output is about the exact quantity claimed | give the number, and the command where it is load-bearing |
+| **mechanism** | a `file:line` that FORCES the claim, read this session rather than remembered | cite the line |
+| **observed** | neither of the above; it is a pattern over N samples | *"held on the N measured"*. Never *closes*, *exactly*, *always*, *by construction* |
+
+**The failure is always a third-row claim wearing the first two rows' clothes.** "Closes exactly" is
+the vocabulary of row 2 spent on row 3 evidence.
+
+**Four triggers where the gate is mandatory,** because a gate that is always on is a gate that is off:
+
+1. **An arithmetic relationship between reported numbers** - an equality, a sum, a ratio, a
+   conservation claim. Derive it from the mechanism or label it observed at N.
+2. **A claim that my own command, fix, or action worked.** Confirm it through a different instrument
+   than the one that did the work. The tool that performed the action is not a witness to it.
+3. **A recommendation carrying an order, a threshold, or a *should*.** Check every item's own basis,
+   not the first item's. This is D298's diligence half, extended from orders to claims.
+4. **A second sample that fits only after an adjustment.** Refuted. Say so.
+
+**The escape hatch is what keeps this honest.** *"I do not know"* and *"this held on the two I
+measured"* are complete answers. The pressure that produces the defect is the pull toward a clean
+statement, and a clean wrong statement costs far more than a ragged right one - here it cost the
+operator's confidence in every number in the same report.
+
+**The procedure earned its keep inside the hour, on the correction itself.** Replacing the bad claim,
+I was about to write that `emissions <= peak-clearers` is **provable** from the source, since
+`detector.py:318-321` updates the peak immediately before testing it. Applying trigger 1 - derive it,
+do not pattern-match it - sent me to the second emission path, and it does not hold. `_finalize`'s
+safety net tests `abs(final_disp) > break_band` at `:459-463` and never touches the peak, and
+`on_trade` runs `_scan_deadlines` (`:174`) **before** `_scan_impact` (`:196`), so the mid that
+produces `final_disp` has not yet been folded into the peak. A candidate whose mid drifts past the
+band between its last scan and its resolving trade emits with a peak still inside the band. The
+"provable invariant" I was writing into the correction for a false claim would itself have been a
+false claim, in the same paragraph. One read of a second code path, costing about a minute, is the
+whole difference.
+
+**What survives as genuinely derivable, and what the harness should check instead:**
+
+- **Conservation.** Each candidate is popped once (`:421`, `:619`, `:679`) and resolves to exactly one
+  of emission or fizzle, so `resolved = emissions + fizzles`. It holds exactly on all three products:
+  GC 86 + 124 = 210, NQ 64 + 168 = 232, ES 34 + 315 = 349. **mechanism**
+- **HELD never clears the band.** `:492` requires `peak <= break_band` for HELD, so HELD and the
+  peak-clearers are disjoint by construction. **mechanism**
+- **`emissions <= peak-clearers`** held on all three (13/14, 36/39, 12/59) and is **observed at N=3**,
+  not an invariant, for the safety-net reason above.

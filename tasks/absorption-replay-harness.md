@@ -7,7 +7,7 @@ instead of waiting on a deploy and a soak.
 
 ## STATUS
 
-- **STATUS:** harness done; NQ and GC measured, ES extraction running
+- **STATUS:** harness done; all three measured over 2 days; 10-day extraction running
 - **LAST UPDATED:** 2026-08-26
 - **DONE:**
   - `a2551993` spec (this file).
@@ -31,45 +31,79 @@ instead of waiting on a deploy and a soak.
 |---|---|---|---|
 | `break_band_ticks` | 40 | 95 | 13 |
 | `hold_band_ticks` | 6 | 13 | 2 |
-| trades replayed | 300,816 | 951,653 | pending |
-| resolved candidates | 210 | 232 | pending |
-| peak p50 | 23.0 | 37.0 | |
-| peak p90 | 41.0 | 76.0 | |
-| peak p95 | 43.0 | 95.5 | |
-| peak p99 | 59.5 | 101.5 | |
-| peak max | 71.5 | 147.5 | |
-| **band's own percentile** | **~p88** | **~p95** | |
-| peak cleared the band | 39 (18.6%) | 14 (6.0%) | |
-| IMPACT / REJECTED | 19 / 17 | 5 / 8 | |
-| HELD (upper bound) | 50 | 51 | |
-| FIZZLE | 124 | 168 | |
-| total emissions | 86 | 64 | |
+| trades replayed | 300,816 | 951,653 | 1,599,000 |
+| resolved candidates | 210 | 232 | 349 |
+| peak p50 | 23.0 | 37.0 | 8.0 |
+| peak p90 | 41.0 | 76.0 | 15.0 |
+| peak p95 | 43.0 | 95.5 | 20.0 |
+| peak p99 | 59.5 | 101.5 | 36.0 |
+| peak max | 71.5 | 147.5 | 63.0 |
+| **band's own percentile** | **~p88** | **~p95** | **~p87** |
+| peak cleared the band | 39 (18.6%) | 14 (6.0%) | 59 (16.9%) |
+| IMPACT / REJECTED | 19 / 17 | 5 / 8 | 7 / 5 |
+| HELD (upper bound) | 50 | 51 | 22 |
+| FIZZLE | 124 | 168 | 315 |
+| total emissions | 86 | 64 | 34 |
 
 **DE-26 is REFUTED and my own prediction with it.** The spec predicted NQ's p99 below its 95-tick
 band, so the sweep channel would be dark by construction. Measured p99 is **101.5** and the max is
 **147.5 in two days**, which also contradicts the "62 ticks in 14 days" figure DE-26 rested on. NQ
 emits: 5 IMPACT and 8 REJECTED over the window.
 
-**The harness validates internally, which is worth keeping as the check to re-run.** NQ: 14 candidates
-cleared the band, 1 was a `mixed-break`, and 14 - 1 = 13 = 5 IMPACT + 8 REJECTED exactly. GC: 39
-cleared, 2 `mixed-break`, 1 that broke while mixed and came back one-sided to finalise as
-`in-band-no-hold`, leaving 36 = 19 + 17. Both close against the taxonomy at `detector.py:545-560`.
+**CORRECTED 2026-08-26. This paragraph previously claimed "the emission arithmetic closes exactly",
+on `cleared - mixed_break = emissions`, and recorded it as the harness's internal validation. It was
+wrong.** It held on NQ (`14 - 1 = 13 = 5 + 8`) and was made to hold on GC only by adding a third
+term, which was itself the warning. ES breaks it fourfold: 59 cleared, 12 emitted by those two
+routes, `mixed-break` 25, and the gap is 47. The two quantities cannot be subtracted from each other,
+and the reason is in the code that produces both: **`mixed-break` keys on the FINAL displacement**
+(`detector.py:548-552`) **while "cleared the band" keys on the PEAK** (`:318-320`). A candidate that
+leaves the band while two-sided and drifts back inside finalises as plain `mixed`, so it is a clearer
+the subtraction never sees. ES has a 13-tick band against a p90 of 15, so that population is most of
+its sample; GC and NQ carry wide bands against their tapes, so it was nearly empty there and two
+nearly-empty samples read as a law. Full anatomy and the procedure it produced: `tasks/lessons.md`,
+2026-08-26.
 
-**`refill-fail` is 0 in both products, which confirms limit 2 empirically.** That branch needs a
+**What IS derivable, and this is the check to re-run.**
+
+- **Conservation, and it is exact on all three.** Each candidate is popped exactly once
+  (`detector.py:421`, `:619`, `:679`) and resolves to exactly one of emission or fizzle, so
+  `resolved = emissions + fizzles`. GC `86 + 124 = 210`, NQ `64 + 168 = 232`, ES `34 + 315 = 349`.
+  This is what "the harness loses nothing" actually means, and it is step 3's own stated verification.
+- **HELD never clears the band.** `:492` requires `peak <= break_band_ticks` for HELD, so the HELD row
+  and the cleared-the-band row are disjoint by construction.
+- **`emissions <= peak-clearers` is OBSERVED at N=3, not an invariant.** It holds (13/14, 36/39,
+  12/59) and it is tempting to derive it from `:318-321`, which updates the peak immediately before
+  testing it. That covers only the `_scan_impact` path. `_finalize`'s safety net tests
+  `abs(final_disp) > break_band` at `:459-463` and never touches the peak, and `on_trade` runs
+  `_scan_deadlines` (`:174`) **before** `_scan_impact` (`:196`), so the mid that produces `final_disp`
+  has not been folded into the peak yet. A candidate whose mid drifts past the band between its last
+  scan and its resolving trade emits with a peak still inside the band. Do not write this one as a
+  law.
+
+**`refill-fail` is 0 on all three products, which confirms limit 2 empirically.** That branch needs a
 non-None `refill_ratio`, and replay never has one, so it is unreachable here. HELD is therefore an
-upper bound in both columns; IMPACT and REJECTED are faithful.
+upper bound in every column; IMPACT and REJECTED are faithful.
 
-- **NEXT:** background extraction `b2863ou2j` is running the ESU6 per-trade mid pull.
-  - **Writes:** `<scratchpad>/es_bbo.csv`, errors to `es_err.txt`.
-  - **Scope:** `ESU6`, `source='live'`, same window, ~1,599,000 probes, bounded by
-    `SET statement_timeout='2400s'` and a 10-minute lookback per probe.
-  - **Trades side already extracted:** `<scratchpad>/es_trades.csv`, 1,599,000 rows.
-  - **Did it leave anything behind:** `wc -l <scratchpad>/es_bbo.csv` against the trades count; the
-    two must match. A killed query leaves a SHORT file or an error string, not an absent one, so
-    check the tail rather than existence.
-  - **Then:** `python scripts/replay_absorption_offline.py --product es --instrument ESU6 --trades
-    <scratchpad>/es_trades.csv --bbo <scratchpad>/es_bbo.csv`, then write all three distributions
-    into `docs/market-dynamics-ledger.md` and put the band recommendation to the operator.
+- **NEXT:** background job `bab44urrn` is running the **10-day** extraction, on the operator's
+  instruction of 2026-08-26 that two days is too thin to move a band on.
+  - **Script:** `<scratchpad>/extract_10d.sh`, log `<scratchpad>/extract_10d.log`. Sequential by
+    design: the DB is mid-soak, so at most one heavy query runs, smallest product first.
+  - **Scope:** `GCZ6`, `NQU6`, `ESU6`, `source='live'`, `2026-08-16T00:00Z` to `2026-08-26T00:00Z`.
+    Trades are extracted (done, exact against the pre-count: 622,903 / 1,935,527 / 3,387,585). The
+    BBO side is 5,946,015 per-trade `LEFT JOIN LATERAL` probes, bounded by
+    `SET statement_timeout='9000s'` and a 10-minute lookback each.
+  - **Window coverage, measured before launching:** all three instruments start at
+    `2026-08-16 22:05Z`, the Sunday CME reopen, so the window holds one full trading week and not ten
+    24-hour days. Nine distinct dates per instrument.
+  - **Writes:** `<scratchpad>/{gc,nq,es}_{trades,bbo}_10d.csv`, errors to the matching `.err`.
+  - **Did it leave anything behind:** `tail -3 <scratchpad>/extract_10d.log` - each leg prints its own
+    `rows=` and `err=`. `rows` must equal the trades count plus one for the header. A killed query
+    leaves a SHORT file, not an absent one, so check the count rather than existence.
+  - **Then:** `python scripts/replay_absorption_offline.py --product <p> --instrument <INST>
+    --trades <scratchpad>/<p>_trades_10d.csv --bbo <scratchpad>/<p>_bbo_10d.csv` for each of the
+    three, check conservation (`resolved = emissions + fizzles`) on each before reading any
+    percentile, then write all three distributions into `docs/market-dynamics-ledger.md` and put the
+    band recommendation to the operator.
 - **DECIDED:**
   - Drive the **real** `AbsorptionDetector`, never a SQL re-implementation of candidate formation.
   - Run on the **host** against the current tree, not inside the container. The image is 11-12
@@ -153,6 +187,12 @@ replaying anything.** An assertion, not a comment.
    replay faithfully; the refill half of HELD does not.
 3. **This reconstructs what the detector WOULD have seen**, not what it did see. It is a
    counterfactual over stored inputs, and it should be labelled that way wherever its numbers land.
+4. **The 10-minute lookback in the extraction does NOT bound how stale a replayed mid can be.**
+   `_load_bbo` skips a row whose `bid`/`ask` came back NULL, which is what a trade with no quote in
+   the preceding ten minutes produces. Skipping it leaves the book holding the previous non-null
+   quote, which may be older still. That matches production, where the real book also holds its last
+   BBO across a gap, so it is not a fidelity defect - but do not read the lookback as a freshness
+   guarantee, because it is only a bound on the query's own work.
 
 ## Steps
 
