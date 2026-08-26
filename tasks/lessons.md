@@ -5691,3 +5691,52 @@ both say a zero is not evidence of absence on its own.
 
 Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
 [[deploy-verify-the-premise-not-just-the-code]], [[feedback-tests-that-pin-the-defect]].
+
+---
+
+## A push range measured in one call is not the range you push in the next
+
+2026-08-26. The push suspension lifted, and the ruling that lifted it says to **count and read the
+range before firing, because a push is the one outward-facing action here that cannot be taken
+back**. I did that. I ran `git log --oneline origin/main..HEAD`, got four commits, read the file
+list, scanned it for anything secret-shaped, and proved the scan had actually run by putting a
+control grep next to the zero. Then I pushed, and git reported `a403a93c..f4a807ba`.
+
+**Five commits went, not four.** `f4a807ba` was committed by another session in the gap between my
+scan and my push. Nothing bad went out, because the extra commit touched a file already in the set I
+had read, so the verdict happened to survive. That is luck, not method.
+
+**The gate was correct and still did not cover the action, because the two name different things.**
+`origin/main..HEAD` is evaluated when the command runs, and `HEAD` on this tree is written by three
+concurrent sessions. So the range is a *query*, re-evaluated at push time against a tip that has
+moved. The scan and the push are two reads of a moving value with a model-turn in between, which on
+this repo is easily long enough for another session to commit.
+
+🔑 **The fix is one character of extra precision: pin the tip and push the pinned tip.**
+
+```bash
+tip=$(git rev-parse HEAD)
+git log --oneline "origin/main..$tip"      # scan THIS
+git push origin "$tip:main"                # push exactly what you scanned
+```
+
+`git push origin <sha>:main` publishes that commit and its ancestors and nothing later, so a commit
+that lands mid-turn is simply not in the push, and it goes out next time having been read. Anything
+newer is left for the session that wrote it, which is the right owner anyway.
+
+**Why this is worth writing down rather than filing as carelessness.** The failure is invisible on
+success. The push prints a range, and unless you compare it against the sha you scanned, a
+five-commit push reads exactly like the four-commit push you authorised. I only caught it because
+the printed tip did not match the `HEAD` I had recorded a moment earlier, and I recorded that only
+because the progress-log rule made me write the sha down. **A gate whose failure looks identical to
+its success needs an artifact to compare against, and here that artifact is the sha.**
+
+This is [[two-sessions-one-working-tree]] in a new place. That memory already says a snapshot gate is
+perishable inside a single turn, and the remedy it gives is path-scoping the commit. Same mechanism,
+different action: for commits the danger is picking up another session's *working tree*, and for
+pushes it is picking up another session's *commits*. The general form is that **any range or glob
+that is re-evaluated at execution time is not a review, it is a hope**, and the discipline is to
+freeze it to an identifier before reviewing it.
+
+Related: [[two-sessions-one-working-tree]], [[feedback-commit-and-push-each-task]],
+[[feedback-no-claim-without-a-command]], [[feedback-recommendations-stay-mine]].
