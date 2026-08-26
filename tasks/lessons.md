@@ -4828,6 +4828,82 @@ whose output has not moved is not. Ask what this process WRITES, then watch that
 Related: [[feedback-agent-file-ownership]], [[feedback-no-claim-without-a-command]],
 [[feedback-use-the-existing-instrument]], [[feedback-log-progress-for-resume]].
 
+## 2026-08-26. Three ways a shared working tree breaks a gate, in one afternoon
+
+All three came out of one episode: borrowing a peer's suite run rather than running a second
+nine-minute pytest on the same host. The borrowing was right and worked. Everything around it went
+wrong in a different way each time, and the three failures are independent, so they are written
+separately.
+
+### 1. Authorship of a commit is NOT a fact git holds here
+
+I saw `b42eb1ca` and `a811046e` in my push range, knew they were neither mine nor `9b`'s, and filled
+the gap from a session name I had seen in a `ListAgents` listing. I then messaged that session asking
+it to hold its commits. **It was a different project entirely** - ValueFusion MySpan, TypeScript and
+Firebase, no shared path with this repo - and its operator had instructed that the two projects stay
+separate. So an inference presented as a fact leaked this tree's shas, paths, and gate structure
+into an unrelated project's session, and cost that session a turn to refuse.
+
+**Every session on this tree commits as `devTate <tbwerinofa@valuefusion.africa>`.** So
+`git log --format=%an` cannot separate us, `git show --stat` tells you the files and nothing about
+the author, and there is no command that answers "whose commit is this". That is the trap: the
+question feels like one git should answer, so the absence of an answer reads as needing a better
+command rather than as needing a different source.
+
+**The address that does work is the decision-log row, not the session list.** `9b` pointed this out
+and it is the better rule: `a811046e` is the commit **D424** claims for itself and `b42eb1ca` belongs
+to the `P5` sequence written up under **D423**, so `docs/work-inventory.md` already recorded who
+owned that work before I started guessing. A session listing gives you names that are alive; the
+inventory gives you names attached to the actual work. **And when neither settles it, ASK. Phrase the
+request conditionally on the answer** - "are these yours, and if so, please hold" - which costs one
+sentence and cannot misfire. That is what I did on the second attempt and it returned a complete and correct
+ownership list in one round trip.
+
+### 2. A peer's DELIBERATE RED is indistinguishable from a broken gate
+
+`bias-ledger-accumulator` committed `6e417cf2`, a red test, alone and first, which is exactly what
+this repo's red-before-green rule requires. My `npx vitest run` picked it up and returned
+`1 failed | 1653 passed`, in `src/store/eventFilters.migration.test.ts`.
+
+**The expensive version of this is the opposite of what happened.** They messaged me the exact
+expected failure before I read my own output, so it cost two minutes. Without that message I would
+have read a red arm in `frontend/` as a defect in the gate standing in front of Phase 3 - which is
+frontend-only work, in the same tree, that I was about to start - and gone hunting it. A plausible
+hour, ending in "it passes in isolation", which this plan has already recorded as the weak test.
+
+**The fix is not to stop committing red first**, which is required and correct. The fix is that on a
+shared tree, **a failing arm needs its ownership established before it is diagnosed**. One
+`git log -1 --format=%cI -- <the failing test file>` against the time your run started separates
+"this red is mine" from "this red arrived while I was running", and it costs nothing. Do that before
+forming any theory about the failure - it is `diagnose` Phase 1 applied to the question of whose
+defect this even is.
+
+### 3. A gate leg run across a moving HEAD certifies no tree at all
+
+My four frontend arms did not run at one revision. `typecheck`, `check:no-legacy-client` and the
+scoped `eslint` returned green at `b95a84cf`; by the time `vitest` started, HEAD was `6e417cf2`,
+because two peers landed commits in the gap. Three green arms at one sha and a red arm at another
+certify **nothing**, and the failure is silent: each arm's output looks exactly as it would have if
+the tree had held still.
+
+The tempting shortcut is to re-run only the arm that went red. It is wrong here, and for a reason
+that generalises: the peer's change was under `frontend/src/store/`, which `typecheck` and `eslint`
+both read, so the three green arms are as stale as the red one. **Re-run the WHOLE leg against one
+sha, and print HEAD in the same command that runs the arms** so the two cannot be separated
+afterwards. This is the same lesson the heatmap plan already learned twice in one day on opposite
+legs, one level finer: there it was a leg going stale between sessions, here it is a leg going stale
+between two commands of the same leg.
+
+🔑 **The thread joining all three: on a tree three sessions write with no branches, every fact about
+"the tree" has a timestamp, and a command that does not print one is not evidence.** Not the
+authorship, not the pass, not the red. What made the whole episode recoverable was that the peers
+sent shas and clock times rather than adjectives - "green at `13c17429`, started 13:45:05" rather
+than "the suite passed" - and that is the form to both send and ask for.
+
+Related: [[feedback-no-claim-without-a-command]], [[two-sessions-one-working-tree]],
+[[feedback-log-progress-for-resume]], [[feedback-use-the-existing-instrument]],
+[[feedback-recommendations-stay-mine]].
+
 ## 2026-08-21. A constraint that bounds more than you meant is the same bug as an agent that cannot do the job
 
 Second capability mismatch in one dispatch, and it cost the Codex council leg's entire report.
