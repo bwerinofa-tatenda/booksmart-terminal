@@ -104,6 +104,38 @@ windows, and the same window with no path scope returned **24**, which is what m
 `0b792e30` at 06:07:48Z, before that gate started at 06:11Z, so that deploy is clean on both windows.
 **Measured, not asserted, which is the whole point of the amendment above.**
 
+**Confirmed by `9b`, and there is a THIRD instance nobody had caught: `AGENTS.md:484`, the project's
+own canonical command, is short by one.** Both of a4's defects reproduce exactly. `git log
+--until='0b792e30' -3` returns the three newest commits in the repo at exit 0, one of them committed
+**62 minutes after** the sha it was supposed to bound. And the Dockerfile carries **seven** `COPY`
+lines, `pyproject.toml src alembic alembic.ini skills config scripts`, so a4's corrected list is
+right. But three hand-transcriptions of that list now exist and **no two agree**:
+
+| source | list | missing |
+|---|---|---|
+| `AGENTS.md:484` | src alembic config skills scripts pyproject.toml | `alembic.ini` |
+| `0cbbeefb` (mine) | src alembic config skills pyproject.toml | `alembic.ini`, `scripts` |
+| `c2b9ed8b` (a4) | src alembic alembic.ini config skills scripts pyproject.toml | none |
+
+**Exposure from the AGENTS.md gap is nil TODAY and that is luck, not design:** `alembic.ini` has
+exactly one commit in the repo's history, the initial one. Which is the same sentence a4 already
+wrote one level up, about a quiet tree.
+
+🔑 **So stop transcribing the list and derive it.** Three attempts, three lists, two wrong, and the
+error is silent in the under-reporting direction every time:
+
+```bash
+paths=$(grep -E '^COPY' Dockerfile | awk '{print $2}' | sed 's#/$##' | tr '\n' ' ')
+git log --format='%h %cI %s' --since='<gate start>' <deployed-commit> -- $paths Dockerfile
+```
+
+Verified to reproduce a4's set exactly. It also self-corrects when the Dockerfile gains a `COPY`,
+which is the case that produced the AGENTS.md gap in the first place. Still run the unscoped control
+beside it, per the rule above; deriving the paths fixes defect 1 and cannot fix defect 2.
+
+⚠️ **`AGENTS.md` itself is NOT edited here.** It is doctrine, so the correction is the operator's to
+make; this row is the measurement, not the fix.
+
 ---
 
 ## 2026-08-22: A tier claim is not a measurement; check the board before routing models
