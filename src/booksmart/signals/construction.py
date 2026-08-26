@@ -716,130 +716,20 @@ def _collect_value_edge_candidates(
     seen: set[tuple],
     out: list[MachineRecipeCandidate],
 ) -> None:
-    """Value-area excursion fade (value-area-trigger spec §1): price outside the
-    settled value area proposes the fade back into it: SHORT above VAH, LONG
-    below VAL, direction set directly (never via ``_direction_from_role``).
+    """Propose the value-area excursion fade: SHORT above VAH, LONG below VAL.
 
-    Settled fields only and fail closed on any null (Q6). The candidate timestamp
-    is the producer-side excursion onset stamp (``excursion_started_at``, D1), so
-    ``_fresh`` still guards a *state*: absent / null / unparseable ⇒ no candidate,
-    which also covers every pre-deploy replay slot.
+    Settled fields only, and fails closed on any null (Q6). Anchors on the
+    producer's excursion extreme, not the live reference (Q1), so the required
+    stop lands beyond the poke.
 
-    Q1: ``anchor_price`` and ``stop_reference`` are the excursion extreme, not
-    the live reference, so ``required_stop`` lands beyond the poke rather than a
-    tick beyond the entry. The extreme is the producer's ``excursion_extreme``
-    (D1's second key) and gets the onset's fail-closed treatment: absent or null
-    proposes nothing.
+    Three floors gate it, all failing closed. Two live here: the settled
+    profile must span at least one ``event_freshness_s`` window, and the value
+    area must be at least ``entry_anchor_max_ticks`` wide. The third is the
+    producer's ``min_occupied_bins`` participation gate, which withholds the
+    band entirely rather than publishing one to decline.
 
-    The extreme must ALSO be somewhere price has left. The producer stamps it at
-    the reference price itself on onset and on every sample that extends the run,
-    and there the Q1 stop collapses back to one ``stop_buffer_ticks`` off the
-    entry, so a retrace shorter than ``entry_live_tolerance_ticks`` (H5's
-    same-place quantum, ES 2 / GC 5 / NQ 12) proposes nothing. Signed, so a
-    carried extreme the live reference has already passed declines rather than
-    reading as a healthy retrace. That floor subsumes the separate "is the
-    extreme still beyond its own boundary" check this function used to carry: the
-    direction already requires the live reference to be outside value, so an
-    anchor a full tolerance further out cannot be inside it. A settled VA moving
-    underneath a carried extreme still proposes nothing, by the floor.
-
-    The BOUNDARY must also come from a profile that has been accumulating, and
-    that takes two floors, because there are two different ways to have no
-    boundary. The daily reset clears the volume profile's bins
-    (``main.py:3949``), so for the first minutes of every session VAH and VAL are
-    computed from a handful of prints and sit a few ticks apart around the
-    current price. Measured on the real tracker through the real engine: six
-    prints produced a 1.00-wide value area, and the price that had just traded
-    through it read as a below-side excursion at confidence 1.0.
-
-    Floor 1, elapsed. The settled profile must span at least one
-    ``event_freshness_s`` window, reused rather than calibrated for the same
-    reason the retrace floor reuses ``entry_live_tolerance_ticks``. The SPAN is
-    the quantity, not the age of ``coverage_end``: a profile that stopped taking
-    prints ten minutes ago is a dark tick feed, which this source deliberately
-    still serves, not an unsettled boundary.
-
-    Floor 2, width, AND WHAT IT DOES NOT DO. Elapsed time is not accumulation:
-    the 2026-08-05 review probed three prints 700 seconds apart through this
-    function and got the same confidence-1.0 fade on a 0.50-wide value area, so
-    floor 1 alone does not close the defect it was written for. The value area
-    must therefore ALSO be at least ``entry_anchor_max_ticks * tick`` wide
-    (ES 4.00, GC 2.00, NQ 15.00).
-
-    That floor USED to be exactly one volume-profile bin, by a structural
-    identity rather than a coincidence of magnitude:
-    ``construction_params_for_product`` raises unless
-    ``level_grid_ticks == entry_anchor_max_ticks`` (``:207``), ``main.py:3006``
-    passes ``level_grid_ticks=heatmap_config.cluster_ticks``, and the profile was
-    built on that same count. D267 gave the profile its own count and D268 set
-    it, so the floor is now FOUR bins on ES, two on GC and three on NQ.
-
-    Read which side moved, because it decides whether anything loosened. The
-    floor's absolute value is unchanged: it derives from the construction grid,
-    which D268 left alone deliberately, since that same count is also the
-    key-level bucket width and the specialist co-location grid. The profile got
-    finer underneath a floor that stayed put, so a band that failed this floor
-    before still fails it. What is no longer true is the READING: "at least one
-    bin" is now "at least four bins" on ES, and the lower bound of TWO occupied
-    bins that the identity used to give for free is gone. The producer's
-    ``min_occupied_bins`` gate is what supplies the participation bound now, and
-    it is the one to reason from.
-
-    It removes the single-bin case (the zero-width band a session reset leaves
-    behind) and NOT the general case. Measured at the ES bin of the day, 4.00:
-    three one-lot prints landing in two adjacent bins clear BOTH floors and
-    reach ``AIOrchestrator._recipe_stops`` with a live ``required_stop``. An
-    earlier version of this docstring said the width floor "catches a band that
-    has had no participation". That is false. Width measures DISPERSION, and
-    because ``compute_value_area`` expands over the sorted bin list rather than
-    over contiguous prices, a sparse gappy profile is WIDE precisely because it
-    is sparse: two prints 195 points apart give NQ a 195-wide value area on two
-    contracts.
-
-    The quantity that actually closes this is participation, per value area, and
-    it was decided as occupied-bin count in
-    ``tasks/va-trigger-state-2026-08-05.md``. ``total_volume`` was rejected for
-    it because it does not separate the cases: a two-bin band can carry 8,000
-    contracts and be a genuinely tight balance area worth fading. It lives at the
-    PRODUCER as ``VolumeProfileConfig.min_occupied_bins`` (``tracker.py:282``),
-    which withholds ``poc``, ``vah`` and ``val`` below the floor while leaving
-    ``session_high``, ``session_low`` and ``total_volume`` honest, so a sparse
-    band reaches this function as no band at all rather than as a band to
-    decline. Per product, and it has to be: ES 20, GC 16, NQ 18 after D268.
-
-    Both floors fail closed, and both are consumer-side. What reaches
-    ``_build_catalogue``'s Tier-C magnets, the Telegram key-levels formatter and
-    the prompt builder is therefore whatever the producer published, and since
-    the participation gate landed that is nothing at all below the floor:
-    ``developing_min_coverage_minutes`` (30) gates the developing value area at
-    ``tracker.py:410`` and ``min_occupied_bins`` gates the settled one.
-
-    Known consequence: the fade cannot fire in the first eleven minutes of a
-    session, nor until the new value area has opened to the product's anchor
-    reach. The paths that clear the profile are the daily reset
-    (``main.py:3949``) and the contract roll (``main.py:2081``). The
-    Telegram-triggered bin resize is NO LONGER one of them for any shipped
-    product: since D267 ``heatmap.set_cluster_ticks`` skips a profile that owns
-    its bin width, and since D268 all three templates name one. It stays live for
-    a profile that borrows the heatmap grid, which no template now does. A
-    RECONNECT is not one of them either: ``reset_market_runtime_state`` never
-    touches the volume profile, and an earlier version of this docstring wrongly
-    said it did.
-
-    Known consequence, measured not assumed: that floor sits ABOVE the deepest
-    retrace whose recipe stop still fits ``low_risk_cap_ticks`` (retrace + buffer
-    <= cap, so ES 1 / GC 3 / NQ 8 ticks), so a LOW-tier fade can no longer be
-    stopped in-cap off its own invalidation geometry: ``plan_trade_geometry``
-    prefers an in-cap structural stop where one exists, and records
-    ``cap_exceeded`` where none does. The only retraces at which the recipe stop
-    ever served that cap were the degenerate ones this floor removes.
-
-    Known consequence, measured not assumed: ``_select_recipe`` filters on
-    ``|entry - anchor| <= entry_anchor_max_ticks * tick`` (ES 16, GC 20, NQ 60)
-    BEFORE the topology rule Q1 was reasoned from, so an excursion that has
-    retraced further than that reach from its own extreme yields
-    ``H5_NO_RECIPE``: the fade is offered but unselectable. Pinned in
-    ``test_retrace_beyond_the_anchor_reach_cannot_be_selected``.
+    Why each floor is where it is, and the three readings of this function
+    that were wrong: ``tasks/va-trigger-state-2026-08-05.md``.
     """
     vp = ctx.get("volume_profile")
     if not isinstance(vp, dict):
