@@ -7,7 +7,8 @@ instead of waiting on a deploy and a soak.
 
 ## STATUS
 
-- **STATUS:** 10-day measure COMPLETE on all three; band recommendation ready, unapplied
+- **STATUS:** 10-day measure COMPLETE on all three. The band recommendation is ready, unapplied,
+  and registered as **DE-36**
 - **LAST UPDATED:** 2026-08-26
 - **NEXT:** nothing running. The band recommendation is in "The recommendation" below and is
   *finished but unapplied*: one value, `config/templates/es-draft.yaml:14`, `13` to `18`. It is on
@@ -47,6 +48,22 @@ instead of waiting on a deploy and a soak.
     3,442,577, `NQU6` 1,988,020 and `GCZ6` 652,665 without pinning its bounds. The extraction below
     is bounded at `2026-08-16T00:00Z` to `2026-08-26T00:00Z` and returns 3,387,585 / 1,935,527 /
     622,903, which are the counts every 10-day figure here is computed from.
+  - `13c17429` the fix: the `early` flag, `_report_truncation`, the `--break-band` counterfactual
+    flag, this spec, and ledger 8.22.
+  - `3c776759` `tasks/lessons.md`, the instrument inheriting the censoring it was built to escape.
+  - `b95a84cf` **D425** (the harness fix, carrying the rejected wide-band control as well as the
+    found cause) and **DE-36** (the ES retune plus the evaluation of the bar-proxy rule itself),
+    both in `docs/work-inventory.md`.
+  - **Gates at `13c17429`, all shown.** `ruff check --no-cache src scripts tests` "All checks
+    passed!"; `python scripts/vale_changed.py` 0 on changed lines; harness suite 7 to 8 tests;
+    full suite `PYTHONPATH=src python -m pytest tests -q` **6,914 passed, 27 skipped in 656.86s**,
+    exit 0, started 13:45:05+02:00. ⚠️ **That count is not comparable with the 6,891 and 6,860
+    recorded elsewhere in this file and in D420** without naming the sha each was run at: three
+    sessions committed tests to this tree the same afternoon. The pinning that makes the run
+    certify `13c17429` is that `git log 13c17429..HEAD` is empty and `git status --porcelain` is
+    clean across `src tests scripts config skills alembic alembic.ini pyproject.toml Dockerfile`,
+    re-checked after the run rather than assumed from the start.
+
 ### Results, 2026-08-16T00:00Z to 2026-08-26T00:00Z, `source='live'` (the 10-day run)
 
 Tape starts at the Sunday reopen, `2026-08-16 22:05Z`, so this is one full trading week over nine
