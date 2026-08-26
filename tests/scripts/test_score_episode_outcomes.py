@@ -225,6 +225,34 @@ def test_the_control_keeps_a_minute_that_hit_before_its_window_ran_out():
     assert kept.get(T0) is True, "the control rule discarded the same touch"
 
 
+def test_the_control_and_the_episode_agree_on_the_same_stamp_end_to_end():
+    """P5-7. The control used to compute its excursion inline while the episode
+    path went through ``favourable_excursion``, so the one statistic behind
+    every published number had two implementations and nothing compared them.
+    They agreed, so no published number was wrong; F3 was the same class of
+    drift caught after it had already biased a table.
+
+    This arm is the end-to-end agreement check the suite lacked: for the same
+    stamp, the same series and the same side, the control's boolean and the
+    episode's verdict must be the same answer. It kills a re-inlined control
+    that reads a different field, which is the state this fix left."""
+    series = _bars(list(range(241)))
+    series[45] = Bar(at=T0 + timedelta(minutes=45), high=3409.0, low=3400.0, close=3400.0)
+    stamps = _stamps(series)
+    samples = S.control_samples(
+        {"GCZ6": series}, HORIZON, T0, T0 + timedelta(minutes=120)
+    )
+    control = dict(samples[("GCZ6", "LONG")])
+
+    for minute in (0, 30, 44, 45, 60):
+        at = T0 + timedelta(minutes=minute)
+        reference, window, complete = S.forward_window(series, stamps, at, HORIZON)
+        episode = S.score_episode(
+            "GCZ6", "LONG", reference, window, window_complete=complete
+        )
+        assert control[at] is (episode.outcome is OutcomeVerdict.HIT), at
+
+
 # ── F4: the neighbourhood must be two-sided at both ends of the sample ───────
 
 

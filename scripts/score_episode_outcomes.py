@@ -43,6 +43,7 @@ from booksmart.research.episode_outcomes import (  # noqa: E402
     Bar,
     OutcomeVerdict,
     cell_key,
+    favourable_excursion,
     local_rate,
     score_episode,
     t3_distance,
@@ -169,16 +170,27 @@ def _window_complete(window: list[Bar], at: datetime, horizon: timedelta) -> boo
     read as flat tape.
 
     The three: the bars are consecutive, the first one arrives immediately
-    after ``at`` rather than on the far side of a gap, and the last one is
-    close enough to the horizon that no whole bar is missing off the end.
+    after ``at`` rather than on the far side of a gap, and the window holds as
+    many bars as the interval can contain.
+
+    That third clause COUNTS rather than comparing a slack-adjusted stamp, and
+    the difference is the whole of P5 review finding P5-1. It used to read
+    ``last + BAR >= at + horizon``, whose slack is there because an episode
+    resolves BETWEEN stamps: at ``at = T+00:30`` the last bar the window should
+    hold is ``T+60``, half a minute short of ``at + horizon``. A control minute
+    sits exactly ON a stamp, so at ``s = 0`` that slack is worth a whole bar and
+    a window missing its final bar was admitted. Every control minute sits at
+    ``s = 0`` and almost no episode does, so the control's rule was one bar
+    laxer than the episodes' on every row it was the baseline for. Counting
+    agrees at every ``s``.
     """
     if not window:
         return False
     first, last = window[0].at, window[-1].at
     contiguous = last - first == (len(window) - 1) * BAR
     starts_immediately = first - at <= BAR
-    reaches_horizon = last + BAR >= at + horizon
-    return contiguous and starts_immediately and reaches_horizon
+    expected = int((at + horizon - first) / BAR) + 1
+    return contiguous and starts_immediately and len(window) == expected
 
 
 def forward_window(
@@ -266,6 +278,19 @@ def control_samples(
     minutes that all lie AFTER it, and one resolving in the last minute against
     minutes that all lie before, with nothing in the output saying so. The bars
     are already loaded: ``load`` pads two hours back and four forward.
+
+    A minute whose window is incomplete is kept if it already HIT, and dropped
+    otherwise. That is ``score_episode``'s own asymmetry, and the two have to
+    match or the rate on one side is censored in a way the other is not: the
+    episode rule admits a truncated window if and only if it hit, so a control
+    that drops every truncated minute has no equivalent of a set whose hit rate
+    is 1.0 by construction. P5 review finding P5-2.
+
+    The excursion comes from ``favourable_excursion`` rather than being computed
+    inline here, which is P5-7: one statistic decides every published number and
+    it had two implementations. They agreed, so no published number was wrong,
+    but F3 was already one instance of the control drifting from the episodes'
+    rule and this was the larger opportunity for a second.
     """
     out: dict[tuple[str, str], list[tuple[datetime, bool]]] = {}
     for instrument, series in bars.items():
@@ -277,13 +302,11 @@ def control_samples(
                 if not (lo - pad <= bar.at <= hi + pad):
                     continue
                 window = control_window(series, stamps, index, horizon)
-                if not _window_complete(window, bar.at, horizon):
+                excursion = favourable_excursion(side, bar.close, window)
+                hit = excursion is not None and excursion >= t3
+                if not hit and not _window_complete(window, bar.at, horizon):
                     continue
-                if side == "LONG":
-                    excursion = max(b.high for b in window) - bar.close
-                else:
-                    excursion = bar.close - min(b.low for b in window)
-                samples.append((bar.at, excursion >= t3))
+                samples.append((bar.at, hit))
             out[(instrument, side)] = samples
     return out
 
