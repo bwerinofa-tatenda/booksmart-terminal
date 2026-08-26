@@ -42,11 +42,24 @@ itself was fixed to let them through; the remaining 555 chunks are not.
 - `4fd9e839` the 125-line `_collect_value_edge_candidates` docstring in
   `signals/construction.py` moved to `tasks/va-trigger-state-2026-08-05.md`,
   leaving 15 lines. First wave-2 site to pass the gate on its own
-**NEXT** Wave 2, the remaining **555 chunks / 4,867 lines over budget**, worked
+- `34260540` this log, through `4fd9e839`
+- `d2f1dcfb` five src sites collapsed to their citations. 242 lines out, 56
+  in: `regime_transitions.py` (84-line docstring, build sheet 1.1 to 1.4),
+  `mech_dimensions.py` (58, D332), `monitoring/service.py` (26 against a
+  five-line alarm dict per D351, plus 28 that are D5 to D7 of the 154 task),
+  `heatmap/sampler.py` (24, F1 and N4) and `delta/price_regime.py` (24, D118).
+  ⚠️ **Four citations resolved as they stood and one did not**, which is the
+  clause working as intended: D351 carries the raw lag numbers but not the
+  derivation of 180s, nor why the rule is CRITICAL, nor why `sustain` is 0, so
+  those were written into `tasks/feed-lag-2026-08-21.md` in the same commit.
+  Token stream byte-identical on all five bar one docstring STRING each; full
+  suite 7,004 passed / 27 skipped, which is the 6,998 baseline plus this
+  session's six new gate tests
+**NEXT** Wave 2, the remaining **549 chunks / 4,653 lines over budget**, worked
 worst-first from `<scratch>/wave2_sites.json` (regenerate with
 `<scratch>/wave2_scan.py`; the marker key in that JSON is `marks`, not
 `markers`). Two halves, and they cost very different amounts. The cheap half is
-**153 chunks / 1,285 lines that already cite a `Dnnn`**: confirm the row says
+**147 chunks / 1,071 lines that already cite a `Dnnn`**: confirm the row says
 what the comment says, then collapse the comment to one line plus the citation.
 The expensive half is **402 chunks / 3,582 lines that carry a record but cite
 nothing**, where rule 4's clause binds and the record must be located or
@@ -57,12 +70,28 @@ time. The token-identity check still applies to any pure deletion; a docstring
 move must allow exactly ONE differing token, because a docstring is a STRING
 token where a comment is not; a comment that is rewritten rather than deleted is
 covered by neither and needs the suite. Worst files, over-budget lines:
-`ai/mech_dimensions.py` 312, `monitoring/service.py` 229, `ai/orchestrator.py`
-166, `main.py` 145, `news/calendar.py` 108, `ai/specialists/fusion.py` 103,
-`heatmap/sampler.py` 97, `tests/ai/test_fusion_flow_collapse.py` 93,
-`config.py` 92. Largest single chunks in the cheap half:
-`signals/regime_transitions.py:1` and `tests/test_svi_pressure_calibration.py:1`
-at 69 each, then `ai/mech_dimensions.py:1158` at 55.
+`ai/orchestrator.py` 166, `main.py` 145, `news/calendar.py` 108,
+`ai/specialists/fusion.py` 103, `tests/ai/test_fusion_flow_collapse.py` 93,
+`config.py` 92. Largest single chunks left in the cheap half:
+`tests/test_svi_pressure_calibration.py:1` at 69,
+`scripts/probe_column_stream.py:1` at 36, `scripts/probe_gateway_rtt.py:1` at
+34, `tests/test_delta_feed_gap.py:208` at 27.
+⚠️ **19 `inspect.getsource` call sites sit across 11 test files, and the token
+identity check cannot see any of them.** Measured 2026-08-26. Four are
+`ast.parse(getsource(main_module))` (`test_delta_feed_gap.py:351`,
+`test_flow_absorption.py:740`, `test_specialist_live_runtime.py:362` and
+`:733`) and are harmless, because `ast` drops comments. The other fifteen match
+substrings against raw source text, so a deleted comment is inside their blast
+radius. Targets, which is the list to check a site against before touching it:
+`main.main` (six sites), `LiquidityHeatmap.get_absorption_at_levels` (two), the
+`dynamics` and `mech_directive` modules whole, `create_options_feed`,
+`SignalGenerated`, and `MonitoringService._load_tape_age_seconds` /
+`_collect_db_metric`. 🔑 **The failure direction that matters is the silent
+one.** Deleting a comment can only REMOVE text, so an `assert X in src` breaks
+loudly, while an `assert X not in src` that was passing on the code starts
+passing for a second reason and the guard quietly stops being load-bearing. Run
+the suite on any comment edit to those targets, and re-read the assertion's
+sense rather than trusting green.
 **DECIDED** Operator went with all four of my recommendations, so per D298 they
 are mine: (1) section 2 as drafted plus the write-the-record-if-absent clause,
 (2) the caps, (3) wave 4 becomes on-touch and is not scheduled, (4) sweep waves
