@@ -3034,10 +3034,30 @@ clock, so the whole plan now turns on one scheduled action.** Precondition 4 is
 the clock. Precondition 2 is the deploy, and the two interact: the deploy has to
 land in tonight's **21:00Z to 22:00Z CME break** or one of them pays, because
 before 21:00Z costs live tape for nothing and after 22:00Z costs a further day.
-The full argument, the lag (**13 commits on the image plus 16 on the frontend's
-separate channel, so 29**, corrected by a4 and verified here), the no-op
-migration check and the two peer sign-offs it waits on are in the precondition
-block below. **That window is the single NEXT action for the whole plan.**
+The full argument, the lag (**14 commits on the image plus 16 on the frontend's
+separate channel, so 30** as of 14:0xZ, corrected by a4 and verified here, and to
+be recomputed rather than read), the no-op migration check and the peer sign-offs
+are in the precondition block below. **That window is the single NEXT action for
+the whole plan.**
+✅ **Both peer sign-offs are IN as of 13:2xZ and the window is no longer blocked on
+anything.** All 14 image-channel commits are owned on a written basis, a4's first
+sign-off was corrected by its own author, and the one defect the canvass turned up
+that nobody had raised - `1ab935cc` destroying the encoding of
+`src/booksmart/monitoring/service.py`, 466 characters including three
+operator-facing alert templates - is **fixed and committed at `cebca0e5`** and
+verified here against the committed blob.
+⏳ **One thing is still moving and it does NOT gate the window**: a4 is pinning a
+minimum-samples floor for `db.pgdata_days_to_full`, because the gauge starts
+publishing at exactly the 10-minute mark where its linear extrapolation is worst,
+so 9b's post-recreate transient fires on **every** recreate rather than only
+tonight's. If it is green before 21:00Z it rides; if not, the window goes without
+it and the transient stands declared. a4 reports either way rather than leaving it
+to silence.
+🔑 **The one operator line to carry into the window**, and its timing is the
+deploy's: `db_growth_warn_gb_per_day` is 2.0 against measured benign growth of
+3.49 GB/day, it reaches the container through the environment, so a targeted
+`sed -i` on that single key before 21:00Z lands in the same recreate. Nobody here
+writes it.
 Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
