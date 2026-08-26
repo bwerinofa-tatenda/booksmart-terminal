@@ -27,6 +27,7 @@ boundary between them.
 from __future__ import annotations
 
 import ast
+import asyncio
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -50,6 +51,7 @@ from booksmart.core.types import (
     ValueAreaAcceptanceEvent,
     ValueAreaExcursionEvent,
 )
+from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
 from booksmart.episodes.ledger import BiasLedger
 from booksmart.episodes.runner import EpisodeRunner
 
@@ -2501,3 +2503,93 @@ def test_a_contract_roll_does_not_discard_the_accumulated_bias():
     runner.reset("GCG7", at=rolled_at)
 
     assert ledger.score("LONG", rolled_at) == pytest.approx(before)
+
+
+# -- The WS bridge seam (P6) --------------------------------------------------
+#
+# The dashboard tape needs the resolved episode as an event, and the only route
+# to a WS client is the bus, because `websocket/server.py` subscribes by TYPE.
+# Publishing is not a delivery path; a SUBSCRIBER is one, and the only
+# subscriber P6 adds is a serializer, so `test_the_episode_layer_imports_no_
+# delivery_path` above still holds and is not relaxed for any of this.
+
+
+class _BusSpy:
+    """A SYNC handler on purpose.
+
+    `EventBus.publish` calls a sync handler inline and only defers coroutine
+    ones, so a sync spy completes inside the first step of the task
+    `publish_sync` schedules. That makes one `asyncio.sleep(0)` a sufficient
+    and deterministic wait rather than a slept-on race.
+    """
+
+    def __init__(self) -> None:
+        self.seen: list[EpisodeEvent] = []
+
+    def __call__(self, event: EpisodeEvent) -> None:
+        self.seen.append(event)
+
+
+async def test_a_resolved_episode_is_published_on_the_bus():
+    """The live half of P6: the row lands AND the event goes out.
+
+    Asserted together rather than in two arms, because the property is that the
+    broadcast is additive. An implementation that published instead of writing
+    would pass a broadcast-only arm.
+    """
+    bus = EventBus()
+    spy = _BusSpy()
+    bus.subscribe(EpisodeEvent, spy)
+    runner, writer = _runner()
+    runner.subscribe(bus)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+    await asyncio.sleep(0)
+
+    assert len(writer.calls) == 1
+    assert len(spy.seen) == 1
+    published = spy.seen[0]
+    assert published.episode_type == "STOP_RUN_RECLAIM"
+    assert published.verdict is EpisodeVerdict.PROMOTED
+    assert published.resolved_at == _ts("2026-08-21T06:46:00+00:00")
+
+
+async def test_a_runner_that_was_never_subscribed_broadcasts_nothing():
+    """The gate, and it is P4's gate reused rather than a second flag.
+
+    `subscribe` is called only under `settings.episode_log_enabled`
+    (`main.py`), so a runner that was never subscribed holds no bus and cannot
+    reach a client. The bus here exists and carries a listener; what it never
+    got is the runner.
+    """
+    bus = EventBus()
+    spy = _BusSpy()
+    bus.subscribe(EpisodeEvent, spy)
+    runner, writer = _runner()
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+    await asyncio.sleep(0)
+
+    assert len(writer.calls) == 1
+    assert spy.seen == []
+
+
+async def test_a_ledger_failure_does_not_cost_the_broadcast():
+    """Pins that the publish sits OUTSIDE the ledger's try/except.
+
+    Inside it, a ledger raising would take the tape down with it, and the tape
+    is what P7 diagnoses a misfiring detector with. The containment in
+    `_feed_ledger` exists to protect the row; it must not also swallow the
+    thing that shows a human what happened.
+    """
+    bus = EventBus()
+    spy = _BusSpy()
+    bus.subscribe(EpisodeEvent, spy)
+    runner, writer = _runner(ledger=_SpyLedger(raises=True))
+    runner.subscribe(bus)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+    await asyncio.sleep(0)
+
+    assert len(writer.calls) == 1
+    assert len(spy.seen) == 1
