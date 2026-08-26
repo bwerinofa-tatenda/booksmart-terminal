@@ -189,6 +189,31 @@ on that line, which silently contributes a garbage pathspec and drops a real one
 matching nothing does not error, the result is another confident zero. **If a `FROM` is ever added,
 re-derive from `$NF` and the fields before it, and re-run the unscoped control that day.**
 
+✅ **Closed by `9b` rather than left as a future instruction, and building the synthetic case found a
+SECOND loss a4's description did not reach: `ADD` is dropped entirely, because `grep -E '^COPY'`
+never matches it.** Measured against a throwaway multi-stage Dockerfile carrying a builder stage, a
+`COPY --from=builder`, and an `ADD config/ config/`:
+
+| form | result on the synthetic |
+|---|---|
+| `awk '{print $2}'` | `pyproject.toml src --from=builder alembic alembic.ini` |
+| hardened | `alembic alembic.ini config pyproject.toml src` |
+
+The naive form loses `config` outright and contributes `--from=builder` as an inert pathspec, which
+is a4's predicted failure plus one. The hardened form:
+
+```bash
+paths=$(grep -E '^(COPY|ADD) ' Dockerfile | grep -v -- '--from=' \
+  | awk '{for(i=2;i<NF;i++) if($i !~ /^--/) print $i}' | sed 's#/$##' | sort -u | tr '\n' ' ')
+```
+
+Three changes, each closing one hole: match `ADD` as well as `COPY`; drop `--from=` lines whole,
+because a stage copy's source is a previous **stage** and never the repo, so it belongs in no path
+list; and take fields `2..NF-1` skipping anything flag-shaped, rather than `$2` alone, so a
+multi-word source list survives and the destination is excluded. Verified to return the same set as
+the naive form on the real single-stage Dockerfile, so adopting it costs nothing today and removes
+the one edit the derivation was blind to.
+
 ⚠️ **`AGENTS.md` itself is NOT edited here.** It is doctrine, so the correction is the operator's to
 make; this row is the measurement, not the fix. **Both sessions independently reached that same call
 and neither took it**, so it is genuinely open rather than dropped: the fix is one line, adding
