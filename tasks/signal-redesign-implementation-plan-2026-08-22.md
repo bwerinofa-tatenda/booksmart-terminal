@@ -2967,8 +2967,12 @@ findings, fourteen refuted, one open. **A1 is the only major one and it is CLOSE
 red `6e417cf2` then green `08677b6a` - the event-filter migration keyed its union
 on a flat version literal, which can express exactly one introduction point, so the
 SECOND kind added would have shipped dark for every operator under a feature that
-looked deployed. Eight minor findings are queued at NEXT step 12 and one, A6, is
-pre-existing code that is not mine to fix.
+looked deployed. ✅ **Every other actionable finding is now closed too**: A2, A3,
+and A4 at `3a59bd17`; A5 at `8b5f7b90`; B2 at `5f6f68bd`; B1 and B4 as corrections
+to this file. **11 mutants applied and 11 killed**, every source file
+restored byte-identical. Two are deliberately not fixed and both are named at NEXT
+step 12: **A6** is pre-existing code the minimal-blast-radius rule keeps my hands
+off, and **O1** is an open question whose two readings call for opposite fixes.
 ⛔ **P7 CANNOT START TODAY and neither blocker is fixable by writing code.** All
 four preconditions were measured: 1 and 3 hold, **2 fails** because the running
 image was built at `06:24:58Z` and predates the four P6 tape commits, and **4
@@ -2986,8 +2990,9 @@ as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
 this phase carries it to a screen. No detector changes, no ledger changes, no
 new prior.
 
-LAST UPDATED: 2026-08-26, after the rev-2 review report was tracked at `778b8a8d`
-and its A1 closed, red `6e417cf2` then green `08677b6a`. Before that: the three P6
+LAST UPDATED: 2026-08-26, after every actionable rev-2 finding was closed:
+`778b8a8d` (report tracked), `6e417cf2` then `08677b6a` (A1), `3a59bd17` (A2, A3,
+A4), `8b5f7b90` (A5), `5f6f68bd` (B2), and B1 plus B4 in this file. Before that: the three P6
 review findings at `4283f4de`, `7e0c83d3`, `bbc549ff`, `3156e705` and `b7d158b0`,
 five of P5's at `b42eb1ca` then `3d7b9d98`, leg A's two outstanding runner
 candidates at `6ba9df15` then `a811046e`, the close-out rows at `3f07488b` and
@@ -3213,9 +3218,16 @@ Step 5b, the side filter (UNPLANNED - a defect step 5 created):
   `2 failed / 7 passed`, BUY returning `[]` where LONG was expected and SELL
   returning `[]` where SHORT was.
 - `56d3881f` `fix(p6): map episode LONG/SHORT onto the side chips` - GREEN. A
-  three-entry alias table resolved inside `passesSide`, rather than a branch on
+  two-entry alias table resolved inside `passesSide`, rather than a branch on
   the kind: the vocabulary belongs to the VALUE, not to which detector produced
   it, so a later kind that speaks the same way needs no second branch.
+  ⚠️ **This line read "three-entry" until the rev-2 review's B4, and the table has
+  only ever held two.** `git log -S SIDE_ALIASES` returns a single commit, this
+  one, and the line it added is `{ LONG: 'BUY', SHORT: 'SELL' }`, so nothing was
+  removed after the mutation pass and M1 to M5 below still hold. The record simply
+  miscounted. It matters because a resume reading the old number goes looking for a
+  missing third alias, and then either adds one - widening a mapping vocabulary
+  nobody asked for - or spends a diagnosis proving it was never there.
   🔑 **Deliberately NOT the side-less escape `LEVEL_REACTION` takes.** An episode
   has a real direction, so the opposite chip has to keep hiding it; waving it
   through would have made both chips show both sides, which is a quieter wrong
@@ -3604,6 +3616,21 @@ updated in the same turn:
    | scope | two axes only: the `tapeEvent` / `tapeFilter` / `eventFilters` vitest suites read for guards a mutation would survive, and `trace-to-request` against workspace-plan §5.5 |
    | left-behind check | `ls docs/p6-tape-phase-review-rev2.md` |
 
+   ⚠️ **The trace pointer in that scope cell was WRONG and the leg said so as its
+   own B1. Read the cell as the record of what was sent, not as an instruction to
+   repeat.** Workspace-plan §5.5 is `Probabilities: calibrate, don't assign`, which
+   is the outcome-scorer argument and P5's subject - this plan's own heading calls
+   it `### P5. The outcome scorer (5.5)`. None of Part five's six subsections
+   describes a dashboard tape at all. A reviewer following it literally would trace
+   P6's diff against probability-calibration prose, find nothing to say, and report
+   the axis clean, which is the exact failure `trace-to-request` exists to prevent,
+   produced by the instruction invoking it.
+   🔑 **P6's request lives in three places and none of them is §5.5**: the operator
+   ruling of 2026-08-22 at `workspace-plan:1491-1500`, which struck Q-LOAD.2 and
+   left "the dashboard tape is still built (P6) and is now a precondition for arming
+   rather than a substitute for it"; this plan's P6 scope statement; and P6's
+   DECIDED 1-7. Any later leg gets those.
+
    It owns that path and the `.gitignore` negation until it reports; nothing
    else touches either. It was told up front that **the Bash tool returns empty
    without executing**, so it can run nothing and its product is a reading -
@@ -3619,7 +3646,8 @@ updated in the same turn:
    - **Leg A's two runner candidates are done** (step 8 item 6), so what is left
      of its scope is the two axes it never began: the vitest suites
      (`tapeEvent`, `tapeFilter`, `eventFilters`) read for guards that survive a
-     mutation, and `trace-to-request` against workspace-plan §5.5.
+     mutation, and `trace-to-request` against ~~workspace-plan §5.5~~ the three
+     authorities named in the warning under the dispatch table above.
    - **Dispatch it against a CURRENT tree**, not `d66b12ec`: five P6 fixes and
      the two runner commits have landed since, so a report citing the reviewed
      revision is the only way its line numbers resolve. Log the dispatch in the
@@ -3645,17 +3673,37 @@ updated in the same turn:
 
    | # | subject | verdict | state |
    |---|---|---|---|
-   | A1 | `migrateProductEventFilter` version gate | major, CONFIRMED | ✅ red `6e417cf2`, green `08677b6a` |
-   | A2 | `dur()` minute boundary, `tapeEvent.ts` | minor | queued |
-   | A3 | `phaseChain` malformed-element filter | minor | queued |
-   | A4 | thousands separator unreachable from the suite | minor | queued |
-   | A5 | `contract.test.ts:29,34` hand-maintained literals | minor | queued, and it is step 4's second finding above |
+   | A1 | `migrateProductEventFilter` version gate | major, CONFIRMED | ✅ red `6e417cf2`, green `08677b6a`, **6 mutants killed** |
+   | A2 | `dur()` minute boundary, `tapeEvent.ts` | minor | ✅ `3a59bd17`, mutant killed |
+   | A3 | `phaseChain` malformed-element filter | minor | ✅ `3a59bd17`, mutant killed |
+   | A4 | thousands separator unreachable from the suite | minor | ✅ `3a59bd17`, 2 mutants, 1 kill portable |
+   | A5 | `contract.test.ts:29,34` hand-maintained literals | minor | ✅ `8b5f7b90`, duplicate mutant killed |
    | A6 | `tapeEvent.ts:123` `>= 3 *` boundary | minor, PRE-EXISTING | not mine to fix; mention only |
-   | B1 | plan `:3564` trace pointer names the wrong §5.5 | minor | queued, a fix to THIS file |
-   | B2 | `types/events.ts:511` `transitions` non-nullable but tested as nullable | minor | queued |
+   | B1 | the trace pointer names the wrong §5.5 | minor | ✅ corrected in this file, both occurrences |
+   | B2 | `types/events.ts` `transitions` non-nullable but tested as nullable | minor | ✅ `5f6f68bd`, tsc clean |
    | B3 | the "tape is LIVE" precondition | minor | ✅ answered by the P7 precondition measurement below |
-   | B4 | plan `:3186` says three-entry alias table, `tapeFilter.ts:31` ships two | minor | queued, a fix to THIS file |
+   | B4 | the record says three-entry alias table, the code ships two | minor | ✅ corrected in this file, with the `git log -S` that settles it |
    | O1 | provenance of `contract.test.ts:122-165` | OPEN | carried to OPEN below |
+
+   **The A1 mutation pass, six applied and six killed**, run against the committed
+   fix with the tree restored byte-identical afterwards (`git diff HEAD` empty):
+
+   | mutant | killed by |
+   |---|---|
+   | `EPISODE: 2` becomes `1` | 2 arms, the existing v1 ones |
+   | `> version` becomes `>= version` | 6 arms across both files |
+   | the absent-kind default `?? 1` becomes `?? 99` | 6 arms |
+   | the empty-selection guard deleted | 2 arms |
+   | the stored selection dropped from the union | 6 arms |
+   | `TAPE_KINDS` order reversed | 4 arms |
+
+   ⚠️ **One kill in A4 is NOT portable and the arm says so in its own comment.**
+   Removing the grouping entirely dies anywhere. Dropping the explicit `'en-US'`
+   dies only where the runner's default locale differs from it, and this host is
+   `en-ZA`, which groups with a narrow no-break space: on a US-locale CI box the
+   same mutant is silently equivalent while the defect it stands for still reaches
+   every non-US browser. Reported rather than papered over, because a kill that
+   depends on the machine is not a property of the test.
 
    ⚠️ **A1 is the one worth reading, because the suite could not have caught it
    and nothing about it looked wrong.** The version gate was a flat literal
