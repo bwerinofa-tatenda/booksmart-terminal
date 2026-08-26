@@ -2937,7 +2937,7 @@ OPEN:
 
 STATUS: **P6 steps 1 to 5 of 6 done, plus an unplanned step 5b that closed a
 defect step 5 created. Mutation-gated at 32 of 32 across the phase, with two
-survivors, each resolved differently and deliberately. Step 6, the gate, is
+survivors that were resolved in opposite ways on purpose. Step 6, the gate, is
 next.** Started 2026-08-26 under the same autonomy release. P6 is
 a wiring phase and it changes no arithmetic: the resolved episode already exists
 as a row in `public.pattern_episodes` and as an `EpisodeEvent` dataclass, and
@@ -3179,7 +3179,7 @@ Step 5b, the side filter (UNPLANNED - a defect step 5 created):
   mapping and not only for the literal compare. Deleting it was not available.
   One arm pins case-insensitivity instead, and then **the WHOLE set was re-run**,
   not only the new mutant, because a new guard can unpin an older one.
-- Driver: `scratchpad/mutate_p6s5b.py`, carrying both previously-measured traps
+- Driver: `scratchpad/mutate_p6s5b.py`, carrying both previously measured traps
   in its own docstring - CRLF anchors, and `git diff --quiet` as the restore
   assertion. Its restore ran clean on every mutant.
 
@@ -3285,12 +3285,28 @@ updated in the same turn:
    bracket from step 3 applies: a peer session shares this tree, so record HEAD
    either side of the run and prove any delta inert rather than waving it
    through.
-7. **The phase review**, and this is a step rather than a formality. Dispatch
-   `opus-phase-reviewer` over the whole P6 range, write the report to a tracked
-   `docs/` file with its `!docs/...` negation BEFORE the next action, and log the
-   dispatch here in the turn it happens with the report path, the commit being
-   reviewed, the scope given, and the `ls` that shows whether it left anything
-   behind.
+7. **The phase review.** ⏳ **DISPATCHED, both legs, this turn.** Two
+   `opus-phase-reviewer` agents launched concurrently and blind to each other.
+   The four facts a resume cannot re-derive, per the workflow-log ruling:
+
+   | | leg A | leg B |
+   |---|---|---|
+   | report path | `docs/p6-tape-phase-review.md` | `docs/p5-outcome-scorer-phase-review.md` |
+   | reviewed commit | `d66b12ec` | `d66b12ec` |
+   | scope | the 16 P6 shas, listed individually | the 13 P5 shas, listed individually |
+   | left-behind check | `ls docs/p6-tape-phase-review.md` | `ls docs/p5-outcome-scorer-phase-review.md` |
+
+   Each was told to write its own report to that path and to append its own
+   `!docs/...` line to `.gitignore` BEFORE returning, and leg B was warned that
+   leg A appends to the same file. **Neither was given a commit RANGE**, because
+   a peer session's unrelated commits are interleaved through both ranges on this
+   branch; each got its shas as a list to read individually.
+   🔑 **Leg B is P5's review, which was never recorded** - see OPEN. It is run
+   here rather than filed as a note, since the whole point of the finding is that
+   a review nobody ran is indistinguishable on disk from one that was lost.
+8. **Then the fixes**, if either report has any, followed by the close-out rows
+   in `docs/work-inventory.md` and any tape learning to
+   `docs/market-dynamics-ledger.md`.
 
 OPEN:
 - **The badge label and the `fields` string are the operator's to overrule.**
