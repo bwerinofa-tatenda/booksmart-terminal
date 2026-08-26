@@ -147,7 +147,8 @@ the record of how the code came to be.**
    plan file that asked for it.
 7. **Budgets, because a rule with no number is not enforceable:** a comment
    block caps at **3** consecutive lines, a docstring at **15**, and a diff's
-   comment share at **50%** once it adds more than 10 comment lines. Only a
+   comment share at **50%** once it adds more than 10 comment lines NET of
+   what it deletes, so shrinking a comment is never refused. Only a
    line of code ends a block, so blank lines buy nothing. Over any of the
    three, the site carries `# budget: <one-line reason>` so the exception is
    visible in review rather than silent.

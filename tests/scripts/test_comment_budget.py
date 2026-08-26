@@ -236,6 +236,43 @@ class TestShareCap:
         lines while adding forty is still mostly new prose."""
         assert comment_budget.over_share(40, 40, removed=5) is True
 
+    def test_the_ratio_reads_the_added_side_and_the_floor_reads_the_net(self):
+        """Written while mutating the fix, because using the net in the ratio
+        too is the plausible alternative and nothing was pinning the choice. A
+        removal elsewhere does not make the added prose less prose: 30 of 50
+        added lines is a mostly-comment change either way."""
+        assert comment_budget.over_share(30, 50, removed=10) is True
+
+
+class TestRemovedLineParser:
+    def test_the_hunk_header_is_read_off_the_old_side(self):
+        """A single-hunk diff starts at the same line on both sides, so reading
+        the wrong half of `@@ -a,b +c,d @@` is invisible there. It takes an
+        earlier hunk that shifted the numbering, which is what this is."""
+        diff = (
+            "diff --git a/f.py b/f.py\n"
+            "--- a/f.py\n"
+            "+++ b/f.py\n"
+            "@@ -1,2 +1,0 @@\n"
+            "-x = 1\n"
+            "-y = 2\n"
+            "@@ -20,1 +18,0 @@\n"
+            "-# gone\n"
+        )
+        assert comment_budget.removed_lines_by_file(diff) == {"f.py": {1, 2, 20}}
+
+    def test_added_lines_are_not_counted_as_removed(self):
+        diff = (
+            "diff --git a/f.py b/f.py\n"
+            "--- a/f.py\n"
+            "+++ b/f.py\n"
+            "@@ -3,1 +3,2 @@\n"
+            "-# old\n"
+            "+# new\n"
+            "+# newer\n"
+        )
+        assert comment_budget.removed_lines_by_file(diff) == {"f.py": {3}}
+
 
 class TestUnparseableSource:
     def test_a_file_that_does_not_parse_is_reported_not_skipped(self):

@@ -649,8 +649,9 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
   6. In tests the NAME carries the intent. A test needing a paragraph to say what it pins needs a
      better name, or the paragraph belongs in the plan that asked for it.
   7. **Budgets, because a rule with no number is not enforceable: a comment block caps at 3
-     consecutive lines, a docstring at 15**, and past 10 added comment lines a diff's comment share
-     caps at 50%. Over any of the three, the site carries `# budget: <one-line reason>`, so the
+     consecutive lines, a docstring at 15**, and past 10 comment lines added NET of what it deletes,
+     a diff's comment share caps at 50%. Over any of the three, the site carries
+     `# budget: <one-line reason>`, so the
      exception is visible in review rather than silent. **Only a line of CODE ends a block**; blank
      lines do not, so two comment paragraphs with nothing between them are one block of both.
 
@@ -661,6 +662,15 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
   that the other two cannot is many individually legal regions adding up, such as ten functions each
   carrying a lawful 15-line docstring. 50% sits in the widest gap in the measured distribution of
   the last 23 commits with Python changes, which runs 59.0% then 45.8%.
+
+  ⚠️ **The floor reads the NET and the ratio reads the ADDED side, and that split is load-bearing.**
+  It was added 2026-08-26, after the gate refused the cleanup it exists to drive: a change that
+  deletes 110 comment lines and adds 14 as a pointer is 100% comment by the added side alone, which
+  is the exact shape of every wave-2 commit. The net gates whether the change adds commentary at
+  all; the ratio still reads the added side, because a deletion somewhere else does not make the
+  added prose less prose. Red first at `d566f9af`, and six mutants applied with all six killed. The one
+  that survived its first pass needed a diff whose EARLIER hunk shifted the numbering, since a
+  single-hunk diff starts at the same line on both sides and hides a header read off the wrong half.
 
   ⚠️ **Two things this bullet said before the gate was built were WRONG, and both are worth keeping
   visible because they are the same error twice.** First, the share was 30%, calibrated as

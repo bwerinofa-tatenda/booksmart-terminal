@@ -1,13 +1,14 @@
 """Refuse a commit whose added comments and docstrings run past their budget.
 
 Caps: 3 lines per comment block, 15 per docstring, and 50% of a diff once it
-adds more than 10 comment lines. The first two are the instruments; the share
-is a backstop for many individually legal regions adding up to mostly prose.
+adds more than 10 comment lines NET of what it deletes. The first two are the
+instruments; the share is a backstop for many individually legal regions
+adding up to mostly prose.
 
-Scored over ADDED lines only, from the staged index rather than the working
-tree, which is the forward-only shape of scripts/vale_changed.py. Touching one
-line of a legacy block passes, so the other session on this tree is never
-blocked by prose it did not write.
+Scored over ADDED lines, from the staged index rather than the working tree,
+which is the forward-only shape of scripts/vale_changed.py. Touching one line
+of a legacy block passes, so the other session on this tree is never blocked
+by prose it did not write. The removed side is read only by the share floor.
 
 Over any cap, write `# budget: <reason>` in the region so the exception is
 visible in review. Where the content is a record rather than a comment, it
@@ -152,16 +153,56 @@ def commentary(source: str, added: set[int]) -> int:
     return len(lines & added)
 
 
-def over_share(commentary_total: int, added_total: int) -> bool:
+def over_share(commentary_total: int, added_total: int, removed: int = 0) -> bool:
     """True when a diff is mostly commentary and is big enough to mean it.
 
     Set at the widest gap in the measured distribution of the last 23 commits
     with Python changes, 59.0% to 45.8%. The floor is what keeps a two-line
     docstring on a one-line helper from reading as a 100% comment diff.
+
+    The floor is applied to the NET, so shrinking a comment is never refused
+    for being all comment. The ratio still uses the added side, so a removal
+    subtracts rather than buying licence for a larger addition.
     """
-    if commentary_total <= SHARE_FLOOR or not added_total:
+    if commentary_total - removed <= SHARE_FLOOR or not added_total:
         return False
     return commentary_total / added_total > SHARE_CAP
+
+
+def removed_lines_by_file(diff_text: str) -> dict[str, set[int]]:
+    """Map path to the PRE-IMAGE linenos the diff deletes.
+
+    The mirror of check_encoding's added_lines_by_file, kept here because only
+    the share cap needs it. It numbers against the old blob, not the new one.
+    """
+    result: dict[str, set[int]] = {}
+    path: str | None = None
+    lineno = 0
+    previous_was_minus_header = False
+
+    for raw in diff_text.split("\n"):
+        if previous_was_minus_header and raw.startswith("+++ "):
+            target = raw[4:].strip()
+            path = None if target == "/dev/null" else target.removeprefix("b/")
+            previous_was_minus_header = False
+            continue
+        previous_was_minus_header = raw.startswith("--- ")
+
+        if raw.startswith(("diff --git", "--- ", "index ", "new file mode", "deleted file mode")):
+            continue
+        if raw.startswith("@@"):
+            before = raw.split("-", 1)
+            if len(before) > 1:
+                lineno = int(before[1].split(" ", 1)[0].split(",")[0])
+            continue
+        if path is None:
+            continue
+        if raw.startswith("-"):
+            result.setdefault(path, set()).add(lineno)
+            lineno += 1
+        elif not raw.startswith("+"):
+            lineno += 1
+    return result
 
 
 def _git(args: list[str]) -> bytes:
@@ -178,14 +219,18 @@ def findings(rev_range: str | None = None) -> list[str]:
     if rev_range:
         diff_args = ["diff", "-U0", "--diff-filter=ACM", rev_range]
         rev = rev_range.rsplit("..", 1)[-1] or "HEAD"
+        base = rev_range.split("..", 1)[0] or "HEAD"
     else:
         diff_args = ["diff", "--cached", "-U0", "--diff-filter=ACM"]
         rev = ""
+        base = "HEAD"
 
     diff = _git([*diff_args, "--", "*.py"]).decode("utf-8", errors="replace")
     out: list[str] = []
     commentary_total = 0
+    commentary_removed = 0
     added_total = 0
+    deleted = removed_lines_by_file(diff)
 
     for path, lines in sorted(added_lines_by_file(diff).items()):
         blob = _blob(rev, path)
@@ -194,6 +239,11 @@ def findings(rev_range: str | None = None) -> list[str]:
         source = blob.decode("utf-8", errors="replace")
         added = {lineno for lineno, _ in lines}
         added_total += len(added)
+        old = _blob(base, path)
+        if old is not None and deleted.get(path):
+            commentary_removed += commentary(
+                old.decode("utf-8", errors="replace"), deleted[path]
+            )
         for hit in violations(path, source, added):
             if hit.kind == "unparsed":
                 out.append(f"{path}:1: does not parse, so its budget cannot be scored")
@@ -204,7 +254,7 @@ def findings(rev_range: str | None = None) -> list[str]:
                 )
         commentary_total += commentary(source, added)
 
-    if over_share(commentary_total, added_total):
+    if over_share(commentary_total, added_total, commentary_removed):
         share = commentary_total / added_total
         out.append(
             f"this change is {share:.0%} comment and docstring "
