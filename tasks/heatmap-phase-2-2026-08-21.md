@@ -283,6 +283,32 @@
      `src/`, so they need the rebuild to take effect and the running containers keep raising both
      false WARNINGs until then. 🔑 **Both are strictly quieting**, so neither can suppress an alert
      the deployed code would have raised, and neither is a reason to bring the deploy forward.
+  5d. ⛔ **"Is it safe to deploy now?" asked by the operator and MEASURED at 2026-08-26T19:34-19:37Z.
+     The answer is NO, and the two hard blockers are about the CLOCK and the HOST rather than about
+     the code.** Recorded because the question comes back at the break and because these readings
+     decay at very different rates, which is the trap: two of them are facts for the rest of the
+     evening and two are true only at the instant they were taken.
+
+     | check | measured | verdict |
+     |---|---|---|
+     | clock | 19:37Z; CME break is 21:00-22:00Z | ⛔ market OPEN, 83 minutes early |
+     | host memory | **883 MB available of 16,075**; commit charge 32,487 MB of 40,901 | ⛔ starved. A build is what bounced the Docker engine mid-RTH on 2026-08-18 |
+     | C: free | 11.9 GB (D: 291.7 GB) | ⚠️ tight for a build; the VHDX is on C: and a prune does not return bytes |
+     | working tree, image paths | clean at 19:37:38Z | ⚠️ green, and PERISHABLE |
+     | 2.8 gate coverage | 5 commits in the image paths since `ee8f9a8c`; HEAD `277eaabb` | ⚠️ the gate certifies a sha that is not what would be built |
+     | `.env.prod` staged deploy | mtime `2026-08-20T12:09:59Z`; all three product containers created `2026-08-26T06:25:23Z` | ✅ nothing staged. D305 cannot fire on this recreate |
+     | image lag | image built `2026-08-26T06:24:58Z`; 23 commits on the Dockerfile-derived path list | (informational, not a blocker) |
+     | live mount ahead of the image | one, `f605228f`: `es-draft.yaml` `break_band_ticks` 13 to 18 | ✅ a scalar on a key that already exists, so the deployed image reads it; the running processes hold 13 until they are recreated |
+
+     🔑 **The tree row is the one to read carefully, because it FLIPPED inside this measurement.**
+     At 19:34Z `src/booksmart/research/episode_outcomes.py` was dirty at +22/-6 with a peer mid-edit,
+     and `deploy.ps1` builds from the WORKING TREE, so a deploy in that minute would have shipped
+     bytes that were in no commit, covered by no gate, and reviewed by nobody. At 19:37Z the peer had
+     committed and the same check reads clean. **Nothing was fixed; a different instant was
+     sampled.** Three sessions share this tree with no branches, so tree cleanliness is a reading
+     and never a fact you carry forward. Re-run it in the same turn as the build, together with
+     `Memory\Available MBytes`, which is the other reading that can veto at 21:00Z exactly as it
+     vetoes now.
   6. ⛔ **Step 3.8's `dotnet test services/rithmic-bridge` does not run on this host.**
      `dotnet --list-sdks` is empty at exit 0, runtime only, and the error names a missing SDK in a
      way that reads like a PATH fault. It goes through `mcr.microsoft.com/dotnet/sdk:8.0`, which
