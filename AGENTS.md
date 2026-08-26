@@ -719,10 +719,21 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
   exactly the failure the next paragraph exists to prevent.
   ⚠️ **This replaces the old "grep all three files" rule; do not restore it.** That rule failed:
   `docs/tape-svi-sprint-2026-08-06.md` was a second allocator drawing from the same counter, which
-  produced **D193 and D194 in both files with different content**, and it was still allocating on
-  2026-08-13 (D217, D218). It is now closed to new numbers by a notice above its own table.
+  produced **D170, D193, and D194 in both files with different content**, and it was still allocating
+  on 2026-08-13 (D217, D218). It is now closed to new numbers by a notice above its own table.
   `docs/ui-polish-sprint-2026-08-06.md` never owned a row; its single `**D173**` is a citation.
-  **The two duplicates stay**, because renumbering a shipped decision breaks every reference to it;
+  ⚠️ **That count read "D193 and D194" until 2026-08-26 and was an undercount; re-measured as a set
+  intersection, the overlap is D169, D170, D171, D193, and D194.** D169 and D171 are the same
+  decision restated, so they are duplicated text; **D170 is a third genuine collision** and was
+  missed because the sprint file split into its own D170 and D171 what this file recorded as one
+  D171. 🔑 **And the bigger half is not the overlap at all: 24 numbers, D195 to D218, have a row
+  ONLY in the sprint file**, so a citation to any of them returns nothing from the allocator this
+  bullet sends you to, with no hint that a second table still holds the row. **D217 is the worked
+  example**: `docs/work-inventory.md` and this file both cite it for the OIC removal, while the
+  sprint file's `**D217**` row is about live-trades skip log strings and that file mentions OIC
+  nowhere. The OIC removal has no `Dnnn` row at all; its record is the bullet at
+  `docs/work-inventory.md:2206`. Measured and ruled in **D431**.
+  **The duplicates stay**, because renumbering a shipped decision breaks every reference to it;
   they are a known defect in the record, not a cleanup task. The reason any of this bites rather
   than being a tidiness point is that two sessions share this working tree with no branches, so
   both append to the same table and neither is warned; on 2026-08-13 a nine-number block was
