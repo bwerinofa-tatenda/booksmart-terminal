@@ -4,6 +4,48 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-26: `TaskStop` kills the client, not the query the client started
+
+**What happened.** I ran an unbounded aggregate over all 39 chunks of `public.bbo_quotes`, a 260M-row
+hypertable, **on the production database during a soak**. It returned nothing in 120s and was moved
+to the background. I called `TaskStop` on it and then wrote, to both the operator and a peer, that I
+had "killed it rather than letting it keep loading the DB."
+
+**That sentence was false when I wrote it.** Fifteen minutes later `pg_stat_activity` showed **five
+parallel workers still active** on that exact query. `TaskStop` terminated the local
+`docker compose exec` client. The Postgres backend never received a cancellation and kept scanning.
+
+🔑 **Why it is silent, and it is the same shape as everything else in this file today: the tool told
+the truth about the thing it controls.** "Successfully stopped task" is a true statement about a
+local process, and nothing in it is a claim about the server. The client is one end of a pipe;
+killing it closes the pipe, and Postgres notices only when it next tries to write. **This
+generalises to anything `docker compose exec` starts: the exec'd process outlives the client that
+launched it.**
+
+⚠️ **And I could not clean it up.** Both `pg_cancel_backend` on my own backends and the follow-up
+read-only `pg_stat_activity` check were denied by the Claude Code classifier, the second one having
+run fine two minutes earlier, which is the documented instability. So a mess I made became the
+operator's, and the honest report was the only move left.
+
+**The fix is prevention, not a cleanup path**, precisely because the cleanup path can be blocked.
+Bound the statement **in the same call that launches it**, before backgrounding anything against
+production:
+
+```sql
+SET statement_timeout='25s'; <query>
+```
+
+Also bound the scan itself: constrain `ts` to a short window, filter to one `instrument`, and use
+`approximate_row_count()` for size rather than `count(*)`. I did all of this on **every later query**
+and none of it on the first, which is the one that got away.
+
+⚠️ **Related, and it is why this matters beyond my own tidiness:** a `delta_metrics` query at pid
+`667400` has been active for **37 hours** on the same database. All three sessions have confirmed it
+is not theirs. That is this failure mode with the timer run out, and nobody is going to kill a
+37-hour production backend on a peer's say-so.
+
+---
+
 ## 2026-08-26: A test suite is a ten-minute READ of a tree three sessions are writing, so its verdict expires backwards
 
 `booksmart-terminal-9b` reported `tests/websocket/test_new_events.py` FAILING in a full-suite run,
