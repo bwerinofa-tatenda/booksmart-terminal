@@ -28,7 +28,7 @@ episode resolved inside the last hour.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import Enum
 from typing import Sequence
 
@@ -142,6 +142,35 @@ def score_episode(
     if not window_complete:
         return EpisodeScore(excursion, t3, OutcomeVerdict.UNSCORABLE)
     return EpisodeScore(excursion, t3, OutcomeVerdict.MISS)
+
+
+def local_rate(
+    samples: Sequence[tuple[datetime, bool]],
+    at: datetime,
+    window: timedelta,
+) -> float | None:
+    """The control's hit rate in the minutes around ``at``, or None.
+
+    ``samples`` is one entry per minute of tape, each saying whether a
+    hypothetical episode opened there would have reached its target. The mean
+    over a neighbourhood of ``at`` is what an episode resolving there had to
+    beat.
+
+    The window is why this exists rather than a single rate per product.
+    Episodes cluster in time, and so does volatility, so a session-wide
+    baseline is dominated by whatever the quiet hours did. Measured on the
+    first 104 episodes: 18 of the 19 gold short episodes sat inside the one
+    two-hour fall of the session, and against the session baseline that bucket
+    reads +37 points of lift. That number is the move, not the detector.
+
+    Returns ``None`` on an empty neighbourhood. Zero would assert the market
+    could not travel there, which is a measurement; the absence of control
+    minutes is not one, and an episode with no control must not be scored.
+    """
+    inside = [hit for at_, hit in samples if abs(at_ - at) <= window]
+    if not inside:
+        return None
+    return sum(inside) / len(inside)
 
 
 def cell_key(
