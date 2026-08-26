@@ -3016,9 +3016,11 @@ SECOND kind added would have shipped dark for every operator under a feature tha
 looked deployed. ✅ **Every other actionable finding is now closed too**: A2, A3,
 and A4 at `3a59bd17`; A5 at `8b5f7b90`; B2 at `5f6f68bd`; B1 and B4 as corrections
 to this file. **11 mutants applied and 11 killed**, every source file
-restored byte-identical. Two are deliberately not fixed and both are named at NEXT
-step 12: **A6** is pre-existing code the minimal-blast-radius rule keeps my hands
-off, and **O1** is an open question whose two readings call for opposite fixes.
+restored byte-identical. ✅ **O1 is now CLOSED too**, by running the resolution
+command the reviewer wrote and could not run: the block is **pre-existing by 43
+days**, so no action follows. **One item is deliberately not fixed and it is named
+at NEXT step 12: A6**, pre-existing code the minimal-blast-radius rule keeps my
+hands off.
 ⛔ **P7 CANNOT START TODAY and neither blocker is fixable by writing code.** All
 four preconditions were measured: 1 and 3 hold, **2 fails** because the running
 image was built at `06:24:58Z` and predates the four P6 tape commits, and **4
@@ -3027,8 +3029,12 @@ no product has run one session end to end since the episode log began. Earliest
 possible is the session opening **2026-08-26 22:00Z**. ⚠️ **That recreate was an
 UNRECORDED production deploy** - it was not run from this session and appears in no
 plan file, so a resume reading only the commit log would see neither of its two
-effects. What remains inside my scope is step 12's eight minor findings; what
-remains outside it is step 9's operator decision and the P7 preconditions.
+effects. ✅ **Step 12 is now COMPLETE: all eight minors are closed and so is O1**,
+which leaves **A6 alone**, pre-existing and mentioned rather than fixed. **Nothing
+actionable remains inside my scope.** What remains outside it is step 9's operator
+decision, the P7 preconditions, and **P5's missing phase review**, which is in
+OPEN below and needs reviewer subagents this session is told not to spawn
+unrequested.
 ⏳ **Re-measured 12:46Z: unchanged, and precondition 2 is a DEPLOY rather than a
 clock, so the whole plan now turns on one scheduled action.** Precondition 4 is
 the clock. Precondition 2 is the deploy, and the two interact: the deploy has to
@@ -3839,7 +3845,7 @@ updated in the same turn:
    | B2 | `types/events.ts` `transitions` non-nullable but tested as nullable | minor | ✅ `5f6f68bd`, tsc clean |
    | B3 | the "tape is LIVE" precondition | minor | ✅ answered by the P7 precondition measurement below |
    | B4 | the record says three-entry alias table, the code ships two | minor | ✅ corrected in this file, with the `git log -S` that settles it |
-   | O1 | provenance of `contract.test.ts:122-165` | OPEN | carried to OPEN below |
+   | O1 | provenance of `contract.test.ts:122-165` | minor | ✅ **CLOSED, pre-existing**: the range traces to `e79913d0`, 2026-07-14, 43 days before P6 opens at `273829d3`. Measured at the REVIEWED revision, not at HEAD; see OPEN below for why that distinction is the finding |
 
    **The A1 mutation pass, six applied and six killed**, run against the committed
    fix with the tree restored byte-identical afterwards (`git diff HEAD` empty):
@@ -3889,13 +3895,26 @@ OPEN:
   outcomes and not the pattern forming. That is the right first version and it
   is not obviously the right last one. Not in scope here, recorded so P7 does
   not read it as an oversight.
-- **O1, from the rev-2 review: the provenance of `contract.test.ts:122-165`.**
-  The reviewer could not tell whether that block asserts a contract somebody
-  decided or a shape somebody transcribed from the implementation, and it could
-  run nothing to find out. It is left open rather than guessed at, because the
-  two readings call for opposite fixes: a decided contract stays and gains its
-  missing arms, a transcription is a test derived from the code and is worth less
-  than it looks.
+- ✅ **O1 is CLOSED: `contract.test.ts:122-165` is PRE-EXISTING and no action
+  follows.** The rev-2 reviewer could not run git on its host, so it wrote the
+  one command that settles the question and left the entry open rather than
+  guessing (`docs/p6-tape-phase-review-rev2.md:622-630`). Run here:
+  `git log -L 122,165:frontend/src/services/mock/fixtures/contract.test.ts`
+  against the reviewed revision returns **`e79913d0`, 2026-07-14**, and this
+  sprint's P6 opens at **`273829d3`, 2026-08-26 08:27**. The block predates P6 by
+  **43 days** and is none of the sixteen P6 shas, which is the reviewer's own
+  second branch: it closes as pre-existing. Their lean was right for the reason
+  they gave, that "§5 P6" in this codebase names the FRONTEND plan's P6 and not
+  this sprint's, corroborated by `tapeFilter.ts:1` and `orderflowStats.ts:2`
+  citing the same phase.
+  ⚠️ **PIN THE REVISION when you run a resolution command a reviewer wrote.**
+  The reviewer read `4b228292`; `8b5f7b90` landed on that file afterwards, 9
+  insertions against 2 deletions, so the range moved. Run at HEAD the same
+  command returns **two** commits (`e79913d0` and `d02cd531`), because 122-165 no
+  longer covers the block the finding is about. The verdict is unchanged here
+  only because both predate P6 - a line-range citation is a claim about a
+  revision, and re-running it at HEAD silently answers a different question. Same
+  family as the four scoped instruments in `tasks/lessons.md`.
 - ⚠️ **P5 HAS NO PHASE REVIEW RECORDED**, and this file requires one for every
   phase. Carried here rather than left in a closed block, because an artifact
   that exists only in a context window is an incident to raise and not a
@@ -3903,6 +3922,24 @@ OPEN:
   lost, and if it never ran, P5 closed without its gate. Either way the fix is
   the same and it is cheap - run it over P5's range when P6's review runs, and
   write both reports to tracked files.
+  ⛔ **UPDATED 2026-08-26 18:14Z, clock read rather than recalled
+  (`(Get-Date).ToUniversalTime()`): the pairing this entry proposed is GONE, and
+  this is now the only gate in the plan still open.** P6's review has already run
+  twice - `docs/p6-tape-phase-review.md`, which died on a spend limit after F1,
+  then the leg A re-dispatch tracked at `778b8a8d` - so "run it when P6's review
+  runs" no longer names a future event. P5 needs a review dispatched **on its
+  own**, over the range P5 closed at, with its report written to a tracked
+  `docs/` file plus the `!docs/…` negation before anything is read from it.
+  🔑 **It is not dispatched here, and the reason is a live instruction rather
+  than a judgement:** this session is told not to spawn subagents unless the
+  operator asks, and a §2.1 review is subagent work by construction. The autonomy
+  release covers finishing the plan, which is why every other item above got
+  closed rather than reported; it does not obviously reach spawning reviewers
+  against an explicit standing prohibition, and reading it as though it did is
+  the kind of inference this file elsewhere makes me measure rather than assume.
+  **So it is bin 2: finished but unapplied, and one word releases it.** Everything
+  the dispatch needs is written here, so whoever authorises it runs a dispatch
+  rather than a re-derivation.
 
 ---
 
