@@ -19,7 +19,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { isObject } from '../lib/guard';
-import { TAPE_KINDS, type TapeKind } from '../features/orderflow/tapeEvent';
+import { TAPE_KINDS, TAPE_KINDS_AFTER_V1, type TapeKind } from '../features/orderflow/tapeEvent';
 import type { SideFilter, TapeFilter } from '../features/orderflow/tapeFilter';
 import { PRODUCTS, type ProductId } from '../products/registry';
 
@@ -33,7 +33,7 @@ export interface ProductEventFilter {
   minSize: number;
 }
 
-/** All six types on, side ALL, no size floor — matches `defaultTapeFilter()`. */
+/** Every type on, side ALL, no size floor — matches `defaultTapeFilter()`. */
 export const EVENT_FILTER_DEFAULTS: ProductEventFilter = {
   kinds: TAPE_KINDS,
   side: 'ALL',
@@ -81,15 +81,44 @@ function freshByProduct(): Record<ProductId, ProductEventFilter> {
   return out;
 }
 
-/** Map every persisted product through the coercion; a shapeless blob → defaults. */
-export function migrateEventFilters(persisted: unknown): Pick<EventFiltersState, 'byProduct'> {
+/** Current persist version. Bumped whenever a migration below needs to fire. */
+export const EVENT_FILTERS_VERSION = 2;
+
+/**
+ * Map every persisted product through the coercion; a shapeless blob → defaults.
+ *
+ * `version` is the version the blob was WRITTEN at, and it is load-bearing rather
+ * than bookkeeping. `withEventFilterDefaults` allowlists the stored array against
+ * `TAPE_KINDS`, so a kind added after that blob was written cannot appear in it,
+ * and an absent kind is otherwise indistinguishable from one the operator turned
+ * off. Reading it as "off" ships the new kind dark for every existing operator,
+ * with the feature looking deployed and the tape simply not showing it.
+ *
+ * An EMPTY selection is exempt and stays empty. That is the one case where absent
+ * really does mean "show me nothing", it is a choice the chips render visibly, and
+ * unioning a kind into it would resurrect a selection the operator had cleared.
+ */
+export function migrateEventFilters(
+  persisted: unknown,
+  version: number = EVENT_FILTERS_VERSION,
+): Pick<EventFiltersState, 'byProduct'> {
   if (!isObject(persisted) || !isObject(persisted.byProduct)) return { byProduct: freshByProduct() };
   const bp = persisted.byProduct;
   const out = {} as Record<ProductId, ProductEventFilter>;
   for (const p of PRODUCTS) {
-    out[p.id] = withEventFilterDefaults(bp[p.id] as Partial<ProductEventFilter>);
+    const filter = withEventFilterDefaults(bp[p.id] as Partial<ProductEventFilter>);
+    out[p.id] =
+      version < 2 && filter.kinds.length > 0
+        ? { ...filter, kinds: withKindsAddedAfterV1(filter.kinds) }
+        : filter;
   }
   return { byProduct: out };
+}
+
+/** Union in the post-v1 kinds, keeping `TAPE_KINDS` order. */
+function withKindsAddedAfterV1(kinds: readonly TapeKind[]): readonly TapeKind[] {
+  const chosen = new Set(kinds);
+  return TAPE_KINDS.filter((k) => chosen.has(k) || TAPE_KINDS_AFTER_V1.includes(k));
 }
 
 export const useEventFiltersStore = create<EventFiltersState>()(
@@ -107,8 +136,11 @@ export const useEventFiltersStore = create<EventFiltersState>()(
     }),
     {
       name: 'bs.eventFilters.v1',
-      version: 1,
-      migrate: (persisted) => migrateEventFilters(persisted) as EventFiltersState,
+      version: EVENT_FILTERS_VERSION,
+      // The version argument is load-bearing and must be passed through: the v1
+      // form dropped it, which is what made a kind added later indistinguishable
+      // from one the operator had turned off.
+      migrate: (persisted, version) => migrateEventFilters(persisted, version) as EventFiltersState,
     },
   ),
 );

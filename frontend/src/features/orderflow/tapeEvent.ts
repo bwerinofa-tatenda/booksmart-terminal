@@ -1,5 +1,5 @@
 /**
- * TapeEvent normalization (§5 P6) — the SIX wire shapes collapse into one row
+ * TapeEvent normalization (§5 P6) — the SEVEN wire shapes collapse into one row
  * model. The `id` fields are the D-H9 dedup identities (stable live == history
  * == warm-start replay), built from RAW wire values so cross-source dedup holds
  * regardless of display formatting. Absent id-critical fields → `null` (skip the
@@ -16,8 +16,19 @@ export const TAPE_KINDS = [
   'LARGE_TRADE_FT',
   'LIQUIDITY_MARKER',
   'LEVEL_REACTION',
+  'EPISODE',
 ] as const;
 export type TapeKind = (typeof TAPE_KINDS)[number];
+
+/**
+ * Tape kinds introduced after `bs.eventFilters.v1` was written, newest LAST.
+ * A persisted filter array is allowlisted against `TAPE_KINDS`, so a kind that
+ * did not exist when a blob was stored is indistinguishable from one the
+ * operator switched off. `migrateEventFilters` unions these back in for a blob
+ * older than the version that introduced them; the list lives here because this
+ * is where a kind is added and the two edits must not drift apart.
+ */
+export const TAPE_KINDS_AFTER_V1: readonly TapeKind[] = ['EPISODE'];
 
 /** Short human label per type (rail is abbreviated; tape uses these). */
 export const TAPE_KIND_LABEL: Record<TapeKind, string> = {
@@ -27,6 +38,7 @@ export const TAPE_KIND_LABEL: Record<TapeKind, string> = {
   LARGE_TRADE_FT: 'FT',
   LIQUIDITY_MARKER: 'LIQUIDITY',
   LEVEL_REACTION: 'REACTION',
+  EPISODE: 'EPISODE',
 };
 
 export type BadgeVariant = 'bull' | 'bear' | 'neut';
@@ -204,6 +216,56 @@ function normLevelReaction(raw: Record<string, unknown>): TapeEvent | null {
   };
 }
 
+/** `180` → `3m00s`, `45` → `45s`, `null` → `—`. Two branches, no hours case. */
+function dur(seconds: number | null): string {
+  if (seconds === null) return '—';
+  const whole = Math.round(seconds);
+  if (whole < 60) return `${whole}s`;
+  return `${Math.floor(whole / 60)}m${String(whole % 60).padStart(2, '0')}s`;
+}
+
+/** `[[phase, iso], ...]` → `SWEPT→RECLAIMED`; anything else → `—`. */
+function phaseChain(raw: unknown): string {
+  if (!Array.isArray(raw) || raw.length === 0) return '—';
+  const names = raw.map((t) => (Array.isArray(t) ? str(t[0]) : null)).filter((n): n is string => n !== null);
+  return names.length === 0 ? '—' : names.join('→');
+}
+
+function normEpisode(raw: Record<string, unknown>, decimals: number): TapeEvent | null {
+  const ts = finiteNumber(raw.ts);
+  const px = finiteNumber(raw.level_price);
+  const episodeType = str(raw.episode_type);
+  if (ts === null || raw.level_price === undefined || episodeType === null) return null;
+  const side = str(raw.side);
+  const verdict = str(raw.verdict);
+  // The verdict decides the colour and the side only picks which way. `side` is
+  // LONG/SHORT here, so `sideVariant` (which regexes buy/sell) would return neut
+  // for every episode ever emitted and render the whole kind grey. INVALIDATED
+  // and EXPIRED stay neutral on purpose: episodes/events.py rules that an
+  // invalidated pattern counts AGAINST itself, not in favour of the other side,
+  // so painting an invalidated LONG bear would show a short the detector never
+  // gave.
+  let variant: BadgeVariant = 'neut';
+  if (verdict === 'PROMOTED') {
+    if (side === 'LONG') variant = 'bull';
+    else if (side === 'SHORT') variant = 'bear';
+  }
+  return {
+    id: `${String(raw.ts)}+${String(raw.level_price)}+${episodeType}`,
+    kind: 'EPISODE',
+    ts,
+    px,
+    size: null, // size-less → always passes the MIN SIZE filter
+    side,
+    badgeLabel: episodeType,
+    badgeVariant: variant,
+    fields: `${episodeType} ${side ?? '—'} · ${verdict ?? '—'} @ ${fmtPrice(px, decimals)} · ${dur(finiteNumber(raw.duration_seconds))} · ${phaseChain(raw.transitions)}`,
+    bold: false,
+    ftOrig: null,
+    terminal: null,
+  };
+}
+
 /**
  * Normalize one wire shape (live event or history row) into a `TapeEvent`.
  * `decimals` formats prices in the field strings; the `id` never uses it.
@@ -225,6 +287,8 @@ export function normalizeTapeEvent(
       return normLiquidityMarker(raw);
     case 'LEVEL_REACTION':
       return normLevelReaction(raw);
+    case 'EPISODE':
+      return normEpisode(raw, decimals);
   }
 }
 
