@@ -481,10 +481,22 @@ identifier in a durable document like this one.
 
 ```powershell
 $img = docker image inspect booksmart-booksmart --format '{{.Created}}'
-git log --oneline --since="$img" -- src alembic config skills scripts pyproject.toml Dockerfile
+# Derive the path list from the Dockerfile. Never transcribe it; see below.
+$paths = @(Get-Content Dockerfile |
+  Where-Object { $_ -match '^(COPY|ADD) ' -and $_ -notmatch '--from=' } |
+  ForEach-Object { $f = $_ -split '\s+'; $f[1..($f.Count-2)] } |
+  Where-Object { $_ -notlike '--*' } |
+  ForEach-Object { $_.TrimEnd('/') }) + 'Dockerfile' | Sort-Object -Unique
+git log --oneline --since="$img" -- $paths
 ```
 
 **The path list is the whole of the difference between the two counts** and is what makes 11 the answer to "what would a rebuild actually ship" while 69 answers "what has been committed". Drop the `--` and you are counting `docs/` and `tasks/` edits that no image has ever contained.
+
+⚠️ **That block used to carry the list hand-typed as `src alembic config skills scripts pyproject.toml Dockerfile`, and it was WRONG: it omitted `alembic.ini` (`Dockerfile:17`). Corrected 2026-08-26 to derive the list instead, on a recommendation of mine the operator took.** Today's exposure from the missing path was nil, because `alembic.ini` has exactly one commit in the whole history, the initial one. That is luck, not design.
+
+🔑 **Transcribing this list is the defect, not the particular list that was wrong.** Three hand-copies existed on 2026-08-26 - this one, and two written the same morning by two sessions trying to fix each other's - and **no two agreed**. Every error ran in the under-reporting direction and every one surfaced as a confident zero, because **a pathspec matching nothing is not an error in git**. Demonstrated end to end on a throwaway repo: a commit touching `src/app.py` and nothing else returned **0** under a naive list and **2** under a derived one, so the gate reads all-clear on a tree where the application source just changed.
+
+**Three Dockerfile edits break a transcribed list silently, and the third needs nothing exotic.** A second `FROM` puts `--from=builder` in the source position; an `ADD` line is missed entirely by anything grepping `^COPY`; and **`COPY --chown=` shifts the source by one field**, which is what a Dockerfile grows the first time somebody stops running the image as root. That last one is the dangerous case here: `Dockerfile:15` is `COPY src/ src/`, so adding `--chown=app:app` to it makes a naive list blind to `src` itself while still returning zero. The derivation above handles all three, and returns the identical set on the current single-stage Dockerfile, so adopting it changed nothing today. Full record and the bash equivalent: `tasks/lessons.md`, 2026-08-26.
 
 **Data lives outside the repo (Windows host).** Root is `D:/booksmart-data`, mounted as `/app/data` in containers:
 - `D:/booksmart-data/options.db` - retired SQLite store (frozen archive, with per-strike options data and app-state now in Postgres `booksmart_data`)
