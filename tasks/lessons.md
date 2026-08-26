@@ -214,6 +214,30 @@ multi-word source list survives and the destination is excluded. Verified to ret
 the naive form on the real single-stage Dockerfile, so adopting it costs nothing today and removes
 the one edit the derivation was blind to.
 
+✅ **Independently re-run by a4 rather than adopted on the write-up, and the control turned up a
+THIRD loss, on a much lower bar than either of the first two.** Adding `COPY --chown=app:app
+alembic/ alembic/` to the synthetic Dockerfile, which the write-up above did not carry:
+
+| form | result |
+|---|---|
+| `awk '{print $2}'` | `--chown=app:app --from=builder alembic.ini pyproject.toml src` |
+| hardened | `alembic alembic.ini config pyproject.toml src` |
+
+So the naive form **loses two real paths and gains two inert ones**. `config` goes to the unmatched
+`ADD`, and `alembic` goes to `--chown`, because `$2` takes the flag and the real source is never
+read. 🔑 **The `--chown` case needs no multi-stage build at all**, which makes it the likeliest of
+the three to actually happen: `COPY --chown=app:app` is what a Dockerfile grows the first time
+somebody stops running the image as root, a change with no apparent connection to deploy gating. The
+hardened form is correct on all three because it skips flag-shaped fields rather than trusting
+position. Confirmed identical to the naive form on the real Dockerfile, so this is free to adopt.
+
+📌 **Note what the pattern across all four defects is, because it is the transferable part.** Every
+one was found by RUNNING a check rather than reading it, and every one was silent: two wrong path
+lists, an inert `--until`, and now a flag eaten as a pathspec. A pathspec matching nothing is not an
+error in git, so each failure surfaced as a confident zero from a command that looked right. **A
+check whose pass is a zero has to be run against a case you know is non-zero before its zero counts**,
+which is the same rule three levels up, arriving for the fourth time in one day.
+
 ⚠️ **`AGENTS.md` itself is NOT edited here.** It is doctrine, so the correction is the operator's to
 make; this row is the measurement, not the fix. **Both sessions independently reached that same call
 and neither took it**, so it is genuinely open rather than dropped: the fix is one line, adding
