@@ -4864,6 +4864,18 @@ same bucket read +4.3. The rule that follows is that a forward-outcome control h
 the neighbourhood of the events it is controlling for, not across the window they were drawn from.
 Recorded as **D418**; the run is `docs/p5-episode-outcome-scores-2026-08-26.md`.
 
+⚠️ **Not measured and it matters, added 2026-08-26 after the P5 phase review, and it applies to the
+two lift figures in the paragraph above rather than to the table.** Neither +37 nor +4.3 carries an
+error term, and the effective sample behind both is far smaller than the nominal one. Adjacent
+control minutes share 58 of the 59 bars of their forward windows, so a plus-or-minus 60 minute
+neighbourhood holds about 121 samples drawn from a 180 minute span and carries the independent
+information of two or three blocks; and the nineteen episodes overlap inside one two-hour move, which
+is close to one observation rather than nineteen. At an effective n near 3 the standard error on a
+hit rate is about 25 points. **So the replacement figure is no more precise than the one it replaced,
+and the correction's DIRECTION is what this entry rests on, not its magnitude.** The table above is
+untouched by this: it is a direct count over every minute of nine hours with no episode selection in
+front of it. Open as **DE-35**; the arithmetic is `docs/p5-outcome-scorer-phase-review.md:290`.
+
 **Not measured and it matters:** this is one session, and a falling one. Whether the bimodality is a
 general property of the tape or a feature of this particular day is exactly what a second and third
 session would settle, and nothing here should be read as a distribution until then. The direction of
