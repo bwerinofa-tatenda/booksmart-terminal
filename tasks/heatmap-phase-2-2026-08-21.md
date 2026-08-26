@@ -69,18 +69,36 @@
      `bias-ledger-accumulator` has A2 to A5 plus B2 queued there. They will send the last sha; the
      leg is re-run once against it rather than chased per commit. **Do not read this tick as
      durable - re-measure before Phase 3 opens.**
-  3. ⛔ **DE-10, the band decision, is not taken and is upstream of step 3.1.** BENCH 3 supplied
-     the input on 2026-08-23 and nobody has spent it: out-of-band max distance **2838 ticks**
-     against D7's +/-512, on 65.76% of columns at 4.20 levels each. Step 3.3a hardcodes the 1024
-     re-derive threshold and 3.3c the 2048 x 2400 texture, so writing those tests first pins a
-     width that is about to move. Its gate ("BENCH 3 on live tape") is satisfied, so it is takeable
-     now. A coding decision, so mine, unless the operator takes it.
-  4. ⛔ **Two instruments this session does not have.** Step 3.7 BENCH 4's live arm is ten minutes
-     of live NQ rendered in a real browser on a real GPU, and 3.6 needs a GPU that headless
-     Chromium is not. Same wall as DE-22 and the same two gates: Caddy's internal CA is untrusted
-     on this host (`curl` exits 60) and then the passphrase. 🔑 **Trusting that CA locally clears
-     DE-22 and BENCH 4 together**, which is the argument for doing it once. It is a system security
-     setting either way, so it is the operator's.
+  3. ✅ **CLOSED 2026-08-26 AS D426, on the operator's "go ahead with de10". THE BAND STAYS AT
+     1024 AND NOTHING MOVES**, so step 3.3a's 1024 re-derive threshold and step 3.3c's 2400 x 2048
+     texture are safe to write tests against. This item's own framing was wrong in a way worth
+     keeping: it treated BENCH 3's 2838 ticks as an unspent input, when **D7 asked for a p99 of the
+     outermost distance and the shipped probe computes a MAX**, so the trigger was never
+     evaluable. It is vacuous too, since an out-of-band level on 65.76% of columns puts that p99
+     past 512 ticks on any tape. 🔑 **Coverage was never available at any width**: NQ's seeded book
+     spans 1,179,480 ticks against a device maximum texture of 8192, so the band is a window on the
+     book rather than a cover of it. 📐 **And widening is what breaches A-D21**, whose 8 GiB
+     ceiling falls at **N = 855** levels per column where NQ already sits at **642**. Full
+     reasoning in D426 and in D7's amendment in `docs/heatmap-poc-plan.md`.
+  4. ⛔ **One instrument this session does not have, not two.** ⚠️ **This item used to say step 3.6
+     "needs a GPU that headless Chromium is not", and that is wrong: 3.6 is the Playwright gate,
+     headless, fed a RECORDED FIXTURE, so it needs no live data and no real GPU and it is MINE.**
+     The plan's own GPU-feasibility step already records headless Chromium handling the texture
+     (`maxTex: 8192`, `texStorage2D(RG16UI, 2400, 2048)` returning `getError() == 0`), which is
+     exactly why headless cannot answer BENCH 4 and can answer 3.6. **What is genuinely blocked is
+     step 3.7 BENCH 4's live arm alone**, ten minutes of live NQ rendered in a real browser on a
+     real GPU, and it is the last thing in the phase rather than a wall in front of it. Same two
+     gates as DE-22: Caddy's internal CA is untrusted on this host (`curl` exits 60) and then the
+     passphrase. 🔑 **Trusting that CA locally clears DE-22 and BENCH 4 together**, which is the
+     argument for doing it once. It is a system security setting either way, so it is the
+     operator's. 📌 **The operator's machine, given 2026-08-26:** ASUS TUF 2021, 16 GB RAM,
+     quad-core / 8 threads, RTX 3050 Ti with 4 GB. **VRAM is not a constraint and does no work in
+     the sizing**, since the ring texture is 2400 x 2048 at four bytes a texel, **18.75 MiB, under
+     0.5% of that card**. The exposure is the other arm: a full re-derive repacks ~4.9M texels in
+     JavaScript on the **main thread**, which is a quad-core question rather than a GPU one.
+     ⚠️ **Read `chrome://gpu` before trusting any BENCH 4 number**: a 2021 TUF is hybrid graphics,
+     so Chrome may be running on the integrated Intel GPU, and recording that as a 3050 Ti result
+     is the premise error the bench exists to avoid.
   5. ⚠️ **A green suite certifies the TREE, not the DEPLOYMENT, and the gap is 12 commits.**
      Measured by `bias-ledger-accumulator` at 11:40Z: the running image was built
      **2026-08-26T06:24:58Z** and all three product containers were recreated at 06:25:23Z, leaving

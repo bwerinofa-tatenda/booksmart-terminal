@@ -1112,6 +1112,62 @@ format. Dropping rather than clamping is what makes this safe to get wrong once:
 loses distant liquidity honestly and the out-of-band counters say so, where a clamp would have invented
 a wall at the edge row and looked like a finding.
 
+✅ **DECIDED 2026-08-26 AS D426, ON THE OPERATOR'S "go ahead with de10": 1024 STANDS, and it is no
+longer assumed. Nothing in this plan changes, and that includes step 3.3a's 1024 re-derive threshold
+and step 3.3c's 2400 x 2048 texture, so Phase 3's tests are safe to write against both.**
+
+⚠️ **The paragraph above set a trigger this project cannot evaluate, and noticing that is most of the
+decision.** It asks for the **p99** of the outermost level. M4 specified three out-of-band statistics,
+count, total size and **max** distance, and `scripts/probe_column_stream.py` computes those three, so
+no percentile of the outermost distance has ever been collected. The trigger is also **vacuous**
+rather than merely unmet: BENCH 3 reports an out-of-band level on **65.76% of columns**, so the p99 of
+the outermost distance exceeds 512 ticks on any tape that has ever run. A test that fires whatever the
+market does cannot size a band, so the width is decided on what a band can and cannot do instead.
+
+🔑 **Coverage was never available at any width, which is the finding that dissolves the question.**
+NQ's snapshot-seeded book spans 500.0 to 295,370.0 (`docs/heatmap-feasibility.md` §73.1), which at
+`tick_size = 0.25` is **1,179,480 ticks**. The WebGL2 guaranteed maximum texture dimension is 2048 and
+the operator's own device reports 8192, so covering that book is off by **576x at the device
+maximum**. Even at BENCH 3's much smaller live reading, a max out-of-band distance of **2838 ticks**
+needs a 5,676-row band and an 11,352-row texture, still above 8192. **The band is a window on the
+book, not a cover of it**, so "48.6% of GC's levels and 71.0% of NQ's fall outside it" is not a defect
+a width can repair.
+
+📐 **Widening is also the single change most likely to breach A-D21's storage ceiling.** At `136 + 4N`
+bytes per column and 115,087.5 columns per product per day across three products, the 7-day
+uncompressed figure is `(136 + 4N) x 0.00225088` GiB, so the **8 GiB per-table ceiling falls at N =
+855 levels per column**. NQ's seeded book already sits at **N = 642**, three quarters of the way, and
+carries 1,574 out-of-band levels; **only 213 of them, 13.5%, need to fall inside a doubled band to
+cross the ceiling**, and nothing measured rules that out because the distance distribution was never
+collected. Keeping 1024 costs a measured 6.086 GiB on NQ and 6.365 GiB on GC. Doubling costs an
+unmeasured amount that is plausibly a breach.
+
+⚖️ **A third cost, smaller but real: doubling leaves the guaranteed WebGL2 floor.** `texRows` is
+deliberately double `row_count` so price can drift without an immediate re-derive, so `ROW_COUNT =
+2048` means a **4096-row texture**, and the GPU-feasibility step below leans on 2048 being the
+spec-guaranteed minimum. The POC would become device-dependent to buy a rounding error of an unbounded
+tail.
+
+📌 **What the band actually has to clear, stated because the level counts never bore on it.**
+`base_tick = mid_tick - ROW_COUNT // 2` is recomputed **every column**, so +/-512 ticks is measured
+from the live mid at each 50 ms sample rather than from a session anchor. In percentage terms that is
+GC **+/-1.5%**, ES **+/-2.0%** and NQ **+/-0.44%**. Even NQ's, the tightest of the three, is far
+beyond the distance at which a trader reads a resting-liquidity wall, and the per-column re-centring
+disposes of the "a day's range exceeds the band" objection outright.
+
+**The last sentence above survives intact and is now load-bearing rather than consoling.** Dropping
+rather than clamping (A-D8) is what lets a deliberately narrow band be honest, and A-D6 is what lets
+it be reversible: widening needs **no migration and invalidates no stored row**, and `band_ticks` is a
+stored per-row column, so a later change is checkable in the data rather than inferred from a deploy
+date.
+
+⚠️ **Two limits, neither of which moves the width.** ES still owes its seeded image, and
+`docker-compose.yml` sets `BOOK_RESEED_ENABLED: "false"` on ES by design, so it arrives as a rollout
+step rather than a restart. A4 step 6's compression harvest has not landed, so whether 6.086 to 6.365
+GiB uncompressed is comfortable against 8 GiB is genuinely open. **That ratio, not the band, is the
+number to watch.** And DE-19 is de-risked rather than closed: both of its readings, a genuinely deep
+book and a decimal-scaling slip, give the same width, so it no longer gates this.
+
 **D8. Normalisation is band-scoped by construction (§36.6).** `scale_ref` = p99 of the last 50,000
 non-zero in-band level sizes, recomputed every 200 columns (10 s), clamped to `[1, 65535]`. Window and
 percentile are **assumed**; BENCH 3 reports the distribution.
