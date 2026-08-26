@@ -4,6 +4,44 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-26: I escalated on the weakest of three arguments and never measured the strongest
+
+**What happened.** I put a 39-hour runaway backend, pid 667400, in front of the operator twice as an
+item needing their cancel, and the number I led with both times was **8,567 MB of temp files**. They
+asked the obvious question, "why must we kill pid 667400?", and answering it honestly took three
+measurements I should have taken before raising it at all.
+
+**There were three possible arguments and I ranked them backwards:**
+
+| argument | what it was worth |
+|---|---|
+| 8.4 GB of temp files, the one I led with | **weak.** D: had 294 GB free, and Postgres reclaimed every byte the moment the query ended |
+| one core for 39 hours | modest, unremarkable on this host |
+| **it pins a snapshot, so autovacuum cannot reclaim dead tuples anywhere in the database** | **the strong one, and I never checked it** |
+
+On a Timescale instance ingesting tick data, a held-back xmin horizon is the cost that actually
+compounds; disk that frees itself on exit is not. Measured after the fact, the damage was nil: worst
+chunk **7.2% dead**, against a 20% autovacuum trigger, so it resolves on its own. **The item was real
+and my case for it was not the case I made.**
+
+🔑 **The rule. Before escalating anything to the operator, rank the reasons and measure the strongest
+one.** An escalation is a recommendation, so D298's diligence half already binds it: verify the
+property the recommendation turns on. What this adds is that when several properties could carry it,
+**the one you can measure most easily is rarely the one that matters**, and leading with it is how a
+weak case gets dressed as a strong one. The tell is available for free: if the argument you are about
+to write down is the one you happen to have a number for, that is a reason to distrust it, not to use
+it.
+
+⚠️ **And the item resolved itself, which is the second half.** 667400 finished unaided at about 39
+hours, before any ruling, and wrote its result into a socket nobody was listening on. So the true
+answer to "must we" was **no**, and a day of carrying it as a parked operator decision bought
+nothing. **An item whose cost is bounded and self-limiting does not need a decision, it needs a
+timer.** The transferable fix is `9b`'s and it is prevention rather than cleanup: bind
+`statement_timeout` in the same call that launches a long query, because by the time you want to
+cancel one you may not be permitted to.
+
+---
+
 ## 2026-08-26: `TaskStop` kills the client, not the query the client started
 
 **What happened.** I ran an unbounded aggregate over all 39 chunks of `public.bbo_quotes`, a 260M-row
