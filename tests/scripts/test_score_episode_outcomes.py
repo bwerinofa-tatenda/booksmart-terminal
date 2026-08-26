@@ -371,6 +371,49 @@ def test_the_expected_rate_uses_the_side_the_row_was_scored_on():
     assert expected == 0.0, "credited against the LONG baseline for a SHORT row"
 
 
+# ── P5-4: how wide the neighbourhood behind each lift actually was ───────────
+
+
+def test_the_widths_report_the_narrowest_reach_each_way_and_count_the_truncated():
+    """P5-4. F4 padded the minutes SAMPLED, which fixes the artificial bound and
+    leaves the real one: a control minute only survives if its own forward
+    window is complete, so the last usable one sits about a horizon before the
+    tape ends however far the padding reaches. An episode resolving there is
+    scored against a neighbourhood drawn entirely from before it, at half the
+    intended width, and the lift it produces looks like every other lift.
+
+    Two episodes, identical but for when they resolved, against control minutes
+    that stop at 120. The first stands in the middle of them and the second at
+    the very end of them."""
+    series = _bars(list(range(241)))
+    episodes = [
+        _episode(id=1, resolved_at=T0 + timedelta(minutes=60)),
+        _episode(id=2, resolved_at=T0 + timedelta(minutes=120)),
+    ]
+    scored = S.score_all(episodes, {"GCZ6": series}, HORIZON)
+    samples = {
+        ("GCZ6", "LONG"): [(T0 + timedelta(minutes=m), False) for m in range(121)]
+    }
+    widths = S.neighbourhood_widths(scored, samples, HORIZON)
+    counted, back, forward, truncated = widths[("GCZ6", "LONG")]
+
+    assert counted == 2
+    assert back == timedelta(minutes=60), "both reach a full window backwards"
+    assert forward == timedelta(0), "the one at the end of the tape has no forward side"
+    assert truncated == 1, "and exactly one of the two is short of a full neighbourhood"
+
+
+def test_an_episode_with_no_control_is_absent_from_the_widths_not_zero_wide():
+    """It is already counted as UNSCORABLE and contributes to no lift, so a zero
+    width for it would report a truncation that no published number depends on.
+    The diagnostic has to cover the rows the tables actually used."""
+    series = _bars(list(range(241)))
+    scored = S.score_all([_episode(side="SHORT")], {"GCZ6": series}, HORIZON)
+    samples = {("GCZ6", "LONG"): [(T0 + timedelta(minutes=m), False) for m in range(121)]}
+
+    assert S.neighbourhood_widths(scored, samples, HORIZON) == {}
+
+
 # ── The report itself, which is the only thing anybody reads ─────────────────
 
 
@@ -402,3 +445,22 @@ def test_the_report_splits_by_verdict_and_reports_expired_apart(monkeypatch, cap
     header = next(ln for ln in held_out.splitlines() if ln.startswith("| "))
     assert "lift" not in header, header
     assert "BREAK_ACCEPT" in held_out
+
+
+def test_the_report_carries_the_neighbourhood_widths_beside_the_lifts(
+    monkeypatch, capsys
+):
+    """P5-4's delivery half. The whole point of the finding is that a truncated
+    neighbourhood is invisible to the person reading the lift, so computing the
+    widths and not printing them closes nothing."""
+    series = _bars(list(range(241)))
+    monkeypatch.setattr(S, "load", lambda: ([_episode()], {"GCZ6": series}))
+    monkeypatch.setattr(sys, "argv", ["score_episode_outcomes.py"])
+    S.main()
+
+    (widths,) = [
+        t for t in capsys.readouterr().out.split("\n## ") if t.startswith("Neighbourhood")
+    ]
+    header = next(ln for ln in widths.splitlines() if ln.startswith("| "))
+    assert "back" in header and "forward" in header and "truncated" in header, header
+    assert "GCZ6" in widths

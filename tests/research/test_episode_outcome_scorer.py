@@ -20,6 +20,7 @@ from booksmart.research.episode_outcomes import (
     cell_key,
     favourable_excursion,
     local_rate,
+    local_span,
     score_episode,
     t3_distance,
 )
@@ -187,6 +188,47 @@ class TestLocalRate:
         # is known, and an episode with no control must not be scored as lift.
         samples = [(_AT + timedelta(hours=5), True)]
         assert local_rate(samples, _AT, timedelta(minutes=60)) is None
+        assert local_rate([], _AT, timedelta(minutes=60)) is None
+
+
+class TestLocalSpan:
+    """How wide the neighbourhood a rate was averaged over actually was.
+
+    P5 review finding P5-4. ``local_rate`` returns a number whatever the
+    neighbourhood looked like, so an episode resolving near either end of the
+    tape is scored against minutes drawn from one side of it only, at half the
+    intended width, and nothing in the output says so. F4 closed the artificial
+    version of this by padding the minutes sampled; the real bound is the tape
+    running out, and padding cannot reach past the end of it.
+
+    Offsets rather than a single width, because the two answer different
+    questions at the same cost: the width says how much was lost and the signs
+    say which side lost it.
+    """
+
+    def test_a_full_neighbourhood_spans_the_window_both_ways(self) -> None:
+        samples = [(_AT + timedelta(minutes=i), False) for i in range(-60, 61)]
+        assert local_span(samples, _AT, timedelta(minutes=60)) == (
+            timedelta(minutes=-60),
+            timedelta(minutes=60),
+        )
+
+    def test_a_neighbourhood_that_ran_out_of_tape_reports_the_side_it_lost(
+        self,
+    ) -> None:
+        samples = [(_AT + timedelta(minutes=i), False) for i in range(-60, 1)]
+        assert local_span(samples, _AT, timedelta(minutes=60)) == (
+            timedelta(minutes=-60),
+            timedelta(0),
+        )
+        # And this is why it is needed: the rate over that half window is a
+        # number of exactly the same kind as one averaged over a full one.
+        assert local_rate(samples, _AT, timedelta(minutes=60)) == pytest.approx(0.0)
+
+    def test_an_empty_neighbourhood_is_none_on_the_same_terms_as_the_rate(
+        self,
+    ) -> None:
+        assert local_span([], _AT, timedelta(minutes=60)) is None
         assert local_rate([], _AT, timedelta(minutes=60)) is None
 
 
