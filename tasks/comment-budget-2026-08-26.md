@@ -1,7 +1,8 @@
 # Comment budget: standard, gate, cleanup
 
-**STATUS** APPROVED, implementing. Steps 1 and 2 of 4 done, gate live. Step 3
-(wave 1) is applied to the working tree and unverified.
+**STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
+committed and verified. Wave 2 is started: the two test-file changelogs are
+moved, the remaining 556 chunks are not.
 **LAST UPDATED** 2026-08-26
 **DONE**
 - `c7cdda21` measurement and this plan
@@ -17,17 +18,29 @@
   passed / 27 skipped, ruff `--no-cache` clean
 - `da22b90e` the share cap corrected from 30% to 50% across all five documents
   that carried it
-**NEXT** Step 3, wave 1 is APPLIED to the working tree and NOT yet committed:
-131 files, 616 deletions, 0 insertions, ruff `--no-cache` clean. Regenerate it
-with `python <scratch>/wave1_rebuild.py`, which rebuilds every file from HEAD
-so the tree state is reproducible rather than incremental. RUNNING NOW:
-`PYTHONPATH=src python -m pytest tests -q`, output at
-`<session tasks dir>/b69c5857n.output`, against the working tree described
-above. It is the only instrument that covers the one risk the token check
-cannot: about a dozen tests substring-match `inspect.getsource(...)`, which
-returns comments, so a deleted comment can fail one. If it is green, commit
-path-scoped as src / scripts / tests. If a `getsource` test fails, restore that
-one comment rather than editing the test.
+- `463fdc23` / `7be6a61e` / `b806b334` wave 1, committed path-scoped as src (37
+  files, 115 lines), scripts (18, 107) and tests (76, 394). 616 deletions, 0
+  insertions. Every file's non-comment token stream is byte-identical to HEAD,
+  full suite 6,998 passed / 27 skipped which matches the baseline exactly, ruff
+  `--no-cache` clean. The `inspect.getsource` risk did not materialise
+- `4200154f` wave 2's first site: both golden-hash changelogs moved verbatim
+  into `docs/prompt-hash-provenance.md` (438 lines out of two test files,
+  4,936 words with none missing), leaving a 3-line and a 2-line pointer
+**NEXT** Wave 2, the remaining **556 chunks / 5,128 lines over budget**, worked
+worst-first from `<scratch>/wave2_sites.json`. Two halves, and they cost very
+different amounts. The cheap half is **154 chunks / 1,546 lines that already
+cite a `Dnnn`**: confirm the row says what the comment says, then collapse the
+comment to one line plus the citation. The expensive half is **402 chunks /
+3,582 lines that carry a record but cite nothing**, where rule 4's clause binds
+and the record must be located or WRITTEN first, in the same commit. One
+path-scoped commit per subsystem, `python -m ruff check --no-cache src scripts
+tests` and `python scripts/comment_budget.py` each time. The token-identity
+check still applies to any pure deletion; a comment that is rewritten rather
+than deleted is not covered by it and needs the suite. Worst files, over-budget
+lines: `ai/mech_dimensions.py` 312, `monitoring/service.py` 229,
+`ai/orchestrator.py` 166, `tests/test_config_golden_snapshot.py` 152,
+`main.py` 145, `signals/construction.py` 144, `news/calendar.py` 108,
+`ai/specialists/fusion.py` 103, `heatmap/sampler.py` 97.
 **DECIDED** Operator went with all four of my recommendations, so per D298 they
 are mine: (1) section 2 as drafted plus the write-the-record-if-absent clause,
 (2) the caps, (3) wave 4 becomes on-touch and is not scheduled, (4) sweep waves
