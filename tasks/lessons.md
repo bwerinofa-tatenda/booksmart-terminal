@@ -5906,3 +5906,56 @@ component wrote is querying the threshold's own output.
 **Related, and it is the same session:** the entry above, on deriving a relationship from the
 mechanism rather than reading it off output. Both failures are one habit - treating the system's
 output as if it were an independent observation of the system.
+
+## 2026-08-26. The instrument I built to escape a censoring threshold inherited the same censoring one level down
+
+**Follows directly from the entry above, and is the more useful half.** That entry diagnosed a
+threshold that terminates its own measurement window, and closed with the remedy: replay the raw
+inputs through the real component instead of querying what the component wrote. I built that harness.
+Then I read a p90 off it and was about to recommend a band from the number.
+
+**The number was censored in exactly the same way.** The harness escapes the *stored table's*
+truncation, and inherits the *detector's*, because the detector is what it runs. A candidate that
+clears the band with one-sided flow is popped inside the harness run too, so its peak is still a lower
+bound. The measured ES p90 was 16.0; the real one is 18.0. The censoring did not move, it changed
+address. **A fix for a bias that consists of reproducing the biased mechanism faithfully is not a
+fix, and "I built the instrument specifically to avoid this" is the sentence that stops you checking.**
+
+**Two things kept it from shipping**, and only the second one generalises.
+
+1. The arithmetic did not sit right: the band was between p75 and p90, so the p90 was being read from
+   inside the region the band controls. That is luck; on GC and NQ the band sits near p90 and the same
+   error would have produced a plausible number with nothing odd about it.
+2. Trigger 1 of the claim gate: an arithmetic relationship between reported numbers gets derived from
+   the mechanism before it is stated. Deriving it meant reading `_scan_impact` again, and the read
+   returned two facts I did not have. `:328-329` continues rather than resolving when flow is mixed,
+   so the censored set is the **early resolutions**, not everything that cleared the band, which is
+   four times smaller. And `:467` emits under the same `IMPACT` label as `:333`, so **the outcome
+   column cannot tell the two apart** and no amount of re-reading the existing report would have
+   revealed the size of the bias.
+
+**The remedy, and it is cheap enough that there is no excuse.** Do not report a censored statistic as
+a point. Report a **bracket**: the floor is the measured value, the ceiling is where it lands when
+every censored sample is pushed above it, which is computable exactly because the uncensored samples
+are known individually. Then **collapse the bracket by moving the threshold out of the way** until the
+percentile of interest falls inside the uncensored subset. Here the brackets nested and converged -
+`[16, 20]`, then `[17, 19]`, then the point 18.0 at two different bands - and that nesting is the
+check, because three runs with different censoring levels agreeing without adjustment is not something
+a coincidence produces.
+
+⚠️ **But moving the threshold is a COUNTERFACTUAL, not a measurement, and that distinction is the
+part I got wrong first.** I initially rejected the widen-and-remeasure idea for a correct reason: a
+pending candidate blocks promotion at its own price (`:190-193`) and an emission sets a cooldown
+(`:186`), so the threshold changes which candidates exist at all. Then I noticed the distinction that
+rescues it. For **calibration** ("what is the true p90 of this population") a moved threshold is
+invalid, because the population moved with it. For a **counterfactual** ("what ships if we set it to
+X") a moved threshold is exactly right, because it reproduces the proposed configuration end to end.
+Using it for calibration is only defensible after measuring that the population barely moved, which
+here was 803 / 804 / 804 / 805 resolved across four bands. **Measure the population shift; do not
+assume it is small because you would like it to be.**
+
+**The general form.** Any threshold that ends an observation censors the statistic used to tune it,
+and rebuilding the pipeline around the threshold carries the censoring along unless the threshold
+itself is moved. Ask of every new measuring instrument: *which of the mechanisms I am trying to see
+past does this instrument still contain?* An instrument built out of the system under test contains
+all of them by default.
