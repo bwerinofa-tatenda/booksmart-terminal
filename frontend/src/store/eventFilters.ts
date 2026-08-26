@@ -19,7 +19,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { isObject } from '../lib/guard';
-import { TAPE_KINDS, TAPE_KINDS_AFTER_V1, type TapeKind } from '../features/orderflow/tapeEvent';
+import { TAPE_KINDS, TAPE_KIND_INTRODUCED_AT, type TapeKind } from '../features/orderflow/tapeEvent';
 import type { SideFilter, TapeFilter } from '../features/orderflow/tapeFilter';
 import { PRODUCTS, type ProductId } from '../products/registry';
 
@@ -128,15 +128,16 @@ export function migrateProductEventFilter(
   version: number = EVENT_FILTERS_VERSION,
 ): ProductEventFilter {
   const filter = withEventFilterDefaults(stored);
-  return version < 2 && filter.kinds.length > 0
-    ? { ...filter, kinds: withKindsAddedAfterV1(filter.kinds) }
-    : filter;
-}
-
-/** Union in the post-v1 kinds, keeping `TAPE_KINDS` order. */
-function withKindsAddedAfterV1(kinds: readonly TapeKind[]): readonly TapeKind[] {
-  const chosen = new Set(kinds);
-  return TAPE_KINDS.filter((k) => chosen.has(k) || TAPE_KINDS_AFTER_V1.includes(k));
+  if (filter.kinds.length === 0) return filter;
+  const chosen = new Set(filter.kinds);
+  // Per kind, not per version boundary: a kind is unioned back in exactly when it
+  // was introduced AFTER the blob in front of us was written. A kind absent from
+  // the map predates the store, so `?? 1` never unions it. `TAPE_KINDS.filter`
+  // keeps the canonical order, which the chips render in.
+  return {
+    ...filter,
+    kinds: TAPE_KINDS.filter((k) => chosen.has(k) || (TAPE_KIND_INTRODUCED_AT[k] ?? 1) > version),
+  };
 }
 
 export const useEventFiltersStore = create<EventFiltersState>()(

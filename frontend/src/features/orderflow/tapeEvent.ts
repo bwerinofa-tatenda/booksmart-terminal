@@ -21,14 +21,24 @@ export const TAPE_KINDS = [
 export type TapeKind = (typeof TAPE_KINDS)[number];
 
 /**
- * Tape kinds introduced after `bs.eventFilters.v1` was written, newest LAST.
+ * The `EVENT_FILTERS_VERSION` at which each tape kind was introduced. A kind
+ * absent from this map predates the persisted store and needs no migration.
+ *
  * A persisted filter array is allowlisted against `TAPE_KINDS`, so a kind that
- * did not exist when a blob was stored is indistinguishable from one the
- * operator switched off. `migrateEventFilters` unions these back in for a blob
- * older than the version that introduced them; the list lives here because this
- * is where a kind is added and the two edits must not drift apart.
+ * did not exist when a blob was stored is indistinguishable from one the operator
+ * switched off. `migrateProductEventFilter` unions a kind back in for any blob
+ * written before the version that introduced it, which is a PER-KIND rule.
+ *
+ * It replaced a flat "kinds added after v1" list read behind a literal
+ * `version < 2`, which could express only one introduction point: the SECOND kind
+ * added would have been unioned into v1 blobs and withheld from v2 ones, so it
+ * would have shipped dark for every operator who had loaded the dashboard. The
+ * map lives here because this is where a kind is added and the two edits must not
+ * drift apart.
  */
-export const TAPE_KINDS_AFTER_V1: readonly TapeKind[] = ['EPISODE'];
+export const TAPE_KIND_INTRODUCED_AT: Readonly<Partial<Record<TapeKind, number>>> = {
+  EPISODE: 2,
+};
 
 /** Short human label per type (rail is abbreviated; tape uses these). */
 export const TAPE_KIND_LABEL: Record<TapeKind, string> = {
