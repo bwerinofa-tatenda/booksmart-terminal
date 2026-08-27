@@ -2207,3 +2207,84 @@ every flip of this state.
 
 **Destination:** here; the memory `feedback-commit-and-push-each-task.md`, which indexes the state;
 `tasks/heatmap-phase-3-2026-08-27.md`, whose OPEN block names the three commits it is holding.
+
+---
+
+## 2026-08-27 - S4 is accepted as failed, and the phase reviewer runs on Fable
+
+Two rulings in one answer, on the two decisions the phase log was holding.
+
+### 1. S4's verdict: accept the POC with S4 failed
+
+Operator, choosing from three measured options: **"Option 1"**, which was *accept the POC with S4
+failed*. The other two were *change D17's texture geometry* and *move the staging off the main
+thread*.
+
+âš ï¸ **Attribution, per D298: this is a decision I recommended and the operator took, not a decision
+the operator authored.** Option 1 was presented first and marked Recommended. If it turns out
+wrong, it is mine.
+
+**What was accepted.** `docs/heatmap-poc-plan.md:858-862` asks for 60 fps sustained with no frame
+over 33 ms. After D440's texture-orientation swap the forced re-derive measures about 34 ms at the
+median and 39 to 47 ms at the worst, against about 61 ms before. So the criterion misses by roughly
+6 ms rather than by 28, and the miss is recorded rather than closed.
+
+**Why accepting is defensible rather than merely cheap, and this is the part that decided it:** the
+34 ms is not a per-frame cost. `needsReDerive` fires only when price walks outside a 1,024-row band
+(`frontend/src/features/heatmap/engine/reDerive.ts:29`), and the re-centre leaves 512 rows of
+headroom each way (`:37`). Steady state is one column row per frame at 20 columns a second
+(`COLUMN_PERIOD_MS = 50`). The miss is therefore a one-off hitch of about two dropped frames on a
+price excursion, not a sustained frame rate.
+
+**The operator attached a question to the answer, and it is a good one:** *"I want to know what this
+affects and whether it depends on RAM because there are a lot of sessions running now that won't be
+running at runtime to consume the resources."* Answered in full in **D442**, with the host
+measurement. The short form: the heatmap's own footprint is fixed and trivial, about 29.5 MB of heap
+and 19.7 MB of VRAM allocated once in the constructor with nothing allocated per frame, so it does
+not depend on RAM in the sense of needing more. But the **bench was taken on a host under real
+memory pressure**, and the instinct is right: 1,099 MB free of 16,075 MB with Windows actively
+compressing pages, 8 logical cores against three agent sessions, 19 node processes, and the Docker
+VM. The 16.6 ms staging half is a 19.66 MB copy and is memory-bandwidth bound, which is exactly what
+that punishes. **So 34 ms is likely pessimistic and the gap is not yet sized.** A quiet-host re-run
+is offered and deliberately not taken yet, because it would contend with the review now running and
+corrupt both sets of numbers.
+
+**Destination:** **D442** in `docs/work-inventory.md` holds the measurement and the acceptance;
+`tasks/heatmap-phase-3-2026-08-27.md` records the verdict against the phase; the D440 row at
+`docs/work-inventory.md:469` already carries the bench numbers this rests on.
+
+### 2. The phase reviewer runs on Fable, not on the definition's Opus
+
+Operator: **"dispatch the reviewer as fable max"**. Dispatched against `2489e25e`, reporting to
+`docs/heatmap-poc-phase-3-review-fable.md`, which was un-ignored in `.gitignore` before the agent
+started and confirmed visible with an empirical `git status` probe rather than with
+`git check-ignore`, whose exit code does not distinguish a negated match from an ignored one.
+
+âš ï¸ **"max" did NOT bind, and saying so is the point of this entry.** The Agent tool exposes a
+`model` override and **no per-dispatch effort knob**; effort comes from the agent definition's
+frontmatter, which is `effort: xhigh`. So the run is Fable 5 at xhigh. Making max bind would mean
+editing `.claude/agents/opus-phase-reviewer.md`, which changes every future dispatch for all three
+sessions sharing this tree, so it was not done unilaterally. The prompt asks for maximum depth in
+words, which is not the same thing and is not claimed to be.
+
+**The operator's second question, and it stays open because it asks for an opinion rather than a
+call**, quoted in full because the parenthesis is the part that decides how to treat it: *"opus max
+is better on paper but I dont know how the performance fares in real coding reviews(not asking you
+to test btw was just saying perhaps using a different model for the review would be good for us?
+maybe)"*. The answer
+given was that the strong argument for a different model here is **decorrelation rather than
+capability**: the phase was implemented on Opus, so reviewing it on Opus at higher effort buys more
+depth on the same priors and looks where the implementer already looked. A different family carries
+different priors. That is the reasoning `.claude/agents/opus-reviewer.md` already encodes when it
+defines the final gate as a two-model council and says blindness should be a property of the
+harness. **No ranking of the two models on review quality was offered, because none is supported by
+anything measured here.** What was offered instead: this repo already holds a natural experiment in
+`docs/standaside-f1-gate-opus.md` against `docs/standaside-f1-gate-fable.md`, the same gate run on
+both, and the paired `-opus` and `-codex` legs of the phase-2 heatmap council. Reading what each leg
+actually caught would settle it from the record rather than from a fresh test. **Not started**: the
+operator said *"not asking you to test btw"*, and reading the record is a different thing from
+testing but was still not requested.
+
+**Destination:** here; `tasks/heatmap-phase-3-2026-08-27.md`, whose NEXT block carries the dispatch
+with its report path, the commit under review and the scope, per the standing rule that a running
+agent is the one kind of state a resume cannot rebuild.

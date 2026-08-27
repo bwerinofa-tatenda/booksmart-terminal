@@ -287,3 +287,8 @@ docs/archive/*
 !docs/mech-dimension-feasibility.md
 !docs/mech-sprint-decision-log.md
 !docs/slot-budget-calibration.md
+# Phase 3 adversarial review of the heatmap POC engine, run on Fable 5 at the
+# operator's request rather than on the definition's Opus. Un-ignored at
+# dispatch, before the agent starts, so an interrupted run leaves a visible
+# half-written report rather than an invisible absence.
+!docs/heatmap-poc-phase-3-review-fable.md

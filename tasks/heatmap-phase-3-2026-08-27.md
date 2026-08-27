@@ -6,14 +6,16 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, **step 3.8's gate is run and green** and every step 3.0 to 3.8 is
-  implemented, verified, and committed. D440 is GREEN, mutation-tested, benchmarked, and recorded: the
-  remedy roughly halves the forced re-derive and **S4 still FAILS**, at about 34 ms at the median
-  against a 33 ms bar. The upload half is now within about 10% of the hardware floor for those bytes,
-  so the only lever left is D17's texture geometry, which is a recorded decision with a live trade
-  inside it and is NOT taken unilaterally. **Two decisions are held for the operator and nothing else
-  is open:** S4's verdict, and the phase-reviewer dispatch. 3.7's live arm stays handed back. The
-  42-commit backlog is pushed and `origin/main` is at `20d4bae8`.
+- **LAST UPDATED:** 2026-08-27, **both held decisions are answered and the phase review is RUNNING.**
+  Every step 3.0 to 3.8 is implemented, verified, and committed, and step 3.8's gate is green. D440 is
+  GREEN, mutation-tested, benchmarked, and recorded: the remedy roughly halves the forced re-derive
+  and **S4 still FAILS**, at about 34 ms at the median against a 33 ms bar. ✅ **S4 is now ACCEPTED as
+  failed (D442)**, on the reading that the re-derive is an event on a price excursion and not a
+  per-frame cost. 🔵 **The `opus-phase-reviewer` is in flight on Fable 5** against `2489e25e`,
+  reporting to `docs/heatmap-poc-phase-3-review-fable.md`; see NEXT for the four facts a resume needs.
+  ⚠️ **One thing is genuinely open and it qualifies D442:** the bench ran on a host with 1,099 MB free
+  of 16,075 MB and page compression active, so 34 ms is likely pessimistic by an unsized amount, and a
+  quiet-host re-run is owed. 3.7's live arm stays handed back. `origin/main` is at `2489e25e`.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -121,17 +123,58 @@
     clean, and the headless GPU gate green on all eight assertions.
   - **The 42-commit backlog is pushed**, `origin/main` at `20d4bae8`, after the operator lifted the
     hold.
-- **NEXT:** **Two held decisions, and nothing else in phase 3 is unimplemented or unverified.**
-  1. **The reviewer dispatch is NOT taken unilaterally.** The plan asks for `opus-phase-reviewer` at
-     `effort: "max"` on the phase, and this session carries a standing instruction not to call the
-     Agent tool unless the operator asks. Those conflict, so the dispatch waits on one word from the
-     operator rather than being resolved in my favour. If it is authorised, log it in the turn it
-     happens with the four facts a resume cannot re-derive: report path, the commit being read,
-     the scope given, and the one `ls` that shows whether anything was left behind.
-  2. **S4's verdict is the operator's, and the options are already measured.** Accept the POC with S4
-     failed and the re-derive halved; or change D17's geometry, which trades re-derive cost against
-     re-derive frequency; or move the staging off the main thread, which is the only untouched 16.6 ms
-     and is a redesign rather than a fix. Nothing here should be started before that call.
+  - `2489e25e` **step 3.8's gate and the push lift recorded**, then pushed as `20d4bae8..2489e25e`.
+  - **S4 accepted as failed**, recorded as **D442** in `docs/work-inventory.md` and as a ruling in
+    `tasks/operator-rulings.md`. The footprint arithmetic and the host measurement that qualify it
+    are both in the D442 row.
+  - **The phase review is DISPATCHED** on Fable 5 against `2489e25e`, with
+    `!docs/heatmap-poc-phase-3-review-fable.md` added to `.gitignore` first so the report is tracked
+    from the moment the agent creates it. Details in NEXT.
+- **NEXT:** **Both held decisions are answered and the phase review is RUNNING. One agent is in
+  flight and it is the only piece of state here that a resume cannot rebuild from git.**
+  1. 🔵 **DISPATCHED, and these are the four facts a resume cannot re-derive.** The
+     `opus-phase-reviewer`, overridden onto **Fable 5**, is reviewing phase 3 right now.
+     - **Report path:** `docs/heatmap-poc-phase-3-review-fable.md`. Un-ignored in `.gitignore` at
+       line 294 **before** the agent started, and confirmed visible with an empirical `git status`
+       probe rather than with `git check-ignore`, whose exit code does not separate a negated match
+       from an ignored one.
+     - **Commit under review:** `2489e25e3c6bf0370edfca7101b60cbe02dfb563`, which was `origin/main`
+       at dispatch. Its findings cite line numbers against **that** revision, so resolve any citation
+       with `git show 2489e25e:<path>` and not by opening the working copy, which three sessions are
+       moving underneath it.
+     - **Scope given:** the 24 `(p3)` commits from `9a7f1903` to `b139b260` over `frontend/`, with
+       `frontend/src/test/setup.ts`, commit `92461fa0` and everything under `src/booksmart/signals/`
+       ruled explicitly out. It was told that S4's failure and D17's geometry are decided and are
+       **not** findings, but that the soundness of the measurement behind them is.
+     - **The one command that shows whether it left anything behind:**
+       `ls docs/heatmap-poc-phase-3-review-fable.md`. A file that exists with `STATUS: in progress`
+       is a partial run to resume from, not a loss; **no file at all is the loss**, and per the
+       standing rule that is an incident to raise in the turn it is noticed rather than a schedule
+       item to carry.
+     ⚠️ **"max" did NOT bind and must not be reported as though it did.** The operator asked for
+     "fable max"; the Agent tool exposes a `model` override and **no per-dispatch effort knob**, so
+     the run is Fable at the definition's `effort: xhigh`. Making max bind means editing
+     `.claude/agents/opus-phase-reviewer.md`, which changes every future dispatch for all three
+     sessions on this tree, so it was not done unilaterally. The prompt asks for maximum depth in
+     words, which is a different thing and is not claimed to be the same.
+  2. ✅ **S4's verdict is TAKEN: accept the POC with S4 failed.** Recorded as **D442**, and the
+     operator's ruling is in `tasks/operator-rulings.md` under the 2026-08-27 heading. ⚠️ **Per D298
+     this is MY decision that the operator ratified, not the operator's decision**, so a later
+     failure lands on the recommendation and not on the agreement to it.
+     🔑 **The open half, and it is genuinely open:** the 34 ms was measured on a host with 1,099 MB
+     free of 16,075 MB and Windows actively compressing pages, so it is likely pessimistic by an
+     amount nobody has sized. **A quiet-host bench re-run is the cheapest next move and was
+     deliberately not taken in the same turn**, because it would contend with the review now running
+     and corrupt both sets of numbers. Run it once the review lands: `npm run bench:heatmap` from
+     `frontend/`, with the host snapshot captured beside it, and record the result in D442 whichever
+     way it falls.
+  3. **Not started, and not requested.** The operator asked whether a different model reviews better
+     in practice and said explicitly *"not asking you to test btw"*. The answer offered was that the
+     argument for Fable here is **decorrelation rather than capability**, and that this repo already
+     holds the comparison on disk: `docs/standaside-f1-gate-opus.md` against
+     `docs/standaside-f1-gate-fable.md` is the same gate on both models, and the phase-2 heatmap
+     council has paired `-opus` and `-codex` legs. Reading what each leg actually caught would settle
+     it from the record without running anything. Waiting on one word.
 - **SUPERSEDED, kept because the resume depended on it:** the four-edit green plan below is done and
   landed as `b139b260`.
   **D440 GREEN, the texture orientation swap, and all four edits land in ONE commit**
@@ -202,15 +245,23 @@
     share a pixel and a 5-column gap lands on two or three; wider than the ring, every column gets a
     pixel of its own and the scar assertion reads what it says it reads.
 - **OPEN:**
-  - ⚠️ **S4 FAILS and the decision about it is the operator's, not a coding call.** The forced
-    re-derive is about 34 ms at the median and 39 to 47 ms at the worst against a 33 ms bar. The
-    upload is within about 10% of the hardware floor for 19.7 MB, so the miss cannot be closed by
-    sending the same bytes faster. The three options and what each costs are in `NEXT` item 3, and
-    what makes this the operator's is that two of them change what the POC measured. **Do not start
-    any of them without the call.**
-  - ⚠️ **The phase reviewer is not dispatched**, because the plan asks for it and this session is
-    told not to call the Agent tool unless the operator asks. Named here so its absence reads as a
-    held decision rather than as an omission.
+  - ✅ **CLOSED, S4 is accepted as failed.** The operator took the recommended option of the three,
+    so per D298 this is my decision ratified rather than theirs. Recorded as **D442**. The forced
+    re-derive stays at about 34 ms at the median and 39 to 47 ms at the worst against a 33 ms bar,
+    and the miss is recorded rather than closed. What made it acceptable is that the re-derive is an
+    event on a price excursion, not a per-frame cost.
+  - ⚠️ **STILL OPEN, and it is the half that could change the verdict: the 34 ms is NOT a clean
+    measurement and nobody has sized the error.** It was taken on a host with 1,099 MB free of
+    16,075 MB, Windows Memory Compression at a 1,181 MB working set, and 8 logical cores shared with
+    three agent sessions, 19 node processes, and the Docker VM. The bench's own control arm moved
+    11.80, 18.00 and 18.30 ms on identical bytes through identical code, which is a 55% spread from
+    host state alone. **A quiet-host re-run is owed** and was held back only because it would contend
+    with the review now running. If it lands under 33 ms the acceptance becomes unnecessary rather
+    than merely defensible, so this is worth the run.
+  - ✅ **CLOSED, the phase reviewer is dispatched**, on the operator's *"dispatch the reviewer as
+    fable max"*. Running on Fable 5 against `2489e25e`, reporting to
+    `docs/heatmap-poc-phase-3-review-fable.md`. ⚠️ **The effort is `xhigh`, not max**, because the
+    Agent tool overrides model and not effort; NEXT item 1 says what changing that would cost.
   - ✅ **CLOSED, push is back.** Operator, 2026-08-27: *"btw github is back incase you or the other
     sessions need to push"*. Verified with `git fetch origin` at rc=0 rather than taken from the
     message. The whole 42-commit backlog from three sessions went up as
