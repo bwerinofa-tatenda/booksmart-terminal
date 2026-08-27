@@ -13,7 +13,7 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
 
-**STATUS:** implementing. MH1 closed end to end and mutation-clean; MH2 next
+**STATUS:** implementing. MH1, MH2 and MH5 closed and mutation-clean; MH6 next
 **LAST UPDATED:** 2026-08-27
 
 **The spec is written, committed, and is the authority. This block is not.**
@@ -86,18 +86,35 @@ Active plan + checklist for current work. Append-only during a task. Mark items
   carries three colours. `chart.css` gains `.mkcard`, all font sizes in `rem`.
   **591 pass** across the chart and theme suites, `npx tsc -b` clean.
 
-**NEXT:** the MH2 mutation pass, then MH5 (the toolbar toggle) ahead of MH3b.
-⚠️ **Clearance for the mutation pass was requested from the other session at
-`df353c65` and had not come back when this was written**, per the freeze
-agreement in OPEN. The 10 mutants: drop `replaceChildren` in the null branch;
-drop `hidden = true` there; `append` instead of `replaceChildren` on the fill;
-drop the `dataset.tone` write; put the span tone on the row instead of the
-span; append the note unconditionally; swap x and y in the position write;
-drop `hidden = false`; drop `hidden` from the JSX host, which is what pins the
-second trivially-passing arm; and remove `pointer-events: none` from the CSS.
-A CSS COLOUR mutant is deliberately not in that set: colour is not asserted by
-anything and would be a known survivor, which is what the operator's manual
-pass covers. The command that shows where this is:
+- MH2 mutation pass: **10 mutants, 10 kills, no survivors.** Both empty-state
+  arms are now pinned, by the `hidden`-in-JSX mutant and by dropping
+  `replaceChildren` from the null branch. A CSS COLOUR mutant is deliberately
+  NOT in the set: colour is asserted by nothing and would be a known survivor,
+  which is what the operator's manual pass covers. Script:
+  `scratchpad/mutate_mh2.py`.
+- `1b1d2051` -- MH5 red, committed alone. **5 failed, 5 passed.** The field
+  ships on the type and on `CHART_DEFAULTS` so the arms compile; the stub
+  defaults it OFF and returns it unconditionally, both deliberately wrong.
+- `927c6ddf` -- MH5 green. `markerInfo` defaults ON with its own boolean
+  coercion in `withChartDefaults`, a `typeof` test rather than truthiness, so
+  the string `"no"` cannot arrive as ON. The control is a pressed `Info` button
+  after the cursor `Seg` and before `ChartDrawTools`. `settingsSync` needed no
+  change: it carries the whole slice. **901 pass** across chart, store, theme
+  and services.
+- MH5 mutation pass: **7 mutants, 7 kills, no survivors.** Default flipped off;
+  coercion made a passthrough; coercion made truthiness (killed by the `null`
+  arm, not the `'yes'` one); coercion ignoring the caller, which is what pins
+  the trivially-passing arm; pressed state inverted; the click made one-way;
+  and the button moved after the drawing tools. Script:
+  `scratchpad/mutate_mh5.py`.
+
+**NEXT:** MH6, placement and suppression, which is mine alone and collides with
+nobody: offset +12/-12 from the mark centre, flip at the right and top edges,
+clamp to the plot rect, suppress while a drawing tool is armed or a drag is in
+progress, suppress when the toggle is off with the hit index then NOT BUILT at
+all, hide on leave/wheel/pan/Escape, and hit-test at most once per animation
+frame (`docs/work-inventory.md:2585-2603`). Then MH3 and MH4, which need 72's
+files. Red first. The command that shows where this is:
 
     cd frontend && npx vitest run src/features/chart
 
