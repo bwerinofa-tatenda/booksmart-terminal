@@ -7042,3 +7042,53 @@ rather than what you assume is running.
 
 Related: [[resume-a-dead-agent-or-dispatch-fresh]], [[feedback-log-progress-for-resume]],
 [[feedback-no-claim-without-a-command]], [[no-fable-at-implementation]].
+
+## 2026-08-27. A live mutant is indistinguishable from unfinished work, and a deploy in that window ships it
+
+Asked by the deploying session whether anything of mine blocked a build, I ran the whole backend
+suite as the evidence: `2 failed, 7067 passed, 27 skipped in 620.19s`, ruff clean. Neither failure
+was mine, so I classified both from the tree and reported the classification. I got one right and
+one wrong, and the wrong one was wrong in a way the tree could not have told me.
+
+- `tests/test_serializers.py::...::test_serialize_absorption_carries_the_episode_close`. Test
+  committed at `975c346a`, `src/booksmart/websocket/serializers.py` modified and uncommitted. That
+  shape really is red-before-green with the green half in the tree, and it really was.
+- `tests/episodes/test_ledger.py::test_a_contribution_exactly_at_the_skew_tolerance_still_confirms`.
+  Same reported shape, different cause. That arm was committed and green. It was red in my run
+  because a peer had `_FUTURE_TOLERANCE_S` collapsed from 2.0 to 0.0 at that moment: **mutant M6 of
+  a `pin-the-defect` pass**, applied, measured and reverted inside my 620-second window. Re-run
+  afterwards, both tests pass in 0.81s.
+
+**The error was inferring a mechanism from a shape.** Committed test plus dirty source is a real
+signature, it fit the first case, and I extended it to the second because the two presented
+identically in `git status` and in pytest output. The result was a specific, plausible, confidently
+stated wrong cause, delivered to the session that was deciding whether to build.
+
+🔑 **Why this is sharper than the 2026-08-24 entry above rather than another instance of it.** That
+one is about a deploy shipping the other session's *unfinished* work. Unfinished work is incomplete
+and its author knows it is there. **A mutant is deliberately wrong and expected to be gone in
+minutes, so nobody's model of the tree includes it, its author included.** It is also transient,
+which defeats that entry's own discriminator: `git status --porcelain -- src alembic` comes back
+empty a second before and a second after, and dirty only inside the window. And `scripts/deploy.ps1`
+captures the working tree, so a build launched in that window puts a defect somebody wrote *on
+purpose* into the production image. Every guard in that script protects against a bad change; none
+of them asks whether the change was meant to survive the hour.
+
+**It happened twice in one hour, from both sides.** A second session's mutated `pins.ts` was
+reported to the deploying session as an unexplained third writer, on the same reasoning.
+
+**The rule, and it has two halves because the two roles fail differently.**
+
+- **Mutating:** the shared tree must not carry a mutant that another session can capture. Mutate in
+  a detached worktree (`git worktree add --detach <scratchpad>\mut-<sha> <sha>`), which is the same
+  instrument the 2026-08-24 false-green entry already recommends for the reverse problem, or
+  announce the window and hold it to seconds. A mutation pass is a state change on a shared tree and
+  belongs in the STATUS block like any other.
+- **Measuring:** a failure in paths you do not own is **not classifiable from the tree**. Re-run the
+  single test before you attribute anything, and state the observation without the mechanism unless
+  its author confirmed it. "These two fail, both outside my paths, cause unknown" would have been
+  correct, useful, and one sentence shorter than what I sent.
+
+Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
+[[feedback-tests-that-pin-the-defect]], [[surviving-mutant-may-be-a-harness-defect]],
+[[deploy-verify-the-premise-not-just-the-code]].
