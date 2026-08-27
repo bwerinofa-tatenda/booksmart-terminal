@@ -2330,3 +2330,43 @@ credential, and nothing about a credential answers an operator hold.
 and is already updated;
 `tasks/signal-redesign-implementation-plan-2026-08-22.md`, whose P7 progress block records the
 unpushed backlog it is holding.
+
+---
+
+## 2026-08-27, afternoon - the rule-based suspension is LIFTED
+
+✅ **Operator, verbatim:** *"note that github is back we can start pushing again"*. That is the
+removal trigger the entry above names, and it is the only thing that could have been: the hold was a
+rule, so no command could have retired it.
+
+🔑 **The TENTH transition, and it lasted under two hours.** The entry above already called either
+state perishable inside a single session; this is the sharpest instance of it so far, and it landed
+mid-turn while a mutation pass was running rather than at any boundary.
+
+**Verified with the command as well as with the message**, because the two answer different
+questions here. The message retires the rule; the fetch says whether the transport is also up, and
+the ninth transition is precisely the case where those two came apart:
+
+```
+git fetch origin                        -> rc=0
+git rev-parse origin/main               -> c67e05fb...
+git rev-parse HEAD                      -> 0277be14...
+git merge-base --is-ancestor <base> <sha> -> rc=0
+git rev-list --count <base>..<sha>      -> 16
+```
+
+⚠️ **`origin/main` had moved to `c67e05fb` on its own**, which is not where the eighth transition's
+push left it. A peer session pushed during the hold's window, so the backlog is not simply the
+commits made since the suspension. Read the range rather than counting your own commits.
+
+📌 **Pushed as `git push origin <sha>:main` on the pinned sha**, per the standing form: three
+sessions share this tree with no branches, so `HEAD` can move between the range being scanned and
+the push firing, and a push is the one outward-facing action here that cannot be taken back.
+
+⚠️ **`gh auth switch -u bwerinofa-tatenda` remains DECLINED**, unchanged by this lift as it was
+unchanged by the suspension. The 2026-08-26 evening entry settles the decision and it has now
+survived four flips of this state.
+
+**Destination:** here; the memory `feedback-commit-and-push-each-task.md`;
+`tasks/signal-redesign-implementation-plan-2026-08-22.md`, whose P7 progress block was holding the
+backlog.
