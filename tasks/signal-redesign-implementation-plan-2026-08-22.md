@@ -4570,8 +4570,10 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27, on P7.2a landing green and mutation-clean at
-`3151af86`. NEXT is P7.2b, the delivery handler that persists.
+LAST UPDATED: 2026-08-27, on P7.2b landing green at `6e8e2ed0`. NEXT is the
+mutation pass on the service, then P7.3 (Telegram delivery). ⚠️ **A full-suite
+run is in flight against this tree, so do not mutate a source file until it
+returns**; task `beyzukaxs`, output under the session `tasks/` directory.
 
 DONE:
 - The four preconditions measured 2026-08-26 11:40Z and re-measured 12:46Z: 1
@@ -4652,6 +4654,33 @@ DONE:
   them, and which contract the emission names decides the row it is saved under
   and the thread it is sent to. 5 of 5 killed on the re-run, whole set rather
   than the two, per *a new guard unpins the old guard*.
+- ✅ **P7.2b DONE. `EpisodeEmissionService` persists the emission.** Red
+  `41a53004`, green `6e8e2ed0`. It subscribes to `EpisodeArmed` and writes the
+  payload through `save_signal`, which is the load-bearing half of P7 per the
+  2026-08-22 ruling. 793 passing across `tests/episodes` and `tests/signals`,
+  `ruff --no-cache` clean tree-wide, full suite running.
+  - **The budget moved into `LedgerConfig`** (`max_emissions_per_session`, 3)
+    with the mirrored `int | None` on `EpisodesTemplate`, so it travels with the
+    rest of the per-product episode priors and **P7.4 needs no second mechanism
+    to move it into the template**. `load_episodes_config` iterates the
+    dataclass fields, so it wired itself. ⚠️ **No YAML edited**, and
+    `test_no_shipped_template_carries_an_episodes_block` still passes.
+  - **Refused below 1 at construction**, alongside P4's other range checks: a
+    zero budget is the breaker spelled where the breaker is not, so the gate
+    would arm, log that it armed, and deliver nothing.
+  - **Subscribed unconditionally in `main.py`**, unlike the runner. The service
+    is reachable only by an `EpisodeArmed`, which is published only when the
+    gate armed, and that gate already carries the breaker. A second flag in
+    front of it would be a second thing to forget to turn on.
+  - 🔑 **Three arms exist because the obvious assertion is the weak one.** The
+    budget is asserted on the **store** rather than on the emitter's return
+    value, because restating the emitter's unit test proves nothing about
+    delivery and the row count is what P8 actually reads. The per-instrument
+    budget arm looks unreachable in a one-product process and is not: the
+    service is keyed on the event's instrument because the roll rebinds it. And
+    the `main.py` AST arm covers the leg nothing else can see - a service built
+    and never subscribed reaches no bus, so an armed decision is published to
+    nobody while the gate goes on logging that it armed.
 
 ✅ **Precondition 4 re-checked 2026-08-27 00:42Z and it is INTACT and counting.**
 `docker ps` reads all three product containers at **Up 18 hours**, so none was
