@@ -24,6 +24,19 @@ import type { RingSlot } from './ring';
 
 export type Treatment = 'normal' | 'unconfirmed' | 'scar' | 'empty';
 
+/**
+ * The treatment as the shader reads it, since a string cannot cross into GLSL.
+ *
+ * It lives beside `Treatment` rather than beside the shader so that adding a
+ * fifth state is one edit in one file.
+ */
+export const TREATMENT_CODE: Record<Treatment, number> = {
+  normal: 0,
+  unconfirmed: 1,
+  scar: 2,
+  empty: 3,
+};
+
 /** Bits that mean the rows cannot be trusted as liquidity. */
 const SCAR_FLAGS = FLAG_SUSPECT | FLAG_DIVERGED;
 
