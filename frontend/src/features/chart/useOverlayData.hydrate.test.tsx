@@ -779,9 +779,10 @@ describe('overlay hydrate — volume-profile guard + byte-identity', () => {
   it('a malformed volume-profile row leaves vp unseeded (falls back to live-only)', async () => {
     const { ds, setSeries } = makeDataSource();
     stageOneEach(setSeries, T0 + 600);
-    // Drop a structural level → the guard must reject the whole row.
+    // Drop a session extreme. A withheld BAND leaves the row usable, but the extremes are
+    // what frame the profile, so losing one of those still rejects the whole row.
     setSeries('volume_profile', [
-      { ts: ISO(T0 + 600), instrument: 'GCQ6', poc: 2650, vah: 2655, val: null, session_high: 2660, session_low: 2640 },
+      { ts: ISO(T0 + 600), instrument: 'GCQ6', poc: 2650, vah: 2655, val: 2645, session_high: 2660, session_low: null },
     ]);
     const controller = makeController();
     renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
@@ -812,6 +813,33 @@ describe('overlay hydrate — volume-profile guard + byte-identity', () => {
     stageOneEach(setSeries, T0 + 600);
     setSeries('volume_profile', [
       { ts: ISO(T0 + 600), instrument: 'GCQ6', ...VP_LEVELS, price_buckets: VP_BUCKETS },
+    ]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+
+    await waitFor(() => expect(probe()?.vp).toBe(true));
+    expect(probe()?.vpBins).toEqual(VP_BINS);
+  });
+
+  it('a stored row with a withheld band still seeds its bins', async () => {
+    // `hydrate.ts` is the OTHER writer of `data.vp` and carried a copy of the live guard, so
+    // it needs the same split pinned: the extremes gate the row, the band alone does not.
+    const { ds, setSeries } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600);
+    setSeries('volume_profile', [
+      {
+        ts: ISO(T0 + 600),
+        instrument: 'GCQ6',
+        poc: null,
+        vah: null,
+        val: null,
+        session_high: 2660,
+        session_low: 2640,
+        price_buckets: VP_BUCKETS,
+      },
     ]);
     const controller = makeController();
     renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
@@ -900,13 +928,10 @@ describe('overlay hydrate — volume-profile guard + byte-identity', () => {
     expect(last?.vpBand?.binSize).toBe(1);
   });
 
-  it('a frame below the participation floor clears the band rather than keeping it', async () => {
-    // Not a malformed frame. `tracker.py:267` publishes poc, vah and val as null until the
-    // session has `min_occupied_bins` occupied bins, which on GC is eight $2 bins, so a
-    // reopen sits below the floor until $16 of range has traded. Returning on that frame
-    // left the PREVIOUS session's band drawn for all of it: the same wrong-session symptom
-    // the hydrate gate closes, arriving down the live path instead. `session_high` and
-    // `session_low` come through because a max and a min are honest at any bin count.
+  it('a frame below the participation floor drops the band and keeps the bars', async () => {
+    // Not a malformed frame. `tracker.py:359-363` withholds poc, vah and val until the
+    // session holds `min_occupied_bins` occupied bins, so a reopen sits below the floor for
+    // $16 of GC range, while `:304-306` ships the buckets ungated the whole time.
     const { ds, setSeries, emit } = makeDataSource();
     setSeries('volume_profile', [
       { ts: ISO(T0 + 600), instrument: 'GCQ6', ...VP_LEVELS, price_buckets: VP_BUCKETS },
@@ -931,11 +956,16 @@ describe('overlay hydrate — volume-profile guard + byte-identity', () => {
       });
     });
 
-    // Asserted on what the CHART was handed, not on the hook's own state. The clear has
-    // two halves and the state probe only sees one of them: dropping the recompose leaves
-    // the stale band on screen with the data behind it already null.
+    // Asserted on what the CHART was handed, not on the hook's own state: dropping the
+    // recompose leaves the stale band on screen with the data behind it already replaced.
     const last = levels.mock.calls[levels.mock.calls.length - 1]?.[0];
-    expect(last?.vpBand).toBeNull();
+    // The wrong-session symptom the original clear closed STAYS closed. The hydrated
+    // 2650/2655/2645 must not survive a frame that withheld the band.
+    expect(last?.vpBand?.poc).toBeNull();
+    expect(last?.vpBand?.vah).toBeNull();
+    expect(last?.vpBand?.val).toBeNull();
+    // ...and the bars the tracker did publish are drawn rather than discarded alongside it.
+    expect(last?.vpBand?.bins).toEqual(VP_BINS);
   });
 
   it('a live frame with no price_buckets leaves an empty band, never undefined', async () => {

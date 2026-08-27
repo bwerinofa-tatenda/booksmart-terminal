@@ -176,9 +176,11 @@ export interface VpBandSpec {
   bins: readonly VpBin[];
   /** House bin width (cluster_ticks × tick_size) — one bin's price extent. */
   binSize: number;
-  poc: number;
-  vah: number;
-  val: number;
+  /** Null below the occupied-bin floor. The bars still draw; the level line and the tag are
+   *  skipped for whichever of the three is absent. */
+  poc: number | null;
+  vah: number | null;
+  val: number | null;
   /** Draw the three value-area names inside the band (R8, ruling 4 of 2026-08-18). Off
    *  leaves the band unnamed rather than returning the names to the label gutter, which
    *  ruling 6 closed to them on an axis of its own. */

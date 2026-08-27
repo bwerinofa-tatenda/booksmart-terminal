@@ -357,10 +357,10 @@ function applyVolumeProfile(
   const val = finiteNumber(newest.val);
   const sh = finiteNumber(newest.session_high);
   const sl = finiteNumber(newest.session_low);
-  // Match the live VOLUME_PROFILE guard exactly — any missing structural level → leave
-  // `data.vp` untouched (fall back silently to live-only). History omits `prior_day`
-  // → `parsePriorDay` yields null (the same guarded shape the live parser tolerates).
-  if (poc === null || vah === null || val === null || sh === null || sl === null) return false;
+  // Match the live VOLUME_PROFILE guard exactly: the extremes frame the profile and a frame
+  // without them is unusable, but a withheld band still has honest bins, so the band alone
+  // going null must not cost the distribution. History omits `prior_day`; that stays tolerated.
+  if (sh === null || sl === null) return false;
   const prior = parsePriorDay(newest.prior_day);
   data.vp = {
     poc,

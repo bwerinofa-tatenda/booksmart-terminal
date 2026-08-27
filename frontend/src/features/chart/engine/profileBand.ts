@@ -166,9 +166,11 @@ export interface ProfileBandInput {
   bins: readonly VpBin[];
   /** House bin width (cluster_ticks × tick_size) — one bin's price extent. */
   binSize: number;
-  poc: number;
-  vah: number;
-  val: number;
+  /** Null below the occupied-bin floor. `strong` then reads false for every bin and the
+   *  absent level's tag is skipped, so the bars draw unshaded rather than not at all. */
+  poc: number | null;
+  vah: number | null;
+  val: number | null;
   /** Visible price range. A bin or a level outside it renders NOTHING rather than
    *  clamping to a pane edge (operator order A/D1, `levelsOverlay.ts:10-12`). */
   lo: number;
@@ -217,7 +219,7 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
 
   for (const bin of visible) {
     const isPoc = bin.price === poc;
-    const strong = bin.price >= val && bin.price <= vah;
+    const strong = val !== null && vah !== null && bin.price >= val && bin.price <= vah;
     const { y, h } = row(bin.price, binSize, px2y, band, isPoc, inline);
 
     const volW = Math.max(BAR_MIN, bin.volume * perContract);
@@ -271,7 +273,7 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
     [poc, 'POC', 'poc'],
     [val, 'VAL', 'val'],
   ] as const) {
-    if (inRange(price)) tags.push({ x: tagX, y: px2y(price), text, kind });
+    if (price !== null && inRange(price)) tags.push({ x: tagX, y: px2y(price), text, kind });
   }
 
   return { bars, tags };

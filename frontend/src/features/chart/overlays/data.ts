@@ -38,9 +38,11 @@ export interface VpBin {
 
 /** Latest VOLUME_PROFILE structural levels. */
 export interface VpLive {
-  poc: number;
-  vah: number;
-  val: number;
+  /** Null while the tracker withholds the value area below `min_occupied_bins`. The bins are
+   *  published ungated, so a null band must not take them with it (`tracker.py:304-306`). */
+  poc: number | null;
+  vah: number | null;
+  val: number | null;
   sessionHigh: number;
   sessionLow: number;
   priorDay: { poc: number; vah: number; val: number } | null;

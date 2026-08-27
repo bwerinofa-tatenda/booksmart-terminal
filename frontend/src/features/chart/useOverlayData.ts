@@ -399,17 +399,17 @@ export function useOverlayData(
         const val = finiteNumber(ev.val);
         const sh = finiteNumber(ev.session_high);
         const sl = finiteNumber(ev.session_low);
-        if (poc === null || vah === null || val === null || sh === null || sl === null) {
-          // Not only the malformed case. The backend withholds the DERIVED quantities
-          // until the session holds `min_occupied_bins` occupied bins (`tracker.py:267`),
-          // which on GC is eight $2 bins, so a reopen sits here until $16 of range has
-          // traded. Returning left the PREVIOUS session's band drawn for all of it, which
-          // is the wrong-session symptom the hydrate gate closes, reached down the live
-          // path instead. Clearing draws nothing, which is what "no profile yet" means.
+        if (sh === null || sl === null) {
+          // The extremes frame the profile, so a frame without them is unusable. Returning
+          // here would leave the PREVIOUS session's profile drawn across a reopen, which is
+          // the wrong-session symptom the hydrate gate closes, reached down the live path.
           data.vp = null;
           recompose();
           return;
         }
+        // The BAND alone is withheld below `min_occupied_bins` (`tracker.py:359-363`); the
+        // bins ship ungated because a sum per bin is honest at any bin count (`:304-306`).
+        // Carrying the nulls through keeps the bars drawn while the floor is still unmet.
         const prior = parsePriorDay(ev.prior_day);
         data.vp = {
           poc,

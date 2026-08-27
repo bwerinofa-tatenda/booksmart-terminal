@@ -132,12 +132,17 @@ export function parseVpBins(priceBuckets: unknown): VpBin[] {
   return out;
 }
 
+/** A client profile always carries its band. Unlike the live wire frame, which withholds the
+ *  band below the occupied-bin floor and keeps the bins, a failed value area here returns null
+ *  for the whole profile, so the three levels are never null while the object exists. */
+export type ClientVp = VpLive & { poc: number; vah: number; val: number };
+
 /**
  * Compute the client-side profile (POC/VAH/VAL + window extremes) from minute bars,
  * mirroring the house math. Returns null when the window is empty or the bin width is
  * unknown (the caller then falls back to the SESSION profile).
  */
-export function computeClientVp(bars: readonly MinuteBar[], binSize: number | null): VpLive | null {
+export function computeClientVp(bars: readonly MinuteBar[], binSize: number | null): ClientVp | null {
   if (binSize === null || !(binSize > 0) || bars.length === 0) return null;
 
   const bins = new Map<number, BinAcc>(); // bin price → per-side volume

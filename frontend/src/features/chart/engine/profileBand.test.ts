@@ -58,6 +58,19 @@ function input(over: Partial<ProfileBandInput> = {}): ProfileBandInput {
 const volBars = (bars: readonly ProfileBandRect[]) => bars.filter((b) => b.kind === 'vol');
 const deltaBars = (bars: readonly ProfileBandRect[]) => bars.filter((b) => b.kind === 'delta');
 
+describe('a withheld value area', () => {
+  // The tracker ships price_buckets ungated and withholds only the band below
+  // `min_occupied_bins` (`tracker.py:304-306`, `:359-363`), so below the floor the layout
+  // owes the trader every bar and none of the three names.
+  it('draws every bar, shades none of them, and names nothing', () => {
+    const { bars, tags } = profileBandLayout(input({ poc: null, vah: null, val: null }));
+
+    expect(volBars(bars)).toHaveLength(3);
+    expect(bars.some((b) => b.strong)).toBe(false);
+    expect(tags).toHaveLength(0);
+  });
+});
+
 describe('profileBandLayout', () => {
   it('draws one volume bar per bin across the whole band, right-anchored', () => {
     const { bars } = profileBandLayout(input());

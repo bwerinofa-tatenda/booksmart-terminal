@@ -2,17 +2,25 @@
 
 ## STATUS
 
-- **STATUS:** diagnosis complete on all four items. One fix planned and unstarted (VP1-VP5).
-- **LAST UPDATED:** 2026-08-27, the session that measured it.
+- **STATUS:** diagnosis complete on all four items. Item 4 is FIXED and verified. Items 2 and 3 are
+  ratified and queued behind it; item 1 is still the operator's.
+- **LAST UPDATED:** 2026-08-27, after the item 4 fix landed.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
   - Volume-profile column root-caused to a client-side defect (item 4). No commit.
   - `f1f05fbc` themed the pointer-mode cursor, unrelated to the above, pushed.
-- **NEXT:** the operator has not yet called item 3's presentation option or ratified item 2's
-  recalibration. Item 4's fix (VP1-VP5) is a coding call and needs no ruling, but it changes a core
-  type contract, so it is written as a spec here first. Start at **VP1**.
+  - `11b634c9` recorded this diagnosis. Pushed.
+  - `de087b81` committed the VP1 failing test on its own, red at 0 bins against 3.
+  - VP2 to VP5 and the two consumers the typechecker found, in the commit carrying this line.
+    Typecheck rc=0, 1,711 frontend tests pass, ruff rc=0, no-legacy-client clean.
+- **NEXT:** item 3's whitelist filter on the reaction ring push, then item 2's ES `block_min_size`
+  recalibration. Item 2 edits `config/templates/es-draft.yaml`, which is a LIVE BIND MOUNT, so run
+  the `docker inspect` mount check before the edit, and treat the 23:00 deploy as when it fires.
 - **DECIDED:**
+  - Items 2, 3, and 4 all go ahead. The operator went with the recommendations I made on each, in
+    the message *"lets run it"*, with a deadline of 23:00 local which is also the next deployment.
+    Ratifying is not authoring: these stay my recommendations and my responsibility (D298).
   - The VP `min_occupied_bins` floor STAYS. It is correctly scoped on the backend and the defect is
     entirely client-side. Do not re-litigate the floor.
   - Reaction flags are anchored correctly. `lvl.price_zone` is the right price for an event about a
@@ -157,7 +165,7 @@ commit on their own: it cites `tracker.py:267` for the floor, which is now `:359
 as *"eight $2 bins"* where GC is `min_occupied_bins: 16` at `cluster_ticks: 10` = $1.00/bin. Both give
 $16 of range, so the conclusion stands and only the decomposition is wrong.
 
-### Fix plan, not yet started
+### Fix plan, delivered
 
 The band and the bins have different availability, so the type should say so. `composeVpBand`
 (`compose.ts:103-118`) currently folds both into one `VpBandSpec`, which is why this is a type change
@@ -184,6 +192,52 @@ and not a one-line edit.
 **Collision warning.** The other session's marker-hover sprint (MH1-MH9, D453) claims
 `overlays/data.ts` among its files. VP2 edits that file. Coordinate before starting, or sequence
 after MH lands.
+
+### What actually shipped
+
+VP1 to VP5 as specced, plus **two consumers the spec missed and the typechecker found**. Widening
+`VpLive` broke six call sites in two files, which is the argument for putting the nullability in the
+type rather than guarding at each reader.
+
+| file | change | origin |
+|---|---|---|
+| `overlays/data.ts` | `VpLive.poc/vah/val` to `number \| null` | VP2 |
+| `engine/types.ts` | `VpBandSpec` widened the same way | VP3 |
+| `engine/profileBand.ts` | `strong` reads false with no band; each tag skipped on a null level | VP4 |
+| `useOverlayData.ts` | the frame is gated on the session extremes alone | VP5 |
+| `overlays/hydrate.ts` | the same split, as the second producer of `data.vp` | spec footnote |
+| `overlays/keyLevels.ts` | the value-area trio is skipped; HOD and LOD stay | found by `tsc` |
+| `overlays/vpProfile.ts` | `ClientVp` narrows the return type | found by `tsc` |
+
+`compose.ts` needed **no** edit. `composeVpBand` already returned non-null whenever the profile had
+bins, and its `vp.bins.length === 0` guard is correct as written.
+
+`computeClientVp` got a narrower return type instead of null guards at its call sites, because it
+returns null for the WHOLE profile when the value area fails (`vpProfile.ts:177`). A client profile
+therefore never carries a withheld band, which is a different invariant from the wire frame's, and
+the type now says so rather than forcing two unreachable branches into `historyLevels.ts`.
+
+**Mutation record**, per `pin-the-defect`. Six applied, six killed, each reverted with `Edit` rather
+than `git checkout`, because the fix was still uncommitted and a checkout would have deleted it.
+
+| # | mutant | killed by |
+|---|---|---|
+| 1 | live guard restored to the five-way check | VP1's bars test **and** the floor test |
+| 2 | hydrate guard restored to the five-way check | the new stored-row test only |
+| 3 | withheld band falls back to the previous frame's levels | the floor test's null assertions |
+| 4 | every bin `strong` when the band is null | the new profileBand test |
+| 5 | tags drawn at `lo` when the level is null | the new profileBand test, three phantom tags |
+| 6 | value-area lines pushed at price 0 | the new keyLevels test |
+
+Mutants 1 and 2 killed disjoint tests, which is what proves the live and hydrate producers are
+pinned independently rather than by one test covering both.
+
+**Mutants 4, 5 and 6 survived on the first pass**, because the render side and the `keyLevels`
+consumer had no null-band coverage at all. Mutant 6 was checked for having actually RUN before any
+test was written for it, on the rule that a survivor is a negative result and not a pass; three
+existing tests do drive `pushVa` with a real band, so the gap was coverage rather than harness. Its
+failure output was then exactly the defect it predicts: `{ px: +0, cls: 'sup', d: 'POC' }`, a POC
+line drawn at price zero.
 
 ---
 

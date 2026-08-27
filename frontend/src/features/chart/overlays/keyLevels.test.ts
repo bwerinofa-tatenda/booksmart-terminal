@@ -93,6 +93,17 @@ describe('composeKeyLevels — the value-area trio keeps its identity (G13)', ()
     expect(descOf(lines, 'VAL')?.va).toBe('val');
   });
 
+  it('a withheld band drops the three value-area lines and keeps HOD/LOD', () => {
+    // Below `min_occupied_bins` the tracker publishes the band as null while the extremes
+    // stay honest, so the trader keeps the frame and loses only the value area.
+    const { lines } = composeKeyLevels(input({ vp: { ...VP, poc: null, vah: null, val: null } }));
+    expect(descOf(lines, 'POC')).toBeUndefined();
+    expect(descOf(lines, 'VAH')).toBeUndefined();
+    expect(descOf(lines, 'VAL')).toBeUndefined();
+    expect(descOf(lines, 'HOD')?.px).toBe(2660);
+    expect(descOf(lines, 'LOD')?.px).toBe(2640);
+  });
+
   it('no composed line carries both `va` and `heat`', () => {
     // V8 gave the heat branch of `levelsOverlay.ts` the same band-crossing end-x as the
     // plain branch, and no test can reach that line: `va` is set only on the structural

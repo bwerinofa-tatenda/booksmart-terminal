@@ -105,7 +105,10 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       // same post-assignment `heat` uses below. Guarded on the push having happened:
       // `pushValid` drops a non-finite price, and an unguarded assignment onto the last
       // draft would then mark the level BEFORE it, which is a level that must stay solid.
-      const pushVa = (px: number, d: string, va: 'poc' | 'vah' | 'val') => {
+      // Null below the occupied-bin floor: the three value-area lines are skipped while
+      // HOD/LOD below still draw, the same split the band itself now makes.
+      const pushVa = (px: number | null, d: string, va: 'poc' | 'vah' | 'val') => {
+        if (px === null) return;
         const before = drafts.length;
         pushValid(drafts, px, null, d, vpFrom);
         if (drafts.length > before) drafts[drafts.length - 1].va = va;
