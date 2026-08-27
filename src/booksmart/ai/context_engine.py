@@ -20,16 +20,14 @@ from ..indicators.liquidity.tiering import rank_targets, tier_config_from_heatma
 from ..indicators.svi.config import SVIConfig
 from ..options.engine import OptionsEngine
 
-# Imported, not replicated: the onset stamp must accept exactly the values the
-# construction module accepts, and sharing the function is the only thing that
-# makes drift impossible. No cycle — ``signals.construction`` imports nothing
-# from ``booksmart`` (stdlib only), and ``ai`` → ``signals`` already exists.
+# Imported, not replicated: the onset stamp must accept exactly what the
+# construction module accepts, and sharing the function is what makes drift
+# impossible. No cycle: signals.construction imports stdlib only.
 from ..signals.construction import _as_float
 
 # Volume-clock staleness ceiling, applied to BOTH the last closed bucket's
-# duration and the age of the newest update. Named because it is used twice and
-# the two uses must not drift apart. See _compute_freshness_meta for the
-# calibration; 600s was mis-set below GC's p75 and gated out normal operation.
+# duration and the age of the newest update; named because the two uses must
+# not drift apart. Calibration and the age arm beside it: D445.
 _SVI_STALL_SECONDS = 1800
 
 
@@ -193,14 +191,9 @@ class ContextEngine:
             else:
                 context["heatmap_targets_ranked"] = heatmap_targets
 
-            # LIQ.3: far stacks are a target source the grid never saw. A
-            # MAGNET_TARGET names a target at its own price and reached no target
-            # list, because targets come off the clustering path. Both inputs are
-            # already on the context, so this is a wire rather than a computation.
-            #
-            # Deliberately its own try, outside the ranking one above: a failure
-            # here degrades to the ranked grid, where folding it into that block
-            # would degrade all the way back to the unranked list.
+            # LIQ.3: far stacks are a target source the grid never saw, and both
+            # inputs are already on the context, so this is a wire. Its own try
+            # on purpose: folding it above would degrade past the ranked grid.
             if cob.get("mid") is not None:
                 try:
                     context["heatmap_targets_ranked"] = admit_far_stacks(
@@ -216,10 +209,9 @@ class ContextEngine:
         else:
             context["cob_blocks"] = []
 
-        # Value-area excursion onset. Runs here, not at the volume_profile
-        # publish site, because both price legs must already be on the context;
-        # it mutates the published dict rather than moving that block, which
-        # would reorder the persisted context_payload keys.
+        # Value-area excursion onset. Runs here rather than at the
+        # volume_profile publish site because both price legs must already be on
+        # the context; mutating the dict avoids reordering the persisted keys.
         self._update_excursion_onset(context, instrument, now)
 
         # Level-reaction monitor state (S1-S6 touch classification). Optional —
@@ -307,11 +299,9 @@ class ContextEngine:
         if self.svi_tracker:
             svi_state = await self.svi_tracker.get_current_state(instrument)
             if svi_state and svi_state.get("buckets_completed", 0) > 0:
-                # Both pressure terms, and the depth they were computed over.
-                # long is the session-scale one and is why it is in a recap at
-                # all; short is what the session ENDED on. Depth goes with them
-                # because the 50-bucket window is frequently not full at a
-                # session boundary, so long alone claims a span it may not have.
+                # Both pressure terms and the depth they were computed over.
+                # long is session-scale, short is what the session ENDED on, and
+                # depth goes with them: the 50-bucket window is often not full.
                 snapshot["svi_signed_pressure_short"] = svi_state.get("signed_pressure_short", 0)
                 snapshot["svi_signed_pressure_long"] = svi_state.get("signed_pressure_long", 0)
                 snapshot["svi_buckets_completed"] = svi_state.get("buckets_completed", 0)
@@ -412,44 +402,18 @@ class ContextEngine:
     ) -> None:
         """Stamp when price left value, and how far past it the excursion ran.
 
-        Publishes three keys. ``excursion_started_at`` is set when price crosses
-        outside the settled ``[VAL, VAH]``, carried unchanged while it stays on
-        the same side, cleared on re-entry. ``excursion_extreme`` is the running
-        extreme of the reference price over that same run — the high while
-        above VAH, the low while below VAL — seeded at the onset slot and reset
-        with it. Spec Q1 rules that extreme to be the fade's ``anchor_price``
-        and ``stop_reference``, and no other tracker publishes the quantity:
-        the VP tracker's ``session_high``/``session_low`` are session-scoped
-        and cleared at ``reset_session``, which is a different number.
-
-        ``excursion_side`` is the run's own side, and it exists because the
-        extreme alone is not self-describing. A consumer can ask "is this price
-        outside the boundary" but not "which side's run produced it", and those
-        differ: hold the state through a price-unknown slot (the carry branch
-        below) while the settled value area jumps past the carried extreme, and
-        an above-side poke high reads as a legitimate anchor for a below-side
-        LONG. Publishing the side lets construction reject that by provenance
-        instead of inferring it from arithmetic.
-
-        All three keys are always present (``None`` when no excursion is
-        active) and nothing else in the dict is touched. Never raises: this
-        context feeds every product, including the one running enforce.
-
-        State is **side-aware** (``above``/``below``), a deliberate departure
-        from D1's side-blind prose ("carried while outside"): spec §1's
-        condition table is per side, so an above-VAH → below-VAL flip with no
-        observed sample inside value starts a *new* excursion whose condition
-        became true at the flip. Side-blind carry would publish the old side's
-        stamp — either mis-timestamping the opposite-side candidate or, once
-        that stamp ages past ``event_freshness_s``, suppressing the whole
-        excursion. Only the stamp is published, so the ctx key's type is
-        unchanged.
-
-        Onset state is in-memory and per instrument, so a restart with price
-        already outside stamps at the first observation — the alternative
-        starves the trigger for hours after every restart. The extreme inherits
-        that: after a restart it is seeded from the first observed slot, so a
-        poke that ran before the restart is under-measured, never over.
+        Publishes three ``volume_profile`` keys, always present and ``None`` when
+        no excursion is active, touching nothing else in the dict.
+        ``excursion_started_at`` is set on crossing outside the settled
+        ``[VAL, VAH]``, carried while price stays on the same side, cleared on
+        re-entry. ``excursion_extreme`` is the running extreme of the reference
+        price over that run, which spec Q1 rules to be the fade's
+        ``anchor_price`` and ``stop_reference``. ``excursion_side`` exists
+        because a consumer can test the boundary but not the provenance. Never
+        raises: this context feeds every product, including enforce. State is
+        side-aware and in-memory per instrument; the D1 side-aware amendment,
+        the extreme's seeding and the restart semantics are in
+        tasks/value-area-trigger-build-sheet.md and tasks/va-trigger-state-2026-08-05.md.
         """
         vp = context.get("volume_profile")
         if not isinstance(vp, dict):
@@ -618,52 +582,16 @@ class ContextEngine:
         if svi:
             buckets = svi.get("buckets_completed", 0)
             bucket_dur = svi.get("bucket_duration_seconds", 0)
-            # T11: the threshold comes from the tracker's own config, not from a
-            # literal here. The literal was a second copy of
-            # SVIConfig.warm_up_buckets, so a template that moved the threshold
-            # left this gate where it was and the edit read as refuted rather
-            # than as inert. The fallback is the dataclass default rather than a
-            # number, so there is no figure in this module left to drift.
+            # T11: the threshold comes from the tracker's own config, never a
+            # literal, so a template that moves it does not leave this gate
+            # behind. The fallback is the dataclass default, not a number.
             warm_up_buckets = svi.get("warm_up_buckets")
             if not isinstance(warm_up_buckets, int):
                 warm_up_buckets = SVIConfig.warm_up_buckets
             warmup_complete = buckets >= warm_up_buckets
-            # Volume clock stalling means metrics are stale even if "live".
-            # 1800s, not 600s. Measured on LIVE PANEL CYCLES — the unit this
-            # gate actually samples — 600s was gating SVI out of 59.6% of GC
-            # cycles and 86.0% of NQ; at 1800s that is 14.6% / 55.3%, so 44.9%
-            # of GC and 30.7% of NQ cycles regain a flow vote. A slow bucket in
-            # a quiet overnight session is not a stalled clock.
-            #
-            # On ES this is a measured NO-OP: 0 of 111 cycles flip, because
-            # 99.1% are warmup-gated (100 tracker resets in 5 days). ES's
-            # blocker is reconnect frequency, not this threshold. Do not read
-            # the loosening as helping ES.
-            #
-            # Do NOT quote the per-bucket percentiles as the operational
-            # rate. svi_metrics is one row per CLOSED bucket, so long buckets
-            # are event-underweighted and clock-overweighted: the row CDF
-            # (600s -> 18-34%) and the cycle rate (600s -> 59.6% on GC) measure
-            # different things and disagree by ~2x.
-            #
-            # Calibration window is 14 days on GC but only 5 on ES/NQ — their
-            # svi_metrics tables begin 2026-07-19 and the quoted denominators
-            # are their entire tables, spanning the relaunch.
-            #
-            # The AGE arm is not optional, and it is why this is safe to loosen.
-            # bucket_duration is the duration of the last CLOSED bucket, so on
-            # its own it CANNOT see an in-progress stall: during an outage it
-            # stays frozen at the previous (short) value and reads healthy.
-            # Loosening the closed-bucket ceiling therefore widens exactly that
-            # blind spot — measured time-weighted, wall-time spent votable on
-            # frozen data would have gone from 17.7% to 27.7% on GC (~+50
-            # min/day) and 3.4% -> 8.7% on NQ. So 1800s WITHOUT this age check
-            # is strictly worse on the stall axis than the old 600s was.
-            #
-            # Same ceiling for both on purpose: a bucket legitimately open for
-            # up to _SVI_STALL_SECONDS is a quiet tape, and no update for that
-            # long is the same judgement viewed live rather than in arrears.
-            # Age is None only before the first update, where `warmup` gates.
+            # 1800s, not 600s, and the AGE arm is what makes the loosening safe
+            # rather than optional: bucket_duration cannot see an in-progress
+            # stall. Cycle-unit calibration and the ES no-op are in D445.
             age_s = _svi_update_age_seconds(svi, now)
             clock_healthy = bucket_dur <= _SVI_STALL_SECONDS and (
                 age_s is None or age_s <= _SVI_STALL_SECONDS
@@ -739,13 +667,9 @@ class ContextEngine:
                 "coverage_complete": age_s < 2 * interval,  # stale beyond 2x horizon
             }
 
-        # Hedging pressure — derived from options, same staleness.
-        #
-        # T20: a payload restored by ``OptionsEngine.hydrate_latest`` arrives with
-        # no snapshot beside it, so there is no ``meta["options"]`` to inherit and
-        # the defaults below would label a 16-hour-old read "live". A restored
-        # payload carries its own ``timestamp`` and ``source``, and is graded on
-        # the same structural horizon the snapshot would have been graded on.
+        # Hedging pressure, derived from options, same staleness. T20: a payload
+        # restored by OptionsEngine.hydrate_latest has no snapshot beside it, so
+        # it carries its own timestamp and source and is graded on those (D226).
         hp = context.get("hedging_pressure")
         if hp:
             opts_meta = meta.get("options", {})
@@ -761,9 +685,8 @@ class ContextEngine:
                 hp_meta["data_age_seconds"] = int(own_age_s)
                 hp_meta["coverage_complete"] = own_age_s < 2 * interval
             # The restored payload is the only options-derived read there is, so
-            # grade the options block with it too. Without this the key is absent,
-            # `_freshness_stamp` returns "" and the specialist falls back to its
-            # standing "at most 30 minutes" caveat on a value that can be a day old.
+            # grade the options block with it too. Without this the key is
+            # absent and a day-old value keeps the "at most 30 min" caveat (D226).
             if own_age_s is not None and "options" not in meta:
                 meta["options"] = {
                     "freshness": hp_meta["freshness"],
