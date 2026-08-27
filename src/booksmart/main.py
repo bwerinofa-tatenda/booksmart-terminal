@@ -2514,9 +2514,9 @@ async def main() -> None:
         concentration_config=concentration_config,
         batch_writer=batch_writer,
         ledger=bias_ledger,
-        # Read per evaluation rather than captured, so the flag can move to
-        # whichever home DE-24 lands on without this line changing.
-        emission_enabled=lambda: settings.episode_emission_enabled,
+        # Read per evaluation rather than captured. DE-24 landed the flag on the
+        # product template (P7.4a), so arming is a restart rather than a recreate.
+        emission_enabled=lambda: bias_ledger.config.emission_enabled,
     )
     # The circuit breaker guards `subscribe` alone: an unsubscribed runner cannot
     # reach the writer by any route, so gating the construction as well would buy

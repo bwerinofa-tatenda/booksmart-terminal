@@ -136,7 +136,7 @@ EVENT_TYPES: list[type] = [
     # handler racing the rate limiter, not a broadcast; SVI_ALERT is the precedent.
     RegimeTransition,
     # P6 pattern-episode tape, the same read-only bridge as RegimeTransition.
-    # Deliberately NOT gated on episode_emission_enabled: the tape is what a
+    # Deliberately NOT gated on the emission breaker: the tape is what a
     # misfiring detector is diagnosed on, so that gate would darken it exactly then.
     EpisodeEvent,
 ]

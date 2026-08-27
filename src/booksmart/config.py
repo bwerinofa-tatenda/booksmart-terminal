@@ -492,11 +492,6 @@ class Settings(BaseSettings):
     # produces no evidence. Not recorder_enabled, which drops the tape. DE-24.
     episode_log_enabled: bool = True
 
-    # The bias ledger's emission breaker (P4). OFF at merge, the opposite default to
-    # the flag above and for the opposite reason: this is the first thing in the
-    # redesign that would reach a trader. Home still open as DE-24; D390.
-    episode_emission_enabled: bool = False
-
     # Heatmap column store (Part A). Off everywhere until A4 step 5 turns it on
     # for one product; the read cap bounds a single history reply, not the table.
     heatmap_store_enabled: bool = False
@@ -707,11 +702,12 @@ def load_flow_absorption_config(template: "AnalysisTemplate | None" = None) -> F
 def load_episodes_config(template: "AnalysisTemplate | None" = None) -> "LedgerConfig":
     """Bias-ledger priors: template section > dataclass default (no env tier).
 
-    No env tier on purpose. These are priors that P5's scorer is expected to
-    fit per product, and the template is the per-product mechanism; an env var
-    would put one value across all three products and be invisible to the fit.
-    The breaker that DOES need an env var is `episode_emission_enabled`, which
-    is a Settings field for exactly that reason.
+    No env tier on purpose, and since P7.4a that covers the emission breaker
+    too. These are priors P5's scorer fits per product, and the template is the
+    per-product mechanism; an env var would put one value across all three
+    products and be invisible to the fit. DE-24 sent the breaker the same way
+    for the same reason plus one more: `.env.prod` takes effect on a container
+    recreate, where a template takes effect on a restart.
     """
     from .episodes.ledger import LedgerConfig
 

@@ -78,6 +78,11 @@ class LedgerConfig:
     # fit one from. It bounds a burst; a sustained fault is the breaker's job.
     max_emissions_per_session: int = 3
 
+    # The breaker itself, per product (P7.4a, DE-24). Not a prior: it sits here
+    # because the template is the per-product mechanism, where an env var would
+    # arm all three products from one shared file. Restart to take effect.
+    emission_enabled: bool = False
+
     def __post_init__(self) -> None:
         """Refuse a prior outside its range, at construction.
 
@@ -117,6 +122,14 @@ class LedgerConfig:
                 f"{self.max_emissions_per_session!r} (a zero budget is the "
                 f"breaker spelled where the breaker is not: the gate arms, logs "
                 f"that it armed, and delivers nothing)"
+            )
+        if not isinstance(self.emission_enabled, bool):
+            raise ValueError(
+                f"emission_enabled must be a bool, got "
+                f"{self.emission_enabled!r} (a quoted YAML scalar such as "
+                f'"false" arrives as a truthy string and ARMS the product; '
+                f"this is the only non-numeric key in the section, so no range "
+                f"check catches it)"
             )
         if not 0.0 < self.conviction_threshold <= 1.0:
             raise ValueError(
