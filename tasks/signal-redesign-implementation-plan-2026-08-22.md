@@ -7725,3 +7725,102 @@ like. P8 is blocked until at least one lands.
 ✅ **Everything above is pushed.** `6fc29a8c` and `3f89faba` went up with
 `0f029ed0`, and the ledger correction went up with `1106f56e`; the sentence here
 previously said both were unpushed and that is no longer true.
+
+---
+
+## P7 council accepted minors, 2026-08-27
+
+STATUS: 🔄 **IN PROGRESS. F4 closed and pushed, F5 green and gating, F2 designed
+and not started.** These are the three items listed as accepted at
+`docs/signal-redesign-p7-council-consolidated.md:142-154` under "C6: accepted
+minors from leg A". F3 is recorded, not fixed, and stays that way. All three are
+CODING calls, so under the autonomous-fix ruling of 2026-08-15 they are mine;
+nothing here is text a human reads as the product.
+
+LAST UPDATED: 2026-08-27, UTC clock read at `23:27:46` from `[DateTime]::UtcNow`.
+⚠️ The host is UTC+2 and its local date had already rolled to the 28th, so the
+system date is one day ahead of every stamp in this repo.
+
+DONE, each line with its sha:
+
+| sha | what |
+|---|---|
+| `3cc986b1` | F4 red: the session grouping pinned to `session_abbrev` |
+| `04a849f3` | F4 red: the replay study's `_session_of` pinned to the same producer |
+| `3d96a50f` | F4 green: `SYD` admitted in both regexes and the `signal_code` docstring |
+| `7eed6b71` | F5 red: the prune pinned against the freshness window, plus D457 |
+
+**F4 is CLOSED and pushed** at `a9157069..3d96a50f`. Two regexes were hand copies
+of `SIGNAL_CODE_RE` with `SYD` missing, so a signal built in the 21:00-00:00Z
+killzone was dropped from the Signal Lab selector with no error and bucketed
+`UNKNOWN` in the construction replay study, which is a silent sampling bias in a
+P5 calibration input. Both tests DERIVE their expected set from `session_abbrev`
+rather than listing it, so a sixth session fails them instead of drifting past.
+Mutation: 4 applied, 4 killed, each restored, and the tree verified clean.
+
+| mutant | change | result |
+|---|---|---|
+| M1 | drop `SYD\|` from `repository.py:238` | KILLED, 1 failed / 31 passed |
+| M2 | `SYD` to `SY` in `repository.py:238` | KILLED, 1 failed / 31 passed |
+| M3 | drop `SYD\|` from `replay_signal_construction.py:59` | KILLED, 1 failed / 17 passed |
+| M4 | `"UNKNOWN"` to `"OFF"` in `_session_of` | KILLED, 1 failed |
+
+**F5's guard is in the tree and green on `tests/episodes` (364 passed).** It
+refuses a `LedgerConfig` whose smallest possible contribution decays under
+`epsilon` before `freshness_window_s` closes, which no per-field bound could
+catch because the defect is a relation between four fields. Shipped margin
+measured at **4.64x**, not the council's 3.5x; this cites my own number. Full
+reasoning, the four rejected alternatives and the boundary arithmetic: **D457**.
+
+DECIDED:
+
+1. **The F5 check goes LAST in `__post_init__` and is guarded by
+   `if self.epsilon > 0`.** Last because it reads four fields the per-field
+   checks have just cleared, and because `test_a_prior_outside_its_range_is_refused`
+   matches on the field name, so each single-field bound must still raise its
+   own message first. Guarded because a zero epsilon prunes nothing, which is
+   safe for this invariant.
+2. **F5's red docstring was CUT rather than given a `# budget:` pragma.** The
+   first commit attempt was refused by `comment_budget.py` at 17 docstring lines
+   against a cap of 15 and 58% comment share against 50%. D429 rule 6 puts a
+   test's intent in its NAME and its record in the register, so the reasoning
+   moved to D457 and the docstring cites it. The gate did exactly what it exists
+   to do and the pragma would have been the wrong answer.
+3. **F2 is fixed in the QUERY, not in the caller.** Filtering the EP row out
+   inside `_rehydrate_directional_cooldown` would restore no anchor at all when
+   an episode row is newest, which reopens the defect the rehydrate exists to
+   close. Excluding EP rows in `get_latest_signal` returns the newest AI row
+   instead, which is what the caller has always meant.
+4. **The `EP` prefix becomes a shared constant rather than a second copy.** It
+   is built at `episode_emission.py:167` and would otherwise be re-typed in
+   `repository.py`, which is precisely the drift F4 was. `EPISODE_CODE_PREFIX`
+   lands in `signals/signal_code.py`, which already owns code construction, and
+   the import is acyclic (`signal_code` reaches only `killzones.scheduler`).
+
+NEXT, in order:
+
+1. **A full-suite gate is RUNNING in the background right now** on the F5 green
+   tree, launched at about 23:30Z: `PYTHONPATH=src python -m pytest tests -q`
+   followed by `ruff check --no-cache src scripts tests`. Output file is
+   `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\5f5b513f-e800-403a-8e53-5cbff06ceb33\tasks\bxclhlr7v.output`,
+   and the last full run took 513s. **Do not edit `src` or `tests` until it
+   returns**; a mid-run edit gives a false result. If the file is empty and no
+   notification arrived, re-run it rather than trusting the silence.
+2. Commit F5 green path-scoped over `src/booksmart/episodes/ledger.py`, then
+   mutate it: the `<` comparison, the `min`, the `invalidated_fraction` factor,
+   the `epsilon > 0` guard, and `log2` versus a linear ratio.
+3. F2, red first, in `tests/signals/test_episode_emission.py` beside
+   `test_the_payload_is_not_rehydrated_as_an_active_signal`, which is the same
+   defence on the other rehydrate and is the precedent to copy including its
+   control test. Allocate the `Dnnn` immediately before the edit; D457 is taken.
+4. Push. `origin/main` is `3d96a50f` as of the F4 push.
+
+OPEN:
+
+- **EP emissions are absent from the Signal Lab selector entirely**, because
+  `_SESSION_PREFIX_RE` anchors on `^\d{6}` and an EP code starts with letters.
+  This is NOT F4, which the council scoped to AI signals, and no decision covers
+  EP visibility. Whether two producers should share one session key and have
+  their counts merged under it is a product-surface question, so it is the
+  operator's rather than mine. Finished-but-unapplied write-up owed.
+- P8 stays blocked on the GC arm, unchanged from the block above.
