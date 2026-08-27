@@ -5,8 +5,8 @@ committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py`, `main.py`,
 `ai/specialists/fusion.py`, `config.py`, `websocket/server.py`,
 `tests/ai/test_fusion_flow_collapse.py`, `heatmap/sampler.py`,
-`websocket/history_api.py`, `feeds/nats_feed.py` and
-`signals/repository.py` are finished,
+`websocket/history_api.py`, `feeds/nats_feed.py`, `signals/repository.py`
+and `signals/emission.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -485,29 +485,60 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   `-k "signal or repository or staging or mech"`, citation multiset diff zero
   vanished.**
 
-**NEXT** `signals/emission.py`: **93 lines over across 8 regions in 619 lines**,
-which makes it the densest file in the wave so far by a wide margin. Almost half
-of the excess is ONE thing: a **60-line module docstring**, 45 over on its own.
-The rest is `blo@110:28`, `blo@156:13`, `blo@95:7`, `blo@187:6`, `blo@523:6`,
-`blo@509:5` and `blo@222:4`.
+- `800d8f6d` `signals/emission.py`: **8 regions and 93 lines over go to zero**,
+  619 lines to 526. **This file is the clearest case in the wave for rule 4, and
+  it is worth reading as the template**, because almost everything over cap was a
+  tracked record copied into the source.
+  🔑 **The 60-line module docstring, 45 of the 93 on its own, was the gate table,
+  the score components and the floor/tier values transcribed out of
+  `tasks/emission-gates-score-build-sheet.md` §1.2 to §1.4** - which says in its
+  own text that *the tables above govern*. So the copy was not even the
+  authority. It now points at the sheet and keeps only the module contract, that
+  it is pure and total and never raises.
+  🔑 **A MODULE docstring is the one docstring the `Args`/`Returns` shape does not
+  fit.** What it should carry is what the module is for and the facts a reader
+  cannot get from the function names. Everything else in a long one is an
+  overview that belongs in the plan that asked for the module, so check `tasks/`
+  for that plan first; here there were two, and both were tracked.
+  🔑 **Two more blocks, 28 and 13 lines, were the S42 register entry written out
+  inline.** `docs/bug-register-2026-07-24.md` carries the conviction vocabulary,
+  the `bias_tracker.py:337` pass-through that proves there is no translation
+  layer, and the whole floor A/B over 248 signals (EMIT 82 to 106, 2.5 holds it
+  flat at 83). Both comments become one line and a pointer.
+  🧾 **What those blocks held that NO record carried was MOVED, not deleted**, to
+  §1.3b of the build sheet, which is its own non-normative rationale section: why
+  `conv_mult` omits WAIT, including the `fusion.py` weights lemma the argument
+  rests on and the warning that one fractional dimension weight would break it,
+  plus the note not to reach for `signal_attempts.confidence` as evidence about
+  E4's input. **That is rule 4's second clause doing its job**: the cheap wrong
+  move is to delete the knowledge to satisfy the budget.
+  ⚠️ **The citation diff showed `S42` vanishing once and it was CORRECT.** The
+  file carried it three times and now carries it twice. **A multiset diff is a
+  prompt, not a verdict**: check whether the id survives elsewhere in the file
+  before treating a drop as a lost citation.
+  📊 **Gates: ruff `--no-cache` clean, `comment_budget` 0 regions, 405 passed on
+  `-k "emission or construction or gate"`, token identity 1 differing STRING
+  confirmed at the module docstring position, `vale_changed` clean on my lines**
+  (one alert remained and it is in the other session's file).
 
-🔑 **A module docstring is the one docstring the `Args`/`Returns` shape does not
-fit**, so do not reach for it here. What it should carry is what the module is
-for and the one or two facts a reader cannot get from the function names; the
-rest of a 60-line module docstring is almost always an overview that belongs in
-the plan that asked for the module. Check `tasks/` for that plan before cutting.
+**NEXT** `signals/construction.py`: **87 lines over across 17 regions in 2,027
+lines**. It is the widest spread in the wave so far - 13 comment blocks and 3
+docstrings, most only a line or two over - so the yield per edit is low and the
+count is what makes it worth doing. The heavy ones are `blo@1937:22`,
+`blo@1005:16`, `doc@902:22`, `doc@235:21` and `doc@1:27`; re-derive the list
+before starting, since `emission.py` and this file are both Plan 4 surfaces and
+the other session is committing to the same tree.
 
-✅ **Its citation survey is done and it is one id: `S42`, three times**, in
-`docs/bug-register-2026-07-24.md`. Same rule-4 hazard as `repository.py`: with
-almost nothing to point at, a collapse either keeps the content in three lines
-or writes the record. `blo@110:28` is the block most likely to be a record.
+🔑 **Its build sheet is `tasks/archetype-construction-build-sheet.md`, tracked,
+and §1.3 is the mode matrix `emission.py` just collapsed onto.** Expect the same
+shape: recipe tables and the legacy/shadow/enforce contract transcribed inline.
+Point at the sheet; move anything the sheet does not carry into its §1.3b-style
+rationale rather than deleting it.
 
-**Then, in order:** `signals/construction.py` 87/17 (2,027 lines, three
-docstrings at 27, 22 and 21, and a 22-line block at `:1937`),
-`ai/mech_directive.py` 80/10 (1,163 lines, blocks at 18, 18, 16, 15 and a 27-line
-module docstring), `options/engine.py` 77/27. ⚠️ `episodes/runner.py` 116/21 and
-`tests/episodes/test_episode_runner.py` 91/17 stay LATE: that is the other
-session's ground.
+**Then, in order:** `ai/mech_directive.py` 80/10 (1,163 lines, blocks at 18, 18,
+16, 15 and a 27-line module docstring), `options/engine.py` 77/27. ⚠️
+`episodes/runner.py` 116/21 and `tests/episodes/test_episode_runner.py` 91/17
+stay LATE: that is the other session's ground.
 
 **Retired NEXT, kept for the rule-4 hazard note, which held.** It read:
 `signals/repository.py`, 100 over across 18 regions, whose only citation was
@@ -609,7 +640,7 @@ after `fusion.py`, with the two finished ones struck through at zero:
 ~~`tests/ai/test_fusion_flow_collapse.py` 115/13~~,
 ~~`heatmap/sampler.py` 113/21~~, ~~`websocket/history_api.py` 108/23~~,
 ~~`feeds/nats_feed.py` 100/21~~, ~~`signals/repository.py` 100/18~~,
-`signals/emission.py` 93/8, `tests/episodes/test_episode_runner.py` 91/17.
+~~`signals/emission.py` 93/8~~, `tests/episodes/test_episode_runner.py` 91/17.
 ⚠️ **`episodes/runner.py` and `tests/episodes/test_episode_runner.py` are the
 files the OTHER session is working in right now**, which is what produced this
 pass's two false failures. Take them late, or check `git log` for their last
