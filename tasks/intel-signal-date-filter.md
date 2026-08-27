@@ -1,0 +1,61 @@
+# Intel — date filter for signals
+
+## STATUS
+
+- **STATUS:** in progress
+- **LAST UPDATED:** 2026-08-27
+- **DONE:** nothing committed yet.
+- **NEXT:** commit C1 — `frontend/src/features/intel/useSignalRange.test.tsx` plus a
+  non-implementing `useSignalRange.ts` stub, so the red lands on assertions rather than on a
+  missing module. Verify with `cd frontend && npx vitest run src/features/intel/useSignalRange`.
+- **DECIDED:** see the seven decisions below; do not re-litigate them on resume.
+- **OPEN:** nothing.
+
+## What this is
+
+The SignalBoard can only show one killzone of one day: `useSignalFeed.ts:55-78` reads
+`sessionsReply[0]` and stops. This adds a `LIVE / 1D / 3D / 1W / 1M / 3M / custom` picker to the
+SIGNALS module that moves both the signal board and the blocked-attempts list. It closes the logged
+deviation at `useGatedAttempts.ts:19-22`.
+
+Full plan: `~/.claude/plans/bright-enchanting-lobster.md`.
+
+## Decisions
+
+1 to 3 were recommendations of mine that the operator took on 2026-08-27 (D298 attribution:
+ratified, not authored by the operator). 4 to 7 are coding calls I took, approved with the plan.
+
+1. Scope is SIGNALS + BLOCKED ATTEMPTS. Briefs keep their own newest-50 load.
+2. Reuse `components/RangePicker.tsx`, as a filter row at the top of the SIGNALS `ModuleCard` body.
+   `ModuleCard` gets no header `right` slot.
+3. Frontend fan-out cap plus a truncated note. No backend change, no rebuild, no deploy.
+4. RANGE keeps its own local state and never writes `useSignalStore`. That store feeds the chart's
+   P4b pin overlay (`useOverlayData.ts:357,373`) from the shell (`App.tsx:43`), so writing history
+   into it would put weeks of pins on the chart. `useSignalFeed.ts` is untouched but for one export.
+5. The SummaryStrip `ACTIVE` / `LAST OUTCOME` chips stay LIVE. They sit beside the killzone chip and
+   describe now; a three-week-old `ACTIVE 12` would be false about the current book.
+6. `useSignalEvents` follows the range, or every historical card renders an empty timeline that
+   reads as "nothing happened" rather than "not loaded".
+7. The range is not persisted; `ctx` resets to LIVE on mount, matching `TapePage.tsx:88`.
+
+## Traps
+
+**A session key is not reliably a date.** `_SESSION_PREFIX_RE` (`signals/repository.py:238`) wants
+`DDMMYY` + `ASIA|LON|NY|OFF`, but the mock's current session is `GC0001NY`
+(`services/mock/signalIds.ts:11-13`) and does not parse. Select sessions on the `latest` ISO field
+(`repository.py:283`), then filter exactly on each card's own `timestamp`.
+
+**Never run `npm run build` here.** `frontend/dist` is bind-mounted live into the public caddy
+container. Use `npx tsc -b` and `npx vitest run`.
+
+## Commits
+
+| # | Contents | Gate |
+|---|---|---|
+| C1 | red: `useSignalRange.test.tsx` + non-implementing stub | vitest red on assertions |
+| C2 | `useSignalRange` + export `belongsToProduct` | vitest green |
+| C3 | red: SignalBoard LIVE/RANGE source test | vitest red |
+| C4 | `SignalBoard` picker + `IntelPage` wiring + `intel.css` | vitest green |
+| C5 | red: gated/events range-param tests | vitest red |
+| C6 | `useGatedAttempts` + `useSignalEvents` + `GatedAttempts` header | vitest green |
+| C7 | mutation report, this file closed | tsc + vitest + vale |
