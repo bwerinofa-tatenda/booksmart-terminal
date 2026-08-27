@@ -183,10 +183,25 @@ knowledge the engine does not have: an ARMED drawing tool (not merely one that
 has claimed a press) and `Escape`. Everything else is done in the engine and
 must not be reimplemented there.
 
-⚠️ **A known gap this sprint opened and has not closed: `ChartPage.tsx` never
-calls `controller.setMarkerInfo(chart.markerInfo)`, so the MH5 toolbar toggle
-reaches no engine.** Found while designing MH6b. It is mine to fix under the
-autonomous-bug-fix rule, red first, and it is the next edit after this line.
+✅ **The dead-toggle gap is CLOSED**, `7d1d7df5` red and `8574c08a` green, 4 of 4
+mutants killed. `ChartPage` never called `setMarkerInfo`, so MH5's button had
+been inert since it landed and the hit index built on every draw whatever the
+trader chose. **What made it survive two mutation-clean work packages is worth
+carrying: every link in the chain was pinned and every one passed.** The store's
+default, the store's validation, the toolbar writing the store and the engine's
+behaviour once told are four green test files, and the wire between the third
+and the fourth is a `useEffect` that no test could see. A setting simply never
+handed over fails nothing anywhere. `ChartPage.settings.test.tsx` now holds that
+seam, and it asserts the NON-default value on purpose: the engine's own field
+defaults to `true`, so a stored `true` agrees with an engine that was never told
+anything and the arm would pass on a dead wire.
+
+⚠️ **The mutation pass on it hit the uncommitted-fix trap and this is the second
+time.** W1 removed the effect, the harness restored with `git checkout --`, and
+HEAD held the TEST and not the FIX, so the restore DELETED the fix and W2 to W4
+then reported `anchor matched 0 times`. A harness defect, read correctly because
+the count is printed, but the pass had to be re-run after committing. Commit the
+fix before mutating it, every time.
 
 Then MH3 and MH3b, now UNBLOCKED: 72's four files are committed and green, and
 `applyEventPins` in `hydrate.ts` branches on `key === 'absorption'`
