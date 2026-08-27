@@ -3,36 +3,15 @@
 ``fuse_panel(panel) -> FusionPanel`` collapses the 6 specialist findings into one
 votable ledger the shadow brain consumes:
 
-  * ``fuse_flow_vote`` collapses the flow duo (svi + cumulative_delta)
-    to ONE vote. The vote is non-zero when at least one PRESENT flow leg carries a
-    direction and no present leg contradicts it. A healthy leg reading NEUTRAL
-    ABSTAINS — it is treated exactly like an absent leg (F1, operator ruling
-    2026-08-17) — UNLESS its state is a counter-state, i.e. one the directive layer
-    already reads as evidence (cumulative_delta DIVERGENT, svi ABSORBING). A
-    counter-state leg is declining the sibling's stance rather than staying quiet,
-    so it neither abstains nor carries a lone vote and the panel collapses to
-    ``vote=0, INCONCLUSIVE`` (B1, ruled the same day — see ``_COUNTER_STATES``).
-    Opposing non-zero legs ⇒ ``vote=0, INTERNAL_DISAGREE``; an all-flat panel ⇒
-    ``vote=0, INCONCLUSIVE``. With BOTH ``emerging_enabled`` and
-    ``emerging_counts_lone_leg`` on — the rollback escape hatch, off in production —
-    a lone unexhausted directional leg is demoted to the ADVISORY ``vote=0,
-    EMERGING`` lean instead of counting. A warming SVI ⇒ ``agreement=WARMING,
-    vote=0`` (flow only past WARMING_UP). ``quality`` is a descriptor set from SVI
-    (ABSORBING/divergence flag exhaustion) — it NEVER contributes a vote.
-  * ``fuse_shared_level(vp, liq)`` returns ``1.0`` or ``1.5``: VP and book-liquidity
-    resting on the same level (``PRIMARY_LEVEL`` within the $2.0 / 20-tick grid) and
-    agreeing on direction ⇒ ``1.5``, else ``1.0``. Since A4 this is an OBSERVABLE
-    only, persisted and shown in the UI; it no longer weights a dimension, because
-    volume_profile is no longer one.
+  * ``fuse_flow_vote`` collapses the flow duo (svi + cumulative_delta) to ONE vote.
+    Abstention (F1), counter-states (B1) and the EMERGING lean (D435) are on it.
+  * ``fuse_shared_level(vp, liq)`` returns 1.5 for a co-located, agreeing VP and
+    book-liquidity pair, else 1.0. An OBSERVABLE since A4, never a weight.
   * ``FusionPanel`` carries ``flow_vote``, the non-flow ``dim_votes``, the
-    ``alignment_score`` (aligned dims, each weighted 1.0), and the INTEGER
-    ``dimensions_aligned = floor(alignment_score)`` (the bias_tracker contract is
-    integer-safe). DEFER / degraded findings contribute 0 and are excluded. With
-    volume_profile gone the score is a whole number and its maximum is 4.
+    ``alignment_score`` and the integer ``dimensions_aligned``, whose maximum is 4.
 
-``render_panel_block(fusion, panel) -> str`` renders the ``<specialist_panel>`` the
-shadow prompt injects; ``validate_directive`` enforces that the LLM's emitted
-``dimensions_aligned`` matches the code-owned count (one repair, then fail).
+``render_panel_block`` renders the ``<specialist_panel>``; ``validate_directive``
+enforces that the LLM's ``dimensions_aligned`` matches the code-owned count.
 """
 
 from __future__ import annotations
@@ -49,33 +28,22 @@ from booksmart.ai.specialists.contract import Finding
 _FLOW_LEGS = ("svi", "cumulative_delta")
 
 # Non-flow votable dimensions: specialist key → the <dimensions> legend dimension.
-# volume_profile is deliberately NOT here (A4). Its classifier has no non-degraded
-# return path, so it could never contribute a vote, and a dimension that always
-# defers is indistinguishable from an absent one. ``fuse_shared_level`` still
-# reports VP/book co-location as an observable; it no longer weights a dimension.
+# volume_profile is deliberately NOT here (A4): its classifier has no non-degraded
+# return path, so it could never contribute a vote.
 _DIM_OF_KEY = {
     "liquidity": "BOOK-LIQUIDITY",
     "options": "OPTIONS/GAMMA",
     "large_trades": "LARGE-PRINTS",
 }
 
-# Co-location grid DEFAULT — GC's $2.0 / 20-tick window (cluster_ticks 20 × tick
-# 0.10). It is the fallback when no per-product grid is threaded in (bare callers /
-# tests); the live path passes ``level_grid = heatmap.cluster_ticks × spec.tick_size``
-# so ES/NQ join on their OWN grid (ES 16×0.25 = $4, NQ 60×0.25 = $15) rather than
-# GC's $2 (council #11).
+# Co-location grid DEFAULT — GC's $2.0 (cluster_ticks 20 × tick 0.10), used only by
+# bare callers and tests. The live path threads ``heatmap.cluster_ticks ×
+# spec.tick_size``, so ES/NQ join on their own grid ($4, $15) rather than GC's.
 _SHARED_LEVEL_GRID = 2.0
 
-# The collinearity legend, rendered VERBATIM into the panel so the brain reads the
-# same suite-to-dimension map (and is told the flow duo is already collapsed). It
-# is a FOUR-dimension ledger. Two keys are deliberately absent and each for its own
-# reason: absorption-at-levels is not independent, being the liquidity specialist's
-# decisive sub-stream whose HELD/BROKEN/REJECTED verdicts are ALREADY folded into
-# the single BOOK-LIQUIDITY vote; and volume_profile is not votable at all (A4).
-# Listing either as a row would invite the brain to count a dimension the code
-# cannot represent. The row count here MUST track _DIM_OF_KEY plus the flow row,
-# which is why the rows themselves live in ``ai.dimension_ledger`` and are shared
-# with the no-panel legend rather than copied into it.
+# The collinearity legend, rendered VERBATIM into the panel. FOUR dimensions: the
+# two absent keys are absorption-at-levels (already folded into the BOOK-LIQUIDITY
+# vote) and volume_profile (not votable, A4). Rows live in ``ai.dimension_ledger``.
 _COLLINEARITY_LEGEND = (
     '<dimensions note="Confluence is counted over INDEPENDENT dimensions '
     "(CRB 0.1), never over section count. The flow duo is collinear: "
@@ -101,33 +69,9 @@ def _bias_sign(finding: Finding | None) -> int:
     return 0
 
 
-# Per-leg STATES that publish ``bias="NEUTRAL"`` while making a STATEMENT rather
-# than being silent. Keyed by leg so a state name cannot leak across the duo.
-#
-# The implemented criterion, stated exactly: a state is here when it BOTH raises
-# ``rev_count`` (``mech_directive.py:437-440``) AND sets ``r3_raw`` (``:564-568``).
-# Two states meet it, and they are the two below. Both classifiers recorded the
-# same thing independently — ``mech_dimensions.py:393-396`` chose NEUTRAL for
-# DIVERGENT precisely BECAUSE the flow vote would collapse, and ``:234-236`` says
-# svi's non-directional members "are genuinely non-directional reads, not
-# abstentions".
-#
-# Two cautions about that criterion, because neither side of it is a clean set:
-# ``rev_count`` draws on four sources and two of them (large_trades
-# ABSORBED/CLIMAX, liquidity ABSORPTION_WALL) are not flow legs at all, so no
-# membership change here can reach them; and ``r3_raw`` has a third source,
-# ``inputs.svi_pressure_price_divergence``, which is a context input rather than
-# any leg's state. This set is therefore a subset of what the directive reads as
-# evidence, never a mirror of it. Gate 2 blocker A1-5 is the case that falls in
-# the gap, and it is closed in ``mech_directive.py`` at the reversal gate.
-#
-# Deliberately NOT here: svi CHOPPY / NEUTRAL and cumulative_delta BALANCED.
-# CHOPPY fails the criterion on both halves, and the directive already answers it
-# with a stand-aside of its own — R6 fires on ``_fstate(svi) == "CHOPPY"`` and
-# holds the directive at BALANCE (``mech_directive.py:601``, ``:665``), so adding
-# it here would collapse a vote that is being declined anyway, one layer later.
-# NEUTRAL and BALANCED are genuine silence. All three are the cases the F1
-# abstention ruling was actually about.
+# Per-leg STATES that publish ``bias="NEUTRAL"`` while making a STATEMENT rather than
+# being silent, keyed by leg so a state name cannot leak. The criterion, its two
+# cautions and the excluded states (B1): docs/standaside-f1-gate2-opus.md.
 _COUNTER_STATES: dict[str, frozenset[str]] = {
     "svi": frozenset({"ABSORBING"}),
     "cumulative_delta": frozenset({"DIVERGENT"}),
@@ -148,19 +92,15 @@ def _is_counter_state(leg: str, finding: Finding | None) -> bool:
 def _counter_state_blocks(findings: dict[str, Finding]) -> bool:
     """True when a counter-state leg forbids the COHERENT arm (B1).
 
-    The ruling has exactly two clauses, and this is deliberately no wider than
-    they are:
+    Two clauses, and this is deliberately no wider than they are:
 
-    * a counter-state leg does NOT ABSTAIN. If its own ``bias`` is NEUTRAL the
-      COHERENT arm would skip it as silent, and it is not silent.
+    * a counter-state leg does NOT ABSTAIN. If its ``bias`` is NEUTRAL the COHERENT
+      arm would skip it as silent, and it is not silent.
     * a counter-state leg does NOT CARRY a lone vote. Reachable only on the LLM
-      path, where a specialist can publish a direction and an exhausted state
-      together; the mech classifier forces ABSORBING to bias NEUTRAL.
+      path; the mech classifier forces ABSORBING to bias NEUTRAL.
 
-    What this does NOT touch, and the distinction is load-bearing: a counter-state
-    leg that is itself DIRECTIONAL and AGREES with a directional sibling. Two legs
-    pointing the same way is a genuine coherent read that the exhaustion label
-    describes rather than contradicts, and it counted before F1 as well as after.
+    NOT touched: a counter-state leg that is DIRECTIONAL and AGREES with a
+    directional sibling, which counted before F1 as well as after.
     ``test_svi_absorbing_flags_exhaustion_quality_without_changing_vote`` is that
     boundary.
     """
@@ -185,18 +125,12 @@ class FlowVote:
     ∈ {COHERENT, INTERNAL_DISAGREE, INCONCLUSIVE, WARMING, EMERGING}.
 
     ``COHERENT`` means at least one PRESENT leg carries a direction and no present
-    leg contradicts it. Since F1 a present leg reading NEUTRAL abstains rather than
-    vetoing, so a directional leg beside a genuinely quiet sibling counts exactly as
-    it does beside an ABSENT one. Since B1 that abstention is a fact about the leg's
-    STATE and not its bias: a counter-state leg (``_COUNTER_STATES``) is contradicting
-    the sibling, so it collapses the panel to ``INCONCLUSIVE`` and cannot carry a lone
-    vote of its own.
+    leg contradicts it. Since F1 a healthy NEUTRAL leg abstains rather than vetoing;
+    since B1 a counter-state leg (``_COUNTER_STATES``) contradicts instead, so it
+    collapses the panel to INCONCLUSIVE and cannot carry a lone vote.
 
-    ``EMERGING`` (Phase 5 / P3) is an ADVISORY, NON-COUNTING lean — a lone unexhausted
-    directional leg demoted to ``vote=0`` so it never moves ``dimensions_aligned``. It
-    is reachable ONLY with BOTH ``emerging_enabled`` and ``emerging_counts_lone_leg``
-    on, which is the rollback escape hatch and off in production; the render-only
-    configuration was retired by M1.
+    ``EMERGING`` is an ADVISORY, NON-COUNTING lean, reachable only with both
+    ``emerging`` flags on, which is the rollback hatch and off in production (D435).
 
     ``quality`` is the SVI durability/exhaustion descriptor (never a vote).
     """
@@ -276,42 +210,18 @@ def fuse_flow_vote(
 ) -> FlowVote:
     """Collapse the flow duo to ONE vote (ANY disagreement ⇒ 0).
 
-    The vote is non-zero when at least one present (non-degraded) flow leg carries a
-    LONG or SHORT bias and NO present leg carries the opposite one. The load-bearing
-    invariant is "no present leg opposes": a NEUTRAL finding from a HEALTHY leg IS an
-    abstention (F1, operator ruling 2026-08-17), treated exactly as if that leg were
-    absent, because a healthy leg with nothing to say is reporting a quiet market and
-    not declining its sibling's stance. Opposing non-zero signs use
-    ``INTERNAL_DISAGREE``; a panel where every present leg abstains stays
-    ``INCONCLUSIVE``. A present-but-DEGRADED leg is NOT an abstention: it has no
-    usable read at all, so it still collapses the vote (``INCONCLUSIVE`` for CVD).
-    A degraded/warming SVI ⇒ WARMING, vote 0 (flow only past WARMING_UP).
+    Non-zero when a present (non-degraded) leg carries a LONG or SHORT bias and no
+    present leg carries the opposite. A NEUTRAL finding from a HEALTHY leg ABSTAINS
+    (F1) and reads as absence; a present-but-DEGRADED leg does not. Opposing signs
+    give INTERNAL_DISAGREE, an all-abstaining panel INCONCLUSIVE, a warming SVI
+    WARMING.
 
-    F1 exists because the two shapes it unified describe the same market: a lone
-    directional leg counted COHERENT when its sibling was ABSENT and INCONCLUSIVE
-    when the sibling was present and flat. Measured on 411 stored panels, the old
-    reading produced 1 COHERENT panel (0.24 %); the abstention reading produces 40
-    (9.7 %), with the WARMING share untouched.
-
-    ``emerging_enabled`` (Phase 5 / P3) surfaces the EARLIEST flow lean as an ADVISORY
-    ``EMERGING`` state (``direction`` = the leading leg's sign, ``vote=0``): EXACTLY ONE
-    present directional leg, none opposing, the other legs NEUTRAL *or absent* — the
-    model-facing contract in ``trader_expert.md`` — UNLESS the lean is already exhausted
-    (``_flow_quality`` flags SVI ABSORBING), which falls through to INCONCLUSIVE.
-    Pure-NEUTRAL present legs stay INCONCLUSIVE. EMERGING always carries ``vote=0``.
-
-    ``emerging_counts_lone_leg`` gates the ONE counting change: a LONE directional leg
-    is counted COHERENT (``vote=+/-1``) unless BOTH flags are on, in which case it is
-    demoted to the ``vote=0`` EMERGING lean (the leading leg is early evidence, not a
-    confirmed vote). Since F1 the demotion covers both spellings of "lone" — sibling
-    ABSENT and sibling present-but-abstaining — because those are now the same panel.
-    Exhaustion therefore only suppresses a lean that the EMERGING branch can still
-    reach, which means BOTH flags on; with the render flag alone a lone leg is
-    COHERENT and ABSORBING stays what it has always been on that arm, a quality label
-    that never changes a vote. NOTE: under the promoted specialist architecture
-    ``fuse_panel`` feeds the SOLE production bias path — these flags are LIVE
-    production behavior, not a shadow experiment. The flags never touch
-    INTERNAL_DISAGREE / WARMING nor genuine >=2-leg COHERENT agreement.
+    Args:
+        findings: specialist key to Finding, as published on the panel.
+        emerging_enabled: surface the earliest lean as the advisory EMERGING state.
+        emerging_counts_lone_leg: with the above, demote a LONE directional leg to
+            that vote-0 lean instead of counting it COHERENT. Both flags on is the
+            rollback hatch and off in production, and it is a LIVE change: D435.
     """
     svi = findings.get("svi")
     quality = _flow_quality(findings)
@@ -320,12 +230,9 @@ def fuse_flow_vote(
     if svi is None or svi.degraded:
         return FlowVote(direction="NEUTRAL", vote=0, agreement="WARMING", quality=quality)
 
-    # The flow legs that have a finding in this panel (a leg with NO finding at all
-    # is genuinely absent — absence ≠ NEUTRAL — and does not break coherence). A
-    # leg that IS present must be HEALTHY: a degraded (DEFER) cumulative_delta
-    # leg is a present-but-unhealthy leg, NOT an abstention. The
-    # load-bearing invariant is "every runtime-present flow leg must be healthy AND
-    # identically directional"; a single degraded present leg collapses the vote.
+    # A leg with NO finding is genuinely absent (absence ≠ NEUTRAL) and does not
+    # break coherence. A present leg must be HEALTHY: a degraded (DEFER) leg is
+    # present-but-unhealthy, not an abstention, so it collapses the vote.
     present_legs = [findings[leg] for leg in _FLOW_LEGS if findings.get(leg) is not None]
     if not present_legs:
         return FlowVote(direction="NEUTRAL", vote=0, agreement="WARMING", quality=quality)
@@ -336,44 +243,9 @@ def fuse_flow_vote(
     if any(leg.degraded for leg in present_legs):
         return FlowVote(direction="NEUTRAL", vote=0, agreement="INCONCLUSIVE", quality=quality)
 
-    # Every present (healthy) leg that CARRIES a direction must carry the SAME one for
-    # a counted COHERENT vote. A NEUTRAL present leg abstains: it is a healthy leg with
-    # nothing to say, which is not the same as a leg declining the sibling's stance, so
-    # it neither votes nor vetoes (F1, operator ruling 2026-08-17). ``non_zero`` is
-    # therefore the electorate and ``present_signs`` only decides who abstained.
-    #
-    # B1 (council blocker, operator ruling 2026-08-17): "abstained" is a fact about
-    # the leg's STATE, not about its bias. Two states publish bias NEUTRAL while
-    # declining the sibling's stance outright — see ``_COUNTER_STATES``. A leg in one
-    # of those neither abstains NOR carries a lone vote, so the panel collapses to
-    # INCONCLUSIVE as it did before F1 whenever BOTH legs are PRESENT.
-    #
-    # Gate 2, A1-2: that qualifier is load-bearing and this comment used to omit it.
-    # Clause 2 is STRICTER than pre-F1 in exactly two cells — a DIRECTIONAL ABSORBING
-    # svi beside an ABSENT ``cumulative_delta``, long and short. Pre-F1 the rule was
-    # "every PRESENT leg directional and agreeing" and an absent leg was not present,
-    # so that lone leg was a counted COHERENT vote; B1 revokes it. Both cells are
-    # unreachable in production: the two ``SpecialistPanel`` construction sites
-    # (``orchestrator.py:2816``, ``runtime.py:499``) each fill all six finding keys,
-    # so a None ``cumulative_delta`` only occurs when a unit test calls this function
-    # directly. Accepted knowingly rather than narrowed, because narrowing clause 2 to
-    # "beside a PRESENT sibling" would buy nothing reachable and would add a second
-    # spelling of the same rule.
-    #
-    # This is a guard on the COHERENT arm
-    # rather than an early return, so INTERNAL_DISAGREE keeps its priority and the
-    # both-flags EMERGING lean is reached unchanged.
-    #
-    # DECISION-7 (P3) + go-live DP3: a LONE present directional leg
-    # (len(non_zero) == 1, siblings NEUTRAL or ABSENT) is the EARLIEST lean. It is
-    # demoted from a counted COHERENT vote to the advisory vote-0 EMERGING ONLY when
-    # BOTH flags are on — the ONE case where flags change counted
-    # dimensions_aligned, and it is LIVE production behavior (fuse_panel feeds the
-    # sole bias path). This comment used to end "count flag OFF ⇒ counted ledger
-    # byte-identical to pre-P3", which was true until F1 and is false now: at the
-    # live flag setting 12 of the 48 two-leg shapes count where they did not
-    # (council matrix, 2026-08-17). Both flags ON is the setting that IS a measured
-    # no-op, which is why it is the rollback hatch.
+    # F1: a healthy NEUTRAL leg ABSTAINS, so ``non_zero`` is the electorate. B1 and
+    # the lone-leg demotion are GUARDS on this arm, not early returns, so
+    # INTERNAL_DISAGREE keeps priority. docs/standaside-f1-gate2-opus.md, D435.
     present_signs = [_bias_sign(leg) for leg in present_legs]
     non_zero = [s for s in present_signs if s != 0]
     lead = non_zero[0] if non_zero else 0
@@ -393,25 +265,9 @@ def fuse_flow_vote(
     if any(s > 0 for s in present_signs) and any(s < 0 for s in present_signs):
         return FlowVote(direction="NEUTRAL", vote=0, agreement="INTERNAL_DISAGREE", quality=quality)
 
-    # ── EMERGING (advisory, NON-counting) — Phase 5 / P3, Decision 7. Reached ONLY
-    # via ``lone_leading_leg``, i.e. only when BOTH flags are on, which is the
-    # both-on escape hatch and a measured no-op against pre-F1 behaviour. The lean
-    # is surfaced ``vote=0`` UNLESS already EXHAUSTED (``_flow_quality`` flags SVI
-    # ABSORBING — a late lean, not early), in which case it falls through to
-    # INCONCLUSIVE. ``non_zero[0]`` is the lean sign; ``lone_leading_leg`` already
-    # carries the ``len(non_zero) == 1`` contract, so pure-NEUTRAL cannot arrive here.
-    #
-    # M1 (council major, operator ruling 2026-08-17): this branch used to be gated on
-    # ``emerging_enabled`` ALONE, which made a THIRD configuration reachable — render
-    # the label without counting it. That was Decision 8's A/B arm, and F1 retired it
-    # in fact: with the count flag off, a lone directional leg is claimed by COHERENT
-    # above before this branch can label it, so the arm emitted nothing. It was never
-    # enabled in production (both flags are False in all three containers), and the
-    # question it existed to answer was ruled directly by F1. Gating on
-    # ``lone_leading_leg`` deletes the arm rather than leaving it as a configuration
-    # that reads live and is not; it also stops the B1 counter-state guard above from
-    # accidentally resurrecting it, since a collapsed counter-state panel would
-    # otherwise fall through to here and render a directional lean.
+    # EMERGING: advisory and NON-counting, reached only via ``lone_leading_leg``, so
+    # only with BOTH flags on; an already EXHAUSTED lean falls through. Gated on the
+    # pair, not on ``emerging_enabled`` alone, because M1 retired that arm: D435.
     if lone_leading_leg and "EXHAUSTION" not in quality:
         direction = "LONG" if non_zero[0] > 0 else "SHORT"
         return FlowVote(direction=direction, vote=0, agreement="EMERGING", quality=quality)
@@ -448,18 +304,14 @@ def fuse_shared_level(
     """1.5 when VP and book-liquidity AGREE on the same level, else 1.0.
 
     Co-location is a ``PRIMARY_LEVEL`` match within the per-product ``grid`` AND the
-    two findings sharing the same non-zero directional bias. VP and book-liquidity
-    resting on the same price but on OPPOSITE sides (e.g. VP SHORT into a level the
-    book is defending LONG) is a conflict, not confluence, and reads 1.0. A
-    DEFER/degraded VP or liquidity finding, a missing PRIMARY_LEVEL on either, or
-    opposite/neutral directions all yield 1.0 as well.
+    two findings sharing the same non-zero directional bias. Opposite sides on one
+    price is a conflict, not confluence, and reads 1.0; so do a DEFER/degraded
+    finding, a missing PRIMARY_LEVEL and a neutral direction.
 
     SINCE A4 THIS IS AN OBSERVABLE, NOT A WEIGHT. It used to be volume_profile's
-    vote_weight, and a 1.5 folded liquidity's own vote to zero so the pair counted
-    once. volume_profile is no longer a votable dimension, so nothing consumes this
-    for scoring; it survives because it is persisted to ``specialist_fusion_panels``
-    and rendered as the FusionStrip badge, where "these two rest on one level" is
-    still a true and useful statement about the tape.
+    vote_weight, and volume_profile is no longer a votable dimension. It survives
+    because it is persisted to ``specialist_fusion_panels`` and rendered as the
+    FusionStrip badge.
     """
     if vp_finding is None or vp_finding.degraded or vp_finding.primary_level is None:
         return 1.0
@@ -595,9 +447,8 @@ def render_panel_block(fusion: FusionPanel, panel) -> str:
     lines.append("  </flow_detail>")
 
     # Render the EFFECTIVE vote_weight on every votable dim row. Since A4 that is
-    # always 1.0: the folded-liquidity row existed only to keep the rendered ledger
-    # honest about a co-located VP+book pair counting once at 1.5, and there is no
-    # longer a VP dimension to fold into.
+    # always 1.0: the folded-liquidity row kept a co-located VP+book pair honest at
+    # 1.5, and there is no longer a VP dimension to fold into.
     for dimension, dv in fusion.dim_votes.items():
         f = findings.get(dv.key)
         bias = f.bias if f is not None else "NEUTRAL"
