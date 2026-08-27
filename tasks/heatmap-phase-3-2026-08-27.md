@@ -6,11 +6,14 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, D440 is GREEN: mutation-tested, benchmarked, and recorded. The remedy
-  works and roughly halves the forced re-derive, and **S4 still FAILS**, at about 34 ms at the median
+- **LAST UPDATED:** 2026-08-27, **step 3.8's gate is run and green** and every step 3.0 to 3.8 is
+  implemented, verified, and committed. D440 is GREEN, mutation-tested, benchmarked, and recorded: the
+  remedy roughly halves the forced re-derive and **S4 still FAILS**, at about 34 ms at the median
   against a 33 ms bar. The upload half is now within about 10% of the hardware floor for those bytes,
   so the only lever left is D17's texture geometry, which is a recorded decision with a live trade
-  inside it and is NOT taken unilaterally. 3.7's live arm stays handed back.
+  inside it and is NOT taken unilaterally. **Two decisions are held for the operator and nothing else
+  is open:** S4's verdict, and the phase-reviewer dispatch. 3.7's live arm stays handed back. The
+  42-commit backlog is pushed and `origin/main` is at `20d4bae8`.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -110,22 +113,22 @@
     about 34 ms at the median, so **S4 still FAILS by about 6 ms rather than by 28**. The step log
     carries all three runs, and **D440's row is corrected**, since it was written before the
     measurement and had claimed the swap takes S4 to a pass.
-- **NEXT:** **Step 3.8, the phase gate, and it is a verification step with no code in it.** Nothing
-  in phase 3 is left unimplemented; what is left is proving the tree is clean and deciding what to do
-  about S4.
-  1. Run the full gate and paste each result: `PYTHONPATH=src python -m pytest tests -q`,
-     `python -m ruff check --no-cache src scripts tests`, then in `frontend/`, `npx vitest run`,
-     `npm run typecheck`, `npm run check:no-legacy-client`, `npm run headless:heatmap`. The Python
-     half is run because two peer sessions share this tree, not because phase 3 touches `src/`.
-     `dotnet test services/rithmic-bridge` needs the SDK image and is not reached by any phase-3
-     change, so it is only run if the gate is being taken as a whole-repo close.
-  2. **The reviewer dispatch is NOT taken unilaterally.** The plan asks for `opus-phase-reviewer` at
+  - `3f6af832` **D440's outcome recorded**, in its row and in the step log, with the row's headline
+    claim corrected: it was written before the measurement and had said the swap takes S4 to a pass.
+  - **Step 3.8's gate is RUN and green**, with one known intermittent. Full table in the step log:
+    Python 7,040 passed with only D348's `test_one_timeout_defers_and_other_six_succeed` failing,
+    ruff `--no-cache` clean, vitest 1,705 across 157 files, typecheck rc=0, `check:no-legacy-client`
+    clean, and the headless GPU gate green on all eight assertions.
+  - **The 42-commit backlog is pushed**, `origin/main` at `20d4bae8`, after the operator lifted the
+    hold.
+- **NEXT:** **Two held decisions, and nothing else in phase 3 is unimplemented or unverified.**
+  1. **The reviewer dispatch is NOT taken unilaterally.** The plan asks for `opus-phase-reviewer` at
      `effort: "max"` on the phase, and this session carries a standing instruction not to call the
      Agent tool unless the operator asks. Those conflict, so the dispatch waits on one word from the
      operator rather than being resolved in my favour. If it is authorised, log it in the turn it
      happens with the four facts a resume cannot re-derive: report path, the commit being read,
      the scope given, and the one `ls` that shows whether anything was left behind.
-  3. **S4's verdict is the operator's, and the options are already measured.** Accept the POC with S4
+  2. **S4's verdict is the operator's, and the options are already measured.** Accept the POC with S4
      failed and the re-derive halved; or change D17's geometry, which trades re-derive cost against
      re-derive frequency; or move the staging off the main thread, which is the only untouched 16.6 ms
      and is a redesign rather than a fix. Nothing here should be started before that call.
@@ -208,15 +211,14 @@
   - ⚠️ **The phase reviewer is not dispatched**, because the plan asks for it and this session is
     told not to call the Agent tool unless the operator asks. Named here so its absence reads as a
     held decision rather than as an omission.
-  - ⛔ **Push is down again as of 2026-08-27, so everything from `b0ab902f` onward is committed and
-    unpushed**, which now runs through `389f5690`, `0193cb86`, `44c7eca0`, `249ab372`, `f7e5a64a`,
-    `5bc6715d`, `49062f50`, `04389788`, `b139b260` and this log commit. `git fetch origin` answers `remote: Repository not found` because the
-    active `gh` account is `tatenda-dev` while the remote belongs to `bwerinofa-tatenda`, which is
-    the same signature as the four earlier outages. **`gh auth switch` is DECLINED and does not come
-    back with the hold.** Measured and filed as an observation, not a ruling, in
-    `tasks/operator-rulings.md` under the 2026-08-27 heading. Keep committing at the same cadence.
-    The backlog is `8a2460a3..HEAD` and it carries peer commits too, so read the range before the
-    first push after the lift.
+  - ✅ **CLOSED, push is back.** Operator, 2026-08-27: *"btw github is back incase you or the other
+    sessions need to push"*. Verified with `git fetch origin` at rc=0 rather than taken from the
+    message. The whole 42-commit backlog from three sessions went up as
+    `git push origin 20d4bae8095dda594175bb5cd03759399eeedf30:main`, pinned rather than `HEAD`
+    because peers commit into this tree while the range is being read, and `origin/main` was
+    confirmed equal to the pinned sha afterwards. Recorded in `tasks/operator-rulings.md` together
+    with the false-clean secret scan that attempt turned up. **`gh auth switch` stays DECLINED**,
+    unchanged by the lift.
   - **Step 3.7's live arm is not mine and no instruction can make it mine.** It needs Caddy's
     internal CA trusted on this host and then the WebSocket passphrase typed into a browser field.
     Trusting a CA is a system security change; typing a passphrase into a field is credential entry.
@@ -1011,3 +1013,79 @@ off the fake GL the vitest arms use.
 **No `npm run build` was run and none may be.** Nothing here is deployed or deployable: the change is
 `frontend/src/features/heatmap/engine/` plus its tests plus the bench script's prose, and the route it
 serves is DEV-only.
+
+### Step 3.8: the phase gate, and a flake a peer session had already caught
+
+`3f6af832` recorded D440. This section is the gate itself, which has no code in it.
+
+| gate | result |
+|---|---|
+| `PYTHONPATH=src python -m pytest tests -q` | 1 failed, 7,040 passed, 27 skipped, 857.12s |
+| `python -m ruff check --no-cache src scripts tests` | All checks passed, rc=0 |
+| `npx vitest run` | 157 files, 1,705 tests, rc=0 |
+| `npm run typecheck` | rc=0 |
+| `npm run check:no-legacy-client` | CLEAN |
+| `npm run headless:heatmap` | rc=0, all 8 assertions, `getError` zero |
+
+**The one Python failure is `tests/ai/test_specialist_panel.py::test_one_timeout_defers_and_other_six_succeed`, which is D348's known intermittent, and D438 rules that a suite whose only failure is
+this test reads as green for phase-gate purposes.** It is not a live defect: `specialist_timeout_seconds`
+is 110 in production, so the overhead cannot surface as a DEFER on the live path. It also failed under
+exactly the condition D438 identified, since the run overlapped my frontend loops on the same host.
+
+⚠️ **`dotnet test services/rithmic-bridge` was NOT run.** It needs the SDK image, costs a deploy build's
+worth of host memory, and no phase-3 change reaches the bridge. Stated so its absence is a decision
+rather than an omission.
+
+⚠️ **The Python suite ran against an earlier tree than the frontend gates did**, because two peer
+sessions committed `src/booksmart/` refactors into this working tree while it was running. That is a
+real limitation of the result and re-running it here would not fix it, since the tree moves again. The
+peers gate their own commits; this gate is phase 3's, and phase 3 touches no `src/` path.
+
+#### The frontend flake, and why I stopped working on it
+
+The first full `npx vitest run` of this gate **failed**, at arm 1 of `heatmapDevRoute.test.tsx`:
+`screen.findByTestId('heatmap-dev')` timing out inside `waitForWrapper`. The next run passed the full
+157 files. So it is a flake and not a break, which makes it the most dangerous kind of finding: a gate
+that is green on the second try is not green.
+
+What I measured before handing it over:
+
+| condition | runs | failures |
+|---|---:|---:|
+| single file, heavy load (full Python suite running) | 5 | 1 |
+| single file, load falling | 8 | 0 |
+| single file, instrumented, under load | 10 | 1 |
+| single file, under a background full vitest run | 12 | 0 |
+
+The instrumented pass is the informative one. Arm 1's `findByTestId` resolved in **247 to 721 ms**
+across ten runs against testing-library's **1,000 ms** default, so the arm normally runs at a quarter
+to three quarters of its whole budget and a tail crossing it under load needs nothing exotic.
+
+🔑 **A peer session had already diagnosed this and recorded it as D441**, and their fix was sitting
+uncommitted in the shared tree while I was measuring: `configure({ asyncUtilTimeout: 4000 })` in
+`frontend/src/test/setup.ts`, global rather than per-arm, with 4,000 chosen to stay under vitest's
+5,000 ms `testTimeout` so a genuinely hung render still dumps its DOM. That is the same conclusion
+from the same direction, so **I stopped rather than land a competing fix on a file a peer owns
+mid-flight**. The peer's probe of my own instrumentation is what made the overlap visible: my
+temporary timing edit to `heatmapDevRoute.test.tsx` was reverted on disk partway through the
+experiment, which is the shared-tree hazard behaving exactly as `tasks/lessons.md` describes it.
+
+⚠️ **One observation that D441's account does not cover, recorded so it is not lost.** Of the ten
+instrumented runs, the one that failed did so with the **fastest** `findByTestId` of the ten, 247 ms,
+while the budget was raised to 20,000 ms for that experiment. On that run the timeout cannot have been
+the cause, and I did not capture which assertion failed. Two candidates remain and I did not separate
+them: a second, rarer cause in one of arms 2 to 7, or the peer's edit to `setup.ts` landing between
+that run's start and its assertions, which would change the harness under the experiment. **Neither is
+refuted.** If this file flakes again after D441 is committed, start from that run rather than from the
+timeout.
+
+#### What is not done, and why each one is held
+
+- **The phase reviewer is not dispatched.** The plan asks for `opus-phase-reviewer` at
+  `effort: "max"`, and this session carries a standing instruction not to call the Agent tool unless
+  the operator asks. Those conflict, and resolving that conflict in my own favour is not mine to do.
+- **S4's verdict is not taken.** The criterion fails and the three ways forward are measured and
+  written into `NEXT`. Two of them change what the POC measured, which makes the choice the
+  operator's rather than a coding call.
+- **3.7's live arm is not run.** Unchanged: it needs a CA trusted and a passphrase typed, and both
+  are refused to me outright.

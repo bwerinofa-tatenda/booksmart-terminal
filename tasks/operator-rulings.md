@@ -2169,5 +2169,41 @@ count and read the range before firing.
 **Removal trigger:** the operator says they are logged back in, or `git fetch origin` succeeds.
 Verify with the command, not with this paragraph.
 
+## 2026-08-27, later the same day - the sixth push outage is lifted
+
+✅ **Operator, verbatim:** *"btw github is back incase you or the other sessions need to push"*. That
+is the removal trigger the entry above names, given as a message rather than inferred, and it is
+addressed to every session on this host and not only to mine.
+
+**Verified with the command rather than with the message**, per that entry's own last line:
+
+```
+git fetch origin                -> rc=0
+git rev-parse origin/main       -> 8a2460a3...
+git rev-parse HEAD              -> 20d4bae8...
+git rev-list --count 8a2460a3..20d4bae8  -> 42
+```
+
+**The backlog was 42 commits, from three sessions**, which is the largest of the six cycles so far
+and is the direct consequence of the cadence rule: every session kept committing through the outage,
+so nothing was lost and the first push after the lift carries all of it. Pushed as
+`git push origin 20d4bae8095dda594175bb5cd03759399eeedf30:main`, on the pinned sha rather than on
+`HEAD`, because a peer session commits into this same working tree and `HEAD` moves between the
+range being read and the push firing. `origin/main` confirmed equal to the pinned sha afterwards.
+
+⚠️ **The secret scan over the range returned a FALSE CLEAN on its first attempt, and it is worth the
+warning because nothing about the output said so.** `git diff $base..$sha` in PowerShell parses
+`$base..$sha` as property access, so git got a malformed revision spec, printed its usage text, and
+the scan searched an **empty string** and reported zero hits. The tell was not in the scan result at
+all; it was the `diff_chars=0` line printed beside it, which was only there because the second
+attempt added it. **Build the range with `$base + ".." + $sha` and always print the size of what you
+scanned**, since a scan over nothing looks exactly like a scan over everything that came back clean.
+The real scan covered 548,278 characters and found nothing; `.env.example` is the only env path in
+the range and it carries no values by construction.
+
+🔑 **`gh auth switch -u bwerinofa-tatenda` remains DECLINED**, and that is unchanged by the lift, the
+same way it was unchanged by the outage. The 2026-08-26 evening entry settles it and it survives
+every flip of this state.
+
 **Destination:** here; the memory `feedback-commit-and-push-each-task.md`, which indexes the state;
 `tasks/heatmap-phase-3-2026-08-27.md`, whose OPEN block names the three commits it is holding.
