@@ -11,6 +11,7 @@ import { fireEvent } from '@testing-library/react';
 import { useSignalStore } from '../../store/signals';
 import { renderShell, createFakeDataSource } from '../../test/shellHarness';
 import { parseSignalCard } from './signalCard';
+import { EMPTY_RANGE } from './useSignalRange';
 import { SignalBoard } from './SignalBoard';
 
 const REAL_DECISION = {
@@ -48,7 +49,14 @@ function seed(raw: Record<string, unknown>) {
 }
 
 function board() {
-  return renderShell(<SignalBoard product="gc" events={new Map()} decimals={1} />, {
+  return renderShell(<SignalBoard
+      product="gc"
+      events={new Map()}
+      decimals={1}
+      ctx={{ mode: 'LIVE' }}
+      onCtxChange={() => {}}
+      range={EMPTY_RANGE}
+    />, {
     ds: createFakeDataSource(),
   });
 }
@@ -214,7 +222,14 @@ describe('card creation date + all-targets-hit column (P2)', () => {
       const events = new Map([
         ['SIG-1', [{ timestamp: 1_789_000_000, updateType: 'TARGET_HIT', targetIndex: 0 }]],
       ]);
-      const { container } = renderShell(<SignalBoard product="gc" events={events} decimals={1} />, {
+      const { container } = renderShell(<SignalBoard
+      product="gc"
+      events={events}
+      decimals={1}
+      ctx={{ mode: 'LIVE' }}
+      onCtxChange={() => {}}
+      range={EMPTY_RANGE}
+    />, {
         ds: createFakeDataSource(),
       });
       expect(container.querySelector('.sig-tl-ts')?.textContent).toBe('02:26:40');

@@ -7,14 +7,22 @@
 - **DONE:**
   - `b40298c3` C1 red — 9 cases in `useSignalRange.test.tsx` plus a non-implementing stub, so the
     red landed on assertions (8 failed, 1 passed) rather than on a missing module.
-  - C2 green — `useSignalRange` implemented, `belongsToProduct` exported from `useSignalFeed.ts`.
-    9/9 pass, `npx tsc -b` clean.
-- **NEXT:** commit C3, the red test for the SignalBoard LIVE/RANGE card source. Add
-  `frontend/src/features/intel/SignalBoard.range.test.tsx` asserting that RANGE renders the
-  hook's cards and not the store's, and that the picker is present. Verify with
-  `cd frontend && npx vitest run src/features/intel/SignalBoard`.
+  - `25bb55ec` C2 green — `useSignalRange` implemented, `belongsToProduct` exported from
+    `useSignalFeed.ts`. 9/9 pass, `npx tsc -b` clean.
+  - C3 red — `SignalBoard.range.test.tsx`, 9 cases, 7 failing on assertions. `SignalBoardProps`
+    now requires `ctx` / `onCtxChange` / `range`; the body still ignores them, so the red is
+    behavioural. All five existing call sites pass LIVE defaults, `IntelPage.tsx` temporarily.
+- **NEXT:** commit C4, the green. Give `SignalBoard` its body: the `RangePicker` filter row
+  (`maxDays={null}`), the LIVE-store / RANGE-result card switch, and the four distinct states the
+  test names (`loading signals`, `range query failed`, `no signals in this range`, `newest 120`).
+  Then wire `IntelPage` for real: own `ctx` state and call
+  `useSignalRange(product, facts?.root_symbol ?? null, ctx)`, replacing the temporary LIVE line.
+  Verify with `cd frontend && npx tsc -b && npx vitest run src/features/intel`.
 - **DECIDED:** see the seven decisions below; do not re-litigate them on resume.
 - **OPEN:** nothing.
+- **CARRIED TO C7:** two of the nine C3 cases passed against a body that ignores its new props, so
+  they are positive controls and not yet load-bearing — `LIVE renders the STORE's cards` and
+  `an untruncated range shows no truncation note`. Both need a mutant in the C7 pass.
 
 ## What this is
 

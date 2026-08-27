@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { useSignalStore } from '../../store/signals';
 import { renderShell, createFakeDataSource } from '../../test/shellHarness';
 import { parseSignalCard } from './signalCard';
+import { EMPTY_RANGE } from './useSignalRange';
 import { SignalBoard } from './SignalBoard';
 
 function raw(extra: Record<string, unknown> = {}): Record<string, unknown> {
@@ -43,7 +44,14 @@ function seed(rows: Record<string, unknown>[]) {
 }
 
 function board() {
-  return renderShell(<SignalBoard product="gc" events={new Map()} decimals={1} />, {
+  return renderShell(<SignalBoard
+      product="gc"
+      events={new Map()}
+      decimals={1}
+      ctx={{ mode: 'LIVE' }}
+      onCtxChange={() => {}}
+      range={EMPTY_RANGE}
+    />, {
     ds: createFakeDataSource(),
   });
 }

@@ -25,6 +25,7 @@ import { IntelTabs } from './specialists/IntelTabs';
 import { ageLabel } from './format';
 import { useBriefs } from './useBriefs';
 import { useSignalEvents } from './useSignalEvents';
+import { EMPTY_RANGE } from './useSignalRange';
 import './intel.css';
 import './specialists/specialists.css';
 
@@ -89,7 +90,14 @@ function IntelDashboard({ product }: { product: ProductId }) {
         </SummaryStrip>
         <div className="grid">
           <BriefsReader briefs={briefs} nowMs={nowMs} />
-          <SignalBoard product={product} events={events} decimals={decimals} />
+          <SignalBoard
+            product={product}
+            events={events}
+            decimals={decimals}
+            ctx={{ mode: 'LIVE' }}
+            onCtxChange={() => {}}
+            range={EMPTY_RANGE}
+          />
           {/* P13: blocked attempts (#m-gated, span12) under the SignalBoard. */}
           <GatedAttempts product={product} />
         </div>

@@ -15,11 +15,13 @@ import { ModuleCard } from '../../components/ModuleCard';
 import { fmtPrice } from '../../products/format';
 import type { ProductId } from '../../products/registry';
 import { derivedStatus, type SignalCard as SignalCardT, type SignalStatus, useSignalStore } from '../../store/signals';
+import { type TimeContext } from '../../components/RangePicker';
 import { parseEmissionDecision } from './decision';
 import { DecisionPanel } from './DecisionPanel';
 import { parsePlacementPath } from './placementPath';
 import { PlacementSection } from './PlacementSection';
 import type { SignalEventRow, SignalEventsMap } from './useSignalEvents';
+import type { SignalRangeResult } from './useSignalRange';
 
 const EMPTY: readonly SignalCardT[] = [];
 
@@ -285,15 +287,17 @@ function Column({
   );
 }
 
-export function SignalBoard({
-  product,
-  events,
-  decimals,
-}: {
+export interface SignalBoardProps {
   product: ProductId;
   events: SignalEventsMap;
   decimals: number;
-}) {
+  /** LIVE reads the shared store; RANGE reads `range` (which loads nothing in LIVE). */
+  ctx: TimeContext;
+  onCtxChange: (value: TimeContext) => void;
+  range: SignalRangeResult;
+}
+
+export function SignalBoard({ product, events, decimals }: SignalBoardProps) {
   const signals = useSignalStore((s) => s.byProduct[product] ?? EMPTY);
 
   // Bucket by the DERIVED status (all-targets-hit → HIT) — see `derivedStatus`; the store's

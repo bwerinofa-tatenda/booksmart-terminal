@@ -12,6 +12,7 @@ import { fireEvent } from '@testing-library/react';
 import { type SignalCard, useSignalStore } from '../../store/signals';
 import { renderShell, createFakeDataSource } from '../../test/shellHarness';
 import { parseSignalCard } from './signalCard';
+import { EMPTY_RANGE } from './useSignalRange';
 import { SignalBoard } from './SignalBoard';
 
 /** A coherent ACTIVE placement (LONG: min ≤ activation ≤ max; mfe=max−act, mae=act−min). */
@@ -85,7 +86,14 @@ function seed(raw: Record<string, unknown>) {
 }
 
 function board() {
-  return renderShell(<SignalBoard product="gc" events={new Map()} decimals={1} />, {
+  return renderShell(<SignalBoard
+      product="gc"
+      events={new Map()}
+      decimals={1}
+      ctx={{ mode: 'LIVE' }}
+      onCtxChange={() => {}}
+      range={EMPTY_RANGE}
+    />, {
     ds: createFakeDataSource(),
   });
 }
