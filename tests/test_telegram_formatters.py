@@ -266,6 +266,20 @@ def test_format_signal_episode_emission_names_the_pattern_in_its_header():
     assert "<b>EPISODE STOP RUN RECLAIM EP250826NY1 - LONG GCZ6</b>" in text
 
 
+def test_format_signal_episode_emission_header_survives_a_missing_type():
+    """A payload with no type still gets a header, not a dangling marker.
+
+    `load_active_signals` rehydrates rows written before the type existed, and
+    the header is built before anything validates the payload.
+    """
+    stale = _episode_signal()
+    del stale["episode_type"]
+
+    text = _message_text(format_signal(stale))
+
+    assert "<b>EPISODE EP250826NY1 - LONG GCZ6</b>" in text
+
+
 def test_format_signal_episode_emission_shows_the_level_it_fired_on():
     """The level is the one number a trader needs and nothing else prints it.
 
