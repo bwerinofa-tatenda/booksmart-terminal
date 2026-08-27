@@ -11,6 +11,61 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
+
+**STATUS:** implementing, MH1 in progress
+**LAST UPDATED:** 2026-08-27
+
+**The spec is written, committed, and is the authority. This block is not.**
+
+- `docs/work-inventory.md:482` -- **D453**, the decision row plus the attribution
+  split: the feature is the operator's, every FILLED design call is mine.
+- `docs/work-inventory.md:2348-2633` -- the sprint spec. MH1 to MH9 plus MH3b,
+  with 14 FILLED decisions recorded individually so each reverses in one word.
+- Visual spec, and the card CSS block in it IS the spec rather than a mockup of
+  one: https://claude.ai/code/artifact/31b5816a-544d-4811-a960-2e5486b89a76
+
+**DONE:**
+
+- `50f3199f` -- `docs/market-dynamics-ledger.md` section 7.15, the measured
+  level-reaction distribution. 7,162 terminals over 81 days; `S5_WATCH` is 96.1%
+  of them, and 125 of the 235 breaks sit on the confidence-0.5 ambiguous arm.
+  This reframed MH3b: the neutral card carries the surface, the directional
+  accent fires on under 4% of reaction pins.
+- `05fa6d6c` -- MH3b corrected. The four missing `reactionBadge` labels are
+  LATENT, not live: zero rows for all four states in 81 days, so nobody has seen
+  the raw enum string. Worth closing, not urgent.
+
+**NEXT:** MH1a, red first. Write
+`frontend/src/features/chart/overlays/hitIndex.test.ts` and commit it ALONE, so
+the red state is in git history, then write `hitIndex.ts` to turn it green. The
+one command that shows where this is:
+
+    cd frontend && npx vitest run src/features/chart/overlays/hitIndex.test.ts
+
+**DECIDED:**
+
+- **MH1 splits into MH1a (pure geometry) and MH1b (engine wiring).** The
+  precedence rule and the radius floor are pure, so they get their own module and
+  a red test that fails on BEHAVIOUR. A test written against a not-yet-existing
+  `engine.hitMark` would fail only on a missing symbol, which is red for the wrong
+  reason and proves nothing about the rule.
+- **`pushHit` follows `pushGutter`, it does not invent a seam.** `DrawContext`
+  already carries `pushGutter: (item: GutterItem) => void` (`engine/types.ts:260`)
+  as the established way an overlay hands something back to the single pass. The
+  hit index is the same shape, so it uses the same seam.
+- Everything marked FILLED in the spec. Not re-litigated here.
+
+**OPEN:**
+
+- The per-frame cost of building the index at `MARKER_CAP` 400 is unmeasured and
+  the spec says so. No number gets claimed until MH1b exists to take one from.
+- Actual pointer behaviour is not unit-testable here. Hit geometry, placement and
+  the toggle all pin in vitest; whether the card feels right on a real pointer
+  needs a manual pass in `npm run dev`, and that pass is the operator's.
+- Two sessions share this tree. Commit path-scoped only; `docs/work-inventory.md`
+  currently carries the other session's uncommitted D454.
+
 ### GEX ladder dark buckets: GC monthly OG candidate walk (2026-08-24)
 
 **STATUS:** DONE in the tree; deploy HELD on another session's untracked migration
