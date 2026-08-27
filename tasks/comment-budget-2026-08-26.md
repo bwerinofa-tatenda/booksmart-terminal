@@ -7,8 +7,9 @@ committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `tests/ai/test_fusion_flow_collapse.py`, `heatmap/sampler.py`,
 `websocket/history_api.py`, `feeds/nats_feed.py`, `signals/repository.py`,
 `signals/emission.py`, `signals/construction.py`, `ai/mech_directive.py`,
-`options/engine.py`, the six-file `scripts/` probe cluster and
-`ai/context_engine.py` are finished,
+`options/engine.py`, the six-file `scripts/` probe cluster,
+`ai/context_engine.py`, `tests/signals/test_value_area_fade_candidates.py` and
+`options/feeds/nats_options_feed.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -667,30 +668,98 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   **1,918 passed** on `tests/ai tests/signals`. The citation multiset GAINS
   `D226` and `D445` and drops nothing, and `T11`, `T20`, `LIQ.3`, `Q1` and `D1`
   all survive at their HEAD counts
+- `7b4ee415` `tests/signals/test_value_area_fade_candidates.py`, **74 over
+  across 13 regions to zero**, nine blocks and four docstrings, 55 insertions
+  against 129 deletions. 🔑 **The whole file resolved to ONE record**,
+  `tasks/va-trigger-state-2026-08-05.md`, and every measured claim was
+  grep-confirmed there BEFORE the collapse rather than after: the 26 to 32%
+  dark-tick share (`:424`, `:869`), the 5,195-passed empty sequence (`:983`),
+  the six prints making a 1.00-wide value area (`:852`, `:1266`), the three
+  prints 700s apart (`:887`, `:1277`), `entry_live_tolerance_ticks` ES 2 / GC 5
+  / NQ 12 (`:574`), `stop_buffer_ticks` 1 / 2 / 4 (`:1005`), 5302.75 (`:607`),
+  `cap_exceeded` (`:474`, `:610`, `:619`, `:681`), `session_high`/`session_low`
+  being NOT that quantity (`:416`), §1.5 `_usable_magnets` (`:445`) and §1.7's
+  void segment with ruling 2 (`:449`, `:485`). So it is a pure pointer swap and
+  needed no record write, which is the FIRST file of the wave where the survey
+  came back completely clean. ⚠️ **Rule 6 was weighed and NO test was renamed**,
+  which is the judgement to reuse rather than the outcome: each block explains a
+  FIXTURE choice or a spec section rather than what an arm pins, so a name
+  cannot carry it, and D438 records two names in this suite cited as addresses
+  in four documents. The mutation lines STAY in the docstrings that carry them:
+  they instruct whoever next touches the test, which is exactly what rule 2
+  keeps. ⚠️ **Caught before it shipped, and it is a global §3 defect not a style
+  one**: my first draft rewrote the file's existing box-drawing `── banner ──`
+  to `-- banner ----` and `§1.7` to `1.7`, which would have left the file
+  internally inconsistent for no reason. Restore `─` runs and `§`
+  before applying any bulk edit to a file that uses them. 📊 Gates: token
+  identity **5,003 tokens, 4 differ, all STRING**, each at a docstring position
+  with the non-docstring multiset identical; citation multiset unchanged both
+  ways; the non-regex markers checked separately and every drop traced to prose
+  I compressed whose content is in the record (Q1 24 to 21, §1.5 6 to 5, §1.7 3
+  to 2, H5 11 to 9, H6 8 to 6; 5,195, 26-to-32, 5302.75, 5306.5 and
+  `cap_exceeded` all unchanged); ruff `--no-cache` clean, `vale_changed` 0,
+  **458 passed** on `tests/signals`
+- `c6ffdd75` `options/feeds/nats_options_feed.py`, **71 over across 26 regions
+  to zero**, 23 blocks and 3 docstrings, 1,955 lines to 1,882. Three
+  measurements resolved to records that already hold them and became pointers:
+  745,552 option BBO messages against 74 trades over 90s
+  (`tasks/feed-lag-2026-08-21.md:293`), 140.7s of a 150s budget at the COMEX
+  reopen (`tasks/fix-plan-2026-08-20.md:503`), and the ~4,000 discarded
+  snapshots per product, which is **D236** and holds the per-product overflow
+  counts and the GC control in a better form than the comment did.
+  ⚠️ **THIRD delegating record of the wave, and the pattern is now confirmed
+  rather than anecdotal**: `tasks/gc-options-dark-2026-08-20.md:170` has a
+  source column naming `nats_options_feed.py:1132` for the 70 to 110s walk, so
+  that figure KEEPS its line here instead of becoming a citation loop. Unlike
+  the first two instances this one survives either way, because `:173`
+  re-derives it independently, but the check is what showed that.
+  🔑 **The marker sweep earned its keep here and it is the reusable half.** The
+  citation multiset came back unchanged in both directions, which would have
+  closed the file; the separate non-regex grep count showed `512*1024` and
+  `Phase B` going to zero, which sent me to
+  `docs/archive/nats-slow-consumer-sprint-plan.md`, whose Phase C item 2 is this
+  exact decision (pending limits set so a paused consumer "drops visibly rather
+  than implicitly"). The pending-buffer comment now carries the 500K-against-the
+  -nats-py-default derivation and points there. **A regex-clean citation diff is
+  not a clean survey.** The other drops all cleared: `WP1c` resolves in six
+  places including a test file named for it, `B1a`/`B1b` lost only duplicate
+  mentions inside the same regions, and `template 158` was a line-wrap artifact
+  I reflowed. 📊 Gates: token identity **7,771 tokens, 3 differ, all STRING**,
+  each at a docstring position with the non-docstring multiset identical; ruff
+  `--no-cache` clean; `vale_changed` 0 on this file (its one alert is the other
+  session's uncommitted `docs/signal-redesign-p7-phase.md`); **524 passed** on
+  `tests/options`
 
 
-**NEXT** `tests/signals/test_value_area_fade_candidates.py`: **74 lines over
-across 13 regions** (nine blocks, four docstrings; the two big ones are
-`block@517` 18 lines and `block@422` 15). Re-derive the list before starting,
-since the other session is committing to the same tree. ⚠️ **This is the first
-TEST file of the wave that is not a docstring move, so rule 6 binds and it
-changes the shape of the work**: in a test the NAME carries the intent, so a
-block explaining what an arm pins is a rename rather than a pointer. ⚠️ **Check
-each candidate name for inbound citations before renaming it.** D438 records
-two test names in `tests/ai/test_specialist_panel.py` cited as addresses in
-four other documents, which is why the numeric prose there was left for
-on-touch rather than renamed. ⚠️ `episodes/runner.py` 114/20 and
-`tests/episodes/test_episode_runner.py` 93/17 stay LATE: that is the other
-session's ground.
+**NEXT** `src/booksmart/ai/prompt_builder.py`: **70 lines over across 16
+regions**. Re-derive the list before starting, since the other session is
+committing to the same tree. ⚠️ **This file is the one the `skills/` live bind
+mount runs through**, so read `_load_skill` and `_build_skills_paths` before
+touching anything near them: AGENTS.md records that a missing path RAISES
+(`prompt_builder.py:361`, `:367`) and that the docstring there deliberately
+records why it stopped warning-and-returning-empty. That docstring is a rule-2
+keep, not history, whatever its length. ⚠️ Its likely citations are `WP3`, the
+`-draft.yaml` / `-default.yaml` template resolution and **D246**, which is the
+decision that deleted the two `-default` copies; check D246 carries the
+substance before collapsing anything that cites it. ⚠️ `episodes/runner.py`
+114/20 and `tests/episodes/test_episode_runner.py` 93/17 stay LATE: that is the
+other session's ground.
 
-**Backlog after `de7652d8`, re-derived rather than differenced: 386 files /
-5,646 lines over** (excluding `docs/`, `frontend/`, `graphify-out/`). Worst
-first, LATE pair omitted: `tests/signals/test_value_area_fade_candidates.py`
-74/13, `options/feeds/nats_options_feed.py` 71/26, `ai/prompt_builder.py`
-70/16, `alembic/versions/0037_minute_bars_opening_edge.py` 70/2,
-`signals/geometry.py` 68/9, `tests/heatmap/test_sampler.py` 65/14,
-`backfill/orchestrator.py` 63/12, `episodes/detectors/stop_run_reclaim.py`
-62/9, `indicators/delta/tracker.py` 61/14.
+**Backlog after `c6ffdd75`, re-derived rather than differenced: 383 files /
+5,491 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
+Worst first, LATE pair omitted: `ai/prompt_builder.py` 70/16,
+`alembic/versions/0037_minute_bars_opening_edge.py` 70/2, `signals/geometry.py`
+68/9, `tests/heatmap/test_sampler.py` 65/14, `backfill/orchestrator.py` 63/12,
+`episodes/detectors/stop_run_reclaim.py` 62/9, `indicators/delta/tracker.py`
+61/14, `tests/test_es_nq_products.py` 59/5, `tests/heatmap/test_store_wiring.py`
+57/11, `journal/positions.py` 56/1, `websocket/serializers.py` 54/12.
+
+⚠️ **`journal/positions.py` is 56 over in ONE region and
+`alembic/versions/0037_minute_bars_opening_edge.py` is 70 over in two, so
+neither is a sweep**: a single 71-line docstring is one editorial judgement
+about what the file is for, and the alembic pair sit in a migration, which is
+the one place AGENTS.md says accumulates by design. Take them deliberately, not
+in a batch with the rest.
 
 **Retired NEXT, kept for the delegating-record hazard.** It read:
 `options/engine.py`, 77 over across 27 regions. See its DONE entry for the two
