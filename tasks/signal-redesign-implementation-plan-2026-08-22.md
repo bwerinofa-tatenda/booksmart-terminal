@@ -7336,3 +7336,99 @@ not the check it is written to be.
 7. Council review on the whole close, and it reviews a LIVE emission path
    rather than a dormant one, which is the highest blast radius this plan
    reaches; findings filed before anything else happens.
+
+---
+
+## C3 progress (D454 major), 2026-08-27
+
+STATUS: ✅ **C3 IS CLOSED. Red-first, green, and the mutation pass run to 6 of 6
+dead.** The next fix is C4.
+
+DONE, each line with its sha:
+
+| sha | what |
+|---|---|
+| `55533a4c` | **red**, four arms, two of them declared controls |
+| `56b1af44` | **green**: `_FUTURE_TOLERANCE_S` as the floor on the confirming side |
+| `49d7ad2e` | placement fix, the constant moved out from under someone else's comment |
+
+**The defect, stated once so a resume does not re-derive it.**
+`BiasLedger._fresh_confirmation`'s eligibility filter was upper-bound only, so a
+contribution stamped in the FUTURE of the instant being scored was admitted and
+confirmed it. Its own docstring argued that no floor was needed, on the ground
+that a negative age is below any window, which is the defect written down as a
+design note. The other limb points the same way: `decayed` floors its own age at
+zero, so a future-stamped contribution scores its FULL weight at every instant
+from the decision until its own stamp arrives, and the window admitted it at
+every one of them. One bad stamp satisfied both limbs, repeatedly, and an arm is
+irreversible.
+
+🔑 **The red asserts `conviction_met is True` on purpose.** That is what says the
+refusal came from the freshness limb rather than from a case that happened to
+score low, and it is the same shape as C1's threshold-at-0.04 red.
+
+**The mutation pass applied 6 mutants; all 6 are dead.**
+
+| # | mutant | result |
+|---|---|---|
+| M1 | the floor removed entirely, back to `c.weight > 0` alone | KILLED, 2 arms |
+| M2 | `>=` to `>`, so the floor turns strict at the tolerance | KILLED by the boundary CONTROL alone |
+| M3 | sign flip, `>= _FUTURE_TOLERANCE_S` | KILLED, 10 arms |
+| M4 | the floor applied to `against` as well | KILLED by the asymmetry CONTROL alone |
+| M5 | the constant widened, 2.0 to 60.0 | KILLED, 2 arms |
+| M6 | the constant collapsed, 2.0 to 0.0 | KILLED by the boundary CONTROL |
+
+🔑 **Both declared CONTROLS proved load-bearing, and that is the answer to the
+"positive control can BE the defect" hazard rather than a coincidence.** M2 and
+M6 are killed by the tolerance control and by nothing else; M4 is killed by the
+asymmetry control and by nothing else. A control that no mutant needs is a
+control that pins nothing.
+
+DECIDED, so a resume does not re-litigate:
+
+1. **A module constant, not a `LedgerConfig` field and not a template key.** It
+   is not a per-product prior: it covers stamp ordering between detectors reading
+   two clocks, and the forward clamps that `reset` and `drain` apply. A config
+   field would be an `EpisodesTemplate` schema change hours before the deploy.
+2. **The floor is on the CONFIRMING side alone.** A contradiction whose stamp is
+   unreliable is still a disagreement, so `against` keeps the unfloored window.
+   Flooring both lists would let an older positive confirm past a guard that
+   blocks it today, which moves the change in the arming direction.
+3. **`decayed`'s own floor is left alone.** It cannot arm on its own, because the
+   gate needs both limbs and this closes the other, and moving the decay
+   arithmetic hours before the breaker is thrown buys nothing.
+4. **2.0 s is a stated prior**, generous against sub-second jitter and two orders
+   of magnitude under the 900 s window, so it cannot widen the limb it floors.
+   M5 and M6 are what make that a pinned range rather than a preference.
+
+**Gates, output shown at the time:** `tests/episodes` **357 passed**;
+`tests/signals/test_episode_emission.py` plus `tests/test_trigger_level_reaction.py`
+**39 passed**; `ruff check --no-cache` clean on both touched files;
+`scripts/vale_changed.py` 0 alerts.
+
+⚠️ **`49d7ad2e` exists because of a defect I introduced in the green and it is
+worth one line.** The new 3-line comment landed at the FOOT of the pre-existing
+5-line `_WEIGHT_FIELDS` comment, so five lines explaining the weight map sat
+directly above `_FUTURE_TOLERANCE_S`. The first fix moved my block ABOVE that
+comment, which made git represent the pre-existing five lines as re-added and
+`comment_budget` refused it. The working fix moves the constant to after the
+`_WEIGHT_FIELDS` dict, leaving the old comment as untouched context. **The gate
+scores added lines, so git's choice of diff representation decides which side of
+a move counts as added**, and the answer is to re-place the code rather than to
+reach for a `# budget:` pragma.
+
+OPEN: nothing in C3.
+
+NEXT: **C4, red-first, and it needs state that does not exist.** Track the last
+emitted confirmation stamp per side and require a strictly newer confirmation to
+arm again; process-local is sufficient. `LedgerConfig.max_emissions_per_session`
+is already 3 and is a different limb, so do not read C4 as met by it.
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/episodes/test_ledger.py -q --no-header
+```
+
+⚠️ **Unpushed at the time of writing: `c16f923f`, `356cfc0f`, `dd8cec10`,
+`258b58ba`, `96c2dfba`, `55533a4c`, `56b1af44`, `49d7ad2e`.** `origin/main` was
+last seen at `5fd0e3cb`; read it fresh and build the range from a pinned
+`git rev-parse HEAD`.
