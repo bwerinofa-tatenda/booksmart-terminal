@@ -691,7 +691,7 @@ class EpisodeRunner:
                 # The exchange stamp the decision was computed at, not the wall
                 # clock the processor stamps on the line. A line carries no
                 # episode id, so this is what joins it back to its row.
-                at=decision.at,
+                at=decision.at.isoformat(),
             )
         except Exception:
             logger.exception(
