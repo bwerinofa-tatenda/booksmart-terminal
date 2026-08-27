@@ -6,8 +6,9 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, step 3.7's forced-re-derive arm measured and committed. **It returns
-  a FAIL on S4** and a measured cause for it. 3.7's live arm stays handed back.
+- **LAST UPDATED:** 2026-08-27, the D440 remedy is RED and committed. The two arms that pin the
+  upload shape fail on the count and on the shape; the green half, the texture orientation swap, is
+  next. 3.7's live arm stays handed back.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -87,23 +88,38 @@
     settles the cause: the same 19.7 MB is 48.20 ms as 2,400 calls of 1 by 2048 and 15.20 ms as one
     call of 2400 by 2048, a **3.2x** ratio, so the bill is the call count. `scripts/heatFixture.mjs`
     extracted so the gate and the bench cannot drift on the wire layout.
-  - step 3.7's step-log entry, carrying the three instrument corrections, the control, and the
-    verdict. This commit.
-- **NEXT:** **batch the re-derive's book upload into one full-width `texSubImage2D`**, red first.
-  This is the remedy 3.7 measured, not a new idea: `engine/renderState.ts:87-89` uploads one column
-  per call as a 1-wide by 2048-tall strip, which is correct for a steady arrival at 0.20 ms and is
-  what the rebuild path then issues 2,400 times. The sibling metadata path in
-  `engine/HeatmapEngine.ts:377-387` already special-cases the rebuild into one full-width call, so
-  the pattern to copy is in the same class.
-  RED: an arm over the fake GL in `engine/uploadRange.test.ts`, which already records every upload,
-  asserting a full-ring rebuild issues **one** upload of `RING_CAPACITY` width rather than
-  `RING_CAPACITY` uploads of width 1. It fails today on the count.
+  - `f7e5a64a` step 3.7's step-log entry, carrying the three instrument corrections, the control, and
+    the verdict.
+  - `5bc6715d` **D440 allocated**, the texture-orientation swap, carrying both controls, the four
+    rejected alternatives, and the reversibility note that puts all four green edits in one commit.
+  - `49062f50` **D440 RED.** Arms 8 and 9 over the fake GL: a full-ring rebuild is one upload rather
+    than four, and one column is a contiguous texture row rather than a one-pixel-wide strip. Arm 8
+    fails on the count at 4 against 1, arm 9 on the shape at `xoffset 2, width 1` against
+    `yoffset 2, width TEX_ROWS`. The other 99 tests pass, typecheck rc=0, eslint rc=0.
+    `ColumnStaging` gains `book` as an S7 stub, allocated and unused, so the arms fail on their
+    assertions and not on compilation.
+- **NEXT:** **D440 GREEN, the texture orientation swap, and all four edits land in ONE commit**
+  because the shader and the upload disagree in between and the intermediate state renders garbage.
+  Red is `49062f50`; the arms it added say what green has to mean.
+  1. `engine/HeatmapEngine.ts`, the book texture: `integerTexture(gl, RING_CAPACITY, TEX_ROWS)`
+     becomes `integerTexture(gl, TEX_ROWS, RING_CAPACITY)`. The metadata texture is unchanged at
+     `(RING_CAPACITY, 1)`.
+  2. The same file's shader: `texelFetch(uBook, ivec2(col, row), 0)` becomes `ivec2(row, col)`.
+  3. `engine/renderState.ts`: `writeColumn` loses the upload and becomes a pure
+     `columnTreatment(slot): Treatment`. The upload moves up to the walk.
+  4. `engine/uploadRange.ts`: stage each column into `staging.book` at `slotIndex * texRows * 2`,
+     zero-filling a hole so the buffer is deterministic, then issue **one** `texSubImage2D`, full
+     texture when the range wraps or spans the ring and `(0, firstSlot, texRows, span)` otherwise.
+     The wrap test to mirror is the metadata path's own at `engine/HeatmapEngine.ts:377`.
+  Arms 1 to 7 of `uploadRange.test.ts` and the `renderState.test.ts` arms assert the old orientation
+  and are rewritten in the same commit. That is legitimate because the requirement changed, but say
+  so explicitly in the step log rather than letting it read as a green suite.
   Verify: `npx vitest run`, `npm run typecheck`, `npx eslint src/features/heatmap`,
   `npm run headless:heatmap`, then `npm run bench:heatmap` and paste the before and after. The
   control predicts the re-derive lands near 26 ms, so **re-run the bench rather than assuming the
   ratio carries**: one call is 15.20 ms median but 33.80 ms at its worst of 8, which is the whole
   budget on its own.
-  Allocate the `Dnnn` in `docs/work-inventory.md` immediately before the edit.
+  Then mutate every guard, including arms 8 and 9, and report each one.
   ⚠️ **Never `npm run build` on this tree**, at 3.7 or at any later step: `frontend/dist` is
   bind-mounted into the live caddy container on the public TLS edge and vite's default `outDir` is
   that mount, so a verification build publishes an unfinished dev route to the public edge. ⚠️ And
