@@ -4600,6 +4600,20 @@ DONE:
   passed, 27 skipped in 639.38s**, exit 0. `ruff check --no-cache` clean.
 - The arming ruling written to `tasks/operator-rulings.md` in the turn it was
   given, with the premise correction attached to it rather than left in a reply.
+  `d208c1b7`, which also carries the design block below and D434's suite figure.
+- ✅ **P7.1 DONE. `episodes/emission.py`: the payload and the budget.** Red
+  `c3ebb0bd`, green `f01eb4c2`, 6 arms passing. Two things came out of writing
+  it that the design block did not have. **The level ships from the CONFIRMING
+  contribution, not from the event that triggered the evaluation**: an event
+  carrying no weight still runs the gate, so the two are not always the same
+  episode and naming the wrong one puts the wrong number in front of a trader.
+  That dropped `event` from `build`'s signature altogether. And the rehydration
+  arm **needed a control**, because asserting an empty result also passes on an
+  empty table, a wrong instrument scope or a swallowed query error; the same
+  payload with `status: ACTIVE` is now saved and asserted to come back.
+- ⚠️ **The comment budget refused the first red commit**, on a 17-line module
+  docstring and a 4-line block. Recorded because it is the gate working as D429
+  intended rather than an obstacle: in a test the name carries the intent.
 
 ✅ **Precondition 4 re-checked 2026-08-27 00:42Z and it is INTACT and counting.**
 `docker ps` reads all three product containers at **Up 18 hours**, so none was
@@ -4669,6 +4683,55 @@ DECIDED (so a resume does not re-argue them):
 - **P7.4 is last on ordering grounds, not on preference.** A template edit ahead
   of its image crash-loops every process that starts after it. That is a measured
   incident on this repo, not a caution.
+
+**The delivery design, settled 2026-08-27 from the code rather than from the
+plan, because the plan does not specify a payload.** Every line here is a coding
+decision and therefore mine; the two wording items stay the operator's.
+
+- **The seam is the EVENT BUS, not a call.** `_feed_ledger` is synchronous and
+  lives in `episodes/`, while `save_signal` and `broadcast_signal` are async and
+  live in `signals/` and `telegram/`. Publishing a typed `EpisodeEmission` the
+  way `_broadcast` already publishes `EpisodeEvent` keeps the episode layer from
+  importing either one and keeps the async work off the detector path.
+- **New module `episodes/emission.py`**, because this is a new concern rather
+  than another branch in the ledger. It owns the event, the per-session budget,
+  and the episode-to-signal payload. It may import `signals/signal_code.py`,
+  which is a leaf; the direction matches `signals/repository.py`'s own note that
+  the lower layer never imports the higher one.
+- **The row carries no stop and no targets, so the payload must not invent
+  them.** `EpisodeEvent` has `level_price` and nothing else geometric, and P4's
+  finding 2 deferred the magnitude fields on purpose. The level ships as its own
+  labelled field, **never as `entry_price`**, so nothing in the message reads as
+  an entry instruction.
+- 🔑 **Two independent barriers keep an emission out of the live-signal
+  lifecycle, and one of them is asserted rather than incidental.**
+  `load_active_signals` rehydrates on `signal_type IN (LONG, SHORT)` **and**
+  `payload["status"] == "ACTIVE"`, so the payload carries **no `status` key** and
+  a test pins that it is not rehydrated. The second barrier is that it carries no
+  targets, which `_invalidate_opposing_active_signals` already skips
+  (`orchestrator.py:1195-1202`).
+- **The id is `EP` + the existing signal code**, e.g. `EP270826NY1`, built from
+  `build_signal_code` and `session_abbrev` rather than a second scheme. It cannot
+  collide with an orchestrator code, and P8 selects the whole population on the
+  prefix.
+- **The budget counter and the id sequence are ONE piece of state.** The nth
+  emission of a product-session is both the cap check and the sequence number.
+- **The cap is 3 per product per killzone session**, and the reasoning is what
+  matters rather than the number: it cannot be fitted, because D433 measured
+  **zero** emissions at the shipped threshold. It is a backstop against a
+  misfiring detector, and what it actually bounds is a **burst** - three messages
+  and then silence for the rest of that killzone. ⚠️ **The daily worst case is
+  therefore about 12 per product, not three**, and saying so is the point: a
+  sustained fault is what the kill switch is for, and a budget that pretended to
+  cover it would be the wrong instrument. It logs at WARNING when it binds,
+  because a silent cap and a quiet market look identical afterwards.
+- **It does NOT route through `_low_tier_broadcast_suppressed`.** That flag tunes
+  the AI signal tiers; letting it also gate episode emissions would make this
+  path's on/off depend on an unrelated switch, and this path has its own two.
+- **`confidence` is `LOW`**, which is the honest label while P5 has measured no
+  forward edge in this population, and the episode branch replaces the LOW tier
+  rider rather than printing it: that rider tells the reader to stop at the
+  trigger's invalidation, and there is no stop here to invalidate.
 
 OPEN:
 - Precondition 2 (deploy) and precondition 4 (a clean session) - both wall-clock,
