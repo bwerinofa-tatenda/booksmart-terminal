@@ -4570,15 +4570,33 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27, on P7.3 closing at `7da6c5ff`, 9 of 9 mutants killed.
-Telegram delivery is built and the message wording is shipped as a **proposal
-flagged for the operator** in the P7.3 entry below. NEXT is P7.4, the kill
-switch into `config/`, which is ⛔ **gated on the deploy** and therefore on the
-21:00Z-22:00Z window today. ⚠️ **A full-suite run is in flight against this
-tree, so do not mutate a source file until it returns**; task `b90loqwzf`,
-output under the session `tasks/` directory.
+LAST UPDATED: 2026-08-27 02:30Z. P7.3 closed at `7da6c5ff`, 9 of 9 mutants
+killed, and the full suite that gated it returned **7033 passed, 27 skipped,
+exit 0, in 707s** (task `b90loqwzf`). ✅ **The do-not-mutate hold on source
+files is LIFTED.** Telegram delivery is built and the message wording is shipped
+as a **proposal flagged for the operator** in the P7.3 entry below.
+
+🔑 **NEXT is P7.4a, and it is NOT deploy-gated. P7.4 splits in two and only the
+second half touches the live mount.** The NEXT block below carries the split and
+the measurement that settles it: `EpisodesTemplate` is already in the running
+image, but it carries no `emission_enabled` field, so the YAML key is what the
+old image would refuse - not the section. **P7.4a is `src/` only** (the field,
+the loader docstring, the `main.py` seam, deleting the `Settings` flag) and can
+land now; **P7.4b is the one-key YAML edit** and waits for the image.
 
 DONE:
+- ✅ **The P7.3 gate suite returned green: 7033 passed, 27 skipped, exit 0, in
+  707s** (task `b90loqwzf`, launched against `297ae325`). The hold it imposed on
+  source edits is lifted. `ruff check --no-cache` was clean tree-wide at the
+  same commit.
+- **Image lag recomputed 02:22Z from the Dockerfile-derived path list**, not
+  from any figure in this file: **50 commits** on
+  `alembic alembic.ini config Dockerfile pyproject.toml scripts skills src`
+  against 279 commits overall since the image was built. Recompute again at
+  21:00Z; it moves on every commit, and three sessions are committing.
+- **Precondition 4 re-checked 02:19Z and INTACT.** All three product containers
+  still carry `Created 2026-08-26T06:25:23Z`, inside the qualifying session that
+  opened 22:00Z; nothing has been recreated.
 - The four preconditions measured 2026-08-26 11:40Z and re-measured 12:46Z: 1
   and 3 met, 2 and 4 not, neither fixable by code.
 - The 21:00Z-22:00Z deploy window of 2026-08-26 closed unused. Recorded in the
@@ -4828,6 +4846,45 @@ ordering hazard comes last.
   live bind mount: writing an `episodes:` block ahead of its image is the exact
   shape of the 2026-08-14 incident. P4 found this and shipped every prior as a
   dataclass default for the same reason.
+
+  🔑 **SPLIT IN TWO on 2026-08-27 02:30Z, and the split is measured rather than
+  reasoned. Only the second half is deploy-gated, so the first half is reachable
+  now and the phase does not idle 18 hours waiting on a window.** The bullet
+  above collapses two different refusals into one. What P4 shipped, and what is
+  therefore already baked into the running image (built `2026-08-26T06:24:58Z`,
+  well after P4 landed), is `EpisodesTemplate` **as a section** - so an
+  `episodes:` block no longer trips the unknown-SECTION refusal at all. What it
+  does not carry is an `emission_enabled` **field**, and the parser refuses an
+  unknown key inside a known section just as hard. So the hazard is the one
+  KEY, not the block.
+
+  - **P7.4a - `src/` only, not gated.** `EpisodesTemplate.emission_enabled:
+    bool | None = None`; `LedgerConfig.emission_enabled: bool = False`;
+    `load_episodes_config` picks both up with no new code, since it already maps
+    every `LedgerConfig` field generically, but its docstring says the breaker
+    is a `Settings` field *for exactly that reason* and becomes wrong here;
+    `main.py:2519`'s `lambda: settings.episode_emission_enabled` becomes
+    `lambda: bias_ledger.config.emission_enabled`, which is the move that line's
+    own comment was written to absorb; and `Settings.episode_emission_enabled`
+    is **deleted**, per replace-don't-accumulate.
+  - **P7.4b - one key in `config/templates/gc-default.yaml`**, after the image
+    carrying 4a is live. This is also P7.5's arming action, so the two collapse
+    into one edit plus a restart.
+
+  ✅ **Deleting the `Settings` field needs no `.env.prod` write and breaks no
+  running process, measured 02:25Z**: a redacted grep of `.env.prod` for
+  `EPISODE` returns **nothing**, and `EPISODE*` matches **zero** names in
+  `booksmart-booksmart-1`'s environment. The flag has only ever been its
+  dataclass default. Its only reader is `main.py:2519`.
+
+  ⚠️ **What 4a does NOT buy, stated plainly so nobody claims more for it.** The
+  `config/` home moves the arming cost from a container **recreate** to a
+  **restart**, and no further. Both `LedgerConfig` and the template are read once
+  at construction and cached for the life of the process, which is the standing
+  live-mount trap in AGENTS.md, not something 4a introduces. Reading the file per
+  evaluation to get a zero-restart switch is deliberately **not** done: that puts
+  a filesystem read on the evaluation path, and the no-restart tier is the
+  `runtime_triggers` option DE-24 already has on its row.
 - **P7.5 - arm GC** at 0.60 unchanged and watch one full session (DE-16).
 
 📌 **The deploy is still the operator's window and still gates the arming, not
