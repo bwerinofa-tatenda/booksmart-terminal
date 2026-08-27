@@ -5,8 +5,8 @@ committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py`, `main.py`,
 `ai/specialists/fusion.py`, `config.py`, `websocket/server.py`,
 `tests/ai/test_fusion_flow_collapse.py`, `heatmap/sampler.py`,
-`websocket/history_api.py`, `feeds/nats_feed.py`, `signals/repository.py`
-and `signals/emission.py` are finished,
+`websocket/history_api.py`, `feeds/nats_feed.py`, `signals/repository.py`,
+`signals/emission.py` and `signals/construction.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -521,24 +521,54 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   confirmed at the module docstring position, `vale_changed` clean on my lines**
   (one alert remained and it is in the other session's file).
 
-**NEXT** `signals/construction.py`: **87 lines over across 17 regions in 2,027
-lines**. It is the widest spread in the wave so far - 13 comment blocks and 3
-docstrings, most only a line or two over - so the yield per edit is low and the
-count is what makes it worth doing. The heavy ones are `blo@1937:22`,
-`blo@1005:16`, `doc@902:22`, `doc@235:21` and `doc@1:27`; re-derive the list
-before starting, since `emission.py` and this file are both Plan 4 surfaces and
-the other session is committing to the same tree.
+- `c38fe51c` `signals/construction.py`: **17 regions and 87 lines over go to
+  zero**, 2,027 lines to 1,939. The widest spread in the wave, 13 comment blocks
+  and 3 docstrings, and most of it was `tasks/archetype-construction-build-sheet.md`
+  transcribed inline: the recipe tables, the H5 to H9 gate wording and the §1.5
+  stop contract. Each site now cites its section.
+  🧾 **Two arguments had no record and were MOVED, per rule 4's second clause.**
+  The P4 void scan runs from `entry_reference` rather than `stop_reference`, and
+  the case for that rests on a producer invariant in `level_reaction.py:1040` and
+  `:715-718` that nothing in `construction.py` validates; the proof, the earlier
+  premise it refutes (*the added intervals sit inside the retrace*, which is false
+  in general) and the -0.5 against 0.0 divergence the 2026-08-05 review built are
+  now their own section in `tasks/va-trigger-state-2026-08-05.md`. The OPT.2
+  route-1 constraints point at P1.3 of
+  `tasks/signal-redesign-implementation-plan-2026-08-22.md`, which already carries
+  them, so that one needed no write.
+  ⚠️ **A separator line counts toward its block.** `# ── H6 stop anchor ──` and
+  `# ── H7 void ──` are not headers to the parser: only a line of CODE ends a
+  block, so each separator plus its three comment lines is one 4-line block. Both
+  had to lose a line rather than the separator.
+  ⚠️ **The citation diff showed `S3` falling 10 to 6 and it was CORRECT.** `S3` is
+  a live recipe identifier here (`_S3`, `RECIPE_S3`), not a register id; what
+  dropped was repeated prose mentions inside the collapsed P4 block, and the
+  argument that used them is recorded seven times in the file it moved to. Same
+  shape as the `S42` prompt on `emission.py`.
+  📊 **Gates: ruff `--no-cache` clean, `comment_budget` 0 regions, 836 passed and
+  3 skipped on `-k "construction or signal"`, `vale_changed` clean on my lines**
+  (the one remaining alert is the other session's file). **Token identity 9,777
+  tokens with 3 differing, all STRING**, each confirmed at an AST docstring
+  position, and the 469 non-docstring string constants are identical as a
+  multiset.
 
-🔑 **Its build sheet is `tasks/archetype-construction-build-sheet.md`, tracked,
-and §1.3 is the mode matrix `emission.py` just collapsed onto.** Expect the same
-shape: recipe tables and the legacy/shadow/enforce contract transcribed inline.
-Point at the sheet; move anything the sheet does not carry into its §1.3b-style
-rationale rather than deleting it.
+**NEXT** `ai/mech_directive.py`: **80 lines over across 10 regions in 1,163
+lines**, the inverse shape of `construction.py` - few regions, each large. The
+heavy ones are blocks at 18, 18, 16 and 15 lines plus a 27-line module docstring;
+re-derive the list before starting, since the other session is committing to the
+same tree.
 
-**Then, in order:** `ai/mech_directive.py` 80/10 (1,163 lines, blocks at 18, 18,
-16, 15 and a 27-line module docstring), `options/engine.py` 77/27. ⚠️
-`episodes/runner.py` 116/21 and `tests/episodes/test_episode_runner.py` 91/17
-stay LATE: that is the other session's ground.
+🔑 **Its record is the mech sprint decision log, `docs/mech-sprint-decision-log.md`
+(D1 to D32), and the memory `mech-directive-inputs-are-llm-output.md` names the
+one fact a reader most needs: R1 to R8 are predicates over LLM-fed `_fstate`, so
+the module is not the pure-mechanical path its name suggests.** Check that fact
+survives the collapse rather than being cut as prose. ⚠️ `docs/` is gitignored, so
+if anything has to be MOVED there it needs a `!docs/...` line in `.gitignore` in
+the same commit; prefer a `tasks/` sheet if one owns the surface.
+
+**Then:** `options/engine.py` 77/27. ⚠️ `episodes/runner.py` 116/21 and
+`tests/episodes/test_episode_runner.py` 91/17 stay LATE: that is the other
+session's ground.
 
 **Retired NEXT, kept for the rule-4 hazard note, which held.** It read:
 `signals/repository.py`, 100 over across 18 regions, whose only citation was
