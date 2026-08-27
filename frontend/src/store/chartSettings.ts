@@ -27,7 +27,7 @@ export const CHART_DEFAULTS: ProductChartSettings = {
   type: 'candles',
   cursor: 'cross',
   wheel: 'zoom',
-  markerInfo: false,
+  markerInfo: true,
 };
 const DEFAULTS = CHART_DEFAULTS;
 
@@ -38,6 +38,12 @@ const WHEEL_MODES: readonly WheelMode[] = ['zoom', 'pan'];
 
 function pick<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
   return allowed.includes(v as T) ? (v as T) : fallback;
+}
+
+/** `pick` allowlists string enums, so a boolean field is not defended by it. A
+ *  truthiness test would let `"no"` through as ON; only `false` turns this off. */
+function bool(v: unknown, fallback: boolean): boolean {
+  return typeof v === 'boolean' ? v : fallback;
 }
 
 /**
@@ -54,7 +60,7 @@ export function withChartDefaults(partial?: Partial<ProductChartSettings>): Prod
     type: pick(p.type, CHART_TYPES, CHART_DEFAULTS.type),
     cursor: pick(p.cursor, CURSOR_MODES, CHART_DEFAULTS.cursor),
     wheel: pick(p.wheel, WHEEL_MODES, CHART_DEFAULTS.wheel),
-    markerInfo: false,
+    markerInfo: bool(p.markerInfo, CHART_DEFAULTS.markerInfo),
   };
 }
 

@@ -11,7 +11,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Crosshair, MousePointer2, MoveHorizontal, SlidersHorizontal, ZoomIn } from 'lucide-react';
+import { Crosshair, Info, MousePointer2, MoveHorizontal, SlidersHorizontal, ZoomIn } from 'lucide-react';
 import { Seg, type SegOption } from '../../components/Seg';
 import { Popover } from '../../components/Popover';
 import { CHART_DEFAULTS, useChartSettingsStore, type ChartTf, type ChartType, type CursorMode, type WheelMode } from '../../store/chartSettings';
@@ -95,6 +95,20 @@ export function ChartToolbar({ controller, product, decimals }: ChartToolbarProp
         value={chart.cursor}
         onChange={(v) => setChart(product, { cursor: v })}
       />
+      {/* A boolean, so a pressed icon button rather than a two-option Seg (MH5). It
+          sits with the cursor control because it is pointer behaviour, not a tool. */}
+      <div className="seg tf" role="group" aria-label="Marker info">
+        <button
+          type="button"
+          aria-pressed={chart.markerInfo}
+          title="Marker info on hover"
+          onClick={() => {
+            setChart(product, { markerInfo: !chart.markerInfo });
+          }}
+        >
+          <Info size={12} strokeWidth={1.6} />
+        </button>
+      </div>
       <ChartDrawTools product={product} />
       <Seg
         className="tf"
