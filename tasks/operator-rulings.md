@@ -2288,3 +2288,45 @@ testing but was still not requested.
 **Destination:** here; `tasks/heatmap-phase-3-2026-08-27.md`, whose NEXT block carries the dispatch
 with its report path, the commit under review and the scope, per the standing rule that a running
 agent is the one kind of state a resume cannot rebuild.
+
+---
+
+## 2026-08-27, afternoon - push is SUSPENDED by rule, and this one is a ruling
+
+⛔ **Operator, mid-turn and verbatim:** *"you wont be able to push for a while until I get back to
+you"*.
+
+🔴 **This is the NINTH transition of the push state and the FIRST set by an operator rule rather
+than by the GitHub-login outage.** Every earlier entry in this register describes a transport
+failure: the remote belongs to `bwerinofa-tatenda`, the active `gh` account is `tatenda-dev`, and
+GitHub answers a private repo it cannot authenticate for with a 404. This one is different in kind,
+and the difference is the whole reason it needs its own entry.
+
+🔑 **So a working remote is NOT permission.** Do not test this state with `git fetch origin`, and do
+not read an `rc=0` from it as the hold having lifted. Under the six transport outages the command
+was the authority and the message was the hint; here that is reversed. **The removal trigger is the
+operator saying so and nothing else**, which is what *"until I get back to you"* states.
+
+⚠️ **Keep the three states apart, because they collapse into one another** and this entry is the
+reason the distinction now matters rather than being pedantry: suspended as a RULE, lifted, and down
+because the TRANSPORT is broken with the operator restoring it. Only the second means push.
+
+📌 **What does not change.** The commit cadence is untouched: work still closes as a path-scoped
+local commit on `main` the moment it is reviewed and complete, per the standing instruction. The
+backlog accumulates and the first push after the lift carries every session's work on this tree, so
+count and read the range before firing, and use the pinned-sha form
+(`git push origin <sha>:main`, never `HEAD:main`).
+
+🔑 **It arrived roughly seven hours after the eighth transition restored push, which is the shortest
+cycle of the nine.** Five of the nine have lasted under a day. Treat either state as perishable
+inside a single session rather than as something established at session start.
+
+⚠️ **`gh auth switch -u bwerinofa-tatenda` remains DECLINED**, unchanged by this suspension as it was
+unchanged by the lift before it. The 2026-08-26 evening entry settles the decision, and it survives
+every flip of the state. It would also be beside the point here: the workaround addresses a
+credential, and nothing about a credential answers an operator hold.
+
+**Destination:** here; the memory `feedback-commit-and-push-each-task.md`, which indexes the state
+and is already updated;
+`tasks/signal-redesign-implementation-plan-2026-08-22.md`, whose P7 progress block records the
+unpushed backlog it is holding.
