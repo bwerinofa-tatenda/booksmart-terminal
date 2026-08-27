@@ -334,6 +334,26 @@ class TestAbsorptionEventSerializer:
         assert result["threshold_used"] == 400
         assert result["price_impact"] == 0.10
 
+    def test_serialize_absorption_carries_the_episode_close(self):
+        # `timestamp` is when the detector finalised the candidate, not when the tape
+        # made it, so the chart cannot anchor a square without this field (D456).
+        event = AbsorptionEvent(
+            instrument="GCM5",
+            timestamp=datetime(2025, 3, 30, 10, 19, 30),
+            price_level=3050.0,
+            volume=500,
+            side=Side.BUY,
+            time_window_ms=5000,
+            aggressor_trades=25,
+            first_trade_time=datetime(2025, 3, 30, 10, 15, 25),
+            last_trade_time=datetime(2025, 3, 30, 10, 15, 50),
+            detection_method="AUTO",
+        )
+        result = serialize(event)
+
+        assert result["last_trade_time"] == "2025-03-30T10:15:50"
+        assert result["timestamp"] == "2025-03-30T10:19:30"
+
 
 class TestLiquidityMarkerEventSerializer:
     def test_serialize_liquidity_marker_event(self):

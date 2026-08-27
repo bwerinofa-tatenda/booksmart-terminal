@@ -80,6 +80,11 @@ declare global {
        *  that silently landed at 0. */
       tradesNewestTs: number | null;
       absorption: number;
+      /** D456 - newest absorption ANCHOR, or null on an empty ring. Same reason as
+       *  `tradesNewestTs`: the anchor is `last_trade_time`, an ISO string outside
+       *  EPOCH_FIELDS, so the count alone cannot tell a parsed row from one that fell
+       *  back to the detector stamp. */
+      absorptionNewestTs: number | null;
       sweeps: number;
       markers: number;
       reactions: number;
@@ -727,6 +732,7 @@ export function useOverlayData(
         trades: dataRef.current.trades.length,
         tradesNewestTs: dataRef.current.trades.at(-1)?.ts ?? null,
         absorption: dataRef.current.absorption.length,
+        absorptionNewestTs: dataRef.current.absorption.at(-1)?.ts ?? null,
         sweeps: dataRef.current.sweeps.length,
         markers: dataRef.current.markers.length,
         reactions: dataRef.current.reactions.length,

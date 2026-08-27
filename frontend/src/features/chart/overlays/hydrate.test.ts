@@ -45,6 +45,79 @@ describe('applyOverlayHistory - the trades domain claims no threshold', () => {
   });
 });
 
+describe('applyOverlayHistory - the absorption square anchors on the tape (D456)', () => {
+  const ISO = (epoch: number) => new Date(epoch * 1000).toISOString();
+
+  it('anchors an absorption pin on `last_trade_time`, not on the detector stamp', () => {
+    // `timestamp` is when `_scan_deadlines` finalised the candidate, which trails the last
+    // print by a median of 116 s on ES and by up to 1.8 h on three of four contracts. The
+    // field is NOT in EPOCH_FIELDS, so it arrives as an ISO string and stays one.
+    const data = createOverlayData();
+    const applied = applyOverlayHistory(
+      data,
+      'absorption',
+      reply([
+        {
+          timestamp: 1_756_103_600,
+          last_trade_time: ISO(1_756_100_000),
+          price_level: 2650.4,
+          volume: 500,
+          side: 'SELL',
+        },
+      ]),
+      0.1,
+      session,
+    );
+
+    expect(applied).toBe(true);
+    expect(data.absorption.map((p) => p.ts)).toEqual([1_756_100_000]);
+  });
+
+  it('falls back to `timestamp` when the column is null', () => {
+    // Nullable in the schema and null in 0 of 1,448 persisted rows, so this arm guards the
+    // type rather than the data. Dropping the pin instead would lose the square outright.
+    const data = createOverlayData();
+    const applied = applyOverlayHistory(
+      data,
+      'absorption',
+      reply([
+        { timestamp: 1_756_103_600, last_trade_time: null, price_level: 2650.4, volume: 500, side: 'SELL' },
+      ]),
+      0.1,
+      session,
+    );
+
+    expect(applied).toBe(true);
+    expect(data.absorption.map((p) => p.ts)).toEqual([1_756_103_600]);
+  });
+
+  it('leaves the sweep diamond on `timestamp` even when the row carries the new field', () => {
+    // Both domains share `applyEventPins`, and the sweep control measured no scan lag worth
+    // correcting (ES p50 1.58 s against absorption's 116.33 s). The branch is on the domain
+    // key rather than on which field is present, so putting `last_trade_time` on the sweep
+    // wire later cannot move the diamond as a side effect.
+    const data = createOverlayData();
+    const applied = applyOverlayHistory(
+      data,
+      'sweeps',
+      reply([
+        {
+          timestamp: 1_756_103_600,
+          last_trade_time: ISO(1_756_100_000),
+          price_level: 2651.4,
+          volume: 700,
+          side: 'BUY',
+        },
+      ]),
+      0.1,
+      session,
+    );
+
+    expect(applied).toBe(true);
+    expect(data.sweeps.map((p) => p.ts)).toEqual([1_756_103_600]);
+  });
+});
+
 describe('applyOverlayHistory - a reactions page that draws nothing still changed something', () => {
   it('reports a change when every row is housekeeping but the shading moved', () => {
     // The return value is the domain's own did-anything-change flag, and the caller ORs it

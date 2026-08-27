@@ -1389,6 +1389,27 @@ describe('overlay hydrate — the raw tape below the alert gate (D383)', () => {
     expect(useOverlayFloorsStore.getState().byProduct.gc?.largeTrades).toBeUndefined();
   });
 
+  it('anchors a live ABSORPTION frame on its ISO `last_trade_time` (D456)', async () => {
+    const { ds, emit } = makeDataSource();
+    await mounted(ds);
+
+    // The live path has the same blind spot the tape ring has: `last_trade_time` is not in
+    // the worker's EPOCH_FIELDS, so `finiteNumber` reads it as null and the square silently
+    // keeps the detector stamp. Live and hydrate would then agree by both being wrong.
+    act(() => {
+      emit('gc', 'ABSORPTION', {
+        eventType: 'ABSORPTION',
+        timestamp: T0 + 1200,
+        last_trade_time: ISO(T0 + 900),
+        price_level: 2650,
+        volume: 500,
+        side: 'SELL',
+      });
+    });
+    expect(probe()?.absorption).toBe(1);
+    expect(probe()?.absorptionNewestTs).toBe(T0 + 900);
+  });
+
   it('clears the tape ring on a product switch', async () => {
     const { ds, setSeries } = makeDataSource();
     stageOneEach(setSeries, T0 + 600);
