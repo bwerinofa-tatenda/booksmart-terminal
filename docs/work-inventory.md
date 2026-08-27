@@ -2433,8 +2433,11 @@ Every field below already exists on the wire types in `overlays/data.ts`; nothin
 | Sub-gate print (`trades` ring, D383) | `--bull`/`--bear` | `BUY` / `SELL` | same | same |
 | Absorption pin (`EventPinLive`) | side | `ABSORPTION BUY` / `ABSORPTION SELL` | `{volume} contracts @ {price}` | same |
 | Sweep pin (`EventPinLive`) | side | `SWEEP BUY` / `SWEEP SELL` | same | same |
-| Reaction pin (`ReactionPinLive`) | `--warn` | `LEVEL REACTION` | `@ {price}` | same |
+| Reaction pin (`ReactionPinLive`) | by outcome | `{ROLE} {OUTCOME}` | `Tier {tier} @ {price}` | same |
 | Signal pin (`SignalPinLive`) | `--bull`/`--bear` | `SIGNAL LONG` / `SIGNAL SHORT` | `@ {price}` | same |
+
+The reaction row is expanded in MH3b below; it was the one mark whose card said the same thing about
+every instance of it, and the operator caught that on the specimen sheet.
 
 ⚖️ **FILLED: `LARGE BUY` versus plain `BUY` is the discriminator between the two trade rings, and it is
 load-bearing rather than cosmetic.** `largeTrades` holds prints that cleared the backend alert gate and
@@ -2446,6 +2449,64 @@ not tell an alert-grade print from one they surfaced themselves by lowering a fi
 keeps invalidated calls on the chart at reduced alpha precisely so the chart stays the record of what was
 called and how it resolved; the card has to carry that or hovering a dimmed arrow says nothing about why
 it is dim.
+
+#### Naming which reaction a reaction pin is (MH3b)
+
+Operator caveat, 2026-08-27, raised against the specimen sheet: *"there are markers like level reaction
+where each marker is not quite the same: I want to know which reaction each reaction marker is"*. Correct,
+and the monitor's own docstring says so first: *"A big resting block being tested is not one event: it is
+six different events that look identical on a price chart until the order flow around the touch is read"*
+(`indicators/liquidity/level_reaction.py:3-5`).
+
+**The discriminator is already on both wires and is thrown away at the pin constructor.** The live
+serializer emits `tier`, `kind` (the role), `state`, `prev_state`, `outcome` and `naked`
+(`websocket/serializers.py:708-719`), and the history normalizer emits the same set minus `prev_state`,
+which it documents as not persisted (`websocket/history_api.py:408-424`). Both frontend producers then
+build `{ ts, price }` and drop the rest: `useOverlayData.ts:476` and `hydrate.ts:279`. Both already read
+`ev.naked` off the same row two lines earlier, so nothing needs fetching and no wire changes.
+
+| `state` | Label today | Accent | Reading |
+|---|---|---|---|
+| `S1_CONFIRMED` | `HELD` | direction | rejection: the level did its job |
+| `S2_CONFIRMED` | `BROKEN` | direction | acceptance beyond the level |
+| `S3_CONFIRMED` | `TRAP` | direction | a break that reversed, so it reads as a hold |
+| `S4_BALANCE` | `BALANCE` | neutral | two-sided, no resolution |
+| `S5_WATCH` | `WATCH` | neutral | the grind case |
+| `S6_PHANTOM` | `PHANTOM` | muted | the size left before it was tested |
+| `NAKED_HOLD` / `NAKED_BREAK` | raw enum string | direction | Tier-C hi/lo touch, no resting block |
+| `VALUE_REJECT_CONFIRMED` / `VALUE_BREAK` | raw enum string | direction | VAH/VAL edge (P4) |
+| `APPROACH`, `TEST`, `REVERSAL_WATCH`, `BREAK_TEST` | the state verbatim | `--warn` | in progress, no outcome yet |
+
+⚖️ **FILLED: reuse `reactionBadge` (`features/structure/levelReactions.ts:40-60`), do not fork a second
+label map.** It is shipped, it already pins HELD/BROKEN/TRAP/BALANCE/WATCH/PHANTOM, and the STRUCT
+reactions detail renders off it. Two maps for one vocabulary drift, and this is the same file the
+detail-matrix row headers read.
+
+⚖️ **FILLED: `reactionBadge` gains the four cases it is missing, and that is a live defect the hover card
+merely exposes.** `NAKED_HOLD`, `NAKED_BREAK`, `VALUE_REJECT_CONFIRMED` and `VALUE_BREAK` are terminal
+states that fall to `default:` today and render as raw uppercase enum strings, on the STRUCT page as well
+as on any new consumer. Proposed: `HELD` and `BROKEN` for the naked pair with `naked` as the detail
+qualifier, `REJECTED` and `BROKEN` for the value pair with `value edge` as the qualifier. Labels are text
+a human reads, so these four words are the operator's to change.
+
+⚖️ **FILLED: the accent is the direction the reaction implies, not the badge variant.** `reactionBadge`
+returns `bull` for `S1_CONFIRMED` whatever the role, which is right on the STRUCT page because the row is
+already labelled by level. On a card floating alone over the chart it is a directional lie: a green
+`RESISTANCE HELD` says up when the event means down. Derive it instead, one line, from two fields already
+on the wire: a hold is `state in {S1_CONFIRMED, S3_CONFIRMED, NAKED_HOLD, VALUE_REJECT_CONFIRMED}`, and
+`bullish = (kind === 'support') === hold`. `S4`, `S5`, `S6` and every non-terminal have no direction and
+stay neutral. Same failure class as MH4's `lastSide`, and it gets the same treatment.
+
+**The `S3_CONFIRMED` row is the one to check first.** A trap is a break that reversed, so it colours like
+a hold while its label says TRAP. That is the correct read and it is the least obvious one in the table.
+
+Two constraints on the implementation, both measured above rather than assumed:
+
+- **The card must not use `prev_state`.** It is live-only; a hydrated pin has no such field, so any card
+  built on it would render one way on a fresh load and another way after a reconnect.
+- **Non-terminal transitions are drawn.** Neither producer filters on `state`, so `APPROACH`, `TEST`,
+  `REVERSAL_WATCH` and `BREAK_TEST` are already flag-triangles on the chart alongside the outcomes. The
+  card has to name them as in-progress rather than fall through to an outcome label.
 
 #### The aggregate card: stack/pull clusters (MH4)
 
