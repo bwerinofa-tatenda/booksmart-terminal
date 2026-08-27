@@ -88,6 +88,23 @@ returned 0. So the exclusion catches the two classes it was widened for and stil
 adjudication prose governed. A one-way check would have passed on a glob that silently excluded
 everything.
 
+⚠️ **Re-verified 2026-08-27 at the P7 council, because the widening added a `fable` arm that the
+first check never exercised.** Those three probes covered `-phase` and `-codex-gate`; the `-fable`
+arm was added in the same commit and matched nothing that was ever tested, which is the precise
+failure the paragraph above warns about, one arm deeper. The same bad line, written to the three
+names the council actually produces:
+
+| probe | alerts | governed? |
+|---|---|---|
+| `docs/zzprobe-p7-council-fable.md` | 0 | no, exempt |
+| `docs/zzprobe-p7-council-codex.md` | 0 | no, exempt |
+| `docs/zzprobe-p7-council-consolidated.md` | 5 | yes |
+
+So the `fable` arm does match, both agent legs are exempt, and the adjudication I write about them is
+still linted. The five alerts on the third are two `BookSmart.EnDash`, two `Google.EmDash` and one
+`Google.Latin`, which is the whole of the bad line being caught rather than a partial match. Probes
+deleted after measuring.
+
 ⚠️ **Measured 2026-08-21: Vale cannot read five of the nine files in `.claude/agents/`, so tier C's
 coverage of that directory is four ninths in practice.** Vale parses a Markdown file's YAML
 frontmatter, and an unquoted `description:` value containing a colon followed by a space is invalid
