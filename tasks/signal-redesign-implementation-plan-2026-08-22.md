@@ -4570,8 +4570,8 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27, on the P7.1 guard breach, its fix at `428ee390`, and
-the P7.2 seam that breach settled.
+LAST UPDATED: 2026-08-27, on P7.2a landing green and mutation-clean at
+`3151af86`. NEXT is P7.2b, the delivery handler that persists.
 
 DONE:
 - The four preconditions measured 2026-08-26 11:40Z and re-measured 12:46Z: 1
@@ -4633,6 +4633,25 @@ DONE:
   row. `signals` may import `episodes`, so the decision still travels in the
   direction the guard leaves open. **Allowlisting `signals.signal_code` would
   have kept the module in the wrong package and spent the guard to do it.**
+- ✅ **P7.2a DONE. The runner publishes `EpisodeArmed`.** Red `f30de076`, green
+  `f96938a4`, mutation `3151af86`. 336 passing across `tests/episodes`,
+  `ruff --no-cache` clean tree-wide. The event carries the instrument, the
+  decision whole and the changelog the ledger already computed; the runner
+  builds no payload and names no delivery type, so the import guard is
+  untouched and only `_SANCTIONED_PUBLISH` moves, one entry to two. Gated on
+  `decision.emit` rather than on the breaker, because `emit` already folds the
+  breaker in with both limbs.
+- ⚠️ **The mutation pass found two survivors and both were real, so the first
+  green was under-pinned.** **M3, dropping the bus check, survived** because
+  `_arm` sits inside `_feed_ledger`'s try/except: publishing on a `None` bus
+  raises `AttributeError`, the containment swallows it, and an empty spy is
+  indistinguishable from a gate that held. That is the contained-seam blindfold
+  exactly, and the fix is to assert the failure path did NOT run. **M5, naming
+  the runner's instrument instead of the ledger's, survived** because the two
+  agree in every fixture; a ledger bound to a different contract separates
+  them, and which contract the emission names decides the row it is saved under
+  and the thread it is sent to. 5 of 5 killed on the re-run, whole set rather
+  than the two, per *a new guard unpins the old guard*.
 
 ✅ **Precondition 4 re-checked 2026-08-27 00:42Z and it is INTACT and counting.**
 `docker ps` reads all three product containers at **Up 18 hours**, so none was
