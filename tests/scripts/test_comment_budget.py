@@ -19,6 +19,9 @@ _ROOT = Path(__file__).resolve().parents[2]
 _SCRIPTS = _ROOT / "scripts"
 
 Q = '"""'
+# Escaped, not literal: a literal BOM here is invisible in review and any
+# editor that normalises encodings would silently unpin the tests below.
+BOM = "\ufeff"
 
 
 def _load(name: str):
@@ -283,6 +286,26 @@ class TestUnparseableSource:
 
     def test_unparseable_source_contributes_no_commentary(self):
         assert _commentary(_source("def f(:", "    pass")) == 0
+
+
+class TestByteOrderMark:
+    """A BOM is a decoding artifact, not a syntax error, and three tracked
+    files carry one. Both swallow sites above fire on it, and the commentary
+    one is silent."""
+
+    def test_a_bom_does_not_make_a_file_unscorable(self):
+        source = BOM + _source("# one", "# two", "# three", "# four", "x = 1")
+        assert [(v.lineno, v.kind, v.added, v.cap) for v in _check(source)] == [
+            (1, "block", 4, 3)
+        ]
+
+    def test_a_bom_does_not_zero_the_commentary_count(self):
+        source = BOM + _source("# one", "# two", "x = 1")
+        assert _commentary(source) == 2
+
+    def test_a_bom_does_not_shift_the_line_numbering(self):
+        source = BOM + _source("x = 1", "# one", "# two", "# three", "# four", "y = 2")
+        assert [v.lineno for v in _check(source)] == [2]
 
 
 class TestEndToEnd:
