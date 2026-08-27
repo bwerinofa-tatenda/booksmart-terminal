@@ -7561,6 +7561,10 @@ DONE, each line with its sha:
 | `809841c8` | the deployed revision, image `2026-08-27T22:24:48Z` |
 | `6fc29a8c` | AGENTS.md: the D340 discriminator scoped to services that declare `env_file` |
 | `3f89faba` | the `episodes:` block on `gc-default.yaml`, guard test deleted in the same commit |
+| `6d65cc79` | `GC`, `ES` and `NQ` into the Vale vocabulary, with the style-guide entry |
+| `0f029ed0` | this progress block |
+| `1106f56e` | ledger 8.26, and the forward-pointing correction under 8.24 |
+| `385ffc2d` | DE-41, the DE-37 qualification, and the `docker logs` stderr trap in `lessons.md` |
 
 **The ordering constraint this phase turned on, and it is now satisfied.**
 `load_template` hard errors on an unknown top-level section and
