@@ -4639,6 +4639,27 @@ headroom, and on that question the post-fix record is now **8 runs, 0 failures**
 across both arms. Total suite duration is in any case only a proxy for the
 per-call latency the deadline actually sees.
 
+📊 **`bguzupgc2` RETURNED: `1 failed, 7040 passed, 27 skipped in 679.79s`,
+`pytest exit=1`, then `All checks passed!` and `ruff exit=0`.** Bracket
+`f2635dba` before, `eab272ca` after. **The one failure is
+`tests/ai/test_specialist_panel.py::test_one_timeout_defers_and_other_six_succeed`
+at `:235`**, which is D348's arm, and it does not block P7's close for the reason
+already on the record: `specialist_timeout_seconds` is 110 in production, so the
+overhead behind it cannot surface as a DEFER on the live path.
+
+🔑 **Read that failure as a POSITIVE result rather than as noise, because this
+run was deliberately loaded and D348 predicts exactly this.** D348 measured the
+arm as load-sensitive and non-monotone; D438 records that the failure came from
+concurrent pytest processes rather than from the code; the run on a quiet host at
+`324af324` passed it. So the three readings now line up in the direction D348
+claims, and the one on 08-27 at 07:45Z was made under a load I chose.
+
+📌 **And it says something the frontend arm could not.** The same manufactured
+load tripped the Python arm's budget and left the frontend arm green, so 4000 ms
+carries more headroom than that budget does. That is a comparison between two
+gates on one host at one moment, not a measurement of either, but it is the
+reason the frontend loop stayed green while this suite did not.
+
 P7.3 closed at `7da6c5ff`, 9 of 9 mutants
 killed, and the full suite that gated it returned **7033 passed, 27 skipped,
 exit 0, in 707s** (task `b90loqwzf`). ✅ **The do-not-mutate hold on source
@@ -5216,6 +5237,9 @@ against the host file, and confirm `docker image inspect` now reports a new
 
 **8. Prove the parser is live BEFORE touching the mount.** This is the gate on
 step 9 and the one place the 2026-08-14 incident is re-run if it is skipped.
+Two readings, cheap one first.
+
+**8a, the field list.**
 
 ```powershell
 docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "import dataclasses; from booksmart.products.templates import EpisodesTemplate; print(sorted(f.name for f in dataclasses.fields(EpisodesTemplate)))"
@@ -5224,6 +5248,47 @@ docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "im
 ⛔ **The list must contain both `emission_enabled` and `log_enabled`. If it does
 not, STOP and do not write the YAML.** The deployed image is then older than
 `324af324` and the key would crash-loop every process that starts afterwards.
+
+**8b, parse the CANDIDATE through the running image, from `/tmp` rather than
+from the mount.** This is the decisive one, because it tests the exact bytes
+against the exact code path instead of testing a proxy for them.
+
+```powershell
+$cand = "scratchpad\gc-candidate.yaml"
+Copy-Item "config\templates\gc-default.yaml" $cand -Force
+Add-Content -Path $cand -Value "`nepisodes:`n  emission_enabled: true`n" -NoNewline -Encoding utf8
+docker compose --env-file .env.prod -p booksmart cp $cand booksmart:/tmp/gc-candidate.yaml
+docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "from booksmart.products.templates import load_template; print('PARSED', load_template('/tmp/gc-candidate.yaml').episodes)"
+```
+
+⛔ **Only a line beginning `PARSED` opens step 9.** `/tmp` is inside the
+container and outside every bind mount, so a failure here costs nothing; the
+same failure discovered on the mount is already live in production.
+
+✅ **8b IS PROVEN TO DISCRIMINATE, run today at 08:05Z as a NEGATIVE CONTROL
+against the unchanged `2026-08-26T06:24:58Z` image.** A gate that would pass
+either way is not a gate, so it was run on the side where it must refuse:
+
+```
+TemplateError: unknown key(s) ['emission_enabled'] in template section
+'episodes'; allowed keys are ['conviction_threshold', 'decay_half_life_s',
+'epsilon', 'freshness_window_s', 'invalidated_fraction', 'weight_break_accept',
+'weight_flow_absorption', 'weight_level_resolution',
+'weight_loading_aggressive', 'weight_loading_passive',
+'weight_stop_run_reclaim']
+```
+
+`parse_rc=1`. That is the 2026-08-14 incident reproduced end to end, in a
+throwaway path, at no cost. 8a agrees and adds one fact the runbook did not
+have: the deployed image is short of **three** fields, not two, since
+`max_emissions_per_session` is missing as well. Tonight's YAML does not write
+that key, so it is not a blocker; it is recorded because a later block that does
+write it would pass an 8a checking only two names. The host tree returns all
+fourteen fields, so the difference is the image and nothing else.
+
+🔑 **`docker compose cp` into a running container works from PowerShell** and is
+what makes 8b possible at all. Run it from PowerShell, never the Bash tool,
+which rewrites `/tmp/...` into a host path.
 
 **9. P7.4b, the one-key edit.** Append the `episodes:` block above to
 `config/templates/gc-default.yaml`, delete
