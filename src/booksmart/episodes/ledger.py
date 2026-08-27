@@ -35,11 +35,6 @@ logger = structlog.get_logger(__name__)
 # (`_section` in products/templates.py rejects unknown keys), and a dict field
 # would take any key at all - including a typo'd episode type that then scores
 # nothing and looks like a pattern that simply never fired.
-# How far ahead of a decision a stamp may sit and still confirm it (C3, D454).
-# Not a per-product prior, so not a template key: it covers ordering between
-# detectors reading two clocks, and the forward clamps in `reset` and `drain`.
-_FUTURE_TOLERANCE_S = 2.0
-
 _WEIGHT_FIELDS = {
     "STOP_RUN_RECLAIM": "weight_stop_run_reclaim",
     "BREAK_ACCEPT": "weight_break_accept",
@@ -48,6 +43,11 @@ _WEIGHT_FIELDS = {
     "LOADING_PASSIVE": "weight_loading_passive",
     "LEVEL_RESOLUTION": "weight_level_resolution",
 }
+
+# How far ahead of a decision a stamp may sit and still confirm it (C3, D454).
+# Not a per-product prior, so not a template key: it covers ordering between
+# detectors reading two clocks, and the forward clamps in `reset` and `drain`.
+_FUTURE_TOLERANCE_S = 2.0
 
 
 @dataclass(frozen=True)
