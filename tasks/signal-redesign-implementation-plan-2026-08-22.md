@@ -4588,7 +4588,63 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 10:33Z, from `select now();` and not from a tool.
+LAST UPDATED: 2026-08-27 13:35Z, from `select now();` and not from a tool.
+
+✅ **THE REJECT IS CLOSED IN CODE. Five findings fixed, suite green, 9 of 9
+mutants killed.** DONE this turn, each line with its sha:
+
+| sha | what |
+|---|---|
+| `b287304e` | the reviewer's report filed under `docs/`, un-ignored before dispatch |
+| `5807fb2d` | the two record findings corrected: the kill switch is a RESTART, and the new abort ladder |
+| `8e6d1bce` | **red**, alone, so the red state is readable back out of history |
+| `cb8470df` | **green**: P7-1, P7-2, P7-3, P7-6, P7-7 |
+
+The red was verified red for its stated reason and not incidentally, which is
+the arm that matters: `assert 3 == 2` for the refilled budget, `sent == []`
+refuted by a payload the trader received with no row behind it, and
+`KeyError: 'confirming_at'`. The decay arithmetic landed at **0.7127 measured
+against 0.713 predicted**, so the fixture sits inside the freshness window on
+purpose rather than by luck.
+
+🔑 **The shape of the fix, because it is the part worth reusing: it REMOVED
+state rather than adding a second mechanism.** `EpisodeEmitter` held the session
+and the count in memory. The count now comes from `count_signals_for_session`,
+which is the restart-safe pattern the orchestrator already used and whose own
+docstring gives the reason. The killzone reset then **falls out** of it instead
+of being a separate counter reset: the prefix moves, so the next killzone counts
+rows that do not exist yet. ⚠️ **That store-derived count fails OPEN by design,
+returning 0 when the store is down, which is exactly why P7-2's fail-closed
+guard shipped in the same commit.** Split apart, the intermediate state restarts
+the sequence at 1 during an outage and delivers anyway, which is worse than
+either bug alone.
+
+**Gates, output shown in-session:** `7045 passed, 27 skipped` in 596s (so no
+pre-existing red, which is a STOP condition); `ruff --no-cache` all checks
+passed; `comment_budget.py` exit 0; `vale_changed.py` 2 alerts on my prose,
+both fixed.
+
+⚠️ **Vale's other 8 alerts are in the REVIEWER'S report and are deliberately not
+fixed.** Five are ellipses that are elision inside quoted blockquotes or the
+commit-range form `c3ebb0bd ... 324af324`; three are Oxford commas in the
+agent's own sentences. A review report is a RECORD of what an agent found at a
+pinned revision, so rewording it to satisfy a linter edits evidence, and
+"fixing" an elision inside a quotation corrupts the quoted material. Recorded as
+an exception rather than swept, and whether agent reports belong in Vale scope
+at all is an operator question.
+
+**Mutation, 9 of 9 killed, every anchor matched exactly once:** cap off-by-one,
+sequence drops the offset, prefix loses the session, prefix loses the date, save
+guard removed, save guard does not stop the send, confirming stamp is the
+trigger, confirming key dropped, count is not product-scoped. The match count is
+printed per mutant because a survivor is a NEGATIVE result and an anchor that
+matches nothing reads identically to a guard nobody tests. Harness at
+`scratchpad/mutate_p7.py`; the tree was verified clean after the restore.
+
+⛔ **STILL OPEN and NOT mine: P7-8**, the Telegram header replacing the tier and
+omitting the episode type, against this file's `:6409-6414`. That is text a
+trader reads, so it is the operator's call and stays unfixed.
+
 ⛔ **A HOST-MEMORY STOP is now written into runbook step 2: do not start the
 build below 3,500 MB available.** Three readings between 10:17Z and 10:43Z run
 1,332, 951 and 1,611 MB, so the host is **tight but not deteriorating** - a
@@ -4614,7 +4670,7 @@ review.
 ✅ **REPORTED, and the dispatch line above is now HISTORY rather than state.
 VERDICT: REJECT (fix-first). 0 blocker, 4 major, 4 minor, 10 raw candidates
 culled to 8 with 4 refuted and none deleted.** The report is on disk at
-`docs/signal-redesign-p7-phase.md` and is committed. Questions 1, 3 and 4 came
+`docs/signal-redesign-p7-phase.md` and is committed. Questions 1, 3, and 4 came
 back CLEAN: exactly one publisher and one subscriber for `EpisodeArmed`,
 `conviction_threshold` is 0.60 with nothing rescaling it, the publish guard
 holds at two entries with no delivery import inside `episodes/`, and the
@@ -4623,7 +4679,7 @@ template parser plus the GC-only block plus the `False` default are all correct.
 ⛔ **THE SECOND HALF OF THE REJECT IS NOT A FINDING AND MATTERS MORE THAN THE
 FINDINGS: the reviewer RAN NO MECHANICAL GATE, because the Bash tool returns
 empty output inside a subagent.** Bare `echo hello` included, sandbox off,
-retried twice. So pytest, `ruff --no-cache`, every mutation and the whole
+retried twice. So pytest, `ruff --no-cache`, every mutation, and the whole
 red-before-green history were unverified by it. This is the known failure
 recorded at `tasks/lessons.md:5521`, *"The dead Bash tool reaches SUBAGENTS, and
 there it has no fallback"*. 🔑 **The consequence for the escalation it
