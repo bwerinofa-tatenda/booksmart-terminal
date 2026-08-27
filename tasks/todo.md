@@ -13,8 +13,9 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
 
-**STATUS:** implementing. MH1, MH2 and MH5 closed and mutation-clean; MH6 next
-**LAST UPDATED:** 2026-08-27
+**STATUS:** implementing. MH1, MH2, MH5 closed and mutation-clean; MH6a green and
+awaiting its mutation pass; MH6b next
+**LAST UPDATED:** 2026-08-28
 
 **The spec is written, committed, and is the authority. This block is not.**
 
@@ -108,13 +109,34 @@ Active plan + checklist for current work. Append-only during a task. Mark items
   and the button moved after the drawing tools. Script:
   `scratchpad/mutate_mh5.py`.
 
-**NEXT:** MH6, placement and suppression, which is mine alone and collides with
-nobody: offset +12/-12 from the mark centre, flip at the right and top edges,
-clamp to the plot rect, suppress while a drawing tool is armed or a drag is in
-progress, suppress when the toggle is off with the hit index then NOT BUILT at
-all, hide on leave/wheel/pan/Escape, and hit-test at most once per animation
-frame (`docs/work-inventory.md:2585-2603`). Then MH3 and MH4, which need 72's
-files. Red first. The command that shows where this is:
+- `82f513d4` -- MH6a red, committed alone across 5 files. **8 failed, 91 passed**
+  on the two touched test files, all on BEHAVIOUR: the three flips, both clamps,
+  the containment sweep, and the two arms that ask the engine to stop offering
+  overlays a way to push. `placeCard` ships as a stub returning the preferred
+  corner with no flip and no clamp, and `setMarkerInfo` as a stub that records
+  the flag and reports it on `debugState`.
+- `b09f1d85` -- MH6a green. `cardPlacement.ts` flips to the other side of the
+  mark rather than sliding along it, then clamps into the plot rect, applying
+  the low edge last so a card larger than the plot keeps its top-left corner
+  inside. The index gate is `DrawContext.pushHit` becoming OPTIONAL, with the
+  engine passing `undefined` while the toggle is off: an optional call evaluates
+  no argument, so an overlay allocates nothing per mark rather than building a
+  hit object the engine declines to read. Five call sites take a `?.` each.
+  **1797 pass across 163 files**, `npx tsc -b` clean.
+
+**NEXT:** the MH6a mutation pass, HELD until the other session sends FREEZE OFF
+(a mutant on this shared tree can be captured by `deploy.ps1`, which builds from
+the working tree, not from HEAD). Mutants to write, against `82f513d4..b09f1d85`:
+offset 12 to 0; each flip condition inverted; each flip removed; the flip made
+into a slide; each clamp removed; the clamp order reversed so the low edge is
+applied first; `pushHit` gated on `!this.markerInfo`; the gate removed so it is
+always a function; one `?.` returned to a bare call. Normalise every anchor to
+the file's own line ending per mutant and refuse any count that is not 1
+(`tasks/lessons.md`, 2026-08-27). Then MH6b, the hover controller: suppress
+while a drawing tool is armed or a drag is in progress, hide on
+leave/wheel/pan/Escape, and hit-test at most once per animation frame
+(`docs/work-inventory.md:2585-2603`). Then MH3 and MH4, which need 72's files.
+Red first. The command that shows where this is:
 
     cd frontend && npx vitest run src/features/chart
 
@@ -158,6 +180,17 @@ only at a moment the other session is green.
 - Actual pointer behaviour is not unit-testable here. Hit geometry, placement and
   the toggle all pin in vitest; whether the card feels right on a real pointer
   needs a manual pass in `npm run dev`, and that pass is the operator's.
+- **`1b1d2051` is not mine alone and the operator needs to know.** It carries 9
+  files of session 72's staged D456 work, swept because that one commit of mine
+  carried no pathspec while 72 sat in a nine-minute pytest. My own red-before-green
+  survives intact. **72's does not: its test and its fix are now one commit, so
+  D456 has no red state anywhere in history**, and mutation cannot recover the
+  distinction. All three sessions agree not to rewrite the history, since the shas
+  are cited across plan files and lessons entries and the content is correct. 72 is
+  recording the true scope in D456's own row. Recorded here because a missing red
+  state is a gap in the operator's record rather than a note between sessions.
+  Rule adopted: `git commit --only -- <paths>`, always
+  (`tasks/lessons.md`, 2026-08-28).
 - Two sessions share this tree. Commit path-scoped only; `docs/work-inventory.md`
   currently carries the other session's uncommitted D454.
 - ⚠️ **MH3b is BLOCKED on session 72, and it is a file collision rather than a

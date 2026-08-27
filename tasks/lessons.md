@@ -7223,3 +7223,54 @@ real. The point stands anyway: without a count, they could not have told the two
 Related: [[surviving-mutant-may-be-a-harness-defect]], [[write-text-flips-line-endings]],
 [[feedback-tests-that-pin-the-defect]], [[feedback-use-the-existing-instrument]],
 [[two-sessions-one-working-tree]].
+
+## 2026-08-28. The git INDEX is shared mutable state too, and a bare commit steals the other session's red state
+
+`1b1d2051`, subject `test(chart): pin the marker info toggle`, is twelve files. Three are mine. The
+other nine are session 72's D456 absorption-anchor work: `serializers.py`, `history_api.py`,
+`test_frontend_contract.py`, `overlays/data.ts`, `overlays/hydrate.ts`, `useOverlayData.ts`,
+`mock/history.ts`, `mock/fixtures/events.ts` and `types/events.ts`. 72 had staged those nine and was
+sitting in its gates, where `python -m pytest tests -q` alone is about nine minutes. I committed
+inside that window **without a pathspec**, so the commit took the whole index.
+
+**AGENTS.md already carries the rule and I had been following it all evening.** Every other commit in
+this sprint is path-scoped and clean. One line without it was enough.
+
+🔑 **The damage is entirely on the OTHER side, and that asymmetry is the reason this is worse than an
+untidy commit.** My red-before-green survives: `1b1d2051` really was red for my five arms, and the
+green half is a separate commit. 72's test and 72's fix are now in the same commit, so **D456 has no
+red state anywhere in history and nothing can ever show that test failing.** Mutation does not
+recover it: mutation proves a guard is load-bearing, it cannot tell a test written against the
+requirement from one derived from the implementation, which is the whole reason the red commit has to
+exist on its own.
+
+⚠️ **And the losing session cannot see it happen.** Being staged and mid-gate is exactly the state in
+which you are not reading `git log`. There is no `git status` for "somebody else committed my index":
+the paths simply stop being staged and the working tree looks finished. It surfaced only because 72
+read the log afterwards and recognised its own file list under my subject.
+
+**The generalisation is the part to carry.** This tree has four kinds of shared mutable state, and
+the index is the one with no instrument pointed at it: the working copy (`git status` shows it),
+`config/` and `skills/` (live bind mounts, and AGENTS.md warns about both), `frontend/dist` (the
+caddy mount), and **the index, which nothing watches**. `git stash` is already banned here for the
+same family of reasons; this is its sibling.
+
+**How to apply:**
+
+1. **`git commit --only -- <paths>`, always, and prefer `--only` to the bare `--`.** They mean the
+   same thing when a pathspec is present. The point is that a MISSING pathspec is invisible in
+   `git commit -m "..."`, which reads as a perfectly normal line, while a missing `--only` is
+   something the eye can be trained to catch.
+2. **Stage and commit in one call. Never stage before a gate.** 72's own conclusion, and it is the
+   stronger half: the rule "commit path-scoped" protects the committer, and "do not leave the index
+   staged across a long-running command" protects everyone else. A ten-minute pytest run with a
+   staged index is a ten-minute window in which any peer's commit is a theft.
+3. **Nothing staged when you are not about to commit.** Commit it or reset it. This cuts both ways
+   and costs nothing.
+4. **Do not repair it by rewriting history.** Three sessions, no branches, and these shas are already
+   cited across plan files and lessons entries. The repair is forward: record the commit's true scope
+   in the swept item's own row, and tell the operator, because a missing red state is a gap in their
+   record rather than a note between sessions.
+
+Related: [[two-sessions-one-working-tree]], [[feedback-tests-that-pin-the-defect]],
+[[feedback-commit-and-push-each-task]], [[feedback-agent-file-ownership]].
