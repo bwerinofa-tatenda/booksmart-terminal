@@ -6616,7 +6616,7 @@ diagnose, do not apply, hand over.
 **What is genuinely new survives as an UPDATE to D348 rather than as a competing diagnosis**, and
 that is the shape a re-visit should take when the prior entry holds. D348's 0.05 baseline was
 30/30 on 2026-08-21 and failed here under seven concurrent pytest processes, which is a heavier
-and differently-shaped load than spin burners: each pays imports, collection and GC rather than
+and differently shaped load than spin burners: each pays imports, collection, and GC rather than
 only CPU. So its ruled-out control was under-powered for this host, and its residue is still open.
 
 **One second-order cost worth naming, because it is what makes this expensive rather than merely
