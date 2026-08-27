@@ -7,8 +7,8 @@ committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `tests/ai/test_fusion_flow_collapse.py`, `heatmap/sampler.py`,
 `websocket/history_api.py`, `feeds/nats_feed.py`, `signals/repository.py`,
 `signals/emission.py`, `signals/construction.py`, `ai/mech_directive.py`,
-`options/engine.py` and the six-file `scripts/` probe cluster
-are finished,
+`options/engine.py`, the six-file `scripts/` probe cluster and
+`ai/context_engine.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -633,12 +633,64 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   lines, 527 passed on `tests/scripts tests/episodes`. Citation multiset showed
   two drops and BOTH are regex false positives: `d5` 9 to 0 is the `fwd5`
   substring in `fwd5_directional`, and `#2` 5 to 4 is the prose "image #2".
+- `df05eb74` **D445** plus the inbound citation it repairs. Allocated BEFORE
+  the collapse below rather than with it, per the D241 allocator rule, so the
+  append raced for seconds. It records the `_SVI_STALL_SECONDS` 600 to 1800
+  calibration in the CYCLE unit the gate samples, and the age arm that makes
+  the loosening safe: `bucket_duration` is the last CLOSED bucket, so alone it
+  cannot see an in-progress stall, and 1800s without the age check is strictly
+  worse on the stall axis than 600s was. ⚠️ **The second delegating record of
+  this wave, and it confirms the pattern is not a one-off.**
+  `docs/mech-dimension-feasibility.md:113` cited `context_engine.py:552-553` by
+  line number for the 99.1%-warmup-gated figure, so the collapse would have
+  deleted what that citation resolves to; the line now points at D445. 🔑 One
+  tension is recorded **OPEN** rather than smoothed: D110 bounds GC's usable
+  share at 36.1 to 38.7% because `_svi_defer_class` returns `warmup` before
+  freshness is examined at all, while the cycle figures read 44.9% of GC cycles
+  regaining a flow vote. Different windows, different populations, never
+  reconciled. D107 and D110 were both checked first and neither carries the
+  calibration: they measure what the DEPLOY would buy, in rows
+- `de7652d8` `ai/context_engine.py`: **77 lines over across 10 regions to
+  zero**, 783 lines to 706, which is the over count exactly since every region
+  lands on its cap. Nine were pointer swaps (LIQ.3 to
+  `tasks/signal-redesign-implementation-plan-2026-08-22.md`, T11 to
+  `docs/tape-svi-sprint-2026-08-06.md`, T20 twice to D226, the
+  `_stamp_value_excursion` docstring to
+  `tasks/value-area-trigger-build-sheet.md` and
+  `tasks/va-trigger-state-2026-08-05.md`); four short blocks carried no
+  citation at all and were tightened in place, keeping the why and dropping the
+  restatement. The tenth is the 36-line `_SVI_STALL_SECONDS` block that needed
+  D445 written first. 📊 Gates: `comment_budget` 0 over, ruff `--no-cache`
+  clean, token identity **3,420 tokens with exactly one differing and it is a
+  STRING**, the AST check putting it at a docstring position with the
+  non-docstring string multiset identical, `vale_changed` 0 on this file,
+  **1,918 passed** on `tests/ai tests/signals`. The citation multiset GAINS
+  `D226` and `D445` and drops nothing, and `T11`, `T20`, `LIQ.3`, `Q1` and `D1`
+  all survive at their HEAD counts
 
-**NEXT** `src/booksmart/ai/context_engine.py`: **77 lines over across 10
-regions**. Re-derive the list before starting, since the other session is
-committing to the same tree. ⚠️ `episodes/runner.py` 114/20 and
+
+**NEXT** `tests/signals/test_value_area_fade_candidates.py`: **74 lines over
+across 13 regions** (nine blocks, four docstrings; the two big ones are
+`block@517` 18 lines and `block@422` 15). Re-derive the list before starting,
+since the other session is committing to the same tree. ⚠️ **This is the first
+TEST file of the wave that is not a docstring move, so rule 6 binds and it
+changes the shape of the work**: in a test the NAME carries the intent, so a
+block explaining what an arm pins is a rename rather than a pointer. ⚠️ **Check
+each candidate name for inbound citations before renaming it.** D438 records
+two test names in `tests/ai/test_specialist_panel.py` cited as addresses in
+four other documents, which is why the numeric prose there was left for
+on-touch rather than renamed. ⚠️ `episodes/runner.py` 114/20 and
 `tests/episodes/test_episode_runner.py` 93/17 stay LATE: that is the other
 session's ground.
+
+**Backlog after `de7652d8`, re-derived rather than differenced: 386 files /
+5,646 lines over** (excluding `docs/`, `frontend/`, `graphify-out/`). Worst
+first, LATE pair omitted: `tests/signals/test_value_area_fade_candidates.py`
+74/13, `options/feeds/nats_options_feed.py` 71/26, `ai/prompt_builder.py`
+70/16, `alembic/versions/0037_minute_bars_opening_edge.py` 70/2,
+`signals/geometry.py` 68/9, `tests/heatmap/test_sampler.py` 65/14,
+`backfill/orchestrator.py` 63/12, `episodes/detectors/stop_run_reclaim.py`
+62/9, `indicators/delta/tracker.py` 61/14.
 
 **Retired NEXT, kept for the delegating-record hazard.** It read:
 `options/engine.py`, 77 over across 27 regions. See its DONE entry for the two
