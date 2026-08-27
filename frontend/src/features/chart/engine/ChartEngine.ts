@@ -891,7 +891,7 @@ export class ChartEngine {
     const C = readTokens();
     const chtext = (document.documentElement.dataset.chtext ?? 'm') as keyof typeof FS_MAP;
     const FS = FS_MAP[chtext] ?? 9.5;
-    this.canvas.style.cursor = this.dragging ? 'grabbing' : this.cursorMode === 'cross' ? 'crosshair' : 'grab';
+    this.canvas.style.cursor = this.dragging ? 'grabbing' : this.cursorMode === 'cross' ? 'crosshair' : 'var(--cur-arrow)';
 
     const b = this.layout(W);
     this.publishChrome(b.chrome);

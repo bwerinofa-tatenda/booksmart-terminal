@@ -48,6 +48,23 @@
   --warn:#C9822E; --shadow:none;
   --chip-bg:#171A20;
 }
+/* Chart `pointer` mode's resting cursor. A built-in keyword (`grab`) is OS-drawn and
+   cannot be recoloured, so the arrow is an SVG data URI, one variant per theme, in the
+   same four-selector shape as the palette above. `1 1` is the hotspot, on the tip. */
+:root{
+  --cur-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M1 1L1 12.6L4.15 9.55L6.3 14.1L8.5 13L6.4 8.6L10.7 8.5Z' fill='%23E8EAED' stroke='%230A0B0D' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E") 1 1, default;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --cur-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M1 1L1 12.6L4.15 9.55L6.3 14.1L8.5 13L6.4 8.6L10.7 8.5Z' fill='%231B1E22' stroke='%23FFFFFF' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E") 1 1, default;
+  }
+}
+:root[data-theme="light"]{
+  --cur-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M1 1L1 12.6L4.15 9.55L6.3 14.1L8.5 13L6.4 8.6L10.7 8.5Z' fill='%231B1E22' stroke='%23FFFFFF' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E") 1 1, default;
+}
+:root[data-theme="dark"]{
+  --cur-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M1 1L1 12.6L4.15 9.55L6.3 14.1L8.5 13L6.4 8.6L10.7 8.5Z' fill='%23E8EAED' stroke='%230A0B0D' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E") 1 1, default;
+}
 /* ── CUSTOM scheme (operator 2026-07-28) ───────────────────────────────────────
    The operator's MetaTrader palette, added as a SCHEME rather than a theme: it
    carries its own dark AND light variant, so `data-theme` (or, under `system`,
