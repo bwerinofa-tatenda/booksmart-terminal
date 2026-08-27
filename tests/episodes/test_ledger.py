@@ -595,6 +595,30 @@ def test_a_no_on_a_spent_confirmation_names_that_limb():
     assert "already" in reason
 
 
+def test_a_confirmation_seen_below_the_threshold_is_not_spent():
+    """A confirmation is spent where it ARMS, never merely where it is seen.
+
+    The gate runs every cycle, so most evaluations are cold. Burning the
+    confirmation on those would leave a case that later crosses the threshold
+    with nothing left to confirm it, and the miss is silent.
+
+    Reachable only through out-of-order arrival, which this module already
+    assumes: the bus promises no order. Six contributions stamped BEHIND the
+    confirmation land after it, so conviction crosses on evidence that is older
+    than the newest positive and nothing newer ever arrives to replace it.
+    """
+    ledger = BiasLedger("GCZ6")
+    at = T0 + timedelta(seconds=50)
+    _stack(ledger, 1, at=T0 + timedelta(seconds=40))
+    assert ledger.emission_check("LONG", at, enabled=True).conviction_met is False
+
+    _stack(ledger, 6, at=T0 + timedelta(seconds=10))
+    late = ledger.emission_check("LONG", at, enabled=True)
+    assert late.conviction_met is True
+    assert late.fresh_confirmation.at == T0 + timedelta(seconds=40)
+    assert late.emit is True
+
+
 def test_a_disabled_evaluation_still_spends_its_confirmation():
     """A CONTROL, and it pins the decided call rather than an implementation.
 
