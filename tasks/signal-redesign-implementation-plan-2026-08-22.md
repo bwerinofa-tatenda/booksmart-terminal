@@ -2086,7 +2086,11 @@ DECIDED (so a resume does not re-argue them):
     what a later reader reverses without noticing there was a decision.
 
 OPEN:
-- **DE-24, and it now governs TWO flags.** `episode_emission_enabled` ships in
+- ✅ **CLOSED 2026-08-27 by D439, both flags together as this item required.**
+  P7.4a moved `emission_enabled` (`fea68ebd` red, `4334992e` green) and
+  `f5e82be8` / `324af324` moved `log_enabled`. Both live on the product
+  template; both `Settings` fields are deleted. Original text follows.
+  **DE-24, and it now governs TWO flags.** `episode_emission_enabled` ships in
   `Settings` **provisionally and by D390's precedent, not by decision**. Whoever
   answers DE-24 moves `episode_log_enabled` and this one together.
 - Locked decision 7's ABS.2 / LIQ.1 / LGT.2 orderings, per DECIDED 2. They need
@@ -2128,7 +2132,8 @@ and volume, verified by direct lookup, so a dedupe there would delete tape.
 ⛔ **Two things sit beside P3 rather than in front of it**, and a resume should
 read both before starting:
 
-- **DE-24 is UNBLOCKED and is not mine to close.** Where the breaker has to live
+- ✅ **Since CLOSED, by D439 on 2026-08-27.** Original text follows.
+  **DE-24 is UNBLOCKED and is not mine to close.** Where the breaker has to live
   to be pullable in an incident can now be answered BEFORE this layer's first
   contact with live tape, because the peer's deploy was deferred with no clock
   on it. That is the opposite of the position the flag was designed under. Its
@@ -4576,19 +4581,44 @@ exit 0, in 707s** (task `b90loqwzf`). ✅ **The do-not-mutate hold on source
 files is LIFTED.** Telegram delivery is built and the message wording is shipped
 as a **proposal flagged for the operator** in the P7.3 entry below.
 
-✅ **P7.4a IS DONE**, red `fea68ebd`, green `4334992e`. DE-24 is answered: the
-breaker lives in the product template and the `Settings` field is deleted. The
-split that made it reachable 18 hours ahead of the deploy window is in the NEXT
-block below. **P7.4b is the one-key YAML edit and still waits for the image.**
+✅ **P7.4a IS DONE**, red `fea68ebd`, green `4334992e`. The split that made it
+reachable 18 hours ahead of the deploy window is in the NEXT block below.
+**P7.4b is the one-key YAML edit and still waits for the image.**
 
-⚠️ **A full-suite run is in flight against `4334992e`; do not mutate a source
-file until it returns.** Task `b31fhm3ok`, output under the session `tasks/`
-directory, `ls` it to see whether it got far enough to leave anything behind.
-The scoped suites are already green at **881 passed** over `tests/episodes`,
-`tests/signals` and `tests/test_telegram_formatters.py`, and
-`ruff check --no-cache src scripts tests` is clean tree-wide. **The mutation
-pass on P7.4a is the next action after it returns**, harness at
-`scratchpad/mutate_p74a.py`.
+✅ **DE-24 IS NOW CLOSED FOR BOTH FLAGS, recorded as D439**, which is what the
+row actually asked for. P7.4a moved `emission_enabled`; red `f5e82be8` and green
+`324af324` move `log_enabled` and delete `Settings.episode_log_enabled`, so the
+pair has one home and one mechanism. Seven red arms, then **906 passed** over
+`tests/episodes tests/signals tests/test_session_profile.py tests/test_svi.py`,
+ruff clean tree-wide. The home was argued from what THROWING a breaker costs,
+`.env.prod` being shared and recreate-gated against a per-product restart-gated
+template; the `runtime_triggers` tier is rejected and D439 says why.
+
+🧪 **The mutation set was re-run WHOLE rather than extended: 13 of 13 KILLED**,
+every anchor matching exactly once, tree restored byte-identical. Harness at
+`scratchpad/mutate_de24.py`. **M7 is dead** - the one survivor of the P7.4a pass,
+which rewrites `_pick`'s `is not None` to a bare truthiness test and lived
+because every template-fed field until now defaulted falsey, so both spellings
+returned the same answer. `log_enabled` is the first field defaulting True and
+`test_the_template_can_disarm_the_log_breaker` is the arm that sees it. M2 and
+M3 were re-anchored, since the single-flag isinstance check they targeted is now
+a loop over both names.
+
+📊 **The gating full suite against `4334992e` returned `1 failed, 7036 passed,
+27 skipped in 677.39s`** (task `b31fhm3ok`). ⚠️ **The single failure is
+`tests/ai/test_specialist_panel.py::test_one_timeout_defers_and_other_six_succeed`,
+it is owned by D348, and it does NOT block P7's close**: `specialist_timeout_seconds`
+is 110 in production, so the overhead behind it cannot surface as a DEFER on the
+live path. A run whose only failure is this arm reads as green for phase-gate
+purposes, citing D348.
+
+🔴 **I re-rooted D348 and reverted it. Recorded as D438, and read that row before
+touching this test.** I diagnosed the failure from scratch as a timer-granularity
+race and shipped the exact budget D348 had measured at 30/30 under load and
+REJECTED by name eleven days earlier. Red `28985b2a` and its green are both
+reverted at `a53dda74`, verified byte-clean, so the test stands exactly as D348
+left it. The STOP condition *"a test was already failing before your changes
+started"* applied as well and was missed.
 
 DONE:
 - ✅ **P7.4a DONE, and DE-24 is answered.** Red `fea68ebd` (six arms, each
@@ -4898,9 +4928,20 @@ ordering hazard comes last.
     `lambda: bias_ledger.config.emission_enabled`, which is the move that line's
     own comment was written to absorb; and `Settings.episode_emission_enabled`
     is **deleted**, per replace-don't-accumulate.
+  - ✅ **P7.4a' - DE-24's SECOND flag, `src/` only, not gated, DONE.** Red
+    `f5e82be8`, green `324af324`, recorded as **D439**. `LedgerConfig.log_enabled:
+    bool = True`, `EpisodesTemplate.log_enabled`, `main.py`'s subscribe gate
+    reading `bias_ledger.config.log_enabled`, and `Settings.episode_log_enabled`
+    **deleted**. It rides the same rebuild as 4a, which is why it was worth doing
+    now rather than after: two flags, one image, one deploy. It also kills mutant
+    **M7**, the one survivor of 4a's pass.
   - **P7.4b - one key in `config/templates/gc-default.yaml`**, after the image
-    carrying 4a is live. This is also P7.5's arming action, so the two collapse
-    into one edit plus a restart.
+    carrying 4a **and 4a'** is live. This is also P7.5's arming action, so the two
+    collapse into one edit plus a restart. ⛔ **Write `emission_enabled` ONLY.**
+    `log_enabled` is a second unknown KEY to any image older than `324af324`, so
+    adding it to the same block would re-open the exact refusal the 4a/4b split
+    exists to route around. There is no reason to write it at all: it defaults
+    True, which is the value GC wants.
 
   ✅ **Deleting the `Settings` field needs no `.env.prod` write and breaks no
   running process, measured 02:25Z**: a redacted grep of `.env.prod` for
