@@ -4,9 +4,6 @@
  *
  * Deliberately generic over the payload so the rule can be tested without the wire
  * types. The concrete `MarkHit` and the engine wiring are MH1b.
- *
- * NULL STUB. The behaviour is unimplemented on purpose so the red state is in git
- * history; `hitIndex.test.ts` is committed with it and fails on all eight rules.
  */
 
 /** Slop added to a mark's own drawn radius before hit-testing. */
@@ -24,10 +21,30 @@ export interface MarkGeom {
   r: number;
 }
 
-export function hitRadius(_r: number): number {
-  return 0;
+export function hitRadius(r: number): number {
+  return Math.max(r + HIT_SLOP_PX, HIT_MIN_PX);
 }
 
-export function pickHit<T extends MarkGeom>(_hits: readonly T[], _x: number, _y: number): T | null {
-  return null;
+/**
+ * At most one mark for a pointer position, because the card is singular.
+ *
+ * Nearest centre wins, but only among marks that actually cover the point: a
+ * global nearest-centre search would return a mark the pointer is not over. An
+ * exact tie goes to the later entry, which is the one drawn on top.
+ */
+export function pickHit<T extends MarkGeom>(hits: readonly T[], x: number, y: number): T | null {
+  let best: T | null = null;
+  let bestDist = Infinity;
+  for (const h of hits) {
+    const dx = h.x - x;
+    const dy = h.y - y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > hitRadius(h.r)) continue;
+    // `<=` rather than `<`: on a tie the later entry replaces the earlier one.
+    if (dist <= bestDist) {
+      best = h;
+      bestDist = dist;
+    }
+  }
+  return best;
 }
