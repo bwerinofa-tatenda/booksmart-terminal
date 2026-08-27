@@ -9,8 +9,8 @@ committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `signals/emission.py`, `signals/construction.py`, `ai/mech_directive.py`,
 `options/engine.py`, the six-file `scripts/` probe cluster,
 `ai/context_engine.py`, `tests/signals/test_value_area_fade_candidates.py`,
-`options/feeds/nats_options_feed.py`, `ai/prompt_builder.py` and
-`signals/geometry.py` are finished,
+`options/feeds/nats_options_feed.py`, `ai/prompt_builder.py`,
+`signals/geometry.py` and `backfill/orchestrator.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -803,34 +803,64 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   `tests/signals/test_episode_emission.py` are NOT mine**: that file carries 94
   uncommitted lines from the other session and fails on `KeyError:
   'confirming_at'`, a payload field this change does not touch
+- `9a49119e` `backfill/orchestrator.py`, **63 lines over across 12 regions to
+  zero**, 1,273 to 1,209 lines. **Mode 4 again, and predicted this time**: the
+  `_HISTORY_SOURCE_CUTOVER` constant and the cutover paragraph on
+  `reconcile_minute_bar_coverage` both described the source-aware gap detection
+  that shipped in `1b6b7413`, and no document carried the measurement, only the
+  commit message. **D449** is written in the same commit with the per-product
+  session counts, the forward-only boundary, the rejected re-fetch and the
+  mutation set; both sites now point at it. ⚖️ **The 24-line pre-fetch block was
+  the one worth slowing down on.** Its history half resolved to **D231** for the
+  contiguity ruling but its measurements did not: `73.9%` and the 159-of-160
+  chunk skip live under **T24 Layer 1** in `docs/open-work-inventory-2026-08-15.md`
+  and `docs/t24-t5-diagnosis-2026-08-14.md`, both tracked, so the pointer names
+  T24 as well as D231. Pointing at D231 alone would have been mode 1 done
+  carelessly: the citation resolves, and the numbers it was carrying do not.
+  📊 Gates: token identity **5,351 tokens, 3 differ, all STRING**, each at a
+  docstring position with the non-docstring multiset identical; citation
+  multiset gains `D449` twice and `D231` twice and loses nothing; every marker
+  drop cleared against D231 (`7 days`, `9.32`, `1.90`, `60.0`, `71.8`, `2,940`)
+  or T24 (`73.9`, `159`, `LIMIT 1`); ruff `--no-cache` clean, `vale_changed` 0,
+  **75 passed** across the four backfill test files. ⚠️ **`tests/backfill/` does
+  not exist** and the retired NEXT below asked for it: the suite is
+  `tests/test_backfill_orchestrator.py`, `tests/test_bar_open_edge.py`,
+  `tests/test_coverage_audit.py` and `tests/test_replay_seeder.py`, all of which
+  import through `booksmart.backfill.__init__`, which is why clobbering this one
+  file took all four out at collection
+- `dc0d331a` `tasks/lessons.md`: the scratch-tool overwrite that destroyed
+  `backfill/orchestrator.py` mid-sweep. Not a budget step, but it happened
+  inside one and the detection path is reusable: a concurrent full suite is a
+  second reader of a tree being mutated, so its four collection errors were an
+  artefact to void rather than a regression to triage
 
 
-**NEXT** `src/booksmart/backfill/orchestrator.py`: **63 lines over across 12
-regions**. Re-derive the list before starting, since the other session is
-committing to the same tree. ✅ **Chosen over the three files above it in the
-ranking, deliberately**: `alembic/versions/0037_minute_bars_opening_edge.py` 70/2
-is a judgement and not a sweep, and `tests/heatmap/test_sampler.py` 65/14 sits
-under `96e81429 fix(heatmap): re-anchor the sampler grid on wall clock` from the
-last four days, which is the other session's active ground. `backfill/` has no
-commit in that window from either session. ⚠️ Its likely citations are the
-history-plant and replay-gap set: `HISTORY_PLANT allows ONE session`, the
-count-based paging of the backfill plan, and the live-covered-sessions gap
-detection. Confirm each against `docs/work-inventory.md` before collapsing, and
-expect mode 4 again, since backfill's measurements were mostly written up in
-`tasks/` rather than allocated a `Dnnn`. Run `tests/backfill` plus
-`tests/test_historical_backfill*` in full. ⚠️ `episodes/runner.py` 114/20 and
-`tests/episodes/test_episode_runner.py` 93/17 stay LATE: that is the other
-session's ground.
+**NEXT** `tests/test_es_nq_products.py`: **59 lines over across 5 regions**.
+Re-derive the list before starting, since the other session is committing to the
+same tree. ✅ **Chosen over the six files above it, and every skip has a
+reason**: `episodes/runner.py` 114/20 and `tests/episodes/test_episode_runner.py`
+93/17 stay LATE, `episodes/detectors/stop_run_reclaim.py` 62/9 joins them
+because `episodes/` took eleven non-cleanup commits in the last six days,
+`alembic/versions/0037_minute_bars_opening_edge.py` 70/2 is a judgement and not
+a sweep, `tests/heatmap/test_sampler.py` 65/14 still sits under `96e81429`, and
+`indicators/delta/tracker.py` 61/14 took three non-cleanup commits in the same
+window. `tests/test_es_nq_products.py` has **only my own wave-1 commit**
+(`b806b334`) in that window. ⚠️ It is a TEST file, so rule 6 binds: the name
+carries the intent, and a region needing a paragraph to say what it pins wants a
+better test name rather than a shorter comment. Run `tests/test_es_nq_products.py`
+plus `tests/test_session_profile.py` in full.
 
-**Backlog after `40b8b25a`, re-derived rather than differenced: 381 files /
-5,353 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
+**Backlog after `9a49119e`, re-derived rather than differenced: 380 files /
+5,290 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
 Worst first, LATE pair omitted:
 `alembic/versions/0037_minute_bars_opening_edge.py` 70/2,
-`tests/heatmap/test_sampler.py` 65/14, `backfill/orchestrator.py` 63/12,
+`tests/heatmap/test_sampler.py` 65/14,
 `episodes/detectors/stop_run_reclaim.py` 62/9, `indicators/delta/tracker.py`
 61/14, `tests/test_es_nq_products.py` 59/5, `tests/heatmap/test_store_wiring.py`
 57/11, `journal/positions.py` 56/1, `websocket/serializers.py` 54/12,
-`scripts/extract_loading_fixture.py` 50/3.
+`scripts/extract_loading_fixture.py` 50/3,
+`indicators/volume_profile/config.py` 49/4, `tests/test_journal_ingest.py`
+48/20, `scripts/score_episode_outcomes.py` 48/5.
 
 ⚠️ **`journal/positions.py` is 56 over in ONE region and
 `alembic/versions/0037_minute_bars_opening_edge.py` is 70 over in two, so
