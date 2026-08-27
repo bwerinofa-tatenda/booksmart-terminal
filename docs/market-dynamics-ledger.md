@@ -5007,3 +5007,56 @@ baseline describes no hour in the session; this entry is why the *episode* side 
 by collecting more episodes in that session. 8.19 reports no forward directional edge
 distinguishable from a coin flip, and this entry bounds how much of that is a real absence rather
 than a sample too small to have shown one.
+
+## 8.24 Same-side episodes arrive at about 2.8 an hour, so a decaying evidence sum equilibrates near 0.16 and a threshold at 0.60 is unreachable
+
+**Measured**, 2026-08-27, over 292 `episodes.emission_check` log lines read out of the three
+running product containers, spanning `2026-08-26T06:00Z` to `2026-08-27T00:20Z`. The hourly
+histogram is continuous with exactly one empty hour, the 21:00Z CME break, which is a free internal
+consistency check that no capture window was lost. Trading time in the span is 17.3 hours.
+
+**Arrival, which is the tape fact.** 292 episodes resolved across three products and two sides:
+GC SHORT 50, GC LONG 12, ES SHORT 92, ES LONG 79, NQ LONG 36, NQ SHORT 23. That is **16.9 an hour
+across the whole platform, 5.6 an hour per product, and 2.8 an hour per product-side**, and the
+cells are lopsided by a factor of nearly eight between the busiest and the quietest.
+
+**Mechanism, and it is a closed form worth keeping because it sizes any threshold on this tape
+without a simulation.** For contributions of mean weight `w` arriving at rate `lambda` and decaying
+with half-life `H`, the expected value of the decayed sum is:
+
+```
+E[score] = lambda * w * tau,   where tau = H / ln(2)
+```
+
+At the shipped priors (`H` 1800 s so `tau` 2597 s, mean weight about 0.08) and the measured
+`lambda` of 2.8 an hour, that predicts an equilibrium of **0.162**. The measured median of the same
+population is **0.122** and the p90 is 0.325, so the closed form is right and slightly optimistic,
+which is the expected direction: invalidated episodes file negative contributions on their own
+side, and the true mean weight sits below 0.08.
+
+**The consequence.** A threshold has to be read as a multiple of that equilibrium, not as a point
+on a 0 to 1 scale. `conviction_threshold` 0.60 is **3.7 times equilibrium**, and over 17.3 hours
+the highest reading anywhere on any product-side was 0.467, which is **2.9 times**. The gate
+therefore never passed once in 292 evaluations. Quantiles: p50 0.122, p90 0.325, p99 0.428,
+max 0.467.
+
+**Convention this sets, and it generalises past this one gate.** Any additive decaying evidence
+score on this tape is sized from `lambda * w * tau` before a threshold is chosen for it. The
+failure it prevents is calibrating against a worked example instead: the prior here came from an
+illustration that opens at 0.48, which is itself five or six live contributions, so the example
+silently presumed an arrival density about four times what the tape produces. Nothing about that
+was visible from reading the example, and everything about it was computable from the config
+without any tape at all.
+
+**Not measured and it matters.** 17.3 hours is well under 8.23's one-week floor, so the arrival
+rate above is a single-session figure and the six cells are one day's mix of regimes. A quiet
+overnight and a busy US open plainly differ, and the span covers one of each rather than a
+distribution of them. The equilibrium figure is also a mean, and what a threshold actually has to
+clear is the upper tail of a heavy-tailed quantity, which one day cannot characterise. Treat 2.8 an
+hour as this session's rate rather than as the tape's rate.
+
+Neighbouring entries: 8.23 says a single session holds about 26 independent hour-observations, so
+the arrival rate here is measured well but its *stability* is not. 8.19 is the reason this entry
+does not end in a recommendation to lower the threshold: the population the gate would emit shows
+no forward edge distinguishable from a coin flip, so a gate that declines to fire is not obviously
+failing at anything.
