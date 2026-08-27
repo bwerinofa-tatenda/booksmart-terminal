@@ -5225,6 +5225,44 @@ has to run on the actual bytes.
 **So: use the `Edit` tool.** It preserves endings exactly - measured in the same session, a
 53-line edit to two files produced a 53-line diff - and it arms the staleness detector, which
 fired correctly here the moment my own byte surgery moved the file underneath my last `Read`.
+
+---
+
+## 2026-08-27 - Push the SHA you scanned, not `HEAD`
+
+Self-caught on the step 3.0 push. The standing form pins the tip, prints the range, verifies
+`--is-ancestor`, and runs the secret scan over every added line in that range. All four ran and
+all four passed. Then the push was written `git push origin HEAD:main`, and git reported
+`ce657f47..df8dccec` where the pinned tip was `ed2443f5`.
+
+**A peer committed inside the turn.** Three sessions share this working tree with no branches, so
+`HEAD` is not mine and it moved between the scan and the push. One extra commit rode along,
+26 added lines, covered by no scan at the moment it left the machine. It scanned clean afterwards,
+which is luck and not a control.
+
+**The fix is one token: push the pinned sha.**
+
+```
+git push origin ed2443f5:main
+```
+
+That makes the bytes scanned and the bytes pushed the same object by construction, and a peer
+commit landing mid-turn then fails the push as non-fast-forward instead of riding it. The failure
+is the desired outcome: fetch, re-pin, re-scan the new range, push again.
+
+**The general shape, and it is the third instance of it in this file.** A gate that reads a
+snapshot is only valid for the instant it read, so any command run AFTER it must name the snapshot
+rather than re-resolve the reference. Same defect as `deploy.ps1` building from the working tree
+after a cleanliness check, and as `git commit -a` after a `git status`. Name the sha, name the
+paths, never re-resolve.
+
+⚠️ **The scan reported a clean pass over ZERO lines earlier in the same turn**, because the
+argument is a git range and a file path was passed, so `git diff <path>` failed at rc=128 with an
+empty stdout and the loop found nothing to scan. It printed `0 added line(s) scanned` and then
+`no secret-shaped value on any added line`, at rc=0. The count was there to read and I read past
+it. The scanner now refuses on a non-zero git rc and on a zero-line scan, which is the same guard
+the mutation harness already had: **a check that cannot apply is indistinguishable from a check
+that passed, and both are silent.**
 When byte-level surgery genuinely is needed, use `write_bytes`, which does no translation, and
 build the search strings with `bytes([92])` and `bytes([13])` rather than backslash literals:
 the shell layer between here and Python collapses `\\` to `\`, which silently turned a
