@@ -309,3 +309,97 @@ def test_building_from_a_decision_that_did_not_arm_is_refused():
 
     with pytest.raises(ValueError):
         EpisodeEmitter("GCZ6").build(decision)
+
+
+async def test_a_restart_neither_refills_the_budget_nor_reissues_a_code(bd_session):
+    """P7-1. A fresh service against the same store is what a restart looks like.
+
+    Asserted as a row COUNT because the two harms are one number: a refilled
+    budget writes a third row, and a reset sequence writes it under a code that
+    already exists on a non-unique index, so both show up here and neither shows
+    up in a lookup by code.
+    """
+    from booksmart.signals.repository import count_signals_for_session
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=2).subscribe(bus)
+    for minute in range(2):
+        await bus.publish(_armed_event(T0 + timedelta(minutes=minute)))
+
+    restarted = EventBus()
+    EpisodeEmissionService(max_per_session=2).subscribe(restarted)
+    await restarted.publish(_armed_event(T0 + timedelta(minutes=2)))
+
+    assert await count_signals_for_session("EP250826NY", "GCZ6") == 2
+
+
+async def test_a_store_that_cannot_persist_sends_nothing_to_the_trader(
+    bd_session, monkeypatch
+):
+    """P7-2. The real degraded path, reached by making the store not ready.
+
+    save_signal returns 0 rather than raising, so the delivery arm is what
+    catches it. The emission_saved assertion is the other half: a line claiming
+    a row that does not exist is what an operator would grep to confirm the
+    path worked.
+    """
+    sent: list[dict] = []
+
+    async def _spy(payload):
+        sent.append(payload)
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3, deliver=_spy).subscribe(bus)
+    event = _armed_event()
+    monkeypatch.setattr("booksmart.signals.repository.bd_ready", lambda: False)
+
+    with capture_logs() as logs:
+        await bus.publish(event)
+
+    assert sent == []
+    assert "episodes.emission_saved" not in [e["event"] for e in logs]
+
+
+def _armed_after_its_confirmation(gap_s: int = 300):
+    """A decision whose trigger is NOT its confirming episode.
+
+    Eight promotions leave enough weight to clear 0.60 after the decay over
+    `gap_s`, and 300s is inside the 900s freshness window, so the gate arms on a
+    confirmation that is older than the evaluation. That divergence is the case
+    a join on the triggering stamp gets wrong.
+    """
+    ledger = BiasLedger("GCZ6")
+    for _ in range(8):
+        ledger.observe(_event(resolved_at=T0))
+    at = T0 + timedelta(seconds=gap_s)
+    decision = ledger.emission_check("LONG", at, enabled=True)
+    assert decision.emit, "fixture must arm the gate"
+    assert decision.fresh_confirmation.at == T0
+    return decision
+
+
+async def test_the_row_carries_the_confirming_stamp_not_only_the_trigger(bd_session):
+    """P7-3. The join key into pattern_episodes, as a field rather than prose.
+
+    EvidenceContribution.at is filed from the episode's resolved_at, so this is
+    what resolves the row back to exactly one episode. Without it the only link
+    is confirming_age_s inside bias_reasoning, rounded to a whole second and
+    embedded in a sentence, which the plan names as a defect.
+    """
+    from booksmart.signals.repository import get_signal_by_code
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3).subscribe(bus)
+    event = EpisodeArmed(
+        instrument="GCZ6",
+        decision=_armed_after_its_confirmation(),
+        changelog="long case 0.71, up from 0.60",
+    )
+
+    await bus.publish(event)
+
+    stored = await get_signal_by_code("EP250826NY1", instrument="GCZ6")
+    assert stored is not None
+    payload = stored["payload"]
+    assert payload["confirming_at"] == T0.isoformat()
+    assert payload["timestamp"] != payload["confirming_at"]
