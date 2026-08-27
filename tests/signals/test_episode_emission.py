@@ -348,6 +348,122 @@ async def test_a_budgeted_emission_is_neither_stored_nor_sent(bd_session):
     assert [p["id"] for p in delivered] == ["EP250826NY1"]
 
 
+async def test_two_killzones_of_one_date_do_not_share_a_sequence(bd_session):
+    """The counter matches the WHOLE prefix, date and session together.
+
+    Every other sequence arm here separates its killzones by date as well as
+    by session, so a counter matching the date alone passes all of them and
+    still merges London into New York on any single day.
+    """
+    from booksmart.signals.repository import get_signal_by_code
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3).subscribe(bus)
+
+    await bus.publish(_armed_event())
+    await bus.publish(_armed_event(datetime(2026, 8, 25, 9, 0, tzinfo=timezone.utc)))
+
+    assert await get_signal_by_code("EP250826NY1", instrument="GCZ6") is not None
+    assert await get_signal_by_code("EP250826LON1", instrument="GCZ6") is not None
+
+
+async def test_one_arm_writes_exactly_one_row(bd_session):
+    """Counted, not fetched by code, which is what a duplicate insert defeats.
+
+    ix_bd_signals_signal_code is not unique, so a second insert of the same
+    code succeeds silently and get_signal_by_code still answers with one row.
+    Only the count separates one write from two.
+    """
+    from sqlalchemy import func, select
+
+    from booksmart.core.booksmart_data_models import BdSignalModel
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3).subscribe(bus)
+
+    await bus.publish(_armed_event())
+
+    async with bd_session.get_bd_session() as db:
+        rows = (await db.execute(select(func.count()).select_from(BdSignalModel))).scalar_one()
+
+    assert rows == 1
+
+
+async def test_the_payload_keeps_the_confirming_stamp_to_the_microsecond(bd_session):
+    """confirming_at is the join key back into pattern_episodes.
+
+    Every other fixture here stamps a whole second, so a truncating round trip
+    is invisible to them and the join would miss the row it is meant to find.
+    """
+    from booksmart.signals.repository import get_signal_by_code
+
+    at = T0 + timedelta(microseconds=123456)
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3).subscribe(bus)
+
+    await bus.publish(_armed_event(at))
+
+    stored = await get_signal_by_code("EP250826NY1", instrument="GCZ6")
+    assert stored is not None
+    assert stored["payload"]["confirming_at"] == at.isoformat()
+
+
+async def test_the_payload_names_the_episode_type_and_not_the_side(bd_session):
+    """P7-8's header renders this field, so a side here reads as a type.
+
+    LONG and STOP_RUN_RECLAIM are both plausible strings in that slot, and the
+    fixture arms on a LONG STOP_RUN_RECLAIM, so nothing but this arm tells them
+    apart.
+    """
+    from booksmart.signals.repository import get_signal_by_code
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3).subscribe(bus)
+
+    await bus.publish(_armed_event())
+
+    stored = await get_signal_by_code("EP250826NY1", instrument="GCZ6")
+    assert stored is not None
+    assert stored["payload"]["episode_type"] == "STOP_RUN_RECLAIM"
+    assert stored["signal_type"] == "LONG"
+
+
+async def test_a_failed_count_stops_the_emission_rather_than_reissuing_code_one(
+    bd_session, monkeypatch, caplog
+):
+    """The strict count, driven through the production path.
+
+    A lenient count reads a failed query as an empty session and hands out code
+    1 again, and save_signal opens its own transaction so nothing downstream
+    refuses it. Broken at the session factory rather than by stubbing the
+    counter, so the real strict branch is what runs.
+    """
+    from booksmart.signals import repository
+
+    delivered: list[dict] = []
+
+    async def deliver(payload: dict) -> None:
+        delivered.append(payload)
+
+    def _boom():
+        raise RuntimeError("query failed")
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3, deliver=deliver).subscribe(bus)
+
+    monkeypatch.setattr(repository, "get_bd_session", _boom)
+    with caplog.at_level(logging.ERROR, logger="booksmart.core.event_bus"):
+        await bus.publish(_armed_event())
+    monkeypatch.undo()
+
+    assert delivered == []
+    assert await repository.get_signal_by_code("EP250826NY1", instrument="GCZ6") is None
+    # Loud, because a swallowed read error and a quiet market look identical in
+    # the record afterwards. This is the arm that separates fail-closed from
+    # fail-silent.
+    assert [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR] != []
+
+
 async def test_a_delivery_failure_does_not_cost_the_stored_row(bd_session, caplog):
     """Contained on purpose, so the containment is asserted rather than assumed.
 

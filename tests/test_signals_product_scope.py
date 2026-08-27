@@ -168,6 +168,27 @@ class TestLiveSignalReadsAreScoped:
 
         assert await repository.count_signals_for_session("180626NY") == 1
 
+    async def test_a_query_error_returns_zero_unless_the_caller_asked_to_fail_closed(
+        self, bd_session, monkeypatch
+    ):
+        """Both branches, because only the pair pins where the flag sits.
+
+        A caller allocating a sequence cannot treat a failed read as an empty
+        session: it would hand out code 1 a second time, and the insert runs on
+        its own transaction, so nothing downstream stops it. Everyone else
+        wants the old lenient count.
+        """
+        from booksmart.signals import repository
+
+        def _boom():
+            raise RuntimeError("query failed")
+
+        monkeypatch.setattr(repository, "get_bd_session", _boom)
+
+        assert await repository.count_signals_for_session("180626NY") == 0
+        with pytest.raises(RuntimeError):
+            await repository.count_signals_for_session("180626NY", strict=True)
+
     async def test_list_signal_sessions_counts_only_this_product(self, bd_session):
         from booksmart.core.booksmart_data_models import BdSignalModel
         from booksmart.signals import repository
