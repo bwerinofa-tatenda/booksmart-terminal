@@ -359,19 +359,29 @@
     39.10, 46.90 and 39.30.** 🔑 **S4 measures the worst frame, not the median, so a 42.7 to 49.3 ms
     worst on a quiet host is a decisive fail and the acceptance now rests on a measurement instead of
     on an untested excuse.** Full numbers in **D442**.
-  - ⚠️ **A reading in the same output nearly inverted the verdict and does NOT, and the discriminator
-    is worth carrying because it needed no new instrument.** The bench reports an ordinary column
-    arrival at a **193.20, 195.80 and 179.20 ms worst of 800**, which is five to six times the whole
-    S4 budget on the STEADY path. If that were systematic, the re-derive was never the problem and
-    everything above it is wrong. It is not systematic: **`steady sync` p95 is 7.20, 7.50 and 5.70
-    ms**, and p95 of 800 is the 40th worst sample, so 39 of the 40 worst steady frames are under
-    7.5 ms and the spike is **one isolated event in 800**. It is entirely in `sync`, not `ingest`,
-    whose worst is 1.10, 1.30 and 0.60 ms. ⚙️ **MECHANISM, and labelled so because the sample's
-    POSITION was not measured:** a first-draw warm-up fits, and the bench already names the identical
-    effect one arm over when it prints `first re-derive 29.40 ms against a 14.70 ms median` and
-    discards it. One line at `frontend/scripts/bench-heatmap-rederive.mjs:445` printing the index of
-    the worst steady row would settle it; deliberately not added, because p95 already answered the
-    question that mattered and an adversarial review of that exact file was running.
+  - ⚠️ **A reading in the same output nearly inverted the verdict and does NOT. The conclusion here
+    is unchanged; the REASONING under it was wrong twice and was replaced by measurement.** The bench
+    reports an ordinary column arrival at a **193.20, 195.80 and 179.20 ms worst of 800**, which is
+    five to six times the whole S4 budget on the STEADY path. If that were systematic, the re-derive
+    was never the problem and everything above it is wrong. It is entirely in `sync`, not `ingest`,
+    whose worst is 1.10, 1.30 and 0.60 ms.
+    🔴 **What this bullet said, and why both halves failed. Kept visible rather than edited away,
+    because the second one is a reasoning error that LOOKS like rigour.**
+    - It said the spike was **"one isolated event in 800"** because `steady sync` p95 was 7.20, 7.50
+      and 5.70 ms. That does not follow. **A percentile bounds a COUNT, not a sample**: p95 of 800 is
+      the 40th worst, so a 7.5 ms p95 bounds the spikes at **39**, not at 1. Measured: **17 of 800**,
+      then **20 of 840** on the 21-trial run.
+    - It offered a **first-draw warm-up** as the mechanism, labelled ⚙️ because the position was not
+      measured. The position was then measured and refutes it. All **37** spikes across both runs sit
+      at a multiple of the per-trial sample count, so every one is a trial's FIRST sample and none is
+      anywhere else. A warm-up predicts index 0 alone, and **index 0 is the one index with no spike**,
+      because trial 0 drains through 21 `syncFloor` samples before its timed batch.
+    - It said one line printing the worst index was **"deliberately not added"**. It is added, and
+      permanent: the discriminator is cheap and the reasoning it replaced was wrong.
+    ✅ **The verdict survives and is now MEASURED rather than inferred: a harness artifact with no
+    production analogue**, since each trial feeds a 2,400-frame refill untimed and nothing fences the
+    queued GPU work, while the live mailbox caps at 4. S4 does not move. Full record in **D442** and
+    **D446** as review finding F1.
   - ✅ **CLOSED, the phase reviewer is dispatched**, on the operator's *"dispatch the reviewer as
     fable max"*. Running on Fable 5 against `2489e25e`, reporting to
     `docs/heatmap-poc-phase-3-review-fable.md`. ⚠️ **The effort is `xhigh`, not max**, because the
@@ -1196,6 +1206,33 @@ serves is DEV-only.
 this test reads as green for phase-gate purposes.** It is not a live defect: `specialist_timeout_seconds`
 is 110 in production, so the overhead cannot surface as a DEFER on the live path. It also failed under
 exactly the condition D438 identified, since the run overlapped my frontend loops on the same host.
+
+#### The comparison against Step 0.0's baseline, which the plan asks for by name
+
+Step 3.8 asks for the Python figures to be compared against the baseline Step 0.0 recorded, by count
+and by SHA, and adds that *"A step that changes the skip count is as much a regression as one that
+changes the pass count."* The table above pasted the figures and never did the comparison. Doing it
+now, with no re-run needed:
+
+| | baseline, Step 0.0 | phase-3 gate | delta |
+|---|---|---|---|
+| commit | `cf56fc22`, 2026-08-20 | phase 3 closes at `b139b260`, 2026-08-27 | 7 days |
+| passed | 6,099 | 7,040 | **+941** |
+| skipped | 27 | 27 | **0** |
+| ruff | All checks passed | All checks passed, rc=0 | none |
+
+✅ **PASSES, and the skip column is the one the plan singles out: it is unmoved at 27.**
+
+🔑 **The +941 is not this phase's and that is measured, not assumed.** Of the **52** `(p3)` and
+`(d440)` commits between the two SHAs, **zero** touch `src/` or `tests/`, while **330** commits from
+the peer sessions do. So no phase-3 change can have moved either count, which is what makes a
+seven-day-old baseline usable here rather than a STOP.
+
+⚠️ **A pass count that grows by 941 across a shared tree cannot be pinned to one SHA, and the plan's
+own Step 0.0 note says why**: two peer sessions commit under the suite while it runs, so the number
+is the tree's and not a commit's. That is a real limit on the row above and re-running would not fix
+it, since the tree moves again. The skip count is immune to it, which is the better reason to weigh
+that column the way the plan does.
 
 ⚠️ **`dotnet test services/rithmic-bridge` was NOT run.** It needs the SDK image, costs a deploy build's
 worth of host memory, and no phase-3 change reaches the bridge. Stated so its absence is a decision
