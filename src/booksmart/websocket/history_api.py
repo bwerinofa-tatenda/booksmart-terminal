@@ -1,29 +1,17 @@
 ﻿"""Generic ranged-history dispatcher + user-settings actions (frontend v2 P1c).
 
-ONE ``get_history`` dispatcher over a per-domain registry (plan §4.4). Paging
-is the count-based ``before``/``since`` contract locked in
-``docs/frontend-spec/historical-backfill-plan.md`` (D-H2), which supersedes the
-earlier keyset-cursor sketch:
+ONE ``get_history`` dispatcher over a per-domain registry (plan §4.4), on the
+count-based ``before``/``since`` paging contract locked as D-H2 in
+``docs/frontend-spec/historical-backfill-plan.md``.
 
-- a paged request returns the ``limit`` newest rows **strictly before**
-  ``before`` (epoch seconds, default now), returned **ascending** by ts;
-- ``since`` is an optional lower bound (the chart's windowed overlay fan-out);
-- pages never split a same-timestamp row group (the page extends to include
-  the whole group);
-- an empty page means end-of-history — a short page does NOT (the byte-budget
-  guard below may return fewer than ``limit`` rows).
+Two properties callers get wrong. An EMPTY page means end-of-history and a SHORT
+page does not, because the byte-budget guard below can return fewer than
+``limit`` rows. And instrument keying is server-side per data family (D-H3), so
+an options domain keyed on a futures contract code matches nothing.
 
-History rows use the SAME field names as the live event serializers (shape
-parity; DELTA/SVI carry the persisted subset only — live-only warmth fields
-are absent). Reads are tolerant: PostgreSQL unavailable → empty rows, never an
+Rows carry the SAME field names as the live event serializers, so one client
+model serves both. Reads are tolerant: PostgreSQL down → empty rows, never an
 exception (mirrors ``BarRepository``).
-
-Instrument keying is server-side per data family (backfill D-H3): futures-tape
-domains accept ``root`` (default: the active-instrument provider's root) and
-resolve the front month per requested window; ``hedging``/options domains key
-on the options-analytics ``symbol``; ``uoa`` filters on ``underlying`` (its
-``symbol`` column is the individual option contract). An explicit
-``instrument`` param always wins.
 """
 
 from __future__ import annotations
@@ -98,10 +86,9 @@ OPTIONS_STRIKES_BAND_PCT_DEFAULT = 0.05
 # a handful of days already saturates the byte budget, so the domain cap is
 # small (the client browses day-by-day).
 VOLUME_PROFILE_CAP = 10
-# Row-payload byte budget per reply page (D27: every reply < 256 KiB with the
-# 2 MiB frame bound far behind it). Trimming drops the OLDEST rows only —
-# count-based paging is unaffected because only an EMPTY page signals
-# end-of-history; the client simply pages again from its new oldest epoch.
+# Row-payload byte budget per reply page (D27: every reply < 256 KiB, well inside
+# the 2 MiB frame bound). Trimming drops the OLDEST rows only, which leaves
+# count-based paging intact because only an EMPTY page signals end-of-history.
 PAGE_BYTE_BUDGET = 240 * 1024
 # Front-month resolution window when the request has no ``since`` (matches the
 # client's HISTORY_MAX_LOOKBACK_HOURS = 168h fetch ceiling).
@@ -154,11 +141,9 @@ def _session_trade_date(ts: datetime) -> date:
 # returned page is never a partial oldest session.
 _DAILY_AGG_LOOKBACK_MULT = 2
 _DAILY_AGG_LOOKBACK_PAD_DAYS = 7
-# The daily fallback folds the whole minute tape in Python (trade-date bucketing is ET-DST
-# dependent, not portably expressible in SQL across the sqlite test harness and Postgres),
-# so each 1D hydrate/page re-scans it. Memoize per (key, before-date, since-date, limit): a
-# completed trade date's minutes are immutable, so a short TTL keeps repeated 1D entries off
-# the tape without a stale window that matters for daily bars.
+# The daily fallback folds the whole minute tape in Python (ET-DST trade-date bucketing
+# is not portably expressible in SQL across sqlite and Postgres), so each 1D page
+# re-scans it. A completed trade date's minutes are immutable, so memoizing cannot stale.
 _DAILY_AGG_CACHE_TTL_S = 60.0
 _DAILY_AGG_CACHE_MAX = 16
 
@@ -316,11 +301,9 @@ def normalize_large_trade_history(row: LargeTradeAlertModel) -> dict:
     }
 
 
-# public.trades stores the aggressor code Rithmic sends (nats_feed._AGGRESSOR_BUY /
-# _AGGRESSOR_SELL); large_trade_alerts stores the Side enum's value. The two wires must
-# speak one vocabulary, because the client reads side with a /sell/i test and would
-# render an untranslated integer as a buy. Measured over 1.6M rows in three days, only
-# 1 and 2 occur; anything else yields None rather than a confidently wrong side.
+# public.trades stores Rithmic's aggressor code, large_trade_alerts the Side enum value,
+# and the client reads side with a /sell/i test, so an untranslated integer renders as a
+# BUY. Only 1 and 2 occur (trades-display-floor.md); anything else yields None.
 _TRADE_SIDE_WIRE = {1: "BUY", 2: "SELL"}
 
 
@@ -624,22 +607,18 @@ def normalize_signal_attempt_history(row: SignalAttemptModel) -> dict:
 def normalize_regime_transition_history(row: BdRegimeTransitionModel) -> dict:
     """regime_transitions row → the P14 ribbon wire shape (plan §5W2 P14-0).
 
-    Mirrors the durable ROW SUBSET the writer persists (core/models
-    ``regime_transition_to_row_dict``) so the live REGIME_TRANSITION frame and this
-    history domain share ONE client model. ``conjunction_json`` is the persisted JSON
-    STRING passed through VERBATIM (no server-side parse; the client parses the C1/C3/C4
-    triplet behind runtime guards); ``grade`` is the column the writer lifts out of the
-    conjunction record. ``direction`` is NOT a column and NOT on the wire — it is
-    reconstructible from ``new_label`` client-side (mirroring signals/regime_transitions
-    ``_price_direction``; VOL_SHIFT / vol-axis rows have none). The event's non-durable
-    ``message`` field is not persisted and is therefore absent.
+    Mirrors the durable ROW SUBSET the writer persists (``regime_transition_to_row_dict``)
+    so the live REGIME_TRANSITION frame and this domain share ONE client model.
 
-    ``held_minutes`` is how long ``previous_label`` was held, and it is NULL on
-    every row written before migration 0027 as well as on any transition out of
-    a seeded label. The client must render those as "—": the value is not
-    derivable from neighbouring rows (the cooldown mutes publications without
-    stopping the label from moving), so a client-side fallback would invent a
-    hold time that spans suppressed transitions.
+    ``conjunction_json`` is the persisted JSON STRING, passed through verbatim for the
+    client to parse. ``direction`` is not a column and not on the wire: it is
+    reconstructible from ``new_label`` (mirroring ``_price_direction``).
+
+    ``held_minutes`` is how long ``previous_label`` was held, and is NULL before
+    migration 0027 and on any transition out of a seeded label. The client must render
+    those as "—": the cooldown mutes publications without stopping the label from
+    moving, so a fallback derived from neighbouring rows would invent a hold time that
+    spans suppressed transitions.
     """
     return {
         "created_at": _iso(row.created_at),
@@ -662,32 +641,18 @@ def normalize_regime_transition_history(row: BdRegimeTransitionModel) -> dict:
 def normalize_pattern_episode_history(row: EpisodeLogModel) -> dict:
     """pattern_episodes row -> the EPISODE tape wire shape (P6 step 3).
 
-    Field-identical to ``serialize_episode`` minus ``eventType``, so the dashboard
-    tape consumes a replayed episode and a live one through ONE model.
+    Field-identical to ``serialize_episode`` minus ``eventType``, so the tape consumes a
+    replayed episode and a live one through ONE model.
 
-    The stamp ships as ``ts`` and carries ``resolved_at``. The dispatcher orders and
-    pages on the ``resolved_at`` column, but the WIRE name is ``ts``, which is one of
-    the two names ``frontend/src/lib/historyRow.ts`` coerces from ISO to epoch seconds
-    unconditionally. A stamp shipped under its own column name is coerced only while
-    the client's declared ``cursorField`` still matches it, and a mismatch is silent
-    on both sides: the un-coerced string reads as null through ``finiteNumber`` and
-    the tape skips the row. ``large_trade_fts`` does the same thing with
-    ``triggered_at``.
+    The stamp ships as ``ts`` and carries ``resolved_at``. ``ts`` is one of two names
+    ``frontend/src/lib/historyRow.ts`` coerces from ISO to epoch unconditionally; under
+    its own column name it is coerced only while the client's ``cursorField`` matches,
+    and a mismatch is SILENT both sides (the string reads null, the tape skips the row).
+    ``large_trade_fts`` does the same with ``triggered_at``.
 
-    ``resolved_at`` is the cursor rather than the indexed ``opened_at`` because the
-    tape is a stream of RESOLUTIONS: an episode that ran for an hour would otherwise
-    sort into the page by when it opened and arrive already out of order against its
-    neighbours.
-
-    ``level_price`` and ``duration_seconds`` are Numeric columns, so the driver hands
-    back ``Decimal``, which the JSON encoder refuses; ``_f`` is what keeps the page
-    serializable at all. ``transitions`` is JSONB whose stamps are ALREADY ISO strings
-    (``core.models.episode_event_to_row_dict``), so it passes through untouched.
-
-    ``priors`` is deliberately absent. It is the per-episode calibration record that
-    P5 reads out of the database, nothing on the dashboard consumes it, and it is the
-    one unbounded column on the row; ``_WIRE_COLUMNS`` keeps it out of the SELECT as
-    well as off the wire.
+    ``resolved_at`` is the cursor rather than the indexed ``opened_at`` because the tape
+    is a stream of RESOLUTIONS. ``priors`` is absent: nothing on the dashboard consumes
+    it and it is the one unbounded column, so ``_WIRE_COLUMNS`` keeps it out of SELECT.
     """
     return {
         "ts": _iso(row.resolved_at),
@@ -731,11 +696,9 @@ def normalize_coverage_history(row: DataCoverageModel) -> dict:
     }
 
 
-# ── P12-0 specialist-runtime domains (booksmart_data staging_* tables) ─────────
-# The state-of-the-specialists dashboard reads three additive per-cycle domains.
-# All key on ``generated_at`` (wire cursor) and pass their JSON/free-text columns
-# through verbatim — the client owns any parsing (plan §5W2 P12 / P12-0). All three
-# are product-stamped since S12; the registry entries carry the scoping rules.
+# ── P12-0 specialist-runtime domains (plan §5W2 P12-0) ───────────────────────
+# Three additive per-cycle domains on booksmart_data staging_* tables, keyed on
+# ``generated_at``, passing JSON/free-text columns through for the client to parse.
 
 
 def normalize_specialist_finding_history(row: StagingSpecialistFindingModel) -> dict:
@@ -830,14 +793,8 @@ def normalize_mech_directive_history(row: StagingMechDirectiveModel) -> dict:
 
 # ── Domain registry ──────────────────────────────────────────────────────────
 
-# Keying modes (backfill D-H3):
-#   "futures"   — filter on the instrument column; explicit ``instrument`` wins,
-#                 else the front month is resolved from ``root`` per window.
-#   "symbol"    — options-analytics symbol label (hedging / options tables).
-#   "underlying" — uoa_events (its ``symbol`` column is the option contract).
-#   "optional"  — filter only when the request names an instrument.
-#   "product"   — product key column defaulting to the active root (briefs).
-#   "none"      — no instrument column.
+# ``keying`` picks the instrument filter (``_resolve_key``). "futures"/"symbol"/
+# "underlying" split per data family, and the wrong one matches ZERO rows (backfill D-H3).
 
 
 @dataclass(frozen=True)
@@ -850,11 +807,9 @@ class _DomainSpec:
     key_attr: str | None = "instrument"
     cap: int = DEFAULT_LIMIT
     date_keyed: bool = False  # ts column is a Date (before/since become dates)
-    # ``optional``-keyed domains whose ``instrument`` column is stamped with the RESOLVED
-    # CONTRACT (e.g. ``GCQ6:COMEX`` — orchestrator ``generate_signal(active_instrument)``,
-    # ai/orchestrator.py:1440). With no explicit instrument these default-scope to the
-    # process's own product root as a PREFIX (``GC%``) instead of bleeding sibling products
-    # on the shared booksmart_data DB. See ``_resolve_key``.
+    # ``optional``-keyed domains whose ``instrument`` the writer stamps with a contract
+    # (``GCQ6:COMEX`` or bare ``GCQ6``). With no explicit instrument, match the process's
+    # own root as a PREFIX (``GC%``): spans a roll, never bleeds a sibling product on bd.
     product_stamped: bool = False
 
 
@@ -970,26 +925,9 @@ DOMAINS: dict[str, _DomainSpec] = {
         normalize_coverage_history,
         keying="optional",
     ),
-    # P12-0 specialist-runtime domains: booksmart_data staging_* tables, keyed on
-    # generated_at. All three ARE product-stamped since S12 (migration 0025 added the
-    # column, 0026 backfilled the pre-relaunch era, and the orchestrator stamps every
-    # save site), so they key exactly like mech_directives — keying="optional" on the
-    # ``instrument`` column with ``product_stamped``. They were keying="none" while the
-    # column did not exist, which served every terminal all three products' rows
-    # interleaved off the shared bd DB. The stamp is the exchange-qualified contract the
-    # orchestrator passes through (``GCQ6:COMEX`` / ``ESU6:CME``), so the root PREFIX
-    # spans a roll and never reaches a sibling product.
-    # NULL ``instrument`` rows are served to NO product. The two backfills left ~9%
-    # unattributable, every one of them inside the post-relaunch window where GC, ES and
-    # NQ ran together, and nothing else in the database can resolve them (those panels
-    # have no mech-directive row and no staging_signals row). A NULL row served on a bare
-    # root request would appear under all three products at once — the wrong-label failure
-    # 0025 refused to commit ("a wrong product label is worse than an absent one"), which
-    # is exactly the blending this domain scoping exists to end.
-    # specialist_findings takes an optional params.cycle_id filter (plan §5W2 P12-0). No
-    # retention entry exists in this tree; the plan's "retention → events (365)" pin has no
-    # merged mechanism to hang on (run-report deviation) — MERGED CODE WINS, so none is
-    # invented.
+    # Product-stamped since S12 (migration 0025 added the column, 0026 backfilled the
+    # pre-relaunch era to ~91%). A NULL ``instrument`` is served to NO product, because
+    # 0025 ruled a wrong product label worse than an absent one. cycle_id filter: §5W2.
     "specialist_findings": _DomainSpec(
         StagingSpecialistFindingModel,
         "generated_at",
@@ -1014,13 +952,8 @@ DOMAINS: dict[str, _DomainSpec] = {
         keying="optional",
         product_stamped=True,
     ),
-    # P12-1 Plan-3 mech-directive domain: the writer IS product-stamped
-    # (repository.save_staging_mech_directive(instrument=...) at the sole
-    # orchestrator call site), so this keys like signal_events — keying="optional",
-    # filtering on the ``instrument`` column. ``product_stamped``: with no explicit
-    # instrument, scope to the process's own product root (prefix) instead of bleeding
-    # sibling products on the shared bd DB at ES/NQ relaunch. Same generated_at cursor +
-    # bd store as the P12-0 trio.
+    # P12-1 Plan-3 mech-directive domain. Same generated_at cursor and bd store as the
+    # P12-0 trio; repository.save_staging_mech_directive stamps ``instrument``.
     "mech_directives": _DomainSpec(
         StagingMechDirectiveModel,
         "generated_at",
@@ -1030,13 +963,8 @@ DOMAINS: dict[str, _DomainSpec] = {
         product_stamped=True,
     ),
     # P13-0 emission-decision domain (plan §5W2 P13-0): booksmart_data.signal_attempts,
-    # keyed on ``created_at`` (wire cursor). Every attempt is product-stamped (instrument
-    # Text NOT NULL at the sole orchestrator write site), so this keys like signal_events
-    # / mech_directives — keying="optional", filtering on the ``instrument`` column.
-    # ``product_stamped``: with no explicit instrument, scope to the process's own product
-    # root (prefix) instead of bleeding sibling products on the shared bd DB at ES/NQ
-    # relaunch. Optional ``params.outcome`` exact-match filter (e.g. "GATED") mirrors
-    # specialist_findings' ``params.cycle_id``.
+    # cursored on ``created_at``, ``instrument`` Text NOT NULL at the sole write site.
+    # Optional ``params.outcome`` exact match (e.g. "GATED"), mirroring params.cycle_id.
     "signal_attempts": _DomainSpec(
         SignalAttemptModel,
         "created_at",
@@ -1045,15 +973,9 @@ DOMAINS: dict[str, _DomainSpec] = {
         keying="optional",
         product_stamped=True,
     ),
-    # P14-0 Plan-2 regime-transitions domain (plan §5W2 P14-0): booksmart_data.regime_transitions,
-    # keyed on ``created_at`` (wire cursor). The detector stamps the row's ``instrument`` with the
-    # active CONTRACT symbol (main.py RegimeTransitionDetector(instrument=active_symbol), where
-    # active_symbol = active_instrument.split(":",1)[0] — e.g. "GCQ6", NOT the "GCQ6:COMEX" form
-    # signal_attempts/mech_directives stamp), so this keys like those product-stamped domains —
-    # keying="optional", filtering on the ``instrument`` column. ``product_stamped``: with no
-    # explicit instrument, scope to the process's own product root (prefix "GC%", which matches
-    # the bare-contract stamp too) instead of bleeding sibling products on the shared bd DB at
-    # ES/NQ relaunch. Same bd store as the P12-0/P13-0 domains.
+    # P14-0 regime-transitions domain (plan §5W2 P14-0), cursored on ``created_at``.
+    # The detector stamps the BARE contract ("GCQ6", not the "GCQ6:COMEX" form the
+    # domains above use), which the ``GC%`` root prefix matches either way.
     "regime_transitions": _DomainSpec(
         BdRegimeTransitionModel,
         "created_at",
@@ -1062,16 +984,9 @@ DOMAINS: dict[str, _DomainSpec] = {
         keying="optional",
         product_stamped=True,
     ),
-    # P6 step 3 pattern-episode domain (plan §5.5): core.models.pattern_episodes, the P3
-    # episode log, cursored on ``resolved_at`` and NOT on the indexed ``opened_at`` (the
-    # tape is a stream of resolutions; see the normalizer). A ``core.models`` table, so
-    # the ``pg`` store rather than the ``bd`` one the P12-0/P13-0/P14-0 domains use.
-    # The runner is built main.py EpisodeRunner(instrument=active_symbol), where
-    # active_symbol = active_instrument.split(":",1)[0], so the column holds the BARE
-    # contract "GCQ6" exactly as regime_transitions does -- keying="optional" with
-    # ``product_stamped`` for the "GC%" root-prefix match that spans a roll and reaches
-    # no sibling product. keying="futures" would resolve the front month to the
-    # "GCQ6:COMEX" form and match ZERO rows, which reads as "no episodes yet".
+    # P6 step 3 pattern-episode domain (plan §5.5): the P3 episode log, a core.models
+    # table, so the ``pg`` store, and the bare-contract stamp regime_transitions uses.
+    # keying="futures" would resolve to "GCQ6:COMEX" and match ZERO rows.
     "pattern_episodes": _DomainSpec(
         EpisodeLogModel,
         "resolved_at",
@@ -1082,12 +997,9 @@ DOMAINS: dict[str, _DomainSpec] = {
     ),
 }
 
-# Domains whose SELECT projects only the wire-serialized columns; every name
-# listed MUST cover every attribute the domain's normalizer reads (guarded by
-# tests/websocket/test_history_specialists.py). specialist_findings excludes
-# the unbounded audit columns (report, missing_cross_inputs, raw) that
-# _load_rows previously dragged out of the database and discarded
-# (ultra-review 2026-07-20).
+# Domains whose SELECT projects only the wire-serialized columns. Every name listed
+# MUST cover every attribute the domain's normalizer reads, guarded by
+# tests/websocket/test_history_specialists.py. Ultra-review 2026-07-20.
 _WIRE_COLUMNS: dict[str, tuple[str, ...]] = {
     "specialist_findings": (
         "generated_at",
@@ -1209,12 +1121,9 @@ class HistoryApi:
         limit = max(1, min(int(msg.get("limit") or min(DEFAULT_LIMIT, spec.cap)), spec.cap))
 
         if domain_name == "trades":
-            # Both bounds are mandatory and neither is defaulted (D383). A defaulted
-            # floor answers a different question than the caller asked and they cannot
-            # tell which, and an absent window is a 1,433 ms unbounded scan over an
-            # 18M-row hypertable against 52.8 ms bounded to 36 hours. This is the
-            # second domain here to reject rather than default; options_strikes below
-            # is the first, and dte_required is the precedent for the form.
+            # Both bounds are mandatory and neither is defaulted (D383): a defaulted
+            # floor answers a different question than the caller asked, and unbounded
+            # is a 1,433 ms scan against 52.8 ms bounded to 36 hours.
             if since_epoch is None:
                 raise BadRequestError("since_required")
             if _trades_min_volume(msg) is None:
@@ -1233,10 +1142,9 @@ class HistoryApi:
             domain_name, spec, key, before_epoch, since_epoch, limit, msg
         )
         if domain_name == "daily_bars" and not rows:
-            # Rithmic daily replay returned nothing (quarterly-history ceiling → the
-            # daily_bars table is empty), so synthesize dailies by aggregating the
-            # minute_bars tape into trade-date OHLCV. Paging/shape are identical to the
-            # real table (count-based before/limit, ascending, normalize_bar wire shape).
+            # Rithmic daily replay returned nothing (quarterly-history ceiling), so
+            # synthesize dailies from the minute tape. Paging and wire shape are
+            # identical to the real table, so the client cannot tell which it got.
             agg_pairs = await self._aggregate_daily_from_minutes(
                 key, before_epoch, since_epoch, limit
             )
@@ -1288,12 +1196,9 @@ class HistoryApi:
         if cached is not None and cached[0] > now_mono:
             return cached[1]
 
-        # Bound the minute scan: `since` when given, else far enough back to cover `limit`
-        # complete trade dates (weekend-padded). The window fetches MORE dates than it
-        # returns, so the oldest returned date is always a complete session. When `since`
-        # is given, scan from one day earlier: trade date D's session opens 18:00 ET on
-        # D-1, so its previous-evening minute bars sit BEFORE D midnight — the
-        # `trade_date >= since_date` post-filter then keeps only whole sessions from D on.
+        # Bound the scan: `since` when given, else far enough back to cover `limit`
+        # COMPLETE trade dates (weekend-padded). Scan one day EARLIER than `since`,
+        # because trade date D's session opens 18:00 ET on D-1.
         lower_dt = (
             since_dt - timedelta(days=1)
             if since_dt is not None
@@ -1317,8 +1222,7 @@ class HistoryApi:
                 model.instrument.like(key),
                 model.timestamp < before_dt,
                 model.timestamp >= lower_dt,
-                # Both tapes (#153), for the same reason the front-month resolve
-                # below names both: the 1D chart describes sessions that already
+                # Both tapes (#153): the 1D chart describes sessions that already
                 # happened, and a session the live feed missed exists here only as
                 # replayed history, so a live-only fold would drop it entirely.
                 model.source.in_((SOURCE_LIVE, SOURCE_HISTORY)),
@@ -1332,11 +1236,9 @@ class HistoryApi:
             logger.warning("history.daily_bars_minute_aggregate_failed", exc_info=True)
             return []
 
-        # Fold per (trade_date, CONTRACT): a root-prefix ("GC%") match spans contract rolls,
-        # so two contracts can trade on one date at different price levels. Aggregate each
-        # contract's OHLCV first, then keep the higher-volume contract per date — mirroring
-        # the real-table path's ``_dedup_date_rows`` so the fallback never blends a roll's
-        # two price ladders into one contango-gapped bar.
+        # Fold per (trade_date, CONTRACT): a "GC%" prefix spans rolls, so two contracts
+        # can trade one date at different price levels. Keep the higher-volume contract
+        # per date (mirroring ``_dedup_date_rows``) so no bar blends two price ladders.
         per_contract: dict[tuple[date, str], dict] = {}
         for ts, instrument, open_, high, low, close, volume, bid_volume, ask_volume in minute_rows:
             trade_date = _session_trade_date(ts)
@@ -1418,12 +1320,9 @@ class HistoryApi:
             return None
         if spec.keying == "optional":
             if spec.product_stamped:
-                # Contract-stamped rows (instrument e.g. "GCQ6:COMEX"). Root-PREFIX match
-                # (reusing the date-keyed futures ``key.endswith("%")`` LIKE path) so ALL of
-                # a root's contracts match across a roll (GCQ6 + GCZ6) and sibling products
-                # never do; with no explicit instrument, default to THIS process's own
-                # active root — the same server-side scoping the futures-tape hydrates rely
-                # on (they send no instrument either).
+                # Root-PREFIX match, reusing the date-keyed futures ``key.endswith("%")``
+                # LIKE path, so all of a root's contracts match across a roll and no
+                # sibling does. Rationale on ``_DomainSpec.product_stamped``.
                 return f"{explicit or self._active_root()}%"
             return str(explicit) if explicit else None
         if spec.keying == "symbol":
@@ -1527,23 +1426,15 @@ class HistoryApi:
             if outcome:
                 filters.append(model.outcome == str(outcome))
         if domain_name == "trades":
-            # get_history has already rejected a request with no usable floor, so the
-            # value is never None here. `source` is not a parameter at all: backfill_vp
-            # rows are MINUTE AGGREGATES, 5.06 per cent of the table but 74.0 per cent
-            # of the tail at ten lots, with a 4,330-lot maximum against live's 1,500,
-            # and one of those drawn as a print is a lie to the trader. The seeder and
-            # the coverage orchestrator read the same table and are right to include
-            # them; only a display surface must not. Both land in `filters`, which the
-            # boundary-group re-fetch below reuses, so the completed group is filtered
-            # on exactly the terms the page was.
+            # `source` is not a parameter (D383): backfill_vp rows are MINUTE AGGREGATES,
+            # 74.0% of the tail at ten lots, and one drawn as a print is a lie to the
+            # trader. The seeder and the coverage orchestrator are right to include them.
             filters.append(model.volume >= _trades_min_volume(msg))
             filters.append(model.source == "live")
 
-        # Wire-column projection (ultra-review 2026-07-20): domains listed in
-        # _WIRE_COLUMNS select only the columns their normalizer serializes,
-        # instead of dragging unbounded audit columns (report/raw/JSONB) out of
-        # the database and discarding them. SQLAlchemy Rows are attribute-
-        # compatible with the normalizers' access pattern.
+        # Wire-column projection: _WIRE_COLUMNS domains select only what their normalizer
+        # serializes, instead of dragging unbounded audit columns out of the database and
+        # discarding them. SQLAlchemy Rows are attribute-compatible with the normalizers.
         wire_cols = _WIRE_COLUMNS.get(domain_name)
         if wire_cols is not None:
             selectable = select(*[getattr(model, c) for c in wire_cols])

@@ -356,6 +356,18 @@ This is why the window is a **mandatory** parameter rather than a default.
 `options_strikes` (`history_api.py:1079-1080`) is the precedent for a domain that requires
 one.
 
+### 2.7 The aggressor column carries exactly two values
+
+`public.trades` stores Rithmic's aggressor code where `large_trade_alerts` stores the
+`Side` enum's value, so the history domain has to translate between them. **Measured over
+1.6M rows across three days: only `1` and `2` occur.** That is what lets
+`_TRADE_SIDE_WIRE` be a two-entry dict, and anything outside it yields `None` rather than
+a confidently wrong side. The client reads side with a `/sell/i` test, so an untranslated
+integer renders as a BUY; arm 7 of the test plan pins that mistranslation.
+
+Recorded here on 2026-08-27 because the figure was living only in a comment in
+`websocket/history_api.py`, which D429 rule 4 sends to the record instead.
+
 ## 3. Rejected alternatives
 
 **Option B—lower `threshold_contracts`.** One line, and it moves four consumers at once:
