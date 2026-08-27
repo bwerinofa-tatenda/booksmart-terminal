@@ -11,7 +11,18 @@
  * The caller then uploads it whole with one `texSubImage2D`.
  */
 
-import type { HeatmapHistoryColumn } from '../column';
+/**
+ * All placement needs: where the column starts, and its payload.
+ *
+ * `RingSlot` satisfies this and so does anything else carrying the two, which
+ * is the whole of the seam between the ring and the texture. A header is not
+ * asked for, because the ring stores its five fields in parallel typed arrays
+ * and cannot rebuild one.
+ */
+export interface PlaceableColumn {
+  readonly baseTick: number;
+  readonly dense: Uint16Array;
+}
 
 /**
  * Write the visible part of `column` into `scratch` and return the row count.
@@ -21,13 +32,13 @@ import type { HeatmapHistoryColumn } from '../column';
  * @returns rows written, 0 when the column and the viewport are disjoint.
  */
 export function mapColumnIntoScratch(
-  column: HeatmapHistoryColumn,
+  column: PlaceableColumn,
   viewportBaseTick: number,
   texRows: number,
   scratch: Uint16Array,
 ): number {
-  const frameBase = column.header.base_tick;
-  const rowCount = column.header.row_count;
+  const frameBase = column.baseTick;
+  const rowCount = column.dense.length / 2;
 
   const srcStart = Math.max(0, viewportBaseTick - frameBase);
   const dstStart = Math.max(0, frameBase - viewportBaseTick);

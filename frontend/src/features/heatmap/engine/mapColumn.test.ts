@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Bkh2Header } from '../bkh2';
-import type { HeatmapHistoryColumn } from '../column';
-import { mapColumnIntoScratch } from './mapColumn';
+import { type PlaceableColumn, mapColumnIntoScratch } from './mapColumn';
 
 /**
  * Step 3.1 of `docs/heatmap-poc-plan.md`: D16's client-side texture mapping,
@@ -18,9 +16,9 @@ import { mapColumnIntoScratch } from './mapColumn';
  * scratch readable as a literal, and the arithmetic under test has no scale in
  * it: a case that works at texRows 8 works at 2048.
  *
- * No GL. This function never sees bytes either, per Step 3.0: it reads
- * `column.header.base_tick` and `column.dense`, both of which `decodeBkh2`
- * has already produced.
+ * No GL. This function never sees bytes either, per Step 3.0: it reads a base
+ * tick and a payload, both of which `decodeBkh2` has already produced and the
+ * ring has already stored.
  */
 
 const TEX_ROWS = 8;
@@ -33,27 +31,13 @@ const TEX_ROWS = 8;
  * values would pass a mapping that copied the right count from the wrong
  * place.
  */
-function column(baseTick: number, rowCount: number): HeatmapHistoryColumn {
-  const header: Bkh2Header = {
-    version: 2,
-    flags: 0,
-    symbol_id: 0,
-    epoch_ms: 1_700_000_000_000,
-    base_tick: baseTick,
-    row_count: rowCount,
-    scale_ref: 250,
-    mid_tick: baseTick + Math.floor(rowCount / 2),
-    level_count: rowCount * 2,
-    dropped: 0,
-    tier: 4,
-    source_count: 1,
-  };
+function column(baseTick: number, rowCount: number): PlaceableColumn {
   const dense = new Uint16Array(rowCount * 2);
   for (let row = 0; row < rowCount; row += 1) {
     dense[row * 2] = 100 + row;
     dense[row * 2 + 1] = 200 + row;
   }
-  return { ts: header.epoch_ms, header, dense };
+  return { baseTick, dense };
 }
 
 /** The scratch as `[bid, ask]` pairs, so a failure names a row and not an offset. */
