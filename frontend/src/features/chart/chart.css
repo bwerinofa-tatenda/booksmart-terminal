@@ -362,3 +362,76 @@
   border-radius: 3px;
   font-family: var(--font-mono);
 }
+
+/* Marker info card (MH2, D453). Absolutely positioned inside `#chartwrap`, which is the
+   relative container; MH6 computes `left`/`top` and clamps them to the plot, so nothing
+   here places the card. `pointer-events: none` is load-bearing rather than cosmetic: the
+   canvas underneath has to keep every click, and a card following the pointer is exactly
+   what would otherwise intercept one. */
+.mkcard {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  pointer-events: none;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.45);
+}
+/* Full height and flush left, so it reads as part of the card edge rather than a swatch
+   inside it. `neutral` is declared rather than left to the default: it is the COMMON case,
+   at 96.1% of level reactions, and has to look chosen. */
+.mkcard .bar {
+  flex: none;
+  width: 3px;
+}
+.mkcard[data-tone='neutral'] .bar {
+  background: var(--ink-mid);
+}
+.mkcard[data-tone='bull'] .bar {
+  background: var(--bull);
+}
+.mkcard[data-tone='bear'] .bar {
+  background: var(--bear);
+}
+.mkcard[data-tone='warn'] .bar {
+  background: var(--warn);
+}
+.mkcard .body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 9px;
+}
+.mkcard .lbl {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.mkcard .row {
+  font-size: 0.625rem;
+  color: var(--ink-mid);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.mkcard .t,
+.mkcard .note {
+  font-size: 0.5625rem;
+  color: var(--ink-low);
+  font-family: var(--font-mono);
+}
+/* On a SPAN, not on the card, so one row carries three colours. The descendant combinator
+   keeps this off the card's own `data-tone`, which drives the bar above. */
+.mkcard .row span[data-tone='bull'] {
+  color: var(--bull);
+}
+.mkcard .row span[data-tone='bear'] {
+  color: var(--bear);
+}
+.mkcard .row span[data-tone='warn'] {
+  color: var(--warn);
+}
