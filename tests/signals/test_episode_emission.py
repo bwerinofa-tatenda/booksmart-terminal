@@ -28,6 +28,11 @@ from booksmart.signals.episode_emission import EpisodeEmissionService, EpisodeEm
 # agrees with itself.
 T0 = datetime(2026, 8, 25, 14, 0, 0, tzinfo=timezone.utc)
 
+# 21:30Z is an hour into SYDNEY, which runs 21:00-24:00Z. The source tz is
+# UTC+2, so its calendar date rolls at 22:00Z, one hour in and two hours before
+# the session ends.
+SYD = datetime(2026, 8, 27, 21, 30, 0, tzinfo=timezone.utc)
+
 
 def _event(
     side: str = "LONG",
@@ -91,6 +96,23 @@ def test_the_sequence_runs_on_within_a_killzone_and_restarts_in_the_next():
     # prefix the next killzone has not written yet (P7-1).
     assert emitter.session_prefix(T0) == "EP250826NY"
     assert emitter.session_prefix(next_kz) == "EP260826LON"
+
+
+def test_one_sydney_occurrence_keeps_one_prefix_across_the_date_roll():
+    """The prefix names a session OCCURRENCE, so it is dated at that start.
+
+    Dating it at the emission instant splits SYDNEY in two at 22:00Z, which
+    refills the budget with two hours of the session still to run. The third
+    arm is the other half of the same defect and is what stops the fix
+    overshooting: today the tail of one Sydney and the head of the next SHARE
+    a prefix 21 hours apart, so the next session opens with its budget already
+    partly spent by yesterday's.
+    """
+    emitter = EpisodeEmitter("GCZ6")
+
+    assert emitter.session_prefix(SYD) == "EP270826SYD"
+    assert emitter.session_prefix(SYD + timedelta(hours=1)) == "EP270826SYD"
+    assert emitter.session_prefix(SYD + timedelta(days=1)) == "EP280826SYD"
 
 
 def test_the_budget_refuses_past_the_cap_and_says_so():
@@ -255,6 +277,28 @@ async def test_a_roll_neither_refills_the_budget_nor_reissues_a_code(bd_session)
     assert await get_signal_by_code("EP250826NY1", instrument="GCZ6") is not None
     assert await get_signal_by_code("EP250826NY2", instrument="GCZ7") is not None
     assert await get_signal_by_code("EP250826NY1", instrument="GCZ7") is None
+
+
+async def test_the_sydney_budget_binds_across_the_date_roll(bd_session):
+    """DE-15's cap is per session, and 22:00Z is not the end of one.
+
+    Asserted on the STORE rather than on the prefix, because the cap is a
+    delivery property: a refill at 22:00Z puts a fourth message of the same
+    killzone on a phone, which is the thing the cap exists to stop. Arms sit
+    both sides of the roll so a cap that only bound the first hour would still
+    admit the fourth.
+    """
+    from booksmart.signals.repository import get_signal_by_code
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3).subscribe(bus)
+
+    for offset in (timedelta(0), timedelta(minutes=15), timedelta(hours=1), timedelta(hours=2)):
+        await bus.publish(_armed_event(SYD + offset))
+
+    assert await get_signal_by_code("EP270826SYD3", instrument="GCZ6") is not None
+    assert await get_signal_by_code("EP270826SYD4", instrument="GCZ6") is None
+    assert await get_signal_by_code("EP280826SYD1", instrument="GCZ6") is None
 
 
 async def test_an_armed_event_reaches_delivery_only_once_it_is_stored(bd_session):
