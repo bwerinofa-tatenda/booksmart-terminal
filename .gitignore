@@ -165,10 +165,12 @@ docs/archive/*
 !docs/archive/frontend-v2-run-report.md
 !docs/archive/large-trade-alert-sprint-plan.md
 !docs/archive/saturday-monday-critical-path.md
-# Tracked 2026-08-27: these three hold the P3/P5 numbered decision lists that
-# config.py and ai/specialists/fusion.py cite by number. Untracked, the cites
-# resolved on this working tree and on no clone. D435.
+# Tracked 2026-08-27: these four hold the P3/P5 and go-live numbered decision
+# lists that config.py, ai/specialists/fusion.py and the fusion flow tests cite
+# by number. Untracked, the cites resolved on this working tree and on no
+# clone. D435, and the go-live plan added the same day for DP3.
 !docs/archive/signal-pipeline-anticipatory-sprint-plan.md
+!docs/archive/signal-pipeline-go-live-implementation-plan.md
 !docs/archive/signal-pipeline-go-live-improvements.md
 !docs/archive/signal-pipeline-sprint-review-guide.md
 !docs/archive/specialist-always-on-hourly-briefs.md
