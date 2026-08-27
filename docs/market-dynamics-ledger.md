@@ -2253,6 +2253,66 @@ on one episode whose own floor was 30, and it was worth a whole verdict on anoth
 as the shape of the population and not as a calibration.** The measurement that fixes it is the
 logged episodes, which take their reference from the last print.
 
+## 2.40 The episode log's first live census, and it confirms two fixture findings through a mechanism that was not looking for them
+
+**Manual:** trader. **Evidence:** *measured*, 35.6 hours of live tape on three products. **Date:**
+2026-08-27.
+
+**Source:** grouped counts over `public.pattern_episodes` in the production database, covering every
+row the log has written since it started: **2026-08-25 18:16:40Z to 2026-08-27 05:51Z**, Tuesday to
+Thursday, no weekend in the window. **446 rows.** The log ran through the container recreate at
+2026-08-26 06:25Z without a hole (5 rows in the 06:00 hour, 7 in the 07:00 hour), and the largest gap
+between consecutive rows is **120 minutes at 03:47 to 05:47Z**, which is the deadest part of the Asian
+session rather than an outage. The next two gaps, 68 and 61 minutes, both sit on the daily turnover at
+21:00 to 22:00Z that 2.29 and 2.30 describe.
+
+This is the first thing here that watches all six patterns continuously and writes down what happened
+next, so its base rates answer a question the fixture studies could not: how often would a trader see
+one of these at all. The answer is that the six are nothing like each other.
+
+| pattern | GC/day | ES/day | NQ/day | verdicts, all products |
+|---|---|---|---|---|
+| BREAK_ACCEPT | **52** | 31 | 30 | 106 promoted, 62 invalidated |
+| LOADING_AGGRESSIVE | 13 | **111** | 32 | 117 promoted, 111 invalidated, 4 expired |
+| FLOW_ABSORPTION | 7.4 | 3.4 | 4.7 | 20 expired, 2 invalidated, 1 promoted |
+| LOADING_PASSIVE | 3.4 | 4.7 | 4.7 | 18 expired, 1 promoted |
+| LEVEL_RESOLUTION | 0.7 | 0.7 | 0 | 2 expired |
+| STOP_RUN_RECLAIM | 0.7 | 0.7 | 0 | 2 promoted |
+
+**Two of the six are once-a-day-at-best events.** LEVEL_RESOLUTION and STOP_RUN_RECLAIM produced one
+row each on gold and on the S&P over a day and a half, and none at all on the Nasdaq. Whatever either
+is worth on the occasion it fires, a trader will not see one most sessions, and anything that needs a
+run of them to be fitted needs weeks rather than days.
+
+**Break-and-accept is the one pattern gold produces more of than the index products**, at 52 a day
+against 31 and 30, and it is the only row in the table where that is true. It also promotes 63% of the
+time, 106 of 168, and it skews short: 109 of its 168 rows are short-side.
+
+**2.39 holds on live tape, measured with the reference price that entry named as its own fix.** It
+found 79% of one-sided-flow events going nowhere in the following five minutes, and closed by warning
+that its substituted bar close was worth a whole verdict on one of six hand-checked episodes, so the
+split was "the shape of the population and not a calibration". The logged episodes take their
+reference from the last print instead. Live: **20 of 23 expired, which is 87%**, against 79% stored.
+At 23 events that cannot separate 87% from 79% and does not try to. What it does say is that fixing
+the reference left the finding pointing the same way.
+
+**2.37 holds too, and this is the part worth the entry on its own, because the confirmation arrives
+from a detector that was not built to test it.** That entry found no gold pair of held absorptions at
+one level in thirty days, against 17 pairs on the S&P in fourteen. A LOADING_PASSIVE episode opens on
+the first held absorption and promotes only if a same-side one follows at the same level, so an
+expired row is precisely a first absorption that never paired. **All five of gold's passive rows are
+expired.** The S&P's seven are as well, which is unremarkable over a day and a half against 1.2 pairs
+a day. **The single promoted row is the Nasdaq's**, a product 2.37 never covered.
+
+⚠️ **What the table is not.** It counts rows, not money. Nothing here says what price did after a
+pattern armed, which is the scorer's separate question, and the verdict column is each detector's own
+internal resolution rather than a trade outcome. The per-day rates rest on 1.5 days, so read them as
+an order of magnitude.
+
+⚠️ **And the LOADING_AGGRESSIVE row is mostly not about the market.** The S&P produces 8.7 times
+gold's rate there, and 3.27 measures the supply of prints behind it as differing by 13.4 times, so the
+shared threshold more than accounts for the whole gap.
+
 ---
 
 # 3. Data and history, for anyone designing a study
@@ -3122,6 +3182,47 @@ and the other source spans **32 session days across ten weeks**, not one window 
 that reads the old sentence and concludes the non-live source is small enough to ignore will pool
 946,235 rows that are 99 times denser at the twenty-lot gate. The finding 3.14 exists to carry, that a
 hole in the bars heals and the same hole in the tape does not, is unaffected.
+
+## 3.27 A size threshold held fixed across products counts supply, not behaviour
+
+**Manual:** risk (study design). **Evidence:** *measured*, 35.6 hours of live prints. **Date:**
+2026-08-27.
+
+**Source:** `public.trades` over `ts >= '2026-08-25 18:00Z'`, filtered to `source='live'` for the
+reason the synthetic-tail entry gives, counted against the episode rows in 2.40. The threshold is a
+single module-level constant of **20 contracts** in the loading detector, serving all three products.
+⚠️ **That synthetic-tail entry is numbered 3.24 and so is the bid-and-ask-column entry above it.** The
+duplicate is a known defect in this file's numbering, left alone because renumbering breaks every
+citation; the one meant here is the later of the two.
+
+The aggressive half of the loading detector only sees prints of 20 lots or more. Twenty is one number
+for gold, the S&P and the Nasdaq, and the three tapes do not offer it in anything like the same
+quantity:
+
+| | live prints | of which 20 lots or more | share | aggressive-loading episodes |
+|---|---|---|---|---|
+| ESU6 | 836,079 | **804** | 0.096% | 165 |
+| NQU6 | 477,911 | 151 | 0.032% | 48 |
+| GCZ6 | 148,244 | **60** | 0.041% | 19 |
+
+**The naive read of the last column is that the S&P loads 8.7 times as often as gold. The supply of
+prints that could possibly start a campaign differs by 13.4 times, so the threshold more than accounts
+for the gap.** Turned round, the conversion rate inverts the story: gold turns **19 of its 60**
+qualifying prints into an episode, which is 32%, the Nasdaq **48 of 151**, also 32%, and the S&P only
+**165 of 804**, which is 21%. Per print that could have started one, gold clusters into a campaign
+slightly more readily than the S&P, not less.
+
+**The trap generalises well past this constant.** Any threshold in absolute units, whether contracts,
+ticks, dollars or messages, held fixed across instruments of different depth, turns a population count
+into a statement about that instrument's size distribution. Pooling the three products' loading
+episodes to fit one arming rule would let the S&P supply 71% of the rows and then apply the answer to
+gold, which contributes 8%. 3.1 is the same failure across a contract roll, and 3.9 is its cousin one
+level up, where a threshold nobody chose from the data leaves a flat cost curve behind it.
+
+⚠️ **This is a recorded design choice, not a defect.** A locked decision put the single constant
+there, and the shipped code applies it in the runner rather than in the detector so that a replay and
+the live path cannot disagree about it. What the measurement changes is how the output may be pooled,
+not whether the number is right.
 
 # 4. Open
 
