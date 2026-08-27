@@ -4576,10 +4576,14 @@ times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
 LAST UPDATED: 2026-08-27 10:33Z, from `select now();` and not from a tool.
-🔴 **A HOST-MEMORY STOP is now written into runbook step 2, and it is the live
-risk to tonight's window.** Available memory fell 1,332 to 951 MB between 10:17Z
-and 10:33Z and is not recovering. Re-read it immediately before the build, not
-once at the top of the window. The abort is verified safe up to the migration.
+⛔ **A HOST-MEMORY STOP is now written into runbook step 2: do not start the
+build below 3,500 MB available.** Three readings between 10:17Z and 10:43Z run
+1,332, 951 and 1,611 MB, so the host is **tight but not deteriorating** - a
+660 MB swing in ten minutes with nothing intervening. ⚠️ **The first version of
+that block called it a 24 MB/min runaway off the first two readings and was
+wrong; the third reading refuted it and the urgency is withdrawn.** The swing is
+why the counter gets re-read immediately before the build rather than once at
+the top of the window. The abort is verified safe up to the migration.
 
 🚀 **P7 PHASE GATE DISPATCHED, 2026-08-27 ~10:45Z. The OPEN question at this
 file's `:5785` is ANSWERED: the operator said yes.** Recorded per D298 as the
@@ -5274,28 +5278,50 @@ the Docker engine mid-RTH on 2026-08-18, so read the memory figure before
 starting one, not afterwards.
 
 ⛔ **A NUMBER, because "read the memory figure" is not a gate. DO NOT START THE
-BUILD BELOW 3,500 MB AVAILABLE.** Two readings, both stamped from `select
+BUILD BELOW 3,500 MB AVAILABLE.** Three readings, each stamped from `select
 now();` and not estimated:
 
-| | 10:17Z | 10:33Z | delta |
+| | 10:17Z | 10:33Z | 10:43Z |
 |---|---|---|---|
-| available MB (of 16,075) | 1,332 | **951** | **-381** |
-| Memory Compression working set | 1,220 | **1,394** | +174 |
-| commit used (of 40,895) | 30,086 | 30,134 | +48 |
-| `vmmemWSL` | 2,760 | 2,905 | +145 |
-| `claude` processes | 3 / 2,215 MB | **4** / 2,258 MB | +1 proc |
+| available MB (of 16,075) | 1,332 | 951 | **1,611** |
+| Memory Compression working set | 1,220 | 1,394 | **1,006** |
+| commit used (of 40,895) | 30,086 | 30,134 | 30,472 |
+| `vmmemWSL` | 2,760 | 2,905 | **2,338** |
+| `claude` processes | 3 / 2,215 MB | 4 / 2,258 MB | 4 / 2,398 MB |
 
-🔴 **THE TREND IS THE FINDING, NOT EITHER SNAPSHOT. The host is losing about 24
-MB of available memory a minute and is NOT recovering on its own.** A single
-reading would have been filed as "tight, proceed with care"; two readings 16
-minutes apart say the margin is being consumed, so **a check run once at the top
-of the window is worthless and must be re-read immediately before the build**.
-A Memory Compression working set that grows while commit barely moves is the
-hard tell that physical memory is exhausted and Windows is paying for it in
-compression rather than in commit. **That is past the state D442 recorded at
-1,099 MB free**, and it is the state the host was in for both engine bounces:
-2026-08-18, and today's 07:31Z wedge whose detector record is three consecutive
-probe timeouts over 175 s.
+🔴 **THE VARIANCE IS THE FINDING, AND THE TREND I FIRST WROTE HERE OFF THE FIRST
+TWO COLUMNS WAS WRONG. The third column refuted it.** This block said the host
+was "losing about 24 MB of available memory a minute and is NOT recovering on
+its own", and it told the operator that closing sessions was needed rather than
+merely helpful. **It recovers.** Ten minutes later available was up 660 MB,
+Memory Compression down 388 and `vmmemWSL` down 567, with the same four `claude`
+processes running. 10:33Z was a **trough**, not a point on a line.
+
+🔑 **What that changes, and what it does not.** The urgency is WITHDRAWN: there
+is no runaway, and nothing here justifies asking the operator to close windows.
+What SURVIVES is stronger than what was lost, because it now rests on three
+points rather than two: **the host swings about 660 MB in ten minutes with no
+intervention, which is 19% of the floor, so any single reading is worthless as a
+gate.** That is the direct argument for re-reading the counter immediately
+before the build instead of once at the top of the window. The host is also
+genuinely tight in absolute terms at all three readings, every one of them under
+half the floor, and a Memory Compression working set near 1 GB says physical
+memory is under real pressure whichever way it is moving. **The state D442
+recorded at 1,099 MB free, and the state the host was in for both engine bounces
+(2026-08-18, and today's 07:31Z wedge with three consecutive probe timeouts over
+175 s), sit INSIDE this observed range rather than beyond it** - which is the
+sober reading, because it means the bounce condition is reachable on an ordinary
+swing and does not need a runaway to get there.
+
+⚙️ **MECHANISM for the swing, labelled because it is inferred and NOT MEASURED:**
+`vmmemWSL` gave back 567 MB between the second and third readings, which is the
+WSL VM releasing memory it had ballooned into. That is the same allocator this
+block is worried about during a build, so the swing and the hazard share a cause.
+
+🔑 **And the lesson is one this repo already had: two points are a line, not a
+trend.** `diagnose` calls it running the control, and the control here cost one
+command. I wrote the urgent version into this tracked file and told the operator
+BEFORE taking the third reading. Take three before calling a rate.
 
 ⚙️ **MECHANISM, and the build's own demand is NOT MEASURED AND IT MATTERS:** the
 WSL VM balloons during a build and its memory is backed by host physical, so a
@@ -5316,12 +5342,15 @@ points at the live images. **The first step that is not freely abortable is the
 migration at `:545`.** So both memory-hungry phases sit inside the abort-safe
 window, and an abort costs a re-run rather than a recovery.
 
-🔑 **The lever is the OPERATOR's, not mine, and at this rate it will be NEEDED
-rather than merely helpful.** Four `claude` PROCESSES hold 2,258 MB and
-`vmmemWSL` holds 2,905 MB, which is 5.2 GB between them against a 3,500 MB floor
-the host is currently 2,549 MB below. **Processes, not sessions**: the count is
-what `Get-Process` returned and a session need not be one process, so do not
-read it as four operators' worth of work to close. Closing sessions is the only quick route
+🔑 **There IS an operator lever, but it is a FALLBACK and not a request.**
+Corrected at 10:43Z with the urgency withdrawn: this bullet previously read "at
+this rate it will be NEEDED rather than merely helpful", and the rate it invoked
+does not exist. Four `claude` PROCESSES hold about 2,400 MB and `vmmemWSL` about
+2,300 MB, so closing sessions is the only quick route to the floor **if the
+reading immediately before the build comes in low**. Do not spend it in advance.
+**Processes, not sessions**: the count is what `Get-Process` returned and a
+session need not be one process, so do not read it as four operators' worth of
+work to close. Whose sessions get closed is the operator's call in any case. Closing sessions is the only quick route
 to the floor. **Whose sessions get closed is the operator's call**, so surface
 the two readings and the rate rather than deciding inside the window; a session
 this one cannot see may be the one doing the work that matters.
