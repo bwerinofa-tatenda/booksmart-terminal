@@ -4575,7 +4575,14 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 06:05Z. P7.3 closed at `7da6c5ff`, 9 of 9 mutants
+LAST UPDATED: 2026-08-27 06:20Z. Precondition 4 has its first affirmative
+reading and is on track for 21:00Z; the measurement and its control are in the
+NEXT block. ⚠️ **Push is DOWN again from this session** (`remote: Repository not
+found` on `origin/main`, 26 commits ahead), so every commit named in this file is
+local-only until the operator restores it. The `gh auth switch` workaround stays
+declined.
+
+P7.3 closed at `7da6c5ff`, 9 of 9 mutants
 killed, and the full suite that gated it returned **7033 passed, 27 skipped,
 exit 0, in 707s** (task `b90loqwzf`). ✅ **The do-not-mutate hold on source
 files is LIFTED.** Telegram delivery is built and the message wording is shipped
@@ -5041,6 +5048,35 @@ per AGENTS.md that refusal is retryable and is not a fact about the command.
 
 ⛔ **DO NOT RECREATE A PRODUCT CONTAINER FOR ANY REASON BEFORE 21:00Z.** The
 qualifying session is live and counting; a recreate inside it costs a full day.
+
+✅ **PRECONDITION 4 IS ON TRACK AND THIS IS ITS FIRST AFFIRMATIVE MEASUREMENT,
+taken 2026-08-27 06:13Z with 8.2 of the session's 23 hours elapsed.** Every
+earlier reading of this precondition was a "not met"; this one says the clock is
+actually running clean, so a resume can tell "still waiting" apart from "broken
+again and nobody looked".
+
+- **The containers survived the night untouched.** All three product containers
+  are still the `2026-08-26T06:25:23Z` ones, `StartedAt 06:25:39Z`, and
+  **`RestartCount` is 0** on every one. That last field is the load-bearing
+  check, because it is also the one thing that would show the autoheal task
+  having acted at some point in the 288 five-minute ticks since the session
+  opened. It did not.
+- **All three products produced episodes across the whole session so far**: ESU6
+  28, NQU6 29, GCZ6 21. First episode 14 seconds after the 22:00Z open on ES,
+  and the newest is 11 minutes old.
+- ⚠️ **The largest inter-episode gaps are 152.3 min on GC, 107.0 on ES and 75.3
+  on NQ, and a gap that size is exactly what precondition 4 says must not be
+  there - so it needed a control rather than an assumption.** Live trade counts
+  bucketed hourly over the same window have **no zero cell on any product in any
+  of the nine hours** (GC 2026 to 6184 per hour, ES 3373 to 14701, NQ 3061 to
+  14386). The tape was flowing throughout, so those gaps are quiet overnight
+  tape and not a dark feed. The three gaps also differ by product, which a shared
+  outage could not produce.
+- 🔑 **Read "no gaps" as a property of the FEED, never of the episode count.** A
+  log-only detector is supposed to be silent on quiet tape, so counting episodes
+  alone cannot distinguish a working detector overnight from a dead one. The
+  discriminator is the trades query, filtered `source='live'` because
+  `backfill_vp` writes synthetic rows that would paper over a real hole.
 
 DECIDED (so a resume does not re-argue them):
 - **Arming at the shipped 0.60 is the recommendation**, and it is deliberately
