@@ -4575,7 +4575,11 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 10:25Z, from `select now();` and not from a tool.
+LAST UPDATED: 2026-08-27 10:33Z, from `select now();` and not from a tool.
+🔴 **A HOST-MEMORY STOP is now written into runbook step 2, and it is the live
+risk to tonight's window.** Available memory fell 1,332 to 951 MB between 10:17Z
+and 10:33Z and is not recovering. Re-read it immediately before the build, not
+once at the top of the window. The abort is verified safe up to the migration.
 ⚠️ **Keep the correction this line carried at 07:55Z, because the mistake is
 cheap to repeat: two earlier stamps in this block read 08:05Z and 08:10Z, and
 both were ESTIMATED rather than read.** They were ahead of the true clock by
@@ -5234,6 +5238,57 @@ docker image inspect booksmart-booksmart --format '{{.Created}}'
 peer session has uncommitted is an input to this deploy. A build is what bounced
 the Docker engine mid-RTH on 2026-08-18, so read the memory figure before
 starting one, not afterwards.
+
+⛔ **A NUMBER, because "read the memory figure" is not a gate. DO NOT START THE
+BUILD BELOW 3,500 MB AVAILABLE.** Two readings, both stamped from `select
+now();` and not estimated:
+
+| | 10:17Z | 10:33Z | delta |
+|---|---|---|---|
+| available MB (of 16,075) | 1,332 | **951** | **-381** |
+| Memory Compression working set | 1,220 | **1,394** | +174 |
+| commit used (of 40,895) | 30,086 | 30,134 | +48 |
+| `vmmemWSL` | 2,760 | 2,905 | +145 |
+| `claude` processes | 3 / 2,215 MB | **4** / 2,258 MB | +1 proc |
+
+🔴 **THE TREND IS THE FINDING, NOT EITHER SNAPSHOT. The host is losing about 24
+MB of available memory a minute and is NOT recovering on its own.** A single
+reading would have been filed as "tight, proceed with care"; two readings 16
+minutes apart say the margin is being consumed, so **a check run once at the top
+of the window is worthless and must be re-read immediately before the build**.
+A Memory Compression working set that grows while commit barely moves is the
+hard tell that physical memory is exhausted and Windows is paying for it in
+compression rather than in commit. **That is past the state D442 recorded at
+1,099 MB free**, and it is the state the host was in for both engine bounces:
+2026-08-18, and today's 07:31Z wedge whose detector record is three consecutive
+probe timeouts over 175 s.
+
+⚙️ **MECHANISM, and the build's own demand is NOT MEASURED AND IT MATTERS:** the
+WSL VM balloons during a build and its memory is backed by host physical, so a
+build on a host with no physical headroom thrashes and the engine stops
+answering probes. **The 3,500 floor is an ESTIMATE**, roughly 2 GB of build
+demand (a pip layer plus a vite and tsc run) over a 1.5 GB margin. Quote it as
+an estimate. Sizing it properly would mean running a build, which is the exact
+action the floor exists to gate, so it stays an estimate by construction.
+
+✅ **The abort IS safe, which is what makes a mid-build guard usable rather than
+theoretical. Verified against the script, not recalled.** Re-read
+`Memory\Available MBytes` about 60 s into the build and abort if it crosses
+under 800. `deploy.ps1:483-504` snapshots `:rollback` from the RUNNING
+containers before anything is built; `:509` `Build-Spa` writes only to
+`dist.next`; and `:511`'s image build states its own contract, that a failed
+build "can never half-deploy" because no `up` has run and `:rollback` already
+points at the live images. **The first step that is not freely abortable is the
+migration at `:545`.** So both memory-hungry phases sit inside the abort-safe
+window, and an abort costs a re-run rather than a recovery.
+
+🔑 **The lever is the OPERATOR's, not mine, and at this rate it will be NEEDED
+rather than merely helpful.** Four `claude` sessions hold 2,258 MB and
+`vmmemWSL` holds 2,905 MB, which is 5.2 GB between them against a 3,500 MB floor
+the host is currently 2,549 MB below. Closing sessions is the only quick route
+to the floor. **Whose sessions get closed is the operator's call**, so surface
+the two readings and the rate rather than deciding inside the window; a session
+this one cannot see may be the one doing the work that matters.
 
 **2b. Read the autoheal log before starting the build, added after D443.** The
 engine wedged at 07:31Z today and autoheal recovered it with `wsl --shutdown`,
