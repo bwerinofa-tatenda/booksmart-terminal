@@ -21,7 +21,7 @@ import { compactSigned, visibleIndexForTs } from '../overlays/format';
  * price-anchored element is gated by `inRange` (off-range levels are culled).
  */
 export function drawLevelLines(dc: DrawContext): void {
-  const { ctx: x, W, H, gut, padB, FS, hi, lo, px2y, i2x, vb, colors: C, mix, ov, levels, pushGutter } = dc;
+  const { ctx: x, W, H, gut, padB, FS, hi, lo, px2y, i2x, vb, colors: C, mix, ov, levels, pushGutter, pushHit } = dc;
   // Named `bnd` and not `b`: the two binary searches below both use `b` as a bound.
   const bnd = dc.bands;
   if (!levels) return;
@@ -222,6 +222,10 @@ export function drawLevelLines(dc: DrawContext): void {
       if (Math.abs(c.net) < minNet) continue;
       if (keep && !keep.has(c)) continue;
       const y = c.ySum / c.wSum;
+      // Placed after BOTH gates, so a cluster the MIN SIZE or the maxMarks cap dropped
+      // is hittable by nothing. The cluster goes by reference because it is the only
+      // record of what was merged: the clustering is screen-space and lives here.
+      pushHit({ x: c.x, y, r: 5, kind: 'lqm', mark: c });
       const up = c.net > 0 || (c.net === 0 && c.lastSide === 'stack');
       const col = up ? C.bull : C.bear;
       const X = c.x - 5; // triangle spans X..X+10 → centered on the anchor bar

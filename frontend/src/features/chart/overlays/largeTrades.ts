@@ -72,7 +72,7 @@ export function makeLargeTradesOverlay(
     draw(dc) {
       if (!dc.ov.lt) return;
       const { marks, ftIds, gear } = getState();
-      const { ctx: x, vb, colors: C, mix, px2y, i2x } = dc;
+      const { ctx: x, vb, colors: C, mix, px2y, i2x, pushHit } = dc;
 
       const inView: { idx: number; m: LargeTradeLive; ft: boolean }[] = [];
       for (const m of marks) {
@@ -94,6 +94,9 @@ export function makeLargeTradesOverlay(
         const X = i2x(idx);
         const Y = px2y(m.price);
         const r = gear.sizeMode === 'relative' ? relativeRadius(m.volume, maxVol) : Math.max(1, gear.staticPx);
+        // The radius that DREW, not a nominal one: D10 sizes from the visible slice, so a
+        // card anchored on anything else sits off the bubble it describes.
+        pushHit({ x: X, y: Y, r, kind: 'largeTrade', mark: m });
         x.beginPath();
         x.arc(X, Y, r, 0, 7);
         x.fillStyle = mix(m.side === 'B' ? C.bull : C.bear, 0.78);

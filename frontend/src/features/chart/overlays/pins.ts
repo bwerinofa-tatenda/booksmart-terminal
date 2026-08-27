@@ -5,8 +5,11 @@
  * reaction = flag-triangle (`var(--warn)`), signal = up/down arrow — a BUY is an
  * up-arrow (▲, bull color), a SELL a down-arrow (▼, bear color).
  * Absorption/sweep are side-colored and D10-sizable by volume; reactions/signals
- * have no wire volume → static size. NO hover tooltips on any canvas mark (v2.0 —
- * crosshair only). Signal pins ACTIVATE in P9 (SIGNAL_CREATED carries no price;
+ * have no wire volume → static size. Every drawn pin pushes one entry into the
+ * frame's hit index, which is what the hover card reads (MH1b) — this REVERSES the
+ * v2.0 rule of no hover tooltips on a canvas mark, per D453; the crosshair and the
+ * OHLC readout are unaffected and the card is additive to both.
+ * Signal pins ACTIVATE in P9 (SIGNAL_CREATED carries no price;
  * the P9 signal store supplies `entry_price`) — the `signals` array is empty here.
  *
  * D10 is computed IN-PASS from the visible slice (`dc.vb`); zero React/pixel state.
@@ -35,8 +38,8 @@ export function makePinsOverlay(getState: () => PinsState): Overlay {
     draw(dc) {
       if (!dc.ov.pins) return;
       const { absorption, sweeps, reactions, signals, gear } = getState();
-      if (gear.absorption) drawEventPins(dc, absorption, gear.sizeMode, 'square');
-      if (gear.sweeps) drawEventPins(dc, sweeps, gear.sizeMode, 'diamond');
+      if (gear.absorption) drawEventPins(dc, absorption, gear.sizeMode, 'absorption');
+      if (gear.sweeps) drawEventPins(dc, sweeps, gear.sizeMode, 'sweep');
       if (gear.reactions) drawReactionPins(dc, reactions);
       if (gear.signals) drawSignalPins(dc, signals);
     },
@@ -48,9 +51,9 @@ function drawEventPins(
   dc: DrawContext,
   pins: readonly EventPinLive[],
   sizeMode: SizeMode,
-  glyph: 'square' | 'diamond',
+  kind: 'absorption' | 'sweep',
 ): void {
-  const { ctx: x, vb, colors: C, px2y, i2x } = dc;
+  const { ctx: x, vb, colors: C, px2y, i2x, pushHit } = dc;
   const inView: { idx: number; p: EventPinLive }[] = [];
   for (const p of pins) {
     const idx = visibleIndexForTs(vb, p.ts);
@@ -68,7 +71,7 @@ function drawEventPins(
     x.fillStyle = p.side === 'B' ? C.bull : C.bear;
     x.strokeStyle = C.bg;
     x.lineWidth = 1.5;
-    if (glyph === 'square') {
+    if (kind === 'absorption') {
       x.beginPath();
       x.rect(X - r, Y - r, r * 2, r * 2);
     } else {
@@ -81,12 +84,13 @@ function drawEventPins(
     }
     x.fill();
     x.stroke();
+    pushHit({ x: X, y: Y, r, kind, mark: p });
   }
 }
 
 /** level reaction — warn flag-triangle (no wire volume → static). */
 function drawReactionPins(dc: DrawContext, pins: readonly ReactionPinLive[]): void {
-  const { ctx: x, vb, colors: C, px2y, i2x } = dc;
+  const { ctx: x, vb, colors: C, px2y, i2x, pushHit } = dc;
   for (const p of pins) {
     const idx = visibleIndexForTs(vb, p.ts);
     if (idx < 0) continue;
@@ -107,6 +111,9 @@ function drawReactionPins(dc: DrawContext, pins: readonly ReactionPinLive[]): vo
     x.closePath();
     x.fillStyle = C.warn;
     x.fill();
+    // The flag hangs to the right of its anchor, but the anchor IS the price, so the
+    // hit disc centres there rather than on the pennant's own middle.
+    pushHit({ x: X, y: Y, r: s, kind: 'reaction', mark: p });
   }
 }
 
@@ -116,7 +123,7 @@ function drawReactionPins(dc: DrawContext, pins: readonly ReactionPinLive[]): vo
  *  An INVALIDATED signal draws the SAME arrow at INVALID_ALPHA (D75) — save/restore
  *  around it so the shared post-price pass hands the next overlay alpha=1 back. */
 function drawSignalPins(dc: DrawContext, pins: readonly SignalPinLive[]): void {
-  const { ctx: x, vb, colors: C, px2y, i2x } = dc;
+  const { ctx: x, vb, colors: C, px2y, i2x, pushHit } = dc;
   const s = STATIC_PX;
   for (const p of pins) {
     const idx = visibleIndexForTs(vb, p.ts);
@@ -146,5 +153,8 @@ function drawSignalPins(dc: DrawContext, pins: readonly SignalPinLive[]): void {
     x.strokeStyle = C.bg;
     x.stroke();
     if (p.invalidated) x.restore();
+    // An invalidated call is dimmed, not erased (D75), so it stays hittable: the card
+    // is where the chart says WHY the arrow is dim.
+    pushHit({ x: X, y: Y, r: s, kind: 'signal', mark: p });
   }
 }

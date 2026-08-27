@@ -23,6 +23,7 @@ import { bands as layoutBands, type Bands } from './bands';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { drawProfileBand, drawProfileTags } from './profileBand';
 import { drawRestingBand } from './restingBand';
+import { pickHit } from '../overlays/hitIndex';
 import { RafScheduler, type RafLike } from './scheduler';
 import { mix, readTokens } from './tokens';
 import { clampView, isAtLive, viewLive } from './view';
@@ -150,6 +151,10 @@ export class ChartEngine {
    *  on `destroy()` and superseded by a repeat `flashAt` — no stacked chains). */
   private flashRaf: number | null = null;
   private readonly overlays: Overlay[] = [];
+  /** The LAST frame's mark hit index (MH1b). Retained past the pass because a pointer
+   *  move does not happen inside one; emptied at the top of every draw, including the
+   *  ones that bail early, so a dead frame leaves nothing hittable behind. */
+  private readonly hits: MarkHit[] = [];
 
   // -- sinks --------------------------------------------------------------
   private ohlcSink: OhlcSink | null = null;
@@ -451,8 +456,8 @@ export class ChartEngine {
    * and cannot be reconstructed outside it, so a card built on re-derived geometry would
    * describe a mark that is not the one on screen.
    */
-  hitMark(_x: number, _y: number): MarkHit | null {
-    return null;
+  hitMark(x: number, y: number): MarkHit | null {
+    return pickHit(this.hits, x, y);
   }
 
   onVisibleRangeChange(cb: VisibleRangeListener): () => void {
@@ -870,6 +875,9 @@ export class ChartEngine {
 
   draw(): void {
     if (this.disposed) return;
+    // Before the early bails below, not after: a frame that draws nothing must leave
+    // nothing hittable, or a product switch keeps the old product's marks live.
+    this.hits.length = 0;
     const dpr = window.devicePixelRatio || 1;
     const W = this.wrap.clientWidth;
     const H = this.wrap.clientHeight;
@@ -1070,7 +1078,9 @@ export class ChartEngine {
       mix,
       fmt,
       pushGutter: (item) => gutterItems.push(item),
-      pushHit: () => {},
+      pushHit: (hit) => {
+        this.hits.push(hit);
+      },
     };
     // VD12: the band goes BEFORE the level lines, so the dashed VAH/POC/VAL stay
     // visible across it (F12b rev 4) and the bars sit behind the candles.
