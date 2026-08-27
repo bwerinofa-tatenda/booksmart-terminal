@@ -4575,7 +4575,7 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 02:30Z. P7.3 closed at `7da6c5ff`, 9 of 9 mutants
+LAST UPDATED: 2026-08-27 06:05Z. P7.3 closed at `7da6c5ff`, 9 of 9 mutants
 killed, and the full suite that gated it returned **7033 passed, 27 skipped,
 exit 0, in 707s** (task `b90loqwzf`). ✅ **The do-not-mutate hold on source
 files is LIFTED.** Telegram delivery is built and the message wording is shipped
@@ -4612,14 +4612,77 @@ is 110 in production, so the overhead behind it cannot surface as a DEFER on the
 live path. A run whose only failure is this arm reads as green for phase-gate
 purposes, citing D348.
 
-⏳ **IN FLIGHT: the full suite against `b65260d4`**, which is the first run to
-carry `324af324`'s `src/` changes. Background task **`bzzu904kk`**, output at
-`<session tasks dir>/bzzu904kk.output`; `ls` it to see whether it got far enough
-to leave anything behind. It is bracketed by `git rev-parse --short HEAD` before
-and after, so a straddle across the peer session's commits is visible in the
-output rather than reconstructed afterwards. **Expected: `1 failed, ~7040
-passed, 27 skipped`, the single failure being D348's panel arm.** Any OTHER
-failure is mine and blocks the phase.
+✅ **THE GATING FULL SUITE IS GREEN, AND FULLY GREEN: `7041 passed, 27 skipped,
+14394 warnings in 702.23s`, exit 0.** Task `bzzu904kk`, the first run to carry
+`324af324`'s `src/` changes. This clears P7's build.
+
+⚠️ **My prediction was `1 failed` and it was wrong, in the harmless direction, so
+read the miss rather than only the pass.** I expected D348's
+`test_one_timeout_defers_and_other_six_succeed` to fail again. It PASSED. That is
+not a fix and nothing about it changed: D348 measured that arm as load-sensitive
+and NON-monotone, and D438 records that the failure I saw came from seven
+concurrent pytest processes rather than from the code. This run had the host to
+itself. **So a pass here is evidence about the host, not about the test**, and the
+next crowded run may fail it again without anything being wrong.
+
+📌 **The bracket did its job and shows a straddle: HEAD read `b65260d4` before the
+run and `f7e5a64a` after**, so the peer session committed inside the 11m42s
+window. Pytest collects at start, so the result stands for the tree as collected;
+recorded here because a later reader comparing the sha in this block against the
+log would otherwise see a gap and have to reconstruct it.
+
+📊 **SURVEYED 2026-08-27 05:51Z: what is left in this plan that is NOT gated on
+the 21:00Z window. The answer is nothing, and the surprise is WHERE the block
+sits.** Recorded with its numbers so a resume does not spend the hour again.
+
+| item | reachable today? | why |
+|---|---|---|
+| P7.4b and P7.5 | ❌ | one YAML key plus a restart, both after the image |
+| P7 phase close | ❌ | the phase does not close until it is armed, and the reviewer question in OPEN is unanswered |
+| P8 item 1, the DE rows | ❌ | measured below, and it is not only sample size |
+| P8 items 2 to 4 | ❌ | each needs live emissions, which need the arming |
+
+**P8 item 1 says "the DE rows the log can now answer", which is a claim about the
+log and was checked against it rather than assumed.** Every row of
+`public.pattern_episodes` as of 05:51Z, 446 of them over 35.6 hours:
+
+| DE row | its population | n, all 3 products | GC alone | why it is not answerable today |
+|---|---|---|---|---|
+| DE-2 | STOP_RUN_RECLAIM | **2** | 1 | not fittable at any threshold |
+| DE-3 | FLOW_ABSORPTION | 23 | 11 | too thin, and 20 of the 23 expired |
+| DE-5, fit half | the 60 s / 300 s clocks | 23 | 11 | same population as DE-3 |
+| DE-7 | BREAK_ACCEPT | **168** | 77 | the row cannot be re-read at a different gate; see below |
+| DE-8 | LOADING_AGGRESSIVE | 232 | **19** | thin per product, and it must not be pooled |
+
+🔑 **DE-7 is the one worth reading carefully, because row count is not its
+blocker and I nearly wrote that it was.** BREAK_ACCEPT is DE-7's detector, stated
+on line 1 of `episodes/detectors/break_accept.py` as `Q-VP.1, DE-7`, and 168 rows
+is the largest population the log has. **What the row does not carry is the
+discriminator.** A sampled row's `priors` reads
+`{"acceptance_deadline_s": 1800.0, "acceptance_min_closes": 2,
+"acceptance_min_volume": 150}` and its `transitions` reads the EXCURSION and
+ACCEPTED stamps, so the row records **that the shipped gate was met, not by how
+much**. Every row satisfies the gate by construction, which is exactly the defect
+class `flow_absorption.py`'s own docstring names for the producing detector's
+backward column. DE-7's gate column already says **"replayed value-edge
+episodes"**, and that is still the honest route: the stamps and `level_price`
+make each excursion window recoverable from `public.minute_bars`. That is a
+study, not a query, and at 77 GC excursions against a two-parameter grid it lands
+where P5-F5 landed, inside its own measurement error.
+
+⚠️ **And the same shared-absolute-threshold trap ledger 3.27 records for the
+20-lot gate appears a second time on this row.** `acceptance_min_volume` is
+**150 on all three products**, so it is a different event on the S&P than on
+gold for the reason 3.27 measures. Whoever fits DE-7 fits it per product.
+
+📌 **A migration adding the observed closes and volume to the row would make DE-7
+a query instead of a study, and it is DELIBERATELY NOT being added to tonight's
+deploy.** That deploy is the P7 arming deploy, it already carries 13-plus commits
+and both breaker moves, and the operator's instruction was to arm. Growing its
+blast radius with a schema change on the day trades the stated priority for a
+schedule gain on a row that needs weeks of tape regardless. It is P8 enabling
+work for the next window, and P4's finding 2 already rules that such fields
+"land in the commit that computes them, with the migration that stores them".
 
 🔴 **I re-rooted D348 and reverted it. Recorded as D438, and read that row before
 touching this test.** I diagnosed the failure from scratch as a timer-granularity
@@ -5055,6 +5118,17 @@ OPEN:
 - Whether P7 step 1 keeps its "flip GC first and watch one full session" wording.
   Under 0.60 unchanged it is correct as written, so this is now closed unless a
   later phase moves the threshold.
+- ❓ **OPERATOR QUESTION, and it must be asked rather than resolved either way:
+  may this session dispatch `opus-phase-reviewer` to close P7?** §5 of this plan
+  says a phase closes on its stated verification and then that reviewer, and §6
+  item 7 puts a two-model council on the whole-plan close. **The session
+  constraint in force says "Do not call the Agent tool unless the user requested
+  it."** The two cannot both be honoured silently. Resolving it my own way in
+  either direction is wrong: dispatching anyway overrides a standing constraint,
+  and skipping the gate quietly removes the only adversarial review P7 gets
+  before a live path reaches a trader's phone. **It is not urgent until the
+  arming, so it is asked now and answered before 21:00Z**, which is also why it
+  is here rather than deferred to the close itself.
 
 ### P7. Go live (Opus 5 xhigh; the operator holds the switch)
 
