@@ -6953,3 +6953,48 @@ one.
 
 Related: [[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]],
 [[a-statistic-asserted-only-at-saturation]], [[feedback-recommendations-stay-mine]].
+
+## 2026-08-27 - A scratch tool with a POSITIONAL output argument overwrote the source file it was asked to read, and the damage surfaced as four test-collection errors in an unrelated suite
+
+`dump.py <src...> <out>` takes its output path as the LAST positional argument. I called it as
+`python dump.py src/booksmart/backfill/orchestrator.py > bo_bodies.txt`, reaching for the shell
+redirect out of habit. With one argument the source list is empty and the output path IS the source,
+so the tool wrote its own summary line over the file: **1,273 lines of production Python replaced by
+the 14-byte string `TOTAL OVER 0`.** It printed `wrote ... total over 0` and exited 0.
+
+Recovered with `git checkout HEAD -- src/booksmart/backfill/orchestrator.py`, which cost nothing
+because the file had no uncommitted changes at that moment. That is luck and not a control: the same
+mistake one hour later would have destroyed the ten collapse edits I had not yet committed.
+
+🔑 **The detection path is the part worth carrying, because nothing pointed at the tool.** A full
+suite was running concurrently in the background. It came back `4 errors during collection` on
+`test_backfill_orchestrator.py`, `test_bar_open_edge.py`, `test_coverage_audit.py` and
+`test_replay_seeder.py`, all of them `SyntaxError: invalid syntax` at line 1. Four unrelated test
+files failing at once reads as a real regression in a shared import, and I nearly diagnosed it as
+one. What settled it was that the syntax error quoted the text `TOTAL OVER 0`, which is a string my
+own tooling emits and no source file contains.
+
+⚠️ **A CLI whose output path is positional and last has no wrong-arity error by construction.** Every
+argument list of length one is valid, and the one-argument form means "write over this file". The
+tool cannot distinguish it from a legitimate call, so the guard has to be written explicitly, and it
+has to be written even for a scratch script that is going to be thrown away, precisely because a
+scratch script gets invoked from memory rather than from a usage line.
+
+**How to apply:**
+
+1. **A scratch tool that writes gets two guards before its second invocation**: refuse an empty
+   source list, and refuse an output path ending `.py` (or whatever extension the tree it reads is
+   made of). Both are one line. Applied here, and the control run afterwards confirms the exact wrong
+   invocation now exits 1 with a usage message while the correct one still returns 63 over.
+2. **Prefer the shell redirect or a named flag over a positional output.** `dump.py <src...>` writing
+   to stdout cannot overwrite anything. The positional output existed only to save a redirect on
+   Windows and it bought nothing.
+3. **A collection error naming a string YOUR tooling emits is not a regression.** Before diagnosing a
+   multi-file import failure, read the quoted source text. Four files failing together points at one
+   shared import, and the shared import here was a file I had just destroyed.
+4. **A concurrent full suite is not a safety net, it is a second reader of a tree you are mutating.**
+   That run was void the moment the file was clobbered, so its four errors were an artefact and had
+   to be re-run rather than triaged. Say "void" and re-run; do not spend a diagnosis on it.
+
+Related: [[feedback-use-the-existing-instrument]], [[feedback-no-claim-without-a-command]],
+[[two-sessions-one-working-tree]].
