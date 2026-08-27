@@ -13,8 +13,8 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
 
-**STATUS:** implementing. MH1, MH2, MH5, MH6a all closed and mutation-clean;
-MH3b unblocked; MH6b next
+**STATUS:** implementing. MH1, MH2, MH5, MH6a and the ENGINE half of MH6b all
+closed and mutation-clean; MH3b unblocked; the hook half of MH6b next
 **LAST UPDATED:** 2026-08-28
 
 **The spec is written, committed, and is the authority. This block is not.**
@@ -138,17 +138,60 @@ MH3b unblocked; MH6b next
   implementation was already correct, so there is no pre-fix code. Same shape as
   72's M7 killer; recorded rather than papered over.
 
-**NEXT:** MH6b, the hover controller, red first. Suppress while a drawing tool is
-armed or a drag is in progress (`useDrawings` claims the pointer by returning
-true from `onPointerDown`), hide on pointer leave, wheel, pan and `Escape`,
-hit-test at most once per animation frame rather than per `pointermove`,
-`pointer-events: none` on the card, hover only, and leave the crosshair
-untouched so the card is additive and the OHLC readout keeps updating
-(`docs/work-inventory.md:2585-2603`). Then MH3 and MH3b, now UNBLOCKED: 72's
-four files are committed and green, and `applyEventPins` in `hydrate.ts`
-branches on `key === 'absorption'` deliberately, so a new case branches on the
-DOMAIN and never on which field a row happens to carry (D456). Then MH4.
-The command that shows where this is:
+- `d9637819` -- MH6b-engine red, 3 files. `setMarkerInfoSink` mirrors
+  `setOhlcSink`; a null stub ships with it so the arms fail on behaviour.
+  **9 failed, 92 passed.** The two that passed are the pure-silence arms a null
+  stub satisfies by construction, which is exactly why all three suppression
+  arms carry a control that LIFTS the suppression -- without one, a stub that
+  never calls anything would score three free passes.
+- `a79f8c45` -- two more red arms. The suppression arms all start with nothing
+  showing, so between them they pin only that no NEW card appears during a pan
+  or a drawing claim. A card already on screen when the press lands is the other
+  half, and the index is frozen for the length of the drag, so it would describe
+  a mark that has since moved. **11 of 13 failing.**
+- `2f138518` -- MH6b-engine green. `handleMouseMove` records the pointer and
+  books ONE frame through the injected `raf`; the frame hit-tests the newest
+  position against the index the last draw wrote. Four clears, all synchronous
+  rather than queued because each marks the moment the card stopped describing
+  the screen: leave, wheel, press, toggle-off. All four route through one
+  guarded path, so a clear with no card up never reaches the sink.
+- `c3545c16` -- the gate refactored to one `markerHoverLive` getter read from
+  both sites. It is read TWICE per hover on purpose (the booking and the frame
+  are different moments, so a press landing between them must cancel the queued
+  resolve), but as two COPIES neither was falsifiable: removing a clause from
+  either left the other still refusing. One definition makes every clause
+  killable, and M6, M7 and M8 then die.
+- **MH6b is mutation-clean, 19 of 19 killed** (`ca732765`, pass at
+  `scratchpad/mutate_mh6b.py`). 15 died first time; the four survivors were gaps
+  in the arms. **M5 is the one worth remembering**: the booking flag set and
+  never cleared, so the hover resolves once and is dead for the life of the
+  chart. Every arm ran a single move-then-frame cycle and none could see it, and
+  the first hover a trader tries is the one that still works. M10 read the gate
+  at the booking only. M13 recorded a card as showing after a hover that
+  resolved to nothing. **M9 was predicted in the script as an equivalent mutant
+  and was not one** -- dropping the sink clause still lets the hover ADVANCE its
+  state with nothing listening, so the first clear after a sink arrives fires for
+  a card the trader never saw. The prediction was written down before the run,
+  which is what made re-deriving it cheap. Four new arms, each killing exactly
+  one mutant with exactly one failure. Full suite **163 files / 1815 tests**.
+
+**NEXT:** the HOOK half of MH6b, red first, in a `useMarkerInfo` hook beside
+`useDrawings`. It installs the engine sink, maps the `MarkHit` to
+`MarkerCardContent` (MH3/MH4 own the map), places it with `placeCard` and writes
+it with `writeMarkerCard`. Two suppressions stay with it because they need store
+knowledge the engine does not have: an ARMED drawing tool (not merely one that
+has claimed a press) and `Escape`. Everything else is done in the engine and
+must not be reimplemented there.
+
+⚠️ **A known gap this sprint opened and has not closed: `ChartPage.tsx` never
+calls `controller.setMarkerInfo(chart.markerInfo)`, so the MH5 toolbar toggle
+reaches no engine.** Found while designing MH6b. It is mine to fix under the
+autonomous-bug-fix rule, red first, and it is the next edit after this line.
+
+Then MH3 and MH3b, now UNBLOCKED: 72's four files are committed and green, and
+`applyEventPins` in `hydrate.ts` branches on `key === 'absorption'`
+deliberately, so a new case branches on the DOMAIN and never on which field a
+row happens to carry (D456). Then MH4. The command that shows where this is:
 
     cd frontend && npx vitest run src/features/chart
 
