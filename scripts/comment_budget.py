@@ -107,6 +107,10 @@ def _docstrings(tree: ast.AST) -> list[tuple[int, int, int]]:
 
 def regions(source: str) -> list[Region]:
     """Every comment block and docstring in the source, with its exemptions."""
+    # A BOM is an encoding mark, not source. It breaks ast.parse outright and
+    # makes the first comment line read as trailing, so it is stripped here
+    # rather than at the decode sites, which would only fix the first (D437).
+    source = source.removeprefix("\ufeff")
     tree = ast.parse(source)
     prose, every = _comments(source)
     found = []
