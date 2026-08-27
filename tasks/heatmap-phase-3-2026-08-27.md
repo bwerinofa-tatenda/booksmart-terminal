@@ -16,7 +16,8 @@
   the plan and this log and no code. Its 62-line partial report survives at
   `docs/heatmap-poc-phase-3-review-fable.md` because the path was un-ignored before dispatch, and it
   carries a finding of its own: **the Bash tool executed nothing at all in that leg**, so a subagent
-  here can run no gate. See NEXT for the live state and what the re-dispatch has to carry.
+  here can run no gate. 🔵 **Leg 2 is now RUNNING on the same file**, carrying the Bash finding, my
+  gate table, and the drift question closed by measurement. See NEXT for the live state.
   ✅ **The quiet-host re-run is DONE and it REFUTED my own contention hypothesis:** the composite
   barely moved and the worst case went the wrong way, so S4's failure is a property of the design and
   not of a starved host. That strengthens D442 rather than reopening it. 3.7's live arm stays handed
@@ -152,8 +153,21 @@
 - **NEXT:** **Both held decisions are answered. The review leg DIED at 07:45:55Z and the re-dispatch
   is the next action.** The dispatch line below is written LIVE rather than at dispatch, because a
   static one goes stale the moment the agent moves and is then worse than none.
-  1. 🔴 **DIED, PARTIAL REPORT SALVAGED, RE-DISPATCH OWED.** The `opus-phase-reviewer`, overridden
-     onto **Fable 5**, terminated early: *"Agent terminated early due to an API error: You've hit
+  1. 🔵 **LEG 1 DIED, ITS REPORT WAS SALVAGED, AND LEG 2 IS NOW RUNNING ON THE SAME FILE.** Leg 2
+     was dispatched after the commit below, again `opus-phase-reviewer` overridden onto **Fable 5**,
+     and it was given four things leg 1 did not have: the instruction to continue from the existing
+     report rather than restart, the Bash finding stated up front so it spends no turns re-probing,
+     my gate table and all three bench runs as the caller's measurement, and the drift question
+     closed by measurement. **Same report path**, so leg 1's 62 lines are the floor and the file is
+     the resume point for a leg 3 if this one dies too.
+     ✅ **The drift question is CLOSED and must not be re-raised.** Leg 1 could not rule out that the
+     working copy had moved away from the reviewed revision. Measured: `git diff --name-only
+     2489e25e..ca24b9fe -- frontend/` is **empty**, `git status --porcelain -- frontend/` is
+     **empty**, and none of the 16 interposed commits touches `frontend/` at all. So every reviewed
+     path is byte-identical to `2489e25e` in the working copy, which is what makes a Bash-less review
+     survivable: the agent cannot run `git show`, and with this measured it does not need to.
+     🔴 **What leg 1 did before it died**, kept because it is the resume point.
+     It terminated early: *"Agent terminated early due to an API error: You've hit
      your session limit."* The limit has since reset.
      - **Live state of the report, which is the resume point.** `docs/heatmap-poc-phase-3-review-fable.md`,
        62 lines, 2,956 bytes, mtime `2026-08-27T07:45:55Z`, `STATUS: in progress`. `CHECKED: docs
@@ -188,8 +202,11 @@
        is a partial run to resume from, not a loss; **no file at all is the loss**, and per the
        standing rule that is an incident to raise in the turn it is noticed rather than a schedule
        item to carry.
-     - **Re-dispatch FRESH, do not resume.** A resume replays the whole context, so a retry is *less*
-       likely to survive than the run that just died, which is the opposite of the intuition.
+     - **Leg 2 was dispatched FRESH rather than resumed**, on the rule that a resume replays the
+       whole context and so is *less* likely to survive than the run that just died, which is the
+       opposite of the intuition. Continuity comes from the report file, not from the agent.
+     - **The salvage commit is `ca24b9fe`**, pushed as `98f567a2..ca24b9fe`, `diff_chars=21063`,
+       3 files, 0 secret hits and 0 env hits on the corrected `@()` scan form.
      ⚠️ **"max" did NOT bind and must not be reported as though it did.** The operator asked for
      "fable max"; the Agent tool exposes a `model` override and **no per-dispatch effort knob**, so
      the run is Fable at the definition's `effort: xhigh`. Making max bind means editing
