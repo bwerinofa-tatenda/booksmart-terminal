@@ -16,9 +16,10 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from structlog.testing import capture_logs
 
+from booksmart.core.event_bus import EventBus
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
-from booksmart.episodes.ledger import BiasLedger
-from booksmart.signals.episode_emission import EpisodeEmitter
+from booksmart.episodes.ledger import BiasLedger, EpisodeArmed
+from booksmart.signals.episode_emission import EpisodeEmissionService, EpisodeEmitter
 
 # 14:00Z is inside NEW_YORK and the source-tz date is the 25th. The codes below
 # are literals rather than recomputations, which would only prove the code
@@ -132,6 +133,71 @@ async def test_the_same_payload_with_an_active_status_would_be_rehydrated(bd_ses
 
     rehydrated = await load_active_signals(instrument="GCZ6")
     assert [p["id"] for p in rehydrated] == ["EP250826NY1"]
+
+
+def _armed_event(at: datetime = T0) -> EpisodeArmed:
+    return EpisodeArmed(
+        instrument="GCZ6", decision=_armed(at), changelog="long case 0.60, up from 0.50"
+    )
+
+
+async def test_an_armed_event_is_persisted_as_a_signal(bd_session):
+    from booksmart.signals.repository import get_signal_by_code
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3).subscribe(bus)
+
+    await bus.publish(_armed_event())
+
+    stored = await get_signal_by_code("EP250826NY1", instrument="GCZ6")
+    assert stored is not None
+    assert stored["signal_type"] == "LONG"
+    payload = stored["payload"]
+    assert payload["episode_emission"] is True
+    assert payload["level_price"] == 3408.0
+    # The ledger's own line, carried through the bus rather than rebuilt here.
+    assert payload["bias_reasoning"].startswith("long case 0.60, up from 0.50")
+
+
+async def test_the_budget_stops_the_fourth_of_a_killzone_reaching_the_store(bd_session):
+    """The cap is a delivery property, so it is asserted on the STORE.
+
+    Asserting the emitter returned None would only restate its own unit test.
+    What matters here is that nothing was written and nothing was sent, which
+    is the same question P8 asks of the row count.
+    """
+    from booksmart.signals.repository import get_signal_by_code
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3).subscribe(bus)
+
+    for minute in range(4):
+        await bus.publish(_armed_event(T0 + timedelta(minutes=minute)))
+
+    assert await get_signal_by_code("EP250826NY3", instrument="GCZ6") is not None
+    assert await get_signal_by_code("EP250826NY4", instrument="GCZ6") is None
+
+
+async def test_each_product_gets_its_own_budget(bd_session):
+    """One process runs one product, so this looks unreachable and is not.
+
+    The service is keyed on the event's instrument because the roll rebinds it,
+    and a counter shared across keys would let one contract's emissions spend
+    the next one's budget through a rollover. Two instruments is the cheapest
+    state that separates a shared counter from a per-key one.
+    """
+    from booksmart.signals.repository import get_signal_by_code
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=1).subscribe(bus)
+
+    await bus.publish(_armed_event())
+    await bus.publish(
+        EpisodeArmed(instrument="GCZ7", decision=_armed(), changelog=None)
+    )
+
+    assert await get_signal_by_code("EP250826NY1", instrument="GCZ6") is not None
+    assert await get_signal_by_code("EP250826NY1", instrument="GCZ7") is not None
 
 
 def test_building_from_a_decision_that_did_not_arm_is_refused():

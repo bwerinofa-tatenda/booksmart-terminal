@@ -110,6 +110,10 @@ def test_defaults_are_the_shipped_priors():
     # unpinned for the same reason.
     assert config.epsilon == 0.005
     assert config.invalidated_fraction == 0.5
+    # P7's emission budget, and it is not fitted to anything: D433 measured
+    # zero emissions at this threshold. It bounds a burst; a sustained fault is
+    # what the breaker is for.
+    assert config.max_emissions_per_session == 3
 
 
 def test_freshness_window_is_tighter_than_the_half_life():
@@ -239,6 +243,9 @@ def test_lifted_size_outweighs_resting_size():
         ("weight_break_accept", 0.0, "zero weight files nothing"),
         # Evidence FOR the case filed against it.
         ("weight_stop_run_reclaim", -0.10, "negative weight files the wrong way"),
+        # A budget of zero is the breaker spelled somewhere the breaker is not,
+        # so the gate would arm, log that it armed, and deliver nothing.
+        ("max_emissions_per_session", 0, "zero budget emits nothing"),
     ],
 )
 def test_a_prior_outside_its_range_is_refused(field, value, why):
@@ -320,6 +327,41 @@ def test_main_builds_the_ledger_from_the_product_template():
     assert loader.func.id == "load_episodes_config"
     # The whole point: the argument is the product's template, not `None`.
     assert [ast.unparse(arg) for arg in loader.args] == ["analysis_template"]
+
+
+def test_main_subscribes_the_emission_service_to_the_bus():
+    """The last leg again, one layer further on, and blind for the same reason.
+
+    A service constructed and never subscribed reaches no bus, so an armed
+    decision is published to nobody and P8 scores an empty table. Nothing about
+    the running process would say so: the gate still logs that it armed.
+
+    Read off the AST rather than by importing `main`, which builds a process.
+    """
+    import ast
+    from pathlib import Path
+
+    main_py = Path(__file__).resolve().parents[2] / "src" / "booksmart" / "main.py"
+    tree = ast.parse(main_py.read_text(encoding="utf-8"))
+
+    built = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "EpisodeEmissionService"
+    ]
+    assert len(built) == 1, "more than one construction site, so this arm is blind"
+
+    subscribed = [
+        ast.unparse(node)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "subscribe"
+        and ast.unparse(node.func.value) == "emission_service"
+    ]
+    assert subscribed == ["emission_service.subscribe(event_bus)"]
 
 
 def test_no_shipped_template_carries_an_episodes_block():
