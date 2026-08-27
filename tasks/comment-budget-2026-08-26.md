@@ -4,7 +4,8 @@
 committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py`, `main.py`,
 `ai/specialists/fusion.py`, `config.py`, `websocket/server.py`,
-`tests/ai/test_fusion_flow_collapse.py` and `heatmap/sampler.py` are finished,
+`tests/ai/test_fusion_flow_collapse.py`, `heatmap/sampler.py` and
+`websocket/history_api.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -389,21 +390,99 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   place; the two members sit in different subsystems, which is the first
   evidence that the cause is the harness under load and not either path.
 
-**NEXT** `websocket/history_api.py`: **108 lines over across 23 regions**, 1,709
-lines. Survey first, because its citations are the least resolved of any file so
-far: `P12` (10 mentions), `P13` (6), `P14` (5), `H3` (4), `D383` (3), then `H2`,
-`P1`, `P5`, `P6` and `S12`. Only `D383` is a `docs/work-inventory.md` row; the
-`P` and `H` namespaces are local to some plan and have to be located before a
-single comment collapses onto one. Do that with an unbounded `grep -rn` per
-namespace, never a truncated one, per the trap two paragraphs down.
+- `a68c0082` `websocket/history_api.py`, **23 over-budget regions and 108 lines
+  over go to zero**, 1,709 lines to 1,600, 102 insertions against 199 deletions.
+  ✅ **The survey the retired NEXT called for is DONE and every citation
+  resolved**, which is why nothing had to be invented: `S12` is
+  `docs/bug-register-2026-07-24.md:775` and carries the whole staging block
+  including `D26`'s NULLABLE ruling and the "a wrong product label is worse than
+  an absent one" sentence verbatim, which migration `0025`'s own docstring
+  repeats; `0026`'s docstring carries the backfill to ~91% and why the remainder
+  stays NULL. `D-H3` is `docs/frontend-spec/historical-backfill-plan.md:43` and
+  covers exactly the three keying modes that are non-obvious. `D383` is a
+  `docs/work-inventory.md` row carrying the trades bounds, the 1,433 ms against
+  52.8 ms, and the `backfill_vp` 5.06%/74.0%/4,330 tail in full. `D27` is
+  `docs/frontend-v2-sprint-plan.md:427`; `#153` is `tasks/todo.md:1532`.
+  🔑 **The structural find, and it is the reason this file collapsed so far: the
+  four domain-registry blocks each restated ONE shared rule** (the writer stamps
+  `instrument`, so `keying="optional"` plus `product_stamped` root-prefixes
+  `GC%`, which spans a roll and never bleeds a sibling product on the shared
+  `bd` DB). That rule was ALREADY written on `_DomainSpec.product_stamped`, so
+  hoisting it there cost nothing and each domain kept only its own specific
+  line. Prefer looking for the restated rule before shortening four blocks
+  independently.
+  ⚠️ **`P6 step 3` and `plan §5.5` resolve to NOTHING**, on unbounded greps of
+  both `docs/` and `tasks/`. It is a PRE-EXISTING unresolvable citation, not one
+  this change introduced, so it was left exactly as written per §3; flagged here
+  because the next reader will otherwise spend the same search on it.
+  🧾 **One measurement had no record and so was WRITTEN rather than dropped**,
+  which is rule 4's clause firing for the first time in this task: the aggressor
+  column carries only `1` and `2` over 1.6M rows in three days. It is now §2.7 of
+  `tasks/trades-display-floor.md`, the spec that owns the domain, and it shipped
+  in the same commit as the comment that used to hold it.
+  ⚠️ **The blank-line counting trap bit once and is worth expecting**: the
+  `# ── Domain registry ──` separator, a blank line, then three comment lines is
+  ONE four-line block, because only a line of CODE ends a block. The gate caught
+  it; a hand count would not have.
+  📊 **Gates: ruff `--no-cache` clean across `src scripts tests`,
+  `comment_budget` clean, `tests/websocket` 306 passed, `vale_changed` 0 on
+  changed lines.** Token stream identical to HEAD with three strings allowed,
+  each confirmed at an AST docstring position (`<module>`,
+  `normalize_regime_transition_history`, `normalize_pattern_episode_history`),
+  and the citation multiset diff has **zero** ids vanishing.
+  ⚠️ **`ast.parse` needs `encoding='utf-8-sig'` on this file**, which has a BOM
+  (D437's subject). With plain `utf-8` it dies on
+  `SyntaxError: invalid non-printable character U+FEFF`, which reads as a broken
+  file rather than as a broken probe.
+  ✅ **Full suite GREEN: `7041 passed, 27 skipped in 750.10s`, `PYTEST_EXIT=0`.**
+  Bracketed `a68c0082` to `bd469750`, so the tree moved under the run, and the
+  two commits that landed are the other session's `frontend/` TypeScript plus
+  `tasks/lessons.md`. Neither is on any path the Python suite reads, so the green
+  is attributable to `a68c0082` and not to the drift.
+  🔑 **D348's family did NOT recur on this run**, having failed on the previous
+  one 12 minutes of suite earlier from the same working pattern. That is one more
+  point for load-sensitivity over a deterministic defect, and it is also the
+  reason the family cannot be diagnosed by re-running until it passes: a green
+  run is not evidence, only a failed one carries information.
 
-⚠️ **`feeds/nats_feed.py` is the CHEAP one and is worth taking out of order if
-the survey on `history_api.py` turns expensive**: 100 lines over across 21
-regions in 1,491 lines, and it carries almost no decision citations at all,
+**NEXT** `feeds/nats_feed.py`: **100 lines over across 21
+regions in 1,491 lines**, and it carries almost no decision citations at all,
 just `D1`, `M8`, `D319`, `D351` and three `#nnn` issue numbers. Its region list
 is in `<scratch>/nats_regions.txt`. The two big ones are `blo@129:24` (`#154`
 instrumentation on the exchange sequence number) and `blo@1125:20` (whether the
 bridge instance now running can be holding our subscriptions).
+
+✅ **Its citation survey is ALREADY DONE, 2026-08-27, and every one resolves to a
+tracked file**, so this file needs no survey turn at all: `M8`, `D319` and
+`D351` are `docs/work-inventory.md` rows; `#154` has a whole file of its own at
+`tasks/ddia-154-mbo-sequence-2026-08-20.md`, whose three numbered findings and
+`:151` are exactly the four facts the 24-line block at `:129` states; `#151` is
+in `tasks/todo.md` and `tasks/vp-dp-phase-a.md`; `#68` is in
+`docs/work-inventory.md`; and the 5h11m dark-desk outage of 2026-08-12 that
+`:1138` cites is in `tasks/book-persistence-plan.md`. Rule 4's clause still
+binds on CONTENT: confirm the row says what the comment says before collapsing.
+
+⚠️ **`D1` at `:106` is NOT `docs/work-inventory.md`'s D1 and this is the exact
+collision AGENTS.md warns about.** The work-inventory D1 is the SVI clock
+threshold, 600s to 1800s, and has nothing to do with MBP frames. The one meant
+here is `docs/heatmap-architecture-decisions.md:1229`, a local namespace, whose
+row is the empty-snapshot filter and does carry the mechanism: the bridge
+publishes an empty MBP frame unconditionally, so the discard is reachable, and
+an empty type 3 has never been observed. That file IS tracked. **Two records
+answer to `D1` here, so cite the file and not the bare number.**
+
+🔑 **`ddia-154`'s own `D1` to `D4` are a THIRD namespace**, local to that file,
+and its `D4` is worth reading before touching this instrumentation: `6e5a747`
+added `_empty_mbp_discards` and exposed it in neither `get_status()` nor
+`system_metrics`, so the question it was built to answer is still unanswerable
+from production. The method is `get_status()`; there is no `get_stats()`.
+
+⚠️ **`nats_feed.py` is the FEED path, so unlike every file so far a wrong edit
+here is not merely cosmetic.** The token-identity check is the guard that makes
+that safe and it is not optional on this one: run it with `--allow` set to the
+docstring count and confirm every differing string at an AST docstring position
+before committing. `BaseFeed` is a STOP condition, so if a collapse looks like
+it wants to touch that interface, it has stopped being a comment change.
 
 ⚠️ **A cp1252 crash will bite any inline probe over these files.** Printing a
 region list that contains a box-drawing separator (`# -- ... --`, or the
@@ -483,7 +562,7 @@ after `fusion.py`, with the two finished ones struck through at zero:
 ~~`config.py` 128 across 30 regions~~, ~~`websocket/server.py`
 123/34~~, `episodes/runner.py` 116/21,
 ~~`tests/ai/test_fusion_flow_collapse.py` 115/13~~,
-~~`heatmap/sampler.py` 113/21~~, `websocket/history_api.py` 108/23,
+~~`heatmap/sampler.py` 113/21~~, ~~`websocket/history_api.py` 108/23~~,
 `feeds/nats_feed.py` 100/21, `signals/repository.py` 100/18,
 `signals/emission.py` 93/8, `tests/episodes/test_episode_runner.py` 91/17.
 ⚠️ **`episodes/runner.py` and `tests/episodes/test_episode_runner.py` are the
