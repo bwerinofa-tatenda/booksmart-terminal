@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from booksmart.products.templates import TEMPLATES_DIR, load_template
 from booksmart.signals import construction as C
 
 NOW = datetime(2026, 7, 17, 12, 0, 0, tzinfo=timezone.utc)
@@ -668,6 +669,18 @@ def test_product_table_mismatch_rejected() -> None:
         C.construction_params_for_product(
             "XX", tick=0.10, level_grid_ticks=20, min_t1_ticks=30,
             front_run_ticks=2, strong_front_run_ticks=3, block_min_size=20)
+
+
+def test_es_block_min_size_agrees_with_its_template() -> None:
+    # The guard above compares the running template against this table and raises on any
+    # disagreement, so drift between the two is a startup crash on the next restart
+    # rather than a red test. Nothing else pinned the four sites together (D455).
+    locked = C.LOCKED_PRODUCT_PARAMS["ES"]["block_min_size"]
+    assert locked == 300
+    tmpl = load_template(TEMPLATES_DIR / "es-draft.yaml")
+    assert tmpl.heatmap is not None and tmpl.cob is not None and tmpl.tier is not None
+    sites = (tmpl.heatmap.block_min_size, tmpl.cob.block_min_size, tmpl.tier.block_min_size)
+    assert sites == (locked, locked, locked)
 
 
 # ── 11. P3 / P4 boundary vectors ─────────────────────────────────────────────
