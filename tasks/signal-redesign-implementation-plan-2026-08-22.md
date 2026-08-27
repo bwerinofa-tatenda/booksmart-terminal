@@ -4723,6 +4723,51 @@ because a glob is the thing that reads correct and matches nothing.** Same bad
 line, three names under `docs/`: `-p2-consolidated` 2 alerts, `-p7-phase` 0,
 `-p7-codex-gate` 0. A one-way check passes on a glob that excludes everything.
 
+⛔ **LEG B RETURNED A REJECT AND IT HOLDS. THE ARM DOES NOT GO TONIGHT ON
+`46b434da`.** Report committed at `050753a2` before any fix, path
+`docs/signal-redesign-p7-codex-gate.md`. Verdict: *"the P7 emission path is not
+safe to arm tonight as it stands. It needs a fix first."* One blocker, three
+majors, four test mutants it traced as surviving, zero open questions.
+
+🔑 **I verified all four production findings MYSELF from the code before
+accepting any of them, and all four stand.** That mattered: the phase reviewer
+one leg earlier had a dead Bash tool and cited a line that did not resolve, so
+an agent citation is a hypothesis until a file is opened. Codex had a working
+shell, pinned every citation with `git show 46b434da:<path>`, and made no edits.
+
+| # | grade | finding | how I confirmed it, independently |
+|---|---|---|---|
+| 1 | ⛔ blocker | two concurrent arms both read the count, both build `EP...1`, both insert, and both deliver | read the whole chain: `_record` is a **synchronous** loop over a list of resolved events, `_feed_ledger` to `_arm` to `event_bus.publish_sync`, which is `loop.create_task` with **no await and no serialization** (`event_bus.py:88-98`). `on_armed` then awaits the count at `episode_emission.py:203` and saves at `:212`, so the loop can interleave any number of arms inside that window |
+| 2 | major | the session counter is narrowed to ONE CONTRACT, so it refills on roll | `product_scope`'s own docstring is the evidence against the call site: *"the per-session sequence counter ... must not reset when the contract rolls"* (`product_scope.py:20-24`), and `on_armed` passes `event.instrument`, the contract symbol, straight in |
+| 3 | major | a count query error returns 0, then a separate transaction inserts, so code 1 reissues | `repository.py:229-231` is `except Exception: return 0`, and its own docstring says *"the count, or 0 on a missing table or any query error"*. `save_signal` opens its own session, so the read failing does not stop the write |
+| 4 | major | one Sydney killzone carries TWO prefixes, so budget and sequence reset an hour in | ran it: `source_date_for` advances at **22:00Z**, not at the 21:00Z session open, because it is UTC+2. My probe returns `EP270826SYD` at 21:30Z and `EP280826SYD` at 22:30Z, reproducing the report's two lines exactly |
+
+⚖️ **The non-unique index is what makes finding 1 SILENT rather than merely
+possible**, and that is the part that decides the grade.
+`booksmart_data_models.py:73` is `Index("ix_bd_signals_signal_code",
+"signal_code")` with no `unique=True`, so the second insert of a duplicate code
+succeeds. Nothing anywhere raises, and the trader receives the same code twice.
+
+⚖️ **The fix I am taking, and the one I am NOT.** Codex's own smallest coherent
+change is a single strict atomic repository operation. I am taking that shape
+for the read-then-write window and the strict count, in ONE seam, plus the two
+input-correctness fixes. **Not taking tonight: a partial unique index on
+`signal_code like 'EP%'`.** It is the better backstop and it makes a collision
+loud instead of silent, but it is a MIGRATION on `signals`, and this block's own
+warning fifty lines up is that a migration on this table ships with or ahead of
+the image that emits, never after. Adding one to tonight's window converts a
+code fix into a deploy-ordering problem. It is recorded as the next layer with
+its reasoning, not dropped. This is a coding call and therefore mine (D298).
+
+📋 **NEXT, in order, each red-first and path-scoped:** (1) serialize the
+allocate-and-save window and make the count strict, one seam, fail-closed so a
+read error stops the delivery; (2) resolve `event.instrument` to its product
+root before counting, and replace the test that codifies GCZ6/GCZ7 as separate
+products with a roll test; (3) one canonical date for a logical session
+occurrence, tested both sides of 22:00Z; (4) the four surviving mutants, of
+which the fourth (`"episode_type": self.side`) lands on the header I closed as
+P7-8 an hour ago and is caught by nothing today.
+
 ⛔ **A HOST-MEMORY STOP is now written into runbook step 2: do not start the
 build below 3,500 MB available.** Three readings between 10:17Z and 10:43Z run
 1,332, 951 and 1,611 MB, so the host is **tight but not deteriorating** - a
