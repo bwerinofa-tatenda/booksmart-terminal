@@ -1,0 +1,73 @@
+// The BKH2 fixture that the heatmap gate and the re-derive bench both feed.
+//
+// Shared rather than copied because the two have to agree on the wire layout
+// `bkh2.ts` reads. If they drift, the bench measures a column shape the gate
+// never asserted on and nothing says so.
+
+const HEADER_SIZE = 40;
+const ENTRY_SIZE = 4;
+
+/** Grid quantum in ms, so a slot's absolute index is its epoch over this. */
+export const COLUMN_MS = 50;
+
+/** BKH2 `row_count`, which D426 fixed at half the texture height. */
+export const ROW_COUNT = 1024;
+
+/** A multiple of COLUMN_MS, so slot N lands on grid index EPOCH0 / 50 + N. */
+export const EPOCH0 = 1_700_000_000_000;
+
+export const BASE_TICK = 20_000;
+export const SCALE_REF = 1000;
+
+/** Rows either side of the mid. The viewport puts these around texture row
+ *  1024, and so around the middle of the canvas, where a gate samples. */
+export const LEVEL_FIRST = 448;
+export const LEVEL_LAST = 575;
+
+/** The two shader colours a gate reads back, at 8 bits. */
+export const SCAR = [87, 15, 31];
+export const GROUND = [5, 5, 8];
+
+/**
+ * One BKH2 frame, packed to `bkh2.ts`'s reader.
+ *
+ * @param slot grid slot, which sets the timestamp and varies the sizes.
+ * @param baseTick the column's own base tick. Moving it between calls is what
+ *   drives D17's re-derive, so the bench varies it and the gate holds it still.
+ * @returns the frame as bytes.
+ */
+export function frameBytes(slot, baseTick = BASE_TICK) {
+  const levels = LEVEL_LAST - LEVEL_FIRST + 1;
+  const bytes = new Uint8Array(HEADER_SIZE + levels * ENTRY_SIZE);
+  const view = new DataView(bytes.buffer);
+  for (let i = 0; i < 4; i += 1) bytes[i] = 'BKH2'.charCodeAt(i);
+  view.setUint8(4, 2); // version
+  view.setUint8(5, 0); // flags
+  view.setUint16(6, 0, true); // symbol_id
+  view.setBigUint64(12, BigInt(EPOCH0 + slot * COLUMN_MS), true);
+  view.setInt32(20, baseTick, true);
+  view.setUint16(24, ROW_COUNT, true);
+  view.setUint16(26, SCALE_REF, true);
+  view.setInt32(28, baseTick + 512, true); // mid_tick
+  view.setUint16(32, levels, true); // level_count
+  view.setUint16(34, 0, true); // dropped
+  view.setUint8(36, 4); // tier
+  view.setUint16(38, 1, true); // source_count
+
+  for (let i = 0; i < levels; i += 1) {
+    const row = LEVEL_FIRST + i;
+    const addr = row < 512 ? row : row | 0x8000; // bids below the mid, asks above
+    // The slot is in the size so adjacent columns differ. Identical columns
+    // would paint one flat stripe, which a blank-canvas check cannot tell from
+    // a shader that ignored the book.
+    const size = 100 + ((row * 7 + slot * 13) % 900);
+    view.setUint16(HEADER_SIZE + i * ENTRY_SIZE, addr, true);
+    view.setUint16(HEADER_SIZE + i * ENTRY_SIZE + 2, size, true);
+  }
+  return bytes;
+}
+
+/** Base64, because `page.evaluate` cannot carry an ArrayBuffer across CDP. */
+export function toBase64(bytes) {
+  return Buffer.from(bytes).toString('base64');
+}

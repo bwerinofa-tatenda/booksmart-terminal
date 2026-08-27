@@ -20,6 +20,8 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { GROUND, SCAR, frameBytes, toBase64 } from './heatFixture.mjs';
+
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= 'D:/pw-browsers';
 const { chromium } = await import('playwright');
 
@@ -35,69 +37,20 @@ const VIEWPORT = { width: 2560, height: 1440 };
 
 /* -- the fixture ----------------------------------------------------------- */
 
-const HEADER_SIZE = 40;
-const ENTRY_SIZE = 4;
-const COLUMN_MS = 50;
-const ROW_COUNT = 1024;
-
-/** A multiple of COLUMN_MS, so the absolute grid index is the epoch over 50. */
-const EPOCH0 = 1_700_000_000_000;
-
 /** 2,410 delivered against a 2,400 ring, so the scar is read after a wrap. */
 const SLOTS = 2410;
 const GAP_FIRST = 1200;
 const GAP_LEN = 5;
 
-const BASE_TICK = 20_000;
-const SCALE_REF = 1000;
-
-/** Rows either side of the mid, which the viewport places around texture row
- *  1024 and so around the middle of the canvas, where the row is sampled. */
-const LEVEL_FIRST = 448;
-const LEVEL_LAST = 575;
-
-/** One BKH2 frame, packed to `bkh2.ts`'s reader. */
-function frameBytes(slot) {
-  const levels = LEVEL_LAST - LEVEL_FIRST + 1;
-  const bytes = new Uint8Array(HEADER_SIZE + levels * ENTRY_SIZE);
-  const view = new DataView(bytes.buffer);
-  for (let i = 0; i < 4; i += 1) bytes[i] = 'BKH2'.charCodeAt(i);
-  view.setUint8(4, 2); // version
-  view.setUint8(5, 0); // flags
-  view.setUint16(6, 0, true); // symbol_id
-  view.setBigUint64(12, BigInt(EPOCH0 + slot * COLUMN_MS), true);
-  view.setInt32(20, BASE_TICK, true); // base_tick, constant: no re-derive
-  view.setUint16(24, ROW_COUNT, true);
-  view.setUint16(26, SCALE_REF, true);
-  view.setInt32(28, BASE_TICK + 512, true); // mid_tick
-  view.setUint16(32, levels, true); // level_count
-  view.setUint16(34, 0, true); // dropped
-  view.setUint8(36, 4); // tier
-  view.setUint16(38, 1, true); // source_count
-
-  for (let i = 0; i < levels; i += 1) {
-    const row = LEVEL_FIRST + i;
-    const addr = row < 512 ? row : row | 0x8000; // bids below the mid, asks above
-    // The slot is in the size so adjacent columns differ. Identical columns
-    // would paint one flat stripe, which the blank-canvas check cannot tell
-    // from a shader that ignored the book.
-    const size = 100 + ((row * 7 + slot * 13) % 900);
-    view.setUint16(HEADER_SIZE + i * ENTRY_SIZE, addr, true);
-    view.setUint16(HEADER_SIZE + i * ENTRY_SIZE + 2, size, true);
-  }
-  return bytes;
-}
-
+// The base tick is left at its default here, so no column ever leaves the band
+// and D17 never re-derives. Forcing that is the bench's job, not the gate's.
 const frames = [];
 for (let slot = 0; slot < SLOTS; slot += 1) {
   if (slot >= GAP_FIRST && slot < GAP_FIRST + GAP_LEN) continue; // the injected gap
-  frames.push(Buffer.from(frameBytes(slot)).toString('base64'));
+  frames.push(toBase64(frameBytes(slot)));
 }
 
-/* -- the colours the shader writes ----------------------------------------- */
-
-const SCAR = [87, 15, 31]; // vec3(0.34, 0.06, 0.12) at 8 bits
-const GROUND = [5, 5, 8]; // vec3(0.02, 0.02, 0.03)
+/** How far off the shader's own colour a pixel may sit and still match. */
 const TOL = 2;
 
 /* -- server ---------------------------------------------------------------- */

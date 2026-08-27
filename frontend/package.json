@@ -29,6 +29,7 @@
     "headless:u3": "node scripts/headless-u3.mjs",
     "headless:g8": "node scripts/headless-g8.mjs",
     "headless:heatmap": "node scripts/headless-heatmap.mjs",
+    "bench:heatmap": "node scripts/bench-heatmap-rederive.mjs",
     "golden:gen": "node scripts/gen-golden-fixture.mjs",
     "headless:golden": "node scripts/headless-golden.mjs",
     "preview": "vite preview"
