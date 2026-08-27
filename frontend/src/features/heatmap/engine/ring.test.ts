@@ -107,16 +107,25 @@ describe('ColumnRing', () => {
     expect(marks(r, BASE + 1)).toEqual(expected(BASE + 1, 1));
   });
 
-  it('arm 3: a jump of exactly 2,400 does not alias onto the same modulo slot', () => {
+  it('arm 3: a jump of exactly 2,400 clears, and does not alias onto the same modulo slot', () => {
     const r = ring();
 
-    // Both of these are slot 0. Without the generation check the second write
-    // makes the first one readable as itself, which is rev 1's defect exactly.
     r.write(columnAt(BASE, 7));
-    r.write(columnAt(BASE + RING_CAPACITY, 9));
+    r.write(columnAt(BASE + 5, 8));
+    // Exactly RING_CAPACITY past the previous write, and onto its slot.
+    r.write(columnAt(BASE + 5 + RING_CAPACITY, 9));
 
+    // The aliasing half. Without the generation check the third write makes
+    // the second one readable as itself, which is rev 1's defect exactly.
+    expect(marks(r, BASE + 5)).toBeNull();
+    // The clearing half, and it needs a slot the jump did NOT land on. That
+    // slot still holds its own index, so the generation check answers it with
+    // data and only the refill makes it a hole. Written after a mutation
+    // weakening the refill boundary to a strict `>` survived the arm without
+    // it: exactly-capacity is a boundary, and an arm that only lands on the
+    // aliased slot never reaches it.
     expect(marks(r, BASE)).toBeNull();
-    expect(marks(r, BASE + RING_CAPACITY)).toEqual(expected(BASE + RING_CAPACITY, 9));
+    expect(marks(r, BASE + 5 + RING_CAPACITY)).toEqual(expected(BASE + 5 + RING_CAPACITY, 9));
   });
 
   it('arm 4: a jump of more than 2,400 clears the slots it stepped over', () => {
