@@ -55,8 +55,10 @@ alone.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
+from functools import wraps
 
 import structlog
 
@@ -87,6 +89,23 @@ from .store import _BatchWriter, record_episode
 _SECONDS_PER_MINUTE = 60
 
 logger = structlog.get_logger(__name__)
+
+
+def _one_ledger_cycle(method: Callable[..., None]) -> Callable[..., None]:
+    """Make a handler's whole body one ledger evaluation. C1 in D454.
+
+    Applied to every entry point that reaches ``_record``, including the ones
+    that call it once and would already be covered by ``_record``'s own cycle.
+    The property is per INBOUND EVENT, so a handler growing a second call must
+    not silently reopen the hole.
+    """
+
+    @wraps(method)
+    def wrapper(self: EpisodeRunner, *args: object, **kwargs: object) -> None:
+        with self._ledger_cycle():
+            method(self, *args, **kwargs)
+
+    return wrapper
 
 
 class EpisodeRunner:
@@ -122,6 +141,10 @@ class EpisodeRunner:
         # episode log's own gate. None means this runner was never wired to a
         # bus, so there is nothing to broadcast to.
         self._event_bus: EventBus | None = None
+        # C1 (D454). The gate is decided once per cycle rather than once per
+        # event, so evidence sharing a stamp is complete before it is scored.
+        self._ledger_cycle_depth = 0
+        self._ledger_pending: dict[str, datetime] = {}
         self.stop_run_reclaim = StopRunReclaimDetector(
             instrument=instrument, tick_size=tick_size, near_max_ticks=near_max_ticks
         )
@@ -171,6 +194,7 @@ class EpisodeRunner:
         self._close_price: float = 0.0
         self._close_at: datetime | None = None
 
+    @_one_ledger_cycle
     def reset(self, new_instrument: str | None = None, *, at: datetime | None = None) -> None:
         """Contract roll, called from the same listener that resets the heatmap.
 
@@ -200,6 +224,7 @@ class EpisodeRunner:
         self._close_price = 0.0
         self._close_at = None
 
+    @_one_ledger_cycle
     def reset_daily(self) -> None:
         """CME session boundary, called from the same place as
         ``heatmap.reset_daily``, which clears the level structures with no
@@ -247,6 +272,7 @@ class EpisodeRunner:
             self.break_accept.reset(at=self._close_at or datetime.now(timezone.utc))
         )
 
+    @_one_ledger_cycle
     def drain(self, *, at: datetime | None = None) -> None:
         """Resolve everything still in flight at process shutdown.
 
@@ -309,6 +335,7 @@ class EpisodeRunner:
         self.instant_regime = event.instant_regime
         self.confirmed_regime = event.flow_regime
 
+    @_one_ledger_cycle
     def on_sweep(self, event: SweepEvent) -> None:
         if runtime_flags.SEEDING_ACTIVE:
             return
@@ -362,6 +389,7 @@ class EpisodeRunner:
             )
         )
 
+    @_one_ledger_cycle
     def on_marker(self, event: LiquidityMarkerEvent) -> None:
         if runtime_flags.SEEDING_ACTIVE:
             return
@@ -384,6 +412,7 @@ class EpisodeRunner:
             )
         )
 
+    @_one_ledger_cycle
     def on_absorption(self, event: AbsorptionEvent) -> None:
         if runtime_flags.SEEDING_ACTIVE:
             return
@@ -413,6 +442,7 @@ class EpisodeRunner:
             )
         )
 
+    @_one_ledger_cycle
     def on_value_area_excursion(self, event: ValueAreaExcursionEvent) -> None:
         """A run outside the value area starting or failing. Gated on seeding
         because both kinds reach a detector call: one opens a candidate and the
@@ -436,6 +466,7 @@ class EpisodeRunner:
             )
         )
 
+    @_one_ledger_cycle
     def on_value_area_acceptance(self, event: ValueAreaAcceptanceEvent) -> None:
         if runtime_flags.SEEDING_ACTIVE:
             return
@@ -443,6 +474,7 @@ class EpisodeRunner:
             self.break_accept.on_acceptance(at=event.timestamp, side=event.side)
         )
 
+    @_one_ledger_cycle
     def on_flow_absorption(self, event: FlowAbsorptionEvent) -> None:
         """Route the producer's event, with the reference price it does not carry.
 
@@ -476,6 +508,7 @@ class EpisodeRunner:
             )
         )
 
+    @_one_ledger_cycle
     def on_trade(self, event: TradeEvent) -> None:
         """Track the open minute and close it when the tape rolls past it."""
         if runtime_flags.SEEDING_ACTIVE:
@@ -603,18 +636,19 @@ class EpisodeRunner:
         """
         if runtime_flags.SEEDING_ACTIVE:
             return
-        for event in events:
-            try:
-                record_episode(event, batch_writer=self._batch_writer)
-            except Exception:
-                logger.exception(
-                    "episodes.record_failed",
-                    instrument=self.instrument,
-                    episode_type=event.episode_type,
-                    side=event.side,
-                )
-            self._feed_ledger(event)
-            self._broadcast(event)
+        with self._ledger_cycle():
+            for event in events:
+                try:
+                    record_episode(event, batch_writer=self._batch_writer)
+                except Exception:
+                    logger.exception(
+                        "episodes.record_failed",
+                        instrument=self.instrument,
+                        episode_type=event.episode_type,
+                        side=event.side,
+                    )
+                self._feed_ledger(event)
+                self._broadcast(event)
 
     def _broadcast(self, event: EpisodeEvent) -> None:
         """Put the resolved episode on the bus for the dashboard tape (P6).
@@ -633,8 +667,23 @@ class EpisodeRunner:
             return
         self._event_bus.publish_sync(event)
 
+    @contextmanager
+    def _ledger_cycle(self) -> Iterator[None]:
+        """One inbound event, one ledger evaluation. C1 in D454.
+
+        Re-entrant, so ``_record`` can hold one unconditionally and a handler
+        making several calls still flushes once, at the outermost exit.
+        """
+        self._ledger_cycle_depth += 1
+        try:
+            yield
+        finally:
+            self._ledger_cycle_depth -= 1
+            if self._ledger_cycle_depth == 0:
+                self._flush_ledger()
+
     def _feed_ledger(self, event: EpisodeEvent) -> None:
-        """Move the case, log what moved, and evaluate the gate.
+        """Move the case and mark its side for the flush at the end of the cycle.
 
         Strictly AFTER the row, and contained. The row is the durable artifact
         and P3's whole product; the ledger is new and raises by design on an
@@ -645,53 +694,13 @@ class EpisodeRunner:
         list its row, and that is the failure shape this layer must not have.
         The bus's own logging does not give that property back.
 
-        The two lines below are labelled with the LEDGER's instrument rather
-        than the runner's. They report the ledger's state, and the roll rebinds
-        both, so while the rebind works the two labels agree; if it ever fails,
-        the line naming a retired contract is how that becomes visible.
-
-        The gate is evaluated and logged even though it is off. Without the log
-        the shipped-and-off state is indistinguishable from not built, and P5
-        has no shadow record to fit the threshold against.
+        The stamp kept per side is the NEWEST resolution seen in the cycle,
+        which is the instant the case is being asked about.
         """
         if self.ledger is None:
             return
         try:
             self.ledger.observe(event)
-            line = self.ledger.changelog(event.side, event.resolved_at)
-            if line is not None:
-                logger.info(
-                    "episodes.ledger_changed",
-                    instrument=self.ledger.instrument,
-                    change=line,
-                )
-            decision = self.ledger.emission_check(
-                event.side, event.resolved_at, enabled=self._emission_enabled()
-            )
-            fresh = decision.fresh_confirmation
-            logger.info(
-                "episodes.emission_check",
-                instrument=self.ledger.instrument,
-                side=decision.side,
-                emit=decision.emit,
-                enabled=decision.enabled,
-                conviction=round(decision.conviction, 4),
-                reason=decision.reason,
-                # The counterfactual. `emit`, `enabled` and `reason` are all
-                # constants while the breaker is pulled, so without these the
-                # line records that the gate ran and nothing about what it
-                # would have decided - and the shadow record P5 fits against is
-                # every line written in exactly that state.
-                conviction_met=decision.conviction_met,
-                raw_conviction=round(decision.raw_conviction, 4),
-                threshold=decision.threshold,
-                fresh_type=fresh.episode_type if fresh is not None else None,
-                # The exchange stamp the decision was computed at, not the wall
-                # clock the processor stamps on the line. A line carries no
-                # episode id, so this is what joins it back to its row.
-                at=decision.at.isoformat(),
-            )
-            self._arm(self.ledger.instrument, decision, line)
         except Exception:
             logger.exception(
                 "episodes.ledger_failed",
@@ -699,6 +708,69 @@ class EpisodeRunner:
                 episode_type=event.episode_type,
                 side=event.side,
             )
+            return
+        seen = self._ledger_pending.get(event.side)
+        if seen is None or event.resolved_at > seen:
+            self._ledger_pending[event.side] = event.resolved_at
+
+    def _flush_ledger(self) -> None:
+        """Log what moved and evaluate the gate, once per side per cycle.
+
+        Separated from the observe above because an arm is irreversible and
+        the evidence for it is not complete until the cycle is. C1 in D454.
+
+        The two lines below are labelled with the LEDGER's instrument rather
+        than the runner's, because they report the ledger's state and a line
+        naming a retired contract is how a failed rebind becomes visible.
+
+        The gate is evaluated and logged even though it is off. Without the log
+        the shipped-and-off state is indistinguishable from not built, and P5
+        has no shadow record to fit the threshold against.
+        """
+        pending, self._ledger_pending = self._ledger_pending, {}
+        if self.ledger is None:
+            return
+        for side, at in pending.items():
+            try:
+                line = self.ledger.changelog(side, at)
+                if line is not None:
+                    logger.info(
+                        "episodes.ledger_changed",
+                        instrument=self.ledger.instrument,
+                        change=line,
+                    )
+                decision = self.ledger.emission_check(
+                    side, at, enabled=self._emission_enabled()
+                )
+                fresh = decision.fresh_confirmation
+                logger.info(
+                    "episodes.emission_check",
+                    instrument=self.ledger.instrument,
+                    side=decision.side,
+                    emit=decision.emit,
+                    enabled=decision.enabled,
+                    conviction=round(decision.conviction, 4),
+                    reason=decision.reason,
+                    # The counterfactual. `emit`, `enabled` and `reason` are
+                    # constants while the breaker is pulled, so without these a
+                    # line says the gate ran and nothing about what it decided.
+                    conviction_met=decision.conviction_met,
+                    raw_conviction=round(decision.raw_conviction, 4),
+                    threshold=decision.threshold,
+                    fresh_type=fresh.episode_type if fresh is not None else None,
+                    # The exchange stamp the decision was computed at, not the wall
+                    # clock the processor stamps on the line. A line carries no
+                    # episode id, so this is what joins it back to its row.
+                    at=decision.at.isoformat(),
+                )
+                self._arm(self.ledger.instrument, decision, line)
+            except Exception:
+                logger.exception(
+                    "episodes.ledger_failed",
+                    instrument=self.instrument,
+                    side=side,
+                    at=at.isoformat(),
+                )
 
     def _arm(
         self, instrument: str, decision: EmissionDecision, changelog: str | None
