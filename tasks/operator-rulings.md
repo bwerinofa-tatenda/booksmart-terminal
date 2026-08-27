@@ -2370,3 +2370,39 @@ survived four flips of this state.
 **Destination:** here; the memory `feedback-commit-and-push-each-task.md`;
 `tasks/signal-redesign-implementation-plan-2026-08-22.md`, whose P7 progress block was holding the
 backlog.
+
+## 2026-08-27, afternoon - the P7 escalation is a FABLE plus CODEX council, and the Vale scope question comes back to me
+
+**Verbatim:** *"for 3 and 4 you can launch fable reviewer at xhigh and codex as a council, for 4 ill
+go with your recommendaitons"*.
+
+The 3 and 4 are items from a list I surfaced when asked *"whats still open here"*, so the numbering
+is mine and dies with that message. **Item 3 was the escalation the P7 phase reviewer recommended**,
+which I had held as operator-owned. **Item 4 was whether agent review reports belong in Vale's scope
+at all**, which I had held as operator-owned because it moves `.vale.ini` and `docs/style-guide.md`
+together and changes the gate for every future report rather than for one file.
+
+**What the ruling decides, and the two halves are different in kind.**
+
+- **Item 3 is an INSTRUCTION and it overrides my recommendation.** I had argued the escalation buys
+  little, on the ground that a second agent inherits the same dead Bash tool and so cannot run the
+  mechanical gates this session already ran. The operator has ruled it runs anyway, which is the
+  right reading of what an escalation is FOR: the missing gates were never the question, a second
+  opinion on the CODE was. The composition is named: **Fable at xhigh**, plus **Codex**, **as a
+  council**, meaning two legs launched concurrently so blindness is a property of the harness and
+  not of either agent's goodwill.
+- **Item 4 is a DELEGATION back to me**, in the same shape as the 2026-08-27 morning delegation
+  (*"the rest you can go with your recommendations"*) that produced D450 and D451. So the Vale
+  scope call is mine to take and to record, not to ask about again.
+
+⚠️ **One thing I could NOT set and it is recorded rather than glossed: the Agent tool exposes no
+reasoning-effort parameter.** Effort comes from the agent definition. `opus-reviewer` is the
+definition whose scope matches this blast radius, and its own description is literally the council
+shape the operator asked for. The `model` override carries the Fable half. **The "at xhigh" is
+therefore honoured by choosing the definition and stating the limit, not by a flag**, and a hard
+effort binding would need `Workflow`'s `agent()`, which is not authorised here.
+
+**Destination:** here; `tasks/signal-redesign-implementation-plan-2026-08-22.md`'s P7 progress
+block, which carries the dispatch line and the four facts a resume cannot re-derive; the two report
+paths under `docs/`, un-ignored before dispatch; and for item 4, `docs/style-guide.md` with
+`.vale.ini` beside it, which is where the substance lands.

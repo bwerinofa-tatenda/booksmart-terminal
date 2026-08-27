@@ -4630,12 +4630,23 @@ coverage:
 so the STOP condition on pre-existing red is clear.** `ruff --no-cache src
 scripts tests` passes.
 
-⚠️ **A chunked run is NOT identical to one process and the difference is stated
-rather than glossed.** `tests/conftest.py`'s `_isolate_environ` is `autouse=True`
-precisely because `load_dotenv()` leaks into the shared process environment, so
-cross-directory ordering effects are exactly the class a split can hide. The
-single-process run was therefore started as well, in the background, once memory
-recovered to about 1,036 MB.
+⚠️ **A chunked run is NOT identical to one process, which is why the caveat was
+written here before it could be closed.** `tests/conftest.py`'s `_isolate_environ`
+is `autouse=True` precisely because `load_dotenv()` leaks into the shared process
+environment, so cross-directory ordering is exactly the class a split can hide.
+
+✅ **CLOSED. The single-process run went in the background once memory recovered
+to about 1,036 MB and returned `7056 passed, 27 skipped` in 543.07s, exit 0.**
+Identical counts to the four chunks, so **the split hid nothing** and the caveat
+above is answered rather than merely disclosed. **`46b434da`'s `7045 passed, 27
+skipped` moves to 7056 for the eleven arms added since**, which is the whole of
+the difference and leaves no unexplained delta.
+
+🔑 **The transferable half, because the instinct on a starved host is to skip the
+gate: chunking was not a substitute for the suite, it was a way to get the answer
+EARLY and cheaply while the expensive run waited for headroom.** The reconciliation
+against `--collect-only` is what made the chunked number trustworthy in the
+meantime; without it, four green chunks and a missing directory look the same.
 
 🟢 **PUSH IS UP AGAIN and the backlog is GONE.** The rule-based hold recorded
 below was lifted mid-turn by the operator (*"note that github is back we can
