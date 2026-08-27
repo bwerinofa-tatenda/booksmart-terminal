@@ -4545,6 +4545,57 @@ Frontend checks are `npm run typecheck` and `npx vitest run`; **never a bare
 `npm run build`** (live caddy mount); the deploy's `dist.next` swap is the only
 build.
 
+### P7 PROGRESS (live; update after every step that changes disk)
+
+STATUS: **NOT STARTED, and two of the four preconditions are still unmet. What
+changed on 2026-08-27 is not a precondition: it is that the gate P7 arms has now
+been measured and it has never passed.** 292 evaluations, three products, 17.3
+hours, `conviction_met` true **zero** times. Arming today emits nothing. The full
+measurement, the controls, the threshold sweep and the three options are in the
+block below headed *MEASURED 2026-08-27 00:20Z*. **This does not block P7 and
+should not be read as a new precondition** - it changes what step 1 will show.
+
+LAST UPDATED: 2026-08-27, after measuring P4's emission shadow record.
+
+DONE:
+- The four preconditions measured 2026-08-26 11:40Z and re-measured 12:46Z: 1
+  and 3 met, 2 and 4 not, neither fixable by code.
+- The 21:00Z-22:00Z deploy window of 2026-08-26 closed unused. Recorded in the
+  P6 PROGRESS block with what the miss does and does not cost, `ba88d5f4`.
+- The emission gate measured against P4's shadow record, with both controls run
+  (the ledger is never cleared; `emission_check` is pure so the counterfactual is
+  valid). Zero of 292.
+
+NEXT: **nothing of mine is blocking. The next event is the operator's deploy in
+the `2026-08-27 21:00Z` to `22:00Z` window**, which is the only slot that clears
+precondition 2 without breaking precondition 4. Before it: recompute the image
+lag from the **Dockerfile-derived** path list rather than quoting any figure in
+this file, and read tree cleanliness and `Memory\Available MBytes` in the same
+turn as the build. Expect the classifier to refuse `deploy.ps1` at least once;
+per AGENTS.md that refusal is retryable and is not a fact about the command.
+
+⛔ **DO NOT RECREATE A PRODUCT CONTAINER FOR ANY REASON BEFORE 21:00Z.** The
+qualifying session is live and counting; a recreate inside it costs a full day.
+
+DECIDED (so a resume does not re-argue them):
+- **Arming at the shipped 0.60 is the recommendation**, and it is deliberately
+  not a threshold change. Reasoning in the measured block below: P5 found no
+  forward edge in the population this gate would emit, so lowering the threshold
+  buys more of something measured as negative-to-unmeasurable. A zero-emission
+  first session still proves the delivery path in production, which is the half
+  of step 1 that is actually falsifiable today.
+- **The threshold itself is the operator's call, not mine**, because lowering it
+  makes the system more active, which AGENTS.md hands over by name. It is bin 2:
+  measured, curve attached, one word to decide.
+
+OPEN:
+- Precondition 2 (deploy) and precondition 4 (a clean session) - both wall-clock,
+  neither mine.
+- Whether P7 step 1 keeps its "flip GC first and watch one full session" wording.
+  Under the recommended option it is correct as written. Under any lower
+  threshold it is not, because GC is the sparsest product at every usable
+  setting. **This is text a human reads, so it comes back to the operator.**
+
 ### P7. Go live (Opus 5 xhigh; the operator holds the switch)
 
 The ledger starts emitting. The no-shadow ruling trades the shadow period for a
@@ -5103,6 +5154,123 @@ short rider line under the header saying the pattern is newly live and its
 record is still being built. Retire that line when P8's scorer has enough live
 outcomes to state a real hit rate, and make retiring it an explicit step rather
 than something that lapses by being forgotten.
+
+⛔ **MEASURED 2026-08-27 00:20Z, AND IT IS THE FINDING THAT DECIDES WHAT ARMING
+MEANS: THE CONVICTION LIMB HAS NEVER PASSED. 292 gate evaluations, three
+products, 17.3 hours of trading, and `conviction_met` is TRUE zero times.**
+Flipping the flag today emits nothing at all. This was not on the precondition
+list and it should have been, because all four preconditions can be met while the
+gate is incapable of firing.
+
+The instrument is P4's own shadow record, which exists for exactly this:
+`episodes.emission_check` is written on every resolved episode with the
+counterfactual attached (`runner.py:674-695`), so the numbers below are read out
+of the three running containers and not recomputed by anything of mine.
+
+| reading | value |
+|---|---|
+| evaluations | **292** (GC 62, ES 171, NQ 59) |
+| span | `2026-08-26 06:00Z` to `2026-08-27 00:20Z`, hourly histogram continuous |
+| `conviction_met` true | **0** |
+| fresh-confirmation limb true | **154 of 292 (52.7%)** |
+| conviction p50 / p90 / p99 | 0.122 / 0.325 / 0.428 |
+| conviction max, anywhere | **0.467** (ES LONG) |
+| threshold | **0.60**, read from the running process on every line |
+
+🔑 **The AND fails entirely on one limb.** The freshness limb passes better than
+half the time, so the predicate is not jammed and the ledger is not idle: it is
+accumulating, confirming, and then failing the conviction test by a wide margin.
+Per product and side, the closest any case came: ES LONG 0.467, ES SHORT 0.441,
+GC SHORT 0.406, NQ LONG 0.375, NQ SHORT 0.288, GC LONG 0.160.
+
+🔑 **The control says this is not a reset artefact.** The obvious competing
+explanation is that something empties the accumulator, so conviction never gets a
+chance to build. It does not. `reset` only renames the instrument on the ledger
+(`runner.py:196-197`), `reset_daily` touches `self.levels` and not the ledger,
+and `_prune` (`ledger.py:451-474`) drops only contributions already decayed below
+epsilon. **The ledger accumulated continuously for the container's whole 18-hour
+life and still peaked at 0.467.**
+
+🔑 **And the mechanism is arithmetic that needed no tape at all, which is the part
+worth carrying.** The heaviest weight in `LedgerConfig` is **0.10**
+(`ledger.py:67-74`), the scale is additive and clamped to [0, 1], and an
+INVALIDATED episode files a negative contribution on its own side. So 0.60
+requires **six of the largest possible contributions with no decay between them**,
+which at a 1800 s half-life means eight to ten same-side promotions inside about
+half an hour. Nothing about the observed arrival rate is close: 292 resolutions
+over 17.3 hours split across three products and two sides is under 3 per
+product-side per hour, and the cells are lopsided (ES SHORT 92 against GC LONG
+12).
+⚠️ **The prior is not arbitrary and that is what hid it.** 5.3's worked example is
+`0.48 + 0.10 + 0.08 - 0.04 = 0.62`, and 0.60 sits just under that. But the
+example **opens at 0.48**, which is itself five or six prior contributions, so it
+presumes an episode density the tape does not produce. The threshold was
+calibrated against an illustration rather than against arrival. It shipped
+labelled *not measured and it matters*, and this is the measurement.
+
+**The threshold sweep, which is DE-15 answered and re-framed.** DE-15 asks for an
+emission budget fitted from the counterfactual counts. The counterfactual count
+is zero, so the cap is not the binding constraint and cannot be fitted; what the
+same record does support is the curve below. Counts are would-emits over the
+observed 17.3 hours, both limbs applied.
+
+| threshold | GC | ES | NQ | all | approx. per 23 h session |
+|---|---|---|---|---|---|
+| **0.60 shipped** | 0 | 0 | 0 | **0** | **0** |
+| 0.50 | 0 | 0 | 0 | 0 | 0 |
+| 0.45 | 0 | 1 | 0 | 1 | ~1 |
+| 0.40 | 1 | 7 | 0 | 8 | ~11 |
+| 0.35 | 3 | 14 | 1 | 18 | ~24 |
+| 0.30 | 8 | 21 | 1 | 30 | ~40 |
+| 0.25 | 10 | 35 | 4 | 49 | ~65 |
+| 0.20 | 16 | 47 | 6 | 69 | ~92 |
+
+⚠️ **The session column is an EXTRAPOLATION and the counts are not.** The record
+covers 17.3 of a session's 23 trading hours and the missing 5.7 are the sparse
+overnight, so the true per-session figure sits between the raw count and the
+scaled one, nearer the raw. Do not quote the right-hand column as measured.
+🔑 **Read the curve's shape before its values: it is a cliff, not a dial.** From
+0.45 to 0.30 the volume runs 1 to 30, a thirtyfold move across 0.15 of threshold,
+so choosing this number by eye is choosing a message volume by eye.
+
+⛔ **The counterfactual is VALID and it is worth saying why, because a shadow
+record is usually the weak kind of evidence.** Emission does not feed back into
+the ledger. `emission_check` reads and returns (`ledger.py:323-353`), `observe`
+is the only mutator and it is driven by episodes, and the sole call site logs the
+decision and does nothing else. So arming the flag would not have altered a
+single conviction value above. This is a genuine counterfactual rather than an
+estimate of one.
+
+🔑 **WHAT I RECOMMEND, and the recommendation is deliberately NOT a threshold.**
+Lowering it is what makes the system more active, which this file's own standing
+flag hands to the operator, and there is a stronger reason to leave it alone:
+**P5 measured the population this gate would emit, and it has no forward edge.**
+The two weighted buckets read −7.9 and −19.5, gold shorts promoted read −17.3,
+and every one of those sits inside its own error at an n_eff ceiling of about 26.
+Lowering the threshold to make P7 fire therefore buys more of a population
+measured as negative-to-unmeasurable. **The gate declining to speak is a
+defensible thing for it to be doing.**
+
+**So arm at 0.60 as shipped, and let the first session emit nothing on purpose.**
+It costs nothing, it puts the whole delivery path into production where a wiring
+defect becomes visible, and it separates two decisions that are currently
+tangled: whether the plumbing works, and whether the mechanism has an edge worth
+speaking about. The second one wants roughly a week of tape by ledger 8.23's
+arithmetic, and it does not have to block the first.
+**Three options, so the choice is one word:** *(a)* arm at 0.60 and report a
+zero-emission session, which is what I recommend; *(b)* arm at 0.35, which buys
+about four GC messages a session and is the lowest setting where GC alone
+produces anything to watch; *(c)* hold P7 until a week of tape lets P5's scorer
+answer the edge question at an n_eff that can carry it.
+
+⚠️ **AND IT REACHES THE GO-LIVE ORDER BELOW, which is why this block sits here
+rather than in the preconditions.** Step 1 arms **GC** first and watches one full
+session. GC is the sparsest product at every usable threshold in the table above:
+0 at 0.45, 1 at 0.40, 3 at 0.35. So at any setting that keeps total volume sane,
+the product chosen to be watched first is the one that produces almost nothing to
+watch. Under option (a) that is the intent and it is fine. Under option (b) the
+step needs restating, because "watch one full session" against three messages is
+not the check it is written to be.
 
 **The operational bar, which is what the raised pre-launch bar actually buys:**
 
