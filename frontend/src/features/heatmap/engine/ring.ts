@@ -40,7 +40,8 @@ export interface RingSlot {
 }
 
 export class ColumnRing {
-  private readonly capacity: number;
+  /** Slots, which is also the texture's width: the two index the same column. */
+  readonly capacity: number;
   private readonly rowCount: number;
   private readonly stride: number;
 
