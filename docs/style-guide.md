@@ -58,7 +58,35 @@ The tiers are mechanical, in `.vale.ini` sections. Change that file and this tab
 | **B. Under the contract** | `docs/trader-manual/chapters/**`, `docs/risk-manual/**` | Word list, text formatting, headings, lists, global audience, the 26-word sentence ceiling, prescriptive wording, timeless documentation. The contract wins any conflict |
 | **C. Words and formatting only** | Everything else in `docs/**`, plus `tasks/**`, `AGENTS.md`, `.claude/agents/**` | Word list, Latin abbreviations, sentence-case headings, dashes, Oxford comma. Timeless, first person and "will" are **off**: these are dated records in an internal voice, so those rules are wrong here rather than merely noisy |
 | **D. Volume gated, prose on convention** | `src/**/*.py` docstrings and comments | Google's [API reference code comments](https://developers.google.com/style/api-reference-comments) page is the prose convention and is still unlinted; turning Vale itself on source comments waits until tiers A to C are quiet. **What IS enforced as of 2026-08-26 is volume, not wording**: a comment block caps at 3 consecutive lines, a docstring at 15, and a diff's comment share at 50% once it adds more than 10 comment lines. Only a line of code ends a block, so blank lines buy nothing. Gate is `scripts/comment_budget.py` from `scripts/hooks/pre-commit`, scoring added lines only. Rule and calibration in `AGENTS.md`; thresholds in **D429** |
-| **E. Not governed** | `skills/**`, `telegram/formatters.py`, `docs/trader-manual/sources/**`, `docs/archive/**`, `docs/*-codex.md`, `graphify-out/**`, `signal_lab/**` | Prompt text has its own emphatic register and is a live bind mount, so an edit there is a deploy. Sources are third-party. Archives are superseded by definition. A `*-codex.md` review capture is third-party too, and editing one to satisfy a prose rule would corrupt the artifact: the file's whole value is that it is what the tool returned |
+| **E. Not governed** | `skills/**`, `telegram/formatters.py`, `docs/trader-manual/sources/**`, `docs/archive/**`, `docs/*-{codex,phase,fable}*.md`, `graphify-out/**`, `signal_lab/**` | Prompt text has its own emphatic register and is a live bind mount, so an edit there is a deploy. Sources are third-party. Archives are superseded by definition. **A report an agent returned is evidence held at a pinned revision, and editing one to satisfy a prose rule corrupts the artifact**, because the file's whole value is that it is what the tool returned |
+
+### Tier E and agent reports: the boundary is authorship
+
+⚠️ **Widened 2026-08-27, from `docs/*-codex.md` to `docs/*-{codex,phase,fable}*.md`, and the
+widening is the rule finally matching its own stated reason.** What exempted a Codex capture was
+never that the reviewer was *external*; the row above says the value of the file is that it is what
+the tool returned, and that property belongs to any report an agent wrote. The old glob was narrower
+than its own justification in two ways, and both had already bitten: it missed `*-phase.md`, which is
+the `opus-phase-reviewer` output convention, and it missed any `-codex` name carrying a suffix, so
+`docs/signal-redesign-p7-codex-gate.md` fell through a rule written for exactly it.
+
+**The line is who wrote the file, not what is in it.** A report an agent returned is not governed. A
+document I write *about* one is: an adjudication, a consolidation, a plan quoting it. Those stay tier
+C and are linted as normal.
+
+**Why an agent report cannot be linted honestly.** Measured on `docs/signal-redesign-p7-phase.md`, 8
+alerts, and the split is what settles it. Three are the agent's own sentences, which are not mine to
+reword. The other five are `Google.Ellipses` on an ellipsis that is *correct*: elision inside a
+quoted blockquote, and the commit-range form `c3ebb0bd ... 324af324`. Satisfying that alert means
+editing quoted material, so the gate's only available fix is to falsify the evidence. A rule whose
+remedy is worse than the alert does not belong on the file.
+
+⚠️ **Verified two-way rather than reasoned about, because a glob is exactly the thing that reads
+correct and matches nothing.** The same bad line written to three names under `docs/`:
+`zzprobe-p2-consolidated.md` returned 2 alerts, `zzprobe-p7-phase.md` and `zzprobe-p7-codex-gate.md`
+returned 0. So the exclusion catches the two classes it was widened for and still leaves my own
+adjudication prose governed. A one-way check would have passed on a glob that silently excluded
+everything.
 
 ⚠️ **Measured 2026-08-21: Vale cannot read five of the nine files in `.claude/agents/`, so tier C's
 coverage of that directory is four ninths in practice.** Vale parses a Markdown file's YAML
