@@ -254,10 +254,16 @@ def _episode_signal() -> dict:
     }
 
 
-def test_format_signal_episode_emission_carries_its_own_marker():
+def test_format_signal_episode_emission_names_the_pattern_in_its_header():
+    """A thread list previews the header alone, so the type has to be in it.
+
+    `STOP_RUN_RECLAIM` otherwise reaches a trader only inside the reasoning
+    block, which is invisible until the message is opened. `EPISODE` stays in
+    front of it so an unproven mechanism cannot read as a graded signal.
+    """
     text = _message_text(format_signal(_episode_signal()))
 
-    assert "<b>EPISODE EP250826NY1 - LONG GCZ6</b>" in text
+    assert "<b>EPISODE STOP RUN RECLAIM EP250826NY1 - LONG GCZ6</b>" in text
 
 
 def test_format_signal_episode_emission_shows_the_level_it_fired_on():
