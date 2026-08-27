@@ -10,7 +10,8 @@ committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `options/engine.py`, the six-file `scripts/` probe cluster,
 `ai/context_engine.py`, `tests/signals/test_value_area_fade_candidates.py`,
 `options/feeds/nats_options_feed.py`, `ai/prompt_builder.py`,
-`signals/geometry.py` and `backfill/orchestrator.py` are finished,
+`signals/geometry.py`, `backfill/orchestrator.py` and
+`tests/test_es_nq_products.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -833,34 +834,69 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   inside one and the detection path is reusable: a concurrent full suite is a
   second reader of a tree being mutated, so its four collection errors were an
   artefact to void rather than a regression to triage
+- `65e7f5fc` `tests/test_es_nq_products.py`, **59 lines over across 5 regions
+  to zero**, 678 to 613 lines. Five test docstrings, no comment blocks, so this
+  is the first file where rule 6 did the work: the four guard names already say
+  what each pins, and what the docstrings owed was the reason a ratio is pinned
+  rather than a value. 🔑 **A FIFTH citation failure mode, and it is the first
+  one that makes the comment WRONG rather than merely long: a citation that
+  resolves, to a record that has since withdrawn what the comment says.**
+  `test_es_min_cluster_volume_shares_nqs_depth_ladder` argued that two
+  independent methods converge on 45 and "agreeing to 1% is the evidence".
+  **D315** measured that pair coming apart on 2026-08-20: the ES/NQ leg held at
+  3.06 where the ES/GC L1-touch leg went 9.112 to 17.28, which would imply 86.
+  D149 and D162 both still resolve, so modes 1 to 4 all pass it and so does the
+  citation multiset diff. What caught it was reading the record rather than
+  confirming it exists, which is the same discipline mode 4 needs and the reason
+  that step cannot be skipped once a file looks clean. ⚖️ **Not a mode 2**: D315
+  names the test by name but restates every figure itself, so the record is
+  whole without the docstring. 📊 Gates: token identity **2,929 tokens, 5 differ,
+  all STRING**, non-docstring multiset identical, so the five assertion messages
+  that carry the operational half are untouched; citation multiset gains `D168`
+  and `D315` and loses one of nine `D149` mentions; every marker drop cleared
+  against D149, D162, D168, D315, `docs/es-calibration-plan.md` or
+  `docs/market-dynamics-ledger.md`, except `16.7x` and `33.3x`, which are
+  500/30 and 500/15 with both operands in the rows; ruff `--no-cache` clean,
+  `vale_changed` no changed Markdown, **54 passed**. ✅ **Every line-number
+  citation is gone** (`main.py:1915`, `config.py:561`, `config.py:618`,
+  `dynamics.py:257`, `clustering.py:448`) and replaced by the identifier, per
+  AGENTS.md on anchoring
 
 
-**NEXT** `tests/test_es_nq_products.py`: **59 lines over across 5 regions**.
+**NEXT** `tests/test_journal_ingest.py`: **48 lines over across 20 regions**.
 Re-derive the list before starting, since the other session is committing to the
-same tree. ✅ **Chosen over the six files above it, and every skip has a
-reason**: `episodes/runner.py` 114/20 and `tests/episodes/test_episode_runner.py`
-93/17 stay LATE, `episodes/detectors/stop_run_reclaim.py` 62/9 joins them
-because `episodes/` took eleven non-cleanup commits in the last six days,
-`alembic/versions/0037_minute_bars_opening_edge.py` 70/2 is a judgement and not
-a sweep, `tests/heatmap/test_sampler.py` 65/14 still sits under `96e81429`, and
-`indicators/delta/tracker.py` 61/14 took three non-cleanup commits in the same
-window. `tests/test_es_nq_products.py` has **only my own wave-1 commit**
-(`b806b334`) in that window. ⚠️ It is a TEST file, so rule 6 binds: the name
-carries the intent, and a region needing a paragraph to say what it pins wants a
-better test name rather than a shorter comment. Run `tests/test_es_nq_products.py`
-plus `tests/test_session_profile.py` in full.
+same tree. ✅ **Chosen over the eight files above it, and the skip reasons are
+now mostly one reason**: the LATE episodes pair plus
+`episodes/detectors/stop_run_reclaim.py`, the two judgement files
+(`alembic/versions/0037_minute_bars_opening_edge.py` 70/2 and
+`journal/positions.py` 56/1, each one editorial call rather than a sweep), and
+then four files with non-cleanup commits inside the last six days:
+`tests/heatmap/test_sampler.py` (`96e81429`),
+`tests/heatmap/test_store_wiring.py` (`80be27b6`, 08-21),
+`websocket/serializers.py` (five commits) and
+`indicators/volume_profile/config.py` (`56c8137f`, 08-24), plus
+`scripts/extract_loading_fixture.py` (`148d1a56`, 08-25).
+`tests/test_journal_ingest.py` has **only my own wave-1 commit** (`b806b334`).
+⚠️ 20 regions for 48 lines means the average region is barely over, so this is
+a trim rather than a rewrite and the citation survey should be cheap. It is a
+TEST file, so rule 6 binds again. ⚠️ **The journal pipeline is UNCOMMITTED work
+per the resume memory**, so check `git status` for `journal/` before starting:
+if the other session is mid-edit there, take
+`tests/heatmap/test_store_wiring.py` instead. Run `tests/test_journal_ingest.py`
+in full.
 
-**Backlog after `9a49119e`, re-derived rather than differenced: 380 files /
-5,290 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
+**Backlog after `65e7f5fc`, re-derived rather than differenced: 379 files /
+5,231 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
 Worst first, LATE pair omitted:
 `alembic/versions/0037_minute_bars_opening_edge.py` 70/2,
 `tests/heatmap/test_sampler.py` 65/14,
 `episodes/detectors/stop_run_reclaim.py` 62/9, `indicators/delta/tracker.py`
-61/14, `tests/test_es_nq_products.py` 59/5, `tests/heatmap/test_store_wiring.py`
+61/14, `tests/heatmap/test_store_wiring.py`
 57/11, `journal/positions.py` 56/1, `websocket/serializers.py` 54/12,
 `scripts/extract_loading_fixture.py` 50/3,
 `indicators/volume_profile/config.py` 49/4, `tests/test_journal_ingest.py`
-48/20, `scripts/score_episode_outcomes.py` 48/5.
+48/20, `scripts/score_episode_outcomes.py` 48/5,
+`ai/specialists/runtime.py` 47/12, `ai/specialists/registry.py` 46/8.
 
 ⚠️ **`journal/positions.py` is 56 over in ONE region and
 `alembic/versions/0037_minute_bars_opening_edge.py` is 70 over in two, so
@@ -870,7 +906,7 @@ the one place AGENTS.md says accumulates by design. Take them deliberately, not
 in a batch with the rest. That is why the top of the list is skipped for
 `signals/geometry.py`, which is a normal nine-region sweep.
 
-**Four citation failure modes now, and the survey has to test for all four.**
+**Five citation failure modes now, and the survey has to test for all five.**
 (1) A resolved citation, the common case, collapse to a pointer. (2) A
 **delegating record**, where a document points INTO the comment, so collapsing
 deletes the record's own content: three found, `docs/work-inventory.md`'s dark
@@ -879,9 +915,14 @@ branches row, `docs/mech-dimension-feasibility.md:113`, and
 OUT at a file that does not exist: `specialist-tokenization.md`, found because
 the marker grep showed it going to zero and a `find` returned nothing. (4) **No
 record at all**, which is rule 4's second clause and means WRITE one first
-(D445). 🔑 **Only mode 1 is visible in the citation multiset diff.** Modes 2 to
-4 all pass it. Modes 2 and 3 need the separate marker grep, and mode 4 needs
-reading the record rather than confirming it exists.
+(D445). (5) A **superseded citation**, which resolves to a record that has since
+withdrawn what the comment says: found in `tests/test_es_nq_products.py`, where
+a docstring argued a two-method convergence that **D315** had measured coming
+apart six days earlier. 🔑 **Only mode 1 is visible in the citation multiset
+diff.** Modes 2 to 5 all pass it. Modes 2 and 3 need the separate marker grep,
+and modes 4 and 5 need the record READ rather than confirmed to exist. ⚠️ **Mode
+5 is the only one that makes the comment wrong rather than merely long**, so it
+is the one that has to be fixed even where the region is already inside budget.
 
 **Retired NEXT, kept for the delegating-record hazard.** It read:
 `options/engine.py`, 77 over across 27 regions. See its DONE entry for the two
