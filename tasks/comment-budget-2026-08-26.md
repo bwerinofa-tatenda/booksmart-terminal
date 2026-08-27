@@ -8,8 +8,8 @@ committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `websocket/history_api.py`, `feeds/nats_feed.py`, `signals/repository.py`,
 `signals/emission.py`, `signals/construction.py`, `ai/mech_directive.py`,
 `options/engine.py`, the six-file `scripts/` probe cluster,
-`ai/context_engine.py`, `tests/signals/test_value_area_fade_candidates.py` and
-`options/feeds/nats_options_feed.py` are finished,
+`ai/context_engine.py`, `tests/signals/test_value_area_fade_candidates.py`,
+`options/feeds/nats_options_feed.py` and `ai/prompt_builder.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -729,25 +729,69 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   `--no-cache` clean; `vale_changed` 0 on this file (its one alert is the other
   session's uncommitted `docs/signal-redesign-p7-phase.md`); **524 passed** on
   `tests/options`
+- `34e931bf` + `c8845c31` `ai/prompt_builder.py`, **70 over across 16 regions to
+  zero**, 13 blocks and 3 docstrings, 2,451 lines to 2,384, plus the guard the
+  collapse required. Three pointer swaps, each verified in the record first:
+  `block@114` is carried whole by `docs/prompt-pack.md` §1, whose items 2 to 5
+  hold the substitution dict, the ProductProse "no other new fields" rule, the
+  raise on an unresolved token and the WP4 byte-identity gate; `block@170` is
+  **D272**, whose major 4 IS those nine renderings in a fuller form; and
+  `docstring@1623` is `tasks/f16-five-state-2026-08-13.md`, which carries both of
+  its claims (the two opposite NEUTRALs at `:222-225`, and `:289` "renders its
+  traded size as `412trd`, and no other state does").
+  🔑 **A DANGLING citation, which is a fourth failure mode the survey had not
+  produced before and the opposite of the delegating record.** `block@114` cited
+  `specialist-tokenization.md §1–§3`; that file exists **nowhere in the repo**,
+  and the comment is its only occurrence in any file. A delegating record is a
+  citation pointing INTO a comment, so collapsing deletes the content; a dangling
+  citation points OUT of one at nothing, so it was never resolvable and carrying
+  it forward would launder that. Dropped rather than kept, and the content it
+  named is in the pack's §5.2 patch list anyway.
+  ⚠️ **The two long `Args` docstrings restated the SAME byte-identity invariant
+  once per optional argument, four times between them.** That is the shape rule 5
+  is for: it is one contract over both builders, so it is stated once in a
+  three-line block above them that also names what pins it. Google's `Args` form
+  for seven arguments is 13 lines at one line each, which is why the cap is 15
+  and why nothing else fits beside it.
+  🐛 **The marker sweep turned up an unpinned invariant and it was FIXED rather
+  than reported.** `DIMENSION_COUNT 1 -> 0` traced to the addendum comment
+  asserting its count MUST equal `dimension_ledger.DIMENSION_COUNT`. Nothing
+  enforced that: the addendum spells "There are FOUR votable dimensions" as prose
+  in the SYSTEM prompt, which by the comment's own argument outranks the user
+  message carrying the real ledger, and no test linked them. `34e931bf` is the
+  guard. **Not red first and correctly so** - the two agree today, so there is no
+  red state to record and no behaviour changes; it is pinned by mutation from
+  both sides instead, `DIMENSION_COUNT` to 5 and the addendum to THREE, each
+  applied, killed and reverted. The row count is asserted too, so the ledger
+  cannot grow a fifth row against a constant of four. 📊 Gates: token identity
+  **12,510 tokens, 3 differ, all STRING**, docstring positions and non-docstring
+  multiset identical; citation multiset unchanged both ways; the other marker
+  drops all cleared (`WP4` 5 to 3 and `0DTE` 8 to 7 lost only duplicate mentions
+  inside the same regions, `ProductProse` is a negative design fact held by pack
+  §1.3); ruff `--no-cache` clean, `vale_changed` 0 on this file, **1,461 passed**
+  on `tests/ai`. ⚠️ `tests/ai/test_prompt_dimensions_directive.py` and
+  `ai/dimension_ledger.py` are still over budget and that is NOT mine: both
+  regions predate this work, confirmed against HEAD, and global §3 says leave
+  adjacent code alone
 
 
-**NEXT** `src/booksmart/ai/prompt_builder.py`: **70 lines over across 16
-regions**. Re-derive the list before starting, since the other session is
-committing to the same tree. ⚠️ **This file is the one the `skills/` live bind
-mount runs through**, so read `_load_skill` and `_build_skills_paths` before
-touching anything near them: AGENTS.md records that a missing path RAISES
-(`prompt_builder.py:361`, `:367`) and that the docstring there deliberately
-records why it stopped warning-and-returning-empty. That docstring is a rule-2
-keep, not history, whatever its length. ⚠️ Its likely citations are `WP3`, the
-`-draft.yaml` / `-default.yaml` template resolution and **D246**, which is the
-decision that deleted the two `-default` copies; check D246 carries the
-substance before collapsing anything that cites it. ⚠️ `episodes/runner.py`
-114/20 and `tests/episodes/test_episode_runner.py` 93/17 stay LATE: that is the
-other session's ground.
+**NEXT** `src/booksmart/signals/geometry.py`: **68 lines over across 9 regions**.
+Re-derive the list before starting, since the other session is committing to the
+same tree. ⚠️ **This is the LIVE EMISSION path and the first file of the wave
+that is**, so the token-identity proof stops being a formality: `plan_trade_geometry`
+ranks recipe stops ahead of every structural and ATR stop, and
+`tests/signals/test_value_area_fade_candidates.py` (finished in `7b4ee415`) pins
+that ranking from the other side. Run `tests/signals` in full, not a subset.
+⚠️ Its likely citations are the VA-trigger ruling set, `_beyond`, the LOW cap
+and **D110** territory; the fade-test file's own record,
+`tasks/va-trigger-state-2026-08-05.md`, is already confirmed good and is the
+first place to look. ⚠️ `episodes/runner.py` 114/20 and
+`tests/episodes/test_episode_runner.py` 93/17 stay LATE: that is the other
+session's ground.
 
-**Backlog after `c6ffdd75`, re-derived rather than differenced: 383 files /
-5,491 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
-Worst first, LATE pair omitted: `ai/prompt_builder.py` 70/16,
+**Backlog after `c8845c31`, re-derived rather than differenced: 382 files /
+5,421 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
+Worst first, LATE pair omitted:
 `alembic/versions/0037_minute_bars_opening_edge.py` 70/2, `signals/geometry.py`
 68/9, `tests/heatmap/test_sampler.py` 65/14, `backfill/orchestrator.py` 63/12,
 `episodes/detectors/stop_run_reclaim.py` 62/9, `indicators/delta/tracker.py`
@@ -759,7 +803,21 @@ Worst first, LATE pair omitted: `ai/prompt_builder.py` 70/16,
 neither is a sweep**: a single 71-line docstring is one editorial judgement
 about what the file is for, and the alembic pair sit in a migration, which is
 the one place AGENTS.md says accumulates by design. Take them deliberately, not
-in a batch with the rest.
+in a batch with the rest. That is why the top of the list is skipped for
+`signals/geometry.py`, which is a normal nine-region sweep.
+
+**Four citation failure modes now, and the survey has to test for all four.**
+(1) A resolved citation, the common case, collapse to a pointer. (2) A
+**delegating record**, where a document points INTO the comment, so collapsing
+deletes the record's own content: three found, `docs/work-inventory.md`'s dark
+branches row, `docs/mech-dimension-feasibility.md:113`, and
+`tasks/gc-options-dark-2026-08-20.md:170`. (3) A **dangling citation**, pointing
+OUT at a file that does not exist: `specialist-tokenization.md`, found because
+the marker grep showed it going to zero and a `find` returned nothing. (4) **No
+record at all**, which is rule 4's second clause and means WRITE one first
+(D445). 🔑 **Only mode 1 is visible in the citation multiset diff.** Modes 2 to
+4 all pass it. Modes 2 and 3 need the separate marker grep, and mode 4 needs
+reading the record rather than confirming it exists.
 
 **Retired NEXT, kept for the delegating-record hazard.** It read:
 `options/engine.py`, 77 over across 27 regions. See its DONE entry for the two
