@@ -430,6 +430,83 @@ def test_an_episode_one_second_past_the_window_does_not_confirm():
     assert ledger.emission_check("LONG", at, enabled=True).fresh_confirmation is None
 
 
+# C3 in D454: the window has an upper bound and no floor, so a contribution
+# stamped in the FUTURE of the decision confirms it. Boundary at the 2 s skew
+# tolerance; the two arms named CONTROL below are green on both sides.
+
+
+SKEW_TOLERANCE = timedelta(seconds=2)
+
+
+def test_a_contribution_stamped_from_the_future_does_not_confirm():
+    """The floor, and it is the arming limb rather than the score.
+
+    Both halves of the plumbing point the same way. `decayed` floors its age at
+    zero, so a future-stamped contribution scores its FULL weight at every
+    instant from now until its own stamp, and the window here has no floor, so
+    it also confirms at every one of them. Conviction is met on evidence that
+    has not happened yet and a fresh confirmation is standing for it, which is
+    both limbs satisfied by one bad stamp.
+
+    `conviction_met` is asserted True on purpose: it is what says the refusal
+    came from the freshness limb. An arm that only asserted `emit is False`
+    would pass against a ledger that had simply scored the case too low.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)  # 0.70 at T0, all of it ahead of the instant scored
+    at = T0 - timedelta(seconds=30)
+    decision = ledger.emission_check("LONG", at, enabled=True)
+    assert decision.conviction_met is True
+    assert decision.fresh_confirmation is None
+    assert decision.emit is False
+
+
+def test_a_contribution_one_second_past_the_skew_tolerance_does_not_confirm():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 1)
+    at = T0 - SKEW_TOLERANCE - timedelta(seconds=1)
+    assert ledger.emission_check("LONG", at, enabled=True).fresh_confirmation is None
+
+
+def test_a_contribution_exactly_at_the_skew_tolerance_still_confirms():
+    """A CONTROL, green before the fix and after it, and it is why the floor is
+    a tolerance rather than a hard zero.
+
+    Stamps here come from several detectors reading two clocks, and `reset` and
+    `drain` both clamp a resolution FORWARD past the transition behind it. A
+    strict floor turns that ordering artifact into a silently dropped
+    confirmation, which is a miss nothing logs.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 1)
+    at = T0 - SKEW_TOLERANCE
+    assert (
+        ledger.emission_check("LONG", at, enabled=True).fresh_confirmation is not None
+    )
+
+
+def test_a_contradiction_from_the_future_still_blocks_a_confirmation():
+    """A CONTROL for the asymmetry, and the asymmetry is deliberate.
+
+    The floor gates what may CONFIRM, never what may contradict. Both refusals
+    then point the same way, which is at not arming: a stamp from the future is
+    not evidence, and a contradiction whose stamp is unreliable is still a
+    disagreement. Applying the floor to both lists instead would let an older
+    positive confirm past a contradiction the guard blocks today, which moves
+    the change into the arming direction.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)
+    ledger.observe(
+        _event(
+            episode_type="FLOW_ABSORPTION",
+            verdict=EpisodeVerdict.INVALIDATED,
+            resolved_at=T0 + timedelta(seconds=30),
+        )
+    )
+    assert ledger.emission_check("LONG", T0, enabled=True).fresh_confirmation is None
+
+
 def test_an_invalidated_episode_does_not_confirm():
     """It is fresh and it is on this side, but it is evidence AGAINST the case.
 
