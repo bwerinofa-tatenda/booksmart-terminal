@@ -292,3 +292,9 @@ docs/archive/*
 # dispatch, before the agent starts, so an interrupted run leaves a visible
 # half-written report rather than an invisible absence.
 !docs/heatmap-poc-phase-3-review-fable.md
+# P7's phase gate, dispatched 2026-08-27 after the operator answered the OPEN
+# question at this plan's `:5785` with yes. Un-ignored at dispatch, before the
+# agent starts, on the same reasoning as the line above: the review runs while
+# P7's code is complete and its arming has NOT happened, so a half-written
+# report is a visible loss and an invisible absence is not.
+!docs/signal-redesign-p7-phase.md

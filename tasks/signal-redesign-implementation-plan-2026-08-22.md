@@ -4580,6 +4580,40 @@ LAST UPDATED: 2026-08-27 10:33Z, from `select now();` and not from a tool.
 risk to tonight's window.** Available memory fell 1,332 to 951 MB between 10:17Z
 and 10:33Z and is not recovering. Re-read it immediately before the build, not
 once at the top of the window. The abort is verified safe up to the migration.
+
+🚀 **P7 PHASE GATE DISPATCHED, 2026-08-27 ~10:45Z. The OPEN question at this
+file's `:5785` is ANSWERED: the operator said yes.** Recorded per D298 as the
+operator ratifying a dispatch I asked for, not as the operator deciding to
+review.
+
+| fact | value |
+|---|---|
+| agent | `opus-phase-reviewer`, Opus 5 xhigh, single leg |
+| report path | `docs/signal-redesign-p7-phase.md` |
+| reviewed commit | **`fccee6d9aa1d172d343192a34d203026adf674f4`** |
+| scope | the 8 P7 source files plus 4 test files, listed in the dispatch; the 15 implementing commits `c3ebb0bd`..`324af324`, peer heatmap and comment-budget work excluded |
+| did it leave anything | `ls docs/signal-redesign-p7-phase.md` |
+
+🔑 **WHY NOW rather than at the arming, because the timing is the decision and a
+resume should not re-argue it.** P7's code is complete and committed through
+`324af324`; what remains is P7.4b's template flip and P7.5's restart, both
+deploy-gated to 21:00Z. So the code is reviewable for the whole ~10 hours the
+phase would otherwise idle, and **the review lands while nothing has reached a
+trader**. Under the no-shadow ruling this gate IS the bar in front of the first
+message, so running it after the arming would invert it.
+
+⚠️ **The reviewer was told to cite against the pinned sha and not the working
+copy**, because a peer session is committing to this tree continuously and was
+refactoring comments inside `src/booksmart/signals/` while the dispatch went
+out. `.gitignore`'s negation was written BEFORE the dispatch, on the precedent
+of `docs/heatmap-poc-phase-3-review-fable.md`, so an interrupted run leaves a
+visible half-written report rather than an invisible absence.
+
+⛔ **`docs/signal-redesign-p7-phase.md` is the AGENT's file until it reports.**
+Nothing else, this session included, writes to it. The §2.1 dual review is NOT
+in scope here and never was: it is P2-and-P4-scoped by this plan's own `:4008`,
+and the two-model council remains where `:4273` puts it, on the whole-plan
+close.
 ⚠️ **Keep the correction this line carried at 07:55Z, because the mistake is
 cheap to repeat: two earlier stamps in this block read 08:05Z and 08:10Z, and
 both were ESTIMATED rather than read.** They were ahead of the true clock by
@@ -5782,6 +5816,13 @@ OPEN:
 - Whether P7 step 1 keeps its "flip GC first and watch one full session" wording.
   Under 0.60 unchanged it is correct as written, so this is now closed unless a
   later phase moves the threshold.
+- ✅ **ANSWERED YES, 2026-08-27 ~10:45Z, and DISPATCHED in the same turn.** The
+  report is `docs/signal-redesign-p7-phase.md` against `fccee6d9`; the STATUS
+  block at the top of this file carries the four dispatch facts. Recorded per
+  D298 as the operator ratifying a dispatch I asked for. **The question below is
+  kept as written**, because the reasoning for asking rather than resolving is
+  what should be reused the next time a session constraint and a plan gate
+  collide, and that reasoning does not survive being replaced by its answer.
 - ❓ **OPERATOR QUESTION, and it must be asked rather than resolved either way:
   may this session dispatch `opus-phase-reviewer` to close P7?** §5 of this plan
   says a phase closes on its stated verification and then that reviewer, and §6
