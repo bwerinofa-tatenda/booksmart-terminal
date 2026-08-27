@@ -3,8 +3,8 @@
 **STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
 committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py`, `main.py`,
-`ai/specialists/fusion.py`, `config.py`, `websocket/server.py` and
-`tests/ai/test_fusion_flow_collapse.py` are finished,
+`ai/specialists/fusion.py`, `config.py`, `websocket/server.py`,
+`tests/ai/test_fusion_flow_collapse.py` and `heatmap/sampler.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -355,8 +355,65 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   `git rev-parse --short HEAD` before and after, so a straddle is a fact in the
   output rather than something reconstructed afterwards. The clean run straddled
   too, `389f5690` to `324af324`, which is harmless in the passing direction.
+- `7594d531` `heatmap/sampler.py`, **21 over-budget regions and 113 lines over
+  go to zero**, 588 lines to 475, 70 insertions against 183 deletions, and a
+  NET of minus 105 comment lines. Every dropped rationale resolves into a tracked
+  record and each was checked before the line was cut, not after: the interval
+  guard's placement and its message wording are **D356** almost verbatim, the
+  host suspend and the 2000 ms threshold are **D419**, the shutdown report's
+  home in `run()`'s own `finally` is `tasks/heatmap-phase-2-2026-08-21.md:1956`
+  under F6, and the tier isolation is re-review codex MAJOR 1.
+  🔑 **The M5 block's measured 36.6% CPU figure is KEPT**, at one line plus the
+  citation, because it resolves in full at
+  `docs/heatmap-poc-phase-2-council-opus.md:362-363` and the block's second
+  paragraph is at `:373`. That is the figure the truncated grep almost deleted.
+  ⚠️ **`D305` is the only citation that leaves the file**, and it is one hop
+  away rather than lost: D356's row carries it in the same sentence about the
+  message naming the setting. The multiset diff is what surfaced it.
+  ⚖️ **A `# budget:` pragma was drafted for the `_accumulate` try and then
+  withdrawn.** The scope of that `try` is the fix, so its why is genuinely not
+  local, but it does fit in three lines; taking the exemption on the first site
+  that resists would erode the rule this task exists to install. Written twice
+  and cut to three lines instead.
+  📊 **Gates: ruff `--no-cache` clean, `comment_budget` clean, token stream
+  identical to HEAD with one docstring allowed and confirmed at an AST docstring
+  position (`run`), `tests/heatmap` 133 passed.** Full suite `1 failed, 7040
+  passed, 27 skipped` in 677.63s, bracketed `b19d562b` to `5bc6715d`.
+  ⚠️ **The one failure is NOT this change and it is a new member of D348's
+  family**, `tests/ai/test_llm_slot_budget.py::test_a_budget_kill_on_the_last_chain_entry_is_still_classified`
+  asserting `provider.calls == chain_length` and getting `4 == 5`. Untouched
+  since 2026-08-04, passed under full-suite load 36 minutes earlier at 641.40s,
+  passes in isolation at 22 passed, and the only tree difference is a
+  comment-only collapse whose non-comment tokens are byte-identical. Appended to
+  **D348**'s own row rather than filed separately, so the family stays in one
+  place; the two members sit in different subsystems, which is the first
+  evidence that the cause is the harness under load and not either path.
 
-**NEXT** `heatmap/sampler.py`: **113 lines over across 21 regions** (20 blocks
+**NEXT** `websocket/history_api.py`: **108 lines over across 23 regions**, 1,709
+lines. Survey first, because its citations are the least resolved of any file so
+far: `P12` (10 mentions), `P13` (6), `P14` (5), `H3` (4), `D383` (3), then `H2`,
+`P1`, `P5`, `P6` and `S12`. Only `D383` is a `docs/work-inventory.md` row; the
+`P` and `H` namespaces are local to some plan and have to be located before a
+single comment collapses onto one. Do that with an unbounded `grep -rn` per
+namespace, never a truncated one, per the trap two paragraphs down.
+
+⚠️ **`feeds/nats_feed.py` is the CHEAP one and is worth taking out of order if
+the survey on `history_api.py` turns expensive**: 100 lines over across 21
+regions in 1,491 lines, and it carries almost no decision citations at all,
+just `D1`, `M8`, `D319`, `D351` and three `#nnn` issue numbers. Its region list
+is in `<scratch>/nats_regions.txt`. The two big ones are `blo@129:24` (`#154`
+instrumentation on the exchange sequence number) and `blo@1125:20` (whether the
+bridge instance now running can be holding our subscriptions).
+
+⚠️ **A cp1252 crash will bite any inline probe over these files.** Printing a
+region list that contains a box-drawing separator (`# -- ... --`, or the
+`# ──` form `nats_feed.py:409` uses) dies on
+`'charmap' codec can't encode`. Write the probe's output with
+`io.open(path, 'w', encoding='utf-8')` INSIDE the script; a shell `>` redirect
+is cp1252 too and does not help.
+
+**Retired NEXT, kept because two of its three warnings generalise.** It read:
+`heatmap/sampler.py`: **113 lines over across 21 regions** (20 blocks
 and one 23-line docstring at `:243`), 588 lines. A 24-line collapse already
 landed here in `d2f1dcfb`, so this is the rest of the file. The docstring means
 the token-identity check needs `--allow 1` plus the AST docstring-position
@@ -426,7 +483,7 @@ after `fusion.py`, with the two finished ones struck through at zero:
 ~~`config.py` 128 across 30 regions~~, ~~`websocket/server.py`
 123/34~~, `episodes/runner.py` 116/21,
 ~~`tests/ai/test_fusion_flow_collapse.py` 115/13~~,
-`heatmap/sampler.py` 113/21, `websocket/history_api.py` 108/23,
+~~`heatmap/sampler.py` 113/21~~, `websocket/history_api.py` 108/23,
 `feeds/nats_feed.py` 100/21, `signals/repository.py` 100/18,
 `signals/emission.py` 93/8, `tests/episodes/test_episode_runner.py` 91/17.
 ⚠️ **`episodes/runner.py` and `tests/episodes/test_episode_runner.py` are the
