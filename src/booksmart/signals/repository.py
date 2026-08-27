@@ -193,7 +193,9 @@ async def load_active_signals(max_age_hours: int = 24, instrument: str | None = 
     return payloads
 
 
-async def count_signals_for_session(prefix: str, instrument: str | None = None) -> int:
+async def count_signals_for_session(
+    prefix: str, instrument: str | None = None, *, strict: bool = False
+) -> int:
     """Count THIS PRODUCT's signals whose ``signal_code`` starts with ``prefix``.
 
     ``prefix`` is the ``DDMMYY``+session string; the running per-session sequence
@@ -206,8 +208,8 @@ async def count_signals_for_session(prefix: str, instrument: str | None = None) 
     each product has its own Telegram group, WS endpoint and bot.
 
     Returns:
-        The count, or 0 on a missing table or any query error. The sequence then
-        restarts at 1 rather than breaking the loop.
+        The count. On a query error, 0 unless ``strict``, which re-raises so a
+        caller allocating a sequence fails closed instead of reissuing 1.
     """
     if not bd_ready():
         bd_degraded("count_signals_for_session")
@@ -226,7 +228,9 @@ async def count_signals_for_session(prefix: str, instrument: str | None = None) 
                     )
                 ).scalar_one()
             )
-    except Exception:  # pragma: no cover — defensive (missing table etc.)
+    except Exception:
+        if strict:
+            raise
         logger.warning("count_signals_for_session query failed prefix=%s", prefix, exc_info=True)
         return 0
 

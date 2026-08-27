@@ -203,12 +203,12 @@ async def test_the_budget_stops_the_fourth_of_a_killzone_reaching_the_store(
 
 
 async def test_each_product_gets_its_own_budget(bd_session):
-    """One process runs one product, so this looks unreachable and is not.
+    """Per PRODUCT, which is what the counter scopes on, and not per contract.
 
-    The service is keyed on the event's instrument because the roll rebinds it,
-    and a counter shared across keys would let one contract's emissions spend
-    the next one's budget through a rollover. Two instruments is the cheapest
-    state that separates a shared counter from a per-key one.
+    This arm paired GCZ6 with GCZ7 and called them separate products. They are
+    one product's successive contracts, so it pinned the roll defect instead of
+    the property, and the roll now has its own arm below. The separation is
+    shown against a real second product.
 
     The SECOND GCZ6 event is what makes the configured cap load-bearing: with
     one event per instrument, a service that ignored ``max_per_session`` and
@@ -222,12 +222,39 @@ async def test_each_product_gets_its_own_budget(bd_session):
     await bus.publish(_armed_event())
     await bus.publish(_armed_event(T0 + timedelta(minutes=1)))
     await bus.publish(
-        EpisodeArmed(instrument="GCZ7", decision=_armed(), changelog=None)
+        EpisodeArmed(instrument="ESZ6", decision=_armed(), changelog=None)
     )
 
     assert await get_signal_by_code("EP250826NY1", instrument="GCZ6") is not None
     assert await get_signal_by_code("EP250826NY2", instrument="GCZ6") is None
-    assert await get_signal_by_code("EP250826NY1", instrument="GCZ7") is not None
+    assert await get_signal_by_code("EP250826NY1", instrument="ESZ6") is not None
+
+
+async def test_a_roll_neither_refills_the_budget_nor_reissues_a_code(bd_session):
+    """GCZ6 and GCZ7 are one product, so they share one session sequence.
+
+    A code carries no product component and a product has one Telegram group,
+    so a counter that restarted on the roll would send one code twice inside a
+    killzone. ``product_scope``'s own docstring already states the rule the
+    call site was breaking: the counter must not reset when the contract rolls.
+    """
+    from booksmart.signals.repository import get_signal_by_code
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3).subscribe(bus)
+
+    await bus.publish(_armed_event())
+    await bus.publish(
+        EpisodeArmed(
+            instrument="GCZ7",
+            decision=_armed(T0 + timedelta(minutes=1)),
+            changelog=None,
+        )
+    )
+
+    assert await get_signal_by_code("EP250826NY1", instrument="GCZ6") is not None
+    assert await get_signal_by_code("EP250826NY2", instrument="GCZ7") is not None
+    assert await get_signal_by_code("EP250826NY1", instrument="GCZ7") is None
 
 
 async def test_an_armed_event_reaches_delivery_only_once_it_is_stored(bd_session):

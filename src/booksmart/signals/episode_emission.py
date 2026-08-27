@@ -8,6 +8,7 @@ direction that guard leaves open.
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Awaitable, Callable
@@ -17,6 +18,7 @@ import structlog
 from booksmart.core.event_bus import EventBus
 from booksmart.episodes.ledger import EmissionDecision, EpisodeArmed, LedgerConfig
 from booksmart.killzones.scheduler import KillzoneScheduler
+from booksmart.products.registry import get_product_for_symbol
 
 from .repository import count_signals_for_session, save_signal
 from .signal_code import build_signal_code, session_abbrev, source_date_for
@@ -186,6 +188,10 @@ class EpisodeEmissionService:
         # None persists and sends nothing, which is what the store-only arms
         # exercise. The running process always passes one.
         self._deliver = deliver
+        # Held across count-then-insert, which is one allocation and not two
+        # awaits. publish_sync schedules arms without awaiting them, so a
+        # detector pass resolving two episodes puts two in flight at once.
+        self._allocation = asyncio.Lock()
 
     def subscribe(self, event_bus: EventBus) -> None:
         event_bus.subscribe(EpisodeArmed, self.on_armed)
@@ -200,16 +206,25 @@ class EpisodeEmissionService:
         emitter = EpisodeEmitter(
             event.instrument, max_per_session=self.max_per_session
         )
-        issued = await count_signals_for_session(
-            emitter.session_prefix(event.decision.at), event.instrument
-        )
-        emission = emitter.build(
-            event.decision, issued=issued, changelog=event.changelog
-        )
-        if emission is None:
-            return
-        payload = emission.to_signal()
-        if not await save_signal(payload):
+        async with self._allocation:
+            issued = await count_signals_for_session(
+                emitter.session_prefix(event.decision.at),
+                # The product ROOT, never the contract: a code carries no
+                # product component, so a counter narrowed to GCZ6 refills on
+                # the roll and hands GCZ7 a code GCZ6 already sent.
+                get_product_for_symbol(event.instrument).root_symbol,
+                # A swallowed count error reads as zero, and the insert runs on
+                # its own transaction, so a failed read alone would reissue 1.
+                strict=True,
+            )
+            emission = emitter.build(
+                event.decision, issued=issued, changelog=event.changelog
+            )
+            if emission is None:
+                return
+            payload = emission.to_signal()
+            saved = await save_signal(payload)
+        if not saved:
             logger.error(
                 "episodes.emission_not_saved",
                 instrument=emission.instrument,
