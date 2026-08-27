@@ -933,14 +933,33 @@ before the widen. Neither file was touched under either NEXT.
   `contract_calendar.py` two more at :556 and :666) — only the sites named
   in the NEXT list were touched; the rest will surface on the next re-scan.
 
-**NEXT** Continue Wave 3 Lane A. Corrected working list (65 files as of
-`86c84d11`, will shrink further after `92c0a260`; re-derive rather than
-trust the count) — read every file before trimming. **Read every file before
-collapsing it** — the guard that caught D8 and the study-section citations is
-manual reading, not the pre-filter; treat the list as candidates, not a
-cleared queue. **Stop and escalate rather than process** anything carrying a
-citation, a bare measured number, or genuine derivation the docstring is the
-only record of — do not begin Lane B work under this instruction.
+- `0bb04afb` five more Lane A files: `signals/attempts.py:241` (summarize
+  docstring, the return-shape JSON block condensed to a one-line key list),
+  `scripts/reconnection_drill.py:2` and `scripts/rithmic_mbo_check.py:2`
+  (script-header boilerplate: usage/env/exit-code lists condensed to
+  prose), `core/active_instrument.py:1` (resolution-tier list and auto-roll
+  wiring condensed, two trim passes needed to clear the cap),
+  `scripts/probe_liquidity_cob.py:1` (diagnostic bullet list condensed to
+  prose, usage block kept verbatim). Two more candidates from the same scan
+  were escalated instead: `tests/test_session_profile.py:1` (docstring
+  cites GAP-1/Δ4, both of which resolve elsewhere in `docs/`/`tasks/` —
+  needs the citation read before a collapse, not a mechanical one) and
+  `tests/scripts/test_complexity_tools_bom.py:1` (names two specific files
+  with a real BOM defect and the two failure modes it causes — a measured
+  finding, not restatement). `tests/episodes/test_break_accept.py` was also
+  skipped, staying inside the episodes-directory exclusion though it carries
+  no same-day commit itself. Token identity, `docstr_check`, citation-multiset
+  diff all clean; 138 passed on the touched-module test slice (the three
+  scripts carry no direct test coverage; ruff and identity checks stand in).
+
+**NEXT** Continue Wave 3 Lane A. Re-derive the candidate list rather than
+trust any count written here — read every file before trimming. **Read every
+file before collapsing it** — the guard that caught D8 and the study-section
+citations is manual reading, not the pre-filter; treat the list as
+candidates, not a cleared queue. **Stop and escalate rather than process**
+anything carrying a citation, a bare measured number, or genuine derivation
+the docstring is the only record of — do not begin Lane B work under this
+instruction.
 
 **Backlog after `65e7f5fc`, re-derived rather than differenced: 379 files /
 5,231 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
