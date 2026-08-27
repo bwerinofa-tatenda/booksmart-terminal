@@ -47,13 +47,9 @@ _K_ASK_PRICE = 11
 _K_ASK_SIZE = 12
 _K_OPEN_INTEREST = 24
 
-# Rithmic UpdateBits for a template-105 chain subscription that only reads
-# prints: LAST_TRADE | OPEN_INTEREST, dropping BBO. Measured 2026-08-21 over 90s
-# on the live stream, 745,552 option BBO messages against 74 option trades, so
-# this is the whole of the traffic and every strike and expiration is kept.
-# Open interest stays because session_volume / open_interest is the core UOA
-# ratio, and side classification is unaffected because the exchange aggressor
-# rides on the trade itself.
+# Rithmic UpdateBits for a trade-only chain subscription: LAST_TRADE |
+# OPEN_INTEREST. BBO is 99.99% of the traffic (tasks/feed-lag-2026-08-21.md) and
+# the aggressor rides on the trade; OI stays for the session_volume/OI UOA ratio.
 _TRADE_ONLY_UPDATE_BITS = 1 | 2048
 _TICK_TRADE = 1
 _TICK_BBO = 2
@@ -62,35 +58,20 @@ _TICK_BBO = 2
 # wildcard tap, before it stopped recording) can never grow it without bound.
 _UNSUPPORTED_SYMBOLS_CAP = 512
 
-# Per-subscription client-side pending buffers for the high-rate options BBO,
-# per-symbol trade, wildcard-trade, and spot-BBO subjects. Set explicitly, just
-# under the nats-py default msgs limit (500K vs 512*1024) with the bytes limit
-# at the nats-py default, so that while run_stream is paused on the loop (e.g.
-# the 30-min pipeline pre-Phase-B, or any future stall) the buffer is bounded
-# and an overflow surfaces *visibly* via SlowConsumerError -> error_cb rather
-# than silently. A dropped BBO update is harmless — the next quote supersedes it
-# and the pipeline reads the latest cached quotes. Trade drops are NOT
-# idempotent (each lost print drops a UOA execution and its accumulated volume);
-# they are tolerated only because overflow requires an extreme, loudly-alerted
-# stall, well past the point Phase B's offload was built to prevent.
+# Pending buffers just under the nats-py default (500K vs 512*1024) so a paused
+# run_stream overflows LOUDLY via SlowConsumerError, not silently. A dropped BBO is
+# superseded; a dropped trade loses a UOA print. Phase C, nats-slow-consumer-sprint-plan.
 _OPTIONS_PENDING_MSGS_LIMIT = 500_000
 _OPTIONS_PENDING_BYTES_LIMIT = 128 * 1024 * 1024  # 128 MiB
 
-# How long the bridge gets to answer one list_options command. It runs every
-# search sequentially - 2 monthly CONTAINS plus one narrow search per weekly
-# product - so the walk is long by construction. Measured 2026-08-20 at the
-# COMEX reopen, a HEALTHY walk spent at most 140.7s of this, about 6% of
-# margin, on a gateway whose heartbeat RTT was a normal 251-357 ms. So a
-# timeout here is the expected outcome of a slow night rather than the
-# signature of an outage, which is what makes the cache below worth having.
-# A module constant rather than a literal so a test can collapse it.
+# How long the bridge gets for one list_options command. It runs every search
+# sequentially, so a timeout here is the expected outcome of a slow night
+# rather than an outage: a healthy walk used 140.7s (tasks/fix-plan-2026-08-20.md).
 _DISCOVERY_TIMEOUT_SECONDS = 150.0
 
-# Oldest persisted chain still worth serving. The cap is not about expiry,
-# which _filter_discovered_options already handles on every reuse by dropping
-# any root whose DTE has gone negative against today. It is about the strike
-# band: spot drifts, and a chain discovered around a spot far from today's
-# brackets the wrong strikes even where every root in it is still listed.
+# Oldest persisted chain still worth serving. Not about expiry, which
+# _filter_discovered_options already handles on every reuse; about the strike
+# band, since spot drifts and an old chain brackets the wrong strikes.
 _CHAIN_CACHE_MAX_AGE_DAYS = 7.0
 
 
@@ -121,8 +102,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
         self._config = config or RithmicOptionsConfig()
         # Where a successful discovery is persisted so a later timeout has
         # something to serve. ``None`` disables the whole mechanism, which is
-        # what bare construction and the tests get, so nothing about the
-        # pre-F3a behaviour changes unless a directory is wired in.
+        # what bare construction and the tests get, so pre-F3a behaviour holds.
         self._chain_cache_dir = chain_cache_dir
         # Age in days of the chain currently in use, when it came off disk;
         # ``None`` means the bridge answered and the chain is first-hand.
@@ -131,14 +111,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
         self._own_nc: NatsClient | None = None
         self._nats_url = nats_url or "nats://nats:4222"
 
-        # Option-symbol grammar (WP7b symbology injection). A ``symbology`` object
-        # exposes ``.parse(symbol) -> dict | None`` (the WP1c ``GCOptionSymbology``
-        # pattern). ``None`` binds the module-level GC ``parse_option_symbol`` — so
-        # the GC feed stays byte-identical AND pays no extra call layer. The
-        # ES/NQ UOA tap passes its spec symbology so CME symbols parse.
-        # The whole object is also kept for B1a/B1b strategy discovery
-        # (``candidate_monthly_contracts`` / ``settlement_contract`` via getattr);
-        # ``None`` and GC symbology objects lack those methods → GC code paths.
+        # Option-symbol grammar (WP7b): an object exposing ``.parse(symbol) ->
+        # dict | None``. ``None`` binds the module-level GC ``parse_option_symbol``,
+        # byte-identical. Also read via getattr for B1a/B1b discovery strategy.
         self._symbology = symbology
         self._parse_symbol = symbology.parse if symbology is not None else parse_option_symbol
         # Contract multiplier ($/point) stamped on every emitted ``OptionTrade`` so
@@ -146,11 +121,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
         # byte-identical.
         self._contract_multiplier = contract_multiplier
 
-        # Per-instance spot fallback (Fable minor b): the class ``_SPOT_FALLBACK``
-        # table (GC + commodity defaults) plus, for a spec-injected tap (ES/NQ), the
-        # active product's ``reference_price`` keyed by ITS underlying — so an ES/NQ
-        # tap seeds ~7550 / ~29950, not GC's 4185. GC / bare construction passes
-        # ``spot_fallback=None`` → the class table + GC default, byte-identical.
+        # Per-instance spot fallback: the class ``_SPOT_FALLBACK`` table plus, for
+        # a spec-injected ES/NQ tap, that product's ``reference_price`` keyed by
+        # ITS underlying, so an ES/NQ tap seeds ~7550 / ~29950, not GC's 4185.
         self._spot_fallback = dict(self._SPOT_FALLBACK)
         if spot_fallback is not None:
             self._spot_fallback[self._config.underlying] = spot_fallback
@@ -158,23 +131,18 @@ class NatsOptionsFeed(BaseOptionsFeed):
         else:
             self._default_spot_fallback = GC.reference_price
 
-        # Product contract calendar (B1c de-gold): threaded from the ACTIVE
-        # ProductSpec by ``create_uoa_tap_feed``; ``None`` (GC / bare
-        # construction) binds GC's calendar — byte-identical. Feeds the
-        # discovery seed codes (B1a), settlement resolution (B1b) and the
-        # spot/underlying fallback when no ActiveInstrumentProvider is injected.
+        # Product contract calendar (B1c), threaded from the ACTIVE ProductSpec by
+        # ``create_uoa_tap_feed``; ``None`` binds GC's, byte-identical. Feeds the
+        # discovery seeds, settlement resolution and the underlying fallback.
         self._calendar = calendar if calendar is not None else GC.calendar
-        # Product market hours (B1d de-gold): gates the discovery retry loop and
-        # ``is_market_open()`` / FeedStatus, so an ES/NQ tap honors the
-        # 16:15–16:30 ET equity halt + CME-equity holidays instead of GC's
-        # COMEX hours. ``None`` binds GC hours — byte-identical.
+        # Product market hours (B1d): gates the discovery retry loop and
+        # ``is_market_open()``, so an ES/NQ tap honors the 16:15-16:30 ET halt
+        # and CME-equity holidays. ``None`` binds GC hours, byte-identical.
         self._market_hours = market_hours if market_hours is not None else GC.market_hours
 
-        # Optional ActiveInstrumentProvider injected via set_instrument_provider().
-        # When set, `_subscribe_spot` reads the spot futures symbol from the
-        # provider (which routes through the bridge-driven cache) instead of
-        # computing it locally from the calendar. None falls back to legacy
-        # calendar-based resolution for backwards compatibility.
+        # Optional ActiveInstrumentProvider, injected via
+        # set_instrument_provider(). When set, ``_subscribe_spot`` reads the spot
+        # futures symbol from it rather than computing it from the calendar.
         self._instrument_provider = None
 
         self._connected = False
@@ -191,17 +159,14 @@ class NatsOptionsFeed(BaseOptionsFeed):
         self._awaiting_first_quote = False
         self._unsupported_symbols_logged: set[str] = set()
         self._unsupported_cap_hit = False
-        # Engine-driven degraded reason: set when the options pipeline skips a
-        # cycle because the snapshot spot was not live (stale/fallback), cleared
-        # once live spot resumes. Folded into current_options_status so a
-        # subscribed+quoting feed does not keep reporting healthy while every
-        # pipeline cycle is being skipped.
+        # Engine-driven degraded reason, set when the options pipeline skips a
+        # cycle on a non-live snapshot spot. Folded into current_options_status so
+        # a subscribed and quoting feed cannot report healthy while it skips.
         self._spot_degraded_reason: str | None = None
 
-        # Subscribed option symbols, plus the parallel set of NATS-sanitized
-        # subject tokens (space -> '_'). The token set lets the wildcard trade
-        # handler drop an already-subscribed print straight off msg.subject,
-        # before paying for the msgpack unpack.
+        # Subscribed option symbols plus the parallel set of NATS-sanitized
+        # subject tokens (space -> '_'), which lets the wildcard trade handler
+        # drop an already-subscribed print before paying for the msgpack unpack.
         self._subscribed_symbols: set[str] = set()
         self._subscribed_tokens: set[str] = set()
         self._nats_subs: list = []
@@ -227,11 +192,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
         self._spot_price_ts: datetime | None = None
         self._spot_sub = None
 
-        # Trade-only tap (D236). Set by ``create_uoa_tap_feed``, which never
-        # hands its feed to ``OptionsEngine``, so nothing calls ``stream()`` and
-        # nothing drains ``_update_queue`` below. With it set, ``_on_option_bbo``
-        # skips building a snapshot no consumer exists for. ``False`` is every
-        # engine-fed feed, which keeps GC byte-identical.
+        # Trade-only tap (D236). Set by ``create_uoa_tap_feed``, whose feed never
+        # reaches ``OptionsEngine``, so nothing drains ``_update_queue`` and
+        # ``_on_option_bbo`` skips building a snapshot no consumer exists for.
         self._trade_only = trade_only
 
         # Stream queue for snapshot updates
@@ -291,29 +254,24 @@ class NatsOptionsFeed(BaseOptionsFeed):
     def _underlying_for_root(self, root: str, expiry: datetime) -> str:
         """Return the GC futures contract a chain settles into.
 
-        Monthly OG roots (4 chars) embed their settlement contract month —
-        ``OGQ6`` exercises into ``GCQ6`` — so the definitional slice applies
-        (live-verified in Phase 2). The front-month calendar must NOT be used
-        here: ``get_front_month(2026-07-28)`` is GCV6 because the calendar
+        Monthly OG roots (4 chars) embed their settlement contract month, so
+        ``OGQ6`` exercises into ``GCQ6``. The front-month calendar must NOT be
+        used here: ``get_front_month(2026-07-28)`` is GCV6, because the calendar
         liquidity-rolls off GCQ6 on 2026-06-30, which would point the live
         monthly subscription at a contract its chain never settles into.
 
-        Weekly roots (5 chars, e.g. ``G1RM6``) settle into the underlying of
-        the first monthly OG expiry on/after their own expiry (CME listing
-        rule), anchored to the real monthly expiries discovery seeded into
-        ``_expiry_by_root`` (probe-pinned 2026-06-04: GCQ6 streamed every
-        weekly family). The front-month calendar is only a fallback — its
-        early roll would mis-anchor weeklies expiring in the back half of a
-        monthly window (a July-2 weekly belongs to GCQ6, not GCV6).
+        Weekly roots (5 chars, e.g. ``G1RM6``) settle into the underlying of the
+        first monthly OG expiry on/after their own expiry (CME listing rule),
+        anchored to the real expiries discovery seeded into ``_expiry_by_root``
+        (probe-pinned 2026-06-04: GCQ6 streamed every weekly family). The
+        front-month calendar is only a fallback: its early roll would mis-anchor
+        a weekly in the back half of a monthly window (a July-2 weekly is GCQ6).
         """
         fn = getattr(self._symbology, "settlement_contract", None)
         if fn is not None:
-            # Equity-index path (B1b): monthly options settle into the first
-            # quarterly future expiring ON/after the option (inclusive); weekly/
-            # daily/EOM strictly AFTER (equity FND == expiry). GC keeps the OG
-            # embed / discovery-anchored logic below. NOTE: never read the
-            # discovery payload's per-instrument ``underlying`` — the bridge
-            # computes it as 'GC'+root[2:] (informational-only).
+            # Equity-index path (B1b): monthlies settle into the first quarterly
+            # future expiring ON/after the option, weeklies strictly AFTER. Never
+            # read the discovery payload's ``underlying``; it is informational.
             return fn(root, expiry, self._calendar)
         if len(root) == 4:
             return "GC" + root[2:]
@@ -521,11 +479,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
         if self._spot_degraded_reason:
             return False, self._spot_degraded_reason
 
-        # Quoting off a chain the bridge never re-confirmed. Same class of
-        # state as the spot check above — the feed works, but not fully — so
-        # it gets the same treatment rather than a silent pass, and the age is
-        # in the message because a chain hours old and one six days old are
-        # very different things to a reader.
+        # Quoting off a chain the bridge never re-confirmed: the same class of
+        # state as the spot check above, so the same treatment rather than a
+        # silent pass. The age is in the message because six days is not hours.
         if self._cached_chain_age_days is not None:
             return False, (
                 f"Serving cached options chain, {self._cached_chain_age_days:.1f} days old"
@@ -625,10 +581,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
             # / error callbacks; nothing to wire here.
             logger.info("NatsOptionsFeed using shared NATS connection")
         else:
-            # Create own connection. ping_interval is left at the nats-py
-            # default — the server write_deadline (30s) guards a stalled
-            # consumer; tighter client pings would only churn reconnects during
-            # a loop stall. Pending limits are set per-subscription below.
+            # Create own connection. ping_interval stays at the nats-py default:
+            # the server write_deadline (30s) guards a stalled consumer, and
+            # tighter client pings would churn reconnects during a loop stall.
             logger.info("NatsOptionsFeed connecting to NATS: %s", self._nats_url)
             self._own_nc = await nats.connect(
                 self._nats_url,
@@ -831,13 +786,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 break
             await asyncio.sleep(0.5)
 
-        # Only subscribe the chain once a REAL, FRESH spot has arrived.
-        # Subscribing a fallback-centered — or stale-aged — strike band wastes a
-        # subscription on strikes far from the market and contaminates the
-        # snapshot; defer to the retry loop (below), which re-attempts once a
-        # live BBO lands. A discovery/subscription failure is caught here so the
-        # retry/recalibration tasks ALWAYS get created (a single restart-time
-        # failure otherwise leaves the chain blank until the next roll).
+        # Only subscribe once a REAL, FRESH spot has arrived: a fallback-centered
+        # or stale-aged band wastes the subscription on far strikes and
+        # contaminates the snapshot. Failures caught so the retry task is created.
         spot = self._fresh_spot()
         if spot is not None:
             logger.info(
@@ -857,10 +808,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 underlying,
             )
 
-        # Subscribe once to the wildcard trade subject so far-OTM / weekly
-        # option prints we never per-symbol subscribed still reach the UOA tap.
-        # The per-symbol subscriptions above and this wildcard both deliver the
-        # same specific-symbol trade, so _on_wildcard_option_trade dedupes.
+        # One wildcard trade subscription, so far-OTM and weekly prints we never
+        # per-symbol subscribed still reach the UOA tap. It overlaps the
+        # per-symbol subjects, so _on_wildcard_option_trade dedupes.
         if self._wildcard_trade_sub is None:
             self._wildcard_trade_sub = await self._nc.subscribe(
                 self._wildcard_trade_subject(),
@@ -1097,15 +1047,12 @@ class NatsOptionsFeed(BaseOptionsFeed):
         ``EquityIndexOptionSymbology.candidate_monthly_contracts`` for ES/NQ and
         ``GCOptionSymbology.candidate_monthly_contracts`` for GC.
 
-        The derivation below is the no-hook fallback, reached only by a
-        symbology object that implements no such method. It takes the RESOLVED
-        underlying futures contract (e.g. ``GCQ6`` -> ``OGQ6``) and its next
-        chain contract. That is wrong for gold in two ways, which is why GC
-        stopped using it: it cannot reach a serial month, because no futures
-        contract exists to derive one from, and the futures chain rolls on its
-        own calendar, so after the roll to GCZ6 both codes sat past
-        ``max_days_to_expiry`` and every monthly quote was pruned. See
-        ``docs/gex-ladder-dark-buckets-2026-08-24.md``.
+        The derivation below is the no-hook fallback, reached only by a symbology
+        implementing no such method. It is wrong for gold in two ways, which is
+        why GC stopped using it: it cannot reach a serial month, since no futures
+        contract exists to derive one from, and the futures chain rolls on its own
+        calendar, so after the roll to GCZ6 both codes sat past
+        ``max_days_to_expiry``. See ``docs/gex-ladder-dark-buckets-2026-08-24.md``.
         """
         fn = getattr(self._symbology, "candidate_monthly_contracts", None)
         if fn is not None:
@@ -1215,21 +1162,18 @@ class NatsOptionsFeed(BaseOptionsFeed):
     ) -> list[dict]:
         """Ask the C# bridge for every listed option on this futures contract.
 
-        Sends one ``list_options`` command carrying the GC ``underlying``
-        contract (which keeps the reply subject
-        ``rithmic.options.discovered.{contract}.{exchange}`` unchanged), the
-        monthly ``option_contracts`` OG codes, and the weekly ``option_products``
-        codes from config. The command also carries the optional ``spot``,
-        ``strike_band_dollars``, ``max_days_to_expiry`` and
-        ``weekly_max_days_to_expiry`` filter fields so the bridge can prune the
-        merged chain BEFORE serialising the reply (the merged 8.6k-instrument
-        payload otherwise exceeds NATS's 1MiB default and the publish fails).
-        The bridge runs a template-109 ``SearchSymbols`` per monthly code and
-        one narrow product-code search per weekly product, merges and dedupes
-        the results, applies the filter, and publishes the pruned list back on
-        that subject. :meth:`_filter_discovered_options` re-applies the same
-        cuts as an idempotent second pass. The real per-root ``expiration``
-        carried by each instrument seeds :attr:`_expiry_by_root`.
+        Sends one ``list_options`` command carrying the ``underlying`` contract
+        (which keeps the reply subject unchanged), the monthly OG codes, and the
+        weekly ``option_products`` codes from config. It also carries the optional
+        ``spot``, ``strike_band_dollars``, ``max_days_to_expiry`` and
+        ``weekly_max_days_to_expiry`` filters so the bridge prunes BEFORE
+        serialising: the merged 8.6k-instrument payload otherwise exceeds NATS's
+        1MiB default and the publish fails.
+
+        The bridge runs a template-109 ``SearchSymbols`` per monthly code and one
+        narrow product-code search per weekly product, merges, dedupes, filters
+        and publishes. :meth:`_filter_discovered_options` re-applies the same
+        cuts, and each instrument's ``expiration`` seeds :attr:`_expiry_by_root`.
         """
         if not self._nc:
             return []
@@ -1263,11 +1207,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
             await self._nc.publish("rithmic.command", json.dumps(cmd).encode())
 
             try:
-                # The bridge answers after running every search sequentially —
-                # 2 monthly CONTAINS plus one narrow search per weekly product
-                # (25 by default), ~70-110s measured live. 35s was enough for
-                # the monthly-only burst but times out the weekly one, which
-                # would blank the whole chain on every fresh subscribe.
+                # The bridge runs every search sequentially, 2 monthly CONTAINS
+                # plus one narrow search per weekly product, ~70-110s live. 35s
+                # suited the monthly-only burst and blanks the whole chain now.
                 instruments = await asyncio.wait_for(
                     reply_future, timeout=_DISCOVERY_TIMEOUT_SECONDS
                 )
@@ -1278,13 +1220,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
                     contract,
                     exchange,
                 )
-                # Serve the last chain the bridge did confirm, if one is
-                # recent enough. Nothing downstream trusts it: the caller's
-                # _filter_discovered_options re-applies the strike band
-                # against the CURRENT spot and drops any root whose DTE has
-                # gone negative, both computed at call time, so a stale file
-                # cannot leak an expired option into a subscription. Returning
-                # [] here takes the whole options dimension dark instead.
+                # Serve the last chain the bridge confirmed, if recent enough.
+                # Nothing downstream trusts it: the caller re-applies the strike
+                # band and the DTE cut, so a stale file cannot leak an expiry.
                 cached = self._load_cached_chain(contract, exchange)
                 if cached is None:
                     return []
@@ -1587,10 +1525,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
             incoming_bid = g(_K_BID_PRICE, 0.0) or 0.0
             incoming_ask = g(_K_ASK_PRICE, 0.0) or 0.0
 
-            # OptionQuote is frozen — carry prior volume / OI / last forward so a
-            # BBO update never wipes values populated by the trade stream. The OI
-            # carrier (template 158) arrives as a BBO-typed tick with bid==ask==0;
-            # in that case carry prior bid/ask forward instead of zeroing them.
+            # OptionQuote is frozen, so carry prior volume / OI / last forward or
+            # a BBO update wipes what the trade stream set. The OI carrier
+            # (template 158) arrives BBO-typed with bid==ask==0: carry those too.
             prior = self._quotes.get(symbol)
             if incoming_bid <= 0 and incoming_ask <= 0 and prior is not None:
                 bid = prior.bid
@@ -1628,13 +1565,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 self._awaiting_first_quote = False
                 self._publish_status()
 
-            # Debounce snapshot emission. Skipped whole on a trade-only tap,
-            # which has no snapshot consumer: measured 2026-08-14, ES and NQ each
-            # built and discarded ~4,000 snapshots in the 12 minutes after a
-            # restart, logging "queue overflow" the whole time, while GC (whose
-            # feed IS engine-fed, so its queue drains) logged none. The BBO
-            # handling ABOVE this must keep running either way, because it caches
-            # the quote that the trade path reads. See D236.
+            # Debounce snapshot emission, skipped whole on a trade-only tap that
+            # has no snapshot consumer (D236). The BBO handling ABOVE must keep
+            # running either way: it caches the quote the trade path reads.
             if not self._trade_only:
                 now_mono = time.monotonic()
                 debounce_s = self._config.snapshot_debounce_ms / 1000.0
@@ -1710,14 +1643,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
             self._quotes[symbol] = quote
             self._last_update = ts
 
-            # A trade is a live quote for this purpose, so it clears the gate the
-            # same way a BBO does. This used to be the BBO path's job alone, which
-            # was harmless only while every tap also received quotes: a trade-only
-            # tap with the BBO bit dropped fills _quotes and _last_update here and
-            # then reports "Waiting for first live options quote" forever, because
-            # current_options_status reads the flag before it looks at _quotes.
-            # Placed after the parse check above on purpose - an unsupported symbol
-            # must not clear it.
+            # A trade is a live quote here, so it clears the gate a BBO would;
+            # without this a trade-only tap reports "Waiting for first live
+            # options quote" forever. After the parse check, so a bad symbol cannot.
             if self._awaiting_first_quote:
                 self._awaiting_first_quote = False
                 self._publish_status()
