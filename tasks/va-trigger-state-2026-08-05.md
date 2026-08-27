@@ -327,6 +327,35 @@ had a companion to. Shown green, mutated red, reverted green.
 The lesson worth carrying: `test_s3_stop_reference_is_break_extreme_not_anchor` pinned the field
 that MOVED and left the field it moved away from unpinned. A split creates two obligations.
 
+## Minor, recorded not fixed: P4 scans the void from `entry_reference`, and the argument for it rests on a producer invariant
+
+Moved out of a 22-line comment in `signals/construction.py` under the comment budget (D429). The
+code is unchanged; only its justification lives here now.
+
+Two families reach the P4 void scan with `entry_reference != stop_reference`: the Q1 fade (entry
+live, stop the excursion extreme) and S3 (entry the anchor, stop `break_extreme_price`). Scanning
+from `entry_reference` rather than from `stop_reference` lengthens the scanned segment, so the
+question is whether the extra length can move `max`.
+
+**It cannot whenever the stop is beyond its own reference, and the guard above the scan already
+forces that.** The line is reached only with `stop_status == "PASS"`, since H6 FAIL returned -1.0
+and SKIPPED returned None. PASS means `stop` is at least one buffer beyond `stop_reference`, so for
+a SHORT every added interval has `upper < stop_reference` and therefore `upper + buffer <= required`
+already. Mirrored for a LONG.
+
+**That premise is the load-bearing one, and an earlier version of the comment argued from a
+different one that is false.** It said "the added intervals sit inside the retrace", which does not
+hold in general: an added interval can straddle below the live reference. It also claimed no test
+could pin the choice, which is false. This review built an S3 context where the two scans diverge,
+`-0.5` against `0.0`.
+
+⚠️ **So the choice is unreachable in PRODUCTION only, and by a producer invariant this module does
+not check.** `level_reaction` seeds `break_extreme_price` at the BREAK_TEST transition
+(`level_reaction.py:1040`) and extends it monotonically outward (`:715-718`) while `role` is never
+refreshed, and `construction.py`'s S3 normalization does not validate that side. **Break that
+invariant and this argument goes silently wrong with no test failing**, which is why it is recorded
+rather than left to be re-derived from the code.
+
 ## Minor, recorded not fixed: the floor is frozen at startup and the bin is not
 
 The width floor is `entry_anchor_max_ticks * tick`, and the section above shows that equals the

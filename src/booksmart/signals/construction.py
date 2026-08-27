@@ -4,26 +4,13 @@ A directional micro signal is *construction-valid* only when code can point to o
 fresh machine event, derive its direction WITHOUT consulting the proposed side,
 place the stop beyond that event's invalidation geometry, and match every target
 to a live canonical magnet. This module owns that determination as a pure, total
-input adapter for the Plan-1 emission decision — it never decides emit/block.
+input adapter; Plan 1's ``decide_emission`` is the only thing that decides emit or
+block, and both entry points here return a status rather than raising.
 
-Two public entry points (both never raise; malformed/None shapes become explicit
-unavailable/skip statuses):
-
-    build_construction_menu(ctx, now, params) -> ConstructionMenu
-    assess_construction(signal, menu, live_price, params, *, require_declaration)
-        -> ConstructionAssessment
-
-``ConstructionAssessment`` carries primitive statuses (the H5-H11 predicate
-outcomes), canonical recipe/stop/target evidence, and the two placement penalty
-values (P3/P4). Plan 1's ``decide_emission`` (Commit 2) maps those primitives to
-gate rows and JSON; ONLY ``decide_emission`` decides.
-
-Purity contract (Plan 4 §1.1): no orchestrator/main/config imports, no I/O, no
-DB, no clock reads (``now``/``live_price`` are passed in), and no mutation of any
-caller dict. ``LOCKED_PRODUCT_PARAMS`` is a module constant, not configuration;
-``construction_params_for_product`` validates the runtime ProductSpec/HeatmapConfig
-against it and RAISES ``ConstructionConfigError`` on any mismatch or unknown
-product (the deliberate startup guard — distinct from the build/assess totality).
+The purity contract is §1.1 of tasks/archetype-construction-build-sheet.md. Its one
+deliberate exception is ``construction_params_for_product``, which RAISES
+``ConstructionConfigError`` when the runtime spec disagrees with
+``LOCKED_PRODUCT_PARAMS``: a startup guard, not a construction failure.
 """
 
 from __future__ import annotations
@@ -234,24 +221,18 @@ def construction_params_for_product(
 class MachineRecipeCandidate:
     """One normalized machine-event recipe candidate.
 
-    Three price references, three jobs, none inferred from another:
-    ``anchor_price`` is what ``_select_recipe`` measures reach and topology
-    against, ``stop_reference`` is what the stop must clear, and
-    ``entry_reference`` is where the trade lives: the origin §1.5 filters
-    target magnets from and the origin of §1.7's void segment. Every producer
-    but the value-area fade sets it to the anchor, which is what it always
-    implicitly was; Q1 ruled the fade's anchor to the excursion extreme, and for
-    a SHORT that sits ABOVE the live price, so the two stopped coinciding and
-    the field stopped being able to carry both meanings.
+    Three price references, three jobs, none inferred from another. ``anchor_price``
+    is what ``_select_recipe`` measures reach and topology against, ``stop_reference``
+    is what the stop must clear, and ``entry_reference`` is where the trade lives.
+    Every producer but the value-area fade sets the last to the anchor, which is
+    what it always implicitly was; ruling 2 of tasks/va-trigger-state-2026-08-05.md
+    moved the fade's anchor to the excursion extreme, which for a SHORT sits ABOVE
+    the live price, so one field could no longer carry both meanings.
 
     ``data_unavailable`` marks an otherwise-qualifying candidate whose recipe data
-    is incomplete — today only a Tier-A S3 at confidence >= 0.85 that carries no
-    numeric ``break_extreme_price`` (§1.5: "If S3 lacks the new extreme in shadow,
-    report H5_RECIPE_DATA_UNAVAILABLE; in enforce it fails. Do not fall back to the
-    level and falsely claim the stop is beyond the trap."). Such a candidate is
-    retained in telemetry and stays selectable (§1.4 "retain all normalized
-    candidates"), but H6/H7/P3 refuse to score a stop from its anchor and H5
-    reports ``H5_RECIPE_DATA_UNAVAILABLE``.
+    is incomplete. It stays selectable and in telemetry, but H6/H7/P3 refuse to
+    score a stop from its anchor and H5 reports ``H5_RECIPE_DATA_UNAVAILABLE``
+    (§1.4, §1.5 and §1.12 of the construction sheet).
     """
 
     recipe_id: str
@@ -414,10 +395,9 @@ def _fresh(age_seconds: float | None, params: ConstructionParams) -> bool:
     return -params.future_skew_s <= age_seconds <= params.event_freshness_s
 
 
-# §1.12: "Parse declaration only in the construction adapter with regex anchored to
-# that line." The declaration is emitted on its OWN line immediately before Entry
-# Zone, so the pattern is caret-anchored under re.MULTILINE: a menu echo, quoted
-# prose, or a mid-line mention inside a sentence can never parse as a declaration.
+# §1.12 requires the declaration be parsed only here, anchored to its own line. It
+# is emitted on its own line immediately before Entry Zone, so a caret-anchored
+# re.MULTILINE pattern cannot match a menu echo or a mid-sentence mention.
 _DECLARATION_RE = re.compile(
     r"^[ \t]*Construction\s+Recipe:\s*(?P<id>[A-Z0-9_]+)\s*@\s*(?P<price>[-+]?\d+(?:\.\d+)?)",
     re.MULTILINE,
@@ -738,23 +718,16 @@ def _collect_value_edge_candidates(
     val = _as_float(vp.get("value_area_low"))
     if vah is None or val is None:
         return
-    # The boundary must come from a profile that has been accumulating. The
-    # daily reset clears the bins (``main.py:3949``), so for the first minutes of
-    # every session VAH and VAL are computed from a handful of prints and sit a
-    # few ticks apart AROUND the current price, and the next tick out reads as an
-    # excursion at full confidence. Fail closed on an absent, unparseable or
-    # inverted span (Q6), and measure the SPAN rather than the age of
-    # ``coverage_end``: a profile that stopped taking prints ten minutes ago is a
-    # dark tick feed, not an unsettled boundary.
+    # The daily reset clears the bins (``main.py:3949``), so early in a session VAH
+    # and VAL sit a few ticks apart around price and the next tick out reads as a
+    # full-confidence excursion. Measure the SPAN: a stalled profile is a dark feed.
     started = _parse_age_seconds(vp.get("coverage_start"), now)
     ended = _parse_age_seconds(vp.get("coverage_end"), now)
     if started is None or ended is None or started - ended < params.event_freshness_s:
         return
-    # Elapsed span is not accumulation: three prints 700s apart clear the floor
-    # above and still draw a 0.50-wide value area at confidence 1.0. The band
-    # must also be at least one anchor reach wide, which is the distance this
-    # recipe itself treats as one excursion. Inverted spans go negative here and
-    # decline, which is the Q6 answer for them.
+    # Elapsed span is not accumulation: three prints 700s apart clear the floor above
+    # and still draw a 0.50-wide value area at confidence 1.0. So the band must also be
+    # one anchor reach wide. Inverted spans go negative here and decline (Q6).
     if vah - val < params.entry_anchor_max_ticks * params.tick - 1e-9:
         return
     if live_reference > vah:
@@ -771,17 +744,13 @@ def _collect_value_edge_candidates(
     if anchor is None:
         return
     # Provenance first: the extreme must have been produced by a run on THIS
-    # candidate's side. A boundary test alone cannot establish that: carry the
-    # state through a dark-tick slot while the settled VA jumps past the carried
-    # extreme and an above-side poke high satisfies "below VAL" for a LONG.
+    # candidate's side. A boundary test alone cannot establish that - carry state
+    # through a dark slot, the VA jumps past it, and an above-side poke reads LONG.
     if vp.get("excursion_side") != ("above" if direction == "SHORT" else "below"):
         return
-    # The extreme must be somewhere price has LEFT. The producer sets it to the
-    # reference price itself at onset and on every sample that extends the run
-    # (``context_engine.py:443``/``:445``), where a stop one buffer beyond it is
-    # a stop one buffer beyond the entry. Signed, so a carried extreme the live
-    # reference has already passed (both tick sources dark, the heatmap leg
-    # resolving past it) declines rather than reading as a healthy retrace.
+    # The extreme must be somewhere price has LEFT: the producer sets it to the
+    # reference itself at onset and on every extending sample (``context_engine.py:443``).
+    # Signed, so an extreme the live reference has passed declines, not retraces.
     retrace = anchor - live_reference if direction == "SHORT" else live_reference - anchor
     if retrace < params.entry_live_tolerance_ticks * params.tick - 1e-9:
         return
@@ -789,15 +758,9 @@ def _collect_value_edge_candidates(
     if key in seen:
         return
     seen.add(key)
-    # Excursion depth as a fraction of value-area width, clamped [0, 1] (§3.2:
-    # a scalar, never a constant). The width floor above declines anything under
-    # one anchor reach, so ``width <= 0`` is unreachable from here; the branch
-    # stays only so this stays total if that floor ever moves. It used to be the
-    # live path: a one-bin value area after a session reset made every excursion
-    # fully deep, which is how a three-print boundary reached confidence 1.0.
-    # Measured at the LIVE reference, not the Q1 anchor: Q1 rules where the
-    # recipe is anchored and stopped, and "how far outside value is price now"
-    # is a live quantity.
+    # Depth as a fraction of value-area width, clamped (§3.2: a scalar, never a
+    # constant). ``width <= 0`` is unreachable behind the floor above and the branch
+    # stays only for totality. At the LIVE reference, not the Q1 anchor.
     width = vah - val
     confidence = 1.0 if width <= 0 else min(depth / width, 1.0)
     out.append(
@@ -885,10 +848,8 @@ def _magnet_kind(source: str) -> str | None:
 
 
 # Every tag `clustering.compute_targets` can put on a structure-only row that block 2
-# below re-emits from the profile itself. Kept as a literal set rather than derived,
-# because the two lists are in different modules and a tag appearing on one side only is
-# exactly the case this has to notice: an unlisted tag falls through to the safe branch
-# and the row is kept, which is the pre-D268 behaviour.
+# below re-emits from the profile. A literal set, not derived: a tag appearing on one
+# side only falls through to the safe branch, keeping the row, as it did pre-D268.
 _VP_STRUCTURE_TAGS = frozenset(
     {
         "poc", "vah", "val", "hvn", "naked_poc",
@@ -901,25 +862,18 @@ _VP_STRUCTURE_TAGS = frozenset(
 def _is_vp_restatement(row: dict, tags: tuple[str, ...] | None) -> bool:
     """Is this ranked row the volume profile said a second time, on a coarser grid?
 
-    `clustering._structure_dict` publishes a bare structure row for every VP tag that
-    has no resting level under it, at the price ROUNDED ONTO THE HEATMAP BIN. Block 2
-    of the catalogue then publishes the same structures at the profile's own prices.
-    Until D268 the two grids were one grid, so those were the same price and
-    `_usable_magnets` collapsed the pair at one tick. The profile is now 2x to 4x finer,
-    so the rounded row sits up to half a heatmap bin away (1.00 GC, 2.00 ES, 7.50 NQ)
-    and the pair survives as two magnets standing for one piece of evidence, which lets
-    `H9_TARGET_UNSOURCED` source a target twice over.
+    `clustering._structure_dict` publishes a bare structure row at the price ROUNDED
+    ONTO THE HEATMAP BIN, and block 2 of the catalogue publishes the same structures
+    at the profile's own prices. Until D268 that was one grid and one price; at 2x to
+    4x finer the pair survives as two magnets standing for one piece of evidence,
+    which lets `H9_TARGET_UNSOURCED` source a target twice over.
 
-    Two rows are deliberately not restatements and this returns False for both. A
-    `confluence` row is a real resting level that a VP tag landed on, so it carries book
-    evidence the VP magnet does not. And a row whose tags are not ALL VP tags stands for
-    something block 2 never emits (a historical high or low, through `extra_candidates`),
-    so dropping it would lose the level outright.
-
-    Tier is NOT checked here, because the only caller is already inside the tier-C
-    branch. A tier A or B row is exempt for a reason of its own, that it has a matched
-    block and a placement price, and that exemption lives in the caller's dispatch where
-    a mutation can find it.
+    Two rows are deliberately NOT restatements. A `confluence` row is a real resting
+    level a VP tag landed on, so it carries book evidence the VP magnet does not; and
+    a row whose tags are not ALL VP tags stands for something block 2 never emits, so
+    dropping it would lose the level outright. Tier is not checked here: the only
+    caller is inside the tier-C branch, and tier A/B's exemption lives in that
+    caller's dispatch where a mutation can find it.
     """
     if row.get("level_type") != "structure":
         return False
@@ -1002,22 +956,9 @@ def _build_catalogue(ctx: dict, params: ConstructionParams) -> tuple[CanonicalMa
             price = zone
         else:
             continue
-        # OPT.2 route 1: a level standing where the gamma is gets the annotation
-        # HERE, on the magnet, and nowhere else. `heatmap_targets_ranked` is the
-        # liquidity specialist's own payload and ("liquidity", "OPT") is a
-        # declared gap cell in the cross-indicator matrix, so writing the wall
-        # back into the row would pass every gate in the repo while breaking the
-        # exact contract the gap cell exists to hold.
-        #
-        # Appended AFTER `_is_vp_restatement` has run, never before: that guard
-        # asks whether the tags are ALL volume-profile tags, so a wall tag put in
-        # front of it would flip a skipped row into a kept one and quietly add a
-        # magnet standing for evidence that is already in the catalogue.
-        #
-        # `confluence` and not merely the tag, because nothing reads a magnet's
-        # `source_tags` and a tag alone would be inert. Confluence is the second
-        # key in both magnet sorts, so it is what stops a defended level at the
-        # put wall and one in open space scoring identically.
+        # OPT.2 route 1, and its three constraints - annotate the magnet and not
+        # `heatmap_targets_ranked`, order after `_is_vp_restatement`, set `confluence`
+        # and not just the tag - are P1.3 of signal-redesign-implementation-plan.
         wall_tag = _wall_at_row(zone if zone is not None else price, row, walls, params)
         if wall_tag is not None:
             tags = (tags or ()) + (wall_tag,)
@@ -1194,11 +1135,9 @@ def _mandatory_story_magnet(
     )
 
     if recipe_id == RECIPE_VP_EDGE:
-        # §1.5: "POC is mandatory when it lies in direction, meets T1 floor, and is
-        # not beyond the farthest proposed target." The mandate attaches to ANY POC
-        # satisfying all three, so a nearer POC that fails the T1 floor must not
-        # mask a farther qualifying one — scan nearest-first for the first POC that
-        # SATISFIES, rather than testing only the nearest.
+        # §1.5 attaches the POC mandate to ANY POC meeting direction, T1 floor and
+        # not-beyond-farthest, so a nearer POC that fails the floor must not mask a
+        # farther qualifying one: scan for the first that SATISFIES, not the nearest.
         return _first(
             m for m in usable
             if _magnet_kind(m.source) == "POC"
@@ -1428,11 +1367,9 @@ def _assess_targets(
     usable = _usable_magnets(menu.catalogue, entry, direction, params)
     tol = params.target_match_ticks * params.tick
     matches: list[dict] = []
-    # §1.8 H9: "two targets resolve to one magnet" -> H9_DUPLICATE_MAGNET. The test
-    # is magnet IDENTITY, not target-price proximity: two targets can sit more than
-    # a match-tick apart from each other and still resolve to the same magnet.
-    # ``_usable_magnets`` has already deduped the catalogue, so each surviving
-    # magnet is a distinct instance and ``is`` identifies it exactly.
+    # §1.8 H9 tests magnet IDENTITY, not target-price proximity: two targets can sit
+    # more than a match-tick apart and still resolve to one magnet. ``_usable_magnets``
+    # has deduped, so each survivor is a distinct instance and ``is`` identifies it.
     used_magnets: list[CanonicalMagnet] = []
     status = "PASS"
     duplicate = False
@@ -1715,9 +1652,8 @@ def _assess_construction(
         )
 
     # ── H6 stop anchor ──────────────────────────────────────────────────────
-    # A data-unavailable recipe has no trustworthy stop reference (§1.5: "Do not
-    # fall back to the level and falsely claim the stop is beyond the trap"), so
-    # H6/H7 stay SKIPPED rather than scoring a boundary off the anchor.
+    # A data-unavailable recipe has no trustworthy stop reference (§1.5), so H6/H7
+    # stay SKIPPED rather than scoring a boundary off the anchor.
     stop_assessable = selected is not None and stop is not None and not selected.data_unavailable
     stop_status = "SKIPPED"
     stop_boundary = None
@@ -1732,9 +1668,8 @@ def _assess_construction(
         stop_status = "H6_STOP_NOT_BEHIND_ANCHOR" if fail else "PASS"
 
     # ── H7 void ─────────────────────────────────────────────────────────────
-    # From the candidate's entry reference, not its anchor: §1.7's segment is the
-    # stretch price covers on its way to the stop. The two are the same number
-    # for every recipe whose anchor is where the trade lives.
+    # From the entry reference, not the anchor: §1.7's segment is the stretch price
+    # covers on the way to the stop. Same number where the two coincide.
     void_status = "SKIPPED"
     if stop_assessable:
         void_status, _ = _assess_void(
@@ -1922,40 +1857,17 @@ def _p3(
     # (H6_STOP_NOT_BEHIND_ANCHOR) or H7_STOP_INSIDE_VOID.
     if stop_status == "H6_STOP_NOT_BEHIND_ANCHOR" or void_status == "H7_STOP_INSIDE_VOID":
         return -1.0
-    # Unmeasurable stop quality is NOT_ASSESSABLE — return None (never 0.0 or -1.0)
-    # so the §1.2 counterfactual_net simply carries no P3 term. This covers: no
-    # recipe selected (any H5 failure — selected is None, or a data-unavailable
-    # recipe whose stop rows SKIP), no numeric stop, and H6/H7 SKIPPED (both hold
-    # the literal "SKIPPED" exactly when the stop is not assessable). Note
-    # SKIPPED_NO_VOID_GEOMETRY is NOT this case: with H6 PASS the basic boundary is
-    # known, so the stop is still graded below.
+    # Unmeasurable stop quality is NOT_ASSESSABLE: return None, never 0.0 or -1.0, so
+    # the counterfactual carries no P3 term (P3_NOT_ASSESSABLE in the construction
+    # sheet). SKIPPED_NO_VOID_GEOMETRY is NOT this case - with H6 PASS it is graded.
     if selected is None or stop is None or stop_status == "SKIPPED" or void_status == "SKIPPED":
         return None
     # ``required`` = the basic boundary extended outward through every known
     # intersected void interval.
     required = _away(selected.direction, selected.stop_reference, params.stop_buffer_ticks, params.tick)
-    # Recorded rather than tested. Two families reach here with
-    # ``entry_reference != stop_reference``: the Q1 fade (entry live, stop the
-    # excursion extreme) and S3 (entry the anchor, stop ``break_extreme_price``).
-    # Scanning from ``entry_reference`` rather than from ``stop_reference``
-    # lengthens the scanned segment, so the question is whether the extra length
-    # can move ``max``. It cannot whenever the stop is beyond its own reference,
-    # and the guard above already forces that: this line is reached only with
-    # ``stop_status == "PASS"``, since H6 FAIL returned -1.0 and SKIPPED returned
-    # None. PASS means ``stop`` is at least one buffer beyond ``stop_reference``,
-    # so for a SHORT every added interval has ``upper < stop_reference`` and
-    # therefore ``upper + buffer <= required`` already; mirrored for a LONG.
-    #
-    # That premise is the load-bearing one. An earlier version of this comment
-    # argued from "the added intervals sit inside the retrace", which is not true
-    # in general (an added interval can straddle below the live reference), and
-    # claimed no test could pin the choice, which is false: the 2026-08-05 review
-    # built an S3 context that diverges (-0.5 against 0.0). It is unreachable in
-    # production only because ``level_reaction`` seeds ``break_extreme_price`` at
-    # the BREAK_TEST transition (``level_reaction.py:1040``) and extends it
-    # monotonically outward (``:715-718``) while ``role`` is never refreshed, and
-    # ``construction.py:604`` does NOT validate that side. Break that producer
-    # invariant and this argument goes silently wrong with no test failing.
+    # Scanning from ``entry_reference`` lengthens the segment against
+    # ``stop_reference``, and cannot move ``max`` only because H6 PASS puts the stop
+    # a buffer beyond. Argument and its producer invariant: va-trigger-state-2026-08-05.
     _, intervals = _assess_void(
         selected.entry_reference, stop, selected.direction,
         menu.void_peaks, menu.void_lvns, params,
