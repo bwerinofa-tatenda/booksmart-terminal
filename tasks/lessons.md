@@ -6581,3 +6581,49 @@ afterwards.
 
 Related: [[feedback-no-claim-without-a-command]], [[use-the-existing-instrument]],
 [[two-sessions-one-working-tree]], [[feedback-comments-are-not-the-decision-log]].
+
+## 2026-08-27 - A failing test has a NAME, and the name is a searchable key into the register
+
+I re-rooted D348. `test_one_timeout_defers_and_other_six_succeed` failed the gating suite, I
+diagnosed it from scratch as a timer-granularity race, and I shipped the budget from 50 ms to
+500 ms with a guard arm. **D348 had measured that exact value at 30/30 under load and rejected it
+by name eleven days earlier.** Both commits are reverted at `a53dda74`; the full record is D438.
+
+**The failure is procedural, not analytical.** `diagnose` Phase 2 says confirm the premise before
+hypothesising, and this repo's own "where requests live" order puts the decision log second, above
+every sprint document. I read neither. What finally surfaced it was a grep for the test NAME run
+for an unrelated reason, four commits too late.
+
+**The cheap instrument was free and specific.** A failing test is not a vague symptom like "the
+feed is dark"; it arrives carrying a unique identifier that somebody who diagnosed it before would
+have had to type. `Select-String -Path docs\work-inventory.md,tasks\lessons.md -Pattern
+'<test_name>'` costs one call and returns either nothing or the whole prior diagnosis. **Run it
+before the first hypothesis, not after the fix.** The same holds for a unique log-event key, an
+exception class, or a config field name.
+
+**The tell I ignored, and it is the one to recognise next time: my evidence was WEAKER than the
+evidence already on file, and I called mine confirmed anyway.** D348 ruled out CPU load at n=60
+(six burners on eight cores) and ruled out the timer grid with a 30-run non-monotone sweep where
+widening the budget made the test fail MORE often. I adopted "load" on **one** correlated
+observation and wrote it up as CONFIRMED. A single coincidence cannot overturn n=60, and the word
+"confirmed" was doing work no single observation supports.
+
+**The STOP condition also fired and I did not notice that either.** *"A test was already failing
+before your changes started"* covers a known intermittent, and `AGENTS.md` states the STOP
+conditions outrank the autonomous-fix ruling. The correct action was the one D348 already took:
+diagnose, do not apply, hand over.
+
+**What is genuinely new survives as an UPDATE to D348 rather than as a competing diagnosis**, and
+that is the shape a re-visit should take when the prior entry holds. D348's 0.05 baseline was
+30/30 on 2026-08-21 and failed here under seven concurrent pytest processes, which is a heavier
+and differently-shaped load than spin burners: each pays imports, collection and GC rather than
+only CPU. So its ruled-out control was under-powered for this host, and its residue is still open.
+
+**One second-order cost worth naming, because it is what makes this expensive rather than merely
+embarrassing.** A diagnosis in a register is inherited. Anything filed downstream of a root cause
+unroots when that cause falls, so re-rooting is not one wasted commit; it is every conclusion that
+cited it. The register entry existing is what makes the re-root visible at all. It cannot make it
+cheap.
+
+Related: [[deploy-verify-the-premise-not-just-the-code]], [[feedback-no-claim-without-a-command]],
+[[use-the-existing-instrument]], [[surviving-mutant-may-be-a-harness-defect]].
