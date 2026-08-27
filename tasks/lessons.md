@@ -7092,3 +7092,58 @@ reported to the deploying session as an unexplained third writer, on the same re
 Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
 [[feedback-tests-that-pin-the-defect]], [[surviving-mutant-may-be-a-harness-defect]],
 [[deploy-verify-the-premise-not-just-the-code]].
+
+## 2026-08-27. A mutation harness whose own restore step changes the file's line endings goes silently blind partway through the pass
+
+Fourth instance of this repo's CRLF root cause, and the first where the flip happens **inside** the
+run rather than before it.
+
+`MarkerInfoCard.tsx` was created by the `Write` tool, which emits LF. My MH2 anchors were written to
+match that file, so several of them carried `\n`. Mutant M1 applied and was killed. The restore step
+is `git checkout --`, which rebuilds the working copy from the index, and `core.autocrlf` is `true`
+here, so **the restore handed back a CRLF file**. From M2 onward every multi-line anchor scored
+zero. **Five of the ten mutants never applied.** The single-line anchors kept matching throughout,
+because they contain no newline, so the pass returned a plausible mixture of kills and survivors
+rather than an obvious wall of failures.
+
+🔑 **The harness's behaviour changed under its own restore step, and git reports nothing.** There is
+no diff, no warning, no failed command. `git status` shows the file modified only while a mutant is
+live, which is exactly when you expect it to. Every instrument in reach says the pass is fine.
+
+**It was caught by one line of defence and nothing else: the harness prints the anchor match count.**
+A survivor and a no-op are the same output otherwise, and a five-survivor result reads as a real and
+interesting finding rather than as a broken tool.
+
+**A second, independent defect surfaced the same way in the same pass.** M10's anchor,
+`pointer-events: none;`, matched **four** times in `chart.css`. A bare substitution would have
+mutated the first match, which is a different rule, and the test that guards it would still have
+failed. That is a KILL that proves nothing about the line the mutant was aimed at. Only a count of
+exactly 1 means the mutant landed where the report says it did.
+
+**Confirmed from the other side.** The peer session running the C4 pass on `ledger.py` measured that
+file at 544 CRLF and 0 bare LF, so the failure mode was live there too; their seven anchors happened
+to be single-line, which is luck rather than method. They re-applied their surviving M3 against the
+committed fix and got `1 failed, 54 passed` with
+`test_a_confirmation_seen_below_the_threshold_is_not_spent` as its sole killer, so their survivor was
+real. The point stands anyway: without a count, they could not have told the two apart.
+
+**How to apply:**
+
+1. **Normalise the anchor to the file's own ending at apply time, every mutant, not once per run.**
+   Read bytes, `if b"\r\n" in src: old, new = old.replace("\n", "\r\n"), new.replace("\n", "\r\n")`.
+   Doing it once at the top of the pass is not enough, because the flip happens between mutants.
+2. **Count the matches and refuse anything that is not exactly 1.** `n != 1` is a **harness defect,
+   printed as such, and not a verdict**. Zero is a mutant that never ran; more than one is a mutant
+   that ran somewhere you did not choose. Neither is a survivor and neither is a kill.
+3. **Print the count in the result line for every mutant, including the kills.** The kills are where
+   the multi-match case hides.
+4. **Restore with `git checkout --`, wrapped in a retry.** A plain rewrite is worse in two ways: the
+   read folded CRLF to LF before you ever touched the string, so `newline=""` on the write does not
+   save you, and the text you captured predates any edit a peer made in the window.
+5. **`Edit` gets the endings right for free**, because it round-trips the file's own form, and the
+   peer used it for exactly that reason. It costs a `Read` per mutant, which is cheap at seven and is
+   not at ten, so it is a real option rather than the answer.
+
+Related: [[surviving-mutant-may-be-a-harness-defect]], [[write-text-flips-line-endings]],
+[[feedback-tests-that-pin-the-defect]], [[feedback-use-the-existing-instrument]],
+[[two-sessions-one-working-tree]].
