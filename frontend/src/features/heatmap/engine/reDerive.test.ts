@@ -19,6 +19,14 @@ import { DRIFT_BUDGET, needsReDerive, viewportBaseFor } from './reDerive';
  *
  * D426 fixed both numbers, so the literals are the shipped values rather than
  * a fixture: 1024 rows per column and a 2048-row texture.
+ *
+ * The boundary arms are written against the literal 1024 and not against
+ * `DRIFT_BUDGET`, which is the opposite of the usual advice and is deliberate.
+ * The plan's own mutation moves that constant to 2048, the value a reader
+ * guesses from the texture height, and an arm written as `DRIFT_BUDGET + 1`
+ * moves with it and passes: the first draft of arm 3 did exactly that and
+ * survived a mutant the plan calls the whole point of the file. Arm 2 keeps
+ * one assertion on the constant so the literal and the symbol cannot drift.
  */
 
 const VIEWPORT_BASE = 19_488;
@@ -34,23 +42,25 @@ describe('needsReDerive', () => {
     // The column's last row lands on the texture's last row and nothing is
     // clipped, so the comparison is strict. An inclusive one costs a full
     // texture rebuild at a position that renders perfectly.
+    expect(needsReDerive(VIEWPORT_BASE + 1024, VIEWPORT_BASE)).toBe(false);
+    // The one line that ties the exported constant to the literal the other
+    // arms are written against, so the two cannot drift apart in silence.
     expect(DRIFT_BUDGET).toBe(1024);
-    expect(needsReDerive(VIEWPORT_BASE + DRIFT_BUDGET, VIEWPORT_BASE)).toBe(false);
   });
 
   it('arm 3: one row past the upper boundary re-derives', () => {
-    expect(needsReDerive(VIEWPORT_BASE + DRIFT_BUDGET + 1, VIEWPORT_BASE)).toBe(true);
+    expect(needsReDerive(VIEWPORT_BASE + 1025, VIEWPORT_BASE)).toBe(true);
   });
 
   it('arm 4: a re-derive resets the departure reference', () => {
-    const departed = VIEWPORT_BASE + DRIFT_BUDGET + 1;
+    const departed = VIEWPORT_BASE + 1025;
     expect(needsReDerive(departed, VIEWPORT_BASE)).toBe(true);
 
     // The rebuild re-centres on the column that forced it, so the walk starts
     // again with equal room in both directions.
     const rebased = viewportBaseFor(departed);
     expect(needsReDerive(departed, rebased)).toBe(false);
-    expect(departed - rebased).toBe(DRIFT_BUDGET / 2);
+    expect(departed - rebased).toBe(512);
 
     // One row further in the same direction. Measured from the new base it is
     // an ordinary column; measured from the old one it would still be outside
