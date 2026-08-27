@@ -28,6 +28,7 @@ import { isArray, isObject } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
 import { onEachConnect } from '../../services/datasource/connectionGate';
 import type { ProductId } from '../../products/registry';
+import { type TimeContext } from '../../components/RangePicker';
 import { type GatedAttempt, parseGatedAttempt } from './gatedAttempt';
 
 const CURSOR = 'created_at';
@@ -47,7 +48,11 @@ export interface GatedAttemptsResult {
 
 const IDLE: GatedAttemptsResult = { attempts: [], status: 'idle', truncated: false };
 
-export function useGatedAttempts(product: ProductId, expanded = false): GatedAttemptsResult {
+export function useGatedAttempts(
+  product: ProductId,
+  expanded = false,
+  _ctx: TimeContext = { mode: 'LIVE' },
+): GatedAttemptsResult {
   const ds = useDataSource();
   const [result, setResult] = useState<GatedAttemptsResult>(IDLE);
   // Bridges the hydrate effect's `run` to the EXPANDED interval effect below, so toggling

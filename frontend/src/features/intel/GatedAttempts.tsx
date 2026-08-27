@@ -17,6 +17,7 @@ import { Badge } from '../../components/Badge';
 import { EmptyState } from '../../components/EmptyState';
 import { fmtTs } from '../../products/format';
 import type { ProductId } from '../../products/registry';
+import { type TimeContext } from '../../components/RangePicker';
 import { DecisionPanel } from './DecisionPanel';
 import type { GatedAttempt } from './gatedAttempt';
 import { useGatedAttempts } from './useGatedAttempts';
@@ -55,7 +56,7 @@ function attemptKey(a: GatedAttempt): string {
   return a.signalId ?? `${a.createdAt ?? 0}-${a.failedGate ?? ''}`;
 }
 
-export function GatedAttempts({ product }: { product: ProductId }) {
+export function GatedAttempts({ product }: { product: ProductId; ctx?: TimeContext }) {
   const [expanded, setExpanded] = useState(false); // DEFAULT COLLAPSED
   // The EXPANDED flag drives the hook's periodic soft-refetch (FIX 3): a GATED attempt
   // returns before any publish (orchestrator.py:1406), so no frame fires — the list would

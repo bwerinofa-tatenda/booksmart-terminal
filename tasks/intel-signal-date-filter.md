@@ -12,17 +12,23 @@
   - `a473906d` C3 red — `SignalBoard.range.test.tsx`, 9 cases, 7 failing on assertions.
     `SignalBoardProps` now requires `ctx` / `onCtxChange` / `range`; the body still ignores them,
     so the red is behavioural. All five call sites pass LIVE defaults, `IntelPage.tsx` temporarily.
-  - C4 green — `SignalBoard` body (picker row, card-source switch, four distinct states, depth
-    note), `IntelPage` wired for real, `intel.css`. Whole frontend suite 1736/1736, `tsc -b` clean.
-- **NEXT:** commit C5, the red tests for the range params on the two `get_history` consumers. Add
-  cases asserting `useGatedAttempts` and `useSignalEvents` send `since` and `before` (epoch
-  seconds) in RANGE and omit both in LIVE. Verify with
-  `cd frontend && npx vitest run src/features/intel/useGated src/features/intel/intelHistory`.
+  - `28db459a` C4 green — `SignalBoard` body (picker row, card-source switch, four distinct
+    states, depth note), `IntelPage` wired for real, `intel.css`. Frontend suite 1736/1736,
+    `tsc -b` clean.
+  - C5 red — `intelRange.params.test.tsx`, 7 cases, 4 failing on assertions. The three hooks and
+    the component take `ctx` but ignore it, so the red is behavioural.
+- **NEXT:** commit C6, the green. Add `since` and `before` (epoch seconds, from `ctx`) to the
+  `get_history` params in `useGatedAttempts` and `useSignalEvents`, depending on the epoch bounds
+  rather than on `ctx` itself. Give `GatedAttempts` a `.gat-range` header label in RANGE and pass
+  `ctx` from `IntelPage`. Verify with `cd frontend && npx vitest run src/features/intel`.
 - **DECIDED:** see the seven decisions below; do not re-litigate them on resume.
 - **OPEN:** nothing.
-- **CARRIED TO C7:** two of the nine C3 cases passed against a body that ignores its new props, so
-  they are positive controls and not yet load-bearing — `LIVE renders the STORE's cards` and
-  `an untruncated range shows no truncation note`. Both need a mutant in the C7 pass.
+- **CARRIED TO C7:** five cases passed against code that ignores its new props, so they are
+  positive controls and not yet load-bearing. From C3: `LIVE renders the STORE's cards` and
+  `an untruncated range shows no truncation note`. From C5: the three `LIVE sends NEITHER bound`
+  and `LIVE shows no range label` cases. Each needs a mutant in the C7 pass.
+- **FOREIGN:** `frontend/src/features/chart/overlays/hitIndex.test.ts` is the other session's
+  untracked red test and it is the only `npx tsc -b` error on the tree. Not mine, not touched.
 
 ## What this is
 

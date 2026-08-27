@@ -16,6 +16,7 @@ import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
 import { onEachConnect } from '../../services/datasource/connectionGate';
 import type { ProductId } from '../../products/registry';
+import { type TimeContext } from '../../components/RangePicker';
 
 const EVENTS_LIMIT = 500;
 const EVENTS_CURSOR = 'timestamp';
@@ -30,7 +31,7 @@ export type SignalEventsMap = ReadonlyMap<string, readonly SignalEventRow[]>;
 
 const EMPTY: SignalEventsMap = new Map();
 
-export function useSignalEvents(product: ProductId): SignalEventsMap {
+export function useSignalEvents(product: ProductId, _ctx: TimeContext = { mode: 'LIVE' }): SignalEventsMap {
   const ds = useDataSource();
   const [map, setMap] = useState<SignalEventsMap>(EMPTY);
 
