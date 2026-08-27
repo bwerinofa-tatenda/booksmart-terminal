@@ -6770,3 +6770,46 @@ value that looks like the answer to the one you did. **A count is a claim.** Cro
 something derived differently before citing it, which here is one extra command and settled it.
 
 Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]].
+
+## 2026-08-27 - My secret-scan's env-path check returns 1 on a one-file push whether it matches or not
+
+**Measured, and it is in the pre-push scan, which is the last gate before an outward-facing
+action that cannot be taken back.** The line was
+`"env_paths=" + ((git diff --name-only $range) -match '\.env').Count`. On a range touching one
+file it printed **1**, and the file was `tasks/signal-redesign-implementation-plan-2026-08-22.md`.
+
+The cause is PowerShell's operator, not git. `-match` against an **array** filters and returns the
+matching elements, so `.Count` is the number of hits. `-match` against a **scalar** returns a
+**boolean**, and `$False.Count` is `1`, exactly as `$True.Count` is `1`. `git diff --name-only`
+emits a bare string when one file changed, so the check silently switches semantics on the size of
+its own input:
+
+```
+as_array_count=1      @(git diff --name-only $range)
+filtered_count=0      @($names -match '\.env').Count      <- correct
+BAD_form_scalar=1     ((git diff --name-only $range) -match '\.env').Count
+('one-file.md' -match '\.env').Count  ->  1               <- the whole bug, in one line
+```
+
+🔑 **The direction it failed in today is the harmless one, and that is luck rather than design.**
+It cried wolf. But `$True.Count` is also 1, so **on a single-file range the check returns 1 for a
+match and 1 for a miss**: it cannot discriminate at all, and a real `.env.prod` in a one-file push
+would have produced the identical output I dismissed. A gate with one possible answer is not a
+gate.
+
+**The fix is `@()`, and put it on the source, not on the result.** `@(git diff --name-only $range)`
+forces an array before the operator sees it, so `-match` keeps filtering semantics whatever the
+range size. Do the same anywhere a git plumbing command's output is piped into `-match`,
+`-notmatch`, `-like` or `.Count`; `rev-list`, `diff --name-only`, `status --porcelain` and
+`log --oneline` all collapse to a scalar at exactly one line of output.
+
+⚠️ **Fifth member of the family this file tracks**, after cached `ruff`, `vale_changed.py` after a
+commit, the unwritten background report, and `Measure-Object -Line`. It is the worst-placed of the
+five so far: the other four cost a wrong sentence in a report, and this one sits in the check that
+decides whether a credential goes to a public remote. Note also that the sibling half of the same
+scan, the `diff_chars=` line, is what the push rule already added for the same reason, a zero that
+cannot be told from a zero-byte read. **The count and the corpus size both have to be printed, and
+now the count has to be forced into an array as well.**
+
+Related: [[feedback-commit-and-push-each-task]], [[feedback-never-copy-env-files]],
+[[feedback-no-claim-without-a-command]].
