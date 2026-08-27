@@ -6745,3 +6745,28 @@ in all three, **the success signal and the did-not-run signal are the same bytes
    where the tool has one, keeps every relative path in the script meaning one thing.
 
 Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]].
+
+## 2026-08-27 - `Measure-Object -Line` skips blank lines, so it is not `wc -l`
+
+**Measured.** A six-line file holding three blank lines answers **3** to
+`(Get-Content $p | Measure-Object -Line).Lines` and **6** to `(Get-Content $p).Count`. The cmdlet
+counts lines *within* each input string, and an empty string contains none, so every blank line in
+the file is dropped. There is no warning and the number it returns is plausible.
+
+It bit on `config/templates/gc-default.yaml`, which reported **133** against a real 148, while the
+section I needed sat at `:142`. A number smaller than the line I was about to cite is the only
+reason it got caught at all; two lines the other way and it would have passed as fact.
+
+**Use `(Get-Content <file>).Count`.** `Measure-Object -Line` is still correct on a *stream* that
+emits no blank lines, which is why `git log --oneline ... | Measure-Object -Line` in
+`docs/deploy-handoff.md:21` is fine and should be left alone. The rule is about which side of the
+pipe it sits on: counting a file's lines is the wrong use, counting a command's records is the
+right one.
+
+⚠️ **The generalisation, because the specific cmdlet is the least interesting part.** This is the
+fourth member of the family already in this file, after cached `ruff`, `vale_changed.py` after a
+commit, and the unwritten background report. Each one answers a question you did not ask with a
+value that looks like the answer to the one you did. **A count is a claim.** Cross-check it against
+something derived differently before citing it, which here is one extra command and settled it.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]].
