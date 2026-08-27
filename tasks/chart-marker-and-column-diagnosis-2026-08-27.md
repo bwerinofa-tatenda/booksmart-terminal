@@ -2,10 +2,11 @@
 
 ## STATUS
 
-- **STATUS:** diagnosis complete on all four items. Items 3 and 4 are FIXED, verified, and pushed.
-  Item 2 is measured and specified but NOT applied, because it turned out to be a locked-parameter
-  change rather than the config edit I called it. Item 1 is still the operator's.
-- **LAST UPDATED:** 2026-08-27, after the item 3 fix landed and item 2 was re-scoped.
+- **STATUS:** all four items are FIXED and verified. Items 3 and 4 are pushed. Items 1 and 2 are
+  committed and NOT yet pushed, and neither has reached production: both need the rebuild plus
+  `scripts/deploy.ps1`, which `bias-ledger-accumulator` is carrying.
+- **LAST UPDATED:** 2026-08-28 00:15 local, after item 1's green landed and the index sweep was
+  recorded.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -15,12 +16,32 @@
   - `de087b81` committed the VP1 failing test on its own, red at 0 bins against 3.
   - `bec1da5e` fixed item 4: VP2 to VP5 plus the two consumers the typechecker found. Pushed.
   - `95035a48` committed item 3's failing tests on their own, four red against two passing controls.
-  - Item 3's whitelist, in the commit carrying this line. Typecheck rc=0, 1,717 frontend tests pass,
+  - `cdb0e10a` and `72c1e6ce` shipped item 3's whitelist. Typecheck rc=0, 1,717 frontend tests pass,
     no-legacy-client clean. Six mutants applied, six killed, one only after a test was added for it.
-- **NEXT:** operator picks 300 or 400 for ES `block_min_size`, then apply the seven-file change in
-  item 2's table below, rebuild, and deploy. Nothing is started; the tree is clean of it. Do NOT
-  edit `config/templates/es-draft.yaml` on its own: the mount is live, the running process is
-  already cached, and the locked-parameter guard at `construction.py:207` raises at the next restart.
+    Pushed.
+  - `9344fa51` committed item 2's failing test on its own; `8d5330e3` moved ES `block_min_size` to
+    300 across the template and the locked-parameter guard together. NOT pushed, NOT deployed.
+  - `706dea7c` recorded D456, item 1's decision row, before any of item 1's code was written.
+  - `975c346a` committed item 1's five failing arms on their own, against three passing controls.
+  - Item 1's green. ⚠️ **It is in `1b1d2051`, which is NOT my commit**: its subject reads
+    "test(chart): pin the marker info toggle" and it belongs to `booksmart-terminal-82`, which swept
+    my nine staged files into it while my gates ran. Content is complete and correct, and history
+    was deliberately not rewritten. **The red state survives**: `975c346a` touches neither
+    production file, so five arms were genuinely red in it. The one exception is the M7 killer,
+    `test_absorption_normalizer_carries_the_episode_close`, which was written mid-mutation-pass and
+    so has no red commit of its own. See D456 and `tasks/lessons.md`.
+  - Item 1 gates against the committed tree: pytest 7,077 passed and 27 skipped, ruff `--no-cache`
+    clean, `comment_budget.py` exit 0, `vale_changed.py` no changed Markdown, `npm run typecheck`
+    clean, `npx vitest run` 162 files passed. Mutation 7 applied, 6 killed first pass, M7 survived
+    on a real coverage gap and is now killed by a value arm on the absorption normalizer.
+- **NEXT:** push `9344fa51`, `8d5330e3`, `706dea7c`, `975c346a` and the lessons and inventory
+  commit carrying this line, using the pinned-sha form
+  (`git push origin <sha>:main`, never `HEAD:main`). Then confirm with
+  `bias-ledger-accumulator` that its rebuild and `scripts/deploy.ps1` carry BOTH item 1 and item 2,
+  since item 1 splits across the image and `frontend/dist` and item 2 needs the image for the
+  locked-parameter guard. ⚠️ **Do NOT edit `config/templates/es-draft.yaml` on its own**: the mount
+  is live, the running process is already cached, and the guard at `construction.py:207` raises at
+  the next restart if the template moves without it.
 - **DECIDED:**
   - Items 2, 3, and 4 all go ahead. The operator went with the recommendations I made on each, in
     the message *"lets run it"*, with a deadline of 23:00 local which is also the next deployment.

@@ -5782,6 +5782,82 @@ are written. The failure being guarded against was a raising `on_trade` flooding
 that raise happens inside the handler, before `record_episode` is ever reached. The lever suppresses
 rows, not execution.
 
+## 2026-08-27. The INDEX is shared state too, so staging before the gates hands your work away
+
+I finished D456's green, staged its 9 files with `git add -- <paths>`, and then ran the gates: full
+pytest at **8m56s**, ruff, the comment budget, Vale, `npm run typecheck`, and a full vitest that I ran
+twice because the first pass tripped over another session's mid-edit. Something over fifteen minutes.
+When I came back to commit, `git diff --cached --name-only` returned **nothing**. All nine files were
+already in `1b1d2051`, a commit by `booksmart-terminal-82` whose subject is "test(chart): pin the
+marker info toggle" and whose real contents are its own three files plus all nine of mine.
+
+**Nothing was lost and nothing broke**, which is exactly why this is worth writing down rather than
+filing as an incident. The content is byte-correct, the line counts match what I staged, the working
+tree is clean against HEAD, and every gate I had just run still describes the committed tree. The only
+casualty is the record: nine files of absorption-anchor work now sit under a subject line about a
+toolbar toggle, and a later reader running `git log --oneline -- src/booksmart/websocket/` gets an
+answer that actively misleads them.
+
+**The rule I was following was already written here and it was not the right rule.** "Commit
+path-scoped, never `git commit -a`" protects the *commit*. It says nothing about the *index*, and the
+index is one shared mutable object per working tree, exactly like the tree itself. `git add` does not
+reserve anything. It writes my intent into a place another session is free to consume, and on this
+repo another session is not hypothetical: three were live at the time.
+
+**So: stage and commit in ONE tool call, and never stage before a gate.** The whole of the fix is to
+put `git add -- <paths>` and `git commit -F <msg> -- <paths>` in the same PowerShell invocation, which
+shrinks the window from fifteen minutes to milliseconds. If a gate has to run against staged content
+specifically - `scripts/comment_budget.py` defaults to `--cached` and is the case that pushed me into
+this - use `--range HEAD..HEAD` semantics or run it after the commit and amend only if it refuses.
+There is no version of this where the index sits populated across a long-running command.
+
+**Two things that make the window bigger than it looks.** The gates are not optional and they are
+genuinely slow, so the "just be quick about it" version of this advice does not survive contact with
+an 8m56s suite. And the failure is **silent in both directions**: `git add` warned me of nothing, and
+82's commit warned it of nothing either, because from git's point of view both sessions did something
+completely ordinary. The tell only appears if you re-check the staged set immediately before
+committing, which I did, and which is the single habit that turned this from a wrong commit I would
+have discovered days later into a wrong commit I found in the same minute. **Keep that re-check even
+after adopting the one-call rule**, because it costs one command and it is the only thing standing
+between you and a silent sweep.
+
+**And the same window runs the other way**, which I had not considered until I wrote the message to
+82: anything *they* leave staged gets swept into the next commit *I* make. This is not a rule about
+being a good citizen with my own index. It is a reason to treat a non-empty index I did not create as
+a hazard to report rather than to commit through.
+
+**The thing actually at risk is the RED STATE, not the subject line, and that is worth separating
+carefully because a peer session raised it and overstated it.** `bias-ledger-accumulator` read the
+sweep and concluded that "D456 has no red commit and nothing in history shows its test ever failed",
+on the reasoning that the tests and the two production files all landed in one commit. That is the
+right thing to worry about and it is checkable, so I checked it rather than accepting it:
+`git show --stat 975c346a` is five files, `ws_contract.json` plus three test files plus the probe
+field, and `git show 975c346a -- src/booksmart/websocket/serializers.py
+src/booksmart/websocket/history_api.py` returns **empty**. The red commit exists, it is in history,
+and it touches neither production file. Five arms were red in it, including the normalizer's
+key-presence arm, because the contract JSON that drives that arm shipped in the red commit too.
+
+**What the sweep DID cost is narrower and real: one guard's red is not in git.**
+`test_absorption_normalizer_carries_the_episode_close` was written mid-mutation-pass, to kill M7,
+so it was demonstrated red against the *mutant* rather than against the pre-fix code, and it then
+landed in the same commit as the line it pins. Its red state lives in a session transcript and
+nowhere else. That is the general shape of every mutation-driven guard and it is not caused by the
+sweep - the sweep only removed the chance to commit it separately - but the sweep is what made me
+look, and the honest record is that one of the arms guarding D456 cannot be shown to have ever
+failed by reading the repository.
+
+**The asymmetry the peer identified is the part I would not have seen, and it decides who carries
+this risk.** 82's own three files kept their evidence: its `chartSettings.ts` change is a deliberate
+stub and its commit message says so, so its five arms really were red in `1b1d2051`. The sweeping
+session keeps its red; the swept session is the one that can lose its own. And the swept session
+cannot notice, because being staged and mid-gate is exactly the window in which nobody is reading
+`git log`. **So the cost of leaving an index open is not symmetric between the two sessions, and it
+falls entirely on the one that was being careful enough to run the gates first.**
+
+Related: [[two-sessions-one-working-tree]], [[feedback-commit-and-push-each-task]],
+[[feedback-log-progress-for-resume]], [[feedback-tests-that-pin-the-defect]],
+[[mutating-an-uncommitted-fix]], [[feedback-no-claim-without-a-command]].
+
 **Why "I verified it" was true and useless.** I asked *does this stop episode rows*, and the answer
 was yes. I never asked *what else does this stop*, and the assignment line cannot answer that; only
 the definition site can, and it was fifty lines above the line I quoted. **A switch's scope lives
