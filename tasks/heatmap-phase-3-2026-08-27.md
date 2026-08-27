@@ -6,7 +6,7 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, step 3.2 closed.
+- **LAST UPDATED:** 2026-08-27, step 3.3a closed.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -24,11 +24,22 @@
   - `f9fe3f9f` **step 3.2 GREEN.** The per-slot generation, the refill, and D17's five parallel
     arrays. 66 passed across 8 files, typecheck clean, and eslint clean.
   - `f8e33a56` **step 3.2, arm 3 strengthened**, after a mutant survived it. See the step log.
-- **NEXT:** step 3.3a. Re-derive predicate: the texture is rebuilt from the CPU ring when the newest
-  column's `base_tick` leaves the middle 1024 rows of the 2048-row texture, per D17. Red first,
-  threshold 1024, then mutate the threshold to 2048. Read `docs/heatmap-poc-plan.md` at the 3.3
-  block before starting, because rev 2 wrote 3.3 as one step and rev 3 split it into a, b and c, and
-  only the split version is current. Command: `cd frontend; npx vitest run src/features/heatmap`.
+  - `a998cd99` step 3.2's step-log entry, with its five mutants. Pushed.
+  - `2b2ce436` **step 3.3a RED.** Five arms over the re-derive predicate, plus the S7 stub. All five
+    fail on their own assertions.
+  - `fdf03c79` **step 3.3a GREEN.** D17's trigger, strict at both ends, re-centring on rebuild. 71
+    passed across 9 files, `npm run typecheck` clean, and `npx eslint` clean.
+  - `72b1fa31` **step 3.3a, arms 2 to 4 rewritten against the literal**, because the plan's own
+    mutation could not reach them. See the step log.
+- **NEXT:** step 3.3b. `frontend/src/features/heatmap/engine/renderState.test.ts`, red first, on a
+  **stub GL context that records calls**, so the three states are told apart from each other rather
+  than each merely running. Three arms: `UNSEEDED` issues no `texSubImage2D` and paints the explicit
+  empty state; `UNCONFIRMED` uploads the column but takes a distinct treatment; a missing 50 ms grid
+  slot reads as a hole and paints a scar. The flag names are `bkh2.ts`'s exported constants,
+  `FLAG_UNSEEDED`, `FLAG_UNCONFIRMED`, `FLAG_SUSPECT` and `FLAG_DIVERGED`, so the render rule reads
+  the same bit the sampler set. Mutation: collapse `UNCONFIRMED` into the normal path and its arm
+  dies. Read `docs/heatmap-poc-plan.md:2946-2956` first. Command:
+  `cd frontend; npx vitest run src/features/heatmap`.
 - **DECIDED:**
   - The plan at `docs/heatmap-poc-plan.md:2857-3061` is the authority for every step. Read it there
     rather than from this file, which is a progress log and not a second specification.
@@ -195,3 +206,58 @@ clean; `npx eslint src/features/heatmap` clean.
 fields per slot in parallel typed arrays and not a header object, so the ring cannot rebuild a full
 `Bkh2Header` and should not pretend to. Which of the two shapes the renderer wants is 3.3c's call,
 made where the caller exists.
+
+### Step 3.3a: the trigger, and an arm that moved with the mutant
+
+`base_tick = mid_tick - 512` is recomputed every column, so the band a column covers walks with
+price. The texture is deliberately double a column's height and the whole of that extra height is
+walking room: a column at offset 0 fills the bottom half of the texture, one at offset 1024 fills the
+top half, and anywhere between the two `mapColumnIntoScratch` places it whole. Outside that band part
+of it would be clipped, so the texture is rebuilt from the CPU ring and re-centred on the column that
+left. `docs/heatmap-poc-plan.md:3036` gives the same number from the other side: 512 ticks of room in
+each direction is 128 NQ points.
+
+Both comparisons are strict, because both ends are positions the column still renders whole from and
+a rebuild is 19.7 MB. A rebuild re-centres rather than resuming against a reference the column has
+already left, which is what the plan's fourth arm means by resetting the departure reference.
+
+A fifth arm goes beyond the four the plan names. All four walk upwards, and price falls as readily as
+it rises, so without it the entire `offset < 0` half of the predicate is unpinned. M3 and M4 below
+are killed by that arm alone.
+
+🔴 **The plan's own mutation could not reach the arm the plan wrote it for, and the first pass proved
+it.** Step 3.3a exists for one mutant: move the threshold from 1024 to 2048, the value a reader
+guesses from the texture height, and watch the one-row-past arm die. It did not die. The arm was
+written as `DRIFT_BUDGET + 1`, so it **moved with the constant the mutant changed** and asked about
+offset 2049 against a budget of 2048. The mutant was still caught, but only by arm 2's assertion on
+the constant's value, and that is weaker than what the plan asked for: delete that one line and a
+threshold of 2048 ships with every behavioural arm green, which stops the trigger firing at all on a
+live feed. The boundary arms now use the literals 1024 and 1025, with one assertion left on the
+constant so the symbol and the literal cannot drift apart. Committed on its own at `72b1fa31`, and
+the whole set was re-run afterwards rather than only the mutant that moved.
+
+| mutant | predicted | arms that died | verdict |
+|---|---|---|---|
+| M1: the threshold guessed from the texture height (the plan's) | arm 2 alone, on a value assertion | **2, then 2, 3, and 4** | KILLED, weakly then on behaviour |
+| M2: the upper comparison made inclusive | 2 and 4 | **2 alone** | KILLED |
+| M3: the lower comparison made inclusive | arm 5 alone | 5 | KILLED |
+| M4: the lower guard dropped | arm 5 alone | 5 | KILLED |
+| M5: the upper guard dropped | 3 and 4 | 3, 4 | KILLED |
+| M6: the rebuild does not re-centre | arm 4 alone | 4 | KILLED |
+| M7: the rebuild re-centres by the whole budget | arm 4 alone | 4 | KILLED |
+
+M2's prediction was wrong and the outcome was right, which is worth recording rather than quietly
+correcting. Arm 4 does not place a column on the boundary at all: after the rebuild the column sits
+at offset 512, so nothing in that arm can see a strict comparison become inclusive. Arm 2 is the only
+arm that touches the upper boundary, and it is the only one that can be.
+
+🔑 **What M1 teaches, and it is step 3.2's M5 lesson with the blame moved one place along.** There the
+arm was written from half of the plan's sentence. Here the arm was written correctly and still could
+not fail, because it was expressed in terms of a symbol the mutant owns. A test that reads
+`THRESHOLD + 1` is a tautology against any mutation of `THRESHOLD`: it always asks about the row after
+whatever the threshold currently is, which is exactly the question that cannot distinguish a right
+threshold from a wrong one. Where a constant is the subject of the mutation, the arm has to name the
+number.
+
+**Verified:** `npx vitest run src/features/heatmap` 71 passed across 9 files; `npm run typecheck`
+clean; `npx eslint src/features/heatmap/engine` clean.
