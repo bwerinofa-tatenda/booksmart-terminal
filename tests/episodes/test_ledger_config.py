@@ -471,17 +471,3 @@ def test_main_subscribes_the_emission_service_to_the_bus():
         and ast.unparse(node.func.value) == "emission_service"
     ]
     assert subscribed == ["emission_service.subscribe(event_bus)"]
-
-
-def test_no_shipped_template_carries_an_episodes_block():
-    """The deploy-ordering guard, as a test rather than as a comment.
-
-    `config/templates/` is a live bind mount and `load_template` hard-errors on
-    an unknown section, so a block committed here before the parser is deployed
-    crash-loops the running image. This arm fails the moment someone adds one.
-    Delete it in the commit that adds the blocks, after the parser is live.
-    """
-    from booksmart.products.templates import TEMPLATES_DIR
-
-    for path in sorted(TEMPLATES_DIR.glob("*.yaml")):
-        assert "\nepisodes:" not in path.read_text(encoding="utf-8"), path.name

@@ -146,3 +146,6 @@ ai:
     options: skills/gc/options_flow.md
   brief_title: "GOLD MARKET BRIEF"        # telegram/formatters.py:1063
   daily_brief_title: "GOLD DAILY BRIEF"   # main.py:2387
+
+episodes:                          # P7.4a bias-ledger breaker (D439, DE-24)
+  emission_enabled: true           # ARMED for GC. threshold stays the 0.60 default
