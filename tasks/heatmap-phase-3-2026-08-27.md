@@ -6,7 +6,7 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, step 3.4 closed on both halves and mutated, step 3.5 open.
+- **LAST UPDATED:** 2026-08-27, step 3.5 closed on both halves and mutated, step 3.6 open.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -63,18 +63,30 @@
   - `105c403c` **step 3.4 GREEN.** The default creates and never looks. 87 passed across 12 files,
     typecheck rc=0, eslint rc=0. Five mutants, all killed, each arm killed by a mutant that kills it
     alone.
-  - step 3.4's step-log entry, with its five mutants. This commit.
-- **NEXT:** step 3.5, the dev-only route that renders the engine.
-  ⚠️ **Half of this step is already done and the done half is the OPPOSITE of what the step text
-  says**, amended under D357 and D362: the `HEAT_COLUMN` subscription moved into Phase 2 and went
-  **into** `frontend/src/services/ws/topics.ts` as `HEAT_TOPIC`, read by both `replaceTopics` call
-  sites. The `sections.ts` half stands: a dev-only route has no place in the section matrix. **What
-  3.5 still owes is the renderer and nothing else**, which is mounting `HeatmapEngine` on that route
-  and draining `heatMailboxes` for the active product. 🔑 **The route must pass `?heat=1`** or it
-  renders an empty canvas and reads as a codec fault, because the subscription is off by default.
-  Read `docs/heatmap-poc-plan.md:2974-3006` first.
+  - `fb6170ec` step 3.4's step-log entry, with its five mutants. Pushed.
+  - `f7b09df5` **step 3.5 RED.** Five arms over the mount, with the page as an S7 stub returning
+    null. All five fail on their own assertions; the route is registered in the same commit so that
+    arm 1 fails because the page is empty and not because nothing matched.
+  - `d3c8d17d` **step 3.5 GREEN.** The page adopts the canvas the engine made, drains for the active
+    product on a rAF loop, and disposes on unmount. Full suite 156 files and 1,695 tests. Seven
+    mutants, all killed, and every one of the five arms is killed by a mutant that kills it alone.
+  - step 3.5's step-log entry, with its seven mutants. This commit.
+- **NEXT:** step 3.6, the Playwright gate, red first.
+  `frontend/scripts/headless-heatmap.mjs` plus the npm script `"headless:heatmap": "node
+  scripts/headless-heatmap.mjs"`, following the `headless-p3.mjs` / `headless:p3` convention. It
+  loads the dev route, feeds a recorded fixture stream, and asserts a non-blank canvas, zero
+  `getError()` results, and that an injected 5-column gap produces the expected scar. 🔑 **Feed at
+  least 2,401 columns**, so the scar assertion runs after the ring has wrapped rather than on a
+  fresh engine where D17's initial fill is intact. Read `docs/heatmap-poc-plan.md:3008-3020` first.
+  ⚠️ **The gate cannot get columns the way the browser does.** Every `headless-*.mjs` here runs the
+  dev server with `VITE_USE_MOCK=true`, and that branch of `DataSourceProvider` builds a
+  `MockDataSource` which wires no `onHeatFrame`, so `heatMailboxes` is never filled. 3.6 has to
+  inject frames itself. The house pattern for that is the `window.__overlayProbe` dev hook at
+  `frontend/src/features/chart/useOverlayData.ts:715-741`, which is guarded by `import.meta.env.DEV`
+  and deleted on teardown; the hook 3.6 needs is one that hands `heatMailboxes.accept` to the page
+  context, and it is 3.6's to add with its own arm.
   Verify: `npm run typecheck`, `npx vitest run`, `npm run check:no-legacy-client`.
-  ⚠️ **Never `npm run build` on this tree**, at 3.5 or at any later step: `frontend/dist` is
+  ⚠️ **Never `npm run build` on this tree**, at 3.6 or at any later step: `frontend/dist` is
   bind-mounted into the live caddy container on the public TLS edge and vite's default `outDir` is
   that mount, so a verification build publishes an unfinished dev route to the public edge. ⚠️ And
   `npx tsc --noEmit` is not a typecheck here: it compiles zero files and passes on any tree at all
@@ -84,6 +96,23 @@
     rather than from this file, which is a progress log and not a second specification.
   - Red before green is binding: the failing test is committed on its own, first, then the code.
   - Every guard gets a mutation, applied, killed, reverted, and reported.
+  - **The dev route nests INSIDE `<Route element={<App />}>`, next to `/dev/kitchen-sink`, and not
+    beside `/dev/golden`.** The two harness routes that sit outside the shell are deterministic and
+    need no feed. This one needs both providers the shell mounts: `DataSourceProvider` is what wires
+    `onHeatFrame` into `heatMailboxes`, and `ProductProvider` is what arms `HEAT_COLUMN` off
+    `?heat=1` and resolves the active product. Outside `<App />` the page would render a permanently
+    empty canvas.
+  - **The route stays `/dev/heatmap` with no product segment.** `useProduct().active` is
+    product-correct by construction, and on a path naming no product it resolves to the default,
+    which is the POC's product. A `:product` segment is a parameter nothing asks for today, and
+    adding one later is one route line.
+  - **The page says so when it is not subscribed.** Without the notice, a load without `?heat=1`
+    renders an empty canvas, which the plan itself names as reading like a codec fault. Three lines
+    convert a misdiagnosis into a sentence, and they give 3.6 a negative control.
+  - **The column readout is written to the DOM node inside the tick, not through React state.** A
+    state update per column would re-render the shell twenty times a second, which is the exact
+    coupling `heatMailboxes` exists to break, so putting the readout on React state would undo the
+    reason the mailbox is there.
 - **OPEN:**
   - **Step 3.7's live arm is not mine and no instruction can make it mine.** It needs Caddy's
     internal CA trusted on this host and then the WebSocket passphrase typed into a browser field.
@@ -466,3 +495,55 @@ made a mutant look better covered than it is. A kill by crash is not a kill by a
 Green run `npx vitest run src/features/heatmap` 87 passed across 12 files; typecheck rc=0;
 `npx eslint src` rc=0; mutation 5 of 5 killed; the full frontend suite 155 files and 1690 tests all
 passing; `npm run check:no-legacy-client` clean.
+
+### Step 3.5: the mount, and the arm the route cannot reach
+
+The red state here is an S7 stub rather than a mutant, because the page is genuinely new: it returns
+`null`, which is the wrong answer, and all five arms fail on their own assertions against it. 🔑 **The
+route is registered in the RED commit, deliberately.** With it absent, arm 1 would have failed
+because nothing matched, and "the route is missing" and "the page is empty" are different defects
+that produce the same error text. Registering it first makes the red run say which one it is, and
+the red output settled it: the shell rendered with no heatmap host, so the path resolved and the
+page was empty.
+
+📌 **The route nests inside `<App />`.** `/dev/golden` and `/dev/tape-perf` sit outside the shell
+because they are deterministic and need no feed. This one needs both providers the shell mounts:
+`DataSourceProvider` is what wires `onHeatFrame` into `heatMailboxes`, and `ProductProvider` is what
+arms `HEAT_COLUMN` off `?heat=1` and resolves the active product. Outside the shell the page would
+render a permanently empty canvas and there would be nothing to draw at 3.6 or 3.7.
+
+⚠️ **Arm 3 is the one no other arm can reach, and it is the reason the page is tested twice over.**
+`/dev/heatmap` names no product, so it resolves to the default, so a drain hardcoded to `'gc'` passes
+every arm that goes through the real route. Only an injected `ProductContext` can see it. That is
+step 3.3a's lesson in a new place: an arm expressed in terms of the same value the mutant would
+substitute is blind to the mutant. Arm 1 therefore routes the real `AppRoutes` and the other four
+render the page under a context, which is the split that makes the file able to fail.
+
+| mutant | predicted | arms that died | verdict |
+|---|---|---|---|
+| M1: the drain hardcoded to the default product | 3 | 3 | KILLED |
+| M2: the mailbox drained but never ingested | 2 | 2 | KILLED |
+| M3: the engine not disposed on unmount | 4 | 4 | KILLED |
+| M4: the pending frame not cancelled on unmount | 5 | 5 | KILLED |
+| M5: the engine's canvas never attached to the host | 1 | 1 | KILLED |
+| M6: the loop drained once at mount and never re-armed | 2, 5 | 2, 5 | KILLED |
+| M7: the heatmap registered in the section matrix | 1 | 1 | KILLED |
+
+Every prediction was exact, and **all five arms are killed by a mutant that kills them alone**, which
+is the property that says each arm carries weight rather than the page being pinned five ways. M6 is
+the sweep over the two arms that need a second frame. M7 is the only one that lands on another file:
+arm 1's absence half is D19, which the page cannot break, so without a mutant in `sections.ts` that
+assertion would never have been shown to fail.
+
+📌 **The earlier sets were NOT re-run, and that is a decision rather than an omission.** The new-guard
+rule fires when a module a set reads gains public surface. Nothing under `engine/` moved at 3.5: the
+step added a page, a test and three lines of routing, and step 3.4's harness runs
+`heatmapLayout.contract.test.ts` against an unchanged `HeatmapEngine.ts`.
+
+⚠️ **What 3.6 inherits, and it is not obvious from the step text: the headless gate cannot get
+columns the way the browser does.** Every `headless-*.mjs` here starts the dev server with
+`VITE_USE_MOCK=true`, and that branch of `DataSourceProvider` builds a `MockDataSource` which wires
+no `onHeatFrame`, so `heatMailboxes` stays empty however long the gate waits. The fixture stream 3.6
+feeds has to be injected into the page, and the house pattern for that is the `window.__overlayProbe`
+dev hook in `useOverlayData.ts`, guarded by `import.meta.env.DEV` and deleted on teardown. It is not
+built here, because 3.6 is what defines the shape it needs.
