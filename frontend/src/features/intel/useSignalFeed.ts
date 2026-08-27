@@ -35,7 +35,7 @@ const SIGNAL_LIMIT = 20; // cap the get_signal fan-out for the newest session
 /** A card belongs to the active product when its instrument matches the product root
  *  (full contract "GCQ6" and the bare root "GC" both start with "GC"). A null root (pre-
  *  HELLO) or a card with no instrument can't be scoped → kept. Heuristic — see FLAG. */
-function belongsToProduct(cardInstrument: string, root: string | null): boolean {
+export function belongsToProduct(cardInstrument: string, root: string | null): boolean {
   if (root === null || root === '' || cardInstrument === '') return true;
   return cardInstrument === root || cardInstrument.startsWith(root);
 }

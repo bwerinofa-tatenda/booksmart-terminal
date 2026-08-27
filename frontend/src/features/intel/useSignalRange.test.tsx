@@ -9,7 +9,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { DataSourceContext } from '../../app/dataSourceContext';
 import type { ConnectionSnapshot, DataSource } from '../../services/datasource/DataSource';
-import { createFakeDataSource, type FakeDataSource } from '../../test/shellHarness';
+import { createFakeDataSource, type FakeDataSource, type ReplyFn } from '../../test/shellHarness';
 import { type TimeContext } from '../../components/RangePicker';
 import { RANGE_CARD_CAP, useSignalRange } from './useSignalRange';
 
@@ -42,7 +42,7 @@ function primeSessions(ds: FakeDataSource, sessions: SessionStub[]): void {
     'list_signal_sessions',
     sessions.map((s) => ({ session: s.session, count: s.signals.length, latest: ISO(s.latest) })),
   );
-  ds.setReply('list_signals', (params) => {
+  const listSignals: ReplyFn = (params) => {
     const spec = sessions.find((s) => s.session === params?.session);
     if (!spec) return [];
     return spec.signals.map((ts, i) => ({
@@ -53,8 +53,9 @@ function primeSessions(ds: FakeDataSource, sessions: SessionStub[]): void {
       confidence: 0.5,
       timestamp: ISO(ts),
     }));
-  });
-  ds.setReply('get_signal', (params) => {
+  };
+  ds.setReply('list_signals', listSignals);
+  const getSignal: ReplyFn = (params) => {
     const code = String(params?.code ?? '');
     const spec = sessions.find((s) => code.startsWith(`${s.session}#`));
     const idx = Number(code.split('#')[1]);
@@ -70,7 +71,8 @@ function primeSessions(ds: FakeDataSource, sessions: SessionStub[]): void {
       stop_loss: 2390,
       status: 'ACTIVE',
     };
-  });
+  };
+  ds.setReply('get_signal', getSignal);
 }
 
 const callsTo = (ds: FakeDataSource, action: string) => ds.requests.filter((r) => r.action === action);
