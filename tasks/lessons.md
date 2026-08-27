@@ -6862,3 +6862,44 @@ four files from two sessions between the commit and the push, and three of them 
 
 Related: [[feedback-commit-and-push-each-task]], [[feedback-never-copy-env-files]],
 [[feedback-no-claim-without-a-command]].
+
+---
+
+## 2026-08-27 - The file-count tell fired on `docs/work-inventory.md` a fourth time, with the rule already written, and I still read past it
+
+I wrote a `D444` row into `docs/work-inventory.md` and committed path-scoped as `git commit -F msg
+-- docs/work-inventory.md tasks/signal-redesign-implementation-plan-2026-08-22.md`. Git printed
+**`1 file changed`** against two named paths and exited 0. The peer session had already taken the row
+in `91aa14cf refactor(scripts): point six probe docstrings at their records`, which path-scoped ten
+paths and swept my uncommitted line in with them. The row is in history and its content is correct;
+what is wrong is that `git log -- docs/work-inventory.md` attributes it to a commit about probe
+docstrings, so a later bisect for D444 reads the wrong message and the wrong session.
+
+🔴 **Nothing here is new, and that is the entry.** [[two-sessions-one-working-tree]] already carries
+this exact shape on this exact file from 2026-08-22, twice, including the fix: *"NAME N PATHS, READ
+THE FILE COUNT ... N named, N-k changed, and k is exactly what someone else already took."* I did not
+read it. I found the sweep by chasing why `git status` came back clean, which is the long way round to
+a fact that had printed itself one command earlier.
+
+🔑 **Why a written-down tell still gets missed, and it generalises past git: it prints inside a
+SUCCESS message.** `1 file changed, 19 insertions(+)` is the shape of a commit that worked. Nothing
+about it asks to be read, exit is 0, and the tree is clean afterwards, so every instinct that would
+catch a failure is pointed the wrong way. A tell that only appears in failure output gets read; one
+embedded in success output has to be checked deliberately or not at all.
+
+⚠️ **And `docs/work-inventory.md` is not one shared file among many, it is a GUARANTEED collision.**
+`AGENTS.md` makes it the single allocator for every `Dnnn` and forbids a second allocator, so both
+sessions are structurally required to write it. Four of the recorded sweeps are on this one path.
+
+**How to apply, and it is not "commit faster":**
+
+1. **Allocate the number, write the row, and commit it in ONE turn with nothing in between.**
+   `AGENTS.md` already asks for this to shrink the number race. This is the second reason and the
+   stronger one: the race is over the commit, not only over the number.
+2. **Read the file count against the paths you named, in the same breath as reading exit 0.** Fewer
+   files than paths means someone took your work; `git log -1 -- <path>` then names who.
+3. **Do not fix it by rewriting history.** The row is committed and correct, and a rebase on a tree
+   two other sessions are working in costs far more than a wrong subject line. Record where it
+   actually landed, which is what this entry is.
+
+Related: [[two-sessions-one-working-tree]], [[feedback-commit-and-push-each-task]].
