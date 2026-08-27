@@ -1,29 +1,17 @@
-"""Mechanical directive synthesizer (Plan 3 Commit A) — PURE and TOTAL.
+"""Mechanical directive synthesizer: PURE and TOTAL.
 
-Replaces the BRAIN brief LLM call on the specialist-fused bias cycle with pure,
-deterministic code. Given the distilled panel/fusion/ctx/ladder state
-(``SynthInputs``), product constants (``SynthParams``) and the incoming squeeze
-carry (``SqueezeCarry | None``), ``synthesize_directive`` produces a
-``MechDirective`` carrying every ``<brief_directive>`` field, the templated human
-digest, and the exact directive-block text.
+Replaces the BRAIN brief LLM call on the specialist-fused bias cycle. From
+``SynthInputs``, ``SynthParams`` and the incoming ``SqueezeCarry | None``,
+``synthesize_directive`` produces a ``MechDirective`` carrying every
+``<brief_directive>`` field, the templated digest and the directive block.
 
-The mechanization is the locked build sheet ``tasks/mech-directive-build-sheet.md``
-§1.1–§1.8 (design authority — this module makes ZERO design decisions). The
-doctrine it mechanizes lives verbatim in ``skills/gc/market_macro.md``:
-
-  * §1.2 conflict rules R1–R8 (market_macro.md:123-142)
-  * §1.3 regime selection cascade (market_macro.md:791-819)
-  * §1.4 conviction tiers + R5/R7 modifiers (market_macro.md:112-121)
-  * §1.5 primary_p + alternatives (market_macro.md:331-350)
-  * §1.6 invalidation/activation Contract-2 tokens (market_macro.md:209-274)
-  * §1.7 squeeze_watch (market_macro.md:250-255)
-  * §1.8 templated digest (five sections)
-
-TOTALITY CONTRACT: any None / missing input degrades per the tables and NEVER
-raises. The rendered block round-trips through
-``booksmart.signals.bias_tracker.parse_brief_directive`` (malformed=False).
-
+Any None or missing input degrades per the tables and NEVER raises, and the
+rendered block round-trips through
+``booksmart.signals.bias_tracker.parse_brief_directive`` with malformed=False.
 This module imports NOTHING from ``booksmart.ai.orchestrator`` (gate-enforced).
+
+Design authority is tasks/mech-directive-build-sheet.md §1.1 to §1.8, which
+makes every decision here; the doctrine it mechanizes is skills/gc/market_macro.md.
 """
 
 from __future__ import annotations
@@ -46,10 +34,9 @@ _EVIDENCE_ORDER = (
     "large_trades",
     "volume_profile",
 )
-# §1.8 DIM-KEY labels for KEY EVIDENCE. The sheet's DIM-KEY map (via fusion
-# dim_votes) covers only the four non-flow dims below; "FLOW-SVI" / "FLOW-DELTA"
-# are implementer-chosen labels for the collapsed flow duo, pending a
-# planning-session blessing (flagged for a future byte-auditor — no behavior).
+# §1.8 DIM-KEY labels. The sheet's map covers only the four non-flow dims; the
+# "FLOW-SVI" / "FLOW-DELTA" pair naming the collapsed flow duo is
+# implementer-chosen and awaits a planning blessing. No behaviour either way.
 _EVIDENCE_LABEL = {
     "svi": "FLOW-SVI",
     "cumulative_delta": "FLOW-DELTA",
@@ -59,24 +46,9 @@ _EVIDENCE_LABEL = {
     "volume_profile": "VOLUME-PROFILE",
 }
 
-# ── M3 — the KEY EVIDENCE sentences (operator ruling 2026-07-25, option A) ──
-# Before M3 the five dimension one-liners were the ONE section of the digest that
-# was not templated: `findings[key].one_line` spliced raw specialist LLM prose
-# into an otherwise mechanical brief. These tables replace it.
-#
-# Keyed on (specialist_key, STATE) over the FULL contract enum, not over the
-# states observed in production. Four members — svi TRENDING_LONG/TRENDING_SHORT/
-# ABSORBING and large_trades CLIMAX — are reachable but had never occurred as of
-# 2026-07-26, so a table derived from `staging_specialist_findings` would have
-# been complete right up until the first time one fired on the enforce path.
-#
-# `{bias}` and `{traj}` interpolate the finding's OWN bias/trajectory. They are
-# not decoration: sampling live rows shows STATE alone loses direction (the same
-# liquidity BREAKOUT reads bullish in one session and bearish in the next) and
-# loses momentum ("weakened", "strengthening", "fading"). Both fields belong to
-# the dimension being described, so this stays single-dimension. Cross-dimension
-# synthesis is NOT added here and must not be — `ai/specialists/fusion.py` owns
-# it and emits the `[CONFLICT Rn]` lines below.
+# M3, operator ruling 2026-07-25 option A: these tables replace the raw specialist
+# prose that used to splice into KEY EVIDENCE. Keyed on the CONTRACT enum, and
+# {bias}/{traj} interpolate; both reasons are M3 notes 1 and 2 in work-inventory.
 _BIAS_WORD = {"LONG": "long", "SHORT": "short", "NEUTRAL": "neutral"}
 _TRAJ_WORD = {
     "STRENGTHENING": "strengthening",
@@ -153,13 +125,9 @@ _EVIDENCE_SENTENCE: dict[tuple[str, str], str] = {
     ("large_trades", "NEUTRAL"): (
         "No qualifying large prints, so this dimension carries no directional signal."
     ),
-    # options — deliberately NOT phrased as "dealer gamma is short/long". The STATE
-    # enum here is the same CONTINUATION/REVERSAL/BALANCE triple volume_profile
-    # uses; it does not carry the gamma sign. Live samples happen to line up
-    # (CONTINUATION with short-gamma, REVERSAL with long-gamma) but the contract
-    # does not guarantee it, and asserting an unguaranteed mechanism is exactly the
-    # false confidence the M3 ruling warns about. The walls themselves already
-    # reach the reader through KEY LEVELS & TRIGGERS.
+    # options: deliberately NOT phrased as a gamma sign. This STATE enum is the
+    # CONTINUATION/REVERSAL/BALANCE triple volume_profile uses and does not carry
+    # one; live samples line up but the contract does not (M3 note 4).
     ("options", "CONTINUATION"): (
         "Options positioning favours continuation of the move; bias reads {bias}."
     ),
@@ -405,10 +373,9 @@ def synthesize_directive(
     svi = findings.get("svi")
     delta = findings.get("cumulative_delta")
     liq = findings.get("liquidity")
-    # No `options` local: alone among the six dimensions, options reaches synthesis
-    # PRE-DERIVED as `inputs.options_regime` (SynthInputs, MOMENTUM/MEAN_REVERSION/
-    # None), which is what the archetype-D gate and R5 read. Absence is encoded as
-    # None there, so `findings["options"]` carries nothing the rules need.
+    # No `options` local: alone among the six dimensions it reaches synthesis
+    # PRE-DERIVED as `inputs.options_regime`, which is what the archetype-D gate
+    # and R5 read, so `findings["options"]` carries nothing the rules need.
     large = findings.get("large_trades")
     vp = findings.get("volume_profile")
 
@@ -451,21 +418,9 @@ def synthesize_directive(
         dominant == "SHORT" and pt in _TREND_UP
     )
 
-    # F1 lets a SINGLE directional flow leg carry a COHERENT vote beside a silent
-    # sibling. That vote puts a direction on the board, and ``dominant_side`` is the
-    # precondition of the reversal gate below - which SUSPENDS R3 and R8, the
-    # stand-aside rules, at :616 and :637. Gate 2 blocker A1-5: a lone leg was enough
-    # to turn an R3 WAIT into an emitting REVERSAL.
-    #
-    # The fix is here rather than in fusion's counter-state set because that set is
-    # flow-leg-only, and ``rev_count`` above draws on two sources that are not flow
-    # legs at all. No membership change could reach them.
-    #
-    # It is narrow on purpose, and both halves are load-bearing. A vote two legs
-    # agree on was COHERENT before F1 as well, so it is untouched. A lone-leg vote
-    # whose side survives without it - other dimensions already point that way - was
-    # dominant before F1 as well, so it is untouched too. What is refused is a
-    # reversal candidacy that exists ONLY because F1 admitted one leg's vote.
+    # F1 lets a lone directional flow leg make ``dominant_side`` directional, which
+    # is the precondition of the reversal gate that SUSPENDS R3 and R8. Both halves
+    # of the guard are load-bearing. Blocker A1-5 and the three rejected shapes: D258.
     flow_carriers = sum(
         1
         for f in (svi, delta)
@@ -580,10 +535,9 @@ def synthesize_directive(
         elif pw is None and cw is not None:
             nearer = "call"
         elif cw is not None and pw is not None:
-            # Equidistant-wall tie (operator ruling 2026-07-17, R5_TIE_RESOLUTION
-            # in the sheet): at the exact midpoint there IS no nearer wall — the
-            # rule's premise (flow fighting the pin gradient toward the nearer
-            # wall) is undefined — so R5 fires for NEITHER direction.
+            # Equidistant-wall tie: at the exact midpoint there is no nearer
+            # wall, so R5's premise is undefined and it fires for NEITHER
+            # direction (R5_TIE_RESOLUTION in the sheet, operator 2026-07-17).
             d_put, d_call = abs(pw - price), abs(cw - price)
             if d_put < d_call:
                 nearer = "put"
@@ -594,15 +548,9 @@ def synthesize_directive(
         elif inputs.flow_direction == "SHORT" and nearer == "call":
             r5 = True
 
-    # R6 chop / no-trend.
-    #
-    # Clause 1 measures chop directly, so it vetoes whatever the trend says.
-    # Clause 2 infers it from position, and position alone is the signature of
-    # rotation only while nothing else says the market is going somewhere. A
-    # labelled 1h or 30m trend says exactly that, which makes the clause's own
-    # second premise false, so F2 stands it down when ``pt`` is set. R6 is
-    # WAIT-class rather than a downgrade, so before F2 a move beginning from the
-    # middle of value was refused outright at the one moment it was worth taking.
+    # R6 chop / no-trend. Clause 1 measures chop directly and is NOT exempted;
+    # clause 2 infers it from position, whose own premise a labelled trend
+    # falsifies, so F2 stands only that arm down (fix-plan-2026-08-20, D326).
     r6 = _fstate(svi) == "CHOPPY"
     if (
         not r6
@@ -637,22 +585,9 @@ def synthesize_directive(
     ):
         r8_raw = True
 
-    # F7. The CONTINUATION clause above is the escape R8 was designed with, and
-    # it is dead: classify_volume_profile has no non-DEFER path, a DEFER is
-    # degraded, and _fstate returns None for a degraded finding, so the vp state
-    # is never CONTINUATION on a live read. R8 is WAIT-class, so with no escape
-    # it refuses every trend that carries out of value, at the one moment the
-    # move is worth taking. Same failure F2 fixed one rule earlier in R6.
-    #
-    # The trend supplies the escape instead, PAIRED to the side price left value
-    # on: a falling trend explains a move below value and says nothing about one
-    # above it. Non-opposition is deliberately not enough here, unlike the
-    # continuation branch in _select_regime, because the whole of R8 is that
-    # price has gone too far - only a trend running the same way makes that
-    # ordinary, and an absent label must leave the veto standing.
-    #
-    # r8_raw itself is left alone so the reversal-candidate suspension below
-    # still sees the raw condition and reports it.
+    # F7: the CONTINUATION escape above is dead, so R8 refused every trend that
+    # carries out of value. The trend supplies the escape instead, PAIRED to the
+    # side price left value on. r8_raw is left raw for the suspension below. D332.
     r8_trend_carries = r8_raw and (
         (price > vah and pt in _TREND_UP) or (price < val and pt in _TREND_DOWN)
     )
@@ -879,24 +814,9 @@ def _select_regime(
         if dominant == "LONG" and pt in _TREND_DOWN and rev_count >= 1:
             return "REVERSAL_BOTTOM"
 
-    # 2. continuation (R7 blocks CONTINUATION_* per §1.2 R7).
-    #
-    # The trend terms are the price vote, and F2 added them. Every other
-    # condition here is a flow term, so before F2 a COHERENT short flow under a
-    # rising hourly trend returned CONTINUATION_DOWN and put a SHORT bias on the
-    # card with nothing in the branch able to see the price disagreeing. The
-    # reversal branch above does read ``pt``, but only for a candidate, which
-    # needs rev_count >= 1, so a flow-only disagreement reaches neither.
-    #
-    # Refusing is not the same as taking the other side. The cascade falls
-    # through to coiling and then BALANCE, whose bias is NEUTRAL and whose
-    # conviction is therefore WAIT, so this stands the system aside rather than
-    # flipping it to a direction no flow leg voted for.
-    #
-    # The test is non-opposition rather than agreement, and the difference only
-    # shows where ``pt`` is None. Both trend inputs are optional, so requiring
-    # agreement would retire continuation entirely wherever the labels are
-    # absent, which is a far larger change than this one.
+    # 2. continuation (R7 blocks CONTINUATION_* per §1.2 R7). The trend terms are
+    # the price vote and F2 added them; refusing falls through to BALANCE rather
+    # than flipping side. Non-opposition, not agreement: fix-plan-2026-08-20, D326.
     if not r7:
         if (
             dominant == "LONG"
