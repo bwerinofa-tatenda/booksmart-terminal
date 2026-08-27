@@ -6,9 +6,11 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, the D440 remedy is RED and committed. The two arms that pin the
-  upload shape fail on the count and on the shape; the green half, the texture orientation swap, is
-  next. 3.7's live arm stays handed back.
+- **LAST UPDATED:** 2026-08-27, D440 is GREEN: mutation-tested, benchmarked, and recorded. The remedy
+  works and roughly halves the forced re-derive, and **S4 still FAILS**, at about 34 ms at the median
+  against a 33 ms bar. The upload half is now within about 10% of the hardware floor for those bytes,
+  so the only lever left is D17's texture geometry, which is a recorded decision with a live trade
+  inside it and is NOT taken unilaterally. 3.7's live arm stays handed back.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -98,7 +100,38 @@
     `yoffset 2, width TEX_ROWS`. The other 99 tests pass, typecheck rc=0, eslint rc=0.
     `ColumnStaging` gains `book` as an S7 stub, allocated and unused, so the arms fail on their
     assertions and not on compilation.
-- **NEXT:** **D440 GREEN, the texture orientation swap, and all four edits land in ONE commit**
+  - `04389788` D440's green plan written into this log, so the four-edit commit is resumable.
+  - `b139b260` **D440 GREEN.** The book texture is 2048 by 2400, the shader fetches `ivec2(row, col)`,
+    `renderState.ts` is a pure decision touching no GL, and `uploadRange.ts` stages into a heap mirror
+    and issues one `texSubImage2D` for the range. Seven files, 304 lines added, 196 removed.
+    1,705 tests across 157 files, typecheck rc=0, eslint rc=0, `check:no-legacy-client` clean, and
+    the headless GPU gate green on all eight assertions with `getError` zero. **14 mutants, 2 survived, both
+    harness defects, both fixed and re-killed.** Bench: the forced re-derive falls from 60.90 ms to
+    about 34 ms at the median, so **S4 still FAILS by about 6 ms rather than by 28**. The step log
+    carries all three runs, and **D440's row is corrected**, since it was written before the
+    measurement and had claimed the swap takes S4 to a pass.
+- **NEXT:** **Step 3.8, the phase gate, and it is a verification step with no code in it.** Nothing
+  in phase 3 is left unimplemented; what is left is proving the tree is clean and deciding what to do
+  about S4.
+  1. Run the full gate and paste each result: `PYTHONPATH=src python -m pytest tests -q`,
+     `python -m ruff check --no-cache src scripts tests`, then in `frontend/`, `npx vitest run`,
+     `npm run typecheck`, `npm run check:no-legacy-client`, `npm run headless:heatmap`. The Python
+     half is run because two peer sessions share this tree, not because phase 3 touches `src/`.
+     `dotnet test services/rithmic-bridge` needs the SDK image and is not reached by any phase-3
+     change, so it is only run if the gate is being taken as a whole-repo close.
+  2. **The reviewer dispatch is NOT taken unilaterally.** The plan asks for `opus-phase-reviewer` at
+     `effort: "max"` on the phase, and this session carries a standing instruction not to call the
+     Agent tool unless the operator asks. Those conflict, so the dispatch waits on one word from the
+     operator rather than being resolved in my favour. If it is authorised, log it in the turn it
+     happens with the four facts a resume cannot re-derive: report path, the commit being read,
+     the scope given, and the one `ls` that shows whether anything was left behind.
+  3. **S4's verdict is the operator's, and the options are already measured.** Accept the POC with S4
+     failed and the re-derive halved; or change D17's geometry, which trades re-derive cost against
+     re-derive frequency; or move the staging off the main thread, which is the only untouched 16.6 ms
+     and is a redesign rather than a fix. Nothing here should be started before that call.
+- **SUPERSEDED, kept because the resume depended on it:** the four-edit green plan below is done and
+  landed as `b139b260`.
+  **D440 GREEN, the texture orientation swap, and all four edits land in ONE commit**
   because the shader and the upload disagree in between and the intermediate state renders garbage.
   Red is `49062f50`; the arms it added say what green has to mean.
   1. `engine/HeatmapEngine.ts`, the book texture: `integerTexture(gl, RING_CAPACITY, TEX_ROWS)`
@@ -120,6 +153,7 @@
   ratio carries**: one call is 15.20 ms median but 33.80 ms at its worst of 8, which is the whole
   budget on its own.
   Then mutate every guard, including arms 8 and 9, and report each one.
+- **STANDING HAZARDS, which are not superseded and apply to every remaining step:**
   ⚠️ **Never `npm run build` on this tree**, at 3.7 or at any later step: `frontend/dist` is
   bind-mounted into the live caddy container on the public TLS edge and vite's default `outDir` is
   that mount, so a verification build publishes an unfinished dev route to the public edge. ⚠️ And
@@ -165,8 +199,18 @@
     share a pixel and a 5-column gap lands on two or three; wider than the ring, every column gets a
     pixel of its own and the scar assertion reads what it says it reads.
 - **OPEN:**
-  - ⛔ **Push is down again as of 2026-08-27, so `b0ab902f`, `389f5690` and this log commit are
-    committed and unpushed.** `git fetch origin` answers `remote: Repository not found` because the
+  - ⚠️ **S4 FAILS and the decision about it is the operator's, not a coding call.** The forced
+    re-derive is about 34 ms at the median and 39 to 47 ms at the worst against a 33 ms bar. The
+    upload is within about 10% of the hardware floor for 19.7 MB, so the miss cannot be closed by
+    sending the same bytes faster. The three options and what each costs are in `NEXT` item 3, and
+    what makes this the operator's is that two of them change what the POC measured. **Do not start
+    any of them without the call.**
+  - ⚠️ **The phase reviewer is not dispatched**, because the plan asks for it and this session is
+    told not to call the Agent tool unless the operator asks. Named here so its absence reads as a
+    held decision rather than as an omission.
+  - ⛔ **Push is down again as of 2026-08-27, so everything from `b0ab902f` onward is committed and
+    unpushed**, which now runs through `389f5690`, `0193cb86`, `44c7eca0`, `249ab372`, `f7e5a64a`,
+    `5bc6715d`, `49062f50`, `04389788`, `b139b260` and this log commit. `git fetch origin` answers `remote: Repository not found` because the
     active `gh` account is `tatenda-dev` while the remote belongs to `bwerinofa-tatenda`, which is
     the same signature as the four earlier outages. **`gh auth switch` is DECLINED and does not come
     back with the hold.** Measured and filed as an observation, not a ruling, in
@@ -826,3 +870,144 @@ fixture was extracted, so the gate and the bench are provably reading the same w
 trusted, which is a system security change, and the gate passphrase typed into a field, which is
 credential entry. Both are prohibited to me and no instruction in this task converts either into
 something I may do. Nothing else in 3.7 waits on it.
+
+### D440: the texture turned on its side, and S4 still fails
+
+`5bc6715d` allocated the decision, `49062f50` is red, `b139b260` is green. The corrected row is
+**D440** in `docs/work-inventory.md`, and the correction matters: the row was written before the
+remedy was measured and claimed the swap takes S4 from FAIL to pass. It does not.
+
+#### What changed, and why all of it is one commit
+
+The book texture was `RG16UI` 2400 by 2048, so a column was a 1-pixel-wide vertical strip and D17's
+re-derive issued 2,400 of them. It is now 2048 by 2400, a column is a contiguous texture row, and the
+whole range goes up in one `texSubImage2D`. Four edits make that true and not one of them is correct
+alone:
+
+1. `engine/HeatmapEngine.ts`, `integerTexture(gl, TEX_ROWS, RING_CAPACITY)`. The metadata texture is
+   untouched at `(RING_CAPACITY, 1)`.
+2. The shader, `texelFetch(uBook, ivec2(row, col), 0)`.
+3. `engine/renderState.ts` loses the upload and becomes the pure `columnTreatment(slot)` plus
+   `carriesBook(treatment)`. The module now touches no GL at all.
+4. `engine/uploadRange.ts` takes `ColumnGl`, stages each slot into `staging.book` at
+   `slotIndex * texRows * 2`, zero-fills a slot that carries no book, and issues one call: the whole
+   texture when the range wraps, and `(0, firstSlot, texRows, span)` otherwise. The wrap test mirrors
+   the metadata path's own.
+
+An intermediate state renders a plausible-looking book that is wrong everywhere, which is worse than a
+crash, so the four land together and the headless gate reads real pixels back to catch a half-revert.
+
+**Batching without turning the texture was measured and rejected before any of this was written.**
+Laying a column out row-major on the old orientation needs a transpose, and the transpose costs more
+than the batch saves. Re-measured across the three runs below at **34 to 89 ms for the transpose
+against 3.5 to 5.6 ms for the append** the new orientation makes possible. The texture had to move,
+not just the call.
+
+#### The arms that were rewritten, said plainly
+
+Arms 1 to 7 of `uploadRange.test.ts` and every arm of `renderState.test.ts` assert the old
+orientation, so they were rewritten in the same commit. That is legitimate, because the requirement
+is what changed and the arms were pinning it correctly for the shape it had. It is written down here
+rather than left to read as a green suite, since a rewritten arm and a broken arm look identical in a
+pass count.
+
+Three arms are genuinely new and two are strengthenings a surviving mutant asked for. Arm 8 pins that
+a whole-ring rebuild is one upload; arm 9 pins that one column is a contiguous row rather than a strip;
+arm 10 pins that a slot which stops carrying a book is cleared, which nothing needed before the batch
+started uploading rows the shader never samples.
+
+#### The measurement, and it is a range rather than a number
+
+Three `npm run bench:heatmap` runs on the same host, Intel Iris Xe on D3D11, 2560 by 1440, a
+2,400-column ring, 20 trials. Before is `249ab372`'s run, unchanged.
+
+| run | re-derive median | re-derive worst of 20 | control, 1 call | control, 2,400 calls | ratio |
+|---|---:|---:|---:|---:|---:|
+| before | 60.90 ms | 104.00 ms | 15.20 ms | 48.20 ms | 3.2x |
+| after 1 | 31.10 ms | 39.10 ms | 11.80 ms | 50.50 ms | 4.3x |
+| after 2 | 34.50 ms | 46.90 ms | 18.00 ms | 59.70 ms | 3.3x |
+| after 3 | 34.40 ms | 39.30 ms | 18.30 ms | 61.50 ms | 3.4x |
+
+**S4 asks for 60 fps sustained with no frame over 33 ms (`docs/heatmap-poc-plan.md:858-862`). At about
+34 ms at the median and 39 to 47 ms at the worst, S4 STILL FAILS, by about 6 ms rather than by 28.**
+
+⚠️ **Only the ratio is quotable, and that was measured rather than assumed.** The control's own
+single-call arm moved 11.80, 18.00, 18.30 ms across the three runs and its per-column arm moved
+50.50, 59.70, 61.50 ms. The bytes and the code were identical in both. So the host's run-to-run
+spread is comfortably larger than the 6 ms that separates this result from passing, the 3.2x
+reported at 3.7 is really a
+**3.2 to 4.3x band**, and every absolute above is quoted as a range for that reason.
+
+**The worst frame is not a cold-start artefact, and the discriminator is the trial index rather than a
+re-run.** Hand-totalling run 1's printed trials puts its 39.10 ms at **t20**, the last of the twenty,
+as 16.50 ingest plus 25.20 sync minus the 2.60 sync floor. The same discriminator refuted the same
+hypothesis at 3.7. The tail is real and it sits on the upload side.
+
+**The projection at 3.7 was wrong, and the reason is worth keeping.** That step predicted about 26 ms
+from the control's ratio and warned not to trust it. The measured answer is about 34 ms, because the
+control's upload-only arm never included the main-thread staging: filling the mirror and walking the
+ring costs about 16.6 ms that no upload benchmark can see. A control that measures one half of a cost
+predicts the whole cost badly even when it is right about its own half.
+
+#### Where the remaining 34 ms goes, which decides what is left to do
+
+About **16.6 ms is main-thread staging**, the ring walk plus the append into the heap mirror. About
+**17 ms is queued GPU upload** once the roughly 2.5 ms readback floor is subtracted, an effective
+570 MB/s. The control's one-call floor for those same 19.7 MB measured 18.30 ms in the same run, so
+**the upload half is now within about 10% of the floor and cannot go faster without sending fewer
+bytes**.
+
+The byte count is set by D17's texture geometry: `TEX_ROWS` 2048 carrying `COLUMN_ROWS` 1024 to buy
+`DRIFT_BUDGET` 1024. Shrinking it makes each re-derive cheaper and makes re-derives more frequent, so
+it is a live trade rather than a free win, and it is a recorded decision. **It is not taken here.** It
+belongs to the POC's verdict step or to the operator, and this task's remit was the upload.
+
+#### Mutation, 14 applied, 2 survived, both harness defects
+
+Every mutant went through a `Try-Mutant` helper that refuses to apply unless the anchor matches
+exactly once, so a survivor cannot be a mutant that never landed.
+
+| mutant | site | outcome |
+|---|---|---|
+| M3 wrap branch deleted | `uploadBook` | killed by arm 6 |
+| M4 `yoffset` pinned to 0 | `uploadBook` | killed by arm 9 |
+| M5 width and height swapped, wrap branch | `uploadBook` | killed by arm 6 |
+| M5b width and height swapped, non-wrap branch | `uploadBook` | killed by arms 2, 3, 4, 8, 9 |
+| M6 `anyBook` gate removed | `uploadRange` | killed by arm 1 |
+| M7 stale row left uncleared | `uploadRange` | killed by arm 10 |
+| M8 slot stride short by one texel | `uploadRange` | **SURVIVED**, then killed |
+| M8b stride start off by one row | `uploadRange` | killed by arms 2, 3, 4, 5, 6, 10 |
+| M9 `texRows` derivation halved | `uploadRange` | killed by 8 arms |
+| R1 `unconfirmed` loses its book | `carriesBook` | killed by treatment arm 3 and walk arm 5 |
+| R2 a hole reads as unseeded | `columnTreatment` | killed by 3 arms |
+| R3 a scar outranks unseeded | `columnTreatment` | **SURVIVED**, then killed |
+| G1 texture back to column-major | `HeatmapEngine` | killed by the gate, `gl.getError()` 1281 |
+| G2 shader back to `ivec2(col, row)` | shader | killed by the gate, 2355 ground pixels outside the gap |
+
+**M8 survived because no arm placed a column hard against the top of the band.** A slot view short by
+one texel is invisible until a column's payload actually reaches the slot's last texture row, and
+until then the missing texel is a zero that was going to be a zero anyway. Arm 4 gained a placement at
+`19_996`, which puts the run on that last row, and M8 dies on arm 4.
+
+**R3 survived because arm 6 claims to pin precedence and never pairs `FLAG_UNSEEDED` with a scar
+flag.** The two pairs it did carry are both decided before the swapped tests are reached, so swapping
+them changes nothing observable. That gap is inherited from step 3.3b's `writeColumn` and predates
+D440. Arm 6 gained `FLAG_UNSEEDED | FLAG_DIVERGED`, which is the one pair the order is actually about,
+and R3 dies on it.
+
+**Neither fix changed production behaviour.** Both arms pin the order that was already there; what
+changed is that the order is now observable. This is the third time in this phase that a survivor was
+a harness defect rather than an equivalent mutant, which is the pattern the `pin-the-defect` rule
+names: prove the arm can see the change before calling the mutant unkillable.
+
+#### Verified
+
+`npx vitest run` **1,705 tests across 157 files, rc=0**. `npm run typecheck` rc=0, which is
+`tsc -b --noEmit` and not `npx tsc --noEmit` (D349). `npx eslint src` rc=0.
+`npm run check:no-legacy-client` clean. `npm run headless:heatmap` rc=0 on all eight assertions with
+`getError` zero, which is what reads the new orientation back off a real WebGL2 context rather than
+off the fake GL the vitest arms use.
+
+**No `npm run build` was run and none may be.** Nothing here is deployed or deployable: the change is
+`frontend/src/features/heatmap/engine/` plus its tests plus the bench script's prose, and the route it
+serves is DEV-only.
