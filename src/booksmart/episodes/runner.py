@@ -114,11 +114,9 @@ class EpisodeRunner:
         # P4. Optional so the episode log stays droppable on its own, and so
         # every existing construction site keeps working unchanged.
         self.ledger = ledger
-        # A CALLABLE, not a bool, and this is the reason. Where the emission
-        # breaker lives is DE-24, still open, and one of its three candidate
-        # homes is a `runtime_triggers` file read with no restart at all. A flag
-        # snapshotted here could not honour that home. Reading it per evaluation
-        # is what keeps this layer indifferent to which one DE-24 picks.
+        # A CALLABLE, not a bool. DE-24 landed the breaker on the product
+        # template (P7.4a), but its no-restart `runtime_triggers` tier stays on
+        # the row, and a flag snapshotted here could not honour that home.
         self._emission_enabled = emission_enabled or (lambda: False)
         # P6. Set by `subscribe`, which is what ties the broadcast to the
         # episode log's own gate. None means this runner was never wired to a
