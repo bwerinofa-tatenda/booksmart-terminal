@@ -278,9 +278,12 @@ async def test_a_delivery_failure_does_not_cost_the_stored_row(bd_session, caplo
     bus = EventBus()
     EpisodeEmissionService(max_per_session=3, deliver=deliver).subscribe(bus)
 
+    # Built outside the capture: the fixture drives a real ledger, whose own
+    # `episodes.` lines would otherwise land in the list under test.
+    event = _armed_event()
     with capture_logs() as logs:
         with caplog.at_level(logging.ERROR, logger="booksmart.core.event_bus"):
-            await bus.publish(_armed_event())
+            await bus.publish(event)
 
     assert await get_signal_by_code("EP250826NY1", instrument="GCZ6") is not None
     assert [e["event"] for e in logs if e["event"].startswith("episodes.")] == [

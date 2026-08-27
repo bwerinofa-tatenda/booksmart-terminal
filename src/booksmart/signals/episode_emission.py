@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 import structlog
 
@@ -164,8 +164,16 @@ class EpisodeEmissionService:
     the episode layer stays unable to name anything down here.
     """
 
-    def __init__(self, *, max_per_session: int = DEFAULT_MAX_PER_SESSION) -> None:
+    def __init__(
+        self,
+        *,
+        max_per_session: int = DEFAULT_MAX_PER_SESSION,
+        deliver: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+    ) -> None:
         self.max_per_session = max_per_session
+        # None persists and sends nothing, which is what the store-only arms
+        # exercise. The running process always passes one.
+        self._deliver = deliver
         # Keyed on the event's instrument, not on one emitter, because the roll
         # rebinds it and a shared counter would let one contract spend the
         # next one's budget across a rollover.
@@ -175,7 +183,7 @@ class EpisodeEmissionService:
         event_bus.subscribe(EpisodeArmed, self.on_armed)
 
     async def on_armed(self, event: EpisodeArmed) -> None:
-        """Build the payload, spend a budget slot, and persist it.
+        """Build the payload, spend a budget slot, persist it, then send it.
 
         Persisting is the load-bearing half: an emission nobody scores teaches
         P8 nothing, so the store comes before anything a trader sees.
@@ -188,7 +196,8 @@ class EpisodeEmissionService:
         emission = emitter.build(event.decision, changelog=event.changelog)
         if emission is None:
             return
-        await save_signal(emission.to_signal())
+        payload = emission.to_signal()
+        await save_signal(payload)
         logger.info(
             "episodes.emission_saved",
             instrument=emission.instrument,
@@ -198,3 +207,16 @@ class EpisodeEmissionService:
             conviction=round(emission.conviction, 4),
             at=emission.at.isoformat(),
         )
+        if self._deliver is None:
+            return
+        try:
+            await self._deliver(payload)
+        except Exception:
+            # The row is written by here, so an outage has nothing to roll back
+            # and must not take the subscriber down with it.
+            logger.warning(
+                "episodes.emission_delivery_failed",
+                instrument=emission.instrument,
+                code=emission.code,
+                exc_info=True,
+            )
