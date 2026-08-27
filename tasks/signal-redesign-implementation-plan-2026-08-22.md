@@ -4610,14 +4610,32 @@ authorship rather than convenience. **D452** adjudicates the reject in full.
 register rather than in a `Dnnn` row, per D373. D449 turned out to be committed
 by the peer session before I allocated, so no collision.
 
-⬜ **One gate still open and it is not blocked by anything above:** the full
-`PYTHONPATH=src python -m pytest tests -q` has not run since `46b434da`
-(`7045 passed, 27 skipped`), because host memory has been under the bar all
-session. Targeted runs cover the changed surface (875 passed across
-`tests/signals`, `tests/episodes`, `tests/test_signals_product_scope.py`,
-`tests/test_killzone_scheduler.py` and `tests/test_scheduler.py`), and
-`ruff --no-cache` is clean, but the whole-suite no-pre-existing-red check is a
-STOP condition and stays owed.
+✅ **THE WHOLE-SUITE GATE IS ANSWERED, and the way it was answered is worth
+recording because the host would not carry it in one process.** At 15:5xZ the
+host read **516 MB free physical with Memory Compression at 1,925 MB**, which is
+the hard tell that physical memory is exhausted rather than merely busy; a suite
+was killed at 468 MB earlier in this session. So it ran in **four sequential
+chunks**, each in its own process, which bounds peak memory without narrowing
+coverage:
+
+| chunk | paths | result | time |
+|---|---|---|---|
+| 1 | `ai`, `episodes`, `feeds` | 1990 passed | 181s |
+| 2 | `heatmap`, `indicators`, `integration`, `monitoring` | 675 passed, 1 skipped | 191s |
+| 3 | `options`, `research`, `scripts`, `signals`, `websocket`, `e2e` | 1573 passed, 26 skipped | 160s |
+| 4 | the 138 root `test_*.py` files | 2818 passed | 99s |
+
+**7056 passed and 27 skipped, which reconciles exactly to the 7083 that
+`--collect-only` reports**, so no path was missed by the split. **Zero failures,
+so the STOP condition on pre-existing red is clear.** `ruff --no-cache src
+scripts tests` passes.
+
+⚠️ **A chunked run is NOT identical to one process and the difference is stated
+rather than glossed.** `tests/conftest.py`'s `_isolate_environ` is `autouse=True`
+precisely because `load_dotenv()` leaks into the shared process environment, so
+cross-directory ordering effects are exactly the class a split can hide. The
+single-process run was therefore started as well, in the background, once memory
+recovered to about 1,036 MB.
 
 🟢 **PUSH IS UP AGAIN and the backlog is GONE.** The rule-based hold recorded
 below was lifted mid-turn by the operator (*"note that github is back we can
@@ -5772,6 +5790,37 @@ have: the deployed image is short of **three** fields, not two, since
 that key, so it is not a blocker; it is recorded because a later block that does
 write it would pass an 8a checking only two names. The host tree returns all
 fourteen fields, so the difference is the image and nothing else.
+
+✅ **AND 8b NOW HAS ITS POSITIVE CONTROL TOO, run 2026-08-27 against the HOST
+tree, which carries all fourteen fields. A gate proven only on the side where it
+refuses is half a gate.** The negative control above proves 8b catches a stale
+image; this proves the candidate bytes are themselves good, so a failure at
+21:00Z is unambiguously the image and never the YAML. Same `Copy-Item` plus
+`Add-Content` form as the block above, so the thing tested is the text the
+runbook actually produces rather than a hand-typed equivalent:
+
+```
+PARSED EpisodesTemplate(decay_half_life_s=None, ..., emission_enabled=True, log_enabled=None)
+parse_rc=0
+```
+
+🔑 **Resolved through `load_episodes_config`, which is the reading that matters,
+and it closes P7-7 for tonight rather than leaving it to be noticed live:**
+
+| field | candidate | shipped `gc-default.yaml` |
+|---|---|---|
+| `emission_enabled` | **True** | False |
+| `log_enabled` | **True** (default; the YAML does not name it) | True |
+| `conviction_threshold` | **0.6** | 0.6 |
+| `max_emissions_per_session` | 3 | 3 |
+
+⚠️ **`log_enabled` reads `None` at the template layer and `True` after
+resolution, and those are not in conflict.** `None` means the YAML is silent, so
+the dataclass default applies. It is checked because P7-7 is exactly the case
+where a false `log_enabled` silently disarms emission, and the one-key edit would
+have carried that hazard invisibly if the default had been the other way.
+**`conviction_threshold` is confirmed at the shipped 0.60, unchanged**, per the
+operator's *"arm it, lets finish off this sprint"*.
 
 🔑 **`docker compose cp` into a running container works from PowerShell** and is
 what makes 8b possible at all. Run it from PowerShell, never the Bash tool,
