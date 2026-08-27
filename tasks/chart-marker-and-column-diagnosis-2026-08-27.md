@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- **STATUS:** all four items are FIXED, verified, pushed and **LIVE IN PRODUCTION**. Items 1 and 2
+- **STATUS:** all four items are FIXED, verified, pushed, and **LIVE IN PRODUCTION**. Items 1 and 2
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
@@ -50,8 +50,8 @@
     `grep -rl` inside `booksmart-caddy-1` finds that same filename at
     `/srv/booksmart-ui/assets/index-9Le78JdN.js`. **Matching hash, so the bundle on the TLS edge is
     the one built from this tree**, which a dist mtime alone would not establish.
-- **NEXT:** nothing on items 1 to 4; they are closed. Item 5, the heatmap mount and then the
-  labels-column removal, is on a one-shot timer for 04:30 local. ⚠️ **Do NOT edit
+- **NEXT:** nothing on items 1 to 4; they are closed. Item 5 is on a one-shot timer for 04:30 local,
+  and it is the heatmap mount followed by the labels-column removal. ⚠️ **Do NOT edit
   `config/templates/es-draft.yaml` on its own** if item 2 is ever revisited: the mount is live, the
   running process is already cached, and the guard at `construction.py:207` raises at the next
   restart if the template moves without it.
