@@ -111,17 +111,9 @@ def _hilo_level_label(level: dict) -> str | None:
 SKILLS_DIR = Path(__file__).parent.parent.parent.parent / "skills"
 _REPO_ROOT = SKILLS_DIR.parent
 
-# ── Shared-specialist token substitution (prompt-pack §5) ─────────────────────
-# The six shared files in ``skills/specialists/`` carry ``{{token}}`` placeholders;
-# ``_load_skill`` substitutes them per product from a dict built once in
-# ``PromptBuilder.__init__``. ``root`` / ``svi_bucket`` / ``aal_trigger`` derive
-# from ``(spec, template)`` (§3-registry lockstep); the prose literals below are
-# transcribed VERBATIM from the WP4 prompt artifacts (pack §5 +
-# specialist-tokenization.md §1–§3), keyed by ``root_symbol``. For GC every value
-# reproduces today's specialist bytes, so the GC-substituted render is
-# byte-identical (WP4 byte-identity gate). ProductProse deliberately does NOT
-# carry these (pack §1.3, "no other new fields"). An unresolved ``{{…}}`` after
-# substitution raises loudly (pack §1.4).
+# Shared-specialist token substitution: the six ``skills/specialists/`` files carry
+# ``{{token}}`` placeholders that ``_load_skill`` fills per product from the dict
+# below. Token table, byte-identity gate, the raise on an unresolved token: prompt-pack.
 
 _TOKEN_RE = re.compile(r"\{\{(\w+)\}\}")
 
@@ -167,10 +159,9 @@ _NQ_LIQ_FEED_NOTE = """- NQ-specific: blocks are absent from the Rithmic NQ feed
   large-trades tape proxy, not a true block channel. The NQ book is thin at ALL hours — false absorption
   (low level_avg_volume) and phantom walls are the default risk, worst off-RTH — down-weight accordingly."""
 
-# vp_grid names BOTH grids, and that is the whole of its job since D268: the
-# profile took its own finer width while the heatmap kept the key-level one, so
-# a single figure here is necessarily one of them stated as the other. It was
-# the heatmap's, on all three products. D272.
+# vp_grid names BOTH grids, which is the whole of its job since D268 gave the
+# profile its own finer width while the heatmap kept the key-level one. A single
+# figure here is necessarily one stated as the other; it was the heatmap's. D272.
 _SPECIALIST_PROSE_TOKENS: dict[str, dict[str, str]] = {
     "GC": {
         "cd_instrument": "CME gold, GC",
@@ -223,10 +214,9 @@ _SPECIALIST_PROSE_TOKENS: dict[str, dict[str, str]] = {
     },
 }
 
-# The axis-R floors and the verdict predicate moved to
-# ``indicators/delta/reward.py`` on 2026-08-24, so the websocket serializer can
-# reach them without importing this module. Import the predicate, not a copy of
-# the floors: they are rewritten in place per product.
+# The axis-R floors and the verdict predicate live in
+# ``indicators/delta/reward.py`` since 2026-08-24. Import the predicate, not a
+# copy of the floors: they are rewritten in place per product.
 
 
 def _strip_horizon_label(row):
@@ -362,6 +352,9 @@ class PromptBuilder:
         self._skills_cache[name] = content
         return content
 
+    # Every optional block argument on this builder and on build_brief_prompt
+    # defaults EMPTY, and empty renders the prompt byte-identical to its
+    # pre-block form. Pinned by the block tests under tests/ai/.
     def build_signal_prompt(
         self,
         context: dict,
@@ -377,35 +370,14 @@ class PromptBuilder:
 
         Args:
             context: Full context dict from ContextEngine.
-            macro_brief: Output from the macro model (DeepSeek). Injected as
-                upstream context for the micro signal generator.
+            macro_brief: Macro-model output, injected as upstream context.
             uoa_context: Real-time UOA summary from UOASignalProvider.
-                If provided, will be injected to inform directional conviction.
-            bias_status: Optional ``bias_tracker.BiasStatus`` describing whether
-                the standing structural bias still HOLDS / has FLIPPED / is
-                INVALIDATED_AMBIGUOUS. Rendered as ``<bias_status>`` so GATE 1
-                can read the handoff state. ``None`` omits the block (the skill
-                falls back to the directive + brief).
-            specialist_panel: Optional rendered ``<specialist_panel>`` (the
-                code-owned votable ledger). When non-empty it is injected ahead of
-                the raw data sections, and those sections are relabelled
-                ``<evidence_only>`` (cite-only, not votable). EMPTY (the prod
-                default) ⇒ the prompt is BYTE-IDENTICAL to today.
-            hunt_directive: Optional rendered ``<hunt_directive>`` priming block
-                (P2). When a ``DirectionalWatch`` is armed the orchestrator composes
-                a directive telling the micro to score the armed-direction entry and
-                permitting a LOW-tier armed-direction emission (gates intact); it is
-                spliced between ``<bias_status>`` and ``<macro_brief>``. EMPTY (the
-                prod default) ⇒ the prompt is BYTE-IDENTICAL to today. A populated
-                block must end with a blank line so ``<macro_brief>`` stays separated.
-            active_position: Optional rendered ``<active_position>`` FACT block
-                (P5). When a directional position is LIVE (last target unhit) the
-                orchestrator renders it via ``_format_active_position`` so the micro
-                can weigh an OPPOSING setup as decision support under the reversal-bar
-                discipline (in ``trader_expert.md``). Spliced after ``<hunt_directive>``
-                and before ``<macro_brief>``. EMPTY (the prod default) ⇒ the prompt is
-                BYTE-IDENTICAL to today. A populated block ends with a blank line so
-                ``<macro_brief>`` stays separated.
+            bias_status: ``BiasStatus``, rendered so GATE 1 reads the handoff.
+            specialist_panel: The votable ledger; non-empty relabels the raw
+                data sections ``<evidence_only>``, cite-only.
+            hunt_directive: ``<hunt_directive>`` priming block (P2). Ends with a
+                blank line so ``<macro_brief>`` stays separated.
+            active_position: ``<active_position>`` FACT block (P5), same rule.
 
         Returns: (system_prompt, user_prompt)
         """
@@ -501,32 +473,18 @@ If no clear setup exists, state "NO SIGNAL" with reasoning about which framework
     ) -> tuple[str, str]:
         """Build prompt for the canonical market brief.
 
-        This is the SOLE canonical-brief builder: the model emits the
-        machine-readable ``<brief_directive>`` header (Contract 1) followed by
-        the five markdown sections (the long canonical form). The signal
-        pipeline parses the directive; downstream code compresses the long form
-        into the human Telegram digest — the model writes no separate digest.
+        The SOLE canonical-brief builder: the model emits the ``<brief_directive>``
+        header (Contract 1) then the five markdown sections, which downstream code
+        compresses into the Telegram digest. The model writes no separate digest.
 
         Args:
             context: Full context dict from ContextEngine.
-            uoa_summary_text: Optional formatted UOA summary from UOASummaryGenerator.
-                If provided, will be injected into the prompt.
-            squeeze_watch: Standing archetype-D watch direction (``LONG``/``SHORT``/
-                ``NONE``) from the bias tracker. When armed it renders a
-                ``<squeeze_watch .../>`` line so the brief re-states it (Phase E).
+            uoa_summary_text: Formatted UOA summary from UOASummaryGenerator.
+            squeeze_watch: Archetype-D watch direction; armed renders a ``<squeeze_watch/>`` line (Phase E).
             squeeze_watch_armed_minutes: Minutes the watch has been armed.
-            value_reject_detector_active: True renders a <detectors value_reject="ACTIVE"/>
-                feature-fact line (the macro grammar conditions its VALUE_REJECT trigger
-                on it); False (prod dark default) renders nothing — byte-identical.
-            specialist_panel: Optional rendered ``<specialist_panel>`` (the
-                code-owned votable ledger). When non-empty it is injected ahead of
-                the raw data sections, and those sections are relabelled
-                ``<evidence_only>`` (cite-only, not votable). EMPTY (the prod
-                default) ⇒ the prompt is BYTE-IDENTICAL to today.
-            cross_context: Optional rendered cross-market sibling block (WP7d),
-                injected between the instrument frame and the indicator sections
-                for ES/NQ (``features.cross_context``). EMPTY (GC / feature
-                absent) ⇒ the prompt is BYTE-IDENTICAL to today.
+            value_reject_detector_active: True renders the ``<detectors value_reject="ACTIVE"/>`` fact line.
+            specialist_panel: The votable ledger; non-empty relabels the raw sections ``<evidence_only>``.
+            cross_context: Cross-market sibling block (WP7d), ES/NQ only.
         """
         system = self._load_skill("market_macro")
         # Restate the four-dimension ledger when (and only when) a panel is present
@@ -935,11 +893,9 @@ Be specific about what data supports your conclusion.
         svi_regime = prev.get("svi_flow_regime")
         svi_depth = prev.get("svi_buckets_completed")
         if svi_pressure is not None and svi_pressure_short is not None:
-            # Field names kept, because the skills reference them by name. The
-            # window is named beside each one because short and long here are
-            # LOOKBACKS, not sides, and this line sits near a flow_regime whose
-            # own values (DRIFT_LONG, TRENDING_SHORT) use the same two words for
-            # sides. The prompt cannot ask which was meant.
+            # Field names kept, because the skills reference them by name. Each
+            # window is named beside its field because short and long here are
+            # LOOKBACKS, not sides, and the nearby flow_regime uses both for sides.
             lines.append(
                 f"- SVI: {svi_regime or 'N/A'} over {svi_depth} buckets "
                 f"(signed_pressure_short [fast window] {svi_pressure_short:+.3f}, "
@@ -1009,14 +965,9 @@ Be specific about what data supports your conclusion.
         "ledger; the flow duo is ALREADY collapsed to <flow_vote>."
     )
 
-    # System-prompt addendum appended ONLY when a specialist panel is present. It is
-    # the belt to the legend's braces: the rendered <dimensions> block states the
-    # ledger in the USER message, and the system prompt outranks the user message, so
-    # a skills file whose static prose has drifted could otherwise win. This restates
-    # the same ledger where it cannot be outranked. Its count MUST equal
-    # ``DIMENSION_COUNT``; the rows themselves are not repeated here because a second
-    # verbatim copy is a second thing to keep in step. Appended to the system prompt;
-    # NEVER added when the panel is empty (prod byte-identity).
+    # Appended ONLY with a specialist panel, NEVER when empty (prod byte-identity).
+    # The <dimensions> ledger sits in the USER message, which the system prompt
+    # outranks, so the COUNT is restated here; the rows are not, to avoid a second copy.
     _PANEL_SYSTEM_ADDENDUM = (
         "\n\n## SPECIALIST PANEL OVERRIDE (authoritative when present)\n"
         "A <specialist_panel> is present in the data below. It is the SOLE votable "
@@ -1079,10 +1030,9 @@ Be specific about what data supports your conclusion.
         meta = context.get("_freshness_meta", {})
         sections: list[str] = []
 
-        # Dimensions legend (CRB 0.1) — confluence is counted over INDEPENDENT
-        # dimensions, never over section count. Emitted ONCE at the top so both
-        # macro and signal prompts share it; each section below carries a
-        # dimension="..." attribute mapping it onto one of these dimensions.
+        # Dimensions legend (CRB 0.1): confluence is counted over INDEPENDENT
+        # dimensions, never over section count. Emitted ONCE at the top so macro
+        # and signal prompts share it; each section carries a dimension="..." attr.
         if include_dimensions_legend:
             sections.append(self._dimensions_legend())
 
@@ -1095,13 +1045,9 @@ Be specific about what data supports your conclusion.
         if delta:
             dm = meta.get("delta", {})
             tfs = delta.get("timeframes", {})
-            # Surface raw substrate (window_seconds / fill / values) but not the
-            # categorical signal_horizon label — durability is the model's
-            # judgment, not a pre-stamped tag. The price_regime label is stripped
-            # here (surfaced on its own stack line below) and the returns-only
-            # displacement rows (12h/24h — no ``delta`` key) are excluded from the
-            # per-window JSON so its shape stays byte-identical to the pre-regime
-            # render.
+            # Surface the raw substrate, not the categorical signal_horizon label:
+            # durability is the model's judgment, not a pre-stamped tag. price_regime
+            # and the 12h/24h returns-only rows are excluded to hold the JSON shape.
             tfs_rendered = {
                 name: {k: v for k, v in _strip_horizon_label(tf).items()
                        if k not in ("price_regime", "vol_regime")}
@@ -1120,10 +1066,9 @@ Be specific about what data supports your conclusion.
                         f"{name}: {rp:+.2f} pts / {tf.get('returns_pct', 0):+.4f}%"
                     )
             returns_line = " | ".join(returns_parts) if returns_parts else "N/A"
-            # Price-regime stack line (PRICE / DISPLACEMENT axis, Decision 10) —
-            # rendered ONLY when >=1 window carries a non-None price_regime (the
-            # classifier is live). Orthogonal to and named distinctly from the SVI
-            # flow_regime; when absent the line is omitted ⇒ byte-identical.
+            # Price-regime stack line (PRICE / DISPLACEMENT axis, Decision 10),
+            # rendered ONLY when >=1 window carries a non-None price_regime.
+            # Orthogonal to the SVI flow_regime; when absent the line is omitted.
             regime_parts = [
                 f"{name}={tf['price_regime']}"
                 for name, tf in tfs.items()
@@ -1135,11 +1080,9 @@ Be specific about what data supports your conclusion.
                 if regime_parts
                 else ""
             )
-            # Vol-regime stack line (RANGE axis) — rendered ONLY when >=1 window
-            # carries a non-None vol_regime (the classifier is live). Unsigned
-            # magnitude axis, orthogonal to price_regime (UP/DOWN) and the SVI
-            # flow_regime (LONG/SHORT); when absent the line is omitted ⇒
-            # byte-identical.
+            # Vol-regime stack line (RANGE axis), rendered ONLY when >=1 window
+            # carries a non-None vol_regime. Unsigned magnitude, orthogonal to
+            # price_regime (UP/DOWN) and flow_regime (LONG/SHORT); absent, omitted.
             vol_parts = [
                 f"{name}={tf['vol_regime']}"
                 for name, tf in tfs.items()
@@ -1152,13 +1095,9 @@ Be specific about what data supports your conclusion.
                 if vol_parts
                 else ""
             )
-            # The day-anchored CVD (DLT.2), rendered BESIDE the killzone one
-            # rather than replacing it. The line above is scoped to the current
-            # killzone and resets four times a day, which is not what its label
-            # says and is not something to leave a reader to infer once a second
-            # CVD sits next to it; this line names both anchors. Omitted when the
-            # key is absent, so a context built before this field existed renders
-            # byte-identically.
+            # The day-anchored CVD (DLT.2), rendered BESIDE the killzone one rather
+            # than replacing it: the line above resets four times a day, which its
+            # label does not say. This names both anchors. Omitted when key absent.
             day_cvd = delta.get("full_session_cvd")
             day_cvd_line = (
                 f"- Day CVD (day-anchored, resets once at the Sydney open; the "
@@ -1466,9 +1405,8 @@ Be specific about what data supports your conclusion.
                 lines.extend(_render_level(lv) for lv in supports)
 
             # Dedicated Historical Hi/Lo sub-block: every level carrying a hi/lo
-            # family tag, deduped against the nearest-12 already rendered above
-            # (a confluence hi/lo shows there too and need not repeat), capped
-            # nearest-first per side and rendered with family-decoded labels.
+            # family tag, deduped against the nearest-12 above (a confluence hi/lo
+            # shows there too), capped nearest-first per side, family-decoded labels.
             already_rendered = {id(lv) for lv in resistances} | {id(lv) for lv in supports}
             hilo_above: list[tuple[dict, str]] = []
             hilo_below: list[tuple[dict, str]] = []
@@ -1622,21 +1560,18 @@ Be specific about what data supports your conclusion.
             def _state_token(entry: dict) -> str:
                 """F16's five-state reading, when the producer emitted one.
 
-                Printed because ``implication`` alone became ambiguous with the
-                five states: two of them publish NEUTRAL and they are opposite
-                kinds of event, a far stack naming a target against a far pull
-                carrying nothing. Without the state the model would see a column
-                of NEUTRAL and no reason for any of it.
+                Printed because ``implication`` alone became ambiguous: two of the
+                five states publish NEUTRAL and they are opposite kinds of event,
+                a far stack naming a target against a far pull carrying nothing.
+                Without the state the model sees a column of NEUTRAL and no
+                reason for any of it.
 
-                ABSORPTION carries the traded size with it, and only that state
-                does. Absorption is a size question — a level that went away
-                against four lots absorbed nothing — and the doctrine tells the
-                reader to grade it, so the number has to be in the payload. The
-                other four states are decided without it: two ignore trades
-                entirely and PULL_UNFILLED means the size is zero by definition.
+                ABSORPTION carries the traded size and no other state does: the
+                doctrine grades absorption by size, so the number has to be in
+                the payload, while the other four are decided without it. Spec:
+                ``tasks/f16-five-state-2026-08-13.md``.
 
-                Absent for a marker written by the four-way sign flip, which
-                renders exactly as it did before.
+                Absent for a marker written by the four-way sign flip.
                 """
                 state = entry.get("marker_state")
                 if not isinstance(state, str) or not state:
@@ -1860,10 +1795,9 @@ Be specific about what data supports your conclusion.
                 f"- OI Coverage: {options.get('oi_coverage', 0):.0%}\n"
                 f"- GEX Basis: {options.get('gex_basis', 'oi')}"
             )
-            # 0DTE sub-block (D12) — same-day dealer positioning, leaned ~60/40 over
+            # 0DTE sub-block (D12): same-day dealer positioning, leaned ~60/40 over
             # broader-DTE structure. Rendered only when the 0dte view is present and
-            # fresh within the standard block's staleness horizon (not "stale"); the
-            # standard block above is byte-identical when 0DTE is absent.
+            # not "stale"; the standard block above is byte-identical when absent.
             options_0dte = context.get("options_0dte")
             if options_0dte and om.get("freshness", "live") != "stale":
                 body = f"{body}\n{self._format_options_0dte_subblock(options_0dte)}"
@@ -1888,10 +1822,9 @@ Be specific about what data supports your conclusion.
                 f"pc_trend={hp.get('pc_trend_score', 0):+.4f}\n"
                 f"- Narrative: {hp.get('narrative', 'N/A')}"
             )
-            # WP7c dealer-flow line (CBOE analytics path only): rendered ONLY when
-            # net_vanna is present, so GC's hedging block is byte-identical. Format
-            # follows the existing hedging-line style; zero_delta uses the same
-            # n/a sentinel as zero-gamma.
+            # WP7c dealer-flow line (CBOE analytics path only), rendered ONLY when
+            # net_vanna is present, so GC's hedging block is byte-identical.
+            # zero_delta uses the same n/a sentinel as zero-gamma.
             if "net_vanna" in hp:
                 zero_delta = hp.get("zero_delta")
                 zd_str = f"${zero_delta:.2f}" if zero_delta is not None else "n/a"
