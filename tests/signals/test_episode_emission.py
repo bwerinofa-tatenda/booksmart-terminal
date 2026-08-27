@@ -11,6 +11,7 @@ measured zero emissions at the shipped threshold.
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -159,23 +160,31 @@ async def test_an_armed_event_is_persisted_as_a_signal(bd_session):
     assert payload["bias_reasoning"].startswith("long case 0.60, up from 0.50")
 
 
-async def test_the_budget_stops_the_fourth_of_a_killzone_reaching_the_store(bd_session):
+async def test_the_budget_stops_the_fourth_of_a_killzone_reaching_the_store(
+    bd_session, caplog
+):
     """The cap is a delivery property, so it is asserted on the STORE.
 
     Asserting the emitter returned None would only restate its own unit test.
     What matters here is that nothing was written and nothing was sent, which
     is the same question P8 asks of the row count.
+
+    The absent row alone cannot tell a held budget from a handler that crashed,
+    because EventBus.publish catches and logs and both leave no row. The quiet
+    log is what separates them.
     """
     from booksmart.signals.repository import get_signal_by_code
 
     bus = EventBus()
     EpisodeEmissionService(max_per_session=3).subscribe(bus)
 
-    for minute in range(4):
-        await bus.publish(_armed_event(T0 + timedelta(minutes=minute)))
+    with caplog.at_level(logging.ERROR, logger="booksmart.core.event_bus"):
+        for minute in range(4):
+            await bus.publish(_armed_event(T0 + timedelta(minutes=minute)))
 
     assert await get_signal_by_code("EP250826NY3", instrument="GCZ6") is not None
     assert await get_signal_by_code("EP250826NY4", instrument="GCZ6") is None
+    assert [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR] == []
 
 
 async def test_each_product_gets_its_own_budget(bd_session):
@@ -185,6 +194,10 @@ async def test_each_product_gets_its_own_budget(bd_session):
     and a counter shared across keys would let one contract's emissions spend
     the next one's budget through a rollover. Two instruments is the cheapest
     state that separates a shared counter from a per-key one.
+
+    The SECOND GCZ6 event is what makes the configured cap load-bearing: with
+    one event per instrument, a service that ignored ``max_per_session`` and
+    fell back to the shipped 3 would behave identically.
     """
     from booksmart.signals.repository import get_signal_by_code
 
@@ -192,11 +205,13 @@ async def test_each_product_gets_its_own_budget(bd_session):
     EpisodeEmissionService(max_per_session=1).subscribe(bus)
 
     await bus.publish(_armed_event())
+    await bus.publish(_armed_event(T0 + timedelta(minutes=1)))
     await bus.publish(
         EpisodeArmed(instrument="GCZ7", decision=_armed(), changelog=None)
     )
 
     assert await get_signal_by_code("EP250826NY1", instrument="GCZ6") is not None
+    assert await get_signal_by_code("EP250826NY2", instrument="GCZ6") is None
     assert await get_signal_by_code("EP250826NY1", instrument="GCZ7") is not None
 
 
