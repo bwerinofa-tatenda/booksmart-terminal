@@ -6,7 +6,7 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, step 3.3b closed.
+- **LAST UPDATED:** 2026-08-27, the 3.2-to-3.1 seam closed, step 3.3c open.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -37,15 +37,19 @@
   - `41169ec7` **step 3.3b GREEN.** The decision precedes the upload, and the treatment is returned
     rather than painted. 77 passed across 10 files, typecheck clean, and eslint clean. Eight
     mutants, all killed, every prediction correct.
+  - `21e94d91` **the 3.2-to-3.1 composition seam closed.** `mapColumnIntoScratch` takes a structural
+    `PlaceableColumn` of `{ baseTick, dense }`, which `RingSlot` satisfies directly, rather than a
+    `HeatmapHistoryColumn` the ring cannot rebuild. Step 3.1's four mutants were re-run against the
+    new signature afterwards and all four still die on the same arms: M1 on 1, 2, 3 and 5, M2 on 2
+    and 4, M3 on 3, 4 and 5, M4 on 5 alone. Nothing was unpinned.
 - **NEXT:** step 3.3c, and it is the largest step in the phase.
   `frontend/src/features/heatmap/engine/HeatmapEngine.ts` gains its WebGL2 body: its own `<canvas>`,
   an `RG16UI` ring texture 2400 wide by 2048 tall, `texelFetch` in the fragment shader, one
   `texSubImage2D` per column through `writeColumn`, the CPU ring of 3.2, `mapColumnIntoScratch` for
   placement, `needsReDerive` and `viewportBaseFor` for the rebuild, and D18's single intensity ramp
-  on `bid + ask`. It imports no transport. **The composition seam 3.2 left open is decided here**:
-  `ColumnRing.read` returns a `RingSlot`, not a `HeatmapHistoryColumn`, so it does not compose with
-  `mapColumnIntoScratch` as either is currently typed, and 3.3c is where the caller exists to settle
-  which shape wins. Verify: `npm run typecheck` clean, and 3.0, 3.1, 3.2, 3.3a and 3.3b still pass.
+  on `bid + ask`. It imports no transport, and `new HeatmapEngine()` must still construct with no
+  arguments and survive a null WebGL2 context, because `columnSource.contract.test.ts` runs in
+  jsdom. Verify: `npm run typecheck` clean, and 3.0, 3.1, 3.2, 3.3a and 3.3b still pass.
   Read `docs/heatmap-poc-plan.md:2958-2964` and D16, D17, D18 first. Command:
   `cd frontend; npx vitest run src/features/heatmap`.
 - **DECIDED:**
