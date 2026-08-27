@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import time
 
+from booksmart.ai.dimension_ledger import DIMENSION_COUNT, DIMENSION_ROWS
 from booksmart.ai.prompt_builder import PromptBuilder
 from booksmart.ai.specialists.contract import Finding
 from booksmart.ai.specialists.fusion import fuse_panel, render_panel_block
@@ -168,3 +169,13 @@ def test_panel_prompt_uses_a_single_legend_and_panel_owned_counts():
 
     assert "per the `<dimensions>` legend" not in brief_user
     assert "Count confluence over the INDEPENDENT dimensions in the `<dimensions>` legend" not in signal_user
+
+
+def test_panel_addendum_spells_the_same_count_the_ledger_defines():
+    words = {2: "TWO", 3: "THREE", 4: "FOUR", 5: "FIVE", 6: "SIX", 7: "SEVEN"}
+    addendum = PromptBuilder._PANEL_SYSTEM_ADDENDUM
+
+    assert f"There are {words[DIMENSION_COUNT]} votable dimensions" in addendum
+    assert DIMENSION_ROWS.count("\n") == DIMENSION_COUNT
+    for wrong in set(words.values()) - {words[DIMENSION_COUNT]}:
+        assert f"There are {wrong} votable dimensions" not in addendum
