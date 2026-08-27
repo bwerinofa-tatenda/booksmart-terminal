@@ -9,7 +9,8 @@ committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `signals/emission.py`, `signals/construction.py`, `ai/mech_directive.py`,
 `options/engine.py`, the six-file `scripts/` probe cluster,
 `ai/context_engine.py`, `tests/signals/test_value_area_fade_candidates.py`,
-`options/feeds/nats_options_feed.py` and `ai/prompt_builder.py` are finished,
+`options/feeds/nats_options_feed.py`, `ai/prompt_builder.py` and
+`signals/geometry.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -773,30 +774,63 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   `ai/dimension_ledger.py` are still over budget and that is NOT mine: both
   regions predate this work, confirmed against HEAD, and global §3 says leave
   adjacent code alone
+- `40b8b25a` `signals/geometry.py`, **68 lines over across 9 regions to zero**,
+  550 to 479 lines, and the first file of the wave on the LIVE EMISSION path.
+  🔑 **Mode 4 is now the expensive case rather than the rare one, and this file
+  is its worked example.** The stop-floor block resolved cleanly to **D324**,
+  which carries all 27 reconstructed signals, both medians, and both safety
+  properties in a fuller form than the comment did. The LOW tier cap resolved to
+  **nothing**: the measurement behind preferred-rather-than-enforced lived in the
+  module docstring and in the `a61d2d85` commit message, with no decision row and
+  no plan section. And `tasks/va-trigger-state-2026-08-05.md:682` cited that
+  docstring **by line range** as its own source, so it was mode 2 and mode 4 on
+  the same region: collapsing it would have deleted the record rather than moved
+  it, and the citation multiset diff shows neither. **D447** is written in the
+  same commit with the 52-of-54 measurement, the units error, the two rejected
+  alternatives and the mutation set; the docstring points at it and the
+  delegating citation is repointed off the line range. ⚖️ **Two citations were
+  checked and deliberately NOT collapsed**, which is the other half of the
+  procedure: the 138-against-195-healed measurement stays in the class docstring
+  because `tasks/step2-d377-d378-2026-08-24.md:430` delegates into it by name and
+  that docstring was only one line over, and the Wilder-seed derivation with the
+  144-of-145 bucket measurement stay as calibrated numbers under rule 3, since no
+  document carries either and rule 3 allows the number plus a pointer. 📊 Gates:
+  token identity **1,940 tokens, 4 differ, all STRING**, each at a docstring
+  position with the non-docstring multiset identical; citation multiset gains
+  `D324` and `D447` and loses nothing; every marker drop cleared against D447,
+  D324 or `docs/live-bar-coverage-2026-08-14.md`; ruff `--no-cache` clean,
+  `vale_changed` 0, **458 passed** on `tests/signals`. ⚠️ **The three failures in
+  `tests/signals/test_episode_emission.py` are NOT mine**: that file carries 94
+  uncommitted lines from the other session and fails on `KeyError:
+  'confirming_at'`, a payload field this change does not touch
 
 
-**NEXT** `src/booksmart/signals/geometry.py`: **68 lines over across 9 regions**.
-Re-derive the list before starting, since the other session is committing to the
-same tree. ⚠️ **This is the LIVE EMISSION path and the first file of the wave
-that is**, so the token-identity proof stops being a formality: `plan_trade_geometry`
-ranks recipe stops ahead of every structural and ATR stop, and
-`tests/signals/test_value_area_fade_candidates.py` (finished in `7b4ee415`) pins
-that ranking from the other side. Run `tests/signals` in full, not a subset.
-⚠️ Its likely citations are the VA-trigger ruling set, `_beyond`, the LOW cap
-and **D110** territory; the fade-test file's own record,
-`tasks/va-trigger-state-2026-08-05.md`, is already confirmed good and is the
-first place to look. ⚠️ `episodes/runner.py` 114/20 and
+**NEXT** `src/booksmart/backfill/orchestrator.py`: **63 lines over across 12
+regions**. Re-derive the list before starting, since the other session is
+committing to the same tree. ✅ **Chosen over the three files above it in the
+ranking, deliberately**: `alembic/versions/0037_minute_bars_opening_edge.py` 70/2
+is a judgement and not a sweep, and `tests/heatmap/test_sampler.py` 65/14 sits
+under `96e81429 fix(heatmap): re-anchor the sampler grid on wall clock` from the
+last four days, which is the other session's active ground. `backfill/` has no
+commit in that window from either session. ⚠️ Its likely citations are the
+history-plant and replay-gap set: `HISTORY_PLANT allows ONE session`, the
+count-based paging of the backfill plan, and the live-covered-sessions gap
+detection. Confirm each against `docs/work-inventory.md` before collapsing, and
+expect mode 4 again, since backfill's measurements were mostly written up in
+`tasks/` rather than allocated a `Dnnn`. Run `tests/backfill` plus
+`tests/test_historical_backfill*` in full. ⚠️ `episodes/runner.py` 114/20 and
 `tests/episodes/test_episode_runner.py` 93/17 stay LATE: that is the other
 session's ground.
 
-**Backlog after `c8845c31`, re-derived rather than differenced: 382 files /
-5,421 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
+**Backlog after `40b8b25a`, re-derived rather than differenced: 381 files /
+5,353 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
 Worst first, LATE pair omitted:
-`alembic/versions/0037_minute_bars_opening_edge.py` 70/2, `signals/geometry.py`
-68/9, `tests/heatmap/test_sampler.py` 65/14, `backfill/orchestrator.py` 63/12,
+`alembic/versions/0037_minute_bars_opening_edge.py` 70/2,
+`tests/heatmap/test_sampler.py` 65/14, `backfill/orchestrator.py` 63/12,
 `episodes/detectors/stop_run_reclaim.py` 62/9, `indicators/delta/tracker.py`
 61/14, `tests/test_es_nq_products.py` 59/5, `tests/heatmap/test_store_wiring.py`
-57/11, `journal/positions.py` 56/1, `websocket/serializers.py` 54/12.
+57/11, `journal/positions.py` 56/1, `websocket/serializers.py` 54/12,
+`scripts/extract_loading_fixture.py` 50/3.
 
 ⚠️ **`journal/positions.py` is 56 over in ONE region and
 `alembic/versions/0037_minute_bars_opening_edge.py` is 70 over in two, so
