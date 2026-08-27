@@ -6811,5 +6811,15 @@ scan, the `diff_chars=` line, is what the push rule already added for the same r
 cannot be told from a zero-byte read. **The count and the corpus size both have to be printed, and
 now the count has to be forced into an array as well.**
 
+⚠️ **Same session, one hour later, a second defect on the same gate and it is the worse one: I put
+the scan and the push in ONE tool call.** The corrected scan ran, printed `secret_hits=4`, and the
+`git push` on the next line fired regardless, because a call is atomic and nothing sits between its
+statements. All four hits were the word "token" in prose and one was this entry's own heading, so
+the outcome was fine and the process was not. **A gate that cannot stop the action is not a gate**,
+which is the same sentence as the one above with the failure moved from the operator to the
+control flow. The scan and the push go in **separate calls**, scan first, and the push only after
+the hits have been read. That is also what makes the peer-commit case safe: the range had grown to
+four files from two sessions between the commit and the push, and three of them I had never read.
+
 Related: [[feedback-commit-and-push-each-task]], [[feedback-never-copy-env-files]],
 [[feedback-no-claim-without-a-command]].
