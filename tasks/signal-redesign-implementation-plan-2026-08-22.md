@@ -4588,7 +4588,7 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 11:39Z, from `select now();`.
+LAST UPDATED: 2026-08-27 13:09Z, from `select now() at time zone 'UTC'`.
 ⚠️ **This line first read `13:35Z, from select now(); and not from a tool`, and
 BOTH halves were wrong: I had not run the query, and 13:35 is the LOCAL tool
 stamp on a UTC+2 host, so it was two hours fast.** Corrected against the
@@ -4649,9 +4649,79 @@ printed per mutant because a survivor is a NEGATIVE result and an anchor that
 matches nothing reads identically to a guard nobody tests. Harness at
 `scratchpad/mutate_p7.py`; the tree was verified clean after the restore.
 
-⛔ **STILL OPEN and NOT mine: P7-8**, the Telegram header replacing the tier and
-omitting the episode type, against this file's `:6409-6414`. That is text a
-trader reads, so it is the operator's call and stays unfixed.
+🚀 **LEG B DISPATCHED, 2026-08-27, on the operator's explicit instruction: "for
+the review I want you to call codex".** Recorded per D298 as the operator
+RATIFYING a dispatch I put to them, not as the operator deciding to review. The
+escalation the phase reviewer asked for was `opus-reviewer`; I put back that it
+could not deliver what it was recommended for, because a second subagent
+inherits the same dead Bash tool, and that the only live question was a second
+opinion on the CODE. Codex is the answer to that question and not to the gate
+question: it is a real CLI with a working shell, invoked from this session.
+
+| fact | value |
+|---|---|
+| agent | Codex `gpt-5.6-sol`, `model_reasoning_effort=xhigh`, `--sandbox read-only` |
+| report path | `docs/signal-redesign-p7-codex-gate.md`, `.gitignore` negation written **before** the dispatch |
+| reviewed commit | **`46b434da20d8f32aeb8f7c96b7f4e3243b66b578`** |
+| scope | six lettered targets in `scratchpad/codex_p7_prompt.txt`: **A** the read-then-write race my own fix widened, **B** name mutants that would SURVIVE, **C** is the fail-closed guard actually closed, **D** are my three new tests tautological, **E** sequence-derivation edges, **F** whether P7-8 hides a correctness defect. Told the gates are already run and are not its job |
+| did it leave anything | `ls docs/signal-redesign-p7-codex-gate.md` |
+
+⚠️ **The first launch died at exit 2 and the reason generalises past Codex.**
+`error: unexpected argument 'under' found`: the prompt was passed as a single
+positional argument, and PowerShell 5.1 does not escape the double quotes
+*inside* it, so the shim re-split the string at `"race-free under ...` and Codex
+saw six arguments where there was one. **The fix is the documented stdin path**,
+`Get-Content -Raw | codex exec ... -`, which removes host-side quoting from the
+problem entirely rather than escaping around it. Worth carrying because the
+failure is silent in the other direction too: a prompt whose quotes happen to
+balance would have RUN, on a truncated instruction, and reported normally.
+
+✅ **P7-8 IS CLOSED, and it was MINE by delegation: "then the rest you can go
+with your recommendations".** Not an operator handoff, so it is a decision I
+took and recorded rather than one I surfaced. Red `fc867c77`, green
+`2ddf6202`, `.gitignore` `2a1bde93`. The header now reads
+`EPISODE STOP RUN RECLAIM EP250826NY1 - LONG GCZ6`.
+
+🔑 **The finding was real and my own one-line summary of it was the misleading
+part, which is the thing to carry.** This block used to say "the header
+REPLACES the tier", which reads as if the tier replacement were the deviation,
+and P7.3 item 2 replaces the tier *deliberately*. Reading the reviewer's actual
+section instead of my summary of it showed it quotes a different and untouched
+plan paragraph, **DE-14 at `:6570-6586`** of this file, not `:6409-6414`. That
+citation never resolved because the reviewer had a dead Bash tool, so it could
+not run `git show` and cited its working copy, which my own edits have since
+moved. **Anchor on content, not on a reviewer's line number.**
+
+⚖️ **DE-14 asks for three things and I took one, on the premise test.** Taken:
+the pattern name in the header, because DE-14's reason is the thread-list
+preview and nothing in P7 touched that reason. Not taken: restoring the `LOW`
+tier prefix, because `to_signal()` hardcodes `confidence: "LOW"` so the row
+stores at the weakest tier, which is a storage decision and not a grade;
+DE-14 predates that hardcode, so printing `LOW` would state a tier this
+emission was never given. `EPISODE` still leads the pattern name so an unproven
+mechanism cannot read as a graded signal beside one in a list.
+
+🧪 **Five mutants, five killed, null control survived, every anchor matched
+exactly once** (`scratchpad/mutate_p78.py`). The one worth naming is reading
+`trigger` instead of `episode_type`: `to_signal()` sets both to the same
+string, so the main fixture cannot separate them and that mutant survives on
+it. The missing-type test is what kills it, which is why that test earned its
+place rather than being a second assertion on the first one.
+
+✅ **The Vale-scope question is CLOSED too, same delegation, at `98119f39`.**
+The operator's item 3 was whether agent reports belong in Vale scope at all.
+**The policy already existed and its glob was narrower than its own reason**:
+`.vale.ini` exempted `docs/*-codex.md` because "the file's whole value is that
+it is what the tool returned", which is a property of any report an agent
+wrote, not of the reviewer being external. Widened to
+`docs/*-{codex,phase,fable}*.md`, which is 57 files in `docs/` and covers both
+holes it had - `*-phase.md`, and any `-codex` name with a suffix, so
+`docs/signal-redesign-p7-codex-gate.md` had been falling through a rule written
+for exactly it. **The boundary is authorship**: a report an agent returned is
+not governed, anything I write *about* one stays tier C. ⚠️ **Verified two-way,
+because a glob is the thing that reads correct and matches nothing.** Same bad
+line, three names under `docs/`: `-p2-consolidated` 2 alerts, `-p7-phase` 0,
+`-p7-codex-gate` 0. A one-way check passes on a glob that excludes everything.
 
 ⛔ **A HOST-MEMORY STOP is now written into runbook step 2: do not start the
 build below 3,500 MB available.** Three readings between 10:17Z and 10:43Z run
@@ -4706,7 +4776,7 @@ terms rather than as the reviewer framed it.
 | P7-5 | minor | runbook step 10 verifies the FILE, not the running process | mine, record |
 | P7-6 | minor | a failed persist spends a budget slot | mine, falls out free under P7-1's fix |
 | P7-7 | minor | `log_enabled: false` silently disarms emission and the warning does not say so | mine, coding |
-| P7-8 | minor | the header REPLACES the tier and omits the episode type, against `:6409` | ⛔ **OPERATOR** - trader-facing text |
+| P7-8 | minor | the header omits the episode type, against DE-14 at `:6570-6586` (the reviewer's `:6409` does not resolve; it had a dead Bash tool and cited its working copy) | ✅ **CLOSED, MINE by delegation.** Red `fc867c77`, green `2ddf6202`, 5 of 5 mutants killed. Pattern name taken, `LOW` tier NOT restored: `to_signal()` hardcodes it as storage, not as a grade |
 
 🔑 **WHY NOW rather than at the arming, because the timing is the decision and a
 resume should not re-argue it.** P7's code is complete and committed through
