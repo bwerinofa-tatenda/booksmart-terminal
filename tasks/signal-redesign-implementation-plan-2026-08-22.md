@@ -4663,6 +4663,59 @@ definition and overriding only `model`, and the limit is stated here rather than
 glossed. A hard effort binding would need `Workflow`'s `agent()`, which is not
 authorised.
 
+✅ **BOTH LEGS REPORTED AND THE COUNCIL IS ADJUDICATED. Verdict: REJECT for
+tonight's arming as the code stands.** Leg B landed first at `f488f947`, leg A at
+`313dbb91`; the adjudication is
+`docs/signal-redesign-p7-council-consolidated.md`, recorded as **D454**, with C5
+deferred to **DE-40** in the deferred register rather than to a `Dnnn` of its
+own, per D373.
+
+| leg | verdict | blockers | majors | minors | commands run |
+|---|---|---|---|---|---|
+| A, Fable | APPROVE-WITH-FIXES | 0 | 0 (one demoted mid-review) | 5 | **none: Bash dead, probed twice** |
+| B, Codex | REJECT | 1, plus 1 operational | 3 | 1 | probes, with numbers |
+
+🔑 **The adjudication rule, stated so a resume applies it rather than re-deriving
+it: where one leg reasoned to a conclusion and the other measured the opposite,
+the measurement wins.** Leg A ran no commands at all, so its clean bill is the
+absence of a finding from a review that could not execute anything. That settles
+one class of disagreement and nothing wider, so every accepted finding was
+re-verified against source at `11b634c9` before acceptance.
+
+🔑 **The override was right and this block says so plainly.** I recommended
+against the escalation, on the grounds that a second agent inherits the same dead
+shell and cannot run the mechanical gates. It returned a blocker and two majors
+on the live emission path, hours before the window. Per D298 that stays recorded
+as my recommendation refused, never as a decision the operator made.
+
+**Three fixes gate the arming. Each is red-first, its failing test committed on
+its own, then `pin-the-defect` mutation:**
+
+| # | severity | site | fix |
+|---|---|---|---|
+| C1 | BLOCKER | `runner.py:546-567` with `:657-694` | coalesce resolutions sharing an effective timestamp into ONE ledger evaluation, publish only the aggregate |
+| C3 | MAJOR | `ledger.py:426` | require `0 <= (decision_at - contribution_at) <= window`, with an explicit skew tolerance as the floor |
+| C4 | MAJOR | `ledger.py`, no such state exists | track the last emitted confirmation stamp per side, require a strictly newer one to arm again |
+
+⚠️ **C3's fix is NOT leg A's `max(0.0, ...)` clamp on the rendered age, and a
+resume must not substitute it.** Clamping the display removes the only visible
+symptom while leaving the admission in place, which turns a loud wrong number
+into a silent wrong signal.
+
+⚠️ **C1 is the one leg A examined and judged CORRECT**, in the words *"the gate
+is evaluated at every moment it could newly become true (every same-side
+resolution)"*. That sentence is the defect stated as a virtue: evaluating on
+every resolution is what evaluates before the contradicting resolution at the
+same stamp arrives. A property is not safe because it is intentional.
+
+**NEXT COMMAND**, the C1 red on its own, at the runner seam rather than at the
+ledger, because the ledger's own guard is correct and the seam is what bypasses
+it:
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/episodes/test_episode_runner.py -q --no-header
+```
+
 ✅ **THE CODEX REJECT IS FULLY CLOSED IN CODE, all four items, at `d32c60e2`.**
 Every fix carries its red and its green sha in the table below, and item 4's six
 new arms were each proved load-bearing by applying the mutant they were written
