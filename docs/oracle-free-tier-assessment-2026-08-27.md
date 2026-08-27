@@ -130,12 +130,26 @@ Verified with `docker manifest inspect` on 2026-08-27, every base image in the s
 
 | Option | Spec | Approximate cost | Notes |
 | --- | --- | --- | --- |
-| OCI A1 Flex, paid | 8 OCPU / 24 GB | ~$85/mo compute | $0.01/OCPU-hr + $0.0015/GB-hr. 8 OCPU to cover the ~2:1 per-core gap. Block volume billed separately. |
-| OCI A1 Flex, paid, lean | 6 OCPU / 24 GB | ~$70/mo compute | Workable only with headroom measured first, not assumed. |
-| x86 dedicated VPS | 4 dedicated cores / 16 GB / 160 GB NVMe | ~EUR 24.49/mo (Hetzner CCX23, price as of 2026) | Keeps the existing amd64 images, no ARM rebuild, and closer per-core performance to the current host. EU location, so latency to the ZA Rithmic gateway needs checking. |
+| **Hetzner CAX41 (ARM)** | 16 Ampere Altra vCPU / 32 GB / 320 GB SSD | ~EUR 31.49/mo | Same core type as OCI A1, roughly a third the price for twice the cores. Real headroom over the ~7 to 8 Ampere cores the stack needs, and 320 GB covers the projected 70 GB. |
+| Hetzner CAX31 (ARM) | 8 Ampere Altra vCPU / 16 GB / 160 GB SSD | ~EUR 15.99/mo | Sits exactly on the estimated requirement, so it works only if the per-core estimate is right. Measure before committing. |
+| Hetzner CCX23 (x86) | 4 dedicated AMD cores / 16 GB / 160 GB NVMe | ~EUR 24.49/mo | Keeps the existing amd64 images, so no rebuild, and per-core performance closest to the current host. |
+| OCI A1 Flex, paid | 8 OCPU / 24 GB | ~$85/mo compute | $0.01/OCPU-hr + $0.0015/GB-hr, block volume billed separately. Same silicon as the Hetzner ARM rows at several times the price. |
 
-The x86 route is the cheaper and lower-risk one on both axes that matter here: no image rebuild,
-and per-core performance in the same class as what the stack is currently measured against.
+**On ARM specifically.** ARM is not the problem and the port is not the problem. Every base image
+publishes `linux/arm64` and the bridge has no native dependency, as verified above. The problem is
+that Oracle's free ARM allocation is 2 Ampere cores, and this stack needs about 7 to 8 of them.
+Paid ARM is a good fit for this workload; it is just much cheaper somewhere other than OCI.
+
+Worth noting for context: the old 4 OCPU / 24 GB free allowance, which most guides still quote,
+would have carried a **single product** comfortably (GC alone needs about 2.5 to 2.7 Ampere cores)
+but would still have been short of the full three-product stack. The June 2026 halving took even
+the single-product option off the table.
+
+Between the two shortlisted rows: CAX41 is the better buy if the ARM rebuild is acceptable, because
+it buys headroom rather than a fit against an estimate. CCX23 is the lower-risk one, because it
+needs no rebuild and its per-core performance is in the same class as the host these numbers were
+measured on. Both are EU-hosted, so latency to the `rprotocol-za` gateway needs checking either
+way.
 
 ## Caveats on the measurement
 
@@ -156,3 +170,4 @@ and per-core performance in the same class as what the stack is currently measur
 - Jeff Geerling, Testing a 96-core Ampere Altra developer platform: <https://www.jeffgeerling.com/blog/2023/testing-96-core-ampere-altra-developer-platform/>
 - Oracle, Ampere A1 compute pricing: <https://www.oracle.com/cloud/compute/arm/>
 - Hetzner CCX23 listing: <https://www.whtop.com/plans/hetzner.com/128291>
+- Hetzner ARM (CAX) pricing: <https://sparecores.com/server/hcloud/cax41>
