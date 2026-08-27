@@ -4576,15 +4576,46 @@ exit 0, in 707s** (task `b90loqwzf`). ✅ **The do-not-mutate hold on source
 files is LIFTED.** Telegram delivery is built and the message wording is shipped
 as a **proposal flagged for the operator** in the P7.3 entry below.
 
-🔑 **NEXT is P7.4a, and it is NOT deploy-gated. P7.4 splits in two and only the
-second half touches the live mount.** The NEXT block below carries the split and
-the measurement that settles it: `EpisodesTemplate` is already in the running
-image, but it carries no `emission_enabled` field, so the YAML key is what the
-old image would refuse - not the section. **P7.4a is `src/` only** (the field,
-the loader docstring, the `main.py` seam, deleting the `Settings` flag) and can
-land now; **P7.4b is the one-key YAML edit** and waits for the image.
+✅ **P7.4a IS DONE**, red `fea68ebd`, green `4334992e`. DE-24 is answered: the
+breaker lives in the product template and the `Settings` field is deleted. The
+split that made it reachable 18 hours ahead of the deploy window is in the NEXT
+block below. **P7.4b is the one-key YAML edit and still waits for the image.**
+
+⚠️ **A full-suite run is in flight against `4334992e`; do not mutate a source
+file until it returns.** Task `b31fhm3ok`, output under the session `tasks/`
+directory, `ls` it to see whether it got far enough to leave anything behind.
+The scoped suites are already green at **881 passed** over `tests/episodes`,
+`tests/signals` and `tests/test_telegram_formatters.py`, and
+`ruff check --no-cache src scripts tests` is clean tree-wide. **The mutation
+pass on P7.4a is the next action after it returns**, harness at
+`scratchpad/mutate_p74a.py`.
 
 DONE:
+- ✅ **P7.4a DONE, and DE-24 is answered.** Red `fea68ebd` (six arms, each
+  failing for its own stated reason - the loader has no field, the section
+  rejects the key, `Settings` still carries the env var, a quoted string is not
+  refused, `main` still reads `settings`), green `4334992e`. `LedgerConfig`
+  gains `emission_enabled: bool = False`, `EpisodesTemplate` gains the key, the
+  loader needs no new code because it already maps every `LedgerConfig` field
+  generically, `main.py` reads `bias_ledger.config.emission_enabled`, and
+  `Settings.episode_emission_enabled` is **deleted** rather than left beside the
+  new home.
+
+  🔧 **One guard the design block did not have, and it is the only real hazard
+  the move introduces: `emission_enabled` is the section's ONLY bool.** Every
+  other key is numeric and a bad value is caught by `__post_init__`'s range
+  check. `_section` validates key NAMES only and `_pick` takes anything that is
+  not `None`, so `emission_enabled: "false"` - quoted, which YAML reads as a
+  string - arrives as a truthy `"false"` and **ARMS the product**. A `bool` has
+  no range, so the type is the check, and it is refused at construction where it
+  fails the boot the bad block ships on.
+
+  ⚠️ **The `Settings` deletion is what makes the arm about the old home worth
+  having.** `Settings` carries `extra: "ignore"`, so a leftover
+  `EPISODE_EMISSION_ENABLED` is swallowed silently rather than raising. That is
+  the dangerous shape: an operator sets the variable they remember, sees no
+  error, and believes the product is armed. `test_the_env_var_home_is_gone`
+  fails if the field is ever restored beside the template key.
 - ✅ **The P7.3 gate suite returned green: 7033 passed, 27 skipped, exit 0, in
   707s** (task `b90loqwzf`, launched against `297ae325`). The hold it imposed on
   source edits is lifted. `ruff check --no-cache` was clean tree-wide at the
