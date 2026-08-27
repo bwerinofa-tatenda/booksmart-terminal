@@ -235,14 +235,14 @@ async def count_signals_for_session(
         return 0
 
 
-_SESSION_PREFIX_RE = re.compile(r"^(\d{6}(?:ASIA|LON|NY|OFF))\d+$")
+_SESSION_PREFIX_RE = re.compile(r"^(\d{6}(?:ASIA|SYD|LON|NY|OFF))\d+$")
 
 
 async def list_signal_sessions(limit: int = 50, instrument: str | None = None) -> list[dict]:
     """Distinct signal sessions (``DDMMYY``+abbrev groups) for this product, newest first.
 
     ``signals`` has no session/date columns, so the grouping is derived by
-    parsing ``signal_code`` (``DDMMYY`` + ASIA/LON/NY/OFF + sequence). Each
+    parsing ``signal_code`` (``DDMMYY`` + ASIA/SYD/LON/NY/OFF + sequence). Each
     entry is ``{session, count, latest}`` where ``latest`` is the
     most recent ``generated_at`` (ISO-8601). Powers the Signal Lab selector.
     Raises on real DB errors (not swallowed to ``[]``).

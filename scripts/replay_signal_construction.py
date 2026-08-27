@@ -56,7 +56,7 @@ from booksmart.signals.path_metrics import (
 FORBIDDEN_CONNECTION_ENVS: tuple[str, ...] = ("DATABASE_URL",)
 RO_ENV = "BOOKSMART_RO_URL"
 
-_SESSION_PREFIX_RE = re.compile(r"^\d{6}(ASIA|LON|NY|OFF)\d+$")
+_SESSION_PREFIX_RE = re.compile(r"^\d{6}(ASIA|SYD|LON|NY|OFF)\d+$")
 
 # The price prints this study samples an outcome from. Lifted out of the F1
 # block so the provenance filter it carries is visible and testable, because

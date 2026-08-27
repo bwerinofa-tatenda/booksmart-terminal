@@ -1,7 +1,7 @@
 """Human-readable signal codes: ``DDMMYY`` + session abbreviation + sequence.
 
 A signal's id is ``DDMMYY`` (source-tz date) followed by a session
-abbreviation (``ASIA`` / ``LON`` / ``NY`` / ``OFF``) and a running per-session
+abbreviation (``ASIA`` / ``SYD`` / ``LON`` / ``NY`` / ``OFF``) and a running per-session
 sequence number, e.g. the first New-York signal on 05/06/2026 is ``050626NY1``
 and the second is ``050626NY2``. The sequence is derived by the orchestrator
 from the persisted count for the ``DDMMYY``+session prefix, so it is race-free
