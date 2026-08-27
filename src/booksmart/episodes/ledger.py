@@ -73,6 +73,11 @@ class LedgerConfig:
     weight_loading_passive: float = 0.05
     weight_level_resolution: float = 0.08
 
+    # A backstop against a misfiring detector, not a fitted prior: D433 measured
+    # zero emissions at the shipped threshold, so there is no distribution to
+    # fit one from. It bounds a burst; a sustained fault is the breaker's job.
+    max_emissions_per_session: int = 3
+
     def __post_init__(self) -> None:
         """Refuse a prior outside its range, at construction.
 
@@ -105,6 +110,13 @@ class LedgerConfig:
                 f"no sign, and the freshness limb sorts evidence by sign; an "
                 f"invalidation that should count for nothing is EXPIRED's "
                 f"semantics, which is a weight of None)"
+            )
+        if self.max_emissions_per_session < 1:
+            raise ValueError(
+                f"max_emissions_per_session must be at least 1, got "
+                f"{self.max_emissions_per_session!r} (a zero budget is the "
+                f"breaker spelled where the breaker is not: the gate arms, logs "
+                f"that it armed, and delivers nothing)"
             )
         if not 0.0 < self.conviction_threshold <= 1.0:
             raise ValueError(

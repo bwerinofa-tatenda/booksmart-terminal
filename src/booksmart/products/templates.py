@@ -251,6 +251,7 @@ class EpisodesTemplate:
     weight_loading_aggressive: float | None = None
     weight_loading_passive: float | None = None
     weight_level_resolution: float | None = None
+    max_emissions_per_session: int | None = None
 
 
 @dataclass(frozen=True)

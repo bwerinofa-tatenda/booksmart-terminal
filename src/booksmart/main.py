@@ -2417,6 +2417,7 @@ async def main() -> None:
     from .indicators.liquidity.historical_levels import HistoricalLevelProvider
     from .indicators.liquidity.level_reaction import LevelReactionMonitor
     from .indicators.volume_profile.tracker import VolumeProfileTracker
+    from .signals.episode_emission import EpisodeEmissionService
 
     absorption = AbsorptionDetector(
         event_bus,
@@ -2527,6 +2528,13 @@ async def main() -> None:
             "episodes.disabled: EPISODE_LOG_ENABLED is off, so the episode log "
             "is subscribed to nothing and will record no rows for this product"
         )
+    # P7 delivery. Subscribed unconditionally: it can only be reached by an
+    # `EpisodeArmed`, which the runner publishes only when the emission gate
+    # armed, and that gate already carries the breaker.
+    emission_service = EpisodeEmissionService(
+        max_per_session=bias_ledger.config.max_emissions_per_session
+    )
+    emission_service.subscribe(event_bus)
     # Rolls up persisted minute bars off the hot path, so it needs both bar
     # persistence and the feature flag. Otherwise None, and the heatmap candidate
     # cache stays empty.

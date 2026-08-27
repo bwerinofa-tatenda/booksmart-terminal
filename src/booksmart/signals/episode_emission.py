@@ -14,19 +14,20 @@ from typing import Any
 
 import structlog
 
-from booksmart.episodes.ledger import EmissionDecision
+from booksmart.core.event_bus import EventBus
+from booksmart.episodes.ledger import EmissionDecision, EpisodeArmed, LedgerConfig
 from booksmart.killzones.scheduler import KillzoneScheduler
 
+from .repository import save_signal
 from .signal_code import build_signal_code, session_abbrev, source_date_for
 
 logger = structlog.get_logger(__name__)
 
 _SCHEDULER = KillzoneScheduler()
 
-# A backstop against a misfiring detector, not a fitted parameter: D433
-# measured zero emissions at the shipped threshold, so there is no distribution
-# to fit one from. What it bounds is a burst; a sustained fault is the switch.
-DEFAULT_MAX_PER_SESSION = 3
+# One home for the number, and it is the per-product one: P7.4 moves the whole
+# episodes section into the template.
+DEFAULT_MAX_PER_SESSION = LedgerConfig().max_emissions_per_session
 
 
 @dataclass(frozen=True)
@@ -153,4 +154,47 @@ class EpisodeEmitter:
             confirming_verdict=fresh.verdict.value,
             confirming_age_s=(decision.at - fresh.at).total_seconds(),
             changelog=changelog,
+        )
+
+
+class EpisodeEmissionService:
+    """The delivery path for an armed decision. P7.
+
+    Subscribes to ``EpisodeArmed`` rather than being called by the runner, so
+    the episode layer stays unable to name anything down here.
+    """
+
+    def __init__(self, *, max_per_session: int = DEFAULT_MAX_PER_SESSION) -> None:
+        self.max_per_session = max_per_session
+        # Keyed on the event's instrument, not on one emitter, because the roll
+        # rebinds it and a shared counter would let one contract spend the
+        # next one's budget across a rollover.
+        self._emitters: dict[str, EpisodeEmitter] = {}
+
+    def subscribe(self, event_bus: EventBus) -> None:
+        event_bus.subscribe(EpisodeArmed, self.on_armed)
+
+    async def on_armed(self, event: EpisodeArmed) -> None:
+        """Build the payload, spend a budget slot, and persist it.
+
+        Persisting is the load-bearing half: an emission nobody scores teaches
+        P8 nothing, so the store comes before anything a trader sees.
+        """
+        emitter = self._emitters.get(event.instrument)
+        if emitter is None:
+            emitter = self._emitters[event.instrument] = EpisodeEmitter(
+                event.instrument, max_per_session=self.max_per_session
+            )
+        emission = emitter.build(event.decision, changelog=event.changelog)
+        if emission is None:
+            return
+        await save_signal(emission.to_signal())
+        logger.info(
+            "episodes.emission_saved",
+            instrument=emission.instrument,
+            code=emission.code,
+            side=emission.side,
+            level=emission.level_price,
+            conviction=round(emission.conviction, 4),
+            at=emission.at.isoformat(),
         )
