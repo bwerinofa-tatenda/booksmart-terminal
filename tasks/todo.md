@@ -13,7 +13,7 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
 
-**STATUS:** implementing. MH1a done and mutation-clean; MH1b next
+**STATUS:** implementing. MH1 closed end to end and mutation-clean; MH2 next
 **LAST UPDATED:** 2026-08-27
 
 **The spec is written, committed, and is the authority. This block is not.**
@@ -51,11 +51,36 @@ Active plan + checklist for current work. Append-only during a task. Mark items
   `scratchpad/mutate_hitindex.py`, restores the file in a `finally` so the
   shared tree never keeps a mutant. Tree confirmed clean after.
 
-**NEXT:** MH1b, the engine wiring. `DrawContext` gains `pushHit`, following the
-`pushGutter` precedent at `engine/types.ts:260`; `ChartEngine` clears the index
-at the top of each frame and exposes `hitMark(x, y)`; `pins.ts`,
-`largeTrades.ts`, `tradeMarks.ts` and `engine/levelsOverlay.ts` push one entry
-per DRAWN mark. Red first again. The command that shows where this is:
+- `1d86d3f2` -- MH1b red, committed alone across 8 files. **7 failed, 132
+  passed** on the two touched test files, all on BEHAVIOUR: the commit ships
+  `MarkHit`, `DrawContext.pushHit`, a no-op `pushHit` stub in all four
+  `DrawContext` factories and a `hitMark` returning null, so nothing fails on
+  collection. Three arms assert that a culled, gated or filtered mark pushes
+  NOTHING; those pass trivially in red and were deferred to mutation by name.
+- `ae93b9c0` -- MH1b green. `ChartEngine` empties the index at the top of every
+  `draw()` **before the early bails**, collects what the pass pushes, and
+  `hitMark(x, y)` picks at most one entry. Push sites are `pins.ts` (event,
+  reaction, signal), `largeTrades.ts` and the lqm clusters in
+  `engine/levelsOverlay.ts`, each placed after every gate its mark passes.
+  `drawEventPins` now takes `kind` rather than the `glyph` it derives.
+  Rewrites the `pins.ts:8` sentence D453 reverses, in the same commit as the
+  spec requires. **556 passed across 36 files**, `npx tsc -b` clean.
+- MH1b mutation pass: **10 mutants, 10 kills, no survivors.** Clear dropped;
+  clear moved after the degenerate-pane bail (both halves, since moving it and
+  re-inserting it past the bail are different mutants); `hitMark` taking the
+  first entry rather than the nearest; a nominal radius instead of the drawn
+  one; the large-trade push hoisted above the z-layer gate; both event glyphs
+  named `absorption`; an invalidated signal not pushed; the reaction push
+  removed; the lqm push hoisted above both the MIN SIZE and maxMarks gates.
+  The three trivially-passing negative arms are pinned by the last two.
+  Script: `scratchpad/mutate_mh1b.py`.
+
+**NEXT:** MH2, the card component. `MarkerInfoCard.tsx` plus its rules in
+`chart.css`, absolutely positioned inside the chart's existing relative
+container, pure presentation with no store reads, written through refs by the
+sink (`docs/work-inventory.md:2424-2427`). The card CSS in the artifact IS the
+spec. This is a NEW file, so it collides with nobody; MH3b is the one that has
+to wait, see OPEN. The command that shows where this is:
 
     cd frontend && npx vitest run src/features/chart
 
@@ -93,6 +118,31 @@ only at a moment the other session is green.
   needs a manual pass in `npm run dev`, and that pass is the operator's.
 - Two sessions share this tree. Commit path-scoped only; `docs/work-inventory.md`
   currently carries the other session's uncommitted D454.
+- ⚠️ **MH3b is BLOCKED on session 72, and it is a file collision rather than a
+  dependency.** MH3b's two edit sites are `useOverlayData.ts:476` and
+  `hydrate.ts:279`, and both files are currently modified in the tree by 72's
+  D456 absorption-anchor work, along with `overlays/data.ts` and
+  `types/events.ts`. Editing either now means editing on top of a red
+  half-finished change I cannot see the intent of. Do MH2 first, which is a new
+  file and collides with nothing, and take MH3b once 72 reports green.
+- ⚠️ **A deploy captures the WORKING TREE, not HEAD, so a live mutant can ship.**
+  Agreed with `bias-ledger-accumulator` 2026-08-27: it sends `DEPLOY FREEZE ON`,
+  this session restores and replies `TREE CLEAN`, and it sends
+  `DEPLOY FREEZE OFF` once `deploy.ps1` has captured. Do not start a mutation
+  pass while a freeze is on, and abort mid-mutant rather than finishing one if
+  a freeze arrives. Order for the pending deploy: 72 green, then the freeze,
+  then the build.
+- ⚠️ **Do NOT restore a mutant with a plain file write; use `git checkout --`
+  and retry on the lock.** Measured 2026-08-27 and it cost two real faults in
+  one pass. The other session's commit held `.git/index.lock`, my
+  `git checkout --` failed, and the fallback write left a mutated `pins.ts` on
+  the shared tree for about a minute, which the other session saw as a
+  phantom third writer. The replacement write then FLIPPED `pins.ts` and
+  `levelsOverlay.ts` from CRLF to LF whole-file, because Python's text read
+  folds CRLF to LF by default and `newline=""` writes the folded string back
+  verbatim: `git diff` showed no hunks while `git status` showed both modified,
+  so it is invisible to the diff you would reach for. A plain write is also a
+  clobber, since it replays text captured before the other session's edit.
 
 ### GEX ladder dark buckets: GC monthly OG candidate walk (2026-08-24)
 
