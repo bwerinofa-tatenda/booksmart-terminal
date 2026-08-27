@@ -5046,6 +5046,27 @@ this file, and read tree cleanliness and `Memory\Available MBytes` in the same
 turn as the build. Expect the classifier to refuse `deploy.ps1` at least once;
 per AGENTS.md that refusal is retryable and is not a fact about the command.
 
+✅ **THE FRONTEND HALF OF THAT DEPLOY IS PRE-CLEARED, checked 2026-08-27 06:25Z,
+and it needed checking because the risk is not ours.** `deploy.ps1:307` runs
+`npm run build -- --outDir dist.next`, which compiles **the working tree** rather
+than `HEAD`, and the tree carries two uncommitted files belonging to the peer
+session's heatmap work (`frontend/src/features/heatmap/engine/renderState.ts` and
+`frontend/scripts/bench-heatmap-rederive.mjs`). A type error in either at 21:00Z
+aborts the deploy before a container is touched, which would burn the window on
+someone else's mid-edit state.
+
+- `npx tsc -b` in `frontend/`: **exit 0**.
+- `npx vitest run`: **157 files, 1705 tests, all passed, exit 0** in 124s.
+- Neither command writes anything. ⛔ **Do not "check the build" with a bare
+  `npm run build`**: with no `outDir` it writes straight into `frontend/dist`,
+  which is the live caddy mount, and it also breaks `dist.rollback`'s pairing.
+
+⚠️ **This is a perishable reading, exactly like the image lag.** The peer session
+is actively editing those files, so re-run both commands in the deploy turn
+rather than quoting this block. What it establishes is that the tree was clean at
+06:25Z, which turns a green run at 21:00Z into a confirmation and a red one into
+a change made in between.
+
 ⛔ **DO NOT RECREATE A PRODUCT CONTAINER FOR ANY REASON BEFORE 21:00Z.** The
 qualifying session is live and counting; a recreate inside it costs a full day.
 
@@ -5916,9 +5937,22 @@ not the check it is written to be.
    a test, and the kill switch is verified from inside the container.
 5. Scorer table exists with evidence labels; DE rows updated. Emitted signals
    carry outcome rows, so the live half is measurable and not merely visible.
-6. **Four review reports exist for the two crucial phases** (§2.1): a phase
+6. ✅ **Four review reports exist for the two crucial phases** (§2.1): a phase
    report and a Codex report for P2, the same pair for P4, each carrying its
    reviewed commit and, for the Codex pair, its verbatim invocation line.
+   **Met, verified 2026-08-27 06:25Z**, so this one is off the close-time list.
+   All four are on disk, all four are `git ls-files`-tracked, and each has its
+   own `!docs/…` negation in `.gitignore`. Reviewed commits: P2's pair both name
+   `09018a00`, P4's pair both name `911305c5`. Both Codex reports carry the
+   invocation verbatim at their line 5,
+   `node codex-companion.mjs task --model gpt-5.6-sol --effort xhigh "<prompt>"`.
+   A `signal-redesign-p5-phase.md` exists too, beyond what this criterion asks.
+   ⚠️ **The first grep for the invocation returned NOTHING and the criterion was
+   one keystroke from being written up as unmet.** The pattern was `codex\s+(exec|-c|--)`,
+   built from the shape in the `codex-review-effort-routing` memory, and this
+   harness shells a Node companion instead, so the word `codex` never touches an
+   executable position. A zero from a self-composed pattern is a statement about
+   the pattern until a second one disagrees.
 7. Council review on the whole close, and it reviews a LIVE emission path
    rather than a dormant one, which is the highest blast radius this plan
    reaches; findings filed before anything else happens.
