@@ -1209,11 +1209,12 @@ def test_the_layer_has_a_switch_and_it_defaults_to_on():
     ``RECORDER_ENABLED`` is the flag this must not be confused with. That one
     is the DATA PATH's switch, roughly twenty-five ``batch_writer is None``
     gates hang off it, and pulling it drops the whole tape; it was measured as
-    the mitigation for this layer once and it is not one.
+    the mitigation for this layer once and it is not one. The home is the
+    product template since DE-24, not ``Settings`` (D439).
     """
-    from booksmart.config import Settings
+    from booksmart.config import load_episodes_config
 
-    assert Settings().episode_log_enabled is True
+    assert load_episodes_config(None).log_enabled is True
 
 
 def _subscribe_guards() -> list[ast.If]:
@@ -1221,10 +1222,9 @@ def _subscribe_guards() -> list[ast.If]:
 
     Located by NAME rather than by exact test, deliberately, because the arm
     below is what pins the guard's polarity. A locator tight enough to reject
-    ``if not settings.episode_log_enabled`` would make that arm pass by
-    construction, and the failure it reported would be "no guard found" rather
-    than "the guard is inverted", which is the wrong sentence to hand whoever
-    has to fix it.
+    ``if not ...log_enabled`` would make that arm pass by construction, and the
+    failure it reported would be "no guard found" rather than "the guard is
+    inverted", which is the wrong sentence to hand whoever has to fix it.
     """
     source = (_PACKAGE.parents[0] / "main.py").read_text(encoding="utf-8")
 
@@ -1232,7 +1232,7 @@ def _subscribe_guards() -> list[ast.If]:
         node
         for node in ast.walk(ast.parse(source))
         if isinstance(node, ast.If)
-        and "episode_log_enabled" in ast.dump(node.test)
+        and "log_enabled" in ast.dump(node.test)
         and any(
             _dotted(call.func) == "episode_runner.subscribe"
             for stmt in node.body
@@ -1263,11 +1263,14 @@ def test_the_subscribe_call_sits_behind_the_flag():
     for it. So the flag would have read as a working breaker while doing the
     opposite of what it says, which is worse than having no breaker, because
     the operator who pulls it in an incident turns the layer ON. Comparing the
-    whole test against the parsed ``settings.episode_log_enabled`` rejects any
-    rewriting of the condition, and that tightness is intended: this guard is
-    one attribute lookup and a changed one deserves a second look.
+    whole test against the parsed spelling rejects any rewriting of the
+    condition, and that tightness is intended: this guard is one attribute
+    lookup and a changed one deserves a second look.
+
+    The spelling is the ledger's own config since DE-24, and it is deliberately
+    not hoisted to a local: see D439.
     """
-    wanted = ast.dump(ast.parse("settings.episode_log_enabled", mode="eval").body)
+    wanted = ast.dump(ast.parse("bias_ledger.config.log_enabled", mode="eval").body)
     guards = _subscribe_guards()
 
     assert len(guards) == 1, f"expected exactly one guard, found {len(guards)}"
@@ -1288,9 +1291,8 @@ def test_the_off_branch_says_so_at_warning():
     the operator reading it is looking for what is not running. The PREFIX is
     the dotted event key, matching ``heatmap.store_disabled`` at the same
     file's other disabled-store warning, so one grep finds every layer that
-    chose to be dark. And the message names ``EPISODE_LOG_ENABLED``, the env
-    var, not ``episode_log_enabled``, the field, because the name that has to
-    be greppable is the one the operator would have to set.
+    chose to be dark. And the message names the template section and key, not
+    the field, because the greppable name has to be the one an operator edits.
     """
     (guard,) = _subscribe_guards()
 
@@ -1305,7 +1307,7 @@ def test_the_off_branch_says_so_at_warning():
     message = warnings[0].args[0]
     assert isinstance(message, ast.Constant)
     assert message.value.startswith("episodes.disabled")
-    assert "EPISODE_LOG_ENABLED" in message.value
+    assert "episodes.log_enabled" in message.value
 
 
 # --- BREAK_ACCEPT wiring (P3) -----------------------------------------------

@@ -3,14 +3,11 @@
 Red first. Three things are pinned here and each exists to stop a specific
 failure this repo has already had.
 
-1. The emission breaker defaults OFF, and P7.4a settles where it lives: the
-   product template, not `Settings`. P4 shipped it as an env var provisionally
-   under D390's precedent, saying the session that ships a flag does not choose
-   its home. DE-24 is that decision, and it lands on `config/` because the two
-   homes differ in what arming COSTS: an env var is `.env.prod`, which is shared
-   by all three products and takes effect only on a container recreate, while
-   the template is per-product and takes effect on a restart. The arms below pin
-   the new home AND that the old one is gone.
+1. Two breakers, both on the product template and neither in `Settings`, which
+   is DE-24 (D439). `emission_enabled` defaults OFF because arming is a
+   delivery decision; `log_enabled` defaults ON because a layer that publishes
+   nothing produces no evidence while it is off. The arms below pin both new
+   homes AND that both old ones are gone.
 
 2. An unknown key inside `episodes:` is a hard error, matching every other
    template section (`_section` in products/templates.py).
@@ -116,21 +113,49 @@ def test_the_template_can_also_disarm_it(tmp_path):
     assert config.conviction_threshold == 0.75
 
 
-def test_the_env_var_home_is_gone(monkeypatch):
+def test_the_log_breaker_defaults_on():
+    """ON with no template: the opposite default to emission, per D390."""
+    assert load_episodes_config(None).log_enabled is True
+
+
+def test_the_template_can_disarm_the_log_breaker(tmp_path):
+    """A template `false` beating a TRUTHY default, which is new here.
+
+    The first field defaulting True, so it is where `_pick`'s `is not None`
+    stops agreeing with a bare truthiness test. Kills mutant M7 (D439).
+    """
+    p = tmp_path / "log-off.yaml"
+    p.write_text(
+        "episodes:\n  log_enabled: false\n  conviction_threshold: 0.75\n",
+        encoding="utf-8",
+    )
+    config = load_episodes_config(load_template(p))
+    assert config.log_enabled is False
+    # The control: the section WAS read, so the False is a value, not a skip.
+    assert config.conviction_threshold == 0.75
+
+
+@pytest.mark.parametrize(
+    ("env_name", "field"),
+    [
+        ("EPISODE_EMISSION_ENABLED", "episode_emission_enabled"),
+        ("EPISODE_LOG_ENABLED", "episode_log_enabled"),
+    ],
+)
+def test_the_env_var_home_is_gone(monkeypatch, env_name, field):
     """Replace, do not accumulate: two homes for one breaker is worse than one.
 
-    `Settings` carries `extra: "ignore"`, so a leftover `EPISODE_EMISSION_ENABLED`
-    in an environment is silently swallowed rather than raising. That is the
-    dangerous shape - an operator sets the variable they remember, sees no
-    error, and believes the product is armed. This arm fails if the field is
-    ever restored beside the template key.
+    `Settings` carries `extra: "ignore"`, so a leftover variable is swallowed
+    rather than raising: the operator sets the name they remember, sees no
+    error, and believes the breaker is where they left it.
     """
-    monkeypatch.setenv("EPISODE_EMISSION_ENABLED", "true")
-    assert not hasattr(Settings(), "episode_emission_enabled")
+    monkeypatch.setenv(env_name, "true")
+    assert not hasattr(Settings(), field)
 
 
-def test_a_breaker_value_that_is_not_a_bool_is_refused():
-    """The YAML foot-gun, and it is specific to this field being a bool.
+@pytest.mark.parametrize("field", ["emission_enabled", "log_enabled"])
+def test_a_breaker_value_that_is_not_a_bool_is_refused(field):
+    """The YAML foot-gun, and it is specific to these two fields being bools.
 
     `_section` validates key NAMES only and `_pick` takes anything that is not
     None, so `emission_enabled: "false"` - quoted, which YAML reads as a string
@@ -138,8 +163,8 @@ def test_a_breaker_value_that_is_not_a_bool_is_refused():
     Every other template key is numeric, where a wrong value is caught by its
     range check; a bool has no range, so the type is the check.
     """
-    with pytest.raises(ValueError, match="emission_enabled"):
-        LedgerConfig(emission_enabled="false")
+    with pytest.raises(ValueError, match=field):
+        LedgerConfig(**{field: "false"})
 
 
 def test_defaults_are_the_shipped_priors():
