@@ -35,6 +35,11 @@ logger = structlog.get_logger(__name__)
 # (`_section` in products/templates.py rejects unknown keys), and a dict field
 # would take any key at all - including a typo'd episode type that then scores
 # nothing and looks like a pattern that simply never fired.
+# How far ahead of a decision a stamp may sit and still confirm it (C3, D454).
+# Not a per-product prior, so not a template key: it covers ordering between
+# detectors reading two clocks, and the forward clamps in `reset` and `drain`.
+_FUTURE_TOLERANCE_S = 2.0
+
 _WEIGHT_FIELDS = {
     "STOP_RUN_RECLAIM": "weight_stop_run_reclaim",
     "BREAK_ACCEPT": "weight_break_accept",
@@ -412,14 +417,9 @@ class BiasLedger:
         contradiction at the same instant refuses too: two episodes resolving
         on one minute close disagree, and disagreement is not confirmation.
 
-        Compared on the stamp rather than on deque position, because the bus
-        promises no arrival order. A contribution stamped just past the instant
-        being scored is a stamp ordering rather than one from the future, and
-        it is in the window on its own: a negative age is below any window, so
-        this needs no floor. `decayed` does need one, which is why this used to
-        carry a copy of it by analogy - there the floor stops a future stamp
-        being amplified ABOVE its own weight, and there is no equivalent here
-        to amplify.
+        Floored as well as capped (C3 in D454), and the floor is on the
+        CONFIRMING side alone: a contradiction whose stamp is unreliable is
+        still a disagreement, so `against` keeps the unfloored window.
         """
         window = self.config.freshness_window_s
         in_window = [
@@ -430,7 +430,11 @@ class BiasLedger:
         # against; `__post_init__` refuses the one config that produces one, so
         # this is now defensive rather than reachable. Mutating it to `>= 0`
         # survives the suite for exactly that reason.
-        positives = [c for c in in_window if c.weight > 0]
+        positives = [
+            c
+            for c in in_window
+            if c.weight > 0 and (at - c.at).total_seconds() >= -_FUTURE_TOLERANCE_S
+        ]
         if not positives:
             return None
         newest = max(positives, key=lambda c: c.at)
