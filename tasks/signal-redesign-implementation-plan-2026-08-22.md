@@ -7546,3 +7546,93 @@ NEW image, append an `episodes:` block carrying `emission_enabled: true` to
 `258b58ba`, `96c2dfba`, `55533a4c`, `56b1af44`, `49d7ad2e`, `6fe6b7c7`,
 `107376bb`, `3f09d2c9`, `88fc74ec`.** `origin/main` MOVES during a hold, so read
 it fresh and build the range from a pinned `git rev-parse HEAD`.
+
+## P7.4a progress (GC armed), 2026-08-27
+
+STATUS: ✅ **DONE. The emission breaker is pulled on GC and on GC alone.** The
+deploy landed first, the parser control was re-run against the new image, the
+template block was committed, and the container was restarted rather than
+recreated. Verified from inside the running process.
+
+DONE, each line with its sha:
+
+| sha | what |
+|---|---|
+| `809841c8` | the deployed revision, image `2026-08-27T22:24:48Z` |
+| `6fc29a8c` | AGENTS.md: the D340 discriminator scoped to services that declare `env_file` |
+| `3f89faba` | the `episodes:` block on `gc-default.yaml`, guard test deleted in the same commit |
+
+**The ordering constraint this phase turned on, and it is now satisfied.**
+`load_template` hard errors on an unknown top-level section and
+`config/templates/` is a live bind mount, so the block committed ahead of its
+parser would have crash-looped the running image. That is the 2026-08-14
+incident exactly. The parser shipped with the image at 22:24:48Z, and the
+control was run against that image before the block was written:
+
+```
+PARSED: EpisodesTemplate(..., conviction_threshold=0.6, ..., emission_enabled=True, log_enabled=None)
+```
+
+Every unset key returns `None` and falls through to its dataclass default, which
+is what makes a one-key block safe.
+
+**`conviction_threshold` is deliberately ABSENT from the block.** The operator
+ruled the threshold unchanged, so it holds the shipped 0.60 default rather than
+being restated where a later edit could drift it away from the value P5 fits
+against.
+
+🔑 **The proof of the arm is the process, not the file.** `episodes.ledger_priors`
+at `2026-08-27T22:36:16.064Z`, from inside `booksmart-booksmart-1`:
+
+```
+instrument=GCZ6  emission_enabled=true  log_enabled=true  conviction_threshold=0.6
+decay_half_life_s=1800.0  freshness_window_s=900.0  epsilon=0.005
+max_emissions_per_session=3
+```
+
+`log_enabled` matters as much as the flag beside it: an unsubscribed runner sees
+no episodes, so nothing can arm whatever the breaker says, and `main.py` logs
+`episodes.disabled` in that case. Zero such lines.
+
+**The other two products are untouched and stay dark**, which is the whole point
+of putting the breaker on the per-product template rather than in the
+environment. Read off their own priors lines: `ESU6 emission_enabled=False` and
+`NQU6 emission_enabled=False`, both at the same 0.6 threshold.
+
+⚠️ **It was a RESTART, and the discriminator is `Created`, not `StartedAt`.**
+`StartedAt` moved to `22:36:14Z` while `Created` stayed at `22:25:02Z`, so the
+container is the same one the deploy made and its environment came with it. A
+recreate would have re-read `.env.prod`, which is the D305 delayed-action hazard
+and has no business firing inside a template flip.
+
+DECIDED:
+
+1. **The template, not `Settings`.** DE-24's three candidate homes were the
+   environment (recreate, hours of ATR), the `config/` mount (restart, minutes)
+   and a `runtime_triggers` file (no restart). The template wins because the
+   breaker is per-product and an env var would put one value across all three,
+   invisible to P5's per-product fit.
+2. **GC first and alone.** ES and NQ get their blocks after GC has produced
+   live emissions to read, not on the same commit.
+
+**Gates:** `tests/episodes` plus the four template-sensitive suites **489
+passed**; `ruff check --no-cache src scripts tests` clean; `comment_budget`
+clean; `vale_changed.py` reports no changed Markdown lines.
+
+OPEN: nothing in P7.4a.
+
+NEXT: **watch for the first `episodes.emission_check` line on GC and then for
+the first `emit=true`.** Zero of either at 22:37Z, 90 seconds after the restart,
+which is expected because the line fires only when an episode resolves with
+evidence pending on a side. The command is
+
+```
+docker logs --tail 400 booksmart-booksmart-1 | Select-String emission_check
+```
+
+and the follow-on is `episodes.emission_saved` in
+`src/booksmart/signals/episode_emission.py`, which is what a delivered arm looks
+like. P8 is blocked until at least one lands.
+
+⚠️ **Unpushed at the time of writing: `6fc29a8c` and `3f89faba`.** Everything
+from the C4 block above is confirmed on `origin/main`.
