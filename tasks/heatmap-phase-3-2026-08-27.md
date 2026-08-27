@@ -6,7 +6,7 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, step 3.1 closed.
+- **LAST UPDATED:** 2026-08-27, step 3.2 closed.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -18,14 +18,17 @@
     fail, each on its own expectation.
   - `9a23f3e3` **step 3.1 GREEN.** D16 as written. 60 passed across 7 files, `npm run typecheck`
     clean, `npx eslint src/features/heatmap` clean. Four mutants, all killed.
-- **NEXT:** step 3.2. Red first, `frontend/src/features/heatmap/engine/ring.test.ts`, the five wrap
-  arms of D17 on the pure ring logic with no GL: a slot written before wrap reads back; one written
-  after wrap reads back; a jump of exactly 2,400 clears rather than aliasing onto the same modulo
-  slot; a jump of more than 2,400 clears; a backwards `ts` clears. Each asserts a stale slot reads
-  as a HOLE and not as data. Implement `slotIdx: Float64Array(2400)` per D17 as amended by D25, with
-  the slot index derived from the column's own `ts` as `Math.floor(column.ts / 50)`. Mutate: drop
-  the `slotIdx` equality check on read and the arm for a jump of exactly 2,400 dies; use `Int32Array` and
-  the absolute-index arms die on overflow. Command: `cd frontend; npx vitest run src/features/heatmap`.
+  - `b2612ccf` step 3.1's step-log entry, with its four mutants. Pushed.
+  - `8af9e196` **step 3.2 RED.** D17's five wrap arms plus a sixth guard arm, plus the S7 stub. All
+    six fail on their assertions.
+  - `f9fe3f9f` **step 3.2 GREEN.** The per-slot generation, the refill, and D17's five parallel
+    arrays. 66 passed across 8 files, typecheck clean, and eslint clean.
+  - `f8e33a56` **step 3.2, arm 3 strengthened**, after a mutant survived it. See the step log.
+- **NEXT:** step 3.3a. Re-derive predicate: the texture is rebuilt from the CPU ring when the newest
+  column's `base_tick` leaves the middle 1024 rows of the 2048-row texture, per D17. Red first,
+  threshold 1024, then mutate the threshold to 2048. Read `docs/heatmap-poc-plan.md` at the 3.3
+  block before starting, because rev 2 wrote 3.3 as one step and rev 3 split it into a, b and c, and
+  only the split version is current. Command: `cd frontend; npx vitest run src/features/heatmap`.
 - **DECIDED:**
   - The plan at `docs/heatmap-poc-plan.md:2857-3061` is the authority for every step. Read it there
     rather than from this file, which is a progress log and not a second specification.
@@ -138,3 +141,57 @@ four of its sub-cases. An arm that dies to every mutant is not pinning anything 
 
 **Verified:** `npx vitest run src/features/heatmap` 60 passed across 7 files; `npm run typecheck`
 clean; `npx eslint src/features/heatmap` clean.
+
+### Step 3.2: the ring, and the mutant that found a half-written arm
+
+D17's ring with D25's amendment: the slot and the generation both come from the column's own `ts`, as
+`Math.floor(ts / 50)`, so the arithmetic on write is the arithmetic on read and the two cannot drift.
+A slot contributes only when the absolute index it holds is the one being asked for; `read` answers
+anything else with `null`. On a forward jump of a full cycle or more, or any backward jump, the
+generations are refilled with `-1`.
+
+Two things about the fixture are load-bearing rather than cosmetic. The timestamps are real epoch
+milliseconds, so `absIdxOf` is about **3.4e10** and an `Int32Array` cannot hold it; a fixture built
+from small synthetic values would pass against the wrong array type, which is one of the two mutants
+the plan names. And every stored field carries the same mark, so one assertion covers all five of
+D17's parallel arrays, where a mark reaching only the payload would pass a ring that mixed up the
+other four.
+
+A sixth arm pins a guard that is not one of D17's five: a column narrower than the ring writes its
+own rows and leaves the previous occupant's in the tail. That is the same stale-data render the
+generation exists to prevent, and it is the one form of it **no generation can see**, because the
+slot's index is correct and only part of its payload is.
+
+🔴 **M5 SURVIVED on the first pass, and it is the most useful result in this phase so far.** The plan
+words arm 3 as *"a jump of exactly 2,400 clears rather than aliasing onto the same modulo slot"*, and
+that sentence has two halves. The arm as first written covered only the second: it wrote the two
+columns that share a slot, and on that slot the generation check answers the read with a hole whether
+the refill fired or not. So weakening the refill boundary from `>=` to a strict `>` changed nothing
+any arm could see, and **the boundary at a jump of exactly the capacity was not a boundary at all.**
+
+The arm now writes a third column on a slot the jump does not land on. That slot still holds its own
+index, so only the refill can turn it into a hole. Committed on its own at `f8e33a56`.
+
+| mutant | predicted | arms that died | verdict |
+|---|---|---|---|
+| M1: the generation check dropped from `read` (the plan's) | 1 to 5 | 1, 2, 3, 4, 5 | KILLED |
+| M2: the generation in an `Int32Array` (the plan's) | 1 to 5, every read a hole | 1, 2, 3, 4, 5 | KILLED |
+| M3: the refill dropped | 4 and 5 | 3, 4 and 5, after the strengthening | KILLED |
+| M4: the width guard dropped | arm 6 alone | 6 | KILLED |
+| M5: the refill boundary weakened to `>` | arm 3 | **none, then arm 3 alone** | SURVIVED, then KILLED |
+
+🔑 **What M5 teaches beyond this arm.** Both mutants the plan names kill five arms at once, which is
+the same shape as step 3.0's M1: it proves the contract is pinned and says nothing about which arm
+pins what. The mutants worth writing are the ones aimed at a **boundary or a single guard**, and M5
+is the only one here that pointed at a specific clause of the plan's own sentence. An arm written
+from the second half of a sentence looks complete, passes, and survives every mutant aimed at the
+first half.
+
+**Verified:** `npx vitest run src/features/heatmap` 66 passed across 8 files; `npm run typecheck`
+clean; `npx eslint src/features/heatmap` clean.
+
+📌 **One seam left open for step 3.3c, deliberately.** `read` returns a `RingSlot`, not a
+`HeatmapHistoryColumn`, so it does not compose directly with `mapColumnIntoScratch`. D17 stores five
+fields per slot in parallel typed arrays and not a header object, so the ring cannot rebuild a full
+`Bkh2Header` and should not pretend to. Which of the two shapes the renderer wants is 3.3c's call,
+made where the caller exists.
