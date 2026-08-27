@@ -6,7 +6,7 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, step 3.3c closed on both halves, step 3.4 open.
+- **LAST UPDATED:** 2026-08-27, step 3.4 closed on both halves and mutated, step 3.5 open.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -55,19 +55,30 @@
     context, the `RG16UI` book texture 2400 by 2048, the 2400 by 1 metadata texture and D18's ramp.
     Full frontend suite 154 files and 1687 tests passing, typecheck clean, eslint clean,
     `check:no-legacy-client` clean.
-  - step 3.3c's step-log entry, with its eight mutants and the three re-run sets. This commit.
-- **NEXT:** step 3.4, the mount, red first.
-  `frontend/src/features/heatmap/heatmapLayout.contract.test.ts`, modelled on the existing
-  `frontend/src/features/chart/chartLayout.contract.test.ts`: `HeatmapEngine` creates exactly one
-  canvas, it neither queries for nor attaches to the `ChartEngine` canvas element, and mounting both
-  leaves two independent contexts. The plan's mutation is **G14**, have the engine adopt an existing
-  canvas through `querySelector('canvas')` instead of creating its own, and both the one-canvas arm
-  and the two-contexts arm must die on it. Read `docs/heatmap-poc-plan.md:2966-2972` first. Command:
-  `cd frontend; npx vitest run src/features/heatmap`, then `npm run typecheck`.
-  ⚠️ **Never `npm run build` on this tree**, at 3.4 or at any later step: `frontend/dist` is
-  bind-mounted into the live caddy container on the public TLS edge, and vite's default `outDir` is
-  that mount. The gates are `npm run typecheck`, `npx vitest run` and
-  `npm run check:no-legacy-client`.
+  - `c85ab105` step 3.3c's step-log entry, with its eight mutants and the three re-run sets. Pushed.
+  - `671a7c57` **step 3.4 RED, and the red state is the plan's own G14 mutant.** Three arms over the
+    single-canvas rule, with the constructor default adopting `document.querySelector('canvas')` in
+    that commit. All three fail on their own assertions; the other 84 tests pass and the typecheck is
+    clean, which is the silence the contract exists to break.
+  - `105c403c` **step 3.4 GREEN.** The default creates and never looks. 87 passed across 12 files,
+    typecheck rc=0, eslint rc=0. Five mutants, all killed, each arm killed by a mutant that kills it
+    alone.
+  - step 3.4's step-log entry, with its five mutants. This commit.
+- **NEXT:** step 3.5, the dev-only route that renders the engine.
+  ⚠️ **Half of this step is already done and the done half is the OPPOSITE of what the step text
+  says**, amended under D357 and D362: the `HEAT_COLUMN` subscription moved into Phase 2 and went
+  **into** `frontend/src/services/ws/topics.ts` as `HEAT_TOPIC`, read by both `replaceTopics` call
+  sites. The `sections.ts` half stands: a dev-only route has no place in the section matrix. **What
+  3.5 still owes is the renderer and nothing else**, which is mounting `HeatmapEngine` on that route
+  and draining `heatMailboxes` for the active product. 🔑 **The route must pass `?heat=1`** or it
+  renders an empty canvas and reads as a codec fault, because the subscription is off by default.
+  Read `docs/heatmap-poc-plan.md:2974-3006` first.
+  Verify: `npm run typecheck`, `npx vitest run`, `npm run check:no-legacy-client`.
+  ⚠️ **Never `npm run build` on this tree**, at 3.5 or at any later step: `frontend/dist` is
+  bind-mounted into the live caddy container on the public TLS edge and vite's default `outDir` is
+  that mount, so a verification build publishes an unfinished dev route to the public edge. ⚠️ And
+  `npx tsc --noEmit` is not a typecheck here: it compiles zero files and passes on any tree at all
+  (D349). `npm run typecheck` is `tsc -b --noEmit` and is the real one.
 - **DECIDED:**
   - The plan at `docs/heatmap-poc-plan.md:2857-3061` is the authority for every step. Read it there
     rather than from this file, which is a progress log and not a second specification.
@@ -413,3 +424,45 @@ with nothing to do with the run, and the failure mode it produces is the one
 **Verified:** `npx vitest run src/features/heatmap` 84 passed across 11 files; the full frontend
 suite 154 files and 1687 tests all passing; `npm run typecheck` rc=0; `npx eslint src` rc=0;
 `npm run check:no-legacy-client` clean.
+
+### Step 3.4: the single-canvas rule, and a mutant that killed for the wrong reason
+
+A contract test over behaviour that is already correct has no natural red state, so this reuses step
+3.0's precedent: **the red state IS the plan's own mutant**. `671a7c57` carries G14 word for word,
+the constructor default adopting `document.querySelector('canvas')` instead of creating one, and all
+three arms fail on their own assertions against it. `105c403c` reverts only that default. The test
+file does not change between the two, so the red run certifies the same bytes that are green now.
+
+🔑 **The silence around the red run is the argument for the file existing at all.** With G14 in
+place the other 84 tests pass and the typecheck is clean, because an engine drawing to the chart's
+element breaks nothing else here: jsdom does no layout, the golden harness compares geometry inside
+one canvas, and a render to the wrong element is still a render. `ChartEngine` reaches its canvas by
+holding a reference rather than by tagging it, so there is no attribute for another test to notice
+the theft through.
+
+| mutant | predicted | arms that died | verdict |
+|---|---|---|---|
+| M1: the canvas adopted by `querySelector`, not created (the plan's G14) | all three | 1, 2, 3 | KILLED |
+| M2: the engine attaches its own canvas to the document | 1 | 1 | KILLED |
+| M3: a `'2d'` context taken instead of `'webgl2'` | 2, 3 | 1, 2, 3 | KILLED |
+| M4: one module-level canvas shared by every instance | 3 | 3 | KILLED |
+| M5: a mounted canvas probed for a context as well as its own | 2 | 2 | KILLED |
+
+🔑 **Each arm is killed by a mutant that kills it alone**, which is the property that says the three
+carry weight separately rather than the contract merely being pinned three times: M2 kills arm 1
+alone, M5 kills arm 2 alone, and M4 kills arm 3 alone. M1 is the sweep, and
+it is the plan's own mutation, so the file answers G14 directly.
+
+⚠️ **M3 killed wider than predicted, and it killed arm 1 for the wrong reason.** Arm 1 says nothing
+about context ids, so it should have survived. It died on a `TypeError` out of `createProgram`:
+`getContext('2d')` returns the harness's 2D stub, which is not null, so the engine's guard passes,
+`initGl` runs, and the first WebGL call hits an object that has no WebGL methods. The mutant is dead
+either way and needs no change, but the row records the arms rather than the count, because reading
+that kill as an assertion would credit arm 1 with a guard it does not have. This is the same shape as
+D436 one step earlier: a stub that answers is more dangerous than a stub that refuses, and here it
+made a mutant look better covered than it is. A kill by crash is not a kill by assertion.
+
+**Verified:** red run 3 of 3 arms failing on their own assertions, 84 others passing, typecheck rc=0.
+Green run `npx vitest run src/features/heatmap` 87 passed across 12 files; typecheck rc=0;
+`npx eslint src` rc=0; mutation 5 of 5 killed; the full frontend suite 155 files and 1690 tests all
+passing; `npm run check:no-legacy-client` clean.
