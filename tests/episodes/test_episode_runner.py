@@ -3008,3 +3008,37 @@ async def test_two_resolutions_in_one_list_are_evaluated_together():
     assert checks[0]["conviction_met"] is True
     assert checks[0]["emit"] is False
     assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
+
+
+async def test_a_tape_handler_calling_record_repeatedly_is_one_evaluation():
+    """The third path, and it is live tape rather than a bar close.
+
+    `on_absorption` makes three `_record` calls against one `event.timestamp`,
+    and `on_sweep`, `on_marker` and `on_trade` have the same shape. A fix that
+    coalesces inside `_record` and across `_close_minute` alone leaves all four,
+    so the guard stays unreachable on the tape that actually feeds it while the
+    two arms above pass. The seam is the inbound event, not the bar.
+    """
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    runner, _ = _arming_runner(threshold=0.04, enabled=True)
+    runner.subscribe(bus)
+    at = _ts("2026-08-27T10:00:30+00:00")
+    runner.stop_run_reclaim.on_absorption = lambda **_: [
+        _episode_at("STOP_RUN_RECLAIM", EpisodeVerdict.PROMOTED, at)
+    ]
+    runner.level_resolution.on_absorption = lambda **_: [
+        _episode_at("BREAK_ACCEPT", EpisodeVerdict.INVALIDATED, at)
+    ]
+
+    with capture_logs() as logs:
+        runner.on_absorption(_absorption(at, 3400.0, Side.BUY))
+        await asyncio.sleep(0)
+
+    assert spy.seen == []
+    checks = [e for e in logs if e["event"] == "episodes.emission_check"]
+    assert len(checks) == 1
+    assert checks[0]["conviction_met"] is True
+    assert checks[0]["emit"] is False
+    assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
