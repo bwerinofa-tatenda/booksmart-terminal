@@ -2906,3 +2906,105 @@ async def test_the_armed_instrument_follows_the_ledger_not_the_runner():
 
     (armed,) = spy.seen
     assert armed.instrument == "GCZ7"
+
+
+def _episode_at(
+    episode_type: str, verdict: EpisodeVerdict, at: datetime, side: str = "LONG"
+) -> EpisodeEvent:
+    """One resolution, stamped exactly where the caller says.
+
+    The two arms below need a PROMOTED and an INVALIDATED carrying the SAME
+    `resolved_at`, which is what a minute close produces and what no detector
+    can be driven into on demand from real tape.
+    """
+    return EpisodeEvent(
+        episode_type=episode_type,
+        instrument="GCZ6",
+        side=side,
+        level_price=3400.0,
+        verdict=verdict,
+        opened_at=at - timedelta(seconds=30),
+        resolved_at=at,
+        session_bucket="NY",
+        instant_regime="NEUTRAL",
+        confirmed_regime="NEUTRAL",
+    )
+
+
+async def _close_one_minute(runner: EpisodeRunner) -> None:
+    runner.on_trade(_trade(_ts("2026-08-27T10:00:30+00:00"), 3400.0))
+    runner.on_trade(_trade(_ts("2026-08-27T10:01:05+00:00"), 3400.0))
+    await asyncio.sleep(0)
+
+
+async def test_a_contradiction_on_the_same_bar_close_does_not_arm_on_the_promotion():
+    """The ledger's contradiction guard is unreachable from the seam feeding it.
+
+    `_fresh_confirmation` already refuses a confirmation that a contradiction is
+    stamped at or after, and its docstring names this exact case: "two episodes
+    resolving on one minute close disagree, and disagreement is not
+    confirmation". `_close_minute` calls `_record` once per detector and the
+    gate is evaluated per event, so the promotion is scored, armed and published
+    while the invalidation that cancels it is still one call away. An arm is
+    irreversible: the trader has the message.
+
+    The threshold is 0.04 against an aggregate of 0.05 on purpose. Conviction is
+    MET in the correct outcome, so the contradiction is the only thing that can
+    stop the arm; stopping it on the score would pass against a ledger carrying
+    no guard at all.
+    """
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    runner, _ = _arming_runner(threshold=0.04, enabled=True)
+    runner.subscribe(bus)
+    runner.stop_run_reclaim.on_bar = lambda *, closed_at, close: [
+        _episode_at("STOP_RUN_RECLAIM", EpisodeVerdict.PROMOTED, closed_at)
+    ]
+    runner.break_accept.on_bar = lambda *, closed_at: [
+        _episode_at("BREAK_ACCEPT", EpisodeVerdict.INVALIDATED, closed_at)
+    ]
+
+    with capture_logs() as logs:
+        await _close_one_minute(runner)
+
+    assert spy.seen == []
+    checks = [e for e in logs if e["event"] == "episodes.emission_check"]
+    # One evaluation for the whole close, not one per detector. This is the
+    # property the fix adds; the assertion above is what it buys.
+    assert len(checks) == 1
+    # Both halves reached the ledger and the gate did run on the aggregate, so
+    # an empty spy is the guard holding rather than the seam never firing.
+    assert checks[0]["conviction"] == pytest.approx(0.05)
+    assert checks[0]["conviction_met"] is True
+    assert checks[0]["emit"] is False
+    assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
+
+
+async def test_two_resolutions_in_one_list_are_evaluated_together():
+    """The same defect one level in, and it is a different code path.
+
+    The arm above coalesces ACROSS the five `_record` calls a bar close makes.
+    This one is a single detector returning two resolutions in one list, which
+    the loop inside `_record` walks; a fix applied only to `_close_minute` leaves
+    it, and a detector resolving two candidates on one deadline is ordinary.
+    """
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    runner, _ = _arming_runner(threshold=0.04, enabled=True)
+    runner.subscribe(bus)
+    runner.stop_run_reclaim.on_bar = lambda *, closed_at, close: [
+        _episode_at("STOP_RUN_RECLAIM", EpisodeVerdict.PROMOTED, closed_at),
+        _episode_at("BREAK_ACCEPT", EpisodeVerdict.INVALIDATED, closed_at),
+    ]
+
+    with capture_logs() as logs:
+        await _close_one_minute(runner)
+
+    assert spy.seen == []
+    checks = [e for e in logs if e["event"] == "episodes.emission_check"]
+    assert len(checks) == 1
+    assert checks[0]["conviction_met"] is True
+    assert checks[0]["emit"] is False
+    assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
