@@ -387,7 +387,12 @@ def test_the_flag_is_read_per_evaluation_and_never_captured():
     ledger = BiasLedger("GCZ6")
     _stack(ledger, 7)
     assert ledger.emission_check("LONG", T0, enabled=False).emit is False
-    assert ledger.emission_check("LONG", T0, enabled=True).emit is True
+    # A fresh confirmation between the calls, because C4's limb spends one per
+    # arm whatever the breaker says. Without it the second call is refused for
+    # re-use and this arm stops pinning anything about the flag.
+    at = T0 + timedelta(seconds=60)
+    _stack(ledger, 1, at=at)
+    assert ledger.emission_check("LONG", at, enabled=True).emit is True
 
 
 def test_conviction_exactly_at_the_threshold_counts():
@@ -505,6 +510,109 @@ def test_a_contradiction_from_the_future_still_blocks_a_confirmation():
         )
     )
     assert ledger.emission_check("LONG", T0, enabled=True).fresh_confirmation is None
+
+
+# C4 in D454: one confirmation arms at every evaluation until the per-session
+# cap is spent. Leg B emitted three decisions citing one confirmation, which
+# persisted as ordinals 1, 2 and 3. Two arms below are declared CONTROLS.
+
+
+def test_one_confirmation_cannot_arm_twice():
+    """The limb, and the case is deliberately left ABOVE the threshold.
+
+    Conviction is 0.68 at the second evaluation, so `conviction_met` is True and
+    the confirmation is still inside its window and still reported. Nothing
+    about the evidence changed; what changed is that this confirmation has
+    already been spent. Asserting a low score instead would pass against a
+    ledger with no consumption state at all.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)
+    assert ledger.emission_check("LONG", T0, enabled=True).emit is True
+
+    at = T0 + timedelta(seconds=60)
+    again = ledger.emission_check("LONG", at, enabled=True)
+    assert again.emit is False
+    assert again.conviction_met is True
+    assert again.fresh_confirmation is not None
+    assert again.confirmation_is_new is False
+
+
+def test_a_newer_confirmation_arms_again():
+    """A CONTROL. The limb bounds re-use, it does not close the side.
+
+    Without this arm the fix could be "arm once per side per process" and every
+    other arm here would still pass, which is a breaker rather than a gate.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)
+    assert ledger.emission_check("LONG", T0, enabled=True).emit is True
+
+    at = T0 + timedelta(seconds=60)
+    _stack(ledger, 1, at=at)
+    assert ledger.emission_check("LONG", at, enabled=True).emit is True
+
+
+def test_a_second_confirmation_at_the_spent_stamp_does_not_re_arm():
+    """Strictly newer, and this is the arm that says strictly.
+
+    A minute close files several detectors at one `closed_at`, so a distinct
+    contribution sharing the spent stamp is the ordinary case rather than a
+    contrived one. It is a different episode and it is not newer evidence of
+    anything, so `>` and `>=` differ here and only this arm separates them.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)
+    assert ledger.emission_check("LONG", T0, enabled=True).emit is True
+
+    _stack(ledger, 1, at=T0)
+    assert ledger.emission_check("LONG", T0 + timedelta(seconds=60), enabled=True).emit is False
+
+
+def test_the_two_sides_spend_their_confirmations_independently():
+    """Per side. A long arm must not silence the short case."""
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)
+    _stack(ledger, 7, side="SHORT")
+    assert ledger.emission_check("LONG", T0, enabled=True).emit is True
+    assert ledger.emission_check("SHORT", T0, enabled=True).emit is True
+
+
+def test_a_no_on_a_spent_confirmation_names_that_limb():
+    """The refusal has to be diagnosable from the shadow line alone.
+
+    Every other limb already names itself in `reason`, and a fourth one that
+    reports as a generic no is a line saying the gate ran and nothing about
+    what it decided.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)
+    ledger.emission_check("LONG", T0, enabled=True)
+    reason = ledger.emission_check(
+        "LONG", T0 + timedelta(seconds=60), enabled=True
+    ).reason
+    assert "conviction" not in reason
+    assert "already" in reason
+
+
+def test_a_disabled_evaluation_still_spends_its_confirmation():
+    """A CONTROL, and it pins the decided call rather than an implementation.
+
+    Consumption does not read `enabled`. The shadow record exists to be a
+    faithful counterfactual of the armed system, and a record whose SHAPE
+    changes when the breaker flips is not one: P5 fits the threshold against
+    these lines, so a shadow run showing three would-arms off one confirmation
+    fits against a distribution the armed system never produces.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)
+    first = ledger.emission_check("LONG", T0, enabled=False)
+    assert first.emit is False
+    assert first.confirmation_is_new is True
+
+    again = ledger.emission_check("LONG", T0 + timedelta(seconds=60), enabled=True)
+    assert again.emit is False
+    assert again.confirmation_is_new is False
 
 
 def test_an_invalidated_episode_does_not_confirm():
