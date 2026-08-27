@@ -164,6 +164,13 @@ export class ChartEngine {
   // -- sinks --------------------------------------------------------------
   private ohlcSink: OhlcSink | null = null;
   private markerInfoSink: MarkerInfoSink | null = null;
+  /** Newest pointer position in canvas CSS pixels, resolved at most once per frame. */
+  private markerPtX = 0;
+  private markerPtY = 0;
+  private markerHoverQueued = false;
+  /** Whether the sink is currently holding a mark. Gates the clears, so a press or a
+   *  leave with no card up stays silent — which is what the suppression arms read. */
+  private markerShown = false;
   private readonly rangeListeners = new Set<VisibleRangeListener>();
   /** Fired ONLY on an explicit user gesture past the loaded left edge — a wheel
    *  pan-left/zoom-out (`handleWheel`) or a drag-pan into the edge (`handlePointerMove`);
@@ -201,6 +208,9 @@ export class ChartEngine {
     this.onMouseLeave = () => {
       this.hoverI = -1;
       this.hoverY = -1;
+      // Synchronous, not queued: the pointer is already gone, and a card that outlives
+      // it by a frame is the one left stuck to the edge of the plot.
+      this.clearMarkerInfo();
       this.invalidate();
     };
     this.onPointerDown = (e) => this.handlePointerDown(e);
@@ -288,6 +298,7 @@ export class ChartEngine {
    *  to push, so the index is not built rather than built and ignored. */
   setMarkerInfo(on: boolean): void {
     this.markerInfo = on;
+    if (!on) this.clearMarkerInfo();
     this.invalidate();
   }
 
@@ -609,6 +620,7 @@ export class ChartEngine {
     this.rangeListeners.clear();
     this.olderIntentListeners.clear();
     this.ohlcSink = null;
+    this.markerInfoSink = null;
     this.pointerClient = null;
     this.clientOwnsPointer = false;
   }
@@ -623,6 +635,7 @@ export class ChartEngine {
       const hc = this.hitContext(e);
       if (hc) this.pointerClient.onHoverMove(e as unknown as PointerEvent, hc);
     }
+    this.queueMarkerHover(e);
     if (this.cursorMode !== 'cross') return;
     if (this.dragging) return; // an active pan drag owns the pointer — no crosshair
     const r = this.canvas.getBoundingClientRect();
@@ -633,6 +646,44 @@ export class ChartEngine {
     this.hoverI = i >= 0 && i < vn ? i : -1;
     this.hoverY = e.clientY - r.top;
     this.invalidate();
+  }
+
+  /**
+   * Record the pointer for the marker card and ask for at most ONE hit-test per frame
+   * (MH6b, D453). Coalescing through the scheduler's own `raf` rather than resolving
+   * inline is the whole budget this path gets: a mouse sweep delivers moves far faster
+   * than frames, and `hitMark` reads an index that only a draw can change, so every
+   * resolve but the last would be answering a question the frame never showed.
+   */
+  private queueMarkerHover(e: MouseEvent): void {
+    if (!this.markerInfoSink || !this.markerInfo) return;
+    if (this.dragging || this.clientOwnsPointer) return;
+    const r = this.canvas.getBoundingClientRect();
+    this.markerPtX = e.clientX - r.left;
+    this.markerPtY = e.clientY - r.top;
+    if (this.markerHoverQueued) return; // last position wins; the frame is already booked
+    this.markerHoverQueued = true;
+    this.raf.request(() => {
+      this.markerHoverQueued = false;
+      this.resolveMarkerHover();
+    });
+  }
+
+  /** Hit-test the newest pointer position against the last frame's index and publish. */
+  private resolveMarkerHover(): void {
+    if (this.disposed || !this.markerInfoSink) return;
+    if (!this.markerInfo || this.dragging || this.clientOwnsPointer) return;
+    const h = this.hitMark(this.markerPtX, this.markerPtY);
+    this.markerShown = h !== null;
+    this.markerInfoSink(h);
+  }
+
+  /** Take the card down. Silent when none is up, so a press or a leave over empty
+   *  space never reaches the sink at all. */
+  private clearMarkerInfo(): void {
+    if (!this.markerShown) return;
+    this.markerShown = false;
+    this.markerInfoSink?.(null);
   }
 
   /** Empty right-edge margin (in slots) reserved between the newest bar and the
@@ -684,6 +735,7 @@ export class ChartEngine {
         this.clientOwnsPointer = true;
         this.clientPointerId = e.pointerId;
         this.hoverI = -1; // drop the crosshair while the client drags
+        this.clearMarkerInfo();
         if (typeof this.canvas.setPointerCapture === 'function') this.canvas.setPointerCapture(e.pointerId);
         this.invalidate();
         return; // claimed → NO pan
@@ -697,6 +749,7 @@ export class ChartEngine {
     this.dragSlotPx = plotW / slots;
     this.dragEmittedOlder = false;
     this.hoverI = -1; // drop the crosshair while dragging
+    this.clearMarkerInfo();
     if (typeof this.canvas.setPointerCapture === 'function') this.canvas.setPointerCapture(e.pointerId);
     this.canvas.style.cursor = 'grabbing';
   }
@@ -763,6 +816,7 @@ export class ChartEngine {
 
   private handleWheel(e: WheelEvent): void {
     e.preventDefault();
+    this.clearMarkerInfo(); // the marks move under the pointer; the card would lie
     const n = this.bars.length;
     if (n === 0) return;
     const cur = clampView(this.view, n);
