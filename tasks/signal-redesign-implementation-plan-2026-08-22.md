@@ -6600,6 +6600,118 @@ the noise. **Not for an agent to write** - `.env.prod` is operator-or-targeted-s
 here - and D422 deliberately left the value alone for the same reason, that the
 right number is one a human reads.
 
+---
+
+## C1 progress (D454 blocker), 2026-08-27
+
+STATUS: ✅ **C1 IS CLOSED. Red-first across two commits, green, and the mutation
+pass run to 7 of 7 dead.** The next fix is C3.
+
+⚠️ **This block exists because the three C1 commits were in git and on NO page
+anywhere, which is the exact loss the progress-log rule exists to prevent.** A
+grep for `c16f923f` across every `.md` in the tree returned nothing while the
+work was already three commits deep. The rule is written as "updated after every
+step that changes state on disk, not at the end", and this was the end.
+
+DONE, each line with its sha:
+
+| sha | what |
+|---|---|
+| `c16f923f` | **red**, two arms, both driving a minute close |
+| `356cfc0f` | **red**, the third arm, on live tape rather than a bar close |
+| `dd8cec10` | **green**: the re-entrant `_ledger_cycle`, `_feed_ledger` observing and marking, `_flush_ledger` scoring per side, and the `@_one_ledger_cycle` decorator on ten entry points |
+| `258b58ba` | the four arms the mutation pass asked for |
+
+**The defect, stated once so a resume does not re-derive it.**
+`BiasLedger._fresh_confirmation` refuses a confirmation that a contradiction is
+stamped at or after it (`ledger.py:437-439`), and its docstring names the minute
+close as the case it is for. The seam never let it decide. Closing a minute
+records five detectors at one `closed_at`, a tape handler makes up to three
+`_record` calls at one event stamp, and a roll or a drain walks every detector at
+one stamp, while the gate ran per event. So a promotion was scored, armed and
+published while the invalidation answering it was still one call away, and an arm
+is irreversible.
+
+🔑 **The red is load-bearing for a reason worth keeping: the threshold sits at
+0.04 against an aggregate of 0.05, so conviction is MET in the correct outcome
+and only the contradiction guard can stop the arm.** Stopping it on the score
+would have passed against a ledger carrying no guard at all.
+
+⚠️ **The design settled in the previous window was too narrow and was widened
+before the green.** Wrapping `_record` and `_close_minute` alone closes one of
+four doors: the grep of `_record` call sites shows `on_sweep`, `on_marker`,
+`on_absorption` and `on_trade` each making several calls at one stamp. Hence the
+decorator at every entry point, and hence `356cfc0f` as a third red arm pinning
+the tape path before the green existed.
+
+**The mutation pass applied 7 mutants; all 7 are dead.** Three died on the arms already
+committed; four survived and are pinned by `258b58ba`.
+
+| # | mutant | first result |
+|---|---|---|
+| M1 | the depth guard removed, so the cycle flushes at every exit | KILLED, 2 arms |
+| M2 | `_flush_ledger` never clears `_ledger_pending` | KILLED, 7 arms |
+| M3 | `_feed_ledger` keeps the FIRST stamp of a cycle, not the newest | survived, now pinned |
+| M4 | `@_one_ledger_cycle` dropped from `on_absorption` | KILLED, 1 arm |
+| M5 | `_record`'s own cycle removed | survived, now pinned |
+| M6 | `_flush_ledger` iterates only the first pending side | survived, now pinned |
+| M7 | the `return` after a contained `observe` failure removed | survived, now pinned |
+
+🔑 **M5 is the "a new guard unpins the old guard" shape from the lessons file,
+and the call it forced is recorded here so a resume does not undo it.** Every
+`_record` caller today is a decorated handler, so `_record`'s own cycle is
+currently redundant and a later reader would delete it. It is KEPT, because
+`reset`, `reset_daily` and `drain` all reach `_record` past every tape gate,
+which is the same class of miss this file's own seeding gate is positioned for.
+A direct-`_record` arm now pins it, so deleting it goes red.
+
+🔑 **M7 is the one worth reading twice, because it survived three arms that look
+like they cover it.** An `observe` that raised means the case did NOT move, so
+marking its side anyway runs an arming gate over state the episode never reached.
+The failure arms already in the file assert on the row and on
+`episodes.ledger_failed`, and both pass with the side marked. Only an arm reading
+the ABSENCE of `episodes.emission_check` sees it.
+
+**Gates, output shown at the time:** full suite `7059 passed, 27 skipped` in
+546.20s; `ruff check --no-cache src scripts tests` clean; `tests/episodes` at
+**353 passed** with the four new arms.
+
+DECIDED, so a resume does not re-litigate:
+
+1. The seam is the **inbound event**, not the bar close and not `_record`.
+2. `_record` keeps its own cycle even though it is redundant today. M5's pin is
+   what makes that a property rather than an opinion.
+3. Coalescing is per **side**. M6's pin.
+4. The stamp a cycle is evaluated at is the **newest** resolution seen in it,
+   because freshness and decay are both measured from it. M3's pin.
+5. The `comment_budget` refusal on the green was fixed by routing the narrative
+   to D454 and leaving a pointer, not by a `# budget:` pragma. That is D429 rule
+   4 and it is the correct answer whenever the gate fires on prose.
+
+OPEN: nothing in C1.
+
+NEXT: **C3, red-first, at `ledger.py:426`.** The eligibility filter is
+upper-bound only, so a contribution stamped in the FUTURE of the decision is
+admitted and scores. The fix is `0 <= (decision_at - contribution_at) <= window`
+with an explicit skew tolerance as the floor, and boundary arms at 1s future, at
+the tolerance, and beyond it. ⛔ **NOT leg A's `max(0.0, ...)` clamp on the
+rendered age**, which removes the visible symptom and leaves the admission in
+place. The red goes in its own commit first:
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/episodes/test_ledger.py -q --no-header
+```
+
+Then C4, which needs state that does not exist: the last emitted confirmation
+stamp per side, with a strictly newer confirmation required to arm again.
+Process-local is sufficient. Note `LedgerConfig.max_emissions_per_session` is
+already 3 and is a different limb.
+
+⚠️ **Unpushed at the time of writing: `c16f923f`, `356cfc0f`, `dd8cec10`,
+`258b58ba`.** `origin/main` was last seen at `5fd0e3cb` and it MOVES during a
+hold, so read it fresh and build the range from a pinned `git rev-parse HEAD`
+rather than from `HEAD:main`.
+
 ⚠️ **~~Two of the thirteen are claimed TWICE and two are claimed by the session
 that disowns them.~~ RESOLVED, in 9b's favour, and a4 conceded it.** `584e5b84`
 and `13c17429` are **9b's** (the offline absorption replay harness and its
