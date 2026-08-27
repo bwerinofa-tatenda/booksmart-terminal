@@ -214,6 +214,40 @@ afterEach(() => {
 // every test that seeds it through `stageOneEach`.
 const T0 = 1_704_067_200; // 2024-01-01 00:00:00 UTC
 
+// The tracker ships `price_buckets` UNGATED and withholds only the derived band below
+// `min_occupied_bins` (`tracker.py:304-306`, `:359-363`). The live handler cleared the whole
+// frame when the band was absent, taking the bars with it. tasks/chart-marker-and-column-diagnosis-2026-08-27.md
+describe('volume profile — the bars survive a withheld value area', () => {
+  it('keeps the per-bin distribution when the band is null but the session extremes are not', () => {
+    const { ds, emit } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    act(() => {
+      // Exactly the shape the tracker publishes below the occupied-bin floor: band withheld,
+      // session extremes and buckets present.
+      emit('gc', 'VOLUME_PROFILE', {
+        eventType: 'VOLUME_PROFILE',
+        ts: T0,
+        instrument: 'GCQ6',
+        poc: null,
+        vah: null,
+        val: null,
+        session_high: 2655,
+        session_low: 2645,
+        price_buckets: [
+          { price: 2649, volume: 30, buy_volume: 20, sell_volume: 10 },
+          { price: 2650, volume: 50, buy_volume: 20, sell_volume: 30 },
+          { price: 2651, volume: 20, buy_volume: 15, sell_volume: 5 },
+        ],
+      } as unknown as Row);
+    });
+
+    expect(probe()?.vpBins.length).toBe(3);
+    expect(probe()?.vpBinWidth).toBe(1);
+  });
+});
+
 /** Stage one row per overlay domain at `cursorEpoch`, with ISO cursors (real-wire shape). */
 function stageOneEach(setSeries: (d: string, r: Row[]) => void, cursorEpoch: number, seed = 0) {
   const px = 2650 + seed;
