@@ -4520,6 +4520,19 @@ DE-8's both-definitions logging confirmed by a query against the episode log.
    ⚠️ **The flag is the kill switch, so it must be read per evaluation and not
    captured at construction.** A flag latched at startup cannot stop anything
    without a restart, which is the opposite of what a kill switch is for.
+   🔴 **NOT TRUE OF THE SHIPPED SYSTEM, corrected 2026-08-27 on P7-4 of
+   `docs/signal-redesign-p7-phase.md`. The requirement above was quietly
+   re-decided by P7.4a and this paragraph was never updated.** The callable at
+   `main.py:2519` IS invoked per evaluation, but what it reads is a boot-time
+   snapshot: `LedgerConfig` is a frozen dataclass built once at `:2507`, so
+   editing `config/templates/gc-default.yaml` reaches a running process **not at
+   all**. Arming and disarming are both a RESTART, never a live edit. `:5224`
+   states this accurately and is the one to trust; the re-decision itself is
+   defensible, because a filesystem read on the evaluation path is a real cost
+   and DE-24 already owns the no-restart tier. **What was not acceptable is a
+   requirement paragraph still asserting a property the implementation gave
+   up**, which is how an operator ends up editing YAML during an incident and
+   watching it take effect on nothing.
 
 Verify: decay and the emission predicate are property-tested (a statistic
 asserted only at saturation is the known trap: assert exact mid-range values,
@@ -4597,6 +4610,39 @@ review.
 | reviewed commit | **`fccee6d9aa1d172d343192a34d203026adf674f4`** |
 | scope | the 8 P7 source files plus 4 test files, listed in the dispatch; the 15 implementing commits `c3ebb0bd`..`324af324`, peer heatmap and comment-budget work excluded |
 | did it leave anything | `ls docs/signal-redesign-p7-phase.md` |
+
+✅ **REPORTED, and the dispatch line above is now HISTORY rather than state.
+VERDICT: REJECT (fix-first). 0 blocker, 4 major, 4 minor, 10 raw candidates
+culled to 8 with 4 refuted and none deleted.** The report is on disk at
+`docs/signal-redesign-p7-phase.md` and is committed. Questions 1, 3 and 4 came
+back CLEAN: exactly one publisher and one subscriber for `EpisodeArmed`,
+`conviction_threshold` is 0.60 with nothing rescaling it, the publish guard
+holds at two entries with no delivery import inside `episodes/`, and the
+template parser plus the GC-only block plus the `False` default are all correct.
+
+⛔ **THE SECOND HALF OF THE REJECT IS NOT A FINDING AND MATTERS MORE THAN THE
+FINDINGS: the reviewer RAN NO MECHANICAL GATE, because the Bash tool returns
+empty output inside a subagent.** Bare `echo hello` included, sandbox off,
+retried twice. So pytest, `ruff --no-cache`, every mutation and the whole
+red-before-green history were unverified by it. This is the known failure
+recorded at `tasks/lessons.md:5521`, *"The dead Bash tool reaches SUBAGENTS, and
+there it has no fallback"*. 🔑 **The consequence for the escalation it
+recommends: dispatching `opus-reviewer` would inherit the SAME dead shell, so a
+second agent does not buy the missing gates. Only this session can run them**,
+and it is running them. Escalation is therefore a question about a second
+opinion on the CODE, not about the gates, and it goes to the operator on those
+terms rather than as the reviewer framed it.
+
+| # | severity | finding | whose call |
+|---|---|---|---|
+| P7-1 | major | in-memory budget: a restart refills it AND re-issues a live signal code on a non-unique index | mine, coding |
+| P7-2 | major | `save_signal`'s return discarded, so a degraded store delivers with no row and logs `emission_saved` anyway | mine, coding |
+| P7-3 | major | the row carries no episode id and its natural key mixes the triggering and confirming episodes, so P8 cannot join it | mine, coding |
+| P7-4 | major | the plan promises a no-restart kill switch; the shipped one needs a restart, and there was no abort step at all | mine, record |
+| P7-5 | minor | runbook step 10 verifies the FILE, not the running process | mine, record |
+| P7-6 | minor | a failed persist spends a budget slot | mine, falls out free under P7-1's fix |
+| P7-7 | minor | `log_enabled: false` silently disarms emission and the warning does not say so | mine, coding |
+| P7-8 | minor | the header REPLACES the tier and omits the episode type, against `:6409` | ⛔ **OPERATOR** - trader-facing text |
 
 🔑 **WHY NOW rather than at the arming, because the timing is the decision and a
 resume should not re-argue it.** P7's code is complete and committed through
@@ -5485,11 +5531,31 @@ docker compose --env-file .env.prod -p booksmart restart booksmart
 ⛔ **`restart`, never `up -d --force-recreate` and never `down`/`up`.** A
 recreate re-reads `.env.prod`, which is D305's delayed-action path and is
 carrying whatever has been written to it since the containers were created.
-Then confirm the effective value from inside the new process:
+Then confirm the effective value **in the running process**:
 
 ```powershell
-docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "from booksmart.config import load_episodes_config; from booksmart.products.templates import load_template; print(load_episodes_config(load_template('/app/config/templates/gc-default.yaml')).emission_enabled)"
+docker compose --env-file .env.prod -p booksmart logs --tail 400 booksmart |
+  Select-String 'episodes.ledger_priors'
 ```
+
+🔴 **CORRECTED 2026-08-27, P7-5 of `docs/signal-redesign-p7-phase.md`. The
+command that stood here measured the FILE and not the process, which is the one
+distinction this step exists to make:**
+
+```powershell
+# WRONG - a NEW python process reading the same YAML off the mount.
+docker compose ... exec -T booksmart python -c "... print(load_episodes_config(load_template('/app/config/templates/gc-default.yaml')).emission_enabled)"
+```
+
+It prints `True` whenever the file says `true`, **including when the restart
+never took**, was issued against the wrong service or project, or the container
+came back on a stale process. Given that the flag is a frozen boot snapshot (see
+the operational-bar correction above), "the file is right" and "the running
+process is armed" are exactly the two states that need separating, and the wrong
+command cannot tell them apart. `BiasLedger.__init__` already logs
+`episodes.ledger_priors` with the resolved config at construction
+(`ledger.py:292-294`), so the direct instrument costs nothing and was there all
+along. Confirm the line's timestamp is AFTER the restart.
 
 **11. Confirm ES and NQ are untouched.** Both were recreated by step 6 and their
 templates carry no `episodes:` block, which is correct: every field is optional
@@ -6544,9 +6610,28 @@ not the check it is written to be.
 
 - **A kill switch that is not a deploy.** `episodes.emission_enabled` lives in
   the product template under `config/`, a live bind mount, so flipping it off
-  reaches every new evaluation the moment the edit returns. That only holds if
-  P4 read the flag per evaluation, so verify it from inside the container
-  rather than from the repo.
+  is a RESTART rather than a recreate. ~~reaches every new evaluation the moment
+  the edit returns~~ 🔴 **CORRECTED 2026-08-27, P7-4 of
+  `docs/signal-redesign-p7-phase.md`: the struck words were false of the shipped
+  code, and they sat four lines above "a message on a phone cannot be
+  recalled".** `LedgerConfig` is frozen at boot (`main.py:2507`), so the
+  per-evaluation callable re-reads a snapshot and **the YAML edit alone does
+  nothing at all** until the process restarts. Verify from inside the container
+  rather than from the repo, and verify the RUNNING PROCESS rather than the
+  file: `episodes.ledger_priors` logs the resolved config at construction, which
+  is the only instrument that can tell "armed" from "the file is right and
+  nothing read it".
+
+  ⛔ **THE ABORT LADDER, which this plan did not have and an incident needs
+  first.** Two rungs, fastest first:
+  1. **Immediate, stops everything the product emits:**
+     `docker compose --env-file .env.prod -p booksmart stop booksmart`. Takes
+     effect at once and needs no file to be correct.
+  2. **Clean, keeps the product running:** set `emission_enabled: false` in
+     `config/templates/gc-default.yaml`, **then**
+     `docker compose --env-file .env.prod -p booksmart restart booksmart`. The
+     edit on its own is inert; the restart is what arms the change. Confirm on
+     `episodes.ledger_priors` in the new process, not on the file.
 - **An emission budget per product per session**, so a misfiring detector costs
   the trader a handful of messages rather than a flooded phone. The cap is a
   config value, and hitting it logs loudly, because a silent cap and a quiet
