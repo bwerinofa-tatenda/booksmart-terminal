@@ -5283,9 +5283,11 @@ migration at `:545`.** So both memory-hungry phases sit inside the abort-safe
 window, and an abort costs a re-run rather than a recovery.
 
 🔑 **The lever is the OPERATOR's, not mine, and at this rate it will be NEEDED
-rather than merely helpful.** Four `claude` sessions hold 2,258 MB and
+rather than merely helpful.** Four `claude` PROCESSES hold 2,258 MB and
 `vmmemWSL` holds 2,905 MB, which is 5.2 GB between them against a 3,500 MB floor
-the host is currently 2,549 MB below. Closing sessions is the only quick route
+the host is currently 2,549 MB below. **Processes, not sessions**: the count is
+what `Get-Process` returned and a session need not be one process, so do not
+read it as four operators' worth of work to close. Closing sessions is the only quick route
 to the floor. **Whose sessions get closed is the operator's call**, so surface
 the two readings and the rate rather than deciding inside the window; a session
 this one cannot see may be the one doing the work that matters.
