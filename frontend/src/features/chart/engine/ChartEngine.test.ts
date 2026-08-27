@@ -2532,6 +2532,35 @@ describe('ChartEngine — the marker info hover sink', () => {
     expect(h.last()?.mark).toBe(ltMark); // control
   });
 
+  // The two suppression arms above start with nothing showing, so they pin only that no
+  // NEW card appears. A card already on screen when the press lands is the other half:
+  // the pointer is about to move a long way with the index frozen under it, so a card
+  // left behind describes a mark that is no longer where it is drawn.
+  it('clears a showing card when a pan drag starts', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.frame();
+    expect(h.last()?.mark).toBe(ltMark); // premise: a card is showing
+    h.canvas.dispatchEvent(ptr('pointerdown', 300, 200));
+    expect(h.seen).toHaveLength(2);
+    expect(h.last()).toBeNull();
+  });
+
+  it('clears a showing card when the drawing layer claims the pointer', () => {
+    const h = hoverEngine();
+    h.engine.setPointerClient({
+      onPointerDown: () => true,
+      onPointerMove: () => undefined,
+      onPointerUp: () => undefined,
+    });
+    h.move(200, 150);
+    h.frame();
+    expect(h.last()?.mark).toBe(ltMark); // premise
+    h.canvas.dispatchEvent(ptr('pointerdown', 300, 200));
+    expect(h.seen).toHaveLength(2);
+    expect(h.last()).toBeNull();
+  });
+
   it('clears the card on mouseleave, without waiting for a frame', () => {
     const h = hoverEngine();
     h.move(200, 150);
