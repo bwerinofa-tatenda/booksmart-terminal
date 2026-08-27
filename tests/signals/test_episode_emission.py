@@ -215,6 +215,81 @@ async def test_each_product_gets_its_own_budget(bd_session):
     assert await get_signal_by_code("EP250826NY1", instrument="GCZ7") is not None
 
 
+async def test_an_armed_event_reaches_delivery_only_once_it_is_stored(bd_session):
+    """P7.3. The order is the assertion, not a comment about the order.
+
+    A Telegram outage must not be able to cost the row P8 scores from, so the
+    spy reads the store from inside the delivery call rather than after it.
+    """
+    from booksmart.signals.repository import get_signal_by_code
+
+    delivered: list[dict] = []
+    stored_when_delivered: list[object] = []
+
+    async def deliver(payload: dict) -> None:
+        delivered.append(payload)
+        stored_when_delivered.append(
+            await get_signal_by_code(payload["id"], instrument="GCZ6")
+        )
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3, deliver=deliver).subscribe(bus)
+
+    await bus.publish(_armed_event())
+
+    assert [p["id"] for p in delivered] == ["EP250826NY1"]
+    assert delivered[0]["episode_emission"] is True
+    assert stored_when_delivered[0] is not None
+
+
+async def test_a_budgeted_emission_is_neither_stored_nor_sent(bd_session):
+    """The cap has to bound the send as well as the row.
+
+    Spending it inside the store and not inside the send would put the fourth
+    message of a killzone on a phone with nothing behind it.
+    """
+    delivered: list[dict] = []
+
+    async def deliver(payload: dict) -> None:
+        delivered.append(payload)
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=1, deliver=deliver).subscribe(bus)
+
+    await bus.publish(_armed_event())
+    await bus.publish(_armed_event(T0 + timedelta(minutes=1)))
+
+    assert [p["id"] for p in delivered] == ["EP250826NY1"]
+
+
+async def test_a_delivery_failure_does_not_cost_the_stored_row(bd_session, caplog):
+    """Contained on purpose, so the containment is asserted rather than assumed.
+
+    The row is already written when delivery runs, so there is nothing to roll
+    back and an outage must not kill the subscriber. The arm asserts the
+    episode layer's own failure key fired, not merely that nothing raised: a
+    swallowed crash and a clean send are otherwise the same picture.
+    """
+    from booksmart.signals.repository import get_signal_by_code
+
+    async def deliver(payload: dict) -> None:
+        raise RuntimeError("telegram is down")
+
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3, deliver=deliver).subscribe(bus)
+
+    with capture_logs() as logs:
+        with caplog.at_level(logging.ERROR, logger="booksmart.core.event_bus"):
+            await bus.publish(_armed_event())
+
+    assert await get_signal_by_code("EP250826NY1", instrument="GCZ6") is not None
+    assert [e["event"] for e in logs if e["event"].startswith("episodes.")] == [
+        "episodes.emission_saved",
+        "episodes.emission_delivery_failed",
+    ]
+    assert [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR] == []
+
+
 def test_building_from_a_decision_that_did_not_arm_is_refused():
     ledger = BiasLedger("GCZ6")
     ledger.observe(_event())

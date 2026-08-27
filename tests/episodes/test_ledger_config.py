@@ -352,6 +352,9 @@ def test_main_subscribes_the_emission_service_to_the_bus():
         and node.func.id == "EpisodeEmissionService"
     ]
     assert len(built) == 1, "more than one construction site, so this arm is blind"
+    # P7.3: subscribed and wired to nothing is the same silent leg one further
+    # on, so the delivery target is pinned here rather than in a comment.
+    assert "deliver" in {kw.arg for kw in built[0].keywords}
 
     subscribed = [
         ast.unparse(node)
