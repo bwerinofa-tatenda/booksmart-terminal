@@ -1,16 +1,6 @@
-"""Tests for ``signals.bias_tracker.BiasStatusTracker`` — the stateful,
-edge-triggered, N-cycle-confirmed wrapper over the Contract-5 evaluators
-(bias-refresh tuning sprint).
-
-Semantics under test:
-- Prime-then-edge: conditions already true at directive birth never fire.
-- A trigger fires only after a false→true edge that persists N consecutive
-  evaluations; an intervening false cycle resets the streak (re-arm).
-- The confirmed status persists while the condition holds and the directive is
-  unchanged (drives the main loop's debounced refresh retry), and the tracker
-  self-resets when the directive ``raw`` changes.
-- Parse failures return INVALIDATED_AMBIGUOUS immediately WITHOUT touching
-  confirmation state.
+"""Tests for :class:`~booksmart.signals.bias_tracker.BiasStatusTracker`,
+whose own docstring carries the edge-triggered, N-cycle-confirmed semantics
+under test here.
 
 Cycle control uses ``PRICE_CLOSE`` triggers driven by
 ``ctx["delta"]["last_price"]`` (the canonical current-price source), so each

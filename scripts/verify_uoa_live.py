@@ -1,22 +1,13 @@
 #!/usr/bin/env python3
 """Manual verification script for UOA pipeline.
 
-Connects to a running BookSmart system, injects test snapshots with volume spikes,
-and verifies events appear in WebSocket output.
+Connects to a running BookSmart system, injects test snapshots with volume
+spikes, and verifies events appear in WebSocket output.
 
-Usage:
-    python scripts/verify_uoa_live.py [--ws-url WS_URL] [--inject]
+    python scripts/verify_uoa_live.py [--ws-url ws://localhost:8765] [--inject]
 
-Options:
-    --ws-url    WebSocket URL (default: ws://localhost:8765)
-    --inject    Inject test snapshots via internal API (requires running server)
-
-Example:
-    # Just monitor UOA events from live system
-    python scripts/verify_uoa_live.py
-
-    # Monitor with custom WebSocket URL
-    python scripts/verify_uoa_live.py --ws-url ws://localhost:8765
+``--inject`` requires a running server (it posts to its internal API); with
+no flags it just monitors live UOA events off the WebSocket.
 """
 
 from __future__ import annotations

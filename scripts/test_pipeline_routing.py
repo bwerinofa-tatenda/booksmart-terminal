@@ -1,18 +1,13 @@
 """Pipeline-level routing verification.
 
-Goes one level deeper than scripts/test_ai_providers.py: instead of proving each
-PROVIDER answers a "hello" prompt, this sends a REAL contract-shaped prompt for
-each PIPELINE (specialist, brief/macro, veto) to that pipeline's configured
-PRIMARY model and confirms the response is PARSEABLE by the production parser —
-not merely that the HTTP call returned 200.
+Goes deeper than scripts/test_ai_providers.py: instead of proving each
+PROVIDER answers a "hello" prompt, this sends a real contract-shaped prompt to
+each PIPELINE's (specialist, brief/macro, veto) configured primary model and
+confirms the response PARSES, catching a model that returns 200-OK but cannot
+actually produce the Finding, directive, or veto-gate contract.
 
-This catches the failure mode where a provider returns 200-OK on a toy prompt
-but its model cannot actually produce the specialist Finding contract, the brief
-directive format, or the veto binary gate.
-
-Runs on the host (scripts/ is NOT copied into Docker). Real API calls (a few
-cents). Loads routing from the live .env so it exercises the actual configured
-primary for each role.
+Runs on the host (scripts/ is not copied into Docker) with real API calls (a
+few cents), loading routing from the live .env.
 
     python scripts/test_pipeline_routing.py
 """

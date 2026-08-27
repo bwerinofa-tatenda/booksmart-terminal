@@ -332,22 +332,8 @@ def build_option_symbol(
     option_type: str,
     strike: float,
 ) -> str:
-    """Build CME GC option symbol.
-
-    Format: OG{month_code}{year_digit}{C/P}{strike}
-
-    Examples:
-        - OGJ6C2800 = April 2026 Gold Call, strike $2800
-        - OGM6P2600 = June 2026 Gold Put, strike $2600
-
-    Args:
-        month: Expiration month (1-12)
-        year: Expiration year (e.g., 2026)
-        option_type: "C" for call, "P" for put
-        strike: Strike price (will be formatted as integer)
-
-    Returns:
-        CME option symbol string
+    """Build CME GC option symbol: ``OG{month_code}{year_digit}{C/P}{strike}``,
+    e.g. ``OGJ6C2800`` = April 2026 Gold Call, strike $2800.
     """
     month_code = MONTH_CODES[month]
     year_digit = year % 10

@@ -1,19 +1,6 @@
-"""End-to-end options pipeline tests with replay and provider parity.
-
-Tests:
-1. ReplayOptionsFeed loads and streams recorded data
-2. OptionsEngine processes replay data through full pipeline
-3. GEX values are non-zero and sensible
-4. Hedging pressure events emit correctly
-5. Provider switching works at runtime
-
-Acceptance Criteria:
-- [ ] Can record live GC options data
-- [ ] Can replay recorded data through full pipeline
-- [ ] GEX values are non-zero and sensible
-- [ ] Hedging pressure events emit correctly
-- [ ] No crashes during extended sessions
-- [ ] Provider switching works at runtime
+"""End-to-end options pipeline tests: ReplayOptionsFeed streaming recorded
+data through OptionsEngine, GEX and hedging-pressure output, and provider
+switching at runtime.
 """
 
 from __future__ import annotations

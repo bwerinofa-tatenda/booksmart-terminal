@@ -41,18 +41,11 @@ class DepthStreamer:
 
         Wire format::
 
-            {
-                "eventType": "DEPTH_SNAPSHOT",
-                "t": <unix-seconds: float, sub-second precision>,
-                "mid": <float | null>,
-                "levels": [
-                    {"p": <price: float>, "bs": <bid_size: int>, "as": <ask_size: int>},
-                    ...
-                ]
-            }
+            {"eventType": "DEPTH_SNAPSHOT", "t": <unix-seconds: float>,
+             "mid": <float | null>, "levels": [
+                {"p": <float>, "bs": <bid_size: int>, "as": <ask_size: int>}, ...]}
 
         Only price levels with ``bs > 0`` or ``as > 0`` are included.
-        Returns None if the rate-limit interval has not elapsed.
         """
         now = time.monotonic()
         if now - self._last_snapshot_ts < self._interval_s:

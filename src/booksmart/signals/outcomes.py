@@ -50,20 +50,12 @@ async def summarize_signal_events(
 ) -> dict[str, Any]:
     """Aggregate the signal-lifecycle stream over ``[since, until]``.
 
-    Returns a dict with shape::
-
-        {
-          "since": iso8601 str,
-          "until": iso8601 str,
-          "total": int,                       # total transition rows in window
-          "update_type_counts": {TYPE: int},  # only types that occurred
-          "mean_time_to_first_target_by_tier": {tier: seconds},
-        }
-
-    ``mean_time_to_first_target_by_tier`` averages ``ts - signals.generated_at``
-    over first-target hits (``TARGET_HIT`` with ``target_index == 0``) joined to
-    ``signals`` by ``signal_id == signal_code``, grouped by the signal's
-    confidence tier. Tiers with no computable data are omitted.
+    Returns ``since``/``until`` (iso8601), ``total`` transition rows,
+    ``update_type_counts`` (only types that occurred), and
+    ``mean_time_to_first_target_by_tier``: ``ts - signals.generated_at``
+    averaged over first-target hits (``TARGET_HIT``, ``target_index == 0``)
+    joined to ``signals`` by ``signal_id == signal_code`` and grouped by
+    confidence tier, omitting tiers with no computable data.
     """
     now = datetime.now(timezone.utc)
     until_ts = until or now

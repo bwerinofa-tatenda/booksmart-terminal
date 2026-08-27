@@ -59,23 +59,9 @@ class UOASignalProviderState:
 
 
 class UOASignalProvider:
-    """Provides real-time UOA signals.
-
-    Responsibilities:
-    - Subscribe to UOAEvent from EventBus
-    - Filter by severity (MEDIUM+)
-    - Apply rate limiting to prevent alert fatigue
-    - Format alerts for signal generation
-    - Track recent UOA for pattern detection
-
-    Usage:
-        provider = UOASignalProvider(event_bus, rate_config)
-        provider.on_alert = my_alert_handler
-        provider.start()
-
-        # During signal generation
-        recent_uoa = provider.get_recent_events(minutes=5)
-        context = provider.format_for_ai_context(recent_uoa)
+    """Subscribes to UOAEvent from the EventBus, filters to MEDIUM+ severity,
+    rate-limits alerts, and tracks recent UOA for pattern detection and for
+    formatting into AI signal-generation context.
     """
 
     def __init__(

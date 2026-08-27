@@ -21,19 +21,8 @@ class OptionQuote:
 
     Attributes:
         symbol: Option symbol (e.g., OGJ6C2800 for CME, or provider-specific)
-        underlying: Underlying symbol (e.g., GC, GLD)
-        strike: Strike price
-        expiration: Expiration date
-        option_type: CALL or PUT
-        bid: Best bid price
-        ask: Best ask price
-        last: Last trade price (optional)
-        volume: Current session volume
-        open_interest: Open interest (EOD or intraday depending on provider)
-        delta: Option delta (None if not provided by feed)
-        gamma: Option gamma (None if not provided by feed)
-        iv: Implied volatility (None if not provided by feed)
-        timestamp: Quote timestamp (UTC)
+        open_interest: EOD or intraday, depending on provider
+        delta, gamma, iv: None if not provided by feed
         is_weekly: True for weekly-product chains, False for the monthly OG chain
     """
 
