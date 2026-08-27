@@ -6656,7 +6656,7 @@ above the file list in every status and every commit either session ran. Ambient
 information. The tell that it was stale was free and in the same output the entire time, which is that
 this one line never changed while everything around it did.
 
-**Check, and it costs two commands:** if `git status` reports a revert, cherry-pick, rebase or merge
+**Check, and it costs two commands:** if `git status` reports a revert, cherry-pick, rebase, or merge
 in progress and you did not start one this session, read `.git/sequencer/head` and run
 `git rev-list --count <that sha>..HEAD` before touching any of the three suggestions.
 
@@ -6677,7 +6677,7 @@ other session takes it.
 
 **The exposure is the whole interval between the `Edit` and the `commit`**, and on a file as central
 as `work-inventory.md`, which every session appends to, that interval is exactly where the collision
-lives. I spent four tool calls in it, running Vale and writing the message.
+lives. I spent four tool calls in it running Vale and writing the message.
 
 **What to do, cheapest first.**
 
@@ -6685,6 +6685,12 @@ lives. I spent four tool calls in it, running Vale and writing the message.
    The `Dnnn` allocation rule in `AGENTS.md` already says this for the same reason: "commit the append
    path-scoped straight away, which shrinks the race to seconds." It is stated there about the
    allocator race and it is the general rule.
+   ⚠️ **And doing this blinds the prose gate, which I walked into on this very entry.**
+   `scripts/vale_changed.py` diffs against `--base`, and the default is `HEAD`, so once the commit
+   lands the changed-line set is empty and it answers `no changed Markdown lines`. That is a clean
+   PASS with nothing linted, which is the same false-clean shape as a cached `ruff` run. Pass
+   `--base HEAD~1` after committing, and read `no changed Markdown lines` as an alarm rather than
+   as a result.
 2. **Verify by content, never by exit code.** `git log --oneline -S '<distinctive phrase>' -- <path>`
    names the commit that actually carries it. "No changes added to commit" is ambiguous between "the
    peer swept it" and "my edit never landed", and only that command separates the two.
