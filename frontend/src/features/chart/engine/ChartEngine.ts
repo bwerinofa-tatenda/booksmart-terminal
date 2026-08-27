@@ -656,8 +656,7 @@ export class ChartEngine {
    * resolve but the last would be answering a question the frame never showed.
    */
   private queueMarkerHover(e: MouseEvent): void {
-    if (!this.markerInfoSink || !this.markerInfo) return;
-    if (this.dragging || this.clientOwnsPointer) return;
+    if (!this.markerHoverLive) return;
     const r = this.canvas.getBoundingClientRect();
     this.markerPtX = e.clientX - r.left;
     this.markerPtY = e.clientY - r.top;
@@ -669,13 +668,21 @@ export class ChartEngine {
     });
   }
 
+  /** Every condition under which a hover may reach the sink. Read TWICE per hover, and
+   *  the second read is not redundant: the booking and the frame are different moments,
+   *  so a press or a toggle landing between them has to be able to cancel the resolve
+   *  that is already queued. Reading one definition from both is what keeps each clause
+   *  killable — the same test duplicated at two sites is unfalsifiable at either. */
+  private get markerHoverLive(): boolean {
+    return this.markerInfoSink !== null && this.markerInfo && !this.dragging && !this.clientOwnsPointer;
+  }
+
   /** Hit-test the newest pointer position against the last frame's index and publish. */
   private resolveMarkerHover(): void {
-    if (this.disposed || !this.markerInfoSink) return;
-    if (!this.markerInfo || this.dragging || this.clientOwnsPointer) return;
+    if (this.disposed || !this.markerHoverLive) return;
     const h = this.hitMark(this.markerPtX, this.markerPtY);
     this.markerShown = h !== null;
-    this.markerInfoSink(h);
+    this.markerInfoSink?.(h);
   }
 
   /** Take the card down. Silent when none is up, so a press or a leave over empty
