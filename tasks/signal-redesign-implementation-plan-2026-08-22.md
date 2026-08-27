@@ -4601,12 +4601,23 @@ then P7.5's **restart** of the GC container, never a recreate. The threshold
 stays at the shipped **0.60**, unchanged, per the operator's *"arm it, lets
 finish off this sprint"*.
 
-⬜ **Still open and not blocked by any of the above:** the full
+✅ **The record is closed too, at `9d0c912f`.** **D450** is the header call, which
+takes the pattern name and deliberately does NOT restore the `LOW` tier, since
+`to_signal()` hardcodes it as storage rather than as a grade. **D451** leaves the
+eight Vale alerts in the reviewer's report unfixed and says why the rule is about
+authorship rather than convenience. **D452** adjudicates the reject in full.
+**DE-38** and **DE-39** carry the two deferrals with their gates, in the deferred
+register rather than in a `Dnnn` row, per D373. D449 turned out to be committed
+by the peer session before I allocated, so no collision.
+
+⬜ **One gate still open and it is not blocked by anything above:** the full
 `PYTHONPATH=src python -m pytest tests -q` has not run since `46b434da`
 (`7045 passed, 27 skipped`), because host memory has been under the bar all
-session; and `D450`/`D451` are unallocated for the P7-8 call, the Vale-scope
-call and the Codex adjudication, with a peer session holding an uncommitted
-D449.
+session. Targeted runs cover the changed surface (875 passed across
+`tests/signals`, `tests/episodes`, `tests/test_signals_product_scope.py`,
+`tests/test_killzone_scheduler.py` and `tests/test_scheduler.py`), and
+`ruff --no-cache` is clean, but the whole-suite no-pre-existing-red check is a
+STOP condition and stays owed.
 
 🟢 **PUSH IS UP AGAIN and the backlog is GONE.** The rule-based hold recorded
 below was lifted mid-turn by the operator (*"note that github is back we can
