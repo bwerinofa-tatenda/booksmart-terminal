@@ -232,8 +232,12 @@ def _history_model_instances() -> dict[str, object]:
             ts=TS, instrument="GCQ6", flow_regime="TRENDING_LONG", previous_regime="DRIFT_LONG",
             signed_pressure_short=0.4, persistence_lag1=0.2, message="m",
         ),
+        # The three stamps are deliberately distinct, so an arm that reads the wrong one
+        # cannot pass by coincidence (D456).
         "absorption": AbsorptionEventModel(
             instrument="GCQ6", timestamp=TS, price_level=2350.0, volume=200, side="SELL",
+            first_trade_time=datetime(2026, 6, 20, 11, 55, 0, tzinfo=timezone.utc),
+            last_trade_time=datetime(2026, 6, 20, 11, 58, 20, tzinfo=timezone.utc),
             time_window_ms=1500, aggressor_trades=12, detection_method="v", threshold_used=150,
             price_impact=0.4, volume_delta_ratio=0.6, measurement_windows_minutes=[1, 5],
         ),
@@ -380,3 +384,12 @@ def test_every_history_normalizer_emits_contract_fields(domain: str) -> None:
     required = set(CONTRACT["history"][domain])
     missing = required - set(out.keys())
     assert not missing, f"{domain} normalizer missing {missing}"
+
+
+def test_absorption_normalizer_carries_the_episode_close() -> None:
+    # The key-presence test above cannot see WHICH end of the episode the hydrate path
+    # carries, and the chart anchors its square on this column (D456).
+    out = DOMAINS["absorption"].normalize(_history_model_instances()["absorption"])
+
+    assert out["last_trade_time"] == "2026-06-20T11:58:20+00:00"
+    assert out["timestamp"] == "2026-06-20T12:00:00+00:00"

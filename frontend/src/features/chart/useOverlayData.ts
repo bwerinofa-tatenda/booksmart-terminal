@@ -48,6 +48,7 @@ import {
   RING_CAPS,
   sameReaction,
   drawsReactionPin,
+  absorptionTs,
   type CobBlockLive,
   type DailyLevel,
   type OverlayLiveData,
@@ -549,7 +550,7 @@ export function useOverlayData(
         if (px === null || vol === null) return;
         const inserted = pushRingUnique(
           data.absorption,
-          { ts: finiteNumber(ev.timestamp) ?? 0, price: px, side: sideBS(ev.side), volume: vol },
+          { ts: absorptionTs(ev) ?? 0, price: px, side: sideBS(ev.side), volume: vol },
           RING_CAPS.ring,
           (a, b) => a.ts === b.ts && a.price === b.price && a.side === b.side,
         );

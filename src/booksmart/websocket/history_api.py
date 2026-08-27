@@ -155,6 +155,9 @@ def normalize_absorption_history(row: AbsorptionEventModel) -> dict:
     """Persisted absorption row → the live ABSORPTION field names."""
     return {
         "timestamp": _iso(row.timestamp),
+        # The chart's anchor (D456). Nullable in the schema, so the client falls back to
+        # `timestamp`; measured null in 0 of 1,448 rows, so the fallback guards the type.
+        "last_trade_time": _iso(row.last_trade_time),
         "price_level": _f(row.price_level),
         "volume": _i(row.volume),
         "side": row.side,

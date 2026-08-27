@@ -154,6 +154,9 @@ export interface AbsorptionEvent {
   volume: number;
   side: Side;
   timestamp: number;
+  /** ISO string, or null on a legacy row; the chart's x-anchor, parsed by `absorptionTs`
+   *  (D456). Deliberately outside EPOCH_FIELDS, same as TRADE's `exchange_timestamp`. */
+  last_trade_time: string | null;
   time_window_ms: number;
   aggressor_trades: number;
   detection_method: string;

@@ -253,12 +253,16 @@ function buildSviAlert(product: ProductId, rng: Rng): Record<string, unknown> {
 
 function buildAbsorption(product: ProductId, rng: Rng): Record<string, unknown> {
   const f = facts(product);
+  const stamp = Math.floor(Date.now() / 1000);
   return {
     eventType: 'ABSORPTION',
     price_level: roundToTick(basePrice(product, rng), f.tick_size),
     volume: randInt(rng, 300, 3000),
     side: pick(rng, SIDES),
-    timestamp: Math.floor(Date.now() / 1000),
+    timestamp: stamp,
+    // Held apart from `timestamp` for the same reason the history mock holds them apart:
+    // collapsing the two makes the anchor untestable through the mock route (D456).
+    last_trade_time: new Date((stamp - randInt(rng, 5, 600)) * 1000).toISOString(),
     time_window_ms: randInt(rng, 500, 5000),
     aggressor_trades: randInt(rng, 5, 120),
     detection_method: 'volume_delta',

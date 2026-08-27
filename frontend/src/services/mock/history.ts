@@ -313,6 +313,10 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
   }),
   absorption: (p, rng, ts) => ({
     timestamp: ts,
+    // Deliberately NOT equal to `timestamp`: the anchor and the detector stamp differ by
+    // a measured p50 of 116 s on ES, and a mock that collapsed them would draw the same
+    // square whether the fix worked or not (D456).
+    last_trade_time: new Date((ts - randInt(rng, 5, 600)) * 1000).toISOString(),
     price_level: px(p, rng),
     volume: randInt(rng, 300, 3000),
     side: pick(rng, SIDES),

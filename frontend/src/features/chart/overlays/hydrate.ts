@@ -26,6 +26,7 @@ import {
   RING_CAPS,
   sameReaction,
   drawsReactionPin,
+  absorptionTs,
   type EventPinLive,
   type LargeTradeLive,
   type MarkerLive,
@@ -223,7 +224,10 @@ function applyEventPins(
   for (const r of rows) {
     const px = finiteNumber(r.price_level);
     const vol = finiteNumber(r.volume);
-    const ts = finiteNumber(r.timestamp);
+    // Branch on the DOMAIN, not on which field the row happens to carry, so putting
+    // `last_trade_time` on the sweep wire later cannot move the diamond by accident. The
+    // sweep control measured no scan lag worth correcting: ES p50 1.58 s (D456).
+    const ts = key === 'absorption' ? absorptionTs(r) : finiteNumber(r.timestamp);
     if (px === null || vol === null || ts === null) continue;
     incoming.push({ ts, price: px, side: sideBS(r.side), volume: vol });
   }

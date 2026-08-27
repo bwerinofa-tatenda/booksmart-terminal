@@ -17,6 +17,9 @@ export interface ProductChartSettings {
   type: ChartType;
   cursor: CursorMode;
   wheel: WheelMode;
+  /** Marker info on hover (MH5, D453). Sits beside `cursor` and `wheel` because it
+   *  is the same kind of setting: how the pointer behaves over the plot. */
+  markerInfo: boolean;
 }
 
 export const CHART_DEFAULTS: ProductChartSettings = {
@@ -24,6 +27,7 @@ export const CHART_DEFAULTS: ProductChartSettings = {
   type: 'candles',
   cursor: 'cross',
   wheel: 'zoom',
+  markerInfo: false,
 };
 const DEFAULTS = CHART_DEFAULTS;
 
@@ -50,6 +54,7 @@ export function withChartDefaults(partial?: Partial<ProductChartSettings>): Prod
     type: pick(p.type, CHART_TYPES, CHART_DEFAULTS.type),
     cursor: pick(p.cursor, CURSOR_MODES, CHART_DEFAULTS.cursor),
     wheel: pick(p.wheel, WHEEL_MODES, CHART_DEFAULTS.wheel),
+    markerInfo: false,
   };
 }
 

@@ -236,6 +236,9 @@ def serialize_absorption(event: AbsorptionEvent) -> dict:
         "volume": event.volume,
         "side": _serialize_enum(event.side),
         "timestamp": _serialize_datetime(event.timestamp),
+        # The chart anchors the square here, not on `timestamp`, which is when the
+        # detector's scan finalised the candidate rather than when the tape made it (D456).
+        "last_trade_time": _serialize_datetime(event.last_trade_time),
         "time_window_ms": event.time_window_ms,
         "aggressor_trades": event.aggressor_trades,
         "detection_method": event.detection_method,

@@ -10,6 +10,7 @@
  */
 
 import type { LadderBuckets } from '../../../types/events';
+import { toEpochSeconds } from '../aggregate';
 import { roundToTick } from './format';
 
 /** One resting-size observation of a liquidity zone (heatline sample). */
@@ -345,4 +346,20 @@ const DRAWN_REACTION_STATES = new Set(['TEST', 'REVERSAL_WATCH', 'BREAK_TEST']);
 export function drawsReactionPin(state: unknown, outcome: unknown): boolean {
   if (typeof outcome === 'string' && outcome.length > 0) return true;
   return typeof state === 'string' && DRAWN_REACTION_STATES.has(state);
+}
+
+/**
+ * The x-anchor for an absorption square: the last aggressive print of the episode, with
+ * the detector's own stamp as the fallback (D456).
+ *
+ * `timestamp` records when `_scan_deadlines` finalised the candidate, which trails the
+ * tape by a median of 116 s on ES and by up to 1.8 h on three of four contracts, so it
+ * put the square to the right of the event it marks. `last_trade_time` is NOT in
+ * EPOCH_FIELDS on either wire boundary, so it arrives as an ISO string on the live path
+ * and the hydrate path alike; `toEpochSeconds` is the same helper the chart already uses
+ * for TRADE's `exchange_timestamp`, for the same reason. Both callers pass the raw row,
+ * so this is the single place the fallback is decided.
+ */
+export function absorptionTs(row: { last_trade_time?: unknown; timestamp?: unknown }): number | null {
+  return toEpochSeconds(row.last_trade_time) ?? toEpochSeconds(row.timestamp);
 }
