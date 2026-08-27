@@ -233,6 +233,19 @@ anything.
   question with no diff at all:** if `(Get-Item .env.prod).LastWriteTimeUtc` is earlier than
   `docker inspect <c> --format '{{.Created}}'` for every container, then nothing is staged, because
   each container already booted on the file as it now stands. D340.
+  ⚠️ **Run it over the containers whose service DECLARES `env_file`, not over every container, or it
+  cries wolf on this stack. Measured 2026-08-27.** The file was last written `2026-08-20T12:09:59Z`
+  and the three product services plus the watchdog and the bridge were all created 14 hours before
+  the check, so all five had booted on the file as it stands. The discriminator still returned two
+  hits, `booksmart-timescaledb-1` created 08-14 and `booksmart-nats-1` created 08-12, and **neither
+  service declares `env_file` at all** (`docker-compose.yml:276-293` and `:320-331`), so neither can
+  be staged by anything. `env_file: .env.prod` appears exactly five times, at `:4`, `:99`, `:156`,
+  `:258` and `:297`. **The tell that this is structural rather than bad luck: the containers that do
+  not read the file are the stateful infrastructure ones, so they are precisely the ones that live
+  longest and therefore the ones guaranteed to predate any edit.** A run over every container is
+  biased toward a false positive by construction, and it is the expensive direction, because the
+  recreate it warns you off is a Postgres restart. Filter the name list against the compose
+  `env_file` declarations first.
 - **ES and NQ resolve `{es,nq}-draft.yaml`** through the profile, and since 2026-08-15 so does every
   other reader, so a config edit now lands in one place. Read the rest of this bullet as the record of
   a defect that is closed, not as a live trap; what survives is the closing paragraph's warning about
