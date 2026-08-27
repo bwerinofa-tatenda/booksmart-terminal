@@ -2856,21 +2856,51 @@ async def test_the_breaker_still_stops_an_otherwise_armed_decision():
     assert spy.seen == []
 
 
-async def test_a_runner_that_was_never_subscribed_arms_nothing():
+async def test_a_runner_that_was_never_subscribed_arms_nothing_and_does_not_fault():
     """The same gate the tape broadcast has, and it is not free here.
 
     `main.py` calls `subscribe` only under `episode_log_enabled`, so that flag
-    is upstream of the emission as well as of the tape. An emission built and
-    then dropped would still have spent a budget slot downstream, which is why
-    this asserts on a runner that reaches no bus at all.
+    is upstream of the emission as well as of the tape.
+
+    The second assertion is what makes the first one mean anything, and a
+    mutation pass is what showed it: `_arm` runs INSIDE the ledger's
+    try/except, so dropping the bus check raises `AttributeError` on
+    `None.publish_sync`, the containment swallows it, and an empty spy looks
+    identical to a gate that held. Asserting the failure path did not run is
+    the only thing that separates them.
     """
     bus = EventBus()
     spy = _ArmedSpy()
     bus.subscribe(EpisodeArmed, spy)
     runner, writer = _arming_runner(threshold=0.05, enabled=True)
 
-    _feed(runner, _fixture_stream(_by_id(1714)))
-    await asyncio.sleep(0)
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+        await asyncio.sleep(0)
 
     assert len(writer.calls) == 1
     assert spy.seen == []
+    assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
+
+
+async def test_the_armed_instrument_follows_the_ledger_not_the_runner():
+    """Which contract the emission names is the ledger's, and it decides real
+    things downstream: the row it is saved under and the thread it is sent to.
+
+    The two agree while the roll rebinds both, so this is the only state that
+    separates them. `_feed_ledger`'s log lines are labelled the same way and for
+    the same reason - a line naming a retired contract is how a failed rebind
+    becomes visible instead of silently reattributing evidence.
+    """
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    ledger = BiasLedger("GCZ7", LedgerConfig(conviction_threshold=0.05))
+    runner, _ = _runner(instrument="GCZ6", ledger=ledger, emission_enabled=lambda: True)
+    runner.subscribe(bus)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+    await asyncio.sleep(0)
+
+    (armed,) = spy.seen
+    assert armed.instrument == "GCZ7"
