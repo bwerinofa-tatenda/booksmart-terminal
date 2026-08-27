@@ -82,6 +82,10 @@ declare global {
       sweeps: number;
       markers: number;
       reactions: number;
+      /** The naked-level shading map, which the LEVEL_REACTION handler writes BEFORE it
+       *  pushes a pin. It needs its own seam because the two move independently: a
+       *  transition can update the shading and draw no pin. */
+      naked: number;
       keyLevels: number;
       vp: boolean;
       /** V3: the per-bin distribution behind `vp`, which has TWO producers (hydrate and
@@ -721,6 +725,7 @@ export function useOverlayData(
         sweeps: dataRef.current.sweeps.length,
         markers: dataRef.current.markers.length,
         reactions: dataRef.current.reactions.length,
+        naked: dataRef.current.naked.size,
         keyLevels: dataRef.current.keyLevels.size,
         vp: dataRef.current.vp !== null,
         vpBins: dataRef.current.vp?.bins ?? [],

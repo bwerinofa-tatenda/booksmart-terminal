@@ -410,6 +410,99 @@ describe('overlay hydrate — reaction created_at-vs-event-ts skew (F1)', () => 
   });
 });
 
+// The tracker publishes on every state transition, and four of the fourteen are
+// housekeeping moves against the BOOK's mid with no trade at the level, so those pins
+// land where price never went. The ring takes a whitelist, so a later state is silent.
+describe('overlay reactions — only an interaction draws a pin', () => {
+  const react = (over: Record<string, unknown>) => ({
+    eventType: 'LEVEL_REACTION',
+    ts: T0 + 600,
+    instrument: 'GCQ6',
+    level_price: 2650,
+    naked: true,
+    state: 'TRACKING',
+    prev_state: 'APPROACH',
+    outcome: null,
+    ...over,
+  });
+
+  const live = () => {
+    const { ds, emit } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    return emit;
+  };
+
+  it('an APPROACH transition draws no pin but still updates the naked shading', () => {
+    const emit = live();
+    act(() => {
+      emit('gc', 'LEVEL_REACTION', react({ state: 'APPROACH', prev_state: 'TRACKING' }));
+    });
+
+    expect(probe()?.reactions).toBe(0);
+    // The handler writes the naked map BEFORE it pushes the pin, so a filter placed on
+    // the handler rather than on the push alone would take the level shading with it.
+    expect(probe()?.naked).toBe(1);
+  });
+
+  it('an abandon back to TRACKING draws no pin', () => {
+    const emit = live();
+    act(() => {
+      emit('gc', 'LEVEL_REACTION', react({ state: 'TRACKING', prev_state: 'TEST' }));
+    });
+    expect(probe()?.reactions).toBe(0);
+  });
+
+  it('a TEST entry draws one', () => {
+    const emit = live();
+    act(() => {
+      emit('gc', 'LEVEL_REACTION', react({ state: 'TEST', prev_state: 'APPROACH' }));
+    });
+    expect(probe()?.reactions).toBe(1);
+  });
+
+  it('a terminal draws one whatever its state is named', () => {
+    // `outcome` IS the scenario (`serializers.py:717`) and is non-null exactly on the
+    // terminal transitions, so the whitelist admits every S* without enumerating them
+    // and a scenario added later still draws.
+    const emit = live();
+    act(() => {
+      emit('gc', 'LEVEL_REACTION', react({ state: 'S6_PHANTOM', prev_state: 'TEST', outcome: 'S6_PHANTOM' }));
+    });
+    expect(probe()?.reactions).toBe(1);
+  });
+
+  it('an unknown state defaults to silent', () => {
+    const emit = live();
+    act(() => {
+      emit('gc', 'LEVEL_REACTION', react({ state: 'SOME_LATER_STATE', prev_state: 'TEST' }));
+    });
+    expect(probe()?.reactions).toBe(0);
+  });
+
+  it('a hydrated housekeeping row draws no pin either', async () => {
+    // `hydrate.ts` is the second pin producer, and the persisted row carries `state` and
+    // `outcome` but NOT `prev_state` (`history_api.py:411-413`), so the filter has to
+    // decide on those two alone or the two paths disagree on the same reaction.
+    const { ds, setSeries } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600);
+    setSeries('level_reactions', [
+      { ts: ISO(T0 + 600), instrument: 'GCQ6', level_price: 2650, naked: true, state: 'APPROACH', outcome: null },
+    ]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+
+    await waitFor(() => expect(probe()?.largeTrades).toBe(1));
+    expect(probe()?.reactions).toBe(0);
+    // Filtered out of the ring and still shading its level.
+    expect(probe()?.naked).toBe(1);
+  });
+});
+
 describe('overlay hydrate — scroll-back extension', () => {
   it('an older bars page extends overlay coverage over the new span without dupes', async () => {
     const { ds, setSeries, historyCalls } = makeDataSource();
