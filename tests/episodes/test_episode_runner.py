@@ -3042,3 +3042,110 @@ async def test_a_tape_handler_calling_record_repeatedly_is_one_evaluation():
     assert checks[0]["conviction_met"] is True
     assert checks[0]["emit"] is False
     assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
+
+
+async def test_the_cycle_is_evaluated_at_its_newest_resolution():
+    """Which stamp the flush asks about, and a mutation pass is why it has an arm.
+
+    Marking the side with the FIRST resolution instead of the newest survived
+    every arm above, because all three drive one stamp. The stamp is not
+    cosmetic: freshness and decay are both measured from it, so an evaluation
+    asked at the older of two resolutions ages the newer evidence backwards and
+    can put the case outside its own freshness window.
+    """
+    ledger = BiasLedger("GCZ6", LedgerConfig(conviction_threshold=0.60))
+    runner, _ = _runner(ledger=ledger, emission_enabled=lambda: False)
+    early = _ts("2026-08-27T10:00:00+00:00")
+    late = early + timedelta(seconds=45)
+
+    with capture_logs() as logs:
+        runner._record(
+            [
+                _episode_at("STOP_RUN_RECLAIM", EpisodeVerdict.PROMOTED, early),
+                _episode_at("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, late),
+            ]
+        )
+
+    (check,) = [e for e in logs if e["event"] == "episodes.emission_check"]
+    assert check["at"] == late.isoformat()
+
+
+async def test_a_caller_reaching_record_directly_still_gets_one_evaluation():
+    """`_record` holds a cycle of its own, and a mutation pass is why it has an arm.
+
+    Every caller today is a decorated handler, so removing this one changes no
+    other arm - which is exactly the shape that gets deleted as redundant. It is
+    the seam: `reset`, `reset_daily` and `drain` all reach `_record` past every
+    tape gate, and `_record`'s own docstring records that putting the seeding
+    gate here rather than at those three call sites is what makes a fourth
+    lifecycle path inherit it instead of remembering it. The cycle is here for
+    the same reason.
+    """
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    runner, _ = _arming_runner(threshold=0.04, enabled=True)
+    runner.subscribe(bus)
+    at = _ts("2026-08-27T10:00:30+00:00")
+
+    with capture_logs() as logs:
+        runner._record(
+            [
+                _episode_at("STOP_RUN_RECLAIM", EpisodeVerdict.PROMOTED, at),
+                _episode_at("BREAK_ACCEPT", EpisodeVerdict.INVALIDATED, at),
+            ]
+        )
+        await asyncio.sleep(0)
+
+    assert spy.seen == []
+    assert len([e for e in logs if e["event"] == "episodes.emission_check"]) == 1
+    assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
+
+
+async def test_both_sides_moved_in_one_cycle_are_both_evaluated():
+    """Coalescing is per SIDE, and a mutation pass is why it has an arm.
+
+    Flushing only the first pending side survived every arm above, because all
+    of them move one case. The two cases are independent: a level resolving
+    long and a run failing short on the same close are not one another's
+    contradiction, so a flush that stops after the first drops the other side's
+    changelog and its gate with no trace.
+    """
+    ledger = BiasLedger("GCZ6", LedgerConfig(conviction_threshold=0.60))
+    runner, _ = _runner(ledger=ledger, emission_enabled=lambda: False)
+    at = _ts("2026-08-27T10:00:30+00:00")
+
+    with capture_logs() as logs:
+        runner._record(
+            [
+                _episode_at("STOP_RUN_RECLAIM", EpisodeVerdict.PROMOTED, at),
+                _episode_at("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, at, side="SHORT"),
+            ]
+        )
+
+    checks = [e for e in logs if e["event"] == "episodes.emission_check"]
+    assert [c["side"] for c in checks] == ["LONG", "SHORT"]
+    changed = [e for e in logs if e["event"] == "episodes.ledger_changed"]
+    assert len(changed) == 2
+
+
+def test_a_side_whose_observe_raised_is_not_evaluated():
+    """The containment splits with the work, and a mutation pass is why it has
+    an arm.
+
+    Marking the side anyway survived every arm above, because the failure ones
+    all assert on the row and on `ledger_failed`. An observe that raised means
+    the case did NOT move, so a gate run on it scores state the episode never
+    reached - and this gate arms. The failure has to cost that event its case
+    and stop there.
+    """
+    ledger = _SpyLedger(raises=True)
+    runner, writer = _runner(ledger=ledger, emission_enabled=lambda: True)
+
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+
+    assert len(writer.calls) == 1
+    assert any(e["event"] == "episodes.ledger_failed" for e in logs)
+    assert [e for e in logs if e["event"] == "episodes.emission_check"] == []
+    assert ledger.checked == []
