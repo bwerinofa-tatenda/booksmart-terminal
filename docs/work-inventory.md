@@ -2482,12 +2482,36 @@ label map.** It is shipped, it already pins HELD/BROKEN/TRAP/BALANCE/WATCH/PHANT
 reactions detail renders off it. Two maps for one vocabulary drift, and this is the same file the
 detail-matrix row headers read.
 
-⚖️ **FILLED: `reactionBadge` gains the four cases it is missing, and that is a live defect the hover card
-merely exposes.** `NAKED_HOLD`, `NAKED_BREAK`, `VALUE_REJECT_CONFIRMED` and `VALUE_BREAK` are terminal
-states that fall to `default:` today and render as raw uppercase enum strings, on the STRUCT page as well
-as on any new consumer. Proposed: `HELD` and `BROKEN` for the naked pair with `naked` as the detail
-qualifier, `REJECTED` and `BROKEN` for the value pair with `value edge` as the qualifier. Labels are text
-a human reads, so these four words are the operator's to change.
+⚖️ **FILLED: `reactionBadge` gains the four cases it is missing.** `NAKED_HOLD`, `NAKED_BREAK`,
+`VALUE_REJECT_CONFIRMED` and `VALUE_BREAK` are terminal states that fall to `default:` today and render
+as raw uppercase enum strings, on the STRUCT page as well as on any new consumer. Proposed: `HELD` and
+`BROKEN` for the naked pair with `naked` as the detail qualifier, `REJECTED` and `BROKEN` for the value
+pair with `value edge` as the qualifier. Labels are text a human reads, so these four words are the
+operator's to change.
+
+⚠️ **That gap is LATENT rather than live, corrected against the database on 2026-08-27 rather than
+against the code.** All four states have produced **zero rows** in `booksmart_data.level_reactions` in
+the 81 days to 2026-08-27, so nobody has ever seen the raw enum string on the STRUCT page. It is still
+worth closing while the file is open, and it is no longer a reason to hurry.
+
+**The measured distribution changes what this card mostly is.** Same query, 7,162 terminal reactions over
+four contracts:
+
+| outcome | label | n | share |
+|---|---|---|---|
+| `S5_WATCH` | WATCH | 6,880 | **96.1%** |
+| `S2_CONFIRMED` | BROKEN | 235 | 3.3% |
+| `S3_CONFIRMED` | TRAP | 24 | 0.34% |
+| `S1_CONFIRMED` | HELD | 16 | 0.22% |
+| `S6_PHANTOM` | PHANTOM | 6 | 0.08% |
+| `S4_BALANCE` | BALANCE | 1 | 0.01% |
+
+So the card's common rendering is the **neutral** one, and the directional accent that MH3b spends its
+reasoning on fires on under 4% of reaction pins. That does not make the accent rule wrong, since the rare
+cases are the ones a trader acts on, but it does mean the neutral treatment carries the surface and has
+to look deliberate rather than like a fallback. Of the 235 breaks, **125 are the ambiguous arm** at
+confidence 0.5, so the majority of BROKEN labels are clock expiries that never met the acceptance volume.
+Full record and the caveats: `docs/market-dynamics-ledger.md` §7.15.
 
 ⚖️ **FILLED: the accent is the direction the reaction implies, not the badge variant.** `reactionBadge`
 returns `bull` for `S1_CONFIRMED` whatever the role, which is right on the STRUCT page because the row is
