@@ -4588,7 +4588,56 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 15:43Z, from `select now() at time zone 'UTC'`.
+LAST UPDATED: 2026-08-27 16:20Z, from `select now() at time zone 'UTC'`.
+
+🚀 **DISPATCHED 16:20Z: the P7 escalation council, two legs, concurrent and
+blind.** Operator ruling of 2026-08-27 afternoon, registered in
+`tasks/operator-rulings.md`, which overrides my recommendation that a second
+agent buys little. The four facts a resume cannot re-derive:
+
+| fact | leg A | leg B |
+|---|---|---|
+| agent | `opus-reviewer`, `model: fable` | `codex:codex-rescue` |
+| report path | `docs/signal-redesign-p7-council-fable.md` | `docs/signal-redesign-p7-council-codex.md` |
+| reviewed commit | `11b634c987cdae7377c1ac90fb6d7be4923f227a` | same |
+| scope | 8 source + 6 test files of the P7 emission path | same |
+
+**Scope, named so a resume does not re-derive it:** `signals/episode_emission.py`,
+`episodes/{emission,ledger,runner}.py`, `signals/repository.py`,
+`killzones/scheduler.py`, `products/templates.py`,
+`telegram/formatters.py`; and `tests/signals/test_episode_emission.py`,
+`tests/episodes/test_{emission,episode_runner,ledger_config}.py`,
+`tests/test_signals_product_scope.py`, `tests/test_telegram_formatters.py`.
+Seven questions were put to both legs identically: the session-date prefix at
+every boundary and at source-zone DST, whether the per-session cap can be
+defeated on a non-unique index, both limbs of the emission predicate, the decay
+either side of one half-life, what the Telegram message tells a trader, whether
+the deployed image can parse the `episodes:` block the 21:00Z edit writes, and
+which guards are tautological.
+
+**The command that shows whether either leg left anything behind:**
+
+```powershell
+Get-ChildItem docs/signal-redesign-p7-council-*.md -ErrorAction SilentlyContinue |
+  Select-Object Name, Length, LastWriteTime
+```
+
+Both paths are already un-ignored in `.gitignore` at `06c93715`, ahead of the
+dispatch, so an interrupted leg leaves a **visible** half-written report rather
+than an invisible absence. Both legs were told to write incrementally for the
+same reason. ⚠️ **Both report paths are agent-owned until their legs report;
+nothing else writes to either, including me.** They are pinned at
+`11b634c9` rather than at HEAD because a peer session commits continuously on
+this tree, so a citation resolves with `git show 11b634c9:<path>` and not by
+opening the working copy, which has moved.
+
+⚠️ **Neither leg's effort could be set from the call site.** The operator asked
+for Fable "at xhigh". The `Agent` tool exposes no reasoning-effort parameter;
+effort comes from the agent DEFINITION, and `opus-reviewer` is defined at max
+with a Codex xhigh council leg. So the ruling is honoured by choosing that
+definition and overriding only `model`, and the limit is stated here rather than
+glossed. A hard effort binding would need `Workflow`'s `agent()`, which is not
+authorised.
 
 ✅ **THE CODEX REJECT IS FULLY CLOSED IN CODE, all four items, at `d32c60e2`.**
 Every fix carries its red and its green sha in the table below, and item 4's six
