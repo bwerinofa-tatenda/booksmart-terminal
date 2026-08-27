@@ -1,9 +1,9 @@
 """The armed emission: the payload the delivery path persists and sends.
 
-Its own module rather than another branch in the ledger, because turning a
-decision into a signal is a different concern from accumulating evidence. It
-imports ``signals.signal_code``, a leaf, which keeps the direction the rest of
-the package already runs in.
+In ``signals`` and not in ``episodes``, because turning a decision into a signal
+is a delivery concern and the episode layer is guarded against knowing about
+one. It imports ``episodes.ledger`` for the decision it is handed, which is the
+direction that guard leaves open.
 """
 
 from __future__ import annotations
@@ -14,14 +14,10 @@ from typing import Any
 
 import structlog
 
+from booksmart.episodes.ledger import EmissionDecision
 from booksmart.killzones.scheduler import KillzoneScheduler
-from booksmart.signals.signal_code import (
-    build_signal_code,
-    session_abbrev,
-    source_date_for,
-)
 
-from .ledger import EmissionDecision
+from .signal_code import build_signal_code, session_abbrev, source_date_for
 
 logger = structlog.get_logger(__name__)
 

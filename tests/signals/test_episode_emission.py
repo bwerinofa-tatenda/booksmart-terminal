@@ -16,9 +16,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from structlog.testing import capture_logs
 
-from booksmart.episodes.emission import EpisodeEmitter
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
 from booksmart.episodes.ledger import BiasLedger
+from booksmart.signals.episode_emission import EpisodeEmitter
 
 # 14:00Z is inside NEW_YORK and the source-tz date is the 25th. The codes below
 # are literals rather than recomputations, which would only prove the code
