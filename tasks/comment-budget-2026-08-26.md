@@ -982,6 +982,56 @@ instruction.
   citation-multiset diff all clean; 503 passed, 1 skipped on the
   touched-module test slice.
 
+- `d8e790f8` closed a stale claim: `scripts/ingest_journal.py:1` had been
+  logged as trimmed to 15 lines in an earlier Lane A batch but was still 20
+  on disk (the same visual-miscount failure mode as `absorption/detector.py`
+  and `active_instrument.py` above). Re-trimmed the rest of the way to 15,
+  verified against `comment_budget.regions()` rather than by eye this time.
+  Token identity and citation diffs both empty; ruff clean.
+
+- `35e0ca08` nine more Lane A files: `options/types.py:20` (`OptionQuote`
+  Attributes cut to the four non-obvious fields), `scripts/
+  verify_uoa_live.py:2` and `scripts/test_pipeline_routing.py:1`
+  (script-header boilerplate condensed), `tests/test_bias_tracker_stateful.py:1`
+  (module docstring duplicated `BiasStatusTracker`'s own class docstring
+  almost verbatim — replaced with a pointer, the delegating-pointer-going-
+  right-direction case again), `options/uoa/signal_provider.py:62`
+  (responsibilities list and usage example collapsed to one sentence),
+  `tests/integration/test_options_pipeline.py:1` (two duplicate lists
+  collapsed to one), `websocket/depth_streamer.py:40` (wire-format example
+  kept but reflowed), `signals/outcomes.py:51` (return-shape dict kept as
+  prose, the non-obvious tier-averaging clause preserved), `options/feeds/
+  config.py:335` (format string plus one example, Args/Returns dropped as
+  fully derivable). Nine more candidates from the same scan were escalated
+  instead: both `tests/websocket/test_heat_stream.py` sites (cite M1/M3/M4
+  bug-narrative markers), `indicators/delta/tracker.py:76`
+  (`window_fill_pct` semantics and the `now_epoch` default trap),
+  `tests/test_roll_gate.py:439` (mutation-testing property reasoning),
+  `tests/options/test_zero_gamma_profile.py:1` (cites "the WP shared
+  contracts" plus a dense gamma-profile derivation),
+  `ai/specialists/adapters.py:175` (cites "the review's false-confluence
+  finding"), `indicators/delta/vol_regime.py:1` (three-axis orthogonality
+  and calibration-methodology reasoning), `tests/test_specialist_live_runtime.py:373`
+  and `tests/test_bias_tracker.py:1` (cite "the council found... twice
+  already" / "CRB overhaul, Contracts 1/2/5"), `tests/ai/test_mech_candidate.py:84`
+  (harness trap: swallowed exceptions vs NO_SIGNAL/veto interaction),
+  `telegram/bot.py:311` (send-choke-point and per-call-site design
+  rationale), `signals/bias_tracker.py:164` (`DirectionalWatch`'s
+  None-as-armed-signal convention), `feeds/bars/repository.py:272`
+  (volume-race contract selection and the two-query `sources` filtering
+  trap), `feeds/bars/feed.py:1` (ssboe end-of-interval vs opening-edge
+  timestamp convention), `ai/specialists/runtime.py:637` (bug-fix
+  rationale for the multi-field state digest). Token identity,
+  `docstr_check`, citation-multiset diff all clean; 428 passed, 2 skipped
+  on the touched-module test slice.
+
+**NEXT** Continue Wave 3 Lane A. Re-derive the candidate list from
+`w3a_list2.py` rather than trusting any count written here. The episodes/
+directory stays excluded (active ground for the other session); read every
+file before trimming and escalate anything carrying a citation, a bare
+measured number, or genuine uncited derivation the docstring is the sole
+record of. Do not begin Lane B work under this instruction.
+
 **Backlog after `65e7f5fc`, re-derived rather than differenced: 379 files /
 5,231 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
 Wave 3 Lane A is a subset of this backlog, not additional to it.
