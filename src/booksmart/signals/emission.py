@@ -1,62 +1,16 @@
-"""Pure emission-decision module (Plan 1/4: deterministic gates + score).
+"""Pure emission decision: deterministic hard gates plus a score.
 
-This module is PURE and TOTAL: it imports nothing from ``booksmart.ai`` /
-``booksmart.main`` / config, performs no I/O, no datetime, and NEVER raises for
-any combination of ``None``/empty inputs. A crash here would drop a signal that
-would otherwise emit and violate shadow inertness, so every Optional degrades to
-the specified ``0.0``/``SKIPPED``/fallback. The caller (Commit B) owns the
-dict->float adapter and stamps ``mode``.
+PURE and TOTAL by contract. It imports nothing from ``booksmart.ai``,
+``booksmart.main`` or config, does no I/O and no datetime, and never raises for
+any combination of None or empty inputs: every Optional degrades to the
+specified 0.0 / SKIPPED / fallback. A crash here would drop a signal that would
+otherwise emit, and would break shadow inertness. The caller owns the
+dict-to-float adapter and stamps ``mode``.
 
-Locked design — verbatim from the build sheet (tasks/emission-gates-score-build-sheet.md):
-
-HARD GATES (§1.2) — table order H1, H2, H3, H4, B1; primary blocked reason =
-first failing row in table order; ALL failures recorded. H2/H3/H4 record
-``SKIPPED_NO_PLAN`` when H1 fails; B1 is always evaluated.
-
-    | id | name        | predicate (gate FAILS when...)                                   | reason code             |
-    |----|-------------|------------------------------------------------------------------|-------------------------|
-    | H1 | PLAN_COMPLETE | entry is None or stop is None or len(targets) == 0             | H1_PLAN_INCOMPLETE      |
-    | H2 | STOP_SANITY | live is None -> H2_NO_LIVE_PRICE; else SHORT and stop <= live ->  | H2_STOP_BREACHED /      |
-    |    |             | fail; LONG and stop >= live -> fail                              | H2_NO_LIVE_PRICE        |
-    | H3 | ENTRY_SANITY | live is not None and abs(entry - live) > Y                       | H3_ENTRY_FAR            |
-    | H4 | GEOMETRY    | SHORT: NOT (stop > entry > T1); LONG: NOT (stop < entry < T1); or | H4_GEOMETRY             |
-    |    |             | abs(entry - stop) < tick; or targets after T1 not (non-strictly) |                         |
-    |    |             | monotone in the trade direction (ties allowed)                   |                         |
-    | B1 | CORROBORATED_OPPOSITION | veto_fired AND opposed_dims >= 3 AND aligned_dims <= 1 | B1_CORROBORATED_OPPOSITION |
-    |    |             | (panel None -> B1 CANNOT fire)                                   |                         |
-
-SCORE COMPONENTS (§1.3) — net = E1 + E3 + E4 + P1 + P2 + TRANSITION_ALIGN
-(remaining reserved rows 0.0):
-
-    | id | value                                                                              | range   |
-    |----|------------------------------------------------------------------------------------|---------|
-    | E1 | panel present: 1.0 * (aligned - opposed). Panel None: +brief_dims if brief_bias ==  | -6..+6  |
-    |    | sig_type, -brief_dims if opposite, 0.0 if bias None; opposed=0, aligned = that      |         |
-    |    | signed count floored at 0 (for clamp/B1)                                            |         |
-    | E3 | first match: brief bias == sig_type -> +2.0*conv_mult; FLIPPED & new_bias==sig_type | -3..+2  |
-    |    | -> +1.5; Alt.bias == sig_type -> +0.5; INVALIDATED_AMBIGUOUS or malformed -> -1.0;  |         |
-    |    | brief bias == opposite -> -3.0; brief bias None OR parsed_brief None -> 0.0         |         |
-    | E4 | declared_confidence (PRE-veto) if confidence_explicit: HIGH +1.0 / MEDIUM +0.5 /    | 0..+1   |
-    |    | LOW +0.25; not explicit -> 0.0                                                      |         |
-    | P1 | veto_fired: -1.5 * mult, mult = {opposed 0:0.33, 1:1.0, 2:2.0}; opposed >= 3 ->      | -3..0   |
-    |    | 2.0; panel None -> 1.0. Not fired -> 0.0                                            |         |
-    | P2 | R = abs(entry-T1)/abs(entry-stop) when H1 passed AND abs(entry-stop) >= tick, else   | -1.5..0 |
-    |    | 0.0 SKIP. R >= 1.0 -> 0.0; 0.6 <= R < 1.0 -> -0.5; R < 0.6 -> -1.5                   |         |
-
-    conv_mult = {"STRONG": 1.0, "MODERATE": 0.75, "WEAK": 0.5}.get(brief_conviction, 0.5)
-
-FLOOR / TIERS / CLAMP (§1.4):
-
-    EMIT iff (no hard gate failed) AND (net >= 2.5)   # 2.0 -> 2.5 with S42; see EmissionParams.floor
-    tier(net): net >= 6.5 -> HIGH; net >= 4.0 -> MEDIUM; else LOW
-    clamp by aligned_dims (signal-direction): <= 1 -> cap LOW; 2..3 -> cap MEDIUM; >= 4 -> uncapped
-    final_tier = min(tier(net), cap)   # order LOW < MEDIUM < HIGH
-
-TRANSITION_ALIGN (Plan 2, §1.5 of tasks/regime-transitions-build-sheet.md) is
-LIVE: +1.0 when ``aligned_onset_direction == sig_type``, -1.0 when opposite,
-0.0 otherwise (including None). Reserved rows (Plans 3-4): FRESH_FLOW and
-UOA_CONFIRM are always 0.0; the STALE_PRICE gate is reserved and not activated
-here.
+The gate table (H1-H4, B1), the score components, and the floor, tier and clamp
+values are normative in tasks/emission-gates-score-build-sheet.md §1.2 to §1.4,
+which governs; TRANSITION_ALIGN is §1.5 of tasks/regime-transitions-build-sheet.md.
+Components fixed at 0.0 here are rows those sheets reserve for a later plan.
 """
 
 from __future__ import annotations
@@ -92,13 +46,9 @@ class EmissionInputs:
     # Plan 2: populated by the orchestrator from the most recent unexpired
     # ALIGNED PRICE ONSET/REVERSAL (None when none armed).
     aligned_onset_direction: str | None = None
-    # Plan 4 construction (Commit 2). ``construction_mode`` gates whether the
-    # H5–H11 gate rows and the P3/P4 penalties are DISABLED (``legacy`` — rows
-    # serialize ``SKIPPED_DISABLED``, P3/P4 = 0), OBSERVATIONAL (``shadow`` — true
-    # rows + counterfactual recorded, but behavioral net/tier/emit ignore them),
-    # or ENFORCED (``enforce`` — folded into the ONE Plan-1 decision). The
-    # assessment is the pure construction adapter's output (primitive H5–H11
-    # statuses + P3/P4). ``None`` ⇒ construction not wired ⇒ treated as legacy.
+    # legacy | shadow | enforce, gating whether the H5-H11 rows and the P3/P4
+    # penalties are disabled, observational or folded into this one decision. The
+    # matrix is tasks/archetype-construction-build-sheet.md §1.3; None => legacy.
     construction_mode: str = "legacy"
     construction: "ConstructionAssessment | None" = None
 
@@ -107,34 +57,9 @@ class EmissionInputs:
 class EmissionParams:
     w_dim: float = 1.0
     brief_support_main: float = 2.0
-    # E3's multiplier is keyed on the BRIEF's conviction, whose vocabulary is
-    # STRONG/MODERATE/WEAK/WAIT — the §1.4 tier table in skills/*/market_macro.md,
-    # emitted by ai/mech_directive.py and passed through verbatim by
-    # signals/bias_tracker.py (`parsed.conviction = conviction.upper()`).
-    # It was keyed HIGH/MEDIUM/LOW until 2026-07-25 (S42), which intersects that
-    # vocabulary NOWHERE, so the `.get(..., 0.5)` default fired on every cycle and
-    # a STRONG brief scored exactly like a WEAK one. Do NOT "align" this with
-    # ``declared_conf`` below: that one is keyed on the SIGNAL's declared
-    # confidence, which genuinely is HIGH/MEDIUM/LOW — validated at
-    # `orchestrator.py:3140` (`declared not in ("HIGH","MEDIUM","LOW")`). Do not
-    # cite `signal_attempts.confidence` as evidence here: in enforce mode that
-    # column is the CODE-owned output tier, not the declared input, and reaching
-    # for it is the same look-alike-column mistake this comment warns about. Two
-    # adjacent fields, two different vocabularies — that is what hid the bug.
-    # WAIT is deliberately absent, and the reason is narrower than it looks. The
-    # mech synthesizer does not pair WAIT with a directional bias TODAY, but that
-    # is not self-evident and is NOT proved by "WAIT ⇒ n == 0 ⇒ BALANCE": `n` is
-    # computed AFTER regime/bias selection (`mech_directive.py:531`), so a
-    # directional regime with n == 0 would yield (LONG, WAIT) directly. It holds
-    # only via a lemma in ANOTHER module — `fusion.py` side tallies are sums of
-    # weights ∈ {1.0, 1.5}, so any non-zero side score is ≥ 1.0 and floor() ≥ 1.
-    # Add one fractional dimension weight there and this quietly becomes false.
-    # It is in no case a system invariant — `parse_brief_directive` does no
-    # cross-field validation, so an
-    # LLM-authored directive CAN emit `conviction: WAIT` with `bias: LONG`. Such a
-    # brief lands on the 0.5 default, which is numerically identical to WEAK, so
-    # it is inert by design rather than by impossibility. Do not "harden" this by
-    # adding WAIT: the default already gives the intended value.
+    # Keyed on the BRIEF's conviction vocabulary, STRONG/MODERATE/WEAK, NOT on the
+    # SIGNAL's HIGH/MEDIUM/LOW that ``declared_conf`` below uses. Two adjacent
+    # fields, two vocabularies: S42 (bug-register-2026-07-24.md) is what that hid.
     conv_mult: dict[str, float] = field(
         default_factory=lambda: {"STRONG": 1.0, "MODERATE": 0.75, "WEAK": 0.5}
     )
@@ -153,19 +78,9 @@ class EmissionParams:
     rr_bad: float = -1.5
     rr_soft_threshold: float = 0.6
     rr_ok_threshold: float = 1.0
-    # 2.0 -> 2.5, operator ruling 2026-07-25 (§A.4 band approval), shipped WITH the
-    # S42 conv_mult rekey and only because of it. Rationale: the rekey activates a
-    # score dimension that had been inert since the module was written, and the
-    # 2.0 floor was empirically validated by the Commit-C replay running with
-    # conv_mult pinned at its 0.5 default. Measured A/B over 248 persisted signals,
-    # multiplier swapped and nothing else: EMIT 82 -> 106 (+29%), 24 BLOCK->EMIT
-    # flips. 2.5 holds the historical EMIT count flat (83). This deliberately
-    # DECOUPLES two decisions the rekey alone would have coupled: "conviction
-    # should affect the score" (yes — STRONG and WEAK scored identically before)
-    # and "emit 29% more signals" (a separate call, not asked for, not evidenced —
-    # the only outcome data on the newly-admitted cohort is 2 STOP_HIT / 1
-    # TARGET_HIT, n=3). Raising emission volume later is now an explicit band
-    # change with its own evidence, not a side effect of a bug fix.
+    # 2.0 -> 2.5, operator band ruling 2026-07-25 (S42b), shipped WITH the conv_mult
+    # rekey above and only because of it: 2.5 holds the historical EMIT count flat,
+    # so activating the multiplier does not also raise emission volume. A/B in S42.
     floor: float = 2.5
     tier_medium: float = 4.0
     tier_high: float = 6.5
@@ -184,12 +99,9 @@ class EmissionDecision:
     components: dict[str, float]       # component id -> value (reserved rows present at 0.0)
     primary_reason: str | None         # first failure code or SCORE_BELOW_FLOOR; None when emit
     mode: str = ""                     # stamped by caller
-    # Plan 4 construction telemetry — populated only when construction is active
-    # (shadow/enforce). ``construction`` is the nested ConstructionAssessment
-    # JSON (recipe identity/provenance/target matches). The counterfactual scalars
-    # describe the decision AS IF construction enforced: in shadow they are
-    # recorded alongside the behavioral (base) net/tier/emit; in enforce they equal
-    # the behavioral values (§1.3). All None ⇒ construction legacy/absent.
+    # Construction telemetry, populated only in shadow/enforce. The counterfactual
+    # scalars describe the decision AS IF construction enforced, so in enforce they
+    # equal the behavioral ones (§1.3 of the construction sheet). All None = legacy.
     construction: dict | None = None
     counterfactual_net: float | None = None
     counterfactual_tier: str | None = None
@@ -219,10 +131,9 @@ class EmissionDecision:
 
 
 _TIER_ORDER = {"LOW": 0, "MEDIUM": 1, "HIGH": 2}
-# Behavioral primary-reason order when construction is legacy/shadow (H5–H11 are
-# recorded but never block). The enforce order interleaves the construction gates
-# per §1.8 (H1,H2,H3,H4,H5–H11,B1); it also drives the always-computed
-# counterfactual primary reason.
+# Primary-reason order. The behavioral one omits H5-H11, which are recorded but
+# never block outside enforce; the enforce one interleaves them (§1.8) and also
+# drives the counterfactual reason, which is computed in every mode.
 _GATE_ORDER = ("H1", "H2", "H3", "H4", "B1")
 _ENFORCE_GATE_ORDER = ("H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "B1")
 _CONSTRUCTION_GATES = ("H5", "H6", "H7", "H8", "H9", "H10", "H11")
@@ -506,11 +417,9 @@ def decide_emission(inputs: EmissionInputs, params: EmissionParams) -> EmissionD
         else:
             p2 = params.rr_bad
 
-    # TRANSITION_ALIGN (Plan 2 §1.5 — the reserved row goes live): ±1.0 from a
-    # confirmed ALIGNED onset/reversal direction supplied by the orchestrator
-    # adapter (most-recent unexpired qualifying event, or None). Deliberately
-    # small — a transition is flip-influence, never an auto-signal; the ±1.0
-    # rides on top of E1/E3 which carry the real evidence weight.
+    # TRANSITION_ALIGN (Plan 2 §1.5). Deliberately small: a transition is
+    # flip-influence and never an auto-signal, so the +/-1.0 rides on top of E1 and
+    # E3, which carry the real evidence weight.
     if inputs.aligned_onset_direction == inputs.sig_type:
         transition_align = 1.0
     elif inputs.aligned_onset_direction == _opposite(inputs.sig_type):
@@ -520,12 +429,9 @@ def decide_emission(inputs: EmissionInputs, params: EmissionParams) -> EmissionD
 
     base_net = e1 + e3 + e4 + p1 + p2 + transition_align
 
-    # --- Plan 4 construction gates (H5–H11) + penalties (P3/P4) ---------------
-    # ``construction`` is active only in shadow/enforce with a live assessment;
-    # otherwise (legacy or unwired) H5–H11 serialize SKIPPED_DISABLED and P3/P4=0
-    # (§1.3). Only ``enforce`` folds the construction result into the behavioral
-    # net/tier/emit; shadow records the counterfactual but leaves behavior on the
-    # base decision.
+    # --- Plan 4 construction gates (H5-H11) + penalties (P3/P4) ---------------
+    # Only enforce folds the result into the behavioral net/tier/emit; shadow
+    # records the counterfactual and leaves behavior on the base decision (§1.3).
     assessment = inputs.construction
     construction_active = assessment is not None and inputs.construction_mode in ("shadow", "enforce")
     enforce_construction = construction_active and inputs.construction_mode == "enforce"
