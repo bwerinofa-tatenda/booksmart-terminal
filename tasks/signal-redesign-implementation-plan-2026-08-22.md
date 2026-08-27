@@ -4597,10 +4597,34 @@ agent buys little. The four facts a resume cannot re-derive:
 
 | fact | leg A | leg B |
 |---|---|---|
-| agent | `opus-reviewer`, `model: fable` | `codex:codex-rescue` |
+| agent | `opus-reviewer`, `model: fable` | `codex exec`, `gpt-5.6-sol` at `model_reasoning_effort=xhigh` |
+| route | `Agent` tool, background | PowerShell, background, `-s workspace-write -C <repo>` |
 | report path | `docs/signal-redesign-p7-council-fable.md` | `docs/signal-redesign-p7-council-codex.md` |
 | reviewed commit | `11b634c987cdae7377c1ac90fb6d7be4923f227a` | same |
 | scope | 8 source + 6 test files of the P7 emission path | same |
+
+⚠️ **LEG B'S FIRST DISPATCH DIED AT 16:22Z WITH NO ARTIFACT, and the cause is
+structural rather than flaky, so do not retry it as dispatched.** The
+`codex:codex-rescue` subagent has **`Bash` as its only tool** and reaches Codex
+by running `codex-companion` through it. **The Bash tool returns empty output in
+this session**, which is a known session defect that reaches subagents and has no
+fallback there (`tasks/lessons.md:5521`). The notification read *"the
+`codex-companion` command produced no output"*, which is the identical symptom to
+the direct probe `echo "bash-probe-ok"; pwd` returning nothing. 70,774 subagent
+tokens and one tool call, in 83 seconds. **`ls docs/signal-redesign-p7-council-*`
+returned nothing**, so the leg left no half-written report either, which is what
+made the loss legible rather than silent.
+
+🔑 **The substitute route was found by asking what ELSE reaches Codex, not by
+re-dispatching:** `codex` is on PATH at `%APPDATA%\npm\codex.ps1`, and PowerShell
+works here where Bash does not. So leg B runs as `Get-Content <brief> | codex
+exec -m gpt-5.6-sol -c model_reasoning_effort="xhigh" -s workspace-write -C
+<repo> -`, backgrounded. `-s workspace-write` is the sandbox that lets it write
+its report and nothing outside the repository. The brief is byte-identical to leg
+A's in scope, in the seven questions, and in the prior-gate rule, so the two legs
+stay comparable. This is `diagnose`'s blocked-probe branch: name the blocked
+command, then find a reachable substitute that answers the same question, rather
+than substituting inference for it.
 
 **Scope, named so a resume does not re-derive it:** `signals/episode_emission.py`,
 `episodes/{emission,ledger,runner}.py`, `signals/repository.py`,
