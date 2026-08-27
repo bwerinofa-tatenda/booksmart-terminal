@@ -26,3 +26,6 @@ British
 English
 CVD
 STATUS
+GC
+ES
+NQ

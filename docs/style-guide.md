@@ -273,6 +273,19 @@ passed.** Backtick the id and the question does not arise.
   vocabulary right here rather than backticks: the previous section reserves backticks for an
   identifier naming one thing, and this names the same section in dozens of files. Same control as
   `CVD`: with the term removed the probe raises the alert, and with it present the alert clears.
+- **"GC", "ES" and "NQ"**, the three product symbols, added 2026-08-27. `Google.Headings` reads each
+  one as a capitalized word, so `## P7.4a progress (GC armed), 2026-08-27` is asked for sentence
+  style. These belong in the vocabulary rather than in backticks for the reason `STATUS` does: the
+  previous section reserves backticks for an identifier naming one thing, and each of these names a
+  product, a container, a profile, a template, and a pair of Telegram threads. They are also the
+  terms most likely to sit in a progress heading, which is the shape this repo writes most.
+  ⚠️ **All three were probed together and the negative control was run as well.** With the terms
+  absent, headings carrying `GC`, `ES` and `NQ` all raise while the same heading carrying `CVD`
+  does not, which is what proves the mechanism is the vocabulary and not the surrounding words.
+  With the terms present, all three clear and `## A Heading That Is Wrongly Capitalized Everywhere`
+  still fails, so the entries exempt the token and leave the rule doing its job. Probing all three
+  matters: measuring only `GC` and adding only `GC` would have left the identical gap for the other
+  two products for the next session to rediscover.
 
 ## Em dashes
 
