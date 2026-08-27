@@ -13,7 +13,7 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
 
-**STATUS:** implementing, MH1 in progress
+**STATUS:** implementing. MH1a done and mutation-clean; MH1b next
 **LAST UPDATED:** 2026-08-27
 
 **The spec is written, committed, and is the authority. This block is not.**
@@ -36,12 +36,40 @@ Active plan + checklist for current work. Append-only during a task. Mark items
   LATENT, not live: zero rows for all four states in 81 days, so nobody has seen
   the raw enum string. Worth closing, not urgent.
 
-**NEXT:** MH1a, red first. Write
-`frontend/src/features/chart/overlays/hitIndex.test.ts` and commit it ALONE, so
-the red state is in git history, then write `hitIndex.ts` to turn it green. The
-one command that shows where this is:
+- `11297b63` -- MH1a red, committed alone. Eight rules failing on BEHAVIOUR, not
+  on module resolution: a null stub ships with the test so the assertions run.
+  The import alone would have failed collection, which puts a red in history
+  that says nothing about the eight behaviours.
+- `e91356e4` -- MH1a green. `overlays/hitIndex.ts`: `hitRadius` (drawn radius
+  plus 3px slop, floored at 6) and `pickHit` (nearest centre AMONG COVERING
+  MARKS, later draw order on an exact tie). Generic over the payload so the rule
+  is testable without the wire types. 9 tests pass.
+- MH1a mutation pass: **7 mutants, 7 kills, no survivors.** Dropped floor,
+  slop 3 to 0, floor 6 to 4, exclusive boundary, tie to the earlier entry,
+  per-axis instead of radial distance, and the covering guard removed so it
+  becomes a global nearest search. Script:
+  `scratchpad/mutate_hitindex.py`, restores the file in a `finally` so the
+  shared tree never keeps a mutant. Tree confirmed clean after.
 
-    cd frontend && npx vitest run src/features/chart/overlays/hitIndex.test.ts
+**NEXT:** MH1b, the engine wiring. `DrawContext` gains `pushHit`, following the
+`pushGutter` precedent at `engine/types.ts:260`; `ChartEngine` clears the index
+at the top of each frame and exposes `hitMark(x, y)`; `pins.ts`,
+`largeTrades.ts`, `tradeMarks.ts` and `engine/levelsOverlay.ts` push one entry
+per DRAWN mark. Red first again. The command that shows where this is:
+
+    cd frontend && npx vitest run src/features/chart
+
+⚠️ **The full-suite gate is unavailable while the other session is mid-red, and
+MH9 must not wait on it.** Measured 2026-08-27 at `e91356e4`: `npx vitest run`
+is **11 failed, 1741 passed** across 3 files, and every failure is in
+`src/features/intel/` plus `src/app/router.test.tsx`, against **7 uncommitted
+files** that are all theirs. `a1984278 test(intel): pin the range params on the
+history consumers` is their red test committed alone, exactly the discipline
+this file requires, so the red is deliberate and is not a defect to chase.
+`npx tsc -b` is **clean**, and nothing I have touched is in that set:
+`hitIndex.ts` has no consumer yet. So scope the MH9 gate to
+`npx vitest run src/features/chart` plus `npx tsc -b`, and take the full suite
+only at a moment the other session is green.
 
 **DECIDED:**
 
