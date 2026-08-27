@@ -71,7 +71,24 @@ export function HeatmapDevPage() {
     };
     tick();
 
+    if (import.meta.env.DEV) {
+      window.__heatProbe = {
+        // One frame at a time. The mailbox holds four and drops the rest, so a
+        // bulk push would deliver the last four of the gate's 2,401 columns.
+        feed: (frames) => {
+          for (const raw of frames) {
+            heatMailboxes.accept(active, raw);
+            engine.ingest(heatMailboxes.drain(active));
+          }
+        },
+        sample: (y) => engine.debugSample(y),
+      };
+    }
+
     return () => {
+      // Before the dispose below, so nothing can reach a lost context through a
+      // hook that outlived the engine it closes over.
+      delete window.__heatProbe;
       cancelAnimationFrame(frame);
       engine.canvas.remove();
       // A browser caps how many WebGL contexts exist at once, so a route that

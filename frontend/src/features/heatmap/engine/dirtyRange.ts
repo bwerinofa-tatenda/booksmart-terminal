@@ -36,9 +36,17 @@ export interface Arrival {
 
 /** The closed range of absolute indices the arrival makes stale. */
 export function dirtyRange(arrival: Arrival): AbsRange {
-  // S7 stub: today's range, which covers the arriving slot and nothing else.
+  const { arriving, previous, oldestDrawable, rebuild } = arrival;
+  if (rebuild) {
+    return { first: oldestDrawable, last: arriving };
+  }
+
+  // Clamped at both ends. Below the oldest drawable slot the walk would rewrite
+  // each texture column several times over; above the arriving index the range
+  // inverts, and a walk of an inverted range draws nothing at all.
+  const afterPrevious = previous === null ? arriving : previous + 1;
   return {
-    first: arrival.rebuild ? arrival.oldestDrawable : arrival.arriving,
-    last: arrival.arriving,
+    first: Math.max(oldestDrawable, Math.min(afterPrevious, arriving)),
+    last: arriving,
   };
 }
