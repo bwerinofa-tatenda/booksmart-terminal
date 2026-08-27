@@ -5193,8 +5193,35 @@ the intermittent failure recorded below.** Report
 `npx vitest run` repeated with **full output kept** and an early break on the
 first red. The one command that shows whether it left anything behind:
 `Select-String -Path scratchpad/frontend_flakehunt.txt -Pattern 'exit=|FAIL|hunt complete'`.
-Four greens means it did not reproduce, which is a result and not a failure to
-report.
+
+🔑 **A HYPOTHESIS THAT ARRIVED AFTER THE DISPATCH AND CHANGES WHAT THE HUNT
+MEANS, so it is written down before the result rather than after it: the frontend
+failure is LOAD-SENSITIVE, and the correlation is exact across all three runs.**
+
+| run | concurrent work on this host | result |
+|---|---|---|
+| 06:25Z | none, foreground | green |
+| ~07:00Z | **`ruff check --no-cache src scripts tests`, foreground, while this ran in the background** | **red** |
+| ~07:15Z | none, foreground | green |
+
+**That is D348's signature, not a new one.** The peer session recorded a second
+member of that family the same morning in
+`tasks/comment-budget-2026-08-26.md`, `test_a_budget_kill_on_the_last_chain_entry_is_still_classified`,
+untouched since 2026-08-04, red under full-suite load and green in isolation,
+and reasoned that two members in different subsystems point at the harness under
+load rather than at either path. A frontend member across a different runner
+entirely is a **third** subsystem and is the strongest evidence yet for that
+reading.
+
+⚠️ **So the hunt as dispatched cannot settle it, because it runs with nothing
+else on the host and therefore tests the wrong arm.** Four greens is what the
+hypothesis PREDICTS; it is confirmation, not a failure to reproduce, and it must
+not be written up as "could not reproduce, closing". **The control that would
+settle it is the opposite run: the frontend suite with deliberate concurrent
+load**, which is one command and is the next step after the hunt returns.
+Prediction stated first, per the measurement branch: if load is the cause, the
+loaded run goes red at a rate near the observed one, and the failing test is
+**not** confined to the heatmap files the peer just changed.
 
 ✅ **PRECONDITION 4 IS ON TRACK AND THIS IS ITS FIRST AFFIRMATIVE MEASUREMENT,
 taken 2026-08-27 06:13Z with 8.2 of the session's 23 hours elapsed.** Every
