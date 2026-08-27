@@ -6627,3 +6627,73 @@ cheap.
 
 Related: [[deploy-verify-the-premise-not-just-the-code]], [[feedback-no-claim-without-a-command]],
 [[use-the-existing-instrument]], [[surviving-mutant-may-be-a-harness-defect]].
+
+## 2026-08-27 - A stale `.git/sequencer` made `git status` advertise throwing away 737 commits
+
+Every `git commit` and `git status` in this repo was printing **"Revert currently in progress. (run
+`git revert --continue` to continue) (use `git revert --abort` to cancel the revert operation)"**, and
+had been since **2026-08-22 03:11Z**, five days earlier.
+
+**Nothing was in progress.** `.git/REVERT_HEAD` was absent. Only `.git/sequencer/` survived, holding a
+two-line `todo` and a `head` of `c192e290`.
+
+🔑 **The danger is the second half of git's own hint.** `git revert --abort` resets the tree to
+`.git/sequencer/head`. That file said `c192e290`. `git rev-list --count c192e290..HEAD` said
+**737**. So the advice git printed on every command in this repo, for five days, to both sessions
+sharing this tree, was **"discard 737 commits"**. Nobody typed it. It is the obvious thing to try when
+a message says a revert is stuck, and it was on screen dozens of times a day.
+
+**What made clearing it safe, and the ORDER is the lesson.** `--quit` drops the sequencer state and
+changes no commit and no file, so it is the only one of the three suggestions that is not a decision.
+It does abandon whatever was queued, so read the `todo` before running it. Here it queued reverts of
+`1ecdc01f` and `6c25e41e`, both `skills/` doctrine, and `git log --all --grep` found
+`5e88a18d revert(skills): re-apply the five-state doctrine` landing after `c192e290` and doing that
+job by hand. **The intent was already in history, so `--quit` abandoned nothing.** Skip that check and
+you silently discard another session's queued work.
+
+**Why it survived five days: a warning printed by EVERY command is a warning nobody reads.** It sat
+above the file list in every status and every commit either session ran. Ambient text stops being
+information. The tell that it was stale was free and in the same output the entire time, which is that
+this one line never changed while everything around it did.
+
+**Check, and it costs two commands:** if `git status` reports a revert, cherry-pick, rebase or merge
+in progress and you did not start one this session, read `.git/sequencer/head` and run
+`git rev-list --count <that sha>..HEAD` before touching any of the three suggestions.
+
+Related: [[two-sessions-one-working-tree]].
+
+## 2026-08-27 - A path-scoped commit protects THEIR work from you, not YOUR work from them
+
+I edited `docs/work-inventory.md`, ran `git add -- docs/work-inventory.md`, then
+`git commit -F msg -- docs/work-inventory.md`, and got **"no changes added to commit"**. The edit was
+not lost. It was already in HEAD, inside the peer session's `5bc6715d docs(d440): claim the heatmap
+texture orientation swap`, a commit about a heatmap texture that now also carries a rule about not
+pooling three futures products.
+
+**The habit is right and its guarantee runs one way only.** `git commit -- <paths>` stops YOUR commit
+sweeping up THEIR in-progress edits to other files. It does nothing about the reverse: while your edit
+sits in the working tree or the index, any `git add -A`, `git commit -a`, or same-path commit from the
+other session takes it.
+
+**The exposure is the whole interval between the `Edit` and the `commit`**, and on a file as central
+as `work-inventory.md`, which every session appends to, that interval is exactly where the collision
+lives. I spent four tool calls in it, running Vale and writing the message.
+
+**What to do, cheapest first.**
+
+1. **Commit straight after the `Edit`**, before the lint and before the prose gate, then follow up.
+   The `Dnnn` allocation rule in `AGENTS.md` already says this for the same reason: "commit the append
+   path-scoped straight away, which shrinks the race to seconds." It is stated there about the
+   allocator race and it is the general rule.
+2. **Verify by content, never by exit code.** `git log --oneline -S '<distinctive phrase>' -- <path>`
+   names the commit that actually carries it. "No changes added to commit" is ambiguous between "the
+   peer swept it" and "my edit never landed", and only that command separates the two.
+3. **Do not fix it by rewriting history.** The content is in git and greppable. Amending or rebasing
+   over a peer session's commit on a shared tree with no branches costs far more than a wrong subject
+   line.
+
+**The subject line is the actual loss and it is not cosmetic.** Anyone running
+`git log --oneline -- docs/work-inventory.md` to find when a decision was taken now reads a heatmap
+commit. So carry the date in the CONTENT, which the DE-8 row does: it opens "Measured 2026-08-27".
+
+Related: [[two-sessions-one-working-tree]], [[feedback-commit-and-push-each-task]].
