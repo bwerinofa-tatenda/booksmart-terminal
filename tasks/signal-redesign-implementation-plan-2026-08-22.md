@@ -4608,6 +4608,37 @@ to live, so a size reading here is not evidence of anything. That is the same
 shape as the four cases `tasks/lessons.md` already tracks, where the
 did-not-run signal and the success signal are the same bytes.
 
+📊 **`be71gsibg` RETURNED: four runs, `157 passed (157)` / `1705 passed (1705)`,
+`exit=0` on every one.** Bracket straddles, head `f2635dba` before and
+`1a82164f` after, so the peer committed inside the window; vitest collects at
+start, so the result stands for the tree as collected.
+
+⚠️ **My prediction was four greens WITH the durations climbing the way the
+pre-fix red run's did, and the second half is wrong. Read the miss, because it
+changes what this arm is worth.**
+
+| arm | run 1 | run 2 | run 3 | run 4 | outcome |
+|---|---|---|---|---|---|
+| pre-fix hunt | 152.09s | 225.63s | 230.56s | 262.70s | **RED on run 4**, both sites |
+| post-fix, host quiet | 141.71s | 145.05s | 137.92s | 97.37s | green |
+| post-fix, deliberate load | 117.15s | 120.17s | 157.33s | 135.89s | green |
+
+**The loaded arm peaked at 157.33s against the pre-fix arm's 262.70s, so it did
+not reach the condition that produced the failure.** It is corroboration, not a
+test of the fix, and calling it a pass would be the confirmation-by-absence this
+block warned against before dispatching. What I could not manufacture is the
+thing that actually made the pre-fix arm slow, which was another session's work
+on the same host rather than anything I can schedule.
+
+🔑 **This does not weaken D441, because the loop was never the load-bearing
+evidence.** The direct probe is: the failing `findByTestId` measured **1065.4 ms**
+against a **1000 ms** deadline, so the call had already lost by 65 ms at the
+moment the element appeared. That is a reading, not an inference, and it settles
+causality on its own. The loop only ever spoke to whether 4000 leaves enough
+headroom, and on that question the post-fix record is now **8 runs, 0 failures**
+across both arms. Total suite duration is in any case only a proxy for the
+per-call latency the deadline actually sees.
+
 P7.3 closed at `7da6c5ff`, 9 of 9 mutants
 killed, and the full suite that gated it returned **7033 passed, 27 skipped,
 exit 0, in 707s** (task `b90loqwzf`). ✅ **The do-not-mutate hold on source
