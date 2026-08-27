@@ -6703,3 +6703,45 @@ lives. I spent four tool calls in it running Vale and writing the message.
 commit. So carry the date in the CONTENT, which the DE-8 row does: it opens "Measured 2026-08-27".
 
 Related: [[two-sessions-one-working-tree]], [[feedback-commit-and-push-each-task]].
+
+## 2026-08-27 - A background script exits 0 while every line of its report fails to write
+
+**A `Push-Location` plus a relative output path silently redirects the report into a directory that
+does not exist, and PowerShell reports the whole run as exit 0 anyway.** Measured today. I sent a
+frontend check to the background with `$out = "scratchpad/frontend_b139b260.txt"`, then
+`Push-Location frontend`, then four `Out-File -Append $out` calls. The path resolved against the new
+working directory, `frontend\scratchpad\` does not exist, and all four writes died with
+`DirectoryNotFoundException`. `tsc` and `vitest` both ran; their output went into a pipe whose sink
+was throwing.
+
+⚠️ **The failure is invisible from every place you would normally look.**
+
+- The harness said **`completed (exit code 0)`**. `Out-File` raises a non-terminating error, so it
+  does not set the script's exit code, and nothing in the notification hints at four exceptions.
+- **The report file exists and looks plausible.** The two bracket lines were written *before* and
+  *after* the `Push-Location` block, from the original working directory, so the file opens with
+  `bracket-head-before: b139b260` and closes with `bracket-head-after: b139b260`. A clean bracket
+  with no straddle is the single most reassuring thing that file can say.
+- What is missing is only the middle, and the middle is the entire result.
+
+🔑 **What caught it was grepping the report for the numbers rather than for completion.** The filter
+was `'bracket|exit=|Test Files|Tests |error'`, and it returned the two bracket lines and nothing
+else. Had it been `Get-Content | Select-Object -Last 5`, the tail is the after-bracket and it reads
+as a finished run.
+
+**So: read a report by the VERDICT it must contain. Whether it exists and how it ends prove
+nothing.** A
+suite report has to contain a pass count and an `exit=`; a lint report has to contain either
+`All checks passed` or an alert line. Absence of the verdict is a failed run, not a quiet one. This
+is the same shape as the cached-`ruff` false clean in `AGENTS.md`, where the pass condition is empty
+output, and the same shape as `vale_changed.py` answering `no changed Markdown lines` after a commit:
+in all three, **the success signal and the did-not-run signal are the same bytes**.
+
+**Two fixes, and take both.**
+
+1. **Absolutize the path before changing directory**: `$out = Join-Path $PWD "scratchpad\name.txt"`.
+   `$PWD` is evaluated at assignment, so it survives the `Push-Location`.
+2. **Better still, do not change directory at all.** `npx --prefix frontend`, or a `-C`-style flag
+   where the tool has one, keeps every relative path in the script meaning one thing.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]].
