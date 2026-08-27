@@ -4575,7 +4575,7 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 09:20Z. Precondition 4 has its first affirmative
+LAST UPDATED: 2026-08-27 07:30Z. Precondition 4 has its first affirmative
 reading and is on track for 21:00Z; the measurement and its control are in the
 NEXT block. ✅ **The intermittent frontend failure is root-caused and fixed**,
 recorded as D441 at `92461fa0`: Testing Library's 1000 ms async default, not a
@@ -5276,6 +5276,28 @@ longer explained away as this flake and should be read. What has not changed is
 that `deploy.ps1` never runs vitest, so the frontend suite gates nothing either
 way; a red one is information, not a blocker.
 
+⏳ **RUNNING, dispatched 07:30Z: four consecutive frontend suites on the SHIPPED
+tree, which is the control the fix was written for and which the green above does
+NOT supply.** That green ran with the timing probe still in the file, and the
+probe carried a 20 s per-call override, so arm 1 could not have failed however
+slow the host got. The shipped tree puts that call back on the global 4000, and
+it has never run under load. Run 4 is where the red appeared last time, so a
+single run would not test the fix either.
+
+- **Report path:** `scratchpad/frontend_d441_loadhunt.txt` (gitignored, absolute
+  path computed before `Push-Location`, per the lesson that cost a whole silent
+  report yesterday).
+- **Commit it reads:** `59519faf`, written in as `bracket-head-before` with a
+  matching `bracket-head-after`.
+- **Scope:** `npx vitest run` four times, full output kept, **no early break**,
+  because with the fix in place every one of the four results is wanted.
+- **The one command that shows whether it left anything behind:**
+  `Select-String -Path scratchpad/frontend_d441_loadhunt.txt -Pattern 'exit=|FAIL|loadhunt complete'`.
+- **Prediction, stated before the result:** four greens. This is the arm where
+  four greens is a genuine pass rather than the confirmation-by-absence the
+  earlier hunt would have produced, because the failing condition is now known to
+  be reachable in four runs on this host.
+
 ✅ **PRECONDITION 4 IS ON TRACK AND THIS IS ITS FIRST AFFIRMATIVE MEASUREMENT,
 taken 2026-08-27 06:13Z with 8.2 of the session's 23 hours elapsed.** Every
 earlier reading of this precondition was a "not met"; this one says the clock is
@@ -5304,6 +5326,27 @@ again and nobody looked".
   alone cannot distinguish a working detector overnight from a dead one. The
   discriminator is the trades query, filtered `source='live'` because
   `backfill_vp` writes synthetic rows that would paper over a real hole.
+
+✅ **RE-CHECKED 07:26Z, 9.4 of the 23 hours elapsed, still clean.** All three
+containers are the same `2026-08-26T06:25:23Z` ones with `RestartCount` still 0,
+so the autoheal task has not acted in the 342 ticks since the session opened.
+Episodes are now ESU6 30, GCZ6 27, NQU6 30, largest gaps 101.1, 144.2 and 84.6
+minutes, all three shorter than the 06:13Z reading because the tape woke up. The
+control holds and it is now a frontier check rather than an hourly one, which is
+the tighter form: the newest `source='live'` trade is **0.1 min old on ES, 0.1 on
+GC and 1.6 on NQ**. The image is still `2026-08-26T06:24:58Z`, so nothing has
+been deployed underneath this.
+
+⚠️ **A TRAP THAT NEARLY PRODUCED A FABRICATED FEED OUTAGE, and it matters most in
+the deploy turn: THIS HOST IS UTC+2, and tool output stamps LOCAL time while
+every window in this plan is UTC.** Vitest printed `Start at 09:08:52` while the
+database answered `07:26Z` for `now()`. Reading the local stamp as UTC made an
+hourly trade histogram look as though it stopped 90 minutes ago, when in fact the
+newest row was six seconds old. **Get the clock from the database, not from a
+tool's own output.** The consequence if this is got wrong at 21:00Z is not
+cosmetic: acting on a local 21:00 would recreate a container at **19:00Z**, two
+hours inside the qualifying session, which is exactly the one thing the block
+below forbids.
 
 DECIDED (so a resume does not re-argue them):
 - **Arming at the shipped 0.60 is the recommendation**, and it is deliberately
