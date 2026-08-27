@@ -5093,6 +5093,28 @@ a change made in between.
 ⛔ **DO NOT RECREATE A PRODUCT CONTAINER FOR ANY REASON BEFORE 21:00Z.** The
 qualifying session is live and counting; a recreate inside it costs a full day.
 
+⏳ **RUNNING, dispatched 2026-08-27 06:30Z: the full Python suite, in the
+background, as an early read on the 36 `src/` commits the deploy will ship.** It
+is not the gating run, which happens in the deploy turn against whatever HEAD is
+then; this one exists so a break introduced by any of those commits surfaces
+fifteen hours before the window rather than inside it.
+
+- **Report path:** `scratchpad/suite_0630Z.txt` (gitignored, so it does not
+  survive a clean; read it, do not expect a commit to carry it).
+- **Commit it reads:** `1eb0469f`, written into the file as `bracket-head-before`
+  with a matching `bracket-head-after` line, because the last run straddled a
+  peer commit and the bracket is what made that visible.
+- **Scope:** `PYTHONPATH=src python -m pytest tests -q`, whole suite, no `-k`.
+- **The one command that shows whether it left anything behind:**
+  `Select-String -Path scratchpad/suite_0630Z.txt -Pattern 'passed|failed|exit='`.
+  An absent or bracket-only file means it died mid-run.
+- ⚠️ **A pass here is evidence about THIS host at THIS moment.** D348's panel arm
+  is load-sensitive and non-monotone, so read a failure of
+  `test_one_timeout_defers_and_other_six_succeed` as load and not as a
+  regression, and read a pass as saying nothing about the arm either way.
+- 🔑 **`ruff check --no-cache src scripts tests` is already clean at 06:29Z**,
+  exit 0, run uncached because the cached form reports a false clean off mtimes.
+
 ✅ **PRECONDITION 4 IS ON TRACK AND THIS IS ITS FIRST AFFIRMATIVE MEASUREMENT,
 taken 2026-08-27 06:13Z with 8.2 of the session's 23 hours elapsed.** Every
 earlier reading of this precondition was a "not met"; this one says the clock is
