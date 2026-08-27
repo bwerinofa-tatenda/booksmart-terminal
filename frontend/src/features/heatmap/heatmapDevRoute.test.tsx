@@ -196,4 +196,28 @@ describe('the dev-only heatmap route', () => {
     // behind hands the next gate run a context that has lost itself.
     expect(window.__heatProbe).toBeUndefined();
   });
+
+  it('arm 8: a throwing ingest reaches the readout and the clock survives it', () => {
+    const ingest = vi.spyOn(HeatmapEngine.prototype, 'ingest');
+    renderPage('gc');
+    expect(flushRaf()).toBeGreaterThan(0);
+
+    // The shape this is written against: the mailbox decodes at `accept`, so a
+    // malformed frame throws at the socket. A VALID frame whose row_count has
+    // drifted gets all the way to `ring.write` inside the tick.
+    ingest.mockImplementationOnce(() => {
+      throw new Error('row_count 512 is not 1024');
+    });
+    expect(flushRaf()).toBeGreaterThan(0);
+
+    // The readout is the whole diagnosis this page exists to make, so the throw
+    // belongs there rather than in a console nobody has open.
+    expect(screen.getByTestId('heatmap-dev').textContent).toContain('row_count 512');
+
+    // And the loop has to re-arm. Stopping the clock freezes the canvas for
+    // good, which is the exact reading the page is here to rule out.
+    ingest.mockClear();
+    expect(flushRaf()).toBeGreaterThan(0);
+    expect(ingest).toHaveBeenCalled();
+  });
 });
