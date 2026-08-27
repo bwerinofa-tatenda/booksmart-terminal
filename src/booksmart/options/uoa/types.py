@@ -135,21 +135,9 @@ class OptionTrade:
 
 @dataclass(slots=True)
 class UOASummary:
-    """Session summary of unusual options activity.
-
-    Used for market brief generation.
-
-    Attributes:
-        timestamp: Summary generation time
-        underlying: Underlying symbol
-        total_events: Total UOA events in session
-        events_by_type: Count per signal type
-        events_by_severity: Count per severity level
-        top_events: Most significant events (sorted by severity/premium)
-        net_call_premium: Net call premium (buys - sells)
-        net_put_premium: Net put premium (buys - sells)
-        call_put_ratio: Call volume / Put volume
-        largest_block: Largest single block trade
+    """Session summary of unusual options activity, used for market brief
+    generation. ``net_call_premium``/``net_put_premium`` are buys minus
+    sells; ``top_events`` is sorted by severity then premium.
     """
 
     timestamp: datetime

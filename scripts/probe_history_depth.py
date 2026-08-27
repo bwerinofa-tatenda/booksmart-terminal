@@ -1,18 +1,12 @@
 #!/usr/bin/env python3
-"""Phase 0 spike: probe Rithmic HISTORY_PLANT data availability + depth (read-only).
+"""Phase 0 spike: probe Rithmic HISTORY_PLANT data availability and depth
+(read-only) for the configured futures symbol — which data types it serves,
+how far back each goes, minute-bar coverage, aggressor info on tick bars,
+expired-contract queryability, and (optionally) live template-200 streaming.
 
-Answers, for the configured futures symbol:
-  1. Which data types HISTORY_PLANT serves (time bars / tick bars / volume profile).
-  2. How far back each goes (oldest available bar via direction=FIRST).
-  3. 16h minute-bar coverage (the OHLCV bars sprint Phase-0 gate).
-  4. Whether single trades (1-tick bars) carry aggressor info (bid/ask volume).
-  5. Whether expired/older contracts are still queryable.
-  6. (optional) Whether live minute-bar updates stream via template 200.
+No subscriptions are left open and nothing is written; each probe opens its
+own fresh WSS connection, mirroring ``HistoryPlantClient.cs``'s one-shot use.
 
-No subscriptions are left open and nothing is written anywhere — read-only probes,
-one fresh WSS connection per probe (mirrors HistoryPlantClient.cs one-shot pattern).
-
-Usage:
     python scripts/probe_history_depth.py [--symbol GCQ6] [--exchange COMEX]
         [--extra-symbols GCM6,GCZ5] [--lookback-hours 16] [--skip-live]
 """

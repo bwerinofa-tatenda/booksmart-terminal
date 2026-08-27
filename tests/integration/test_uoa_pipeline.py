@@ -1,18 +1,7 @@
-"""End-to-end UOA (Unusual Options Activity) pipeline tests.
-
-Tests:
-1. UOA detector processes simulated options trades
-2. UOA events publish to EventBus correctly
-3. UOA signal provider handles rate limiting
-4. Market brief includes UOA summary
-5. Alert rate is appropriate (5-15 per killzone)
-
-Acceptance Criteria:
-- [ ] Full pipeline works end-to-end
-- [ ] Threshold tuning documented
-- [ ] Alert rate is appropriate (5-15 per killzone)
-- [ ] No crashes during extended sessions
-- [ ] Market brief correctly includes UOA
+"""End-to-end UOA (Unusual Options Activity) pipeline tests: the detector
+processing simulated trades through EventBus publication, rate limiting in
+the signal provider, the market brief's UOA summary, and an alert rate of
+5-15 per killzone.
 """
 
 from __future__ import annotations
