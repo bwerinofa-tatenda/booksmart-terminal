@@ -2,9 +2,10 @@
 
 ## STATUS
 
-- **STATUS:** diagnosis complete on all four items. Items 3 and 4 are FIXED and verified. Item 2 is
-  ratified and next; item 1 is still the operator's.
-- **LAST UPDATED:** 2026-08-27, after the item 3 fix landed.
+- **STATUS:** diagnosis complete on all four items. Items 3 and 4 are FIXED, verified, and pushed.
+  Item 2 is measured and specified but NOT applied, because it turned out to be a locked-parameter
+  change rather than the config edit I called it. Item 1 is still the operator's.
+- **LAST UPDATED:** 2026-08-27, after the item 3 fix landed and item 2 was re-scoped.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -16,13 +17,10 @@
   - `95035a48` committed item 3's failing tests on their own, four red against two passing controls.
   - Item 3's whitelist, in the commit carrying this line. Typecheck rc=0, 1,717 frontend tests pass,
     no-legacy-client clean. Six mutants applied, six killed, one only after a test was added for it.
-- **NEXT:** item 2's ES `block_min_size` recalibration, from 2000 toward ~300. It edits
-  `config/templates/es-draft.yaml`, which is a LIVE BIND MOUNT, so run
-  `docker inspect booksmart-es-1 --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{println}}{{end}}'`
-  BEFORE the edit, and confirm the currently deployed image still works against the new file. One
-  confirming read is still owed against the COB path (`cob.py:108`), because `avg_volume` on
-  `liquidity_key_levels` is only a proxy for what the threshold actually gates. It missed the 23:00
-  deploy, so it now fires on the one after that.
+- **NEXT:** operator picks 300 or 400 for ES `block_min_size`, then apply the seven-file change in
+  item 2's table below, rebuild, and deploy. Nothing is started; the tree is clean of it. Do NOT
+  edit `config/templates/es-draft.yaml` on its own: the mount is live, the running process is
+  already cached, and the locked-parameter guard at `construction.py:207` raises at the next restart.
 - **DECIDED:**
   - Items 2, 3, and 4 all go ahead. The operator went with the recommendations I made on each, in
     the message *"lets run it"*, with a deadline of 23:00 local which is also the next deployment.
@@ -37,7 +35,12 @@
     predicate is `drawsReactionPin` in `overlays/data.ts`, keyed on `state` and `outcome` only,
     because `prev_state` does not survive persistence and the two producers would otherwise
     disagree about the same reaction.
+  - Item 2 is re-scoped and NOT applied. It is a locked product parameter, so the template and
+    `construction.py` must move together behind a rebuild. My "no rebuild, no deploy" was wrong and
+    the correction is mine, not the operator's (D298).
 - **OPEN:**
+  - Item 2: 300 or 400. The measurement establishes the direction and the band but cannot choose
+    inside it, and the choice changes how many signals ES offers, so it is the operator's.
   - Item 1: whether to draw absorption at `last_trade_time` instead of the adjudication time.
     Operator's, because the product is a visual convention a human reads.
 
@@ -91,6 +94,63 @@ scale-equivalent value for ES is near 300.
 **Caveat, stated because it bounds the claim.** `avg_volume` on `liquidity_key_levels` is a proxy for
 the COB block that `cob.py:108` actually filters, not literally the same object. The ratio between
 products is the finding; the absolute number to set wants one confirming read against the COB path.
+
+### The confirming read, done
+
+`cob.py:108` gates on `size`, the instantaneous resting size at a price level. `max_volume` is the
+peak resting size seen in the zone over the window, so it is a much closer proxy than `avg_volume`
+and it brackets the gate from above. Seven days, `public.liquidity_key_levels`:
+
+| product | `block_min_size` | n | peak p50 | peak p90 | peak p99 | peak max | avg p90 |
+|---|---|---|---|---|---|---|---|
+| **ES** | **2000** | 30,307 | 396 | 1,027 | **1,850** | 3,589 | 644 |
+| GC | 20 | 60,071 | 84 | 208 | 435 | 725 | 129 |
+| NQ | 50 | 44,969 | 69 | 360 | 754 | 1,016 | 205 |
+
+The direction holds under the closer proxy and gets worse, not better: ES's threshold sits **above
+its own p99**, while GC's and NQ's sit below their own medians. Both proxies agree, which is the
+point of running the second one. In-family for ES is 300 to 400.
+
+### Stop: this is not the config-only change I said it was
+
+**My recommendation said "one config value, no rebuild, no deploy". That was wrong, and the error is
+mine to correct (D298).** `block_min_size` is a LOCKED product parameter.
+`signals/construction.py:94` holds ES at 2000, and `:207` raises `ConstructionConfigError` on any
+disagreement with the template, deliberately, so that construction can never silently run on GC
+defaults. `main.py:3145` feeds the template's value straight into that check.
+
+**So editing the template alone is the 2026-08-14 incident shape exactly.** `config/` is a live bind
+mount, confirmed today on `booksmart-booksmart-es-1`
+(`...\config -> /app/config`), so the edit lands inside the running container
+immediately, the already-running ES process keeps its cached value and looks fine, and the **next
+restart raises at startup**. A watchdog container runs here.
+
+**Two further reasons it is not mine to apply alone.** It makes the system more active on ES: a
+lower floor qualifies more levels as blocks (`cob.py:108`, `clustering.py:489`), which feeds more
+construction candidates (`construction.py:1314`) and lowers the strong-block bar
+(`tiering.py:161`, `block_min_size * multiple`). And it touches the live signal path, so it wants a
+rebuild and a deploy rather than a mount edit.
+
+**Finished but unapplied. The whole change, so the decision is one word:**
+
+| # | file | change |
+|---|---|---|
+| 1 | `config/templates/es-draft.yaml:65,173,178` | `2000` to the chosen value, all three sites |
+| 2 | `src/booksmart/signals/construction.py:94` | `LOCKED_PRODUCT_PARAMS["ES"]["block_min_size"]` to match |
+| 3 | `tests/signals/test_signal_construction.py:650-651,857` | the pinned 2000 |
+| 4 | `tests/signals/test_value_area_fade_candidates.py:59` | same |
+| 5 | `tests/ai/test_context_engine_excursion_onset.py:42,513` | same |
+| 6 | `tests/test_wp10_fix_b_esnq.py:246` | asserts the heatmap's COB config carries 2000 |
+| 7 | `tasks/fuzz_eviction.py:197` | same constant, not a gate |
+
+Then a rebuild and `scripts/deploy.ps1`, because the guard compares the template against the value
+compiled into the image and the two must move together. Nothing here is started; the tree is clean
+of it.
+
+**What is still genuinely open is the number, not the direction.** 300 puts ES just under its own
+peak-size median, which is where GC and NQ sit. 400 is the same position measured against the
+average-size proxy. The measurement cannot choose between them, and the choice changes how many
+signals ES offers a trader, so it is the operator's.
 
 **Verdict.** Coding call, mine to take under the autonomous-bug-fix rule. Not yet applied.
 
