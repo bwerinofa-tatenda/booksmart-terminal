@@ -2481,6 +2481,41 @@ describe('ChartEngine — the marker info hover sink', () => {
     expect(h.last()?.mark).toBe(ltMark);
   });
 
+  // Every arm around this one runs a single move-then-frame cycle, which cannot see a
+  // booking flag that is set and never cleared: the hover works once and is dead for the
+  // life of the chart. Found by mutation, and it is the worst failure in this file
+  // because the first hover a trader tries is the one that works.
+  it('resolves again on the next frame, not only on the first', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.frame();
+    h.move(...EMPTY);
+    h.frame();
+    expect(h.seen).toHaveLength(2);
+    expect(h.last()).toBeNull();
+  });
+
+  // The booking and the frame are different moments. Between them the toggle can go off,
+  // and the queued resolve has to notice - which is only true if the gate is read at the
+  // frame as well as at the booking.
+  it('cancels a queued resolve when the toggle goes off before the frame', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.engine.setMarkerInfo(false);
+    h.frame();
+    expect(h.seen).toEqual([]);
+  });
+
+  it('does not clear a card it never put up', () => {
+    const h = hoverEngine();
+    h.move(...EMPTY);
+    h.frame();
+    expect(h.seen).toEqual([null]); // resolved, to nothing
+    h.canvas.dispatchEvent(new MouseEvent('mouseleave'));
+    h.canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true }));
+    expect(h.seen).toEqual([null]); // and no second null behind it
+  });
+
   it('says nothing at all while the pointer never moves', () => {
     const h = hoverEngine();
     h.engine.draw();
@@ -2587,6 +2622,20 @@ describe('ChartEngine — the marker info hover sink', () => {
     h.frame();
     h.engine.setMarkerInfo(false);
     expect(h.last()).toBeNull();
+  });
+
+  // Not merely silent while no sink is installed: it must not ADVANCE either. A hover
+  // resolved into the void still records that a card is up, and the next clear after a
+  // sink arrives then tears down something the trader never saw.
+  it('keeps no hover state while no sink is installed', () => {
+    const h = hoverEngine();
+    h.engine.setMarkerInfoSink(null);
+    h.move(200, 150);
+    h.frame();
+    const late: (MarkHit | null)[] = [];
+    h.engine.setMarkerInfoSink((x) => late.push(x));
+    h.canvas.dispatchEvent(new MouseEvent('mouseleave'));
+    expect(late).toEqual([]);
   });
 
   it('stops calling a sink that has been removed', () => {
