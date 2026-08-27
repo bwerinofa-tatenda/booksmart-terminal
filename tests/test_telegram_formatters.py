@@ -21,6 +21,7 @@ from booksmart.core.types import (
 from booksmart.indicators.large_trades import LargeTradeAlert, LargeTradeFollowThroughAlert
 from booksmart.indicators.liquidity.cob import CobBlock, CobRow, CobSnapshot
 from booksmart.telegram.formatters import (
+    EPISODE_NEWLY_LIVE_RIDER,
     format_absorption,
     format_breaking_news_digest,
     format_brief_message,
@@ -155,6 +156,9 @@ def test_format_signal_low_tier_visual_treatment():
 
     assert "<b>LOW SIGNAL - LONG GCM6</b>" in text
     assert "EXPLORATORY" in text and "half size" in text
+    # The episode rider is the other branch of the same choice, so its absence
+    # belongs where the LOW rider's presence is pinned.
+    assert "NEWLY LIVE" not in text
 
 
 def test_format_signal_high_tier_has_no_low_treatment():
@@ -227,6 +231,71 @@ def test_format_signal_without_reversal_flag_keeps_current_prefix():
     text = _message_text(payload)
 
     assert "<b>SIGNAL 050626NY1 - SHORT GCM6</b>" in text
+
+
+def _episode_signal() -> dict:
+    """P7: what `EpisodeEmission.to_signal` actually hands the formatter.
+
+    No entry, no stop and no targets, because the episode row carries none.
+    """
+    return {
+        "id": "EP250826NY1",
+        "instrument": "GCZ6",
+        "signal_type": "LONG",
+        "confidence": "LOW",
+        "timestamp": _ts().isoformat(),
+        "trigger": "STOP_RUN_RECLAIM",
+        "episode_emission": True,
+        "episode_type": "STOP_RUN_RECLAIM",
+        "level_price": 3408.0,
+        "conviction": 0.6,
+        "conviction_threshold": 0.6,
+        "bias_reasoning": "long case 0.60, up from 0.50",
+    }
+
+
+def test_format_signal_episode_emission_carries_its_own_marker():
+    text = _message_text(format_signal(_episode_signal()))
+
+    assert "<b>EPISODE EP250826NY1 - LONG GCZ6</b>" in text
+
+
+def test_format_signal_episode_emission_shows_the_level_it_fired_on():
+    """The level is the one number a trader needs and nothing else prints it.
+
+    An episode emission has no entry, stop or target, so the price table that
+    normally carries the geometry renders empty and the level would otherwise
+    survive only inside the reasoning block.
+    """
+    text = _message_text(format_signal(_episode_signal()))
+
+    assert "<b>Level</b>: $3,408.00" in text
+
+
+def test_format_signal_episode_emission_replaces_the_low_rider():
+    """The LOW rider names a stop this payload does not have.
+
+    "stop at the trigger's invalidation" is an instruction a reader cannot
+    follow here, which is worse than no rider at all.
+    """
+    text = _message_text(format_signal(_episode_signal()))
+
+    assert "EXPLORATORY" not in text
+    assert "half size" not in text
+    assert "stop at the trigger's invalidation" not in text
+    assert EPISODE_NEWLY_LIVE_RIDER in text
+
+
+def test_format_signal_episode_emission_leads_with_conviction_not_the_tier():
+    """`confidence` is LOW so the row stores at the weakest tier, and that is a
+    storage decision. Printing it at the top of the message states a tier the
+    emission was never graded on, where the conviction against its threshold is
+    the number the gate actually used.
+    """
+    text = _message_text(format_signal(_episode_signal()))
+
+    assert "<b>Conviction</b>: 0.60" in text
+    assert "<b>Confidence</b>: LOW" not in text
     assert "REVERSAL" not in text
 
 
