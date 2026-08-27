@@ -33,7 +33,7 @@ import pytest
 from booksmart.config import Settings, load_episodes_config
 from booksmart.episodes import detectors as detectors_package
 from booksmart.episodes.base import EpisodeDetector
-from booksmart.episodes.ledger import LedgerConfig
+from booksmart.episodes.ledger import _WEIGHT_FIELDS, LedgerConfig
 from booksmart.products.templates import TemplateError, load_template
 
 
@@ -200,6 +200,29 @@ def test_freshness_window_is_tighter_than_the_half_life():
     """
     config = LedgerConfig()
     assert config.freshness_window_s < config.decay_half_life_s
+
+
+def test_a_contribution_pruned_before_the_window_closes_is_refused():
+    """The prune and the freshness limb are two windows, and the shorter wins.
+
+    `_prune` drops a contribution under `epsilon`; `_fresh_confirmation` reads
+    the survivors for a contradiction inside `freshness_window_s`. An epsilon
+    that outruns the window hides an INVALIDATION from the veto while it is
+    still fresh. Every field is in range on its own, so no per-field bound
+    catches it. Margin and derivation: D457.
+    """
+    defaults = LedgerConfig()
+    smallest = (
+        min(getattr(defaults, f) for f in _WEIGHT_FIELDS.values())
+        * defaults.invalidated_fraction
+    )
+    # The epsilon at which that contribution decays out exactly as the window
+    # closes. Derived rather than written down, so a moved prior moves the arms.
+    boundary = smallest * 2 ** (-defaults.freshness_window_s / defaults.decay_half_life_s)
+
+    assert LedgerConfig(epsilon=boundary * 0.99).epsilon < smallest
+    with pytest.raises(ValueError, match="freshness_window_s"):
+        LedgerConfig(epsilon=boundary * 1.01)
 
 
 def test_the_walk_finds_the_types_declared_below_the_top_level():
