@@ -21,8 +21,21 @@ import { useLocation } from 'react-router';
 
 import { useProduct } from '../../products/productContext';
 import { liveHeatRequested } from '../../services/ws/topics';
-import { HeatmapEngine } from './engine/HeatmapEngine';
+import { HeatmapEngine, type HeatmapSample } from './engine/HeatmapEngine';
 import { heatMailboxes } from './heatMailboxes';
+
+declare global {
+  interface Window {
+    /** DEV-only, and the heatmap gate's only way in: the headless gates run the
+     *  dev server under `VITE_USE_MOCK`, whose data source wires no heat
+     *  callback, so the gate injects columns rather than receiving them. */
+    __heatProbe?: {
+      /** BKH2 frames, applied one at a time because the mailbox holds four. */
+      feed: (frames: ArrayBuffer[]) => void;
+      sample: (y: number) => HeatmapSample | null;
+    };
+  }
+}
 
 export function HeatmapDevPage() {
   const { active } = useProduct();

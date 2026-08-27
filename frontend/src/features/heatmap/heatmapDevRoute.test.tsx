@@ -6,16 +6,24 @@
  * heatmap registered in `sections.ts` would put a rail entry in front of every
  * operator and answer F12 by accident rather than by a decision.
  *
- * The other four arms are about the frame loop, and nothing else in this suite
- * can see them. `heatMailboxes` exists to break the coupling between a column
- * arriving twenty times a second and React re-rendering, so the renderer drains
- * on its own clock; `liveHeatWiring` proves the socket fills the mailbox and
- * stops there, and no other test owns a clock or an engine. Every defect
- * between the mailbox and the canvas therefore lives in the gap these arms
- * close: draining the wrong product, never draining, and the two halves of an
- * unmount that leaks. The leak matters more than it looks, because a browser
- * caps how many WebGL contexts exist at once, so a route that does not dispose
- * takes a handful of remounts to go permanently black.
+ * Arms 2 to 5 are about the frame loop, and nothing else in this suite can see
+ * them. `heatMailboxes` exists to break the coupling between a column arriving
+ * twenty times a second and React re-rendering, so the renderer drains on its
+ * own clock; `liveHeatWiring` proves the socket fills the mailbox and stops
+ * there, and no other test owns a clock or an engine. Every defect between the
+ * mailbox and the canvas therefore lives in the gap these arms close: draining
+ * the wrong product, never draining, and the two halves of an unmount that
+ * leaks. The leak matters more than it looks, because a browser caps how many
+ * WebGL contexts exist at once, so a route that does not dispose takes a handful
+ * of remounts to go permanently black.
+ *
+ * Arms 6 and 7 are step 3.6's, and they are here because the thing they pin is
+ * a property of this page. The Playwright gate runs the dev server under
+ * `VITE_USE_MOCK`, and that branch of `DataSourceProvider` builds a data source
+ * that wires no heat callback at all, so the gate cannot get columns the way the
+ * browser does and has to inject them. The hook it injects through is the one
+ * surface in the app that exists only for a gate, which makes it the one most
+ * likely to be broken by an edit nobody connects to it.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -156,5 +164,36 @@ describe('the dev-only heatmap route', () => {
     // cleanup cancels would keep draining a mailbox for an unmounted canvas.
     expect(flushRaf()).toBe(0);
     expect(ingest).not.toHaveBeenCalled();
+  });
+
+  it('arm 6: the dev probe feeds frames straight through, on the active product', () => {
+    const accept = vi.spyOn(heatMailboxes, 'accept');
+    const ingest = vi.spyOn(HeatmapEngine.prototype, 'ingest');
+    renderPage('nq');
+    ingest.mockClear();
+
+    // Premise: the gate reaches this page through nothing else, so an absent
+    // hook is the gate failing to start rather than the heatmap being wrong.
+    expect(window.__heatProbe).toBeDefined();
+    expect(typeof window.__heatProbe?.sample).toBe('function');
+
+    window.__heatProbe?.feed([frame(2_400), frame(2_450)]);
+
+    // No rAF flush anywhere in this arm. The gate feeds at least 2,401 columns
+    // and cannot spend a frame on each, so the hook drains as it accepts.
+    const columns = ingest.mock.calls.flatMap((call) => call[0]);
+    expect(columns.map((column) => column.ts)).toEqual([2_400, 2_450]);
+    expect(accept.mock.calls.map((call) => call[0])).toEqual(['nq', 'nq']);
+  });
+
+  it('arm 7: the dev probe goes when the route unmounts', () => {
+    const view = renderPage('gc');
+    expect(window.__heatProbe).toBeDefined();
+
+    view.unmount();
+
+    // The engine the hook closes over is disposed by arm 4, so a hook left
+    // behind hands the next gate run a context that has lost itself.
+    expect(window.__heatProbe).toBeUndefined();
   });
 });

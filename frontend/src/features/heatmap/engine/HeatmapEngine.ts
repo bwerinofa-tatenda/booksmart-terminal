@@ -25,6 +25,7 @@
  */
 
 import type { HeatmapHistoryColumn } from '../column';
+import { dirtyRange } from './dirtyRange';
 import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
 import { TREATMENT_CODE } from './renderState';
 import { ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
@@ -99,6 +100,17 @@ void main() {
   fragColor = vec4(colour, 1.0);
 }
 `;
+
+/** One row of the drawing buffer, as `debugSample` hands it to the gate. */
+export interface HeatmapSample {
+  /** Drawing-buffer size in device pixels, which is what the shader divided by. */
+  width: number;
+  height: number;
+  /** `gl.getError()` taken after the read. Zero is the gate's hard requirement. */
+  error: number;
+  /** RGBA bytes, left to right. */
+  pixels: number[];
+}
 
 interface Uniforms {
   newestSlot: WebGLUniformLocation | null;
@@ -209,6 +221,7 @@ export class HeatmapEngine {
     for (const column of columns) {
       this.ring.write(column);
       const absIdx = absIdxOf(column.ts);
+      const previous = this.lastAbsIdx;
       if (this.firstAbsIdx === null || absIdx < this.firstAbsIdx) {
         this.firstAbsIdx = absIdx;
       }
@@ -219,7 +232,13 @@ export class HeatmapEngine {
       if (rebuild) {
         this.viewportBaseTick = viewportBaseFor(column.header.base_tick);
       }
-      this.upload(rebuild ? this.oldestDrawable() : absIdx, absIdx);
+      const range = dirtyRange({
+        arriving: absIdx,
+        previous,
+        oldestDrawable: this.oldestDrawable(),
+        rebuild,
+      });
+      this.upload(range.first, range.last);
     }
   }
 
@@ -266,6 +285,36 @@ export class HeatmapEngine {
     gl.uniform2f(this.uniforms.resolution, width, height);
 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /**
+   * Draw, then read one row of the drawing buffer back. Gate-only.
+   *
+   * Serves `scripts/headless-heatmap.mjs` and nothing in the product, the way
+   * `ChartEngine.debugState` serves `/dev/golden`. The read has to follow the
+   * draw inside one call, because the context is created without
+   * `preserveDrawingBuffer`: the buffer is cleared as soon as the compositor
+   * takes it, so a read on the next tick comes back empty and the gate reads
+   * that as a blank canvas.
+   *
+   * @param y row counted from the BOTTOM, as `readPixels` and `gl_FragCoord`
+   *   both count, clamped into the buffer.
+   * @returns `null` without a context, which is every jsdom caller.
+   */
+  debugSample(y: number): HeatmapSample | null {
+    const gl = this.gl;
+    if (gl === null || this.disposed) {
+      return null;
+    }
+    this.draw();
+
+    const { width, height } = this.canvas;
+    const row = Math.min(Math.max(0, Math.round(y)), height - 1);
+    const pixels = new Uint8Array(width * 4);
+    gl.readPixels(0, row, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    // A plain array because this crosses the CDP boundary, where a typed array
+    // arrives as an object keyed by its indices.
+    return { width, height, error: gl.getError(), pixels: Array.from(pixels) };
   }
 
   dispose(): void {
