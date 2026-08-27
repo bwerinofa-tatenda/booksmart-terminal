@@ -1,18 +1,12 @@
 """Probe: reconstruct the MBP book from NATS and diagnose COB divergence/inflation.
 
-Replicates the exact semantics of src/booksmart/feeds/rithmic/order_book.py
-(replace_mbp_levels) + nats_feed.py MBP parsing, while recording diagnostics:
-
-- update_type / levels-per-frame / size histograms
-- delete (size=0) coverage by distance from mid
-- insert vs overwrite counts, distinct touched prices
-- per-level last-update ages at end (stale-retention signal)
-- tick-alignment violations and near-duplicate float price keys
-- watchlist event log for specific Bookmap shelf prices
-- final ladders: $2.50 bins (Bookmap row granularity) and $2.00 bins (our
-  funnel granularity), per side, with sums/level counts/ages
-- the top-5-per-side $2.00 bin sums (= what the Telegram snapshot would show
-  as Contracts if those bins won selection)
+Replicates the exact semantics of ``order_book.py``'s ``replace_mbp_levels``
+plus ``nats_feed.py``'s MBP parsing, recording per-frame update/size
+histograms, delete coverage by distance from mid, insert-vs-overwrite and
+staleness diagnostics, tick-alignment violations, a watchlist log for
+specific Bookmap shelf prices, and final $2.50 (Bookmap row) and $2.00 (our
+funnel) ladders per side, including the top-5 bin sums a Telegram snapshot
+would show as Contracts.
 
 Run inside the app container (needs msgpack + nats-py + NATS_URL):
     docker cp scripts/probe_liquidity_cob.py booksmart-booksmart-1:/tmp/probe_cob.py

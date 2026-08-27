@@ -3,22 +3,12 @@
 
 Connects to Rithmic, subscribes to GCM5:COMEX (Gold futures), and checks
 whether the feed provides MBO data (individual orders with order_id) or
-only MBP data (aggregated price levels).
+only MBP data (aggregated price levels) — MBO is required for order-flow
+analysis, full book reconstruction and individual order tracking, so an
+MBP-only answer means the book-reconstruction approach needs a redesign.
 
-MBO data is REQUIRED for:
-- Order flow analysis (spoofing detection, absorption)
-- Full order book reconstruction
-- Individual order tracking
-
-If only MBP is available, the entire order book reconstruction approach
-needs to be redesigned.
-
-Usage:
-    python scripts/rithmic_mbo_check.py
-
-Output:
-    MBO CONFIRMED - if order_id fields are present in depth messages
-    MBP ONLY — STOP - if no order_id fields (aggregated data only)
+Usage: ``python scripts/rithmic_mbo_check.py``. Prints ``MBO CONFIRMED`` if
+order_id fields are present in depth messages, else ``MBP ONLY — STOP``.
 """
 
 import asyncio

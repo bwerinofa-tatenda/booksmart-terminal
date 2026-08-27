@@ -247,18 +247,10 @@ async def summarize(
     products' vetoes and gate failures to whichever process happened to render
     it. That is a diagnosis surface, so the numbers being wrong is the whole cost.
 
-    If ``since`` is None, defaults to "last 24 hours". If ``until`` is None,
-    defaults to "now". Returns a dict with shape::
-
-        {
-          "total": int,
-          "since": iso8601 str,
-          "until": iso8601 str,
-          "outcomes": {EMITTED: int, NO_SIGNAL: int, VETOED: int, PIPELINE_ERROR: int},
-          "suppressed_duplicates": int,
-          "failed_gates": {GATE_X: int, ...},
-          "veto_reasons": {reason: int, ...},
-        }
+    ``since``/``until`` default to the last 24 hours / now. Returns a dict of
+    ``total``, ``since``, ``until``, ``outcomes`` (per-``SignalOutcome`` count),
+    ``suppressed_duplicates``, ``failed_gates`` and ``veto_reasons`` (each a
+    count-by-key dict).
     """
     now = datetime.now(timezone.utc)
     until_ts = until or now

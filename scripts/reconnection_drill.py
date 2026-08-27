@@ -2,24 +2,13 @@
 """Reconnection drill for Rithmic Bridge sidecar.
 
 Simulates container failures and verifies correct alerting and reconnection:
-  1. Kill rithmic-bridge container → verify CRITICAL alert + reconnection within 10s
-  2. Kill NATS container → verify graceful handling + recovery
-  3. Kill booksmart container → verify watchdog dead man alert within 120s
+kill rithmic-bridge (CRITICAL alert + reconnect within 10s), kill NATS
+(graceful handling + recovery), kill booksmart (watchdog dead-man alert
+within 120s). Run against the full stack (``docker compose up -d nats
+rithmic-bridge booksmart watchdog``); exits 1 if any drill fails.
 
-Usage:
-    # Ensure the full stack is running:
-    docker compose up -d nats rithmic-bridge booksmart watchdog
-
-    # Run the drill:
-    python scripts/reconnection_drill.py
-
-Environment:
-    NATS_URL          NATS server URL (default: nats://localhost:4222)
-    TELEGRAM_TIMEOUT  Max seconds to wait for Telegram alert (default: 180)
-
-Exit codes:
-    0  All drills passed
-    1  One or more drills failed
+Environment: ``NATS_URL`` (default ``nats://localhost:4222``),
+``TELEGRAM_TIMEOUT`` seconds to wait for the alert (default 180).
 """
 
 from __future__ import annotations

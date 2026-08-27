@@ -1,23 +1,17 @@
 """Active Instrument Provider — single source of truth for the current trading instrument.
 
-Resolution priority (highest first):
-    1. ``RITHMIC_CONTRACT_OVERRIDE`` env var (operator escape hatch)
-    2. Cached push answer from the C# bridge via :class:`NatsFeed`
-       (``rithmic.front_month.{sym}.{exch}`` subscription, freshest answer)
-    3. On-demand pull via ``NatsFeed.query_front_month()`` (async path only)
-    4. ``NATS_INSTRUMENTS`` / ``RITHMIC_INSTRUMENTS`` env fallback —
-       used at boot or during Rithmic maintenance window
-    5. :class:`GCContractCalendar` local computation — final fallback for
-       synthetic/replay modes that have no bridge
+Resolution priority (highest first): ``RITHMIC_CONTRACT_OVERRIDE`` env var,
+the cached push answer from the C# bridge (``rithmic.front_month`` via
+:class:`NatsFeed`), an on-demand pull via ``NatsFeed.query_front_month()``
+(async only — the sync :meth:`get_active_instrument` skips this tier), the
+``NATS_INSTRUMENTS``/``RITHMIC_INSTRUMENTS`` env fallback, then
+:class:`GCContractCalendar` local computation for synthetic/replay modes
+with no bridge.
 
-The sync :meth:`get_active_instrument` skips tier 3 (no async pull). Callers
-that need to force a fresh answer should use :meth:`resolve_active_instrument_async`.
-
-Auto-roll wiring: when :meth:`set_feed` is called, the provider registers a
-listener on the feed's front-month subject. Cache updates that represent an
-actual change (not the initial seed) fire the provider's own
-``on_instrument_change(old, new)`` listeners — used by ``main.py`` to publish
-a roll command to the bridge.
+Auto-roll wiring: :meth:`set_feed` registers a listener on the feed's
+front-month subject; a cache update that is an actual change (not the
+initial seed) fires ``on_instrument_change(old, new)``, which ``main.py``
+uses to publish a roll command to the bridge.
 """
 
 from __future__ import annotations
