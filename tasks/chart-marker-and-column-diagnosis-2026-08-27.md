@@ -2,9 +2,9 @@
 
 ## STATUS
 
-- **STATUS:** diagnosis complete on all four items. Item 4 is FIXED and verified. Items 2 and 3 are
-  ratified and queued behind it; item 1 is still the operator's.
-- **LAST UPDATED:** 2026-08-27, after the item 4 fix landed.
+- **STATUS:** diagnosis complete on all four items. Items 3 and 4 are FIXED and verified. Item 2 is
+  ratified and next; item 1 is still the operator's.
+- **LAST UPDATED:** 2026-08-27, after the item 3 fix landed.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -12,11 +12,17 @@
   - `f1f05fbc` themed the pointer-mode cursor, unrelated to the above, pushed.
   - `11b634c9` recorded this diagnosis. Pushed.
   - `de087b81` committed the VP1 failing test on its own, red at 0 bins against 3.
-  - VP2 to VP5 and the two consumers the typechecker found, in the commit carrying this line.
-    Typecheck rc=0, 1,711 frontend tests pass, ruff rc=0, no-legacy-client clean.
-- **NEXT:** item 3's whitelist filter on the reaction ring push, then item 2's ES `block_min_size`
-  recalibration. Item 2 edits `config/templates/es-draft.yaml`, which is a LIVE BIND MOUNT, so run
-  the `docker inspect` mount check before the edit, and treat the 23:00 deploy as when it fires.
+  - `bec1da5e` fixed item 4: VP2 to VP5 plus the two consumers the typechecker found. Pushed.
+  - `95035a48` committed item 3's failing tests on their own, four red against two passing controls.
+  - Item 3's whitelist, in the commit carrying this line. Typecheck rc=0, 1,717 frontend tests pass,
+    no-legacy-client clean. Six mutants applied, six killed, one only after a test was added for it.
+- **NEXT:** item 2's ES `block_min_size` recalibration, from 2000 toward ~300. It edits
+  `config/templates/es-draft.yaml`, which is a LIVE BIND MOUNT, so run
+  `docker inspect booksmart-es-1 --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{println}}{{end}}'`
+  BEFORE the edit, and confirm the currently deployed image still works against the new file. One
+  confirming read is still owed against the COB path (`cob.py:108`), because `avg_volume` on
+  `liquidity_key_levels` is only a proxy for what the threshold actually gates. It missed the 23:00
+  deploy, so it now fires on the one after that.
 - **DECIDED:**
   - Items 2, 3, and 4 all go ahead. The operator went with the recommendations I made on each, in
     the message *"lets run it"*, with a deadline of 23:00 local which is also the next deployment.
@@ -27,11 +33,13 @@
     level. The defect is which TRANSITIONS draw, not where they draw.
   - Absorption `price_level` is always a real print. Only the x position is in question, and the
     current convention is defensible, so it is the operator's call rather than a bug.
+  - Item 3 shipped as option (c), the whitelist, which is what the ratification covered. The
+    predicate is `drawsReactionPin` in `overlays/data.ts`, keyed on `state` and `outcome` only,
+    because `prev_state` does not survive persistence and the two producers would otherwise
+    disagree about the same reaction.
 - **OPEN:**
-  - Item 3: which of the three presentation options (below). Operator's, because the product is a
-    visual convention a human reads.
   - Item 1: whether to draw absorption at `last_trade_time` instead of the adjudication time.
-    Operator's, same reason.
+    Operator's, because the product is a visual convention a human reads.
 
 ## The question this started from
 
@@ -132,6 +140,46 @@ wire field.
 **Implementation trap.** The `naked` map is written at `:471`, BEFORE the ring push at `:476`.
 Suppressing the whole handler stops naked-level shading updating. The filter goes on the ring push
 only.
+
+### What actually shipped
+
+`drawsReactionPin(state, outcome)` in `overlays/data.ts`, next to `sameReaction`, called by both
+producers of the ring: the live handler in `useOverlayData.ts` and `applyReactions` in
+`overlays/hydrate.ts`. No wire change, no Python, no rebuild.
+
+**The recommendation named `scenario` and the wire field is `outcome`.** They are the same value:
+`serializers.py:717` is `"outcome": event.scenario`, non-null exactly on the terminals, so the
+predicate admits all six without enumerating them and a seventh added later still draws.
+
+**One thing the recommendation did not account for, and it changed the design.** `prev_state` is on
+the live wire but is NOT persisted (`history_api.py:411-413`), so a filter keyed on it would have
+drawn a reaction live and dropped the same reaction on reload. The predicate therefore reads `state`
+and `outcome` only, which are the two fields both paths carry.
+
+| file | change |
+|---|---|
+| `overlays/data.ts` | `drawsReactionPin` plus the three-state whitelist |
+| `useOverlayData.ts` | ring push gated; naked write left unconditional above it; probe gains `naked` |
+| `overlays/hydrate.ts` | same gate on `incoming.push`, plus a `touched` flag so a housekeeping-only page still reports the shading change |
+| `useOverlayData.hydrate.test.tsx` | six tests; five fixtures gained a `state`, since they pin dedup and now need a drawable one |
+| `overlays/hydrate.test.ts` | the isolating test for `touched` |
+
+Mutation record. Six applied, six killed, and the sixth needed a test written for it.
+
+| # | mutant | killed by |
+|---|---|---|
+| 1 | live filter removed | the three live housekeeping tests, and NOT the hydrate one |
+| 2 | hydrate filter removed | the hydrate test alone, which is the disjointness that proves both producers are pinned |
+| 3 | whitelist inverted into a blacklist | the unknown-state test |
+| 4 | terminal admission dropped | the terminal test, so that control is load-bearing |
+| 5 | naked write moved inside the filter | the APPROACH test's naked assertion, which is the trap above |
+| 6 | `touched` replaced by a bare false | SURVIVED the first pass |
+
+Mutant 6 survived because `__overlayProbe` reads the naked map directly and so cannot see a missing
+redraw. It ran, and the arm was on the line, so it was a coverage gap rather than an equivalent
+mutant: a page of purely housekeeping rows dresses the shading and reports no change, and the caller
+ORs that flag across domains to decide whether to redraw, so the shading sits in the data with
+nothing on screen. Pinned in `overlays/hydrate.test.ts`, which calls the entry point directly.
 
 ## Item 4: the volume-profile column
 

@@ -327,3 +327,22 @@ export function sameReaction(a: ReactionPinLive, b: ReactionPinLive, tickSize: n
     roundToTick(a.price, tickSize) === roundToTick(b.price, tickSize)
   );
 }
+
+/** The states whose ENTRY is a trade interacting with the level. The tracker's other
+ *  transitions are housekeeping against the book's mid, so they move the level's own
+ *  state without price having traded there. */
+const DRAWN_REACTION_STATES = new Set(['TEST', 'REVERSAL_WATCH', 'BREAK_TEST']);
+
+/**
+ * Whether a level-reaction transition earns a pin on the chart.
+ *
+ * A whitelist rather than a blacklist, so a state added to the tracker later draws
+ * nothing until it is named here. `outcome` carries the terminal S* scenario and is
+ * null on every non-terminal transition (`serializers.py:717`), which admits all six
+ * without enumerating them. Both fields survive persistence, unlike `prev_state`
+ * (`history_api.py:411-413`), so the live and hydrate producers agree on the same row.
+ */
+export function drawsReactionPin(state: unknown, outcome: unknown): boolean {
+  if (typeof outcome === 'string' && outcome.length > 0) return true;
+  return typeof state === 'string' && DRAWN_REACTION_STATES.has(state);
+}

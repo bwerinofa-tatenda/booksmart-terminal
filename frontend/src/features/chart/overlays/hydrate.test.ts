@@ -44,3 +44,26 @@ describe('applyOverlayHistory - the trades domain claims no threshold', () => {
     expect(data.trades.map((t) => t.threshold)).toEqual([Infinity, Infinity]);
   });
 });
+
+describe('applyOverlayHistory - a reactions page that draws nothing still changed something', () => {
+  it('reports a change when every row is housekeeping but the shading moved', () => {
+    // The return value is the domain's own did-anything-change flag, and the caller ORs it
+    // across domains to decide whether to redraw. A page of purely housekeeping reactions
+    // pushes no pin and still dresses the naked map, so returning false leaves the level
+    // shading sitting in the data with nothing on screen until an unrelated event redraws.
+    // Unobservable through `__overlayProbe`, which reads the map directly, so it is pinned
+    // here for the same reason the threshold above is.
+    const data = createOverlayData();
+    const applied = applyOverlayHistory(
+      data,
+      'level_reactions',
+      reply([{ ts: 1_756_100_000, level_price: 2650.4, naked: true, state: 'APPROACH', outcome: null }]),
+      0.1,
+      session,
+    );
+
+    expect(applied).toBe(true);
+    expect(data.reactions).toHaveLength(0);
+    expect(data.naked.get(2650.4)?.naked).toBe(true);
+  });
+});

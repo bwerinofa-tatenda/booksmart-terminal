@@ -265,7 +265,9 @@ function stageOneEach(setSeries: (d: string, r: Row[]) => void, cursorEpoch: num
     { timestamp: ISO(cursorEpoch), event_type: 'STACKING', side: 'BUY', price_level: px, volume_delta: 300, at_key_level: true },
   ]);
   setSeries('level_reactions', [
-    { ts: ISO(cursorEpoch), instrument: 'GCQ6', level_price: px, naked: true },
+    // `state` is what decides whether the row draws at all, so the one-of-each fixture
+    // carries a drawable one.
+    { ts: ISO(cursorEpoch), instrument: 'GCQ6', level_price: px, naked: true, state: 'TEST', outcome: null },
   ]);
   setSeries('liquidity_levels', [
     { timestamp: ISO(cursorEpoch), price_zone: px, role: 'support', persistence_pct: 0.8 },
@@ -377,13 +379,13 @@ describe('overlay hydrate — reaction created_at-vs-event-ts skew (F1)', () => 
 
     // Live/replay twin of the SAME reaction: same level, event.timestamp = created_at + 2s.
     act(() => {
-      emit('gc', 'LEVEL_REACTION', { eventType: 'LEVEL_REACTION', ts: cur + 2, level_price: 2650, naked: true });
+      emit('gc', 'LEVEL_REACTION', { eventType: 'LEVEL_REACTION', ts: cur + 2, level_price: 2650, naked: true, state: 'TEST' });
     });
     expect(probe()?.reactions).toBe(1); // collapsed onto the hydrated pin
 
     // A genuinely-distinct reaction (>tolerance apart at the same level) DOES append.
     act(() => {
-      emit('gc', 'LEVEL_REACTION', { eventType: 'LEVEL_REACTION', ts: cur + 10, level_price: 2650, naked: true });
+      emit('gc', 'LEVEL_REACTION', { eventType: 'LEVEL_REACTION', ts: cur + 10, level_price: 2650, naked: true, state: 'TEST' });
     });
     expect(probe()?.reactions).toBe(2);
   });
@@ -391,13 +393,15 @@ describe('overlay hydrate — reaction created_at-vs-event-ts skew (F1)', () => 
   it('a HYDRATE row after a live/replay pin whose ts differs by 2s does NOT duplicate', async () => {
     const { ds, setSeries, emit } = makeDataSource();
     const cur = T0 + 600; // the hydrated (created_at) ts
-    setSeries('level_reactions', [{ ts: ISO(cur), instrument: 'GCQ6', level_price: 2650, naked: true }]);
+    setSeries('level_reactions', [
+      { ts: ISO(cur), instrument: 'GCQ6', level_price: 2650, naked: true, state: 'TEST', outcome: null },
+    ]);
     const controller = makeController();
     renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
 
     // Live/replay pin arrives FIRST (event.timestamp = created_at + 2s), before bars load.
     act(() => {
-      emit('gc', 'LEVEL_REACTION', { eventType: 'LEVEL_REACTION', ts: cur + 2, level_price: 2650, naked: true });
+      emit('gc', 'LEVEL_REACTION', { eventType: 'LEVEL_REACTION', ts: cur + 2, level_price: 2650, naked: true, state: 'TEST' });
     });
     expect(probe()?.reactions).toBe(1);
 

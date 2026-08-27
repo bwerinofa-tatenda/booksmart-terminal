@@ -47,6 +47,7 @@ import {
   resetOverlayData,
   RING_CAPS,
   sameReaction,
+  drawsReactionPin,
   type CobBlockLive,
   type DailyLevel,
   type OverlayLiveData,
@@ -472,12 +473,16 @@ export function useOverlayData(
         const px = finiteNumber(ev.level_price);
         if (px === null) return;
         const ts = finiteNumber(ev.ts) ?? 0;
+        // Unconditional: every transition carries the level's current naked flag, and the
+        // shading is the level's own state rather than a record of what just happened.
         data.naked.set(roundToTick(px, tickOf()), { ts, naked: ev.naked === true });
-        // naked map is keyed (idempotent); dedup only the reactions ring on replay. The
-        // dedup is rounded-price + bounded-ts-tolerance (NOT exact ts) so a live/replay
-        // pin collapses onto its hydrated twin whose ts is created_at, not event.timestamp
-        // (see sameReaction / REACTION_TS_TOLERANCE_S).
-        pushRingUnique(data.reactions, { ts, price: px }, RING_CAPS.ring, (a, b) => sameReaction(a, b, tickOf()));
+        if (drawsReactionPin(ev.state, ev.outcome)) {
+          // naked map is keyed (idempotent); dedup only the reactions ring on replay. The
+          // dedup is rounded-price + bounded-ts-tolerance (NOT exact ts) so a live/replay
+          // pin collapses onto its hydrated twin whose ts is created_at, not event.timestamp
+          // (see sameReaction / REACTION_TS_TOLERANCE_S).
+          pushRingUnique(data.reactions, { ts, price: px }, RING_CAPS.ring, (a, b) => sameReaction(a, b, tickOf()));
+        }
         recompose();
       }),
       ds.subscribe<LargeTradeEvent>(product, 'LARGE_TRADE', (ev) => {

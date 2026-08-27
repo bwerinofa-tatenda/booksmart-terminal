@@ -25,6 +25,7 @@ import {
   putKeyLevel,
   RING_CAPS,
   sameReaction,
+  drawsReactionPin,
   type EventPinLive,
   type LargeTradeLive,
   type MarkerLive,
@@ -267,6 +268,9 @@ function applyMarkers(data: OverlayLiveData, raw: Record<string, unknown>[]): bo
 function applyReactions(data: OverlayLiveData, raw: Record<string, unknown>[], tickSize: number): boolean {
   const rows = normalizeHistoryRows(raw, 'ts');
   const incoming: ReactionPinLive[] = [];
+  // The shading and the ring move independently, so a page of purely housekeeping rows
+  // still dressed the naked map and the caller has to hear about it.
+  let touched = false;
   for (const r of rows) {
     const px = finiteNumber(r.level_price);
     const ts = finiteNumber(r.ts);
@@ -275,10 +279,14 @@ function applyReactions(data: OverlayLiveData, raw: Record<string, unknown>[], t
     // value with an older hydrated one.
     const roundedKey = roundToTick(px, tickSize);
     const cur = data.naked.get(roundedKey);
-    if (!cur || ts >= cur.ts) data.naked.set(roundedKey, { ts, naked: r.naked === true });
-    incoming.push({ ts, price: px });
+    if (!cur || ts >= cur.ts) {
+      data.naked.set(roundedKey, { ts, naked: r.naked === true });
+      touched = true;
+    }
+    // Same whitelist as the live handler, on the two fields persistence keeps.
+    if (drawsReactionPin(r.state, r.outcome)) incoming.push({ ts, price: px });
   }
-  if (incoming.length === 0) return false;
+  if (incoming.length === 0) return touched;
   // Reactions dedup on rounded price + a bounded ts tolerance (NOT exact ts): the
   // hydrated `ts` (created_at) skews ~1-2s from the live/replay twin's event.timestamp
   // (see sameReaction / REACTION_TS_TOLERANCE_S). ONLY the reactions ring uses this.
