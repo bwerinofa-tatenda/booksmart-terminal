@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import type { Bkh2Header } from '../bkh2';
+import type { HeatmapHistoryColumn } from '../column';
+import { ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
+
+/**
+ * Step 3.2 of `docs/heatmap-poc-plan.md`: D17's ring, as amended by D25.
+ *
+ * The ring holds two minutes of columns at 20 Hz and every slot is reused
+ * every 2,400 columns. Rev 1 marked a never-received slot with a fill value
+ * and never re-armed it on wrap, so after one full cycle a skipped index left
+ * the previous cycle's payload in place and the renderer drew two-minute-old
+ * liquidity where the scar belongs. What replaces it is a per-slot generation:
+ * a slot contributes only when the absolute index it holds is the one being
+ * asked for.
+ *
+ * So the subject of all five D17 arms is the same question asked five ways:
+ * does a stale slot read as a HOLE, or as data. `read` answers a hole with
+ * `null`.
+ *
+ * The row count is 4 here rather than D17's 1024. Nothing in the wrap
+ * arithmetic has a row count in it, and a 2,400-slot ring at full width is
+ * 9.8 MB of payload this file has no use for. The CAPACITY is the real 2,400,
+ * because three of the arms are about that number specifically.
+ *
+ * The timestamps are real epoch milliseconds, and that is load-bearing rather
+ * than cosmetic: `absIdxOf(1.7e12)` is about 3.4e10, which overflows an
+ * `Int32Array` by more than an order of magnitude. D17 stores the generation
+ * in a `Float64Array` for exactly that reason, and a fixture built from small
+ * synthetic timestamps would pass against the wrong array type.
+ */
+
+const ROW_COUNT = 4;
+const BASE_TS = 1_700_000_000_000;
+const BASE = absIdxOf(BASE_TS);
+
+/**
+ * A column at `absIdx` whose every stored field carries `mark`.
+ *
+ * D17 stores five things per slot and each one comes from a different array,
+ * so a mark that reached only the payload would pass a ring that mixed up the
+ * other four.
+ */
+function columnAt(absIdx: number, mark: number): HeatmapHistoryColumn {
+  const header: Bkh2Header = {
+    version: 2,
+    flags: mark & 0xff,
+    symbol_id: 0,
+    epoch_ms: absIdx * 50,
+    base_tick: 20_000 + mark,
+    row_count: ROW_COUNT,
+    scale_ref: 200 + mark,
+    mid_tick: 20_000 + mark + 2,
+    level_count: 0,
+    dropped: 0,
+    tier: 4,
+    source_count: 1,
+  };
+  const dense = new Uint16Array(ROW_COUNT * 2).fill(mark);
+  return { ts: header.epoch_ms, header, dense };
+}
+
+/** Every stored field of a slot, flattened, so one assertion covers all five arrays. */
+function marks(ring: ColumnRing, absIdx: number): number[] | null {
+  const slot = ring.read(absIdx);
+  if (slot === null) {
+    return null;
+  }
+  return [slot.absIdx, slot.ts, slot.baseTick, slot.flags, slot.scaleRef, ...slot.dense];
+}
+
+function expected(absIdx: number, mark: number): number[] {
+  return [absIdx, absIdx * 50, 20_000 + mark, mark & 0xff, 200 + mark, mark, mark, mark, mark, mark, mark, mark, mark];
+}
+
+function ring(): ColumnRing {
+  return new ColumnRing({ capacity: RING_CAPACITY, rowCount: ROW_COUNT });
+}
+
+describe('ColumnRing', () => {
+  it('arm 1: a slot written before wrap reads back, and an unwritten one is a hole', () => {
+    const r = ring();
+
+    r.write(columnAt(BASE, 1));
+    r.write(columnAt(BASE + 1, 2));
+    r.write(columnAt(BASE + 2, 3));
+
+    expect(marks(r, BASE)).toEqual(expected(BASE, 1));
+    expect(marks(r, BASE + 1)).toEqual(expected(BASE + 1, 2));
+    expect(marks(r, BASE + 2)).toEqual(expected(BASE + 2, 3));
+    expect(marks(r, BASE + 3)).toBeNull();
+  });
+
+  it('arm 2: a slot written after wrap reads back, and the one it replaced is a hole', () => {
+    const r = ring();
+
+    // 2,401 contiguous columns, so the last one lands on slot 0 on top of the
+    // first. Contiguous is the ordinary case: no jump, no reset, just reuse.
+    for (let i = 0; i <= RING_CAPACITY; i += 1) {
+      r.write(columnAt(BASE + i, i));
+    }
+
+    expect(marks(r, BASE + RING_CAPACITY)).toEqual(expected(BASE + RING_CAPACITY, RING_CAPACITY));
+    expect(marks(r, BASE)).toBeNull();
+    // The rest of the cycle is untouched by the wrap, which is what makes the
+    // hole above a generation check rather than a ring-wide clear.
+    expect(marks(r, BASE + 1)).toEqual(expected(BASE + 1, 1));
+  });
+
+  it('arm 3: a jump of exactly 2,400 does not alias onto the same modulo slot', () => {
+    const r = ring();
+
+    // Both of these are slot 0. Without the generation check the second write
+    // makes the first one readable as itself, which is rev 1's defect exactly.
+    r.write(columnAt(BASE, 7));
+    r.write(columnAt(BASE + RING_CAPACITY, 9));
+
+    expect(marks(r, BASE)).toBeNull();
+    expect(marks(r, BASE + RING_CAPACITY)).toEqual(expected(BASE + RING_CAPACITY, 9));
+  });
+
+  it('arm 4: a jump of more than 2,400 clears the slots it stepped over', () => {
+    const r = ring();
+
+    r.write(columnAt(BASE, 7));
+    r.write(columnAt(BASE + 5, 8));
+    r.write(columnAt(BASE + RING_CAPACITY + 17, 9));
+
+    // BASE + 5 is the assertion that needs the refill. Its slot still holds
+    // its own index, so the generation check alone answers it with data, and
+    // the data is a full cycle older than anything the ring can now reach.
+    expect(marks(r, BASE + 5)).toBeNull();
+    expect(marks(r, BASE)).toBeNull();
+    expect(marks(r, BASE + RING_CAPACITY + 17)).toEqual(expected(BASE + RING_CAPACITY + 17, 9));
+  });
+
+  it('arm 5: a backwards timestamp clears, because the newer slots are another timeline', () => {
+    const r = ring();
+
+    r.write(columnAt(BASE, 7));
+    r.write(columnAt(BASE + 5, 8));
+    r.write(columnAt(BASE + 2, 9));
+
+    expect(marks(r, BASE + 5)).toBeNull();
+    expect(marks(r, BASE)).toBeNull();
+    expect(marks(r, BASE + 2)).toEqual(expected(BASE + 2, 9));
+  });
+
+  it('arm 6 (guard, not one of D17s five): a column of the wrong width is refused', () => {
+    const r = new ColumnRing({ capacity: RING_CAPACITY, rowCount: ROW_COUNT + 1 });
+
+    // A short payload would write its own rows and leave the previous
+    // occupant's in the tail, which is the same stale-data render the
+    // generation check exists to prevent and which no generation can see.
+    expect(() => r.write(columnAt(BASE, 1))).toThrow(/rows/);
+  });
+});
