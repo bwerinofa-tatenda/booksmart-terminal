@@ -4588,7 +4588,25 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 15:32Z, from `select now() at time zone 'UTC'`.
+LAST UPDATED: 2026-08-27 15:43Z, from `select now() at time zone 'UTC'`.
+
+✅ **THE CODEX REJECT IS FULLY CLOSED IN CODE, all four items, at `d32c60e2`.**
+Every fix carries its red and its green sha in the table below, and item 4's six
+new arms were each proved load-bearing by applying the mutant they were written
+against. **NEXT is the 21:00Z window**, which is 5h17m out from this stamp:
+runbook steps 8 to 11, meaning P7.4b's `episodes:\n  emission_enabled: true`
+appended to `config/templates/gc-default.yaml` ALONE with
+`test_no_shipped_template_carries_an_episodes_block` deleted in the same commit,
+then P7.5's **restart** of the GC container, never a recreate. The threshold
+stays at the shipped **0.60**, unchanged, per the operator's *"arm it, lets
+finish off this sprint"*.
+
+⬜ **Still open and not blocked by any of the above:** the full
+`PYTHONPATH=src python -m pytest tests -q` has not run since `46b434da`
+(`7045 passed, 27 skipped`), because host memory has been under the bar all
+session; and `D450`/`D451` are unallocated for the P7-8 call, the Vale-scope
+call and the Codex adjudication, with a peer session holding an uncommitted
+D449.
 
 🟢 **PUSH IS UP AGAIN and the backlog is GONE.** The rule-based hold recorded
 below was lifted mid-turn by the operator (*"note that github is back we can
@@ -4767,14 +4785,35 @@ the image that emits, never after. Adding one to tonight's window converts a
 code fix into a deploy-ordering problem. It is recorded as the next layer with
 its reasoning, not dropped. This is a coding call and therefore mine (D298).
 
-📋 **THE REJECT LIST, and three of its four are now CLOSED IN CODE:**
+📋 **THE REJECT LIST IS CLOSED. All four items are shipped in code:**
 
 | # | item | state |
 |---|---|---|
 | 1 | serialize the allocate-and-save window and make the count strict, one seam, fail-closed so a read error stops the delivery | ✅ red `efd80dc3`, green `71925bce` |
 | 2 | resolve `event.instrument` to its product root before counting, and replace the test that codifies GCZ6/GCZ7 as separate products with a roll test | ✅ same pair, `71925bce` |
 | 3 | one canonical date for a logical session occurrence, tested both sides of 22:00Z | ✅ red `ab366201`, green `0277be14` |
-| 4 | the four surviving mutants Codex traced | ⬜ **next**, and the fourth of them (`"episode_type": self.side`) lands on the header closed as P7-8 and is caught by nothing today |
+| 4 | the four surviving mutants Codex traced | ✅ `d32c60e2`, six arms, each proved by applying its mutant |
+
+🧪 **Item 4's five mutants, every one killed by exactly the arm written for
+it.** A applied `save_signal` twice and died against the one-row count, the roll
+arm and the concurrency arm; B truncated the prefix to eight characters and died
+against the two-killzones arm alone; C cut `confirming_at` to the second; D put
+the side in `episode_type`; E removed `strict`'s re-raise and died against the
+fail-closed pair.
+
+⚠️ **Mutant D is the one that mattered, because it lands on the header closed as
+P7-8 an hour earlier and NOTHING guarded it.** The payload named the side where
+a trader reads the episode type, and the whole suite passed either way. The
+tier-and-type fix and the arm that pins it were a day apart, which is the gap
+`pin-the-defect` exists to close.
+
+🔑 **Two shapes worth carrying out of this pass.** The one-row arm counts rows
+rather than reading the code back, because `ix_bd_signals_signal_code` is not
+unique, so a duplicate insert still leaves `get_signal_by_code` answering with
+one row and nothing else separates one write from two. And the fail-closed arm
+asserts BOTH branches in one test: an arm on the raise alone passes against a
+function that always raises, an arm on the zero alone passes against one that
+never does, and only the pair pins where the flag sits.
 
 ⚖️ **Item 3's fix is `KillzoneScheduler.session_start`, and the shape is worth
 recording because the obvious fix is the wrong one.** SYDNEY runs 21:00 to
