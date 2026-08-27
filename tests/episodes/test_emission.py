@@ -14,9 +14,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from booksmart.episodes.emission import EpisodeEmitter
 from structlog.testing import capture_logs
 
+from booksmart.episodes.emission import EpisodeEmitter
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
 from booksmart.episodes.ledger import BiasLedger
 
@@ -46,28 +46,24 @@ def _event(
     )
 
 
-def _armed(at: datetime = T0) -> tuple[BiasLedger, object, EpisodeEvent]:
-    """A ledger carrying enough evidence for the gate to arm at `at`.
+def _armed(at: datetime = T0):
+    """A decision the real gate armed at `at`.
 
     Six STOP_RUN_RECLAIM promotions at 0.10 each put the long case exactly on
-    the 0.60 threshold, and the last of them is the fresh confirmation. Built
-    through the real ledger rather than by constructing an EmissionDecision, so
-    the emitter is exercised against a decision the gate actually produced.
+    the 0.60 threshold, and the last of them is the fresh confirmation. Driven
+    through the ledger rather than by constructing an EmissionDecision by hand,
+    so the emitter meets a decision the gate actually produced.
     """
     ledger = BiasLedger("GCZ6")
-    event = _event(resolved_at=at)
     for _ in range(6):
-        ledger.observe(event)
+        ledger.observe(_event(resolved_at=at))
     decision = ledger.emission_check("LONG", at, enabled=True)
     assert decision.emit, "fixture must arm the gate"
-    return ledger, decision, event
+    return decision
 
 
 def test_an_armed_decision_builds_the_first_code_of_its_killzone():
-    _, decision, event = _armed()
-    emitter = EpisodeEmitter("GCZ6")
-
-    emission = emitter.build(decision, event)
+    emission = EpisodeEmitter("GCZ6").build(_armed())
 
     assert emission is not None
     assert emission.code == "EP250826NY1"
@@ -77,12 +73,11 @@ def test_an_armed_decision_builds_the_first_code_of_its_killzone():
 
 def test_the_sequence_runs_on_within_a_killzone_and_restarts_in_the_next():
     emitter = EpisodeEmitter("GCZ6")
-    first = emitter.build(*_armed()[1:])
-    second = emitter.build(*_armed(T0 + timedelta(minutes=1))[1:])
+    first = emitter.build(_armed())
+    second = emitter.build(_armed(T0 + timedelta(minutes=1)))
     # 09:00Z the next day is LONDON, so both the abbreviation and the counter
     # move. A counter that only reset on the date would keep this at 3.
-    next_killzone = datetime(2026, 8, 26, 9, 0, 0, tzinfo=timezone.utc)
-    third = emitter.build(*_armed(next_killzone)[1:])
+    third = emitter.build(_armed(datetime(2026, 8, 26, 9, 0, 0, tzinfo=timezone.utc)))
 
     assert [e.code for e in (first, second, third)] == [
         "EP250826NY1",
@@ -93,11 +88,11 @@ def test_the_sequence_runs_on_within_a_killzone_and_restarts_in_the_next():
 
 def test_the_budget_refuses_past_the_cap_and_says_so():
     emitter = EpisodeEmitter("GCZ6", max_per_session=2)
-    emitter.build(*_armed()[1:])
-    emitter.build(*_armed(T0 + timedelta(minutes=1))[1:])
+    emitter.build(_armed())
+    emitter.build(_armed(T0 + timedelta(minutes=1)))
 
     with capture_logs() as logs:
-        refused = emitter.build(*_armed(T0 + timedelta(minutes=2))[1:])
+        refused = emitter.build(_armed(T0 + timedelta(minutes=2)))
 
     assert refused is None
     # Loud, not debug: a silent cap and a quiet market look identical in the
@@ -111,8 +106,7 @@ def test_the_budget_refuses_past_the_cap_and_says_so():
 async def test_the_payload_is_not_rehydrated_as_an_active_signal(bd_session):
     from booksmart.signals.repository import load_active_signals, save_signal
 
-    _, decision, event = _armed()
-    emission = EpisodeEmitter("GCZ6").build(decision, event)
+    emission = EpisodeEmitter("GCZ6").build(_armed())
     assert emission is not None
 
     await save_signal(emission.to_signal())
@@ -122,12 +116,29 @@ async def test_the_payload_is_not_rehydrated_as_an_active_signal(bd_session):
     assert await load_active_signals(instrument="GCZ6") == []
 
 
+async def test_the_same_payload_with_an_active_status_would_be_rehydrated(bd_session):
+    """The control for the arm above, and it is not decoration.
+
+    Without it ``== []`` also passes on an empty table, a wrong instrument scope
+    or a query that raised and was swallowed, none of which say anything about
+    the payload.
+    """
+    from booksmart.signals.repository import load_active_signals, save_signal
+
+    emission = EpisodeEmitter("GCZ6").build(_armed())
+    assert emission is not None
+
+    await save_signal({**emission.to_signal(), "status": "ACTIVE"})
+
+    rehydrated = await load_active_signals(instrument="GCZ6")
+    assert [p["id"] for p in rehydrated] == ["EP250826NY1"]
+
+
 def test_building_from_a_decision_that_did_not_arm_is_refused():
     ledger = BiasLedger("GCZ6")
-    event = _event()
-    ledger.observe(event)
+    ledger.observe(_event())
     decision = ledger.emission_check("LONG", T0, enabled=True)
     assert not decision.emit
 
     with pytest.raises(ValueError):
-        EpisodeEmitter("GCZ6").build(decision, event)
+        EpisodeEmitter("GCZ6").build(decision)
