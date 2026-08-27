@@ -69,30 +69,18 @@ async def save_signal(signal: dict) -> int:
 async def update_signal_payload(signal: dict) -> bool:
     """Re-persist the payload of an already-saved signal, keyed on its in-memory id.
 
-    ``save_signal`` stores an opaque JSON snapshot once, at emission, when every
-    target is ``hit=False`` and ``status=ACTIVE``. The runtime lifecycle
-    (``check_signal_levels``) then mutates ``targets[*].hit`` / ``status`` on the
-    in-memory dict only. Without writing those mutations back, a container
-    restart rehydrates the stale emit-time snapshot and a stopped-out signal
-    re-activates / hit targets re-fire. This updates the persisted row's
-    ``payload`` (and ``signal_type`` so an INVALIDATED row stays loadable/visible)
-    to the current dict.
+    ``save_signal`` snapshots the payload once at emission; the lifecycle then
+    mutates ``targets[*].hit`` and ``status`` in memory only, so without this a
+    restart rehydrates the emit-time snapshot and a stopped-out signal reactivates.
 
-    The match is on the ``signal_code`` column — the human-readable id the
-    publisher used — not the autoincrement DB row id (which is unrelated).
-    ``signal_code`` is indexed but NOT unique-constrained, and it carries no
-    product component (``060726NY3`` and nothing else), so with the sequence
-    counter now per-product the SAME code is expected to exist for GC, ES and NQ
-    in one session. Matching on the code alone would therefore let one product's
-    lifecycle update overwrite another product's payload — the scope predicate is
-    what keeps this write on its own product's rows. It is taken from the
-    signal's own ``instrument`` so the update follows the row it came from, and
-    falls back to the active product when the payload has none.
+    The match is on ``signal_code``, which is indexed but NOT unique and carries
+    no product component, so with a per-product sequence counter the SAME code
+    exists for GC, ES and NQ in one session. The scope predicate is what keeps
+    one product's lifecycle update off another product's rows.
 
-    Within one product a single in-memory id maps to exactly one persisted row;
-    the most recent is updated if duplicates ever exist. Best-effort: returns
-    ``True`` on a write, ``False`` if no row matched or on any error (the caller
-    must not break the feed loop).
+    Returns:
+        ``True`` on a write, ``False`` if no row matched or on any error. The
+        caller must not break the feed loop.
     """
     signal_id = signal.get("id")
     if not isinstance(signal_id, str) or not signal_id:
@@ -157,25 +145,17 @@ async def get_latest_signal(instrument: str | None = None) -> dict | None:
 async def load_active_signals(max_age_hours: int = 24, instrument: str | None = None) -> list[dict]:
     """Return decoded payloads of this product's recently-emitted ACTIVE signals.
 
-    Filters the ``signals`` table to rows whose ``payload`` status is ACTIVE
-    and that were generated within ``max_age_hours`` of now. Used by
-    ``AIOrchestrator.rehydrate_active_signals`` on boot so the TARGET_HIT /
-    STOP_HIT lifecycle survives a container restart (deploys always restart
-    containers and ``_active_signals`` is in-memory only).
-
-    Each returned dict is the full signal payload as it was persisted (entry /
-    stop / targets included). The ``signals`` table itself only filters on
-    emission — ``signal_type`` LONG / SHORT — so NO_SIGNAL rows are excluded
-    here too.
+    Used by ``AIOrchestrator.rehydrate_active_signals`` on boot so the
+    TARGET_HIT / STOP_HIT lifecycle survives a container restart.
 
     Product-scoped: ``rehydrate_active_signals`` keys ``_active_signals`` by
     ``signal_code``, which has no product component, so an unscoped load lets a
-    sibling product's entry occupy this product's slot for the same code and the
-    real one is silently dropped from the lifecycle.
+    sibling product's entry occupy this product's slot and the real one is
+    silently dropped from the lifecycle.
 
-    Best-effort and defensive: a missing table, unreadable payload, or any
-    query error yields ``[]`` rather than raising (rehydration must never break
-    boot).
+    Returns:
+        Full persisted payloads, or ``[]`` on a missing table, unreadable
+        payload or any query error. Rehydration must never break boot.
     """
     cutoff = datetime.now(timezone.utc) - timedelta(hours=max_age_hours)
     if not bd_ready():
@@ -216,22 +196,18 @@ async def load_active_signals(max_age_hours: int = 24, instrument: str | None = 
 async def count_signals_for_session(prefix: str, instrument: str | None = None) -> int:
     """Count THIS PRODUCT's signals whose ``signal_code`` starts with ``prefix``.
 
-    ``prefix`` is the ``DDMMYY``+session string (e.g. ``050626NY``); the running
-    per-session sequence is this count + 1. Counts on the ``signal_code`` column
-    so a restart never resets the sequence (the persisted rows ARE the counter).
+    ``prefix`` is the ``DDMMYY``+session string; the running per-session sequence
+    is this count + 1. Counting persisted rows is what keeps a restart from
+    resetting it.
 
     The product scope makes the counter PER-PRODUCT. Unscoped, the three
-    processes shared one sequence over a table they all write, so GC's second
-    signal of a session could be numbered ``5`` because ES and NQ had emitted
-    three between them — the gaps read as lost signals, and the number no longer
-    means "the Nth signal of this session on this product". Signal codes carry no
-    product component and do not need one: each product has its own Telegram
-    group, its own WS endpoint and its own bot, so the code is only ever read
-    inside a context that already fixes the product. Row identity stays the
-    ``signals.id`` autoincrement PK, which is globally unique regardless.
+    processes share one sequence over a table they all write, so gaps in one
+    product's numbering read as lost signals. Codes need no product component:
+    each product has its own Telegram group, WS endpoint and bot.
 
-    Best-effort and defensive: a missing table or any query error logs a warning
-    and returns 0 (sequence then restarts at 1 rather than breaking the loop).
+    Returns:
+        The count, or 0 on a missing table or any query error. The sequence then
+        restarts at 1 rather than breaking the loop.
     """
     if not bd_ready():
         bd_degraded("count_signals_for_session")
@@ -378,12 +354,9 @@ def _row_to_dict(row: SignalModel) -> dict:
     }
 
 
-# Shadow "staging" signals — a parallel copy of the prod signals table on its
-# own ``staging_signals`` table. Written only by the shadow orchestrator; the
-# prod signal path never touches these. Every row carries panel_id / cycle_id so
-# the specialist-runtime lineage join (panel → findings → brief → attempts →
-# signals) is connected. ``signal_stream`` distinguishes the paired control
-# (prod raw-data directive) from the specialist (fused brief).
+# Shadow signals, written only by the shadow orchestrator; the prod signal path
+# never touches these. Every row carries panel_id / cycle_id so the lineage join
+# connects, and ``signal_stream`` separates the paired control from the specialist.
 
 
 async def save_staging_signal(
@@ -548,8 +521,7 @@ async def count_staging_signals_for_session(prefix: str, instrument: str | None 
 
 # Specialist-runtime lineage (Phase 6a/6b/6c). These tables keep their historic
 # ``staging_*`` names, but production live-bias cycles write here too
-# (cycle_mode="live_bias"). Every row carries panel_id / cycle_id so the lineage
-# join (panel → findings → brief → attempts → signals) is connected.
+# (cycle_mode="live_bias"), so the name no longer means shadow-only.
 
 
 async def save_staging_specialist_findings(
@@ -571,9 +543,9 @@ async def save_staging_specialist_findings(
     try:
         now = datetime.now(timezone.utc)
         written = 0
-        # Per-call latency from the runtime (invoked keys only); cache-hit / no-call
-        # keys made no call, so they carry no per-call latency. Fall back to the
-        # whole-panel latency only when no per-key map is present (older panels).
+        # Per-call latency covers invoked keys only; a cache hit made no call. Fall
+        # back to whole-panel latency only when no per-key map is present at all,
+        # which means an older panel rather than a panel that called nothing.
         latency_by_key = getattr(panel, "latency_by_key", None) or {}
         async with get_bd_session() as db:
             for key, finding in panel.findings.items():
@@ -615,13 +587,9 @@ async def save_staging_specialist_findings(
         return 0
 
 
-# Which flow-vote doctrine produced a persisted ``flow_vote`` blob. Bump this
-# whenever a change alters what an ``agreement`` value MEANS, so rows stay
-# comparable across the change.
-#   absent  pre-F1. A present healthy NEUTRAL leg VETOED the sibling's vote.
-#   2       F1 + B1 (2026-08-17). A present healthy leg reading NEUTRAL abstains,
-#           unless its state is a counter-state (cumulative_delta DIVERGENT, svi
-#           ABSORBING), which collapses the panel and cannot carry a lone vote.
+# Bump when a change alters what a persisted ``agreement`` value MEANS, so rows
+# stay comparable (m6 of docs/standaside-f1-gate-opus.md). Absent = pre-F1, where a
+# healthy NEUTRAL leg vetoed its sibling; 2 = F1 + B1, where it abstains instead.
 _FLOW_DOCTRINE = 2
 
 
@@ -636,26 +604,16 @@ async def save_staging_fusion_panel(
 ) -> int:
     """Persist a ``FusionPanel`` to ``staging_fusion_panels``; return the row id (-1 on error).
 
-    Decision-8 (P3) A/B logging rides the existing ``flow_vote`` JSON blob (Text — no
-    migration): an ``advisory`` flag marks the NON-counting EMERGING lean so the A/B
-    query can isolate EMERGING events by their persisted ``direction`` + ``generated_at``
-    (timestamp) + ``cycle_id`` (joined via the COHERENT follow-through cycle by the
-    reconstructor). Subsequent-
-    COHERENT follow-through + the resulting-signal link are resolved by
-    :func:`reconstruct_emerging_ab_outcomes` — the concrete decision-8 A/B artifact —
-    which walks later rows (each persists agreement/direction/timestamp/cycle_id) and
-    joins ``cycle_id`` to ``staging_signals``, so no synchronous back-reference or extra
-    column is needed. Every EMERGING write also emits a greppable
-    breadcrumb (carrying the persisted ``row_id`` + ``generated_at``) for real-time
-    observation — AFTER the commit succeeds, so it can never claim a save that rolled back.
+    Decision-8 (P3) A/B logging rides the existing ``flow_vote`` JSON blob, so it
+    needs no migration: an ``advisory`` flag marks the NON-counting EMERGING lean,
+    and :func:`reconstruct_emerging_ab_outcomes` resolves the follow-through later
+    by walking subsequent rows and joining ``cycle_id`` to ``staging_signals``.
 
-    ``findings_parity`` is the cycle's ``mech_inputs.FindingsParity`` (council F9),
-    None whenever there was nothing to compare — no LLM panel, or the classifiers
-    switched off. It lands HERE, rather than on ``staging_mech_directives`` where
-    it semantically belongs, because this row is written on every cycle in every
-    brief mode and that one is not written in ``llm`` mode — precisely the dark
-    mode the measurement exists to serve. ``findings_in_force`` is ignored unless
-    a parity is supplied, so a stray True cannot claim a comparison never made.
+    ``findings_parity`` (council F9) lands HERE rather than on
+    ``staging_mech_directives`` where it belongs semantically, because this row is
+    written in every brief mode and that one is not written in ``llm`` mode, which
+    is the dark mode the measurement exists to serve. ``findings_in_force`` is
+    ignored without a parity, so a stray True cannot claim a comparison never made.
     """
     if not bd_ready():
         bd_degraded("save_staging_fusion_panel")
@@ -663,17 +621,9 @@ async def save_staging_fusion_panel(
     try:
         fv = fusion.flow_vote
         is_advisory = fv.agreement == "EMERGING"
-        # The ``advisory`` marker is MERGED IN only for the EMERGING lean (never
-        # persisted as ``false``), so a non-EMERGING write does not carry it.
-        #
-        # ``doctrine`` closes council m6, 2026-08-17. Without it a stored
-        # ``agreement`` of COHERENT means two different things either side of the F1
-        # deploy and the row says which nowhere, so rows are not comparable on the
-        # one column the replay tooling and ``reconstruct_emerging_ab_outcomes``
-        # both read. The key is UNCONDITIONAL: its ABSENCE is the marker for the
-        # pre-F1 doctrine, which is the only way to label rows already written.
-        # This deliberately gives up the pre-P3 byte-identity of the blob, because
-        # that identity is what made the ambiguity invisible.
+        # ``advisory`` is merged in only for EMERGING, never persisted as ``false``.
+        # ``doctrine`` is UNCONDITIONAL by contrast: its ABSENCE is what labels the
+        # pre-F1 rows, which are already written and cannot be stamped (m6).
         flow_vote_payload = {
             "direction": fv.direction,
             "vote": fv.vote,
@@ -713,10 +663,9 @@ async def save_staging_fusion_panel(
             db.add(row)
             await db.flush()
             row_id = row.id
-        # The EMERGING (decision-8) breadcrumb fires ONLY after the session context has
-        # exited cleanly — i.e. the commit succeeded — so the log can never claim a save
-        # that rolled back. It carries row_id + generated_at so the greppable breadcrumb
-        # joins to the persisted row (the direction/timestamp/cycle_id the A/B query uses).
+        # Outside the session context on purpose: the commit has succeeded by here, so
+        # the breadcrumb can never claim a save that rolled back. It carries row_id and
+        # generated_at so a grep hit joins back to the row the A/B query reads.
         if is_advisory:
             logger.info(
                 "EMERGING flow advisory (P3): direction=%s vote=%d quality=%s "
@@ -732,45 +681,29 @@ async def save_staging_fusion_panel(
 
 
 async def reconstruct_emerging_ab_outcomes(*, instrument: str | None = None) -> list[dict]:
-    """Decision-8 (P3) A/B reconstruction: resolve each persisted EMERGING lean's
-    outcome from the ``staging_fusion_panels`` ledger — NO migration, NO synchronous
-    back-reference.
+    """Decision-8 (P3) A/B reconstruction over the ``staging_fusion_panels`` ledger.
 
-    For every row whose ``flow_vote`` blob is an EMERGING advisory lean this walks
-    FORWARD in time (``generated_at`` then ``id``) to the earliest COHERENT row and
-    reports whether the lean ``FOLLOWED_THROUGH`` (a later COHERENT vote in the SAME
-    direction), ``REVERSED`` (later COHERENT vote OPPOSITE), or is still ``PENDING`` (no
-    COHERENT yet). The resulting-signal link joins the COHERENT follow-through row's
-    ``cycle_id`` to ``staging_signals`` (``resulting_signal_code``); the EMERGING row's
-    own cycle is also joined (``emerging_cycle_signal_code``) for completeness. This is
-    the concrete artifact behind the decision-8 claim that
-    the follow-through + resulting-signal outcome is derivable from the persisted rows.
+    For every EMERGING advisory lean, walks FORWARD to the earliest COHERENT row
+    and labels it ``FOLLOWED_THROUGH``, ``REVERSED`` or ``PENDING``, joining that
+    row's ``cycle_id`` to ``staging_signals`` for the resulting signal code.
 
-    ``instrument`` scopes the walk to ONE product (S12), same semantics as
-    :func:`summarize_staging_specialist_findings`: a product ROOT (``"GC"``) matched as
-    a PREFIX against the exchange-qualified stamp the writers store (``"GCQ6:COMEX"``),
-    so an equality match would return zero rows. This is the FOURTH read path over the
-    S12 tables and the only one whose unscoped mode is not merely blended: the ledger is
-    now written by GC, ES and NQ into one shared DB, so a time-ordered forward walk
-    interleaves them and resolves a lean against whichever product's COHERENT row came
-    next — a WRONG follow-through label, not just extra rows. ``None`` keeps the
-    historical all-products walk for ad-hoc callers, and is only sound on a
-    single-product ledger.
+    ``instrument`` scopes the walk to ONE product (S12), matched as a PREFIX against
+    the exchange-qualified stamp the writers store, so equality returns zero rows.
+    It matters more here than on the other S12 read paths: three products share the
+    ledger, so an unscoped forward walk resolves a lean against another product's
+    COHERENT row, which is a WRONG label and not just extra rows.
 
-    The ledger is read via keyset-paged ``LIMIT`` batches (ordered by
-    ``generated_at``, ``id``) so a growing table is never loaded whole.
-    Best-effort: returns ``[]`` on any storage error.
+    Returns:
+        One dict per lean, or ``[]`` on any storage error.
     """
     if not bd_ready():
         bd_degraded("reconstruct_emerging_ab_outcomes")
         return []
     try:
         async with get_bd_session() as db:
-            # Single forward pass over the keyset-paged stream with bounded state: the
-            # only rows held are the EMERGING leans not yet resolved by a later COHERENT
-            # (``pending``); the earliest COHERENT after a lean resolves EVERY pending
-            # lean at once (each is its earliest later COHERENT), so memory is O(open
-            # leans), never O(full table).
+            # Bounded state: only the leans not yet resolved are held, and the earliest
+            # COHERENT after a lean resolves EVERY pending one at once, so memory is
+            # O(open leans) rather than O(table).
             outcomes: list[dict] = []
             pending: list[dict] = []
             async for r in _iter_fusion_panels_ordered(db, instrument=instrument):
@@ -1057,46 +990,21 @@ async def summarize_staging_specialist_findings(
 ) -> dict:
     """Aggregate the specialist GO/NO-GO measures since ``since`` (Phase 7 digest).
 
-    Reads ``staging_specialist_findings`` + ``staging_fusion_panels`` +
-    ``staging_market_briefs`` for the digest panel. Returns counts/rates: total
-    findings, degraded count, well-formed rate (G1), per-key degraded counts,
-    panel count, and the directive-match rate (G2 — every shadow brief's
-    dimensions_aligned == the code-owned count). The findings and briefs are read
-    via keyset-paged ``LIMIT`` batches (never full-table loads). Best-effort: any
-    error yields a zeroed summary.
+    ``instrument`` scopes every read to ONE product (S12), matched as a PREFIX so a
+    24h window spans a contract roll without the caller naming a contract. The
+    products' degradation spread is enormous (SVI usability 2.2% on ES against
+    57.9% on GC), so a blended G1 rate names the wrong specialists.
 
-    ``instrument`` scopes every read to ONE product (S12). GC, ES and NQ write these
-    three tables into the same ``booksmart_data`` DB, so an unscoped summary averages
-    three products whose real degradation spread is enormous (SVI usability 2.2% on ES
-    vs 57.9% on GC) — the blended G1 rate names the wrong specialists, which is the
-    whole reason the column exists. It is a product ROOT (``"GC"``) or a contract,
-    matched as a PREFIX against the exchange-qualified stamp the writers store
-    (``"GCQ6:COMEX"``), so a 24h window spans a contract roll (GCM6 → GCQ6) without the
-    caller naming a contract. ``None`` keeps the historical all-products view for the
-    ad-hoc/lineage callers that have no product to name.
+    Rows with a NULL ``instrument`` fall out of a scoped read, which 0025 ruled is
+    right because a wrong label is worse than an absent one; they are counted in
+    ``excluded_*`` so the digest can report how short its denominators are.
 
-    Rows whose ``instrument`` is NULL fall out of a scoped read (SQL NULL never matches
-    LIKE) and that is deliberate: the 0025/0026 backfills left ~9% unattributable, all
-    of them inside the post-relaunch window where the three products ran together.
-    Counting an unresolvable row toward whichever product asks would put it in all three
-    denominators at once — a wrong label, which 0025 ruled is worse than an absent one.
-    They are COUNTED, though (``excluded_findings`` / ``excluded_panels`` /
-    ``excluded_briefs``), so the digest can say how short its denominators are: excluded
-    rows otherwise just stop appearing, which makes the hole visible to a code reviewer
-    and to nobody else. Zero on the unscoped view, which excludes nothing.
-
-    Findings are scoped to the live ``SPECIALISTS`` roster. The table retains rows
-    for RETIRED keys (flow_analyst, buysell_program) as a historical record of what
-    actually ran, so an unfiltered ``GROUP BY specialist_key`` reports specialists
-    that no longer exist — the roster filter keeps the counts and ``degraded_by_key``
-    describing only the current fleet.
+    Returns:
+        Counts and rates, zeroed on any error.
     """
-    # Imported HERE, not at module scope: `ai.specialists.registry` cannot be
-    # reached without executing `ai/specialists/__init__.py`, which imports
-    # runtime -> orchestrator -> back into this module. A module-level import
-    # therefore builds a genuine cycle (it broke `tests/ai/test_armed_setup.py`
-    # collection with "partially initialized module"). Deferring to call time
-    # breaks it, and still keeps ONE source of truth for the roster.
+    # Imported at call time, not module scope: `ai.specialists.registry` pulls in
+    # runtime -> orchestrator -> back here, a real cycle that broke test collection.
+    # The roster is also what keeps RETIRED keys out of the per-key counts.
     from ..ai.specialists.registry import SPECIALISTS
 
     out = {
@@ -1189,9 +1097,8 @@ async def summarize_staging_specialist_findings(
                 out["directive_match_rate"] = matched / briefs_total
 
             # The NULL-instrument shortfall behind each denominator above, on the same
-            # window and (for findings) the same roster filter — so the count is what
-            # the scoped query dropped, not a whole-table tally. Only the scoped view
-            # drops anything.
+            # window and roster filter, so the count is what the scoped query dropped
+            # rather than a whole-table tally. Only a scoped view drops anything.
             if instrument is not None:
                 for key, model, extra in (
                     (
@@ -1228,36 +1135,27 @@ _CONVICTION_TIER = {"STRONG": 0, "MODERATE": 1, "WEAK": 2, "WAIT": 3}
 async def summarize_mech_directive_diff(since: datetime) -> dict:
     """Aggregate the mech-vs-brain directive diff over ``staging_mech_directives`` (Plan 3 C.1).
 
-    Two independent cell families + a histogram, scoped by the STORED ``brief_mode``
-    column (mode is NEVER inferred from NULL brain fields):
+    Scoped by the STORED ``brief_mode`` column; mode is NEVER inferred from NULL
+    brain fields. Any error yields the zeroed summary.
 
-    * **Match cells** (bias/regime match rate, conviction exact + ±1-tier rate,
-      mean ``|Δprimary_p|``, WAIT-agreement counts) compute over EVERY row whose
-      paired ``brain_*`` field is populated, regardless of ``brief_mode`` — the
-      mech-vs-brain comparison is the same cell whether the brain was canonical
-      (``shadow`` rows) or the reference (``mech_shadow`` rows). ``mech``-mode rows
-      (``brain_*`` NULL by design) and ``mech_shadow`` reference-failure rows
-      (``brain_*`` NULL) both fall out of these cells naturally via the
-      per-field-populated gate.
-    * **Rule-fire histogram** counts every fired/suspended rule id over ALL rows,
-      including ``mech``-mode rows (the synthesizer keeps logging after retirement).
-    * **Reference-health** (``mech_shadow`` rows ONLY): a NULL ``brain_regime`` is a
-      reference-call failure; ``brain_malformed`` true is an ungrammatical brain
-      directive — both are brain-retirement evidence, counted (never hidden).
+    * **Match cells** compute over every row whose paired ``brain_*`` field is
+      populated, whatever the ``brief_mode``. NULL ``brain_*`` rows fall out
+      through that per-field gate rather than through a mode test.
+    * **Rule-fire histogram** counts ALL rows, ``mech``-mode included, because the
+      synthesizer keeps logging after retirement.
+    * **Reference-health** covers ``mech_shadow`` rows only: a NULL ``brain_regime``
+      is a failed reference call, ``brain_malformed`` an ungrammatical one.
 
-    The ±1-tier rate is the CUMULATIVE within-one-tier rate (tier distance ≤ 1, so
-    it includes the exact matches). Best-effort: any error yields the zeroed
-    summary; reads are keyset-paged (never a full-table load).
+    ``conviction_within_one_rate`` is CUMULATIVE and includes the exact matches.
     """
     out = {
         "rows": 0,
         # match cells — per-field-populated denominators (any brief_mode).
         "bias_compared": 0,
         "bias_match_rate": 0.0,
-        # C.3 checkpoint cell — bias match restricted to NON-WAIT-brain rows. The
-        # unscoped bias_match_rate pads with brain-WAIT cycles where mech NEUTRAL
-        # trivially matches; C.3's "bias match ≥ 85% where the brain is non-WAIT"
-        # aid is only operable from this scoped rate.
+        # C.3 checkpoint cell: the unscoped bias_match_rate pads with brain-WAIT
+        # cycles where mech NEUTRAL trivially matches, so C.3's "bias match >= 85%
+        # where the brain is non-WAIT" aid is only operable from this restricted rate.
         "bias_match_brain_nonwait_compared": 0,
         "bias_match_rate_brain_nonwait": 0.0,
         "regime_compared": 0,
@@ -1285,10 +1183,9 @@ async def summarize_mech_directive_diff(since: datetime) -> dict:
         bd_degraded("summarize_mech_directive_diff")
         return out
     try:
-        # Accumulate EVERY counter in locals; assign into ``out`` only AFTER the
-        # loop completes (house pattern, see summarize_staging_specialist_findings).
-        # A mid-iteration DB failure then returns the fully-zeroed summary the
-        # docstring claims, never partial denominators with rates stuck at 0.0%.
+        # Accumulate in locals and assign into ``out`` only AFTER the loop, so a
+        # mid-iteration DB failure returns the fully-zeroed summary the docstring
+        # claims rather than partial denominators with rates stuck at 0.0.
         rows = 0
         bias_compared = 0
         bias_hits = 0
@@ -1328,9 +1225,8 @@ async def summarize_mech_directive_diff(since: datetime) -> dict:
                         if rid:
                             hist[rid] = hist.get(rid, 0) + 1
 
-                # Match cells — gate per paired brain field. A populated field means
-                # a brain read happened this cycle (canonical or reference); NULL
-                # (mech mode, or a failed mech_shadow reference) drops out here and is
+                # Gate per paired brain field: populated means a brain read happened
+                # this cycle, canonical or reference. NULL drops out here and is
                 # accounted for in reference-health below.
                 if r.brain_bias is not None:
                     bias_compared += 1
