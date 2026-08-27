@@ -5228,7 +5228,7 @@ fired correctly here the moment my own byte surgery moved the file underneath my
 
 ---
 
-## 2026-08-27 - Push the SHA you scanned, not `HEAD`
+## 2026-08-27 - Push the sha you scanned, not `HEAD`
 
 Self-caught on the step 3.0 push. The standing form pins the tip, prints the range, verifies
 `--is-ancestor`, and runs the secret scan over every added line in that range. All four ran and
