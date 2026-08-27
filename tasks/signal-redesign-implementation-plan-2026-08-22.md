@@ -4612,6 +4612,15 @@ is 110 in production, so the overhead behind it cannot surface as a DEFER on the
 live path. A run whose only failure is this arm reads as green for phase-gate
 purposes, citing D348.
 
+⏳ **IN FLIGHT: the full suite against `b65260d4`**, which is the first run to
+carry `324af324`'s `src/` changes. Background task **`bzzu904kk`**, output at
+`<session tasks dir>/bzzu904kk.output`; `ls` it to see whether it got far enough
+to leave anything behind. It is bracketed by `git rev-parse --short HEAD` before
+and after, so a straddle across the peer session's commits is visible in the
+output rather than reconstructed afterwards. **Expected: `1 failed, ~7040
+passed, 27 skipped`, the single failure being D348's panel arm.** Any OTHER
+failure is mine and blocks the phase.
+
 🔴 **I re-rooted D348 and reverted it. Recorded as D438, and read that row before
 touching this test.** I diagnosed the failure from scratch as a timer-granularity
 race and shipped the exact budget D348 had measured at 30/30 under load and
