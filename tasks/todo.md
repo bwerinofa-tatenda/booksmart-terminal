@@ -13,8 +13,8 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
 
-**STATUS:** implementing. MH1, MH2, MH5 closed and mutation-clean; MH6a green and
-awaiting its mutation pass; MH6b next
+**STATUS:** implementing. MH1, MH2, MH5, MH6a all closed and mutation-clean;
+MH3b unblocked; MH6b next
 **LAST UPDATED:** 2026-08-28
 
 **The spec is written, committed, and is the authority. This block is not.**
@@ -124,24 +124,42 @@ awaiting its mutation pass; MH6b next
   hit object the engine declines to read. Five call sites take a `?.` each.
   **1797 pass across 163 files**, `npx tsc -b` clean.
 
-**NEXT:** the MH6a mutation pass, HELD until the other session sends FREEZE OFF
-(a mutant on this shared tree can be captured by `deploy.ps1`, which builds from
-the working tree, not from HEAD). Mutants to write, against `82f513d4..b09f1d85`:
-offset 12 to 0; each flip condition inverted; each flip removed; the flip made
-into a slide; each clamp removed; the clamp order reversed so the low edge is
-applied first; `pushHit` gated on `!this.markerInfo`; the gate removed so it is
-always a function; one `?.` returned to a bare call. Normalise every anchor to
-the file's own line ending per mutant and refuse any count that is not 1
-(`tasks/lessons.md`, 2026-08-27). Then MH6b, the hover controller: suppress
-while a drawing tool is armed or a drag is in progress, hide on
-leave/wheel/pan/Escape, and hit-test at most once per animation frame
-(`docs/work-inventory.md:2585-2603`). Then MH3 and MH4, which need 72's files.
-Red first. The command that shows where this is:
+- **MH6a is mutation-clean, 16 of 16 killed** (`540d010f`, and the pass itself at
+  `scratchpad/mutate_mh6a.py`, outside the repo). The freeze lifted at
+  `2026-08-27T22:24:48Z`; the pass ran after it, never during. Every anchor
+  matched exactly once, so no result is a harness artefact. **One survivor, and
+  it was a gap in the arms rather than in the code**: M10 reversed the clamp
+  order, and for any card that FITS inside the plot, max-then-min and
+  min-then-max return the same point, so nothing could see it. Only a card
+  larger than the plot separates them, which a narrow window reaches because the
+  card is a fixed size while the plot shrinks. `540d010f` adds that arm, M16
+  adds the same mutant on the other axis, and both now die. ⚠️ **That guard is
+  mutation-driven and cannot be shown red against pre-fix code**, because the
+  implementation was already correct, so there is no pre-fix code. Same shape as
+  72's M7 killer; recorded rather than papered over.
+
+**NEXT:** MH6b, the hover controller, red first. Suppress while a drawing tool is
+armed or a drag is in progress (`useDrawings` claims the pointer by returning
+true from `onPointerDown`), hide on pointer leave, wheel, pan and `Escape`,
+hit-test at most once per animation frame rather than per `pointermove`,
+`pointer-events: none` on the card, hover only, and leave the crosshair
+untouched so the card is additive and the OHLC readout keeps updating
+(`docs/work-inventory.md:2585-2603`). Then MH3 and MH3b, now UNBLOCKED: 72's
+four files are committed and green, and `applyEventPins` in `hydrate.ts`
+branches on `key === 'absorption'` deliberately, so a new case branches on the
+DOMAIN and never on which field a row happens to carry (D456). Then MH4.
+The command that shows where this is:
 
     cd frontend && npx vitest run src/features/chart
 
-⚠️ **The full-suite gate is unavailable while the other session is mid-red, and
-MH9 must not wait on it.** Measured 2026-08-27 at `e91356e4`: `npx vitest run`
+✅ **The full-suite gate is AVAILABLE again as of 2026-08-28, so read the next
+paragraph as history.** Both other sessions are green and pushed: `npx vitest
+run` at `540d010f` is **163 files, 1798 tests, all passing**, and `npx tsc -b`
+exits 0. So MH9 takes the full suite rather than the chart-scoped subset. Keep
+the scoped command for a fast inner loop, not as the gate.
+
+⚠️ **What that looked like while it was unavailable, kept because the shape
+recurs on a shared tree.** Measured 2026-08-27 at `e91356e4`: `npx vitest run`
 is **11 failed, 1741 passed** across 3 files, and every failure is in
 `src/features/intel/` plus `src/app/router.test.tsx`, against **7 uncommitted
 files** that are all theirs. `a1984278 test(intel): pin the range params on the
