@@ -6535,3 +6535,49 @@ down.
 
 Related: [[two-sessions-one-working-tree]], [[booksmart-terminal-test-env]],
 [[feedback-no-claim-without-a-command]], [[surviving-mutant-may-be-a-harness-defect]].
+
+## 2026-08-27 - The last stage of a pipe can destroy the very signal the command was run for
+
+Two of these in one session, both mine, both silent, and both failing toward "all clear". They are
+one lesson because the fix is one question: **decide what the command's ANSWER is, then check that
+the last stage of the pipe can still carry it.**
+
+**Case 1, a `head` on a search for absence.** Surveying `heatmap/sampler.py` for the comment-budget
+cleanup, I grepped `docs` and `tasks` for the 36.6% CPU figure its M5 block claims, took `| head -6`,
+saw six unrelated hits, and was one keystroke from recording "no record holds this number, so drop
+it". The figure is at `docs/heatmap-poc-phase-2-council-opus.md:362` in full: "5,712.6 ms of
+15,624.2 ms, 36.6% of the sampler's CPU". Results come back **path-sorted**, and that file sorts
+after `docs/archive/`, `docs/conditioner-sweep-report.md` and `docs/documentation/`, so the
+truncation took exactly the hit that mattered. Had I acted on it, D429 rule 4's clause would have
+deleted a measured figure that had a record all along - which is the failure that clause exists to
+prevent, arrived at from the other side.
+
+🔑 **Never truncate a search whose output is going to become a NEGATIVE claim.** Use `-c` and read
+the count, `-l`, or no limit. Truncation is fine when you want an EXAMPLE and lethal when you want a
+CENSUS, and the two are the same command at the shell.
+
+**Case 2, `pytest | tail` reports `tail`'s exit code.** The full suite ran as
+`python -m pytest tests -q 2>&1 | tr -d '\r' | tail -c 3000` and the harness recorded
+**`[exited with code 0]`** on a run whose own summary line, two lines above, read
+`1 failed, 7037 passed`. `$?` after a pipeline is the LAST stage and `tail` always succeeds. The pipe
+was there to bound the output; it silently replaced the verdict with the verdict of the truncation.
+
+🔑 **When a command's exit code is the thing being gated on, capture it explicitly** -
+`${PIPESTATUS[0]}` in bash - or read the tool's own summary line. The exit code of a pipe is not an
+instrument.
+
+**Why both are worse than an ordinary mistake:** neither can fail loudly. A truncated search returns
+rows and a truncated pipeline returns 0, so there is nothing to notice. That is the same shape as
+`ruff` without `--no-cache` reporting clean on a dirty tree, and as a pathspec matching nothing
+returning 0 rather than an error. This repo now has four instruments whose failure mode is a
+confident pass; assume there are more.
+
+**A third one surfaced the same day and is worth pairing here, because the fix is also "make the
+hazard a fact in the output".** Two full-suite runs were burned on the other session's
+red-before-green commits, and the second failure named a test that no longer existed, so `pytest`
+could not even collect it in isolation. Bracket the run - print `git rev-parse --short HEAD` before
+and after - so a straddle is visible in the output rather than reconstructed from `git log`
+afterwards.
+
+Related: [[feedback-no-claim-without-a-command]], [[use-the-existing-instrument]],
+[[two-sessions-one-working-tree]], [[feedback-comments-are-not-the-decision-log]].

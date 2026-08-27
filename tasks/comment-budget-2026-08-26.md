@@ -3,7 +3,8 @@
 **STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
 committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py`, `main.py`,
-`ai/specialists/fusion.py`, `config.py` and `websocket/server.py` are finished,
+`ai/specialists/fusion.py`, `config.py`, `websocket/server.py` and
+`tests/ai/test_fusion_flow_collapse.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -315,29 +316,86 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   every legacy alert if any rule applied at all, also returns nothing. That is
   tier D working exactly as `docs/style-guide.md` designed it and not a defect,
   but it is not a gate either and must stop being reported as one.
+- `499af109` `tests/ai/test_fusion_flow_collapse.py` finished: **13 over-budget
+  regions to zero, 115 lines over budget gone, the file from 584 lines to 473**,
+  44 insertions against 155 deletions. Token stream identical at 1,887 tokens
+  with the two docstrings masked, ruff `--no-cache` clean, `comment_budget`
+  clean, full suite 7,037 passed / 27 skipped. `.gitignore` un-ignores
+  `docs/archive/signal-pipeline-go-live-implementation-plan.md` and the file is
+  added in the same commit, 1,420 lines, because it is the only home of
+  `go-live DP3` and that citation resolved on this working tree and on no clone.
+  ⚠️ **One MEASURED CLAIM in the file was false and is dropped rather than
+  moved.** The F1 header read "1 COHERENT panel in 411 (0.24 %), rising to 40
+  (9.7 %) on replay under this doctrine", and no such replay was ever run.
+  `docs/standaside-f1-gate-fable.md:149` says "no per-product live_bias slice
+  matches 411 rows", that the replay set was therefore some subset it could not
+  reconstruct, and that "the ledger confirms the direction and magnitude, not
+  the exact numbers"; `docs/standaside-f1-gate-opus.md:605` says "I did not
+  replay the 411 stored panels myself". **The doctrine is sound and only the arithmetic was
+  invented**, which is why the fix is to cite the replay and carry no number.
+  The replay that WAS run is `docs/standaside-f1-m2-replay-2026-08-17.md`, over
+  639 mech panels: COHERENT 4 old / 81 under F1 / 78 under F1 with B1, and
+  `dimensions_aligned >= 2` 36 (5.6%) / 63 (9.9%) / 60 (9.4%).
+  ⚠️ **I nearly overclaimed that in the commit message and caught it against the
+  source.** I had written that the two figures "conflate two different
+  statistics", reasoning that 9.7% resembles the replay's 9.9%
+  `dimensions_aligned` rate while 0.24% resembles a COHERENT rate. But 1/411 and
+  40/411 are internally consistent, so it was an inference dressed as a
+  measurement, inside a commit message documenting exactly that failure.
+  🔑 **The citation multiset diff earned itself on its first outing.** Its only
+  unexplained drop was `R3`, which the collapse had left resolving through no
+  record at all: the R3 suspension a lone counter-state vote buys is **D258**,
+  and the B1 header was rewritten to cite it inside the same 3-line cap. The one
+  drop left is `A1-6`, which **D259** names in its own opening line, so it
+  resolves in one hop by design.
+  ⚠️ **Two full-suite runs were burned on the OTHER session's red-before-green
+  commits**, `28985b2a` (reverted by `a53dda74`) after an earlier one the same
+  session. The second failure named a test that no longer existed, so `pytest`
+  could not even collect it. **The fix is to bracket the run**: print
+  `git rev-parse --short HEAD` before and after, so a straddle is a fact in the
+  output rather than something reconstructed afterwards. The clean run straddled
+  too, `389f5690` to `324af324`, which is harmless in the passing direction.
 
-**NEXT** `tests/ai/test_fusion_flow_collapse.py`: **115 lines over across 13
-regions**, 584 lines, and every one of the 13 is a comment BLOCK with no
-docstring among them, so the token-identity check needs no allowance and any
-differing token at all is a defect.
+**NEXT** `heatmap/sampler.py`: **113 lines over across 21 regions** (20 blocks
+and one 23-line docstring at `:243`), 588 lines. A 24-line collapse already
+landed here in `d2f1dcfb`, so this is the rest of the file. The docstring means
+the token-identity check needs `--allow 1` plus the AST docstring-position
+confirmation, the way `499af109` ran it.
 
-**Citation survey DONE, and it is the cheap half by everything except one
-item.** `F1` x24, `M1` x4 and `B1` x2 all resolve into the tracked stand-aside
-gate reports: `B1` is `docs/standaside-f1-gate-opus.md:40` ("a
-`cumulative_delta` leg reading DIVERGENT is not an abstention"), `M1` is the
-same file at `:145`, and `F1` is the `docs/standaside-f1-*` family, all six of
-which are tracked. "Gate 2 A1-6" at `:509` is
-`docs/standaside-f1-gate2-opus.md:427`. `DECISION-7 (P3)` is
-`docs/archive/signal-pipeline-anticipatory-sprint-plan.md:44`, tracked by
-`cc8041a4`. The two `NOTE: ... moved to` blocks at `:170` and `:346` point at
-TEST NAMES inside this same file, so they need no record and only shortening.
+**Citation survey DONE, and every record it cites is TRACKED**, so unlike the
+last file this one needs no `.gitignore` work: `A-Dnn` (497 mentions) is
+`tasks/book-persistence-plan.md`; POC `Dnn` is `docs/heatmap-poc-plan.md`;
+council `N`/`M`/`B` is `docs/heatmap-poc-phase-2-council-opus.md`; re-review `F`
+is `docs/heatmap-poc-phase-2-rereview-opus.md`; `N4`'s live confirmation is
+`tasks/heatmap-phase-2-2026-08-21.md`; and the single `D305` is a real
+`docs/work-inventory.md` row. Rule 4's clause still binds on CONTENT: each row
+has to say what the comment says before the comment collapses onto it.
 
-⚠️ **The one item that binds: `go-live DP3` at `:303` resolves ONLY into
-`docs/archive/signal-pipeline-go-live-implementation-plan.md`, and that file is
-UNTRACKED.** Same durability defect `cc8041a4` closed for three other archive
-documents, and the same fix: add the `!docs/archive/...` negation in the SAME
-commit as the collapse, or that block's citation resolves on this working tree
-and on no clone. `:303`, `:875` and `:925` of that plan are the DP3 rows.
+⚠️ **The survey trap on this file: every decision citation is prefixed `A-D`,
+not bare `Dnnn`.** A regex matching `\bD\d+\b` strips the `A-` and reports `D3`,
+`D5`, `D25`, which then collide with a dozen unrelated local namespaces across
+`docs/`. That is a survey artifact, not an unresolved citation. Match `A-D\d+`.
+
+🔑 **The M5 block at `:220` carries a measured 36.6% CPU figure and it
+RESOLVES**, at `docs/heatmap-poc-phase-2-council-opus.md:362-363` in full,
+"5,712.6 ms of 15,624.2 ms, 36.6% of the sampler's CPU"; `:373` holds the
+block's second paragraph too, the reason the mutant is not a licence to apply
+the fix. So it collapses to one line plus `M5` with both halves surviving.
+Blocks that look like they EARN their three lines, the shape `0fcb1c73` found:
+`__init__`'s `interval_ms` guard (`:95`, 20 lines), whose "the message names the
+SETTING and not this parameter" reasoning is a misuse warning sitting where the
+mistake would be made, and `_RESYNC_DRIFT_MS` (`:172`), which is a calibration
+line plus a pointer.
+
+⚠️ **A false negative I produced surveying this file, and it is a new instrument
+trap.** My first pass grepped for the 36.6% figure, took `| head -6`, saw six
+unrelated hits and was one keystroke from recording "no record holds this, drop
+the number". Results come back path-sorted and the owning document sorts after
+`docs/archive/`, `docs/conditioner-sweep-report.md` and `docs/documentation/`,
+so the truncation took exactly the hit that mattered. **Never truncate a search
+whose output is going to become a NEGATIVE claim**: use `-c`, or `-l`, or no
+limit. Had I acted on it, rule 4's clause would have deleted a measured figure
+that had a record all along. Full record in `tasks/lessons.md`, 2026-08-27.
 
 Then the rest of wave 2, the remaining chunks, worked
 worst-first from `<scratch>/wave2_sites.json` (regenerate with
@@ -366,8 +424,9 @@ the three gates on a Python-only commit; see the `0fcb1c73` entry.** It binds
 carries a record edit too, and that half is real. Worst files by TOTAL over-budget lines, re-derived from the whole-tree scanner
 after `fusion.py`, with the two finished ones struck through at zero:
 ~~`config.py` 128 across 30 regions~~, ~~`websocket/server.py`
-123/34~~, `episodes/runner.py` 116/21, `tests/ai/test_fusion_flow_collapse.py`
-115/13, `heatmap/sampler.py` 113/21, `websocket/history_api.py` 108/23,
+123/34~~, `episodes/runner.py` 116/21,
+~~`tests/ai/test_fusion_flow_collapse.py` 115/13~~,
+`heatmap/sampler.py` 113/21, `websocket/history_api.py` 108/23,
 `feeds/nats_feed.py` 100/21, `signals/repository.py` 100/18,
 `signals/emission.py` 93/8, `tests/episodes/test_episode_runner.py` 91/17.
 ⚠️ **`episodes/runner.py` and `tests/episodes/test_episode_runner.py` are the
