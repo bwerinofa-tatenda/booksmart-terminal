@@ -114,6 +114,7 @@ function makeDc(vb: MinuteBar[], ctx: CanvasRenderingContext2D): DrawContext {
     mix: (hex) => hex,
     fmt: (v) => String(v),
     pushGutter: () => {},
+    pushHit: () => {},
   };
 }
 

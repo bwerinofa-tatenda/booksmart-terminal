@@ -12,7 +12,7 @@
  * being clamped to a pane edge. It re-enters the pane when price approaches.
  */
 
-import type { DrawContext } from './types';
+import type { DrawContext, LqmCluster } from './types';
 import { compactSigned, visibleIndexForTs } from '../overlays/format';
 
 /**
@@ -176,14 +176,6 @@ export function drawLevelLines(dc: DrawContext): void {
     // mean price. Off-window events cull (same rule as large-trade bubbles).
     const GROUP_X = 10;
     const GROUP_Y = 14;
-    interface LqmCluster {
-      x: number;
-      ySum: number;
-      wSum: number;
-      net: number;
-      lastSide: 'stack' | 'pull';
-      lastT: number;
-    }
     const clusters: LqmCluster[] = [];
     for (const m of levels.lqm) {
       if (!inRange(m.px)) continue;

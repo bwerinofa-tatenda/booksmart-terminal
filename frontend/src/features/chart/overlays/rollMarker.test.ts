@@ -126,6 +126,7 @@ function dc(
     mix: (hex, a) => `rgba(${hex},${a})`,
     fmt: (v) => String(v),
     pushGutter: () => {},
+    pushHit: () => {},
   };
 }
 

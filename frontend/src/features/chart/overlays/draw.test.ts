@@ -10,7 +10,7 @@ import { makeLargeTradesOverlay, type LargeTradesState } from './largeTrades';
 import { PROFILE_W, bands } from '../engine/bands';
 import { drawLevelLines } from '../engine/levelsOverlay';
 import { drawProfileBand, drawProfileTags } from '../engine/profileBand';
-import type { GutterItem, LevelLine, LevelsData } from '../engine/types';
+import type { GutterItem, LevelLine, LevelsData, MarkHit } from '../engine/types';
 import { drawRestingBand } from '../engine/restingBand';
 import { makePinsOverlay } from './pins';
 import type { LargeTradesGear, PinsGear } from '../../../store/overlaySettings';
@@ -125,6 +125,7 @@ function dc(
     mix: (hex, a) => `rgba(${hex},${a})`,
     fmt: (v) => String(v),
     pushGutter: () => {},
+    pushHit: () => {},
   };
 }
 
@@ -1171,5 +1172,119 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
     const { chips, texts } = run({ ...band(), tags: false });
     expect(chips.map((c) => c.d)).toEqual(['PDL']);
     expect(texts).toEqual([]);
+  });
+});
+
+/**
+ * The hit index the hover card reads (MH1b, D453). One entry per DRAWN mark — a mark
+ * that was culled, gated off or filtered out pushes nothing, so the index and the pixels
+ * cannot disagree about what is on screen.
+ */
+describe('hit index pushes (MH1b)', () => {
+  /** A DrawContext whose `pushHit` collects, sharing one array across both LT layers. */
+  function withHits(ov: Partial<OverlayFlags>) {
+    const s = spyCtx();
+    const hits: MarkHit[] = [];
+    const d = { ...dc(s.ctx, ov), pushHit: (h: MarkHit) => hits.push(h) };
+    return { d, hits, s };
+  }
+
+  it('pushes one entry per drawn large-trade bubble, at its centre and drawn radius', () => {
+    const { d, hits, s } = withHits({ lt: true });
+    const state: LargeTradesState = {
+      marks: [
+        { ts: 150, tradeId: 'a', price: 2650, volume: 100, side: 'B', threshold: 10 },
+        { ts: 250, tradeId: 'b', price: 2651, volume: 25, side: 'S', threshold: 10 },
+      ],
+      ftIds: new Set(),
+      gear: ltGear(),
+    };
+    makeLargeTradesOverlay(() => state, 'base').draw(d);
+    expect(hits).toHaveLength(2);
+    expect(hits.map((h) => h.kind)).toEqual(['largeTrade', 'largeTrade']);
+    // The pushed radius is the radius that DREW, not a constant: D10 sizes in-pass and
+    // a card anchored on a nominal radius would sit off the bubble it describes.
+    expect(hits.map((h) => h.r).sort((a, b) => a - b)).toEqual([...s.arcs].sort((a, b) => a - b));
+    expect(hits[0].mark).toBe(state.marks[0]);
+  });
+
+  it('pushes NOTHING for a print the gear filtered out', () => {
+    const { d, hits } = withHits({ lt: true });
+    const state: LargeTradesState = {
+      marks: [{ ts: 150, tradeId: 'a', price: 2650, volume: 5, side: 'B', threshold: 10 }],
+      ftIds: new Set(),
+      gear: ltGear({ minPrintSize: 20 }),
+    };
+    makeLargeTradesOverlay(() => state, 'base').draw(d);
+    expect(hits).toHaveLength(0);
+  });
+
+  it('pushes NOTHING when the master toggle is off', () => {
+    const { d, hits } = withHits({ lt: false, pins: false });
+    const state: LargeTradesState = {
+      marks: [{ ts: 150, tradeId: 'a', price: 2650, volume: 100, side: 'B', threshold: 10 }],
+      ftIds: new Set(),
+      gear: ltGear(),
+    };
+    makeLargeTradesOverlay(() => state, 'base').draw(d);
+    expect(hits).toHaveLength(0);
+  });
+
+  it('names each pin kind, so the card can tell an absorption from a sweep', () => {
+    const { d, hits } = withHits({ pins: true });
+    makePinsOverlay(() => ({
+      absorption: [{ ts: 150, price: 2650, side: 'B', volume: 10 }],
+      sweeps: [{ ts: 250, price: 2651, side: 'S', volume: 20 }],
+      reactions: [{ ts: 150, price: 2652 }],
+      signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
+      gear: { absorption: true, sweeps: true, reactions: true, signals: true, sizeMode: 'static' },
+    })).draw(d);
+    expect(hits.map((h) => h.kind)).toEqual(['absorption', 'sweep', 'reaction', 'signal']);
+  });
+
+  it('keeps an INVALIDATED signal hittable — D75 draws it, so it must be readable', () => {
+    const { d, hits } = withHits({ pins: true });
+    makePinsOverlay(() => ({
+      absorption: [],
+      sweeps: [],
+      reactions: [],
+      signals: [{ ts: 250, price: 2653, dir: 'S', invalidated: true }],
+      gear: { absorption: true, sweeps: true, reactions: true, signals: true, sizeMode: 'static' },
+    })).draw(d);
+    expect(hits).toHaveLength(1);
+    expect(hits[0].kind).toBe('signal');
+  });
+
+  it('pushes one entry per DRAWN stack/pull cluster, carrying the cluster itself', () => {
+    const { d, hits } = withHits({ kl: false, gex: false, lqm: true });
+    d.levels = {
+      kl: [], gex: [], zg: null, cob: [], lts: [],
+      // Two events on one bar and one price merge into ONE cluster (screen-space).
+      lqm: [
+        { px: 2650, side: 'stack', dv: 40, t: 150 },
+        { px: 2650, side: 'pull', dv: -10, t: 150 },
+        { px: 2900, side: 'stack', dv: 70, t: 250 },
+      ],
+    };
+    drawLevelLines(d);
+    expect(hits).toHaveLength(2);
+    expect(hits.every((h) => h.kind === 'lqm')).toBe(true);
+    const nets = hits.map((h) => (h.kind === 'lqm' ? h.mark.net : NaN)).sort((a, b) => a - b);
+    expect(nets).toEqual([30, 70]);
+  });
+
+  it('pushes NOTHING for a cluster MIN SIZE dropped', () => {
+    const { d, hits } = withHits({ kl: false, gex: false, lqm: true });
+    d.levels = {
+      kl: [], gex: [], zg: null, cob: [], lts: [],
+      // +50/-50 nets to zero: drawn as nothing, so hittable as nothing.
+      lqm: [
+        { px: 2650, side: 'stack', dv: 50, t: 150 },
+        { px: 2650, side: 'pull', dv: -50, t: 150 },
+      ],
+      lqmMinSize: 10,
+    };
+    drawLevelLines(d);
+    expect(hits).toHaveLength(0);
   });
 });

@@ -99,6 +99,7 @@ function makeDc(vb: MinuteBar[]): DrawContext {
     mix: (hex) => hex,
     fmt: (v) => String(v),
     pushGutter: () => {},
+    pushHit: () => {},
   };
 }
 

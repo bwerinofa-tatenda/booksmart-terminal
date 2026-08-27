@@ -36,6 +36,7 @@ import {
   type HistoryState,
   type HitContext,
   type LevelsData,
+  type MarkHit,
   type MinuteBar,
   type Overlay,
   type PointerClient,
@@ -439,6 +440,19 @@ export class ChartEngine {
     const { off, cnt } = clampView(this.view, n);
     const { fromTs, toTs } = visibleTsBounds(this.bars, this.view);
     return { off, cnt, total: n, fromTs, toTs, atLive: isAtLive(this.view, n) };
+  }
+
+  /**
+   * The mark under a pointer, or null (MH1b, D453). `x`/`y` are CSS pixels relative to
+   * the canvas, the same space the draw pass writes the index in.
+   *
+   * Reads the LAST frame's index rather than re-projecting: D10 relative sizing and the
+   * stack/pull screen-space clustering are both computed in-pass from the visible slice
+   * and cannot be reconstructed outside it, so a card built on re-derived geometry would
+   * describe a mark that is not the one on screen.
+   */
+  hitMark(_x: number, _y: number): MarkHit | null {
+    return null;
   }
 
   onVisibleRangeChange(cb: VisibleRangeListener): () => void {
@@ -1056,6 +1070,7 @@ export class ChartEngine {
       mix,
       fmt,
       pushGutter: (item) => gutterItems.push(item),
+      pushHit: () => {},
     };
     // VD12: the band goes BEFORE the level lines, so the dashed VAH/POC/VAL stay
     // visible across it (F12b rev 4) and the bars sit behind the candles.

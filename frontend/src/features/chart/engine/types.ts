@@ -9,7 +9,8 @@
 import type { ChartTf, ChartType, CursorMode, WheelMode } from '../../../store/chartSettings';
 import type { ChText } from '../../../store/theme';
 // Type-only, so it is erased at build and adds no runtime edge from engine/ to overlays/.
-import type { VpBin } from '../overlays/data';
+import type { EventPinLive, LargeTradeLive, ReactionPinLive, SignalPinLive, VpBin } from '../overlays/data';
+import type { MarkGeom } from '../overlays/hitIndex';
 import type { Bands } from './bands';
 
 export type { ChartTf, ChartType, CursorMode, WheelMode };
@@ -130,6 +131,20 @@ export interface LqmMark {
   t: number;
 }
 
+/**
+ * One DRAWN stack/pull cluster. Clustering is SCREEN-space and happens inside the draw
+ * pass, so nothing upstream holds these numbers — the hover card can only get them by
+ * being handed the cluster the pass built (`engine/levelsOverlay.ts`).
+ */
+export interface LqmCluster {
+  x: number;
+  ySum: number;
+  wSum: number;
+  net: number;
+  lastSide: 'stack' | 'pull';
+  lastT: number;
+}
+
 /** A large-trade bubble keyed by bar index (mockup `cur.lts`). */
 interface LargeTradeMark {
   i: number;
@@ -211,6 +226,23 @@ export interface GutterItem {
 }
 
 /**
+ * One entry in the per-frame hit index (MH1, D453): where a mark was DRAWN, and the row
+ * it was drawn from. The pass pushes, `ChartEngine.hitMark` picks.
+ *
+ * The payload is the wire row BY REFERENCE rather than resolved card text. Resolving it
+ * here would format every drawn mark on every frame, which is the per-frame cost the
+ * perf gate exists to keep off this path; it resolves once, on hover.
+ */
+export type MarkHit = MarkGeom &
+  (
+    | { kind: 'largeTrade'; mark: LargeTradeLive }
+    | { kind: 'absorption' | 'sweep'; mark: EventPinLive }
+    | { kind: 'reaction'; mark: ReactionPinLive }
+    | { kind: 'signal'; mark: SignalPinLive }
+    | { kind: 'lqm'; mark: LqmCluster }
+  );
+
+/**
  * The per-draw context handed to overlay draw functions (D22 seam). Overlays draw
  * onto the SAME canvas inside the ONE pass — a second synced canvas is FORBIDDEN.
  */
@@ -258,6 +290,10 @@ export interface DrawContext {
   fmt: (v: number) => string;
   /** push a right-gutter chip (collision-stacked + rendered after the pass). */
   pushGutter: (item: GutterItem) => void;
+  /** push ONE entry per DRAWN mark into this frame's hit index (MH1). A mark that was
+   *  culled, gated off, or filtered out pushes nothing, so the index and the pixels
+   *  cannot disagree. */
+  pushHit: (hit: MarkHit) => void;
 }
 
 /**

@@ -3,7 +3,7 @@ import { ChartEngine } from './ChartEngine';
 import { isMajorRow } from './axes';
 import { PROFILE_W, bands } from './bands';
 import { defaultOverlayFlags } from './types';
-import type { LevelsData, MinuteBar, OverlayFlags } from './types';
+import type { LevelsData, MarkHit, MinuteBar, OverlayFlags } from './types';
 import type { SessionSpec } from '../../../types/hello';
 import type { RafLike } from './scheduler';
 import golden from '../../../test/fixtures/mockup-golden.json';
@@ -2280,5 +2280,74 @@ describe('ChartEngine — the resting-size band draws in its own column (G6)', (
     expect(inBand[0].fill).toBe('rgba(10,11,12,0.55)'); // --bull, i.e. below 106
     document.documentElement.style.removeProperty('--bull');
     document.documentElement.style.removeProperty('--bear');
+  });
+});
+
+/**
+ * The per-frame hit index (MH1b, D453). The draw pass writes it and `hitMark` reads it;
+ * nothing outside the pass re-projects geometry, because D10 relative sizing and the
+ * stack/pull screen-space clustering are both in-pass facts.
+ */
+describe('ChartEngine — per-frame hit index', () => {
+  const ltMark = { ts: 100, tradeId: 'a', price: 2650, volume: 50, side: 'B' as const, threshold: 10 };
+  const hit = (x: number, y: number, r = 8): MarkHit => ({ x, y, r, kind: 'largeTrade', mark: ltMark });
+
+  /** An engine drawing 10 bars, plus a handle on what its one overlay pushes. */
+  function hitEngine() {
+    const { engine } = makeEngine(800, 400);
+    let pushes: MarkHit[] = [];
+    engine.registerOverlay({ draw: (dc) => { for (const h of pushes) dc.pushHit(h); } });
+    engine.setBars(
+      Array.from({ length: 10 }, (_, i) => ({
+        time: 1_704_067_200 + i * 300,
+        open: 100, high: 110, low: 90, close: 100, volume: 1, bidVolume: 0, askVolume: 0,
+      })),
+    );
+    engine.setView({ off: 0, cnt: 10 });
+    return { engine, push: (next: MarkHit[]) => { pushes = next; } };
+  }
+
+  it('has nothing to hit before the first draw', () => {
+    const { engine, push } = hitEngine();
+    push([hit(200, 150)]);
+    expect(engine.hitMark(200, 150)).toBeNull();
+  });
+
+  it('returns the mark an overlay pushed, in canvas CSS px', () => {
+    const { engine, push } = hitEngine();
+    push([hit(200, 150)]);
+    engine.draw();
+    expect(engine.hitMark(200, 150)?.mark).toBe(ltMark);
+    expect(engine.hitMark(208, 150)?.mark).toBe(ltMark); // 8 away, inside 8+3
+    expect(engine.hitMark(212, 150)).toBeNull(); // 12 away, outside it
+  });
+
+  it('picks the nearest centre when two pushed marks overlap', () => {
+    const { engine, push } = hitEngine();
+    const far = hit(200, 150, 20);
+    const near = hit(215, 150, 20);
+    push([far, near]);
+    engine.draw();
+    expect(engine.hitMark(214, 150)).toBe(near);
+    expect(engine.hitMark(201, 150)).toBe(far);
+  });
+
+  it('REBUILDS the index every frame — a mark that stops drawing stops being hittable', () => {
+    const { engine, push } = hitEngine();
+    push([hit(200, 150)]);
+    engine.draw();
+    expect(engine.hitMark(200, 150)).not.toBeNull(); // premise: it was indexed
+    push([]);
+    engine.draw();
+    expect(engine.hitMark(200, 150)).toBeNull();
+  });
+
+  it('clears the index when the pane empties (product switch)', () => {
+    const { engine, push } = hitEngine();
+    push([hit(200, 150)]);
+    engine.draw();
+    engine.setBars([]);
+    engine.draw(); // empty-pane path: returns before the overlay pass
+    expect(engine.hitMark(200, 150)).toBeNull();
   });
 });
