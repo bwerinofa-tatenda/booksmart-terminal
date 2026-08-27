@@ -4570,10 +4570,13 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27, on the P7.2b mutation pass closing at `563ae5ea`,
-7 of 7 killed. The full-suite run that was in flight returned green (**7023
-passed, 27 skipped, 0 failed** in 681.89s, exit 0), so the do-not-mutate hold
-on this tree is lifted. NEXT is P7.3, Telegram delivery.
+LAST UPDATED: 2026-08-27, on P7.3 closing at `7da6c5ff`, 9 of 9 mutants killed.
+Telegram delivery is built and the message wording is shipped as a **proposal
+flagged for the operator** in the P7.3 entry below. NEXT is P7.4, the kill
+switch into `config/`, which is ⛔ **gated on the deploy** and therefore on the
+21:00Z-22:00Z window today. ⚠️ **A full-suite run is in flight against this
+tree, so do not mutate a source file until it returns**; task `b90loqwzf`,
+output under the session `tasks/` directory.
 
 DONE:
 - The four preconditions measured 2026-08-26 11:40Z and re-measured 12:46Z: 1
@@ -4701,6 +4704,74 @@ DONE:
     unpins the old guard*. Mutants: budget guard dropped, one counter for every
     instrument, cap off by one, never persisted, configured budget ignored,
     zero budget admitted, shipped default moved.
+- ✅ **P7.3 DONE. The emission reaches Telegram.** Two red commits and two
+  green, because the message and the seam are different subjects: `20f5dc0a`
+  and `c6408238` for the message shape, `86bb2c85` and `c33ac549` for the
+  delivery seam, `7da6c5ff` for the last mutant. 877 passing across
+  `tests/episodes`, `tests/signals` and `tests/test_telegram_formatters.py`.
+  - **Delivery is an INJECTED CALLABLE, not an import.** `signals/` names
+    nothing under `telegram/` and still does; `main.py` passes
+    `bot.broadcast_signal`, which lands on each product's own Signals thread
+    through the existing `delivery.threads` whitelist (GC 14, ES 4, NQ 10) with
+    no `.env.prod` write, exactly as the 2026-08-22 ruling said. It also routes
+    around `_low_tier_broadcast_suppressed`, which would otherwise be a hidden
+    coupling: an emission is stored at `confidence: "LOW"`.
+  - **The construction moved to sit after the bot**, which is built 900 lines
+    further on in the same `main()` scope. Subscribing only once delivery
+    exists also closes the window where an armed decision could reach a service
+    wired to nothing, and the AST arm now pins the `deliver=` keyword as well
+    as the subscribe.
+  - **A send failure is contained under its own key** and the row is already
+    written by then, so an outage has nothing to roll back and must not take
+    the subscriber down. Asserted rather than assumed, per *a contained seam is
+    a test blindfold*: the arm reads the log list, because a swallowed crash
+    and a clean send are otherwise the same picture.
+  - ⚠️ **9 mutants, 8 killed on the first pass and the survivor fixed, then the
+    whole set re-run: 9 of 9.** The survivor was the `deliver is None` guard,
+    whose removal makes the store-only configuration log a delivery failure per
+    emission - a false alarm somebody would chase. Killed by asserting the
+    store-only path is QUIET rather than merely correct.
+  - 🔑 **A harness lesson worth carrying: the first run reported all five
+    formatter mutants as ANCHOR MATCHED 0x.** `formatters.py` and `main.py` are
+    CRLF on this tree while `episode_emission.py` is LF, so an LF anchor
+    matches nothing in the first two. The harness reported a miss rather than a
+    survivor, which is the only reason it was visible; a harness that assumed a
+    non-match meant a pass would have reported 5 of 5 killed against five
+    mutants that never ran.
+- ⚠️ **THE MESSAGE WORDING IS THE OPERATOR'S AND IS SHIPPED AS A PROPOSAL.**
+  Three choices in it are text a trader reads, so each is flagged rather than
+  assumed, and each is one edit to change:
+  1. **The header marker is `EPISODE`**, not `BIAS`. `BIAS` collides with the
+     specialist bias snapshot and `bias_reasoning`, which are a different
+     thing; `EPISODE` names the provenance and nothing else uses it.
+  2. **`Conviction: 0.60` replaces `Confidence: LOW` at the top.** The `LOW` is
+     a storage decision that keeps the row at the weakest tier, and printing it
+     first states a tier this emission was never graded on. The gate graded it
+     on conviction against its threshold.
+  3. **The rider**, at `EPISODE_NEWLY_LIVE_RIDER` in `formatters.py`, is
+     *"NEWLY LIVE - a bias reading, not a trade instruction. No entry, stop or
+     target is computed for it, and it has no live track record yet."* It
+     replaces the LOW rider, which says *stop at the trigger's invalidation* -
+     an instruction a reader cannot follow, because this payload carries no
+     stop, entry or target. It deliberately issues **no sizing instruction**:
+     the LOW rider's *half size* has a measured tier behind it and this has
+     zero live samples, so naming a size would be inventing one. One named
+     constant, so DE-14 retires it with a deletion.
+
+  Rendered, at the shipped threshold:
+
+  ```
+  🟢 EPISODE EP250826NY1 - LONG GCZ6
+  Conviction: 0.60
+  Time: 16:00 CAT
+  Level: $3,408.00
+  NEWLY LIVE - a bias reading, not a trade instruction. No entry, stop or
+  target is computed for it, and it has no live track record yet.
+  Reasoning
+  long case 0.60, up from 0.50
+  Confirmed by STOP_RUN_RECLAIM PROMOTED at 3408, 0s old.
+  Conviction 0.60 against a 0.60 threshold.
+  ```
 
 ✅ **Precondition 4 re-checked 2026-08-27 00:42Z and it is INTACT and counting.**
 `docker ps` reads all three product containers at **Up 18 hours**, so none was
