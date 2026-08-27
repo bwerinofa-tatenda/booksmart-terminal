@@ -1,9 +1,87 @@
 /**
- * S7 stub for step 3.5. Renders nothing, which is the wrong answer, so the
- * arms in `heatmapDevRoute.test.tsx` fail on their own assertions rather than
- * on a missing import.
+ * The dev-only heatmap mount (D19, step 3.5).
+ *
+ * A route rather than a section, deliberately: F12 asks which surface finally
+ * hosts the heatmap and Phase 3 does not answer it, so nothing here touches
+ * `sections.ts` and no rail entry appears.
+ *
+ * The engine creates its own canvas, so this page adopts that element rather
+ * than handing one over. `heatmapLayout.contract` pins that direction, and the
+ * reason is that the chart's canvas is reachable by `querySelector` and would
+ * otherwise be taken silently.
+ *
+ * The drain runs on the frame clock and not on arrival. Columns land twenty
+ * times a second and `heatMailboxes` exists to keep that cadence out of React;
+ * a state update per column would re-render the shell at the column rate, which
+ * is the coupling the mailbox was built to break.
  */
 
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router';
+
+import { useProduct } from '../../products/productContext';
+import { liveHeatRequested } from '../../services/ws/topics';
+import { HeatmapEngine } from './engine/HeatmapEngine';
+import { heatMailboxes } from './heatMailboxes';
+
 export function HeatmapDevPage() {
-  return null;
+  const { active } = useProduct();
+  // Read here rather than from `window`: under MemoryRouter there is no
+  // location on `window` to read, and the app's own opt-in is route state.
+  const subscribed = liveHeatRequested(useLocation().search);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const readoutRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (host === null) {
+      return;
+    }
+    const engine = new HeatmapEngine();
+    engine.canvas.style.width = '100%';
+    engine.canvas.style.height = '100%';
+    engine.canvas.style.display = 'block';
+    host.append(engine.canvas);
+
+    let frame = 0;
+    const tick = () => {
+      engine.ingest(heatMailboxes.drain(active));
+      engine.draw();
+      // Written straight to the node, for the same reason the drain is on this
+      // clock at all. It is the readout that separates "nothing is arriving"
+      // from "the canvas is broken", which is the whole diagnosis this page is
+      // here to make.
+      if (readoutRef.current !== null) {
+        readoutRef.current.textContent = `${engine.columnCount} columns`;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      engine.canvas.remove();
+      // A browser caps how many WebGL contexts exist at once, so a route that
+      // skipped this would go black after a handful of remounts.
+      engine.dispose();
+    };
+  }, [active]);
+
+  return (
+    <div
+      data-testid="heatmap-dev"
+      style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column' }}
+    >
+      <div style={{ padding: '8px 16px', color: 'var(--ink-low)', fontSize: '11px' }}>
+        heatmap · {active} · <span ref={readoutRef}>0 columns</span>
+        {!subscribed && (
+          <span style={{ color: 'var(--warn, #d9a441)' }}>
+            {' '}
+            · not subscribed, add ?heat=1
+          </span>
+        )}
+      </div>
+      <div ref={hostRef} style={{ flex: 1, minHeight: 0, background: 'var(--bg0)' }} />
+    </div>
+  );
 }
