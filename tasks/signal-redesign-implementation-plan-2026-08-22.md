@@ -5061,6 +5061,29 @@ someone else's mid-edit state.
   `npm run build`**: with no `outDir` it writes straight into `frontend/dist`,
   which is the live caddy mount, and it also breaks `dist.rollback`'s pairing.
 
+⚠️ **THE BLAST RADIUS HAS QUADRUPLED SINCE THIS FILE LAST WROTE IT DOWN, and
+recompute it again in the deploy turn rather than quoting this.** Measured
+06:28Z against the unchanged `2026-08-26T06:24:58Z` image, on the path list
+derived from the Dockerfile rather than transcribed: **55 commits**, against the
+**13** recorded at 12:46Z on 08-26. The unscoped control is 317, so the scoped
+number is a measurement and not a broken pathspec.
+
+| path | commits | what it means for tonight |
+|---|---|---|
+| `src` | **36** | real behaviour change, and the whole reason the deploy is needed |
+| `scripts` | 20 | in the image since `2a051f1`, so this is what an in-container script run gets |
+| `config` | 1 | **already live** on the bind mount; contributes nothing to what a rebuild ships |
+| `skills` | 0 | same mount, nothing pending |
+| `alembic`, `alembic.ini`, `pyproject.toml`, `Dockerfile` | **0** | see below |
+
+✅ **The two axes that usually turn a large deploy into an incident are both
+clear, and that is the useful half of the breakdown rather than the 55.** There
+is **no migration** in it: the newest file is `0041_signal_attempts_atr_points.py`
+and the database answers `0041`, so `alembic upgrade head` is a no-op and the
+ordering hazard `deploy.ps1:477-559` exists for does not arise. And there is **no
+`pyproject.toml` or `Dockerfile` change**, so no dependency resolves differently
+and no layer above the source copy is invalidated.
+
 ⚠️ **This is a perishable reading, exactly like the image lag.** The peer session
 is actively editing those files, so re-run both commands in the deploy turn
 rather than quoting this block. What it establishes is that the tree was clean at
