@@ -4,7 +4,8 @@
 committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `monitoring/service.py` and `ai/orchestrator.py` are finished, the last of those
 at zero over-budget regions in both halves, and the two gates that blocked them
-are fixed; `news/calendar.py` is in progress; the rest is not.
+are fixed, and so is `news/calendar.py`; the rest is not. The whole tree is at
+**6,889 excess lines across 371 files**, re-derived after the calendar.
 **LAST UPDATED** 2026-08-27
 **DONE**
 - `c7cdda21` measurement and this plan
@@ -160,17 +161,37 @@ are fixed; `news/calendar.py` is in progress; the rest is not.
   the record the previous commit wrote. Token stream identical at 16,431 tokens
   with exactly the 16 STRING tokens differing, full suite 7,006 passed / 27
   skipped, ruff `--no-cache` clean, `vale_changed` clean.
-**NEXT** `news/calendar.py`, **165 lines over across 14 regions**, worked as one
-path-scoped commit. Rule 4's clause binds twice here and both records are being
-written in the same commit: the 46-line `COUNTRIES` block at `:33` answers the
-open question **S41** poses in `docs/bug-register-2026-07-24.md:870` (whether
-non-USD events carry a reduced CAUTION weight; they do not, and the premise that
-the mech news gate was "tuned against a US-only stream" is refuted, since the
-gate never reads `impact`), and `_persist_events`' 52-line docstring carries an
-S05 residue the S05 row does not: a **concrete to concrete** FF time revision
-still mints a second row, where the row only records the `Tentative` to concrete
-twin as closed. S27's row already carries the 429 window measurement and the
-60 s / 300 s backoff, so `_fetch_ff_xml` collapses onto it as it stands. Then wave 2, the remaining chunks, worked
+- `news/calendar.py` finished: **165 lines over across 14 regions to zero**,
+  233 out against 64 in. Token stream identical at 6,980 tokens with exactly the
+  4 rewritten docstrings differing, ruff and `comment_budget` clean.
+  🔑 **Rule 4's clause bound THREE times, and all three records were absent
+  rather than merely thin.** S41 posed the question the 46-line `COUNTRIES`
+  block answered and did not carry the answer, so its row now holds the ruling
+  (non-USD events carry the SAME CAUTION weight, and the premise that the mech
+  news gate was "tuned against a US-only stream" is refuted: the gate is
+  `minutes_until <= 60 and name is not None` and never reads `impact`). S05's
+  row recorded the `Tentative` to concrete twin as closed and held nothing on
+  the **concrete to concrete** revision that still mints a second row. D46 still
+  read "left untouched" for the dead `_fetch_ff_xml` re-fetch, which has since
+  been removed with **no record anywhere in the tree**, along with the
+  consequence neither it nor S05 held: the broadcaster's page scrape is now the
+  only writer of a non-null `actual` in the system.
+  ⚠️ **A table-row append reflows the WHOLE row, so `vale_changed` scores every
+  character of it as added.** Three rows raised 15 legacy alerts, all of them in
+  columns the append never reaches (measured: the S05 addition starts at column
+  3627, its alerts run to 3334). They were cleared in the rows being rewritten
+  rather than swept, and **Vale rate-limits alerts per rule per line**, so it
+  reported 6 of 11 dashes on one row: fix every hit the file itself shows, not
+  the ones Vale listed, or the gate stays red across iterations.
+**NEXT** `src/booksmart/main.py`, **317 lines over across 88 regions**, the
+largest remaining file by a factor of two. 81 of those are blocks and most are
+small (+1 to +4), so this is mostly the cheap half; only 14 carry a record
+marker at all, and the expensive ones are the docstring at `:532` (+24, S09 and
+council) and the blocks at `:3104` (+11, D233/D236) and `:2565` (+10, measured).
+Region list in `<scratch>/main_sites.txt`. ⚠️ **`main.main` has six
+`inspect.getsource` sites that read this file from disk at call time**, so do
+not edit it while a suite is running: a torn read is a spurious failure to
+chase. Then wave 2, the remaining chunks, worked
 worst-first from `<scratch>/wave2_sites.json` (regenerate with
 `<scratch>/wave2_scan.py`; the marker key in that JSON is `marks`, not
 `markers`). ⚠️ **Read the scanner's own printed "wave 2 split", never a tally
