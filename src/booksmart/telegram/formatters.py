@@ -522,11 +522,19 @@ def _format_targets(targets: Any) -> list[list[str]]:
 
 
 
+# One named site, so DE-14 retires this with a deletion rather than a sweep.
+EPISODE_NEWLY_LIVE_RIDER = (
+    "NEWLY LIVE - a bias reading, not a trade instruction. No entry, stop or "
+    "target is computed for it, and it has no live track record yet."
+)
+
+
 def format_signal(signal: dict[str, Any]) -> TelegramMessage:
     signal_type = signal.get("signal_type", "UNKNOWN")
     instrument = _resolve_instrument_label(signal)
     confidence = signal.get("confidence", "LOW")
     is_low = str(confidence).upper() == "LOW"
+    is_episode = bool(signal.get("episode_emission"))
 
     # Old persisted payloads may lack the counter id — keep the legacy header.
     # LOW is the exploratory tier: a distinct header prefix + an explicit
@@ -537,6 +545,8 @@ def format_signal(signal: dict[str, Any]) -> TelegramMessage:
     # precedence over the LOW/primary tier prefix.
     if signal.get("reversal_against_position"):
         prefix = f"REVERSAL {signal_type} SIGNAL"
+    elif is_episode:
+        prefix = "EPISODE"
     else:
         prefix = "LOW SIGNAL" if is_low else "SIGNAL"
     # Direction glyph, not a topic badge: the point is telling long from short at
@@ -550,12 +560,22 @@ def format_signal(signal: dict[str, Any]) -> TelegramMessage:
     else:
         header = f"{direction} " + bold(f"{prefix} - {signal_type} {instrument}")
 
+    # An emission's `confidence` is LOW so the row stores at the weakest tier,
+    # which is a storage decision rather than a reading of this signal. The gate
+    # graded it on conviction against its own threshold, so that is what leads.
     lines = [
         header,
-        field("Confidence", confidence),
+        field("Conviction", f"{float(signal.get('conviction') or 0.0):.2f}")
+        if is_episode
+        else field("Confidence", confidence),
         field("Time", f"{_format_time(signal.get('timestamp'))} CAT"),
     ]
-    if is_low:
+    if is_episode:
+        level_price = signal.get("level_price")
+        if level_price is not None:
+            lines.append(field("Level", _format_price(float(level_price))))
+        lines.append(bold(EPISODE_NEWLY_LIVE_RIDER))
+    elif is_low:
         lines.append(
             bold(
                 "EXPLORATORY - half size; stop at the trigger's invalidation; "
