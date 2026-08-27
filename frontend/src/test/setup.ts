@@ -102,8 +102,13 @@ function makeCtx(): CanvasRenderingContext2D {
   return ctx as unknown as CanvasRenderingContext2D;
 }
 
-HTMLCanvasElement.prototype.getContext = function getContext() {
-  return makeCtx();
+// Only '2d'. The stub used to answer every context id with this same object,
+// so `getContext('webgl2')` came back truthy and carrying none of WebGL's
+// methods, which is worse than the null a real headless browser returns: a
+// renderer that guards on null passes the guard and then dies on the first
+// call. There is no GPU here, so null is the honest answer for anything else.
+HTMLCanvasElement.prototype.getContext = function getContext(contextId: string) {
+  return contextId === '2d' ? makeCtx() : null;
 } as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
 // scrollIntoView (jsdom lacks it) — Chip click-to-scroll.
