@@ -71,13 +71,9 @@ if TYPE_CHECKING:
     from booksmart.telegram.bot import BookSmartBot
     from booksmart.websocket.history_api import HistoryApi
 
-# Phase 4 — Binary wire format
-#
-# Clients that advertise this subprotocol during the WS handshake opt into
-# MessagePack-encoded binary frames. Clients that don't advertise it continue
-# to receive JSON text frames (backward compatibility). The server always
-# keeps its in-memory replay buffer as JSON strings and transcodes on send
-# when a binary client needs the frame.
+# Phase 4. Clients advertising the binary subprotocol get MessagePack frames,
+# everyone else gets JSON text. The replay buffer is kept as JSON either way
+# and transcoded on send, so one buffer serves both.
 WIRE_PROTOCOL_BINARY = "booksmart-binary-v1"
 WIRE_PROTOCOL_JSON = "booksmart-json-v1"
 SUPPORTED_SUBPROTOCOLS = (WIRE_PROTOCOL_BINARY, WIRE_PROTOCOL_JSON)
@@ -128,32 +124,20 @@ EVENT_TYPES: list[type] = [
     MarketBriefEvent,
     MarketHolidayEvent,
     UOAEvent,
-    # Frontend v2 data plane (plan §4.3): already-bus-published events that now
-    # also reach WS clients. LargeTradeAlert gains its third subscription
-    # (Telegram + persistence exist); the FT alerts and level reactions are
-    # likewise bus-published at their existing call sites.
+    # Frontend v2 data plane (plan §4.3). Already bus-published, so each gains a
+    # WS subscription rather than a new call site.
     LargeTradeAlert,
     LargeTradeFollowThroughAlert,
     LevelReactionEvent,
     # P3-0: the current trading session, published by the main.py killzone loop.
     KillzoneUpdate,
-    # P14-0: additive REGIME_TRANSITION bridge. A THIRD, purely READ-ONLY subscriber to
-    # the in-proc RegimeTransition event (serialize → broadcast), exactly as SVI_ALERT is
-    # bridged here. The "exactly ONE RegimeTransition subscriber" invariant (main.py §C.3)
-    # governs the advisory/persist path only — it forbids a second decide→send→INSERT
-    # handler racing the rate limiter, NOT a read-only WS broadcast (SVI_ALERT already runs
-    # its advisory + persistence + THIS WS subscriber side by side). Dark until the detector
-    # enables (AI_REGIME_TRANSITION_ENABLED): no event fires ⇒ zero behavioral change.
+    # P14-0. A third, read-only subscriber to RegimeTransition. main.py §C.3's
+    # "exactly ONE subscriber" invariant forbids a second decide-send-INSERT
+    # handler racing the rate limiter, not a broadcast; SVI_ALERT is the precedent.
     RegimeTransition,
-    # P6: the pattern-episode tape. Same read-only bridge shape as
-    # RegimeTransition above - the episode layer publishes and this subscribes,
-    # so nothing in booksmart.episodes learns about a delivery path. Dark unless
-    # the episode log enables: EpisodeRunner.subscribe is what captures the bus,
-    # and main.py calls it only under episode_log_enabled, so an unsubscribed
-    # runner publishes nothing and no frame reaches a client. Deliberately NOT
-    # gated on episode_emission_enabled - the tape is what a misfiring detector
-    # gets diagnosed on, so gating it there would make it dark in the one
-    # situation it exists for.
+    # P6 pattern-episode tape, the same read-only bridge as RegimeTransition.
+    # Deliberately NOT gated on episode_emission_enabled: the tape is what a
+    # misfiring detector is diagnosed on, so that gate would darken it exactly then.
     EpisodeEvent,
 ]
 
@@ -191,13 +175,9 @@ VALID_TOPICS = frozenset(
         "KILLZONE_UPDATE",
         "REGIME_TRANSITION",
         "EPISODE",
-        # The heatmap column. Registered here and deliberately absent from
-        # frontend/contract/ws_contract.json: a binary frame discriminated by a
-        # 4-byte magic is not a JSON contract event. Registration is not
-        # cosmetic — _handle_subscribe rejects the WHOLE request on one unknown
-        # topic and _topics_allow then admits every type for a client with no
-        # recorded set, so an unregistered heat topic would render correctly
-        # while also receiving every other stream.
+        # Registered, but absent from ws_contract.json: a 4-byte-magic binary
+        # frame is not a JSON contract event. Not cosmetic, since one unknown
+        # topic rejects the whole subscribe and an unset client sees every stream.
         "HEAT_COLUMN",
     }
 )
@@ -241,17 +221,13 @@ class WebSocketServer:
     TRADE_BUFFER_SIZE = 500
 
     # Frontend v2 §4.2/§6.2: how long to wait for a client's first `subscribe`
-    # before replaying anyway. The v2 client subscribes immediately on open, so
-    # this only bounds the wait for a legacy/no-subscribe client, which then gets
-    # the unfiltered (topics=None → all) replay after the fallback.
+    # before replaying anyway. The v2 client subscribes on open, so this only
+    # bounds a legacy client, which then gets the unfiltered replay.
     _REPLAY_SUBSCRIBE_FALLBACK_S = 0.25
 
-    # FIX 1 (round-4): replay-state persistence. The in-memory replay rings
-    # (_latest_events / _history_buffers) are the ONLY source of each section's
-    # last-state-before-close; they die on a backend restart. Persist them to one
-    # JSON file under DATA_ROOT and restore on construction, so flow/tape/struct/
-    # options all re-show what they showed before the close. The write is debounced
-    # to at most once per this many seconds (write-side check — never per-frame IO).
+    # The in-memory replay rings are the only source of each section's last
+    # state before close, and they die on a backend restart. Persisted to one
+    # JSON file under DATA_ROOT, debounced write-side so there is no per-frame IO.
     _STATE_WRITE_DEBOUNCE_S = 5.0
 
     _HOT_EVENT_TYPES = frozenset({"TRADE", "PRICE_TICK", "DEPTH_SNAPSHOT"})
@@ -292,31 +268,24 @@ class WebSocketServer:
         "LARGE_TRADE": 100,
         "LARGE_TRADE_FT": 100,
         "LEVEL_REACTION": 100,
-        # P14-0: confirmed regime transitions are rare (a K-minute-confirmed label change) —
-        # a short replay ring mirroring SVI_ALERT so a reconnecting Flow client re-sees the
-        # recent ribbon markers without a history round-trip.
+        # P14-0: confirmed transitions are rare, so a short ring mirroring
+        # SVI_ALERT lets a reconnecting Flow client re-see recent ribbon markers
+        # without a history round-trip.
         "REGIME_TRANSITION": 50,
-        # P6: resolved pattern episodes. A RING rather than latest-only, because
-        # the tape is a list of discrete outcomes and latest-only would throw
-        # away all but the newest of a session's worth. 50 mirrors
-        # REGIME_TRANSITION at the same order of rate: P5 measured 104 rows in
-        # 9.5 hours across three products, so a ring this size holds well over a
-        # session per product.
+        # A ring rather than latest-only: the tape is a list of discrete
+        # outcomes. 50 mirrors REGIME_TRANSITION and holds over a session per
+        # product, on P5's measured 104 rows in 9.5 hours across three products.
         "EPISODE": 50,
     }
 
-    # FIX 1 (round-4): event types that must NOT drive replay-state persistence and are
-    # NOT written to the state file. DEPTH_SNAPSHOT re-ticks at 4Hz unconditionally (a
-    # fresh wall-clock ``t`` every 250ms even with a static book), so letting it drive
-    # the debounce would rewrite the file perpetually 24/7 with the market closed; and
-    # since Bookmap consumes only the freshest depth, a restored stale frame would flash
-    # old walls on reconnect. It stays in the in-memory ring for LIVE replay only.
+    # DEPTH_SNAPSHOT re-ticks at 4Hz with a fresh wall-clock ``t`` even on a
+    # static book, so persisting it would rewrite the file 24/7 with the market
+    # closed, and a restored stale frame would flash old walls. Live ring only.
     _PERSIST_EXCLUDED_TYPES = frozenset({"DEPTH_SNAPSHOT"})
 
-    # S43: envelope key stamped into every frame restored from the state file, carrying
-    # the file's ``saved_at`` epoch. Deliberately NOT a ws_contract event field — no
-    # serializer emits it and it applies to every event type; it rides alongside the
-    # event's own fields and is ignored by any client that does not look for it.
+    # S43: stamped into every frame restored from the state file, carrying the
+    # file's ``saved_at`` epoch. Deliberately not a ws_contract field, since it
+    # applies to every event type and a client that ignores it is unaffected.
     _RESTORED_MARKER = "restored_from"
 
     def __init__(
@@ -337,33 +306,23 @@ class WebSocketServer:
         """Initialize the WebSocket server.
 
         Args:
-            event_bus: The event bus to subscribe to for events.
-            port: WebSocket server port. Defaults to WS_PORT env var or 8765.
-            calendar: Optional EconomicCalendar for broadcasting holidays on connect.
-            uoa_degraded: Whether UOA is running in degraded mode (snapshot-based).
-            options_feed_connected: Whether the options feed is currently connected.
-            order_book: Optional OrderBook for DEPTH_SNAPSHOT streaming.
-            bar_repo: Optional minute-bar history repository for chart backfill.
-            large_trade_repo: Optional large-trade history repository for chart backfill.
-            history_api: Optional generic ranged-history/settings dispatcher
-                (frontend v2 ``get_history`` / ``get_settings`` / ``set_settings``).
-            heatmap_repo: Optional BKH2 column-store reader for chart heatmap
-                history (``get_heatmap_columns``, A-D24). ``main.py`` constructs
-                it unconditionally, so in production it is never absent: the
-                session factory is lazy and the store's own flag governs whether
-                there is anything to read, not whether the action exists. It
-                stays optional for a server built without one, and the action
-                then answers an empty page rather than an error, so a client's
-                paging loop terminates instead of retrying the same window.
+            port: defaults to the WS_PORT env var, else 8765.
+            calendar: broadcasts market holidays on connect when given.
+            uoa_degraded: whether UOA is snapshot-based rather than streaming.
+            order_book: enables DEPTH_SNAPSHOT streaming when given.
+            bar_repo, large_trade_repo: chart backfill history.
+            history_api: the v2 ``get_history`` / ``get_settings`` dispatcher.
+            heatmap_repo: BKH2 column reader (A-D24). Absent, the heatmap action
+                answers an empty page rather than an error, so a client's paging
+                loop terminates instead of retrying the same window.
         """
         from booksmart.config import load_ws_auth_config
 
         self._event_bus = event_bus
         self._port = int(os.getenv("WS_PORT", "8765")) if port is None else port
-        # Bind host: loopback by default (bare-metal behind a local proxy). In
-        # Docker behind Caddy, set WS_HOST=0.0.0.0 so the (UNPUBLISHED) port is
-        # reachable on the internal network; the firewall + unpublished port +
-        # the auth gate are the security boundary, not the bind address.
+        # Loopback by default. In Docker behind Caddy set WS_HOST=0.0.0.0: the
+        # port stays UNPUBLISHED, and the firewall plus the auth gate are the
+        # security boundary, not the bind address.
         self._host = os.getenv("WS_HOST", self.HOST)
         self._calendar = calendar
         self._uoa_degraded = uoa_degraded
@@ -379,41 +338,28 @@ class WebSocketServer:
         self._allowed_origins = set(self._auth.origin_allowlist())
         self._rate_limiter = ws_auth.LoginRateLimiter()
         self._clients: set[WebSocketServerProtocol] = set()
-        # Phase 4: per-client wire format. Keyed by the WS object so we can
-        # dispatch JSON or MessagePack on each send without re-inspecting
-        # the subprotocol every time. Defaults to JSON for any client that
-        # did not negotiate the binary subprotocol (backward compatibility).
+        # Phase 4: per-client wire format, keyed by the WS object so a send
+        # dispatches JSON or MessagePack without re-inspecting the subprotocol.
+        # Defaults to JSON for a client that did not negotiate binary.
         self._client_formats: dict[WebSocketServerProtocol, str] = {}
-        # Two per-client outbound queues drained by a single task and woken
-        # via an asyncio.Event. Hot market data (TRADE/PRICE_TICK/DEPTH) uses a
-        # bounded deque that auto-drops the OLDEST entry under load (keeps the
-        # freshest tick); control events (briefs/signals/options/status) use an
-        # unbounded deque that never drops. Enqueue is synchronous, so
-        # EventBus.publish() never blocks on a slow client. The drain task
-        # always flushes pending control messages before hot ones.
+        # Two per-client queues, one drain task. Hot data drops the OLDEST under
+        # load to keep the freshest tick; control never drops and is flushed
+        # first. Enqueue is synchronous, so publish never blocks on a slow client.
         self._client_hot: dict[
             WebSocketServerProtocol, deque[_QueuedOutboundMessage]
         ] = {}
         self._client_control: dict[
             WebSocketServerProtocol, deque[_QueuedOutboundMessage]
         ] = {}
-        # Connect-time history replay (unbounded, drained after control but
-        # before hot): keeps the receive loop free during the replay flood so
-        # RPC REPLYs can overtake up to ~1.5k buffered frames (cold-open
-        # head-of-line fix, ultra-review 2026-07-20).
+        # Connect-time history replay, drained after control but before hot, so
+        # the receive loop stays free during the flood and an RPC REPLY can
+        # overtake ~1.5k buffered frames (cold-open head-of-line fix).
         self._client_replay: dict[
             WebSocketServerProtocol, deque[_QueuedOutboundMessage]
         ] = {}
-        # The heat column gets a ONE-SLOT mailbox, not a deque, and it is drained
-        # last. Newest wins: a client that is not draining is slow, and handing
-        # it a backlog of stale columns is worse than handing it the current one.
-        # A bounded deque would deliver the oldest first, which is the opposite
-        # rule. The eviction count is kept so a slow client is measurable rather
-        # than merely served late, and it leaves the process on the stable log
-        # key websocket.heat_evictions: state=started on the first eviction, and
-        # total=N when the client departs. Both are needed. The first is the
-        # only one a client that never disconnects ever produces, and the second
-        # is the only one that carries the magnitude.
+        # A ONE-SLOT mailbox, drained last, newest wins: a client not draining is
+        # slow, and a bounded deque would hand it the oldest stale column first,
+        # which is the opposite rule. Evictions are counted to make slow visible.
         self._client_heat: dict[
             WebSocketServerProtocol, _QueuedOutboundMessage | None
         ] = {}
@@ -440,10 +386,9 @@ class WebSocketServer:
             et: deque(maxlen=cap) for et, cap in self._HISTORY_TYPES.items()
         }
 
-        # FIX 1 (round-4): restore the replay rings from disk before serving so a
-        # reconnecting client re-sees every section's last-before-close state. Path
-        # resolves from WS_REPLAY_STATE_PATH, else <DATA_ROOT>/ws_replay_state.json;
-        # when neither env is set (tests / no data volume) persistence is disabled.
+        # Restore the replay rings from disk before serving, so a reconnecting
+        # client re-sees each section's last-before-close state. Path resolves
+        # from WS_REPLAY_STATE_PATH, else <DATA_ROOT>; neither set disables it.
         self._replay_state_path = self._resolve_replay_state_path()
         self._last_state_write = 0.0
         self._load_state_file()
@@ -511,10 +456,9 @@ class WebSocketServer:
         # Subscribe to all event types
         self._install_subscriptions()
 
-        # Start the server. Advertising `subprotocols=` makes the library
-        # echo back the negotiated protocol via `websocket.subprotocol` so
-        # `_handler` can dispatch JSON vs MessagePack per-client. Order
-        # matters — the first match wins; we prefer binary when offered.
+        # Advertising `subprotocols=` makes the library echo the negotiated
+        # protocol back via `websocket.subprotocol`, which is what `_handler`
+        # dispatches on. Order matters: first match wins, so binary leads.
         try:
             self._server = await websockets.serve(
                 self._handler,
@@ -543,10 +487,9 @@ class WebSocketServer:
 
     async def stop(self) -> None:
         """Stop the WebSocket server and unsubscribe from events."""
-        # FIX 1 (round-4): flush the final replay state before teardown so the newest
-        # <5s of frames — which the write-side debounce may have skipped, with no later
-        # frame to trigger a write once the feed stops — survive a graceful restart.
-        # Path-guarded no-op when persistence is disabled.
+        # Flush before teardown. The write-side debounce may have skipped the
+        # newest <5s of frames, and once the feed stops no later frame arrives
+        # to trigger the write. No-op when persistence is disabled.
         self._write_state_file()
 
         if not self._running and not self._subscriptions_installed:
@@ -616,10 +559,9 @@ class WebSocketServer:
                 logger.exception("Error handling login-only WebSocket client: %s", client_addr)
             return
 
-        # Phase 4: record the negotiated wire format. `websocket.subprotocol`
-        # is the string the library echoed back to the client during the
-        # handshake; it's `None` when no subprotocol was negotiated (the
-        # client made a vanilla upgrade request — legacy behaviour).
+        # `websocket.subprotocol` is what the library echoed back during the
+        # handshake, and it is `None` for a vanilla upgrade request, which is
+        # the legacy client.
         fmt = (
             "binary"
             if getattr(websocket, "subprotocol", None) == WIRE_PROTOCOL_BINARY
@@ -637,20 +579,16 @@ class WebSocketServer:
         self._client_heat_evictions[websocket] = 0
         self._client_wakeups[websocket] = asyncio.Event()
 
-        # Send initial state on connect. HELLO goes first — right after the
-        # successful authenticated handshake, before any replay (plan §4.1) — so
-        # the client has product facts before rendering anything. HELLO and the
-        # status frames bypass the topic filter, so they ship immediately.
+        # HELLO goes first, before any replay (plan §4.1), so the client has
+        # product facts before rendering anything. It and the status frames
+        # bypass the topic filter, so they ship immediately.
         await self._send_hello_on_connect(websocket)
         await self._send_uoa_status_on_connect(websocket)
         await self._send_options_status_on_connect(websocket)
 
-        # Defer the topic-filtered pushes (holidays/brief) and the replay ring
-        # until the client's first `subscribe` is processed (plan §4.2/§6.2), so
-        # a chart-only view never receives the full ring. Blocking here BEFORE
-        # the drain task starts keeps this coroutine the sole sender on the
-        # socket during replay — the direct replay sends can never race a queued
-        # live frame or the subscribe reply.
+        # Deferred until the first `subscribe` (plan §4.2/§6.2), so a chart-only
+        # view never gets the full ring. Blocking here BEFORE the drain task
+        # starts keeps this coroutine the sole sender during replay.
         await self._await_first_subscribe(websocket)
         await self._send_holidays_on_connect(websocket)
         await self._send_latest_brief_on_connect(websocket)
@@ -780,24 +718,13 @@ class WebSocketServer:
     def _mark_restored(cls, message: str, saved_at: float) -> str:
         """Stamp a frame that came off disk with the state file's ``saved_at`` epoch.
 
-        WHY a marker at all (S43): nothing else on the wire tells a restored frame
-        from a live one. ``_make_outbound_message("REPLAY", ...)`` sets "REPLAY" only
-        as the INTERNAL routing type; the string handed to the client is byte-identical
-        to the live frame. Nor can the frame's OWN timestamp settle it — a snapshot
-        that has not moved since Friday's close is indistinguishable from a
-        legitimately slow-moving live one, so the UI renders a dead session as current.
-
-        WHY at RESTORE time and not per-frame on send: the rings hold already-serialized
-        strings precisely so the send path never re-serializes (no drift, no per-frame
-        CPU — see ``_write_state_file``). Marking once at boot preserves that invariant:
-        only frames read off disk are ever re-serialized, and only once each.
-
-        A frame that ALREADY carries the marker was restored by an earlier boot and has
-        not been replaced by a live one since (a live ``_buffer_message`` overwrites the
-        string wholesale, marker and all), so its ORIGINAL date is the true age —
-        re-dating it to this file's ``saved_at`` would understate the staleness a little
-        more on every restart. A frame that is not a JSON object is passed through
-        unchanged rather than dropped: unmarkable is not unservable.
+        Nothing else on the wire tells a restored frame from a live one: the
+        string is byte-identical, and the frame's own timestamp cannot settle it,
+        because a snapshot frozen at Friday's close looks like a slow live one.
+        Done once at restore rather than per send, so the rings go on holding
+        already-serialized strings. An already-marked frame keeps its original
+        date, since re-dating would understate the staleness a little more on
+        every restart, and a non-JSON frame passes through unchanged. S43.
         """
         try:
             frame = json.loads(message)
@@ -828,24 +755,13 @@ class WebSocketServer:
         if not isinstance(state, dict):
             logger.warning("WS replay state file %s is not an object; starting empty", path)
             return
-        # Age every restored frame by the file's own save time. ``saved_at`` is always
-        # written by ``_write_state_file``; the mtime fallback covers a hand-edited or
-        # truncated file, because a frame that restores UNMARKED is exactly the failure
-        # this fixes — indistinguishable from live.
-        #
         # ``bool`` is rejected explicitly because it is an ``int`` SUBCLASS: a
-        # hand-edited ``"saved_at": true`` would otherwise pass the isinstance check
-        # and stamp every frame ``restored_from: true``, which the client's
-        # ``typeof v === 'number'`` guard reads as LIVE — the precise false negative
-        # this marker exists to prevent.
-        #
-        # The stat is taken only on the fallback path. Inside the parse ``try`` it ran
-        # on every load, and a stat failure landed in the blanket ``except`` and
-        # discarded an otherwise-valid, already-parsed state file. If it fails here we
-        # start empty rather than invent an age: stamping ``time.time()`` would claim
-        # the fossils are current, which is worse than serving nothing.
+        # hand-edited ``"saved_at": true`` would stamp ``restored_from: true``,
+        # which the client's ``typeof v === 'number'`` guard reads as LIVE.
         saved_at = state.get("saved_at")
         if isinstance(saved_at, bool) or not isinstance(saved_at, (int, float)):
+            # Stat only here, not inside the parse ``try``, where a stat failure
+            # landed in the blanket ``except`` and discarded a valid state file.
             try:
                 saved_at = os.path.getmtime(path)
             except OSError:
@@ -906,12 +822,9 @@ class WebSocketServer:
         self._client_heat.pop(websocket, None)
         evictions = self._client_heat_evictions.pop(websocket, None)
         if evictions is not None:
-            # Unconditional, zero included. A line emitted only for the
-            # non-zero case makes "this client evicted nothing" and "this line
-            # was refactored away" the same observation, an empty grep, and an
-            # empty grep read as a pass is how a check fails silently. S3's
-            # bound is "reported, and 0 with one healthy client", so a healthy
-            # run has to leave a positive record of the zero behind.
+            # Unconditional, zero included. Emitted only when non-zero, "evicted
+            # nothing" and "the line was refactored away" become the same empty
+            # grep, and an empty grep read as a pass is a silent failure. S3.
             logger.info(
                 "websocket.heat_evictions client=%s total=%d",
                 websocket.remote_address,
@@ -944,30 +857,21 @@ class WebSocketServer:
         if not self._topics_allow(websocket, queued_message.event_type):
             return
         if queued_message.event_type == HEAT_EVENT_TYPE:
-            # M1. Explicit membership, and NOT _topics_allow, which returns True
-            # for a client with no recorded topic set. has_heat_subscribers
-            # already refuses to count such a client and says why; this is the
-            # delivery side matching it. Without this, one subscriber anywhere
-            # opens the stream to every client still inside its connect window,
-            # on both subprotocols, where a JSON client cannot parse the frame.
+            # M1. Explicit membership, NOT _topics_allow, which returns True for
+            # a client with no recorded set. Otherwise one subscriber opens the
+            # stream to every client in its connect window, JSON ones included.
             topics = self._client_topics.get(websocket)
             if topics is None or HEAT_EVENT_TYPE not in topics:
                 return
-            # No mailbox check. _forget_client drops the subscription before the
-            # mailbox, so reaching here means the mailbox exists. There used to
-            # be a guard, it was unreachable, and its mutant survived the whole
-            # heat suite: an unpinned guard reads as protection and is not.
-            # Council gate N7.
+            # No mailbox check: _forget_client drops the subscription before the
+            # mailbox, so reaching here means it exists. The old guard was
+            # unreachable and its mutant survived the whole suite. Council N7.
             if self._client_heat[websocket] is not None:
                 self._client_heat_evictions[websocket] += 1
                 if self._client_heat_evictions[websocket] == 1:
-                    # The 0 -> 1 edge, so a client shedding columns is visible
-                    # WHILE it is slow. _forget_client carries the total, which
-                    # is too late on its own: a dashboard left open for a day
-                    # never departs. The edge happens exactly once per client
-                    # per connection, so this needs no throttle, where logging
-                    # every eviction would put twenty lines a second into the
-                    # log for the one client already struggling.
+                    # The 0 -> 1 edge, so a shedding client is visible WHILE it
+                    # is slow; _forget_client's total is too late for a dashboard
+                    # left open all day. Once per connection, so no throttle.
                     logger.warning(
                         "websocket.heat_evictions client=%s state=started",
                         websocket.remote_address,
@@ -1173,22 +1077,11 @@ class WebSocketServer:
         """Fan one BKH2 column out to the clients watching the heatmap.
 
         Synchronous, like _enqueue_for_client, so the sampler's emit is never
-        stalled by a slow client.
-
-        D23's gate is the early return, and it is a short circuit rather than a
-        reliance on the topic filter. The filter would reject the frame INSIDE
-        _enqueue_for_client, by which point the per-client work has already
-        happened.
-
-        This is the SMALLER half of D23's cost argument, and the sentence that
-        used to close this docstring named the wrong lever for the larger half.
-        It read "HEATMAP_LIVE_ENABLED decides whether the book is walked at
-        20 Hz at all, because the walk precedes the emit". It does not. D345
-        puts the store and the wire behind separate settings, so with the column
-        store on the walk happens whatever the wire wants, and the flag is read
-        once at boot in any case. Council blocker B2 put the real per-slot gate
-        in ColumnSampler.run, on this class's own has_heat_subscribers, so what
-        skips the walk is nobody being subscribed right now.
+        stalled by a slow client. The early return is D23's gate and is a short
+        circuit: the topic filter would reject the frame inside
+        _enqueue_for_client, after the per-client work. What skips the book walk
+        itself is ColumnSampler.run's own has_heat_subscribers check, not a
+        flag (D345, council blocker B2).
         """
         if not self.has_heat_subscribers():
             return
@@ -1407,23 +1300,9 @@ class WebSocketServer:
             return
         self._client_topics[websocket] = frozenset(topics)
         if HEAT_EVENT_TYPE not in self._client_topics[websocket]:
-            # Codex council leg, minor 1. The heat mailbox is the one queue
-            # holding a message across the gap between enqueue and drain, and
-            # _enqueue_for_client filters on the topic set as it stood at
-            # enqueue. This handler runs on the read loop while the drain runs
-            # on its own task, so without this a column queued a moment ago is
-            # sent after the client asked for no more of them, as one binary
-            # frame a JSON client cannot parse.
-            #
-            # Only the heat slot, and only on the way out. The hot and control
-            # deques carry JSON a client already knows how to ignore, and
-            # filtering a mixed deque at drain would also drop the replay,
-            # which is unfiltered by design for a client that never subscribed.
-            #
-            # After the validation above, not before: an unknown topic rejects
-            # the whole request and leaves the set untouched, so a drop up
-            # there would discard a column for a subscription that never
-            # changed.
+            # Codex council minor 1. The heat mailbox is the only queue holding
+            # a message across enqueue and drain, and _enqueue_for_client
+            # filtered on the topic set as it stood then, so a column would ship.
             self._client_heat[websocket] = None
         await self._send_reply(
             websocket, req_id, ok=True, data={"topics": sorted(set(topics))}
@@ -1476,10 +1355,9 @@ class WebSocketServer:
         if error is not None:
             reply["error"] = error
         message = json.dumps(reply)
-        # Authenticated sessions have a drain task that owns ALL sends to the
-        # socket; route the reply through the (priority) control queue so it can
-        # never race a concurrent event send (websockets forbids concurrent
-        # send()). Login-only connections have no drain task — send directly.
+        # An authenticated session's drain task owns ALL sends, so the reply goes
+        # through the control queue and can never race an event send, which
+        # websockets forbids. A login-only connection has no drain task.
         if websocket in self._client_control:
             self._enqueue_for_client(
                 websocket, self._make_outbound_message("REPLY", message)
@@ -1519,14 +1397,9 @@ class WebSocketServer:
             limit = max(1, min(int(msg.get("limit", 1500)), 5000))
             before_raw = msg.get("before")
             end_raw = msg.get("end")
-            # D12. When the client names the contract, take it and do not
-            # resolve. Resolution picks whichever contract of `root` carries the
-            # most volume in the window, and the chart's heal window is 16 hours,
-            # which is under two sessions; so for the whole first day after a
-            # roll the resolver still answers the OUTGOING contract and the
-            # retired month's history gets stitched onto the new month's live
-            # tape. Naming the contract is the only thing that fixes that, since
-            # widening or narrowing the window cannot separate the two.
+            # D12. A named contract is taken as-is. The resolver picks whichever
+            # contract of `root` has the most volume in the window, so for the
+            # first day after a roll it still answers the OUTGOING one.
             named = msg.get("instrument")
             named = str(named) if named else None
             if before_raw is None and end_raw is not None:
@@ -1552,22 +1425,14 @@ class WebSocketServer:
                     "instrument": instrument,
                     "bars": [ws_serializers.normalize_bar(bar) for bar in bars],
                 }
-            # Gap-aware count-based form (D-H2): `before` cursor (wins over
-            # `end`) or, when neither is given, now. The anchor is the newest
-            # stored bar of `root` STRICTLY BEFORE the cursor (across contract
-            # rolls); front month is resolved over the anchor window
-            # [anchor - limit*60, anchor] — inclusive of the anchor bar, so
-            # non-empty by construction unless PostgreSQL is down. The LOAD is a
-            # count query strictly before the cursor, so a cursor landing in a
-            # session gap (Sunday, or deeper than limit*60 into a weekend)
-            # still returns the pre-gap bars. A None anchor is a genuine
-            # start-of-history — resolver/loader are not called.
+            # Gap-aware count-based form (D-H2). The anchor window includes the
+            # anchor bar, so it is non-empty by construction, and the load is a
+            # count query, so a cursor inside a session gap still returns bars.
             cursor = int(before_raw) if before_raw is not None else int(time.time())
             if named is not None:
-                # The anchor exists only to hand the resolver a window that
-                # contains bars, so with the contract already named there is
-                # nothing left for either query to serve. An empty load below
-                # still returns the same empty payload a None anchor would.
+                # The anchor exists only to hand the resolver a window with bars
+                # in it, so a named contract leaves both queries nothing to do.
+                # An empty load below returns the same payload a None anchor would.
                 instrument = named
             else:
                 anchor = await self._bar_repo.latest_epoch_for_root(
