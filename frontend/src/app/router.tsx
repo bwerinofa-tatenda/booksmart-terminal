@@ -21,6 +21,14 @@ const GoldenChartPage = import.meta.env.DEV
     )
   : null;
 
+// Dev-only heatmap mount (D19, Phase 3 step 3.5). A route and not a section, so
+// that F12 stays open on which surface finally hosts it — excluded from prod.
+const HeatmapDevPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('../features/heatmap/HeatmapDevPage').then((m) => ({ default: m.HeatmapDevPage })),
+    )
+  : null;
+
 // Dev-only tape virtualization perf harness (§5 P6 perf gate) — excluded from prod.
 const TapePerfPage = import.meta.env.DEV
   ? lazy(() =>
@@ -62,6 +70,16 @@ export function AppRoutes() {
         <Route path="/:product/settings" element={<SettingsRoute />} />
         <Route path="/:product/:section" element={<SectionRoute />} />
         <Route path="/:product/:section/:detail" element={<DetailRoute />} />
+        {HeatmapDevPage !== null && (
+          <Route
+            path="/dev/heatmap"
+            element={
+              <Suspense fallback={null}>
+                <HeatmapDevPage />
+              </Suspense>
+            }
+          />
+        )}
         {KitchenSink !== null && (
           <Route
             path="/dev/kitchen-sink"
