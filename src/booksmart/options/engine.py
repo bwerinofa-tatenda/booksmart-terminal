@@ -45,17 +45,13 @@ class OptionsEngine:
     PIPELINE_INTERVAL_SEC: int = 30 * 60  # 30 minutes
 
     # T20: a restart empties ``_latest_hedging_pressure`` and only a pipeline run
-    # refills it, so a product that cannot poll outside RTH stays dark for the
-    # whole overnight. ``hydrate_latest`` restores it from persistence within this
-    # bound. 24 h matches ``seed_oi_baseline``'s cut and is NOT a new tolerance:
-    # the system already serves a 6.67 h-old in-process value as HEALTHY, so this
-    # only restores parity with in-process behaviour across the restart.
+    # refills it, so a product that cannot poll outside RTH stays dark all night.
+    # 24 h matches ``seed_oi_baseline``'s cut and is not a new tolerance (D237).
     HYDRATE_MAX_AGE: timedelta = timedelta(hours=24)
 
-    # The keys ``classify_options`` reads (``mech_dimensions.py:858-871``). A row
-    # missing any of them cannot produce an answer, so it is refused rather than
-    # restored: restoring it would only move the failure class sideways, turning
-    # "no input" into "unusable input" while the outage continues.
+    # The keys ``classify_options`` reads. A row missing any of them cannot
+    # produce an answer, so it is refused rather than restored: restoring would
+    # only turn "no input" into "unusable input" while the outage continues.
     HYDRATE_REQUIRED_KEYS: tuple[str, ...] = (
         "regime",
         "direction",
@@ -64,10 +60,9 @@ class OptionsEngine:
         "wall_gravity",
     )
 
-    # Table columns that are storage bookkeeping rather than payload
-    # (``core/models.py:219-237``). The read takes the whole row, so these are
-    # dropped here; ``created_at`` in particular is a ``datetime`` and the
-    # hedging payload is JSON-serialised on the way to the dashboard.
+    # Storage bookkeeping rather than payload. The read takes the whole row, so
+    # these are dropped here; ``created_at`` in particular is a ``datetime`` and
+    # the hedging payload is JSON-serialised on the way to the dashboard.
     HYDRATE_NON_PAYLOAD_COLUMNS: frozenset[str] = frozenset({"id", "symbol", "created_at"})
 
     # GEX weighting constants
@@ -75,10 +70,9 @@ class OptionsEngine:
     OI_COVERAGE_FALLBACK_THRESHOLD: float = 0.20  # DTE>=2 valve: <20% OI coverage -> volume
     ZERO_GAMMA_GRID_LEVELS: int = 201  # zero-gamma profile sample count (inclusive endpoints)
     ZERO_GAMMA_GRID_RANGE: float = 0.05  # zero-gamma profile half-width as fraction of spot
-    # WP7c: gflows builds its exposure profiles on a 300-level 0.5x-1.5x spot grid.
-    # The CBOE analytics path adopts that resolution (range from
-    # ``CboeIndexOptionsSpec.profile_range``); the GC/Rithmic path keeps the two
-    # constants above, so GC's zero-gamma flip stays byte-identical (golden-safe).
+    # WP7c: gflows builds its profiles on a 300-level 0.5x-1.5x spot grid and the
+    # CBOE path adopts that resolution. The GC/Rithmic path keeps the two
+    # constants above, so GC's zero-gamma flip stays byte-identical.
     CBOE_PROFILE_GRID_LEVELS: int = 300
 
     def __init__(
@@ -97,20 +91,16 @@ class OptionsEngine:
     ) -> None:
         self.feed = feed
         self.config = config or OptionsEngineConfig()
-        # Per-product options/GEX contract multiplier (GC 100, ES 50, NQ 20). The
-        # GEX/hedging analytics scale by this; sourced from the active ProductSpec
-        # in main.py so ES/NQ are no longer 2x/5x overstated. Default = GC → the
-        # pre-refactor byte-identical value for any caller that omits it.
+        # Per-product options/GEX contract multiplier (GC 100, ES 50, NQ 20),
+        # sourced from the active ProductSpec in main.py so ES/NQ are no longer
+        # 2x/5x overstated. Default GC keeps the pre-refactor value.
         self._contract_multiplier = contract_multiplier
         self.event_bus = event_bus
         self.repository = repository
         self.uoa_adapter = uoa_adapter
-        # WP7c dealer-flow enrichment gate: additive greek-exposure outputs
-        # (zero_delta / net_vanna / net_charm) are computed ONLY when the active
-        # product's options arm is the CBOE index-options spec (ES/NQ). GC uses
-        # the Rithmic arm (or None) so the dealer-flow path never fires and GC
-        # output is byte-identical. The curve provider is injectable for tests so
-        # the pipeline never hits the network in a unit test.
+        # WP7c gate: the additive greek-exposure outputs are computed ONLY on the
+        # CBOE index-options arm (ES/NQ), so GC output is byte-identical. The
+        # curve provider is injectable so a unit test never hits the network.
         self._options_spec = options_spec
         self._risk_free_curve_provider = risk_free_curve_provider
         # Loop-side pipeline-duration WARNING sink (2026-06-09 slow-consumer
@@ -134,10 +124,9 @@ class OptionsEngine:
         # call. Overwritten by every call (incl. bucket subsets) — read it
         # immediately after the TOP-LEVEL call, before _compute_buckets runs.
         self._last_calc_deltas: dict[str, float] = {}
-        # Enriched quotes (delta/gamma/iv populated) of the most recent
-        # _calculate_from_chain call. Read it alongside _last_calc_deltas right
-        # after the TOP-LEVEL call so the persist path writes the full "all"
-        # chain's per-strike Greeks, not a bucket subset.
+        # Enriched quotes of the most recent _calculate_from_chain call. Read it
+        # alongside _last_calc_deltas right after the TOP-LEVEL call so the
+        # persist path writes the full "all" chain's Greeks, not a bucket subset.
         self._last_calc_quotes: list[OptionQuote] = []
         self._seeded_oi_by_symbol: dict[str, int] = {}
 
@@ -194,26 +183,13 @@ class OptionsEngine:
             # One reference instant for the whole calc so the DTE gate is consistent
             # between the top-level snapshot and the per-bucket subsets.
             now = datetime.now(timezone.utc)
-            # Real OI-shift score from the EOD oi_daily baselines (once per run).
-            # Loaded loop-side (async repo read) and handed to the worker, which
-            # must never touch the repository. Ordering vs the GEX calc is free:
-            # it keys off chain.spot_price only, which is set before either.
+            # Real OI-shift score from the EOD oi_daily baselines, loaded
+            # loop-side and handed to the worker, which must never touch the
+            # repository. Ordering vs the GEX calc is free: it keys off spot only.
             oi_shift = await self._load_oi_shift(chain.spot_price)
-            # Compute on a worker thread — SAME reason run_stream does (2026-06-09
-            # incident, see _run_pipeline_blocking). This POLLING path did not have
-            # the offload until 2026-07-27 (6fc42e9): on the CBOE path
-            # _calculate_from_chain carries the full-chain greeks AND
-            # _compute_dealer_flow's 300-point profile grid, measured at 2.5-4.8 min
-            # per run on ES — far past the NATS write deadline, so the server cut
-            # the feed every ~20 min, and each reconnect wiped SVI's warmup
-            # (main.py reset_market_runtime_state). GC never hit it:
-            # _compute_dealer_flow is CBOE-only and GC streams.
-            #
-            # The offload is necessary and not sufficient. Measured 2026-08-13, a
-            # poll still degrades the loop about 30x while it runs (an unrelated
-            # scheduled job fired 1.19s late against a normal 0.04s) because the
-            # worker's dominant cost held the GIL. That is what #68's vectorisation
-            # addresses; this comment is not the place to claim it is closed.
+            # Compute on a worker thread, for the 2026-06-09 slow-consumer reason
+            # run_stream states (D86, `6fc42e9`). Necessary but NOT sufficient:
+            # the worker holds the GIL, so a poll still degrades the loop 30x (D232).
             (
                 snapshot,
                 hedging,
@@ -227,10 +203,9 @@ class OptionsEngine:
             self._latest_snapshot = snapshot
             self._latest_hedging_pressure = hedging
 
-            # Loop-side, for the reason run_stream states: _safe_alert schedules on
-            # the running loop the worker thread does not have. Until #68 this path
-            # dropped both values, so the ONE product slow enough to need
-            # options.pipeline_duration_ms was the only one never emitting it.
+            # Loop-side, for the reason run_stream states: _safe_alert schedules
+            # on the running loop the worker thread does not have. Until #68 the
+            # one product slow enough to need this metric never emitted it.
             if self.monitoring:
                 self.monitoring.report_pipeline_duration_ms(total_ms, breakdown=breakdown)
 
@@ -291,9 +266,8 @@ class OptionsEngine:
             self._push_oi(persist_quotes)
 
             # UOA snapshot hook: the trade-fed detector is streaming-only, so a
-            # snapshot provider derives volume-spike-only UOA here. Shares the
-            # ADVFetcher instance. No provider wires an adapter today (the OIC
-            # path that did was removed), so this stays None outside tests.
+            # snapshot provider derives volume-spike-only UOA here. No provider
+            # wires an adapter today (OIC was removed), so this is None in prod.
             if self.uoa_adapter and self.event_bus:
                 try:
                     for event in self.uoa_adapter.process_snapshot(chain):
@@ -440,10 +414,9 @@ class OptionsEngine:
             calculator = GreeksCalculator(spot_price=spot)
             quotes = [calculator.enrich_quote(q) for q in quotes]
 
-        # Stash the enriched per-symbol delta map of the quotes just processed so
-        # run()/run_stream() can push the FULL "all" chain's deltas to the UOA
-        # detector. Overwritten by every call (incl. bucket subsets); callers must
-        # read it before _compute_buckets runs.
+        # Stash the enriched per-symbol delta map so run()/run_stream() can push
+        # the FULL "all" chain's deltas to the UOA detector. Overwritten by every
+        # call including bucket subsets, so read it before _compute_buckets runs.
         self._last_calc_deltas = {
             q.symbol: q.delta for q in quotes if q.delta is not None
         }
@@ -582,10 +555,9 @@ class OptionsEngine:
         # directional value.
         pc_ratio = total_put_volume / total_call_volume if total_call_volume > 0 else 1.0
 
-        # Zero gamma: re-evaluate the weighted book's net GEX across hypothetical spot
-        # levels and return the crossing nearest spot. None when the book is one-sided
-        # in the grid (incomplete coverage should not imply a valid level). Gated so it
-        # runs only for the views that consume it (all + 0dte).
+        # Zero gamma: re-evaluate net GEX across hypothetical spot levels and
+        # return the crossing nearest spot. None when the book is one-sided in
+        # the grid. Gated so it runs only for the views that consume it.
         zero_gamma = (
             self._zero_gamma_profile(weighted_records, spot, multiplier)
             if compute_zero_gamma
@@ -614,11 +586,9 @@ class OptionsEngine:
             "provider": chain.provider,
         }
 
-        # WP7c dealer-flow enrichment (CBOE analytics path only, §5.7). Additive:
-        # keys are inserted ONLY when enabled AND the profile is being computed (the
-        # same {all, 0dte} views that carry zero_gamma), so the GC/Rithmic snapshot
-        # dict is byte-identical (no keys added). None-on-no-crossing for zero_delta
-        # mirrors zero_gamma's sentinel.
+        # WP7c dealer-flow enrichment, CBOE path only. Additive: keys are
+        # inserted ONLY when enabled and the profile is computed, so the
+        # GC/Rithmic snapshot dict is byte-identical.
         if self._dealer_flow_enabled and compute_zero_gamma:
             dealer_flow = self._compute_dealer_flow(weighted_records, spot, ref_now)
             if dealer_flow is not None:
@@ -665,27 +635,16 @@ class OptionsEngine:
     ) -> float | None:
         """Zero-gamma flip via the gflows profile method.
 
-        Re-evaluates the book's aggregate net GEX at hypothetical spot levels (each
-        contract's gamma recomputed at the level), then returns the price where the
-        aggregate dealer gamma flips sign — the crossing NEAREST current spot. Returns
-        None when the book is one-sided across the whole grid (no crossing).
+        Re-evaluates the book's aggregate net GEX at hypothetical spot levels and
+        returns the sign crossing nearest spot, or None when the book is one-sided
+        across the whole grid.
 
-        Perf: the grid is levels x contribs, and on the CBOE arm that is 300 LEVELS
-        over ~4,900 contributing strikes, not the "~300 quotes x 201 levels" this
-        note used to claim. Per-element it was 1.47M scalar ``scipy.stats.norm.pdf``
-        calls at ~100us each, measured at 156s of a 447s ES poll by the pipeline's
-        own ``options.pipeline_timing`` log, holding the GIL throughout and starving
-        the NATS reader. It is now a single broadcast over the whole grid, the same
-        shape ``dealer_flow.calc_dp_cdf_pdf`` uses: measured at 175.6ms for 300 x
-        4,908. The cost guard is ``test_cboe_scale_profile_is_not_quadratic_python``;
-        the arithmetic is held to the old scalar form by
-        ``test_profile_matches_scalar_reference``.
-
-        The broadcast allocates where the scalar loop did not: about 81 MiB of
-        transient (levels x contribs) float64 at that same ES scale, freed on
-        return. That is the deliberate trade and it is small against a container,
-        but it is the reason not to widen the grid casually, since the arrays scale
-        with the product of both dimensions.
+        The grid is levels x contribs, 300 x ~4,900 on the CBOE arm, computed as a
+        single numpy broadcast. Do not widen either dimension casually: the
+        transient allocation scales with their product. Measurements, the 837x and
+        the memory trade are in tasks/todo.md under #68 step 2 (D232, D233);
+        test_profile_matches_scalar_reference holds the arithmetic to the old
+        scalar form and test_cboe_scale_profile_is_not_quadratic_python the cost.
         """
         from .greeks import GreeksCalculator
 
@@ -710,14 +669,9 @@ class OptionsEngine:
         step = (hi - lo) / (n - 1)
         levels = [lo + step * i for i in range(n)]
 
-        # b76_gamma -> strike_gex transcribed term for term onto the (n, m) grid, so
-        # the per-element value is unchanged rather than merely close: Black-76 gamma
-        # has no rate term and dividend_yield is 0, which makes its discount factor
-        # exactly 1.0, and strike_gex is gamma * weight * multiplier * level**2 * 0.01
-        # with the put sign applied last. norm.pdf is CALLED, not reimplemented, so d1
-        # maps to the identical density. The one thing that does change is summation
-        # order (numpy sums pairwise, Python summed left to right), which moves each
-        # level's total in the last bits and the interpolated crossing with it.
+        # Transcribed term for term onto the (n, m) grid, so each element is
+        # unchanged rather than close, and norm.pdf is CALLED not reimplemented.
+        # Summation order does change: numpy sums pairwise, so the last bits move.
         m = len(contribs)
         strikes = np.fromiter((c[0] for c in contribs), dtype=float, count=m)
         times = np.fromiter((c[1] for c in contribs), dtype=float, count=m)
@@ -873,12 +827,9 @@ class OptionsEngine:
         else:
             regime = "MOMENTUM"
 
-        # 1. Regime-conditioned wall gravity.
-        # MEAN_REVERSION (long gamma): walls are magnets — in-band tilt toward the
-        # nearer wall via (call_dist-put_dist)/total_dist; beyond either wall the
-        # magnet is broken (0.0). MOMENTUM (short gamma): a cleared wall is a
-        # continuation signal — spot above the call wall is +1, below the put wall
-        # is -1, between walls is 0.
+        # 1. Regime-conditioned wall gravity. MEAN_REVERSION (long gamma): walls
+        # are magnets, in-band tilt toward the nearer, 0.0 beyond either.
+        # MOMENTUM (short gamma): a cleared wall is +1 above, -1 below, else 0.
         if call_wall > 0 and put_wall > 0 and spot > 0:
             if regime == "MEAN_REVERSION":
                 if put_wall <= spot <= call_wall:
@@ -978,10 +929,9 @@ class OptionsEngine:
             "narrative": narrative,
         }
 
-        # WP7c: carry the additive dealer-flow outputs through to the hedging
-        # payload ONLY when the snapshot produced them (CBOE analytics path). The
-        # GC/Rithmic snapshot never carries these keys, so its hedging dict is
-        # byte-identical.
+        # WP7c: carry the additive dealer-flow outputs through ONLY when the
+        # snapshot produced them. The GC/Rithmic snapshot never carries these
+        # keys, so its hedging dict stays byte-identical.
         if "net_vanna" in snapshot:
             hedging["zero_delta"] = snapshot.get("zero_delta")
             hedging["net_vanna"] = snapshot["net_vanna"]
@@ -1046,26 +996,18 @@ class OptionsEngine:
     ) -> dict:
         """Compute per-expiry-filter GEX/hedging views over the chain.
 
-        Builds five OVERLAPPING views (not a partition): 0dte (DTE==0), 1dte
-        (DTE==1), weekly (weekly-product quotes), monthly (the monthly OG chain),
-        and all (every quote). Each non-empty bucket runs the existing stateless
-        ``_calculate_from_chain`` + ``_compute_hedging_pressure`` on its quote subset
-        and is stored as ``{"snapshot": ..., "hedging": ..., "quote_count": n}``.
-        An empty bucket is omitted entirely — the absent ``0dte`` key is the
-        no-0DTE-expiration-today signal consumers rely on.
+        Builds five OVERLAPPING views, not a partition: 0dte, 1dte, weekly,
+        monthly and all. An empty bucket is OMITTED, and the absent ``0dte`` key
+        is the no-0DTE-expiration-today signal consumers rely on.
 
-        ``pre_enriched`` (set on the live run path) reuses the top-level run's
-        single greeks pass instead of re-enriching each subset. Only the
-        zero-gamma-consuming buckets compute the flip profile.
-
-        ``all_snapshot`` is the caller's own full-chain result. The ``all``
-        predicate admits every quote, so with pre-enriched quotes that view IS the
-        top-level pass, recomputed -- including the zero-gamma profile, which was
-        about 156s of the 290s of bucket time measured on an ES poll. Passing it in
-        skips the second run. Its ``hedging`` is still computed here, and still
-        WITHOUT ``oi_shift``, exactly as before: the top-level call passes the shift
-        and the bucket view deliberately does not, and hedging is single-digit ms.
-        Callers with no top-level result omit it and get the original five passes.
+        Args:
+            pre_enriched: quotes from the caller's single greeks pass, reused
+                instead of re-enriching each subset.
+            all_snapshot: the caller's own full-chain result. The ``all``
+                predicate admits every quote, so with pre-enriched quotes that
+                view IS the top-level pass and passing it in skips a second
+                zero-gamma profile. Its ``hedging`` is still computed here and
+                still WITHOUT ``oi_shift``. Omit it and the original five run.
         """
         predicates = {
             "0dte": lambda q: self._bucket_dte(q.expiration, now) == 0,
@@ -1163,28 +1105,18 @@ class OptionsEngine:
         return seeded
 
     async def hydrate_latest(self, row: dict | None, now: datetime | None = None) -> bool:
-        """Restore ``_latest_hedging_pressure`` from a persisted row (T20).
+        """Restore ``_latest_hedging_pressure`` from a persisted row (T20, D237).
 
-        ``row`` is a ``public.hedging_pressure`` row as SQLAlchemy returns it. The
-        engine does not read it itself: that table is written by ``BatchWriter``
-        off the event bus from ``main.py``, and ``OptionsRepository`` speaks only
-        the ``booksmart_data`` schema, so the read stays where the write already
-        lives and the engine takes the result.
+        The engine does not read the row itself: that table is written by
+        ``BatchWriter`` off the event bus and ``OptionsRepository`` speaks only
+        ``booksmart_data``, so the read stays where the write already lives.
 
-        Three things this deliberately does NOT do.
-
-        * **It never touches ``_latest_snapshot``.** ``gex_ladder`` is persisted
-          nowhere, so a rebuilt snapshot would be a fiction; snapshot and hedging
-          are assigned together from one pipeline run and consumers rely on them
-          describing the same spot (``mech_dimensions.py:789-790``); and
-          ``_wall_geometry_measured`` PASSES on an absent snapshot while FAILING
-          on a present one with a bad ``spot_price``, so that arm can only lose.
-        * **It never overwrites a live value.** If the pipeline has already run,
-          its value is current and this one is not.
-        * **It never lets a restored read pass as live.** The payload carries its
-          own ``timestamp`` and ``source``, because the freshness block inherits
-          from the options snapshot and would otherwise grade an absent snapshot
-          as ``live`` (``context_engine.py:696-701``).
+        Three things it deliberately does NOT do. It never touches
+        ``_latest_snapshot``: ``gex_ladder`` is persisted nowhere, consumers rely
+        on the pair describing one spot, and ``_wall_geometry_measured`` PASSES on
+        an absent snapshot while FAILING on a present one with a bad spot. It
+        never overwrites a live value. And it never lets a restored read pass as
+        live, which is why the payload carries its own ``timestamp`` and ``source``.
 
         Returns True when the value was restored.
         """
@@ -1209,10 +1141,9 @@ class OptionsEngine:
             logger.info("options.hydrate_skipped: row stale row_ts=%s", row_ts.isoformat())
             return False
 
-        # ``Numeric`` columns come back as ``Decimal``, and every downstream guard
-        # tests ``isinstance(x, (int, float))``, which ``Decimal`` fails. Coercing
-        # here is what makes the restore reach the classifier instead of moving it
-        # onto a different DEFER.
+        # ``Numeric`` columns come back as ``Decimal``, which every downstream
+        # ``isinstance(x, (int, float))`` guard fails. Coercing here is what makes
+        # the restore reach the classifier instead of moving it onto another DEFER.
         payload = {
             key: float(value) if isinstance(value, Decimal) else value
             for key, value in row.items()
@@ -1272,10 +1203,9 @@ class OptionsEngine:
         ``insert_snapshot_with_strikes`` persist with ``snapshot_data`` +
         ``persist_quotes``.
         """
-        # Per-stage wall-time split (2026-06-09 slow-consumer incident:
-        # quantify compute vs insert). gex_ms covers ALL of
-        # _calculate_from_chain (GEX + walls + zero-gamma + P/C), not just the
-        # GEX ladder; hedging/buckets/insert are measured separately below.
+        # Per-stage wall-time split (2026-06-09 slow-consumer incident). gex_ms
+        # covers ALL of _calculate_from_chain, not just the GEX ladder;
+        # hedging/buckets/insert are measured separately below.
         pipeline_t0 = time.perf_counter()
         snapshot = self._calculate_from_chain(chain, now)
         # Capture the FULL "all" chain's delta map BEFORE _compute_buckets
@@ -1288,13 +1218,9 @@ class OptionsEngine:
         stage_t0 = time.perf_counter()
         hedging = self._compute_hedging_pressure(snapshot, oi_shift)
         hedging_ms = (time.perf_counter() - stage_t0) * 1000.0
-        # Expiry-filter buckets reuse the already-enriched quotes (single greeks
-        # pass); computed AFTER the top-level "all" snapshot/hedging so those stay
-        # byte-identical; never fed back. The "all" view IS that top-level snapshot
-        # over the identical quote set, so it is handed in rather than recomputed.
-        # Consequence: the last bucket to run _calculate_from_chain is now "monthly",
-        # so the capture-before-buckets rule above is load-bearing rather than
-        # incidentally satisfied by "all" running last.
+        # Buckets reuse the already-enriched quotes and run AFTER the top-level
+        # "all" snapshot, never fed back. Consequence: "monthly" is now the last
+        # to call _calculate_from_chain, so capture-before-buckets is load-bearing.
         stage_t0 = time.perf_counter()
         buckets = self._compute_buckets(
             self._enriched_chain(chain, persist_quotes),
@@ -1305,10 +1231,9 @@ class OptionsEngine:
         buckets_ms = (time.perf_counter() - stage_t0) * 1000.0
         hedging["buckets"] = buckets
 
-        # The persist payload is assembled here (worker thread), but the async
-        # repository commit runs loop-side in run_stream after this returns — the
-        # worker must never touch the async repository. ``live`` spot_source is a
-        # given: run_stream gates the whole pipeline on it upstream.
+        # The persist payload is assembled here on the worker thread; the async
+        # repository commit runs loop-side in run_stream after this returns,
+        # because the worker must never touch the async repository.
         snapshot_data = self._build_snapshot_data(
             chain.provider, snapshot, buckets, now, "live"
         )
@@ -1361,9 +1286,8 @@ class OptionsEngine:
             # ── Full pipeline (GEX + hedging + store) ────────────────────
             if self._pipeline_due(now):
                 # Snapshot the inputs before handing off: OptionQuote is frozen
-                # and the feed builds a fresh quotes list per stream message,
-                # so a shallow copy is enough insurance against mutation while
-                # the worker thread reads them.
+                # and the feed builds a fresh quotes list per stream message, so
+                # a shallow copy is enough insurance while the worker reads them.
                 pipeline_chain = OptionsChainSnapshot(
                     underlying=chain.underlying,
                     spot_price=chain.spot_price,
@@ -1375,11 +1299,9 @@ class OptionsEngine:
                 # handed to the worker — the worker never touches the repository.
                 oi_shift = await self._load_oi_shift(pipeline_chain.spot_price)
                 try:
-                    # Compute + store run on a worker thread so the 30-min run
-                    # never blocks the event loop (2026-06-09 incident: a 20s+
-                    # loop stall starved the NATS read path and the server cut
-                    # the feed at its 10s write deadline). Inline await: stream
-                    # consumption pauses here, so runs stay self-serialized.
+                    # Compute and store on a worker thread so the 30-min run
+                    # never blocks the loop (2026-06-09 incident). Inline await:
+                    # stream consumption pauses, so runs stay self-serialized.
                     (
                         snapshot,
                         hedging,
@@ -1418,8 +1340,7 @@ class OptionsEngine:
 
                 # Loop-side: feed the run duration to monitoring so a slow run
                 # fires the WARNING and populates options.pipeline_duration_ms.
-                # Must happen here (not in the worker) — _safe_alert schedules on
-                # the running loop the worker thread does not have.
+                # _safe_alert schedules on a loop the worker thread lacks.
                 if self.monitoring:
                     self.monitoring.report_pipeline_duration_ms(total_ms, breakdown=breakdown)
 
