@@ -1,22 +1,17 @@
 """Load the MT5 journal export into Postgres.
 
-Run from the HOST, not a container: ``scripts/`` is not copied into the image,
-and the export lives in the MetaTrader terminal's own data folder on Windows.
+Run from the HOST: ``scripts/`` is not in the image, and the export lives in
+the MetaTrader terminal's own data folder on Windows.
 
     JOURNAL_ACCOUNT=3120445 JOURNAL_SERVER_TIMEZONE=Europe/Athens \\
     JOURNAL_EXPORT_PATH="$APPDATA/MetaQuotes/Terminal/<id>/MQL5/Files/booksmart_journal_deals.csv" \\
     PYTHONPATH=src python scripts/ingest_journal.py
 
-Or ``--file path/to/export.csv``. Re-running is safe: the MT5 deal ticket is
-stable, so an overlapping export updates its rows rather than duplicating them.
-
-The first run against a new broker usually stops on the timezone check and
-prints the export's own offset; guessing the zone instead of matching it is
-what silently files every trade into the wrong session.
-
-``--rebuild`` reads no file and recomputes every stored deal's UTC timestamp
-from the broker clock kept on the row, since the EA exports only a trailing
-window and the deals that would prove a zone wrong may already be gone from it.
+Or ``--file path/to/export.csv``; a re-run is safe since the MT5 deal ticket is
+stable. A new broker's first run usually stops on the timezone check, since
+guessing the zone files trades into the wrong session. ``--rebuild`` recomputes
+stored deals' UTC timestamps from the broker clock, since the EA's trailing
+export may drop the deals that would prove it wrong.
 """
 
 from __future__ import annotations
