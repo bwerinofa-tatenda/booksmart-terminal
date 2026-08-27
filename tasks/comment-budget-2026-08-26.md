@@ -6,7 +6,8 @@ committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `ai/specialists/fusion.py`, `config.py`, `websocket/server.py`,
 `tests/ai/test_fusion_flow_collapse.py`, `heatmap/sampler.py`,
 `websocket/history_api.py`, `feeds/nats_feed.py`, `signals/repository.py`,
-`signals/emission.py` and `signals/construction.py` are finished,
+`signals/emission.py`, `signals/construction.py` and `ai/mech_directive.py`
+are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -552,21 +553,36 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   position, and the 469 non-docstring string constants are identical as a
   multiset.
 
-**NEXT** `ai/mech_directive.py`: **80 lines over across 10 regions in 1,163
-lines**, the inverse shape of `construction.py` - few regions, each large. The
-heavy ones are blocks at 18, 18, 16 and 15 lines plus a 27-line module docstring;
-re-derive the list before starting, since the other session is committing to the
-same tree.
+- `ac69a903` `ai/mech_directive.py`: **10 regions and 80 lines over go to zero**,
+  1,163 lines to 1,083. The inverse shape of `construction.py`, few regions each
+  large, and every one resolved onto an existing record: the two M3 blocks are
+  notes 1, 2 and 4 of the M3 entry at `docs/work-inventory.md:1710-1734` written
+  out verbatim, the F1 guard block is **D258** (which already carries the three
+  rejected fix shapes and the both-halves-load-bearing paragraph), the R5 tie is
+  `R5_TIE_RESOLUTION` in `tasks/mech-directive-build-sheet.md:130`, and R6 and R8
+  are **F2/D326** and **F7/D332** of `tasks/fix-plan-2026-08-20.md`.
+  🧾 **One argument had no record and was MOVED.** `_select_regime`'s continuation
+  branch tests price NON-OPPOSITION while F7 requires AGREEMENT, so the two rules
+  answer the same question in opposite directions and a later reader meets one of
+  them as a bug. F2's section now records why - both are written so an ABSENT
+  label leaves the pre-existing behaviour standing, and the two pre-existing
+  behaviours are opposite - and states the rule it reduces to: an absent trend
+  label must never be the reason a call is made or a veto is dropped.
+  ⚠️ **The F-number namespace is PER PLAN FILE and it collides, which is the same
+  defect as D431's duplicate `Dnnn` one level down.** `F1` is the stop volatility
+  floor in `fix-plan-2026-08-20.md` and the flow-leg abstention in
+  `standaside-fix-plan-2026-08-17.md`; `F2` is price-gets-a-vote in one and the
+  continuation door in the other. **Both files touch this module**, so a bare
+  F-number is not a citation here and every collapsed comment names its file.
+  📊 **Gates: ruff `--no-cache` clean, `comment_budget` 0 regions, 741 passed on
+  `-k "mech or directive or evidence or digest"`, `vale_changed` 0 on changed
+  lines across 6 files.** Token identity 4,414 tokens with 1 differing STRING at
+  the module docstring position, 401 non-docstring string constants identical,
+  and the citation multiset only GAINS (D258, D326 twice, D332).
 
-🔑 **Its record is the mech sprint decision log, `docs/mech-sprint-decision-log.md`
-(D1 to D32), and the memory `mech-directive-inputs-are-llm-output.md` names the
-one fact a reader most needs: R1 to R8 are predicates over LLM-fed `_fstate`, so
-the module is not the pure-mechanical path its name suggests.** Check that fact
-survives the collapse rather than being cut as prose. ⚠️ `docs/` is gitignored, so
-if anything has to be MOVED there it needs a `!docs/...` line in `.gitignore` in
-the same commit; prefer a `tasks/` sheet if one owns the surface.
-
-**Then:** `options/engine.py` 77/27. ⚠️ `episodes/runner.py` 116/21 and
+**NEXT** `options/engine.py`: **77 lines over across 27 regions**. Re-derive the
+list before starting, since the other session is committing to the same tree.
+⚠️ `episodes/runner.py` 116/21 and
 `tests/episodes/test_episode_runner.py` 91/17 stay LATE: that is the other
 session's ground.
 
