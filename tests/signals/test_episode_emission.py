@@ -148,7 +148,11 @@ async def test_an_armed_event_is_persisted_as_a_signal(bd_session):
     bus = EventBus()
     EpisodeEmissionService(max_per_session=3).subscribe(bus)
 
-    await bus.publish(_armed_event())
+    # Built outside the capture: the fixture drives a real ledger, whose own
+    # `episodes.` lines would otherwise land in the list under test.
+    event = _armed_event()
+    with capture_logs() as logs:
+        await bus.publish(event)
 
     stored = await get_signal_by_code("EP250826NY1", instrument="GCZ6")
     assert stored is not None
@@ -158,6 +162,10 @@ async def test_an_armed_event_is_persisted_as_a_signal(bd_session):
     assert payload["level_price"] == 3408.0
     # The ledger's own line, carried through the bus rather than rebuilt here.
     assert payload["bias_reasoning"].startswith("long case 0.60, up from 0.50")
+    # No delivery target is a quiet configuration, not a failing one.
+    assert [e["event"] for e in logs if e["event"].startswith("episodes.")] == [
+        "episodes.emission_saved"
+    ]
 
 
 async def test_the_budget_stops_the_fourth_of_a_killzone_reaching_the_store(
