@@ -6,7 +6,8 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, step 3.5 closed on both halves and mutated, step 3.6 open.
+- **LAST UPDATED:** 2026-08-27, step 3.6 closed on both halves and mutated, and it found a real
+  rendering defect. Step 3.7 open on its forced-re-derive arm; 3.7's live arm stays handed back.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -70,23 +71,27 @@
   - `d3c8d17d` **step 3.5 GREEN.** The page adopts the canvas the engine made, drains for the active
     product on a rAF loop, and disposes on unmount. Full suite 156 files and 1,695 tests. Seven
     mutants, all killed, and every one of the five arms is killed by a mutant that kills it alone.
-  - step 3.5's step-log entry, with its seven mutants. This commit.
-- **NEXT:** step 3.6, the Playwright gate, red first.
-  `frontend/scripts/headless-heatmap.mjs` plus the npm script `"headless:heatmap": "node
-  scripts/headless-heatmap.mjs"`, following the `headless-p3.mjs` / `headless:p3` convention. It
-  loads the dev route, feeds a recorded fixture stream, and asserts a non-blank canvas, zero
-  `getError()` results, and that an injected 5-column gap produces the expected scar. 🔑 **Feed at
-  least 2,401 columns**, so the scar assertion runs after the ring has wrapped rather than on a
-  fresh engine where D17's initial fill is intact. Read `docs/heatmap-poc-plan.md:3008-3020` first.
-  ⚠️ **The gate cannot get columns the way the browser does.** Every `headless-*.mjs` here runs the
-  dev server with `VITE_USE_MOCK=true`, and that branch of `DataSourceProvider` builds a
-  `MockDataSource` which wires no `onHeatFrame`, so `heatMailboxes` is never filled. 3.6 has to
-  inject frames itself. The house pattern for that is the `window.__overlayProbe` dev hook at
-  `frontend/src/features/chart/useOverlayData.ts:715-741`, which is guarded by `import.meta.env.DEV`
-  and deleted on teardown; the hook 3.6 needs is one that hands `heatMailboxes.accept` to the page
-  context, and it is 3.6's to add with its own arm.
-  Verify: `npm run typecheck`, `npx vitest run`, `npm run check:no-legacy-client`.
-  ⚠️ **Never `npm run build` on this tree**, at 3.6 or at any later step: `frontend/dist` is
+  - `8a2460a3` step 3.5's step-log entry, with its seven mutants. Pushed.
+  - `b0ab902f` **step 3.6 RED.** Five arms over `dirtyRange` and two over the dev probe, with
+    `dirtyRange.ts` landing as an S7 stub that returns today's behaviour, which is the defect. All
+    seven fail on their own assertions.
+  - `389f5690` **step 3.6 GREEN, and it fixed a real rendering defect.** `dirtyRange` covers every
+    slot since the previous column, so `uploadRange`'s hole treatment is actually asked for;
+    `frontend/scripts/headless-heatmap.mjs` and `npm run headless:heatmap` read the scar back off
+    the GPU. Full frontend suite 157 files and 1,702 tests, typecheck rc=0, eslint rc=0, gate rc=0.
+    Ten mutants, seven vitest and three gate, all killed, every prediction exact.
+  - step 3.6's step-log entry, with its ten mutants. This commit.
+- **NEXT:** step 3.7, and only its **forced-re-derive arm**, which is mine and needs nothing handed
+  over. Read `docs/heatmap-poc-plan.md:3022-3061` first. Inject a `base_tick` jump large enough to
+  trip `needsReDerive` (600 rows clears D17's 512-row margin), so the arrival re-derives the whole
+  19.7 MB texture rather than one column, and measure THAT frame rather than a steady-state one.
+  `frontend/scripts/headless-heatmap.mjs` already boots the route, feeds a stream, and reads the
+  buffer back, so the arm is a second scenario in that file or a sibling beside it; the frame clock
+  is already on the page, so the measurement is `performance.now()` either side of the `ingest` that
+  carries the jump.
+  Verify: `npm run headless:heatmap` still passes, `npm run typecheck`, `npx vitest run`,
+  `npm run check:no-legacy-client`.
+  ⚠️ **Never `npm run build` on this tree**, at 3.7 or at any later step: `frontend/dist` is
   bind-mounted into the live caddy container on the public TLS edge and vite's default `outDir` is
   that mount, so a verification build publishes an unfinished dev route to the public edge. ⚠️ And
   `npx tsc --noEmit` is not a typecheck here: it compiles zero files and passes on any tree at all
@@ -113,6 +118,23 @@
     state update per column would re-render the shell twenty times a second, which is the exact
     coupling `heatMailboxes` exists to break, so putting the readout on React state would undo the
     reason the mailbox is there.
+  - **The dirty range is its own module, `engine/dirtyRange.ts`, and not a line inside `ingest`.**
+    `getContext('webgl2')` returns `null` under vitest (D436), so anything living in the engine is
+    unreachable to the suite that has to pin it. The decision is arithmetic; the module boundary is
+    what lets it be tested at all, and it is the same split as `mapColumnIntoScratch`,
+    `needsReDerive` and `uploadRange`.
+  - **The range is clamped at both ends.** Below `oldestDrawable` a long gap would rewrite each
+    texture column several times over in one pass; above `arriving` the range inverts, and
+    `uploadRange` walks an inverted range by drawing nothing at all, which is a silent no-op rather
+    than an error.
+  - **The gate injects its stream through a DEV-only `window.__heatProbe`, one frame at a time.**
+    Under `VITE_USE_MOCK` no heat callback is wired, so nothing arrives however long the gate waits;
+    and `HEAT_MAILBOX_CAPACITY` is 4, so a bulk push would deliver the last four columns of 2,405.
+    The hook is guarded by `import.meta.env.DEV` and deleted on unmount, following
+    `window.__overlayProbe`.
+  - **The gate runs at 2560 by 1440.** The ring is 2,400 columns wide, so at 1440 several columns
+    share a pixel and a 5-column gap lands on two or three; wider than the ring, every column gets a
+    pixel of its own and the scar assertion reads what it says it reads.
 - **OPEN:**
   - **Step 3.7's live arm is not mine and no instruction can make it mine.** It needs Caddy's
     internal CA trusted on this host and then the WebSocket passphrase typed into a browser field.
@@ -547,3 +569,100 @@ no `onHeatFrame`, so `heatMailboxes` stays empty however long the gate waits. Th
 feeds has to be injected into the page, and the house pattern for that is the `window.__overlayProbe`
 dev hook in `useOverlayData.ts`, guarded by `import.meta.env.DEV` and deleted on teardown. It is not
 built here, because 3.6 is what defines the shape it needs.
+
+### Step 3.6: the gate, and the defect it found
+
+`frontend/scripts/headless-heatmap.mjs`, run as `npm run headless:heatmap`, boots the dev route on a
+real GPU, feeds 2,405 frames covering 2,410 grid slots with five omitted at slot 1,200, and reads one
+row of the drawing buffer back with `gl.readPixels`. Eight assertions: the ring wrapped, the probe
+answered, `getError()` is zero on both reads, the row is a book and not a blank field, the gap maps
+onto at least one pixel, every pixel over the gap is the scar colour, no pixel away from it is, and
+no delivered column drew as ground.
+
+🔴 **The step was written to assert a scar and found that the scar was not happening, which is a
+rendering defect and not a missing test.** `ingest` uploaded the arriving slot alone,
+`this.upload(rebuild ? this.oldestDrawable() : absIdx, absIdx)`, so a slot the sampler never
+delivered was never walked by `uploadRange` and its treatment never reached the metadata texture.
+`uploadRange` already knew how to paint a hole; nothing ever asked it to. **The consequence is worse
+than an absent scar, and it inverts across a ring wrap.** Before the ring has wrapped the skipped
+slots hold zeros, which the shader draws as GROUND, so a dropped column reads as a book with no
+liquidity in it. After it has wrapped they hold the column from two minutes ago, which draws as
+liquidity that is not there. `ring.ts` closed exactly this on the CPU side at step 3.2 with a
+per-slot generation; the texture has no generation, so the arrival has to repaint its own gap.
+
+🔑 **`dirtyRange.ts` is a module of its own because the suite cannot reach the engine.** D436 narrowed
+the canvas stub to `'2d'`, so `getContext('webgl2')` answers `null` under vitest exactly as a real
+headless browser does, and every GPU path is therefore unreachable to it. A fix written inside
+`ingest` would have been pinned by nothing but the gate, which costs a browser and a minute per run.
+The arithmetic came out; the engine keeps the call. Same split as `mapColumnIntoScratch`,
+`needsReDerive` and `uploadRange` before it.
+
+📌 **The S7 stub is today's behaviour rather than a wrong answer invented for the occasion**, so the
+red state IS the defect. `b0ab902f` carries `first: arrival.rebuild ? arrival.oldestDrawable :
+arrival.arriving`, which is the line the engine had, and the five range arms fail against it. That is
+step 3.0's precedent used a third time, and it buys something the usual stub does not: nothing else
+regresses while the red state stands, which matters on a tree three sessions share.
+
+📌 **The probe is registered in the RED commit and the gate is written in the GREEN one**, which is
+step 3.5's rule applied to a two-file step. What the route arms assert is absent gets stubbed; what
+no arm asserts is present goes in red-side. So arms 6 and 7 fail because the probe hands back the
+wrong thing, never because `window.__heatProbe` is undefined, and an absent instrument cannot produce
+the same failure text as a wrong picture.
+
+Four facts the harness turns on, none of them obvious from the step text:
+
+- **`HEAT_MAILBOX_CAPACITY` is 4**, so the probe applies one frame at a time. A bulk push delivers
+  the last four columns of 2,405 and the ring never wraps. G2 is that mutation.
+- **Playwright's `evaluate` cannot carry an `ArrayBuffer` across the CDP boundary.** The gate base64
+  encodes in Node and decodes in the page, which keeps the encoder out of `src/`.
+- **The context has no `preserveDrawingBuffer`**, so `debugSample()` calls `draw()` and `readPixels()`
+  inside one synchronous call. Reading after the frame returns gives a cleared buffer.
+- **The gate mirrors the shader's own column mapping** rather than assuming a pixels-per-column ratio,
+  because the shell chrome decides the canvas width: `colAt(i) = floor(((i + 0.5) / width) * shown)`,
+  newest at the right edge.
+
+Seven vitest mutants against `b0ab902f` and `389f5690`, all killed, every prediction exact:
+
+| mutant | predicted | arms that died | verdict |
+|---|---|---|---|
+| M1: the lower clamp at `oldestDrawable` dropped | range 3 | 3 | KILLED |
+| M2: the upper clamp at `arriving` dropped | range 5 | 5 | KILLED |
+| M3: a rebuild covering the arriving slot alone | range 4 | 4 | KILLED |
+| M4: the range starting AT the previous column, not after it | range 1 and 2 | 1, 2 | KILLED |
+| M5: the probe never installed | route 6 and 7 | 6, 7 | KILLED |
+| M6: the probe left behind on unmount | route 7 | 7 | KILLED |
+| M7: the probe feeding `'gc'` rather than the active product | route 6 | 6 | KILLED |
+
+Three more that only the gate can see, each costing a browser, all killed:
+
+| mutant | predicted | what the gate said | verdict |
+|---|---|---|---|
+| G1: `dirtyRange` back to the arriving slot alone, which is the defect | the scar assertion | `the 5-column gap is a scar (5px) - 1242:5,5,8 1243:5,5,8` | KILLED |
+| G2: the probe draining once per batch rather than per frame | the ring-wrapped premise | `readout said "heatmap · gc · 2214 columns"`, and 2,432 of 2,487 pixels away from the gap were scar | KILLED |
+| G3: the gate's own gap injection deleted, which is the plan's | the scar assertion | `the 5-column gap is a scar (5px) - 1242:23,148,174` | KILLED |
+
+🔑 **G1 is the whole argument for the step, because it shows the defect rather than the absence of a
+test.** The five gap pixels come back `5,5,8`, the ground colour, so the reverted engine draws a
+dropped column as a book with no liquidity in it. **G2 is the one vitest cannot reach**: two frames
+fit inside a mailbox that holds four, so the route arms pass under either drain and only 2,405 frames
+tell them apart. Its 2,214 reconciles exactly, first delivered around slot 196 against a last of
+2,409. **G3 is the mutation the plan's own verify line names**, and it fails in the opposite
+direction to G1: the gap pixels come back the book ramp, because with nothing dropped there is
+nothing to scar.
+
+⚠️ **The gate's two premise checks are load-bearing and were written before the assertions they
+guard.** A gap that maps onto no pixel satisfies `every` vacuously, which is the scar assertion
+passing on a canvas nobody looked at; and the wrap check is what puts the gap where the pixel
+arithmetic says it is. G2 killed on the premise rather than on the scar, which is the premise doing
+its job.
+
+📌 **The earlier sets were not re-run.** `dirtyRange.ts` is new and nothing under `engine/` gained
+public surface: `uploadRange`, `ring.ts`, `renderState.ts` and `mapColumnIntoScratch` are untouched,
+and the only changed engine line is the one `ingest` now delegates. The new-guard rule fires on a
+module a set reads gaining surface, and none did.
+
+**Verified:** red run 7 of 7 arms failing on their own assertions. Green run `npx vitest run
+src/features/heatmap` 99 passed across 14 files; the full frontend suite 157 files and 1,702 tests all
+passing; `npm run typecheck` rc=0; `npx eslint .` rc=0; `npm run check:no-legacy-client` clean;
+`npm run headless:heatmap` rc=0 with all eight assertions ok. `git diff --stat` after the mutation
+runs showed only the three intended files, so no mutant was left on the shared tree.
