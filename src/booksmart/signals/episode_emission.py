@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Awaitable, Callable
 
 import structlog
@@ -113,10 +113,18 @@ class EpisodeEmitter:
         self.instrument = instrument
         self.max_per_session = max_per_session
 
+    def _session_date(self, at: datetime) -> date:
+        """The source-tz date of the killzone OCCURRENCE holding ``at``.
+
+        Dated at the session's start, never at ``at``: UTC+2 rolls at 22:00Z,
+        which is one hour into SYDNEY and two hours before it ends.
+        """
+        return source_date_for(_SCHEDULER.session_start(at))
+
     def session_prefix(self, at: datetime) -> str:
         """The DDMMYY+session prefix every code of this killzone shares."""
         session = session_abbrev(_SCHEDULER.get_current_session(at))
-        return f"EP{source_date_for(at).strftime('%d%m%y')}{session}"
+        return f"EP{self._session_date(at).strftime('%d%m%y')}{session}"
 
     def build(
         self,
@@ -158,7 +166,7 @@ class EpisodeEmitter:
             at=decision.at,
             code="EP"
             + build_signal_code(
-                source_date_for(decision.at), session_abbrev(session), issued + 1
+                self._session_date(decision.at), session_abbrev(session), issued + 1
             ),
             level_price=fresh.level_price,
             conviction=decision.conviction,

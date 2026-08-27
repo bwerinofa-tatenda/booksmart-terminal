@@ -119,6 +119,11 @@ def recent_trading_dates(n: int, *, now: datetime | None = None) -> list[date]:
     return dates
 
 
+# The UTC hour each session in get_current_session's four-session model opens
+# on. Kept beside it so the two cannot drift apart.
+_SESSION_START_HOUR_UTC = {"SYDNEY": 21, "ASIA": 0, "LONDON": 7, "NEW_YORK": 13}
+
+
 class KillzoneScheduler:
     """Trading-session detection by UTC clock time."""
 
@@ -160,3 +165,22 @@ class KillzoneScheduler:
             return "LONDON"
         # 13:00:00–20:59:59 — New York / COMEX core.
         return "NEW_YORK"
+
+    def session_start(self, at: datetime) -> datetime:
+        """Return the UTC instant the session occurrence containing ``at`` began.
+
+        For anything that must name an occurrence rather than a moment: a
+        per-session sequence, a budget, a bucket key. The source-tz calendar
+        date taken at ``at`` itself splits SYDNEY in two at 22:00Z, since UTC+2
+        rolls there with two hours of that session still to run.
+
+        No session crosses midnight UTC, so the start always falls on ``at``'s
+        own UTC date.
+        """
+        moment = at.astimezone(timezone.utc)
+        return moment.replace(
+            hour=_SESSION_START_HOUR_UTC[self.get_current_session(moment)],
+            minute=0,
+            second=0,
+            microsecond=0,
+        )
