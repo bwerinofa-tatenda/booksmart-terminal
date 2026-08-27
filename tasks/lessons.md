@@ -6493,3 +6493,45 @@ reason. Red `78f6ee99`, green `5c443a23`, three mutants. Full record: **D430**.
 Related: [[feedback-tests-that-pin-the-defect]], [[feedback-no-claim-without-a-command]],
 [[surviving-mutant-may-be-a-harness-defect]], [[feedback-use-the-existing-instrument]],
 [[a-statistic-asserted-only-at-saturation]].
+
+## 2026-08-27 - A test that parses the DISK reads the other session's UNTRACKED files into your suite run
+
+**What happened.** Verifying a comment-only collapse in `ai/specialists/fusion.py`, the full suite
+died in collection on `ModuleNotFoundError: No module named 'booksmart.episodes.emission'`, and the
+re-run then reported `1 failed` on
+`tests/episodes/test_episode_runner.py::test_the_episode_layer_imports_no_delivery_path`. That test
+passed in isolation seconds later. A third run was clean at **7,017 passed**.
+
+**The cause, and both failures are the same race from opposite sides.** The other session was
+landing P7 work on this shared tree. It committed a red test at `c3ebb0bd` and wrote
+`src/booksmart/episodes/emission.py` moments after, so my collection ran in the gap and the module
+was genuinely absent. My next run caught the file present and carrying a delivery import, which is
+exactly what the guard forbids; by the time I re-ran the single test, the file was gone again.
+
+🔑 **The transferable half: `_parsed_package()` walks `src/booksmart/episodes/**/*.py` and
+`ast.parse`s each one FROM DISK at test time.** Its subject is not the import graph of what is
+loaded, it is the bytes on the filesystem at the instant it runs. So it reads files that are not in
+any commit, not in my staged change, and not in `git status` output scoped to my paths. Every
+instinct for isolating a failure on a shared tree - diff your change, check what you staged, look at
+`git log` - inspects the tracked world, and an untracked file is invisible to all of it.
+
+⚠️ **The near-miss is the second failure, not the first.** A collection error names a module and
+reads as environmental. A single named test failing inside an otherwise green suite reads as YOURS,
+and the honest response to it is to go looking in your own diff, which here would have been a search
+of a comment collapse for an import-graph change it cannot contain.
+
+🔑 **The rule: before treating a suite failure as yours, read the failing test's SCOPE against the
+files you touched.** One look at `_parsed_package` settles this in seconds, and it is cheaper than
+any bisect. Two tells that a test has this shape: it opens paths itself rather than importing, or it
+asserts over a directory glob. When one of those fails on a shared tree, re-run it alone before
+believing it, and check whether the subject directory is where the other session is working - the
+worst-file list for this cleanup had `episodes/runner.py` and `tests/episodes/test_episode_runner.py`
+in the top ten, which is how the collision was arranged in the first place.
+
+**And the ordinary reading of a count moved too.** The suite went 7,007 to 7,012 to 7,017 across
+three runs of the same working tree in half an hour, none of it mine. A baseline is a reading, not a
+constant: take it from `git log` at the moment you compare, never from the last number you wrote
+down.
+
+Related: [[two-sessions-one-working-tree]], [[booksmart-terminal-test-env]],
+[[feedback-no-claim-without-a-command]], [[surviving-mutant-may-be-a-harness-defect]].

@@ -2,12 +2,13 @@
 
 **STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
 committed and verified. Wave 2 is started: `mech_dimensions.py`,
-`monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py` and `main.py`
-are finished, each at zero over-budget regions in both halves, and the two gates
-that blocked them are fixed; the rest is not. The whole tree is at **6,692
-excess lines across 373 files**, re-derived after `main.py`. ⚠️ **The file count
-went UP by two while the line count fell by 197**, because the other session is
-committing to the same tree, so re-derive this pair rather than differencing it.
+`monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py`, `main.py` and
+`ai/specialists/fusion.py` are finished, each at zero over-budget regions in
+both halves, and the two gates that blocked them are fixed; the rest is not. The
+whole tree is at **6,548 excess lines across 372 files**, re-derived after
+`fusion.py`. ⚠️ **Re-derive this pair rather than differencing it**, because the
+other session is committing to the same tree: after `main.py` the file count
+went UP by two while the line count fell by 197.
 **LAST UPDATED** 2026-08-27
 **DONE**
 - `c7cdda21` measurement and this plan
@@ -215,6 +216,37 @@ committing to the same tree, so re-derive this pair rather than differencing it.
   `_compute_freshness_meta` "needs 20 closed buckets", which the memory
   `svi-warmup-gate-hardcoded-20` records as REFUTED, so the ledger entry states
   it as config-driven with a default of 20 rather than as a hardcode.
+- `5a6174d4` `ai/specialists/fusion.py` finished: **143 lines over across 12
+  regions to zero**, 209 out against 61 in, the file from 725 lines to 578.
+  Token stream identical at 2,017 tokens with exactly the 5 rewritten docstrings
+  differing, each verified to sit at a docstring position rather than counted;
+  ruff `--no-cache` clean, `comment_budget` clean, `vale_changed` 0 on changed
+  lines, full suite **7,017 passed / 27 skipped**.
+  🔑 **Rule 4's clause bound once and the survey in the previous NEXT called it
+  correctly: `DECISION-7 (P3)` resolves NOWHERE.** It is cited twice, in the live
+  bias path, for the EMERGING advisory lean, and every other `Decision 7` in the
+  tree is a different decision. **D435** is written in the same commit and closes
+  gate-2 finding **A5-2** as well, which had asked for exactly this row on the
+  grounds that a flag a decision deliberately put there can only be removed by
+  changing the decision first, and M1 removed one. The flag pair's production
+  state is MEASURED rather than read off the defaults: `docker inspect` matches
+  no `EMERGING` name in any of the three product containers.
+  ⚠️ **`council #N` does not resolve even in the raw council transcript, which
+  finishes the previous commit's finding.** `tasks/gpt-council-raw.txt` is
+  tracked and 22,409 lines long, and every `council #11` hit in it is an ECHO of
+  the code comment inside captured grep output, with no numbered-finding index
+  anywhere in the file. So the cite in the grid-default block was DROPPED rather
+  than collapsed onto; nothing collapsed onto it, because the statement it tagged
+  is a mechanical fact about `level_grid` threading that the code carries alone.
+  ⚠️ **The full suite failed once mid-pass and it was NOT this change**:
+  `test_the_episode_layer_imports_no_delivery_path` parses
+  `src/booksmart/episodes/**/*.py` **from disk at test time**, and the other
+  session created an untracked `episodes/emission.py` during the run and removed
+  it afterwards. The run before it died in collection on the same file, on the
+  other side of the same race. 🔑 **On a shared tree, read a failing test's
+  SCOPE against the files you touched before treating the failure as yours**, and
+  note that a test whose subject is the disk pulls in the other session's
+  UNTRACKED files, which no `git status` on your own change will show.
 **NEXT** wave 2, the remaining chunks, worked
 worst-first from `<scratch>/wave2_sites.json` (regenerate with
 `<scratch>/wave2_scan.py`; the marker key in that JSON is `marks`, not
@@ -236,26 +268,22 @@ time. The token-identity check still applies to any pure deletion; a docstring
 move must allow exactly ONE differing token, because a docstring is a STRING
 token where a comment is not; a comment that is rewritten rather than deleted is
 covered by neither and needs the suite. Worst files by TOTAL over-budget lines, re-derived from the whole-tree scanner
-after `main.py`: `ai/specialists/fusion.py` 145 across 13 regions, `config.py`
-128/30, `websocket/server.py` 123/34, `episodes/runner.py` 116/21,
-`tests/ai/test_fusion_flow_collapse.py` 115/13, `heatmap/sampler.py` 113/21,
-`websocket/history_api.py` 108/23, `feeds/nats_feed.py` 100/21,
-`signals/repository.py` 100/18, `signals/emission.py` 93/8.
+after `fusion.py`: `config.py` 128 across 30 regions, `websocket/server.py`
+123/34, `episodes/runner.py` 116/21, `tests/ai/test_fusion_flow_collapse.py`
+115/13, `heatmap/sampler.py` 113/21, `websocket/history_api.py` 108/23,
+`feeds/nats_feed.py` 100/21, `signals/repository.py` 100/18,
+`signals/emission.py` 93/8, `tests/episodes/test_episode_runner.py` 91/17.
+⚠️ **`episodes/runner.py` and `tests/episodes/test_episode_runner.py` are the
+files the OTHER session is working in right now**, which is what produced this
+pass's two false failures. Take them late, or check `git log` for their last
+commit before starting one.
 
-**Citation survey for `fusion.py`, done ahead of the pass so the collapse is one
-sweep.** Region list already dumped to `<scratch>/fusion_regions.txt` (13
-regions, the expensive four being the block at `:339` at +35, the docstrings at
-`:277` +24 and `:1` +21, and the block at `:104` +24). Resolving: **F1, B1, M1,
-A1-2 and A1-5 all land in `docs/standaside-f1-gate2-opus.md`**, which is tracked
-and carries them in full, including the A1-2 amendment that downgraded it; **A4
-resolves twice** in `docs/work-inventory.md`, at its own row and at D192. NOT
-resolving: **`DECISION-7 (P3)`**, cited for the EMERGING advisory lean. The only
-"Decision 7" in the tree is a different one, about judgment-in-skill for the
-macro, and it is in `docs/archive/signal-pipeline-go-live-improvements.md`,
-which is **not tracked**. The gate document already knows about the neighbouring
-hole: its A5-2 row records that Decision 8's retirement has no `Dnnn` row
-either. So EMERGING needs a record written before its comment collapses onto the
-name, and that is the one expensive item in this file.
+**Citation survey for `config.py`, the next file.** Not yet done. Two things
+already known about it from this pass, both from the same subject: its
+`flow_emerging_enabled` and `flow_emerging_counts_lone_leg` blocks are 10 and 9
+lines and both now collapse onto **D435**, which `5a6174d4` wrote, so that pair
+is the cheap half. Expect `Dnnn`, `Snn` and build-sheet cites throughout, since
+`config.py` is where the flags land.
 ⚠️ **`ai/mech_dimensions.py` led this list at 257 and `monitoring/service.py`
 at 181, and both are now ZERO**, which is what a file costs: between them five
 records written, two warnings relocated, one false claim corrected, and one
