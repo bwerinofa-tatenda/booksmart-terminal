@@ -6,8 +6,8 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, step 3.6 closed on both halves and mutated, and it found a real
-  rendering defect. Step 3.7 open on its forced-re-derive arm; 3.7's live arm stays handed back.
+- **LAST UPDATED:** 2026-08-27, step 3.7's forced-re-derive arm measured and committed. **It returns
+  a FAIL on S4** and a measured cause for it. 3.7's live arm stays handed back.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -80,17 +80,30 @@
     `frontend/scripts/headless-heatmap.mjs` and `npm run headless:heatmap` read the scar back off
     the GPU. Full frontend suite 157 files and 1,702 tests, typecheck rc=0, eslint rc=0, gate rc=0.
     Ten mutants, seven vitest and three gate, all killed, every prediction exact.
-  - step 3.6's step-log entry, with its ten mutants. This commit.
-- **NEXT:** step 3.7, and only its **forced-re-derive arm**, which is mine and needs nothing handed
-  over. Read `docs/heatmap-poc-plan.md:3022-3061` first. Inject a `base_tick` jump large enough to
-  trip `needsReDerive` (600 rows clears D17's 512-row margin), so the arrival re-derives the whole
-  19.7 MB texture rather than one column, and measure THAT frame rather than a steady-state one.
-  `frontend/scripts/headless-heatmap.mjs` already boots the route, feeds a stream, and reads the
-  buffer back, so the arm is a second scenario in that file or a sibling beside it; the frame clock
-  is already on the page, so the measurement is `performance.now()` either side of the `ingest` that
-  carries the jump.
-  Verify: `npm run headless:heatmap` still passes, `npm run typecheck`, `npx vitest run`,
-  `npm run check:no-legacy-client`.
+  - `0193cb86` step 3.6's step-log entry, with its ten mutants.
+  - `44c7eca0` the push outage recorded in `tasks/operator-rulings.md` as an observation.
+  - `249ab372` **step 3.7's forced-re-derive arm, and it returns a FAIL on S4.** The re-derive costs
+    **60.90 ms** against a 33 ms budget while an ordinary arrival costs 0.20 ms, and the control
+    settles the cause: the same 19.7 MB is 48.20 ms as 2,400 calls of 1 by 2048 and 15.20 ms as one
+    call of 2400 by 2048, a **3.2x** ratio, so the bill is the call count. `scripts/heatFixture.mjs`
+    extracted so the gate and the bench cannot drift on the wire layout.
+  - step 3.7's step-log entry, carrying the three instrument corrections, the control, and the
+    verdict. This commit.
+- **NEXT:** **batch the re-derive's book upload into one full-width `texSubImage2D`**, red first.
+  This is the remedy 3.7 measured, not a new idea: `engine/renderState.ts:87-89` uploads one column
+  per call as a 1-wide by 2048-tall strip, which is correct for a steady arrival at 0.20 ms and is
+  what the rebuild path then issues 2,400 times. The sibling metadata path in
+  `engine/HeatmapEngine.ts:377-387` already special-cases the rebuild into one full-width call, so
+  the pattern to copy is in the same class.
+  RED: an arm over the fake GL in `engine/uploadRange.test.ts`, which already records every upload,
+  asserting a full-ring rebuild issues **one** upload of `RING_CAPACITY` width rather than
+  `RING_CAPACITY` uploads of width 1. It fails today on the count.
+  Verify: `npx vitest run`, `npm run typecheck`, `npx eslint src/features/heatmap`,
+  `npm run headless:heatmap`, then `npm run bench:heatmap` and paste the before and after. The
+  control predicts the re-derive lands near 26 ms, so **re-run the bench rather than assuming the
+  ratio carries**: one call is 15.20 ms median but 33.80 ms at its worst of 8, which is the whole
+  budget on its own.
+  Allocate the `Dnnn` in `docs/work-inventory.md` immediately before the edit.
   ⚠️ **Never `npm run build` on this tree**, at 3.7 or at any later step: `frontend/dist` is
   bind-mounted into the live caddy container on the public TLS edge and vite's default `outDir` is
   that mount, so a verification build publishes an unfinished dev route to the public edge. ⚠️ And
@@ -674,3 +687,126 @@ src/features/heatmap` 99 passed across 14 files; the full frontend suite 157 fil
 passing; `npm run typecheck` rc=0; `npx eslint .` rc=0; `npm run check:no-legacy-client` clean;
 `npm run headless:heatmap` rc=0 with all eight assertions ok. `git diff --stat` after the mutation
 runs showed only the three intended files, so no mutant was left on the shared tree.
+
+---
+
+### Step 3.7: the forced-re-derive arm, and it fails S4
+
+`249ab372`. The plan at `docs/heatmap-poc-plan.md:3022-3061` asks for a scripted arm that injects a
+`base_tick` jump big enough to force the full 19.7 MB texture re-derive, measures that frame, and
+reports it separately, and it calls the result the POC's verdict. The arm is
+`frontend/scripts/bench-heatmap-rederive.mjs`, run as `npm run bench:heatmap`.
+
+**Why the jump has to be scripted at all.** `needsReDerive` fires when `base_tick` leaves the middle
+1,024 rows of the 2,048-row texture. On NQ at a 0.25 tick that is 128 points, so ten minutes of real
+tape essentially never trips it and a live arm would measure the steady state twice. The bench walks
+each ring 300 ticks, which keeps every column inside the band, then jumps 600 in one arrival, which
+is the smallest jump that clears the 512 rows re-centring leaves above the newest column.
+
+The walk is not decoration. A column that has already drifted out of band costs only a clear and an
+upload; one still inside costs the memcpy too, so walking is what makes the trial the real worst
+case rather than a cheaper one wearing its name.
+
+#### Three corrections to the instrument, each of which changed the answer
+
+Every one of these was found by measuring the instrument rather than by reading it, and every one
+moved the verdict. They are recorded because the first version of this arm produced three numbers
+that were confidently wrong.
+
+**1. The renderer was software, so no absolute number meant anything.** Headless chromium here
+rasterises through SwiftShader by default, measured as `ANGLE (Google, Vulkan 1.3.0 (SwiftShader
+Device (Subzero)), SwiftShader driver)`. A full-screen fragment pass over 2560 by 1440 costs about
+46 ms there whatever the upload did, which is most of the frame budget spent before the thing under
+test runs. `--use-angle=d3d11 --ignore-gpu-blocklist` reaches the real GPU headlessly, measured as
+`ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)`. The
+difference is not a detail: steady sync fell from a 48.40 ms median to 3.10 ms.
+
+📌 **The gate deliberately did NOT take those flags.** It asserts colours, and the software
+rasteriser is the more deterministic reference to assert them against; the bench needs the real
+driver because it is timing driver work. Two scripts, two correct answers, and the split is written
+into the comment at the top of `GPU_ARGS`.
+
+⚠️ **A correction this owes the record: `389f5690`'s subject reads "gate the heatmap on a real
+GPU". That is wrong.** What that commit did was gate the heatmap on a real WebGL2 implementation,
+as against jsdom's `null` from D436. The gate has never run on a GPU and, by the decision above, now
+deliberately never will. The commit is not amended: it already carries later commits on top,
+including a peer's, so rewriting it costs more than the wrong four words do. Read the subject as
+"on a real WebGL2 context".
+
+**2. `ingest` alone is not the frame cost, because the driver picks when to pay.** Two trials in
+twenty ran `ingest` at 41.20 and 42.70 ms with `sync` at 39.50 and 34.40, against a typical 14 and
+57. The driver flushed the same work at a different point. Either column read alone moves by nearly
+30 ms while the sum barely moves, so the headline is now `ingest + sync - floor`, where the floor is
+a draw and a blocking readback with nothing queued.
+
+This is the correction that flipped the verdict. The main-thread difference alone reads 13.20 ms,
+comfortably inside 33 ms, and it is measuring half the work.
+
+**3. Five trials could not tell a cold driver from a tail.** With five samples p95 and worst are the
+same number. The first run's worst was 38.90 ms against 10.00 to 26.50 for the rest, which is the
+shape of a driver warming a 19.7 MB texture, so the arm now runs 20 trials and prints the first
+against the settled remainder. **The warm-up hypothesis was then refuted by its own discriminator**:
+at 20 trials the first re-derive was 26.30 ms and trial 15 was 26.20 ms, so the tail is real and not
+a cold start.
+
+#### The measurement
+
+Intel Iris Xe on D3D11, 2560 by 1440, a 2,400-column ring, 20 trials.
+
+| population | n | median | p95 | worst |
+|---|---:|---:|---:|---:|
+| steady ingest | 800 | 0.10 ms | 0.20 ms | 1.20 ms |
+| steady sync | 800 | 3.10 ms | 6.70 ms | 239.10 ms |
+| re-derive ingest | 20 | 11.20 ms | 25.60 ms | 25.60 ms |
+| re-derive sync | 20 | 51.80 ms | 81.40 ms | 81.40 ms |
+
+**Total cost, main thread plus queued GPU work, floor removed: 60.90 ms at the median and 104.00 ms
+at the worst. The same figure for an ordinary arrival is 0.20 ms.**
+
+**S4 is 60 fps sustained with no frame over 33 ms. The forced re-derive is OVER at the median and
+OVER at the worst, by about 2x. S4 FAILS on this arm.** Everything else in the POC passes: an
+ordinary arrival is free at 0.20 ms, `getError` is zero on every read, and the mid-row premise
+confirms the re-derive really re-placed all 2,400 columns rather than one.
+
+The 239.10 ms worst in the steady sync column is the harness, not the product. The bench feeds
+through chunked `page.evaluate` calls and that column's p95 is 6.70 ms.
+
+#### The control, which is why this is a cause and not a theory
+
+`diagnose` requires the control, and here it is falsifiable in one line: if the bill is the **call
+count** then moving identical bytes in one call is much cheaper, and if the bill is the **bytes**
+then both arms cost the same and the diagnosis is dead. Run on a scratch RG16UI texture so the
+product's path is measured and not changed, both arms fenced with a 1 by 1 `readPixels` because
+`texSubImage2D` returns before the driver has done the work.
+
+| arm | median | worst of 8 |
+|---|---:|---:|
+| 2,400 calls of 1 by 2048 | 48.20 ms | 325.80 ms |
+| 1 call of 2400 by 2048 | 15.20 ms | 33.80 ms |
+
+**Ratio 3.2x on identical bytes. The bill is the call count.** `getError` 0 on both arms.
+
+The mechanism is the shape rather than the number of calls as such: a 1-wide by 2048-tall region is
+the worst thing a driver can be handed, since it scatters 2,048 rows of four bytes each into a
+strided destination. At 25.4 us a call against an effective 323 MB/s on a bus rated far above that,
+the bytes were never the constraint.
+
+**The remedy is already written in the same class.** `engine/HeatmapEngine.ts:377-387` special-cases
+a metadata rebuild into one full-width upload, with a comment saying why. `engine/renderState.ts:87`
+has no such case, so the rebuild path reuses the per-column primitive 2,400 times. That is the
+defect: a per-column call is correct for the arrival it was written for and wrong at ring scale.
+
+⚠️ **Do not assume the 3.2x carries straight into the frame.** One call is 15.20 ms at the median but
+**33.80 ms at its worst of 8**, which is the entire S4 budget on its own, and the main-thread half
+does not disappear either, since the staging buffer still has to be filled. The projection is about
+26 ms and it is a projection. The next step re-runs the bench rather than quoting this ratio.
+
+**Verified:** `npx eslint scripts/bench-heatmap-rederive.mjs scripts/heatFixture.mjs
+scripts/headless-heatmap.mjs` rc=0; `npm run bench:heatmap` rc=0 with all three premises ok, across
+four runs on the real GPU; `npm run headless:heatmap` rc=0 with all eight assertions ok after the
+fixture was extracted, so the gate and the bench are provably reading the same wire layout.
+
+**Not done here, and it is the operator's:** 3.7's **live arm**. It needs Caddy's internal CA
+trusted, which is a system security change, and the gate passphrase typed into a field, which is
+credential entry. Both are prohibited to me and no instruction in this task converts either into
+something I may do. Nothing else in 3.7 waits on it.
