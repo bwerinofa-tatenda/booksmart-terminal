@@ -863,30 +863,51 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   AGENTS.md on anchoring
 
 
-**NEXT** `tests/test_journal_ingest.py`: **48 lines over across 20 regions**.
-Re-derive the list before starting, since the other session is committing to the
-same tree. ✅ **Chosen over the eight files above it, and the skip reasons are
-now mostly one reason**: the LATE episodes pair plus
-`episodes/detectors/stop_run_reclaim.py`, the two judgement files
-(`alembic/versions/0037_minute_bars_opening_edge.py` 70/2 and
-`journal/positions.py` 56/1, each one editorial call rather than a sweep), and
-then four files with non-cleanup commits inside the last six days:
-`tests/heatmap/test_sampler.py` (`96e81429`),
-`tests/heatmap/test_store_wiring.py` (`80be27b6`, 08-21),
-`websocket/serializers.py` (five commits) and
-`indicators/volume_profile/config.py` (`56c8137f`, 08-24), plus
-`scripts/extract_loading_fixture.py` (`148d1a56`, 08-25).
-`tests/test_journal_ingest.py` has **only my own wave-1 commit** (`b806b334`).
-⚠️ 20 regions for 48 lines means the average region is barely over, so this is
-a trim rather than a rewrite and the citation survey should be cheap. It is a
-TEST file, so rule 6 binds again. ⚠️ **The journal pipeline is UNCOMMITTED work
-per the resume memory**, so check `git status` for `journal/` before starting:
-if the other session is mid-edit there, take
-`tests/heatmap/test_store_wiring.py` instead. Run `tests/test_journal_ingest.py`
-in full.
+**Wave 3 pivot, 2026-08-27.** Operator asked "sonnet at what effort?", then
+switched the session to Sonnet 5 / medium and said "continue with phase A,
+stop before phase B" — Wave 3 (docstrings over 15 lines, 369 of them) is
+split into **Lane A** (no record marker, mechanical trim, this session /
+Sonnet) and **Lane B** (record-bearing, judgement, stays on Opus/high). The
+`tests/test_journal_ingest.py` NEXT above is Wave 2's queue and is paused,
+not abandoned; resume it after Lane A closes out.
+
+- `c3ae8d9f` five Lane A files: `probe_heatmap_weekend.py`,
+  `ingest_journal.py`, `options/feeds/replay_feed.py`, `signals/bias_tracker.py`
+  (two sites), `indicators/liquidity/grid.py`. 135 lines out, 47 in.
+  ⚠️ **The lane classifier regex had two bugs**, both caught by hand-reading
+  files before collapsing them, not by the script: `D\d{2,}`/`#\d{2,}`
+  required two digits and missed `D8` (`tests/test_contract_state.py`,
+  correctly escalated out of Lane A), and the marker set had no `study`/
+  `section`/`F\d`/`.md`/`plan`/`register`/`ledger` terms, which let
+  `probe_mbp_snapshot_depth.py` (cites "study section 35/38.2", F3) and
+  `scripts/extract_loading_fixture.py` (186-episode census, 82% synthetic
+  contamination, a 35-hour data hole, all uncited) through. Both escalated,
+  neither collapsed. Regex widened in the scratch classifier only — no
+  tracked file changed. **First commit attempt also undershot the gate on
+  three of the five**: my own line-count check passed but the pre-commit
+  hook's `comment_budget.py` (the actual gate) refused at 18/17/17 lines
+  added against the 15 cap on `probe_heatmap_weekend.py`,
+  `liquidity/grid.py` and `bias_tracker.py:856` — trimmed a second pass to
+  clear it. Token identity, `docstr_check`, citation-multiset diff all clean;
+  248 passed on the touched-module test slice.
+
+**NEXT** Continue Wave 3 Lane A. Corrected working list (108 files / 626
+lines over as of `c3ae8d9f`, before this commit's five; re-derive rather than
+trust the count) is next by size:
+`scripts/probe_mbp_snapshot_depth.py` is OUT (escalated to Lane B above);
+the next candidates are `tests/test_compose_rollout_flags.py:1` (15 over),
+`src/booksmart/core/types.py:587` (15 over), `indicators/liquidity/grid.py`
+already done, `scripts/etl_options_db.py:1` (13 over),
+`ai/specialists/adapters.py:370` (12 over). **Read every file before
+collapsing it** — the guard that caught D8 and the study-section citations is
+manual reading, not the pre-filter; treat the list as candidates, not a
+cleared queue. **Stop and escalate rather than process** anything carrying a
+citation, a bare measured number, or genuine derivation the docstring is the
+only record of — do not begin Lane B work under this instruction.
 
 **Backlog after `65e7f5fc`, re-derived rather than differenced: 379 files /
 5,231 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
+Wave 3 Lane A is a subset of this backlog, not additional to it.
 Worst first, LATE pair omitted:
 `alembic/versions/0037_minute_bars_opening_edge.py` 70/2,
 `tests/heatmap/test_sampler.py` 65/14,
