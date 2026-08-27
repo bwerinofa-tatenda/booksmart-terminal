@@ -30,52 +30,9 @@ class EconomicCalendar:
     Filters: impact=High (3 stars), countries: see :attr:`COUNTRIES`
     """
 
-    # S41 — the country scope, and the RULING on how much weight non-USD events
-    # carry. This was `{"USD"}`, which is why the desk ran the 2026-07-23 ECB
-    # rate decision with an empty calendar: measured on the live feed, that
-    # week's 71 events held 11 High and 12 USD entries with ZERO overlap — the
-    # 11 High were CAD/NZD/GBP/AUD and EUR x3 (Main Refinancing Rate, Monetary
-    # Policy Statement, Press Conference). `Calendar refreshed: 0 high-impact
-    # events` was correct output, not a fetch bug.
-    #
-    # WHY THESE FOUR, and not more:
-    #   USD — the Fed, CPI, NFP. Gold is priced in dollars; the indices are US.
-    #   EUR — the ECB. EUR is ~58% of the dollar index, so an ECB surprise moves
-    #         the dollar leg of the gold price directly. This is the measured
-    #         miss and the reason the list had to widen at all.
-    #   GBP — the BoE. 12% of DXY, and London (LBMA) is the physical gold market.
-    #   JPY — the BoJ. A policy shift there is one of the few non-US events that
-    #         reliably moves the whole global rates complex, and gold trades off
-    #         real yields.
-    # EXCLUDED ON PURPOSE:
-    #   CNY — China is the largest physical gold consumer, but that transmission
-    #         is slow-moving demand, not a 60-minute volatility event. FF's High
-    #         CNY entries are monthly data prints around 01:00-02:00 UTC, and
-    #         admitting them would raise the CAUTION rate without adding hazard.
-    #   CAD/AUD/NZD/CHF — commodity and funding crosses. They move their own
-    #         pairs, not COMEX gold or the US indices, on a 60-minute horizon.
-    #         They were 6 of the 11 High events in the measured week, so this
-    #         exclusion is what keeps the widening from doubling the event rate.
-    #
-    # RULING — non-USD events carry the SAME weight as USD events, not a reduced
-    # one. The register asked whether they should, on the grounds that the mech
-    # directive's news gate "was tuned against a US-only stream". Checked, and
-    # the premise does not hold: that gate is `minutes_until <= 60 and name is
-    # not None` (ai/mech_directive.py). It never reads `impact`, there is no
-    # threshold, and the 60 carries no US-specific calibration — so there is
-    # nothing a widened stream de-tunes. `calendar_next` also feeds no
-    # mechanical rule anywhere: not R1-R8, not `_select_regime`, not conviction,
-    # not `primary_p`. It renders one advisory sentence. Inventing a weighting
-    # mechanism to soften one sentence would be machinery with no decision
-    # attached to it. And on the merits an ECB or BoJ decision is at least as
-    # much of a 60-minute volatility event for gold as a US retail-sales print,
-    # so a discount would be wrong even if it were free.
-    #
-    # Weight IS applied — at ADMISSION, which is the only place it can be
-    # applied without lying about the data: FF-High only (the `impact >= 3` gate
-    # in `daily_refresh` is unchanged), and only these four currencies. Demoting
-    # a non-USD event's `impact` instead would corrupt the column against FF,
-    # and would fall foul of that very gate.
+    # The four majors whose central-bank decisions move gold and the index
+    # futures. Scope, the CNY/CAD/AUD/NZD/CHF exclusions, and the ruling that
+    # non-USD events carry the SAME weight: S41, docs/bug-register-2026-07-24.md.
     COUNTRIES = {"USD", "EUR", "GBP", "JPY"}
     FF_XML_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.xml"
     FF_NEWS_URL = "https://www.forexfactory.com/news"
@@ -232,11 +189,8 @@ class EconomicCalendar:
         news_broadcast: bool = True,
     ) -> None:
         # Does THIS instance broadcast news (profile ``features.news ==
-        # "broadcast"``)? Injected because ``main`` has already computed exactly
-        # this five lines before it constructs us, and it is bound before any
-        # refresh can run. Defaults True so the 40-odd test call sites and the
-        # holiday-only instance in ``news.store`` keep the previous
-        # unconditional behaviour.
+        # "broadcast"``)? Injected: ``main`` already computes it. True by default
+        # so tests and the holiday-only ``news.store`` instance stay unconditional.
         self._news_broadcast = news_broadcast
         self._product = product
         self._events: deque[dict] = deque(maxlen=200)
@@ -371,9 +325,8 @@ class EconomicCalendar:
             logger.info("Calendar refreshed: %d high-impact events", len(self._events))
 
             # Scheduling first, and over a SNAPSHOT: the persist awaits per event,
-            # and a concurrent refresh clearing the deque mid-iteration would raise
-            # "deque mutated during iteration" — which would skip scheduling
-            # entirely and log "Calendar refresh failed" for a fetch that worked.
+            # so a concurrent refresh clearing the deque mid-iteration would raise
+            # "deque mutated during iteration" and log a failure for a good fetch.
             self._schedule_upcoming_checks()
             await self._persist_events(list(self._events))
         except Exception:
@@ -383,24 +336,18 @@ class EconomicCalendar:
     def _tentative_twin_key(cls, ev: dict) -> str | None:
         """The natural key this event carried while FF still listed it Tentative.
 
-        ``_ff_to_utc`` collapses ``Tentative`` / ``All Day`` / unparseable times
-        onto midnight ET, so a Tentative event and the same event once FF
-        publishes a real time differ in the ``event_time`` component of their
-        identity — and used to land as two rows. Reconstructing the placeholder
-        key lets the persist move the row instead.
+        ``_ff_to_utc`` collapses ``Tentative``, ``All Day`` and unparseable
+        times onto midnight ET, so the same event before and after FF publishes
+        a real time differs in the ``event_time`` half of its identity and used
+        to land as two rows. Reconstructing the placeholder key lets the persist
+        move the row instead; the FF day round-trips exactly through ET, because
+        ``_ff_to_utc`` built the UTC instant from an ET wall time.
 
-        The FF calendar date is recovered by converting back to ET, which is
-        exact: ``_ff_to_utc`` built the UTC instant from an ET wall time, so the
-        round trip returns the same FF day even when the UTC day differs.
-
-        Returns ``None`` for an event that IS at the sentinel time — it has no
-        earlier self to supersede.
-
-        NOT sufficient on its own. The sentinel is also where ``_ff_to_utc``
-        puts ``All Day``, blank and unparseable times, so this key can name a
-        SIBLING entry rather than an earlier form of ``ev``. The caller must
-        check it against the entries FF currently lists — see
-        :meth:`_persist_events`.
+        Returns ``None`` for an event already AT the sentinel time. NOT
+        sufficient on its own either: the sentinel also holds ``All Day``, blank
+        and unparseable times, so this key can name a SIBLING rather than an
+        earlier form of ``ev``. The caller must check it against what FF
+        currently lists. See :meth:`_persist_events`.
         """
         from .store import econ_event_natural_key
 
@@ -420,69 +367,23 @@ class EconomicCalendar:
     async def _persist_events(self, events) -> int:
         """Write fetched events to the shared ``news_items`` store (S05).
 
-        The store was built, tested, and never called — ``upsert_news_item`` had
-        ZERO production callers, which is why ``news_items`` sat at 0 rows
-        forever and every read surface over it silently returned nothing. This
-        is the missing call.
-
         Best-effort by construction: ``upsert_news_item`` never raises, and this
-        is wrapped anyway. Persisting the calendar must never be able to break
-        the calendar — an in-memory refresh that succeeded is still useful even
-        if the write fails.
+        is wrapped anyway, because persisting the calendar must never be able to
+        break the calendar. Returns "did THIS call insert", the store's
+        insert-wins arbitration, so with more than one instance fetching exactly
+        one wins each row.
 
-        The return value is "did THIS call insert", which is the insert-wins
-        arbitration the store was designed for: with more than one instance
-        fetching, exactly one wins each row. Logged at debug because on a
-        healthy day the second and third instances legitimately insert nothing.
-        ``update_on_conflict`` does not disturb that — it is a second statement
-        on the losing path, not ``DO UPDATE``; see the store's docstring.
-
-        FETCH-OWNERSHIP RULING (S05, the ruling this was blocked on):
-        **single-owner fetch, shared read.** The ForexFactory limiter is per-IP
-        over a window measured in MINUTES — live on 2026-07-25 the third product
-        was rejected at +0s, +5s AND +30s with the fetches already spaced 10s
-        apart — so N concurrent fetchers cannot be made to work by spacing them,
-        only by there being one. The owner is the ``news: broadcast`` instance;
-        every other instance reads the table it fills. That flip is a profile
-        change (``news: fetch`` → ``off``, at which point ``NewsStoreReader``
-        replaces this class and the ownership enforces itself with no extra
-        code) and it is NOT made here: populating the table is a prerequisite
-        for reading it, and until it is populated a flipped instance would have
-        no calendar at all.
-
-        So this writer is deliberately built to be correct under BOTH the
-        current all-fetch topology and the single-owner one it is heading for.
-        That is what the revision path costs: it must not assume one writer.
-        Hence the store's coalescing merge — three instances writing the same
-        row converge on the same content instead of racing each other to erase
-        it, and the only per-instance column, ``first_seen_by``, is never
-        rewritten.
-
-        REMAINING GAP (S05 stays open on this one): the identity move only
-        handles ``sentinel -> concrete``. A ``concrete -> concrete`` revision —
-        FF really does move a scheduled speech from 12:15 to 13:00 — still mints
-        a SECOND row, because ``_tentative_twin_key`` can only reconstruct the
-        midnight-ET placeholder, not the previous concrete time (nothing here
-        knows what it was). Both rows then sit in ``news_items``, and once the
-        read half flips to ``NewsStoreReader`` the phantom is served by
-        ``get_upcoming`` — where ``mech_inputs`` takes the NEAREST by
-        ``minutes_until``, so the stale time can become ``calendar_next``.
-        Closing it needs the writer to diff against what it stored last refresh
-        (or FF's own event id), which is more than a persist call.
+        D25 rules single-owner fetch and shared read, but Phase 2 has not landed
+        and every instance still writes, so nothing here may assume one writer.
+        The remaining gap, the ownership ruling and why the merge coalesces:
+        S05, docs/bug-register-2026-07-24.md.
         """
         from .store import KIND_ECON_EVENT, econ_event_natural_key, upsert_news_item
 
         events = list(events)
-        # Sibling guard for the identity move. ``_ff_to_utc`` collapses
-        # ``All Day``, ``Tentative``, blank AND unparseable times onto the same
-        # midnight-ET sentinel, so the twin key of ANY timed event names
-        # whatever FF listed at the sentinel for that title/country/day — which
-        # is very often a genuinely separate entry, not this event's earlier
-        # self. Re-keying onto it would steal its row and, because the store's
-        # merge COALESCES, graft its ``actual`` onto this event permanently.
-        # If FF still lists that entry, it is a SIBLING: don't supersede it.
-        # ``self._events`` is included so the single-event persist from
-        # ``_check_single_actual`` sees the same FF listing the batch does.
+        # Sibling guard (S05): a twin key can name a SEPARATE FF entry at the
+        # shared sentinel, not this event's earlier self, so re-keying would steal
+        # its row. ``self._events`` is in, so a single-event persist sees the batch.
         known_keys = {
             key
             for source in (events, self._events)
@@ -509,16 +410,13 @@ class EconomicCalendar:
                     previous=ev.get("previous"),
                     actual=ev.get("actual"),
                     first_seen_by=self._product,
-                    # The FULL event dict, not a fragment: _row_to_event PREFERS
-                    # payload whenever it is a non-empty dict and only falls back
-                    # to the columns otherwise. A partial payload here (e.g. just
-                    # the url) silently wins that branch and every read-back loses
-                    # the name, country, impact and times.
+                    # The FULL dict, not a fragment: _row_to_event PREFERS a
+                    # non-empty payload over the columns, so a partial one wins
+                    # and every read-back loses name, country, impact and times.
                     payload=dict(ev),
-                    # A later fetch knows more than the first one did: the XML
-                    # revises forecast/previous, and _check_single_actual arrives
-                    # with the actual. Without this the row froze at whatever the
-                    # very first refresh saw.
+                    # A later fetch knows more: the XML revises forecast and
+                    # previous, and _check_single_actual arrives with the actual.
+                    # Without this the row froze at what the first refresh saw.
                     update_on_conflict=True,
                     supersedes_natural_key=twin if twin not in known_keys else None,
                 )
@@ -594,36 +492,18 @@ class EconomicCalendar:
     def _schedule_upcoming_checks(self) -> None:
         """Schedule actual checks for all upcoming events.
 
-        BROADCASTER ONLY (bug register S27). Each scheduled check used to
-        re-fetch the per-IP rate-limited ``FF_XML_URL`` at roughly
-        event +10s / +60s / +5min, for every high-impact event — and
-        ``daily_refresh`` runs in EVERY product process, so this was three
-        simultaneous requests per release, dozens of times a week: the largest
-        recurring load of the three fetch sites. This gate removed two thirds of
-        it; deleting the re-fetch itself (see :meth:`_check_single_actual`)
-        removed the rest, leaving one GET of the event's own page per attempt.
+        BROADCASTER ONLY (S27, D46). Nothing outside the broadcaster consumes
+        the result: ``actual`` is published by ``_on_actual_available``, which
+        ``main`` installs only under its ``news_broadcast_enabled`` gate, and
+        ``sweep_actuals_for_day`` is scheduled on that path alone.
 
-        Nothing outside the broadcaster consumes the result. ``actual`` is
-        published by ``_on_actual_available``, which ``main`` installs only under
-        its ``news_broadcast_enabled`` gate, and the day sweeps that back it up
-        (``sweep_actuals_for_day``) are likewise only scheduled on that path.
+        No AI context is lost on a ``fetch`` instance either. The only consumer
+        is ``ContextEngine`` and ``get_upcoming(hours=4)``, which admits an event
+        only while ``now <= event_time``, and an ``actual`` is never attached
+        before ``event_time + 10s``, so a released event has already left.
 
-        No AI context is lost by skipping this on a ``fetch`` instance. The only
-        context consumer is ``ContextEngine`` → ``get_upcoming(hours=4)``, which
-        admits an event only while ``now <= event_time``; an ``actual`` is never
-        attached before ``event_time + 10s``, so a released event has already
-        dropped out of that window. ``prompt_builder``'s ``actual`` clause and
-        ``mech_inputs.calendar_next`` both read that same future-only list.
-
-        The shared ``news_items`` store still receives actuals — from the
-        broadcaster's own ``_persist_events`` — which is exactly the single-owner
-        fetch / shared read topology :meth:`_persist_events` documents for S05.
-        Read that as single-owner, NOT as redundancy: after this gate the
-        broadcaster's ``_check_single_actual`` page scrape is the ONLY writer of
-        a non-null ``actual`` anywhere in the system, because ``_fetch_ff_xml``
-        hardcodes ``actual: None`` (the feed carries no ``<actual>`` element at
-        all). Harmless while nothing reads ``news_items.actual``; it becomes a
-        genuine single point of failure the moment S05 Phase 2 lands.
+        Why the gate, what it left behind, and why the broadcaster's page scrape
+        is now the only writer of a non-null ``actual``: D46.
         """
         if not self._news_broadcast:
             logger.debug(
@@ -662,21 +542,9 @@ class EconomicCalendar:
         self, event_key: tuple[str, str, str, str], delay_seconds: float, attempt: int
     ) -> None:
         """Create an async task to check for actual after delay."""
-        # Decorrelating jitter (bug register S27). _check_single_actual used to
-        # re-fetch the SAME rate-limited FF_XML_URL, and this once fired in
-        # every product process at once for every high-impact release (dozens a
-        # week) — a far more frequent burst than the daily cron. Two fixes since
-        # narrowed it: only the broadcaster schedules these (see
-        # _schedule_upcoming_checks), and the dead XML re-fetch is gone, so a
-        # check now costs ONE GET of the event's own page.
-        #
-        # The jitter still earns its place: those pages are the same
-        # forexfactory.com host behind the same per-IP window, and what is left
-        # to spread is one instance's own co-timed releases — a 12:30 UTC print
-        # is routinely three or four separate FF entries, which would otherwise
-        # fire on the same clock tick. Random, not per-product deterministic
-        # like the cron — this calendar has no product identity to key off, and
-        # the events being spread share one process.
+        # Decorrelating jitter (S27): a 12:30 UTC print is routinely three or
+        # four separate FF entries, which would otherwise scrape the same host
+        # on one clock tick. Random, not per-product: one process, no identity.
         jitter = random.uniform(0, 20)
 
         async def _delayed_check() -> None:
@@ -693,28 +561,9 @@ class EconomicCalendar:
         """Check for actual value of a single event.
 
         The individual FF **event page** is the only source of an ``actual``.
-
-        There used to be a "primary, cheap" ``_fetch_ff_xml`` re-fetch ahead of
-        the scrape, described as the fast path with the scrape as its fallback.
-        It was **unconditionally dead** and is removed. Two independent reasons,
-        both structural rather than feed-dependent:
-
-        * :meth:`_fetch_ff_xml` hardcodes ``"actual": None`` and never looks for
-          an ``<actual>`` node, so ``actual`` came back ``None`` on every call —
-          the ``if not actual`` fallback therefore always ran.
-        * Reaching the update block below requires a truthy ``actual``, which
-          only :meth:`_scrape_event_page` can supply, and that branch reassigns
-          ``latest = scraped`` — so the XML row could not reach the
-          ``previous``/``forecast`` graft either. Nothing it produced was
-          reachable.
-
-        The cost was real: one GET of the per-IP rate-limited ``FF_XML_URL`` per
-        attempt per event — and ``_fetch_ff_xml``'s own S27 backoff means a
-        throttled call sleeps up to 60 s + 300 s *before* the scrape it was
-        supposedly saving. That made it a larger share of the S27 429 exposure
-        than the scheduling gate D46 fixed. Restoring the feed's ``actual``
-        would take a parser change in :meth:`_fetch_ff_xml` first; re-add this
-        call site deliberately at that point, not before.
+        The ``_fetch_ff_xml`` re-fetch that used to run ahead of the scrape was
+        unconditionally dead and is removed; do not re-add it without a parser
+        change in that method first. Why, and what it cost: D46.
 
         Retry logic:
         - If actual found: update event, remove from pending, done
@@ -765,15 +614,9 @@ class EconomicCalendar:
                     )
                     break
 
-            # Before the callback, not after. The callback is operator-supplied
-            # and its body is a Telegram send: it may block for as long as the
-            # send takes (and on a wedged connection, indefinitely) before it
-            # either returns or raises. Ordered after it, the store write would
-            # inherit that latency, and a hung callback would strand the actual
-            # in the deque, where it dies with the process — S05 gap 2's other
-            # half. Swallowing the callback's exception below is NOT what makes
-            # this ordering necessary; it is only what makes the failure quiet.
-            # Pinned by ``test_the_store_write_lands_before_the_callback_runs``.
+            # Before the callback, not after: the callback is a Telegram send that
+            # can block indefinitely, stranding the actual in the deque. Pinned by
+            # ``test_the_store_write_lands_before_the_callback_runs``.
             if updated_event is not None:
                 await self._persist_events([updated_event])
 
@@ -867,20 +710,9 @@ class EconomicCalendar:
         previous, actual (always None from XML), url.
         Times are converted from FF Eastern Time to UTC ISO format.
         """
-        # Bounded retry (bug register S27). Three product processes share this
-        # one endpoint, and a 429 here used to cost a FULL DAY of calendar data:
-        # daily_refresh swallows the exception whole and nothing re-fetches
-        # until the next cron.
-        #
-        # Delays measured, not guessed. A first attempt used (5s, 30s) on the
-        # theory that the 429 came from a sub-second three-way burst. Live on
-        # 2026-07-25 that was refuted: with the three products already spaced
-        # 10s apart, the third still got 429 at +0s, +5s AND +30s and gave up.
-        # So ForexFactory limits per-IP over a WINDOW well longer than 35s, not
-        # per burst — spacing alone can never fix it, and only a backoff on the
-        # order of minutes clears it. Retries ONLY on 429/5xx: a 404 or a parse
-        # error will not fix itself, and retrying those just multiplies the load
-        # that caused the problem.
+        # Bounded retry (S27). A 429 here used to cost a FULL DAY of calendar
+        # data, and the delays are minutes because FF limits per-IP over a
+        # WINDOW, so spacing cannot fix it. 429/5xx only: S27 has the numbers.
         for delay in (60.0, 300.0, None):
             async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await client.get(self.FF_XML_URL)
@@ -1517,10 +1349,9 @@ class EconomicCalendar:
         try:
             await self._persist_headlines(list(self._breaking_news))
         except Exception:
-            # Its OWN handler, outside the fetch's. Inside, a store problem
-            # would be logged as "Breaking news fetch failed" for a scrape that
-            # worked; unguarded, it would escape into the scheduled job and skip
-            # the broadcast of headlines we already have in hand.
+            # Its OWN handler, outside the fetch's: inside, a store problem logs
+            # as "Breaking news fetch failed" for a scrape that worked; unguarded,
+            # it escapes into the job and skips the broadcast of headlines in hand.
             logger.exception("Breaking news persist failed")
 
     def get_breaking_news(self) -> list[dict]:
