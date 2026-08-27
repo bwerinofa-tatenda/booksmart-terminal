@@ -961,6 +961,27 @@ anything carrying a citation, a bare measured number, or genuine derivation
 the docstring is the only record of — do not begin Lane B work under this
 instruction.
 
+- `e808bd2b` four more Lane A files: `options/uoa/types.py:86`
+  (`OptionTrade` Attributes block dropped to the one non-obvious field,
+  `contract_multiplier`), `tests/test_absorption_persistence.py:1` (the two
+  test concerns and the closure-cannot-be-imported constraint condensed to
+  one paragraph), `indicators/absorption/config.py:1` (the outcome ladder
+  duplicated `detector.py`'s own docstring almost verbatim — replaced with a
+  pointer at `.detector` instead of restating it, which is the delegating
+  case going the RIGHT direction: the fuller copy already exists in code,
+  not in a record, so pointing at it loses nothing), `scripts/
+  backfill_minute_bars.py:2` (HISTORY_PLANT/operator-script header, two trim
+  passes to clear the cap). Four more candidates from the same scan were
+  escalated instead: `options/feeds/config.py:359` (non-obvious weekly vs
+  monthly option-symbol root families), `news/store.py:185` (why
+  `DO UPDATE` isn't used — a concurrency-arbitration constraint),
+  `indicators/delta/tracker.py:189` (cites **DLT.3**, a real
+  `tasks/signal-redesign-*` reference), `indicators/absorption/
+  flow_absorption.py:1` (dense uncited threshold/state-machine detail, the
+  sole record of the mechanism). Token identity, `docstr_check`,
+  citation-multiset diff all clean; 503 passed, 1 skipped on the
+  touched-module test slice.
+
 **Backlog after `65e7f5fc`, re-derived rather than differenced: 379 files /
 5,231 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
 Wave 3 Lane A is a subset of this backlog, not additional to it.
