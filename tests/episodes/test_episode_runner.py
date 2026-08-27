@@ -34,6 +34,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from structlog.processors import JSONRenderer
 from structlog.testing import capture_logs
 
 from booksmart.config import load_concentration_config
@@ -2387,6 +2388,31 @@ def test_the_off_path_log_carries_the_counterfactual():
     # invisible in the artifact as well as unfixed in the code. The dead zone
     # itself is deliberately NOT closed - see `test_the_clamp_still_saturates`.
     assert check["raw_conviction"] == pytest.approx(0.10)
+
+
+def test_the_shadow_records_join_key_survives_the_json_renderer():
+    """`at` is the only thing joining a check line back to its episode row, and
+    it reaches a consumer through `JSONRenderer` rather than through
+    `capture_logs`. A `datetime` has no JSON form, so the renderer falls back to
+    `repr` and the join key ships as `datetime.datetime(2026, 8, 26, ...)`,
+    which nothing outside Python parses.
+
+    Asserted through the renderer on purpose. The kwarg is where the defect
+    looks fine: the arm above reads `check["at"] is not None` and passes on the
+    value that breaks the join.
+    """
+    runner, writer = _runner(ledger=BiasLedger("GCZ6"), emission_enabled=lambda: False)
+
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+
+    (check,) = [e for e in logs if e["event"] == "episodes.emission_check"]
+    rendered = json.loads(JSONRenderer()(None, "info", dict(check)))
+
+    # The join itself, performed rather than described: parse the rendered
+    # stamp and match it against the row this line is supposed to reach.
+    (row,) = [row for _, row in writer.calls]
+    assert datetime.fromisoformat(rendered["at"]) == row["resolved_at"]
 
 
 def test_the_emission_flag_is_read_at_each_evaluation():
