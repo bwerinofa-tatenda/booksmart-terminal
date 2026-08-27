@@ -179,7 +179,14 @@ export class HeatmapEngine {
   private lastAbsIdx: number | null = null;
   private disposed = false;
 
-  constructor(canvas: HTMLCanvasElement = document.createElement('canvas')) {
+  constructor(
+    // S7's red state, and it is the plan's own G14 mutant: adopt whatever
+    // canvas is already mounted instead of creating one. Reverted by the green
+    // commit; the point is that the mutant is in git history rather than in a
+    // transient edit.
+    canvas: HTMLCanvasElement = document.querySelector('canvas')
+      ?? document.createElement('canvas'),
+  ) {
     this.canvas = canvas;
     this.ring = new ColumnRing({ capacity: RING_CAPACITY, rowCount: COLUMN_ROWS });
     this.staging = {
