@@ -7678,19 +7678,46 @@ ruled it unchanged, 8.19 is the substantive argument against moving it, and
 8.24's closed form means any new value has to be sized from `lambda * w * tau`
 rather than picked off the 0 to 1 scale.
 
+**Registered as DE-41, 2026-08-27, and DE-37 is qualified in the same commit.**
+D373 binds here on both of its tells: this is a decision taken now that depends
+on an evaluation later, and 8.26 closes with a *not measured and it matters*
+paragraph, which that ruling names as the trigger to open a row rather than as a
+substitute for one. The gate is the one 8.26 states, `public.pattern_episodes`
+spanning at least seven days against today's 50.5 hours, so the ES LONG run is
+either a rate or a one-off. DE-37 keeps its recommendation and its arithmetic and
+gains a correction marker: its 292 evaluations, 17.3 hours and 0.467 peak all
+still stand as read, and what does not survive is the generalisation drawn from
+them.
+
 NEXT: **watch for the first `episodes.emission_check` line on GC and then for
 the first `emit=true`.** Zero of either at 22:37Z, 90 seconds after the restart,
-which is expected because the line fires only when an episode resolves with
-evidence pending on a side. On 8.26's numbers the checks should appear while no
-arm follows them. The command is
+and still zero at **22:58Z**, 22 minutes in. **The control that makes that
+reading mean something: there are no episode lines of ANY kind since the
+restart either**, so the whole log holds exactly two `episodes.` events, both
+`ledger_priors`, one per boot. The emission check fires only when an episode
+resolves with evidence pending on a side, so zero checks is input starvation
+rather than a broken arm, and the two priors lines are the arm itself
+(`emission_enabled: false` at 22:25:22Z, `true` at 22:36:16Z). On 8.26's numbers
+the checks should appear once episodes resolve, while no arm follows them.
+
+⚠️ **The command below is written with a `cmd`-level redirect and that is
+load-bearing, not decoration.** The app logs to **stderr**, so the natural
+PowerShell form `docker logs ... 2>$null` discards every line and returns an
+empty capture that reads as a quiet container. Measured 22:5xZ: `2>$null` gave
+0 lines while the redirect gave 638 on the same container in the same minute.
+This is a cousin of the documented "do not pipe `2>&1` through PowerShell" trap
+and fails in the more dangerous direction, because reordering is visible and an
+empty result is not.
 
 ```
-docker logs --tail 400 booksmart-booksmart-1 | Select-String emission_check
+cmd /c "docker logs --tail 200 booksmart-booksmart-1 > %TEMP%\gc.log 2>&1"
+Select-String emission_check $env:TEMP\gc.log
 ```
 
 and the follow-on is `episodes.emission_saved` in
 `src/booksmart/signals/episode_emission.py`, which is what a delivered arm looks
 like. P8 is blocked until at least one lands.
 
-⚠️ **Unpushed at the time of writing: `6fc29a8c` and `3f89faba`.** Everything
-from the C4 block above is confirmed on `origin/main`.
+✅ **Everything above is pushed.** `6fc29a8c` and `3f89faba` went up with
+`0f029ed0`, and the ledger correction went up with `1106f56e`; the sentence here
+previously said both were unpushed and that is no longer true.

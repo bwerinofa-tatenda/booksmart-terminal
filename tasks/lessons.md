@@ -7306,3 +7306,49 @@ same family of reasons; this is its sibling.
 
 Related: [[two-sessions-one-working-tree]], [[feedback-tests-that-pin-the-defect]],
 [[feedback-commit-and-push-each-task]], [[feedback-agent-file-ownership]].
+
+## 2026-08-27. `docker logs ... 2>$null` returns an empty capture, and empty was the answer I was testing for
+
+GC had just been armed and the standing watch was for the first `episodes.emission_check` line. I ran
+the natural PowerShell form three times, widening each time, and each one came back with nothing:
+
+```
+docker logs --tail  800 booksmart-booksmart-1 2>$null | Select-String emission_check   -> nothing
+docker logs --tail 1500 booksmart-booksmart-1 2>$null | Group-Object ...               -> nothing
+docker logs --tail  200 booksmart-booksmart-1 2>$null                                  -> lines=0
+```
+
+Only the third told me anything, because it printed a count rather than a filtered result. The same
+container in the same minute, captured with a redirect at the OS level, holds 638 lines:
+
+```
+cmd /c "docker logs --tail 2000 booksmart-booksmart-1 > %TEMP%\gc.log 2>&1"   -> lines=638
+```
+
+**The cause is that the application logs to stderr and `2>$null` throws stderr away.** Everything
+docker hands back for this container is on that stream, so the suppression that reads as "quiet the
+noise" is in fact "discard the log".
+
+**Why this is worse than the cousin AGENTS.md already documents.** That entry warns against piping
+`docker logs ... 2>&1` through PowerShell, because PowerShell reorders and truncates it. Reordering
+is visible: you get output and it is wrong, so something prompts you to look again. This one produces
+**no output at all**, and no output is exactly what the hypothesis under test predicts. I was asking
+whether GC had produced any episode activity since the restart, and the tooling failure and the
+finding are the same three empty results. A discriminator whose failure mode equals its expected
+answer cannot discriminate, which is the same shape as the ruff-cache entry above, where the gate's
+pass is silence and a stale clean is indistinguishable from a real one.
+
+**The near-miss.** The next sentence I was about to write into the plan was that no episode line of
+any kind existed, so the arm might not be wired. The redirect showed the opposite: two
+`episodes.ledger_priors` lines, `emission_enabled: false` at 22:25:22Z and `true` at 22:36:16Z, which
+is the arm itself proving it took. The true reading is the narrower one, that no episode has resolved
+on GC yet, so zero emission checks is input starvation.
+
+**The rule, and it is two lines.** Capture with `cmd /c "docker logs ... > file 2>&1"` and filter the
+file; never `2>$null`. **Always print the captured line count before filtering**, because a zero from
+`docker logs` against a running container is a tooling result rather than a measurement, and the
+count is the only thing that separates the two. Confirm the newest timestamp against the database
+clock while you are there; that is the separate rotation trap in the same command.
+
+Related: [[docker-logs-since-is-a-liar]], [[feedback-use-the-existing-instrument]],
+[[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]].
