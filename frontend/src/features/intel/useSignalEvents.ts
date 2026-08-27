@@ -16,7 +16,7 @@ import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
 import { onEachConnect } from '../../services/datasource/connectionGate';
 import type { ProductId } from '../../products/registry';
-import { type TimeContext } from '../../components/RangePicker';
+import { rangeBounds, type TimeContext } from '../../components/RangePicker';
 
 const EVENTS_LIMIT = 500;
 const EVENTS_CURSOR = 'timestamp';
@@ -31,9 +31,11 @@ export type SignalEventsMap = ReadonlyMap<string, readonly SignalEventRow[]>;
 
 const EMPTY: SignalEventsMap = new Map();
 
-export function useSignalEvents(product: ProductId, _ctx: TimeContext = { mode: 'LIVE' }): SignalEventsMap {
+export function useSignalEvents(product: ProductId, ctx: TimeContext = { mode: 'LIVE' }): SignalEventsMap {
   const ds = useDataSource();
   const [map, setMap] = useState<SignalEventsMap>(EMPTY);
+  // Depend on the bounds, not on `ctx`: RangePicker hands back a fresh object every change.
+  const { since, before } = rangeBounds(ctx);
 
   useEffect(() => {
     let aborted = false;
@@ -42,6 +44,7 @@ export function useSignalEvents(product: ProductId, _ctx: TimeContext = { mode: 
         const reply = await ds.request(product, 'get_history', {
           domain: 'signal_events',
           limit: EVENTS_LIMIT,
+          ...(since !== null && before !== null ? { since, before } : {}),
         });
         if (aborted) return;
         const raw = isObject(reply) && isArray(reply.rows) ? (reply.rows as Record<string, unknown>[]) : [];
@@ -99,7 +102,7 @@ export function useSignalEvents(product: ProductId, _ctx: TimeContext = { mode: 
       stopGate();
       unsub();
     };
-  }, [ds, product]);
+  }, [ds, product, since, before]);
 
   return map;
 }

@@ -15,12 +15,15 @@
   - `28db459a` C4 green — `SignalBoard` body (picker row, card-source switch, four distinct
     states, depth note), `IntelPage` wired for real, `intel.css`. Frontend suite 1736/1736,
     `tsc -b` clean.
-  - C5 red — `intelRange.params.test.tsx`, 7 cases, 4 failing on assertions. The three hooks and
-    the component take `ctx` but ignore it, so the red is behavioural.
-- **NEXT:** commit C6, the green. Add `since` and `before` (epoch seconds, from `ctx`) to the
-  `get_history` params in `useGatedAttempts` and `useSignalEvents`, depending on the epoch bounds
-  rather than on `ctx` itself. Give `GatedAttempts` a `.gat-range` header label in RANGE and pass
-  `ctx` from `IntelPage`. Verify with `cd frontend && npx vitest run src/features/intel`.
+  - `a1984278` C5 red — `intelRange.params.test.tsx`, 7 cases, 4 failing on assertions. The hooks
+    and the component take `ctx` but ignore it, so the red is behavioural.
+  - C6 green — `rangeBounds` in `RangePicker.tsx` is the one place a context becomes
+    `since`/`before`; both `get_history` hooks use it and depend on the bounds. `GatedAttempts`
+    gained the `.gat-range` header label, `dayLabel` moved into `format.ts`, and `useSignalRange`
+    was moved onto the same helper rather than keeping its own copy. Frontend 1752/1752, tsc clean.
+- **NEXT:** commit C7, the mutation pass. Mutate the three named sites plus the five positive
+  controls below, one at a time, confirming each mutant makes the intended test fail, then revert.
+  Report in this file. Verify with `cd frontend && npx vitest run src/features/intel`.
 - **DECIDED:** see the seven decisions below; do not re-litigate them on resume.
 - **OPEN:** nothing.
 - **CARRIED TO C7:** five cases passed against code that ignores its new props, so they are

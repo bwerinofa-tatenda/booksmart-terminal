@@ -19,6 +19,7 @@ import { fmtTs } from '../../products/format';
 import type { ProductId } from '../../products/registry';
 import { type TimeContext } from '../../components/RangePicker';
 import { DecisionPanel } from './DecisionPanel';
+import { dayLabel } from './format';
 import type { GatedAttempt } from './gatedAttempt';
 import { useGatedAttempts } from './useGatedAttempts';
 
@@ -56,12 +57,12 @@ function attemptKey(a: GatedAttempt): string {
   return a.signalId ?? `${a.createdAt ?? 0}-${a.failedGate ?? ''}`;
 }
 
-export function GatedAttempts({ product }: { product: ProductId; ctx?: TimeContext }) {
+export function GatedAttempts({ product, ctx = { mode: 'LIVE' } }: { product: ProductId; ctx?: TimeContext }) {
   const [expanded, setExpanded] = useState(false); // DEFAULT COLLAPSED
   // The EXPANDED flag drives the hook's periodic soft-refetch (FIX 3): a GATED attempt
   // returns before any publish (orchestrator.py:1406), so no frame fires — the list would
   // otherwise stay stale until an unrelated emit/reconnect.
-  const { attempts, status, truncated } = useGatedAttempts(product, expanded);
+  const { attempts, status, truncated } = useGatedAttempts(product, expanded, ctx);
   const [openRow, setOpenRow] = useState<string | null>(null);
 
   return (
@@ -71,6 +72,11 @@ export function GatedAttempts({ product }: { product: ProductId; ctx?: TimeConte
         <Badge variant="neut" className="num">
           {attempts.length}
         </Badge>
+        {ctx.mode === 'RANGE' && (
+          <span className="gat-range low num">
+            {dayLabel(ctx.start)} → {dayLabel(ctx.end)}
+          </span>
+        )}
         <span className="sp" />
         <button
           type="button"

@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import { isArray, isObject, str } from '../../lib/guard';
 import { onEachConnect } from '../../services/datasource/connectionGate';
-import type { TimeContext } from '../../components/RangePicker';
+import { rangeBounds, type TimeContext } from '../../components/RangePicker';
 import type { ProductId } from '../../products/registry';
 import type { SignalCard } from '../../store/signals';
 import { parseSignalCard, toEpoch } from './signalCard';
@@ -110,16 +110,13 @@ export function useSignalRange(
 
   // Depend on the epoch bounds rather than on `ctx`: RangePicker hands back a fresh object each
   // change, which would re-run the whole load on every unrelated re-render.
-  const startMs = ctx.mode === 'RANGE' ? ctx.start.getTime() : null;
-  const endMs = ctx.mode === 'RANGE' ? ctx.end.getTime() : null;
+  const { since: startS, before: endS } = rangeBounds(ctx);
 
   useEffect(() => {
-    if (startMs === null || endMs === null) {
+    if (startS === null || endS === null) {
       setResult(EMPTY_RANGE);
       return;
     }
-    const startS = Math.floor(startMs / 1000);
-    const endS = Math.floor(endMs / 1000);
     let aborted = false;
 
     const run = async () => {
@@ -176,7 +173,7 @@ export function useSignalRange(
       aborted = true;
       stopGate();
     };
-  }, [ds, product, instrument, startMs, endMs]);
+  }, [ds, product, instrument, startS, endS]);
 
   return result;
 }

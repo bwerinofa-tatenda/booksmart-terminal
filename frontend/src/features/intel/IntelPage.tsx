@@ -38,14 +38,16 @@ function IntelDashboard({ product }: { product: ProductId }) {
 
   // The signal store is populated by useSignalFeed at the shell level (App.tsx) — this
   // page only reads it (no mount here, to avoid a double-subscribe/double-load).
-  const briefs = useBriefs(product);
-  const events = useSignalEvents(product);
-  const signals = useSignalStore((s) => s.byProduct[product] ?? EMPTY);
-
   // The SIGNALS range. It is deliberately NOT persisted (resets to LIVE on mount, as TapePage
   // does) and never writes the shared store, which also feeds the chart's P4b pins.
   const [ctx, setCtx] = useState<TimeContext>({ mode: 'LIVE' });
   const range = useSignalRange(product, facts?.root_symbol ?? null, ctx);
+
+  const briefs = useBriefs(product);
+  // The timeline follows the range, or a historical card renders empty and reads as
+  // "nothing happened to this signal" rather than "not loaded".
+  const events = useSignalEvents(product, ctx);
+  const signals = useSignalStore((s) => s.byProduct[product] ?? EMPTY);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
@@ -105,7 +107,7 @@ function IntelDashboard({ product }: { product: ProductId }) {
             range={range}
           />
           {/* P13: blocked attempts (#m-gated, span12) under the SignalBoard. */}
-          <GatedAttempts product={product} />
+          <GatedAttempts product={product} ctx={ctx} />
         </div>
       </div>
     </section>

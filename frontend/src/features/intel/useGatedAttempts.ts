@@ -28,7 +28,7 @@ import { isArray, isObject } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
 import { onEachConnect } from '../../services/datasource/connectionGate';
 import type { ProductId } from '../../products/registry';
-import { type TimeContext } from '../../components/RangePicker';
+import { rangeBounds, type TimeContext } from '../../components/RangePicker';
 import { type GatedAttempt, parseGatedAttempt } from './gatedAttempt';
 
 const CURSOR = 'created_at';
@@ -51,10 +51,12 @@ const IDLE: GatedAttemptsResult = { attempts: [], status: 'idle', truncated: fal
 export function useGatedAttempts(
   product: ProductId,
   expanded = false,
-  _ctx: TimeContext = { mode: 'LIVE' },
+  ctx: TimeContext = { mode: 'LIVE' },
 ): GatedAttemptsResult {
   const ds = useDataSource();
   const [result, setResult] = useState<GatedAttemptsResult>(IDLE);
+  // Depend on the bounds, not on `ctx`: RangePicker hands back a fresh object every change.
+  const { since, before } = rangeBounds(ctx);
   // Bridges the hydrate effect's `run` to the EXPANDED interval effect below, so toggling
   // expanded never re-runs the hydrate (no loading flash on expand/collapse).
   const softRefetchRef = useRef<(() => void) | null>(null);
@@ -69,6 +71,7 @@ export function useGatedAttempts(
           domain: 'signal_attempts',
           params: { outcome: OUTCOME_GATED },
           limit: GATED_LIMIT,
+          ...(since !== null && before !== null ? { since, before } : {}),
         });
         if (aborted) return;
         const raw = isObject(reply) && isArray(reply.rows) ? (reply.rows as Record<string, unknown>[]) : [];
@@ -95,7 +98,7 @@ export function useGatedAttempts(
       stopGate();
       unsub();
     };
-  }, [ds, product]);
+  }, [ds, product, since, before]);
 
   // FIX 3: while EXPANDED, a low-frequency periodic SOFT-refetch. A GATED attempt returns
   // before any publish (orchestrator.py:1406), so no frame fires and the SIGNAL_CREATED
