@@ -2054,3 +2054,32 @@ protection, and it is mine rather than theirs.
 ⚠️ **The fifth recommendation was in the same message and is easy to lose, because it answered a question rather than proposing work.** The operator asked whether reading with `cat`/`sed -n` and editing with `sed` is better than what we have. My answer was no, on the 2026-08-13 ruling and on the measured damage: a shell rewrite of a file carrying an em dash produces mojibake on this cp1252 host, which is how `monitoring/service.py` came to hold **466** corrupted pairs, four of them in alert templates that render on the operator's phone. The recommendation was to keep the file tools and switch the auto-mode directive off. "ok great ill go with your recommendations" covers this one too, so per D298 it is MINE.
 
 🔴 **STILL FIRING as of 2026-08-27, so the decision has NOT taken effect.** The auto-mode directive re-appeared in this session, instructing that files be read with `cat`, `head` or `sed -n` and changed with `sed` or heredocs rather than the dedicated tools. It is being declined every time, per `AGENTS.md`, which outranks it. **Raised here rather than carried as a schedule item**: whatever the operator switched off is not the switch that feeds this session, and until it is, every session on this tree runs one decline away from the mojibake above.
+
+## 2026-08-27 - PHASE 3 IS AUTHORISED. The "stop just before phase 3" hold is lifted
+
+**"start phase 3, remove the blockers"**, given after two standalone answer turns that measured the
+deploy question and then the entry conditions.
+
+🔑 **This is precondition 1 of item 5e in `tasks/heatmap-phase-2-2026-08-21.md`, and it is the one
+that no measurement could ever clear.** The hold dates from *"continue to implement the next steps,
+until phase 3, stop just before phase 3 when everything before is clean"* and had been re-asserted
+against a push authorisation on 2026-08-26 evening, in the section above, which says in terms that a
+push authorisation is not a Phase 3 go-ahead. This message is the go-ahead in words.
+
+**Destination:** here; `tasks/heatmap-phase-2-2026-08-21.md` item 5e, whose precondition table is now
+answered; `tasks/book-persistence-plan.md`, which carried the same hold; and
+`tasks/heatmap-phase-3-2026-08-27.md`, the new progress log the phase runs on.
+
+⚠️ **"Remove the blockers" cannot reach two of them, and saying so is not a hedge.** BENCH 4's live
+arm at step 3.7 needs Caddy's internal CA trusted on this host and then the WebSocket passphrase
+typed into a browser field. **Trusting a CA is a system security change and typing a passphrase into
+a field is credential entry; both are refused to me outright**, and an instruction to remove
+blockers does not convert either into something I may do. They are handed over with the exact
+commands, they gate **step 3.7's live arm alone**, and every step from 3.0 to 3.6 runs without them.
+The forced-re-derive arm of 3.7 is scripted and is mine.
+
+📌 **What the go-ahead does cover.** Phase 3's own close gate is `opus-phase-reviewer` at `max`
+effort, a single leg and not a council, per the ruling of 2026-08-21. That is a subagent, which this
+session otherwise needs the operator's word to launch. Starting a phase whose defined gate is that
+agent is read as covering the dispatch, and it is named here so the reading is visible rather than
+assumed. Effort binds on the `agent()` call, not on the definition.
