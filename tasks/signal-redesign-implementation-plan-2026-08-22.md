@@ -4575,9 +4575,11 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 06:20Z. Precondition 4 has its first affirmative
+LAST UPDATED: 2026-08-27 09:20Z. Precondition 4 has its first affirmative
 reading and is on track for 21:00Z; the measurement and its control are in the
-NEXT block. ⚠️ **Push is DOWN again from this session** (`remote: Repository not
+NEXT block. ✅ **The intermittent frontend failure is root-caused and fixed**,
+recorded as D441 at `92461fa0`: Testing Library's 1000 ms async default, not a
+regression from the heatmap commit. ⚠️ **Push is DOWN again from this session** (`remote: Repository not
 found` on `origin/main`, 26 commits ahead), so every commit named in this file is
 local-only until the operator restores it. The `gh auth switch` workaround stays
 declined.
@@ -5222,6 +5224,57 @@ load**, which is one command and is the next step after the hunt returns.
 Prediction stated first, per the measurement branch: if load is the cause, the
 loaded run goes red at a rate near the observed one, and the failing test is
 **not** confined to the heatmap files the peer just changed.
+
+✅ **THE HUNT REPRODUCED IT, AND MY PREDICTION OF FOUR GREENS WAS WRONG IN THE
+INFORMATIVE DIRECTION.** Runs 1, 2 and 3 were green at 1705 passed; **run 4 went
+red with BOTH sites failing in the same run** and the loop stopped there.
+
+| run | result |
+|---|---|
+| 1 | 157 files, 1705 passed, exit 0 |
+| 2 | 157 files, 1705 passed, exit 0 |
+| 3 | 157 files, 1705 passed, exit 0 |
+| 4 | **2 failed, 1703 passed, exit 1** |
+
+The two failures are `heatmapDevRoute.test.tsx > arm 1` and
+`GatedAttempts.test.tsx > empty to the exact enable-dependency empty state`,
+together. That is worth more than the four greens I predicted: two files in
+unrelated feature areas failing in ONE run is what turns "two flakes" into one
+phenomenon, and it is what refutes the heatmap commit as the cause. The load was
+not the deliberate control either; it was four suites back to back, so the host
+degraded across the loop rather than being loaded by hand.
+
+🔧 **ROOT CAUSE FOUND AND FIXED, recorded as D441, committed `92461fa0`.**
+Testing Library's async utilities default to a **1000 ms** deadline, which is a
+statement about an idle host and not about the app. Both failing call sites are
+async utilities on that default: `findByTestId` at
+`heatmapDevRoute.test.tsx:107` and `waitFor` at `GatedAttempts.test.tsx:74`.
+`frontend/src/test/setup.ts` now sets `configure({ asyncUtilTimeout: 4000 })`.
+
+📊 **The decisive number is a direct reading, not an inference.** A temporary
+probe timing that `findByTestId` under full-suite load measured it at
+**1065.4 ms**, so on the default the call had already lost by 65 ms at the
+moment the element appeared. 4000 rather than more because vitest's own
+`testTimeout` default is 5000: a genuinely hung render still fails inside
+Testing Library, which prints the DOM, rather than being cut off by a bare test
+timeout that says nothing about the tree.
+
+🧪 **The mutant on the new line SURVIVED and that survivor is not a pass.**
+Setting the constant to 1 leaves both real tests green, because on an idle host
+`waitFor` resolves inside its first synchronous callback invocation and no
+deadline is consulted. A throwaway two-arm probe settled it instead: at 1 it
+**failed**, at 4000 it **passed**, so `configure()` does reach the async
+utilities and the line is load-bearing. Probe removed and grep-verified gone.
+
+📊 **Gate: the full frontend suite with the fix, at `4edc23d5`, dispatched the
+same way that had produced the red - 157 files, 1705 tests, exit 0 in 150.10s.**
+`npx tsc -b` exit 0 and `npx eslint` exit 0 on both touched files.
+
+📌 **What this changes for the deploy turn, and it REPLACES the "run it twice"
+advice above.** The cause is named and fixed, so a red vitest at 21:00Z is no
+longer explained away as this flake and should be read. What has not changed is
+that `deploy.ps1` never runs vitest, so the frontend suite gates nothing either
+way; a red one is information, not a blocker.
 
 ✅ **PRECONDITION 4 IS ON TRACK AND THIS IS ITS FIRST AFFIRMATIVE MEASUREMENT,
 taken 2026-08-27 06:13Z with 8.2 of the session's 23 hours elapsed.** Every
