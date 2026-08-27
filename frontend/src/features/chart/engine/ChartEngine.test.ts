@@ -2296,7 +2296,13 @@ describe('ChartEngine — per-frame hit index', () => {
   function hitEngine() {
     const { engine } = makeEngine(800, 400);
     let pushes: MarkHit[] = [];
-    engine.registerOverlay({ draw: (dc) => { for (const h of pushes) dc.pushHit(h); } });
+    let offered: unknown = 'the overlay never drew';
+    engine.registerOverlay({
+      draw: (dc) => {
+        offered = dc.pushHit;
+        for (const h of pushes) dc.pushHit?.(h);
+      },
+    });
     engine.setBars(
       Array.from({ length: 10 }, (_, i) => ({
         time: 1_704_067_200 + i * 300,
@@ -2304,7 +2310,11 @@ describe('ChartEngine — per-frame hit index', () => {
       })),
     );
     engine.setView({ off: 0, cnt: 10 });
-    return { engine, push: (next: MarkHit[]) => { pushes = next; } };
+    return {
+      engine,
+      push: (next: MarkHit[]) => { pushes = next; },
+      offered: () => offered,
+    };
   }
 
   it('has nothing to hit before the first draw', () => {
@@ -2349,5 +2359,43 @@ describe('ChartEngine — per-frame hit index', () => {
     engine.setBars([]);
     engine.draw(); // empty-pane path: returns before the overlay pass
     expect(engine.hitMark(200, 150)).toBeNull();
+  });
+
+  /** MH6's suppression half. The index is not BUILT when the toggle is off, rather than
+   *  built every frame and then not read: the cheap wrong implementation passes a
+   *  `hitMark` assertion while still paying for the index on every draw. */
+  describe('the marker info gate', () => {
+    it('offers overlays a way to push while the toggle is on, which is the default', () => {
+      const { engine, offered } = hitEngine();
+      engine.draw();
+      expect(typeof offered()).toBe('function');
+    });
+
+    it('offers NO way to push when the toggle is off', () => {
+      const { engine, offered } = hitEngine();
+      engine.setMarkerInfo(false);
+      engine.draw();
+      expect(offered()).toBeUndefined();
+    });
+
+    it('drops the index the last frame built when the toggle goes off', () => {
+      const { engine, push } = hitEngine();
+      push([hit(200, 150)]);
+      engine.draw();
+      expect(engine.hitMark(200, 150)).not.toBeNull(); // premise: it was indexed
+      engine.setMarkerInfo(false);
+      engine.draw();
+      expect(engine.hitMark(200, 150)).toBeNull();
+    });
+
+    it('indexes again when the toggle comes back on', () => {
+      const { engine, push } = hitEngine();
+      push([hit(200, 150)]);
+      engine.setMarkerInfo(false);
+      engine.draw();
+      engine.setMarkerInfo(true);
+      engine.draw();
+      expect(engine.hitMark(200, 150)?.mark).toBe(ltMark);
+    });
   });
 });

@@ -109,6 +109,9 @@ export class ChartEngine {
   private chartType: ChartType = 'candles';
   private cursorMode: CursorMode = 'cross';
   private wheelMode: WheelMode = 'zoom';
+  /** Defaults ON to match `CHART_DEFAULTS.markerInfo`; the engine is constructed before
+   *  the store's value reaches it, and a default of OFF would drop the first frame's index. */
+  private markerInfo = true;
   private sessions: readonly SessionSpec[] = [];
   /** per-session shading gate (P4b sessions gear); null = all sessions shaded. */
   private sessionEnabled: Record<string, boolean> | null = null;
@@ -276,6 +279,13 @@ export class ChartEngine {
 
   setWheelMode(m: WheelMode): void {
     this.wheelMode = m;
+  }
+
+  /** Marker info on hover (MH6, D453). Off means the draw pass offers overlays no way
+   *  to push, so the index is not built rather than built and ignored. */
+  setMarkerInfo(on: boolean): void {
+    this.markerInfo = on;
+    this.invalidate();
   }
 
   setSessions(sessions: readonly SessionSpec[]): void {
@@ -496,6 +506,7 @@ export class ChartEngine {
     rowStep: number;
     tickSize: number;
     bands: Bands;
+    markerInfo: boolean;
   } {
     const n = this.bars.length;
     const { off, cnt } = clampView(this.view, n);
@@ -512,6 +523,7 @@ export class ChartEngine {
       rowStep: step,
       tickSize: this.tickSize,
       bands: this.layout(),
+      markerInfo: this.markerInfo,
     };
   }
 

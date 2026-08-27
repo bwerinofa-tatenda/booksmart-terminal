@@ -337,6 +337,10 @@ export class ChartController {
     this.engine.setWheelMode(m);
   }
 
+  setMarkerInfo(on: boolean): void {
+    this.engine.setMarkerInfo(on);
+  }
+
   /** Chart text is the global `data-chtext` attribute; the engine re-reads it. */
   setTextScale(): void {
     this.engine.applyTheme();
