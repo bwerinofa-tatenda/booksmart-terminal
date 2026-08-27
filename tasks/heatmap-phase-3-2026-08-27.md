@@ -177,9 +177,9 @@
     ⚠️ `fccee6d9` and `ae3ea558` were already on `origin/main` before this: a peer's push carried
     them, so do not read their absence from this range as a loss.
 - **NEXT:** ✅ **Phase 3 is REVIEWED, the review's findings are applied, and the gates are green on
-  the fixed state. Nothing here is in flight.** The one thing still owed to the operator is item 3.
-  The dispatch record below is kept because it is what a resume would have needed, and because the
-  lesson in it survives the agent finishing.
+  the fixed state. Nothing here is in flight, and item 3 is now answered too, so nothing in this
+  block is owed.** The dispatch record below is kept because it is what a resume would have needed,
+  and because the lesson in it survives the agent finishing.
   1. ✅ **DONE. LEG 1 DIED, ITS REPORT WAS SALVAGED, AND LEG 2 FINISHED FROM IT.** Leg 2
      was dispatched after the commit below, again `opus-phase-reviewer` overridden onto **Fable 5**,
      and it was given four things leg 1 did not have: the instruction to continue from the existing
@@ -251,13 +251,28 @@
      acceptance instead of reopening it. Numbers in **D442** and in OPEN. 🔑 **The reusable part is
      the control: the bench's own single-call arm said the host was quiet, so "was the host quiet"
      never had to be argued from process counts alone.**
-  3. **Not started, and not requested.** The operator asked whether a different model reviews better
-     in practice and said explicitly *"not asking you to test btw"*. The answer offered was that the
-     argument for Fable here is **decorrelation rather than capability**, and that this repo already
-     holds the comparison on disk: `docs/standaside-f1-gate-opus.md` against
-     `docs/standaside-f1-gate-fable.md` is the same gate on both models, and the phase-2 heatmap
-     council has paired `-opus` and `-codex` legs. Reading what each leg actually caught would settle
-     it from the record without running anything. Waiting on one word.
+  3. ✅ **ANSWERED from the record, and it needed no test.** The operator asked whether a different
+     model reviews better in practice and said explicitly *"not asking you to test btw"*, so the
+     experiment already on disk was read instead: `docs/standaside-f1-gate-opus.md` against
+     `docs/standaside-f1-gate-fable.md`, the same F1 gate on the same commit `694dda7`, dispatched
+     in parallel on 2026-08-17. Both returned NEEDS-FIXES.
+     - **On volume Opus wins outright**: 1 blocker, 3 majors, 6 minors and 6 explicit refutations,
+       against Fable's 0 blockers, 1 major, 3 minors. 40,675 bytes against 21,207.
+     - 🔑 **On the finding that actually shipped a fix, Fable wins, and the mechanism is the point.**
+       Fable's MAJOR-1 is that `skills/{gc,es,nq}/trader_expert.md:62-66` still taught the repealed
+       doctrine against the very panels F1 flips, on a live-reachable prompt path. Opus reached that
+       exact question as **R3 and REFUTED it**, on `grep -rn "COHERENT" skills/ config/` returning
+       one unrelated hit. That grep is case-sensitive and the contradiction is written as the prose
+       word *coherence*, so it could not have matched: `git grep -in "coheren" 694dda7 --
+       skills/gc/trader_expert.md` returns the line. `b0958d35` landed the fix across all three
+       files the same day.
+     - **So the argument for a non-Opus leg is DECORRELATION, not capability**, which is what the
+       council shape in the routing memory already says. n=1 cannot rank two models. What it does
+       show is a **too-narrow instrument** rather than a shallow model, and the cheap habit that
+       follows is to read the grep behind any REFUTED, because a refutation is the one verdict
+       nobody re-checks.
+     - Recorded in the routing memory `no-fable-at-implementation.md`, which is where a future
+       dispatch will look, rather than only here.
 - **SUPERSEDED, kept because the resume depended on it:** the four-edit green plan below is done and
   landed as `b139b260`.
   **D440 GREEN, the texture orientation swap, and all four edits land in ONE commit**
