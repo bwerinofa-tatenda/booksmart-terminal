@@ -648,8 +648,8 @@ def test_product_table_exact() -> None:
         (0.10, 20, 30, 20)
     es = C.construction_params_for_product(
         "ES", tick=0.25, level_grid_ticks=16, min_t1_ticks=10,
-        front_run_ticks=1, strong_front_run_ticks=2, block_min_size=2000)
-    assert (es.tick, es.entry_live_tolerance_ticks, es.block_min_size) == (0.25, 2, 2000)
+        front_run_ticks=1, strong_front_run_ticks=2, block_min_size=300)
+    assert (es.tick, es.entry_live_tolerance_ticks, es.block_min_size) == (0.25, 2, 300)
     nq = C.construction_params_for_product(
         "NQ", tick=0.25, level_grid_ticks=60, min_t1_ticks=75,
         front_run_ticks=4, strong_front_run_ticks=6, block_min_size=50)
@@ -867,7 +867,7 @@ _EXPECTED_PRODUCT_TABLE = {
     "ES": {"tick": 0.25, "entry_anchor_max_ticks": 16, "entry_live_tolerance_ticks": 2,
                "low_risk_cap_ticks": 2, "stop_buffer_ticks": 1, "stop_slack_ticks": 1,
                "stop_hunt_entry_ticks": 2, "stop_hunt_beyond_ticks": 2, "min_t1_ticks": 10,
-               "front_run_ticks": 1, "strong_front_run_ticks": 2, "block_min_size": 2000},
+               "front_run_ticks": 1, "strong_front_run_ticks": 2, "block_min_size": 300},
     "NQ": {"tick": 0.25, "entry_anchor_max_ticks": 60, "entry_live_tolerance_ticks": 12,
                "low_risk_cap_ticks": 12, "stop_buffer_ticks": 4, "stop_slack_ticks": 4,
                "stop_hunt_entry_ticks": 12, "stop_hunt_beyond_ticks": 12, "min_t1_ticks": 75,

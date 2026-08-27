@@ -56,7 +56,7 @@ def _es() -> C.ConstructionParams:
     """The ES params exactly as production builds them (locked-table factory)."""
     return C.construction_params_for_product(
         "ES", tick=0.25, level_grid_ticks=16, min_t1_ticks=10,
-        front_run_ticks=1, strong_front_run_ticks=2, block_min_size=2000,
+        front_run_ticks=1, strong_front_run_ticks=2, block_min_size=300,
     )
 
 

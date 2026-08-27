@@ -243,7 +243,7 @@ def test_cob_config_es_from_template():
     assert hm._cob_config.ladder_window_dollars == 50.0
     assert hm._cob_config.bin_dollars == 4.0
     assert hm._cob_config.block_window_dollars == 80.0
-    assert hm._cob_config.block_min_size == 2000
+    assert hm._cob_config.block_min_size == 300
     assert hm._cob_config.verified_band_dollars == 40.0
 
 

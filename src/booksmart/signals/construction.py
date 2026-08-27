@@ -91,7 +91,9 @@ LOCKED_PRODUCT_PARAMS: dict[str, dict] = {
         "min_t1_ticks": 10,
         "front_run_ticks": 1,
         "strong_front_run_ticks": 2,
-        "block_min_size": 2000,
+        # 2000 sat above ES's own p99 resting size over seven days, so it flagged
+        # nothing; 300 is 0.76x its median, in family with GC and NQ (D455).
+        "block_min_size": 300,
     },
     "NQ": {
         "tick": 0.25,

@@ -194,7 +194,7 @@ def _ident(c) -> tuple:
 def run(arm: str, mod) -> dict:
     params = mod.construction_params_for_product(
         "ES", tick=TICK, level_grid_ticks=16, min_t1_ticks=10,
-        front_run_ticks=1, strong_front_run_ticks=2, block_min_size=2000,
+        front_run_ticks=1, strong_front_run_ticks=2, block_min_size=300,
     )
     rng = random.Random(20260805)
     stats: Counter = Counter()

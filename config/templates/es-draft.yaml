@@ -62,7 +62,7 @@ heatmap:
   # Extended fields (§9 template-schema-delta paragraph): gold-tuned dataclass
   # defaults, so ES must override them. regime_*_shift deliberately omitted (§11
   # risk 3 — units unverified; left at dataclass defaults until confirmed).
-  block_min_size: 2000
+  block_min_size: 300            # [7d peak resting size: ES p50 396, p90 1027, so 2000 sat above its own p99 and flagged nothing; 300 = 0.76x own median, in family with GC 0.24x and NQ 0.73x; D455]
   near_max_ticks: 32
   medium_max_ticks: 100
   verified_band_dollars: 40.0
@@ -170,12 +170,12 @@ ai:
 cob:
   ladder_window_dollars: 50.0
   bin_dollars: 4.0
-  block_min_size: 2000
+  block_min_size: 300            # [D455; must match heatmap.block_min_size and the locked table]
   block_window_dollars: 80.0
   verified_band_dollars: 40.0
 
 tier:
-  block_min_size: 2000
+  block_min_size: 300            # [D455; must match heatmap.block_min_size and the locked table]
   min_t1_distance_ticks: 10
   front_run_ticks: 1
   strong_front_run_ticks: 2

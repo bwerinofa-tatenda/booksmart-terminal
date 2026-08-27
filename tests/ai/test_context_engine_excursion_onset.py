@@ -39,7 +39,7 @@ INSIDE = 5295.0
 def _es() -> C.ConstructionParams:
     return C.construction_params_for_product(
         "ES", tick=0.25, level_grid_ticks=16, min_t1_ticks=10,
-        front_run_ticks=1, strong_front_run_ticks=2, block_min_size=2000,
+        front_run_ticks=1, strong_front_run_ticks=2, block_min_size=300,
     )
 
 
@@ -510,7 +510,7 @@ async def test_null_value_area_publishes_a_null_extreme() -> None:
 
 _PRODUCT_ROWS = {
     "ES": {"tick": 0.25, "level_grid_ticks": 16, "min_t1_ticks": 10,
-           "front_run_ticks": 1, "strong_front_run_ticks": 2, "block_min_size": 2000},
+           "front_run_ticks": 1, "strong_front_run_ticks": 2, "block_min_size": 300},
     "GC": {"tick": 0.10, "level_grid_ticks": 20, "min_t1_ticks": 30,
            "front_run_ticks": 2, "strong_front_run_ticks": 3, "block_min_size": 20},
     "NQ": {"tick": 0.25, "level_grid_ticks": 60, "min_t1_ticks": 75,
