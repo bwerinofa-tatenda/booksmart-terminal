@@ -442,25 +442,17 @@ def test_the_active_profile_wins_over_the_shipped_default(tmp_path, monkeypatch)
 def _live_marker_threshold(profile: str, monkeypatch) -> int:
     """Resolve ``marker_threshold`` the way the running process does.
 
-    Two hops, both of which have hidden a config change before. ``main.py:1915`` builds
-    the live object as ``load_heatmap_config(analysis_template, tick_size=...)``, and
-    ``config.py:561`` ``_pick`` resolves **env > template > dataclass default** — so a
-    template read on its own is one layer short, and would stay green while the runtime
-    ran on a ``HEATMAP_`` override or on the dataclass default after a field rename.
-    The profile hop is the other one (see the poll-phase test above): the ES process
-    reads the template its profile names, not one guessed from the product id.
+    Two hops, both of which have hidden a config change before: ``main.py``
+    builds the live object with ``load_heatmap_config(analysis_template, ...)``
+    and ``_pick`` resolves env > template > dataclass default, so a template
+    read on its own is one layer short; and the ES process reads the template
+    its profile names, not one guessed from the product id.
 
-    ``HEATMAP_`` is scrubbed so a developer's shell cannot decide the result. Scrubbing
-    ``os.environ`` is not the same as determinism, though: ``HeatmapSettings`` declares
-    ``env_file=".env"`` (``config.py:618``), so pydantic-settings would still read a
-    repo-root ``.env`` — and ``.env.example`` ships a full ``HEATMAP_`` block that a
-    developer copying it would activate. No ``.env`` exists in the repo today, so this
-    is latent rather than live.
-
-    The other gap no unit test can close: an override in the deployed ``.env.prod``
-    would win at runtime and nothing here would see it. That is checked by a redacted
-    name-only grep at deploy time — done for this change, and it is what turned up the
-    two ``HEATMAP_`` keys now filed as D151.
+    ``HEATMAP_`` is scrubbed, which is not determinism: ``HeatmapSettings``
+    declares ``env_file=".env"`` and ``.env.example`` ships a ``HEATMAP_``
+    block, so a developer's copy would win. An override in the deployed
+    ``.env.prod`` would win too and no unit test can see it; the deploy-time
+    redacted grep is what covers that (D151).
     """
     for key in list(os.environ):
         if key.startswith("HEATMAP_"):
@@ -470,60 +462,39 @@ def _live_marker_threshold(profile: str, monkeypatch) -> int:
 
 
 def test_es_marker_threshold_is_not_arithmetically_unfireable(monkeypatch):
-    """#121/D149 — ES emitted no depth markers at all, and the census answered why on
-    its first four windows: 406 of 406 accumulators suppressed, ``markers_emitted: 0``.
+    """#121/D149: ES emitted no depth markers at all, and the census found 406
+    of 406 accumulators suppressed with ``markers_emitted: 0``.
 
-    A marker fires when a SINGLE level's ``|net_impact|`` clears the threshold
-    (``dynamics.py:257``), while ``gross_impact`` (``:252``) sums ``|net_impact|`` over
-    that same dict. Every term is non-negative, so the window sum bounds every level in
-    it: a threshold above a window's gross impact **cannot** fire that window. The
-    census measured 568 / 291 / 951 / 239 against a threshold of 500.
+    ``gross_impact`` sums ``|net_impact|`` over the same dict a marker fires off
+    a single level of, and every term is non-negative, so a threshold above a
+    window's gross impact cannot fire that window. The census measured
+    568 / 291 / 951 / 239 against a threshold of 500, which is where 239 is from.
 
-    The bound is deliberately NECESSARY ONLY — hence the name. 238 would satisfy it and
-    leave ES almost as dark as 500; this pins impossibility, not sufficiency, because
-    impossibility is what caused the silence. It is a sample minimum over n=4, so more
-    data can only lower or preserve it — the bound TIGHTENS with evidence, it does not
-    loosen. A later 72-window sample bears that out: min gross 9, well under 239.
-    Sufficiency is not testable from the config at all and is checked live (D149).
+    NECESSARY ONLY, as the name says: 238 would satisfy it and leave ES almost
+    as dark. A sample minimum over n=4, so more data only tightens it; a later
+    72-window sample gives min gross 9. Sufficiency is checked live (D149).
 
-    ``<=``, not ``<``: ``dynamics.py`` suppresses on ``abs(...) < threshold``, so it
-    emits on equality and a threshold of exactly 239 is fireable in a 239-gross window.
-    Immaterial at 90 — it is the docstring's own principle applied consistently.
+    ``<=`` rather than ``<`` because ``dynamics.py`` suppresses on
+    ``abs(...) < threshold``, so 239 is fireable in a 239-gross window.
     """
     assert _live_marker_threshold("config/profiles/es-draft.yaml", monkeypatch) <= 239
 
 
 def test_es_marker_threshold_shares_nqs_scaling_family(monkeypatch):
-    """The cause under D149 was a scaling-family mis-assignment, still legible in the
-    two config comments: ES carried ``[depth family; L band 250-1000]`` where NQ carried
-    ``[depth-ratio; L band 20-60]``. One indicator, one unit, two different ladders.
+    """The cause under D149 was a scaling-family mis-assignment, still legible
+    in the config comments: ES carried ``[depth family; L band 250-1000]`` where
+    NQ carried ``[depth-ratio; L band 20-60]``. One indicator, two ladders.
 
-    The ~3x is MEASURED, and re-measured. It comes from per-window per-level impact
-    (``gross_impact / accumulator_count``), never from the emitted-marker sample — that
-    one is truncated at each product's own threshold, so ES's min is 500 by construction
-    and it cannot produce a ratio. Two independent samples agree:
+    The 3.01x anchor is the MEDIAN per-window per-level impact, measured on two
+    independent samples (D149). Not the pooled mean, which reads 4.85x off one
+    11,383-gross window, and never the emitted-marker sample, which is truncated
+    at each product's own threshold and cannot produce a ratio at all.
 
-      * the 4-window census that opened D149 — ES 6.3 per level at its busiest;
-      * a 72/89-window live sample over one shared 87-minute wall clock (2026-07-29,
-        recorded in D149) — MEDIAN per level ES 4.341 vs NQ 1.441 = **3.012**, which
-        puts the ladder-implied ES threshold at 30 x 3.012 = 90.
-
-    Use the median, not the pool: pooled means give ES 7.131 vs NQ 1.471 = 4.85x,
-    inflated by a tail that runs to 11,383 gross in one window. The typical window is
-    what the ladder is scaling, so the ratio guard is anchored on the median.
-
-    GC does NOT sit on the same rung, and that is worth knowing before trusting this
-    band too far: NQ runs threshold/per-level = 20.8 where GC runs 9.6, so anchoring ES
-    on GC instead would imply 42, not 90. The "shared ladder" is shared between ES and
-    NQ; GC is calibrated more permissively than either.
-
-    Pin the ratio rather than the number: a re-derivation that puts ES back on the depth
-    family fails here and names the family, where ``== 90`` would only say it moved.
-    The band is a CHOSEN tolerance around the measured 3.01 — wide enough to survive a
-    re-measurement drifting, tight enough to kill the 16.7x that started this. Note the
-    two guards are not independent: at NQ 30 this band admits ES in [60, 135], entirely
-    inside the 239 bound, so that bound is the backstop for NQ moving rather than a
-    second opinion on ES.
+    Pin the ratio rather than the number: a re-derivation that puts ES back on
+    the depth family fails here and names it, where ``== 90`` would only say it
+    moved. GC is the trap, on a more permissive rung than either (D149). The
+    band is not independent of the guard above: at NQ 30 it admits ES in
+    [60, 135], inside the 239 bound, so that bound backstops NQ moving.
     """
     es = _live_marker_threshold("config/profiles/es-draft.yaml", monkeypatch)
     nq = _live_marker_threshold("config/profiles/nq-draft.yaml", monkeypatch)
@@ -548,38 +519,20 @@ def _live_min_cluster_volume(profile: str, monkeypatch) -> int:
 
 
 def test_es_min_cluster_volume_shares_nqs_depth_ladder(monkeypatch):
-    """ES shipped ``min_cluster_volume: 500`` under ``[depth family; GC 5 vs touch 1.8;
-    L band 200-1000]`` — the author's OWN low-confidence mark, and the same
-    "depth family" mis-assignment D149 unpicked one field over for ``marker_threshold``.
-    ``clustering.py:448`` gates a zone on ``avg_total_volume >= min_cluster_volume``, so
-    this is the block detector's admission test: at 500 an ES level must carry 100x GC's
-    volume to be a persistent zone at all.
+    """ES shipped ``min_cluster_volume: 500`` under the same "depth family"
+    mis-assignment D149 unpicked one field over. ``clustering.py`` gates a zone
+    on ``avg_total_volume >= min_cluster_volume``, so at 500 an ES level had to
+    carry 100x GC's volume to be a persistent zone at all.
 
-    The trap here is that the obvious anchor is the wrong one. Deriving ES off GC looks
-    natural and the comment even records the GC touch figure — but D149 MEASURED that GC
-    does not sit on the ES/NQ rung for depth values (threshold/per-level: NQ 20.8, GC
-    9.6, GC the more permissive of the two ladders). So GC cannot anchor this field, and
-    the guard is a ratio against NQ, which can.
+    The obvious anchor is the wrong one: D149 measured GC on a more permissive
+    depth rung than either ES or NQ, so GC cannot anchor this field and the
+    guard is a ratio against NQ, which can.
 
-    Two independent measurements converge on ~45, which is why 3.0 is the anchor:
-
-      * the shared ES/NQ depth ladder — NQ 15 x the median per-level ratio 3.012,
-        measured over a 72/89-window live sample on one shared 87-minute wall clock
-        (D149) = **45.2**;
-      * GC L1-touch parity — GC 5 x the ES/GC RTH L1-touch factor 9.112 (D162) = **45.6**.
-
-    Those two share no input: one is per-level depth impact between ES and NQ, the other
-    is touch counts between ES and GC. Agreeing to 1% is the evidence that 45 is the
-    value and 500 is not.
-
-    Pin the RATIO, not the number, for the reason the two guards above give: ``== 45``
-    would only say the value moved, where this names the family a re-derivation fell out
-    of. The band is the same chosen tolerance shape as the ``marker_threshold`` guard —
-    wide enough to survive a re-measurement drifting, tight enough to kill the 33.3x that
-    started this.
-
-    Not independent of NQ: NQ's own 15 is ``[L band 10-50]`` and moving it moves this
-    ratio, so check which value changed before assuming it was ES.
+    This pins the ES/NQ leg specifically, which is now load-bearing rather than
+    stylistic. D168 shipped 45 on two methods agreeing to 1%; D315 measured that
+    pair coming apart, the ES/NQ leg holding at 3.06 where the ES/GC L1-touch
+    leg nearly doubled. Anchoring on the leg that moved would imply 86 and
+    redden this guard, so 45 stands as a decision rather than an omission.
     """
     es = _live_min_cluster_volume("config/profiles/es-draft.yaml", monkeypatch)
     nq = _live_min_cluster_volume("config/profiles/nq-draft.yaml", monkeypatch)
@@ -594,33 +547,20 @@ def test_es_min_cluster_volume_shares_nqs_depth_ladder(monkeypatch):
 
 
 def test_es_print_threshold_shares_nqs_notional_parity_family(monkeypatch):
-    """#143/D162 — ES shipped ``threshold_contracts: 100`` under a comment claiming the
-    "p99.75-of-prints rule". Measured, that rule gives ES 10 (GC 10, NQ 6): the shipped
-    100/20/15 are NOTIONAL-parity values wearing a percentile label, and only ES was
-    derived wrong. At 100 ES gated executed prints at $36.86M against GC $8.10M and
-    NQ $8.24M — 4.5x — which is why ES emitted 0.81 large trades/h to NQ's 8.42.
+    """#143/D162: ES shipped ``threshold_contracts: 100`` under a comment
+    claiming the p99.75-of-prints rule. That rule actually gives ES 10, so the
+    shipped 100/20/15 were notional-parity values wearing a percentile label,
+    and only ES was derived wrong.
 
-    Pin the RATIO to NQ, not the number, exactly as the depth-family guard above does:
-    a re-derivation that puts ES back on a percentile reading fails here and names the
-    family, where ``== 25`` would only say it moved. That is not hypothetical — the
-    snapshot in ``test_es_template_key_values`` is the test a future pass WILL update to
-    match whatever it re-derived, so it cannot be the guard. Demonstrated: reverting ES
-    to 100 with that snapshot updated to 100 leaves this the only failing test.
+    Parity is a contract-notional ratio, so it inverts the count: one NQ
+    contract is worth 1.49x one ES contract (D162), so parity wants ES to
+    require about 1.49x as MANY contracts as NQ. The shipped 25 sits at 1.67.
 
-    Parity is a contract-notional ratio, so it inverts the count: one NQ contract is
-    worth 1.491x one ES contract (measured 2026-07-30 — ES 7372 x $50 = $368,600,
-    NQ 27481 x $20 = $549,620), so notional parity wants ES to require ~1.49x as MANY
-    contracts as NQ, i.e. 22. The shipped 25 sits at 1.67.
-
-    The band is a CHOSEN tolerance, and the lower bound is the structural half: below
-    1.0 ES would demand FEWER contracts than NQ while each is worth LESS, which is loose
-    on both axes at once and cannot be a parity value under any price regime. The upper
-    2.25 is ~1.5x the measured parity ratio — the same tolerance shape the depth-family
-    guard uses — wide enough to survive the ES/NQ price ratio drifting (it has held
-    1.3-1.7 for years), tight enough to kill the 6.67 that started this.
-
-    Not independent of NQ: NQ's own 15 is [M band 10-25] and moving it moves this ratio.
-    Check which value changed before assuming it was ES.
+    Pin the RATIO, not the number: the snapshot in ``test_es_template_key_values``
+    is the test a future pass WILL update to whatever it re-derived, so it
+    cannot be the guard, and reverting ES to 100 with that snapshot updated
+    leaves this the only failure. The lower bound is structural: below 1.0 ES
+    would demand fewer contracts than NQ while each is worth less.
     """
     es = load_template(load_profile("config/profiles/es-draft.yaml").instance.template)
     nq = load_template(load_profile("config/profiles/nq-draft.yaml").instance.template)
