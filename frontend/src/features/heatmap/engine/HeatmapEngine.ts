@@ -8,14 +8,190 @@
  * than a rewrite here. `columnSource.contract.test.ts` reads this file's own
  * import list, so naming a transport breaks the build rather than the design.
  *
- * The WebGL2 body, the ring and the palette arrive at Step 3.3c. What exists
- * here is the seam and the ingest path it defines.
+ * What is here is the GPU half of step 3.3c. The decisions are all made
+ * elsewhere and tested without a GPU: `ring.ts` says whether a 50 ms grid slot
+ * was received, `mapColumn.ts` places it, `renderState.ts` says how it should
+ * be drawn, `reDerive.ts` says when the texture has to be rebuilt, and
+ * `uploadRange.ts` walks a range of slots through all four. This file owns the
+ * canvas, the context, the two textures and the shader, and nothing else.
+ *
+ * It is written to survive having no context at all. jsdom returns null from
+ * `getContext('webgl2')`, so every GPU path is guarded and the CPU side keeps
+ * working, which is what lets the seam contract run in a unit suite.
+ *
+ * The view shows all 2048 texture rows rather than the middle 1024 a column
+ * occupies. The extra height is D17's walking room, and a POC that hid it
+ * would hide the one thing the re-derive trigger exists to manage.
  */
 
 import type { HeatmapHistoryColumn } from '../column';
+import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
+import { TREATMENT_CODE } from './renderState';
+import { ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
+import { uploadRange } from './uploadRange';
+
+const VERTEX_SRC = `#version 300 es
+void main() {
+  // Three vertices covering the clip cube, so the draw needs no buffers.
+  vec2 corner = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+
+const FRAGMENT_SRC = `#version 300 es
+precision highp float;
+precision highp int;
+
+uniform highp usampler2D uBook;
+uniform highp usampler2D uMeta;
+uniform int uNewestSlot;
+uniform int uCapacity;
+uniform int uVisibleColumns;
+uniform int uTexRows;
+uniform vec2 uResolution;
+
+out vec4 fragColor;
+
+const vec3 GROUND = vec3(0.02, 0.02, 0.03);
+const vec3 SCAR = vec3(0.34, 0.06, 0.12);
+const vec3 UNSEEDED = vec3(0.13, 0.13, 0.16);
+
+// D18: one intensity ramp on bid + ask, no side hue. Bid and ask never share a
+// price in a book that is not crossed, so one plane carries the information.
+vec3 ramp(float t) {
+  vec3 low = vec3(0.05, 0.11, 0.36);
+  vec3 mid = vec3(0.10, 0.72, 0.78);
+  vec3 high = vec3(1.00, 0.94, 0.55);
+  return t < 0.5 ? mix(low, mid, t * 2.0) : mix(mid, high, (t - 0.5) * 2.0);
+}
+
+void main() {
+  int x = int(gl_FragCoord.x / uResolution.x * float(uVisibleColumns));
+  x = clamp(x, 0, uVisibleColumns - 1);
+  // Newest at the right edge, one slot back per column to the left. The slot
+  // is used rather than the absolute index because an absolute index is about
+  // 3.4e10, which neither a GLSL int nor a highp float represents exactly.
+  int col = uNewestSlot - (uVisibleColumns - 1 - x);
+  col = ((col % uCapacity) + uCapacity) % uCapacity;
+
+  int row = int(gl_FragCoord.y / uResolution.y * float(uTexRows));
+  row = clamp(row, 0, uTexRows - 1);
+
+  uvec4 meta = texelFetch(uMeta, ivec2(col, 0), 0);
+  if (meta.g == ${TREATMENT_CODE.scar}u) {
+    fragColor = vec4(SCAR, 1.0);
+    return;
+  }
+  if (meta.g == ${TREATMENT_CODE.empty}u) {
+    fragColor = vec4(UNSEEDED, 1.0);
+    return;
+  }
+
+  uvec4 book = texelFetch(uBook, ivec2(col, row), 0);
+  float size = float(book.r) + float(book.g);
+  // Per column, from that column's own scale_ref. A single current uniform
+  // would re-colour the whole visible history every time the p99 moves.
+  float t = clamp(size / max(float(meta.r), 1.0), 0.0, 1.0);
+  vec3 colour = size == 0.0 ? GROUND : ramp(t);
+  if (meta.g == ${TREATMENT_CODE.unconfirmed}u) {
+    colour = mix(GROUND, colour, 0.45);
+  }
+  fragColor = vec4(colour, 1.0);
+}
+`;
+
+interface Uniforms {
+  newestSlot: WebGLUniformLocation | null;
+  capacity: WebGLUniformLocation | null;
+  visibleColumns: WebGLUniformLocation | null;
+  texRows: WebGLUniformLocation | null;
+  resolution: WebGLUniformLocation | null;
+}
+
+function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
+  const shader = gl.createShader(type);
+  if (shader === null) {
+    throw new Error('WebGL2 refused to create a shader');
+  }
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    const log = gl.getShaderInfoLog(shader);
+    gl.deleteShader(shader);
+    throw new Error(`heatmap shader failed to compile: ${log ?? 'no log'}`);
+  }
+  return shader;
+}
+
+function link(gl: WebGL2RenderingContext): WebGLProgram {
+  const program = gl.createProgram();
+  if (program === null) {
+    throw new Error('WebGL2 refused to create a program');
+  }
+  const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX_SRC);
+  const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SRC);
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.linkProgram(program);
+  gl.deleteShader(vertex);
+  gl.deleteShader(fragment);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    const log = gl.getProgramInfoLog(program);
+    gl.deleteProgram(program);
+    throw new Error(`heatmap program failed to link: ${log ?? 'no log'}`);
+  }
+  return program;
+}
+
+/** An immutable integer texture. NEAREST is required: a mipmap default would
+ * leave it incomplete, and `texelFetch` needs no filtering anyway. */
+function integerTexture(
+  gl: WebGL2RenderingContext, width: number, height: number,
+): WebGLTexture {
+  const texture = gl.createTexture();
+  if (texture === null) {
+    throw new Error('WebGL2 refused to create a texture');
+  }
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG16UI, width, height);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return texture;
+}
 
 export class HeatmapEngine {
-  private readonly ingested: HeatmapHistoryColumn[] = [];
+  readonly canvas: HTMLCanvasElement;
+
+  private readonly gl: WebGL2RenderingContext | null;
+  private readonly ring: ColumnRing;
+  private readonly staging: { scratch: Uint16Array; meta: Uint16Array };
+
+  private program: WebGLProgram | null = null;
+  private book: WebGLTexture | null = null;
+  private metaTexture: WebGLTexture | null = null;
+  private vao: WebGLVertexArrayObject | null = null;
+  private uniforms: Uniforms | null = null;
+
+  private viewportBaseTick: number | null = null;
+  private firstAbsIdx: number | null = null;
+  private lastAbsIdx: number | null = null;
+  private disposed = false;
+
+  constructor(canvas: HTMLCanvasElement = document.createElement('canvas')) {
+    this.canvas = canvas;
+    this.ring = new ColumnRing({ capacity: RING_CAPACITY, rowCount: COLUMN_ROWS });
+    this.staging = {
+      scratch: new Uint16Array(TEX_ROWS * 2),
+      meta: new Uint16Array(RING_CAPACITY * 2),
+    };
+
+    this.gl = canvas.getContext('webgl2', { antialias: false, depth: false });
+    if (this.gl !== null) {
+      this.initGl(this.gl);
+    }
+  }
 
   /**
    * Take columns in ascending `ts` order.
@@ -24,14 +200,138 @@ export class HeatmapEngine {
    * `joinColumns` over both. Nothing here asks which.
    */
   ingest(columns: readonly HeatmapHistoryColumn[]): void {
-    this.ingested.push(...columns);
+    if (this.disposed) {
+      return;
+    }
+    for (const column of columns) {
+      this.ring.write(column);
+      const absIdx = absIdxOf(column.ts);
+      if (this.firstAbsIdx === null || absIdx < this.firstAbsIdx) {
+        this.firstAbsIdx = absIdx;
+      }
+      this.lastAbsIdx = absIdx;
+
+      const rebuild = this.viewportBaseTick === null
+        || needsReDerive(column.header.base_tick, this.viewportBaseTick);
+      if (rebuild) {
+        this.viewportBaseTick = viewportBaseFor(column.header.base_tick);
+      }
+      this.upload(rebuild ? this.oldestDrawable() : absIdx, absIdx);
+    }
   }
 
+  /** Grid slots the texture can show, which a full ring caps at its capacity. */
   get columnCount(): number {
-    return this.ingested.length;
+    if (this.lastAbsIdx === null) {
+      return 0;
+    }
+    return this.lastAbsIdx - this.oldestDrawable() + 1;
   }
 
+  /** The epoch millisecond of grid slot `index`, counting from the oldest. */
   tsAt(index: number): number {
-    return this.ingested[index].ts;
+    const slot = this.ring.read(this.oldestDrawable() + index);
+    return slot === null ? Number.NaN : slot.ts;
+  }
+
+  /** Draw the visible window. A no-op without a context, and after dispose. */
+  draw(): void {
+    const gl = this.gl;
+    if (gl === null || this.disposed || this.uniforms === null || this.lastAbsIdx === null) {
+      return;
+    }
+    const dpr = window.devicePixelRatio || 1;
+    const width = Math.max(1, Math.round(this.canvas.clientWidth * dpr));
+    const height = Math.max(1, Math.round(this.canvas.clientHeight * dpr));
+    if (this.canvas.width !== width || this.canvas.height !== height) {
+      this.canvas.width = width;
+      this.canvas.height = height;
+    }
+
+    gl.viewport(0, 0, width, height);
+    gl.useProgram(this.program);
+    gl.bindVertexArray(this.vao);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.book);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.metaTexture);
+
+    gl.uniform1i(this.uniforms.newestSlot, this.lastAbsIdx % RING_CAPACITY);
+    gl.uniform1i(this.uniforms.capacity, RING_CAPACITY);
+    gl.uniform1i(this.uniforms.visibleColumns, this.columnCount);
+    gl.uniform1i(this.uniforms.texRows, TEX_ROWS);
+    gl.uniform2f(this.uniforms.resolution, width, height);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  dispose(): void {
+    if (this.disposed) {
+      return;
+    }
+    this.disposed = true;
+    const gl = this.gl;
+    if (gl === null) {
+      return;
+    }
+    gl.deleteProgram(this.program);
+    gl.deleteTexture(this.book);
+    gl.deleteTexture(this.metaTexture);
+    gl.deleteVertexArray(this.vao);
+    // Without this the context lives until the GC runs, and a browser caps how
+    // many exist at once, so a remount cycle exhausts them.
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+
+  private oldestDrawable(): number {
+    if (this.firstAbsIdx === null || this.lastAbsIdx === null) {
+      return 0;
+    }
+    return Math.max(this.firstAbsIdx, this.lastAbsIdx - RING_CAPACITY + 1);
+  }
+
+  private initGl(gl: WebGL2RenderingContext): void {
+    this.program = link(gl);
+    this.book = integerTexture(gl, RING_CAPACITY, TEX_ROWS);
+    this.metaTexture = integerTexture(gl, RING_CAPACITY, 1);
+    this.vao = gl.createVertexArray();
+    this.uniforms = {
+      newestSlot: gl.getUniformLocation(this.program, 'uNewestSlot'),
+      capacity: gl.getUniformLocation(this.program, 'uCapacity'),
+      visibleColumns: gl.getUniformLocation(this.program, 'uVisibleColumns'),
+      texRows: gl.getUniformLocation(this.program, 'uTexRows'),
+      resolution: gl.getUniformLocation(this.program, 'uResolution'),
+    };
+    gl.useProgram(this.program);
+    gl.uniform1i(gl.getUniformLocation(this.program, 'uBook'), 0);
+    gl.uniform1i(gl.getUniformLocation(this.program, 'uMeta'), 1);
+  }
+
+  /** Get `[first, last]` into both textures. The book is bound first because
+   * `uploadRange` writes through whatever is bound. */
+  private upload(first: number, last: number): void {
+    const gl = this.gl;
+    if (gl === null) {
+      return;
+    }
+    gl.bindTexture(gl.TEXTURE_2D, this.book);
+    uploadRange(gl, this.ring, { first, last }, this.viewportBaseTick ?? 0, this.staging);
+
+    gl.bindTexture(gl.TEXTURE_2D, this.metaTexture);
+    const firstSlot = first % RING_CAPACITY;
+    const span = Math.min(last - first + 1, RING_CAPACITY);
+    // A rebuild walks the whole ring, so its slots wrap and the metadata goes
+    // up in one full-width upload rather than in two runs around the seam.
+    if (firstSlot + span > RING_CAPACITY) {
+      gl.texSubImage2D(
+        gl.TEXTURE_2D, 0, 0, 0, RING_CAPACITY, 1,
+        gl.RG_INTEGER, gl.UNSIGNED_SHORT, this.staging.meta,
+      );
+      return;
+    }
+    gl.texSubImage2D(
+      gl.TEXTURE_2D, 0, firstSlot, 0, span, 1, gl.RG_INTEGER, gl.UNSIGNED_SHORT,
+      this.staging.meta.subarray(firstSlot * 2, (firstSlot + span) * 2),
+    );
   }
 }
