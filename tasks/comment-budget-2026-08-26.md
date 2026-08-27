@@ -2,10 +2,12 @@
 
 **STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
 committed and verified. Wave 2 is started: `mech_dimensions.py`,
-`monitoring/service.py` and `ai/orchestrator.py` are finished, the last of those
-at zero over-budget regions in both halves, and the two gates that blocked them
-are fixed, and so is `news/calendar.py`; the rest is not. The whole tree is at
-**6,889 excess lines across 371 files**, re-derived after the calendar.
+`monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py` and `main.py`
+are finished, each at zero over-budget regions in both halves, and the two gates
+that blocked them are fixed; the rest is not. The whole tree is at **6,692
+excess lines across 373 files**, re-derived after `main.py`. ⚠️ **The file count
+went UP by two while the line count fell by 197**, because the other session is
+committing to the same tree, so re-derive this pair rather than differencing it.
 **LAST UPDATED** 2026-08-27
 **DONE**
 - `c7cdda21` measurement and this plan
@@ -183,15 +185,37 @@ are fixed, and so is `news/calendar.py`; the rest is not. The whole tree is at
   rather than swept, and **Vale rate-limits alerts per rule per line**, so it
   reported 6 of 11 dashes on one row: fix every hit the file itself shows, not
   the ones Vale listed, or the gate stays red across iterations.
-**NEXT** `src/booksmart/main.py`, **317 lines over across 88 regions**, the
-largest remaining file by a factor of two. 81 of those are blocks and most are
-small (+1 to +4), so this is mostly the cheap half; only 14 carry a record
-marker at all, and the expensive ones are the docstring at `:532` (+24, S09 and
-council) and the blocks at `:3104` (+11, D233/D236) and `:2565` (+10, measured).
-Region list in `<scratch>/main_sites.txt`. ⚠️ **`main.main` has six
-`inspect.getsource` sites that read this file from disk at call time**, so do
-not edit it while a suite is running: a torn read is a spurious failure to
-chase. Then wave 2, the remaining chunks, worked
+- `19bb3edd` `src/booksmart/main.py` finished: **317 lines over across 88
+  regions to zero**, 619 out against 290 in, the file from 6,975 lines to 6,646.
+  Token stream identical at 26,256 tokens with exactly the 7 rewritten
+  docstrings differing, ruff `--no-cache` clean, `comment_budget` clean,
+  `vale_changed` 0 on changed lines, full suite **7,007 passed / 27 skipped**.
+  ⚠️ **That is the 7,006 baseline plus ONE, and the extra test is not mine**:
+  the other session landed 15 commits during the 9m38s run, so re-read the
+  baseline from `git log` before treating a drift of one as a finding.
+  🔑 **Rule 4's clause bound twice and both records were written first.** The
+  SVI reconnect block held the only copy of a 48-hour measurement, so
+  `docs/market-dynamics-ledger.md` **8.25** now carries it: an index-product
+  overnight tape closes one to two SVI volume buckets an hour, `warm_up_buckets`
+  is 20 by config default with no template override, and SVI was degraded on
+  55.9% of specialist slots with zero-degraded panels running ES 4.2% / NQ 8.7%
+  / GC 23.8%. S09's row gained the 600 s discard simulation with its
+  2,024/498/22.9% coverage decomposition, and the derivation of
+  `_MAX_REPORTED_MISSED_SLOTS = 12`.
+  ⚠️ **`council #N` is a citation form that mostly resolves NOWHERE, and it is
+  the next file's problem as much as this one's.** Measured across the whole of
+  `src/`: 13 distinct numbers are cited 32 times, and only #2, #4 and #5 appear
+  in any record, the first two of those only because `43a3510b` wrote them.
+  Council #1's comment was collapsed onto `docs/mech-sprint-decision-log.md`
+  §10, which carries the finding without the number. The other ten cites in this
+  file are provenance tags on self-contained statements, so nothing collapsed
+  onto them and the clause did not bind, but the next wave-2 file that tries to
+  collapse onto a `council #N` has to write the record first.
+  🔑 **The one that nearly went in wrong**: the SVI block said
+  `_compute_freshness_meta` "needs 20 closed buckets", which the memory
+  `svi-warmup-gate-hardcoded-20` records as REFUTED, so the ledger entry states
+  it as config-driven with a default of 20 rather than as a hardcode.
+**NEXT** wave 2, the remaining chunks, worked
 worst-first from `<scratch>/wave2_sites.json` (regenerate with
 `<scratch>/wave2_scan.py`; the marker key in that JSON is `marks`, not
 `markers`). ⚠️ **Read the scanner's own printed "wave 2 split", never a tally
@@ -211,13 +235,27 @@ WRITTEN first, in the same commit. One path-scoped commit per subsystem,
 time. The token-identity check still applies to any pure deletion; a docstring
 move must allow exactly ONE differing token, because a docstring is a STRING
 token where a comment is not; a comment that is rewritten rather than deleted is
-covered by neither and needs the suite. Worst wave-2 files, over-budget lines,
-re-derived from the scanner after `b23aa7b8`: `ai/orchestrator.py` 166 (now 113,
-docstrings only), `main.py` 145, `news/calendar.py` 108,
-`ai/specialists/fusion.py` 103,
-`tests/ai/test_fusion_flow_collapse.py` 93, `config.py` 92,
-`heatmap/sampler.py` 76, `scripts/extract_break_accept_fixture.py` 70,
-`signals/geometry.py` 64, `ai/context_engine.py` 63.
+covered by neither and needs the suite. Worst files by TOTAL over-budget lines, re-derived from the whole-tree scanner
+after `main.py`: `ai/specialists/fusion.py` 145 across 13 regions, `config.py`
+128/30, `websocket/server.py` 123/34, `episodes/runner.py` 116/21,
+`tests/ai/test_fusion_flow_collapse.py` 115/13, `heatmap/sampler.py` 113/21,
+`websocket/history_api.py` 108/23, `feeds/nats_feed.py` 100/21,
+`signals/repository.py` 100/18, `signals/emission.py` 93/8.
+
+**Citation survey for `fusion.py`, done ahead of the pass so the collapse is one
+sweep.** Region list already dumped to `<scratch>/fusion_regions.txt` (13
+regions, the expensive four being the block at `:339` at +35, the docstrings at
+`:277` +24 and `:1` +21, and the block at `:104` +24). Resolving: **F1, B1, M1,
+A1-2 and A1-5 all land in `docs/standaside-f1-gate2-opus.md`**, which is tracked
+and carries them in full, including the A1-2 amendment that downgraded it; **A4
+resolves twice** in `docs/work-inventory.md`, at its own row and at D192. NOT
+resolving: **`DECISION-7 (P3)`**, cited for the EMERGING advisory lean. The only
+"Decision 7" in the tree is a different one, about judgment-in-skill for the
+macro, and it is in `docs/archive/signal-pipeline-go-live-improvements.md`,
+which is **not tracked**. The gate document already knows about the neighbouring
+hole: its A5-2 row records that Decision 8's retirement has no `Dnnn` row
+either. So EMERGING needs a record written before its comment collapses onto the
+name, and that is the one expensive item in this file.
 ⚠️ **`ai/mech_dimensions.py` led this list at 257 and `monitoring/service.py`
 at 181, and both are now ZERO**, which is what a file costs: between them five
 records written, two warnings relocated, one false claim corrected, and one
