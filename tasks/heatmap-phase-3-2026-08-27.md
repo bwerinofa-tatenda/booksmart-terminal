@@ -6,7 +6,7 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, step 3.3a closed.
+- **LAST UPDATED:** 2026-08-27, step 3.3b closed.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -31,14 +31,22 @@
     passed across 9 files, `npm run typecheck` clean, and `npx eslint` clean.
   - `72b1fa31` **step 3.3a, arms 2 to 4 rewritten against the literal**, because the plan's own
     mutation could not reach them. See the step log.
-- **NEXT:** step 3.3b. `frontend/src/features/heatmap/engine/renderState.test.ts`, red first, on a
-  **stub GL context that records calls**, so the three states are told apart from each other rather
-  than each merely running. Three arms: `UNSEEDED` issues no `texSubImage2D` and paints the explicit
-  empty state; `UNCONFIRMED` uploads the column but takes a distinct treatment; a missing 50 ms grid
-  slot reads as a hole and paints a scar. The flag names are `bkh2.ts`'s exported constants,
-  `FLAG_UNSEEDED`, `FLAG_UNCONFIRMED`, `FLAG_SUSPECT` and `FLAG_DIVERGED`, so the render rule reads
-  the same bit the sampler set. Mutation: collapse `UNCONFIRMED` into the normal path and its arm
-  dies. Read `docs/heatmap-poc-plan.md:2946-2956` first. Command:
+  - `bd822536` step 3.3a's step-log entry, with its seven mutants. Pushed.
+  - `bde48397` **step 3.3b RED.** Six arms over the four render states on a stub GL context, plus
+    the S7 stub. All six fail on their own assertions.
+  - `41169ec7` **step 3.3b GREEN.** The decision precedes the upload, and the treatment is returned
+    rather than painted. 77 passed across 10 files, typecheck clean, and eslint clean. Eight
+    mutants, all killed, every prediction correct.
+- **NEXT:** step 3.3c, and it is the largest step in the phase.
+  `frontend/src/features/heatmap/engine/HeatmapEngine.ts` gains its WebGL2 body: its own `<canvas>`,
+  an `RG16UI` ring texture 2400 wide by 2048 tall, `texelFetch` in the fragment shader, one
+  `texSubImage2D` per column through `writeColumn`, the CPU ring of 3.2, `mapColumnIntoScratch` for
+  placement, `needsReDerive` and `viewportBaseFor` for the rebuild, and D18's single intensity ramp
+  on `bid + ask`. It imports no transport. **The composition seam 3.2 left open is decided here**:
+  `ColumnRing.read` returns a `RingSlot`, not a `HeatmapHistoryColumn`, so it does not compose with
+  `mapColumnIntoScratch` as either is currently typed, and 3.3c is where the caller exists to settle
+  which shape wins. Verify: `npm run typecheck` clean, and 3.0, 3.1, 3.2, 3.3a and 3.3b still pass.
+  Read `docs/heatmap-poc-plan.md:2958-2964` and D16, D17, D18 first. Command:
   `cd frontend; npx vitest run src/features/heatmap`.
 - **DECIDED:**
   - The plan at `docs/heatmap-poc-plan.md:2857-3061` is the authority for every step. Read it there
@@ -261,3 +269,49 @@ number.
 
 **Verified:** `npx vitest run src/features/heatmap` 71 passed across 9 files; `npm run typecheck`
 clean; `npx eslint src/features/heatmap/engine` clean.
+
+### Step 3.3b: four states, and the decision that has to come before the upload
+
+Four things can be true of a 50 ms grid slot and only one of them is the book drawn. A sampler that
+has not started has no book; a column that never arrived is a gap in the record; a column the sampler
+distrusts carries rows that would look exactly like liquidity if they reached the texture. So the
+decision comes **before** the upload rather than after it, which is also what makes the states
+observable on a stub context: three of the four are the absence of a `texSubImage2D` call.
+
+The treatment is returned rather than painted. How one reaches the fragment shader is a GPU question
+and belongs with the shader in 3.3c; what a slot means is a question about the tape and belongs here.
+That split is the same call as the seam note at the end of step 3.2, taken deliberately rather than
+by omission.
+
+Six arms, of which three are the plan's. The fourth is the baseline the distinct treatments are told
+apart **from**, which the plan's bar requires and its three arms do not supply. The fifth covers
+`SUSPECT` and `DIVERGED`: step 3.3c requires both to render as scars, none of the plan's arms reach
+them, and without it they would upload as ordinary liquidity. The sixth is precedence, because the
+flags are a bitfield and an unseeded column carries the unconfirmed bit as well, so that pair is the
+ordinary state at startup rather than a contrived input.
+
+📌 **The stub is checked against the real type at compile time**, by an assignment from
+`WebGL2RenderingContext` to the seam's own interface, discarded with the house `void x;` idiom. A
+recording object literal is the shape `ChartEngine.test.ts` already uses for the 2D context, and its
+weakness is that a stub can drift from the interface it stands in for and nothing notices until the
+GPU. `npm run typecheck` now fails if it does.
+
+| mutant | predicted | arms that died | verdict |
+|---|---|---|---|
+| M1: `UNCONFIRMED` collapsed into the normal path (the plan's) | arm 3 alone | 3 | KILLED |
+| M2: a hole collapsed into the unseeded state | arm 4 alone | 4 | KILLED |
+| M3: the unseeded check dropped | 2 and 6 | 2, 6 | KILLED |
+| M4: `DIVERGED` dropped from the scar bits | arm 5 alone | 5 | KILLED |
+| M5: `SUSPECT` dropped from the scar bits | 5 and 6 | 5, 6 | KILLED |
+| M6: every column uploaded to slot 0 | arm 1 alone | 1 | KILLED |
+| M7: the upload height counting components rather than rows | arm 1 alone | 1 | KILLED |
+| M8: the upload handed a copy rather than the scratch | arm 1 alone | 1 | KILLED |
+
+M6 to M8 exist because arm 1 is the only arm that reads the upload's arguments, and an arm that
+asserted only *that* an upload happened would have survived all three. M8 is the one worth keeping in
+mind at 3.3c: it pins the upload as taking the scratch itself, which is the zero-copy property the
+whole design rests on, and a `.slice()` inserted anywhere in that path is invisible to every other
+assertion in the file.
+
+**Verified:** `npx vitest run src/features/heatmap` 77 passed across 10 files; `npm run typecheck`
+clean; `npx eslint src/features/heatmap` clean.
