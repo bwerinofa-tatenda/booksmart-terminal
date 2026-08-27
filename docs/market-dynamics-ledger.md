@@ -4342,6 +4342,61 @@ whether either predicts a move, which is 7.13's open question restated one floor
 
 ---
 
+## 7.15 Ninety-six percent of level reactions are the grind case, and half the breaks were never confirmed
+
+**Manual:** trader. **Evidence:** *measured*, over 81 days; the explanation is *mechanism*. **Date:**
+2026-08-27.
+
+**Source:** `booksmart_data.level_reactions`, production, every row carrying a terminal `scenario`.
+7,162 reactions over the 81 days to 2026-08-27 across four contracts and 353 distinct level prices. The
+mechanism half is `indicators/liquidity/level_reaction.py`, `_reversal_step`, and `_break_step`, against
+the `HeatmapConfig` defaults.
+
+| `scenario` | label | n | share |
+|---|---|---|---|
+| `S5_WATCH` | WATCH | **6,880** | **96.1%** |
+| `S2_CONFIRMED` | BROKEN | 235 | 3.3% |
+| `S3_CONFIRMED` | TRAP | 24 | 0.34% |
+| `S1_CONFIRMED` | HELD | 16 | 0.22% |
+| `S6_PHANTOM` | PHANTOM | 6 | 0.08% |
+| `S4_BALANCE` | BALANCE | 1 | 0.01% |
+| `NAKED_*`, `VALUE_*` | four states | **0** | none |
+
+**One outcome is the population and the other nine share four percent.** A reaction flag on the chart
+is, on any prior, a WATCH. The mechanism explains it: S5 fires on three tests inside 45 minutes **or** a
+refill sequence that decreased three times running, and a terminal recycles the level straight back to
+TRACKING, so one stubborn level re-emits S5 all session. Every other terminal needs a conjunction of
+three or four conditions to hold at once. S5 is therefore not really an outcome in the sense the other
+labels are; it is a recurring status on a level that will not resolve.
+
+**Of the 235 breaks, 125 were never confirmed.** The acceptance clock starts when price pushes beyond
+the bin and runs for 120s. On expiry the monitor emits `S2_CONFIRMED` **whether or not the volume test
+passed**: at or above 150 contracts traded beyond, confidence is 0.9 when the block was eaten and 0.75
+when it was pulled; under 150, it emits the same terminal at confidence **0.5** with
+`evidence.path = "ambiguous"`, on an explicit in-code decision to default to continuation. Measured, that
+ambiguous arm is 125 of 235, **53.2%**. The confirmed remainder is 94 eaten against 16 pulled, so a break
+that does earn acceptance is almost always one that traded through rather than one that was withdrawn.
+
+**Every HELD, BALANCE, and PHANTOM in the window is gold.** ESU6 produced nothing but 717 S5, 8 S2, and
+1 S3; NQU6 produced nothing but 1,116 S5, 46 S2, and 1 S3. Neither index future has produced a single
+HELD reading in 81 days, while GCQ6 and GCZ6 produced 16 between them.
+
+**What follows for a reader.** BROKEN at 0.5 is not a weak break; it is the monitor reporting that the
+level went unresolved and that continuation was assumed on its behalf, which is a weaker claim than the
+word carries, and it is the majority case. On this terminal the confidence field is not decoration, it is
+the part that says whether anything was confirmed. Read HELD as the rare event it is rather than as the
+natural opposite of BROKEN: BROKEN outruns it about fifteen to one, and on ES and NQ it has never fired
+at all. WATCH is the default state of the machine and carries almost no information on its own.
+
+*Not measured and it matters:* the four zero rows are not evidence the naked and value paths are broken,
+because the value pair is flag-gated and the naked path needs a Tier-C high or low with no resting block
+at all; this counts occurrences, not opportunities. Nothing here measures what price did after each
+label, so none of this says a HELD is worth trading or a 0.5 BROKEN is not. The window spans a contract
+roll, so GCQ6 and GCZ6 are the same instrument at different times and their rows should not be read as
+two independent samples. And S5's dominance is a count of emissions rather than of levels: 353 distinct
+prices produced 6,880 of them, so the rate per level is the figure that would actually calibrate a
+filter, and it is not computed here.
+
 # 8. How the streams are read
 
 Eleven doctrine rulings settled on 2026-08-22 when the operator answered the 25 open design questions
