@@ -103,16 +103,9 @@ _MBO_ACTION_MAP = {_MBO_NEW: "ADD", _MBO_CHANGE: "MODIFY", _MBO_DELETE: "DELETE"
 _AGGRESSOR_BUY = 1
 _AGGRESSOR_SELL = 2
 
-# D1 instrumentation. An MBP frame carrying no levels that is not a CLEAR or a
-# NO_BOOK is discarded in ``_deserialize_tick``, and that discard was silent.
-# The bridge publishes such a frame unconditionally (``MessageRouter.cs`` has no
-# empty-array guard), so the path is reachable. Whether it is ever taken is a
-# question only production can answer, and only if the discard leaves a trace.
-#
-# Keyed by ``(symbol, update_type)`` rather than counted globally, because the
-# consequence depends entirely on the type: discarding an empty SNAPSHOT_IMAGE
-# (3) drops a book reset, while discarding an empty SOLO (7) drops nothing. A
-# single number would mix the two and answer neither.
+# D1 of heatmap-architecture-decisions.md: the bridge publishes an empty MBP frame
+# unconditionally, so this discard is reachable and was silent. Keyed by
+# (symbol, update_type): an empty SNAPSHOT_IMAGE (3) drops a book reset, SOLO (7) not.
 _empty_mbp_discards: dict[tuple[str, int], int] = {}
 
 
@@ -126,30 +119,9 @@ def reset_empty_mbp_discards() -> None:
     _empty_mbp_discards.clear()
 
 
-# #154 instrumentation. The exchange sequence number reaches Python on every MBO
-# tick and was read nowhere, so a shed depth frame left no trace at all and the
-# loss could only be inferred. This layer observes it and does not act on it.
-#
-# Three facts about the wire decide the shape, and none of them is obvious from
-# the Python side alone:
-#
-# * One DepthByOrder message publishes MANY ticks that all carry the SAME
-#   sequence. MessageRouter.cs:335 computes it once, outside the per-element
-#   loop at :337-354, and :356-357 counts the elements past the first. So a
-#   repeat is an ORDINARY outcome and a detector that called it a duplicate
-#   would fire continuously on a healthy stream.
-# * An absent sequence arrives as literal zero, because :335 is
-#   HasSequenceNumber ? SequenceNumber : 0. Folded into the ordinary counters,
-#   a feed on which Rithmic never populates the field is indistinguishable from
-#   a perfect one, which is the worst failure a loss detector can have. It gets
-#   its own number, and it never becomes the last-seen position.
-# * A gap count and the width of what the gaps swallowed are different figures.
-#   One gap of 500 and 500 gaps of one are different failures.
-#
-# Keyed per instrument because a roll subscribes the new contract before the old
-# one is dropped (roll_contract leaves the old NATS subscription dormant), so
-# two sequence spaces reach one feed and a shared counter would read the switch
-# between them as a gap.
+# #154 instrumentation, observation only; the wire facts that decide the outcome set
+# are in tasks/ddia-154-mbo-sequence-2026-08-20.md. Keyed per instrument because a
+# roll leaves the old subscription dormant, so two sequence spaces reach one feed.
 _MBO_SEQUENCE_OUTCOMES = (
     "first",
     "absent",
@@ -237,14 +209,9 @@ def _log_mbo_sequence_anomaly(
             counts["missing"],
         )
 
-# Per-subscription client-side pending buffers for the high-rate tick subjects.
-# Set explicitly (the nats-py defaults are 512K msgs / 128MiB) so a paused
-# consumer — e.g. while the event loop is briefly blocked — buffers a bounded,
-# known amount and drops *visibly* via SlowConsumerError -> _on_error instead of
-# silently. Sized generously: at GC tick rates these hold tens of seconds of
-# backlog, well past any expected loop stall, but stay finite so a wedged loop
-# cannot grow the buffer without bound. The library default already overflows
-# loudly to error_cb; we sit just under it (500K vs 512*1024) deliberately.
+# Set explicitly (nats-py defaults are 512K msgs / 128MiB) so a consumer paused by a
+# blocked event loop drops visibly through SlowConsumerError -> _on_error rather than
+# silently. Just under the library default, and finite so a wedged loop cannot grow it.
 _TICK_PENDING_MSGS_LIMIT = 500_000
 _TICK_PENDING_BYTES_LIMIT = 128 * 1024 * 1024  # 128 MiB
 
@@ -292,24 +259,18 @@ def _heartbeat_age_seconds(last_heartbeat_utc: str | None) -> float | None:
 def _feed_age_seconds(last_trade_ssboe: object) -> float | None:
     """Seconds between the exchange stamp on the last trade and now.
 
-    The gauge above answers "is the link alive". This one answers "is the data
-    current", and the 2026-08-21 lag showed those are different questions: the
-    bridge held its connection, answered every heartbeat and drained its queue
-    while serving a tape 470-489s behind the market. It had fallen to ~38% of
-    real time under the ES/NQ option chains, so it was reading every frame,
-    just far too slowly. Nothing that reports on the bridge's own activity can
-    see that; only the age of the data can.
+    ``_heartbeat_age_seconds`` answers "is the link alive"; this answers "is the
+    data current". The 2026-08-21 lag showed those differ: the bridge held its
+    connection and answered every heartbeat while serving a tape hundreds of
+    seconds behind (D351, tasks/feed-lag-2026-08-21.md).
 
-    ``ssboe`` is the exchange's own epoch second, carried on the trade and
-    republished on ``rithmic.status`` every 5s
-    (``services/rithmic-bridge/src/Metrics/BridgeMetrics.cs:130``).
+    ``ssboe`` is the exchange's own epoch second, republished on
+    ``rithmic.status`` every 5s (``Metrics/BridgeMetrics.cs``).
 
-    ``None``, never ``0.0``, when the value is absent or unreadable, and zero
-    is one of those: the field is a C# ``long``, so a bridge that has not seen
-    a trade yet publishes 0 rather than omitting the key. Read literally that
-    is a trade from 1970, which would alarm on every cold start; read as an age
-    it is "traded this instant", which is the blindness this function exists to
-    remove. It is neither.
+    Returns:
+        Age in seconds, or ``None`` when the stamp is absent, unreadable, or
+        zero. Zero is the C# ``long`` default from a bridge that has seen no
+        trade, so it means neither "1970" nor "traded this instant".
     """
     try:
         stamp = int(last_trade_ssboe)  # type: ignore[call-overload]
@@ -374,10 +335,9 @@ class NatsFeed(BaseFeed):
         self._last_status: dict | None = None
         self._last_status_time: float = 0.0
 
-        # Bridge-restart callbacks, fired when the bridge instance now running
-        # turns out to have started after we last sent our subscribe commands.
-        # The handler task is held here so the event loop's weak reference
-        # is not the only thing keeping it alive.
+        # Fired when the bridge now running started after we last sent our subscribe
+        # commands. The task is held here so the event loop's weak reference is not
+        # the only thing keeping it alive.
         self._bridge_restart_callbacks: list[Callable[[], Awaitable[None]]] = []
         self._bridge_restart_task: asyncio.Task | None = None
 
@@ -407,14 +367,12 @@ class NatsFeed(BaseFeed):
         self._last_bbo_at: datetime | None = None
 
         # ── Front-month state ────────────────────────────────────────────
-        # Cache of last-known trading_symbol per "SYMBOL:EXCHANGE" key.
-        # Populated by the persistent rithmic.front_month.> subscription;
-        # consumed by ActiveInstrumentProvider as the freshest source.
+        # Populated by the persistent rithmic.front_month.> subscription; consumed
+        # by ActiveInstrumentProvider as the freshest source.
         self._fm_cache: dict[str, str] = {}
-        # Pending pull replies: keyed by "SYMBOL:EXCHANGE", each entry is the
-        # list of Futures awaiting the next message for that pair. Plural
-        # because two concurrent query_front_month() calls for the same pair
-        # should both resolve from the same incoming message.
+        # Pending pull replies. A list because two concurrent query_front_month()
+        # calls for the same pair should both resolve from the same incoming
+        # message.
         self._fm_pending: dict[str, list[asyncio.Future]] = {}
         # Change listeners — fired on every cache update (including the
         # initial seed where old is None). Suppression of seed-vs-change is
@@ -435,11 +393,9 @@ class NatsFeed(BaseFeed):
         nats_url = self.config.url
         logger.info("Connecting to NATS: %s", nats_url)
 
-        # ping_interval is left at the nats-py default (2 min): the server's
-        # write_deadline (30s, deploy/nats-server.conf) is what guards a stalled
-        # consumer, and tightening client pings would only add reconnect churn
-        # during the very loop stalls Phase B removes. Pending limits are set
-        # per-subscription (see subscribe()), not at connect time.
+        # ping_interval stays at the nats-py default (2 min): the server's 30s
+        # write_deadline (deploy/nats-server.conf) guards a stalled consumer, and
+        # tighter client pings would only add churn during those same loop stalls.
         self._nc = await nats.connect(
             nats_url,
             reconnected_cb=self._on_reconnected,
@@ -451,7 +407,6 @@ class NatsFeed(BaseFeed):
         # Subscribe to bridge status
         self._status_sub = await self._nc.subscribe("rithmic.status", cb=self._on_status_message)
 
-        # Persistent wildcard subscription for front-month push updates.
         # The bridge publishes to rithmic.front_month.{sym}.{exch} on initial
         # subscription, on Rithmic's FrontMonthContractUpdate pushes, and on
         # on-demand `get_front_month` pulls (forced republish).
@@ -515,12 +470,9 @@ class NatsFeed(BaseFeed):
             if instrument in self._subscribed_instruments:
                 continue
 
-            # Subscribe to NATS subjects for this instrument. MBP (top-of-book
-            # aggregated levels, template_id=156) is the only depth source.
-            # MBO is deliberately NOT ordered: process_mbo_event has skipped
-            # the level view on any feed carrying MBP since ca993d8, so on the
-            # live path the MBO stream was decoded and discarded. The method
-            # stays for synthetic and replay feeds, which emit no MBP at all.
+            # MBP (aggregated levels, template_id=156) is the only depth source.
+            # MBO is deliberately NOT ordered: process_mbo_event has skipped the
+            # level view on any MBP feed since ca993d8. Synthetic and replay still use it.
             for data_type in ("trade", "bbo", "mbp"):
                 subject = f"rithmic.{data_type}.{symbol}.{exchange}"
                 sub = await self._nc.subscribe(
@@ -542,10 +494,9 @@ class NatsFeed(BaseFeed):
             }
             await self._nc.publish("rithmic.command", json.dumps(cmd).encode())
             self._last_subscribe_at = time.monotonic()
-            # A subscribe means the book's contents are no longer a confirmed
-            # image: whatever is in it predates this subscription, and the
-            # snapshot that would confirm it has not arrived yet. Marking only,
-            # never clearing, so the analytics pipeline keeps its levels.
+            # Whatever is in the book predates this subscription and the snapshot
+            # that would confirm it has not arrived. Marking only, never clearing,
+            # so the analytics pipeline keeps its levels.
             if self.order_book is not None:
                 self.order_book.mark_unseeded()
             logger.info("Subscribed to %s:%s via NATS", symbol, exchange)
@@ -660,19 +611,16 @@ class NatsFeed(BaseFeed):
             "dropped_from_queue_by_type": dict(self._dropped_from_queue_by_type),
             "deserialize_drops_by_type": dict(self._deserialize_drops_by_type),
             "deserialize_errors": self._deserialize_errors,
-            # #154. Flat totals for the monitoring gauges, the per-instrument
-            # detail beside them because a roll puts two sequence spaces on one
-            # feed. `absent` is the discriminator: all-absent means the field is
-            # not populated on this account, which reads as a clean stream in
-            # every other counter here.
+            # #154. Flat totals for the gauges, per-instrument detail beside them
+            # because a roll puts two sequence spaces on one feed. `absent` is the
+            # discriminator: all-absent reads as a clean stream in every other counter.
             **_mbo_sequence_totals(),
             # Bridge status (from rithmic.status)
             "bridge.state": bridge_status.get("state", "unknown"),
             "bridge.heartbeat_rtt_ms": bridge_status.get("heartbeat_rtt_ms", 0),
-            # The honest half of the pair. The RTT above freezes when replies
-            # stop arriving; this keeps counting. None when unreadable, which
-            # the monitoring service turns into an absent gauge rather than a
-            # fresh-looking zero.
+            # The honest half of the pair: the RTT above freezes when replies stop
+            # arriving, this keeps counting. None when unreadable, which monitoring
+            # turns into an absent gauge rather than a fresh-looking zero.
             "bridge.heartbeat_age_seconds": _heartbeat_age_seconds(
                 bridge_status.get("last_heartbeat_utc")
             ),
@@ -686,14 +634,9 @@ class NatsFeed(BaseFeed):
             "bridge.trade_count": bridge_status.get("trade_count", 0),
             "bridge.trade_frames_received": bridge_status.get("trade_frames_received", 0),
             "bridge.trade_dropped_presence": bridge_status.get("trade_dropped_presence", 0),
-            # #151 split `trade_dropped_invalid`, which aliased "statistic update,
-            # right to drop" with "print the bridge could not read". The `flagged_*`
-            # three are an UPPER BOUND on lost tape; the `unflagged_*` two are not.
-            # D319 read them live and the bound is loose: `flagged_no_data` carries
-            # the options resubscribe snapshot, which is a frame per subscribed
-            # strike with price and size zero for anything that has not traded, and
-            # dropping those is correct. Steady-state loss measured at 0.00%. Read
-            # a rise in these as a question, not as a count of lost prints.
+            # #151 split `trade_dropped_invalid`, which aliased "right to drop" with
+            # "print the bridge could not read". The `flagged_*` three are a LOOSE
+            # upper bound on lost tape, not a count of it: D319 measured 0.00%.
             "bridge.trade_dropped_unflagged_no_data": bridge_status.get(
                 "trade_dropped_unflagged_no_data", 0
             ),
@@ -718,21 +661,16 @@ class NatsFeed(BaseFeed):
             "bridge.gateway_rotations": bridge_status.get("gateway_rotations", 0),
             "bridge.memory_mb": bridge_status.get("memory_mb", 0),
             "bridge.options_subscribed_count": bridge_status.get("options_subscribed_count", 0),
-            # #151's drop identity cannot be closed without this one.
-            # `RecordTradeFrameReceived` is unconditional at the top of the C#
-            # `HandleTrade`, so an option print IS counted in
-            # `trade_frames_received`; but `PublishTrade` then branches, and an
-            # option increments `options_trade_count` where an outright
-            # increments `trade_count`. Export only the first and every option
-            # print reads as unexplained loss.
+            # #151's drop identity needs this one: `trade_frames_received` counts
+            # option prints too, but `PublishTrade` sends them to this counter rather
+            # than `trade_count`. Export only `trade_count` and they read as loss.
             "bridge.options_trade_count": bridge_status.get("options_trade_count", 0),
             # Computed
             "connected": self.is_connected(),
             "warming_up": self.is_warming_up(),
-            # Data freshness, distinct from "connected": the NATS link and the
-            # bridge status stream both stay healthy while Rithmic itself is
-            # silent, so this is the only field that goes bad during a source
-            # outage. None until the first tick of the process lifetime.
+            # Distinct from "connected": the NATS link and the bridge status stream
+            # both stay healthy while Rithmic itself is silent, so this is the only
+            # field that goes bad during a source outage. None until the first tick.
             "last_tick_age_seconds": self.last_tick_age_seconds(),
         }
 
@@ -1040,18 +978,14 @@ class NatsFeed(BaseFeed):
                     continue
                 sent += 1
 
-            # Mark the reconcile point unconditionally, including when there
-            # was nothing to re-send. The condition that fired this handler
-            # compares the bridge's start time against this field, so it must
-            # be false afterwards or the next status message fires it again.
+            # Unconditional, including when there was nothing to re-send: the
+            # condition that fired this handler compares the bridge's start time
+            # against this field, so it must be false afterwards or it refires.
             self._last_subscribe_at = time.monotonic()
 
-            # This path bypasses subscribe(), so it carries its own unseed.
-            # The restarted bridge holds an empty subscription registry, so
-            # the book's contents predate every subscription now in force.
-            # Not conditioned on `sent`: the trigger is the restart, not the
-            # publish, and a restart whose resubscribes all failed is the case
-            # where a book left stamped SEEDED would be most wrong.
+            # This path bypasses subscribe(), so it carries its own unseed. Not
+            # conditioned on `sent`: the trigger is the restart, and a restart whose
+            # resubscribes all failed is where a book left SEEDED would be most wrong.
             if self.order_book is not None:
                 self.order_book.mark_unseeded()
 
@@ -1122,26 +1056,9 @@ class NatsFeed(BaseFeed):
             now = time.monotonic()
             self._last_status_time = now
 
-            # Can the bridge instance now running possibly be holding our
-            # subscriptions? uptime_seconds is its own age, so subtracting it
-            # from our clock gives the moment it started. If that is after we
-            # last published subscribe commands, it came up with an empty
-            # registry and never saw them, so re-send.
-            #
-            # Both operands are durations measured on THIS process's clock, so
-            # no cross-container clock comparison is involved and skew cannot
-            # affect the verdict.
-            #
-            # This subsumes the plain restart case that an uptime_seconds drop
-            # used to catch: a restart moves the start time forward past our
-            # last subscribe just the same. It also catches what a drop could
-            # not, and what left the desk dark for 5h11m on 2026-08-12: the
-            # bridge that received our commands died before it ever published
-            # a status, so there was no earlier uptime to fall from, and the
-            # replacement's first status looked like a normal first message.
-            #
-            # A missing or non-numeric uptime, or no subscribe of our own yet,
-            # never triggers.
+            # now - uptime is when the running bridge started, both terms on THIS clock
+            # so skew cannot affect it; later than our last subscribe means it never saw
+            # them. An uptime-drop check missed that: 5h11m dark, 2026-08-12, todo.md.
             uptime = (
                 self._last_status.get("uptime_seconds")
                 if isinstance(self._last_status, dict)
@@ -1225,20 +1142,9 @@ class NatsFeed(BaseFeed):
                 self._queue_overflow_drops_by_type, self._event_type_name(event)
             )
 
-        # A full queue costs exactly one event; this chooses which one (#68).
-        #
-        # A quote is replaceable: `OrderBook.update_bbo` assigns `self._bbo`
-        # outright, the next quote supersedes a shed one, and both book
-        # consumers are already rate-limited to ~1 Hz. The side-inference
-        # context the feed keeps for itself (`_last_bbo_bid`/`_ask`) is updated
-        # in `_on_tick_message` BEFORE this call, so shedding here cannot
-        # change how a later trade is classified.
-        #
-        # Nothing else is replaceable. A trade accumulates into CVD, delta, the
-        # volume profile and the SVI volume buckets, so a lost one is wrong
-        # forever; MBO/MBP carry increments, so a lost one corrupts the book.
-        # Shed the incoming quote and leave the queue alone; everything else
-        # evicts the oldest, as before.
+        # A full queue costs exactly one event; this chooses which one (#68). Only a
+        # quote is replaceable, and its side-inference context is already recorded in
+        # `_on_tick_message` before this call. Trades and book increments are not.
         if isinstance(event, BBOEvent):
             self._log_overflow_if_due()
             return
@@ -1402,15 +1308,9 @@ class NatsFeed(BaseFeed):
             ask_sizes = _g(_K_MBP_ASK_SIZES) or []
             update_type = int(_g(_K_MBP_UPDATE_TYPE, 0) or 0)
 
-            # Zip parallel arrays, keep zero-size rows so downstream can apply
-            # delete updates for MBP levels.
-            # ``strict`` because unequal price/size arrays mean a malformed MBP
-            # frame, and truncating to the shorter one would feed a PARTIAL book
-            # into the order-book state (invisible corruption downstream in
-            # liquidity/absorption/SVI). ``_on_tick_message`` wraps this decode in
-            # try/except and turns the raise into a counted, logged drop
-            # (``_deserialize_errors`` + the per-type counter), so the frame is
-            # lost either way — this way it is lost VISIBLY.
+            # Zero-size rows are kept so downstream can apply MBP level deletes.
+            # ``strict`` because truncating unequal price/size arrays would feed a
+            # PARTIAL book downstream; the caller turns the raise into a counted drop.
             bids = [
                 (float(p), int(s))
                 for p, s in zip(bid_prices, bid_sizes, strict=True)
