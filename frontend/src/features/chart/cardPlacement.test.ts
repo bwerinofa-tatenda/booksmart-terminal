@@ -65,6 +65,20 @@ describe('placeCard — clamping into the plot', () => {
     expect(bottom(p, tall)).toBe(PLOT.y + PLOT.h);
     expect(p.y).toBeGreaterThanOrEqual(PLOT.y);
   });
+
+  it('keeps the TOP-LEFT corner inside when the card is larger than the plot', () => {
+    // The two arms above cannot see the clamp ORDER, because for any card that fits
+    // inside the plot, low-then-high and high-then-low return the same point. Only a
+    // card larger than the plot separates them, and that is reachable rather than
+    // theoretical: the card is a fixed size while the plot shrinks with the window.
+    // The order is a decision - reading starts at the top-left, so an oversized card
+    // loses its tail rather than its label - and this is the only arm that pins it.
+    const narrow: Rect = { x: 0, y: 18, w: 120, h: 90 };
+    const oversized: Size = { w: 160, h: 120 };
+    const p = placeCard({ x: 60, y: 60 }, oversized, narrow);
+    expect(p.x).toBe(narrow.x);
+    expect(p.y).toBe(narrow.y);
+  });
 });
 
 describe('placeCard — the invariants, swept across the plot', () => {
