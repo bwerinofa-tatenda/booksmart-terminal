@@ -22,7 +22,8 @@
   ✅ **The quiet-host re-run is DONE and it REFUTED my own contention hypothesis:** the composite
   barely moved and the worst case went the wrong way, so S4's failure is a property of the design and
   not of a starved host. That strengthens D442 rather than reopening it. 3.7's live arm stays handed
-  back. `origin/main` is at `2489e25e`.
+  back. ✅ **Everything is committed and pushed**: `origin/main` is at `767c8591`, which carries the
+  review report, the red arm, and the four fixes.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -168,6 +169,13 @@
     gate at all**, because the reviewer definitions carry `Bash` and no `PowerShell`, so every review
     dispatched from this session until it lifts is code-reading with the caller's gate table as its
     only mechanical evidence.
+  - `767c8591` **the four fixes, D446 and D442's correction, in one green commit**: the review
+    report's four Vale fixes, the D442 row, the D446 row, the bench's spike instrumentation at 21
+    trials, `uploadRange.test.ts` arm 11, the dev page's `try`, and this log. Pushed as
+    `170cafd9..767c8591`, `diff_chars=129144`, 0 secret hits, and 0 env hits. The two peer commits
+    ahead of it went up in the same push, which is what a pinned-sha push on a shared tree does.
+    ⚠️ `fccee6d9` and `ae3ea558` were already on `origin/main` before this: a peer's push carried
+    them, so do not read their absence from this range as a loss.
 - **NEXT:** ✅ **Phase 3 is REVIEWED, the review's findings are applied, and the gates are green on
   the fixed state. Nothing here is in flight.** The one thing still owed to the operator is item 3.
   The dispatch record below is kept because it is what a resume would have needed, and because the
