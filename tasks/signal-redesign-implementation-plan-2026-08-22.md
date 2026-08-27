@@ -4575,14 +4575,38 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 07:30Z. Precondition 4 has its first affirmative
+LAST UPDATED: 2026-08-27 07:52Z. Precondition 4 has its first affirmative
 reading and is on track for 21:00Z; the measurement and its control are in the
 NEXT block. ✅ **The intermittent frontend failure is root-caused and fixed**,
 recorded as D441 at `92461fa0`: Testing Library's 1000 ms async default, not a
-regression from the heatmap commit. ⚠️ **Push is DOWN again from this session** (`remote: Repository not
-found` on `origin/main`, 26 commits ahead), so every commit named in this file is
-local-only until the operator restores it. The `gh auth switch` workaround stays
-declined.
+regression from the heatmap commit. ✅ **PUSH IS BACK UP, and this session's
+backlog is pushed.** The operator told the peer session *"btw github is back
+incase you or the other sessions need to push"*, filed in
+`tasks/operator-rulings.md` as addressed to every session on this host. Verified
+with the command rather than with the message: `git fetch origin` rc=0, the
+two-commit range secret-scanned at `diff_chars=9502` for 0 hits and no `.env`
+path, then `git push origin f2635dba7e7de1516f91c5056d5996a0ac40d7f9:main`
+returned `2489e25e..f2635dba` with `origin/main` confirmed equal afterwards. The
+pinned-sha form is not optional here, because three sessions share this tree and
+a peer can commit between the scan and the push. The `gh auth switch` workaround
+stays DECLINED and did not come back with the lift.
+
+📌 **DISPATCHED 07:45Z: two background jobs, logged in the turn they were
+launched.** They run CONCURRENTLY on purpose - the vitest loop is the arm under
+test and the Python suite is half of the load it is being tested under.
+
+| task | command | report | bracket |
+|---|---|---|---|
+| `be71gsibg` | 4x `npx vitest run` in `frontend/` | `scratchpad/frontend_d441_loaded.txt` | head-before `f2635dba` |
+| `bguzupgc2` | `PYTHONPATH=src python -m pytest tests -q`, then `python -m ruff check --no-cache src scripts tests` | `scratchpad/suite_loaded_0745Z.txt` | head-before `f2635dba` |
+
+⚠️ **The verdict to read out of each is a COUNT and an `exit=`, never the file's
+existence, and never its size.** `Get-ChildItem` reported
+`suite_loaded_0745Z.txt` at **33 bytes** while `Get-Content` on the same file
+returned 27 progress lines: the directory entry is stale on a file being appended
+to live, so a size reading here is not evidence of anything. That is the same
+shape as the four cases `tasks/lessons.md` already tracks, where the
+did-not-run signal and the success signal are the same bytes.
 
 P7.3 closed at `7da6c5ff`, 9 of 9 mutants
 killed, and the full suite that gated it returned **7033 passed, 27 skipped,
@@ -5031,9 +5055,15 @@ ordering hazard comes last.
     `:142`, and sections there are `name:` followed by an aligned comment.
 
     ```yaml
-    episodes:                          # EpisodesTemplate (episodes/config.py); DE-24's kill switch
+    episodes:                          # EpisodesTemplate (products/templates.py:232); DE-24's kill switch
       emission_enabled: true
     ```
+
+    ⚠️ **That comment named `episodes/config.py` until 07:40Z and no such file
+    exists.** `EpisodesTemplate` is in `products/templates.py:232` and
+    `load_episodes_config` is in `config.py:697`. Caught by resolving the
+    verification commands ahead of the window rather than inside it, which is the
+    argument for resolving them ahead of the window.
 
     Then **delete `test_no_shipped_template_carries_an_episodes_block`**,
     `tests/episodes/test_ledger_config.py:476-487`, in the same commit. Its own
@@ -5077,6 +5107,128 @@ lag from the **Dockerfile-derived** path list rather than quoting any figure in
 this file, and read tree cleanliness and `Memory\Available MBytes` in the same
 turn as the build. Expect the classifier to refuse `deploy.ps1` at least once;
 per AGENTS.md that refusal is retryable and is not a fact about the command.
+
+### THE 21:00Z RUNBOOK
+
+**Written 2026-08-27 07:40Z, thirteen and a half hours ahead of the window, and
+every command in it has been resolved against the tree rather than recalled.**
+The window is one hour and this session may be compacted or interrupted before
+it opens, so a cold reader runs this top to bottom. Steps 0, 8 and 10 are the
+three with a STOP in them; the rest are checks.
+
+**0. Take the clock from the database.** The host is UTC+2 and every tool stamps
+local time, so a tool's own timestamp reads two hours ahead of the window.
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "select now();"
+```
+
+⛔ **Proceed only when that answers 21:00Z or later.** Acting on a local 21:00
+recreates a container at 19:00Z, two hours inside the qualifying session, which
+destroys precondition 4 and costs a full day.
+
+**1. Close precondition 4 on the record**, because these numbers are also the
+evidence P8 starts from. Containers still created `2026-08-26T06:25:23Z` with
+`RestartCount` 0; final episode counts and largest gaps per product; the newest
+`source='live'` trade's age. Write the four numbers into this block, not into
+the reply.
+
+**2. Pre-flight the tree and the host, in one turn.**
+
+```powershell
+git status --porcelain
+docker image inspect booksmart-booksmart --format '{{.Created}}'
+(Get-Counter '\Memory\Available MBytes').CounterSamples.CookedValue
+```
+
+⚠️ `deploy.ps1:307` compiles the **working tree**, not `HEAD`, so any file the
+peer session has uncommitted is an input to this deploy. A build is what bounced
+the Docker engine mid-RTH on 2026-08-18, so read the memory figure before
+starting one, not afterwards.
+
+**3. Recompute the blast radius and check for a migration.** Derive the path
+list from the Dockerfile with the block in AGENTS.md; never transcribe it. Then
+compare the newest file under `alembic/versions/` against the database:
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "select version_num from alembic_version;"
+```
+
+Equal means `upgrade head` is a no-op and the ordering hazard does not arise.
+Unequal is not a blocker, it is a fact to state before deploying.
+
+**4. Frontend pre-clear.** `npx tsc -b` and `npx vitest run` in `frontend/`,
+both exit 0. ⛔ **Never a bare `npm run build`**: with no `outDir` it writes
+into `frontend/dist`, which is the live caddy mount, and it breaks the
+`dist.rollback` pairing as well.
+
+**5. Dispatch the gating Python run at about 20:30Z so it lands before the
+window rather than inside it.** `PYTHONPATH=src python -m pytest tests -q` plus
+`python -m ruff check --no-cache src scripts tests`, with a sha bracket either
+side. If the bracket straddles a peer commit, close the gap with a scoped re-run
+on that commit's paths; a bracket only tells you a straddle happened.
+
+**6. Deploy.** `.\scripts\deploy.ps1`. Expect a classifier refusal at least
+once, retry it, and record the attempt count. ⛔ **Do not take the script
+apart**: it builds into `dist.next`, migrates from the freshly built image, then
+recreates, and that ordering is the whole safety property.
+
+**7. Check the ARTIFACT, not the tree (D299).** A build from a tree the peer is
+writing can ship a torn file while `git status` reads clean either side of it.
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "import hashlib,pathlib;print(hashlib.md5(pathlib.Path('/app/src/booksmart/products/templates.py').read_bytes()).hexdigest())"
+```
+
+against the host file, and confirm `docker image inspect` now reports a new
+`Created`.
+
+**8. Prove the parser is live BEFORE touching the mount.** This is the gate on
+step 9 and the one place the 2026-08-14 incident is re-run if it is skipped.
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "import dataclasses; from booksmart.products.templates import EpisodesTemplate; print(sorted(f.name for f in dataclasses.fields(EpisodesTemplate)))"
+```
+
+⛔ **The list must contain both `emission_enabled` and `log_enabled`. If it does
+not, STOP and do not write the YAML.** The deployed image is then older than
+`324af324` and the key would crash-loop every process that starts afterwards.
+
+**9. P7.4b, the one-key edit.** Append the `episodes:` block above to
+`config/templates/gc-default.yaml`, delete
+`test_no_shipped_template_carries_an_episodes_block`, commit both path-scoped.
+Then parse the file through the running image before restarting anything:
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "from booksmart.products.templates import load_template; print(load_template('/app/config/templates/gc-default.yaml').episodes)"
+```
+
+⚠️ Run container `exec`s from **PowerShell**. The Bash tool rewrites an absolute
+container path such as `/app/...` into a host path and the container answers
+`can't open file`, which reads as a failed copy and is not one.
+
+**10. P7.5, arm GC.**
+
+```powershell
+docker compose --env-file .env.prod -p booksmart restart booksmart
+```
+
+⛔ **`restart`, never `up -d --force-recreate` and never `down`/`up`.** A
+recreate re-reads `.env.prod`, which is D305's delayed-action path and is
+carrying whatever has been written to it since the containers were created.
+Then confirm the effective value from inside the new process:
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "from booksmart.config import load_episodes_config; from booksmart.products.templates import load_template; print(load_episodes_config(load_template('/app/config/templates/gc-default.yaml')).emission_enabled)"
+```
+
+**11. Confirm ES and NQ are untouched.** Both were recreated by step 6 and their
+templates carry no `episodes:` block, which is correct: every field is optional
+and `emission_enabled` defaults False, so they stay disarmed with no edit.
+
+**12. Then watch one full session**, which opens 22:00Z. A zero-emission session
+is the predicted result at 0.60 and is still a pass, because what step 1 of P7.5
+actually falsifies is the delivery path in production, not the threshold.
 
 ✅ **THE FRONTEND HALF OF THAT DEPLOY IS PRE-CLEARED, checked 2026-08-27 06:25Z,
 and it needed checking because the risk is not ours.** `deploy.ps1:307` runs
