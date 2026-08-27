@@ -53,7 +53,7 @@ from booksmart.core.types import (
     ValueAreaExcursionEvent,
 )
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
-from booksmart.episodes.ledger import BiasLedger
+from booksmart.episodes.ledger import BiasLedger, EpisodeArmed, LedgerConfig
 from booksmart.episodes.runner import EpisodeRunner
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "stop_run_reclaim_tape.json"
@@ -2770,3 +2770,101 @@ async def test_a_row_that_fails_to_write_costs_only_its_own_row():
     assert len(ledger.observed) == 2
     assert len(spy.seen) == 2
     assert any(entry["event"] == "episodes.record_failed" for entry in logs)
+
+
+class _ArmedSpy:
+    """Sync for the same reason `_BusSpy` is: one `sleep(0)` is then enough."""
+
+    def __init__(self) -> None:
+        self.seen: list[EpisodeArmed] = []
+
+    def __call__(self, event: EpisodeArmed) -> None:
+        self.seen.append(event)
+
+
+def _arming_runner(*, threshold: float, enabled: bool):
+    """A runner whose ledger arms on the single fixture episode, or does not.
+
+    The threshold is moved rather than five extra episodes being fabricated to
+    reach 0.60. What P7.2a pins is the SEAM, and a lowered threshold reaches it
+    through the real gate; five hand-built events would only add a fixture that
+    can drift away from the detector's own output.
+    """
+    ledger = BiasLedger("GCZ6", LedgerConfig(conviction_threshold=threshold))
+    return _runner(ledger=ledger, emission_enabled=lambda: enabled)
+
+
+async def test_an_armed_decision_is_published_for_the_delivery_path():
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    runner, writer = _arming_runner(threshold=0.05, enabled=True)
+    runner.subscribe(bus)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+    await asyncio.sleep(0)
+
+    assert len(writer.calls) == 1
+    (armed,) = spy.seen
+    assert armed.instrument == "GCZ6"
+    assert armed.decision.emit is True
+    assert armed.decision.fresh_confirmation is not None
+    # The changelog the ledger already computed for its own log line, carried
+    # rather than recomputed downstream: it is the narrative a trader reads and
+    # a second derivation of it is a second thing that can disagree.
+    assert armed.changelog is not None
+    assert "long case" in armed.changelog
+
+
+async def test_a_decision_that_did_not_arm_publishes_nothing():
+    """Gated on `emit`, not on the breaker alone.
+
+    The breaker is on here and the conviction is 0.10 against the shipped 0.60,
+    so a publish keyed off `enabled` rather than off the decision would pass the
+    arm above and fail here. That is the whole difference between a delivery
+    path and a firehose.
+    """
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    runner, writer = _arming_runner(threshold=0.60, enabled=True)
+    runner.subscribe(bus)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+    await asyncio.sleep(0)
+
+    assert len(writer.calls) == 1
+    assert spy.seen == []
+
+
+async def test_the_breaker_still_stops_an_otherwise_armed_decision():
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    runner, _ = _arming_runner(threshold=0.05, enabled=False)
+    runner.subscribe(bus)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+    await asyncio.sleep(0)
+
+    assert spy.seen == []
+
+
+async def test_a_runner_that_was_never_subscribed_arms_nothing():
+    """The same gate the tape broadcast has, and it is not free here.
+
+    `main.py` calls `subscribe` only under `episode_log_enabled`, so that flag
+    is upstream of the emission as well as of the tape. An emission built and
+    then dropped would still have spent a budget slot downstream, which is why
+    this asserts on a runner that reaches no bus at all.
+    """
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    runner, writer = _arming_runner(threshold=0.05, enabled=True)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+    await asyncio.sleep(0)
+
+    assert len(writer.calls) == 1
+    assert spy.seen == []
