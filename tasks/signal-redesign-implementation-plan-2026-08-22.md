@@ -3054,6 +3054,44 @@ landed under `scripts/`; the frontend channel is still 16 and the unscoped
 control is 138. a4's days-to-full floor is **not committed yet** and still does
 not gate. **Recompute at 21:00Z rather than reading the 31 here** - it moved
 twice inside two minutes while this line was being written.
+⛔ **THE 21:00Z WINDOW CLOSED UNUSED. Measured 2026-08-26 23:46Z, clock read with
+`(Get-Date).ToUniversalTime()` rather than recalled.** Nothing shipped: the image
+is still `2026-08-26T06:24:58Z`, all three product containers are still the
+`06:25:23Z` ones at 17 hours of uptime, and `docker ps` shows no recreate. No
+session was alive inside the break to run the one command this block exists to
+make cheap.
+🔑 **The miss costs a session of tape soak and NOT the day an after-22:00Z deploy
+costs. Those are different failures and conflating them is the error a resume
+makes here.** Precondition 4 binds at **2026-08-27 21:00Z either way**, because
+the session that qualifies it is the one that opened 2026-08-26 22:00Z, and a
+deploy in tonight's break would only have bought precondition 2 early while 4 was
+still outstanding. What is genuinely lost is that the tape would then have been
+live THROUGH the qualifying session, so P7 would arm onto a surface somebody had
+watched work. Deploying in tomorrow's break arms at 22:00Z onto a tape that went
+live forty minutes earlier. That is a weaker position and it is the one now on
+offer.
+⛔ **AND THE QUALIFYING SESSION IS NOW LIVE, WHICH INVERTS THE STANDING ADVICE.
+Before 22:00Z a deploy cost nothing against precondition 4; from 22:00Z it costs
+a full day**, because the session that opened then is the one precondition 4 is
+counting and any recreate inside it pushes the count to the session opening
+2026-08-27 22:00Z. So the rule for the next 21 hours is **do not recreate a
+product container for any reason**, including a deploy that looks free because
+the tape is quiet.
+⚠️ **One automated path can recreate them with nobody deciding to.**
+`scripts/docker_autoheal.ps1` runs every five minutes and, on a wedged engine,
+issues `wsl --shutdown` and takes every container with it (`:346`, `:391`). The
+watchdog container cannot: it runs `python -m booksmart.monitoring` and only
+alerts (`docker-compose.yml:255-274`). Measured here at 23:46Z the host has **619
+MB available of 16,075** and a commit charge of **33,956 of 40,901**, worse than
+the 883 MB a peer measured at 19:37Z and the same starved condition that preceded
+the 2026-08-18 engine bounce. **Precondition 4 is an asset with a real failure
+rate attached, not a certainty to plan against**, so the resume that finds it
+broken should read that as expected rather than as somebody's mistake.
+🔑 **The next window is 2026-08-27 21:00Z to 22:00Z, and it is a NARROWER target
+than tonight's was.** Tonight's was free from 00:00Z onward; tomorrow's is free
+only inside the break itself, because before 21:00Z a deploy now breaks the very
+session it exists to preserve and after 22:00Z it breaks the next one. Every
+other term of the argument in the P7 precondition block below is unchanged.
 ✅ **Both peer sign-offs are IN as of 13:16Z and the window is no longer blocked on
 anything.** All 14 image-channel commits are owned on a written basis, a4's first
 sign-off was corrected by its own author, and the one defect the canvass turned up
@@ -4153,8 +4191,16 @@ OPEN:
   `booksmart.research`.
 
 - ⛔ **THE BASH TOOL IS DEAD IN THIS SESSION WINDOW. Use PowerShell for
-  everything.** Measured 2026-08-26 ~21:08Z: `echo "probe" && pwd` returns
-  **empty**, exit reported as success. The same shape the P5 reviewer hit. **The
+  everything.** Measured 2026-08-26 ~19:08Z: `echo "probe" && pwd` returns
+  **empty**, exit reported as success.
+  ⚠️ **That stamp read `~21:08Z` when it was written and it was the LOCAL clock
+  wearing a `Z`, which is the third instance of this exact instrument failure in
+  this one file.** Corrected 23:46Z by arithmetic rather than by recall: the host
+  is UTC+02:00, this entry was written before a `(Get-Date).ToUniversalTime()`
+  read of **20:07:46Z**, and a 21:08**Z** stamp would put it after a reading it
+  demonstrably precedes. So 21:08 was 21:08 local. The entries above it already
+  ruled `%cI` for commits; **the same rule is needed for a wall-clock stamp, and
+  it is to convert before writing rather than to append a letter afterwards.** The same shape the P5 reviewer hit. **The
   failure mode is the dangerous one** — a `git commit` issued through it returned
   no output and simply did not run, which reads as a silent success. It was caught
   only because the follow-up `git log` was also empty and PowerShell showed the
@@ -4544,6 +4590,29 @@ the unscoped control returns **120**, so the scoped number is a measurement and
 not a broken pathspec. All four tape commits are inside the 13. **DB head is
 `0041` and the newest migration file is `0041`**, so `alembic upgrade head` is a
 no-op and this deploy carries no migration-ordering hazard.
+
+⛔ **RE-MEASURED 2026-08-26 at 23:46Z: THE WINDOW OPENED AND CLOSED WITH NOTHING
+SHIPPED, and precondition 2 is unchanged while precondition 4 has changed
+character rather than verdict.** Image still `2026-08-26T06:24:58Z`, all three
+product containers still the `06:25:23Z` ones at 17 hours of uptime. The full
+reading, what the miss actually costs, and the automated path that can still
+break precondition 4 overnight are in the P6 PROGRESS block above; three things
+belong here because they change how the paragraph below is read.
+
+1. **The date anchors in the paragraph below are now wrong and the reasoning is
+   not.** Read "tonight" as **2026-08-27** and "today" as **2026-08-27**
+   throughout. The four terms, that a mid-session recreate is what breaks
+   precondition 4, that the break is between sessions, that before it costs
+   nothing and after it costs a day, all still hold.
+2. **The window is NARROWER than it was, and this is the substantive change.**
+   Precondition 4 is now counting the session that opened 2026-08-26 22:00Z, so a
+   deploy before 21:00Z no longer costs nothing: it destroys the session it
+   exists to preserve. Tomorrow's slot is the break itself and nothing either
+   side of it.
+3. **The schedule cost of the miss is ZERO and the confidence cost is not.**
+   Precondition 4 was always going to bind at 2026-08-27 21:00Z, so deploying in
+   tomorrow's break still makes 2 and 4 true together within the hour. What is
+   gone is the session of tape running live before P7 arms onto it.
 
 🔑 **THE DEPLOY WINDOW IS THE DECISION, NOT THE DEPLOY. It is tonight's CME
 break, 21:00Z to 22:00Z, and every other hour costs something.** The reasoning is
