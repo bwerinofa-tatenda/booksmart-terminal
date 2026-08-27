@@ -50,24 +50,17 @@ _BACKGROUND_TASKS: set[asyncio.Task] = set()
 
 
 def _calendar_refresh_minute(product: str) -> int:
-    """Per-product minute for the daily calendar refresh (bug register S27).
+    """Per-product minute for the daily calendar refresh (S27).
 
-    Every instance whose ``news`` mode is not ``off`` registers this job, and
-    all three products run on ONE host behind ONE IP. A hardcoded minute meant
-    GC, ES and NQ hit the same rate-limited ForexFactory URL in the same
-    instant, every day.
-
-    Spacing the CRON does not, on its own, stop the 429 that was actually
-    observed — that one came from the unstaggered BOOT refresh. See
-    ``_calendar_boot_delay_seconds``. Both sites need spacing.
-
+    All three products run on ONE host behind ONE IP, so a hardcoded minute put
+    GC, ES and NQ on the same rate-limited ForexFactory URL in the same instant.
     Step of 8 rather than 7 so ES clears minute 12, which the
     ``specialist_findings_digest`` job already owns. GC 5 / ES 13 / NQ 21.
 
-    Deterministic (not random) so a restart lands on the same minute and the
-    schedule stays predictable. This is harm reduction, NOT the durable fix:
-    the shared-spine design intends ONE fetcher writing ``news_items`` and the
-    others reading it — see S05, which is blocked on a fetch-ownership ruling.
+    Deterministic rather than random so a restart lands on the same minute.
+    Spacing this site alone is not enough, since the 429 actually observed came
+    from the boot refresh; see ``_calendar_boot_delay_seconds``. Why this is harm
+    reduction and not the fix: S27 and S05, docs/bug-register-2026-07-24.md.
     """
     return 5 + 8 * _calendar_slot(product)
 
@@ -85,22 +78,15 @@ def _calendar_slot(product: str) -> int:
 
 
 def _calendar_boot_delay_seconds(product: str) -> float:
-    """Spacing for the STARTUP calendar refresh — GC 0s / ES 120s / NQ 240s.
+    """Spacing for the STARTUP calendar refresh: GC 0s / ES 120s / NQ 240s.
 
-    This is the path that actually produced the observed 429. Every instance
-    refreshes once at boot, unstaggered: on 2026-07-25 all three containers
-    started together and fired within **320 ms** of each other, and the third
-    was rejected. Restarts are simultaneous by construction (one
-    `docker compose up`), so that burst recurs on EVERY deploy — far more often
-    than the daily cron this was first written to fix.
-
-    MINUTES, not seconds, and that number is measured. A first attempt used
-    0/5/10s on the theory that the limiter was burst-based; live on 2026-07-25
-    the third product still got 429 at +0s, +5s and +30s and gave up. So the
-    limit is per-IP over a window well longer than 35s. This is spaced far
-    enough to clear it, which is only affordable because the caller runs it in
-    the BACKGROUND — see the call site. The durable fix remains S05's
-    single-owner topology: one fetcher, the others read the shared table.
+    This is the path that produced the observed 429, not the daily cron: one
+    ``docker compose up`` restarts all three together, so the burst recurs on
+    every deploy. MINUTES rather than seconds because 0/5/10 s was tried live
+    and still got a 429, which puts the limit on a window well longer than 35 s;
+    it is only affordable because the caller runs this in the BACKGROUND. The
+    measurements, and S05's single-owner topology as the durable fix: S27,
+    docs/bug-register-2026-07-24.md.
     """
     return 120.0 * _calendar_slot(product)
 
@@ -317,18 +303,17 @@ async def _unseed_then_roll(
 async def _broadcast_roll_hello(ws_server) -> None:
     """Tell every connected client the contract moved, by re-sending HELLO.
 
-    D11. A fresh HELLO rather than a new event type, and the choice rests on two
-    facts that already held rather than on anything added here: ``build_hello``
-    reads the contract off the active-instrument provider at call time, and
-    ``commit_roll`` has already moved that provider by the time the change
-    listeners run; and HELLO is in ``TOPIC_FILTER_BYPASS``, so it reaches clients
-    whose subscriptions name nothing that would otherwise carry it.
+    D11. A fresh HELLO rather than a new event type, resting on two facts that
+    already held: ``build_hello`` reads the contract off the active-instrument
+    provider at call time and ``commit_roll`` has already moved it by the time
+    the change listeners run; and HELLO is in ``TOPIC_FILTER_BYPASS``, so it
+    reaches clients whose subscriptions name nothing that would carry it.
 
-    Module level for the same reason ``_unseed_then_roll`` above is: as a closure
-    inside a 6,000-line ``main()`` this would have no seam a test can reach.
+    Module level for the same reason ``_unseed_then_roll`` is: a closure inside a
+    6,000-line ``main()`` has no seam a test can reach.
 
-    Never raises. The roll itself has already happened by the time this runs, so
-    an exception escaping here would surface as ``active_instrument.roll_failed``
+    Never raises. The roll has already happened by the time this runs, so an
+    exception escaping here would surface as ``active_instrument.roll_failed``
     and point the next diagnosis at the wrong half of the problem.
     """
     if ws_server is None:
@@ -509,16 +494,9 @@ def _next_utc_interval_boundary(
     return datetime.fromtimestamp(next_stamp, tz=timezone.utc)
 
 
-# Ceiling on how many discarded boundaries one wind-forward will materialise.
-# A SINGLE overrun can lose at most ceil(cycle_latency / interval) - 1 slots, and
-# the largest latency in all 6,688 signal_attempts rows is 1560.5 s = 2.6 slots,
-# so the overrun-attributable maximum is 2. Anything longer is process downtime,
-# which this instrumentation cannot attribute anyway (``next_due`` re-initialises
-# at loop start, so a restart is invisible to it). 12 leaves 6x headroom over the
-# largest real overrun while bounding the cost: without a cap the 17.5 h
-# in-process stall of 2026-07-22..23 would have materialised ~105 boundaries and
-# fired ~105 sequential INSERTs on the live critical path, and an NTP step
-# forward is unbounded.
+# 12: 6x headroom over the largest overrun-attributable loss of 2 slots, while
+# capping the INSERT burst a long stall or a forward NTP step would otherwise fire
+# on the live critical path. Derivation: S09, docs/bug-register-2026-07-24.md.
 _MAX_REPORTED_MISSED_SLOTS = 12
 
 
@@ -531,42 +509,18 @@ def _missed_slot_boundaries(
 ) -> list[datetime]:
     """Slot boundaries the live-loop cursor is about to discard (S09).
 
-    ``specialist_live_signal_loop`` serves the OLDEST due boundary, winds
-    ``next_due`` past every boundary already in the past, and only THEN runs the
-    cycle. So at the top of each iteration ``next_due`` is the first boundary
-    after the PREVIOUS iteration's start — not after the previous cycle's end.
+    ``specialist_live_signal_loop`` serves the OLDEST due boundary and winds
+    ``next_due`` on only afterwards, so at the top of each iteration it holds the
+    first boundary after the PREVIOUS iteration's START. Loss therefore comes
+    from accumulated lag: a single 720 s cycle on a 600 s cadence discards none.
 
-    The consequence is not "one boundary lost per interval of overrun": loss
-    comes from ACCUMULATED lag, not from a single overrun. Simulated against this
-    helper, on a 600 s cadence:
+    This captures the ~2% of lost slots that overrun explains, not the ~21% that
+    is whole-process downtime, since ``next_due`` re-initialises at loop start;
+    a quiet ``SPECIALIST_LIVE_SLOT_UNSERVED`` count is not "no slots were lost".
+    Simulation, coverage measurement and the council cross-check: S09,
+    docs/bug-register-2026-07-24.md.
 
-      * ONE 720 s cycle discards NOTHING — the next boundary is simply served
-        120 s late;
-      * SUSTAINED 720 s cycles discard their first boundary only on the 6th
-        cycle, and one per five cycles thereafter (7 lost over 39);
-      * 1200 s cycles (>= 2x the interval) discard one per cycle from the second
-        on (9 lost over 10).
-
-    Coverage, honestly stated. Re-measured over 2026-07-20..24 across GC/ES/NQ
-    with the real per-product ``MarketHoursSpec.is_open`` at every boundary and
-    each attempt row attributed to the slot its cycle STARTED in: 2,024 open
-    slots expected, 498 with no attempt row = **22.9% raw loss**. Decomposed by
-    gap run-length, only 41 of those slots (**2.0%**) sit in runs of 1-2 — the
-    only runs a cycle overrun can produce, since one cycle can lose at most 2
-    slots (see ``_MAX_REPORTED_MISSED_SLOTS``). The other ~21% sit in runs of
-    4-100 consecutive slots, which is whole-process DOWNTIME, not overrun: 108 of
-    NQ's 109 missing boundaries are missing on ES too and 107 of those on GC as
-    well, and the single 100-slot GC run is the known ~17 h stall. (The council's
-    independent pass measured 1,997 / 457 / 22.88% raw and 1.50% short-run; same
-    shape, method differs only in slot attribution.)
-
-    **This instrumentation captures the ~2%, not the ~21%.** ``next_due``
-    re-initialises when the loop starts, so a boundary lost while the process was
-    down is never even a candidate here. Do not read a quiet
-    ``SPECIALIST_LIVE_SLOT_UNSERVED`` count as "no slots were lost".
-
-    Returns the discarded boundaries (never the one being served), oldest first,
-    truncated to ``limit``.
+    Returns the discarded boundaries, oldest first, truncated to ``limit``.
     """
     if interval_seconds <= 0:
         return []
@@ -640,12 +594,9 @@ def _live_specialist_bias_is_current(snapshot, now: datetime) -> bool:
     generated_utc = generated_utc.astimezone(timezone.utc)
     if generated_utc < session_open:
         return False
-    # Hourly freshness TTL: each 10-min signal slot reads a brief younger than
-    # ~1h. Briefs generate hourly; if an hour's generation fails (retry-3 + backup
-    # chain exhausted), all slots skip until the next hour's fresh retry rather
-    # than silently trading on a stale brief. The window is 75 min (not 60) so a
-    # brief generated at HH:00 stays valid through the HH:10/20/.../50 slots and
-    # the (HH+1):00 generation before being superseded.
+    # 75 min rather than 60 so a brief generated at HH:00 stays valid through the
+    # HH:10 to HH:50 slots and the (HH+1):00 generation. A failed hourly generation
+    # therefore skips slots rather than letting them trade on a stale brief.
     return (now - generated_utc).total_seconds() <= 4500
 
 
@@ -668,56 +619,39 @@ async def _record_stale_feed_skip(
     """Decline a slot whose tape has gone quiet. Returns True when it declined.
 
     Extracted from ``specialist_live_signal_loop``'s closure for the same reason
-    as ``_record_unserved_slot_boundaries``: logic left inline in that closure is
+    as ``_record_unserved_slot_boundaries``: logic left inline there is
     unreachable by tests and survives the whole suite as a mutant.
 
-    The 2026-07-27 blackout is the case this exists for. NATS stays up, the
-    bridge keeps publishing status, ``is_connected()`` keeps returning True and
-    every indicator holds its last computed value, so each slot can still emit a
-    directional signal with a stop and targets built entirely from frozen state.
-    3 h 36 m of darkness is roughly 21 such slots.
+    The case it exists for is a link that stays up while the source goes silent,
+    as in the 2026-07-27 incident (D101, D102): ``is_connected()`` keeps
+    returning True and every indicator holds its last computed value, so a slot
+    can still emit a directional signal built entirely from frozen state.
 
     ``record`` is the persistence callable (``_record_specialist_live_pipeline_skip``
-    in production). Recording is not optional: emission is sparse enough that a
-    gate silently declining every slot would be indistinguishable from a normally
-    quiet market, which trades one silent failure for another.
-
-    Two exemptions, both from the 2026-08-09 council review of the shipped
-    version. Neither is a tuning knob: each covers a case where the tape is
-    legitimately silent and no signal could be built from frozen state anyway,
-    because there is no frozen state yet.
+    in production), and recording is not optional: emission is sparse enough that
+    a gate declining every slot in silence would look like a quiet market.
     """
     from .signals import attempts as signal_attempts
 
-    # A scheduled break leaves the tape silent for its whole length, and this
-    # gate is one instantaneous sample taken at a slot boundary the loop wakes on
-    # within milliseconds of the reopen. The monitoring alert already carries
-    # this defence (``monitoring/service.py:428-432`` drops its state at a break
-    # edge); the gate inherited the alert's threshold and neither of its
-    # defences, so without this the first slot after every break is declined, on
-    # every product, every day.
+    # A scheduled break silences the tape for its whole length, and this gate is
+    # one instantaneous sample at a boundary the loop wakes on within ms of the
+    # reopen. Without it the first slot after every break is declined (D177).
     open_since = market_hours.open_since(now)
     if open_since is not None and (now - open_since).total_seconds() <= threshold_seconds:
         return False
 
-    # "This feed does not measure tick age" and "this feed has not seen a tick"
-    # are different facts, and the shipped version collapsed both to None. Only
-    # NatsFeed measures it; the synthetic and replay feeds do not, and a gate
-    # that declined them would take dev mode down 120 s after start. Absence of
-    # the metric is not evidence of a stale tape, so the gate does not apply.
+    # "Does not measure tick age" and "has not seen a tick" are different facts.
+    # Only NatsFeed measures it, so applying the gate to the synthetic and replay
+    # feeds would take dev mode down 120 s after start.
     age_fn = getattr(feed, "last_tick_age_seconds", None)
     if not callable(age_fn):
         return False
 
     age = age_fn()
     if age is None:
-        # No tick yet this process lifetime. The alert reads that as "say
-        # nothing", which is right for an ALARM, whose safe direction is not
-        # firing. For a GATE the safe direction is inverted, and the shipped
-        # version carried the convention across without inverting it, so a
-        # container restarted into a blackout got a disarmed gate and a silent
-        # alarm at the same time. Bound it by how long the process has actually
-        # had to receive a first tick.
+        # No tick yet this process lifetime. An ALARM's safe direction is not to
+        # fire; a GATE's is the opposite, so bound this by how long the process
+        # has actually had to receive a first tick rather than reading None as OK.
         if (now - process_started_at).total_seconds() <= threshold_seconds:
             return False
         measured = "never"
@@ -944,11 +878,9 @@ async def _record_specialist_live_pipeline_skip(
             context=context,
             signal_type="NO_SIGNAL",
             error_class=error_class or reason,
-            # The CALLER's exception text, never `reason`. Writing `reason` here
-            # would make error_class/error_message/macro_brief_failure_reason
-            # three copies of one constant — which is precisely the blindness
-            # this column exists to remove. None on paths with no exception
-            # (e.g. NO_CURRENT_SPECIALIST_BIAS): absent beats redundant.
+            # The CALLER's exception text, never `reason`: that would make
+            # error_class, error_message and macro_brief_failure_reason three
+            # copies of one constant. None where there was no exception.
             error_message=error_message,
             macro_brief_failed=True,
             macro_brief_failure_reason=reason,
@@ -998,17 +930,14 @@ async def _shadow_loop_once(
 
     The caller owns market-open gating and the inter-cycle sleep. This generates
     a signal, applies the cooldown gate, persists to the staging tables and posts
-    to the staging Telegram thread (no LOW-tier gate — LOW is posted too).
+    to the staging Telegram thread (no LOW-tier gate, LOW is posted too).
     ``emissions`` is mutated in place (POSTED LONG/SHORT appended, pruned to the
-    window). Returns ``"no_signal"`` / ``"suppressed"`` / ``"emitted"`` for
-    observability and tests.
+    window). Returns ``"no_signal"`` / ``"suppressed"`` / ``"emitted"``.
 
-    Staging ``signal_code`` uniqueness caveat: a suppressed LONG/SHORT still
-    carries an EMITTED ``staging_signal_attempts`` row (flagged
-    ``suppressed_duplicate``) but writes no ``staging_signals`` row, so the next
-    signal reuses its per-session sequence — a staging ``signal_code`` can
-    therefore repeat. Intentional: the attempt row is the measurement unit
-    (filter on ``suppressed_duplicate``).
+    A suppressed LONG/SHORT still writes an EMITTED ``staging_signal_attempts``
+    row flagged ``suppressed_duplicate`` but no ``staging_signals`` row, so the
+    next signal reuses its per-session sequence and a staging ``signal_code`` can
+    repeat. Intentional: the attempt row is the measurement unit.
     """
     signal = await orchestrator.generate_signal(instrument)
     if signal is None:
@@ -1794,26 +1723,18 @@ def _resolve_options_provider(
 def _require_postgres_for_recorder(settings, *, postgres_ready: bool) -> None:
     """Refuse the boot rather than run tape-blind, superseding D220's fallback.
 
-    D220 sized ``wait_for_postgres`` at 60 s and chose to carry on when the wait
-    lost, so that "a genuinely dead database delays the degraded boot by a
-    minute rather than blocking it". The 2026-08-19 outage is what that costs.
-    The wait lost by a few seconds after an auto-heal restart, ``postgres_ready``
-    stayed False for the life of the process because nothing re-probes it,
-    ``_build_recorder_stack`` below returned an empty stack, and the roughly
-    twenty-five ``batch_writer is None`` gates downstream then dropped the whole
-    tape for 24 hours in silence, on all three products, while every health
-    signal stayed green. Full record in
-    ``docs/tape-persistence-outage-2026-08-19.md``.
+    D220 sized ``wait_for_postgres`` at 60 s and carried on when the wait lost.
+    The 2026-08-19 outage is what that cost: nothing re-probes ``postgres_ready``,
+    so a restart that lost the wait by seconds dropped the whole tape for 24 h in
+    silence, on all three products, with every health signal green. Full record:
+    docs/tape-persistence-outage-2026-08-19.md.
 
-    So the ceiling ends the process instead. ``restart: unless-stopped`` is
-    already a retry loop with exponential backoff, which is the recovery this
-    would otherwise have to build, and a container restarting is something an
-    operator can see. The trade is deliberate and it is not free: this turns
-    invisible data loss into visible total outage, and the live delivery path
-    goes down with it.
-
-    The condition is the recorder stack's own, minus ``postgres_ready``, so a
-    synthetic run and a deliberately disabled recorder both still boot.
+    Ending the process instead is deliberate and not free: it turns invisible
+    data loss into visible total outage, and the live delivery path goes down
+    too. ``restart: unless-stopped`` is already the retry loop with backoff that
+    the alternative would have to build, and a restart is something an operator
+    can see. The condition is the recorder stack's own minus ``postgres_ready``,
+    so a synthetic run and a disabled recorder both still boot.
     """
     from .config import FeedMode
 
@@ -1883,10 +1804,9 @@ def _build_recorder_stack(
         and (settings.recorder_enabled or heatmap_store_enabled)
     ):
         if heatmap_store_enabled:
-            # m9's other arm, and the one step 5's operator actually meets:
-            # the flag is ON and the table still fills with nothing, because
-            # one of the two transitive conditions failed. Without this the
-            # only signal is silence, and silence is what m9 exists to stop.
+            # m9's other arm: the flag is ON and the table still fills with
+            # nothing because a transitive condition failed. Without this the only
+            # signal is silence, which is what m9 exists to stop.
             logger.warning(
                 "heatmap.store_inert: heatmap_store_enabled is set but no "
                 "column frame will be persisted (postgres_ready=%s, feed_mode=%s)",
@@ -1906,10 +1826,9 @@ def _build_recorder_stack(
     if settings.recorder_enabled:
         assert nats_config is not None
         coverage_tracker = CoverageTracker(writer)
-        # Option-symbol grammar for the capture parse-gate (WP7b): the Rithmic
-        # arm carries its own symbology; the CBOE arm carries the CME UOA
-        # symbology on ``uoa_source``. ``None`` (analytics-only / no options)
-        # binds the GC default in the recorder — byte-identical for GC.
+        # Option-symbol grammar for the capture parse-gate (WP7b). The Rithmic
+        # arm carries its own symbology, the CBOE arm carries the CME UOA one on
+        # ``uoa_source``, and None binds the recorder's GC default.
         _opt_spec = product_spec.options
         _rec_uoa_spec = getattr(_opt_spec, "uoa_source", None) or _opt_spec
         _rec_symbology = getattr(_rec_uoa_spec, "symbology", None)
@@ -2057,31 +1976,16 @@ def _start_column_sampler(
     from .heatmap.divergence import BboDivergenceMonitor
     from .heatmap.sampler import ColumnSampler
 
-    # D21 mechanism 3, on the ruled dwell of 100 ms. It rides the sampler's
-    # extra_flags seam rather than owning a task, because it needs the same
-    # book at the same instant and the sampler is already there.
-    #
-    # Read defensively for the reason _book_reseed_drop_counts gives: only
-    # NatsFeed carries M8's counters, and synthetic and replay have no queue to
-    # overflow, so they simply never suppress.
+    # D21 mechanism 3, on the ruled dwell of 100 ms. Rides the sampler's
+    # extra_flags seam rather than owning a task, because it needs the same book
+    # at the same instant. drop_counts is optional: only NatsFeed carries them.
     monitor = BboDivergenceMonitor(
         order_book,
         drop_counts=getattr(feed, "get_drop_counts", None),
     )
-    # Re-review opus F3. N1/N2's guard is right and was landing in the wrong
-    # place. The interval arrives from an env file, so a typo is one character,
-    # and the raise escaped this helper into main() at a point BEFORE
-    # ws_server.start(), scheduler.start() and the replay seed: a mistyped
-    # heatmap cadence cost the product rather than the heatmap, and under
-    # restart: unless-stopped it crash-loops instead of failing once.
-    #
-    # Contained HERE and not at the call site, which is where the review asked
-    # for it. The call site is inside main(), a function of some six thousand
-    # lines that no test can call, so a guard there is unpinnable and an
-    # unpinnable guard rots. This helper already owns the whole "the heatmap
-    # does not start" decision and already returns None for it thirty lines up,
-    # _stop_sampler already accepts None, and here it can be driven directly.
-    # capture_recorder is still the shape: log, degrade, carry on.
+    # Contained here rather than at the call site (re-review opus F3): the
+    # interval comes from an env file, and an unguarded raise escaped into main()
+    # before ws_server.start(), crash-looping the product over a one-char typo.
     try:
         sampler = ColumnSampler(
             order_book,
@@ -2106,12 +2010,9 @@ def _start_column_sampler(
             # stamping rows with the expired contract after the book had moved.
             _heatmap_emit(heatmap_writer, provider.get_symbol())(frame, ts_ms, tier)
 
-    # D23, at the flag AND at the loop. This used to gate only the flag, and
-    # said so: "one sampler serves both paths, so the book walk happens either
-    # way and the only work left to skip is the per-client fan-out". That is
-    # what made the plan's deploy-order argument false, because it calls a
-    # Python image with no subscriber inert, and at 50 ms the walk was twenty a
-    # second buying zero delivered frames. Council blocker B2.
+    # D23, at the flag AND at the loop (council blocker B2). Gating only the flag
+    # left the book walk running twenty times a second buying zero delivered
+    # frames, which is what made the plan's deploy-order argument false.
     live = None
     live_wanted = None
     if live_enabled and ws_server is not None:
@@ -2210,11 +2111,8 @@ async def main() -> None:
     tg_config = load_telegram_config()
 
     # ── 2b. Session profile → product spec + analysis template ──────────────
-    # Resolve the SessionProfile named by BOOKSMART_PROFILE (REQUIRED — Δ4; no
-    # implicit-GC boot path). The profile selects the product (→ ProductSpec) and
-    # the analysis template file, and carries the Telegram delivery map + runtime
-    # mode. Load + apply the template BEFORE constructing any config-consuming
-    # component. Precedence everywhere: env > template > default.
+    # BOOKSMART_PROFILE is required (Δ4, no implicit-GC boot). Load and apply the
+    # template BEFORE any config-consuming component: env > template > default.
     from .products import (
         CboeIndexOptionsSpec,
         get_product,
@@ -2236,18 +2134,14 @@ async def main() -> None:
         register_market_vocab(product_spec.prose.vocab_tokens)
     delivery_threads = resolve_delivery_threads(instance.delivery)
 
-    # Active market hours bound ONCE from the profile product (council #7). Every
-    # in-loop open/closure gate below uses this instead of a per-closure GC import,
-    # so ES/NQ honour their own session (incl. the ES 16:15-16:30 halt via
-    # extra_breaks). For GC it resolves to the same spec, so the
-    # is_open/get_closure_reason results are byte-identical.
+    # Bound ONCE from the profile product (council #7) so ES/NQ honour their own
+    # session, including the ES 16:15-16:30 halt via extra_breaks. GC resolves to
+    # the same spec, so its open/closure results are byte-identical.
     active_market_hours = product_spec.market_hours
 
-    # Cross-market sibling context (WP7d) — built only when the profile enables
-    # features.cross_context (ES↔NQ) AND the sibling product is registered. GC
-    # carries no cross_context ⇒ binding stays None ⇒ the brief is byte-identical.
-    # A misconfigured/absent sibling degrades to None (bulkhead: context lost, not
-    # boot) rather than crashing startup.
+    # Cross-market sibling context (WP7d), built only when the profile enables
+    # features.cross_context (ES and NQ) and the sibling is registered. An absent
+    # or misconfigured sibling degrades to None: context lost, not boot.
     cross_context_binding = None
     _cc_siblings = instance.features.cross_context
     if _cc_siblings:
@@ -2323,10 +2217,9 @@ async def main() -> None:
     except Exception:
         logger.warning("PostgreSQL not available — running without database")
 
-    # Placed here rather than at the construction site 30 lines down, because
-    # the decision belongs to the readiness check it reads. Everything above is
-    # still allowed to degrade; what is not allowed is reaching the recorder
-    # with the flag false. See the guard's docstring for what that cost.
+    # Here rather than at the construction site below, because the decision
+    # belongs to the readiness check it reads. Everything above may still
+    # degrade; reaching the recorder with the flag false may not.
     _require_postgres_for_recorder(settings, postgres_ready=postgres_ready)
 
     try:
@@ -2429,19 +2322,15 @@ async def main() -> None:
     )
     from .feeds.nats_feed import NatsFeed
 
-    # Bind the provider to the profile-resolved active product (root/exchange/
-    # calendar from product_spec), and register it as the process singleton so every
-    # module-level get_active_product consumer resolves the SAME product. A
-    # RITHMIC_ROOT_SYMBOL that disagrees with the profile is rejected here (loud).
+    # Registered as the process singleton so every module-level
+    # get_active_product consumer resolves the SAME product. A RITHMIC_ROOT_SYMBOL
+    # disagreeing with the profile is rejected here, loudly.
     instrument_provider = ActiveInstrumentProvider.from_active_spec(product_spec)
     set_active_instrument_provider(instrument_provider)
 
-    # Narrow the capture recorder from its product root to the active contract
-    # (operator ruling 2026-08-14, docs/heatmap-feasibility.md §66.5). The root
-    # filter alone admits every month sharing the root, which put 289,141 ESZ6 and
-    # NQZ6 rows into public.trades and public.bbo_quotes on 2026-08-12. Injected
-    # rather than passed at construction because the recorder is built above, before
-    # this provider exists, and the provider is a singleton.
+    # The root filter alone admits every month sharing the root: 289,141 stray
+    # rows landed that way (docs/heatmap-feasibility.md §66.5). Injected because
+    # the recorder is constructed before this provider exists.
     if capture_recorder is not None:
         capture_recorder.set_active_instrument_provider(instrument_provider)
 
@@ -2454,13 +2343,9 @@ async def main() -> None:
         # connect() is idempotent — the later connect_market_feeds() is a
         # no-op on the connection step and only does subscribe().
         await feed.connect()
-        # Live mode SEEDS the contract rather than merely resolving it (D8):
-        # override, then the contract already confirmed, then the most-traded
-        # contract in the last session of live tape, then the resolve chain that
-        # used to sit here alone. The persisted tier is the point — it is what
-        # stops a restart from adopting a front-month flag that carries no
-        # liquidity gate, which is how a premature roll got applied in the first
-        # place. Synthetic and replay keep the calendar path untouched.
+        # Live mode SEEDS the contract rather than resolving it (D8). The
+        # persisted tier is the point: it stops a restart adopting a front-month
+        # flag with no liquidity gate, which is how a premature roll got applied.
         from .core.contract_state import ContractStateStore, seed_active_contract
         from .feeds.bars.repository import BarRepository
 
@@ -2492,13 +2377,9 @@ async def main() -> None:
     active_symbol = active_instrument.split(":", 1)[0]
     instrument_provider.prime_initial_instrument(active_instrument)
     instrument_info = instrument_provider.get_info()
-    # Two sources, deliberately both logged. ``seed`` is the tier the contract
-    # above actually came from; ``resolved`` is what a fresh sync resolution
-    # would say. In live mode they now agree, because the seed primes the
-    # confirmed contract and that is the tier _resolve_sync answers from. They
-    # still diverge in replay and synthetic, where no feed is attached, so the
-    # confirmed tier stays shut and resolution falls through to env or the
-    # calendar. A single field here would hide that.
+    # Both sources logged on purpose: ``seed`` is the tier the contract came
+    # from, ``resolved`` is what a fresh sync resolution would say. They agree in
+    # live mode and diverge in replay and synthetic; one field would hide that.
     logger.info(
         "Active instrument: %s seed=%s resolved=%s override=%s days_until_roll=%d",
         active_instrument,
@@ -2544,10 +2425,8 @@ async def main() -> None:
     )
 
     # ── 6b. OHLCV bars / bar-returns ─────────────────────────────────────────
-    # Live minute bars from the bridge feed a warm in-memory BarSeries; the
-    # returns provider derives windowed point/percent returns from it for the
-    # delta tracker. Persistence is best-effort (BarRepository degrades when
-    # PostgreSQL is unavailable), so it is built whenever persist is enabled.
+    # Persistence is best-effort (BarRepository degrades when PostgreSQL is
+    # unavailable), so the repository is built whenever persist is enabled.
     bars_cfg = load_bars_config()
     bar_series = BarSeries(maxlen=bars_cfg.lookback_hours * 60)
     bar_returns_provider = BarReturnsProvider(
@@ -2562,19 +2441,9 @@ async def main() -> None:
         min_coverage=bars_cfg.min_coverage,
         span_floor=bars_cfg.returns_span_floor,
     )
-    # Averaged true range for mechanical price geometry (Phase 3 / D3). Reads the
-    # same warm BarSeries the returns/range providers do — no DB read on the
-    # emission path — and returns None whenever the feed is stale or the
-    # trailing 3.5h of 15-minute buckets is not contiguous.
-    #
-    # LIVE TAPE ONLY (#153). The same series also receives healed bars from
-    # history replay, and this is the one consumer whose output reaches a live
-    # stop, so it is the one that must not average replayed minutes into the
-    # range it charges a trader for. This is a real behaviour change and it can
-    # remove an ATR rather than adjust one: measured 2026-08-10, NQ held 138
-    # live bars against 195 healed, and the live tape alone is short of the 15
-    # buckets the calculation needs. The ATR is the last of three stop sources,
-    # so a slot with no recipe and no structural stop now gets none at all.
+    # Averaged true range for mechanical price geometry (D3), off the same warm
+    # BarSeries, so no DB read on the emission path. LIVE TAPE ONLY (#153): it is
+    # the one consumer whose output reaches a live stop, and it can return None.
     from .signals.geometry import MinuteBarATR
 
     atr_provider = MinuteBarATR(
@@ -2622,25 +2491,18 @@ async def main() -> None:
         instrument=active_symbol,
         value_reject_enabled=ai_config.value_reject_enabled,
     )
-    # The burst definition, built once and given to both readers of it: the live
-    # `LargeTradeTracker` below and LOADING inside the episode runner. One object
-    # rather than two identical loads, so the definition the log records is the
-    # definition production is running by construction.
+    # The burst definition, built once and given to both readers of it, so the
+    # definition the episode log records is by construction the one production
+    # runs. The other reader is the live `LargeTradeTracker` below.
     concentration_config = load_concentration_config(
         analysis_template,
         price_anchor="last",
         close_on_opposite=False,
         tick_size=product_spec.tick_size,
     )
-    # P2.4: the episode log. It subscribes and writes rows; it publishes nothing
-    # and reaches no delivery path, so the only way it can affect the running
-    # system is the batch writer it shares. `near_max_ticks` is the heatmap's
-    # own near cut, which is what the penetration prior is a fraction of.
-    # P4: the bias ledger, fed off the same rows the log writes. It reaches no
-    # delivery path either: `episode_emission_enabled` is off, so the gate is
-    # evaluated and logged and its answer goes nowhere. No separate breaker is
-    # needed for it, because `_record` is its only feed and that is reached only
-    # from a handler, so the `subscribe` gate below covers both layers.
+    # P2.4 episode log and P4 bias ledger. Neither publishes nor reaches a
+    # delivery path, so the only way either can affect the running system is the
+    # batch writer they share; the `subscribe` gate below covers both.
     bias_ledger = BiasLedger(
         active_symbol, config=load_episodes_config(analysis_template)
     )
@@ -2655,12 +2517,9 @@ async def main() -> None:
         # whichever home DE-24 lands on without this line changing.
         emission_enabled=lambda: settings.episode_emission_enabled,
     )
-    # The circuit breaker, and it guards `subscribe` alone. `_record` is reached
-    # only from an event handler, from `reset` and from `drain`; the last two
-    # resolve `detector.tracked`, which stays empty when no handler ever fires.
-    # So an unsubscribed runner cannot reach the writer by any route, and gating
-    # the construction above as well would buy nothing while forcing a None
-    # check at the three other call sites.
+    # The circuit breaker guards `subscribe` alone: an unsubscribed runner cannot
+    # reach the writer by any route, so gating the construction as well would buy
+    # nothing and force a None check at three other call sites.
     if settings.episode_log_enabled:
         episode_runner.subscribe(event_bus)
     else:
@@ -2668,10 +2527,9 @@ async def main() -> None:
             "episodes.disabled: EPISODE_LOG_ENABLED is off, so the episode log "
             "is subscribed to nothing and will record no rows for this product"
         )
-    # Historical hi/lo fusion-candidate provider (rolls up persisted minute bars
-    # off the hot path). Constructed only when bar persistence is on AND the
-    # feature is enabled; otherwise None and the heatmap candidate cache stays
-    # empty (no behavioural change).
+    # Rolls up persisted minute bars off the hot path, so it needs both bar
+    # persistence and the feature flag. Otherwise None, and the heatmap candidate
+    # cache stays empty.
     historical_level_provider = (
         HistoricalLevelProvider(bar_repo, active_symbol, heatmap_config)
         if (bar_repo is not None and heatmap_config.hilo_enabled)
@@ -2736,15 +2594,8 @@ async def main() -> None:
     logger.info("Indicators initialised (incl. SVI and large trades)")
 
     # ── 6a. Auto-roll wiring ─────────────────────────────────────────────────
-    # When the bridge pushes a front-month change (or the calendar-based poll
-    # fires it in synthetic/replay mode) we:
-    #   1. Send `roll` to the bridge so the new contract gets MBO/MBP/BBO/Trade
-    #      subscriptions and the old one is dropped.
-    #   2. Reset Camp A indicators (label-keyed state buffers) so the new
-    #      contract starts with clean state — matches the operator's full-reset
-    #      preference. Camp B indicators (per-instrument-keyed state dicts:
-    #      SVI, absorption) reset implicitly: the new symbol key
-    #      gets a fresh state slot on first event.
+    # Label-keyed indicators are reset explicitly here, on the operator's
+    # full-reset preference; per-instrument-keyed ones reset implicitly.
     async def _on_instrument_change(old: str, new: str) -> None:
         nonlocal active_instrument, active_symbol, last_hilo_recompute
         if old == new:
@@ -2812,10 +2663,9 @@ async def main() -> None:
             active_instrument = new
             active_symbol = new_sym
 
-            # D11, and it goes last on purpose. The HELLO is what makes a
-            # connected client re-request its history at the new contract, so
-            # everything above has to have repointed first; sent earlier, the
-            # client reloads against a server still holding the retired one.
+            # D11, last on purpose: the HELLO is what makes a connected client
+            # re-request its history, so everything above must have repointed
+            # first or the client reloads against the retired contract.
             await _broadcast_roll_hello(ws_server)
 
             logger.info("active_instrument.roll_complete: %s → %s", old, new)
@@ -2826,16 +2676,9 @@ async def main() -> None:
 
     instrument_provider.on_instrument_change(_on_instrument_change)
 
-    # The roll mechanism for synthetic and replay, which get no bridge push.
-    # It resolves through the calendar and compares against _last_instrument,
-    # which is why the provider's confirmed tier is gated on a feed being
-    # attached: serving the confirmed answer back here would make every
-    # comparison equal and the poll could never fire.
-    #
-    # It is not scheduled in live mode at all, and since D9 that is the only
-    # thing keeping it out. The old reason written here, that the push
-    # listener keeps _last_instrument current so the diff always says
-    # "unchanged", stopped being true when the push became observability only.
+    # The roll mechanism for synthetic and replay, which get no bridge push. It
+    # compares a calendar resolution against _last_instrument, which is why the
+    # confirmed tier is gated on a feed: serving it back here would never differ.
     if not isinstance(feed, NatsFeed):
         async def _periodic_roll_check() -> None:
             while True:
@@ -2874,10 +2717,9 @@ async def main() -> None:
     options_config = OptionsEngineConfig(
         **{k: v for k, v in options_settings.model_dump().items() if k in _engine_fields}
     )
-    # fetch_interval_min precedence env > template(options_engine) > default (WP7b —
-    # single-sourced so the polling scheduler + CBOE feed read one value). The
-    # env value is already folded into options_settings (default 20); the template
-    # pin (gc-default 30 / ES-NQ 10) applies only when the env override is unset.
+    # fetch_interval_min precedence: env > template > default (WP7b), single-
+    # sourced so the polling scheduler and the CBOE feed read one value. Env is
+    # already folded in, so the template pin applies only when env is unset.
     _oe_tmpl = analysis_template.options_engine
     if (
         not (os.getenv("OPTIONS_FETCH_INTERVAL_MIN") or "").strip()
@@ -2887,12 +2729,8 @@ async def main() -> None:
         options_config.fetch_interval_min = _oe_tmpl.fetch_interval_min
 
     # ── Options provider resolution (council #2) ─────────────────────────────
-    # The analytics provider DEFAULTS from the active product's options arm
-    # (RithmicOptionsSpec→rithmic, CboeIndexOptionsSpec→cboe), so ES/NQ build the
-    # CBOE analytics feed without an env edit (the pre-fix default was always
-    # rithmic → ES/NQ silently ran the GC Rithmic feed). OPTIONS_PROVIDER still
-    # overrides, but an env value incompatible with the product arm is rejected
-    # loudly at boot. The whole options feed is gated on features.options.
+    # DEFAULTS from the active product's options arm, so ES/NQ build the CBOE
+    # feed without an env edit. OPTIONS_PROVIDER overrides; incompatible is fatal.
     _opt_arm = product_spec.options
     _arm_source = getattr(_opt_arm, "source", None)  # "rithmic" | "cboe" | None
     _env_provider = (os.getenv("OPTIONS_PROVIDER") or "").strip().lower()
@@ -2900,12 +2738,9 @@ async def main() -> None:
         _arm_source, _env_provider, product_spec.product_id
     )
 
-    # Label options analytics with the real underlying when OPTIONS_SYMBOL is
-    # blank (the field default, and what pydantic reads from an empty env), so
-    # persisted snapshots and emitted OptionsUpdate/HedgingPressureUpdate carry
-    # the real instrument. The rithmic arm uses the configured underlying (GC);
-    # the CBOE arm (ES/NQ) uses the spec underlying_symbol. An explicit
-    # OPTIONS_SYMBOL is left untouched.
+    # Label analytics with the real underlying when OPTIONS_SYMBOL is blank, so
+    # persisted snapshots and emitted updates carry the real instrument. An
+    # explicit OPTIONS_SYMBOL is left untouched.
     options_config.symbol = _resolve_options_analytics_label(
         options_config.symbol,
         effective_options_provider,
@@ -2954,10 +2789,9 @@ async def main() -> None:
         instrument_provider.on_instrument_change(_on_options_contract_roll)
 
     if isinstance(options_feed, CboeOptionsFeed):
-        # The own-futures BBO mid is the basis leg for index→futures strike
-        # translation. Without this injection every snapshot resolves
-        # spot_source="stale" and the engine skips persistence/broadcast
-        # (the factory deliberately leaves it to main — feeds/factory.py).
+        # The own-futures BBO mid is the basis leg for index-to-futures strike
+        # translation. Without it every snapshot resolves spot_source="stale" and
+        # the engine skips persistence and broadcast.
         if hasattr(feed, "latest_bbo_mid"):
             options_feed.set_futures_price_source(feed.latest_bbo_mid)
             logger.info(
@@ -2980,13 +2814,11 @@ async def main() -> None:
         config=options_config,
         event_bus=event_bus,
         repository=options_repo,
-        # WP7c: the active product's options arm gates dealer-flow enrichment. GC
-        # carries the Rithmic arm, so the CBOE-only zero_delta/net_vanna/net_charm
-        # path never fires and GC output stays byte-identical; ES/NQ (CBOE arm)
-        # switch it on with the gflows 0.5x-1.5x/300 profile grid.
+        # WP7c: the options arm gates dealer-flow enrichment, so the CBOE-only
+        # zero_delta/net_vanna/net_charm path never fires for GC.
         options_spec=product_spec.options,
-        # GEX/hedging contract multiplier from the active spec (GC 100, ES 50, NQ
-        # 20) — no longer GC-pinned, so ES/NQ GEX is not 2x/5x overstated.
+        # From the active spec rather than GC-pinned, so ES/NQ GEX is not
+        # overstated 2x and 5x respectively.
         contract_multiplier=product_spec.contract_multiplier,
     )
 
@@ -2995,14 +2827,9 @@ async def main() -> None:
         "active" if options_feed else "none",
     )
 
-    # T20: the hedging payload is a per-process field that only a pipeline run
-    # fills, so every restart starts the options dimension deferring on
-    # ``no_own_input``. NQ polls RTH-only, so a restart outside the NDX window
-    # leaves it deferring until the next session. The read lives here because
-    # this table is written from here (``_persist_hedging`` above) and
-    # ``OptionsRepository`` speaks only the ``booksmart_data`` schema.
-    # ``hydrate_latest`` owns every guard: age, required keys, and never
-    # overwriting a value the pipeline already produced.
+    # T20: the hedging payload is a per-process field only a pipeline run fills,
+    # so without this a restart outside NQ's RTH poll window leaves the options
+    # dimension deferring until the next session. hydrate_latest owns the guards.
     if postgres_ready:
         try:
             from sqlalchemy import text
@@ -3030,10 +2857,8 @@ async def main() -> None:
             )
 
     # ── 7b. UOA Detection ────────────────────────────────────────────────────
-    # Detector thresholds + options ADV seed resolve from the active product's
-    # template (council #3): ES/NQ get their OWN block/volume/short-dated ladder
-    # and per-strike seed instead of silently inheriting GC's CALIBRATED_UOA_CONFIG
-    # + 500 seed. A GC template rebuilds the calibrated values field-for-field.
+    # Thresholds and ADV seed resolve from the active template (council #3), so
+    # ES/NQ stop silently inheriting GC's calibrated ladder.
     _uoa_tmpl = analysis_template.uoa
     _uoa_config = build_uoa_config(_uoa_tmpl)
     _uoa_adv_seed = (
@@ -3045,17 +2870,15 @@ async def main() -> None:
     uoa_detector = UOADetector(config=_uoa_config, adv_fetcher=adv_fetcher)
     uoa_signal_provider = UOASignalProvider(event_bus)
 
-    # Push the engine's per-strike computed deltas + open interest into the
-    # detector (live option trades carry delta=None and no OI) so moneyness /
-    # short-dated use real delta and the volume/OI dimension has a live
-    # denominator. Set post-construction (engine built above).
+    # Live option trades carry delta=None and no OI, so the engine's per-strike
+    # values are pushed in to give moneyness a real delta and the volume/OI
+    # dimension a live denominator.
     options._greeks_sink = uoa_detector.update_greeks
     options._oi_sink = uoa_detector.update_open_interest
 
-    # Seed the detector with hardcoded options ADV so volume-spike
-    # detection works from day 1.  The ADVFetcher will transition to a
-    # rolling 5-day baseline once enough daily volumes are recorded.
-    # See config.py "Hardcoded ADV Seeds" for caveats.
+    # Seeded so volume-spike detection works from day 1; ADVFetcher moves to a
+    # rolling 5-day baseline once enough daily volumes are recorded. Caveats:
+    # config.py, "Hardcoded ADV Seeds".
     logger.info(
         "UOA options ADV seed: %d contracts/strike (from analysis template — see config.py)",
         _uoa_adv_seed,
@@ -3102,19 +2925,8 @@ async def main() -> None:
         logger.info("UOA detector wired to live option trade stream")
 
     # ── 7b-tap. ES/NQ CME options-on-futures UOA tap (§5.7 slice ii) ──────────
-    # CBOE index chains feed analytics ONLY; ES/NQ UOA comes from CME options
-    # TRADE prints via a SECOND, engine-less NatsOptionsFeed that reuses the GC
-    # UOA pipeline verbatim (detector, signal provider, persistence, ADV cron).
-    # Gated on: the analytics arm being CBOE AND carrying a uoa_source AND the
-    # profile's features.uoa. GC uses the Rithmic arm, so the wiring above is
-    # untouched (uoa_tap_feed stays None). LIVE on ES and NQ: all three gate
-    # conditions below resolve true in both running containers (measured
-    # 2026-08-14), and the ES log carries "UOA alert generated: ES BLOCK_TRADE".
-    # This comment used to say the tap was "Disabled in the draft profiles until
-    # the operator's ... live enablement (hard stop 4)". That was stale, and it
-    # matters: it hid the fact that process_trade below grows the detector's
-    # unpruned _symbol_states on exactly the two products under investigation
-    # for shedding NATS messages. See D233 and D236 in docs/work-inventory.md.
+    # ES/NQ UOA comes from CME options TRADE prints via a second, engine-less
+    # NatsOptionsFeed reusing the GC pipeline. D233/D236, docs/work-inventory.md.
     uoa_tap_feed = None
     if (
         isinstance(_opt_arm, CboeIndexOptionsSpec)
@@ -3164,12 +2976,8 @@ async def main() -> None:
         )
 
     # ── 8. News source: Economic Calendar vs store reader (council #10) ────────
-    # The news implementation is selected by the profile's ``features.news`` enum:
-    #   "off"       → NewsStoreReader: reads econ events / headlines from the
-    #                         shared booksmart_data news store and computes holidays
-    #                         locally; never fetches or posts.
-    #   "fetch"     → EconomicCalendar: refreshes in-process context without posting.
-    #   "broadcast" → EconomicCalendar: refreshes context and posts news updates.
+    # features.news: "off" reads the shared news store locally and never fetches
+    # or posts; "fetch" refreshes context in-process; "broadcast" also posts.
     from .websocket.server import WebSocketServer
 
     news_fetch_enabled = instance.features.news != "off"
@@ -3202,11 +3010,9 @@ async def main() -> None:
         bd_session_factory=get_bd_session,
         bar_repo=bar_repo,
     )
-    # A5: the BKH2 column-store reader. Constructed unconditionally, like
-    # `large_trade_repo` above, because the session factory is lazy and the
-    # store's own flag governs whether there is anything to read, not whether
-    # the action exists. The byte budget travels with the repository so the
-    # reply builder never has to reach for Settings.
+    # A5: constructed unconditionally, like `large_trade_repo` above, because the
+    # session factory is lazy and the store's own flag governs whether there is
+    # anything to read. The byte budget travels with the repository.
     from .heatmap.repository import HeatmapColumnRepository
 
     heatmap_repo = HeatmapColumnRepository(
@@ -3318,11 +3124,9 @@ async def main() -> None:
     )
     prompt_builder = PromptBuilder(spec=product_spec, template=analysis_template)
 
-    # Plan 4 archetype construction (Commit 2). When construction is shadow/enforce,
-    # build the locked ConstructionParams and VALIDATE the active ProductSpec tick +
-    # HeatmapConfig grid/T1/front-run/block fields against LOCKED_PRODUCT_PARAMS
-    # (§1.10) — any mismatch or unknown product raises a startup configuration error
-    # here, never a silent GC fallback. legacy ⇒ None (construction stays inert).
+    # Plan 4 §1.10: under shadow/enforce, the active ProductSpec tick and the
+    # HeatmapConfig grid/T1/front-run/block fields are validated against
+    # LOCKED_PRODUCT_PARAMS and a mismatch raises here, never a silent GC fallback.
     construction_params = None
     if instance.features.archetype_construction != "legacy":
         from .signals.construction import construction_params_for_product
@@ -3386,12 +3190,8 @@ async def main() -> None:
     )
 
     # ── 10b. Shadow "staging" orchestrator (ships dark) ─────────────────────
-    # A second orchestrator that runs on its own timer + EventBus, writes the
-    # staging SQLite tables, reads prod's cached canonical brief (zero macro
-    # cost, auto-fresh), and posts only to the staging Telegram thread. Guarded
-    # entirely on the master flag: when off, nothing here is constructed and the
-    # prod signal path is byte-identical. It shares providers / context_engine /
-    # prompt_builder / uoa_* by reference (read-safe) and does NOT rehydrate.
+    # Own timer and EventBus, reads prod's cached canonical brief, posts only to
+    # the staging thread. Off: nothing here is constructed and prod is unchanged.
     shadow_orchestrator = None
     if ai_config.signal_shadow_enabled:
         from .ai.orchestrator import SignalRepoBinding
@@ -3443,12 +3243,8 @@ async def main() -> None:
         )
 
     # ── 10c. SPECIALIST orchestrator (the SOLE production bias path) ────────
-    # Always constructed (no longer dark/shadow). Builds the SpecialistRuntime +
-    # a SECOND orchestrator that GENERATES its own fused brief
-    # (external_brief_cache=False) with the rendered specialist panel injected.
-    # The fused panel feeds BOTH macro (the hourly brief) and micro (every
-    # 10-min signal slot). brief_source=orchestrator lets a CONTROL signal read
-    # prod's raw-data canonical brief if the shadow-compare path is reactivated.
+    # Generates its own fused brief with the rendered specialist panel injected;
+    # that panel feeds both the hourly macro brief and every 10-min signal slot.
     specialist_shadow_orchestrator = None
     from .ai.specialists import assert_matrix_consistency
 
@@ -3522,10 +3318,9 @@ async def main() -> None:
         archetype_construction_mode=instance.features.archetype_construction,
         construction_params=construction_params,
         atr_provider=atr_provider,
-        # P3 EMERGING advisory lives in fuse_panel, which ONLY this specialist
-        # orchestrator runs — and this orchestrator IS the sole production bias
-        # path, so these are live production flags (see config.py). Threaded here
-        # alone; the prod/raw and shadow-compare orchestrators never fuse a panel.
+        # fuse_panel runs only in this orchestrator, which IS the sole production
+        # bias path, so these are live production flags (config.py). The prod/raw
+        # and shadow-compare orchestrators never fuse a panel.
         flow_emerging_enabled=ai_config.flow_emerging_enabled,
         flow_emerging_counts_lone_leg=ai_config.flow_emerging_counts_lone_leg,
         # Plan 3 §1.9 MECH DIRECTIVE mode. This specialist orchestrator owns both
@@ -3557,18 +3352,9 @@ async def main() -> None:
     _specialist_probe_runtime = getattr(
         specialist_shadow_orchestrator, "_specialist_runtime", None
     )
-    # Council #1: the probe issues a REAL completion and refuses to start on
-    # failure. That is right while the LLM panel is the sole bias source, and
-    # exactly wrong once it is not: with specialists off and the mechanical
-    # classifiers serving, a dead specialist model is no longer fatal — nothing
-    # asks it anything — yet an unreachable provider still blocked boot and the
-    # error text sent the operator to fix AI_SPECIALIST_MODEL, a variable their
-    # own config had already taken out of the path. The no-LLM configuration
-    # could not boot without a live LLM.
-    #
-    # Gated on the panel producer, NOT on the mech flag alone: with both off
-    # there is no bias source at all, and the probe's refusal is the correct
-    # loud failure rather than a silent one.
+    # Council #1: the probe refuses to start on a failed completion, which is
+    # right only while the LLM panel is the sole bias source. Gated on the panel
+    # PRODUCER, not the mech flag (docs/mech-sprint-decision-log.md §10).
     if not ai_config.specialist_enabled and ai_config.mech_dimensions_enabled:
         logger.info(
             "Specialist startup probe SKIPPED: AI_SPECIALIST_ENABLED is false and "
@@ -3576,12 +3362,9 @@ async def main() -> None:
             "model is on the bias path and its reachability is not a start gate"
         )
     elif _specialist_probe_runtime is not None:
-        # ``probe_model`` is best-effort and never raises (it catches every
-        # failure and returns False), so the return value — not an exception — is
-        # authoritative. The fused brief is the SOLE production bias source for
-        # both macro and micro, so an unreachable specialist model at startup is
-        # FATAL: refuse to start rather than silently stalling every 10-minute
-        # signal slot or emitting a degenerate directive.
+        # ``probe_model`` never raises, so the RETURN VALUE is authoritative. An
+        # unreachable specialist model is fatal here because the fused brief is
+        # the sole production bias source for both macro and micro.
         try:
             probe_ok = await _specialist_probe_runtime.probe_model()
         except Exception:
@@ -3604,12 +3387,9 @@ async def main() -> None:
     # ── 11. Telegram bot ────────────────────────────────────────────────────
     from .telegram.bot import BookSmartBot
 
-    # Telegram delivery is driven by the profile: group/chat id + runtime mode
-    # from the instance, and the per-category thread ids from the resolved
-    # delivery whitelist (profile ids, env-overridden per whitelist category; a
-    # category absent from the whitelist resolves to None → suppressed at the
-    # send choke point). ``mode: observe`` suppresses every send. The per-product
-    # bot TOKEN still comes from env (TelegramConfig).
+    # Delivery is profile-driven: chat id and runtime mode from the instance,
+    # thread ids from the resolved delivery whitelist (a category absent from it
+    # resolves to None, suppressed at the send choke point). The token is env.
     bot = BookSmartBot(
         token=tg_config.bot_token,
         group_id=instance.delivery.chat_id,
@@ -3651,8 +3431,7 @@ async def main() -> None:
         recorder=capture_recorder,
         # A-D28 site 4: the OBJECT, not the flag-bound name.
         # ``_collect_recorder_metric`` returns early on a None writer, so
-        # heatmap-only mode would otherwise report no recorder gauge at all,
-        # ``rows_dropped`` included.
+        # heatmap-only mode would otherwise report no recorder gauge at all.
         batch_writer=writer,
         db_growth_warn_gb_per_day=settings.db_growth_warn_gb_per_day,
         instrument=product_spec.root_symbol,
@@ -4187,11 +3966,9 @@ async def main() -> None:
             )
 
         if job_id in ("delta_reset_dst", "delta_reset_std"):
-            # A missed reset means the indicator wipe and end-of-session daily
-            # brief were skipped. Use APScheduler's scheduled timestamp as the
-            # close boundary so a late listener still targets the just-closed
-            # session; daily_brief_exists_for_date keeps delivery idempotent if
-            # another recovery path already won.
+            # APScheduler's scheduled timestamp is the close boundary, so a late
+            # listener still targets the just-closed session;
+            # daily_brief_exists_for_date keeps delivery idempotent.
             logger.warning(
                 "Daily session reset MISSED: job_id=%s scheduled=%s - running catch-up reset",
                 job_id,
@@ -4216,10 +3993,8 @@ async def main() -> None:
                         manual_brief_trigger_file,
                         trigger_reason,
                     )
-                    # Routed through the specialist-fused path so a manual brief is
-                    # panel-constrained and installs a fresh live snapshot, matching
-                    # an hourly brief (the legacy generate_market_brief plain path is
-                    # now shadow/disconnected).
+                    # Specialist-fused path, so a manual brief is panel-constrained
+                    # and installs a fresh live snapshot like an hourly brief.
                     await generate_bias_brief(
                         source_label="MANUAL",
                         trigger_source=f"manual_file:{trigger_reason}",
@@ -4315,10 +4090,9 @@ async def main() -> None:
         except Exception:
             logger.exception("Startup recovery: daily-bar maintenance failed")
 
-        # Catch-up brief: after data recovery, generate a brief via the normal
-        # hourly path when none exists yet for the current UTC hour (the hourly
-        # generator self-skips when GC is closed and installs a fresh specialist
-        # snapshot).
+        # Catch-up brief after data recovery, via the normal hourly path, only
+        # when none exists for the current UTC hour. The hourly generator
+        # self-skips when GC is closed.
         try:
             briefs_today = await get_briefs_for_date(now_utc.date())
         except Exception:
@@ -4356,11 +4130,9 @@ async def main() -> None:
     # Options scheduling: only schedule polling for non-streaming feeds (CBOE)
     # Streaming feeds (Rithmic) handle their own scheduling via subscribe_chain/stream
     if options_feed and not options_feed.is_streaming():
-        # Poll cadence single-sourced from OptionsEngineConfig.fetch_interval_min —
-        # replaces the old hardcode. The template pins (gc-default 30, ES/NQ 10) are
-        # NOT the live cadence: OPTIONS_FETCH_INTERVAL_MIN wins over them (see the
-        # precedence block where options_config is built), and production ES polled
-        # 19:07 / 19:27 / 19:47 on 2026-08-13, so the live figure there is 20.
+        # OPTIONS_FETCH_INTERVAL_MIN wins over the template pins (gc-default 30,
+        # ES/NQ 10), so those are NOT the live cadence: ES polled 19:07/19:27/19:47
+        # on 2026-08-13, giving 20 (D233, docs/work-inventory.md).
         fetch_interval = options_config.fetch_interval_min
         from .options.feeds.cboe_feed import CboeOptionsFeed
 
@@ -4374,12 +4146,9 @@ async def main() -> None:
             _options_poll_job = _run_options_poll
         else:
             _options_poll_job = options.run
-        # Phase offset (2026-07-27): ES and NQ come up from one `compose up`, so
-        # both added options_fetch in the same second and every fire landed on the
-        # same instant — the CBOE run is a 4-7 min GIL-bound compute, and the two
-        # computing together starved the NATS read path badly enough for the
-        # server to cut the feed three times in four minutes (against once in the
-        # preceding two hours of ES computing alone).
+        # ES and NQ come up from one `compose up`, so an unoffset options_fetch put
+        # two 4-7 min GIL-bound CBOE computes on the same instant and starved the
+        # NATS read path into three feed cuts in four minutes (D87/D88).
         _phase_min = (_oe_tmpl.fetch_phase_offset_min if _oe_tmpl else None) or 0
         phase_offset_sec = _options_poll_phase_offset_sec(_phase_min, fetch_interval)
         if _phase_min and not phase_offset_sec:
@@ -4738,13 +4507,8 @@ async def main() -> None:
     scheduler.add_cron_job(reset_delta_session, hour=22, minute=0, job_id="delta_reset_std")
 
     # ── Hourly market briefs ───────
-    # Fires at the top of every hour 00:00–23:00 UTC (24 slots); generate_hourly_brief
-    # no-ops via is_gc_market_open when GC is closed (weekends/holidays/the daily
-    # maintenance break), so covering all 24 slots adds no churn while keeping the
-    # 23:00 UTC standard-time reopen (18:00 EST) and the open 23:00 UTC DST hour
-    # (19:00 EDT) that the old 0-22 window silently dropped. The fused specialist
-    # panel feeds BOTH this brief (macro) and every 10-min signal slot (micro); the
-    # paired session-open crons below still cover the STD/DST opens explicitly.
+    # All 24 UTC slots: generate_hourly_brief no-ops when GC is closed, and the
+    # old 0-22 window silently dropped the 23:00 UTC standard-time reopen.
     _last_brief_generated_at: datetime | None = None
 
     async def generate_hourly_brief(
@@ -4781,11 +4545,9 @@ async def main() -> None:
             )
             return None
 
-        # Determine the label: an explicit override wins; otherwise auto-detect the
-        # GC session-open slot (22:00 DST / 23:00 STD) and label it H_OPEN so the
-        # attribution is consistent regardless of which cron won the lock. In
-        # summer both the hourly (22:00) and session_open_brief_dst fire at 22:00;
-        # this makes the surviving brief carry H_OPEN either way.
+        # An explicit override wins; otherwise auto-detect the GC session-open slot
+        # (22:00 DST / 23:00 STD) and label it H_OPEN, so the surviving brief
+        # carries H_OPEN whichever cron won the lock.
         if source_label:
             label = source_label
         else:
@@ -4870,11 +4632,9 @@ async def main() -> None:
         never runs looks exactly like a gate that ran and found no crossover.
         """
         if not settings.roll_gate_enabled:
-            # The rollout lever, and it is FIRST because everything below costs
-            # something a disabled gate should not pay: wait_for_bridge_ready
-            # alone spends fifteen seconds on a startup where the bridge is down.
-            # Logged rather than silent, since a quiet skip cannot be told apart
-            # from a gate that ran and found no crossover.
+            # FIRST because everything below costs something a disabled gate
+            # should not pay: wait_for_bridge_ready alone spends 15 s when the
+            # bridge is down. Logged, since a quiet skip reads as "no crossover".
             logger.info("roll_gate.disabled trigger=%s", trigger)
             return
 
@@ -4897,12 +4657,9 @@ async def main() -> None:
             return
 
         try:
-            # D3's knob. Read here rather than declared on Settings, because the other
-            # roll knobs (RITHMIC_ROLL_DAYS, RITHMIC_CONTRACT_OVERRIDE) are plain env
-            # reads at their point of use and config.py carries no ROLL_ field at all.
-            # Inside the try because bare int() raises on a typo, and outside it a
-            # mistyped env var took down whichever caller ran the gate rather than
-            # logging roll_gate.failed and leaving the contract where it was.
+            # D3's knob, read here rather than on Settings, matching the other roll
+            # knobs. Inside the try because bare int() raises on a typo, which
+            # outside it took down whichever caller ran the gate.
             sessions = int(os.getenv("ROLL_CONFIRM_SESSIONS", str(DEFAULT_CONFIRM_SESSIONS)))
 
             rolled = await RollGate(
@@ -5239,11 +4996,9 @@ async def main() -> None:
     async def on_signal_update(event: SignalUpdated):
         if not market_data_allowed():
             return
-        # Mirror the initial-broadcast gate: a LOW-tier signal whose emission was
-        # withheld from the Telegram thread must not surface TARGET_HIT/STOP_HIT
-        # pings there either. The websocket still receives the event via its own
-        # subscriber, so only the Telegram side is gated.
-        # REVERSED passes through — see helper.
+        # Mirror the initial-broadcast gate: a LOW-tier signal withheld from the
+        # Telegram thread must not surface TARGET_HIT/STOP_HIT pings there either.
+        # The websocket has its own subscriber, so only Telegram is gated.
         if _signal_update_broadcast_suppressed(event, ai_config.broadcast_low_signals):
             return
         await bot.broadcast_signal_update(event)
@@ -5306,11 +5061,9 @@ async def main() -> None:
 
     event_bus.subscribe(SignalUpdated, on_signal_update)
     event_bus.subscribe(HedgingPressureUpdate, on_hedging)
-    # Plan 2 §C.3: exactly ONE RegimeTransition subscriber. The combined
-    # handler owns decide → send → INSERT in that order — the batch writer is
-    # INSERT-only and two concurrent handlers cannot share the rate limiter
-    # (contrast the SVIAlert two-subscriber persistence pattern, deliberately
-    # NOT followed here).
+    # Plan 2 §C.3: exactly ONE RegimeTransition subscriber, so decide, send and
+    # INSERT stay ordered. Two concurrent handlers cannot share the rate limiter
+    # (contrast the SVIAlert two-subscriber pattern, deliberately not followed).
     _regime_advisory_sent_at: dict[tuple, datetime] = {}
     _regime_advisory_hour_log: list[datetime] = []
 
@@ -5355,15 +5108,9 @@ async def main() -> None:
             logger.warning("bars.reconnect_reheal_failed", exc_info=True)
 
     async def on_feed_reconnected(event: FeedReconnected):
-        # This line is load-bearing and it was wrong until 2026-08-12. It said
-        # "resetting indicator state", which a reader takes as a blanket wipe,
-        # and it is the OPPOSITE of what this path does for the trackers that
-        # matter: since #117 a gap is not a session end, so svi, delta and
-        # flow_absorption all keep their history (reset_market_runtime_state
-        # passes feed_gap=True). Only the book-shaped state is cleared. The old
-        # wording reads as a confirmed root cause for an SVI warm-up that the
-        # path in fact preserves, and it cost one diagnosis a hypothesis before
-        # the code was read.
+        # The wording is load-bearing. Since #117 a gap is not a session end, so
+        # svi, delta and flow_absorption KEEP their history (feed_gap=True) and
+        # only book-shaped state is cleared. Do not shorten this to a blanket wipe.
         logger.info(
             "Feed reconnected: gap-preserving reset, svi/delta/flow_absorption "
             "KEEP their history, book/heatmap/absorption/large_trades cleared "
@@ -5783,9 +5530,8 @@ async def main() -> None:
             await asyncio.sleep(30)
 
     # ── Frontend v2 WS data-plane loops (plan §4.3) ─────────────────────────
-    # Read-only snapshot loops that push latest-only state to WS clients only
-    # (EventBus/broadcast, never NATS). Each is market-hours gated like its
-    # Telegram sibling; the shared 5/10/30s cadence adds no per-tick work (R9).
+    # Read-only snapshot loops pushing latest-only state to WS clients over the
+    # EventBus, never NATS. Market-hours gated like their Telegram siblings.
     async def regime_ws_loop():
         """5s REGIME_UPDATE: snapshot the delta tracker's per-TF price/vol
         regime axes. ``null`` axes/rows are preserved as null (never coerced)."""
@@ -5795,14 +5541,9 @@ async def main() -> None:
             try:
                 if market_data_allowed():
                     state = delta.get_state(active_symbol)
-                    # #109: the detector's confirmed label + its start ride
-                    # along, so the frontend anchor can state how long the
-                    # current regime has held instead of differencing the
-                    # newest published transition (which spans every
-                    # cooldown-suppressed change in between). Isolated because
-                    # a failure here must cost the anchor, not the whole
-                    # REGIME_UPDATE frame — the ladder is the older and more
-                    # widely consumed half of this payload.
+                    # #109: the confirmed label and its start ride along so the
+                    # anchor can state how long the regime has held. Isolated so a
+                    # failure costs the anchor, not the whole REGIME_UPDATE frame.
                     try:
                         anchors = regime_transition_detector.confirmed_anchors()
                     except Exception:
@@ -5897,11 +5638,9 @@ async def main() -> None:
                     continue
 
                 slot_at = next_due
-                # S09: record the boundaries the wind-forward is about to discard.
-                # The cursor ate them silently; container logs die on recreate, so
-                # the attempts table is the only durable place a lost slot shows.
-                # Bounded by _MAX_REPORTED_MISSED_SLOTS — this is up to N sequential
-                # DB round-trips on the live critical path, ahead of the gates below.
+                # S09: record the boundaries the wind-forward discards, since
+                # container logs die on a recreate. Bounded by
+                # _MAX_REPORTED_MISSED_SLOTS: DB round-trips on the live path.
                 while next_due <= now:
                     next_due += timedelta(seconds=interval_seconds)
 
@@ -5949,9 +5688,8 @@ async def main() -> None:
                         reason="NO_CURRENT_SPECIALIST_BIAS",
                         snapshot=snapshot,
                         # A deliberate skip, not a failure: no bias is available,
-                        # so nothing is attempted and nothing throws. Classifying
-                        # it as PIPELINE_ERROR is what made 881 consecutive idle
-                        # slots read as a 100% crash rate.
+                        # so nothing is attempted. Classifying it as PIPELINE_ERROR
+                        # made 881 consecutive idle slots read as a 100% crash rate.
                         outcome=_signal_attempts.OUTCOME_SKIPPED,
                     )
                     continue
@@ -5986,11 +5724,9 @@ async def main() -> None:
                     fusion_panel=snapshot.fusion_panel,
                     brief_producer=snapshot.producer,
                 )
-                # P1 ARMED_SETUP — drain + broadcast a NON-EXECUTABLE arm-edge
-                # advisory to the briefs thread (dark unless AI_ARMED_SETUP_ENABLED;
-                # None on the common no-arm-edge path). Runs on the NO_SIGNAL path
-                # too (before the None-check) so an armed setup surfaces even when
-                # this cycle emits no trade.
+                # P1 ARMED_SETUP: drain and broadcast a NON-EXECUTABLE arm-edge
+                # advisory to the briefs thread. Runs on the NO_SIGNAL path too,
+                # before the None-check, so an armed setup surfaces with no trade.
                 armed_setup = orchestrator.consume_pending_armed_setup()
                 if armed_setup is not None:
                     from .telegram.formatters import format_armed_setup_advisory
@@ -6073,12 +5809,9 @@ async def main() -> None:
                         old_session,
                         current_session,
                     )
-                    # SYDNEY is the first killzone of the CME trading day
-                    # (21:00 UTC open; the maintenance break falls in the
-                    # NY→SYDNEY handoff), so a transition INTO SYDNEY is the
-                    # once-per-day boundary for the full-session CVD (frontend
-                    # v2 §4.3). The killzone-window CVD reset above still fires
-                    # on every boundary.
+                    # SYDNEY is the first killzone of the CME trading day, so a
+                    # transition INTO it is the once-per-day boundary for the
+                    # full-session CVD. The window CVD resets on every boundary.
                     if current_session == "SYDNEY":
                         delta.reset_full_session_cvd()
                 tracked_session = current_session
@@ -6102,12 +5835,9 @@ async def main() -> None:
     market_closed_broadcast_sent = False
     _broadcast_sentinel = os.path.join(settings.data_root, ".market_closed_sent")
 
-    # C-D9. The lever waits on this rather than on its own create_task, because
-    # nothing drains the feed queue until process_feed starts and that can be up
-    # to seed_timeout_seconds later. A wait anchored on the task would check a
-    # book that never had a chance to fill, so it would always re-seed, which is
-    # B2. Anchoring on the drain is also what makes one call correct at both
-    # call sites of connect_market_feeds, startup and market reopen.
+    # C-D9: the lever waits on the drain, not on its own create_task, because
+    # nothing drains the feed queue until process_feed starts. A task-anchored
+    # wait would always re-seed (B2), and this is correct at both call sites.
     book_drain_live = asyncio.Event()
     book_reseed_task: asyncio.Task | None = None
 
@@ -6132,27 +5862,13 @@ async def main() -> None:
     ) -> None:
         nonlocal latest_hedging_event, latest_svi_update
         order_book.clear()
-        # A feed gap interrupts the tape without ending the session, so closed
-        # SVI buckets stay valid and only the straddling in-flight one is
-        # dropped. Wiping the warm-up here is what kept ES/NQ svi-gated:
-        # _compute_freshness_meta needs 20 closed buckets and ES closes 1-2 an
-        # hour on a quiet overnight tape, so 20 is 10-20h away — unreachable
-        # between reconnects. ES/NQ also take a daily wipe GC cannot: their
-        # 16:15-16:30 ET CME equity-index break closes the feed here, while
-        # COMEX metals carry no such break. Measured 2026-07-27 over 48h:
-        # svi degraded on 55.9% of specialist slots, and panels with zero
-        # degraded specialists ran ES 4.2% / NQ 8.7% / GC 23.8%.
-        # The genuine session boundary still calls reset_session() from the
-        # 21:00/22:00 UTC cron, and a contract roll calls it too.
+        # A feed gap interrupts the tape without ending the session, so closed SVI
+        # buckets stay valid and only the straddling one is dropped. Wiping the
+        # warm-up here is what kept ES/NQ svi-gated: ledger 8.25.
         svi.on_feed_gap()
-        # Same argument as the SVI line above, applied to delta (#117). A
-        # reconnect was classifying itself as a session end and wiping every
-        # timeframe deque: measured 2026-07-27, GC's 8h window held 14,948
-        # trades before a NATS blip and restarted at 1, still only 373 half an
-        # hour later. The 8h delta then reads over 25 minutes of tape for the
-        # next 8 hours. Note the inversion this fixes — the SCHEDULED hour-long
-        # CME break already preserved the windows (clear_delta_windows=False
-        # below), while a 10-second network blip cleared them.
+        # Same argument applied to delta (#117): a reconnect was classifying itself
+        # as a session end and wiping every timeframe deque, so the 8h window then
+        # read minutes of tape for the next 8 hours. Measurement: D103.
         if feed_gap:
             delta.on_feed_gap()
         else:
@@ -6160,11 +5876,9 @@ async def main() -> None:
         heatmap.reset_session()
         level_reaction_monitor.reset()
         absorption.reset_session()
-        # flow_absorption reads the delta window above as its TRIGGER and holds
-        # its own latch/cooldown as the SUPPRESSION (#123). Wiping it here while
-        # #117 preserves the trigger keeps the reason to emit and destroys the
-        # reason not to, so the next DeltaUpdate re-emits flow the latch exists
-        # to emit once. The two legs of the D111 council agreed on this line.
+        # flow_absorption reads the delta window as its TRIGGER and holds its own
+        # latch as the SUPPRESSION (#123). Wiping it while #117 preserves the
+        # trigger re-emits the flow the latch exists to emit once (D111 council).
         if feed_gap:
             flow_absorption.on_feed_gap()
         else:
@@ -6198,10 +5912,8 @@ async def main() -> None:
             settings=settings,
             product_spec=product_spec,
             # active_symbol, not active_instrument: the latter carries the
-            # "SYMBOL:EXCHANGE" form under a contract override, and the bridge
-            # command keys symbol and exchange separately. Passing it whole is
-            # accepted and cycles nothing, which is a timeout rather than an
-            # error. Rolls keep this current, same as every other reader.
+            # "SYMBOL:EXCHANGE" form under a contract override, while the bridge
+            # command keys symbol and exchange separately. Passing it whole hangs.
             symbol=active_symbol,
             drain_live=book_drain_live,
             drop_counts=_book_reseed_drop_counts,
@@ -6290,10 +6002,9 @@ async def main() -> None:
         except Exception:
             logger.exception("Failed to disconnect market feed (%s)", reason)
         market_feeds_connected = False
-        # Clean market-close teardown — not a reconnect incident, so suppress
-        # the indicator-reset alert.  On the routine daily CME break the trailing
-        # delta windows are preserved (clear_delta_windows=False) so the 1h/4h/8h
-        # CVD survives into the next session instead of re-warming from empty.
+        # Clean market-close teardown, not a reconnect incident, so the
+        # indicator-reset alert is suppressed. On the routine daily CME break the
+        # trailing delta windows are preserved so the 1h/4h/8h CVD survives.
         reset_market_runtime_state(reason=None, clear_delta_windows=clear_delta_windows)
         logger.info("Market feeds disconnected: %s", reason)
 
@@ -6401,14 +6112,9 @@ async def main() -> None:
         )
 
     if news_fetch_enabled:
-        # Spaced per product AND detached (S27). All three containers come up
-        # together on one `docker compose up` and hit the same rate-limited
-        # ForexFactory URL. Measured live: the limiter is per-IP over a window
-        # longer than 35s, so clearing it costs minutes of spacing plus minutes
-        # of backoff — awaiting that inline would stall startup for the later
-        # products. The calendar is CONTEXT, not a precondition for trading, and
-        # a failed fetch just leaves the empty calendar we already had, so
-        # blocking boot on it would be strictly worse. GC pays 0s either way.
+        # Spaced per product AND detached (S27): all three containers hit the same
+        # rate-limited ForexFactory URL, and the limiter clears in minutes, not
+        # seconds. The calendar is context, so blocking boot on it is worse.
         async def _staggered_calendar_boot() -> None:
             delay = _calendar_boot_delay_seconds(instance.product)
             if delay:
@@ -6493,20 +6199,9 @@ async def main() -> None:
 
     replay_seeder = ReplaySeeder(get_pg_session, replay_seeder_bundle, settings)
     seed_boundary = capture_recorder.started_at if capture_recorder is not None else None
-    # T6: the seed's yield is published as gauges, not just logged. Gauges are
-    # re-written to system_metrics on every collection cycle for the life of the
-    # process, so a dead seed stays queryable long after the container log that
-    # recorded it has rolled. The 08-06 incident is unreachable precisely because
-    # a log line was the only record of it.
-    #
-    # Read them as a set of three, and seed.suites_failed is what makes the other
-    # two readable. seed.completed 0 means the seed timed out or threw and never
-    # reached a count at all. seed.completed 1 with replay_rows 0 and
-    # suites_failed 0 is the T6 signature, the query ran and the tape was not
-    # there. The same pair with suites_failed above 0 is a DIFFERENT fact with a
-    # different remedy: the suites threw and were swallowed, so nothing was ever
-    # queried. Those two were indistinguishable until T22, which is how a
-    # recovery that lost every indicator's warm-up read as a clean empty seed.
+    # T6: the seed's yield is published as gauges, not just logged, so a dead seed
+    # stays queryable after the container log has rolled. Read the three as a set;
+    # seed.suites_failed is what separates the T6 signature from T22.
     try:
         seed_summary = await asyncio.wait_for(
             replay_seeder.seed(datetime.now(timezone.utc), boundary=seed_boundary),
@@ -6543,23 +6238,14 @@ async def main() -> None:
         except Exception:
             logger.warning("bars.startup_failed", exc_info=True)
 
-    # D5's other half. The cron only fires at the settlement hour, so a process
-    # that was down across it, through a deploy, a wedge or a weekend outage,
-    # would otherwise carry a contract the tape has already left until the next.
-    # It runs LAST of the startup steps, after the bar-feed block above, because
-    # commit_roll dispatches _on_instrument_change and that listener resubscribes
-    # the bar feed: run it any earlier and the feed is not yet connected, so the
-    # listener's subscribe raises and every startup roll leaves the bar feed on
-    # the rolled-off contract. Here the listener finds a connected, subscribed,
-    # seeded feed and does exactly what it does for a roll found mid-session, and
-    # the active_instrument read above has already happened, so there is nothing
-    # for the listener's rebind of it to race.
+    # D5's other half: the cron only fires at the settlement hour, so a process
+    # down across it would carry a stale contract. Runs LAST because commit_roll
+    # resubscribes the bar feed, which must already be connected and seeded.
     await run_roll_gate_once(trigger="startup")
 
-    # Hourly briefs + the session-open brief are registered in the scheduling
-    # section above. Startup: generate a specialist-fused brief now so the 10-min
-    # signal loop has a live snapshot from the start (only if GC is open and no
-    # current brief exists yet).
+    # Hourly and session-open briefs are registered above. At startup, generate a
+    # specialist-fused brief now so the 10-min signal loop has a live snapshot,
+    # only when GC is open and no current brief exists.
     asyncio.create_task(weekly_brief_catch_up())
 
     async def _startup_bias_brief() -> None:
@@ -6580,20 +6266,17 @@ async def main() -> None:
     logger.info("BookSmart is LIVE")
 
     # ── 15. Main processing loop ────────────────────────────────────────────
-    # #68/D147: the ES consumer was measured taking ZERO events for seven
-    # minutes while the loop stayed alive, so the queue filled at the full
-    # arrival rate until NATS shed the client. The watchdog names the await
-    # holding it — the one thing the counters could not say.
+    # #68/D147: the ES consumer took zero events for seven minutes while the loop
+    # stayed alive, so the queue filled until NATS shed it. The watchdog names it.
     from .monitoring.consumer_stall import FeedConsumerWatchdog
 
     feed_watchdog = FeedConsumerWatchdog()
 
     async def process_feed():
         """Main feed processing loop — routes events to indicators."""
-        # First statement, per C-D9: from here on the queue is drained, so a
-        # book that stays empty is a book Rithmic never re-imaged rather than
-        # one whose events are still sitting behind a consumer that has not
-        # started. The re-seed lever's wait is timed from this.
+        # First statement, per C-D9: from here on the queue is drained, so a book
+        # that stays empty is one Rithmic never re-imaged rather than one whose
+        # events sit behind a consumer that has not started.
         book_drain_live.set()
 
         from .core.types import BBOEvent, OrderBookEvent, OrderBookSnapshot, TradeEvent
@@ -6652,14 +6335,9 @@ async def main() -> None:
                     "bridge_trade_dropped_presence": feed_status.get(
                         "bridge.trade_dropped_presence"
                     ),
-                    # The three `flagged_*` counters are an upper bound on the loss
-                    # term: Rithmic set LAST_TRADE and the bridge still could not
-                    # read the print. The two `unflagged_*` are frames it never
-                    # called a print at all. D319 read them live and the bound is
-                    # loose: `flagged_no_data` is dominated by the options
-                    # resubscribe snapshot, a frame per subscribed strike with price
-                    # and size zero for anything that has not traded, which is
-                    # correct to drop. Steady-state loss measured at 0.00%.
+                    # `flagged_*` is an upper bound on the loss term; `unflagged_*`
+                    # is frames never called a print at all. D319 measured the bound
+                    # loose and steady-state loss at 0.00%.
                     "bridge_trade_dropped_unflagged_no_data": feed_status.get(
                         "bridge.trade_dropped_unflagged_no_data"
                     ),
@@ -6809,14 +6487,9 @@ async def main() -> None:
     feed_task = asyncio.create_task(process_feed())
     feed_watchdog_task = asyncio.create_task(feed_watchdog.watch(feed_task))
     market_hours_task = asyncio.create_task(market_hours_feed_supervisor())
-    # session_monitor detects 4-session (ASIA/SYDNEY/LONDON/NEW_YORK) transitions:
-    # it captures the previous-session recap, resets the delta session CVD, and
-    # drives the historical hi/lo recompute on the boundary.
-    # ── Regime-transition detector (Plan 2 §B.2) — constructed HERE, in the
-    # task-creation region, because every dependency (delta / svi /
-    # orchestrator / event_bus / ai_config) is in scope; the earlier
-    # DeltaTracker site would NameError on `orchestrator`. Dark by default:
-    # the loop below no-ops until AI_REGIME_TRANSITION_ENABLED flips.
+    # ── Regime-transition detector (Plan 2 §B.2) ────────────────────────────
+    # Constructed HERE, not at the DeltaTracker site, because `orchestrator` is
+    # not in scope there. Dark until AI_REGIME_TRANSITION_ENABLED flips.
     from .signals.regime_transitions import RegimeTransitionDetector
 
     def _fresh_specialist_snapshot():
@@ -6931,11 +6604,9 @@ async def main() -> None:
         # A-D32: the sampler is a producer, so it stops at the end of the
         # producer-cancel run and before the writer's final flush below.
         await _stop_sampler(sampler_task)
-        # The runner is a producer for the same reason the sampler is, and it
-        # shares the recorder's writer, so its drain has to precede the final
-        # flush below or the rows it produces are discarded silently. A drain
-        # queued after that line passes every unit test, because those build
-        # their own writer, and produces nothing in production.
+        # The runner shares the recorder's writer, so its drain must precede the
+        # final flush below or its rows are discarded silently. Unit tests build
+        # their own writer, so a drain queued after that line still passes them.
         episode_runner.drain()
         await ws_server.stop()
         if capture_recorder:

@@ -5060,3 +5060,38 @@ the arrival rate here is measured well but its *stability* is not. 8.19 is the r
 does not end in a recommendation to lower the threshold: the population the gate would emit shows
 no forward edge distinguishable from a coin flip, so a gate that declines to fire is not obviously
 failing at anything.
+
+## 8.25 An index-product overnight tape closes one or two SVI volume buckets an hour, so a reconnect wipe puts the warm-up half a day away
+
+**Measured**, 2026-07-27, over 48 hours of specialist slots across the three products. Moved here
+2026-08-27 out of `main.py`'s reconnect comment under the comment budget (D429), because nothing
+else in the tree carried it.
+
+**The tape fact.** SVI buckets close on VOLUME, not on the clock, so the close rate is a direct
+reading of how much the tape is doing. On a quiet overnight ES tape the rate is **one to two closed
+buckets an hour**. `SVIConfig.warm_up_buckets` is 20 and no shipped template overrides it, so a
+tracker starting from nothing on that tape is **10 to 20 hours** from a full warm-up window.
+
+**The consequence, and it is why a feed gap must not be treated as a session end.** Wiping the
+warm-up on every reconnect leaves ES and NQ permanently SVI-gated, because the window is then
+unreachable between reconnects. Over the measured 48 hours SVI was degraded on **55.9%** of
+specialist slots, and the share of panels carrying zero degraded specialists ran **ES 4.2%, NQ 8.7%,
+GC 23.8%**.
+
+**Mechanism behind the ES/NQ versus GC split.** The CME equity-index products carry a 16:15 to 16:30
+ET break that closes the feed, and COMEX metals carry no equivalent, so ES and NQ take a daily wipe
+GC cannot. That sits on top of incidental reconnects, which hit all three.
+
+**Convention this sets.** A feed gap interrupts the tape without ending the session, so closed
+buckets stay valid and only the straddling in-flight one is dropped. The genuine session boundary is
+the 21:00/22:00 UTC cron, and a contract roll.
+
+**Not measured and it matters.** 48 hours is well under 8.23's one-week floor, so the bucket-close
+rate is one regime's figure rather than the tape's. GC is also the only one of the three not exposed
+to a daily index break, so the three-way comparison is not a clean control for the reconnect effect
+on its own.
+
+Neighbouring entries: 8.13 is the same shape one indicator over, where a restart leaves the ATR
+blind for nearly four hours because it needs fifteen unbroken quarter hours. D103 carries the
+matching measurement for the delta windows, which is the same defect with the opposite correct
+remedy.
