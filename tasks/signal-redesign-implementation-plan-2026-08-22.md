@@ -7432,3 +7432,117 @@ $env:PYTHONPATH="src"; python -m pytest tests/episodes/test_ledger.py -q --no-he
 `258b58ba`, `96c2dfba`, `55533a4c`, `56b1af44`, `49d7ad2e`.** `origin/main` was
 last seen at `5fd0e3cb`; read it fresh and build the range from a pinned
 `git rev-parse HEAD`.
+
+---
+
+## C4 progress (D454 major), 2026-08-27
+
+STATUS: ✅ **C4 IS CLOSED. Red-first, green, and the mutation pass run to 7 of 7
+dead.** Every P7 council fix that is this session's to take is now done. The
+next step is the deploy, then the template flip that arms GC.
+
+DONE, each line with its sha:
+
+| sha | what |
+|---|---|
+| `107376bb` | **red**, six arms, three of them declared controls |
+| `3f09d2c9` | **green**: a per-side spent stamp, plus a `confirmation_is_new` limb on the decision |
+| `88fc74ec` | the seventh arm, which the mutation pass asked for |
+
+**The defect, stated once so a resume does not re-derive it.** No
+consumed-confirmation state existed anywhere in the episode layer, so one
+confirming episode armed the gate at every evaluation until
+`max_emissions_per_session` was spent. That cap is 3 and it is a burst backstop
+rather than the gate, so the observable failure was three arms off one piece of
+evidence: leg B's probe emitted decisions at 0.800, 0.713 and 0.635, all citing
+one confirmation at `T0`, and all three persisted with an identical
+`confirming_episode_at`.
+
+🔑 **The red asserts `conviction_met is True` on the second evaluation, and the
+case is left ABOVE the threshold on purpose.** The confirmation is still inside
+its window and still reported, so the only thing that changed is that it has
+already been spent. An arm asserting a low score would pass against a ledger
+carrying no consumption state at all.
+
+**The mutation pass applied 7 mutants; all 7 are dead.** Six died on the arms in
+`107376bb`; M3 survived and is pinned by `88fc74ec`.
+
+| # | mutant | result |
+|---|---|---|
+| M1 | `emit` drops the `is_new` limb | KILLED, 3 arms |
+| M2 | `>` to `>=`, so a stamp equal to the spent one re-arms | KILLED, 4 arms |
+| M3 | the spend loses its `conviction_met` gate | survived, now pinned |
+| M4 | the spend reads `enabled` | KILLED by the shadow-honesty CONTROL alone |
+| M5 | one spent stamp shared across both sides | KILLED by the per-side CONTROL alone |
+| M6 | never spend, so nothing is ever consumed | KILLED, 4 arms |
+| M7 | `confirmation_is_new` reported True while `emit` stays correct | KILLED, 3 arms |
+
+🔑 **All three declared CONTROLS proved load-bearing.** M4 dies to the
+shadow-honesty control alone and M5 to the per-side control alone, which is what
+separates a control that pins something from one that only records an intention.
+
+🔑 **M3 is the "an equivalent mutant is a prompt, not a pass" shape, and the
+re-derivation is the half worth keeping.** Spending a confirmation the moment it
+is seen looks harmless while evaluations are assumed to arrive in order. They
+are not: this module already states that the bus promises no arrival order. So
+six contributions stamped BEHIND a confirmation can land after it, conviction
+crosses on evidence older than the newest positive, and nothing newer ever
+arrives to replace what was burnt. The miss is silent, because the decision it
+produces is a well-formed no. The new arm builds that history and M3 dies to it
+alone.
+
+⚠️ **The survivor was verified as real BEFORE the arm was written, on 82's
+warning that a mutant which never applied is indistinguishable from one that
+survived.** Their MH2 pass had five of ten mutants silently fail to apply,
+because a multi-line anchor carried `\n` against a CRLF file and
+`src.count(old)` returned zero with no error. Measured here: the M3 anchor
+matches exactly once, `ledger.py` is CRLF throughout at 544 line endings and no
+bare newline, and re-applying M3 fails the new arm and no other. What made this
+pass immune was that every anchor was a single line, which is luck rather than
+care, so the match count is worth printing whatever the harness looks like.
+
+DECIDED, so a resume does not re-litigate:
+
+1. **The state lives in `BiasLedger`, not in `EpisodeEmitter` and not in the
+   runner.** Reuse is a property of the arming predicate rather than of
+   delivery, and the runner's containment would drop it.
+2. **Spending ignores `enabled`.** The shadow record exists to be a faithful
+   counterfactual of the armed system, and a record whose SHAPE changes when the
+   breaker flips is not one. P5 fits the threshold against these lines, so a
+   shadow run showing three would-be arms off one confirmation would be fitted
+   against a distribution the armed system never produces.
+3. **Strictly newer. A stamp equal to the spent one does not re-arm.** A minute
+   close files several detectors at one `closed_at`, so a contribution sharing the spent
+   stamp is the ordinary case and is not newer evidence of anything. M2 pins it.
+4. **Gated on `conviction_met` as well as on the confirmation**, so an episode
+   arriving on a cold case is not quietly burnt. M3 is what makes that a
+   property rather than an opinion.
+5. **`emission_check` is now stateful and must not be called to peek.** `score`
+   is the query. `changelog` already had this shape and for the same reason.
+
+**Gates, output shown at the time:** `tests/episodes` **364 passed**;
+`tests/signals/test_episode_emission.py` plus `tests/test_trigger_level_reaction.py`
+**39 passed**; `ruff check --no-cache` clean on both touched files;
+`scripts/vale_changed.py` 0 alerts.
+
+OPEN: nothing in C4. C5, the DE-40 outbox, is deferred with a gate and is not
+this session's to take. Leg A's accepted minors F2, F3, F4 and F5 are unstarted.
+
+NEXT: **the full suite and uncached ruff, then the deploy**, which the operator
+asked for explicitly and gated on checking the peers first. That check is done.
+82 is CLEAR and has accepted the freeze protocol; `date-filter-signals-intel` is
+CLEAR at `0cf437df`; 72 is the one remaining hold, mid red-green on D456 with
+its `src/booksmart/websocket/{history_api,serializers}.py` green half
+uncommitted on Dockerfile paths, and it will message the sha.
+
+Then, and only once the image has moved: re-run the parser control against the
+NEW image, append an `episodes:` block carrying `emission_enabled: true` to
+`config/templates/gc-default.yaml` ALONE, delete
+`test_no_shipped_template_carries_an_episodes_block` in the same commit, and
+**restart** the GC container rather than recreating it. The threshold stays
+0.60, unchanged, per the operator.
+
+⚠️ **Unpushed at the time of writing: `c16f923f`, `356cfc0f`, `dd8cec10`,
+`258b58ba`, `96c2dfba`, `55533a4c`, `56b1af44`, `49d7ad2e`, `6fe6b7c7`,
+`107376bb`, `3f09d2c9`, `88fc74ec`.** `origin/main` MOVES during a hold, so read
+it fresh and build the range from a pinned `git rev-parse HEAD`.
