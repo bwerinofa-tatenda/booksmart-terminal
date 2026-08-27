@@ -114,20 +114,17 @@ class OptionsConfig(BaseSettings):
     symbol: str = ""
     fetch_interval_min: int = 20
 
-    # Root symbol passed into the streaming Rithmic/NATS options subscription.
-    # Connection details and live discovery/filter settings are loaded
-    # separately from RithmicOptionsConfig via RITHMIC_* env vars. Spec-derived
-    # default (env OPTIONS_RITHMIC_UNDERLYING / RITHMIC_UNDERLYING still wins).
+    # Root symbol for the streaming Rithmic/NATS options subscription. The
+    # connection and live discovery settings are a SEPARATE config,
+    # RithmicOptionsConfig on the RITHMIC_ prefix; only the symbol lives here.
     rithmic_underlying: str = Field(
         default_factory=lambda: _gc_options_spec().underlying,
         validation_alias=AliasChoices("OPTIONS_RITHMIC_UNDERLYING", "RITHMIC_UNDERLYING"),
     )
 
-    # Spot-price staleness window (seconds). A snapshot built from a spot older
-    # than this is tagged ``spot_source="stale"`` and the pipeline skips the
-    # cycle instead of pricing GEX off a frozen spot. Single source of truth,
-    # threaded into the NATS options feed config (env OPTIONS_SPOT_STALE_SECONDS
-    # via the OPTIONS_ prefix).
+    # Past this age a snapshot is tagged ``spot_source="stale"`` and the cycle is
+    # SKIPPED rather than pricing GEX off a frozen spot. Threaded into the NATS
+    # options feed config, so this is the single source of truth for both.
     spot_stale_seconds: float = 300.0
 
     model_config = {"env_prefix": "OPTIONS_"}
@@ -176,10 +173,9 @@ class AIConfig(BaseSettings):
             "DASHSCOPE_BASE_URL",
         ),
     )
-    # Alibaba explicit context cache (prompt cache). When on, the provider sends
-    # a cache_control marker on the system-prompt prefix; the server ignores it
-    # for prefixes under ~1024 tokens, so always-on is safe. Hits are billed at
-    # ~10% and reported back in usage.
+    # Sends a cache_control marker on the system-prompt prefix. Always-on is safe
+    # because the server ignores it under ~1024 tokens; hits bill at ~10% and are
+    # reported back in usage.
     alibaba_explicit_cache: bool = True
 
     # Macro (signal-pipeline upstream context) — DeepSeek
@@ -219,39 +215,29 @@ class AIConfig(BaseSettings):
     # never blocks. Disable to skip the pass entirely.
     signal_veto_enabled: bool = True      # Pre-trade veto pass for LONG/SHORT signals
 
-    # LOW-tier signals are always generated, saved, and published (event bus /
-    # websocket); this flag gates ONLY their Telegram broadcast. Ships dark
-    # (False) so the exploratory tier can be switched on deliberately for a
-    # measurement window without flooding the signals thread on deploy.
+    # Gates ONLY the Telegram broadcast: LOW-tier signals are generated, saved and
+    # published to the event bus and websocket either way. Dark so the exploratory
+    # tier opens for a measurement window rather than on deploy.
     broadcast_low_signals: bool = False   # env: AI_BROADCAST_LOW_SIGNALS
 
     signal_interval_seconds: int = 600  # env: AI_SIGNAL_INTERVAL_SECONDS
 
-    # Shadow "staging" signal pipeline. Master flag ships dark (False): when off,
-    # nothing is constructed and the prod signal path is byte-identical. When on,
-    # a second AIOrchestrator runs on its own timer + EventBus, writes to staging
-    # SQLite tables, reads prod's cached canonical brief (zero macro cost), and
-    # posts to the staging Telegram thread only. Prod and staging both use plain
-    # same-direction cooldowns, with direction flips and tier escalations allowed.
+    # A SECOND AIOrchestrator on its own timer and EventBus, writing to staging
+    # tables and posting to the staging thread only. It reads prod's CACHED
+    # canonical brief, so it costs no macro call. Off ⇒ prod path byte-identical.
     signal_shadow_enabled: bool = False  # env: AI_SIGNAL_SHADOW_ENABLED
     signal_shadow_interval_seconds: int = 300  # env: AI_SIGNAL_SHADOW_INTERVAL_SECONDS
     signal_dedup_window_minutes: int = 10  # env: AI_SIGNAL_DEDUP_WINDOW_MINUTES
     signal_shadow_cooldown_minutes: int = 30  # env: AI_SIGNAL_SHADOW_COOLDOWN_MINUTES
 
-    # Specialist runtime (per-indicator AI specialists → deterministic fusion →
-    # the SOLE production brief + signal path). The specialist-fused workflow is
-    # always on: the fused panel feeds BOTH macro (the hourly brief) and micro
-    # (every 10-min signal slot). The startup probe surfaces a bad slug
-    # immediately and is FATAL (the fused brief is the sole production bias
-    # source for both macro and micro).
+    # Per-indicator specialists → deterministic fusion → the SOLE production bias,
+    # feeding both the hourly brief and every 10-min signal slot. The startup slug
+    # probe is FATAL for that reason: there is no second bias source.
     specialist_model: str = "deepseek-v4-flash"  # env: AI_SPECIALIST_MODEL
 
-    # Master switch for the specialist lane, OFF by operator ruling 2026-07-30:
-    # specialists must not require an LLM, and every specialist cycle is an LLM
-    # call by construction. False makes _build_specialist_bias_cycle return None,
-    # which both callers already treat as "no cycle this slot". There is NO
-    # mechanical replacement — the lane is simply dark until the mechanization
-    # sprint builds one. Set AI_SPECIALIST_ENABLED=true to restore it.
+    # OFF by operator ruling 2026-07-30: signals must not require an LLM and every
+    # specialist cycle is one by construction. There is NO mechanical replacement,
+    # so the lane is simply dark. docs/mech-sprint-implementation-plan.md §1.3.
     specialist_enabled: bool = False  # env: AI_SPECIALIST_ENABLED
     # Fallback entries may use model@provider when they cross providers.
     specialist_fallback_models: str = (
@@ -276,24 +262,18 @@ class AIConfig(BaseSettings):
     bias_flip_confirmation_cycles: int = 3  # Consecutive signal cycles a bias trigger must stay true before it fires
 
     # ── Anticipatory signal-pipeline sprint flags (dark by default) ──────────
-    # PRICE-REGIME (Phase A): per-window displacement classifier + 12h/24h
-    # returns-only windows surfaced into macro+micro context. Dark ⇒ get_state /
-    # DeltaUpdate / prompts byte-identical. Co-req at flip: BARS_LOOKBACK_HOURS=25
-    # (24h returns need BarSeries.maxlen >= 1440; below that 24h renders n/a).
+    # PRICE-REGIME (Phase A): decisions 9-13, signal-pipeline-anticipatory-sprint-plan.
+    # CO-REQ at flip: BARS_LOOKBACK_HOURS=25, or the 24h window renders n/a.
     price_regime_enabled: bool = False  # env: AI_PRICE_REGIME_ENABLED
 
-    # VOL-REGIME (2026-07-11): per-window RANGE classifier (QUIET / ELEVATED /
-    # EXPANDED) on the same get_state context path, fed by BarRangeProvider.
-    # Dark ⇒ get_state / DeltaUpdate / prompts byte-identical. Same co-req at
-    # flip: BARS_LOOKBACK_HOURS=25 (24h range needs BarSeries.maxlen >= 1440).
+    # VOL-REGIME: per-window RANGE classifier (QUIET / ELEVATED / EXPANDED) on the
+    # same get_state path as price_regime above, fed by BarRangeProvider. Same
+    # co-req at flip: BARS_LOOKBACK_HOURS=25.
     vol_regime_enabled: bool = False  # env: AI_VOL_REGIME_ENABLED
 
-    # REGIME-TRANSITION detector (Plan 2, tasks/regime-transitions-build-sheet.md):
-    # streak-confirmed price/vol label transitions on 15m/30m/1h, conjunction-graded
-    # Watching advisories + TRANSITION_ALIGN emission-score row. Dark ⇒ the minute
-    # loop never calls the detector; no events, no advisories, no rows. The K /
-    # cooldown / decay knobs below are operator-tunable ONLY on planning-session
-    # instruction (§1.6) — the monitored window set and weights are code constants.
+    # REGIME-TRANSITION detector: tasks/regime-transitions-build-sheet.md §1.6. The
+    # four knobs below are operator-tunable ONLY on planning-session instruction;
+    # the monitored window set and the weights are code constants, not settings.
     regime_transition_enabled: bool = False  # env: AI_REGIME_TRANSITION_ENABLED
     regime_transition_confirm_minutes: int = 3  # env: AI_REGIME_TRANSITION_CONFIRM_MINUTES
     regime_transition_cooldown_seconds: int = 600  # env: AI_REGIME_TRANSITION_COOLDOWN_SECONDS
@@ -306,88 +286,44 @@ class AIConfig(BaseSettings):
     armed_setup_enabled: bool = False  # env: AI_ARMED_SETUP_ENABLED
     armed_setup_min_p: float = 0.55  # env: AI_ARMED_SETUP_MIN_P (primary_p floor)
 
-    # HuntDirective (Phase 2 / P2): a <hunt_directive> priming block spliced into
-    # the signal prompt while a DirectionalWatch is armed, instructing the micro to
-    # score the armed-direction entry each cycle and permitting a LOW-tier emission
-    # in the armed direction ONLY (all GATEs intact; opposing-flip / TTL disarms).
-    # Dark ⇒ no kwarg passed, signal prompt byte-identical.
+    # HuntDirective (P2): a <hunt_directive> block spliced into the signal prompt
+    # while a DirectionalWatch is armed. It permits a LOW-tier emission in the ARMED
+    # DIRECTION ONLY, with every GATE intact. Dark ⇒ prompt byte-identical.
     hunt_directive_enabled: bool = False  # env: AI_HUNT_DIRECTIVE_ENABLED
 
-    # VALUE_REJECT (Phase 3 / P4): VAH/VAL tracked as ephemeral value edges in the
-    # level-reaction monitor. A value-edge hold/reject emits VALUE_REJECT_CONFIRMED
-    # (feeds last_confirmation + the VALUE_REJECT trigger, carrying the SVI
-    # flow_regime as context — no code regime-gate, per Decision 6); a value-edge
-    # break emits VALUE_BREAK (data-collection only, excluded from last_confirmation
-    # and the key-levels broadcast). Dark ⇒ no value pass, no terminal, the trigger
-    # never fires; the plain NAKED_* path is byte-identical.
+    # VALUE_REJECT (P4): VAH/VAL as ephemeral value edges in the level-reaction
+    # monitor. NO code regime-gate, by decision 6 of the anticipatory sprint plan:
+    # the SVI flow_regime rides the terminal as context and the prompts judge it.
     value_reject_enabled: bool = False  # env: AI_VALUE_REJECT_ENABLED
 
-    # Mechanical dimensions (mech sprint Phase 4a): the mech directive votes on the
-    # six ``mech_dimensions`` classifications of ctx instead of the LLM panel's
-    # findings. Off ⇒ the distilled SynthInputs are byte-identical to before; the
-    # classifiers still run and their per-key parity against the LLM findings is
-    # logged every cycle either way (verification concurrent with live).
+    # Mech sprint 4a: the directive votes on the six ``mech_dimensions`` reads of
+    # ctx instead of the LLM panel's findings. The classifiers run and log per-key
+    # parity EITHER WAY, which is how the switch earns its evidence while live.
     mech_dimensions_enabled: bool = False  # env: AI_MECH_DIMENSIONS_ENABLED
 
-    # Mechanical candidate (mech sprint Phase 4b): the mech directive PRODUCES the
-    # signal candidate and the micro LLM call is skipped entirely — prompt build
-    # included. This is the last LLM call on the signal path, so leaving it running
-    # would keep every LLM failure class alive in the Phase 7 close. Off ⇒ the micro
-    # is the producer exactly as before.
+    # Mech sprint 4b: the directive PRODUCES the candidate and the micro LLM call is
+    # skipped, prompt build included. It is the LAST LLM call on the signal path, so
+    # this is the switch the no-LLM close turns on.
     mech_candidate_enabled: bool = False  # env: AI_MECH_CANDIDATE_ENABLED
 
-    # Reversal-against-position surfacing (Phase 4 / P5): while a directional
-    # position is LIVE (its last target not yet hit), inject a compact
-    # <active_position> FACT block into the signal prompt so the micro can weigh
-    # an OPPOSING setup as DECISION SUPPORT under the reversal-bar discipline
-    # (promoted into trader_expert.md, Decision 7). An emitted opposing signal is
-    # LABELED reversal_against_position (Telegram prefix) and INVALIDATES the prior
-    # opposite-side ACTIVE signal (status→INVALIDATED, surfaced via SignalUpdated;
-    # Decision 5). Never auto-closes, never hard-blocks. Dark ⇒ no block injected,
-    # no label, no invalidation; the signal prompt is byte-identical.
+    # Reversal-against-position surfacing (P5). An emitted opposing signal
+    # INVALIDATES the prior ACTIVE one in BookSmart's LEDGER only: no broker close,
+    # no hard block. Decision 5, signal-pipeline-sprint-review-guide.md:219.
     reversal_surfacing_enabled: bool = False  # env: AI_REVERSAL_SURFACING_ENABLED
 
-    # EMERGING flow advisory (Phase 5 / P3). This flag NO LONGER DOES ANYTHING ON
-    # ITS OWN — M1, operator ruling 2026-08-17. It used to gate a render-only arm
-    # that labelled a lone directional leg agreement="EMERGING" vote=0 without
-    # changing what counted, which was Decision 8's A/B arm. F1 made that arm emit
-    # nothing (a lone directional leg is claimed by COHERENT before the EMERGING
-    # branch can label it), it was never enabled in production, and F1 itself ruled
-    # the question the A/B existed to answer, so the arm is deleted and the EMERGING
-    # branch is gated on the lone-leg demotion instead. The two flags are now one
-    # switch: see flow_emerging_counts_lone_leg. WARNING — that switch is still a
-    # PRODUCTION flag, not shadow-only: fuse_panel feeds the SOLE live bias path
-    # (the hourly fused brief AND the panel injected into every 10-min micro
-    # prompt), so flipping it changes the live prompt surface.
+    # EMERGING flow advisory. This flag does NOTHING on its own since M1 (operator
+    # ruling 2026-08-17); it is half of a single rollback switch with the flag below,
+    # and that switch is PRODUCTION, not shadow. D435.
     flow_emerging_enabled: bool = False  # env: AI_FLOW_EMERGING_ENABLED
 
-    # EMERGING lone-leg COUNTING split (go-live DP3): with flow_emerging_enabled,
-    # gates the ONE counting change — demoting a LONE present directional leg from a
-    # counted COHERENT +1 to the vote-0 EMERGING lean. Alone it is inert.
-    # BOTH ON is the ROLLBACK HATCH, and that is now its only purpose: it is the
-    # setting where F1 is a measured no-op against pre-F1 behaviour, so it is what to
-    # flip if the counted ledger has to go back. Do NOT flip it expecting to collect
-    # Decision-8 A/B evidence; that path is closed (M1) because the render-only arm
-    # it needed no longer exists. reconstruct_emerging_ab_outcomes still parses old
-    # rows and is not a live experiment.
+    # The other half. BOTH ON is the ROLLBACK HATCH and its only remaining purpose:
+    # the setting at which F1 is a measured no-op against pre-F1 counting. NOT an
+    # A/B lever any more, and flipping it changes the live prompt surface. D435.
     flow_emerging_counts_lone_leg: bool = False  # env: AI_FLOW_EMERGING_COUNTS_LONE_LEG
 
-    # MECH DIRECTIVE (Plan 3, tasks/mech-directive-build-sheet.md §1.9): the mode
-    # for the specialist-fused BIAS brief. "llm" = brain LLM authors the brief
-    # (byte-identical to pre-plan). "shadow" (committed default) = the mechanical
-    # synthesizer also runs and its directive is diffed against the canonical brain
-    # brief into staging_mech_directives, but the brain stays canonical. "mech" =
-    # the synthesizer's directive is canonical, the brain LLM is skipped.
-    # "mech_shadow" = the synthesizer is canonical AND the brain runs as a shadowed
-    # reference (cache=False) feeding the diff. With the Commit D mech_override seam
-    # landed, mech/mech_shadow activate the override (synthesizer canonical, brain
-    # skipped on the canonical path); mech_shadow adds the reference brain call.
-    # Committed default moved "shadow" -> "mech" on 2026-07-30 by operator ruling:
-    # signals must work with NO LLM. "mech" takes the brain off the canonical path
-    # entirely (no shadow reference call either, unlike mech_shadow). The brain
-    # supplied the trade plan, so this pairs with the ATR placeholder in
-    # orchestrator._fill_mechanical_trade_plan; neither half is much use alone.
-    # Set AI_BRIEF_MODE=shadow to put the brain back.
+    # Which engine authors the fused BIAS brief: llm | shadow | mech | mech_shadow
+    # (tasks/mech-directive-build-sheet.md §1.9). Default moved shadow -> mech on
+    # 2026-07-30, no-LLM ruling; pairs with the ATR plan, mech sprint plan §1.3-1.4.
     brief_mode: str = "mech"  # env: AI_BRIEF_MODE
 
     # Legacy / fallback
@@ -410,20 +346,16 @@ class AIConfig(BaseSettings):
     def _validate_mech_combination(self) -> "AIConfig":
         """Refuse the mech flag combinations that stamp LLM output as mechanical.
 
-        Council #8. Each of the three mech switches removes one LLM dependency,
-        and each was validated on its own — but they are set independently by
-        env, and the bad combinations are one edit away from the live config and
-        fail SILENTLY, producing signals labelled ``provider='mech'`` that an LLM
-        actually decided. Refusing at construction is the only place this can be
-        caught before it reaches an emission, because none of the three flags is
-        visible from the others at their use sites (``mech_dimensions_enabled``
-        is wired to the specialist orchestrator, ``mech_candidate_enabled`` to
-        the prod one).
+        The three mech switches are set independently by env, no use site can see
+        the others, and a bad combination fails SILENTLY: signals labelled
+        ``provider='mech'`` that an LLM actually decided. Both rules below guard
+        that one failure, and construction is the only place to catch it before an
+        emission. Provenance stamping in ``_build_mech_candidate`` is the runtime
+        backstop; this is the check that stops the container starting.
 
-        Both rules guard the SAME failure: a candidate built by the mechanical
-        rules from inputs an LLM supplied, emitted with the micro skipped and the
-        veto retired. Provenance stamping (see ``_build_mech_candidate``) is the
-        runtime backstop; this is the one that stops the container starting.
+        Raises:
+            ValueError: if ``mech_candidate_enabled`` is set without a mech
+                ``brief_mode`` or without ``mech_dimensions_enabled``.
         """
         if not self.mech_candidate_enabled:
             return self
@@ -451,16 +383,9 @@ class TelegramConfig(BaseSettings):
     """Telegram bot and topic-thread settings for supergroup."""
 
     bot_token: str = ""
-    # Empty, NOT a hardcoded group. This default has already misdelivered once:
-    # on 2026-07-20 GC was recreated with this repo's compose but a STALE
-    # `.env.prod` whose `TELEGRAM_GROUP_ID` was missing, so the watchdog fell
-    # back to the old supergroup and alerted into a group the operator had
-    # migrated away from for ~2.1h. It was noticed only because the NEW group's
-    # Monitoring went quiet. A blank group makes that fail closed: the send is
-    # skipped and logged as undeliverable instead of going somewhere unwatched.
-    # The main pipeline does not read this at all — it takes its chat id from the
-    # SessionProfile (`instance.delivery.chat_id`, main.py) — the watchdog is the
-    # one consumer, because it is deliberately cross-product and env-driven.
+    # Empty, NOT a hardcoded group, so a missing env fails CLOSED rather than
+    # alerting into a group the operator has left: D65, ~2.1h of misdelivery. The
+    # WATCHDOG is the only consumer; the pipeline reads the profile.
     group_id: str = ""
     # Data channels
     liquidity_thread_id: int = 1037
@@ -485,10 +410,9 @@ class TelegramConfig(BaseSettings):
     # 0DTE hedging-pressure thread. Default 0 means disabled — the 0DTE post is
     # skipped entirely until TELEGRAM_HEDGING_0DTE_THREAD_ID is set in the env.
     hedging_0dte_thread_id: int = 0
-    # Shadow "staging" signals thread (prod supergroup thread 78468). Default 0
-    # means disabled — broadcast_signal_staging hard-suppresses until
-    # TELEGRAM_SIGNALS_STAGING_THREAD_ID is set; the AI_SIGNAL_SHADOW_ENABLED
-    # master flag still gates whether the shadow pipeline is built at all.
+    # Shadow "staging" signals thread. 0 disables: broadcast_signal_staging
+    # suppresses until the env id is set. It fails TWICE - the id is unset and the
+    # category is absent from every profile whitelist, so no such topic exists.
     signals_staging_thread_id: int = 0
     large_trades_thread_id: int = 1039
     absorption_thread_id: int = 1050
@@ -542,11 +466,9 @@ class Settings(BaseSettings):
     # about 24 because the residual failures are windows with no rows at all.
     seed_delta_hours: int = 16
     retention_trades_days: int = 730
-    # OD-2 (WP5 / migration 0020): raw depth/bbo raised to 90d, delta_metrics to
-    # 120d (calibration lock harness needs >=30 trading days of per-tf |delta|).
-    # The weekly reconcile job reads these, so they track the migration policies.
-    # trades + options_trades stay 730d (irreversible corpus shrink deferred —
-    # OPERATOR-TODO §B).
+    # OD-2 (WP5 / migration 0020). These MUST track the migration's own policies,
+    # because the weekly reconcile job reads them from here. trades and
+    # options_trades stay 730d: shrinking a corpus is irreversible (OPERATOR-TODO §B).
     retention_bbo_days: int = 90
     retention_mbp_days: int = 90
     retention_options_trades_days: int = 730
@@ -560,46 +482,19 @@ class Settings(BaseSettings):
     # A-D30: the heatmap column store is the only firehose-rate BYTEA table, so
     # it gets its own short retention rather than sharing the depth window.
     retention_heatmap_days: int = 7
-    # D428. Was 2.0, which sat BELOW this database's measured growth of 3.49
-    # GB/day, so the rate alarm fired on a healthy system continuously. Bracketed
-    # rather than guessed, and tests/test_monitoring.py pins both ends:
-    #
-    #   from below, a benign 6 h window reads up to 9.44 GB/day (3.49 baseline
-    #   plus the largest single movement measured, 1.4887 GB, which enters a 6 h
-    #   rate as 5.95);
-    #   from above, 294 GB free against the 21-day headroom alert makes 14.0
-    #   GB/day the rate that breaches it, and a threshold above that would stay
-    #   silent while days-to-full was already firing.
-    #
-    # 12.0 has margin on both sides. It is a coarse anomaly floor, not the
-    # capacity alarm: db.pgdata_days_to_full carries both terms and is what
-    # actually decides whether the disk is filling (D422).
+    # D428. Was 2.0, below this database's measured 3.49 GB/day, so the rate alarm
+    # fired continuously on a healthy system. 12.0 has margin against both brackets
+    # D428 records. A coarse anomaly floor, NOT the capacity alarm, which is D422.
     db_growth_warn_gb_per_day: float = 12.0
 
-    # The episode log's circuit breaker (P2.4). ON by default, which is the
-    # design rather than an oversight: the layer publishes nothing and reaches
-    # no delivery path, so the flag exists to bound the blast radius of a defect
-    # in it, and a breaker that ships off produces no evidence to judge the
-    # layer by. Not to be confused with recorder_enabled, which is the DATA
-    # PATH's switch and drops the whole tape.
-    #
-    # Where the flag LIVES is a separate question and is deliberately still open
-    # as DE-24: a Settings field is pulled by an .env.prod write plus a container
-    # recreate, so it fixes blast radius while being unavailable in an incident.
+    # The episode log's circuit breaker (P2.4). ON by default BY DESIGN: the layer
+    # publishes nothing and reaches no delivery path, and a breaker that ships off
+    # produces no evidence. Not recorder_enabled, which drops the tape. DE-24.
     episode_log_enabled: bool = True
 
-    # The bias ledger's emission breaker (P4). OFF at merge, which is the
-    # opposite default to episode_log_enabled above and for the opposite
-    # reason: that flag guards a layer that only writes rows, this one guards
-    # the first thing in the redesign that would reach a trader. P4 evaluates
-    # the predicate and logs the changelog either way, so the evidence to judge
-    # it by accumulates with the breaker closed and nothing runs in the dark.
-    #
-    # Where it LIVES is DE-24, the same open question episode_log_enabled left,
-    # and it is not settled by shipping it here: D390's gate is that the
-    # session shipping a flag does not choose its home, and this is that
-    # session. Settings is the provisional home by precedent. DE-24 now governs
-    # two flags and whichever session answers it moves both.
+    # The bias ledger's emission breaker (P4). OFF at merge, the opposite default to
+    # the flag above and for the opposite reason: this is the first thing in the
+    # redesign that would reach a trader. Home still open as DE-24; D390.
     episode_emission_enabled: bool = False
 
     # Heatmap column store (Part A). Off everywhere until A4 step 5 turns it on
@@ -607,33 +502,23 @@ class Settings(BaseSettings):
     heatmap_store_enabled: bool = False
     heatmap_store_max_read_bytes: int = 8_388_608
 
-    # The live column tail (Phase 2, D345). Two settings rather than one,
-    # because the cadence and the audience are different questions: folding
-    # them would mean the POC's 50 ms interval also changed what the store
-    # writes. The interval feeds ColumnSampler and the flag decides whether the
-    # sampler fans its frame out to the WebSocket server at all, which is where
-    # D23's cost argument lands now that one sampler serves both paths.
+    # The live column tail (Phase 2, D345). Two settings rather than one because
+    # cadence and audience are different questions: folding them would let the POC's
+    # 50 ms interval change what the STORE writes. D23 is the cost argument.
     heatmap_sample_interval_ms: int = 1000
     heatmap_live_enabled: bool = False
 
-    # Book re-seed lever (Part C). The delay is the gap the bridge holds
-    # between the unsubscribe and the resubscribe frames, and it is the one
-    # value here that decides whether the lever works at all: D279 measured
-    # zero failing 2 of 2 and 100 ms and 500 ms passing 3 of 3, so the
-    # threshold is inside (0, 100] ms. Kept as a setting rather than a
-    # constant because it is the value most likely to need moving, and a
-    # setting moves on a recreate where a constant needs a rebuild.
+    # Book re-seed lever (Part C). The delay is the bridge's gap between the
+    # unsubscribe and resubscribe frames and decides whether the lever works at all:
+    # D279 puts the threshold inside (0, 100] ms. A setting, so it moves on recreate.
     book_reseed_enabled: bool = True
     book_reseed_wait_seconds: float = 5.0
     book_reseed_timeout_seconds: float = 30.0
     book_reseed_delay_ms: int = 500
 
-    # The volume-crossover roll gate. Off everywhere until one product is armed,
-    # and staged per service in docker-compose.yml for the same reason the two
-    # flags above are. False rather than True on purpose: an armed gate can move
-    # the traded contract, so a product with no compose line has to end up inert.
-    # RITHMIC_CONTRACT_OVERRIDE still outranks this, and outranks it later, inside
-    # RollGate.run.
+    # The volume-crossover roll gate, staged per service in docker-compose.yml.
+    # False rather than True on purpose: an armed gate can MOVE THE TRADED CONTRACT,
+    # so a product with no compose line ends up inert. RITHMIC_CONTRACT_OVERRIDE wins.
     roll_gate_enabled: bool = False
 
     # Sub-configs are loaded separately to respect their prefixes
@@ -687,13 +572,8 @@ def load_ws_auth_config() -> WebSocketAuthConfig:
 
 
 # ── Three-tier precedence helper: env var > template section > dataclass default ──
-#
-# ``settings`` is the env-overlay ``BaseSettings`` (all fields Optional, ``None``
-# when unset); ``template_section`` is the matching :class:`AnalysisTemplate`
-# sub-dataclass (``None`` fields = not set in the file); ``defaults`` is the base
-# config carrying the dataclass field defaults. A template that omits a key falls
-# through to the default — the golden snapshot proves gc-default is byte-equal to
-# no template.
+# A ``None`` at either of the first two tiers means UNSET, not "set to null", so an
+# omitted template key falls through. tests/fixtures/golden_config_gc.json pins that.
 
 
 def _pick(settings, template_section, defaults, name: str):
@@ -937,19 +817,9 @@ def load_volume_profile_config(
         f.name: _pick(settings, section, defaults, f.name)
         for f in defaults.__dataclass_fields__.values()
     }
-    # Anything below one tick is two wrong answers at once: owns_bin_size tests
-    # for None, so 0 claims a width, while from_heatmap_config reads
-    # `0 or config.cluster_ticks` and quietly borrows one. Caught here rather
-    # than in load_template so VOLUME_PROFILE_CLUSTER_TICKS is under the same
-    # guard as the template key. D272.
-    #
-    # The None arm cannot be reached from here and is kept anyway: _pick treats
-    # an absent or null template value as unset and falls through to the
-    # dataclass default, which is a real width since D268, so `ticks` is always
-    # an int on this path. It stays because the field's declared type is
-    # `int | None`, that default was None until D268, and without the arm a
-    # return to None is a TypeError at startup on every product rather than a
-    # borrow. Reported as a surviving mutant in D272 rather than deleted.
+    # Below one tick is two wrong answers at once: owns_bin_size tests for None so 0
+    # claims a width, while from_heatmap_config reads `0 or cluster_ticks` and
+    # borrows one. The unreachable None arm is a KEPT surviving mutant. D272, D268.
     ticks = merged.get("cluster_ticks")
     if ticks is not None and ticks < 1:
         raise ValueError(
