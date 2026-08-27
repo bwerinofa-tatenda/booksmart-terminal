@@ -1,9 +1,19 @@
 /**
- * S7 stub. Step 3.2's red state, and nothing here is the implementation.
+ * D17's CPU ring: two minutes of columns at 20 Hz, with a per-slot generation.
  *
- * The module exists with its real exports so the red lands on an assertion
- * rather than on a missing import, and `read` returns a slot that no real ring
- * could produce. D17's arrays arrive in the next commit.
+ * Every slot is reused every `capacity` columns, so the question a read has to
+ * answer is not "is there something here" but "is what is here the column I
+ * asked for". Rev 1 answered the first question with a fill value in the flags
+ * array and never re-armed a slot on wrap, so a skipped index left the previous
+ * cycle's payload in place and the renderer drew two-minute-old liquidity where
+ * the scar belongs. The generation answers the second question instead: a slot
+ * contributes only when the absolute index it holds is the one being asked for.
+ *
+ * D25 derives both the slot and the generation from the column's own `ts`, so
+ * the arithmetic on write is the arithmetic on read and the two cannot drift.
+ * The generation lives in a `Float64Array` because an absolute index is about
+ * 3.4e10 today and a JS number holds that exactly where an `Int32Array` would
+ * not.
  */
 
 import type { HeatmapHistoryColumn } from '../column';
@@ -11,6 +21,7 @@ import type { HeatmapHistoryColumn } from '../column';
 export const COLUMN_PERIOD_MS = 50;
 export const RING_CAPACITY = 2400;
 
+/** The column's absolute index: monotonic, never wraps, and the slot comes from it. */
 export function absIdxOf(ts: number): number {
   return Math.floor(ts / COLUMN_PERIOD_MS);
 }
@@ -21,20 +32,85 @@ export interface RingSlot {
   baseTick: number;
   flags: number;
   scaleRef: number;
+  /**
+   * A view into the ring, not a copy. It is valid until this slot is written
+   * again, which is what makes the upload zero-copy.
+   */
   dense: Uint16Array;
 }
 
 export class ColumnRing {
-  constructor(options: { capacity?: number; rowCount?: number } = {}) {
-    void options;
+  private readonly capacity: number;
+  private readonly rowCount: number;
+  private readonly stride: number;
+
+  private readonly dense: Uint16Array;
+  private readonly baseTicks: Int32Array;
+  private readonly epochs: Float64Array;
+  private readonly flags: Uint8Array;
+  private readonly scaleRefs: Uint16Array;
+  private readonly slotIdx: Float64Array;
+
+  private lastAbsIdx: number | null = null;
+
+  constructor({ capacity = RING_CAPACITY, rowCount = 1024 } = {}) {
+    this.capacity = capacity;
+    this.rowCount = rowCount;
+    this.stride = rowCount * 2;
+
+    this.dense = new Uint16Array(capacity * this.stride);
+    this.baseTicks = new Int32Array(capacity);
+    this.epochs = new Float64Array(capacity);
+    this.flags = new Uint8Array(capacity);
+    // Per-column, and it is a correctness field rather than a size tweak: raw
+    // sizes are normalised by one uniform, so a slot that lost its own
+    // scale_ref would be re-coloured by whatever the current one happens to be.
+    this.scaleRefs = new Uint16Array(capacity);
+    this.slotIdx = new Float64Array(capacity).fill(-1);
   }
 
   write(column: HeatmapHistoryColumn): void {
-    void column;
+    if (column.dense.length !== this.stride) {
+      throw new Error(
+        `column has ${column.dense.length / 2} rows, ring holds ${this.rowCount}`,
+      );
+    }
+
+    const absIdx = absIdxOf(column.ts);
+    if (this.lastAbsIdx !== null) {
+      const delta = absIdx - this.lastAbsIdx;
+      // Forward past a full cycle and everything still held is older than the
+      // ring can reach; backwards and everything ahead belongs to a timeline
+      // this column has just replaced. Either way the generations are lies.
+      if (delta >= this.capacity || delta < 0) {
+        this.slotIdx.fill(-1);
+      }
+    }
+    this.lastAbsIdx = absIdx;
+
+    const slot = absIdx % this.capacity;
+    this.dense.set(column.dense, slot * this.stride);
+    this.baseTicks[slot] = column.header.base_tick;
+    this.epochs[slot] = column.ts;
+    this.flags[slot] = column.header.flags;
+    this.scaleRefs[slot] = column.header.scale_ref;
+    this.slotIdx[slot] = absIdx;
   }
 
+  /** The column at `absIdx`, or `null` for a hole. */
   read(absIdx: number): RingSlot | null {
-    void absIdx;
-    return { absIdx: -1, ts: -1, baseTick: -1, flags: 0, scaleRef: 0, dense: new Uint16Array(0) };
+    const slot = absIdx % this.capacity;
+    if (this.slotIdx[slot] !== absIdx) {
+      return null;
+    }
+    const start = slot * this.stride;
+    return {
+      absIdx,
+      ts: this.epochs[slot],
+      baseTick: this.baseTicks[slot],
+      flags: this.flags[slot],
+      scaleRef: this.scaleRefs[slot],
+      dense: this.dense.subarray(start, start + this.stride),
+    };
   }
 }
