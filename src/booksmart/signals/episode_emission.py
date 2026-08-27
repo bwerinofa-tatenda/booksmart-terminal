@@ -18,7 +18,7 @@ from booksmart.core.event_bus import EventBus
 from booksmart.episodes.ledger import EmissionDecision, EpisodeArmed, LedgerConfig
 from booksmart.killzones.scheduler import KillzoneScheduler
 
-from .repository import save_signal
+from .repository import count_signals_for_session, save_signal
 from .signal_code import build_signal_code, session_abbrev, source_date_for
 
 logger = structlog.get_logger(__name__)
@@ -49,6 +49,7 @@ class EpisodeEmission:
     confirming_type: str
     confirming_verdict: str
     confirming_age_s: float
+    confirming_at: datetime
     changelog: str | None = None
 
     @property
@@ -81,6 +82,10 @@ class EpisodeEmission:
             "trigger": self.confirming_type,
             "episode_emission": True,
             "episode_type": self.confirming_type,
+            # The join key back into pattern_episodes. `timestamp` is the
+            # TRIGGERING episode's, which is a different row whenever an event
+            # carrying no weight runs the gate (P7-3).
+            "confirming_at": self.confirming_at.isoformat(),
             "level_price": self.level_price,
             "conviction": round(self.conviction, 4),
             "conviction_threshold": self.threshold,
@@ -91,8 +96,10 @@ class EpisodeEmission:
 class EpisodeEmitter:
     """The per-product emission budget and the code sequence.
 
-    One counter serves both: the nth emission of a product-killzone is the cap
-    check and the sequence in its code.
+    One number serves both: the nth emission of a product-killzone is the cap
+    check and the sequence in its code. It is supplied by the caller from the
+    persisted row count rather than held here, so a restart mid-session neither
+    refills the budget nor re-issues a code (P7-1).
     """
 
     def __init__(
@@ -103,13 +110,17 @@ class EpisodeEmitter:
     ) -> None:
         self.instrument = instrument
         self.max_per_session = max_per_session
-        self._session = ""
-        self._count = 0
+
+    def session_prefix(self, at: datetime) -> str:
+        """The DDMMYY+session prefix every code of this killzone shares."""
+        session = session_abbrev(_SCHEDULER.get_current_session(at))
+        return f"EP{source_date_for(at).strftime('%d%m%y')}{session}"
 
     def build(
         self,
         decision: EmissionDecision,
         *,
+        issued: int = 0,
         changelog: str | None = None,
     ) -> EpisodeEmission | None:
         """The payload for an armed decision, or None when the budget is spent.
@@ -118,6 +129,10 @@ class EpisodeEmitter:
         evaluation: an event carrying no weight still runs the gate, so the two
         are not always the same episode.
 
+        Args:
+            issued: emissions already persisted for this product-killzone. This
+                one becomes ``issued + 1``.
+
         Raises:
             ValueError: the decision did not arm, so there is nothing to send.
         """
@@ -125,10 +140,7 @@ class EpisodeEmitter:
         if not decision.emit or fresh is None:
             raise ValueError(f"emission_check did not arm: {decision.reason}")
         session = _SCHEDULER.get_current_session(decision.at)
-        if session != self._session:
-            self._session = session
-            self._count = 0
-        if self._count >= self.max_per_session:
+        if issued >= self.max_per_session:
             logger.warning(
                 "episodes.emission_budget_spent",
                 instrument=self.instrument,
@@ -138,14 +150,13 @@ class EpisodeEmitter:
                 at=decision.at.isoformat(),
             )
             return None
-        self._count += 1
         return EpisodeEmission(
             instrument=self.instrument,
             side=decision.side,
             at=decision.at,
             code="EP"
             + build_signal_code(
-                source_date_for(decision.at), session_abbrev(session), self._count
+                source_date_for(decision.at), session_abbrev(session), issued + 1
             ),
             level_price=fresh.level_price,
             conviction=decision.conviction,
@@ -153,6 +164,7 @@ class EpisodeEmitter:
             confirming_type=fresh.episode_type,
             confirming_verdict=fresh.verdict.value,
             confirming_age_s=(decision.at - fresh.at).total_seconds(),
+            confirming_at=fresh.at,
             changelog=changelog,
         )
 
@@ -174,10 +186,6 @@ class EpisodeEmissionService:
         # None persists and sends nothing, which is what the store-only arms
         # exercise. The running process always passes one.
         self._deliver = deliver
-        # Keyed on the event's instrument, not on one emitter, because the roll
-        # rebinds it and a shared counter would let one contract spend the
-        # next one's budget across a rollover.
-        self._emitters: dict[str, EpisodeEmitter] = {}
 
     def subscribe(self, event_bus: EventBus) -> None:
         event_bus.subscribe(EpisodeArmed, self.on_armed)
@@ -186,18 +194,30 @@ class EpisodeEmissionService:
         """Build the payload, spend a budget slot, persist it, then send it.
 
         Persisting is the load-bearing half: an emission nobody scores teaches
-        P8 nothing, so the store comes before anything a trader sees.
+        P8 nothing, so the store comes before anything a trader sees, and a
+        store that answered no stops the send (P7-2).
         """
-        emitter = self._emitters.get(event.instrument)
-        if emitter is None:
-            emitter = self._emitters[event.instrument] = EpisodeEmitter(
-                event.instrument, max_per_session=self.max_per_session
-            )
-        emission = emitter.build(event.decision, changelog=event.changelog)
+        emitter = EpisodeEmitter(
+            event.instrument, max_per_session=self.max_per_session
+        )
+        issued = await count_signals_for_session(
+            emitter.session_prefix(event.decision.at), event.instrument
+        )
+        emission = emitter.build(
+            event.decision, issued=issued, changelog=event.changelog
+        )
         if emission is None:
             return
         payload = emission.to_signal()
-        await save_signal(payload)
+        if not await save_signal(payload):
+            logger.error(
+                "episodes.emission_not_saved",
+                instrument=emission.instrument,
+                code=emission.code,
+                side=emission.side,
+                at=emission.at.isoformat(),
+            )
+            return
         logger.info(
             "episodes.emission_saved",
             instrument=emission.instrument,

@@ -75,26 +75,32 @@ def test_an_armed_decision_builds_the_first_code_of_its_killzone():
 
 def test_the_sequence_runs_on_within_a_killzone_and_restarts_in_the_next():
     emitter = EpisodeEmitter("GCZ6")
-    first = emitter.build(_armed())
-    second = emitter.build(_armed(T0 + timedelta(minutes=1)))
-    # 09:00Z the next day is LONDON, so both the abbreviation and the counter
-    # move. A counter that only reset on the date would keep this at 3.
-    third = emitter.build(_armed(datetime(2026, 8, 26, 9, 0, 0, tzinfo=timezone.utc)))
+    next_kz = datetime(2026, 8, 26, 9, 0, 0, tzinfo=timezone.utc)
+    first = emitter.build(_armed(), issued=0)
+    second = emitter.build(_armed(T0 + timedelta(minutes=1)), issued=1)
+    third = emitter.build(_armed(next_kz), issued=0)
 
     assert [e.code for e in (first, second, third)] == [
         "EP250826NY1",
         "EP250826NY2",
         "EP260826LON1",
     ]
+    # 09:00Z the next day is LONDON, so the PREFIX moves. That is what restarts
+    # the sequence now the count is per-prefix: the caller counts rows under a
+    # prefix the next killzone has not written yet (P7-1).
+    assert emitter.session_prefix(T0) == "EP250826NY"
+    assert emitter.session_prefix(next_kz) == "EP260826LON"
 
 
 def test_the_budget_refuses_past_the_cap_and_says_so():
     emitter = EpisodeEmitter("GCZ6", max_per_session=2)
-    emitter.build(_armed())
-    emitter.build(_armed(T0 + timedelta(minutes=1)))
+
+    # Both sides of the boundary. A cap asserted only well past it does not pin
+    # where it IS, so the admitted arm is the half that catches an off-by-one.
+    assert emitter.build(_armed(T0 + timedelta(minutes=1)), issued=1) is not None
 
     with capture_logs() as logs:
-        refused = emitter.build(_armed(T0 + timedelta(minutes=2)))
+        refused = emitter.build(_armed(T0 + timedelta(minutes=2)), issued=2)
 
     assert refused is None
     # Loud, not debug: a silent cap and a quiet market look identical in the

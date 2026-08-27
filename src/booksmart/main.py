@@ -2527,7 +2527,9 @@ async def main() -> None:
         logger.warning(
             "episodes.disabled: episodes.log_enabled is false in this product's "
             "template, so the episode log is subscribed to nothing and will "
-            "record no rows for this product"
+            "record no rows for this product. It also silences emission, "
+            "whatever episodes.emission_enabled says: an unsubscribed runner "
+            "sees no episodes, so nothing can ever arm"
         )
     # Rolls up persisted minute bars off the hot path, so it needs both bar
     # persistence and the feature flag. Otherwise None, and the heatmap candidate
