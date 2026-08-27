@@ -230,6 +230,8 @@ class EmissionDecision:
     conviction_met: bool
     fresh_confirmation: EvidenceContribution | None
     freshness_window_s: float
+    # False once this confirmation has already armed the side (C4, D454).
+    confirmation_is_new: bool = True
 
     @property
     def reason(self) -> str:
@@ -239,6 +241,12 @@ class EmissionDecision:
             return f"conviction {self.conviction:.2f} below {self.threshold:.2f}"
         if self.fresh_confirmation is None:
             return f"no confirming episode within {self.freshness_window_s:.0f}s"
+        if not self.confirmation_is_new:
+            return (
+                f"{self.fresh_confirmation.episode_type} at "
+                f"{self.fresh_confirmation.at.isoformat()} has already armed "
+                f"{self.side}"
+            )
         return f"conviction {self.conviction:.2f} confirmed by {self.fresh_confirmation.episode_type}"
 
 
@@ -288,6 +296,10 @@ class BiasLedger:
         self._unreported: dict[str, list[EvidenceContribution]] = {
             side: [] for side in self.SIDES
         }
+        # The confirmation stamp each side last armed on (C4, D454). Process-
+        # local: the cases go on restart too, so durable state would outlive
+        # the evidence it guards.
+        self._spent: dict[str, datetime | None] = dict.fromkeys(self.SIDES, None)
         # Locked decision 6: priors ship as stated constants AND are logged, so
         # P5's fits have something to move away from. The detectors honour that
         # per row through `EpisodeEvent.priors`; these are per ledger, so they
@@ -382,16 +394,25 @@ class BiasLedger:
         captured onto the ledger. Where the flag itself lives is DE-24 and is
         not decided by this phase; taking it as an argument is what keeps the
         ledger indifferent to that answer.
+
+        Third limb, C4 in D454: a confirmation arms its side once. Calling this
+        SPENDS one that would arm, so it is not a query and must not be called
+        to peek; `score` is the query. Spending ignores `enabled`, so a shadow
+        run keeps the armed system's shape.
         """
         raw = self._raw_score(side, at)
         conviction = min(1.0, max(0.0, raw))
         threshold = self.config.conviction_threshold
         conviction_met = conviction >= threshold
         fresh = self._fresh_confirmation(side, at)
+        spent = self._spent[side]
+        is_new = fresh is not None and (spent is None or fresh.at > spent)
+        if conviction_met and is_new:
+            self._spent[side] = fresh.at
         return EmissionDecision(
             side=side,
             at=at,
-            emit=enabled and conviction_met and fresh is not None,
+            emit=enabled and conviction_met and is_new,
             enabled=enabled,
             conviction=conviction,
             raw_conviction=raw,
@@ -399,6 +420,7 @@ class BiasLedger:
             conviction_met=conviction_met,
             fresh_confirmation=fresh,
             freshness_window_s=self.config.freshness_window_s,
+            confirmation_is_new=is_new,
         )
 
     def _fresh_confirmation(self, side: str, at: datetime) -> EvidenceContribution | None:
