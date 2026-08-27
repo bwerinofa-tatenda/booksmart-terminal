@@ -1,7 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import { resetAllViewCaches } from '../lib/viewCache';
+
+// Testing Library's async utils default to 1000 ms, which describes an idle
+// host, not the app: findBy/waitFor trip under full-suite load (D441). 4000
+// stays under vitest's 5000 ms testTimeout, so a hung render still dumps DOM.
+configure({ asyncUtilTimeout: 4000 });
 
 afterEach(() => {
   cleanup();
