@@ -1,0 +1,128 @@
+/**
+ * MH2. The card is written imperatively, so what is pinned here is what the
+ * WRITER puts in the host, not what a render produced: a React-state card would
+ * pass a render assertion and fail the perf gate the split exists for.
+ */
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createRef } from 'react';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { MarkerInfoCard, writeMarkerCard, type MarkerCardContent } from './MarkerInfoCard';
+
+function mount() {
+  const ref = createRef<HTMLDivElement>();
+  render(<MarkerInfoCard hostRef={ref} />);
+  const host = ref.current;
+  if (host === null) throw new Error('MarkerInfoCard rendered no host');
+  return host;
+}
+
+const LARGE_BUY: MarkerCardContent = {
+  accent: 'bull',
+  label: 'LARGE BUY',
+  rows: [[{ text: '33 contracts @ 7751.75' }]],
+  time: '10:28:33',
+};
+
+/** The cluster card: two rows, three tones on the first (MH4's shape). */
+const CLUSTER: MarkerCardContent = {
+  accent: 'bull',
+  label: 'STACK',
+  rows: [
+    [{ text: 'stack ' }, { text: '+180', tone: 'bull' }, { text: '  pull ' }, { text: '-40', tone: 'bear' }],
+    [{ text: 'net ' }, { text: '+140', tone: 'bull' }, { text: '  ·  6 events' }],
+  ],
+  time: '10:28:33 to 10:31:02',
+};
+
+const rows = (host: HTMLElement) => [...host.querySelectorAll('.row')].map((r) => r.textContent);
+
+describe('MarkerInfoCard', () => {
+  it('is hidden with nothing written to it', () => {
+    expect(mount().hidden).toBe(true);
+  });
+
+  it('shows the label, the detail row and the time', () => {
+    const host = mount();
+    writeMarkerCard(host, LARGE_BUY, { x: 10, y: 20 });
+
+    expect(host.hidden).toBe(false);
+    expect(host.querySelector('.lbl')?.textContent).toBe('LARGE BUY');
+    expect(rows(host)).toEqual(['33 contracts @ 7751.75']);
+    expect(host.querySelector('.t')?.textContent).toBe('10:28:33');
+  });
+
+  it('carries the accent tone on the card, so the bar colours from CSS alone', () => {
+    const host = mount();
+    writeMarkerCard(host, { ...LARGE_BUY, accent: 'bear', label: 'LARGE SELL' }, { x: 0, y: 0 });
+    expect(host.dataset.tone).toBe('bear');
+  });
+
+  it('gives each span its own tone, so one row can carry three colours', () => {
+    const host = mount();
+    writeMarkerCard(host, CLUSTER, { x: 0, y: 0 });
+
+    expect(rows(host)).toEqual(['stack +180  pull -40', 'net +140  ·  6 events']);
+    const first = [...host.querySelectorAll('.row')][0].querySelectorAll('span');
+    expect([...first].map((s) => s.dataset.tone)).toEqual([undefined, 'bull', undefined, 'bear']);
+  });
+
+  it('writes the position it is handed, and does not place the card itself', () => {
+    const host = mount();
+    writeMarkerCard(host, LARGE_BUY, { x: 143, y: 88 });
+    expect(host.style.left).toBe('143px');
+    expect(host.style.top).toBe('88px');
+  });
+
+  it('adds the note line only when there is a note', () => {
+    const host = mount();
+    writeMarkerCard(host, LARGE_BUY, { x: 0, y: 0 });
+    expect(host.querySelector('.note')).toBeNull();
+
+    writeMarkerCard(host, { ...LARGE_BUY, note: 'INVALIDATED' }, { x: 0, y: 0 });
+    expect(host.querySelector('.note')?.textContent).toBe('INVALIDATED');
+  });
+
+  it('REPLACES the previous content rather than appending to it', () => {
+    // The failure this catches is a card that grows a row every hover. It reads
+    // correct on the first mark and is wrong from the second one on, which is
+    // exactly the case a single-write test never reaches.
+    const host = mount();
+    writeMarkerCard(host, CLUSTER, { x: 0, y: 0 });
+    writeMarkerCard(host, LARGE_BUY, { x: 0, y: 0 });
+
+    expect(rows(host)).toEqual(['33 contracts @ 7751.75']);
+    expect(host.querySelectorAll('.lbl')).toHaveLength(1);
+    expect(host.querySelectorAll('.t')).toHaveLength(1);
+  });
+
+  it('hides on a null write and keeps nothing hittable behind', () => {
+    const host = mount();
+    writeMarkerCard(host, LARGE_BUY, { x: 0, y: 0 });
+    writeMarkerCard(host, null, null);
+
+    expect(host.hidden).toBe(true);
+    expect(rows(host)).toEqual([]);
+  });
+});
+
+describe('MarkerInfoCard styling', () => {
+  // Asserted against the stylesheet TEXT because vitest loads no CSS, so
+  // `getComputedStyle` cannot see a rule from a file. Same instrument as
+  // `theme/uiScale.cssContract.test.ts`, and the same reason: the rule is
+  // load-bearing and invisible to every render test.
+  const css = readFileSync(join(process.cwd(), 'src/features/chart/chart.css'), 'utf8');
+
+  it('takes no pointer events, so the card can never eat a click meant for the canvas', () => {
+    const rule = /\.mkcard\s*\{([^}]*)\}/.exec(css);
+    expect(rule).not.toBeNull();
+    expect(rule?.[1]).toMatch(/pointer-events:\s*none/);
+  });
+
+  it('positions absolutely, inside the chart wrap rather than the page', () => {
+    const rule = /\.mkcard\s*\{([^}]*)\}/.exec(css);
+    expect(rule?.[1]).toMatch(/position:\s*absolute/);
+  });
+});
