@@ -4588,7 +4588,15 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 13:09Z, from `select now() at time zone 'UTC'`.
+LAST UPDATED: 2026-08-27 15:32Z, from `select now() at time zone 'UTC'`.
+
+🟢 **PUSH IS UP AGAIN and the backlog is GONE.** The rule-based hold recorded
+below was lifted mid-turn by the operator (*"note that github is back we can
+start pushing again"*), and everything this phase had accumulated went up as
+`c67e05fb..99a48329`, 17 commits across three sessions. `origin/main` had moved
+on its own during the hold, so the range was read rather than assumed. Both the
+hold and the lift are filed in `tasks/operator-rulings.md`.
+
 ⚠️ **This line first read `13:35Z, from select now(); and not from a tool`, and
 BOTH halves were wrong: I had not run the query, and 13:35 is the LOCAL tool
 stamp on a UTC+2 host, so it was two hours fast.** Corrected against the
@@ -4759,14 +4767,45 @@ the image that emits, never after. Adding one to tonight's window converts a
 code fix into a deploy-ordering problem. It is recorded as the next layer with
 its reasoning, not dropped. This is a coding call and therefore mine (D298).
 
-📋 **NEXT, in order, each red-first and path-scoped:** (1) serialize the
-allocate-and-save window and make the count strict, one seam, fail-closed so a
-read error stops the delivery; (2) resolve `event.instrument` to its product
-root before counting, and replace the test that codifies GCZ6/GCZ7 as separate
-products with a roll test; (3) one canonical date for a logical session
-occurrence, tested both sides of 22:00Z; (4) the four surviving mutants, of
-which the fourth (`"episode_type": self.side`) lands on the header I closed as
-P7-8 an hour ago and is caught by nothing today.
+📋 **THE REJECT LIST, and three of its four are now CLOSED IN CODE:**
+
+| # | item | state |
+|---|---|---|
+| 1 | serialize the allocate-and-save window and make the count strict, one seam, fail-closed so a read error stops the delivery | ✅ red `efd80dc3`, green `71925bce` |
+| 2 | resolve `event.instrument` to its product root before counting, and replace the test that codifies GCZ6/GCZ7 as separate products with a roll test | ✅ same pair, `71925bce` |
+| 3 | one canonical date for a logical session occurrence, tested both sides of 22:00Z | ✅ red `ab366201`, green `0277be14` |
+| 4 | the four surviving mutants Codex traced | ⬜ **next**, and the fourth of them (`"episode_type": self.side`) lands on the header closed as P7-8 and is caught by nothing today |
+
+⚖️ **Item 3's fix is `KillzoneScheduler.session_start`, and the shape is worth
+recording because the obvious fix is the wrong one.** SYDNEY runs 21:00 to
+24:00Z while the source tz is UTC+2, so the calendar date rolls at 22:00Z, one
+hour into the session and two hours before it ends. The emitter now dates both
+the prefix and the code from the session's START instant rather than from the
+emission moment, with the four opening hours in a map beside
+`get_current_session` so the two cannot drift.
+
+⚠️ **The probe found a SECOND consequence the report did not name, and it is the
+one that shaped the test.** The tail of one Sydney and the head of the next
+share a prefix 21 hours apart: `EP280826SYD` is issued both on the 27th after
+22:00Z and on the 28th before it. So the next session opened with its budget
+already partly spent by yesterday's, and a fix that merged the two occurrences
+instead of the two halves would have looked correct on the first assertion. The
+unit test's third arm exists to refuse that fix.
+
+🧪 **Three mutants, all killed, restored from HEAD rather than from memory since
+the fix is committed.** `session_start` returning the emission hour, which is
+the pre-fix behaviour, killed by both new tests; `SYDNEY` opening at 22:00Z,
+killed by both; the code dated at the emission moment while the prefix is dated
+at the start, killed by the store test alone, which is the arm that proves the
+two call sites had to move together.
+
+⚖️ **Scope held deliberately: `source_date_for` is UNTOUCHED, so the
+orchestrator's own signal codes do not move.** The legacy path splits SYDNEY the
+same way, and `signal_code.py`'s module docstring describes the sequence as
+race-free under the single signal-loop coroutine, which is a separate claim from
+the one finding 1 refuted for the bus. Changing it would move codes traders
+already read mid-session on a live product, which is not this task's surface.
+Recorded as a deferred evaluation rather than fixed here.
 
 ⛔ **A HOST-MEMORY STOP is now written into runbook step 2: do not start the
 build below 3,500 MB available.** Three readings between 10:17Z and 10:43Z run
