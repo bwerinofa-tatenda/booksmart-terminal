@@ -5120,6 +5120,37 @@ rather than quoting this block. What it establishes is that the tree was clean a
 06:25Z, which turns a green run at 21:00Z into a confirmation and a red one into
 a change made in between.
 
+⚠️ **AND IT PERISHED INSIDE THE HOUR, WHICH IS THE USEFUL PART. RE-MEASURED
+07:15Z: THE FRONTEND SUITE IS INTERMITTENTLY RED AND THE FAILING TEST IS NOT YET
+IDENTIFIED.** The peer committed `b139b260 feat(p3): turn the heatmap book
+texture on its side` during the window, seven files, +304/-196, which is the
+committed superset of the two uncommitted files the block above cleared. Three
+full runs at that commit:
+
+| run | result |
+|---|---|
+| 06:25Z, before `b139b260` | 1705 passed, exit 0 |
+| ~07:00Z, at `b139b260` | **1 failed, 1704 passed, exit 1** |
+| ~07:15Z, at `b139b260` | 1705 passed, exit 0 |
+
+`npx tsc -b` is **exit 0** at `b139b260`, and the heatmap directory alone passes
+14 files and 102 tests. So this is not a type break and not obviously the
+heatmap commit; a green either side of a red at one commit is a flake until
+something names the test.
+
+🔴 **The failure's identity was thrown away by my own capture, and that is the
+lesson rather than the flake.** The red run was piped through
+`Select-Object -Last 8`, which keeps the summary and discards every `FAIL` line
+above it. That filter is adequate for a green run and worthless for a red one,
+which is the only run whose detail matters. **Capture full output on any run that
+can go red**, then filter when reading.
+
+📌 **What this changes for the deploy turn.** `deploy.ps1` runs `npm run build`
+and never runs vitest, so a red frontend suite does not block the deploy either
+way. What it does mean is that **a single red vitest at 21:00Z is not by itself
+evidence of a regression**, and the window should not be spent bisecting one. Run
+it twice before treating a failure as real.
+
 ⛔ **DO NOT RECREATE A PRODUCT CONTAINER FOR ANY REASON BEFORE 21:00Z.** The
 qualifying session is live and counting; a recreate inside it costs a full day.
 
@@ -5144,6 +5175,26 @@ fifteen hours before the window rather than inside it.
   regression, and read a pass as saying nothing about the arm either way.
 - 🔑 **`ruff check --no-cache src scripts tests` is already clean at 06:29Z**,
   exit 0, run uncached because the cached form reports a false clean off mtimes.
+
+✅ **THAT RUN CAME BACK CLEAN: 7041 passed, 27 skipped, exit 0 in 698s**, same
+counts as the 05:00Z run, so the peer's commits added and removed no tests. The
+bracket straddled again, `1eb0469f` to `b139b260`, and two commits landed inside
+it. One of them, `a68c0082 refactor(history): collapse dispatcher comments onto
+records`, is a **`src/` change of +102/-199 that the run therefore did not
+cover**, so it was closed separately: `pytest -k "history or websocket"` returns
+**384 passed, 10 skipped, exit 0**, and `ruff --no-cache` is still exit 0 across
+the whole tree afterwards. 🔑 **A sha bracket only tells you a run was straddled;
+closing the gap is a second command, and skipping it leaves the newest `src/`
+commit untested while the report says green.**
+
+⏳ **RUNNING, dispatched 07:20Z: four consecutive frontend suite runs, to name
+the intermittent failure recorded below.** Report
+`scratchpad/frontend_flakehunt.txt` (gitignored), reading `bd469750`, scope
+`npx vitest run` repeated with **full output kept** and an early break on the
+first red. The one command that shows whether it left anything behind:
+`Select-String -Path scratchpad/frontend_flakehunt.txt -Pattern 'exit=|FAIL|hunt complete'`.
+Four greens means it did not reproduce, which is a result and not a failure to
+report.
 
 ✅ **PRECONDITION 4 IS ON TRACK AND THIS IS ITS FIRST AFFIRMATIVE MEASUREMENT,
 taken 2026-08-27 06:13Z with 8.2 of the session's 23 hours elapsed.** Every
