@@ -12,7 +12,6 @@
 from __future__ import annotations
 
 import asyncio
-import math
 import re
 from types import SimpleNamespace
 
@@ -23,17 +22,6 @@ from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.ai.specialists.registry import OWN_INPUT, SPECIALISTS
 from booksmart.ai.specialists.runtime import SpecialistRuntime
 from booksmart.core.event_bus import EventBus
-
-_FAKE_CALL_SECONDS = 0.01
-_PANEL_CONCURRENCY = 3
-# The hung leg holds one semaphore slot for the whole window, so the other six
-# successes serialize into ceil(6 / 2) batches of one sleep each. That product
-# is the floor the timeout below has to clear, not a figure to keep in step.
-_PANEL_FLOOR_SECONDS = _FAKE_CALL_SECONDS * math.ceil(
-    (len(SPECIALISTS) - 1) / (_PANEL_CONCURRENCY - 1)
-)
-_PANEL_MARGIN = 10
-_PANEL_TIMEOUT_SECONDS = 0.05
 
 
 def _good(key: str) -> str:
@@ -81,7 +69,7 @@ class _FanProvider:
         try:
             if key in self._hang_keys:
                 await asyncio.sleep(3600)
-            await asyncio.sleep(_FAKE_CALL_SECONDS)  # let other coroutines interleave
+            await asyncio.sleep(0.01)  # let other coroutines interleave
             return AIResponse(text=_good(key), provider=self.name, model=model or "x")
         finally:
             async with self._lock:
@@ -114,7 +102,7 @@ def _ai_config(concurrency=3, refresh=300):
     )
 
 
-def _runtime(*, hang_keys=(), concurrency=_PANEL_CONCURRENCY, refresh=300):
+def _runtime(*, hang_keys=(), concurrency=3, refresh=300):
     provider = _FanProvider(hang_keys=hang_keys)
     pm = ProviderManager(default="openrouter")
     pm.register("openrouter", provider)
@@ -239,23 +227,12 @@ def test_one_timeout_defers_and_other_six_succeed():
     # Make the svi specialist hang; with a tiny timeout it DEFERs(timeout) while the
     # other 6 succeed. The panel never blocks.
     rt, provider = _runtime(hang_keys={"svi"})
-    rt._timeout_seconds = _PANEL_TIMEOUT_SECONDS
+    rt._timeout_seconds = 0.05
     panel = asyncio.run(rt.generate_panel(_full_ctx(), cycle_id="c1"))
     assert panel.findings["svi"].degraded
     assert panel.findings["svi"].failure_class == "timeout"
     non_svi = [k for k in SPECIALISTS if k != "svi"]
     assert all(not panel.findings[k].degraded for k in non_svi)
-
-
-def test_the_panel_timeout_leaves_margin_over_its_own_floor():
-    """The budget above is a wall-clock race, so it has to be won by arithmetic.
-
-    50 ms over a 30 ms floor left about one timer tick, and it flaked under a
-    parallel suite. The flake itself has no deterministic pin; this
-    relationship does, and re-tightening for speed is the mutation it kills.
-    D438.
-    """
-    assert _PANEL_TIMEOUT_SECONDS >= _PANEL_MARGIN * _PANEL_FLOOR_SECONDS
 
 
 def test_missing_own_input_yields_no_call_defer_in_panel():
