@@ -9,8 +9,10 @@ import pytest
 from booksmart.briefs import repository as briefs_repo
 from booksmart.briefs.repository import MarketBriefModel
 from booksmart.core.booksmart_data import get_bd_session
+from booksmart.killzones.scheduler import _SESSION_START_HOUR_UTC
 from booksmart.signals import repository as signals_repo
 from booksmart.signals.repository import SignalModel
+from booksmart.signals.signal_code import session_abbrev
 from booksmart.websocket import serializers
 
 
@@ -84,6 +86,22 @@ async def test_list_signal_sessions_groups_by_code_prefix(_init_bd):
     ny = next(s for s in sessions if s["session"] == "200626NY")
     assert ny["count"] == 2
     assert "200626LON" in keys
+
+
+async def test_list_signal_sessions_groups_every_abbreviation_the_codes_can_carry(_init_bd):
+    """Pins the grouping regex to `session_abbrev`, its only producer.
+
+    SYDNEY was absent from the regex while `session_abbrev` emits SYD, so a
+    signal built in the 21:00-00:00 UTC killzone was dropped from the Signal
+    Lab selector with no error. Deriving the set here rather than listing it
+    means a sixth session added to the scheduler fails this test.
+    """
+    labels = [*_SESSION_START_HOUR_UTC, "OFF_HOURS"]
+    for offset, label in enumerate(labels):
+        code = f"200626{session_abbrev(label)}1"
+        await _insert_signal(code, {"id": code, "status": "ACTIVE"}, _BASE + timedelta(minutes=offset))
+    keys = {s["session"] for s in await signals_repo.list_signal_sessions()}
+    assert keys == {f"200626{session_abbrev(label)}" for label in labels}
 
 
 async def test_list_signals_filters_by_session_prefix_newest_first(_init_bd):
