@@ -4666,13 +4666,56 @@ authorised.
 ✅ **THE CODEX REJECT IS FULLY CLOSED IN CODE, all four items, at `d32c60e2`.**
 Every fix carries its red and its green sha in the table below, and item 4's six
 new arms were each proved load-bearing by applying the mutant they were written
-against. **NEXT is the 21:00Z window**, which is 5h17m out from this stamp:
-runbook steps 8 to 11, meaning P7.4b's `episodes:\n  emission_enabled: true`
-appended to `config/templates/gc-default.yaml` ALONE with
+against.
+
+⛔ **THIS BLOCK SAID "NEXT is the 21:00Z window ... runbook steps 8 to 11" AND
+THAT WAS WRONG IN THE ONE DIRECTION THAT BREAKS PRODUCTION. Corrected 2026-08-27
+16:5xZ. The window is the WHOLE runbook, steps 1 to 11, and step 6 is the
+DEPLOY.** Compressing it to "steps 8 to 11" dropped the deploy while keeping the
+template edit and the restart, which is precisely the 2026-08-14 incident shape:
+an edit landing on a live bind mount ahead of the image that reads it.
+
+🔑 **MEASURED, from inside the running container, not reasoned about:**
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "..."
+# DEPLOYED EpisodesTemplate fields: ['conviction_threshold', 'decay_half_life_s',
+#   'epsilon', 'freshness_window_s', 'invalidated_fraction', 'weight_break_accept',
+#   'weight_flow_absorption', 'weight_level_resolution', 'weight_loading_aggressive',
+#   'weight_loading_passive', 'weight_stop_run_reclaim']
+# emission_enabled present: False
+# PARSE REJECTED -> TemplateError: unknown key(s) ['emission_enabled'] in template
+#   section 'episodes'
+```
+
+So appending the block tonight and restarting GC **fails template loading and the
+GC product does not start**. Note `log_enabled` is missing from that field list
+too, so `324af324` is equally undeployed. The image is
+`2026-08-26T06:24:58Z`; the two commits that add the fields are
+`4334992e` (02:33Z) and `324af324` (05:37Z) on **2026-08-27**, so the image
+predates the schema by a day. A rebuild would ship **75** commits against the
+Dockerfile-derived path set.
+
+**Order for tonight, and the deploy is not optional:** runbook steps 1 to 5
+(host-memory stop, autoheal cooldown, blast radius and migration check, frontend
+pre-clear, the gating suite at about 20:30Z), then **step 6 `.\scripts\deploy.ps1`**,
+then step 7's artifact check, and **only then** P7.4b's
+`episodes:\n  emission_enabled: true` appended to
+`config/templates/gc-default.yaml` ALONE with
 `test_no_shipped_template_carries_an_episodes_block` deleted in the same commit,
-then P7.5's **restart** of the GC container, never a recreate. The threshold
-stays at the shipped **0.60**, unchanged, per the operator's *"arm it, lets
-finish off this sprint"*.
+then P7.5's **restart** of the GC container, never a recreate. ⛔ **Re-run the
+parser control above against the NEW image before the edit.** The pinned host
+parser accepting the candidate is not that gate, and the control costs one
+command. The threshold stays at the shipped **0.60**, unchanged, per the
+operator's *"arm it, lets finish off this sprint"*.
+
+⚠️ **How the wrong sentence survived is the part worth carrying.** The runbook
+at step 6 was correct the whole time and never changed; what drifted was the
+STATUS summary written on top of it, and a summary is what a resume reads first.
+Codex leg B raised this as its finding 2 and could not settle it, because its
+sandbox denied Docker; it flagged the operation I had DESCRIBED rather than the
+runbook, which is exactly the artifact a cold reader would follow. The council
+found it in the record, and the container settled it.
 
 ✅ **The record is closed too, at `9d0c912f`.** **D450** is the header call, which
 takes the pattern name and deliberately does NOT restore the `LOW` tier, since
