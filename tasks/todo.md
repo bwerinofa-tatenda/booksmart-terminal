@@ -183,23 +183,48 @@ only at a moment the other session is green.
 - **`1b1d2051` is not mine alone and the operator needs to know.** It carries 9
   files of session 72's staged D456 work, swept because that one commit of mine
   carried no pathspec while 72 sat in a nine-minute pytest. My own red-before-green
-  survives intact. **72's does not: its test and its fix are now one commit, so
-  D456 has no red state anywhere in history**, and mutation cannot recover the
-  distinction. All three sessions agree not to rewrite the history, since the shas
-  are cited across plan files and lessons entries and the content is correct. 72 is
-  recording the true scope in D456's own row. Recorded here because a missing red
-  state is a gap in the operator's record rather than a note between sessions.
-  Rule adopted: `git commit --only -- <paths>`, always
-  (`tasks/lessons.md`, 2026-08-28).
+  survives intact. All three sessions agree not to rewrite the history, since the
+  shas are cited across plan files and lessons entries and the content is correct.
+  72 records the true scope in D456's own row. Rule adopted:
+  `git commit --only -- <paths>`, always (`tasks/lessons.md`, 2026-08-28).
+  ⚠️ **CORRECTED by 72, 2026-08-28.** This bullet said "72's does not: its test and
+  its fix are now one commit, so D456 has no red state anywhere in history". That
+  is measurably false and it is the second session to reach it independently, so
+  it is worth the correction rather than a quiet delete. D456's red commit is
+  `975c346a`, "test(chart): pin the absorption anchor to the tape". It is five
+  files - `ws_contract.json`, `hydrate.test.ts`, `useOverlayData.hydrate.test.tsx`,
+  `tests/test_serializers.py`, and a probe field - and
+  `git show 975c346a -- src/booksmart/websocket/serializers.py
+  src/booksmart/websocket/history_api.py` returns EMPTY, so it touches neither
+  production file. Five arms were genuinely red in it, the history normalizer's
+  key-presence arm included, because the contract JSON that drives that arm shipped
+  in the red commit too. What `1b1d2051` swept was the FIX, not the tests.
+  ⚖️ **One narrower loss is real and stays on this list.** The M7 killer,
+  `test_absorption_normalizer_carries_the_episode_close`, was written mid-mutation-pass
+  to kill a surviving mutant, so it was shown red against that MUTANT rather than
+  against the pre-fix code, and it landed in the same commit as the line it pins.
+  That one arm cannot be shown to have ever failed by reading the repository. It is
+  the general shape of any mutation-driven guard rather than damage the sweep did.
+  🔑 **The inference that produced the wrong version is the thing to carry**: both
+  sessions reasoned from the sweep to the conclusion without running
+  `git show --stat` on the red sha, and a sweep tells you nothing about what a
+  DIFFERENT commit contains.
 - Two sessions share this tree. Commit path-scoped only; `docs/work-inventory.md`
   currently carries the other session's uncommitted D454.
-- ⚠️ **MH3b is BLOCKED on session 72, and it is a file collision rather than a
-  dependency.** MH3b's two edit sites are `useOverlayData.ts:476` and
-  `hydrate.ts:279`, and both files are currently modified in the tree by 72's
-  D456 absorption-anchor work, along with `overlays/data.ts` and
-  `types/events.ts`. Editing either now means editing on top of a red
-  half-finished change I cannot see the intent of. Do MH2 first, which is a new
-  file and collides with nothing, and take MH3b once 72 reports green.
+- ✅ **MH3b is UNBLOCKED as of 2026-08-28, cleared by 72.** It was blocked as a file
+  collision, not a dependency: MH3b's two edit sites are `useOverlayData.ts:476` and
+  `hydrate.ts:279`, and both files were modified in the tree by 72's D456
+  absorption-anchor work, along with `overlays/data.ts` and `types/events.ts`. That
+  work is now committed and green - the four frontend files are in `1b1d2051`, the
+  tree is clean of them, and `origin/main` is `c85d158a`. Gates against the committed
+  tree: pytest 7,077 passed and 27 skipped, ruff `--no-cache` clean, `npm run
+  typecheck` clean, `npx vitest run` 162 files. So MH3b now edits committed code
+  whose intent is readable, and nothing of 72's is outstanding in either file.
+  ⚠️ **One thing to know before editing `hydrate.ts`**: `applyEventPins` branches on
+  `key === 'absorption'` to pick the anchor, deliberately, so that putting
+  `last_trade_time` on the sweep wire later cannot move the diamond as a side
+  effect. Branch on the DOMAIN if you add another case there, never on which field
+  a row happens to carry (D456).
 - ⚠️ **A deploy captures the WORKING TREE, not HEAD, so a live mutant can ship.**
   Agreed with `bias-ledger-accumulator` 2026-08-27: it sends `DEPLOY FREEZE ON`,
   this session restores and replies `TREE CLEAN`, and it sends

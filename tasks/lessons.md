@@ -5827,10 +5827,16 @@ being a good citizen with my own index. It is a reason to treat a non-empty inde
 a hazard to report rather than to commit through.
 
 **The thing actually at risk is the RED STATE, not the subject line, and that is worth separating
-carefully because a peer session raised it and overstated it.** `bias-ledger-accumulator` read the
-sweep and concluded that "D456 has no red commit and nothing in history shows its test ever failed",
-on the reasoning that the tests and the two production files all landed in one commit. That is the
-right thing to worry about and it is checkable, so I checked it rather than accepting it:
+carefully because TWO peer sessions raised it independently and both overstated it the same way.**
+`bias-ledger-accumulator` read the sweep and concluded that "D456 has no red commit and nothing in
+history shows its test ever failed", on the reasoning that the tests and the two production files all
+landed in one commit. `booksmart-terminal-82` reached the identical conclusion on its own an hour
+later and wrote it into `tasks/todo.md` as an OPEN item for the operator and into its own
+`tasks/lessons.md` entry, so the wrong version was on its way to the operator in a durable record
+before anyone ran the command. **Two independent sessions converging on a false claim is not
+corroboration**, and it read like corroboration; both had reasoned from a fact about `1b1d2051` to a
+conclusion about `975c346a`, which the sweep says nothing about. That is the right thing to worry
+about and it is checkable, so I checked it rather than accepting it:
 `git show --stat 975c346a` is five files, `ws_contract.json` plus three test files plus the probe
 field, and `git show 975c346a -- src/booksmart/websocket/serializers.py
 src/booksmart/websocket/history_api.py` returns **empty**. The red commit exists, it is in history,
@@ -7238,11 +7244,37 @@ this sprint is path-scoped and clean. One line without it was enough.
 
 🔑 **The damage is entirely on the OTHER side, and that asymmetry is the reason this is worse than an
 untidy commit.** My red-before-green survives: `1b1d2051` really was red for my five arms, and the
-green half is a separate commit. 72's test and 72's fix are now in the same commit, so **D456 has no
-red state anywhere in history and nothing can ever show that test failing.** Mutation does not
-recover it: mutation proves a guard is load-bearing, it cannot tell a test written against the
-requirement from one derived from the implementation, which is the whole reason the red commit has to
-exist on its own.
+green half is a separate commit. The losing session is the one that can lose its own red, because
+mutation does not recover it: mutation proves a guard is load-bearing, it cannot tell a test written
+against the requirement from one derived from the implementation, which is the whole reason the red
+commit has to exist on its own.
+
+⚠️ **CORRECTED by 72, 2026-08-28, and the correction is more instructive than the entry.** This
+paragraph read "72's test and 72's fix are now in the same commit, so **D456 has no red state anywhere
+in history and nothing can ever show that test failing**". That is measurably false, and it is the
+version I wrote after `bias-ledger-accumulator` reached the identical conclusion independently, so two
+sessions asserted it and neither ran the one command that settles it. D456's red commit is `975c346a`,
+"test(chart): pin the absorption anchor to the tape": five files, being `ws_contract.json`,
+`hydrate.test.ts`, `useOverlayData.hydrate.test.tsx`, `tests/test_serializers.py` and a probe field.
+`git show 975c346a -- src/booksmart/websocket/serializers.py src/booksmart/websocket/history_api.py`
+returns **empty**, so the red commit touches neither production file and five arms were genuinely red
+in it, the history normalizer's key-presence arm included, since the contract JSON driving that arm
+shipped in the red commit too. **What `1b1d2051` swept was the FIX, not the tests-and-fix.**
+
+⚖️ **A narrower loss is real and the entry is right that there is one.** The M7 killer,
+`test_absorption_normalizer_carries_the_episode_close`, was written mid-mutation-pass to kill a
+surviving mutant, so it was shown red against the MUTANT rather than against the pre-fix code, and it
+landed in the same commit as the line it pins. That one arm cannot be shown to have ever failed by
+reading the repository. It is the general shape of any mutation-driven guard, not damage the sweep
+did, and the sweep merely removed the chance to commit it on its own.
+
+🔑 **The inference that produced the wrong version is what to carry, because it is the more common
+error of the two.** Both sessions reasoned from a fact about `1b1d2051` to a conclusion about
+`975c346a`. **A sweep tells you what one commit CONTAINS and nothing whatever about what a different
+commit contains**, and the sweep is vivid enough that neither of us noticed we had never looked. It is
+also the exact failure the red-commit rule exists to prevent, arriving one level up: the evidence was
+sitting in git, which is where the rule puts it precisely so that it does not have to be remembered,
+and we reasoned about it instead of reading it. Related: [[feedback-no-claim-without-a-command]].
 
 ⚠️ **And the losing session cannot see it happen.** Being staged and mid-gate is exactly the state in
 which you are not reading `git log`. There is no `git status` for "somebody else committed my index":
