@@ -336,6 +336,17 @@ anything.
     `booksmart_data` (24).** The signal and options tables a diagnosis usually wants are in
     `booksmart_data`, so qualify them: `booksmart_data.signals`, `booksmart_data.signal_attempts`,
     `booksmart_data.uoa_alerts`. Do not trust an unqualified name to resolve to the one you mean.
+    ⚠️ **That sentence is correct about those three tables and reads as a general rule, which it is
+    NOT. Two of the tables a diagnosis most often wants are in `public`, measured 2026-08-27 and
+    confirmed 2026-08-28 by two sessions independently: `public.absorption_events` and
+    `public.pattern_episodes`.** Both cost real time the same week. `booksmart_data.absorption_events`
+    is what an agent writes after reading the sentence above, and it fails with `relation ... does not
+    exist`, which is indistinguishable from a permission block or a wrong database until you look. The
+    discriminator is one query and it beats guessing at a prefix:
+    `select table_schema, table_name from information_schema.tables where table_name = '<name>';`
+    🔑 **The pattern behind which schema owns what is not derivable from the table's subject**, so do
+    not try to extend the rule: signals, attempts and UOA alerts are in `booksmart_data` while the
+    detector-output tables that feed the chart are in `public`. Ask the catalog every time.
   - **`schtasks /Query` is NOT blocked**, but **run it from PowerShell, not the Bash tool** - Git
     Bash rewrites `/TN` into a path (`Invalid argument/option - 'C:/Program Files/Git/Query'`),
     which also looks like a refusal and is not one. `/Create` remains untested and is presumed blocked.

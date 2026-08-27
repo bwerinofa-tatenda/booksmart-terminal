@@ -2,11 +2,12 @@
 
 ## STATUS
 
-- **STATUS:** all four items are FIXED and verified. Items 3 and 4 are pushed. Items 1 and 2 are
-  committed and NOT yet pushed, and neither has reached production: both need the rebuild plus
-  `scripts/deploy.ps1`, which `bias-ledger-accumulator` is carrying.
-- **LAST UPDATED:** 2026-08-28 00:15 local, after item 1's green landed and the index sweep was
-  recorded.
+- **STATUS:** all four items are FIXED, verified, pushed and **LIVE IN PRODUCTION**. Items 1 and 2
+  reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
+  after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
+  required.
+- **LAST UPDATED:** 2026-08-28 00:45 local, after verifying both items live from inside the
+  containers.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -34,14 +35,26 @@
     clean, `comment_budget.py` exit 0, `vale_changed.py` no changed Markdown, `npm run typecheck`
     clean, `npx vitest run` 162 files passed. Mutation 7 applied, 6 killed first pass, M7 survived
     on a real coverage gap and is now killed by a value arm on the absorption normalizer.
-- **NEXT:** push `9344fa51`, `8d5330e3`, `706dea7c`, `975c346a` and the lessons and inventory
-  commit carrying this line, using the pinned-sha form
-  (`git push origin <sha>:main`, never `HEAD:main`). Then confirm with
-  `bias-ledger-accumulator` that its rebuild and `scripts/deploy.ps1` carry BOTH item 1 and item 2,
-  since item 1 splits across the image and `frontend/dist` and item 2 needs the image for the
-  locked-parameter guard. ⚠️ **Do NOT edit `config/templates/es-draft.yaml` on its own**: the mount
-  is live, the running process is already cached, and the guard at `construction.py:207` raises at
-  the next restart if the template moves without it.
+- **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
+  than from the tree, because the tree cannot tell you which side of a rebuild you are on:
+  - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
+    list: **1**, and it is `3f89faba`, a `config/` change on the live bind mount. So the image is
+    current for both items.
+  - `/app/src/booksmart/websocket/serializers.py` contains `last_trade_time`: **True**.
+  - `/app/src/booksmart/websocket/history_api.py` matches `_iso(row.last_trade_time)`: **True**,
+    which pins the M7 direction in the deployed code and not merely in the repo.
+  - `/app/config/templates/es-draft.yaml` `block_min_size`: **300**. Item 2 is live.
+  - `frontend/dist` written `2026-08-27T22:24:33Z` with `dist.rollback` rotated to the 08-26 build,
+    so `deploy.ps1` ran its `dist.next` swap rather than a bare `npm run build`.
+  - `last_trade_time` appears in exactly one bundle, `index-9Le78JdN.js`, and
+    `grep -rl` inside `booksmart-caddy-1` finds that same filename at
+    `/srv/booksmart-ui/assets/index-9Le78JdN.js`. **Matching hash, so the bundle on the TLS edge is
+    the one built from this tree**, which a dist mtime alone would not establish.
+- **NEXT:** nothing on items 1 to 4; they are closed. Item 5, the heatmap mount and then the
+  labels-column removal, is on a one-shot timer for 04:30 local. ⚠️ **Do NOT edit
+  `config/templates/es-draft.yaml` on its own** if item 2 is ever revisited: the mount is live, the
+  running process is already cached, and the guard at `construction.py:207` raises at the next
+  restart if the template moves without it.
 - **DECIDED:**
   - Items 2, 3, and 4 all go ahead. The operator went with the recommendations I made on each, in
     the message *"lets run it"*, with a deadline of 23:00 local which is also the next deployment.
