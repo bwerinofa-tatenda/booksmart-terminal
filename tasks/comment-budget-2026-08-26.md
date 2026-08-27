@@ -6,7 +6,8 @@ committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `ai/specialists/fusion.py`, `config.py`, `websocket/server.py`,
 `tests/ai/test_fusion_flow_collapse.py`, `heatmap/sampler.py`,
 `websocket/history_api.py`, `feeds/nats_feed.py`, `signals/repository.py`,
-`signals/emission.py`, `signals/construction.py` and `ai/mech_directive.py`
+`signals/emission.py`, `signals/construction.py`, `ai/mech_directive.py`,
+`options/engine.py` and the six-file `scripts/` probe cluster
 are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
@@ -579,12 +580,69 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   lines across 6 files.** Token identity 4,414 tokens with 1 differing STRING at
   the module docstring position, 401 non-docstring string constants identical,
   and the citation multiset only GAINS (D258, D326 twice, D332).
+- `0e6ec981` `options/engine.py`, 27 regions and 77 lines over to zero, 1,495
+  lines to 1,416. **The third shape in this wave and the one needing the least
+  moving:** 20 of the 27 were four-line blocks one line over, each already
+  carrying a real non-derivable why, so the work was tightening rather than
+  routing. Three docstrings rewritten (zero-gamma flip 24 to 13, `_compute_buckets`
+  23 to 15, `hydrate_latest` 25 to 15). ⚠️ **A record can explicitly ask a
+  DOCSTRING to carry something, and that outranks rule 4's routing.**
+  `tasks/todo.md:4266-4268` says the 80.7 MiB memory trade "is recorded in the
+  method's own docstring so the next person to widen the grid sees that the
+  arrays scale with the product of both dimensions", so the warning stayed and
+  only the measurements were pointed at #68 step 2 (D232, D233). Two citations
+  were checked and came back NEGATIVE: D226 and D237 do not carry the
+  `_latest_snapshot`/`gex_ladder` argument, so it stayed inline. 📊 Gates: ruff
+  `--no-cache` clean, `comment_budget` 0 regions, token identity with the three
+  docstring STRINGs allowed and the non-docstring multiset identical,
+  `vale_changed` clean, citation multiset checked, and the one drop
+  (`6fc42e9` 1 to 0) was NOT accepted: it resolves through D86 and
+  `tasks/todo.md:4211`, so the comment now names `D86, 6fc42e9`
+- `a9fc68d8` this log, through `ac69a903`
+- **this commit** the six-file `scripts/` probe cluster: 405 lines over across
+  nine regions to zero, 1,437 lines to 1,111. Eight module or method docstrings
+  and one comment block, in `extract_break_accept_fixture.py`,
+  `extract_flow_absorption_fixture.py`, `extract_level_resolution_fixture.py`,
+  `report_dark_branches.py`, `replay_absorption_offline.py` and
+  `probe_book_reseed.py`. 🔑 **The whole cluster is one shape: a probe script
+  whose module docstring is the probe's write-up.** Four of the six already had
+  a full record (`docs/p3-fixture-probe-value-flow.md`,
+  `docs/p3-fixture-probe-loading.md`, `tasks/absorption-replay-harness.md`,
+  `tasks/book-persistence-plan.md`) and were pure pointer swaps. Two were not,
+  and both are rule 4's second clause:
+  - **`extract_flow_absorption_fixture.py`'s `reference` field had no record,
+    and the record it belongs in was WRONG about it.**
+    `docs/p3-fixture-probe-value-flow.md` §5 said `public.trades` "was not
+    queried at all, by either extraction script"; that script does query it, for
+    the last stored print at or before the event, added after the document was
+    written. New §3.7 records the buckets-are-a-selection-heuristic argument, the
+    reference lookup and its 2026-08-25 measurement, and §5's bullet is corrected
+    rather than left standing.
+  - **`report_dark_branches.py`'s next-target table was cited FROM the record,
+    not to it.** `docs/work-inventory.md`'s `D - dark branches` row ended "Named
+    next targets are in that script's docstring", and
+    `tasks/dark-branch-close-2026-08-20.md` cited the docstring for the
+    assertions-come-from-the-spec argument. Both moved into the row and both
+    inbound citations were re-pointed, so nothing dangles. ⚠️ **A record that
+    delegates to a comment is the inverted form of this whole wave and is worth
+    looking for**: it reads as a resolved citation and is the one case where
+    collapsing the comment silently deletes the record's own content.
+  📊 Gates: ruff `--no-cache` clean, `comment_budget` 0 regions across all six,
+  token identity 5,436 tokens with the eight docstring STRINGs allowed and every
+  file's non-docstring string multiset identical, `vale_changed` 0 on changed
+  lines, 527 passed on `tests/scripts tests/episodes`. Citation multiset showed
+  two drops and BOTH are regex false positives: `d5` 9 to 0 is the `fwd5`
+  substring in `fwd5_directional`, and `#2` 5 to 4 is the prose "image #2".
 
-**NEXT** `options/engine.py`: **77 lines over across 27 regions**. Re-derive the
-list before starting, since the other session is committing to the same tree.
-⚠️ `episodes/runner.py` 116/21 and
-`tests/episodes/test_episode_runner.py` 91/17 stay LATE: that is the other
+**NEXT** `src/booksmart/ai/context_engine.py`: **77 lines over across 10
+regions**. Re-derive the list before starting, since the other session is
+committing to the same tree. ⚠️ `episodes/runner.py` 114/20 and
+`tests/episodes/test_episode_runner.py` 93/17 stay LATE: that is the other
 session's ground.
+
+**Retired NEXT, kept for the delegating-record hazard.** It read:
+`options/engine.py`, 77 over across 27 regions. See its DONE entry for the two
+negative citation checks, which are the reusable half.
 
 **Retired NEXT, kept for the rule-4 hazard note, which held.** It read:
 `signals/repository.py`, 100 over across 18 regions, whose only citation was

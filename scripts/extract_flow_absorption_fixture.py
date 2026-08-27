@@ -1,71 +1,17 @@
 """Extract the FLOW_ABSORPTION replay fixture from stored production tape.
 
-Companion to ``extract_stop_run_fixture.py`` (same shape, same invocation
-pattern), for the second P3 episode detector. ``booksmart_data.
-flow_absorption_events`` already carries one-sided flow that price did not
-reward AT DETECTION TIME (``directional_return_points`` is a TRAILING measure
-over the event's own ``window_seconds``, computed by ``FlowAbsorptionDetector``
-before the row is even written — every row satisfies
-``directional_return_points < returns_floor_points`` by construction, so that
-column cannot be reused to judge what happens next). What this fixture adds
-is the FORWARD side: what price actually did over the five minutes AFTER the
-event, read off ``minute_bars``, which is what a replay judges an episode on.
+Companion to ``extract_stop_run_fixture.py``, same shape and invocation. Six
+episodes drawn from 302 ``booksmart_data.flow_absorption_events`` rows, both
+detection methods in each of the three forward-outcome buckets. The fixture
+adds the FORWARD side, what price did over the five minutes AFTER the event,
+off ``minute_bars``; the row's own ``directional_return_points`` is trailing
+and every row satisfies it by construction.
 
-302 rows total (2026-07-08 to 2026-08-25), two independent detection methods
-(FLOW_DELTA off delta-window thresholds, LARGE_TRADE_FT off large-trade
-follow-through), four instruments (GCQ6, GCZ6, ESU6, NQU6). Every row's
-``side`` is the ONE-SIDED FLOW's own direction (the aggressor: BUY = net
-buying pressure price failed to reward with an up move, and the mirror for
-SELL) — there is no separate "aggressor_side" column, unlike the sweep model
-in the stop-run fixture.
-
-Forward classification method: for each of the 302 events, take
-``close`` at ``date_trunc('minute', ts)``, at +1 minute and at +5 minutes from
-``public.minute_bars`` (zero rows were missing any of the three bars across
-all 302 events — ``minute_bars`` has no gap around this table's dates), then
-``fwd5_directional = (close_at_+5 - close_at_event) * (+1 if side='BUY' else
--1)``, using each event's OWN ``returns_floor_points`` as the bucket edge:
-
-    F1 (against the aggressor)  fwd5_directional <= -returns_floor_points
-    F2 (with the aggressor)     fwd5_directional >= +returns_floor_points
-    F3 (neither)                otherwise
-
-Population: F1 40 (35 FLOW_DELTA, 5 LARGE_TRADE_FT), F2 23 (21, 2),
-F3 239 (218, 21). Six episodes, both detection methods in every bucket:
-
-    id 326  2026-08-21T12:32:49  GCZ6  FLOW_DELTA     BUY   F1  fwd5 -9.2  (floor 5)
-    id 72   2026-08-03T13:53:57  NQU6  LARGE_TRADE_FT SELL  F1  fwd5 -82.25 (floor 30)
-    id 170  2026-08-11T05:26:12  GCZ6  FLOW_DELTA     SELL  F2  fwd5 +15.1 (floor 5)
-    id 177  2026-08-12T12:35:03  GCZ6  LARGE_TRADE_FT BUY   F2  fwd5 +13.1 (floor 5)
-    id 196  2026-08-13T12:35:23  GCZ6  FLOW_DELTA     BUY   F3  fwd5 -4.6 (floor 5, short of it)
-    id 77   2026-08-04T08:08:46  GCZ6  LARGE_TRADE_FT BUY   F3  fwd5 -0.9 (floor 5, near flat)
-
-The buckets above are a SELECTION heuristic and are NOT the replay's expected
-verdicts. They read the reference off ``close`` at ``date_trunc('minute', ts)``,
-which is the close of the bar CONTAINING the event and therefore lands up to a
-minute after it. That is fine for choosing six episodes that span the outcome
-space; it is not available to a detector, which fixes its reference at the
-moment the event arrives. Derive the expectations from the design, per episode,
-and expect them to disagree with these buckets.
-
-Which is why each episode also carries a ``reference``: the last stored print at
-or before the event, which is what the runner holds in ``_close_price`` when the
-event reaches it. ``public.trades`` has permanent RTH holes (AGENTS.md), so this
-is a lookup that can come back empty and ``main`` refuses the capture when it
-does. Measured 2026-08-25: all six resolve, five of them to a print inside 50 ms
-of the event and the sixth (id 77) at 5.2 s, all six ``source='live'``.
-
-The reference matters more than its size suggests. Against the previous bar's
-close, the stand-in a bar-only fixture would otherwise have to use, the true
-print differs by 5.7 points on id 326 and by 31.25 on id 72 — and id 72's own
-``returns_floor_points`` is 30, so the stand-in alone would have moved it a full
-bucket.
-
-Bars still come from ``minute_bars`` only.
-
-Usage (host, against the running stack):
-
-    python scripts/extract_flow_absorption_fixture.py > tests/fixtures/flow_absorption_tape.json
+Each episode also carries a ``reference``, the last stored print at or before
+the event, which is what the runner holds when the event reaches it. That is a
+``public.trades`` read and ``main`` refuses the capture on an empty lookup. The
+buckets are a SELECTION heuristic, NOT the expected verdicts. Method,
+populations and episodes: docs/p3-fixture-probe-value-flow.md sections 3.1-3.7.
 """
 
 from __future__ import annotations

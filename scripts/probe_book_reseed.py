@@ -1,59 +1,17 @@
 """C2, the deciding measurement: does a genuine unsubscribe/resubscribe re-image?
 
-Part C's entire premise is that dropping a market-data subscription and asking
-for it again returns a fresh SNAPSHOT_IMAGE. That premise has never actually
-been tested. The 2026-08-12 attempt came back with no image at all, and study
-section 62.2 supplies the confound: every unsubscribe in it was rejected by
-Rithmic for a missing update_bits, so the subscription never dropped and the
-following subscribe was a duplicate on a stream Rithmic still held live, which
-is owed no image. cef154e fixed the unsubscribe, so the measurement is
-available for the first time.
+Part C assumes that dropping a subscription and asking again returns a fresh
+SNAPSHOT_IMAGE. The 2026-08-12 attempt got no image, but every unsubscribe in it
+was rejected for a missing update_bits, so nothing dropped; cef154e fixed that.
 
-WHAT THIS COSTS, because it is easy to overstate and was overstated on the
-implementation order's operator list. It does NOT interrupt a product. The
-bridge action keys the whole sequence on "symbol:exchange"
-(SubscriptionManager.cs:241-268), so reseeding MESU6:CME removes MESU6:CME from
-_activeSubscriptions and unsubscribes exactly that; ESU6:CME is a different key
-and is never reached. What it does cost is one short-lived micro-contract
-market-data subscription on the production Rithmic session, and the 0.6 s to
-23.6 s dark window between the two frames, which falls on a symbol nothing
-consumes.
-
-WHY reseed FOR BOTH LEGS AND NEVER A PLAIN subscribe (C-D6, gate 2 finding M11):
-CommandListener.cs:98 calls _liveBars?.OnSubscribe on the shared HISTORY_PLANT
-socket for a subscribe, and this repository's own history is that a second
-login there evicts the first. The reseed case at :111 calls neither leg. The
-teardown unsubscribe is safe for the same reason from the other side:
-LiveBarClient.OnUnsubscribe only sends when _tracked.Remove returns true, and
-the symbol was never tracked.
-
-THE EXPERIMENTAL DESIGN, and the two legs are not the same measurement:
-
-  leg 1  reseed on a symbol the bridge does not hold. There is nothing to
-         unsubscribe, so this degenerates to a plain subscribe. Image #1 is the
-         POSITIVE CONTROL: it says the mechanism and the connection are healthy.
-         Without it an absent image #2 is uninterpretable.
-  leg 2  reseed on a symbol the bridge now holds. This is a real unsubscribe
-         followed by a real subscribe. Image #2, present or absent, IS the
-         deciding datum.
-
-So the probe aborts if the symbol is already publishing. A live symbol makes
-leg 1 a reseed rather than a fresh subscribe, which destroys the control.
-
-If image #2 is absent at delay_ms 0, re-run once with --delay-ms 500 (C-D4).
-If it is still absent, Rithmic withholds the image per session, Part C cannot
-work as specified, and the decision between abandoning C and asking Rithmic is
-the operator's. Do not proceed to C3 steps 10 to 14.
-
-RUN C2 STEP 5's PRE-FLIGHT FIRST. It is not optional and it is not in this
-script, because it reads the config of the running product containers and this
-runs on the host. Confirm every product reports a non-blank instrument_root:
-capture.py:206-207 disables the scope filter entirely when it is empty, and
-that filter is the whole reason a foreign symbol cannot reach public.trades.
-
-Usage:  python scripts/probe_book_reseed.py [--symbol MESU6] [--exchange CME]
-                                            [--delay-ms 0] [--wait 30]
-Run from the host. Takes about 2*wait + 5 s.
+Two legs, not the same measurement. Leg 1 reseeds a symbol the bridge does not
+hold, so image #1 is the POSITIVE CONTROL without which an absent image #2 is
+uninterpretable; leg 2 reseeds one it holds, and image #2 IS the datum. The
+probe aborts on an already-publishing symbol, which would destroy the control.
+RUN C2 STEP 5's PRE-FLIGHT FIRST: every product must report a non-blank
+instrument_root, because _futures_symbol_in_scope (recorder/capture.py) disables
+the scope filter when it is empty. Cost, C-D6/M11's reseed-for-both-legs
+rationale, C-D4's retry and the stop at C3: tasks/book-persistence-plan.md.
 """
 import argparse
 import asyncio

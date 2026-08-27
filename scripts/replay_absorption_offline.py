@@ -1,60 +1,17 @@
-r"""Replay stored trades and BBO quotes through the real AbsorptionDetector.
+"""Replay stored trades and BBO quotes through the real AbsorptionDetector.
 
-Answers DE-26: the break bands were derived from the ambient 1-minute bar range,
-but the gate they land on (detector.py:321) compares ONE candidate's mid
-displacement from its OWN anchor over a 45-second window. If the second
-statistic is much smaller than the first, a band can exceed everything the tape
-achieves and the product's sweep channel is dark by construction.
-
+Answers DE-26: the break bands were derived from the ambient 1-minute bar
+range, but the gate they land on compares ONE candidate's mid displacement
+from its OWN anchor over a 45-second window, so a band can exceed everything
+the tape achieves and leave a product's sweep channel dark by construction.
 What this returns is the distribution of peak_displacement_ticks over every
-RESOLVED candidate, which is the population a break band is a threshold on. The
-emitted half of that population is censored by the very threshold being
-calibrated, so it cannot answer the question on its own.
+RESOLVED candidate. It drives the real detector and never re-implements
+candidate formation in SQL, because a re-implementation measures itself.
 
-This drives the real detector. It never re-implements candidate formation in
-SQL, for the same reason scripts/replay_emission_decision.py does not: a
-re-implementation measures itself.
-
-Run it on the HOST, against the current tree. The image is behind and src/ is
-COPY'd rather than mounted, so an in-container run replays a stale detector.
-
-Limits, which are properties of the stored data and not of this script:
-
-  1. public.trades has permanent RTH holes, so candidate FORMATION is
-     incomplete. The shape of the distribution survives that; a COUNT does not.
-     Do not report "N sweeps per day" from this.
-  2. bbo_quotes holds top-of-book sizes only, not depth at the candidate's
-     price, so refill_ratio stays None on every replayed candidate and the
-     refill half of the HELD gate is not exercised. IMPACT, REJECTED and RATIO
-     replay faithfully.
-  3. This is a counterfactual over stored inputs: what the detector WOULD have
-     seen, not what it did see.
-
-Extraction. timescaledb publishes no host port (the caddy overlay clears it by
-design), so psql has to run inside compose. This is the exact form that was run
-and verified; two details in it are load-bearing:
-
-  -q      without it psql echoes "SET" onto stdout as the CSV's first line and
-          the real header becomes row 1. Verified: it does.
-  COPY    server-side, streaming to stdout, rather than the \\copy meta-command.
-          Nothing here names a container-side path, so the extraction is not
-          exposed to the MSYS path rewrite and runs from either shell.
-
-    docker compose --env-file .env.prod -p booksmart exec -T timescaledb \\
-      psql -q -U booksmart -d booksmart -v ON_ERROR_STOP=1 \\
-      -c "SET statement_timeout='120s'" \\
-      -c "COPY (SELECT ts, price, volume, side FROM public.trades
-                WHERE instrument='GCZ6' AND source='live'
-                AND ts >= '2026-08-25 13:30:00+00'
-                AND ts <  '2026-08-25 14:00:00+00'
-                ORDER BY ts) TO STDOUT WITH CSV HEADER" > gc_trades.csv
-
-Same again against public.bbo_quotes selecting (ts, bid, ask) for bbo.csv; that
-table has no source column and needs no filter.
-
-Bind statement_timeout in the launching call. The cleanup path can itself be
-refused, so the bound is prevention rather than something to rely on undoing.
-Expect roughly 7k trades and 150k quotes per 30 RTH minutes on GC.
+Run it on the HOST against the current tree: src/ is COPY'd into the image
+rather than mounted, so an in-container run replays a stale detector. The
+extraction SQL, the limits that are properties of the stored data rather than
+of this script, and the DE-26 verdict are in tasks/absorption-replay-harness.md.
 """
 
 from __future__ import annotations
@@ -141,23 +98,18 @@ class _Resolution:
 def _instrument_detector(detector: AbsorptionDetector, out: list[_Resolution]) -> None:
     """Capture every resolution.
 
-    A candidate leaves _candidates exactly once, by one of four routes:
-    _emit_sweep pops at :619, _emit_rejected at :679, and _scan_deadlines at
-    :421 for the HELD and fizzle paths. Hooking all four therefore partitions
-    the population with nothing double counted and nothing lost.
+    A candidate leaves _candidates exactly once, by one of four routes
+    (_emit_sweep, _emit_rejected, and _scan_deadlines for the HELD and fizzle
+    paths), so hooking all four partitions the population with nothing double
+    counted and nothing lost. The fizzle REASON is not re-derived here:
+    _record_fizzle already keeps that histogram, and duplicating the branch
+    logic is how a report comes to disagree with the code it reports on.
 
-    The fizzle REASON is not re-derived here. _record_fizzle already keeps that
-    histogram in _fizzle_counts, and duplicating the branch logic is how a
-    report comes to disagree with the code it is reporting on.
-
-    Each resolution also records whether it arrived EARLY, meaning before the
-    candidate's deadline. An early resolution ends the observation, so its peak
-    is whatever the displacement was on the tick that resolved it rather than
-    the maximum over the confirmation window. The outcome label cannot carry
-    this: the deadline safety net at detector.py:467 emits under the same
-    "IMPACT" as the early break at :333. HELD and every fizzle are deadline
-    resolutions by construction, since _emit_absorption is reached only from
-    :531 and _record_fizzle only from :496, both inside _finalize.
+    Each resolution also records whether it arrived EARLY, before the
+    candidate's deadline, because an early resolution ends the observation and
+    its peak is a lower bound. The outcome label cannot carry this, the
+    deadline safety net emitting under the same IMPACT as an early break; see
+    tasks/absorption-replay-harness.md, "Truncation".
     """
     emit_sweep = detector._emit_sweep
     emit_rejected = detector._emit_rejected
@@ -326,19 +278,16 @@ def _report_truncation(resolutions: list[_Resolution], peaks: list[float],
     """Bracket the true p90, because the band truncates its own measurement.
 
     A candidate popped before its deadline stops accumulating peak, so its
-    recorded value is a lower bound and the measured tail is thin. The
-    deadline resolutions are exact, which brackets the answer: the measured
-    p90 is the floor, and the ceiling is where p90 lands if every early peak
-    is assumed to sit above it. Setting the band from the floor alone reads a
-    truncated tail as the real one.
+    recorded value is a lower bound and the measured tail is thin. Deadline
+    resolutions are exact, which brackets the answer: the measured p90 is the
+    floor and the ceiling is where p90 lands if every early peak sits above it.
 
-    This is also why --break-band must not be used to widen the band and then
-    read the resulting distribution as the unbiased one. A pending candidate
-    blocks promotion at its own price (detector.py:190-193) and an emission
-    sets a cooldown that suppresses new ones (:186), so changing the band
-    changes which candidates exist at all. That makes a band-X run a faithful
-    simulation of SHIPPING band X, and an invalid measurement of the tail at
-    any other band. Counterfactual yes, calibration no.
+    --break-band must NOT be used to widen the band and then read the resulting
+    distribution as unbiased. A pending candidate blocks promotion at its own
+    price and an emission sets a cooldown, so changing the band changes which
+    candidates exist: a band-X run faithfully simulates SHIPPING band X and is
+    an invalid measurement of the tail at any other band. Full derivation and
+    the collapse method: tasks/absorption-replay-harness.md, "Truncation".
     """
     n_early = sum(1 for r in resolutions if r.early)
     if not n_early:
@@ -378,10 +327,9 @@ def main() -> int:
     if args.break_band is not None:
         config.break_band_ticks = args.break_band
 
-    # tick_size is an instrument fact injected from the ProductSpec and is never
-    # template-fed; omitting it silently keeps GC's 0.10 (config.py:778-795),
-    # which would inflate every ES/NQ displacement 2.5x. That is the direction
-    # that would make DE-26 look refuted, so assert rather than trust.
+    # tick_size comes from the ProductSpec and is never template-fed; omitting it
+    # keeps GC's 0.10 and would inflate every ES/NQ displacement 2.5x, which is
+    # the direction that makes DE-26 look refuted. Assert, do not trust.
     if config.tick_size != spec.tick_size:
         raise SystemExit(
             f"tick_size did not bind: config has {config.tick_size}, "

@@ -1,70 +1,17 @@
 """Extract the LEVEL_RESOLUTION replay fixture from stored production tape.
 
-Section 5.4 makes the replayed fixture the load-bearing asset of the episode
-layer (see `extract_stop_run_fixture.py`, the P2.3 precedent this script
-copies the shape of). LEVEL_RESOLUTION is a large print attacking a tracked
-key level while the tape trends, resolved within 15 minutes by the level
-breaking (a `sweep_events` row with `outcome='BROKEN'`) or holding (two
-defensive `liquidity_dynamics`/`absorption_events` signals) or neither.
+Companion to ``extract_stop_run_fixture.py``, same shape and invocation. Four
+GCZ6 episodes: a large print attacking a tracked key level while the tape
+trends, resolved inside 15 minutes by the level breaking, holding, or neither.
+Only two GCZ6 trending windows exist in the last 14 days, so episode 3 is the
+best available hold-shaped candidate rather than a clean R2. The fixture
+carries every fact it has and assigns no verdict.
 
-**Probe reasoning (P3, 2026-08-25).** GC's `svi_metrics.flow_regime` is
-TRENDING_LONG or TRENDING_SHORT on only 29 of roughly 3,000 rows in the
-trailing 30 days, so the trending precondition alone rules out almost the
-entire tape. Within the last 14 days there are exactly two GCZ6 trending
-windows: 2026-08-21T06:35-06:42 (TRENDING_LONG) and 2026-08-25T02:06-02:56
-(TRENDING_SHORT, in two sub-bursts). Every >=20-lot print inside a tracked
-level's band during those two windows was checked against
-`sweep_events`/`absorption_events`/`liquidity_dynamics` in the following 15
-minutes. See `docs/p3-fixture-probe-loading.md` for the full candidate
-table.
-
-**A break was easy to find; a hold was not, and episode 3 does not cleanly
-satisfy R2's letter.** Every sweep in both trending windows resolved BROKEN
-and every absorption resolved REJECTED - zero exceptions across all thirteen
->=20-lot prints checked in-band across both windows - which is the same
-pattern `docs/absorption-sweep-audit-2026-08-25.md` measured for GC generally
-(break bands sit inside ordinary sub-minute noise). The one HOLD-shaped
-candidate below (episode 3) has exactly ONE `DEFENDED_LEVEL` marker inside
-its own 15-minute window (`02:47:54`, three seconds after the opening print),
-not two - R2 as the task defines it needs two defensive signals in that
-window and this candidate has one - and it also carries a REJECTED
-`absorption_events` row at the same price three seconds after the opening
-print, which points the other way. It is reported anyway because it is the
-best-available hold-shaped candidate in a window where nothing else even
-comes that close: no other in-band opening print in either trending window
-sits fewer than two BROKEN sweeps away from R2. The fixture carries every
-fact it has (including the ones past the 15-minute cutoff, useful only as
-context); the verdict, including whether this counts as a genuine R2, is not
-assigned here.
-
-**Level role flickers at the exact level being tested and must be pinned
-explicitly, not derived by nearest-timestamp.** `liquidity_key_levels` for
-price 4620 alternates support/resistance roughly once a minute through
-06:34-06:59 on 2026-08-21 as price crosses it repeatedly (support at
-06:40:31.396014, persistence 0.0; resistance 4 seconds later at 06:40:35.740811,
-persistence 0.970). The already-committed `stop_run_reclaim_tape.json`
-resolved this exact level as support for this exact episode (sweep 1714), so
-episode 1 below pins `role='support'` rather than taking the row nearest the
-opening print, which would silently pick resistance instead.
-
-Four episodes, all GCZ6 (options fixtures for GC only exist per repo
-convention; this stays consistent):
-
-    1  06:42:29  SELL  45@4620.0   support  break   (sweep 1714, BROKEN, -6.0t)
-    2  02:53:00  BUY   33@4680.3   support  break   (BROKEN sweep 11m later, -6.5/-9.0t)
-    3  02:47:40  SELL  24@4690.0   support  hold?   (1x DEFENDED_LEVEL, no break, but REJECTED absorption too - see below)
-    4  02:50:20  BUY   84@4692.0   support  neither (1x ABSORPTION marker, no break)
-
-Episodes 2-4 share the 2026-08-25 TRENDING_SHORT window and its price ladder
-(4698 -> 4690 -> 4692 -> 4685 -> 4680, GC selling off through a chain of
-support levels while getting bought). GC tick size is 0.10 (ProductSpec,
-`products/gc.py`); the price band around each level is derived from its own
-`zone_width_ticks` (20 for all four here, so +/-1.0 point) rather than a
-fixed constant, per the task's own definition of the band.
-
-Usage (host, against the running stack):
-
-    python scripts/extract_level_resolution_fixture.py > tests/fixtures/level_resolution_tape.json
+``role`` is pinned per episode and NOT derived by nearest timestamp:
+``liquidity_key_levels`` flickers support/resistance about once a minute at the
+exact price under test, so nearest-match picks the wrong side. Probe method,
+candidate table and the R2 caveat: docs/p3-fixture-probe-loading.md.
+Usage: python scripts/extract_level_resolution_fixture.py > tests/fixtures/level_resolution_tape.json
 """
 
 from __future__ import annotations

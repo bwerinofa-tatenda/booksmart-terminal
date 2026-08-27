@@ -1,71 +1,16 @@
 #!/usr/bin/env python3
-"""Which branches of a function has no test ever taken.
+"""Report the branches of a function that no test has ever taken.
 
 Read-only. Runs the tests you name under branch coverage, then reports the
-*partial* branches — lines where one arm was exercised and the other never was
-— grouped by the function that owns them, with the source rendered inline.
+*partial* branches, lines where one arm was exercised and the other never was,
+grouped by the owning function, with the source rendered inline. It survives a
+red suite, which a gate keyed off a global coverage number does not.
 
-WHY THIS AND NOT A COVERAGE PERCENTAGE
---------------------------------------
-Line coverage on this repo is high enough to be useless as a signal: a 394-line
-function can sit at 90% and still have a dozen decision arms that no test has
-ever entered. Those arms are where behaviour ships unobserved. The percentage
-hides them; this prints them by name.
-
-It also survives a red suite, which matters here — the full suite is not green,
-so any gate that keys off a global number is dead on arrival. This scopes to one
-module and its own test file, and those pass.
-
-WORKED EXAMPLE (2026-07-26, the run this script came out of)
-------------------------------------------------------------
-    python scripts/report_dark_branches.py \
-        src/booksmart/ai/mech_directive.py tests/ai/test_mech_directive.py \
-        --function synthesize_directive
-
-reported 18 dark branches in `synthesize_directive`. Six tests written against
-`tasks/mech-directive-build-sheet.md` closed 12 of them and lifted the module
-from 90% to 95%. Two things made that work, and skipping either wastes the run:
-
-  1. Assertions came from the BUILD SHEET, never from the implementation. One
-     test failed on first run and the sheet said the *test* was wrong (R4's
-     INTERNAL_DISAGREE precondition permanently closes cascade step 2, so the
-     suspension is invisible on that path) — a test written from the code would
-     have asserted the bug.
-  2. Every test was then checked by mutation: flip the branch it claims to
-     cover, confirm the test fails. One of the six passed a mutant and had to be
-     strengthened. A dark branch that is now "covered" by a test that cannot
-     fail is worse than leaving it dark, because it reads as done.
-
-NEXT TARGETS, ranked by own CC as measured 2026-07-26. None of these has been
-audited for dark branches — `synthesize_directive` (own CC 130) is the only one
-that has, and it is the one this docstring describes.
-
-     CC  function                                        module
-    157  PromptBuilder._format_context_sections          ai/prompt_builder.py
-     63  decide_emission                                 signals/emission.py
-     61  AIOrchestrator.generate_signal                  ai/orchestrator.py
-     61  LevelReactionMonitor._update_tracked_levels     indicators/liquidity/level_reaction.py
-     44  NatsFeed._deserialize_tick                      feeds/nats_feed.py
-     41  LiquidityClusterer._fuse_volume_profile         indicators/liquidity/clustering.py
-
-`main.main()` also scores 130 but is NOT on this list: 86 of its branches live
-in closures it defines, so it is wiring, not a decision tree. That distinction
-is the reason analyze_complexity.py exists — see its docstring.
-
-Re-derive this table with `analyze_complexity.py` rather than trusting it;
-functions move. `decide_emission` sits on the live emission path, which this
-repo routes as xhigh-effort work, not a quick pass.
-
-USAGE
------
-    python scripts/report_dark_branches.py <module.py> <test path> [...]
-        --function NAME     restrict to one function (repeatable)
-        --min-dark N        only show functions with >= N dark branches
-        --context           print the destination line too, not just the branch
-        --reuse JSON        skip the pytest run, read an existing coverage json
-        --keep JSON         write the coverage json here instead of a temp file
-
-Sets PYTHONPATH=src itself, per this repo's testing convention.
+Sets PYTHONPATH=src itself, per this repo's testing convention; the flags are
+in ``--help``. Why partial branches rather than a percentage, the 2026-07-26
+worked example this script came out of, and the ranked next targets are in the
+``D - dark branches`` row of docs/work-inventory.md. Re-derive that ranking
+with ``analyze_complexity.py`` rather than trusting it, because functions move.
 """
 
 from __future__ import annotations

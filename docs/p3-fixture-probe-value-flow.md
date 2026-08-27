@@ -652,6 +652,32 @@ which are populated independently—confirmed by the bars around id 196
 showing a normal, populated session (523, 317, 124, 184, 252, 146, 152, 335,
 172, 124, 59 contracts across the 11 captured bars).
 
+### 3.7 The buckets are a SELECTION heuristic, and the `reference` field that replaced them
+
+Added 2026-08-25, after §3.6 was written, and it changes what §5's first bullet
+says.
+
+**F1/F2/F3 are not the replay's expected verdicts.** They read the reference off
+`close` at `date_trunc('minute', ts)`, which is the close of the bar
+*containing* the event and therefore lands up to a minute after it. That is fine
+for choosing six episodes that span the outcome space. It is not available to a
+detector, which fixes its reference at the moment the event arrives. Expectations
+are derived per episode from the design, and they are expected to disagree with
+these buckets.
+
+**So each captured episode also carries a `reference`:** the last stored print at
+or before the event, which is what the runner holds in `_close_price` when the
+event reaches it. That is a `public.trades` read, so this script does now query
+that table, and `main` refuses the capture when the lookup comes back empty
+(AGENTS.md: permanent RTH holes). Measured 2026-08-25, all six resolve, five to a
+print inside 50 ms of the event and id 77 at 5.2 s, all six `source='live'`.
+
+**The reference matters more than its size suggests.** Against the previous bar's
+close, the stand-in a bar-only fixture would have to use, the true print differs
+by 5.7 points on id 326 and by 31.25 on id 72. Id 72's own
+`returns_floor_points` is 30, so the stand-in alone would have moved it a full
+bucket.
+
 ## 4. Fixture capture results
 
 ```
@@ -699,9 +725,12 @@ is not evidence about data quality either way, just what is present.
 
 ## 5. Hazards checked
 
-- **`public.trades`** was not queried at all, by either extraction script or
-  any probe query in this document—its permanent RTH holes never entered
-  into this work.
+- **`public.trades`** was not queried by any probe query in this document, nor
+  by `extract_break_accept_fixture.py`, so its permanent RTH holes never entered
+  into the probe work. ⚠️ **Corrected 2026-08-27**: this bullet used to say
+  neither extraction script queried it. `extract_flow_absorption_fixture.py`
+  does, for the per-episode `reference` print added after this document was
+  written, and it refuses the capture on an empty lookup. See §3.7.
 - **`minute_bars` source mix**, reported above per window and per session
   (§2.3, §4).
 - **Contiguity**: every BREAK_ACCEPT window is a straight timestamp range

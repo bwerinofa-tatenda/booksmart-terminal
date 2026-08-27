@@ -128,8 +128,9 @@ python scripts/report_dark_branches.py src/booksmart/signals/emission.py --reuse
   `tasks/archetype-construction-build-sheet.md` lines 267 and 276-281. For the UOA
   extractor it is the shipped `skills/{gc,es,nq}/options_flow.md`, which is the actual
   production input, plus the function's own contract in its docstring.
-  `report_dark_branches.py`'s docstring records why: on its 2026-07-26 run a test written
-  from the code would have asserted the bug.
+  The `D — dark branches` row in `docs/work-inventory.md` records why: on the 2026-07-26
+  run a test written from the code would have asserted the bug. That argument lived in
+  `report_dark_branches.py`'s docstring until 2026-08-27, when D429 moved it to the row.
 - **Red-before-green does not apply here.** Both targets are pure coverage of existing,
   unchanged behaviour, which AGENTS.md exempts ("changes with no behaviour to pin").
   `pin-the-defect` still binds in full, so every guard gets a mutation.
