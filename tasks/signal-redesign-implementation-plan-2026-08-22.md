@@ -7619,12 +7619,70 @@ DECIDED:
 passed**; `ruff check --no-cache src scripts tests` clean; `comment_budget`
 clean; `vale_changed.py` reports no changed Markdown lines.
 
-OPEN: nothing in P7.4a.
+⚠️ **OPEN, and it is the whole of what P7.4a leaves behind: GC IS ARMED AT A
+THRESHOLD ITS OWN TAPE HAS NOT REACHED IN 50.5 HOURS.** Measured after the arm,
+by replaying all 764 rows of `public.pattern_episodes` through the production
+`BiasLedger` at the shipped defaults. Full entry and method: ledger **8.26**.
+
+| product-side | max conviction | crossed 0.60 |
+|---|---|---|
+| ES LONG | **0.981** | yes, one 73-minute run |
+| ES SHORT | 0.464 | no |
+| GC LONG | 0.266 | no |
+| GC SHORT | 0.405 | no |
+| NQ LONG | 0.375 | no |
+| NQ SHORT | 0.355 | no |
+
+**So the expected number of GC emissions is zero, and P8 is blocked on live
+emissions that the measurement says will not arrive.** Gold's best reading in
+50.5 hours is 0.405, which is two thirds of the way to the gate. The arm is not
+wrong and is not wasted: the shadow lines it now produces are what P5 fits
+against, and the gate declining is a real answer rather than a failure. But the
+plan's assumption that arming GC produces something for P8 to read does not
+survive the measurement.
+
+⚠️ **This was knowable before the arm and was not checked, which is the process
+finding rather than the tape one.** Ledger **8.24** was committed at
+`5593655b`, 00:31Z on 2026-08-27, roughly 22 hours before the arm, and it says
+in its heading that 0.60 is unreachable. **Nothing in `tasks/` or
+`docs/work-inventory.md` cited it.** That is the "written but orphaned" loss
+AGENTS.md names for operator rulings, one level down: the finding was durable
+and the plan that acts on it never learned. The reason it did not change the
+outcome here is luck, since 8.24's headline turns out to overgeneralise from a
+17.3-hour window, but a plan that reads its own ledger would have caught the
+question a day earlier.
+
+**FINISHED BUT UNAPPLIED, for the operator, because it reverses an explicit
+instruction and touches the live emission path.** Two options, and each is one
+line:
+
+1. **Arm ES as well**, by appending the same two-line `episodes:` block to
+   `config/templates/es-draft.yaml` and restarting `booksmart-es`. On the
+   measured window that is the only product-side that reaches the gate. Note
+   the delivery path caps a session at three, so the 15 ledger-level arms in
+   the replay deliver at most three.
+2. **Leave the threshold and wait.** 8.26 rests on ONE 73-minute run, which
+   cannot establish a rate, and 8.19 says the population such a gate emits
+   shows no forward edge distinguishable from a coin flip. Waiting costs
+   nothing but time and keeps the shadow record accumulating for P5.
+
+**My recommendation is 2, and it stays mine whichever the operator takes.** One
+event is not a rate, 8.19 undercuts the value of firing at all on the current
+evidence, and the arm's real product right now is the shadow record. Arming ES
+on the strength of a single run would be calibrating to the one window that
+happened to contain it, which is the same error 8.24 made in the other
+direction.
+
+**Do NOT read this as a reason to lower `conviction_threshold`.** The operator
+ruled it unchanged, 8.19 is the substantive argument against moving it, and
+8.24's closed form means any new value has to be sized from `lambda * w * tau`
+rather than picked off the 0 to 1 scale.
 
 NEXT: **watch for the first `episodes.emission_check` line on GC and then for
 the first `emit=true`.** Zero of either at 22:37Z, 90 seconds after the restart,
 which is expected because the line fires only when an episode resolves with
-evidence pending on a side. The command is
+evidence pending on a side. On 8.26's numbers the checks should appear while no
+arm follows them. The command is
 
 ```
 docker logs --tail 400 booksmart-booksmart-1 | Select-String emission_check

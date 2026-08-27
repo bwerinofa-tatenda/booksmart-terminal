@@ -5166,6 +5166,13 @@ than a sample too small to have shown one.
 
 ## 8.24 Same-side episodes arrive at about 2.8 an hour, so a decaying evidence sum equilibrates near 0.16 and a threshold at 0.60 is unreachable
 
+⚠️ **"Unreachable" holds for five of the six product-sides and is FALSE for the sixth. See 8.26,
+which replays 50.5 hours through the production class and finds ES LONG peaking at 0.981.** The
+arithmetic below is correct and is the thing to reuse; what generalised too far is this heading.
+The miss was a window, not an error: the capture ends at 00:20Z on 2026-08-27 and the ES run began
+about fourteen hours after that. The paragraph headed "not measured and it matters" is what called
+it, so read that one first in any entry carrying it.
+
 **Measured**, 2026-08-27, over 292 `episodes.emission_check` log lines read out of the three
 running product containers, spanning `2026-08-26T06:00Z` to `2026-08-27T00:20Z`. The hourly
 histogram is continuous with exactly one empty hour, the 21:00Z CME break, which is a free internal
@@ -5251,3 +5258,72 @@ Neighbouring entries: 8.13 is the same shape one indicator over, where a restart
 blind for nearly four hours because it needs fifteen unbroken quarter hours. D103 carries the
 matching measurement for the delta windows, which is the same defect with the opposite correct
 remedy.
+
+## 8.26 A conviction threshold of 0.60 is unreachable on gold and the Nasdaq and comfortably reached on the S&P, so 8.24's headline generalised one window
+
+⚠️ **This CORRECTS the title of 8.24, not its arithmetic.** That entry measured 292
+`episodes.emission_check` lines over 17.3 hours and concluded that "the gate therefore never passed
+once", with a maximum reading anywhere of 0.467. Everything it measured is reproduced below. What
+does not survive is the generalisation in its heading, and 8.24's own "not measured and it matters"
+paragraph predicted exactly this: it said 17.3 hours is well under 8.23's one-week floor and to
+treat the arrival rate as that session's rather than the tape's.
+
+**Measured**, 2026-08-27, by replaying all 764 rows of `public.pattern_episodes` through the
+production `BiasLedger` class at the shipped `LedgerConfig` defaults. The span is **50.5 hours**,
+2026-08-25T18:20Z to 2026-08-27T21:39Z, which is 2.9 times 8.24's window. This is a different
+instrument from 8.24 as well as a longer one: that entry read lines the running system emitted,
+this drives the real class over stored rows. Two routes agreeing is a cross-check; here they
+disagree, and the reason is the window rather than either measurement.
+
+| product-side | p50 | p90 | p99 | max | crossed 0.60 |
+|---|---|---|---|---|---|
+| ES LONG | 0.152 | 0.553 | 0.911 | **0.981** | yes, 15 times |
+| ES SHORT | 0.151 | 0.303 | 0.440 | 0.464 | no |
+| GC LONG | 0.016 | 0.131 | 0.232 | 0.266 | no |
+| GC SHORT | 0.047 | 0.225 | 0.384 | 0.405 | no |
+| NQ LONG | 0.032 | 0.190 | 0.305 | 0.375 | no |
+| NQ SHORT | 0.037 | 0.191 | 0.287 | 0.355 | no |
+
+**The tape fact, and it is the part worth carrying.** Five of the six product-sides behave exactly
+as 8.24 describes and never come within a third of the threshold. The sixth reaches 0.981. So the
+gate is not miscalibrated against the tape in general; it is calibrated to fire on something ES
+does and gold does not.
+
+🔑 **All 15 crossings are ONE run of tape, not 15 events.** They fall between 14:49:59Z and
+16:02:34Z on 2026-08-27, a single 73-minute directional episode on ES LONG. That matters twice
+over. It is why 8.24 missed it, since its capture ended at 00:20Z on 08-27 and the run began about
+fourteen hours later. And it means the honest count of what the tape produced in 50.5 hours is
+**one qualifying event**, not fifteen. The delivery path caps a session at three
+(`max_emissions_per_session`), so at most three of the fifteen would ever have reached a trader.
+
+**Mechanism: it is arrival density, and 8.24's closed form predicts it correctly.** That entry gives
+`E[score] = lambda * w * tau`. ES resolves 7.60 episodes an hour against gold's 3.40, and the run
+above was more lopsided still. At the peak the ES LONG case held **38 live contributions
+accumulated over 108 minutes**; gold's busiest case never held anything like it. So the threshold
+is a rate detector before it is anything else, and 0.60 selects for a product-side clearing roughly
+double the platform's median arrival rate for an hour and a half together.
+
+⚠️ **The replay overstates what the live system would have accumulated, and the size of the
+overstatement is bounded.** The ledger is process-local and a restart wipes both cases, while the
+replay runs unbroken for 50.5 hours. The epsilon prune bounds the memory: at the smallest shipped
+weight a contribution survives `log2(0.05 / 0.005)` half-lives, so the case forgets everything
+inside about 100 minutes. The peak above needed **94 to 119 minutes of uninterrupted
+accumulation**, which is right at that bound, so a restart anywhere inside the run would have
+prevented it and a restart three hours earlier would not have mattered at all. Reading 8.24 and
+this entry together, the live capture seeing a maximum of 0.467 while the replay sees 0.981 is
+consistent with both being right.
+
+**Not measured and it matters.** 50.5 hours is still well under 8.23's one-week floor, and the
+whole of the finding rests on **one** 73-minute run. One event cannot establish a rate, so nothing
+here supports a claim about how often ES LONG does this. It refutes "unreachable" and it does not
+replace it with a frequency. Whether the episodes such a run emits carry any forward edge is a
+separate question that 8.19 answers in the negative for the general population.
+
+**A bound worth watching.** `BiasLedger.MAX_CONTRIBUTIONS` is 64, and its docstring reasons that
+"the detectors do not produce anything like 64 resolutions per side in that window". The ES LONG
+case reached **40**. That is still under the cap and the cap is a backstop rather than a live
+limit, but the margin is 1.6 times rather than the order of magnitude the comment assumes.
+
+Neighbouring entries: 8.24 is the entry this corrects and its arithmetic is the thing to reuse.
+8.23 is why neither entry can claim a rate. 8.19 is why neither ends in a recommendation to move
+the threshold.
