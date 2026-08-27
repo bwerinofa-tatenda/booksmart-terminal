@@ -2,7 +2,7 @@
  * Which grid slots an arriving column obliges the texture to rewrite.
  *
  * `uploadRange` already knows how to paint a slot the ring never received: it
- * reads `null` and `writeColumn` returns a scar. What decides whether it is
+ * reads `null` and `columnTreatment` returns a scar. What decides whether it is
  * ever asked is the range, and the range is the arrival's question rather than
  * the walk's. A column arriving 300 ms after the last one means five slots the
  * sampler never delivered, and those five are stale in the texture whatever is

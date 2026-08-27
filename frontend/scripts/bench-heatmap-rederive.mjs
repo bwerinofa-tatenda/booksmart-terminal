@@ -178,6 +178,14 @@ const UPLOAD_CONTROL = ({ cols, rows, reps }) => {
 
   const perColumn = [];
   const oneCall = [];
+  // The two ways of filling the staging buffer a single call needs, because the
+  // upload arm alone does not decide the remedy. A full-width call wants ROW
+  // major bytes while `mapColumnIntoScratch` writes a column, so batching on
+  // today's texture pays a transpose; turning the texture on its side instead
+  // makes a column contiguous and the fill a plain append. Nothing here touches
+  // the product: it is two loops over two scratch buffers.
+  const transposeFill = [];
+  const appendFill = [];
   for (let rep = 0; rep < reps; rep += 1) {
     let t0 = performance.now();
     for (let c = 0; c < cols; c += 1) {
@@ -190,8 +198,22 @@ const UPLOAD_CONTROL = ({ cols, rows, reps }) => {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, cols, rows, gl.RG_INTEGER, gl.UNSIGNED_SHORT, whole);
     fence();
     oneCall.push(performance.now() - t0);
+
+    t0 = performance.now();
+    for (let c = 0; c < cols; c += 1) {
+      for (let r = 0; r < rows; r += 1) {
+        const d = (r * cols + c) * 2;
+        whole[d] = strip[r * 2];
+        whole[d + 1] = strip[r * 2 + 1];
+      }
+    }
+    transposeFill.push(performance.now() - t0);
+
+    t0 = performance.now();
+    for (let c = 0; c < cols; c += 1) whole.set(strip, c * rows * 2);
+    appendFill.push(performance.now() - t0);
   }
-  return { perColumn, oneCall, error: gl.getError() };
+  return { perColumn, oneCall, transposeFill, appendFill, error: gl.getError() };
 };
 
 /**
@@ -438,13 +460,12 @@ if (SOFTWARE) {
       ' difference line is meaningful here.',
   );
 } else {
-  // What the cost is made OF, which is what decides whether it is fixable. The
-  // re-derive issues one texSubImage2D per ring column, so dividing tells you
-  // whether the bill is the bytes or the call count.
-  const perCall = ((total.median ?? Number.NaN) * 1000) / RING;
+  // What the cost is made OF. Since D440 the re-derive is ONE texSubImage2D
+  // for the whole ring, so the figure to read is the effective rate rather
+  // than a per-call one, and the control below is what it is measured against.
   const bandwidth = BOOK_BYTES / 1e6 / ((total.median ?? Number.NaN) / 1000);
   console.log(
-    `  Made of ${RING} texSubImage2D calls: ${perCall.toFixed(1)} us each, an effective` +
+    `  Made of 1 texSubImage2D call since D440: an effective` +
       ` ${bandwidth.toFixed(0)} MB/s against ${(BOOK_BYTES / 1e6).toFixed(1)} MB.`,
   );
 }
@@ -467,14 +488,34 @@ if (control !== null) {
   console.log(
     `    ratio ${ratio.toFixed(1)}x. ${
       ratio >= 3
-        ? 'The bill is the CALL COUNT, not the bytes: batching the re-derive into one' +
-          ' full-width upload is the remedy, and the metadata path in HeatmapEngine.ts' +
-          ' already does exactly that.'
-        : 'REFUTED: the bytes cost the same either way, so batching is not the remedy.'
+        ? 'The bill is the CALL COUNT, not the bytes, which is why D440 batched the' +
+          ' re-derive into one full-texture upload. The control still runs because it' +
+          ' is what says the shipped path is on the right side of the ratio.'
+        : 'REFUTED: the bytes cost the same either way, so batching was not the remedy.'
+    }`,
+  );
+
+  // Which batched layout, which is a different question from whether to batch.
+  const tf = stats(control.transposeFill);
+  const af = stats(control.appendFill);
+  console.log(
+    `    staging fill for that one call: transpose ${ms(tf.median)} median` +
+      ` ${ms(tf.worst)} worst, append ${ms(af.median)} median ${ms(af.worst)} worst`,
+  );
+  console.log(
+    `    ${
+      (tf.median ?? 0) - (af.median ?? 0) > 5
+        ? 'The transpose is expensive enough to matter, so batching in place would have' +
+          ' handed back most of the ratio. D440 turned the texture on its side instead,' +
+          ' which makes a column contiguous and the fill the cheap append measured here.'
+        : 'The transpose is cheap, so batching in place would have been enough and the' +
+          ' shader need not have moved.'
     }`,
   );
 }
-console.log('  Reported, not gated. See the step 3.7 entry in tasks/heatmap-phase-3-2026-08-27.md');
+console.log(
+  '  Reported, not gated. See steps 3.7 and D440 in tasks/heatmap-phase-3-2026-08-27.md',
+);
 
 let failed = false;
 if (errors.length > 0) {

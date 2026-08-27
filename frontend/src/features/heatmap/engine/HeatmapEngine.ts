@@ -88,7 +88,10 @@ void main() {
     return;
   }
 
-  uvec4 book = texelFetch(uBook, ivec2(col, row), 0);
+  // Slot down, tick across (D440). The book is turned on its side so that a
+  // whole column is one contiguous run of texels, which is what lets the
+  // re-derive upload the ring in a single call.
+  uvec4 book = texelFetch(uBook, ivec2(row, col), 0);
   float size = float(book.r) + float(book.g);
   // Per column, from that column's own scale_ref. A single current uniform
   // would re-colour the whole visible history every time the p99 moves.
@@ -198,7 +201,6 @@ export class HeatmapEngine {
     this.canvas = canvas;
     this.ring = new ColumnRing({ capacity: RING_CAPACITY, rowCount: COLUMN_ROWS });
     this.staging = {
-      scratch: new Uint16Array(TEX_ROWS * 2),
       meta: new Uint16Array(RING_CAPACITY * 2),
       book: new Uint16Array(RING_CAPACITY * TEX_ROWS * 2),
     };
@@ -345,7 +347,7 @@ export class HeatmapEngine {
 
   private initGl(gl: WebGL2RenderingContext): void {
     this.program = link(gl);
-    this.book = integerTexture(gl, RING_CAPACITY, TEX_ROWS);
+    this.book = integerTexture(gl, TEX_ROWS, RING_CAPACITY);
     this.metaTexture = integerTexture(gl, RING_CAPACITY, 1);
     this.vao = gl.createVertexArray();
     this.uniforms = {

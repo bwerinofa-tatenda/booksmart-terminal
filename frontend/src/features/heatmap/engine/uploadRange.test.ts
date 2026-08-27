@@ -3,19 +3,19 @@ import { FLAG_SUSPECT, FLAG_UNCONFIRMED, FLAG_UNSEEDED } from '../bkh2';
 import type { Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
 import { ColumnRing } from './ring';
-import { TREATMENT_CODE, type ColumnGl } from './renderState';
-import { uploadRange } from './uploadRange';
+import { TREATMENT_CODE } from './renderState';
+import { uploadRange, type ColumnGl } from './uploadRange';
 
 /**
  * Step 3.3c of `docs/heatmap-poc-plan.md`, the half of it that is not GPU.
  *
  * 3.3a decides WHEN the texture is rebuilt and 3.3b decides WHAT one slot
  * means. Neither of them walks a range, and walking a range is where the three
- * pieces meet: the ring answers for each 50 ms grid slot, `mapColumnIntoScratch`
- * places whatever came back, and `writeColumn` decides whether it is uploaded
- * at all. A defect in the walk shows up as history drawn one column to the left,
- * or as a hole rendered from the slot next to it, and no unit below this level
- * can see either.
+ * pieces meet: the ring answers for each 50 ms grid slot, `columnTreatment`
+ * decides whether it is drawn at all, and `mapColumnIntoScratch` places
+ * whatever came back. A defect in the walk shows up as history drawn one
+ * column to the left, or as a hole rendered from the slot next to it, and no
+ * unit below this level can see either.
  *
  * The second output is the per-column metadata, and it is here rather than in a
  * module of its own because M5's argument is that these two facts about a slot
@@ -23,9 +23,13 @@ import { uploadRange } from './uploadRange';
  * and normalisation is one uniform, so a `scale_ref` recompute every 10 s
  * re-colours the whole two-minute history unless each column carries its own.
  *
+ * D440 turned the texture on its side, so a slot is a texture ROW and the whole
+ * range goes up in one call. Every arm therefore reads one upload and slices it
+ * by slot, where it used to read one upload per slot.
+ *
  * The sizes are small on purpose. `CAPACITY` is 4 rather than 2,400 so a wrap
  * is four columns away instead of two minutes, and `BASE` is chosen so that
- * `BASE % CAPACITY` is 0, which makes every expected texture column a literal
+ * `BASE % CAPACITY` is 0, which makes every expected texture row a literal
  * rather than a restatement of the arithmetic under test.
  */
 
@@ -45,8 +49,8 @@ interface Upload {
   yoffset: number;
   height: number;
   width: number;
-  /** A copy. The uploads share one scratch by reference, so a live view of it
-   * would show every arm the LAST column written rather than its own. */
+  /** A copy, as `[bid, ask]` per texel. The uploads view one staging buffer, so
+   * a live view of it would show every arm the LAST state rather than its own. */
   snapshot: number[][];
 }
 
@@ -70,12 +74,17 @@ function stubGl(): ColumnGl & { uploads: Upload[] } {
     ): void {
       const view = pixels as Uint16Array;
       const snapshot: number[][] = [];
-      for (let row = 0; row * 2 < view.length; row += 1) {
-        snapshot.push([view[row * 2], view[row * 2 + 1]]);
+      for (let texel = 0; texel * 2 < view.length; texel += 1) {
+        snapshot.push([view[texel * 2], view[texel * 2 + 1]]);
       }
       uploads.push({ xoffset, yoffset, width, height, snapshot });
     },
   };
+}
+
+/** The `nth` slot row of an upload, counted from the upload's own `yoffset`. */
+function slotRow(up: Upload, nth: number): number[][] {
+  return up.snapshot.slice(nth * TEX_ROWS, (nth + 1) * TEX_ROWS);
 }
 
 /** A column whose payload identifies its own rows, so a shift in placement shows. */
@@ -115,16 +124,26 @@ function ringWith(...columns: HeatmapHistoryColumn[]): ColumnRing {
 
 function staging() {
   return {
-    scratch: new Uint16Array(TEX_ROWS * 2),
     meta: new Uint16Array(CAPACITY * 2),
     book: new Uint16Array(CAPACITY * TEX_ROWS * 2),
   };
 }
 
-/** The metadata for one texture column, as `[scale_ref, treatment code]`. */
+/** The metadata for one texture row, as `[scale_ref, treatment code]`. */
 function metaAt(meta: Uint16Array, slotIndex: number): number[] {
   return [meta[slotIndex * 2], meta[slotIndex * 2 + 1]];
 }
+
+/** What `columnAt` places at a viewport base equal to its own, and a blank. */
+const PAYLOAD = [
+  [10, 50],
+  [11, 51],
+  [12, 52],
+  [13, 53],
+];
+const BLANK = [0, 0];
+const PLACED = [...PAYLOAD, BLANK, BLANK, BLANK, BLANK];
+const EMPTY_ROW = [BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK];
 
 describe('uploadRange', () => {
   it('arm 1: a grid slot the ring never received uploads nothing and is a scar', () => {
@@ -134,12 +153,14 @@ describe('uploadRange', () => {
     const treatments = uploadRange(gl, ringWith(), { first: BASE, last: BASE }, 20_000, store);
 
     expect(treatments).toEqual(['scar']);
+    // Nothing in the range carries a book, so there is nothing to send. The
+    // scar is painted from the metadata, which is uploaded by the caller.
     expect(gl.uploads).toHaveLength(0);
     // A hole has no column, so it has no scale_ref of its own to record.
     expect(metaAt(store.meta, 0)).toEqual([0, TREATMENT_CODE.scar]);
   });
 
-  it('arm 2: every column in the range lands in its own texture column', () => {
+  it('arm 2: every column in the range lands in its own texture row', () => {
     const gl = stubGl();
     const store = staging();
     const ring = ringWith(columnAt(BASE), columnAt(BASE + 1), columnAt(BASE + 2));
@@ -147,9 +168,16 @@ describe('uploadRange', () => {
     const treatments = uploadRange(gl, ring, { first: BASE, last: BASE + 2 }, 20_000, store);
 
     expect(treatments).toEqual(['normal', 'normal', 'normal']);
-    expect(gl.uploads.map((up) => up.xoffset)).toEqual([0, 1, 2]);
-    expect(gl.uploads.map((up) => up.width)).toEqual([1, 1, 1]);
-    expect(gl.uploads.map((up) => up.height)).toEqual([TEX_ROWS, TEX_ROWS, TEX_ROWS]);
+    expect(gl.uploads).toHaveLength(1);
+    expect(gl.uploads[0]).toMatchObject({
+      xoffset: 0,
+      yoffset: 0,
+      width: TEX_ROWS,
+      height: 3,
+    });
+    for (let nth = 0; nth < 3; nth += 1) {
+      expect(slotRow(gl.uploads[0], nth)).toEqual(PLACED);
+    }
   });
 
   it('arm 3: a hole between two columns is a scar and its neighbours still upload', () => {
@@ -162,34 +190,40 @@ describe('uploadRange', () => {
     const treatments = uploadRange(gl, ring, { first: BASE, last: BASE + 2 }, 20_000, store);
 
     expect(treatments).toEqual(['normal', 'scar', 'normal']);
+    expect(gl.uploads).toHaveLength(1);
+    expect(gl.uploads[0]).toMatchObject({ yoffset: 0, height: 3 });
     // The middle slot is skipped, not shifted: the third column must still land
-    // at texture column 2 and not slide left into the gap.
-    expect(gl.uploads.map((up) => up.xoffset)).toEqual([0, 2]);
+    // in texture row 2 and not slide up into the gap.
+    expect(slotRow(gl.uploads[0], 0)).toEqual(PLACED);
+    expect(slotRow(gl.uploads[0], 1)).toEqual(EMPTY_ROW);
+    expect(slotRow(gl.uploads[0], 2)).toEqual(PLACED);
   });
 
   it('arm 4: placement reads the viewport base, so the same column moves with it', () => {
     const ring = ringWith(columnAt(BASE, { baseTick: 20_000 }));
-    const rows = [
-      [10, 50],
-      [11, 51],
-      [12, 52],
-      [13, 53],
-    ];
-    const empty = [0, 0];
 
     const flush = stubGl();
     uploadRange(flush, ring, { first: BASE, last: BASE }, 20_000, staging());
     // Premise, and it is what makes the comparison below a comparison rather
     // than a read of nothing: exactly one column was uploaded each time.
     expect(flush.uploads).toHaveLength(1);
-    expect(flush.uploads[0].snapshot).toEqual([...rows, empty, empty, empty, empty]);
+    expect(flush.uploads[0]).toMatchObject({ height: 1 });
+    expect(flush.uploads[0].snapshot).toEqual(PLACED);
 
     // The viewport base three ticks below the column's own, so the column
-    // starts three rows up the texture and nothing else about it changes.
+    // starts three rows along the texture and nothing else about it changes.
     const shifted = stubGl();
     uploadRange(shifted, ring, { first: BASE, last: BASE }, 19_997, staging());
     expect(shifted.uploads).toHaveLength(1);
-    expect(shifted.uploads[0].snapshot).toEqual([empty, empty, empty, ...rows, empty]);
+    expect(shifted.uploads[0].snapshot).toEqual([BLANK, BLANK, BLANK, ...PAYLOAD, BLANK]);
+
+    // Hard against the top of the band, so the run ends on the slot's LAST
+    // texture row. Nothing else here reaches that row, and a slot view short
+    // by a texel stays invisible until a column lands on the edge.
+    const topped = stubGl();
+    uploadRange(topped, ring, { first: BASE, last: BASE }, 19_996, staging());
+    expect(topped.uploads).toHaveLength(1);
+    expect(topped.uploads[0].snapshot).toEqual([BLANK, BLANK, BLANK, BLANK, ...PAYLOAD]);
   });
 
   it('arm 5: each column takes its own treatment from its own flags', () => {
@@ -205,22 +239,36 @@ describe('uploadRange', () => {
     const treatments = uploadRange(gl, ring, { first: BASE, last: BASE + 3 }, 20_000, store);
 
     expect(treatments).toEqual(['normal', 'unconfirmed', 'scar', 'empty']);
-    // Only the two that carry a drawable book reach the texture.
-    expect(gl.uploads.map((up) => up.xoffset)).toEqual([0, 1]);
+    // Only the two that carry a drawable book reach the texture with rows in
+    // them. The other two are cleared, because the batch sends them either way
+    // and a stale generation under a scar is a book waiting to be drawn.
+    expect(gl.uploads).toHaveLength(1);
+    expect(slotRow(gl.uploads[0], 0)).toEqual(PLACED);
+    expect(slotRow(gl.uploads[0], 1)).toEqual(PLACED);
+    expect(slotRow(gl.uploads[0], 2)).toEqual(EMPTY_ROW);
+    expect(slotRow(gl.uploads[0], 3)).toEqual(EMPTY_ROW);
     expect(metaAt(store.meta, 2)).toEqual([200, TREATMENT_CODE.scar]);
     expect(metaAt(store.meta, 3)).toEqual([200, TREATMENT_CODE.empty]);
   });
 
-  it('arm 6: the texture column wraps with the ring, so a range can cross the seam', () => {
+  it('arm 6: the texture row wraps with the ring, so a range can cross the seam', () => {
     const gl = stubGl();
     const ring = ringWith(columnAt(BASE + 3), columnAt(BASE + 4));
 
     uploadRange(gl, ring, { first: BASE + 3, last: BASE + 4 }, 20_000, staging());
 
-    // Four slots, so BASE + 4 is back at texture column 0. A walk that let the
-    // index run past the capacity would write outside the texture and the
-    // driver would drop it silently.
-    expect(gl.uploads.map((up) => up.xoffset)).toEqual([3, 0]);
+    // Four slots, so BASE + 4 is back at texture row 0. A run that let the
+    // index carry on past the capacity would write outside the texture and the
+    // driver would drop it silently, so a wrapping run goes up whole.
+    expect(gl.uploads).toHaveLength(1);
+    expect(gl.uploads[0]).toMatchObject({
+      xoffset: 0,
+      yoffset: 0,
+      width: TEX_ROWS,
+      height: CAPACITY,
+    });
+    expect(slotRow(gl.uploads[0], 3)).toEqual(PLACED);
+    expect(slotRow(gl.uploads[0], 0)).toEqual(PLACED);
   });
 
   it('arm 7: the metadata carries each column its own scale_ref', () => {
@@ -244,9 +292,9 @@ describe('uploadRange', () => {
 
   // D440. The two arms below pin the upload SHAPE, which is what makes D17's
   // re-derive affordable. Measured on Intel Iris Xe: the same 19.7 MB costs
-  // 48.20 ms as one call per column and 15.20 ms as one call for the ring, and
-  // batching on the old orientation pays a 49.90 ms transpose that gives the
-  // saving straight back. So a column has to BE a texture row.
+  // 48.20 ms as 2,400 calls of 1 by 2048 and 15.20 ms as one call for the
+  // ring, and batching on the old orientation pays a 49.90 ms transpose that
+  // hands the saving straight back. So a column has to BE a texture row.
   it('arm 8: a rebuild of the whole ring is one upload, not one per column', () => {
     const gl = stubGl();
     const ring = ringWith(
@@ -283,5 +331,28 @@ describe('uploadRange', () => {
       width: TEX_ROWS,
       height: 1,
     });
+  });
+
+  it('arm 10: a slot that stops carrying a book is cleared, not left to the last one', () => {
+    const gl = stubGl();
+    // One staging across both calls, which is what the engine holds: the book
+    // buffer is the texture's mirror and outlives any single range.
+    const store = staging();
+
+    const pair = { first: BASE + 1, last: BASE + 2 };
+
+    uploadRange(gl, ringWith(columnAt(BASE + 2)), pair, 20_000, store);
+    expect(slotRow(gl.uploads[0], 1)).toEqual(PLACED);
+
+    // The same two slots, with the book now in the first and the second a hole.
+    // Before the batch, a hole uploaded nothing and the stale rows under it were
+    // never sampled. Now they go up with the run, so leaving them would send a
+    // two-minute-old book under a scar and it would draw the moment the slot is
+    // reclassified.
+    uploadRange(gl, ringWith(columnAt(BASE + 1)), pair, 20_000, store);
+
+    expect(gl.uploads).toHaveLength(2);
+    expect(slotRow(gl.uploads[1], 0)).toEqual(PLACED);
+    expect(slotRow(gl.uploads[1], 1)).toEqual(EMPTY_ROW);
   });
 });
