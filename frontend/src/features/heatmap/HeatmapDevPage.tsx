@@ -58,14 +58,19 @@ export function HeatmapDevPage() {
 
     let frame = 0;
     const tick = () => {
-      engine.ingest(heatMailboxes.drain(active));
-      engine.draw();
-      // Written straight to the node, for the same reason the drain is on this
-      // clock at all. It is the readout that separates "nothing is arriving"
-      // from "the canvas is broken", which is the whole diagnosis this page is
-      // here to make.
-      if (readoutRef.current !== null) {
-        readoutRef.current.textContent = `${engine.columnCount} columns`;
+      // The readout separates "nothing is arriving" from "the canvas is broken",
+      // which is the whole diagnosis this page makes, so a throw goes there too
+      // and the loop re-arms rather than freezing on one bad frame (review F4).
+      try {
+        engine.ingest(heatMailboxes.drain(active));
+        engine.draw();
+        if (readoutRef.current !== null) {
+          readoutRef.current.textContent = `${engine.columnCount} columns`;
+        }
+      } catch (err) {
+        if (readoutRef.current !== null) {
+          readoutRef.current.textContent = `ingest failed: ${String(err)}`;
+        }
       }
       frame = requestAnimationFrame(tick);
     };

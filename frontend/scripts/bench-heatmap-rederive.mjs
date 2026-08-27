@@ -46,12 +46,10 @@ const GPU_ARGS = ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-r
 
 const RING = 2400;
 
-// 20 rather than 5 because 5 makes p95 and worst the same number, so a cold
-// first trial and a genuine tail are indistinguishable. Measured on D3D11: the
-// first re-derive ran 38.90 ms against 10.00 to 26.50 for the next four, which
-// is the shape of a driver warming up a 19.7 MB texture and has to be separated
-// from a real worst case before S4 can be answered either way.
-const TRIALS = 20;
+// 21 rather than 20: `at(0.95)` on 20 samples indexes the LAST one, so p95 and
+// worst print the same number and a warming driver cannot be told from a real
+// tail. At 21 the p95 is the 20th, which is what the column is for (F1 review).
+const TRIALS = 21;
 
 /** Ordinary arrivals timed per trial, against an already-full ring. */
 const STEADY = 40;
@@ -444,6 +442,16 @@ console.log(
 console.log(
   `  The same figure for an ordinary arrival: ${ms(steadyT.median)} median,` +
     ` ${ms(steadyT.worst)} worst of ${steadyT.n}`,
+);
+// p95 bounds the count of steady spikes at 39, not 1, so their POSITION is what
+// separates a harness artifact from a real periodic stall (D442, F1). An index
+// that is a multiple of the per-trial count is the untimed refill still draining.
+const perTrial = steadyRows.length / TRIALS;
+const spikes = steadyRows.map((r, i) => [i, totalOf(r)]).filter(([, t]) => t > 50);
+console.log(
+  `  ordinary arrivals over 50 ms: ${spikes.length} of ${steadyRows.length}, at indices ` +
+    `${spikes.length === 0 ? 'none' : spikes.map(([i]) => i).join(', ')}` +
+    ` (${perTrial} samples per trial, so a multiple of ${perTrial} is a trial's first)`,
 );
 console.log(
   `  Against S4's 33 ms budget the re-derive is ${(total.median ?? Number.NaN) <= 33 ? 'WITHIN' : 'OVER'}` +

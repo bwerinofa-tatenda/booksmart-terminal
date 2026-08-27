@@ -355,4 +355,29 @@ describe('uploadRange', () => {
     expect(slotRow(gl.uploads[1], 0)).toEqual(PLACED);
     expect(slotRow(gl.uploads[1], 1)).toEqual(EMPTY_ROW);
   });
+
+  it('arm 11: a wrapping range carries slots it never walked, from staging alone', () => {
+    const gl = stubGl();
+    const store = staging();
+
+    // Slot 1 on its own, so its rows exist in staging and in no later walk.
+    uploadRange(gl, ringWith(columnAt(BASE + 1)), { first: BASE + 1, last: BASE + 1 }, 20_000, store);
+    expect(gl.uploads[0]).toMatchObject({ yoffset: 1, height: 1 });
+
+    // Slots 3 and 0, which wraps, so the whole staging goes up. Slot 1 is in
+    // that upload without being walked, and its rows can only have come from the
+    // previous call. Arm 10 pins persistence but walks both slots it asserts.
+    uploadRange(
+      gl,
+      ringWith(columnAt(BASE + 3), columnAt(BASE + 4)),
+      { first: BASE + 3, last: BASE + 4 },
+      20_000,
+      store,
+    );
+
+    expect(gl.uploads).toHaveLength(2);
+    expect(gl.uploads[1]).toMatchObject({ yoffset: 0, height: CAPACITY });
+    // The one assertion a clear-at-entry or fresh-per-call staging fails.
+    expect(slotRow(gl.uploads[1], 1)).toEqual(PLACED);
+  });
 });

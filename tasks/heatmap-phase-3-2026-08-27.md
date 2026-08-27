@@ -6,9 +6,10 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, **both held decisions are answered and the phase review DIED mid-run
-  and is being re-dispatched.** Every step 3.0 to 3.8 is implemented, verified, and committed, and
-  step 3.8's gate is green. D440 is
+- **LAST UPDATED:** 2026-08-27, ✅ **THE PHASE REVIEW IS DONE AND RETURNED SHIP, and all four of its
+  findings are FIXED rather than filed.** Recorded as **D446**, with F1's correction written into
+  D442's own row. Leg 1 died mid-run and leg 2 finished from its report. Every step 3.0 to 3.8 is
+  implemented, verified, and committed, and step 3.8's gate is green. D440 is
   GREEN, mutation-tested, benchmarked, and recorded: the remedy roughly halves the forced re-derive
   and **S4 still FAILS**, at about 34 ms at the median against a 33 ms bar. ✅ **S4 is now ACCEPTED as
   failed (D442)**, on the reading that the re-derive is an event on a price excursion and not a
@@ -144,16 +145,34 @@
     supporting engine modules."* The report exists, is 62 lines, and is committed here rather than
     left untracked. **The un-ignore before dispatch is what made the difference between a partial run
     and nothing**, so keep doing it.
+  - ✅ **The phase review is COMPLETE and returned SHIP**, `docs/heatmap-poc-phase-3-review-fable.md`,
+    268 lines, committed as `fccee6d9`. It culled 16 raw candidates to 4 findings and 11
+    refutations, and found **no defect in shipped code**: the ring generation, the `mapColumn` and
+    `reDerive` arithmetic, the D440 upload shapes on both branches of both paths, the shader
+    mapping, and the dispose pairing all check out by hand.
+  - ✅ **All four findings are FIXED, recorded as D446**, and the red state for the one behaviour
+    change is `ae3ea558` on its own. F1 corrected D442's row, F2 is `uploadRange.test.ts` arm 11,
+    F3 took the bench to 21 trials, F4 is the dev page's frame body.
+  - 🔑 **F1 landed on MY reasoning and the measurement refuted it twice over.** D442 had said the
+    190 ms steady spike was "one isolated event in 800" because `steady sync` p95 was 7.5 ms. That
+    does not follow: p95 of 800 is the 40th worst, so it bounds the count at **39**, not at 1. Run
+    with the discriminator: **17 of 800, every index a multiple of 40**, then **20 of 840 at 21
+    trials, again every index a multiple of 40 and this time every non-zero trial start with no
+    gaps**. 37 spikes, 37 of them a trial's first sample, 0 anywhere else. The row's own MECHANISM,
+    a first-draw warm-up, predicted index 0 alone, and index 0 is the one index with no spike.
+    ✅ **The conclusion survives and is now measured: a harness artifact, no production analogue**,
+    because the mailbox caps at 4 and production never queues a 2,400-column burst. S4 does not move.
   - 🔴 **The Bash tool is dead in this harness, and that is an incident rather than a nuisance.**
     Recorded in `tasks/lessons.md`. The review leg probed it six ways and every command returned
     empty at exit 0; I reproduced it here in one call. It means a **subagent cannot run any mechanical
     gate at all**, because the reviewer definitions carry `Bash` and no `PowerShell`, so every review
     dispatched from this session until it lifts is code-reading with the caller's gate table as its
     only mechanical evidence.
-- **NEXT:** **Both held decisions are answered. The review leg DIED at 07:45:55Z and the re-dispatch
-  is the next action.** The dispatch line below is written LIVE rather than at dispatch, because a
-  static one goes stale the moment the agent moves and is then worse than none.
-  1. 🔵 **LEG 1 DIED, ITS REPORT WAS SALVAGED, AND LEG 2 IS NOW RUNNING ON THE SAME FILE.** Leg 2
+- **NEXT:** ✅ **Phase 3 is REVIEWED, the review's findings are applied, and the gates are green on
+  the fixed state. Nothing here is in flight.** The one thing still owed to the operator is item 3.
+  The dispatch record below is kept because it is what a resume would have needed, and because the
+  lesson in it survives the agent finishing.
+  1. ✅ **DONE. LEG 1 DIED, ITS REPORT WAS SALVAGED, AND LEG 2 FINISHED FROM IT.** Leg 2
      was dispatched after the commit below, again `opus-phase-reviewer` overridden onto **Fable 5**,
      and it was given four things leg 1 did not have: the instruction to continue from the existing
      report rather than restart, the Bash finding stated up front so it spends no turns re-probing,

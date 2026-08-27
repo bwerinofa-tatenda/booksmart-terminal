@@ -57,7 +57,7 @@ is byte-identical to the reviewed revision, so `path:line` cites the working cop
 ## Verdict
 
 **SHIP.** No blocker, no major defect in shipped code. The index arithmetic, the ring
-generation, the re-derive boundary, the D440 upload shape and the shader mapping all
+generation, the re-derive boundary, the D440 upload shape, and the shader mapping all
 check out by hand. The four findings are: one reasoning defect in the D442 record (F1,
 major, one-line fix to measure), two test-strength gaps (F2, F3, minor), and one
 dev-route robustness edge (F4, minor). No escalation: nothing irreversible, nothing on
@@ -183,7 +183,7 @@ try around the body. `ring.write` throws on any column whose `row_count` differs
 1024 (`ring.ts:74-78`), and `decodeBkh2` accepts a well-formed frame of any declared
 row_count (the mailbox decodes at `accept`, so a malformed frame throws at the socket
 callback instead - `heatMailbox.ts:39-45` - but a *valid* frame with a different
-row_count reaches the ring inside the rAF tick). One such frame, e.g. a server-side
+row_count reaches the ring inside the rAF tick). One such frame, for example a server-side
 config change, freezes the heatmap permanently with a single console error, readout
 included. For a dev-only POC route this is acceptable, and the loud freeze is
 arguably better diagnosis than a skipping loop; it is recorded so the F12 successor
@@ -277,12 +277,13 @@ claims. The one pin the rewrite did NOT restore is F2's.
   ("another timeline"), deliberate, and pinned.
 - **Dispose/rAF leak:** cleanup deletes the probe, cancels the pending rAF id
   (`frame` reassigned each tick, so the held id is the live one), removes the
-  canvas, disposes GL objects and loses the context. Route arms 4, 5, 7 pin each.
+  canvas, disposes GL objects, and loses the context. Route arms 4, 5, 7 pin each.
 - **Gate assertions vacuous?** No: the wrapped-ring premise (shown === 2400), the
   gap-maps-to-a-pixel premise, and the >=8-colours check each guard a vacuous pass;
   `colAt` mirrors the shader's own pixel-centre mapping; a broken dirtyRange yields
   GROUND in the gap (slots 400..404 are first-cycle-empty), failing the scar arm;
-  a transposed fetch yields out-of-range texels, failing colours and ground arms.
+  a transposed fetch yields out-of-range texels, which fails the colours arm and the
+  ground arm together.
   Fixture levels (rows 448..575 at offset 512 -> texture rows 960..1087) straddle
   the mid-height sample row 1024, so the no-ground arm is load-bearing per column.
 - **MAX_TEXTURE_SIZE 2400 > the WebGL2 guaranteed 2048:** the plan already measured
