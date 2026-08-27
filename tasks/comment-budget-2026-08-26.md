@@ -4,8 +4,8 @@
 committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py`, `main.py`,
 `ai/specialists/fusion.py`, `config.py`, `websocket/server.py`,
-`tests/ai/test_fusion_flow_collapse.py`, `heatmap/sampler.py` and
-`websocket/history_api.py` are finished,
+`tests/ai/test_fusion_flow_collapse.py`, `heatmap/sampler.py`,
+`websocket/history_api.py` and `feeds/nats_feed.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -444,52 +444,69 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   point for load-sensitivity over a deterministic defect, and it is also the
   reason the family cannot be diagnosed by re-running until it passes: a green
   run is not evidence, only a failed one carries information.
+- `53b76cf9` `feeds/nats_feed.py`: **21 regions and 100 lines over go to zero**,
+  1,491 lines to 1,391. Its citation survey had been done in the previous turn
+  and every id held on inspection, so no record had to be written here.
+  🔑 **D319 is the worked example of rule 4 paying off.** The eight-line block in
+  `get_status()` restated the whole `#151` drop story, and that row already
+  carries it in more detail than the comment did: the 0.00% steady-state loss,
+  the 18.40% share that made `flagged_no_data` read as lost tape, and the
+  options-resubscribe mechanism proved four-for-four against the bridge log. The
+  comment is now one line and a number.
+  🔑 **The bridge-restart detector is the one place a 3-line cap had to carry two
+  separate facts**, and both survive: that the two terms are durations on THIS
+  process's clock, so container skew cannot move the verdict, and that an
+  uptime-drop check missed the 5h11m dark desk of 2026-08-12. Neither is
+  derivable from the arithmetic on the line.
+  📊 **Gates: ruff `--no-cache` clean across `src scripts tests`,
+  `comment_budget` 0 regions, `-k "nats or feed"` 655 passed, `vale_changed` no
+  changed Markdown lines.** Token stream identical to HEAD with one string
+  allowed, confirmed at the `_feed_age_seconds` docstring position; citation
+  multiset diff **zero** vanished, one added (`D351`).
 
-**NEXT** `feeds/nats_feed.py`: **100 lines over across 21
-regions in 1,491 lines**, and it carries almost no decision citations at all,
-just `D1`, `M8`, `D319`, `D351` and three `#nnn` issue numbers. Its region list
-is in `<scratch>/nats_regions.txt`. The two big ones are `blo@129:24` (`#154`
-instrumentation on the exchange sequence number) and `blo@1125:20` (whether the
-bridge instance now running can be holding our subscriptions).
+**NEXT** `signals/repository.py`: **100 lines over across 18 regions in 1,520
+lines**, and it is the first file in this wave where the DOCSTRINGS are the bulk
+of it. Seven of the 18 regions are docstrings, running to 36, 29, 27, 23, 23, 22
+and 19 lines; the 11 comment blocks are only 6, 11, 7, 5 and seven fours. Its
+region list is in `<scratch>/repo_regions.txt`.
 
-✅ **Its citation survey is ALREADY DONE, 2026-08-27, and every one resolves to a
-tracked file**, so this file needs no survey turn at all: `M8`, `D319` and
-`D351` are `docs/work-inventory.md` rows; `#154` has a whole file of its own at
-`tasks/ddia-154-mbo-sequence-2026-08-20.md`, whose three numbered findings and
-`:151` are exactly the four facts the 24-line block at `:129` states; `#151` is
-in `tasks/todo.md` and `tasks/vp-dp-phase-a.md`; `#68` is in
-`docs/work-inventory.md`; and the 5h11m dark-desk outage of 2026-08-12 that
-`:1138` cites is in `tasks/book-persistence-plan.md`. Rule 4's clause still
-binds on CONTENT: confirm the row says what the comment says before collapsing.
+🔑 **That split changes the order of work.** Take the seven docstrings first,
+because each one is a self-contained rewrite to summary plus
+`Args`/`Returns`/`Raises` and none of them can move a token outside a string, so
+the token-identity check with `--allow 7` and the AST position confirmation
+covers the whole of the risk in one run. The comment blocks are then the small
+half.
 
-⚠️ **`D1` at `:106` is NOT `docs/work-inventory.md`'s D1 and this is the exact
-collision AGENTS.md warns about.** The work-inventory D1 is the SVI clock
-threshold, 600s to 1800s, and has nothing to do with MBP frames. The one meant
-here is `docs/heatmap-architecture-decisions.md:1229`, a local namespace, whose
-row is the empty-snapshot filter and does carry the mechanism: the bridge
-publishes an empty MBP frame unconditionally, so the discard is reachable, and
-an empty type 3 has never been observed. That file IS tracked. **Two records
-answer to `D1` here, so cite the file and not the bare number.**
-
-🔑 **`ddia-154`'s own `D1` to `D4` are a THIRD namespace**, local to that file,
-and its `D4` is worth reading before touching this instrumentation: `6e5a747`
-added `_empty_mbp_discards` and exposed it in neither `get_status()` nor
-`system_metrics`, so the question it was built to answer is still unanswerable
-from production. The method is `get_status()`; there is no `get_stats()`.
-
-⚠️ **`nats_feed.py` is the FEED path, so unlike every file so far a wrong edit
-here is not merely cosmetic.** The token-identity check is the guard that makes
-that safe and it is not optional on this one: run it with `--allow` set to the
-docstring count and confirm every differing string at an AST docstring position
-before committing. `BaseFeed` is a STOP condition, so if a collapse looks like
-it wants to touch that interface, it has stopped being a comment change.
+✅ **Its citation survey is done and it is nearly empty: the ONLY id in the file
+is `S12`, three times.** That is `docs/bug-register-2026-07-24.md:775`, the same
+row `websocket/history_api.py` collapsed onto in `a68c0082`, and it was
+confirmed there to carry the whole staging block including `D26`'s NULLABLE
+ruling. Nothing else in this file cites anything. ⚠️ **Read that as a rule-4
+HAZARD rather than as a convenience**: with no records to point at, a collapse
+here either keeps the content in three lines or WRITES a record, and the cheap
+wrong move is to delete the knowledge instead. The docstrings at `:735`
+(decision-8 P3 A/B reconstruction), `:1058` (Phase 7 digest aggregate) and
+`:1229` (mech-vs-brain directive diff) are the three most likely to be carrying
+an unrecorded measurement.
 
 ⚠️ **A cp1252 crash will bite any inline probe over these files.** Printing a
 region list that contains a box-drawing separator (`# -- ... --`, or the
-`# ──` form `nats_feed.py:409` uses) dies on
+`# ──` form `nats_feed.py` used) dies on
 `'charmap' codec can't encode`. Write the probe's output with
 `io.open(path, 'w', encoding='utf-8')` INSIDE the script; a shell `>` redirect
 is cp1252 too and does not help.
+
+**Retired NEXT, kept for the collision warning, which generalises.** It read:
+`feeds/nats_feed.py`, 100 over across 21 regions. ⚠️ **`D1` at `:106` is NOT
+`docs/work-inventory.md`'s D1 and this is the exact collision AGENTS.md warns
+about.** The work-inventory D1 is the SVI clock threshold, 600s to 1800s, and
+has nothing to do with MBP frames. The one meant there is
+`docs/heatmap-architecture-decisions.md:1229`, a local namespace, whose row is
+the empty-snapshot filter. `ddia-154`'s own `D1` to `D4` are a THIRD namespace.
+**So cite the file and not the bare number.** Its `D4` is still open and was not
+touched by the collapse: `6e5a747` added `_empty_mbp_discards` and exposed it in
+neither `get_status()` nor `system_metrics`, so the question it was built to
+answer is still unanswerable from production.
 
 **Retired NEXT, kept because two of its three warnings generalise.** It read:
 `heatmap/sampler.py`: **113 lines over across 21 regions** (20 blocks
@@ -563,7 +580,7 @@ after `fusion.py`, with the two finished ones struck through at zero:
 123/34~~, `episodes/runner.py` 116/21,
 ~~`tests/ai/test_fusion_flow_collapse.py` 115/13~~,
 ~~`heatmap/sampler.py` 113/21~~, ~~`websocket/history_api.py` 108/23~~,
-`feeds/nats_feed.py` 100/21, `signals/repository.py` 100/18,
+~~`feeds/nats_feed.py` 100/21~~, `signals/repository.py` 100/18,
 `signals/emission.py` 93/8, `tests/episodes/test_episode_runner.py` 91/17.
 ⚠️ **`episodes/runner.py` and `tests/episodes/test_episode_runner.py` are the
 files the OTHER session is working in right now**, which is what produced this
