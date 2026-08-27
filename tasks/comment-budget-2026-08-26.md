@@ -913,14 +913,29 @@ Hand-reading `test_compose_rollout_flags.py` confirms why: it cites "A4 step
 5", "C3 steps 12 and 13" and "opus F2", none of which the classifier caught
 before the widen. Neither file was touched under either NEXT.
 
+- `92c0a260` three more Lane A files off that list: `options/uoa/detector.py:92`
+  (class docstring, boilerplate usage example collapsed to one sentence),
+  `signals/trigger.py:1` (module docstring, priority-order list and three
+  example outputs condensed to one paragraph with a single example),
+  `options/uoa/types.py:53` (`UOAEvent` Attributes block, dropped to the
+  three fields not obvious from name+type — `symbol`'s format, `delta`'s
+  absolute-value convention, `volume_vs_adv`'s multiple). **Three other
+  candidates from the same list were escalated, not collapsed**:
+  `journal/ingest.py:1` (why step 3 duplicates step 5, why step 7 deletes —
+  genuine uncited design reasoning), `core/contract_calendar.py:356` (the
+  leading-zero symbol collision this raises on), `core/booksmart_data.py:1`
+  (degraded-mode contract and the `schema_translate_map` test shim) — all
+  three are judgement calls on what the docstring is the only record of, not
+  mechanical restatement. Token identity, `docstr_check`, citation-multiset
+  diff all clean; 344 passed, 1 skipped on the touched-module test slice.
+  ⚠️ **These three files carry OTHER over-cap regions not in this batch**
+  (`detector.py` has five more, `types.py` a second docstring at :153,
+  `contract_calendar.py` two more at :556 and :666) — only the sites named
+  in the NEXT list were touched; the rest will surface on the next re-scan.
+
 **NEXT** Continue Wave 3 Lane A. Corrected working list (65 files as of
-`86c84d11`; re-derive rather than trust the count) is next by size,
-excluding the LATE episodes pair: `src/booksmart/options/uoa/detector.py:92`
-(9 over), `src/booksmart/journal/ingest.py:1` (9 over),
-`src/booksmart/signals/trigger.py:1` (8 over),
-`src/booksmart/options/uoa/types.py:53` (8 over),
-`src/booksmart/core/contract_calendar.py:356` (8 over),
-`src/booksmart/core/booksmart_data.py:1` (8 over). **Read every file before
+`86c84d11`, will shrink further after `92c0a260`; re-derive rather than
+trust the count) — read every file before trimming. **Read every file before
 collapsing it** — the guard that caught D8 and the study-section citations is
 manual reading, not the pre-filter; treat the list as candidates, not a
 cleared queue. **Stop and escalate rather than process** anything carrying a
