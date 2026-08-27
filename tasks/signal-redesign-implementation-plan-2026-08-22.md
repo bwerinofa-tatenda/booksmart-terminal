@@ -4570,7 +4570,8 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27, on the arming ruling and the P7 work list it implies.
+LAST UPDATED: 2026-08-27, on the P7.1 guard breach, its fix at `428ee390`, and
+the P7.2 seam that breach settled.
 
 DONE:
 - The four preconditions measured 2026-08-26 11:40Z and re-measured 12:46Z: 1
@@ -4614,6 +4615,24 @@ DONE:
 - ⚠️ **The comment budget refused the first red commit**, on a 17-line module
   docstring and a 4-line block. Recorded because it is the gate working as D429
   intended rather than an obstacle: in a test the name carries the intent.
+- 🔴 **P7.1 SHIPPED RED AND THE SUITE SAID SO. `f01eb4c2` broke the episode
+  package's own import guard, and I did not run it.** `emission.py` was put in
+  `episodes/` and imports `signals.signal_code`;
+  `test_the_episode_layer_imports_no_delivery_path` forbids `signals`,
+  `telegram`, `bot`, `formatters` and `ai` anywhere in that package, walks it
+  with `ast`, and went red on three names. **The close above verified the six
+  new arms and nothing else**, which is the failure the *use the existing
+  instrument* rule names exactly: the gate existed, it was cheap, it was not
+  run. Fixed at **`428ee390`**, 337 passing across `tests/episodes` plus the
+  moved file.
+- 🔑 **The fix is a MOVE, not an allowlist entry, and it changes P7.2's shape.**
+  `episodes/emission.py` is now `signals/episode_emission.py` and the test with
+  it. The guard was right on the merits rather than merely strict: a payload
+  built for `save_signal` and `format_signal` is a delivery concern, and the
+  episode layer's defining property is that the only thing leaving it is the
+  row. `signals` may import `episodes`, so the decision still travels in the
+  direction the guard leaves open. **Allowlisting `signals.signal_code` would
+  have kept the module in the wrong package and spent the guard to do it.**
 
 ✅ **Precondition 4 re-checked 2026-08-27 00:42Z and it is INTACT and counting.**
 `docker ps` reads all three product containers at **Up 18 hours**, so none was
@@ -4639,6 +4658,23 @@ ordering hazard comes last.
   object the rest of the system already understands, and persist it through
   `save_signal` so P8 can score it. ⚠️ **This is the load-bearing half**, per the
   2026-08-22 ruling: an emission nobody scores teaches nothing.
+
+  🔑 **The seam, settled by the guard breach above and not before it.** The
+  runner publishes a new `EpisodeArmed` event carrying the instrument, the
+  decision and the changelog it already computes; a delivery handler in
+  `signals/` subscribes, builds the payload through `EpisodeEmitter` and calls
+  `save_signal`. **The runner never touches the emitter and never names a
+  delivery type**, so `episodes/` keeps its import guard exactly as written.
+  What does move is `_SANCTIONED_PUBLISH`, from one entry to two, and that is
+  the decision the guard is built to force into the open: its docstring says
+  *adding a second is a decision, so it fails here first*. This is that
+  decision, and the authority is the arming ruling.
+
+  Two sub-steps, each red then green, because they grow in layers: **P7.2a**
+  the runner publishes and the budget number moves into `LedgerConfig` +
+  `EpisodesTemplate` (no YAML edit - `tests/episodes/test_ledger_config.py`
+  pins that no shipped template carries an `episodes:` block); **P7.2b** the
+  delivery handler persists.
 - **P7.3 - delivery.** Telegram, to each product's own Signals thread (GC 14,
   ES 4, NQ 10, mapped in `config/profiles/*.yaml`; **no `.env.prod` write, and
   the 2026-08-22 ruling says none is needed at all**). Carries the episode marker
