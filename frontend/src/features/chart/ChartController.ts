@@ -531,6 +531,10 @@ export class ChartController {
     this.engine.setOhlcSink(fn);
   }
 
+  setMarkerInfoSink(fn: Parameters<ChartEngine['setMarkerInfoSink']>[0]): void {
+    this.engine.setMarkerInfoSink(fn);
+  }
+
   attachAffordances(a: Parameters<ChartEngine['attachAffordances']>[0]): void {
     this.engine.attachAffordances(a);
   }

@@ -88,6 +88,8 @@ export interface ChartEngineOptions {
 }
 
 type OhlcSink = (bar: MinuteBar | null) => void;
+/** MH6b: the mark under the pointer, or null for "nothing there". */
+export type MarkerInfoSink = (hit: MarkHit | null) => void;
 type VisibleRangeListener = (r: VisibleRange) => void;
 
 export interface Affordances {
@@ -161,6 +163,7 @@ export class ChartEngine {
 
   // -- sinks --------------------------------------------------------------
   private ohlcSink: OhlcSink | null = null;
+  private markerInfoSink: MarkerInfoSink | null = null;
   private readonly rangeListeners = new Set<VisibleRangeListener>();
   /** Fired ONLY on an explicit user gesture past the loaded left edge — a wheel
    *  pan-left/zoom-out (`handleWheel`) or a drag-pan into the edge (`handlePointerMove`);
@@ -341,6 +344,14 @@ export class ChartEngine {
     this.ohlcSink = fn;
   }
 
+  /** MH6b: where the marker info card is fed from, mirroring `setOhlcSink`. The
+   *  engine resolves the hit and hands it over; WHAT the card says, and the
+   *  suppressions that need store knowledge (an armed drawing tool, Escape), belong
+   *  to the hook that installs this. */
+  setMarkerInfoSink(fn: MarkerInfoSink | null): void {
+    this.markerInfoSink = fn;
+  }
+
   attachAffordances(a: Affordances): void {
     if (this.affordances.jumpLiveEl && this.affordances.jumpLiveEl !== a.jumpLiveEl) {
       this.affordances.jumpLiveEl.removeEventListener('click', this.onJumpLiveClick);
@@ -507,6 +518,7 @@ export class ChartEngine {
     tickSize: number;
     bands: Bands;
     markerInfo: boolean;
+    markerInfoSink: boolean;
   } {
     const n = this.bars.length;
     const { off, cnt } = clampView(this.view, n);
@@ -524,6 +536,7 @@ export class ChartEngine {
       tickSize: this.tickSize,
       bands: this.layout(),
       markerInfo: this.markerInfo,
+      markerInfoSink: this.markerInfoSink !== null,
     };
   }
 

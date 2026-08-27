@@ -3,7 +3,7 @@ import { ChartEngine } from './ChartEngine';
 import { isMajorRow } from './axes';
 import { PROFILE_W, bands } from './bands';
 import { defaultOverlayFlags } from './types';
-import type { LevelsData, MarkHit, MinuteBar, OverlayFlags } from './types';
+import type { LevelsData, MarkHit, MinuteBar, OverlayFlags, PointerClient } from './types';
 import type { SessionSpec } from '../../../types/hello';
 import type { RafLike } from './scheduler';
 import golden from '../../../test/fixtures/mockup-golden.json';
@@ -19,14 +19,14 @@ interface Harness {
 
 let live: ChartEngine | null = null;
 
-function makeEngine(w = 800, h = 400): Harness {
+function makeEngine(w = 800, h = 400, raf: RafLike = noopRaf): Harness {
   const canvas = document.createElement('canvas');
   const wrap = document.createElement('div');
   const gutter = document.createElement('div');
   Object.defineProperty(wrap, 'clientWidth', { value: w, configurable: true });
   Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
   document.body.append(wrap, canvas, gutter);
-  const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+  const engine = new ChartEngine({ canvas, wrap, gutter, raf });
   engine.setSeeded(true); // hand back a seeded engine (post-history-load state)
   live = engine;
   return { engine, canvas, wrap, gutter };
@@ -2397,5 +2397,175 @@ describe('ChartEngine — per-frame hit index', () => {
       engine.draw();
       expect(engine.hitMark(200, 150)?.mark).toBe(ltMark);
     });
+  });
+});
+
+/**
+ * The hover sink that feeds the marker info card (MH6b, D453). The engine resolves
+ * WHICH mark is under the pointer and hands it over; what the card says, and the two
+ * suppressions that need store knowledge (an armed drawing tool, Escape), belong to
+ * the hook that installs the sink.
+ *
+ * Every suppression arm here is paired with a control that lifts it. A stub that
+ * simply never calls the sink passes all of them, so an arm asserting silence proves
+ * nothing on its own.
+ */
+describe('ChartEngine — the marker info hover sink', () => {
+  const ltMark = { ts: 100, tradeId: 'a', price: 2650, volume: 50, side: 'B' as const, threshold: 10 };
+  const hit = (x: number, y: number, r = 8): MarkHit => ({ x, y, r, kind: 'largeTrade', mark: ltMark });
+  /** Far from any pushed mark, and inside the plot rather than out in the chrome. */
+  const EMPTY: [number, number] = [420, 300];
+
+  function hoverEngine() {
+    const frames: FrameRequestCallback[] = [];
+    const raf: RafLike = {
+      request: (cb) => frames.push(cb),
+      cancel: () => undefined,
+    };
+    const { engine, canvas } = makeEngine(800, 400, raf);
+    stubRect(canvas, 800, 400);
+    let pushes: MarkHit[] = [hit(200, 150)];
+    engine.registerOverlay({
+      draw: (dc) => {
+        for (const h of pushes) dc.pushHit?.(h);
+      },
+    });
+    engine.setBars(
+      Array.from({ length: 10 }, (_, i) => ({
+        time: 1_704_067_200 + i * 300,
+        open: 100, high: 110, low: 90, close: 100, volume: 1, bidVolume: 0, askVolume: 0,
+      })),
+    );
+    engine.setView({ off: 0, cnt: 10 });
+    const seen: (MarkHit | null)[] = [];
+    engine.setMarkerInfoSink((h) => seen.push(h));
+    engine.draw(); // build the index the hover resolves against
+    return {
+      engine,
+      canvas,
+      seen,
+      last: () => seen[seen.length - 1],
+      push: (next: MarkHit[]) => { pushes = next; },
+      move: (x: number, y: number) => canvas.dispatchEvent(ptr('mousemove', x, y)),
+      /** Run every frame the engine has asked for, draws included. */
+      frame: () => {
+        for (const cb of frames.splice(0)) cb(0);
+      },
+    };
+  }
+
+  it('hands the sink the mark under the pointer, on the NEXT frame', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    expect(h.seen).toEqual([]); // premise: nothing is resolved inside the event
+    h.frame();
+    expect(h.seen).toHaveLength(1);
+    expect(h.last()?.mark).toBe(ltMark);
+  });
+
+  it('hands the sink null when the pointer is over nothing', () => {
+    const h = hoverEngine();
+    h.move(...EMPTY);
+    h.frame();
+    expect(h.seen).toEqual([null]);
+  });
+
+  it('resolves ONCE per frame however many moves arrive, and the last one wins', () => {
+    const h = hoverEngine();
+    for (let i = 0; i < 19; i++) h.move(...EMPTY);
+    h.move(200, 150);
+    h.frame();
+    // Not 20 calls, and not the first position: one hit-test per frame against the
+    // newest pointer position is the whole budget this path is allowed.
+    expect(h.seen).toHaveLength(1);
+    expect(h.last()?.mark).toBe(ltMark);
+  });
+
+  it('says nothing at all while the pointer never moves', () => {
+    const h = hoverEngine();
+    h.engine.draw();
+    h.frame();
+    expect(h.seen).toEqual([]);
+  });
+
+  it('is suppressed by a pan drag, and resumes when the drag ends', () => {
+    const h = hoverEngine();
+    h.canvas.dispatchEvent(ptr('pointerdown', 300, 200));
+    h.move(200, 150);
+    h.frame();
+    expect(h.seen).toEqual([]);
+    h.canvas.dispatchEvent(ptr('pointerup', 300, 200));
+    h.move(200, 150);
+    h.frame();
+    expect(h.last()?.mark).toBe(ltMark); // control: the suppression LIFTS
+  });
+
+  it('is suppressed while the drawing layer owns the pointer', () => {
+    const h = hoverEngine();
+    const client: PointerClient = {
+      onPointerDown: () => true, // a tool is armed: the press is claimed
+      onPointerMove: () => undefined,
+      onPointerUp: () => undefined,
+    };
+    h.engine.setPointerClient(client);
+    h.canvas.dispatchEvent(ptr('pointerdown', 300, 200));
+    h.move(200, 150);
+    h.frame();
+    expect(h.seen).toEqual([]);
+    h.canvas.dispatchEvent(ptr('pointerup', 300, 200));
+    h.move(200, 150);
+    h.frame();
+    expect(h.last()?.mark).toBe(ltMark); // control
+  });
+
+  it('is suppressed while the marker info toggle is off', () => {
+    const h = hoverEngine();
+    h.engine.setMarkerInfo(false);
+    h.engine.draw();
+    h.move(200, 150);
+    h.frame();
+    expect(h.seen).toEqual([]);
+    h.engine.setMarkerInfo(true);
+    h.engine.draw();
+    h.move(200, 150);
+    h.frame();
+    expect(h.last()?.mark).toBe(ltMark); // control
+  });
+
+  it('clears the card on mouseleave, without waiting for a frame', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.frame();
+    expect(h.last()?.mark).toBe(ltMark); // premise: a card is showing
+    h.canvas.dispatchEvent(new MouseEvent('mouseleave'));
+    // Synchronous on purpose: the pointer has already gone, and a card that
+    // outlives it by a frame is the one the trader sees stuck to the edge.
+    expect(h.seen).toHaveLength(2);
+    expect(h.last()).toBeNull();
+  });
+
+  it('clears the card on a wheel', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.frame();
+    h.canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true }));
+    expect(h.last()).toBeNull();
+  });
+
+  it('clears the card when the toggle goes off under a live hover', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.frame();
+    h.engine.setMarkerInfo(false);
+    expect(h.last()).toBeNull();
+  });
+
+  it('stops calling a sink that has been removed', () => {
+    const h = hoverEngine();
+    h.engine.setMarkerInfoSink(null);
+    h.move(200, 150);
+    h.frame();
+    expect(h.seen).toEqual([]);
+    expect(h.engine.debugState().markerInfoSink).toBe(false);
   });
 });
