@@ -3,9 +3,10 @@
 **STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
 committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py`, `main.py`,
-`ai/specialists/fusion.py` and `config.py` are finished, each at zero
-over-budget regions in both halves, and the two gates that blocked them are
-fixed; the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
+`ai/specialists/fusion.py`, `config.py` and `websocket/server.py` are finished,
+each at zero over-budget regions in both halves, and the three gate defects
+found along the way are fixed (D432 the Vale crash, the share floor reading the
+NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
 differencing it**, because the other session is committing to the same tree:
 after `main.py` the file count went UP by two while the line count fell by 197.
 **LAST UPDATED** 2026-08-27
@@ -269,26 +270,76 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   `grep -n "Decision 7" docs/*.md tasks/*.md` never entered `docs/archive/`,
   which is where the whole P3 decision list lives. Use `grep -rn` before any
   negative reaches a record.
+- `2756396b` / `5c1824ee` **D437**, the gate blind to a UTF-8 BOM. `ast.parse`
+  raises on `\ufeff` and the gate swallowed it in two places with two different
+  consequences: `violations()` returned a false REFUSAL, `commentary()` returned
+  0, which is a false CLEAN on the ratio arm and silent by construction. Red
+  first, then a one-line `removeprefix` in `regions()`. Both controls run.
+  🔑 **The fix sits in `regions()` rather than at the two decode sites, and the
+  m4 mutant is why.** Stripping only for `ast.parse` still fails: a BOM shifts
+  the first comment's column by one, so `_comments`'s `own_line` test sees
+  `'\ufeff'`, which `str.strip` does not treat as whitespace, and files line 1
+  as a TRAILING comment. `tokenize` itself tolerates the mark, so that half
+  fails by returning a block one line short with no error anywhere.
+  ⚠️ **A literal BOM was written into three files while fixing this** and each
+  needed a byte-level repair asserting the count before and after and printing
+  the CRLF/LF totals. A literal BOM is invisible in review, and any tool that
+  normalises encodings would have silently unpinned the tests. Write the escape.
+- `0fcb1c73` `websocket/server.py` finished: **123 lines over across 34 regions
+  to zero**, 251 out against 116 in, the file from 1,753 lines to 1,618. Token
+  stream identical at 7,044 tokens with exactly the 3 rewritten docstrings
+  differing, each verified at a docstring position on both sides; ruff
+  `--no-cache` clean, `comment_budget` clean, full suite **7,033 passed / 27
+  skipped**.
+  🔑 **Rule 4's clause did not bind. Every citation resolved as it stood, into a
+  tracked document**, which is what the survey predicted and is the first wave-2
+  file where that held.
+  ⚠️ **The survey still had the citation list wrong, and what it missed is the
+  one citation this pass then nearly corrupted.** It counted `S43` three times
+  and missed a single `S3`; mid-collapse I renumbered that `S3` to `S43` while
+  shortening the sentence around it, then caught it and reverted. Both resolve,
+  to DIFFERENT documents: `S3` is `docs/heatmap-poc-plan.md:845`, `S43` is
+  `docs/bug-register-2026-07-24.md:868`. A citation is not mine to renumber
+  while editing the sentence that carries it.
+  🔑 **So every collapse from here runs a citation MULTISET diff of HEAD against
+  the working tree, case-insensitively.** It is one command, it needs no survey
+  to be right first, and it would have caught the renumber without my noticing.
+  On this file it is identical bar one `D23`, the duplicate inside the
+  corrected-reading paragraph that rule 5 takes out of a docstring; what that
+  paragraph corrected is kept. Case matters: a first pass matched only lowercase
+  `council` and read 1 against 2, when both sides carry four.
+  ⚠️ **`vale_changed` on a Python-only commit is VACUOUS, so every "0 on changed
+  lines" recorded above for one of those is worth nothing.** `.vale.ini` has
+  sections for `*.md` and four `docs/` subtrees and none for `*.py`, so no style
+  binds. The control: bare Vale on the whole 1,618-line file, which would list
+  every legacy alert if any rule applied at all, also returns nothing. That is
+  tier D working exactly as `docs/style-guide.md` designed it and not a defect,
+  but it is not a gate either and must stop being reported as one.
 
-**NEXT** ⚠️ **`scripts/comment_budget.py` is BLIND TO A UTF-8 BOM, found while
-surveying wave 2, red test not yet written.** `ast.parse` raises `SyntaxError:
-invalid non-printable character U+FEFF` on a file whose first bytes are
-`ef bb bf`, and the gate swallows it in two different places with two different
-consequences. `violations()` (`:125-131`) returns a single
-`Violation(kind='unparsed')`, which is a false REFUSAL and at least visible.
-`commentary()` (`:145-148`) returns **0**, which is a false CLEAN on the ratio
-arm and is silent by construction. Both controls run: stripping the BOM makes
-`websocket/history_api.py` parse into 85 regions, and prepending one to a
-healthy `config.py` reproduces the failure exactly. Exactly three tracked `.py`
-carry a BOM at HEAD: `src/booksmart/ai/cross_context.py`,
-`src/booksmart/websocket/history_api.py`, `tests/test_recorder.py`. The fix is
-the decode at `:239`, `errors="replace"` on `utf-8` rather than `utf-8-sig`.
-**Sequence it BEFORE `websocket/history_api.py`, which is #5 on the list below
-and is one of the three.** Red test on its own commit in
-`tests/scripts/test_comment_budget.py`, then the decode, then mutants, then a
-`Dnnn` row per the autonomous-bug-fix standard.
+**NEXT** `tests/ai/test_fusion_flow_collapse.py`: **115 lines over across 13
+regions**, 584 lines, and every one of the 13 is a comment BLOCK with no
+docstring among them, so the token-identity check needs no allowance and any
+differing token at all is a defect.
 
-Then wave 2, the remaining chunks, worked
+**Citation survey DONE, and it is the cheap half by everything except one
+item.** `F1` x24, `M1` x4 and `B1` x2 all resolve into the tracked stand-aside
+gate reports: `B1` is `docs/standaside-f1-gate-opus.md:40` ("a
+`cumulative_delta` leg reading DIVERGENT is not an abstention"), `M1` is the
+same file at `:145`, and `F1` is the `docs/standaside-f1-*` family, all six of
+which are tracked. "Gate 2 A1-6" at `:509` is
+`docs/standaside-f1-gate2-opus.md:427`. `DECISION-7 (P3)` is
+`docs/archive/signal-pipeline-anticipatory-sprint-plan.md:44`, tracked by
+`cc8041a4`. The two `NOTE: ... moved to` blocks at `:170` and `:346` point at
+TEST NAMES inside this same file, so they need no record and only shortening.
+
+⚠️ **The one item that binds: `go-live DP3` at `:303` resolves ONLY into
+`docs/archive/signal-pipeline-go-live-implementation-plan.md`, and that file is
+UNTRACKED.** Same durability defect `cc8041a4` closed for three other archive
+documents, and the same fix: add the `!docs/archive/...` negation in the SAME
+commit as the collapse, or that block's citation resolves on this working tree
+and on no clone. `:303`, `:875` and `:925` of that plan are the DP3 rows.
+
+Then the rest of wave 2, the remaining chunks, worked
 worst-first from `<scratch>/wave2_sites.json` (regenerate with
 `<scratch>/wave2_scan.py`; the marker key in that JSON is `marks`, not
 `markers`). ⚠️ **Read the scanner's own printed "wave 2 split", never a tally
@@ -308,10 +359,14 @@ WRITTEN first, in the same commit. One path-scoped commit per subsystem,
 time. The token-identity check still applies to any pure deletion; a docstring
 move must allow exactly ONE differing token, because a docstring is a STRING
 token where a comment is not; a comment that is rewritten rather than deleted is
-covered by neither and needs the suite. Worst files by TOTAL over-budget lines, re-derived from the whole-tree scanner
-after `fusion.py`, with `config.py` now struck through at zero:
-~~`config.py` 128 across 30 regions~~, `websocket/server.py`
-123/34, `episodes/runner.py` 116/21, `tests/ai/test_fusion_flow_collapse.py`
+covered by neither and needs the suite. ⚠️ **And `vale_changed` is NOT one of
+the three gates on a Python-only commit; see the `0fcb1c73` entry.** It binds
+`*.md` and four `docs/` subtrees and nothing else, so on a `.py` file it returns
+0 whatever the file contains. Keep running it, because a wave-2 commit usually
+carries a record edit too, and that half is real. Worst files by TOTAL over-budget lines, re-derived from the whole-tree scanner
+after `fusion.py`, with the two finished ones struck through at zero:
+~~`config.py` 128 across 30 regions~~, ~~`websocket/server.py`
+123/34~~, `episodes/runner.py` 116/21, `tests/ai/test_fusion_flow_collapse.py`
 115/13, `heatmap/sampler.py` 113/21, `websocket/history_api.py` 108/23,
 `feeds/nats_feed.py` 100/21, `signals/repository.py` 100/18,
 `signals/emission.py` 93/8, `tests/episodes/test_episode_runner.py` 91/17.
@@ -320,20 +375,23 @@ files the OTHER session is working in right now**, which is what produced this
 pass's two false failures. Take them late, or check `git log` for their last
 commit before starting one.
 
-**Citation survey for `websocket/server.py`, the next file. DONE, and it is the
-CHEAP half: every citation resolves, into a tracked document.** 123 lines over
-across 34 regions, file 1,753 lines. Three docstrings (`:337` len 22, `:781` 21,
-`:1173` 20) and 31 blocks, the two largest at `:1410` len 17 and `:831` len 16.
-The cites are 17 `§n.n` into `docs/frontend-v2-sprint-plan.md` (§4.1 to §4.5 and
-§6.2, all present, file tracked), `S43` three times into
-`docs/bug-register-2026-07-24.md` (tracked), and `D12`, `D23` twice, `D24`,
-`D27`, `D345`. The one non-standard form is `:1410`'s "Codex council leg, minor
-1", and it resolves too: `docs/heatmap-poc-phase-2-council-codex.md:118`, "MINOR
-1. A queued frame is delivered after HEAT_COLUMN is unsubscribed", tracked. So
-rule 4's clause is not expected to bind anywhere in this file. That block is
-also the shape to keep three lines of rather than one: it carries WHY only the
-heat slot is filtered, WHY on the way out, and WHY after validation and not
-before, and none of the three is derivable from the line it guards.
+🔑 **What a survey is FOR, learned on `websocket/server.py` and worth carrying
+into every one after it.** The survey's job is to find the citations that do not
+resolve, so rule 4's clause can be paid before the collapse starts. It is not a
+census, it will miss cites, and on that file it missed the single `S3` among
+three `S43`. So do not let it stand in for the mechanical check: run the
+case-insensitive citation multiset diff of HEAD against the working tree at the
+END of every collapse, which catches both a dropped cite and a renumbered one
+without needing the survey to have been right.
+
+🔑 **Three blocks on that file were kept AT the 3-line cap rather than cut to a
+one-line pointer, and that is the shape to look for.** A block earns its three
+lines when each line is a why the guarded statement cannot carry: the heat
+mailbox filter (which slot, on the way out, after validation and not before),
+the one-slot newest-wins mailbox (why not a bounded deque), and the
+`bool`-is-an-`int`-subclass rejection in `_mark_restored`. Collapsing one of
+those onto its citation would have deleted the knowledge, which rule 4's clause
+exists to prevent in the other direction too.
 ⚠️ **`ai/mech_dimensions.py` led this list at 257 and `monitoring/service.py`
 at 181, and both are now ZERO**, which is what a file costs: between them five
 records written, two warnings relocated, one false claim corrected, and one
