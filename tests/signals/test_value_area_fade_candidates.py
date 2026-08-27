@@ -98,10 +98,8 @@ def _ctx(
 ) -> dict:
     if extreme_key and extreme is _UNSET:
         # Default: an excursion that HAS retraced off its extreme, which is what
-        # the producer publishes on every sample that does not extend the run.
-        # The un-retraced state (extreme == live) is the one the fade declines,
-        # so tests about it, and tests that need Q1's anchor to be a
-        # distinguishable number, pass ``extreme=`` explicitly.
+        # the producer publishes on any sample that does not extend the run.
+        # Tests about the un-retraced state pass ``extreme=`` explicitly.
         if vah is not None and live > vah:
             extreme = live + _DEFAULT_RETRACE
         elif val is not None and live < val:
@@ -148,11 +146,9 @@ def _ctx(
         else:
             side = None
     vp["excursion_side"] = side
-    # ``tick_sources_dark`` drops leg 1 and leg 2 of ``_resolve_live_reference``
-    # so the caller's ``heatmap_key_levels`` resolve the live price instead. That
-    # is the real dark-tick slot, not a simulated one: it is 26 to 32% of ES/NQ
-    # slots, and it is the only state in which the live reference can sit past a
-    # carried extreme.
+    # ``tick_sources_dark`` drops legs 1 and 2 of ``_resolve_live_reference``, so
+    # the caller's ``heatmap_key_levels`` resolve the price. The real dark-tick
+    # slot, 26 to 32% of ES/NQ: tasks/va-trigger-state-2026-08-05.md.
     ctx: dict = {"volume_profile": vp}
     if not tick_sources_dark:
         ctx["delta"] = {"last_price": live}
@@ -165,18 +161,9 @@ def _fade(menu: C.ConstructionMenu) -> list:
     return [c for c in menu.candidates if c.scenario == "VALUE_EXCURSION_FADE"]
 
 
-# ── anchor topology (Q1) ─────────────────────────────────────────────────────
-#
-# Spec §6 Q1 (CLOSED, RULED 2026-07-30) and §3.2's ``stop_reference`` row rule
-# that ``anchor_price`` and ``stop_reference`` are the EXCURSION EXTREME (poke
-# high for a SHORT), "so required_stop lands beyond the poke, not beyond the
-# boundary". Closed 2026-08-05 by the producer-side ``excursion_extreme`` key;
-# ``session_high``/``session_low`` are NOT that quantity (session-scoped,
-# cleared at ``reset_session``, ``volume_profile/tracker.py:143,160``), so the
-# fixtures below set the extreme to a number no session field would supply.
-#
-# Every fixture here keeps the live price and the excursion extreme deliberately
-# DIFFERENT, so a regression back to the live anchor turns them red.
+# ── anchor topology (Q1): tasks/va-trigger-state-2026-08-05.md ──
+# Every fixture below keeps the live price and the excursion extreme
+# deliberately DIFFERENT, so a regression to the live anchor turns them red.
 
 
 def test_deep_excursion_anchors_the_excursion_extreme() -> None:
@@ -292,9 +279,8 @@ def test_stop_now_lands_beyond_the_poke_which_is_what_q1_is_for() -> None:
     assert ok.stop_status == "PASS"
 
     # The configuration this test did NOT cover, found by the 2026-08-05 council:
-    # at the onset sample the extreme IS the live price, H6's boundary collapses
-    # to 5302.25, and the exact stop rejected above PASSES. What closes it is the
-    # candidate not existing there, not H6, so assert it at H5.
+    # at the onset sample the extreme IS the live price and the exact stop
+    # rejected above PASSES. What closes it is H5, not H6, so assert it there.
     at_extreme = C.build_construction_menu(
         _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE), NOW, _es()
     )
@@ -419,21 +405,9 @@ def test_short_entry_above_its_anchor_fails_topology() -> None:
     assert a.recipe_status == "H5_ENTRY_TOPOLOGY"
 
 
-# ── where the trade lives, vs the Q1 anchor (§1.5 / §1.7) ────────────────────
-#
-# Q1 rules ``anchor_price`` and ``stop_reference`` to the excursion extreme, and
-# its ruling text reasons only about ``_select_recipe``'s grid-reach filter and
-# the H5 topology rule. It does NOT rule the two other things the anchor was
-# incidentally carrying while every producer had ``anchor == live``:
-#
-#   §1.5 "``_usable_magnets`` direction-filters strictly beyond ENTRY"
-#   §1.7 the void segment the stop must clear, which is the span price
-#        traverses from the trade to the stop.
-#
-# For a SHORT the extreme sits ABOVE the live price, so an anchor-sourced filter
-# admits magnets between the live price and the poke high: targets behind the
-# entry. These pin the separation, and every number below is worked out by hand
-# from the fixture geometry.
+# ── where the trade lives, vs the Q1 anchor (§1.5 / §1.7) ────────────
+# Q1 did not rule the two jobs the anchor carried by accident (ruling 2 in
+# tasks/va-trigger-state-2026-08-05.md). Numbers below are worked out by hand.
 
 
 def test_short_fade_is_not_offered_a_target_behind_its_entry() -> None:
@@ -467,18 +441,16 @@ def test_short_fade_is_not_offered_a_target_behind_its_entry() -> None:
 def test_the_void_segment_runs_from_where_the_trade_lives_not_from_the_extreme() -> None:
     """§1.7: the stop must clear the voids it TRAVERSES, and 5306.5-5307.5 is not one.
 
-    Geometry by hand: live 5305.0 (a shallow retrace, so the entry clears both
-    ES's 16-tick anchor reach and its entry-live tolerance), Q1 anchor 5308.0,
-    declared entry 5305.0, declared stop 5306.0. HVN peaks 5306.5 / 5307.5 bound
-    an LVN at 5307.0, so the void interval is (5306.5, 5307.5), entirely ABOVE
-    the stop, and therefore on a stretch price never covers going from 5305.0 to
-    5306.0. Anchored at the extreme the segment is [5306.0, 5308.0] and swallows
-    it; anchored where the trade lives it is [5305.0, 5306.0] and does not.
+    Geometry by hand: live 5305.0 (a shallow retrace clearing both ES's 16-tick
+    anchor reach and its entry-live tolerance), Q1 anchor 5308.0, entry 5305.0,
+    stop 5306.0. HVN peaks 5306.5 / 5307.5 bound an LVN at 5307.0, so the void
+    (5306.5, 5307.5) sits entirely ABOVE the stop, on a stretch price never
+    covers going 5305.0 to 5306.0. Anchored at the extreme the segment is
+    [5306.0, 5308.0] and swallows it; at the trade it is [5305.0, 5306.0].
 
-    The stop here is deliberately not behind its anchor (H6 FAIL, asserted as a
-    control) because that is the only case in which the segment's origin is
-    observable at all: once the stop IS beyond the extreme it already clears
-    every interval below it, which is why this moved silently.
+    The stop is deliberately not behind its anchor (H6 FAIL, asserted as a
+    control): once the stop IS beyond the extreme it clears every interval below
+    it, so that is the only case where the segment's origin is observable at all.
 
     Mutation that must go red: run the segment from the anchor.
     """
@@ -514,24 +486,9 @@ def test_the_fade_names_its_entry_reference_apart_from_its_q1_anchor() -> None:
     assert cand.entry_reference != cand.anchor_price
 
 
-# ── the extreme must be somewhere price has left ─────────────────────────────
-#
-# ``context_engine.py:443`` seeds ``excursion_extreme`` to the reference price at
-# onset and ``:445`` holds it at ``max(prior, price)``, so at the onset sample,
-# and at every later sample that EXTENDS the run, the extreme IS the live price.
-# Q1 then stops the fade one ``stop_buffer_ticks`` from its own entry: 1 tick on
-# ES, 2 on GC, 4 on NQ.
-#
-# That stop is not shadow telemetry. ``orchestrator._recipe_stops`` reads
-# ``required_stop`` off every OFFERED candidate and ``signals/geometry.py`` ranks
-# recipe stops ahead of every structural and ATR stop, so it becomes the emitted
-# stop of any SHORT taken while price is above VAH.
-#
-# Operator ruling 2026-08-05, on the council's blocker: DECLINE. A fade has no
-# invalidation geometry until price has moved off its own extreme. The floor is
-# ``entry_live_tolerance_ticks`` (ES 2, GC 5, NQ 12), the quantum H5 already uses
-# for "these two prices are the same place", so no new number is invented and
-# none needs calibrating.
+# ── the extreme must be somewhere price has left ─────────────────────
+# Operator ruling 2026-08-05: a fade has no invalidation geometry until price
+# has moved off its own extreme. Floor and derivation: tasks/va-trigger-state-2026-08-05.md.
 
 
 def test_a_fade_still_at_its_extreme_proposes_nothing() -> None:
@@ -575,23 +532,18 @@ def test_a_fade_still_at_its_extreme_proposes_nothing() -> None:
 def test_a_carried_extreme_the_price_has_already_passed_proposes_nothing() -> None:
     """The dark-tick path: live BEYOND the carried extreme, so the retrace is negative.
 
-    With ``delta.last_price`` and ``large_trades.last_seen_trade_price`` both
-    dark, ``context_engine.py:437`` carries the prior extreme untouched while
-    ``_resolve_live_reference`` still resolves its heatmap leg, which can sit past
-    that extreme. This ctx is that published state, not a state the producer
-    would reach with a live tape: both tick legs are ABSENT here and the price
-    comes off the heatmap leg, asserted below, because a fixture that quietly
-    supplies ``delta.last_price`` would never enter the branch it names.
+    With ``delta.last_price`` and ``large_trades.last_seen_trade_price`` both dark,
+    the producer carries the prior extreme untouched while ``_resolve_live_reference``
+    still resolves its heatmap leg, which can sit past it. Both tick legs are ABSENT
+    here, asserted below: a fixture that supplies ``delta.last_price`` never enters
+    the branch it names.
 
-    The stop it yields is not merely tight, it is inverted: a SHORT at 5303.0
-    stopped at 5302.75, which is BELOW its own entry. Unlike the onset sample
-    above, that stop does NOT reach emission: ``geometry.py:343`` drops any
-    recipe stop not ``_beyond`` the entry. What this leg costs is the candidate
-    itself, which can still be selected, pass H6 and displace a sound recipe.
+    The stop it yields is inverted, not merely tight: a SHORT at 5303.0 stopped at
+    5302.75, BELOW its own entry. It does NOT reach emission (``geometry.py`` drops
+    a recipe stop not ``_beyond`` the entry); the cost is the candidate itself.
 
     Mutation that must go red: measure the retrace unsigned. The first assertion
-    holds the unsigned distance at exactly the floor, so an unsigned test admits
-    this candidate and a signed one declines it.
+    holds the unsigned distance at exactly the floor.
     """
     live, carried = 5303.0, 5302.50
     assert abs(carried - live) == _es().entry_live_tolerance_ticks * 0.25
@@ -625,11 +577,9 @@ def test_the_carried_extreme_pin_has_a_long_mirror_below_val() -> None:
     assert live < VAL and carried < VAL          # both legs still below value
     assert abs(carried - live) == _es().entry_live_tolerance_ticks * 0.25
 
-    # Dark tick sources, like the SHORT leg above. Until 2026-08-05 this fixture
-    # supplied ``delta.last_price`` while its docstring called itself the
-    # dark-tick path, which is verbatim the defect the SHORT test was rewritten
-    # to remove: a fixture that never enters the branch it names.
-    # 4 ticks above a level zone of 5284.0 is 5285.0, resolved by leg 3 alone.
+    # Dark tick sources, like the SHORT leg above. A fixture that quietly supplies
+    # ``delta.last_price`` never enters the branch it names, which is the defect
+    # that leg was rewritten to remove. 4 ticks above a 5284.0 zone is 5285.0.
     ctx = _ctx(
         live=live, extreme=carried, tick_sources_dark=True,
         extra={"heatmap_key_levels": [
@@ -695,15 +645,13 @@ def test_the_floor_reaches_the_emitted_stop_through_plan_trade_geometry() -> Non
     stops ahead of all structural and ATR stops. Every other test in this file
     stops at the construction seam, so nothing held the emitted number.
 
-    Two states, one fixture apart. At the floor the fade owns the emitted stop
-    and it is 3 ticks from entry, not 1. At the extreme there is no fade, so
-    there is no recipe stop at all, and with neither structure nor ATR the
-    geometry declines the signal outright. Declining is the consequence the
-    2026-08-05 record names: the degenerate stop is not replaced by a better
-    one, it is replaced by nothing.
+    Two states, one fixture apart. At the floor the fade owns the emitted stop and
+    it is 3 ticks from entry, not 1. At the extreme there is no fade and so no
+    recipe stop, and with neither structure nor ATR the geometry declines the
+    signal outright: the degenerate stop is replaced by nothing, not by a better one.
 
-    ``cap_exceeded`` is True because 3 ticks breaches the ES LOW cap of 2. That
-    is recorded, not enforced (ruling 4), and it is the honest cost of the floor.
+    ``cap_exceeded`` is True because 3 ticks breaches the ES LOW cap of 2. Recorded,
+    not enforced (ruling 4), and it is the honest cost of the floor.
     """
     params = _es()
     at_floor = C.build_construction_menu(
@@ -961,14 +909,8 @@ def test_degenerate_volume_profile_never_blanks_the_menu(vp) -> None:
 
 
 # ── the settled profile's maturity (session-reset defect, 2026-08-05) ────────
-#
-# The daily reset at ``main.py:3949`` clears the volume profile's bins. For the
-# first minutes of every session VAH and VAL are therefore computed from a
-# handful of prints and sit a few ticks apart AROUND the current price, so the
-# next tick in either direction reads as an excursion out of "value". Probed on
-# the real tracker through the real engine: six prints produced a 1.00-wide
-# value area, and the price that had just traded through it read as a below-side
-# excursion at full confidence. The fade must not read a boundary that young.
+# The daily reset clears the profile's bins, so early-session VAH and VAL sit a
+# few ticks apart around price. Measurement and both floors: tasks/va-trigger-state-2026-08-05.md.
 
 
 def test_a_value_area_younger_than_one_freshness_window_proposes_nothing() -> None:
@@ -1060,12 +1002,8 @@ def test_the_span_is_measured_end_to_start_not_from_coverage_start_alone() -> No
 
 
 # ── the settled profile's WIDTH (the elapsed floor is not enough, 2026-08-05) ─
-#
-# Elapsed span measures wall clock, not accumulation. The review probed three
-# prints 700 seconds apart through ``build_construction_menu``: the span floor
-# passed, the value area was 0.50 wide, and the fade came back at confidence 1.0
-# carrying a live ``required_stop``. Time alone cannot separate a settled
-# boundary from three trades that happen to be far apart.
+# Elapsed span measures wall clock, not accumulation, which is why a second
+# floor on the width was forced. The 700-second probe: tasks/va-trigger-state-2026-08-05.md.
 
 
 @pytest.mark.parametrize(
@@ -1156,26 +1094,14 @@ def test_the_fades_required_stop_reaches_geometry_through_the_orchestrator_seam(
     """The seam the sprint's whole live-risk argument rests on, actually traversed.
 
     ``test_the_floor_reaches_the_emitted_stop_through_plan_trade_geometry`` names
-    ``orchestrator._recipe_stops`` as its reason for existing and then builds the
-    stop list by hand, so it pins the geometry half and leaves the half that
-    connects a fade to an emitted signal open. The 2026-08-05 review forced
-    ``_recipe_stops`` to iterate an empty sequence and the ENTIRE suite stayed
-    green: 5,195 passed. Nothing held the link.
+    ``orchestrator._recipe_stops`` and then builds the stop list by hand. Forcing
+    ``_recipe_stops`` to iterate an empty sequence left the ENTIRE suite green at
+    5,195 passed, so nothing held the link. This drives the real path instead:
+    ctx in, orchestrator, out to what ``plan_trade_geometry`` is handed.
 
-    ``_recipe_stops`` builds the menu itself from the ctx, so this drives the
-    real path: ctx in, ``build_construction_menu`` inside the orchestrator, out
-    to the tuple ``_apply_mechanical_geometry`` hands to ``plan_trade_geometry``.
-
-    It is called unbound because the method touches no instance state, and
-    constructing an ``AIOrchestrator`` would drag in providers this test has no
-    business starting.
-
-    The stamps are anchored on the REAL clock, not on this module's frozen
-    ``NOW``: ``_recipe_stops`` calls ``datetime.now(timezone.utc)`` itself, which
-    is the second thing this test discovered. A ctx built at a fixed ``NOW``
-    reaches the orchestrator as a stale excursion and yields ``()`` with the
-    totality guard swallowing nothing, so a version of this test written the
-    obvious way would have passed for no reason.
+    Called unbound because the method touches no instance state. Stamps are on the
+    REAL clock, not this module's frozen ``NOW``: ``_recipe_stops`` calls
+    ``datetime.now(timezone.utc)`` itself, so a fixed-``NOW`` ctx yields ``()``.
 
     Mutations that must go red: ``_recipe_stops`` yielding nothing, and dropping
     its ``c.direction == direction`` filter.
