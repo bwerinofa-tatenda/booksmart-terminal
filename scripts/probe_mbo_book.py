@@ -1,22 +1,11 @@
 """BENCH 1: reconstruct the order book from the MBO stream and measure it.
 
-BENCH 0 (scripts/probe_mbo_load.py) established that template 160 arrives and
-how fast. It did not establish that the messages are *sufficient* to maintain a
-book, which is the only thing the heatmap actually needs. This does that, by
-building the book and reporting what it looks like.
-
-Message rates are session-sensitive, so BENCH 0 must be re-run during RTH. The
-questions here are structural and answerable in any open session:
-
-1. **Depth.** How many distinct price levels rest on each side? This is the
-   height of the heatmap, and MBP could only ever see 1 level.
-2. **Convergence.** We join mid-session with an empty book, so early DELETEs
-   and CHANGEs reference orders we never saw. If that rate decays, the book is
-   converging and the warm-up is bounded. If it does not, we need a snapshot.
-3. **Sequence integrity.** Are SequenceNumbers contiguous per symbol? Gaps are
-   the recovery problem, and nothing in the bridge currently detects them.
-4. **Field completeness.** Does every NEW carry an order id, a price and a
-   size? A book cannot be maintained without all three.
+BENCH 0 (``probe_mbo_load.py``) established that template 160 arrives, not
+that the messages are *sufficient* to maintain a book. This builds the book
+and reports on **depth** (price levels per side, where MBP saw only 1),
+**convergence** (does the early-DELETE/CHANGE rate against orders never seen
+decay, or does it need a snapshot), **sequence integrity** (contiguous
+SequenceNumbers), and **field completeness** (order id/price/size on NEW).
 
 Run from the HOST against the compose network::
 

@@ -2,27 +2,15 @@
 """End-to-end test for Rithmic Bridge sidecar.
 
 Runs against the full Docker Compose stack with Rithmic Test environment.
-Verifies:
-  1. Trade flow from Rithmic → C# bridge → NATS → Python NatsFeed → indicators
-  2. Heartbeat stability (zero failures over test duration)
-  3. Tick latency: ssboe → Python event timestamp < 5ms
-  4. Unified JSON log output from all services
-  5. Bridge status reporting via rithmic.status
+Verifies trade flow (Rithmic to C# bridge to NATS to Python NatsFeed to
+indicators), heartbeat stability, tick latency (ssboe to Python event
+timestamp < 5ms), unified JSON logging across services, and bridge status
+via ``rithmic.status``.
 
-Usage:
-    # Start the stack first:
-    docker compose up -d nats rithmic-bridge booksmart
-
-    # Then run this test:
-    python scripts/e2e_bridge_test.py [--duration 1800]
-
-Environment:
-    NATS_URL          NATS server URL (default: nats://localhost:4222)
-    TEST_DURATION_S   Test duration in seconds (default: 1800 = 30 min)
-
-Exit codes:
-    0  All checks passed
-    1  One or more checks failed
+Usage: ``docker compose up -d nats rithmic-bridge booksmart``, then
+``python scripts/e2e_bridge_test.py [--duration 1800]``. Env: ``NATS_URL``
+(default ``nats://localhost:4222``), ``TEST_DURATION_S`` (default 1800).
+Exit 0 on all checks passed, 1 on any failure.
 """
 
 from __future__ import annotations

@@ -1,27 +1,16 @@
 """Product scoping for the shared-spine signal tables.
 
 All three product processes (GC / ES / NQ) point at ONE ``booksmart_data``
-schema, so every read of ``signals`` / ``signal_attempts`` and their
-``staging_*`` mirrors spans all three products unless it says otherwise.
+schema, so every read of ``signals``/``signal_attempts`` spans all three
+unless it says otherwise.
 
-The trap this module exists to close: the ``instrument`` column does NOT hold
-the product root. Writers persist whatever ``generate_signal`` was handed,
-which is ``ActiveInstrumentProvider.get_active_instrument()`` — the
-exchange-qualified contract, e.g. ``"GCQ6:COMEX"``. So the predicate that looks
-obvious,
-
-    Model.instrument == get_active_product().root_symbol   # "GC"
-
-matches ZERO rows, and an empty result reads as "no signals yet" rather than as
-a bug. Scope on the root as a PREFIX instead — which is exactly how
-:func:`~booksmart.products.registry.get_product_for_symbol` resolves a symbol
-back to its product.
-
-A prefix is also the right window rather than the exact contract: the
-per-session sequence counter and the Signal Lab session views must not reset
-when the contract rolls (``GCQ6`` -> ``GCV6``). Contract-level distinctions stay
-the caller's job — see ``core.active_instrument.contract_symbol``, which is
-deliberately the opposite tool.
+The trap this closes: ``instrument`` holds the exchange-qualified contract
+(e.g. ``"GCQ6:COMEX"``), not the product root, so
+``Model.instrument == get_active_product().root_symbol`` matches ZERO rows
+and reads as "no signals yet" rather than a bug. Scope on the root as a
+PREFIX instead, since the sequence counter and Signal Lab session views must
+not reset on a contract roll. Contract-level distinctions stay the caller's
+job — see ``core.active_instrument.contract_symbol``.
 """
 
 from __future__ import annotations

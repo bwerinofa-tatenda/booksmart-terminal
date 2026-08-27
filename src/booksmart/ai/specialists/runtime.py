@@ -1,28 +1,17 @@
 """Specialist runtime — the bounded per-specialist AI call + empty/degenerate guard
-+ the bounded panel fan-out (Phase 3).
++ the bounded panel fan-out.
 
-Phase 1 scope: ``SpecialistRuntime._invoke_one`` issues ONE specialist call through
-the orchestrator's existing ``_generate_text_with_fallback`` (reusing its fallback
-chain + cost telemetry), strips the ``<analysis>`` reasoning block, and parses the
-output against the uniform contract.
+``_invoke_one`` issues ONE specialist call through
+``_generate_text_with_fallback``, strips the ``<analysis>`` block, and parses
+against the uniform contract. The empty/degenerate guard resolves an
+empty/unparseable output, a tripped reasoning-loop heuristic, or a timeout to
+a typed DEFER ``Finding`` rather than another LLM call, since the provider
+layer already retried; ``_invoke_one`` never raises.
 
-The empty/degenerate guard is the engine-independent protection the free-model eval
-demands: when the output is empty/whitespace, parses to ``None`` (degenerate /
-out-of-enum STATE), trips the reasoning-loop heuristic, or the wall-clock timeout
-fires, the call resolves to a typed **DEFER** ``Finding`` (NEUTRAL-equivalent /
-STABLE / confidence 0.0 / ``degraded=True`` / ``failure_class``) — NOT another LLM
-call (the provider layer already retried ``PRIMARY_RETRIES`` times). ``_invoke_one``
-never raises; a timeout is caught and degraded.
-
-Phase 3 scope: ``SpecialistRuntime.generate_panel(ctx) -> SpecialistPanel`` fans the
-6 keys out through an ``asyncio.Semaphore`` (default 3), each wrapped in
-``asyncio.wait_for`` and collected with ``gather(return_exceptions=True)`` so a
-timeout/exception for one key degrades only that key (the panel never blocks). Each
-key keeps an in-memory ring buffer (cap 6) of its rendered evolution blocks, and the
-on-change cache short-circuits on a FULL-INPUT digest (own evolution block + ALL
-resolved cross-inputs + model slug + prompt-version hash + instrument + session) so a
-reward_check flip on a cross-input invalidates the cached finding (hashing own-fields
-only was the bug).
+``generate_panel`` fans the 6 keys through a bounded ``asyncio.Semaphore``,
+gathered with ``return_exceptions=True`` so one key's failure degrades only
+that key. Each key's on-change cache keys on a FULL-INPUT digest, not
+own-fields only, so a cross-input flip invalidates the cached finding.
 """
 
 from __future__ import annotations

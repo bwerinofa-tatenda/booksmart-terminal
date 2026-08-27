@@ -1,27 +1,17 @@
 """Absorption and sweep detection algorithm (candidate-lifecycle model).
 
-A burst of aggressive volume at a price level opens a PENDING candidate when it
-crosses the trigger floor. The candidate anchors the mid-price and the passive
-resting volume, then is held open for ``confirmation_window_ms``. It resolves by
-outcome rather than emitting instantly:
+A burst crossing the trigger floor (``max(trigger_volume, mean +
+sd_multiplier * std)`` once warm, else ``trigger_volume``) opens a PENDING
+candidate for ``confirmation_window_ms``, anchoring the mid-price and volume:
 
-- HELD      — one-sided flow RETURNED to within ``hold_band_ticks`` of the anchor by
-              the deadline with the level refilling; emitted as an AbsorptionEvent on
-              finalise. Transient excursions within (``hold_band_ticks``,
-              ``break_band_ticks``] are tolerated and exposed via
-              ``peak_displacement_ticks``.
-- BROKEN     — price displaced beyond ``break_band_ticks`` (IMPACT sweep) or one-sided
-              flow overwhelmed the level (RATIO sweep); emitted as a SweepEvent
-              immediately (single large prints stay timely).
-- REJECTED   — one-sided flow displaced the mid ADVERSELY beyond ``break_band_ticks``
-              (the level pushed price back against the aggressor); emitted as an
-              AbsorptionEvent with outcome="REJECTED".
-- (fizzle)   — balanced or sub-band bursts emit nothing and re-arm.
-
-The trigger floor is the unified manual/adaptive formula:
-``effective_trigger = max(trigger_volume, mean + sd_multiplier * std)`` once the
-volume history is warm (>= ``volume_history_warm`` bursts), else ``trigger_volume``.
-A cooldown is applied only on EMISSION, never on a fizzle.
+- HELD — flow RETURNED within ``hold_band_ticks`` with the level refilling
+  (an AbsorptionEvent, tolerating excursions up to ``break_band_ticks`` via
+  ``peak_displacement_ticks``).
+- BROKEN — displaced beyond ``break_band_ticks`` (IMPACT) or overwhelmed by
+  one-sided flow (RATIO); a SweepEvent immediately.
+- REJECTED / (fizzle) — displaced ADVERSELY beyond ``break_band_ticks``, or a
+  balanced/sub-band burst that emits nothing and re-arms (cooldown applies
+  only on emission).
 """
 
 from __future__ import annotations

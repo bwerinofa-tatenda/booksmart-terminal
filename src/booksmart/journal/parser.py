@@ -1,27 +1,17 @@
 """Parse the CSV the journal Expert Advisor writes.
 
-Format, as written by ``services/mt5-journal-ea/TradesExport.mq5``:
+Written by ``services/mt5-journal-ea/TradesExport.mq5``: ``#``-prefixed
+metadata lines (export version, account, server/GMT time and offset, deal
+count) followed by an ordinary quoted-CSV row block, so a comma inside a
+broker comment does not split a record.
 
-    #booksmart_journal_export,v1
-    #account=...,server=...,company=...,currency=...
-    #server_time=...,gmt_time=...,gmt_offset_seconds=...
-    #deals=...,from=...,to=...
-    ticket,order_ticket,position_id,time_server,...
-    101,201,5001,2026.08.09 10:00:00,...
-
-Lines beginning with ``#`` are metadata, not rows. The row block is ordinary
-quoted CSV, so a comma inside a broker comment does not split the record.
-
-This module does no interpretation. It converts text to numbers and leaves the
-server timestamps naive; turning those into UTC needs a configured timezone and
-is :mod:`booksmart.journal.normalize`'s job.
-
-It is deliberately strict, and the reason is narrow. Every field it reads has a
-value that is both legal and wrong: zero commission, ``DEAL_ENTRY_IN``,
-``DEAL_REASON_CLIENT``, a complete history. So a missing column, a blank cell,
-an unknown format version or a file shorter than its own header claims are all
-refusals rather than defaults. Loading such a file would not look like damage
-afterwards, which is exactly why it has to fail now.
+This module does no interpretation: it converts text to numbers and leaves
+server timestamps naive; UTC conversion is :mod:`booksmart.journal.normalize`'s
+job. It is deliberately strict: every field it reads has a value that is both
+legal and wrong (zero commission, ``DEAL_ENTRY_IN``, a complete history), so
+a missing column, a blank cell, a bad format version or a short file are all
+refusals rather than defaults, since loading such a file would not look like
+damage afterwards.
 """
 
 from __future__ import annotations

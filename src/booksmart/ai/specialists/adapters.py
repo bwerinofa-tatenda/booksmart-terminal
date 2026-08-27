@@ -367,32 +367,19 @@ def LargePrintAtLevelAdapter(
     grid: float = _LEVEL_GRID,
     **_,
 ) -> CrossInput:
-    """A LARGE (threshold-cleared) print at the CONSUMER'S target level, with its
+    """A LARGE (threshold-cleared) print at the CONSUMER'S target level, with
     follow-through and (optionally) a direction check.
 
-    The actual large prints are ``large_trades['recent_alerts']`` — each already
-    cleared ``threshold_contracts`` and carries ``price`` / ``side`` / ``trade_volume``
-    / ``trade_id`` (verified large_trades/tracker._alert_to_dict). For a LEVEL-BOUND
-    consumer the print is JOINED to that consumer's own target level within the $2.0
-    grid (the previous "latest print ANYWHERE" + a sub-threshold fallback manufactured
-    false confluence — the review's finding), and:
-      * the print's FOLLOW-THROUGH is joined by ``trade_id`` == ``originating_trade_id``
-        (``recent_followthroughs``) and rendered — an aggressive print that was NOT
-        followed through is weak corroboration, and the model must see that;
-      * when a ``direction`` is supplied, the print SIDE must match (BUY⇒LONG, SELL⇒
-        SHORT) — a SELL print never corroborates a LONG read at the level.
-    A consumer with a target set but no side-matching print at the level ⇒ absent.
+    For a LEVEL-BOUND consumer the print is JOINED to that consumer's target
+    level within the $2.0 grid, never the legacy sub-threshold tape fallback.
+    Follow-through is joined by ``trade_id`` and rendered so an unfollowed
+    print reads as weak corroboration; a ``direction`` argument, if given,
+    requires the print SIDE to match (BUY/LONG, SELL/SHORT).
 
-    ``consumer=None`` (a non-level-bound caller) keeps the legacy behaviour incl. the
-    sub-threshold tape fallback; a level-bound consumer NEVER uses that fallback (a
-    sub-threshold ordinary trade is not a confirmed large print at a level).
-
-    DIRECTION IS MODEL-DEFERRED. The assembler (``_resolve``) does NOT supply
-    ``direction`` — at assembly time no LONG/SHORT read exists yet (the specialist
-    itself decides direction). So on the live path the side-filter is inert and the
-    print's side is rendered raw for the model to judge. ``direction`` remains a
-    DIRECTLY-CALLABLE capability (exercised by ``test_large_print_side_must_match_…``)
-    for any caller that already holds a proposed direction; it is NOT a label promise.
+    DIRECTION IS MODEL-DEFERRED: the assembler never supplies it, so on the
+    live path the side filter is inert and the side renders raw. It stays a
+    directly-callable capability for a caller with a proposed direction, not
+    a label promise.
     """
     lt = ctx.get("large_trades")
     if not isinstance(lt, dict):
