@@ -12,6 +12,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Chip } from '../../components/Chip';
+import { type TimeContext } from '../../components/RangePicker';
 import { SummaryStrip } from '../../components/SummaryStrip';
 import { marketStripProps, useMarketState } from '../../shell/useMarketState';
 import { KillzoneChip } from '../../shell/KillzoneChip';
@@ -25,7 +26,7 @@ import { IntelTabs } from './specialists/IntelTabs';
 import { ageLabel } from './format';
 import { useBriefs } from './useBriefs';
 import { useSignalEvents } from './useSignalEvents';
-import { EMPTY_RANGE } from './useSignalRange';
+import { useSignalRange } from './useSignalRange';
 import './intel.css';
 import './specialists/specialists.css';
 
@@ -40,6 +41,11 @@ function IntelDashboard({ product }: { product: ProductId }) {
   const briefs = useBriefs(product);
   const events = useSignalEvents(product);
   const signals = useSignalStore((s) => s.byProduct[product] ?? EMPTY);
+
+  // The SIGNALS range. It is deliberately NOT persisted (resets to LIVE on mount, as TapePage
+  // does) and never writes the shared store, which also feeds the chart's P4b pins.
+  const [ctx, setCtx] = useState<TimeContext>({ mode: 'LIVE' });
+  const range = useSignalRange(product, facts?.root_symbol ?? null, ctx);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
@@ -94,9 +100,9 @@ function IntelDashboard({ product }: { product: ProductId }) {
             product={product}
             events={events}
             decimals={decimals}
-            ctx={{ mode: 'LIVE' }}
-            onCtxChange={() => {}}
-            range={EMPTY_RANGE}
+            ctx={ctx}
+            onCtxChange={setCtx}
+            range={range}
           />
           {/* P13: blocked attempts (#m-gated, span12) under the SignalBoard. */}
           <GatedAttempts product={product} />

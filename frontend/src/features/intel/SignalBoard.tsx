@@ -15,13 +15,13 @@ import { ModuleCard } from '../../components/ModuleCard';
 import { fmtPrice } from '../../products/format';
 import type { ProductId } from '../../products/registry';
 import { derivedStatus, type SignalCard as SignalCardT, type SignalStatus, useSignalStore } from '../../store/signals';
-import { type TimeContext } from '../../components/RangePicker';
+import { RangePicker, type TimeContext } from '../../components/RangePicker';
 import { parseEmissionDecision } from './decision';
 import { DecisionPanel } from './DecisionPanel';
 import { parsePlacementPath } from './placementPath';
 import { PlacementSection } from './PlacementSection';
 import type { SignalEventRow, SignalEventsMap } from './useSignalEvents';
-import type { SignalRangeResult } from './useSignalRange';
+import { RANGE_CARD_CAP, type SignalRangeResult } from './useSignalRange';
 
 const EMPTY: readonly SignalCardT[] = [];
 
@@ -78,6 +78,16 @@ const SIGNAL_TS_FMT = new Intl.DateTimeFormat('en-GB', {
 function fmtSignalTs(epochSeconds: number | null): string {
   if (epochSeconds == null || !Number.isFinite(epochSeconds)) return '—';
   return SIGNAL_TS_FMT.format(new Date(epochSeconds * 1000));
+}
+
+/** How deep the range actually reached, so an empty result reads as a fact rather than a fault. */
+function rangeDepth(range: SignalRangeResult): string {
+  const n = range.sessionsInRange;
+  const sessions = `${n} session${n === 1 ? '' : 's'} in range`;
+  if (range.oldestAvailableMs === null) return sessions;
+  const parts = SIGNAL_DATE_FMT.formatToParts(new Date(range.oldestAvailableMs));
+  const get = (t: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === t)?.value ?? '';
+  return `${sessions} · oldest stored ${get('day')} ${get('month').slice(0, 3)}`;
 }
 
 function TimelineRow({ ev }: { ev: SignalEventRow }) {
@@ -297,8 +307,10 @@ export interface SignalBoardProps {
   range: SignalRangeResult;
 }
 
-export function SignalBoard({ product, events, decimals }: SignalBoardProps) {
-  const signals = useSignalStore((s) => s.byProduct[product] ?? EMPTY);
+export function SignalBoard({ product, events, decimals, ctx, onCtxChange, range }: SignalBoardProps) {
+  const stored = useSignalStore((s) => s.byProduct[product] ?? EMPTY);
+  const live = ctx.mode === 'LIVE';
+  const signals = live ? stored : range.cards;
 
   // Bucket by the DERIVED status (all-targets-hit → HIT) — see `derivedStatus`; the store's
   // wire status is left untouched so a later wire flip stays consistent.
@@ -309,6 +321,8 @@ export function SignalBoard({ product, events, decimals }: SignalBoardProps) {
   const hit = signals.filter((s) => derivedStatus(s) === 'HIT');
   const invalidated = signals.filter((s) => derivedStatus(s) === 'INVALIDATED');
 
+  const loading = !live && (range.status === 'idle' || range.status === 'loading');
+
   return (
     <ModuleCard
       title="SIGNALS"
@@ -316,14 +330,38 @@ export function SignalBoard({ product, events, decimals }: SignalBoardProps) {
       span={5}
       badge={<Badge variant="neut" className="num">{signals.length}</Badge>}
     >
-      {signals.length === 0 ? (
-        <EmptyState title="no signals yet" description="waiting for the first signal" />
+      <div className="sig-filter">
+        {/* No declared signals retention in hello.py RETENTION_DAYS, so no maxDays is invented. */}
+        <RangePicker value={ctx} onChange={onCtxChange} maxDays={null} />
+      </div>
+      {!live && range.status === 'error' ? (
+        // Distinct from empty: a dropped or rejected request must NOT read as "no signals".
+        <EmptyState
+          title="range query failed"
+          description="the server dropped or rejected the request — reconnect to retry"
+        />
+      ) : loading ? (
+        <EmptyState title="loading signals…" description="walking the sessions in this range" />
+      ) : signals.length === 0 ? (
+        live ? (
+          <EmptyState title="no signals yet" description="waiting for the first signal" />
+        ) : (
+          <EmptyState title="no signals in this range" description={rangeDepth(range)} />
+        )
       ) : (
-        <div className="sig-board">
-          <Column label="ACTIVE · WAITING" signals={activeWaiting} events={events} decimals={decimals} />
-          <Column label="HIT" signals={hit} events={events} decimals={decimals} />
-          <Column label="INVALIDATED" signals={invalidated} events={events} decimals={decimals} />
-        </div>
+        <>
+          {!live && range.truncated && (
+            <div className="sig-trunc low num">
+              showing the newest {RANGE_CARD_CAP} — older signals in this range truncated
+            </div>
+          )}
+          {!live && <div className="sig-depth low num">{rangeDepth(range)}</div>}
+          <div className="sig-board">
+            <Column label="ACTIVE · WAITING" signals={activeWaiting} events={events} decimals={decimals} />
+            <Column label="HIT" signals={hit} events={events} decimals={decimals} />
+            <Column label="INVALIDATED" signals={invalidated} events={events} decimals={decimals} />
+          </div>
+        </>
       )}
     </ModuleCard>
   );

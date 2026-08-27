@@ -37,6 +37,8 @@
 .md code { font-size: 0.625rem; background: var(--chip-bg); padding: 1px 4px; border-radius: 2px; }
 
 /* ── SignalBoard (#m-signals): 3 lifecycle columns ──────────────────────────── */
+.sig-filter { display: flex; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
+.sig-trunc, .sig-depth { padding: 3px 2px; font-size: 0.5625rem; letter-spacing: .05em; }
 .sig-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .sig-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sig-col-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.53125rem; letter-spacing: .08em; color: var(--ink-low); border-bottom: 1px solid var(--line-soft); padding-bottom: 4px; }

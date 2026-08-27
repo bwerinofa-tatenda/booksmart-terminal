@@ -9,15 +9,15 @@
     red landed on assertions (8 failed, 1 passed) rather than on a missing module.
   - `25bb55ec` C2 green — `useSignalRange` implemented, `belongsToProduct` exported from
     `useSignalFeed.ts`. 9/9 pass, `npx tsc -b` clean.
-  - C3 red — `SignalBoard.range.test.tsx`, 9 cases, 7 failing on assertions. `SignalBoardProps`
-    now requires `ctx` / `onCtxChange` / `range`; the body still ignores them, so the red is
-    behavioural. All five existing call sites pass LIVE defaults, `IntelPage.tsx` temporarily.
-- **NEXT:** commit C4, the green. Give `SignalBoard` its body: the `RangePicker` filter row
-  (`maxDays={null}`), the LIVE-store / RANGE-result card switch, and the four distinct states the
-  test names (`loading signals`, `range query failed`, `no signals in this range`, `newest 120`).
-  Then wire `IntelPage` for real: own `ctx` state and call
-  `useSignalRange(product, facts?.root_symbol ?? null, ctx)`, replacing the temporary LIVE line.
-  Verify with `cd frontend && npx tsc -b && npx vitest run src/features/intel`.
+  - `a473906d` C3 red — `SignalBoard.range.test.tsx`, 9 cases, 7 failing on assertions.
+    `SignalBoardProps` now requires `ctx` / `onCtxChange` / `range`; the body still ignores them,
+    so the red is behavioural. All five call sites pass LIVE defaults, `IntelPage.tsx` temporarily.
+  - C4 green — `SignalBoard` body (picker row, card-source switch, four distinct states, depth
+    note), `IntelPage` wired for real, `intel.css`. Whole frontend suite 1736/1736, `tsc -b` clean.
+- **NEXT:** commit C5, the red tests for the range params on the two `get_history` consumers. Add
+  cases asserting `useGatedAttempts` and `useSignalEvents` send `since` and `before` (epoch
+  seconds) in RANGE and omit both in LIVE. Verify with
+  `cd frontend && npx vitest run src/features/intel/useGated src/features/intel/intelHistory`.
 - **DECIDED:** see the seven decisions below; do not re-litigate them on resume.
 - **OPEN:** nothing.
 - **CARRIED TO C7:** two of the nine C3 cases passed against a body that ignores its new props, so
