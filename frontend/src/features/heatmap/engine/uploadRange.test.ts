@@ -42,6 +42,7 @@ void satisfiesRealContext;
 
 interface Upload {
   xoffset: number;
+  yoffset: number;
   height: number;
   width: number;
   /** A copy. The uploads share one scratch by reference, so a live view of it
@@ -60,7 +61,7 @@ function stubGl(): ColumnGl & { uploads: Upload[] } {
       _target: number,
       _level: number,
       xoffset: number,
-      _yoffset: number,
+      yoffset: number,
       width: number,
       height: number,
       _format: number,
@@ -72,7 +73,7 @@ function stubGl(): ColumnGl & { uploads: Upload[] } {
       for (let row = 0; row * 2 < view.length; row += 1) {
         snapshot.push([view[row * 2], view[row * 2 + 1]]);
       }
-      uploads.push({ xoffset, width, height, snapshot });
+      uploads.push({ xoffset, yoffset, width, height, snapshot });
     },
   };
 }
@@ -113,7 +114,11 @@ function ringWith(...columns: HeatmapHistoryColumn[]): ColumnRing {
 }
 
 function staging() {
-  return { scratch: new Uint16Array(TEX_ROWS * 2), meta: new Uint16Array(CAPACITY * 2) };
+  return {
+    scratch: new Uint16Array(TEX_ROWS * 2),
+    meta: new Uint16Array(CAPACITY * 2),
+    book: new Uint16Array(CAPACITY * TEX_ROWS * 2),
+  };
 }
 
 /** The metadata for one texture column, as `[scale_ref, treatment code]`. */
@@ -235,5 +240,48 @@ describe('uploadRange', () => {
     expect(metaAt(store.meta, 0)).toEqual([200, TREATMENT_CODE.normal]);
     expect(metaAt(store.meta, 1)).toEqual([640, TREATMENT_CODE.normal]);
     expect(metaAt(store.meta, 2)).toEqual([1_075, TREATMENT_CODE.normal]);
+  });
+
+  // D440. The two arms below pin the upload SHAPE, which is what makes D17's
+  // re-derive affordable. Measured on Intel Iris Xe: the same 19.7 MB costs
+  // 48.20 ms as one call per column and 15.20 ms as one call for the ring, and
+  // batching on the old orientation pays a 49.90 ms transpose that gives the
+  // saving straight back. So a column has to BE a texture row.
+  it('arm 8: a rebuild of the whole ring is one upload, not one per column', () => {
+    const gl = stubGl();
+    const ring = ringWith(
+      columnAt(BASE),
+      columnAt(BASE + 1),
+      columnAt(BASE + 2),
+      columnAt(BASE + 3),
+    );
+
+    uploadRange(gl, ring, { first: BASE, last: BASE + CAPACITY - 1 }, 20_000, staging());
+
+    expect(gl.uploads).toHaveLength(1);
+    expect(gl.uploads[0]).toMatchObject({
+      xoffset: 0,
+      yoffset: 0,
+      width: TEX_ROWS,
+      height: CAPACITY,
+    });
+  });
+
+  it('arm 9: one column is a contiguous texture row, not a one-pixel-wide strip', () => {
+    const gl = stubGl();
+    const ring = ringWith(columnAt(BASE + 2));
+
+    uploadRange(gl, ring, { first: BASE + 2, last: BASE + 2 }, 20_000, staging());
+
+    // Slot 2 of 4, so the column is row 2 and spans the full texture width.
+    // The old orientation had this the other way round, at xoffset 2 by one
+    // pixel wide, which is the shape that costs 25.4 us a call.
+    expect(gl.uploads).toHaveLength(1);
+    expect(gl.uploads[0]).toMatchObject({
+      xoffset: 0,
+      yoffset: 2,
+      width: TEX_ROWS,
+      height: 1,
+    });
   });
 });

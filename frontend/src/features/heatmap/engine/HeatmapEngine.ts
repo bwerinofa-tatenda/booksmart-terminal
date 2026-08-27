@@ -29,7 +29,7 @@ import { dirtyRange } from './dirtyRange';
 import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
 import { TREATMENT_CODE } from './renderState';
 import { ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
-import { uploadRange } from './uploadRange';
+import { uploadRange, type ColumnStaging } from './uploadRange';
 
 const VERTEX_SRC = `#version 300 es
 void main() {
@@ -178,7 +178,7 @@ export class HeatmapEngine {
 
   private readonly gl: WebGL2RenderingContext | null;
   private readonly ring: ColumnRing;
-  private readonly staging: { scratch: Uint16Array; meta: Uint16Array };
+  private readonly staging: ColumnStaging;
 
   private program: WebGLProgram | null = null;
   private book: WebGLTexture | null = null;
@@ -200,6 +200,7 @@ export class HeatmapEngine {
     this.staging = {
       scratch: new Uint16Array(TEX_ROWS * 2),
       meta: new Uint16Array(RING_CAPACITY * 2),
+      book: new Uint16Array(RING_CAPACITY * TEX_ROWS * 2),
     };
 
     this.gl = canvas.getContext('webgl2', { antialias: false, depth: false });

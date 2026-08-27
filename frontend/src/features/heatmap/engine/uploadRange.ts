@@ -36,6 +36,8 @@ export interface ColumnStaging {
   scratch: Uint16Array;
   /** `capacity * 2` entries: `scale_ref` at even indices, treatment at odd. */
   meta: Uint16Array;
+  /** `capacity * texRows * 2` entries, the heap mirror of the book texture (D440). */
+  book: Uint16Array;
 }
 
 /**
