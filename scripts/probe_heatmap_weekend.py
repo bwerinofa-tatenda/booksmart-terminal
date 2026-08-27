@@ -1,40 +1,17 @@
 """Row 9w, the weekend test: read the persisted heatmap archive over the wire.
 
-`tasks/book-persistence-plan.md` A4 step 7 (success criterion 9) has two halves
-and this probe serves both.
+`tasks/book-persistence-plan.md` A4 step 7 (success criterion 9). Two halves:
+STABILITY, asserted via `payload_sha256` over two FIXED-window requests hours
+apart; and SESSION-CLOSE profile, reported not asserted, printing
+`level_count`/`dropped` for the trailing window over the closed period.
 
-* Half one, the STABILITY comparison, and it is asserted. Issue the same
-  FIXED-window request twice, several hours apart, and compare. A trailing
-  window moves with the clock and would differ between the two issues for a
-  legitimate reason, which is exactly how that check can be made to pass while
-  proving nothing. `payload_sha256` below is the whole comparison: it covers
-  every column's timestamp and every column's bytes, so one string settles
-  "identical column count, identical newest ts, identical bytes".
-* Half two, the SESSION-CLOSE profile, and it is reported rather than asserted.
-  Ask for the trailing window over the closed period and read the returned
-  `level_count` and `dropped` profile. Goal criterion 9 asks which of three
-  outcomes occurred, so this prints the evidence and names no outcome.
-
-WHY IT RUNS INSIDE THE PRODUCT CONTAINER, which is the part not to change. The
-WebSocket port is unpublished and the auth gate is armed, so a host-side client
-would need a session token in the terminal. Running here, the token is minted
-in-process from the container's own WS_AUTH_SECRET, is valid for two minutes,
-and never crosses into a shell, a log or a transcript. The same is true of the
-Origin, which is read from the container's own allowlist.
-
-Read-only. It issues one action, `get_heatmap_columns`, and subscribes to
-nothing, so it cannot disturb a live client or the 20 Hz column stream.
+Runs inside the product container: the WS port is unpublished and auth is
+armed, so the token is minted in-process from `WS_AUTH_SECRET`. Read-only.
 
     docker compose --env-file .env.prod -p booksmart exec -T booksmart-nq \
-        python /app/scripts/probe_heatmap_weekend.py NQZ6 fixed \
-        2026-08-28T18:00:00Z 2026-08-28T21:00:00Z
+        python /app/scripts/probe_heatmap_weekend.py NQZ6 fixed 2026-08-28T18:00:00Z 2026-08-28T21:00:00Z
 
-    docker compose --env-file .env.prod -p booksmart exec -T booksmart-nq \
-        python /app/scripts/probe_heatmap_weekend.py NQZ6 trailing 72
-
-Exit codes: 0 on a reply, 1 on a bad invocation, 2 on a transport or protocol
-failure. A window that legitimately holds no columns is a RESULT, not an error,
-and exits 0 with `columns: 0`.
+Exit 0 on a reply, 1 on a bad invocation, 2 on a transport/protocol failure.
 """
 
 from __future__ import annotations

@@ -1,30 +1,17 @@
 """Admit far liquidity stacks into the ranked target grid (LIQ.3).
 
-MAGNET_TARGET is the one marker state whose entire content is that its own price
-is a target. dynamics._classify_marker_state returns it for a stacking level that
-is not near, and says so in its own docstring: a far stack "names a target at its
-own price". The state is classified on every window flush and published on the
-marker event, and then reaches no target list, because targets are computed on
-the clustering path instead. This module is the wire between the two.
+MAGNET_TARGET is the marker state a far stacking level gets (it "names a
+target at its own price"), published on the marker event but reaching no
+target list since targets come from the clustering path; this module is the
+wire between the two. Runs AFTER ``rank_targets`` so a failure degrades to
+the ranked grid, not back to the unranked one.
 
-A pure dict layer, like tiering.py beside it, and for the same reason: it imports
-one constant from dynamics and nothing else from the package, so it cannot close
-an import cycle. It runs AFTER rank_targets rather than inside it, because a far
-stack is a target source rather than a tier input, and because a failure here
-must degrade to the ranked grid rather than back to the unranked one.
+Two rules, driven by construction reading every grid row with no gate:
 
-Two rules decide what happens to a stack, and both exist because the grid feeds
-construction, where _build_catalogue turns every row into a magnet and
-_recipe_stops reads required_stop off every offered candidate with no gate:
-
-  * A stack that lands inside a level the grid already holds ANNOTATES it. It is
-    independent evidence about one price, so it is a second source on one row.
-    Two rows at one price would become two magnets a few ticks apart.
-  * A stack in open space is admitted as tier C with no placement price. It can
-    then never present itself as a block-backed level, which matters because a
-    MAGNET_TARGET is by construction not near, and doctrine 6 holds that far
-    depth is noisy, frequently spoofed, and not actionable until price
-    approaches.
+  * A stack inside a level the grid already holds ANNOTATES it as a second
+    source on one row, rather than a second magnet a few ticks apart.
+  * A stack in open space is admitted as tier C with no placement price:
+    a far, unapproached stack is by doctrine noisy and not actionable.
 """
 
 from __future__ import annotations

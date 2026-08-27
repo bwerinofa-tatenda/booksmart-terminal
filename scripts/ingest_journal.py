@@ -1,38 +1,22 @@
 """Load the MT5 journal export into Postgres.
 
-Run from the HOST, not inside a container: ``scripts/`` is not copied into the
-Docker image, and the export lives in the MetaTrader terminal's own data folder
-on Windows.
+Run from the HOST, not a container: ``scripts/`` is not copied into the image,
+and the export lives in the MetaTrader terminal's own data folder on Windows.
 
-    JOURNAL_ACCOUNT=3120445 \\
-    JOURNAL_SERVER_TIMEZONE=Europe/Athens \\
+    JOURNAL_ACCOUNT=3120445 JOURNAL_SERVER_TIMEZONE=Europe/Athens \\
     JOURNAL_EXPORT_PATH="$APPDATA/MetaQuotes/Terminal/<id>/MQL5/Files/booksmart_journal_deals.csv" \\
     PYTHONPATH=src python scripts/ingest_journal.py
 
-Or pass the file directly:
+Or ``--file path/to/export.csv``. Re-running is safe: the MT5 deal ticket is
+stable, so an overlapping export updates its rows rather than duplicating them.
 
-    PYTHONPATH=src python scripts/ingest_journal.py --file path/to/export.csv
+The first run against a new broker usually stops on the timezone check and
+prints the export's own offset; guessing the zone instead of matching it is
+what silently files every trade into the wrong session.
 
-Re-running is safe. The MT5 deal ticket is stable, so an overlapping export
-updates the rows it already wrote rather than duplicating them.
-
-The first run against a new broker will usually stop on the timezone check.
-That is the script working: it will print the offset the export recorded, and
-you set ``JOURNAL_SERVER_TIMEZONE`` to the IANA zone that matches it. Guessing
-here is what silently files every trade into the wrong session.
-
-If a zone turns out to be wrong AFTER trades are already stored, correct it in
-the environment and then re-apply it to what is stored:
-
-    JOURNAL_SERVER_TIMEZONE=Europe/Athens \\
-    PYTHONPATH=src python scripts/ingest_journal.py --rebuild
-
-That reads no file. It recomputes every stored deal's UTC timestamp from the
-broker clock kept on the row, and rebuilds the positions, so a wrong zone is
-arithmetic to undo rather than a re-export to hope for. It matters because the
-Expert Advisor only exports a trailing window: by the time a zone is found to
-be wrong, the deals that prove it may be older than anything MetaTrader will
-still write out.
+``--rebuild`` reads no file and recomputes every stored deal's UTC timestamp
+from the broker clock kept on the row, since the EA exports only a trailing
+window and the deals that would prove a zone wrong may already be gone from it.
 """
 
 from __future__ import annotations

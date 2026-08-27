@@ -20,32 +20,12 @@ class ReplayOptionsFeed(BaseOptionsFeed):
     Reads JSON/JSONL files containing OptionsChainSnapshot data and replays
     them for offline testing. Compatible with data recorded by record_gc_options.py.
 
-    Recording format (JSON per line or single JSON array):
-    {
-        "underlying": "GC",
-        "spot_price": 3050.0,
-        "timestamp": "2026-03-31T16:00:00+00:00",
-        "provider": "rithmic",
-        "quotes": [
-            {
-                "symbol": "OGJ6C3000",
-                "underlying": "GC",
-                "strike": 3000.0,
-                "expiration": "2026-04-17T00:00:00+00:00",
-                "option_type": "CALL",
-                "bid": 52.5,
-                "ask": 53.0,
-                "volume": 150,
-                "open_interest": 1200,
-                "timestamp": "2026-03-31T16:00:00+00:00",
-                "last": 52.8,
-                "delta": null,
-                "gamma": null,
-                "iv": null
-            },
-            ...
-        ]
-    }
+    Recording format (JSON per line or single JSON array): a snapshot object
+    with ``underlying``, ``spot_price``, ``timestamp``, ``provider`` and a
+    ``quotes`` list of per-strike objects (``symbol``, ``strike``,
+    ``expiration``, ``option_type``, ``bid``/``ask``/``last``, ``volume``,
+    ``open_interest``, ``timestamp``, ``delta``/``gamma``/``iv``). See
+    ``OptionsChainSnapshot`` and ``OptionQuote`` for the authoritative fields.
     """
 
     def __init__(

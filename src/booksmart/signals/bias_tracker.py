@@ -856,32 +856,16 @@ class BiasStatusTracker:
     """Edge-triggered, N-cycle-confirmed wrapper over the Contract-5 evaluators.
 
     The stateless :func:`evaluate_bias_status` re-declares FLIPPED on every
-    cycle a level-based trigger stays true (e.g. ``PRICE_CLOSE:BELOW@4480``
-    latches while price sits below the level), which churns the canonical-brief
-    re-anchor loop in ranging markets. This tracker adds temporal semantics,
-    keyed to the active directive:
+    cycle a level-based trigger stays true, which churns the canonical-brief
+    re-anchor loop. This adds temporal semantics, keyed to the directive:
+    a directive's first evaluation baselines every token (born-true never
+    fires); a token fires only after a false-to-true transition persists
+    ``confirmation_cycles`` evaluations; a fired token stays consumed until
+    it evaluates false; and :meth:`reset` re-primes on every successful
+    generation, even a byte-identical directive.
 
-    - **Prime-then-edge**: the first evaluation of a new directive baselines
-      every token's instantaneous truth; a condition already true at directive
-      birth never fires (the macro just saw that world — its directive already
-      reflects it).
-    - **Edge + confirmation**: a token fires only after a false→true
-      transition that persists ``confirmation_cycles`` consecutive
-      evaluations.
-    - **Consumed until re-armed**: once fired, a token stays consumed while it
-      remains true and re-arms when it evaluates false. While the same
-      directive stays active the derived status keeps returning the confirmed
-      non-HOLDS value — deliberately, so the main loop's debounced refresh
-      retries until a generation succeeds.
-    - **Reset on every successful generation**: the orchestrator calls
-      :meth:`reset` after caching a new canonical, so the next evaluation
-      re-primes and the born-true baseline ends the episode even when the
-      regenerated directive text is byte-identical. A changed
-      ``ParsedBrief.raw`` also re-primes as a backup path.
-
-    Parse failures (``parsed`` None or malformed) return INVALIDATED_AMBIGUOUS
-    immediately WITHOUT touching state — they are read errors, not market
-    noise, and must not wipe in-flight confirmation streaks.
+    Parse failures return INVALIDATED_AMBIGUOUS without touching state: they
+    are read errors, not market noise, and must not wipe confirmation streaks.
     """
 
     def __init__(self, confirmation_cycles: int = 3) -> None:
