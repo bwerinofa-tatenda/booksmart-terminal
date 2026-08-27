@@ -4547,15 +4547,30 @@ build.
 
 ### P7 PROGRESS (live; update after every step that changes disk)
 
-STATUS: **NOT STARTED, and two of the four preconditions are still unmet. What
-changed on 2026-08-27 is not a precondition: it is that the gate P7 arms has now
-been measured and it has never passed.** 292 evaluations, three products, 17.3
-hours, `conviction_met` true **zero** times. Arming today emits nothing. The full
-measurement, the controls, the threshold sweep and the three options are in the
-block below headed *MEASURED 2026-08-27 00:20Z*. **This does not block P7 and
-should not be read as a new precondition** - it changes what step 1 will show.
+STATUS: **P7 IS AUTHORISED AND THE BUILD IS STARTING.** Operator ruling
+2026-08-27, *"arm it, lets finish off this sprint"*, recorded in
+`tasks/operator-rulings.md` under **2026-08-27 - arm it, and finish the sprint**.
+It takes the recommended option (a): **arm at the shipped `conviction_threshold`
+of 0.60, unchanged**. Under D298 that is the operator going with a decision I
+recommended and it stays mine to answer for.
 
-LAST UPDATED: 2026-08-27, after measuring P4's emission shadow record.
+⛔ **The instruction is much larger than one flag, and this was measured before
+acting rather than found part-way in: ARMING THE FLAG TODAY DELIVERS NOTHING TO A
+HUMAN.** A grep for `\.emit\b` across `src/booksmart` returns exactly one consumer
+of the episode ledger's `EmissionDecision` - `episodes/runner.py:678`,
+`emit=decision.emit` - and that is a **field on a log line**. Every other match is
+`signals/emission.py`'s unrelated class of the same name, a collision and not the
+same object. **P7's delivery path has never been built**, and P4's own out-of-scope
+list says so in terms: Telegram and `save_signal` are P7. So the ruling reads as
+**build P7, then turn it on**, which is what *finish off this sprint* says anyway.
+
+📌 **Two of the four preconditions are still unmet and neither is fixable by code.**
+The build proceeds regardless: none of it needs the deploy, and the deploy is what
+the arming waits on. The gate measurement that says the emission would fire zero
+times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
+00:20Z*; it changes what step 1 will show, not whether P7 is built.
+
+LAST UPDATED: 2026-08-27, on the arming ruling and the P7 work list it implies.
 
 DONE:
 - The four preconditions measured 2026-08-26 11:40Z and re-measured 12:46Z: 1
@@ -4581,9 +4596,53 @@ DONE:
   therefore a correct join key spelled with a space instead of a `T`. Killing it
   would mean asserting the separator, which pins a spelling rather than the
   property, so the arm is left as it is.
+- The full suite run to completion after that fix rather than sampled: **7007
+  passed, 27 skipped in 639.38s**, exit 0. `ruff check --no-cache` clean.
+- The arming ruling written to `tasks/operator-rulings.md` in the turn it was
+  given, with the premise correction attached to it rather than left in a reply.
 
-NEXT: **nothing of mine is blocking. The next event is the operator's deploy in
-the `2026-08-27 21:00Z` to `22:00Z` window**, which is the only slot that clears
+✅ **Precondition 4 re-checked 2026-08-27 00:42Z and it is INTACT and counting.**
+`docker ps` reads all three product containers at **Up 18 hours**, so none was
+recreated overnight and all three were already running when the qualifying
+session opened at `2026-08-26 22:00Z`. It closes at **21:00Z today**, which is
+20h18m away from that reading. 🔑 **The overnight risk named in the P6 block has
+also eased rather than merely not fired: host `Memory\Available MBytes` reads
+**1975** against the **619** measured at 23:46Z**, so the starved condition that
+made an autoheal `wsl --shutdown` plausible is no longer the state of the host.
+Re-read both before the window rather than trusting these two lines.
+
+NEXT: **build P7 in five steps, red-first per step, path-scoped, this block
+updated in the same turn as each one.** The order is chosen so that every step
+lands on something already working, and so that the one step with a live-mount
+ordering hazard comes last.
+
+- **P7.1 - the emission budget** (DE-15). A per-product per-session cap on
+  emissions, in the episodes config alongside the priors P4 shipped, logging
+  loudly at the boundary. Pure ledger arithmetic, no I/O, so it is the cheapest
+  red-first step and the delivery path can be written against it rather than
+  retrofitted around it.
+- **P7.2 - the episode signal.** Turn an `emit=True` decision into the signal
+  object the rest of the system already understands, and persist it through
+  `save_signal` so P8 can score it. ⚠️ **This is the load-bearing half**, per the
+  2026-08-22 ruling: an emission nobody scores teaches nothing.
+- **P7.3 - delivery.** Telegram, to each product's own Signals thread (GC 14,
+  ES 4, NQ 10, mapped in `config/profiles/*.yaml`; **no `.env.prod` write, and
+  the 2026-08-22 ruling says none is needed at all**). Carries the episode marker
+  in the header and the newly-live rider (DE-14). ⚠️ **The exact wording is text
+  a trader reads, so a proposal ships with the code and is flagged for the
+  operator rather than assumed.**
+- **P7.4 - the kill switch that is not a deploy** (DE-24). Move
+  `episode_emission_enabled` out of `Settings` into the product template under
+  `config/`, which is P7's own operational bar. ⛔ **LAST, and only after the
+  image carrying the parser is live**, because `products/templates.py` raises
+  `TemplateError` on an unknown top-level section and `config/templates/` is a
+  live bind mount: writing an `episodes:` block ahead of its image is the exact
+  shape of the 2026-08-14 incident. P4 found this and shipped every prior as a
+  dataclass default for the same reason.
+- **P7.5 - arm GC** at 0.60 unchanged and watch one full session (DE-16).
+
+📌 **The deploy is still the operator's window and still gates the arming, not
+the build.** `2026-08-27 21:00Z` to `22:00Z` is the only slot that clears
 precondition 2 without breaking precondition 4. Before it: recompute the image
 lag from the **Dockerfile-derived** path list rather than quoting any figure in
 this file, and read tree cleanliness and `Memory\Available MBytes` in the same
@@ -4600,17 +4659,26 @@ DECIDED (so a resume does not re-argue them):
   buys more of something measured as negative-to-unmeasurable. A zero-emission
   first session still proves the delivery path in production, which is the half
   of step 1 that is actually falsifiable today.
-- **The threshold itself is the operator's call, not mine**, because lowering it
-  makes the system more active, which AGENTS.md hands over by name. It is bin 2:
-  measured, curve attached, one word to decide.
+- **The threshold itself was the operator's call and it has been answered.** They
+  went with the recommendation on 2026-08-27: **0.60 unchanged**. The curve and
+  the sweep stay in the measured block for whoever revisits it after P8 has real
+  emissions to fit against.
+- **P7 is built before the deploy, not after it.** None of P7.1 to P7.4 needs a
+  running container; only the arming does. Waiting for the window to start
+  writing code would put the whole phase inside a one-hour slot.
+- **P7.4 is last on ordering grounds, not on preference.** A template edit ahead
+  of its image crash-loops every process that starts after it. That is a measured
+  incident on this repo, not a caution.
 
 OPEN:
 - Precondition 2 (deploy) and precondition 4 (a clean session) - both wall-clock,
   neither mine.
+- **The exact wording of the episode marker and the newly-live rider.** Text a
+  trader reads, so it is the operator's under the 2026-08-22 ruling. A proposal
+  ships with P7.3 and is flagged there; the mechanism does not wait on it.
 - Whether P7 step 1 keeps its "flip GC first and watch one full session" wording.
-  Under the recommended option it is correct as written. Under any lower
-  threshold it is not, because GC is the sparsest product at every usable
-  setting. **This is text a human reads, so it comes back to the operator.**
+  Under 0.60 unchanged it is correct as written, so this is now closed unless a
+  later phase moves the threshold.
 
 ### P7. Go live (Opus 5 xhigh; the operator holds the switch)
 

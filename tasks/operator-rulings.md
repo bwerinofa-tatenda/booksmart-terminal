@@ -2083,3 +2083,47 @@ effort, a single leg and not a council, per the ruling of 2026-08-21. That is a 
 session otherwise needs the operator's word to launch. Starting a phase whose defined gate is that
 agent is read as covering the dispatch, and it is named here so the reading is visible rather than
 assumed. Effort binds on the `agent()` call, not on the definition.
+
+## 2026-08-27 - arm it, and finish the sprint
+
+**"arm it, lets finish off this sprint"**, given in reply to the three-option emission
+recommendation written the same morning.
+
+📌 **What it takes.** Option (a): arm at the **shipped `conviction_threshold` of 0.60, unchanged**,
+and do not move a prior in order to buy emissions. ⚠️ **Under D298 this is the operator going with a
+decision I recommended, not a decision the operator made.** The reasoning that produced 0.60, the
+two controls behind it and the threshold sweep are D433's and they stay mine to answer for.
+Recording it the other way round is the exact failure D298 exists to stop.
+
+⛔ **The premise correction that makes this ruling much larger than its sentence looks, measured
+before acting on it rather than discovered part-way through: ARMING THE FLAG TODAY DELIVERS NOTHING
+TO A HUMAN.** A grep for `\.emit\b` across `src/booksmart` returns exactly one consumer of the
+episode ledger's `EmissionDecision`, `episodes/runner.py:678`, `emit=decision.emit` - and that is a
+**field on a log line**. Every other match is `signals/emission.py`'s unrelated class of the same
+name, which is a collision and not the same object. **P7's delivery path has never been built.** P4
+shipped the accumulator, the decay, the changelog and the gate, wired and evaluated and off, and its
+own out-of-scope list names Telegram and `save_signal` as P7. So "arm it" cannot be a one-line flag
+flip; it reads as **build P7, then turn it on**, which is what "finish off this sprint" says anyway.
+
+📌 **The scope this authorises**, every part of it already scoped by the 2026-08-22 ruling above and
+by the plan's own P7 bar:
+
+1. **The delivery path.** An episode-sourced signal, persisted through `save_signal` so P8 can score
+   it, then Telegram to each product's own Signals thread (GC 14, ES 4, NQ 10, mapped in
+   `config/profiles/*.yaml`).
+2. **The kill switch moved out of `Settings` into the `config/` product template.** That is **DE-24**
+   and it is P7's own operational bar, not a new idea: P4 shipped the flag in `Settings`
+   provisionally and by precedent, and said so at the time.
+3. **The per-product per-session emission budget, DE-15**, which logs loudly when it binds.
+4. **The marker on episode-sourced messages and the newly-live rider, DE-14.**
+5. **Arm GC first and watch one full session**, per P7's go-live order and **DE-16**.
+
+⚠️ **Two things this does not authorise, and neither is a hedge.** The **exact wording** of the
+marker and of the rider is text a trader reads, so it stays the operator's under the 2026-08-22
+ruling; a proposed wording ships with the code and is flagged for confirmation rather than assumed.
+And **no `.env.prod` write**, which that ruling already established is not needed at all here and
+which the plan's cross-cutting rules restate.
+
+**Destination:** here; `tasks/signal-redesign-implementation-plan-2026-08-22.md` §P7, whose PROGRESS
+block runs the phase; `docs/work-inventory.md`, which holds D433's disposition and every DE row
+named above.
