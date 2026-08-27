@@ -2127,3 +2127,47 @@ which the plan's cross-cutting rules restate.
 **Destination:** here; `tasks/signal-redesign-implementation-plan-2026-08-22.md` §P7, whose PROGRESS
 block runs the phase; `docs/work-inventory.md`, which holds D433's disposition and every DE row
 named above.
+
+## 2026-08-27 - push is down again, and this entry is an OBSERVATION, not a ruling
+
+⛔ **No operator message set this state. I measured it, and it is filed here only because this
+register is where a cold reader is told to look for the push state.** Read it as a transport report.
+Nothing in it carries the authority of the five entries above, and it must not be cited as one.
+
+**What was measured**, at the point of pushing step 3.6:
+
+```
+git fetch origin
+  remote: Repository not found.
+  fatal: repository 'https://github.com/bwerinofa-tatenda/booksmart-terminal.git/' not found
+
+gh auth status
+  tatenda-dev        Active account: true
+  bwerinofa-tatenda  Active account: false
+```
+
+That is the same signature as all four earlier outages: the remote belongs to
+`bwerinofa-tatenda`, the active `gh` account is the other one, and GitHub answers a private repo
+it cannot authenticate for with a 404 rather than a 403. So the error reads as a broken remote and
+is not one.
+
+⚠️ **This is the SIXTH cycle**, and the fifth entry above, written the previous evening, predicted
+it in those words. The lift lasted under a day, which is now the pattern rather than the exception:
+of the six transitions, three lifts have lasted hours.
+
+🔑 **`gh auth switch -u bwerinofa-tatenda` stays DECLINED and does not come back with the hold.**
+The 2026-08-26 evening entry settles this and it survives the state flipping: the workaround is
+what was declined, so "push is down" must not be read as a bare problem that a workaround would
+solve. It is also machine-global and would change the active account under every session on this
+host for the width of the push.
+
+**Unpushed backlog:** `8a2460a3..0193cb86`, six commits, three of them mine (`b0ab902f`,
+`389f5690`, `0193cb86`) and three from peer sessions. The commit cadence does not change; the
+commits accumulate on `main` and the first push after the lift carries every session's work, so
+count and read the range before firing.
+
+**Removal trigger:** the operator says they are logged back in, or `git fetch origin` succeeds.
+Verify with the command, not with this paragraph.
+
+**Destination:** here; the memory `feedback-commit-and-push-each-task.md`, which indexes the state;
+`tasks/heatmap-phase-3-2026-08-27.md`, whose OPEN block names the three commits it is holding.

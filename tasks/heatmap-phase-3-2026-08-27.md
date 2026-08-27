@@ -136,6 +136,14 @@
     share a pixel and a 5-column gap lands on two or three; wider than the ring, every column gets a
     pixel of its own and the scar assertion reads what it says it reads.
 - **OPEN:**
+  - ⛔ **Push is down again as of 2026-08-27, so `b0ab902f`, `389f5690` and this log commit are
+    committed and unpushed.** `git fetch origin` answers `remote: Repository not found` because the
+    active `gh` account is `tatenda-dev` while the remote belongs to `bwerinofa-tatenda`, which is
+    the same signature as the four earlier outages. **`gh auth switch` is DECLINED and does not come
+    back with the hold.** Measured and filed as an observation, not a ruling, in
+    `tasks/operator-rulings.md` under the 2026-08-27 heading. Keep committing at the same cadence.
+    The backlog is `8a2460a3..HEAD` and it carries peer commits too, so read the range before the
+    first push after the lift.
   - **Step 3.7's live arm is not mine and no instruction can make it mine.** It needs Caddy's
     internal CA trusted on this host and then the WebSocket passphrase typed into a browser field.
     Trusting a CA is a system security change; typing a passphrase into a field is credential entry.
