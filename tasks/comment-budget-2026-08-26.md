@@ -1046,12 +1046,33 @@ instruction.
   no other record). Token identity, `docstr_check`, citation-multiset diff
   all clean; 261 passed, 1 skipped on the touched-module test slice.
 
-**NEXT** Continue Wave 3 Lane A. Re-derive the candidate list from
-`w3a_list2.py` rather than trusting any count written here. The episodes/
-directory stays excluded (active ground for the other session); read every
-file before trimming and escalate anything carrying a citation, a bare
-measured number, or genuine uncited derivation the docstring is the sole
-record of. Do not begin Lane B work under this instruction.
+**Wave 3 Lane A is exhausted as of `62f6a7c4`.** Re-running `w3a_list2.py`
+(excluding `tests/episodes/`) returns 32 candidates and every one of them was
+already read and escalated to Lane B earlier in this session — the list has
+had no untouched Lane A entry since the three-file batch above. Full
+escalation roster, 24 files: `journal/ingest.py`, `core/contract_calendar.py`,
+`core/booksmart_data.py`, `tests/ai/test_mech_dimensions_large_trades.py`,
+`tests/test_session_profile.py`, `tests/scripts/test_complexity_tools_bom.py`,
+`options/feeds/config.py`, `news/store.py`, `indicators/delta/tracker.py`
+(both sites), `indicators/absorption/flow_absorption.py`, both
+`tests/websocket/test_heat_stream.py` sites, `tests/test_roll_gate.py`,
+`tests/options/test_zero_gamma_profile.py`, `indicators/delta/vol_regime.py`,
+`ai/specialists/adapters.py` (both sites), `tests/test_specialist_live_runtime.py`,
+`tests/test_bias_tracker.py`, `tests/ai/test_mech_candidate.py`,
+`telegram/bot.py`, `signals/bias_tracker.py`, `feeds/bars/repository.py`,
+`feeds/bars/feed.py`, `ai/specialists/runtime.py`, `ai/specialists/contract.py`,
+`tests/test_tape_persistence_guard.py`, `tests/test_svi.py`,
+`tests/test_level_grid.py`, `tests/ai/test_orchestrator_lifecycle.py`,
+`indicators/delta/reward.py`, `ai/providers.py`. **These are queued for Wave
+3 Lane B (Opus/high, judgement work), not touched under this instruction.**
+
+**NEXT** Wave 3 Lane A has no further work outside `tests/episodes/` (the
+other session's active ground — re-check it for a same-day commit before
+touching anything there). The remaining choices are: (a) start Wave 3 Lane B
+on the 24-file roster above, which needs the operator's go-ahead since
+"continue with phase A, stop before phase B" is still the standing scope, or
+(b) resume Wave 2 (pointer swaps), which was paused for this detour. Do not
+begin Lane B work without that go-ahead.
 
 **Backlog after `65e7f5fc`, re-derived rather than differenced: 379 files /
 5,231 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
