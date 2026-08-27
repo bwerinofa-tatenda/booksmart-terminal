@@ -6567,6 +6567,15 @@ of the three running containers and not recomputed by anything of mine.
 | conviction max, anywhere | **0.467** (ES LONG) |
 | threshold | **0.60**, read from the running process on every line |
 
+✅ **This measurement SURVIVES the D448 gate fixes, and the reason is worth one
+line so nobody re-derives it at 21:00Z.** Those fixes touch the code, the
+budget, persistence and the row's stamp. **They touch neither limb of the
+predicate**, so conviction and freshness are computed exactly as they were when
+these 292 evaluations were written. ⚠️ **One behaviour DID move and it moves the
+count in the safe direction only:** the budget is now enforced across a restart
+rather than refilled by one, so emissions can only be fewer or equal, and zero
+is unchanged either way.
+
 🔑 **The AND fails entirely on one limb.** The freshness limb passes better than
 half the time, so the predicate is not jammed and the ledger is not idle: it is
 accumulating, confirming, and then failing the conviction test by a wide margin.
