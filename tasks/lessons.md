@@ -6903,3 +6903,53 @@ sessions are structurally required to write it. Four of the recorded sweeps are 
    actually landed, which is what this entry is.
 
 Related: [[two-sessions-one-working-tree]], [[feedback-commit-and-push-each-task]].
+
+## 2026-08-27 - Two readings can state a value but never a RATE, and I put the rate in a tracked file and in the operator's hands before running the control
+
+I measured host memory twice, sixteen minutes apart, and got 1,332 MB available then 951. I wrote
+that up as "losing about 24 MB of available memory a minute and is NOT recovering", committed it into
+`tasks/signal-redesign-implementation-plan-2026-08-22.md` as a deploy-window STOP, and told the
+operator the only quick lever was closing their own sessions. Then I took a third reading ten minutes
+later: **1,611 MB, with Memory Compression down 388 MB and `vmmemWSL` down 567 MB, same four
+processes.** 10:33Z was a trough. The host swings about 660 MB in ten minutes on its own and there is
+no runaway at all.
+
+🔑 **The sharp form, and it is what makes this different from the no-claim-without-a-command rules
+already in this file: two measurements are enough to state a VALUE and never enough to state a
+DERIVATIVE.** Every one of my readings was real, taken with the right instrument, stamped from
+`select now();` rather than estimated. The measurement discipline was not the failure. What failed is
+that a rate is a claim about the SHAPE between points, and two points admit exactly one shape by
+construction: any two readings lie on a line, so a line through them is arithmetic, not evidence. I
+had not measured a trend; I had measured two numbers and drawn the only line that fits.
+
+⚠️ **The direction of the error is the part that should sting.** A trend claim is not one claim, it
+is a claim plus an extrapolation, and the extrapolation is what reached the operator. The numbers
+went into a tracked runbook as a STOP, and the extrapolation went into a message asking a person to
+close their working sessions. **The cost of being wrong was going to be paid by someone else, on my
+arithmetic, and the control that refuted it was one command I had already run twice.**
+
+🔑 **What survived is stronger than what I lost, which is the argument for taking the third reading
+even when the first two agree with you.** The variance IS the finding: a 660 MB swing is 19% of the
+floor I had just written, so a single reading is worthless as a gate and the counter has to be
+re-read immediately before the build rather than once at the top of the window. That conclusion needs
+three points and cannot be had from two. The two-point version reached a *louder* claim and a *worse*
+one.
+
+**How to apply:**
+
+1. **Count the points before writing a verb of motion.** "Falling", "climbing", "not recovering",
+   "degrading", "per minute" and "at this rate" are all derivative claims. Three points minimum, and
+   say how many you took in the same sentence as the rate.
+2. **A trend into a tracked file or a message to a person gets the control FIRST.** `diagnose` already
+   says run the control; this is the cheap case, where the control is just doing the same measurement
+   once more. There was no reason to skip it other than that the second reading confirmed what the
+   first one worried me about.
+3. **Ask what the variance is before asking what the trend is.** For anything sampled off a live host
+   the swing usually dominates, and the swing is the number a gate actually needs. Report the range,
+   not the slope.
+4. **Withdraw the extrapolation explicitly and separately from the measurements.** The readings were
+   all correct and stay; only the line through them was wrong. Correcting them together would have
+   thrown away good data with the bad inference.
+
+Related: [[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]],
+[[a-statistic-asserted-only-at-saturation]], [[feedback-recommendations-stay-mine]].
