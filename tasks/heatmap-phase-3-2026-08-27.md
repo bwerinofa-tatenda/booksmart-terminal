@@ -6,16 +6,21 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, **both held decisions are answered and the phase review is RUNNING.**
-  Every step 3.0 to 3.8 is implemented, verified, and committed, and step 3.8's gate is green. D440 is
+- **LAST UPDATED:** 2026-08-27, **both held decisions are answered and the phase review DIED mid-run
+  and is being re-dispatched.** Every step 3.0 to 3.8 is implemented, verified, and committed, and
+  step 3.8's gate is green. D440 is
   GREEN, mutation-tested, benchmarked, and recorded: the remedy roughly halves the forced re-derive
   and **S4 still FAILS**, at about 34 ms at the median against a 33 ms bar. ✅ **S4 is now ACCEPTED as
   failed (D442)**, on the reading that the re-derive is an event on a price excursion and not a
-  per-frame cost. 🔵 **The `opus-phase-reviewer` is in flight on Fable 5** against `2489e25e`,
-  reporting to `docs/heatmap-poc-phase-3-review-fable.md`; see NEXT for the four facts a resume needs.
-  ⚠️ **One thing is genuinely open and it qualifies D442:** the bench ran on a host with 1,099 MB free
-  of 16,075 MB and page compression active, so 34 ms is likely pessimistic by an unsized amount, and a
-  quiet-host re-run is owed. 3.7's live arm stays handed back. `origin/main` is at `2489e25e`.
+  per-frame cost. 🔴 **The Fable review leg terminated at 07:45:55Z on a session limit**, having read
+  the plan and this log and no code. Its 62-line partial report survives at
+  `docs/heatmap-poc-phase-3-review-fable.md` because the path was un-ignored before dispatch, and it
+  carries a finding of its own: **the Bash tool executed nothing at all in that leg**, so a subagent
+  here can run no gate. See NEXT for the live state and what the re-dispatch has to carry.
+  ✅ **The quiet-host re-run is DONE and it REFUTED my own contention hypothesis:** the composite
+  barely moved and the worst case went the wrong way, so S4's failure is a property of the design and
+  not of a starved host. That strengthens D442 rather than reopening it. 3.7's live arm stays handed
+  back. `origin/main` is at `2489e25e`.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -130,18 +135,50 @@
   - **The phase review is DISPATCHED** on Fable 5 against `2489e25e`, with
     `!docs/heatmap-poc-phase-3-review-fable.md` added to `.gitignore` first so the report is tracked
     from the moment the agent creates it. Details in NEXT.
-- **NEXT:** **Both held decisions are answered and the phase review is RUNNING. One agent is in
-  flight and it is the only piece of state here that a resume cannot rebuild from git.**
-  1. 🔵 **DISPATCHED, and these are the four facts a resume cannot re-derive.** The
-     `opus-phase-reviewer`, overridden onto **Fable 5**, is reviewing phase 3 right now.
-     - **Report path:** `docs/heatmap-poc-phase-3-review-fable.md`. Un-ignored in `.gitignore` at
-       line 294 **before** the agent started, and confirmed visible with an empirical `git status`
+  - **The quiet-host bench re-run is DONE**, three runs, and it refuted the contention hypothesis
+    rather than confirming it. Numbers in **D442** and in the OPEN block; the short version is that
+    the median moved about 1.5 ms and the worst got about 5 ms worse.
+  - 🔴 **The review leg DIED and its partial report is salvaged.** It terminated at 07:45:55Z on
+    *"You've hit your session limit"* with its last result line reading *"Key file read. Now the
+    supporting engine modules."* The report exists, is 62 lines, and is committed here rather than
+    left untracked. **The un-ignore before dispatch is what made the difference between a partial run
+    and nothing**, so keep doing it.
+  - 🔴 **The Bash tool is dead in this harness, and that is an incident rather than a nuisance.**
+    Recorded in `tasks/lessons.md`. The review leg probed it six ways and every command returned
+    empty at exit 0; I reproduced it here in one call. It means a **subagent cannot run any mechanical
+    gate at all**, because the reviewer definitions carry `Bash` and no `PowerShell`, so every review
+    dispatched from this session until it lifts is code-reading with the caller's gate table as its
+    only mechanical evidence.
+- **NEXT:** **Both held decisions are answered. The review leg DIED at 07:45:55Z and the re-dispatch
+  is the next action.** The dispatch line below is written LIVE rather than at dispatch, because a
+  static one goes stale the moment the agent moves and is then worse than none.
+  1. 🔴 **DIED, PARTIAL REPORT SALVAGED, RE-DISPATCH OWED.** The `opus-phase-reviewer`, overridden
+     onto **Fable 5**, terminated early: *"Agent terminated early due to an API error: You've hit
+     your session limit."* The limit has since reset.
+     - **Live state of the report, which is the resume point.** `docs/heatmap-poc-phase-3-review-fable.md`,
+       62 lines, 2,956 bytes, mtime `2026-08-27T07:45:55Z`, `STATUS: in progress`. `CHECKED: docs
+       read; no code yet`. `CONFIRMED: nothing yet`. Findings none, refuted none, checked-clean is the
+       plan's phase-3 step list alone. Its `OUTSTANDING` line names the exact next reads, so the
+       re-dispatch continues from that line rather than starting over.
+     - 🔑 **The report existing at all is the whole return on un-ignoring the path first.** It was in
+       `.gitignore` at line 294 **before** the agent started, confirmed with an empirical `git status`
        probe rather than with `git check-ignore`, whose exit code does not separate a negated match
-       from an ignored one.
+       from an ignored one. Had that been done afterwards, the death would have left nothing.
+     - 🔴 **The leg found a harness defect, and it changes what a review here can be: the Bash tool
+       executes NOTHING.** It probed six ways, foreground, background, sandbox disabled and
+       redirect-to-file, and every command returned empty at exit 0 with no side effect; I reproduced
+       it in one call afterwards. **The reviewer definitions carry `Bash` and no `PowerShell`**, so a
+       subagent on this host can run no vitest, no tsc, no headless gate, no bench, and not even
+       `git show`. It anchored the revision by reading `.git/HEAD` and `.git/logs/HEAD` with the
+       `Read` tool. Two consequences the re-dispatch has to carry: tell it not to spend turns probing
+       Bash, and **give it the gate results in the prompt**, since the caller's table is now the only
+       mechanical evidence in the review.
      - **Commit under review:** `2489e25e3c6bf0370edfca7101b60cbe02dfb563`, which was `origin/main`
        at dispatch. Its findings cite line numbers against **that** revision, so resolve any citation
        with `git show 2489e25e:<path>` and not by opening the working copy, which three sessions are
-       moving underneath it.
+       moving underneath it. ⚠️ **With Bash dead the agent cannot run that command either**, so the
+       re-dispatch must say plainly that it is reading a working copy some commits ahead, and name
+       which paths have moved since.
      - **Scope given:** the 24 `(p3)` commits from `9a7f1903` to `b139b260` over `frontend/`, with
        `frontend/src/test/setup.ts`, commit `92461fa0` and everything under `src/booksmart/signals/`
        ruled explicitly out. It was told that S4's failure and D17's geometry are decided and are
@@ -151,6 +188,8 @@
        is a partial run to resume from, not a loss; **no file at all is the loss**, and per the
        standing rule that is an incident to raise in the turn it is noticed rather than a schedule
        item to carry.
+     - **Re-dispatch FRESH, do not resume.** A resume replays the whole context, so a retry is *less*
+       likely to survive than the run that just died, which is the opposite of the intuition.
      ⚠️ **"max" did NOT bind and must not be reported as though it did.** The operator asked for
      "fable max"; the Agent tool exposes a `model` override and **no per-dispatch effort knob**, so
      the run is Fable at the definition's `effort: xhigh`. Making max bind means editing
@@ -161,13 +200,13 @@
      operator's ruling is in `tasks/operator-rulings.md` under the 2026-08-27 heading. ⚠️ **Per D298
      this is MY decision that the operator ratified, not the operator's decision**, so a later
      failure lands on the recommendation and not on the agreement to it.
-     🔑 **The open half, and it is genuinely open:** the 34 ms was measured on a host with 1,099 MB
-     free of 16,075 MB and Windows actively compressing pages, so it is likely pessimistic by an
-     amount nobody has sized. **A quiet-host bench re-run is the cheapest next move and was
-     deliberately not taken in the same turn**, because it would contend with the review now running
-     and corrupt both sets of numbers. Run it once the review lands: `npm run bench:heatmap` from
-     `frontend/`, with the host snapshot captured beside it, and record the result in D442 whichever
-     way it falls.
+     ✅ **The half that was open is CLOSED, and it closed against me.** I had argued the 34 ms was
+     likely pessimistic because the host was starved. The operator said *"do it"*, three quiet-host
+     runs were taken, and **the composite barely moved while the worst case got worse**. So S4's
+     failure is a property of the design rather than of the measurement, which strengthens the
+     acceptance instead of reopening it. Numbers in **D442** and in OPEN. 🔑 **The reusable part is
+     the control: the bench's own single-call arm said the host was quiet, so "was the host quiet"
+     never had to be argued from process counts alone.**
   3. **Not started, and not requested.** The operator asked whether a different model reviews better
      in practice and said explicitly *"not asking you to test btw"*. The answer offered was that the
      argument for Fable here is **decorrelation rather than capability**, and that this repo already
@@ -250,14 +289,30 @@
     re-derive stays at about 34 ms at the median and 39 to 47 ms at the worst against a 33 ms bar,
     and the miss is recorded rather than closed. What made it acceptable is that the re-derive is an
     event on a price excursion, not a per-frame cost.
-  - ⚠️ **STILL OPEN, and it is the half that could change the verdict: the 34 ms is NOT a clean
-    measurement and nobody has sized the error.** It was taken on a host with 1,099 MB free of
-    16,075 MB, Windows Memory Compression at a 1,181 MB working set, and 8 logical cores shared with
-    three agent sessions, 19 node processes, and the Docker VM. The bench's own control arm moved
-    11.80, 18.00 and 18.30 ms on identical bytes through identical code, which is a 55% spread from
-    host state alone. **A quiet-host re-run is owed** and was held back only because it would contend
-    with the review now running. If it lands under 33 ms the acceptance becomes unnecessary rather
-    than merely defensible, so this is worth the run.
+  - ✅ **CLOSED, the quiet-host re-run is DONE, and it REFUTED my own hypothesis.** The operator said
+    *"do it"*, so it was run rather than left as a caveat. I had argued the 34 ms was likely
+    pessimistic because the bench ran on a starved host. **It was not.** The host was genuinely
+    quieter, verified two independent ways: 2,621 MB free of 16,075 MB against 1,099 MB before, with
+    10 node processes against 19; and the bench's own single-call control at 13.10, 13.10 and 13.80
+    ms against the loaded host's 11.80, 18.00 and 18.30, so it sat in the quiet half of the known
+    spread on all three runs. **The composite barely moved: 34.10, 32.90 and 30.70 ms at the median
+    against 31.10, 34.50 and 34.40, and the WORST went the wrong way, 49.30, 43.30 and 42.70 against
+    39.10, 46.90 and 39.30.** 🔑 **S4 measures the worst frame, not the median, so a 42.7 to 49.3 ms
+    worst on a quiet host is a decisive fail and the acceptance now rests on a measurement instead of
+    on an untested excuse.** Full numbers in **D442**.
+  - ⚠️ **A reading in the same output nearly inverted the verdict and does NOT, and the discriminator
+    is worth carrying because it needed no new instrument.** The bench reports an ordinary column
+    arrival at a **193.20, 195.80 and 179.20 ms worst of 800**, which is five to six times the whole
+    S4 budget on the STEADY path. If that were systematic, the re-derive was never the problem and
+    everything above it is wrong. It is not systematic: **`steady sync` p95 is 7.20, 7.50 and 5.70
+    ms**, and p95 of 800 is the 40th worst sample, so 39 of the 40 worst steady frames are under
+    7.5 ms and the spike is **one isolated event in 800**. It is entirely in `sync`, not `ingest`,
+    whose worst is 1.10, 1.30 and 0.60 ms. ⚙️ **MECHANISM, and labelled so because the sample's
+    POSITION was not measured:** a first-draw warm-up fits, and the bench already names the identical
+    effect one arm over when it prints `first re-derive 29.40 ms against a 14.70 ms median` and
+    discards it. One line at `frontend/scripts/bench-heatmap-rederive.mjs:445` printing the index of
+    the worst steady row would settle it; deliberately not added, because p95 already answered the
+    question that mattered and an adversarial review of that exact file was running.
   - ✅ **CLOSED, the phase reviewer is dispatched**, on the operator's *"dispatch the reviewer as
     fable max"*. Running on Fable 5 against `2489e25e`, reporting to
     `docs/heatmap-poc-phase-3-review-fable.md`. ⚠️ **The effort is `xhigh`, not max**, because the

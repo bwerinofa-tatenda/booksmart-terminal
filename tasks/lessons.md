@@ -5518,6 +5518,45 @@ job that was going to wake me anyway. The tool description says this in terms - 
 `run_in_background` for one notification and `Monitor` for one-per-occurrence - and I reached for the
 second while holding the first.
 
+## 2026-08-27. The dead Bash tool reaches SUBAGENTS, and there it has no fallback
+
+The entry above says to treat `Monitor` as unavailable because Bash returns nothing on this host. It
+understates the blast radius, and a dispatched reviewer found the rest of it. The half I had been
+living with is that **I** lose nothing: every reviewer definition here carries `Bash` and no
+`PowerShell`, but the main session holds both, so a dead Bash costs me one wasted call and I move the
+work to PowerShell without noticing it was ever a constraint.
+
+**A subagent has no such move.** `opus-phase-reviewer`, `opus-reviewer` and `manual-doctrine-reviewer`
+are all `Glob, Grep, Read, Write, Bash, ...`. With Bash inert, a dispatched reviewer can run no
+vitest, no `tsc`, no ruff, no headless gate, no bench, and **not even `git show <sha>:<path>`**, which
+is the command this project's own dispatch rule tells it to use to resolve a citation against the
+reviewed revision.
+
+**Measured 2026-08-27.** The Fable phase-3 leg probed it six ways, foreground, background, sandbox
+disabled, and redirect-to-file, and recorded that *"every command succeeds with no output and no side
+effects"*. I reproduced it in one call the same hour: `echo hello-from-bash; pwd; false; echo
+"exit_of_false=$?"` returned completely empty. PowerShell in the same turn returned normally.
+
+🔑 **The failure mode is the dangerous one, because inert Bash is indistinguishable from a clean
+run.** A command that prints nothing on success, `ruff check` being the standard example here, looks
+identical to a command that never executed. An agent that ran its gates through a dead Bash would
+report every one of them green, having run none. This one caught it only because it started with
+`echo hello`, which has no silent-success reading.
+
+**How to apply, and it is three things:**
+
+1. **A dispatched review is code-reading until Bash is measured working.** Say so in the review
+   report rather than letting the absence of a gate section read as a clean gate.
+2. **Put the gate results in the dispatch prompt.** The caller has PowerShell and has usually just
+   run them, so the caller's table becomes the review's only mechanical evidence. Label it as the
+   caller's measurement, not the reviewer's.
+3. **Have the agent probe Bash once with `echo` as its first action and record the answer at the top
+   of its report.** One call, and it converts an invisible constraint into a stated one. The Fable leg
+   did this unprompted and it is the reason any of this is known.
+
+Related: [[feedback-use-the-existing-instrument]], [[feedback-no-claim-without-a-command]],
+[[resume-a-dead-agent-or-dispatch-fresh]].
+
 🔑 **The tell that the wait was fine and only the watcher was broken, and it costs one command.** The
 output file was empty, which reads identically to a stalled suite. `Get-Process python` showed PID
 9372 alive at 69.4 s CPU, which settles it. **An empty output file is not evidence of a stall when
