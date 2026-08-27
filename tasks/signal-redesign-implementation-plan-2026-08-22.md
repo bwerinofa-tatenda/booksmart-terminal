@@ -4575,10 +4575,11 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 07:55Z, and that stamp is from `select now();` rather
-than from a tool, which is why it is EARLIER than the 08:05Z and 08:10Z stamps
-this block carried an hour ago. **Those two were estimated, not read, and they
-were ahead of the true clock by roughly 20 minutes.** The UTC+2 warning below was
+LAST UPDATED: 2026-08-27 10:25Z, from `select now();` and not from a tool.
+⚠️ **Keep the correction this line carried at 07:55Z, because the mistake is
+cheap to repeat: two earlier stamps in this block read 08:05Z and 08:10Z, and
+both were ESTIMATED rather than read.** They were ahead of the true clock by
+roughly 20 minutes. The UTC+2 warning below was
 written about reading a tool's output; estimating is the same error with no tool
 to blame, and it fails in the dangerous direction because it makes 21:00Z look
 closer than it is. Take every stamp in today's window from the database.
@@ -4594,6 +4595,20 @@ never re-read and D305's path did not fire. The frontier is 0.7 minutes old on
 all three. D443 carries the ruled-out causes, the coverage grid, and the reason
 the precondition as worded is unachievable on a host that wedges about once per
 ten hours.
+
+✅ **D290 IS VALIDATED, recorded as D444, and what it changes is the risk picture
+for tonight rather than anything in the plan.** The pre-wedge run left 25
+continuous hours of stored `system_metrics`, so the plateau the bounded-buffer
+fix was meant to produce is readable after the fact and needed no live watch:
+**three products at 2,609 MB RSS against the 11,610 MB measured off the cgroups
+pre-fix, which is 24% of the VM against 106%.** 🔴 **Read the corollary rather
+than the tick: today's 07:31Z wedge is NOT explained by this footprint, so the
+build-time wedge risk is less EXPLAINED rather than smaller, and step 2b stands
+unrelaxed.** Two corrections travelled with it. The memory's *"validate after ONE
+CONTINUOUS HOUR"* criterion is wrong, because the ring's fill is capture-rate
+limited and measured at 3.5 to 5 hours; and the instrument is `allocated_blocks`
+and never RSS, because the 21:00Z session break frees 81 to 85% of retention
+while moving RSS by 2 MB.
 
 Both loaded controls have returned and are
 recorded below with their misses as well as their passes; the 21:00Z runbook has
