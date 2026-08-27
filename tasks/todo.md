@@ -75,12 +75,29 @@ Active plan + checklist for current work. Append-only during a task. Mark items
   The three trivially-passing negative arms are pinned by the last two.
   Script: `scratchpad/mutate_mh1b.py`.
 
-**NEXT:** MH2, the card component. `MarkerInfoCard.tsx` plus its rules in
-`chart.css`, absolutely positioned inside the chart's existing relative
-container, pure presentation with no store reads, written through refs by the
-sink (`docs/work-inventory.md:2424-2427`). The card CSS in the artifact IS the
-spec. This is a NEW file, so it collides with nobody; MH3b is the one that has
-to wait, see OPEN. The command that shows where this is:
+- `70e4766e` -- MH2 red, committed alone. **8 failed, 2 passed**, all eight on
+  behaviour: the component and a no-op `writeMarkerCard` ship with the test.
+  The two that pass are the empty-state arms, deferred to mutation by name.
+- `df353c65` -- MH2 green. `MarkerInfoCard.tsx` renders an empty positioned
+  host; `writeMarkerCard(host, content, pos)` fills it imperatively, the same
+  split as `setOhlcSink`. `replaceChildren` is the whole of the REPLACE rule.
+  Tone rides as a data attribute in two places on purpose: on the card it
+  drives the accent bar, on a span it colours one number so the cluster row
+  carries three colours. `chart.css` gains `.mkcard`, all font sizes in `rem`.
+  **591 pass** across the chart and theme suites, `npx tsc -b` clean.
+
+**NEXT:** the MH2 mutation pass, then MH5 (the toolbar toggle) ahead of MH3b.
+⚠️ **Clearance for the mutation pass was requested from the other session at
+`df353c65` and had not come back when this was written**, per the freeze
+agreement in OPEN. The 10 mutants: drop `replaceChildren` in the null branch;
+drop `hidden = true` there; `append` instead of `replaceChildren` on the fill;
+drop the `dataset.tone` write; put the span tone on the row instead of the
+span; append the note unconditionally; swap x and y in the position write;
+drop `hidden = false`; drop `hidden` from the JSX host, which is what pins the
+second trivially-passing arm; and remove `pointer-events: none` from the CSS.
+A CSS COLOUR mutant is deliberately not in that set: colour is not asserted by
+anything and would be a known survivor, which is what the operator's manual
+pass covers. The command that shows where this is:
 
     cd frontend && npx vitest run src/features/chart
 
@@ -113,6 +130,14 @@ only at a moment the other session is green.
 
 - The per-frame cost of building the index at `MARKER_CAP` 400 is unmeasured and
   the spec says so. No number gets claimed until MH1b exists to take one from.
+- **The card's `box-shadow` is the spec's `0 4px 12px rgb(0 0 0 / .45)`, taken
+  from the operator's screenshot of a DARK application, and this repo carries a
+  theme-aware `--shadow` token that the card does not use.** At 45% black over
+  the light theme's `#F4F4F1` ground that is heavier than anything else on the
+  chart. Shipped as specified rather than quietly softened, because the
+  operator ruled the artifact's CSS block IS the spec, and a visual value is the
+  kind of call that comes back rather than one I take alone. One word either
+  way: keep it, or move it to `var(--shadow)`. It is one line in `chart.css`.
 - Actual pointer behaviour is not unit-testable here. Hit geometry, placement and
   the toggle all pin in vitest; whether the card feels right on a real pointer
   needs a manual pass in `npm run dev`, and that pass is the operator's.
