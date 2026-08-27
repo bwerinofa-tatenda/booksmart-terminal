@@ -5022,6 +5022,36 @@ ordering hazard comes last.
     exists to route around. There is no reason to write it at all: it defaults
     True, which is the value GC wants.
 
+    📋 **THE EXACT EDIT, resolved 2026-08-27 06:35Z so the window spends no time
+    deriving it.** Measured: **no template carries an `episodes:` block today**,
+    on any of the three, so this appends a new top-level section rather than
+    adding a key to an existing one. `gc-default.yaml`'s last section is `ai:` at
+    `:142`, and sections there are `name:` followed by an aligned comment.
+
+    ```yaml
+    episodes:                          # EpisodesTemplate (episodes/config.py); DE-24's kill switch
+      emission_enabled: true
+    ```
+
+    Then **delete `test_no_shipped_template_carries_an_episodes_block`**,
+    `tests/episodes/test_ledger_config.py:476-487`, in the same commit. Its own
+    docstring instructs exactly that, and the guard's premise expires wholesale
+    at this deploy rather than only for GC: the image that lands tonight carries
+    the parser for **both** keys on **all three** products, so there is no
+    remaining product the block could crash. Deleting rather than narrowing it to
+    exclude `gc-default.yaml` is the replace-don't-accumulate call, and it is
+    mine. ⚠️ **What that does give up is worth naming**: the arm also happened to
+    catch a *future* `EpisodesTemplate` field being written into a template ahead
+    of its own image. That hazard is real and stays, but it is the general
+    live-mount trap AGENTS.md already owns, not something this arm can express
+    once the block it forbids is the shipped state.
+
+    🔑 **Restart, do not recreate.** The template is read once at construction and
+    cached for the life of the process, so the arming needs the GC container to
+    start a new process; the `config/` mount means it needs nothing else. A
+    recreate would also work and is the wrong instrument, because it re-reads
+    `.env.prod` and that is the delayed-action path D305 records.
+
   ✅ **Deleting the `Settings` field needs no `.env.prod` write and breaks no
   running process, measured 02:25Z**: a redacted grep of `.env.prod` for
   `EPISODE` returns **nothing**, and `EPISODE*` matches **zero** names in
