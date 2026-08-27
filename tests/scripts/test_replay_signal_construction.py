@@ -306,3 +306,20 @@ def test_fixture_shadow_only_attempt_in_decisions_and_recipes():
     assert "H6_STOP_NOT_BEHIND_ANCHOR" in report
     # ... but LON8 is NOT a coverage gap (eligible False ⇒ denominator stays 7).
     assert "(6/7 eligible emitted signals)" in report
+
+
+def test_session_of_reads_every_abbreviation_the_codes_can_carry():
+    """A session this cannot parse is bucketed UNKNOWN, which is a silent bias.
+
+    `_session_of` groups the study's per-session breakdown. Its regex is a hand
+    copy of the one in `signals/repository.py` and carried the same omission:
+    SYD, the 21:00-00:00 UTC killzone. The expected set is derived from
+    `session_abbrev`, the only producer, so the copy cannot drift again quietly.
+    """
+    from booksmart.killzones.scheduler import _SESSION_START_HOUR_UTC
+    from booksmart.signals.signal_code import session_abbrev
+
+    for label in [*_SESSION_START_HOUR_UTC, "OFF_HOURS"]:
+        abbrev = session_abbrev(label)
+        assert replay._session_of(f"200626{abbrev}1") == abbrev
+    assert replay._session_of("200626NOPE1") == "UNKNOWN"
