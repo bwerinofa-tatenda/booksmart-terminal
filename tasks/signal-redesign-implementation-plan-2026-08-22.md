@@ -4575,7 +4575,10 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 07:52Z. Precondition 4 has its first affirmative
+LAST UPDATED: 2026-08-27 08:10Z. Both loaded controls have returned and are
+recorded below with their misses as well as their passes; the 21:00Z runbook has
+gained a step 8b that is **proven to discriminate**, run today on the side where
+it must refuse. Precondition 4 has its first affirmative
 reading and is on track for 21:00Z; the measurement and its control are in the
 NEXT block. ✅ **The intermittent frontend failure is root-caused and fixed**,
 recorded as D441 at `92461fa0`: Testing Library's 1000 ms async default, not a
