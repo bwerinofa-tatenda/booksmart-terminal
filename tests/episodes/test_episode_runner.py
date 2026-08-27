@@ -2636,7 +2636,7 @@ async def test_a_resolved_episode_is_published_on_the_bus():
 async def test_a_runner_that_was_never_subscribed_broadcasts_nothing():
     """The gate, and it is P4's gate reused rather than a second flag.
 
-    `subscribe` is called only under `settings.episode_log_enabled`
+    `subscribe` is called only under the template's `episodes.log_enabled`
     (`main.py`), so a runner that was never subscribed holds no bus and cannot
     reach a client. The bus here exists and carries a listener; what it never
     got is the runner.
@@ -2861,7 +2861,7 @@ async def test_the_breaker_still_stops_an_otherwise_armed_decision():
 async def test_a_runner_that_was_never_subscribed_arms_nothing_and_does_not_fault():
     """The same gate the tape broadcast has, and it is not free here.
 
-    `main.py` calls `subscribe` only under `episode_log_enabled`, so that flag
+    `main.py` calls `subscribe` only under `episodes.log_enabled`, so that flag
     is upstream of the emission as well as of the tape.
 
     The second assertion is what makes the first one mean anything, and a

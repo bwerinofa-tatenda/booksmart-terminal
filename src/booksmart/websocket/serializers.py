@@ -1056,7 +1056,7 @@ def serialize_regime_transition(event: RegimeTransition) -> dict:
 # nowhere to put, and the field DE-33 records as incomplete.
 #
 # Dark unless the episode log enables. ``EpisodeRunner.subscribe`` is what captures the
-# bus, and main.py calls it only under ``episode_log_enabled``, so an unsubscribed
+# bus, and main.py calls it only under ``episodes.log_enabled``, so an unsubscribed
 # runner publishes nothing and no frame reaches a client.
 @register(EpisodeEvent)
 def serialize_episode(event: EpisodeEvent) -> dict:

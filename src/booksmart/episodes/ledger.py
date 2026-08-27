@@ -78,10 +78,12 @@ class LedgerConfig:
     # fit one from. It bounds a burst; a sustained fault is the breaker's job.
     max_emissions_per_session: int = 3
 
-    # The breaker itself, per product (P7.4a, DE-24). Not a prior: it sits here
+    # The two breakers, per product (P7.4a, DE-24). Not priors: they sit here
     # because the template is the per-product mechanism, where an env var would
-    # arm all three products from one shared file. Restart to take effect.
+    # move all three products from one shared file. Restart to take effect.
+    # Opposite defaults on purpose, and D439 has the reasoning for each.
     emission_enabled: bool = False
+    log_enabled: bool = True
 
     def __post_init__(self) -> None:
         """Refuse a prior outside its range, at construction.
@@ -123,14 +125,16 @@ class LedgerConfig:
                 f"breaker spelled where the breaker is not: the gate arms, logs "
                 f"that it armed, and delivers nothing)"
             )
-        if not isinstance(self.emission_enabled, bool):
-            raise ValueError(
-                f"emission_enabled must be a bool, got "
-                f"{self.emission_enabled!r} (a quoted YAML scalar such as "
-                f'"false" arrives as a truthy string and ARMS the product; '
-                f"this is the only non-numeric key in the section, so no range "
-                f"check catches it)"
-            )
+        for field_name in ("emission_enabled", "log_enabled"):
+            flag = getattr(self, field_name)
+            if not isinstance(flag, bool):
+                raise ValueError(
+                    f"{field_name} must be a bool, got {flag!r} (a quoted YAML "
+                    f'scalar such as "false" arrives as a truthy STRING, so '
+                    f"the breaker reads as thrown and is not; these are the "
+                    f"only non-numeric keys in the section, so no range check "
+                    f"catches them)"
+                )
         if not 0.0 < self.conviction_threshold <= 1.0:
             raise ValueError(
                 f"conviction_threshold must be within (0, 1], got "

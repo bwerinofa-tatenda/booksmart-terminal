@@ -2521,12 +2521,13 @@ async def main() -> None:
     # The circuit breaker guards `subscribe` alone: an unsubscribed runner cannot
     # reach the writer by any route, so gating the construction as well would buy
     # nothing and force a None check at three other call sites.
-    if settings.episode_log_enabled:
+    if bias_ledger.config.log_enabled:
         episode_runner.subscribe(event_bus)
     else:
         logger.warning(
-            "episodes.disabled: EPISODE_LOG_ENABLED is off, so the episode log "
-            "is subscribed to nothing and will record no rows for this product"
+            "episodes.disabled: episodes.log_enabled is false in this product's "
+            "template, so the episode log is subscribed to nothing and will "
+            "record no rows for this product"
         )
     # Rolls up persisted minute bars off the hot path, so it needs both bar
     # persistence and the feature flag. Otherwise None, and the heatmap candidate

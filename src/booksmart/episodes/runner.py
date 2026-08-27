@@ -277,7 +277,7 @@ class EpisodeRunner:
 
         P6. The bus is kept rather than passed to the constructor so that the
         broadcast inherits the log's own gate instead of needing a second flag:
-        ``main.py`` calls this only under ``episode_log_enabled``, so a runner
+        ``main.py`` calls this only under ``episodes.log_enabled``, so a runner
         that was never subscribed holds no bus and can reach no client.
 
         This layer still emits nothing that DECIDES anything. It publishes the

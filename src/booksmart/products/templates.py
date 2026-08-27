@@ -253,6 +253,7 @@ class EpisodesTemplate:
     weight_level_resolution: float | None = None
     max_emissions_per_session: int | None = None
     emission_enabled: bool | None = None
+    log_enabled: bool | None = None
 
 
 @dataclass(frozen=True)

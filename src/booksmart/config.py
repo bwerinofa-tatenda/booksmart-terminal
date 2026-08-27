@@ -487,11 +487,6 @@ class Settings(BaseSettings):
     # D428 records. A coarse anomaly floor, NOT the capacity alarm, which is D422.
     db_growth_warn_gb_per_day: float = 12.0
 
-    # The episode log's circuit breaker (P2.4). ON by default BY DESIGN: the layer
-    # publishes nothing and reaches no delivery path, and a breaker that ships off
-    # produces no evidence. Not recorder_enabled, which drops the tape. DE-24.
-    episode_log_enabled: bool = True
-
     # Heatmap column store (Part A). Off everywhere until A4 step 5 turns it on
     # for one product; the read cap bounds a single history reply, not the table.
     heatmap_store_enabled: bool = False
