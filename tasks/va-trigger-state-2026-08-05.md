@@ -679,7 +679,7 @@ trigger.** Correction to the earlier framing in this document: all three profile
 `archetype_construction: shadow` (`config/profiles/gc.yaml:22`, `es-draft.yaml:25`,
 `nq-draft.yaml:25`), and `low_stop_too_wide` becomes an H11 FAIL only under `enforce_construction`
 (`emission.py:294`). So `cap_exceeded` is recorded telemetry today, not a decline, and the fade joins
-the 52 of 54 LOW signals that already breach (`geometry.py:30-40`, measured over the full signals
+the 52 of 54 LOW signals that already breach (**D447**, measured over the full signals
 history). Re-calibrating a real LOW risk budget stays queued and unowned by this sprint. Suppressing
 LOW fades was rejected: it removes a signal class on an uncalibrated basis, the same units error the
 cap itself already makes.

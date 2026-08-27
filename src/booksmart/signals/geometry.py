@@ -1,47 +1,17 @@
 """Mechanical price geometry: averaged true range and the trade plan.
 
-Phase 3 of the mechanization sprint (D3). This module is the SOLE source of a
-directional signal's ``stop_loss`` and ``targets``; the LLM regex that used to
-scrape them out of micro prose is retired.
+Phase 3 of the mechanization sprint (D3), and the sole source of a
+directional signal's ``stop_loss`` and ``targets``.
 
-Two independent halves, both pure:
+``average_true_range`` / ``atr_from_minute_bars`` aggregate minute bars
+to 15-minute buckets and average ``ATR_PERIOD`` true ranges; thin history
+returns ``None``, never a partial average. ``plan_trade_geometry`` walks a
+strict stop ladder and derives targets as R-multiples of the ACTUAL stop
+distance; its LOW tier cap is PREFERRED rather than enforced, being a
+level-proximity quantum and not a risk budget (D447).
 
-``average_true_range`` / ``atr_from_minute_bars``
-    A genuine averaged true range. True range is
-    ``max(high-low, |high-prev_close|, |low-prev_close|)`` — NOT ``high-low``,
-    which is what the retired ``_fill_mechanical_trade_plan`` placeholder used
-    (one window's travel, averaged over nothing). Minute bars are aggregated to
-    15-minute buckets first, then 14 true ranges are averaged (~3.5h of
-    lookback). Insufficient history returns ``None``, never a partial average.
-
-``plan_trade_geometry``
-    Chooses the stop from a strict priority ladder and derives the targets as
-    R-multiples of the ACTUAL stop distance. The tier cap
-    (``low_risk_cap_ticks`` for a LOW-tier signal) is PREFERRED, not enforced:
-    a cap-compliant candidate wins when one exists, and when none does the plan
-    is still returned with ``cap_exceeded=True`` rather than declined. It never
-    widens a stop to reach the cap and never invents one tighter than the
-    structure it is anchored to.
-
-    Why preferred and not enforced — ``low_risk_cap_ticks`` (5/2/12 for
-    GC/ES/NQ) is a verbatim copy of each template's
-    ``bias_tracker.price_tolerance_ticks``, which is a LEVEL-PROXIMITY quantum
-    ("is price at this level?", about one spread — NQ's own config comment reads
-    ``[0.42% ATR = 3.1 pts]``). It is not a risk budget, and using it as one is a
-    units error. Measured 2026-08-04 over the full ``booksmart_data.signals``
-    history: 2 of 54 LOW signals sit inside it (GC 1/44 at a 39.4-tick mean, ES
-    1/7, NQ 0/3), so enforcing it would decline ~96% of LOW — about a third of
-    all emissions. The LLM path never enforced it either: ``construction.py``
-    scores ``low_stop_too_wide`` as a penalty, and it only becomes an H11 FAIL
-    under ``enforce_construction``, which no product runs. Enforcement waits on a
-    re-calibrated LOW risk budget; until then the breach is recorded so it stays
-    visible on the live path.
-
-Purity contract, mirroring ``signals.construction``: no I/O, no DB, no clock
-reads (``now_epoch`` is passed in), no config imports, no mutation of caller
-inputs. The only edge is :class:`MinuteBarATR`, a thin reader over the warm
-in-memory ``BarSeries`` that main.py already keeps for the returns/range
-providers — it holds no state of its own.
+Pure, mirroring ``signals.construction``: no I/O, clock reads, config
+imports or caller mutation. :class:`MinuteBarATR` is the only edge.
 """
 
 from __future__ import annotations
@@ -56,40 +26,23 @@ from .construction import ConstructionParams, _away
 
 logger = logging.getLogger(__name__)
 
-# ── ATR definition (Decision C, as amended) ──────────────────────────────────
-# 14 true ranges over 15-minute buckets == ~3.5h of lookback. The 15 minutes
-# preserves the placeholder's intent (it read the live 15m window) while
-# actually averaging; 14 is the conventional ATR period. With exactly
-# ``ATR_PERIOD + 1`` buckets the simple mean below equals Wilder's seed value.
+# 14 true ranges over 15-minute buckets is ~3.5h of lookback, and with
+# exactly ``ATR_PERIOD + 1`` buckets the simple mean below equals Wilder's
+# seed value. Decision C, docs/mech-sprint-implementation-plan.md.
 ATR_PERIOD = 14
 ATR_BUCKET_MINUTES = 15
-# A 15-minute bucket is accepted with at least this many of its 15 minute bars.
-# Measured over 3 days of live data (2026-08-04): 144 of 145 buckets per product
-# carry >= 12 bars, 142 carry all 15 — so 12 keeps the near-complete buckets a
-# strict 15/15 would discard without admitting a stub.
+# A 15-minute bucket is accepted with at least this many of its 15 bars.
+# Measured over 3 days of live tape (2026-08-04): 144 of 145 buckets per
+# product carry >= 12, so a strict 15/15 would discard near-complete ones.
 ATR_MIN_BUCKET_BARS = 12
 # Stop distance when the ATR fallback is used, in ATR multiples. Deliberately
 # NOT per product: the ATR is per product already, so one multiple travels
 # correctly across GC/ES/NQ.
 ATR_STOP_MULTIPLE = 1.5
 
-# Minimum stop distance any candidate must clear, in ATR multiples, and per
-# product for the same reason as above: the ATR already carries the product.
-#
-# Measured 2026-08-20 over 27 emitted signals reconstructed against T3
-# (tasks/signal-stop-geometry-2026-08-20.md). 74% stopped out, at a median of 7
-# minutes from emission, and ten of the twenty stop-outs went on to reach T3
-# anyway - the direction was right and the stop could not survive the wait. Stop
-# distance in ATR units separates the populations: median 0.42 for the losses
-# against 0.75 for the wins. A floor of 0.5 sits between them, refusing ten of
-# the twenty losing stops and two of the seven winning ones.
-#
-# Two properties make the floor safe to apply before the priority ladder. It can
-# never leave a plan unproducible while an ATR exists, because it is strictly
-# below ATR_STOP_MULTIPLE and so the ATR candidate always clears it. And
-# refusing a candidate does not refuse the signal - the walk falls through to
-# the next structural level and then to the ATR stop - so a winner whose tight
-# stop is refused is widened rather than lost.
+# Minimum stop distance any candidate must clear, in ATR multiples. 0.5 sits
+# between the 0.42 ATR median of stopped-out signals and the 0.75 of T3
+# winners, and can never make a plan unproducible. D324.
 ATR_STOP_FLOOR_MULTIPLE = 0.5
 
 # Target ladder, in R (multiples of the ACTUAL stop distance).
@@ -274,15 +227,12 @@ class MinuteBarATR:
     the closed-bucket boundary) and a mutable series. Everything it decides is
     delegated to the pure functions above.
 
-    ``sources`` names the tape to compute over and is required. The series is fed
-    from two of them: live frames minute by minute, and history replay upserting
-    healed bars straight into it to close a tail gap. Pooling them was silent,
-    because ``Bar`` carried no provenance until #153. Measured in production on
-    2026-08-10, NQ's live tape held 138 bars against 195 healed ones, and the
-    pooled series produced an ATR of 41.77 where the live tape alone could
-    produce none — so the healed bars were not adjusting the number, they were
-    the reason a number existed. ES and GC, pure live at ~330 bars, were
-    identical either way.
+    ``sources`` names the tape to compute over and is required. The series
+    pools live frames with healed history-replay bars, silently until ``Bar``
+    gained provenance in #153. Measured 2026-08-10: NQ's pooled series gave an
+    ATR of 41.77 where its live tape alone could give none, so the healed bars
+    were the reason a number existed rather than an adjustment to one. ES and
+    GC, pure live at ~330 bars, were identical either way.
     """
 
     def __init__(
@@ -325,18 +275,9 @@ class MinuteBarATR:
             ]
             if not bars:
                 return None
-            # Staleness is measured on the tape being computed over, not on the
-            # series as a whole. A heal writing a bar at ``now`` would otherwise
-            # certify a live tape whose own newest bar is an hour old, and the
-            # ATR would then be built from stale prices. ``bars_between``
-            # returns ascending, so the last element is the newest of the tape.
-            # A bar keyed ``e`` covers ``[e, e+60)``, so its freshest tick is at
-            # ``e + 60``. Measuring the age from the key itself would make
-            # ``staleness_s`` mean a minute less than it says, because the newest
-            # bar a healthy feed holds is always the minute before this one. The
-            # arithmetic is spelled out rather than imported from
-            # ``feeds.bars.series``: this module reads its series through a
-            # Protocol and has no other dependency on the feed package.
+            # Staleness is measured on the tape being computed over, not on
+            # the series as a whole, so a heal writing at ``now`` cannot
+            # certify a stale live tape. A bar keyed ``e`` covers ``[e, e+60)``.
             if now - (bars[-1].epoch + 60) > self._staleness_s:
                 return None
             return atr_from_minute_bars(
@@ -387,20 +328,17 @@ def _stop_candidates(
 ) -> list[tuple[str, float, float | None]]:
     """``(source, stop, reference)`` triples in strict priority order.
 
-    1. ``recipe`` — a construction-menu candidate's ``required_stop``: the fresh
-       machine event's own invalidation geometry, already offset by
-       ``stop_buffer_ticks``. This is the trigger-invalidation stop the LOW-tier
-       doctrine names; it is the only price in ``ctx`` that represents one.
-    2. ``structure`` — the nearest opposing canonical level, offset by
-       ``stop_buffer_ticks`` through ``construction._away`` (the same helper and
-       the same params ``_finalize_candidate`` uses).
-    3. ``atr`` — ``ATR_STOP_MULTIPLE`` ATRs away from entry. Last resort only.
+    1. ``recipe`` — a construction-menu candidate's ``required_stop``, already
+       offset by ``stop_buffer_ticks``. The only trigger-invalidation stop in
+       ``ctx``, which is what the LOW-tier doctrine names.
+    2. ``structure`` — the nearest opposing canonical level, offset through
+       ``construction._away`` with the params ``_finalize_candidate`` uses.
+    3. ``atr`` — ``ATR_STOP_MULTIPLE`` ATRs from entry. Last resort only.
 
-    Within 1 and 2 the nearest to entry comes first, so a caller walking the
-    list and taking the first entry that serves the cap gets the tightest stop
-    that still sits beyond real structure. ``plan_trade_geometry`` drops
-    candidates under ``ATR_STOP_FLOOR_MULTIPLE`` ATRs before that walk, so
-    "tightest" means tightest among stops wide enough to survive the noise.
+    Within 1 and 2 the nearest to entry comes first, so a caller taking the
+    first entry that serves the cap gets the tightest stop still beyond real
+    structure. ``plan_trade_geometry`` drops candidates under
+    ``ATR_STOP_FLOOR_MULTIPLE`` ATRs before that walk.
     """
     out: list[tuple[str, float, float | None]] = []
 
@@ -469,24 +407,16 @@ def plan_trade_geometry(
 
     ``None`` means **no directional signal**, and it has one cause: no stop
     source could be placed beyond real structure at least one tick from entry
-    AND clear of the volatility floor. A tier-cap breach is NOT a cause — it is
-    recorded on the returned plan as ``cap_exceeded`` (module docstring for the
-    measurement behind that). Neither is the floor on its own: whenever an ATR
-    exists the ATR candidate clears it by construction, so the floor can only
-    change WHICH stop is chosen, never whether one is.
+    AND clear of the volatility floor. A tier-cap breach is not a cause, and
+    neither is the floor alone: whenever an ATR exists the ATR candidate
+    clears it by construction, so the floor changes WHICH stop is chosen and
+    never whether one is.
 
-    Selection is two-pass over the same priority ladder: the highest-priority
-    candidate that serves the cap wins, and only if none does is the
-    highest-priority candidate taken regardless. So whenever the cap CAN be met
-    the choice is identical to enforcing it — the passes differ only where
-    enforcement used to return nothing.
-
-    The cap is still never satisfied by widening a stop, and never by tightening
-    one inside the structure it is anchored to: a 5-tick GC stop invented to fit
-    the cap sits inside a single minute bar's average range and would be a
-    guaranteed loss, which is worse than either alternative. That hazard is no
-    longer only documented — ``ATR_STOP_FLOOR_MULTIPLE`` refuses a candidate
-    that arrives at the same place because structure genuinely sits that close.
+    Selection is two-pass over the same ladder, the highest-priority
+    candidate that serves the cap winning and the highest-priority candidate
+    otherwise, so wherever the cap CAN be met the choice is identical to
+    enforcing it. The cap is never satisfied by widening a stop or by
+    tightening one inside the structure it is anchored to. D447.
     """
     if direction not in ("LONG", "SHORT"):
         return None
@@ -507,10 +437,9 @@ def plan_trade_geometry(
     if atr is not None and atr > 0:
         floor_ticks = ATR_STOP_FLOOR_MULTIPLE * atr / params.tick
 
-    # Ticks are measured on the ROUNDED prices — the same two values that get
-    # persisted and that construction._assess_construction re-measures. A
-    # sub-tick stop is unemittable (``emission._geometry_fails`` rejects
-    # ``abs(entry - stop) < tick``), so it is dropped here rather than chosen.
+    # Ticks are measured on the ROUNDED prices, the two values that get
+    # persisted and that ``construction._assess_construction`` re-measures. A
+    # sub-tick stop is unemittable, so it is dropped here rather than chosen.
     viable: list[tuple[str, float, float | None, float]] = []
     for source, raw_stop, reference in _stop_candidates(
         direction, entry_price, params, structural_levels, recipe_stops, atr_points
