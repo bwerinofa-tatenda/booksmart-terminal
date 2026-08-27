@@ -4564,7 +4564,23 @@ DONE:
   P6 PROGRESS block with what the miss does and does not cost, `ba88d5f4`.
 - The emission gate measured against P4's shadow record, with both controls run
   (the ledger is never cleared; `emission_check` is pure so the counterfactual is
-  valid). Zero of 292.
+  valid). Zero of 292. Written to all three homes: `0a17fda4` (this file),
+  `5593655b` (ledger 8.24), `baa6979f` (D433, DE-15's result, DE-37).
+- 🔧 **One defect found while reading that record and fixed, because reading it
+  is what exposed it: the shadow record's join key shipped as a Python repr.**
+  `at` was handed to the JSON renderer as a `datetime`, which has no JSON form,
+  so it rendered as `datetime.datetime(2026, 8, 21, 6, 46, tzinfo=...)` and the
+  join it exists to serve worked only from Python. **P8 fits against these lines,
+  so the next reader pays the same cost.** Red `df8dccec`, green `965dc5b4`, one
+  expression. The arm performs the join rather than describing it, and it is
+  asserted through the renderer because the kwarg is where the defect looks fine.
+  ⚠️ **4 mutants applied, 3 killed and 1 EQUIVALENT, recorded rather than
+  papered over.** Killed: reverting to the raw `datetime`; `strftime("%Y-%m-%d")`
+  dropping the time; `replace(tzinfo=None)` dropping the zone. Survived:
+  `str(decision.at)`, which round-trips through `fromisoformat` cleanly and is
+  therefore a correct join key spelled with a space instead of a `T`. Killing it
+  would mean asserting the separator, which pins a spelling rather than the
+  property, so the arm is left as it is.
 
 NEXT: **nothing of mine is blocking. The next event is the operator's deploy in
 the `2026-08-27 21:00Z` to `22:00Z` window**, which is the only slot that clears
