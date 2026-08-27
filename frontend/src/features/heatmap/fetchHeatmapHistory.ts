@@ -15,8 +15,12 @@
  */
 
 import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
-import type { Bkh2Header } from './bkh2';
 import { decodeBkh2 } from './bkh2';
+import type { HeatmapHistoryColumn } from './column';
+
+// Re-exported from where it used to be declared, so every existing importer is
+// unaffected by the move. Its home is `column.ts`; see the note there.
+export type { HeatmapHistoryColumn } from './column';
 
 export const ACTION = 'get_heatmap_columns';
 
@@ -55,13 +59,6 @@ export interface FetchHeatmapHistoryOptions {
   nextBefore?: number;
   /** The tier that previous walk ran at. Only meaningful with `nextBefore`. */
   tier?: number;
-}
-
-export interface HeatmapHistoryColumn {
-  /** Epoch millisecond of the bucket close, from the envelope beside the frame. */
-  ts: number;
-  header: Bkh2Header;
-  dense: Uint16Array;
 }
 
 export interface HeatmapHistory {
