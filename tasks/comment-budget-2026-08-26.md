@@ -599,7 +599,7 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   (`6fc42e9` 1 to 0) was NOT accepted: it resolves through D86 and
   `tasks/todo.md:4211`, so the comment now names `D86, 6fc42e9`
 - `a9fc68d8` this log, through `ac69a903`
-- **this commit** the six-file `scripts/` probe cluster: 405 lines over across
+- `91aa14cf` the six-file `scripts/` probe cluster: 405 lines over across
   nine regions to zero, 1,437 lines to 1,111. Eight module or method docstrings
   and one comment block, in `extract_break_accept_fixture.py`,
   `extract_flow_absorption_fixture.py`, `extract_level_resolution_fixture.py`,
