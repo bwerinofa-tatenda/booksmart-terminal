@@ -890,15 +890,37 @@ not abandoned; resume it after Lane A closes out.
   `liquidity/grid.py` and `bias_tracker.py:856` — trimmed a second pass to
   clear it. Token identity, `docstr_check`, citation-multiset diff all clean;
   248 passed on the touched-module test slice.
+- `86c84d11` eight more Lane A files: `ai/specialists/adapters.py:370`,
+  `ai/specialists/runtime.py:1`, `scripts/probe_mbo_book.py:1`,
+  `signals/product_scope.py:1`, `journal/parser.py:1`,
+  `indicators/delta/tracker.py:630`, `indicators/absorption/detector.py:1`,
+  `scripts/e2e_bridge_test.py:2`. All eight needed a second trim pass past my
+  own visual count before `comment_budget.regions()` confirmed 15 or fewer —
+  same undershoot as `c3ae8d9f`, now the standing discipline rather than a
+  one-off: verify every trim against the region calculation, never the read.
+  Excluded from this batch: `tests/episodes/test_loading.py` and
+  `tests/episodes/test_episode_runner.py` (both carry a `2026-08-27` commit
+  from the other session, i.e. today — LATE, not mine to touch). Token
+  identity, `docstr_check`, citation-multiset diff all clean; 723 passed, 1
+  skipped on the touched-module test slice.
 
-**NEXT** Continue Wave 3 Lane A. Corrected working list (108 files / 626
-lines over as of `c3ae8d9f`, before this commit's five; re-derive rather than
-trust the count) is next by size:
-`scripts/probe_mbp_snapshot_depth.py` is OUT (escalated to Lane B above);
-the next candidates are `tests/test_compose_rollout_flags.py:1` (15 over),
-`src/booksmart/core/types.py:587` (15 over), `indicators/liquidity/grid.py`
-already done, `scripts/etl_options_db.py:1` (13 over),
-`ai/specialists/adapters.py:370` (12 over). **Read every file before
+⚠️ **The NEXT below this line, as first written, named
+`tests/test_compose_rollout_flags.py:1` and `src/booksmart/core/types.py:587`
+as the next candidates — both wrong.** They were stale entries from a
+pre-regex-fix snapshot; after the classifier's two bugs were fixed (see
+`c3ae8d9f`'s entry above), both dropped out of Lane A on re-scan.
+Hand-reading `test_compose_rollout_flags.py` confirms why: it cites "A4 step
+5", "C3 steps 12 and 13" and "opus F2", none of which the classifier caught
+before the widen. Neither file was touched under either NEXT.
+
+**NEXT** Continue Wave 3 Lane A. Corrected working list (65 files as of
+`86c84d11`; re-derive rather than trust the count) is next by size,
+excluding the LATE episodes pair: `src/booksmart/options/uoa/detector.py:92`
+(9 over), `src/booksmart/journal/ingest.py:1` (9 over),
+`src/booksmart/signals/trigger.py:1` (8 over),
+`src/booksmart/options/uoa/types.py:53` (8 over),
+`src/booksmart/core/contract_calendar.py:356` (8 over),
+`src/booksmart/core/booksmart_data.py:1` (8 over). **Read every file before
 collapsing it** — the guard that caught D8 and the study-section citations is
 manual reading, not the pre-filter; treat the list as candidates, not a
 cleared queue. **Stop and escalate rather than process** anything carrying a
