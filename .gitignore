@@ -298,3 +298,9 @@ docs/archive/*
 # P7's code is complete and its arming has NOT happened, so a half-written
 # report is a visible loss and an invisible absence is not.
 !docs/signal-redesign-p7-phase.md
+# Leg B of the P7 gate: Codex gpt-5.6-sol at xhigh, on the operator's explicit
+# "for the review I want you to call codex". Un-ignored at dispatch, before the
+# run starts, for the same reason as the line above. Codex runs read-only and
+# writes nothing itself, so this file is a CAPTURE of its stdout: if the run
+# dies mid-answer the partial transcript is still the only record that it ran.
+!docs/signal-redesign-p7-codex-gate.md
