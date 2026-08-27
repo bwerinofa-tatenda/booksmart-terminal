@@ -4570,10 +4570,10 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27, on P7.2b landing green at `6e8e2ed0`. NEXT is the
-mutation pass on the service, then P7.3 (Telegram delivery). ⚠️ **A full-suite
-run is in flight against this tree, so do not mutate a source file until it
-returns**; task `beyzukaxs`, output under the session `tasks/` directory.
+LAST UPDATED: 2026-08-27, on the P7.2b mutation pass closing at `563ae5ea`,
+7 of 7 killed. The full-suite run that was in flight returned green (**7023
+passed, 27 skipped, 0 failed** in 681.89s, exit 0), so the do-not-mutate hold
+on this tree is lifted. NEXT is P7.3, Telegram delivery.
 
 DONE:
 - The four preconditions measured 2026-08-26 11:40Z and re-measured 12:46Z: 1
@@ -4658,7 +4658,8 @@ DONE:
   `41a53004`, green `6e8e2ed0`. It subscribes to `EpisodeArmed` and writes the
   payload through `save_signal`, which is the load-bearing half of P7 per the
   2026-08-22 ruling. 793 passing across `tests/episodes` and `tests/signals`,
-  `ruff --no-cache` clean tree-wide, full suite running.
+  `ruff --no-cache` clean tree-wide, and the **full suite green at 7023 passed,
+  27 skipped, 0 failed** (681.89s, exit 0) against a 6322-pass baseline.
   - **The budget moved into `LedgerConfig`** (`max_emissions_per_session`, 3)
     with the mirrored `int | None` on `EpisodesTemplate`, so it travels with the
     rest of the per-product episode priors and **P7.4 needs no second mechanism
@@ -4681,6 +4682,25 @@ DONE:
     the `main.py` AST arm covers the leg nothing else can see - a service built
     and never subscribed reaches no bus, so an armed decision is published to
     nobody while the gate goes on logging that it armed.
+- ✅ **P7.2b mutation pass CLOSED at `563ae5ea`, 7 of 7 killed.** Two survived
+  the first run and both were the same failure the P7.2a pass found one layer
+  up, which is why it is worth naming twice rather than once.
+  - ⚠️ **`EventBus.publish` is a contained seam, so an absent row proves
+    nothing on its own.** Dropping the `if emission is None: return` guard makes
+    `on_armed` crash on `None.to_signal()`; `publish` catches and logs it
+    (`event_bus.py:82-86`), so the fourth row is missing either way and the arm
+    passed against a handler that had crashed. The budget arm now runs its
+    publish loop under `caplog` and asserts the bus logged **no error**, which
+    is the only thing that separates a held budget from a swallowed crash. Same
+    shape as P7.2a's M3, where `_feed_ledger`'s try/except was the container.
+  - **A cap is only pinned where the configured value differs from the
+    default.** The per-product arm published one event per instrument with the
+    cap at 1, so a service that ignored `max_per_session` and fell back to the
+    shipped 3 behaved identically. A second GCZ6 event makes it load-bearing.
+  - Whole set re-run after both fixes rather than the two, per *a new guard
+    unpins the old guard*. Mutants: budget guard dropped, one counter for every
+    instrument, cap off by one, never persisted, configured budget ignored,
+    zero budget admitted, shipped default moved.
 
 ✅ **Precondition 4 re-checked 2026-08-27 00:42Z and it is INTACT and counting.**
 `docker ps` reads all three product containers at **Up 18 hours**, so none was
