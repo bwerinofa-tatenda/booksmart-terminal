@@ -6998,3 +6998,47 @@ scratch script gets invoked from memory rather than from a usage line.
 
 Related: [[feedback-use-the-existing-instrument]], [[feedback-no-claim-without-a-command]],
 [[two-sessions-one-working-tree]].
+
+## 2026-08-27 - A subagent whose ONLY tool is Bash is dead in a session where Bash is dead, and the fix is a different route rather than a retry
+
+The `codex:codex-rescue` agent was dispatched as leg B of the P7 council. It came back in 83 seconds
+having spent 70,774 tokens on one tool call, with the result `the codex-companion command produced no
+output`, and `ls docs/signal-redesign-p7-council-*` returned nothing at all.
+
+**The Bash tool returns empty output in this session.** That is a known session defect and it reaches
+subagents, where it has no fallback. `codex:codex-rescue` declares **`Bash` as its only tool** and
+reaches Codex by running `codex-companion` through it. So the leg could not have worked, and the
+notification's wording is the identical symptom to the direct probe `echo "bash-probe-ok"; pwd`
+returning nothing.
+
+🔑 **The failure looked exactly like a flake, and a flake is the thing you retry.** It had a plausible
+duration, a plausible token spend, and a message that reads as "the command ran and printed nothing"
+rather than "the tool is broken". Retrying would have burned another 70K tokens for the identical
+result, and [[resume-a-dead-agent-or-dispatch-fresh]] would not have saved it either, because that
+rule chooses between two ways of re-running the SAME route.
+
+⚠️ **Check the agent's declared toolset against what actually works in this session BEFORE dispatch,
+not after it dies.** The toolset is in the agent listing. One line of reading would have caught this,
+and it is the same class of premise error as `diagnose` Phase 2: reasoning about what is running
+rather than what you assume is running.
+
+**How to apply:**
+
+1. **Before dispatching any subagent, read its declared tools and ask whether each one works here.**
+   An agent with a broad toolset degrades when one tool is broken. An agent with exactly one tool
+   does not degrade, it dies.
+2. **When a leg dies, run `diagnose`'s blocked-probe branch rather than retrying.** Name the blocked
+   command, then ask what ELSE reaches the same capability. Here: `codex` is on PATH at
+   `%APPDATA%\npm\codex.ps1`, and **PowerShell works in this session where Bash does not**, so the leg
+   runs directly as `Get-Content <brief> | codex exec -m gpt-5.6-sol -c model_reasoning_effort="xhigh"
+   -s workspace-write -C <repo> -`, backgrounded. `-s workspace-write` is the sandbox that admits its
+   report path and nothing outside the repository.
+3. **Keep the substitute's brief byte-identical to the surviving leg's.** A council's value is that
+   the two legs are comparable; a rerouted leg given a different prompt is a second opinion but not a
+   second reading of the same question.
+4. **Un-ignore the report path BEFORE dispatch, and tell the leg to write incrementally.** That is
+   what made this loss legible: the empty `ls` proved the leg left nothing, which is a different fact
+   from "it is still working" and could be acted on immediately.
+
+Related: [[resume-a-dead-agent-or-dispatch-fresh]], [[feedback-log-progress-for-resume]],
+[[feedback-no-claim-without-a-command]], [[no-fable-at-implementation]].
