@@ -2,13 +2,12 @@
 
 **STATUS** APPROVED, implementing. Steps 1 to 3 of 4 done, gate live. Wave 1 is
 committed and verified. Wave 2 is started: `mech_dimensions.py`,
-`monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py`, `main.py` and
-`ai/specialists/fusion.py` are finished, each at zero over-budget regions in
-both halves, and the two gates that blocked them are fixed; the rest is not. The
-whole tree is at **6,548 excess lines across 372 files**, re-derived after
-`fusion.py`. ⚠️ **Re-derive this pair rather than differencing it**, because the
-other session is committing to the same tree: after `main.py` the file count
-went UP by two while the line count fell by 197.
+`monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py`, `main.py`,
+`ai/specialists/fusion.py` and `config.py` are finished, each at zero
+over-budget regions in both halves, and the two gates that blocked them are
+fixed; the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
+differencing it**, because the other session is committing to the same tree:
+after `main.py` the file count went UP by two while the line count fell by 197.
 **LAST UPDATED** 2026-08-27
 **DONE**
 - `c7cdda21` measurement and this plan
@@ -222,15 +221,21 @@ went UP by two while the line count fell by 197.
   differing, each verified to sit at a docstring position rather than counted;
   ruff `--no-cache` clean, `comment_budget` clean, `vale_changed` 0 on changed
   lines, full suite **7,017 passed / 27 skipped**.
-  🔑 **Rule 4's clause bound once and the survey in the previous NEXT called it
-  correctly: `DECISION-7 (P3)` resolves NOWHERE.** It is cited twice, in the live
-  bias path, for the EMERGING advisory lean, and every other `Decision 7` in the
-  tree is a different decision. **D435** is written in the same commit and closes
-  gate-2 finding **A5-2** as well, which had asked for exactly this row on the
-  grounds that a flag a decision deliberately put there can only be removed by
+  🔑 **Rule 4's clause bound once.** **D435** is written in the same commit and
+  closes gate-2 finding **A5-2** as well, which had asked for exactly this row on
+  the grounds that a flag a decision deliberately put there can only be removed by
   changing the decision first, and M1 removed one. The flag pair's production
   state is MEASURED rather than read off the defaults: `docker inspect` matches
   no `EMERGING` name in any of the three product containers.
+  ⚠️ **The REASON recorded for it here was wrong and is corrected in D435 by the
+  `config.py` commit below.** This entry said `DECISION-7 (P3)` "resolves NOWHERE",
+  and it resolves: `docs/archive/signal-pipeline-anticipatory-sprint-plan.md:44`
+  is decision 7 verbatim. The grep behind the claim was scoped `docs/*.md
+  tasks/*.md`, **and a shell glob does not recurse**, so it never entered
+  `docs/archive/`, which holds the whole P3 decision list. The row still earns its
+  place on the A5-2 close and on the rollback-hatch ruling; what changed is that
+  the defect is a DURABILITY one, since all three files it resolves into were
+  untracked and now are not.
   ⚠️ **`council #N` does not resolve even in the raw council transcript, which
   finishes the previous commit's finding.** `tasks/gpt-council-raw.txt` is
   tracked and 22,409 lines long, and every `council #11` hit in it is an ECHO of
@@ -247,7 +252,43 @@ went UP by two while the line count fell by 197.
   SCOPE against the files you touched before treating the failure as yours**, and
   note that a test whose subject is the disk pulls in the other session's
   UNTRACKED files, which no `git status` on your own change will show.
-**NEXT** wave 2, the remaining chunks, worked
+- `cc8041a4` `config.py` finished: **128 lines over across 30 regions to zero**,
+  225 out against 95 in, the file from 961 lines to 830. Token stream identical
+  at 2,776 tokens with exactly ONE differing STRING, the
+  `_validate_mech_combination` docstring, verified at a docstring position on
+  both sides; ruff `--no-cache` clean, `comment_budget` clean, `vale_changed` 0
+  on changed lines, full suite **7,023 passed / 27 skipped**.
+  🔑 **Rule 4's clause bound in the direction it exists for: it sent me back to
+  a claim I had committed and refuted it.** D435's `DECISION-7 (P3)` "resolves
+  NOWHERE" is struck in `docs/work-inventory.md` and corrected there. The
+  surviving defect is DURABILITY: only 14 of the 132 files in `docs/archive/`
+  carried a `.gitignore` negation, so three citations the live bias path depends
+  on resolved on this working tree and on no clone. The three are now tracked in
+  the same commit.
+  ⚠️ **A shell glob does not recurse, and it fails as a confident zero.**
+  `grep -n "Decision 7" docs/*.md tasks/*.md` never entered `docs/archive/`,
+  which is where the whole P3 decision list lives. Use `grep -rn` before any
+  negative reaches a record.
+
+**NEXT** ⚠️ **`scripts/comment_budget.py` is BLIND TO A UTF-8 BOM, found while
+surveying wave 2, red test not yet written.** `ast.parse` raises `SyntaxError:
+invalid non-printable character U+FEFF` on a file whose first bytes are
+`ef bb bf`, and the gate swallows it in two different places with two different
+consequences. `violations()` (`:125-131`) returns a single
+`Violation(kind='unparsed')`, which is a false REFUSAL and at least visible.
+`commentary()` (`:145-148`) returns **0**, which is a false CLEAN on the ratio
+arm and is silent by construction. Both controls run: stripping the BOM makes
+`websocket/history_api.py` parse into 85 regions, and prepending one to a
+healthy `config.py` reproduces the failure exactly. Exactly three tracked `.py`
+carry a BOM at HEAD: `src/booksmart/ai/cross_context.py`,
+`src/booksmart/websocket/history_api.py`, `tests/test_recorder.py`. The fix is
+the decode at `:239`, `errors="replace"` on `utf-8` rather than `utf-8-sig`.
+**Sequence it BEFORE `websocket/history_api.py`, which is #5 on the list below
+and is one of the three.** Red test on its own commit in
+`tests/scripts/test_comment_budget.py`, then the decode, then mutants, then a
+`Dnnn` row per the autonomous-bug-fix standard.
+
+Then wave 2, the remaining chunks, worked
 worst-first from `<scratch>/wave2_sites.json` (regenerate with
 `<scratch>/wave2_scan.py`; the marker key in that JSON is `marks`, not
 `markers`). ⚠️ **Read the scanner's own printed "wave 2 split", never a tally
@@ -268,7 +309,8 @@ time. The token-identity check still applies to any pure deletion; a docstring
 move must allow exactly ONE differing token, because a docstring is a STRING
 token where a comment is not; a comment that is rewritten rather than deleted is
 covered by neither and needs the suite. Worst files by TOTAL over-budget lines, re-derived from the whole-tree scanner
-after `fusion.py`: `config.py` 128 across 30 regions, `websocket/server.py`
+after `fusion.py`, with `config.py` now struck through at zero:
+~~`config.py` 128 across 30 regions~~, `websocket/server.py`
 123/34, `episodes/runner.py` 116/21, `tests/ai/test_fusion_flow_collapse.py`
 115/13, `heatmap/sampler.py` 113/21, `websocket/history_api.py` 108/23,
 `feeds/nats_feed.py` 100/21, `signals/repository.py` 100/18,
@@ -278,12 +320,20 @@ files the OTHER session is working in right now**, which is what produced this
 pass's two false failures. Take them late, or check `git log` for their last
 commit before starting one.
 
-**Citation survey for `config.py`, the next file.** Not yet done. Two things
-already known about it from this pass, both from the same subject: its
-`flow_emerging_enabled` and `flow_emerging_counts_lone_leg` blocks are 10 and 9
-lines and both now collapse onto **D435**, which `5a6174d4` wrote, so that pair
-is the cheap half. Expect `Dnnn`, `Snn` and build-sheet cites throughout, since
-`config.py` is where the flags land.
+**Citation survey for `websocket/server.py`, the next file. DONE, and it is the
+CHEAP half: every citation resolves, into a tracked document.** 123 lines over
+across 34 regions, file 1,753 lines. Three docstrings (`:337` len 22, `:781` 21,
+`:1173` 20) and 31 blocks, the two largest at `:1410` len 17 and `:831` len 16.
+The cites are 17 `§n.n` into `docs/frontend-v2-sprint-plan.md` (§4.1 to §4.5 and
+§6.2, all present, file tracked), `S43` three times into
+`docs/bug-register-2026-07-24.md` (tracked), and `D12`, `D23` twice, `D24`,
+`D27`, `D345`. The one non-standard form is `:1410`'s "Codex council leg, minor
+1", and it resolves too: `docs/heatmap-poc-phase-2-council-codex.md:118`, "MINOR
+1. A queued frame is delivered after HEAT_COLUMN is unsubscribed", tracked. So
+rule 4's clause is not expected to bind anywhere in this file. That block is
+also the shape to keep three lines of rather than one: it carries WHY only the
+heat slot is filtered, WHY on the way out, and WHY after validation and not
+before, and none of the three is derivable from the line it guards.
 ⚠️ **`ai/mech_dimensions.py` led this list at 257 and `monitoring/service.py`
 at 181, and both are now ZERO**, which is what a file costs: between them five
 records written, two warnings relocated, one false claim corrected, and one
@@ -330,7 +380,12 @@ deleted comment can leave a blank-line run that ruff rejects, which is why the
 rebuild also drops one flanking blank when a deleted run had a blank line on
 both sides. A first attempt collapsed blank runs file-wide instead and removed
 2,039 lines, most of them pre-existing formatting nobody asked me to touch.
-**OPEN** Nothing blocking.
+**OPEN** Auto mode is still firing its shell-reads-and-`sed`-edits directive at
+the top of every turn, and the operator ratified turning it off. Nothing in a
+session can clear it, so it is theirs to switch. `Read`/`Edit` are being used
+regardless, on the 2026-08-13 ruling that the project instructions override a
+default; the risk of the directive being followed by a session that does not
+notice the conflict is the reason this stays open.
 
 Operator, 2026-08-26: *"Your comments are far too long, you are explaining
 research methodology and entire motivations in comments. This is not good
