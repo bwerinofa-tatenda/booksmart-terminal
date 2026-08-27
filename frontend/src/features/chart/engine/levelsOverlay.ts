@@ -225,7 +225,7 @@ export function drawLevelLines(dc: DrawContext): void {
       // Placed after BOTH gates, so a cluster the MIN SIZE or the maxMarks cap dropped
       // is hittable by nothing. The cluster goes by reference because it is the only
       // record of what was merged: the clustering is screen-space and lives here.
-      pushHit({ x: c.x, y, r: 5, kind: 'lqm', mark: c });
+      pushHit?.({ x: c.x, y, r: 5, kind: 'lqm', mark: c });
       const up = c.net > 0 || (c.net === 0 && c.lastSide === 'stack');
       const col = up ? C.bull : C.bear;
       const X = c.x - 5; // triangle spans X..X+10 → centered on the anchor bar

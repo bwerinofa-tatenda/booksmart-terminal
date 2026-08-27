@@ -30,6 +30,16 @@ export interface Rect extends Point, Size {}
  * never covers the mark it describes, then clamps into `plot` so it can never
  * reach the price gutter or the time axis.
  */
-export function placeCard(mark: Point, card: Size, _plot: Rect): Point {
-  return { x: mark.x + CARD_OFFSET_PX, y: mark.y - CARD_OFFSET_PX - card.h };
+export function placeCard(mark: Point, card: Size, plot: Rect): Point {
+  const right = mark.x + CARD_OFFSET_PX;
+  const above = mark.y - CARD_OFFSET_PX - card.h;
+  const x = right + card.w > plot.x + plot.w ? mark.x - CARD_OFFSET_PX - card.w : right;
+  const y = above < plot.y ? mark.y + CARD_OFFSET_PX : above;
+
+  // Low edge last, so a card too large for the plot keeps its top-left corner inside:
+  // reading starts there, and the alternative loses the label rather than the tail.
+  return {
+    x: Math.max(plot.x, Math.min(plot.x + plot.w - card.w, x)),
+    y: Math.max(plot.y, Math.min(plot.y + plot.h - card.h, y)),
+  };
 }

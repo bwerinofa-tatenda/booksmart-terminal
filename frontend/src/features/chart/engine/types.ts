@@ -292,8 +292,12 @@ export interface DrawContext {
   pushGutter: (item: GutterItem) => void;
   /** push ONE entry per DRAWN mark into this frame's hit index (MH1). A mark that was
    *  culled, gated off, or filtered out pushes nothing, so the index and the pixels
-   *  cannot disagree. */
-  pushHit: (hit: MarkHit) => void;
+   *  cannot disagree.
+   *
+   *  Absent when the marker info toggle is off (MH6). Optional rather than a no-op so
+   *  that `pushHit?.({...})` evaluates no argument, which is what makes the index cost
+   *  nothing when the feature is unused rather than merely go unread. */
+  pushHit?: (hit: MarkHit) => void;
 }
 
 /**

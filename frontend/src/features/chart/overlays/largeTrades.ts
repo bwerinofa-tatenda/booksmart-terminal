@@ -96,7 +96,7 @@ export function makeLargeTradesOverlay(
         const r = gear.sizeMode === 'relative' ? relativeRadius(m.volume, maxVol) : Math.max(1, gear.staticPx);
         // The radius that DREW, not a nominal one: D10 sizes from the visible slice, so a
         // card anchored on anything else sits off the bubble it describes.
-        pushHit({ x: X, y: Y, r, kind: 'largeTrade', mark: m });
+        pushHit?.({ x: X, y: Y, r, kind: 'largeTrade', mark: m });
         x.beginPath();
         x.arc(X, Y, r, 0, 7);
         x.fillStyle = mix(m.side === 'B' ? C.bull : C.bear, 0.78);

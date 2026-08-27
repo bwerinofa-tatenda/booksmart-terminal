@@ -84,7 +84,7 @@ function drawEventPins(
     }
     x.fill();
     x.stroke();
-    pushHit({ x: X, y: Y, r, kind, mark: p });
+    pushHit?.({ x: X, y: Y, r, kind, mark: p });
   }
 }
 
@@ -113,7 +113,7 @@ function drawReactionPins(dc: DrawContext, pins: readonly ReactionPinLive[]): vo
     x.fill();
     // The flag hangs to the right of its anchor, but the anchor IS the price, so the
     // hit disc centres there rather than on the pennant's own middle.
-    pushHit({ x: X, y: Y, r: s, kind: 'reaction', mark: p });
+    pushHit?.({ x: X, y: Y, r: s, kind: 'reaction', mark: p });
   }
 }
 
@@ -155,6 +155,6 @@ function drawSignalPins(dc: DrawContext, pins: readonly SignalPinLive[]): void {
     if (p.invalidated) x.restore();
     // An invalidated call is dimmed, not erased (D75), so it stays hittable: the card
     // is where the chart says WHY the arrow is dim.
-    pushHit({ x: X, y: Y, r: s, kind: 'signal', mark: p });
+    pushHit?.({ x: X, y: Y, r: s, kind: 'signal', mark: p });
   }
 }

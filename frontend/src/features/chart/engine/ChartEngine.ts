@@ -1090,9 +1090,11 @@ export class ChartEngine {
       mix,
       fmt,
       pushGutter: (item) => gutterItems.push(item),
-      pushHit: (hit) => {
-        this.hits.push(hit);
-      },
+      pushHit: this.markerInfo
+        ? (hit) => {
+            this.hits.push(hit);
+          }
+        : undefined,
     };
     // VD12: the band goes BEFORE the level lines, so the dashed VAH/POC/VAL stay
     // visible across it (F12b rev 4) and the bars sit behind the candles.
