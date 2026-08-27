@@ -5,7 +5,8 @@ committed and verified. Wave 2 is started: `mech_dimensions.py`,
 `monitoring/service.py`, `ai/orchestrator.py`, `news/calendar.py`, `main.py`,
 `ai/specialists/fusion.py`, `config.py`, `websocket/server.py`,
 `tests/ai/test_fusion_flow_collapse.py`, `heatmap/sampler.py`,
-`websocket/history_api.py` and `feeds/nats_feed.py` are finished,
+`websocket/history_api.py`, `feeds/nats_feed.py` and
+`signals/repository.py` are finished,
 each at zero over-budget regions in both halves, and the three gate defects
 found along the way are fixed (D432 the Vale crash, the share floor reading the
 NET, D437 the BOM); the rest is not. ⚠️ **Re-derive the whole-tree pair rather than
@@ -463,31 +464,58 @@ after `main.py` the file count went UP by two while the line count fell by 197.
   changed Markdown lines.** Token stream identical to HEAD with one string
   allowed, confirmed at the `_feed_age_seconds` docstring position; citation
   multiset diff **zero** vanished, one added (`D351`).
+- `9c075df1` `signals/repository.py`: **18 regions and 100 lines over go to
+  zero**, 1,520 lines to 1,416. Seven of the 18 were docstrings, taken first, so
+  one `--allow 7` run plus the AST position confirmation covered the whole of the
+  risk; all seven differing strings sat at a docstring position.
+  🔑 **The `doctrine` block found its record by grep, not by citation.** The
+  comment said "closes council m6, 2026-08-17" and named no file; m6 is
+  `docs/standaside-f1-gate-opus.md:422`, which is TRACKED and states the finding
+  in full. The code now points at it. **A dated council reference with no path is
+  a citation, so search for it before deciding a comment has no record.**
+  🧾 **One measurement was KEPT rather than routed, and the reasoning is the
+  precedent.** The specialist degradation spread, SVI usability **2.2% on ES
+  against 57.9% on GC**, appears nowhere in `docs/` or `tasks/` and is the whole
+  argument for scoping the digest per product. It stays inline as one line under
+  rule 3, which allows exactly that for a calibrated figure, rather than becoming
+  a `Dnnn` under rule 4. **Rule 4 fires on a RECORD transcribed inline; a single
+  figure that sizes the decision on the line is rule 3's case.**
+  📊 **Gates: ruff `--no-cache` clean across `src scripts tests`,
+  `comment_budget` 0 regions, 1,560 passed and 3 skipped on
+  `-k "signal or repository or staging or mech"`, citation multiset diff zero
+  vanished.**
 
-**NEXT** `signals/repository.py`: **100 lines over across 18 regions in 1,520
-lines**, and it is the first file in this wave where the DOCSTRINGS are the bulk
-of it. Seven of the 18 regions are docstrings, running to 36, 29, 27, 23, 23, 22
-and 19 lines; the 11 comment blocks are only 6, 11, 7, 5 and seven fours. Its
-region list is in `<scratch>/repo_regions.txt`.
+**NEXT** `signals/emission.py`: **93 lines over across 8 regions in 619 lines**,
+which makes it the densest file in the wave so far by a wide margin. Almost half
+of the excess is ONE thing: a **60-line module docstring**, 45 over on its own.
+The rest is `blo@110:28`, `blo@156:13`, `blo@95:7`, `blo@187:6`, `blo@523:6`,
+`blo@509:5` and `blo@222:4`.
 
-🔑 **That split changes the order of work.** Take the seven docstrings first,
-because each one is a self-contained rewrite to summary plus
-`Args`/`Returns`/`Raises` and none of them can move a token outside a string, so
-the token-identity check with `--allow 7` and the AST position confirmation
-covers the whole of the risk in one run. The comment blocks are then the small
-half.
+🔑 **A module docstring is the one docstring the `Args`/`Returns` shape does not
+fit**, so do not reach for it here. What it should carry is what the module is
+for and the one or two facts a reader cannot get from the function names; the
+rest of a 60-line module docstring is almost always an overview that belongs in
+the plan that asked for the module. Check `tasks/` for that plan before cutting.
 
-✅ **Its citation survey is done and it is nearly empty: the ONLY id in the file
-is `S12`, three times.** That is `docs/bug-register-2026-07-24.md:775`, the same
-row `websocket/history_api.py` collapsed onto in `a68c0082`, and it was
-confirmed there to carry the whole staging block including `D26`'s NULLABLE
-ruling. Nothing else in this file cites anything. ⚠️ **Read that as a rule-4
-HAZARD rather than as a convenience**: with no records to point at, a collapse
-here either keeps the content in three lines or WRITES a record, and the cheap
-wrong move is to delete the knowledge instead. The docstrings at `:735`
-(decision-8 P3 A/B reconstruction), `:1058` (Phase 7 digest aggregate) and
-`:1229` (mech-vs-brain directive diff) are the three most likely to be carrying
-an unrecorded measurement.
+✅ **Its citation survey is done and it is one id: `S42`, three times**, in
+`docs/bug-register-2026-07-24.md`. Same rule-4 hazard as `repository.py`: with
+almost nothing to point at, a collapse either keeps the content in three lines
+or writes the record. `blo@110:28` is the block most likely to be a record.
+
+**Then, in order:** `signals/construction.py` 87/17 (2,027 lines, three
+docstrings at 27, 22 and 21, and a 22-line block at `:1937`),
+`ai/mech_directive.py` 80/10 (1,163 lines, blocks at 18, 18, 16, 15 and a 27-line
+module docstring), `options/engine.py` 77/27. ⚠️ `episodes/runner.py` 116/21 and
+`tests/episodes/test_episode_runner.py` 91/17 stay LATE: that is the other
+session's ground.
+
+**Retired NEXT, kept for the rule-4 hazard note, which held.** It read:
+`signals/repository.py`, 100 over across 18 regions, whose only citation was
+`S12`. ⚠️ **Read a near-empty citation survey as a rule-4 HAZARD rather than as
+a convenience**: with no records to point at, a collapse either keeps the
+content in three lines or WRITES a record, and the cheap wrong move is to delete
+the knowledge instead. That is exactly what happened on the 2.2%/57.9% figure,
+and the answer was to keep it inline.
 
 ⚠️ **A cp1252 crash will bite any inline probe over these files.** Printing a
 region list that contains a box-drawing separator (`# -- ... --`, or the
@@ -580,7 +608,7 @@ after `fusion.py`, with the two finished ones struck through at zero:
 123/34~~, `episodes/runner.py` 116/21,
 ~~`tests/ai/test_fusion_flow_collapse.py` 115/13~~,
 ~~`heatmap/sampler.py` 113/21~~, ~~`websocket/history_api.py` 108/23~~,
-~~`feeds/nats_feed.py` 100/21~~, `signals/repository.py` 100/18,
+~~`feeds/nats_feed.py` 100/21~~, ~~`signals/repository.py` 100/18~~,
 `signals/emission.py` 93/8, `tests/episodes/test_episode_runner.py` 91/17.
 ⚠️ **`episodes/runner.py` and `tests/episodes/test_episode_runner.py` are the
 files the OTHER session is working in right now**, which is what produced this
