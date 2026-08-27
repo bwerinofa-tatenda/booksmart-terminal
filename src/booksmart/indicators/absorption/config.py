@@ -1,22 +1,9 @@
 """Absorption indicator configuration.
 
-Detection model (2026-06 redesign): a burst of aggressive volume at a price
-level opens a PENDING candidate when it crosses ``trigger_volume`` (or the
-adaptive floor once history is warm). The candidate is held open for
-``confirmation_window_ms`` and resolves by OUTCOME:
-
-- HELD     — one-sided flow RETURNED to within ``hold_band_ticks`` of the anchor
-             by the deadline with the level refilling; emitted as an
-             AbsorptionEvent. Transient excursions within
-             (``hold_band_ticks``, ``break_band_ticks``] are tolerated and
-             exposed via ``peak_displacement_ticks``.
-- BROKEN    — price displaced beyond ``break_band_ticks`` (IMPACT sweep) or
-             one-sided flow overwhelmed the level (RATIO sweep); emitted as a
-             SweepEvent before the window closes.
-- REJECTED  — one-sided flow displaced the mid ADVERSELY beyond
-             ``break_band_ticks`` (the level pushed price back against the
-             aggressor); emitted as an AbsorptionEvent with outcome="REJECTED".
-- (fizzle)  — balanced or sub-band bursts emit nothing.
+Detection model (2026-06 redesign): a burst crossing ``trigger_volume`` (or
+the adaptive floor once warm) opens a PENDING candidate for
+``confirmation_window_ms``. See :mod:`.detector` for the HELD/BROKEN/
+REJECTED/fizzle outcome ladder these fields drive.
 """
 
 from __future__ import annotations

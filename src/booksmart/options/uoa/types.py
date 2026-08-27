@@ -85,24 +85,9 @@ class UOAEvent:
 class OptionTrade:
     """Single option trade for UOA processing.
 
-    Attributes:
-        timestamp: Trade timestamp
-        symbol: Option symbol
-        underlying: Underlying symbol
-        strike: Strike price
-        expiry: Expiration date
-        option_type: CALL or PUT
-        price: Trade price
-        size: Number of contracts
-        exchange: Exchange where trade occurred
-        delta: Option delta (if available)
-        bid: Best bid at time of trade
-        ask: Best ask at time of trade
-        aggressor: Exchange-reported aggressor side (if available)
-        underlying_price: Underlying futures price at trade time, if known
-        contract_multiplier: Dollars-per-point of the option contract, set by the
-            feed from the product spec (GC 100, ES 50, NQ 20). Default 100 keeps
-            the GC path byte-identical.
+    ``contract_multiplier`` is dollars-per-point, set by the feed from the
+    product spec (GC 100, ES 50, NQ 20); the default of 100 keeps the GC
+    path byte-identical.
     """
 
     timestamp: datetime

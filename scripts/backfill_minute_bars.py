@@ -2,22 +2,17 @@
 """Backfill ~3 months of one-minute OHLCV bars from Rithmic HISTORY_PLANT into PG.
 
 Issues SEQUENTIAL template-202 minute-bar replays over a single persistent
-HISTORY_PLANT connection (one login, reused across chunks; reconnect+relogin on
-socket error, max 3 retries per chunk).  Each symbol's window is split oldest-
-first into ``--chunk-days`` slices; collected closed minute bars are converted to
-:class:`Bar` objects and UPSERTed via :class:`BarRepository` with source=history.
+HISTORY_PLANT connection (one login, reused across chunks; reconnect+relogin
+on socket error, max 3 retries), splitting each symbol's window oldest-first
+into ``--chunk-days`` slices and UPSERTing via :class:`BarRepository` with
+source=history.
 
-This is an OPERATOR script: it connects to live Rithmic and the live DB.  Do not
-run it from CI.  ``--dry-run`` skips all DB work (no init_postgres, no writes).
+OPERATOR script (live Rithmic + live DB, do not run from CI). ``--dry-run``
+skips all DB work. ``--kind minute`` is the normal write path;
+``daily``/``volume_profile`` reuse the plumbing for checks only.
 
-Usage:
-    python scripts/backfill_minute_bars.py --symbols GCQ6,GCM6,GCJ6 \
-        --exchange COMEX --months 3 --chunk-days 7 [--db-url ...] [--dry-run]
-
-Usage note:
-    Use ``--kind minute`` for the normal write path. ``daily`` and
-    ``volume_profile`` reuse the same replay plumbing for capability checks and
-    fetch validation; keep them on ``--dry-run`` unless a write path is added.
+Usage: ``python scripts/backfill_minute_bars.py --symbols GCQ6,GCM6,GCJ6
+--exchange COMEX --months 3 --chunk-days 7 [--db-url ...] [--dry-run]``
 """
 
 import argparse

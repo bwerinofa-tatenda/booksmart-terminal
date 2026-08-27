@@ -1,22 +1,14 @@
 """Persistence guards for absorption/sweep events.
 
-Two concerns:
-
-1. Field drift — every dataclass field on ``AbsorptionEvent``/``SweepEvent``
-   must have a matching column on its persistence model, and the production
-   ``absorption_event_to_row``/``sweep_event_to_row`` mappers (the same code
-   the main.py writers call) must instantiate the model without error. If a
-   future field is added to the dataclass without a column (or with a name
-   mismatch), these tests fail against the real mapper.
-
-2. Writer degradation — the shared ``absorption_db_*`` failure quartet must
-   disable persistence (and swallow the error) when ``get_pg_session``
-   raises ``RuntimeError`` (PostgreSQL unavailable).
-
-The failure-flag state machine is a nested closure in
-``main.py:create_app`` and so cannot be imported; the degradation
-control-flow is replicated here against the real mappers and the real
-``get_pg_session`` contract.
+Two concerns: field drift (every dataclass field on
+``AbsorptionEvent``/``SweepEvent`` must have a matching column, exercised
+through the production ``absorption_event_to_row``/``sweep_event_to_row``
+mappers so a future field with no column or a name mismatch fails here) and
+writer degradation (the shared ``absorption_db_*`` failure quartet must
+disable persistence and swallow the error when ``get_pg_session`` raises
+``RuntimeError``). The failure-flag state machine is a nested closure in
+``main.py:create_app`` and so cannot be imported; it is replicated here
+against the real mappers and the real ``get_pg_session`` contract.
 """
 
 from datetime import datetime, timezone
