@@ -11,6 +11,7 @@ measured zero emissions at the shipped threshold.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 
@@ -409,3 +410,33 @@ async def test_the_row_carries_the_confirming_stamp_not_only_the_trigger(bd_sess
     payload = stored["payload"]
     assert payload["confirming_at"] == T0.isoformat()
     assert payload["timestamp"] != payload["confirming_at"]
+
+
+async def test_two_arms_in_flight_are_not_given_the_same_code(bd_session):
+    """The count and the insert are one allocation, not two awaits.
+
+    `_record` walks a list of resolved episodes synchronously into `_arm`, and
+    `publish_sync` is `create_task` with nothing awaiting it, so two arms of one
+    detector pass reach `on_armed` concurrently. Each awaits the count before it
+    saves, so both can read the same number and build the same code. The index
+    on `signal_code` is not unique, so the second insert succeeds and the trader
+    is sent one code twice.
+
+    `gather` is the honest reproduction of that: it interleaves at exactly the
+    awaits the live bus interleaves at, without needing a second event loop.
+    """
+    from sqlalchemy import select
+
+    from booksmart.core.booksmart_data_models import BdSignalModel
+
+    service = EpisodeEmissionService(max_per_session=3)
+
+    await asyncio.gather(
+        service.on_armed(_armed_event()),
+        service.on_armed(_armed_event(T0 + timedelta(minutes=1))),
+    )
+
+    async with bd_session.get_bd_session() as db:
+        codes = sorted((await db.execute(select(BdSignalModel.signal_code))).scalars())
+
+    assert codes == ["EP250826NY1", "EP250826NY2"]
