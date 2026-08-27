@@ -208,6 +208,21 @@ class EmissionDecision:
         return f"conviction {self.conviction:.2f} confirmed by {self.fresh_confirmation.episode_type}"
 
 
+@dataclass(frozen=True)
+class EpisodeArmed:
+    """A decision that armed, put on the bus for the delivery path to build on.
+
+    Here rather than in ``events.py`` because it wraps ``EmissionDecision``,
+    which lives here and cannot be imported there without a cycle.
+    """
+
+    instrument: str
+    decision: EmissionDecision
+    # Carried, not recomputed downstream: a trader reads this line and a second
+    # derivation of it is a second thing that can disagree.
+    changelog: str | None
+
+
 class BiasLedger:
     """The long case and short case for one product.
 

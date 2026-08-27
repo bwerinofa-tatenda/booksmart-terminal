@@ -372,9 +372,15 @@ _BUS_PUBLISHERS = frozenset(
 _PUBLISHING_METHODS = _BUS_PUBLISHERS | {"send_message", "send_photo"}
 
 # (file, enclosing function, method) allowed to publish, and it is exhaustive.
-# One entry: P6's tape broadcast, which is a frame for a dashboard client and
-# not a delivery path. Adding a second is a decision, so it fails here first.
-_SANCTIONED_PUBLISH = frozenset({("runner.py", "_broadcast", "publish_sync")})
+# Adding an entry is a decision, so it fails here first. P6's tape broadcast is
+# a frame for a dashboard client; P7's `_arm` puts an armed DECISION out and
+# builds no payload, which is what keeps the import guard above exact.
+_SANCTIONED_PUBLISH = frozenset(
+    {
+        ("runner.py", "_broadcast", "publish_sync"),
+        ("runner.py", "_arm", "publish_sync"),
+    }
+)
 
 
 def _owner(tree: ast.Module) -> dict[int, str]:

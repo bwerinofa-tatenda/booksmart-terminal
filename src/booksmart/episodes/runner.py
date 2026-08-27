@@ -81,7 +81,7 @@ from .detectors.level_resolution import LevelResolutionDetector
 from .detectors.loading import LARGE_PRINT_MIN_CONTRACTS, LoadingDetector
 from .detectors.stop_run_reclaim import StopRunReclaimDetector
 from .events import EpisodeEvent
-from .ledger import BiasLedger
+from .ledger import BiasLedger, EmissionDecision, EpisodeArmed
 from .store import _BatchWriter, record_episode
 
 _SECONDS_PER_MINUTE = 60
@@ -693,6 +693,7 @@ class EpisodeRunner:
                 # episode id, so this is what joins it back to its row.
                 at=decision.at.isoformat(),
             )
+            self._arm(self.ledger.instrument, decision, line)
         except Exception:
             logger.exception(
                 "episodes.ledger_failed",
@@ -700,3 +701,20 @@ class EpisodeRunner:
                 episode_type=event.episode_type,
                 side=event.side,
             )
+
+    def _arm(
+        self, instrument: str, decision: EmissionDecision, changelog: str | None
+    ) -> None:
+        """Hand an armed decision to the delivery path. P7.
+
+        Gated on ``emit``, which already folds the breaker in with both limbs;
+        reading the breaker separately is how this becomes a firehose the first
+        time somebody moves one of the other two. Inside ``_feed_ledger``'s
+        try/except, unlike ``_broadcast``: an emission derived from a ledger
+        that just faulted is nothing worth sending.
+        """
+        if not decision.emit or self._event_bus is None:
+            return
+        self._event_bus.publish_sync(
+            EpisodeArmed(instrument=instrument, decision=decision, changelog=changelog)
+        )
