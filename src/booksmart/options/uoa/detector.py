@@ -91,27 +91,10 @@ class SymbolState:
 class UOADetector:
     """Detects unusual options activity from trade and quote data.
 
-    Implements detection for:
-    - Volume spikes (vs ADV)
-    - Block trades (large single trades)
-    - Short-dated OTM activity
-    - IV skew shifts
-
-    Usage:
-        detector = UOADetector(config)
-        detector.set_adv(symbol, adv_value)
-
-        # Process incoming data
-        for quote in quotes:
-            detector.process_quote_update(quote)
-
-        for trade in trades:
-            event = detector.process_trade(trade)
-            if event:
-                handle_uoa_event(event)
-
-        # End of session
-        summary = detector.get_session_summary()
+    Volume spikes (vs ADV), block trades, short-dated OTM activity and IV
+    skew shifts. Feed it via ``set_adv``, then ``process_quote_update`` and
+    ``process_trade`` (which returns an event or ``None``) as data arrives;
+    ``get_session_summary`` at session end.
     """
 
     def __init__(self, config: UOAConfig | None = None, adv_fetcher=None):

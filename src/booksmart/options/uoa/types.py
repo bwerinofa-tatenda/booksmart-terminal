@@ -52,26 +52,9 @@ class OptionSide(str, Enum):
 class UOAEvent:
     """Unusual Options Activity event.
 
-    Emitted when unusual activity is detected in options trading.
-
-    Attributes:
-        timestamp: When the event was detected
-        symbol: Option symbol (e.g., OGJ6C2800)
-        underlying: Underlying symbol (e.g., GC)
-        strike: Strike price
-        expiry: Expiration date
-        option_type: CALL or PUT
-        signal_type: Type of UOA signal detected
-        volume: Current session volume
-        open_interest: Open interest
-        volume_oi_ratio: Volume / Open Interest ratio
-        volume_vs_adv: Volume as multiple of ADV (e.g., 5.0 = 5x ADV)
-        delta: Option delta (absolute value)
-        premium: Total premium in dollars
-        trade_side: Inferred trade direction
-        dte: Days to expiration
-        moneyness: ITM/ATM/OTM classification
-        severity: Signal severity level
+    ``symbol`` is the option symbol (e.g. ``OGJ6C2800``), ``underlying`` the
+    root (e.g. ``GC``). ``delta`` is stored as an absolute value.
+    ``volume_vs_adv`` is a multiple (5.0 = 5x ADV).
     """
 
     timestamp: datetime

@@ -1,25 +1,13 @@
 """Code-derived signal trigger extraction.
 
 Inspects the context dict built by :class:`~booksmart.ai.context_engine.ContextEngine`
-at signal-generation time and returns a short structured string that names the
-primary condition(s) that made the signal fire (or came closest to firing).
-
-Priority order
---------------
-1. **Recent threshold-crossing events** — detected from the current context
-   snapshot (SVI regime flip into a trending state, absorption BROKEN at a
-   key level, large-trade alert, iceberg flag).
-2. **Indicator extremity ranking** — when no qualifying event is found, the
-   most extreme single-indicator reading is returned as the trigger.
-
-Output format::
-
-    "SVI_REGIME:TRENDING_LONG + ABSORPTION_BROKEN:3310.5"
-    "SVI_PRESSURE:LONG=0.32 + DELTA:TRENDING"
-    "LARGE_TRADE:BUY:50 + PULLING_AT_LEVEL:3310.5"
-
-Returns ``None`` when the context is too sparse to derive anything meaningful
-(e.g. all indicators are None / empty).
+at signal-generation time and returns a short structured string naming the
+primary condition(s) that made the signal fire (or came closest to firing),
+e.g. ``"SVI_REGIME:TRENDING_LONG + ABSORPTION_BROKEN:3310.5"``. Prefers a
+recent threshold-crossing event (SVI regime flip, absorption BROKEN, a
+large-trade alert, an iceberg flag) and falls back to the most extreme
+single-indicator reading. Returns ``None`` when the context is too sparse to
+derive anything meaningful.
 """
 
 from __future__ import annotations
