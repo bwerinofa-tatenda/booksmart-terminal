@@ -6,7 +6,7 @@
   hold that stood since *"stop just before phase 3"* is lifted and is recorded in
   `tasks/operator-rulings.md` under the 2026-08-27 heading. Phase 3 is frontend only and rebuilds no
   image, so nothing here touches the running stack.
-- **LAST UPDATED:** 2026-08-27, the 3.2-to-3.1 seam closed, step 3.3c open.
+- **LAST UPDATED:** 2026-08-27, step 3.3c closed on both halves, step 3.4 open.
 - **DONE:**
   - `a10b1f22` the go-ahead recorded, this log created.
   - `9a7f1903` **step 3.0 RED.** The three-arm seam contract, plus the column type moved to
@@ -42,16 +42,32 @@
     `HeatmapHistoryColumn` the ring cannot rebuild. Step 3.1's four mutants were re-run against the
     new signature afterwards and all four still die on the same arms: M1 on 1, 2, 3 and 5, M2 on 2
     and 4, M3 on 3, 4 and 5, M4 on 5 alone. Nothing was unpinned.
-- **NEXT:** step 3.3c, and it is the largest step in the phase.
-  `frontend/src/features/heatmap/engine/HeatmapEngine.ts` gains its WebGL2 body: its own `<canvas>`,
-  an `RG16UI` ring texture 2400 wide by 2048 tall, `texelFetch` in the fragment shader, one
-  `texSubImage2D` per column through `writeColumn`, the CPU ring of 3.2, `mapColumnIntoScratch` for
-  placement, `needsReDerive` and `viewportBaseFor` for the rebuild, and D18's single intensity ramp
-  on `bid + ask`. It imports no transport, and `new HeatmapEngine()` must still construct with no
-  arguments and survive a null WebGL2 context, because `columnSource.contract.test.ts` runs in
-  jsdom. Verify: `npm run typecheck` clean, and 3.0, 3.1, 3.2, 3.3a and 3.3b still pass.
-  Read `docs/heatmap-poc-plan.md:2958-2964` and D16, D17, D18 first. Command:
-  `cd frontend; npx vitest run src/features/heatmap`.
+  - `eddf3349` **step 3.3c RED.** Seven arms over the grid-slot walk on a stub GL context, plus the
+    S7 stub. All seven fail on their own assertions, arm 4 only after its premise check was added.
+  - `b35d20de` **step 3.3c GREEN, the walk.** `uploadRange.ts` walks a closed range of absolute
+    indices, holds the grid open over a hole, and writes each column's own `scale_ref` beside its
+    payload. 84 passed across 11 files. Eight mutants, all killed, every prediction exact.
+  - `d745cfc1` **the canvas context stub narrowed to `'2d'`**, so `getContext('webgl2')` answers
+    `null` the way a real headless browser does. Recorded as **D436**, whose row landed in a peer
+    session's `cc8041a4` rather than in a commit of mine: the shared tree in the direction that
+    costs nothing, but read it there.
+  - `83230e6c` **step 3.3c GREEN, the body.** `HeatmapEngine.ts` gains the canvas, the WebGL2
+    context, the `RG16UI` book texture 2400 by 2048, the 2400 by 1 metadata texture and D18's ramp.
+    Full frontend suite 154 files and 1687 tests passing, typecheck clean, eslint clean,
+    `check:no-legacy-client` clean.
+  - step 3.3c's step-log entry, with its eight mutants and the three re-run sets. This commit.
+- **NEXT:** step 3.4, the mount, red first.
+  `frontend/src/features/heatmap/heatmapLayout.contract.test.ts`, modelled on the existing
+  `frontend/src/features/chart/chartLayout.contract.test.ts`: `HeatmapEngine` creates exactly one
+  canvas, it neither queries for nor attaches to the `ChartEngine` canvas element, and mounting both
+  leaves two independent contexts. The plan's mutation is **G14**, have the engine adopt an existing
+  canvas through `querySelector('canvas')` instead of creating its own, and both the one-canvas arm
+  and the two-contexts arm must die on it. Read `docs/heatmap-poc-plan.md:2966-2972` first. Command:
+  `cd frontend; npx vitest run src/features/heatmap`, then `npm run typecheck`.
+  ⚠️ **Never `npm run build` on this tree**, at 3.4 or at any later step: `frontend/dist` is
+  bind-mounted into the live caddy container on the public TLS edge, and vite's default `outDir` is
+  that mount. The gates are `npm run typecheck`, `npx vitest run` and
+  `npm run check:no-legacy-client`.
 - **DECIDED:**
   - The plan at `docs/heatmap-poc-plan.md:2857-3061` is the authority for every step. Read it there
     rather than from this file, which is a progress log and not a second specification.
@@ -319,3 +335,81 @@ assertion in the file.
 
 **Verified:** `npx vitest run src/features/heatmap` 77 passed across 10 files; `npm run typecheck`
 clean; `npx eslint src/features/heatmap` clean.
+
+### Step 3.3c: the walk, and a harness that defeated a correct guard
+
+The plan makes 3.3c one step: the engine gains its WebGL2 body. Taken literally that is a step with
+no red state, because nearly everything it adds is a GPU call and jsdom has no GPU. So it was split
+at the line where testability changes. `uploadRange.ts` is the walk over a range of absolute column
+indices and holds every decision that can be wrong on the CPU; `HeatmapEngine.ts` keeps the canvas,
+the context, the two textures and the shader, which is the part no CPU test can reach.
+
+The walk earns its own module on merit rather than only for the test. Step 3.3a is a pure predicate
+and 3.3b is a pure state decision, and neither one walks a range. The walk is exactly where a heatmap
+goes wrong invisibly: history drawn one column to the left still looks like a heatmap, and a hole
+filled from its neighbour still looks like liquidity. Both are silent, and both are a loop bug.
+
+One call covers the ordinary case and the rebuild. A new column is a range of one and D17's
+re-derive is the whole ring against a new viewport base, so making them the same walk is what stops
+them disagreeing about placement.
+
+📌 **The per-column metadata is written by the same loop as the payload, deliberately.** M5's
+argument is that the texture holds raw sizes so normalisation is one uniform, and a `scale_ref` taken
+from the current column re-colours two minutes of history every time the p99 moves. Each column
+therefore carries its own, and the safest place to write it is the loop that wrote the payload it
+belongs to. Two facts about one slot, written in two places, drift silently.
+
+📌 **`BASE = 34_000_000_000` is chosen because it divides by `CAPACITY = 4`.** That is step 3.3a's
+lesson applied before it could bite: an arm expressed in terms of a symbol the mutant owns cannot see
+the mutant. With the base on a slot boundary the expected slot indices are literals, 0, 1, 2, and 3,
+rather than `BASE % CAPACITY`, so M1 has nowhere to hide.
+
+⚠️ **Arm 4 first failed on a `TypeError`, and a crash is not a red state.** It read
+`flush.uploads[0].snapshot` against the S7 stub, which returns an empty array, so it died on
+`Cannot read properties of undefined` rather than on the comparison the arm exists to make. It now
+states its premise first, `expect(flush.uploads).toHaveLength(1)`, which is the same shape as
+`columnSource.contract.test.ts` arm 3 already uses. A crash proves the code is absent; only an
+assertion proves the code is wrong, and S7 asks for the second.
+
+| mutant | predicted | arms that died | verdict |
+|---|---|---|---|
+| M1: the texture column taken from the loop offset, not the absolute index | 6 | 6 | KILLED |
+| M2: a hole skipped rather than kept as a scar | 1, 3 | 1, 3 | KILLED |
+| M3: each column placed against its own base tick | 4 | 4 | KILLED |
+| M4: the per-column `scale_ref` not recorded, which is M5's own defect | 5, 7 | 5, 7 | KILLED |
+| M5: every slot recorded as the normal treatment | 1, 5 | 1, 5 | KILLED |
+| M6: the upload taken before the placement | 4 | 4 | KILLED |
+| M7: the range read as half-open | all seven | 1, 2, 3, 4, 5, 6, 7 | KILLED |
+| M8: the walk descending | 2, 3, 5, 6 | 2, 3, 5, 6 | KILLED |
+
+Every prediction was exact. 🔑 **M7 is the control on the other seven and was written for that
+job**: it breaks every arm, so if any other mutant had killed the same seven, the file would be
+asking one question seven ways. Each of the other seven kills a distinct proper subset, which is what
+says the arms are independent rather than merely numerous.
+
+📌 **The three earlier sets were re-run, not assumed.** `ring.ts` gained a public `capacity` and
+`renderState.ts` gained `TREATMENT_CODE`, and a new guard can unpin an older one, so 3.1, 3.2 and
+3.3b were all mutated again: **4 of 4, 5 of 5 and 8 of 8** still die, on the same arms as before.
+3.2's M3 kills arm 3 as well as the predicted 4 and 5, which is a wider kill and not a weaker one.
+
+⚠️ **A defect in the test harness, found here and fixed at the harness rather than worked around:
+`frontend/src/test/setup.ts` answered every `getContext` id with the same 2D-shaped stub.** So
+`getContext('webgl2')` came back truthy while carrying none of WebGL's methods, the engine's
+`!== null` guard passed, and the first call died with `TypeError: gl.createProgram is not a
+function`. 🔑 **A harness that answers every question with the same answer is worse than one that
+answers nothing**, because it turns a guard that is right about reality into a guard that is never
+taken, and the failure then reads as a defect in the code under test. It answers `'2d'` alone now
+and `null` otherwise, which is what a real headless browser returns. Recorded as **D436**. The six
+other `getContext` call sites under `frontend/src` all ask for `'2d'`, so the narrowing reaches only
+the caller it was written to unbreak.
+
+⚠️ **The mutation harnesses restored with `git checkout --`, and two runs were broken mid-set by a
+peer session holding `.git/index.lock`.** The restore throws, the mutant stays in the tree, and every
+later mutant in that run reads the wrong file. They write the captured bytes back now. Three sessions
+share this working tree, so a restore that needs the index is a restore that can fail for reasons
+with nothing to do with the run, and the failure mode it produces is the one
+`surviving-mutant-may-be-a-harness-defect` warns about.
+
+**Verified:** `npx vitest run src/features/heatmap` 84 passed across 11 files; the full frontend
+suite 154 files and 1687 tests all passing; `npm run typecheck` rc=0; `npx eslint src` rc=0;
+`npm run check:no-legacy-client` clean.
