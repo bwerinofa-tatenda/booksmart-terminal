@@ -110,7 +110,7 @@ Finding degraded. It recovers nothing in `[0, 5)`.
 
 **How much of the measured `warmup ×353` sits in `[5,20)` vs `[0,5)` is UNVERIFIED — it needs a DB check**
 against `svi_metrics.buckets_completed` joined to `staging_specialist_findings.failure_class`. The prior is
-unfavourable: `context_engine.py:552-553` records that ES is *99.1% warmup-gated because of 100 tracker
+unfavourable: **D445** records that ES is *99.1% warmup-gated because of 100 tracker
 resets in 5 days*, and a reset zeroes the counter (`tracker.py:626`), so a large share of the 353 will be
 in `[0,5)`. **Do not plan on mechanization fixing `svi` availability.** It fixes `svi` *reliability*
 (no timeouts, no 402s, no prose-parse failures) and recovers a bounded warm-up band.
