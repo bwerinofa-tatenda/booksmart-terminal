@@ -1025,6 +1025,27 @@ instruction.
   `docstr_check`, citation-multiset diff all clean; 428 passed, 2 skipped
   on the touched-module test slice.
 
+- `1463f715` three more Lane A files: `scripts/probe_history_depth.py:2`
+  (six-item Phase-0 check list condensed to one sentence), `tests/
+  integration/test_uoa_pipeline.py:1` (the same duplicate-list pattern as
+  `test_options_pipeline.py` above, collapsed to one sentence),
+  `options/uoa/types.py:138` (`UOASummary` Attributes cut to the two
+  non-obvious fields). Nine candidates from the same scan were escalated
+  instead: `ai/specialists/contract.py:1` (cites "the 0.5 shared-level
+  contract extension" and "fusion 1.5-weight math"),
+  `tests/test_tape_persistence_guard.py:361` (false-alarm paging bug and
+  an axis re-basing history), `tests/test_svi.py:1649` (mutation-property
+  worked example), `tests/test_level_grid.py:1` (cites **LIQ.3**),
+  `tests/ai/test_orchestrator_lifecycle.py:1` (cites "Phase C" plus
+  stop-first-tie and publish_sync scheduling detail),
+  `indicators/delta/reward.py:134` (why `delta_state` deliberately does
+  not share a gate with `axis_r_verdict`),
+  `ai/specialists/adapters.py:665` (cites "the double-report the review
+  flagged"), `ai/providers.py:133` (DeepSeek's undocumented "none" 400
+  and its max-mapping asymmetry vs OpenRouter — a measured API quirk with
+  no other record). Token identity, `docstr_check`, citation-multiset diff
+  all clean; 261 passed, 1 skipped on the touched-module test slice.
+
 **NEXT** Continue Wave 3 Lane A. Re-derive the candidate list from
 `w3a_list2.py` rather than trusting any count written here. The episodes/
 directory stays excluded (active ground for the other session); read every
