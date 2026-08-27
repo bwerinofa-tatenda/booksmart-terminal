@@ -3,12 +3,14 @@
 Red first. Three things are pinned here and each exists to stop a specific
 failure this repo has already had.
 
-1. The emission breaker defaults OFF. P4 wires the emission predicate,
-   evaluates it and logs it; nothing reaches a trader until P7. Where the flag
-   LIVES is DE-24 and is deliberately NOT settled here: D390 records that the
-   session shipping a flag does not get to choose its home, and this is that
-   session. The `Settings` field is the provisional home by D390's precedent,
-   not a decision.
+1. The emission breaker defaults OFF, and P7.4a settles where it lives: the
+   product template, not `Settings`. P4 shipped it as an env var provisionally
+   under D390's precedent, saying the session that ships a flag does not choose
+   its home. DE-24 is that decision, and it lands on `config/` because the two
+   homes differ in what arming COSTS: an env var is `.env.prod`, which is shared
+   by all three products and takes effect only on a container recreate, while
+   the template is per-product and takes effect on a restart. The arms below pin
+   the new home AND that the old one is gone.
 
 2. An unknown key inside `episodes:` is a hard error, matching every other
    template section (`_section` in products/templates.py).
@@ -80,18 +82,64 @@ EPISODE_TYPES = tuple(sorted(_declared_episode_types()))
 
 
 def test_emission_breaker_defaults_off():
-    """Off at merge. P4 evaluates and logs the predicate; it emits nothing."""
-    assert Settings().episode_emission_enabled is False
+    """Off with no template, so a product that says nothing emits nothing."""
+    assert load_episodes_config(None).emission_enabled is False
 
 
-def test_emission_breaker_binds_to_its_env_var(monkeypatch):
-    """The name an operator would have to set is the one that has to work.
+def test_the_template_arms_the_breaker(tmp_path):
+    """The new home, and the value an operator would actually write.
 
-    Pinned rather than assumed: `episode_log_enabled` shipped with a mutation
-    survivor because an arm matched the field name without proving the binding.
+    `true` rather than `false`, because a default of False makes the off case
+    pass on a loader that ignores the key entirely.
+    """
+    p = tmp_path / "armed.yaml"
+    p.write_text("episodes:\n  emission_enabled: true\n", encoding="utf-8")
+    assert load_episodes_config(load_template(p)).emission_enabled is True
+
+
+def test_the_template_can_also_disarm_it(tmp_path):
+    """`_pick` skips a `None`, so a False has to be distinguished from absent.
+
+    An explicit `false` in a product's block is how a breaker gets thrown while
+    another product stays armed. If `_pick` treated falsey as unset it would
+    still pass the default-off arm above while silently refusing to disarm.
+    """
+    p = tmp_path / "disarmed.yaml"
+    p.write_text(
+        "episodes:\n  emission_enabled: false\n  conviction_threshold: 0.75\n",
+        encoding="utf-8",
+    )
+    config = load_episodes_config(load_template(p))
+    assert config.emission_enabled is False
+    # The control: the section WAS read, so the False above is a value and not
+    # a section the loader skipped.
+    assert config.conviction_threshold == 0.75
+
+
+def test_the_env_var_home_is_gone(monkeypatch):
+    """Replace, do not accumulate: two homes for one breaker is worse than one.
+
+    `Settings` carries `extra: "ignore"`, so a leftover `EPISODE_EMISSION_ENABLED`
+    in an environment is silently swallowed rather than raising. That is the
+    dangerous shape - an operator sets the variable they remember, sees no
+    error, and believes the product is armed. This arm fails if the field is
+    ever restored beside the template key.
     """
     monkeypatch.setenv("EPISODE_EMISSION_ENABLED", "true")
-    assert Settings().episode_emission_enabled is True
+    assert not hasattr(Settings(), "episode_emission_enabled")
+
+
+def test_a_breaker_value_that_is_not_a_bool_is_refused():
+    """The YAML foot-gun, and it is specific to this field being a bool.
+
+    `_section` validates key NAMES only and `_pick` takes anything that is not
+    None, so `emission_enabled: "false"` - quoted, which YAML reads as a string
+    rather than as a bool - arrives as a truthy `"false"` and ARMS the product.
+    Every other template key is numeric, where a wrong value is caught by its
+    range check; a bool has no range, so the type is the check.
+    """
+    with pytest.raises(ValueError, match="emission_enabled"):
+        LedgerConfig(emission_enabled="false")
 
 
 def test_defaults_are_the_shipped_priors():
@@ -327,6 +375,39 @@ def test_main_builds_the_ledger_from_the_product_template():
     assert loader.func.id == "load_episodes_config"
     # The whole point: the argument is the product's template, not `None`.
     assert [ast.unparse(arg) for arg in loader.args] == ["analysis_template"]
+
+
+def test_main_reads_the_breaker_from_the_template_config():
+    """P7.4a's last leg, blind for the same reason as the two arms around it.
+
+    The loader arms are unit tests of the loader. Nothing proves the RUNNER is
+    handed the template's answer: while `Settings` still carried the field, both
+    spellings evaluated to False and the whole suite stayed green either way.
+    That equivalence ends the moment a template arms a product, at which point
+    the wrong spelling reads an env var nobody set and GC never emits, with the
+    gate logging that it armed.
+
+    Read off the AST rather than by importing `main`, which builds a process.
+    """
+    import ast
+    from pathlib import Path
+
+    main_py = Path(__file__).resolve().parents[2] / "src" / "booksmart" / "main.py"
+    tree = ast.parse(main_py.read_text(encoding="utf-8"))
+
+    built = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "EpisodeRunner"
+    ]
+    assert len(built) == 1, "more than one construction site, so this arm is blind"
+
+    flags = [kw.value for kw in built[0].keywords if kw.arg == "emission_enabled"]
+    assert [ast.unparse(f) for f in flags] == [
+        "lambda: bias_ledger.config.emission_enabled"
+    ]
 
 
 def test_main_subscribes_the_emission_service_to_the_bus():
