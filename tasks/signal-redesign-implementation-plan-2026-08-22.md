@@ -4575,12 +4575,31 @@ the arming waits on. The gate measurement that says the emission would fire zero
 times at 0.60 is unchanged and is in the block below headed *MEASURED 2026-08-27
 00:20Z*; it changes what step 1 will show, not whether P7 is built.
 
-LAST UPDATED: 2026-08-27 08:10Z. Both loaded controls have returned and are
+LAST UPDATED: 2026-08-27 07:55Z, and that stamp is from `select now();` rather
+than from a tool, which is why it is EARLIER than the 08:05Z and 08:10Z stamps
+this block carried an hour ago. **Those two were estimated, not read, and they
+were ahead of the true clock by roughly 20 minutes.** The UTC+2 warning below was
+written about reading a tool's output; estimating is the same error with no tool
+to blame, and it fails in the dangerous direction because it makes 21:00Z look
+closer than it is. Take every stamp in today's window from the database.
+
+🔴 **PRECONDITION 4 IS VIOLATED AS LITERALLY WORDED, and the call is that the
+21:00Z deploy PROCEEDS ANYWAY. Recorded as D443, and it is mine, not the
+operator's.** The live tape is missing `07:32` and `07:33` on GC and ES and
+`07:31` through `07:33` on NQ. The cause is autoheal recovering a wedged Docker
+engine with `wsl --shutdown` (`wedge-detected` 07:31:06Z, `recovered` 07:32:58Z,
+`recoveryCount 39`), **not** a feed defect and **not** a recreate: `Created`
+still reads `2026-08-26T06:25:23Z` on all three products, so `.env.prod` was
+never re-read and D305's path did not fire. The frontier is 0.7 minutes old on
+all three. D443 carries the ruled-out causes, the coverage grid, and the reason
+the precondition as worded is unachievable on a host that wedges about once per
+ten hours.
+
+Both loaded controls have returned and are
 recorded below with their misses as well as their passes; the 21:00Z runbook has
-gained a step 8b that is **proven to discriminate**, run today on the side where
-it must refuse. Precondition 4 has its first affirmative
-reading and is on track for 21:00Z; the measurement and its control are in the
-NEXT block. ✅ **The intermittent frontend failure is root-caused and fixed**,
+gained a step 2b for the wedge and a step 8b that is **proven to discriminate**,
+run today on the side where it must refuse. The precondition-4 measurement and
+its control are in the NEXT block. ✅ **The intermittent frontend failure is root-caused and fixed**,
 recorded as D441 at `92461fa0`: Testing Library's 1000 ms async default, not a
 regression from the heatmap commit. ✅ **PUSH IS BACK UP, and this session's
 backlog is pushed.** The operator told the peer session *"btw github is back
@@ -5201,6 +5220,20 @@ peer session has uncommitted is an input to this deploy. A build is what bounced
 the Docker engine mid-RTH on 2026-08-18, so read the memory figure before
 starting one, not afterwards.
 
+**2b. Read the autoheal log before starting the build, added after D443.** The
+engine wedged at 07:31Z today and autoheal recovered it with `wsl --shutdown`,
+which restarts every container under a running Docker Desktop. The same thing
+firing inside the build is the worst timing available.
+
+```powershell
+Get-Content C:\booksmart-logs\docker-autoheal.jsonl -Tail 200 | Where-Object { $_ -notmatch '"run-start"' } | Select-Object -Last 6
+```
+
+⚠️ **A `recovered` inside the last 30 minutes means the COOLDOWN is armed**, and
+a wedge arriving during the build will not be healed: today's 07:43:15Z record
+is `"skipped"` with `reason: "cooldown"` and `minutesSinceLastRecovery: 10.3`,
+against three probe timeouts. Wait the cooldown out rather than building into it.
+
 **3. Recompute the blast radius and check for a migration.** Derive the path
 list from the Dockerfile with the block in AGENTS.md; never transcribe it. Then
 compare the newest file under `alembic/versions/` against the database:
@@ -5268,8 +5301,10 @@ docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "fr
 container and outside every bind mount, so a failure here costs nothing; the
 same failure discovered on the mount is already live in production.
 
-✅ **8b IS PROVEN TO DISCRIMINATE, run today at 08:05Z as a NEGATIVE CONTROL
-against the unchanged `2026-08-26T06:24:58Z` image.** A gate that would pass
+✅ **8b IS PROVEN TO DISCRIMINATE, run today at about 07:40Z as a NEGATIVE
+CONTROL against the unchanged `2026-08-26T06:24:58Z` image.** (That stamp read
+`08:05Z` when first written, which was estimated rather than taken from the
+database; see the correction at the top of this block.) A gate that would pass
 either way is not a gate, so it was run on the side where it must refuse:
 
 ```
