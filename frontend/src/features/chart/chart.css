@@ -380,6 +380,11 @@
   border-radius: 4px;
   box-shadow: var(--shadow-float);
 }
+/* The `display` above is author origin, so it beats the user-agent `[hidden]` rule and
+   the attribute stops hiding anything without this. */
+.mkcard[hidden] {
+  display: none;
+}
 /* Full height and flush left, so it reads as part of the card edge rather than a swatch
    inside it. `neutral` is declared rather than left to the default: it is the COMMON case,
    at 96.1% of level reactions, and has to look chosen. */
