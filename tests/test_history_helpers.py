@@ -114,6 +114,58 @@ async def test_list_signals_filters_by_session_prefix_newest_first(_init_bd):
     assert all(r["payload"]["id"].startswith("200626NY") for r in rows)
 
 
+def _emission_payload(code: str) -> dict:
+    """An `EpisodeEmitter.build` payload, minus the keys these arms do not read.
+
+    Note the absent ``status``: `to_signal` omits it deliberately so
+    `load_active_signals` cannot rehydrate an emission into a target and stop
+    lifecycle it has no geometry for.
+    """
+    return {
+        "id": code,
+        "instrument": "GCM6",
+        "signal_type": "SHORT",
+        "confidence": "LOW",
+        "episode_emission": True,
+        "episode_type": "BREAK_ACCEPT",
+        "level_price": 4640.0,
+        "conviction": 0.62,
+        "bias_reasoning": "short case 0.62",
+    }
+
+
+async def test_list_signal_sessions_gives_an_emission_its_own_session_key(_init_bd):
+    """Episode emissions must reach the Signal Lab selector, under their own key.
+
+    `_SESSION_PREFIX_RE` anchored on `^\\d{6}`, and an emission code starts
+    `EP`, so every emission was silently `continue`d and the Lab could not show
+    one at all. The operator ruled the two producers stay SEPARATE, so the EP
+    prefix belongs INSIDE the captured group rather than stripped from it.
+    """
+    await _insert_signal("200626NY1", {"id": "200626NY1", "status": "ACTIVE"}, _BASE)
+    await _insert_signal("EP200626NY1", _emission_payload("EP200626NY1"), _BASE + timedelta(minutes=2))
+    sessions = await signals_repo.list_signal_sessions()
+    assert {s["session"] for s in sessions} == {"200626NY", "EP200626NY"}
+    assert {s["session"]: s["count"] for s in sessions} == {"200626NY": 1, "EP200626NY": 1}
+
+
+async def test_list_signals_does_not_mix_the_two_producers(_init_bd):
+    """The control, and it is what makes the separate key worth having.
+
+    `list_signals` matches `signal_code LIKE '{session}%'`, so `200626NY` must
+    not reach `EP200626NY1` and `EP200626NY` must not reach the AI row. This
+    arm passes BEFORE the regex change as well as after: it is here to pin the
+    prefix match against a later "merge them" edit, which would need a second
+    LIKE limb and would break exactly this assertion if it shipped alone.
+    """
+    await _insert_signal("200626NY1", {"id": "200626NY1", "status": "ACTIVE"}, _BASE)
+    await _insert_signal("EP200626NY1", _emission_payload("EP200626NY1"), _BASE + timedelta(minutes=2))
+    ai = await signals_repo.list_signals("200626NY")
+    assert [r["payload"]["id"] for r in ai] == ["200626NY1"]
+    ep = await signals_repo.list_signals("EP200626NY")
+    assert [r["payload"]["id"] for r in ep] == ["EP200626NY1"]
+
+
 async def test_get_signal_by_code_hit_and_miss(_init_bd):
     await _insert_signal("200626NY1", {"id": "200626NY1", "status": "TARGET_HIT", "entry_price": 4825.0}, _BASE)
     row = await signals_repo.get_signal_by_code("200626NY1")
@@ -171,3 +223,48 @@ async def test_normalize_signal_full_shape(_init_bd):
     assert out["targets"][0]["label"] == "T1"
     assert out["status"] == "ACTIVE"
     assert out["ai_provider"] == "openrouter"
+
+
+async def test_normalize_signal_summary_does_not_call_an_emission_active(_init_bd):
+    """An emission has no lifecycle, so reporting ACTIVE is a factual error.
+
+    Both normalizers fall back to ``payload.get("status") or "ACTIVE"``, and an
+    emission payload carries no status ON PURPOSE. Nothing ever resolves one,
+    so the fallback would put every emission in the Lab as a permanently ACTIVE
+    signal with no entry, no targets and no stop. That is a worse surface than
+    the invisibility it replaces, which is why it had to land with the key.
+    """
+    await _insert_signal("EP200626NY1", _emission_payload("EP200626NY1"), _BASE)
+    row = await signals_repo.get_signal_by_code("EP200626NY1")
+    out = serializers.normalize_signal_summary(row)
+    assert out["status"] == "EMISSION"
+    assert out["episode_emission"] is True
+    assert out["signal_code"] == "EP200626NY1"
+
+
+async def test_normalize_signal_full_does_not_call_an_emission_active(_init_bd):
+    """The same fallback on the detail view, which is the one showing geometry.
+
+    The full shape is where the empty ladder is visible, so an emission read as
+    ACTIVE here shows a tradeable card with every price field blank.
+    """
+    await _insert_signal("EP200626NY1", _emission_payload("EP200626NY1"), _BASE)
+    row = await signals_repo.get_signal_by_code("EP200626NY1")
+    out = serializers.normalize_signal_full(row)
+    assert out["status"] == "EMISSION"
+    assert out["episode_emission"] is True
+    assert out["entry_price"] is None
+    assert out["targets"] == []
+
+
+async def test_a_real_signal_keeps_the_active_fallback(_init_bd):
+    """The positive control the mutation pass would otherwise never touch.
+
+    A pre-lifecycle AI row genuinely carries no status and genuinely IS active,
+    so the fallback must survive for it. Without this arm a fix that simply
+    deleted the fallback would pass every assertion above.
+    """
+    await _insert_signal("200626NY1", {"id": "200626NY1", "signal_type": "LONG"}, _BASE)
+    row = await signals_repo.get_signal_by_code("200626NY1")
+    assert serializers.normalize_signal_summary(row)["status"] == "ACTIVE"
+    assert "episode_emission" not in serializers.normalize_signal_summary(row)
