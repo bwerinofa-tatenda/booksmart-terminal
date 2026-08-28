@@ -378,7 +378,7 @@
   background: var(--bg2);
   border: 1px solid var(--line);
   border-radius: 4px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.45);
+  box-shadow: var(--shadow-float);
 }
 /* Full height and flush left, so it reads as part of the card edge rather than a swatch
    inside it. `neutral` is declared rather than left to the default: it is the COMMON case,

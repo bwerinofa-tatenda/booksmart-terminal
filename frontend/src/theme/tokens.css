@@ -21,6 +21,10 @@
   --accent:var(--accent-d); --bull:var(--bull-d); --bear:var(--bear-d);
   --warn:#C9822E; --shadow:none;
   --chip-bg:#171A20;
+  /* For something floating ABOVE the page rather than sitting on it: the marker card,
+     and any popover that follows. `--shadow` is the resting elevation and goes to none
+     on dark, which a floating layer cannot do - it has no border against the chart. */
+  --shadow-float:0 4px 12px rgb(0 0 0 / .45);
 }
 @media (prefers-color-scheme: light){
   :root{
@@ -30,6 +34,7 @@
     --accent:var(--accent-l); --bull:var(--bull-l); --bear:var(--bear-l);
     --warn:#A66517; --shadow:0 1px 3px rgba(20,22,26,.08);
     --chip-bg:#EDEDE8;
+    --shadow-float:0 4px 12px rgb(20 22 26 / .18);
   }
 }
 :root[data-theme="light"]{
@@ -39,6 +44,7 @@
   --accent:var(--accent-l); --bull:var(--bull-l); --bear:var(--bear-l);
   --warn:#A66517; --shadow:0 1px 3px rgba(20,22,26,.08);
   --chip-bg:#EDEDE8;
+  --shadow-float:0 4px 12px rgb(20 22 26 / .18);
 }
 :root[data-theme="dark"]{
   --bg0:#0A0B0D; --bg1:#101216; --bg2:#14171C; --bg3:#1A1E24;
@@ -47,6 +53,7 @@
   --accent:var(--accent-d); --bull:var(--bull-d); --bear:var(--bear-d);
   --warn:#C9822E; --shadow:none;
   --chip-bg:#171A20;
+  --shadow-float:0 4px 12px rgb(0 0 0 / .45);
 }
 /* Chart `pointer` mode's resting cursor. A built-in keyword (`grab`) is OS-drawn and
    cannot be recoloured, so the arrow is an SVG data URI, one variant per theme, in the
