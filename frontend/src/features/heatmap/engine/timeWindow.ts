@@ -42,11 +42,6 @@ export interface TimeWindowView {
   count: number;
 }
 
-/** JS `%` keeps the sign of the dividend, and a negative texture column reads nothing. */
-function slotOf(absIdx: number, capacity: number): number {
-  return ((absIdx % capacity) + capacity) % capacity;
-}
-
 /** Resolve `[fromMs, toMs)` against what the ring holds. */
 export function resolveTimeWindow(query: TimeWindowQuery): TimeWindowView {
   const { fromMs, toMs, oldestDrawable, newest, capacity } = query;
@@ -65,7 +60,9 @@ export function resolveTimeWindow(query: TimeWindowQuery): TimeWindowView {
     windowColumns,
     firstOffset: firstAbsIdx - windowFirst,
     firstAbsIdx,
-    firstSlot: slotOf(firstAbsIdx, capacity),
+    // A plain `%`: both inputs to the max above are epoch-derived, so the index
+    // is never negative and JS sign-of-the-dividend cannot bite here.
+    firstSlot: firstAbsIdx % capacity,
     count,
   };
 }
