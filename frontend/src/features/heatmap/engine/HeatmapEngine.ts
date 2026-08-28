@@ -29,7 +29,7 @@ import { dirtyRange } from './dirtyRange';
 import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
 import { TREATMENT_CODE } from './renderState';
 import { ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
-import type { TimeWindowView } from './timeWindow';
+import { viewForRing, type TimeWindowView } from './timeWindow';
 import { uploadRange, type ColumnStaging } from './uploadRange';
 
 const VERTEX_SRC = `#version 300 es
@@ -46,9 +46,11 @@ precision highp int;
 
 uniform highp usampler2D uBook;
 uniform highp usampler2D uMeta;
-uniform int uNewestSlot;
+uniform int uWindowColumns;
+uniform int uFirstOffset;
+uniform int uFirstSlot;
+uniform int uCount;
 uniform int uCapacity;
-uniform int uVisibleColumns;
 uniform int uTexRows;
 uniform vec2 uResolution;
 
@@ -68,13 +70,19 @@ vec3 ramp(float t) {
 }
 
 void main() {
-  int x = int(gl_FragCoord.x / uResolution.x * float(uVisibleColumns));
-  x = clamp(x, 0, uVisibleColumns - 1);
-  // Newest at the right edge, one slot back per column to the left. The slot
-  // is used rather than the absolute index because an absolute index is about
-  // 3.4e10, which neither a GLSL int nor a highp float represents exactly.
-  int col = uNewestSlot - (uVisibleColumns - 1 - x);
-  col = ((col % uCapacity) + uCapacity) % uCapacity;
+  // x is a column of the CHART's window, not of what the ring holds. The two
+  // are the same only when the chart is showing exactly two minutes; every
+  // other span leaves columns the ring cannot answer for, and those draw
+  // unseeded rather than stretching the data over them.
+  int w = int(gl_FragCoord.x / uResolution.x * float(uWindowColumns));
+  int k = w - uFirstOffset;
+  if (k < 0 || k >= uCount) {
+    fragColor = vec4(UNSEEDED, 1.0);
+    return;
+  }
+  // Slots rather than absolute indices: an absolute index is about 3.4e10,
+  // which neither a GLSL int nor a highp float represents exactly.
+  int col = (uFirstSlot + k) % uCapacity;
 
   int row = int(gl_FragCoord.y / uResolution.y * float(uTexRows));
   row = clamp(row, 0, uTexRows - 1);
@@ -117,9 +125,11 @@ export interface HeatmapSample {
 }
 
 interface Uniforms {
-  newestSlot: WebGLUniformLocation | null;
+  windowColumns: WebGLUniformLocation | null;
+  firstOffset: WebGLUniformLocation | null;
+  firstSlot: WebGLUniformLocation | null;
+  count: WebGLUniformLocation | null;
   capacity: WebGLUniformLocation | null;
-  visibleColumns: WebGLUniformLocation | null;
   texRows: WebGLUniformLocation | null;
   resolution: WebGLUniformLocation | null;
 }
@@ -190,6 +200,7 @@ export class HeatmapEngine {
   private vao: WebGLVertexArrayObject | null = null;
   private uniforms: Uniforms | null = null;
 
+  private window: { fromMs: number; toMs: number } | null = null;
   private viewportBaseTick: number | null = null;
   private firstAbsIdx: number | null = null;
   private lastAbsIdx: number | null = null;
@@ -246,28 +257,18 @@ export class HeatmapEngine {
     }
   }
 
-  /**
-   * The window `draw()` will render, as the four integers the shader takes.
-   *
-   * The body IGNORES `window` on purpose: it is today's behaviour, everything
-   * held flush left, so the red arms in `engineWindow.test.ts` fail on the
-   * arithmetic rather than on a missing method.
-   */
+  /** The window `draw()` will render, as the four integers the shader takes. */
   get view(): TimeWindowView {
-    const count = this.columnCount;
-    const firstAbsIdx = this.oldestDrawable();
-    return {
-      windowColumns: count,
-      firstOffset: 0,
-      firstAbsIdx,
-      firstSlot: firstAbsIdx % RING_CAPACITY,
-      count,
-    };
+    return viewForRing(this.window, {
+      oldestDrawable: this.oldestDrawable(),
+      newest: this.lastAbsIdx,
+      capacity: RING_CAPACITY,
+    });
   }
 
   /** Drive the render off a wall-clock span, or `null` for everything held. */
-  setWindow(_window: { fromMs: number; toMs: number } | null): void {
-    // Stored by the green. Kept inert here so the red fails on the arithmetic.
+  setWindow(window: { fromMs: number; toMs: number } | null): void {
+    this.window = window;
   }
 
   /** Grid slots the texture can show, which a full ring caps at its capacity. */
@@ -306,9 +307,12 @@ export class HeatmapEngine {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.metaTexture);
 
-    gl.uniform1i(this.uniforms.newestSlot, this.lastAbsIdx % RING_CAPACITY);
+    const view = this.view;
+    gl.uniform1i(this.uniforms.windowColumns, view.windowColumns);
+    gl.uniform1i(this.uniforms.firstOffset, view.firstOffset);
+    gl.uniform1i(this.uniforms.firstSlot, view.firstSlot);
+    gl.uniform1i(this.uniforms.count, view.count);
     gl.uniform1i(this.uniforms.capacity, RING_CAPACITY);
-    gl.uniform1i(this.uniforms.visibleColumns, this.columnCount);
     gl.uniform1i(this.uniforms.texRows, TEX_ROWS);
     gl.uniform2f(this.uniforms.resolution, width, height);
 
@@ -376,9 +380,11 @@ export class HeatmapEngine {
     this.metaTexture = integerTexture(gl, RING_CAPACITY, 1);
     this.vao = gl.createVertexArray();
     this.uniforms = {
-      newestSlot: gl.getUniformLocation(this.program, 'uNewestSlot'),
+      windowColumns: gl.getUniformLocation(this.program, 'uWindowColumns'),
+      firstOffset: gl.getUniformLocation(this.program, 'uFirstOffset'),
+      firstSlot: gl.getUniformLocation(this.program, 'uFirstSlot'),
+      count: gl.getUniformLocation(this.program, 'uCount'),
       capacity: gl.getUniformLocation(this.program, 'uCapacity'),
-      visibleColumns: gl.getUniformLocation(this.program, 'uVisibleColumns'),
       texRows: gl.getUniformLocation(this.program, 'uTexRows'),
       resolution: gl.getUniformLocation(this.program, 'uResolution'),
     };

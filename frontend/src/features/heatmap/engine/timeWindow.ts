@@ -42,6 +42,47 @@ export interface TimeWindowView {
   count: number;
 }
 
+export interface RingExtent {
+  oldestDrawable: number;
+  /** `null` before the first column, when nothing is drawable at all. */
+  newest: number | null;
+  capacity: number;
+}
+
+/**
+ * The view to render, with a `null` window meaning everything held, flush left.
+ *
+ * That default is the behaviour the engine had before this module existed, and
+ * it has to survive: `/dev/heatmap` sets no window and the headless gate drives
+ * the dev route.
+ */
+export function viewForRing(
+  window: { fromMs: number; toMs: number } | null,
+  ring: RingExtent,
+): TimeWindowView {
+  const { oldestDrawable, newest, capacity } = ring;
+  if (newest === null) {
+    return {
+      windowColumns: 0,
+      firstOffset: 0,
+      firstAbsIdx: oldestDrawable,
+      firstSlot: oldestDrawable % capacity,
+      count: 0,
+    };
+  }
+  if (window === null) {
+    const count = newest - oldestDrawable + 1;
+    return {
+      windowColumns: count,
+      firstOffset: 0,
+      firstAbsIdx: oldestDrawable,
+      firstSlot: oldestDrawable % capacity,
+      count,
+    };
+  }
+  return resolveTimeWindow({ ...window, oldestDrawable, newest, capacity });
+}
+
 /** Resolve `[fromMs, toMs)` against what the ring holds. */
 export function resolveTimeWindow(query: TimeWindowQuery): TimeWindowView {
   const { fromMs, toMs, oldestDrawable, newest, capacity } = query;
