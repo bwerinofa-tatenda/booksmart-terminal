@@ -6,8 +6,10 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.5.1 published the plot frame with 7 of 7 mutants killed,
-  which follows 1.4b's bar runs and refetch rule at 12 of 12. The Fable refinement of the plan is done and the operator added a third effort
+- **LAST UPDATED:** 2026-08-28, after step 1.5.2 taught the engine to draw one window per bar run,
+  with 8 of 8 mutants killed and one of them only after the assertion that was supposed to catch it
+  was found unable to, which follows 1.5.1's plot frame at 7 of 7 and 1.4b's bar runs and refetch
+  rule at 12 of 12. The Fable refinement of the plan is done and the operator added a third effort
   ruling: both ends of every review leg stop for a raise to `max`, and the fixes each leg motivates
   get their own dispatched Fable leg at `xhigh`. All three rulings are in DECIDED below and indexed
   in `tasks/operator-rulings.md`.
@@ -356,6 +358,60 @@
     `react-refresh/only-export-components` errors in `MarkerInfoCard.tsx`, committed clean by the
     peer's `86aa44bc`. Nothing gates TypeScript lint on commit here, so it reached main. Left for
     the peer session that owns the file.
+  - **Item 5, part 1, step 1.5.2: one window per bar run, in the engine.** `f28a804e` committed the
+    staged red alone, 12 arms in a new `engine/regions.test.ts` plus a two-region phase 5 in the
+    headless gate: **5 vitest arms failed on values** (`expected 3 to be +0`, `expected 2 to be 1`,
+    `expected "clear" to be called 1 times, but got 0 times`, `expected 500 to be 1000`) and **2 gate
+    assertions failed on pixels**. `2afc1162` greened it with four additive changes: the `uOriginX`
+    uniform, `draw(regions?)`, `clear()`, and the backwards-column guard.
+    🔑 **A viewport is not enough on its own, which is the whole reason this step exists.**
+    `gl_FragCoord` is framebuffer-relative, so restricting the viewport to a bar run does not move
+    the coordinate the shader divides and every run would sample as if it started at x = 0.
+    `uOriginX` is the region's left edge in device pixels and is zero for a whole-canvas draw, so
+    `/dev/heatmap` renders exactly as it did and the 30 pre-existing gate assertions stayed green
+    throughout.
+    ⚠️ **THREE deviations from the refined plan, all mine, all coding calls (D298).**
+    (1) The plan's jsdom fixture, *ingest ts 1000 and 2000 at period 100, expect `columnCount` 2*,
+    is arithmetically wrong: `columnCount` counts grid SLOTS SPANNED, `lastAbsIdx - oldestDrawable
+    + 1`, so absolute indices 10 and 20 give **11**, not 2. The arms use adjacent buckets instead.
+    (2) The plan's probe name `drawRegions` cannot work at all. The dev page's own rAF loop redraws
+    without regions on the very next frame, so a draw-only probe can never be read back, which is
+    the same reason `debugSample`'s docstring already gives about `preserveDrawingBuffer`. It is
+    `sampleRegions(y, regions)`, and `debugSample` took an optional second parameter.
+    (3) The plan leaves the window on the LAST region. `draw` now saves and restores it, because
+    `get view` documents itself as the window `draw()` will render and a mount reading it between
+    frames would get whichever run happened to be last. That added a GPU-observable property, so it
+    carries its own gate assertion rather than being an untested nicety.
+    🧪 **Eight mutants, eight killed, every restore byte-exact and every anchor unique on the first
+    pass.** M19 the guard at `<=`, killed by `does not drop a column that overwrites the newest
+    bucket`; M20 the guard removed, by both backwards arms; M22 `setColumnPeriod` no longer clearing,
+    by its spy arm and by two pre-existing `setColumnPeriod` arms from 1.4a; M17 the `- uOriginX`
+    dropped and M18 `uResolution` left at the canvas width, both by the gate's `the second region
+    draws its book in its own right half`; M22a the window restore dropped, by the gate's restore
+    assertion.
+    ⚠️ **The plan names the WRONG killing arm for M21, and the difference is not cosmetic.** It
+    predicts `clear` leaving `firstAbsIdx` behind is caught by `clear empties the engine`. It is not:
+    `columnCount` returns 0 whenever `lastAbsIdx` is null, so nulling `lastAbsIdx` alone satisfies
+    that arm completely. What kills it is `lets the next column land on the cleared grid`, an arm
+    added beyond the plan's list precisely because `columnCount` reads two fields and nothing was
+    reading the ring.
+    ⚠️ **M22b SURVIVED its first pass, and it was a weak assertion rather than an equivalent
+    mutant.** Deleting the canvas-wide `gl.clear` from the region path left the gate green. The
+    mechanism: the context is created without `preserveDrawingBuffer`
+    (`HeatmapEngine.ts:255`), so the compositor blanks the drawing buffer between frames, and with
+    one draw per composite the gap between two runs reads transparent whether `draw` clears or not.
+    The reachable defect is **two draws between composites with shrinking regions**, which is what a
+    frame that samples and then redraws does, and what phase 5 itself does. `3db16c1b` paints the
+    whole canvas through one wide region first, in the same call; the narrow read that follows can
+    then only come back transparent if `draw` clears. M22b now dies on 1,248 device pixels carrying
+    an alpha.
+    ✅ **Gates at `2afc1162` plus `3db16c1b`:** the heatmap suite 23 files and 177 tests pass, the
+    gate is **38 assertions all ok** with zero console errors, `npm run typecheck` rc=0, `eslint`
+    rc=0 on `src/features/heatmap` and the gate script, and `check:no-legacy-client` is clean.
+    ⚠️ **The full `npx vitest run` is 1 failed of 181 files and it is NOT mine**:
+    `features/chart/useMarkerInfo.test.tsx > shows nothing while a drawing tool is ARMED`. That file
+    and `cardPlacement.ts` are dirty in the working tree from the peer's marker-hover sprint, and the
+    test imports nothing this step touched.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -401,12 +457,18 @@
   recorded in their DONE bullets above, for part 1's `Dnnn` row at close.
   **Step 1.4a is DONE** and pinned by 12 of 13 mutants at `a5f6cf57`, **step 1.4b is DONE** and
   pinned by 12 of 12 at `1f9baf41`, and **step 1.5.1 is DONE** and pinned by 7 of 7 at `7f0810b2`.
-  Next edit: **1.5.2, regions in the engine.** Four additive changes to `HeatmapEngine`: the
-  `uOriginX` uniform so a viewport-restricted draw maps x from the region's own origin rather than
-  the framebuffer's, `draw(regions?)`, `clear()`, and the backwards-column guard that keeps a late
-  live column out of `ring.write`, where it wipes every slot. **STOP AND ASK FOR `max` AT THE SHADER
-  EDIT**: jsdom has no WebGL2, so nothing under vitest reaches it and the headless gate plus the
-  plan's reasoning are the whole of the evidence.
+  **Step 1.5.2 is DONE** and pinned by 8 of 8 mutants at `2afc1162` plus `3db16c1b`.
+  Next edit: **1.5.3, the mount hook.** A new `features/heatmap/chart/useChartHeatmap.ts` owning a
+  `HeatmapEngine` whose canvas is inserted BEFORE `#cv`, one effect keyed on every option, an rAF
+  loop that reads `controller.getPlotFrame()`, sizes the canvas from it, turns the frame into runs
+  with `heatRegions`, feeds the price window and calls `engine.draw(regions)`; then one `useMemo`
+  and one hook call in `ChartPage.tsx`, with `enabled` read from `liveHeatRequested(location.search)`
+  until 1.7 replaces it with the setting. Arms and mutants M23 to M29 are in the plan.
+  **STOP AND ASK FOR `max` AT THE `ChartPage` WIRING**: it is a peer file under active edit, and
+  nothing under vitest reaches the mounted composition.
+  🔑 **Before touching `ChartPage.tsx` or any other peer file, `git status --porcelain -- <file>`
+  must print NOTHING**, and the commit follows within minutes, because `--only` carries a peer's
+  uncommitted hunks in the same path.
   🔑 **The 1.5.1 pass leaves one lesson for every later mutation set here:** four of its seven
   anchors matched `hitContext` as well as the method under test, because the two compose the same
   geometry from the same calls. Anchor on a neighbouring line and make the runner REPORT a
@@ -442,7 +504,11 @@
   report file, and `high` implements anything further. Step 6 runs once per section, which is my
   recommendation and not the operator's instruction (D298). Nothing here can raise its own effort,
   so the halt is hard and the ask is explicit.
-  Next edit is therefore **1.5.2's red**, then 1.5.3, 1.6 and 1.7.
+  Next edit is therefore **1.5.3's red**, then 1.6 and 1.7.
+  🔑 **A second lesson for every later mutation set here, from 1.5.2, and it is about the ASSERTION
+  rather than the anchor:** M22b survived on an arm that could not see the guard it was written for,
+  because the browser was doing the guard's job for it between frames. A survivor is a negative
+  result, so before calling one equivalent, ask what ELSE could be producing the passing state.
   🔑 **Do not delete the `columnCount` and `tsAt` accessors while wiring**: `HeatmapDevPage` reads
   both, and the dev route is what the headless gate drives.
   🔑 **Two facts that decide whether 1.5 is safe, both already measured:** `ChartEngine.ts:997` is a
