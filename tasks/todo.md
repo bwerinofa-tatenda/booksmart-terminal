@@ -16,36 +16,27 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 **STATUS:** phase-review findings ALL CLOSED and mutation-clean, both ratified
 rulings APPLIED, and **MH3, MH3b and MH4 are done and mutation-clean**. The three
 design calls are **RATIFIED, all three as recommended**, and only call 2 needed a
-change; it is applied. **MH6b is in flight: the engine half was already complete
-and green (16 arms), and the HOOK half is red, committed alone.** Then MH7, then
-MH9 as the council. **NO open design questions.**
+change; it is applied. **MH6b is CLOSED, both halves, mutation-clean at 18 of
+18.** The card is live end to end: a hover over any point-event mark writes a
+placed card. Next is MH7, then MH9 as the council. **NO open design questions.**
 **LAST UPDATED:** 2026-08-28
 
-**NEXT:** turn the MH6b hook red green, in one commit, four files:
-
-1. `ChartEngine.plotRect(): Rect` -- `{x: 0, y: PAD_T, w: layout().plotW,
-   h: max(0, clientHeight - PAD_T - PAD_B)}`, plus a `plotRect()` passthrough and
-   a `clearMarkerCard()` passthrough on `ChartController` (`setMarkerInfoSink` at
-   `ChartController.ts:534` is the shape both follow).
-2. `frontend/src/features/chart/useMarkerInfo.ts` -- installs the sink, maps with
-   `markerCardContent(hit, decimals)`, writes with `writeMarkerCard`, then
-   measures the host and re-places with `placeCard`. The write has to come first
-   because nothing can measure an unwritten card; both steps are in one task, so
-   there is no paint between them.
-3. `ChartPage.tsx` -- mount `<MarkerInfoCard hostRef={cardRef} />` inside
-   `#chartwrap` and call `useMarkerInfo(controller, cardRef, decimals)` beside
-   `useDrawings`. `decimals` is already in scope at `:28`.
+**NEXT:** MH7, the price-anchored overlays: key levels, COB blocks, GEX walls
+and the roll marker. Red first, as every package here has been. The spec is
+`docs/work-inventory.md:2674` and it is the one package the sprint deliberately
+sequenced SECOND, so read that section before anything else: these are BANDS
+rather than point events, several carry no `ts` at all, and they already have
+on-chart labels, which makes the hit geometry a different problem from MH1's
+discs rather than more of the same.
 
 The command that shows where this is:
 
-    cd frontend && npx vitest run src/features/chart/useMarkerInfo.test.tsx src/features/chart/engine/ChartEngine.test.ts
+    cd frontend && npx vitest run src/features/chart
 
-⚠️ **Two things the engine already does that the hook must NOT reimplement**:
-every suppression the engine can see for itself (drag, wheel, pan, leave, the
-toggle, a client-owned pointer) and the one-hit-test-per-frame coalescing. The
-hook owns exactly the two the engine cannot see, an ARMED tool and `Escape`, and
-`Escape` goes through `clearMarkerCard` rather than hiding the host, because the
-engine holds a `markerShown` latch a card hidden behind its back never resets.
+⚠️ **Nothing in MH1 to MH6b needs revisiting for it.** `pushHit` is the seam and
+it already takes an arbitrary `r`; the precedence rule is nearest-centre among
+covering marks, which a band has to be given a centre and a radius to join, and
+whether that is even the right rule for a band is the first thing MH7 decides.
 
 **The spec is written, committed, and is the authority. This block is not.**
 
@@ -418,6 +409,32 @@ the other session.
   script: widening `m.dv < 0` to `<= 0` is equivalent, since `dv == 0`
   contributes 0 to either half. M12 is the realistic defect on that line instead.
 
+- `cf093da1` -- MH6b-hook red, committed alone, and red on two different
+  things: the hook file fails to RESOLVE `./useMarkerInfo`, and three engine
+  arms fail on a missing `plotRect`. 12 hook arms plus 3 engine arms.
+- `26e12ec0` -- MH6b-hook green, 5 files. `ChartEngine.plotRect` publishes the
+  pane less the chrome and the two pads, clamped at zero; `ChartController`
+  forwards it with `clearMarkerCard`; `useMarkerInfo` installs the sink, maps
+  through `markerCardContent`, writes, measures, then places with `placeCard`;
+  `ChartPage` mounts the host inside `#chartwrap`.
+  ⚠️ **The ordering question this package was opened on is SETTLED and the
+  answer is write-then-measure**, because a card with no content has no size.
+  Both steps run in one task, so the provisional position never reaches a paint.
+  ⚠️ **Two defects, and they are the same defect on both sides of the seam.**
+  React detaches a ref BEFORE it runs the passive cleanup, so a teardown reading
+  `hostRef.current` finds null and leaves the last card written on a host that
+  is still on screen; the host is captured at effect time instead. The harness
+  carried the mirror of it: it SPREAD the controller stub's getters, and a
+  spread reads each one once at mount and freezes it, so three arms were
+  asserting against the state before their own act. Both were found by arms that
+  went red on the first green run, not by reading.
+- MH6b mutation arms. **18 of 18 killed, no survivors**, script
+  `scratchpad/mh6b_mutants.py`, restore check clean. It applies and reverts by
+  BYTES rather than through `git checkout --`, which is what keeps a CRLF file
+  from being flipped mid-pass. M14 is the detached-ref defect above, authored as
+  a mutant so the fix stays pinned; M7 rewrites the armed-tool read as a value
+  captured at install, which is the realistic way that suppression decays.
+
 **CLOSURE CHECK for the MH6b hook**, run 2026-08-28 after MH4 closed. The hook
 consumes four seams it does not own, so the thing to prove is that all four are
 committed with the signatures it will call, not that the tests pass:
@@ -448,14 +465,12 @@ controller rather than the engine, so `useMarkerInfo` reads the same handle and
 registers in the same place. The one dirty file is the other session's and is
 not on this path.
 
-**THEN** the HOOK half
-of MH6b, red first, in a `useMarkerInfo` hook beside `useDrawings`. It installs
-the engine sink, maps the `MarkHit` to `MarkerCardContent` (MH3/MH4 own the
-map), places it with `placeCard` and writes it with `writeMarkerCard`. Two
-suppressions stay with it because they need store knowledge the engine does not
-have: an ARMED drawing tool (not merely one that has claimed a press) and
-`Escape`. Everything else is done in the engine and must not be reimplemented
-there.
+✅ **DONE at `cf093da1` and `26e12ec0`.** The hook half landed as planned: a
+`useMarkerInfo` beside `useDrawings`, installing the engine sink, mapping the
+`MarkHit` through `markerCardContent`, writing with `writeMarkerCard` and
+placing with `placeCard`. The two suppressions that need store knowledge stayed
+with it, an ARMED drawing tool and `Escape`, and nothing the engine already does
+was reimplemented. **MH6b is closed, both halves.**
 
 ✅ **All three RATIFIED 2026-08-28, every one as recommended.** Asked to see them
 as options rather than as prose, I drew each at every answer it has in the visual
