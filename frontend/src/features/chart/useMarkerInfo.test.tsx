@@ -55,6 +55,10 @@ function stubController(plot: Rect = PLOT) {
     },
     clearMarkerCard() {
       cleared += 1;
+      // The engine publishes the null itself, and the stub has to as well: a stub that
+      // only counts turns every "cleared through the controller" arm into an assertion
+      // about a number, with the card's own state read from before the clear.
+      sink?.(null);
     },
     plotRect() {
       return plot;
@@ -176,6 +180,11 @@ describe('useMarkerInfo', () => {
     // Armed, not merely pressed: `useDrawings` claims the pointer on the press, which is
     // already too late for a card that appears on the hover BEFORE it.
     expect(c.host.hidden).toBe(true);
+    // Through the CONTROLLER, for the same reason as Escape below and one the engine
+    // has since made load-bearing: it caches the answer the sink is holding, so a card
+    // hidden behind its back leaves that cache naming a card the trader cannot see and
+    // the identical next resolve is dropped as a no-op.
+    expect(c.cleared).toBe(1);
   });
 
   it('shows again once the tool disarms', () => {
