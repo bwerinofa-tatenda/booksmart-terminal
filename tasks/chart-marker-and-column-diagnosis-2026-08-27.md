@@ -6,8 +6,8 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.4b shipped the bar runs and the refetch rule with 12 of
-  12 mutants killed. The Fable refinement of the plan is done and the operator added a third effort
+- **LAST UPDATED:** 2026-08-28, after step 1.5.1 published the plot frame with 7 of 7 mutants killed,
+  which follows 1.4b's bar runs and refetch rule at 12 of 12. The Fable refinement of the plan is done and the operator added a third effort
   ruling: both ends of every review leg stop for a raise to `max`, and the fixes each leg motivates
   get their own dispatched Fable leg at `xhigh`. All three rulings are in DECIDED below and indexed
   in `tasks/operator-rulings.md`.
@@ -325,6 +325,37 @@
     ✅ **Gates at `1f9baf41`:** `npx vitest run src/features/heatmap/chart` 17 of 17 pass, the full
     `npx vitest run` 178 files and 2,092 tests pass, `npm run typecheck` rc=0, `eslint` rc=0, and
     `git status --porcelain -- frontend/src` empty after the pass, which is what proves the restores.
+  - **Item 5, part 1, step 1.5.1: the plot frame seam.** `getPlotFrame` on `ChartEngine` and a
+    forwarder on `ChartController` answer where the plot is and what time and price it spans, which
+    no existing seam publishes: `computeYRange` runs inside the draw pass and `VisibleRange` carries
+    no pixels. It is composed the way `hitContext` is, from the same calls the draw makes, so the
+    frame IS the drawn geometry rather than a second derivation that can drift from it.
+    `ede38500` committed the staged red alone: the method read the whole buffer instead of the
+    visible slice, dropped the right-edge pad and took one pad off the height, and the forwarder
+    returned null. **5 failed against 3 passing controls**, every failure on a value. `7f0810b2`
+    greened it, six lines.
+    🧪 **Seven mutants, seven killed, no survivors, every restore byte-exact.** M12 `opens` from the
+    whole buffer and M13 `hi`/`lo` from the whole buffer, both killed by an off-screen bar carrying
+    the series extremes; M14 the pad dropped, killed by the at-live arm; M15 one pad off the height
+    and M16 the chrome left in the width, killed by the geometry arm; M16a the degenerate-width
+    guard reduced to a height check, killed by the zero-width arm; M16b the forwarder returning
+    null, killed by the controller arm.
+    ⚠️ **FOUR of the seven anchors were not unique on the first pass and were scored as skips rather
+    than as kills**, because `hitContext` composes the same geometry from the same calls, line for
+    line. Each was re-anchored with a neighbouring line and then killed. The harness reports the
+    per-line-ending hit counts on a non-unique anchor, which is what made this visible instead of a
+    silent pass; a runner that matched greedily would have mutated `hitContext` and reported a kill
+    for the wrong function.
+    ⚠️ **The plan's claim that the controller forwarder needs a null-engine branch was WRONG.**
+    `ChartController.engine` is not nullable and `getVisibleRange` does not check it, so the
+    forwarder is a plain delegate and there is no null arm to carry. Corrected in the commit body.
+    ✅ **Gates at `7f0810b2`:** the 8 arms pass, the full `npx vitest run` 179 files and 2,100 tests
+    pass, `npm run typecheck` rc=0, `eslint` rc=0 on my three files, and the tree is clean after the
+    mutation pass.
+    ⚠️ **`npx eslint src/features/chart` as a whole is RED, and it is not mine**: two
+    `react-refresh/only-export-components` errors in `MarkerInfoCard.tsx`, committed clean by the
+    peer's `86aa44bc`. Nothing gates TypeScript lint on commit here, so it reached main. Left for
+    the peer session that owns the file.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -368,15 +399,18 @@
   third pinned by 10 of 10 mutants at `3a40bd64`, which also corrected its own ceiling. Neither axis
   of the mount remains open, and all four corrections the work has forced on the approved plan are
   recorded in their DONE bullets above, for part 1's `Dnnn` row at close.
-  **Step 1.4a is DONE** and pinned by 12 of 13 mutants at `a5f6cf57`, and **step 1.4b is DONE** and
-  pinned by 12 of 12 at `1f9baf41`.
-  Next edit: **1.5.1, the `getPlotFrame` seam.** It fills the `PlotFrame` interface 1.4b already
-  appended to `features/chart/engine/types.ts`, with one method on `ChartEngine` and one forwarder on
-  `ChartController`, both peer-owned files. **First act is the peer check**, `git status --porcelain
-  -- frontend/src/features/chart/engine/ChartEngine.ts`, which must print nothing before the edit;
-  the arms go in a NEW `features/chart/engine/plotFrame.test.ts`, never in `ChartEngine.test.ts`.
-  The frame must be the DRAW pass's own numbers, so the body calls `viewSlots`, `rightEdgePad`, the
-  `bands` chrome and `computeYRange` rather than re-deriving any of them.
+  **Step 1.4a is DONE** and pinned by 12 of 13 mutants at `a5f6cf57`, **step 1.4b is DONE** and
+  pinned by 12 of 12 at `1f9baf41`, and **step 1.5.1 is DONE** and pinned by 7 of 7 at `7f0810b2`.
+  Next edit: **1.5.2, regions in the engine.** Four additive changes to `HeatmapEngine`: the
+  `uOriginX` uniform so a viewport-restricted draw maps x from the region's own origin rather than
+  the framebuffer's, `draw(regions?)`, `clear()`, and the backwards-column guard that keeps a late
+  live column out of `ring.write`, where it wipes every slot. **STOP AND ASK FOR `max` AT THE SHADER
+  EDIT**: jsdom has no WebGL2, so nothing under vitest reaches it and the headless gate plus the
+  plan's reasoning are the whole of the evidence.
+  🔑 **The 1.5.1 pass leaves one lesson for every later mutation set here:** four of its seven
+  anchors matched `hitContext` as well as the method under test, because the two compose the same
+  geometry from the same calls. Anchor on a neighbouring line and make the runner REPORT a
+  non-unique anchor rather than matching greedily, or a kill gets scored against the wrong function.
   ⚠️ **The consequence 1.6 has to state rather than hide:** at any tier above 50 ms the live 50 ms
   columns cannot share the ring with the history, so the right edge lags by up to one bucket. At
   tier 1 s that is a second; at tier 256 s it is four minutes. Decide it against the viewport the
@@ -408,7 +442,7 @@
   report file, and `high` implements anything further. Step 6 runs once per section, which is my
   recommendation and not the operator's instruction (D298). Nothing here can raise its own effort,
   so the halt is hard and the ask is explicit.
-  Next edit is therefore **1.5.1's red**, then 1.5.2, 1.5.3, 1.6 and 1.7.
+  Next edit is therefore **1.5.2's red**, then 1.5.3, 1.6 and 1.7.
   🔑 **Do not delete the `columnCount` and `tsAt` accessors while wiring**: `HeatmapDevPage` reads
   both, and the dev route is what the headless gate drives.
   🔑 **Two facts that decide whether 1.5 is safe, both already measured:** `ChartEngine.ts:997` is a
