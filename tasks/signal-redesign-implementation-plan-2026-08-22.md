@@ -7799,9 +7799,17 @@ minors from leg A". F3 is recorded, not fixed, and stays that way. All three are
 CODING calls, so under the autonomous-fix ruling of 2026-08-15 they are mine;
 nothing here is text a human reads as the product.
 
-LAST UPDATED: **2026-08-28T07:54Z**, eighth write, true UTC from
-`[DateTime]::UtcNow`: **P8 item 1 was re-measured and is NOT startable, which
-reverses what item 5 of NEXT said**, and all five DE rows now carry the 61.2-hour
+LAST UPDATED: **2026-08-28T08:2xZ**, ninth write: **the threshold question turned
+out to be measurable and is now ANSWERED and APPLIED, so half of P8's operator
+block is closed.** The operator asked whether measurement could settle it; a
+sweep over 832 stored episodes says a single global threshold cannot serve three
+products, and `conviction_threshold` is now per-product at each product's own
+p99 - GC 0.36, ES 0.88, NQ 0.32, arming unchanged at GC only. **D464**, committed
+`a9214d83`, ledger **8.27**. ⚠️ It is a `config/` bind-mount edit, so it is
+staged in the containers and lands on each product's next restart; every running
+process still holds 0.60. What stays the operator's is the EMISSION row's visual
+treatment, now under design with an artifact. Eighth write, `07:54Z`: **P8 item 1
+was re-measured and is NOT startable, which reverses what item 5 of NEXT said**, and all five DE rows now carry the 61.2-hour
 measurement at `fe4ea5e3`. Ledger **8.26a** was written in the same commit: 8.26
 now holds under a second instrument and eleven further hours of tape add no new
 threshold crossing. Seventh write, `07:40Z`: **the full suite came back and my

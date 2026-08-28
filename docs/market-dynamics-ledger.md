@@ -5384,3 +5384,39 @@ repo already knows its clocks tie, which is why a fixture here cannot order by o
 
 Neighbouring entries: 8.26 is what this confirms, 8.24 is what 8.26 corrects, 8.23 is why none of
 the three may claim a rate.
+
+### 8.27 The three products carry conviction on different SCALES, and ES is the only one that bursts
+
+**Measured**, 2026-08-28, over 832 resolved episodes and 61.8 hours (`2026-08-25T18:20:40Z` to
+`2026-08-28T08:05:59Z`), recomputing the bias ledger from `public.pattern_episodes` in SQL. Sides
+pooled per product; the anchor is every episode's own `resolved_at`.
+
+| product | n | p90 | p95 | p97.5 | p99 | max |
+|---|---|---|---|---|---|---|
+| ES | 409 | 0.435 | 0.583 | 0.776 | 0.884 | **0.9815** |
+| GC | 190 | 0.223 | 0.299 | 0.338 | 0.364 | 0.4055 |
+| NQ | 227 | 0.229 | 0.272 | 0.300 | 0.319 | 0.3753 |
+
+**The scales differ by a factor of 2 to 4 at every quantile, and the gap widens toward the tail.**
+At p90 ES is 1.9x GC; at the maximum it is 2.4x. This is not a sample-size artifact of GC's smaller
+n, because the two smaller-n products agree closely with each other and it is the larger-n product
+that separates.
+
+🔑 **The shape differs, not only the level, and that is the part with teeth.** GC and NQ have smooth
+tails that simply run out - neither reaches 0.45 on any anchor, ever. ES has a **burst**: its entire
+population above 0.60 is 19 anchors inside one 72-minute window on 2026-08-27, `14:49:59Z` to
+`16:02:34Z`, on ES LONG alone. Ten of those sit above 0.80. So ES's distribution is really two
+regimes stitched together, a quiet one indistinguishable from NQ's and one violent excursion, and
+any statistic taken from its upper tail is a statistic about that single event.
+
+**What follows for anything that thresholds this score.** A constant shared across products is
+mechanically incapable of meaning the same thing on all three: a value ES reaches nineteen times in
+2.6 days is a value GC and NQ cannot reach at all. The shipped 0.60 is the worked example - 19
+crossings on ES LONG, and exactly zero on the other five product-sides. **Not measured and it
+matters:** whether ES's burst regime recurs, and at what frequency. One occurrence in 61.8 hours
+cannot distinguish a weekly feature from a one-off, so a fit to ES's upper tail is provisional in a
+way GC's and NQ's are not.
+
+Acted on in **D464**, which sets `conviction_threshold` per product at each product's own p99.
+Neighbouring entries: 8.26 and 8.26a measure the same window from the emission side; 8.23 is why
+none of these may be turned into a rate claim.
