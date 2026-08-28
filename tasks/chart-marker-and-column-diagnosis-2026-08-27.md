@@ -6,13 +6,16 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.5.2 taught the engine to draw one window per bar run,
-  with 8 of 8 mutants killed and one of them only after the assertion that was supposed to catch it
-  was found unable to, which follows 1.5.1's plot frame at 7 of 7 and 1.4b's bar runs and refetch
-  rule at 12 of 12. The Fable refinement of the plan is done and the operator added a third effort
-  ruling: both ends of every review leg stop for a raise to `max`, and the fixes each leg motivates
-  get their own dispatched Fable leg at `xhigh`. All three rulings are in DECIDED below and indexed
-  in `tasks/operator-rulings.md`.
+- **LAST UPDATED:** 2026-08-28, after step 1.5.3 put a heatmap canvas under the chart's and had
+  `ChartPage` call it, with 7 of 7 mutants killed. That follows 1.5.2's per-run drawing at 8 of 8,
+  1.5.1's plot frame at 7 of 7 and 1.4b's bar runs and refetch rule at 12 of 12. **Both
+  implementation stop points are spent and the session is back at `high`**; the next raise to `max`
+  is the part 1 review leg after 1.7. A SIXTH correction for part 1's row landed here: the fetch
+  `instrument` is `facts.contract`, and the wrong value fails as an empty reply rather than as an
+  error. The Fable refinement of the plan is done and the operator added a third effort ruling: both
+  ends of every review leg stop for a raise to `max`, and the fixes each leg motivates get their own
+  dispatched Fable leg at `xhigh`. All three rulings are in DECIDED below and indexed in
+  `tasks/operator-rulings.md`.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -412,6 +415,57 @@
     `features/chart/useMarkerInfo.test.tsx > shows nothing while a drawing tool is ARMED`. That file
     and `cardPlacement.ts` are dirty in the working tree from the peer's marker-hover sprint, and the
     test imports nothing this step touched.
+  - **Item 5, part 1, step 1.5.3: the mount hook, and the chart page calls it.** `5fe68f5f`
+    committed the staged red alone: the hook ships appending its canvas instead of inserting it
+    before `#cv`, never sizing it, drawing the whole span, and skipping `dispose`, so **5 arms fail
+    on values** (`expected 'cv' to be ''`, `expected '' to be '18px'`, the regions handed to `draw`,
+    the same regions after the pad widens, `expected "dispose" to be called 1 times, but got 0`)
+    against **6 controls**. `12dc94ab` greened all four. `ca919278` wired it into `ChartPage.tsx`,
+    one hook call registered after the drawing overlays, gated on `?heat=1` read through the
+    router's params rather than off `location` so a route change reaches it.
+    🔑 **The sixth correction for part 1's row, and it is the one that fails SILENTLY.** The refined
+    plan says to pass "the HELLO symbol string", pointing at `root_symbol`. That is wrong.
+    `load_columns` filters `HeatmapColumnModel.instrument == instrument` by exact equality
+    (`heatmap/repository.py:119`) while `get_product_for_symbol` (`registry.py:57`) resolves by
+    PREFIX, so `"GC"` passes validation, matches zero rows, and comes back as an empty reply rather
+    than as `BadRequestError`. The store is keyed by contract: measured against production,
+    `public.heatmap_columns` holds `GCZ6`, `ESU6` and `NQU6` across all five tiers, ~1.07M rows,
+    newest `2026-08-28 17:40:35+00`. So it is `facts.contract`, which is also what
+    `useChartHistory` already receives at `ChartPage.tsx:52`. 1.6 passes that.
+    🧪 **Seven mutants, seven killed, every anchor unique and every restore byte-exact.** M23
+    `insertBefore` to `append`, by the sibling-order arm and the sizing arm; M24 `dispose` dropped
+    and M25 `cancelAnimationFrame` dropped, both by `tears down on unmount`; M26 `top` from `padB`,
+    by `sizes the canvas from the plot frame`; M27 the price window swapped, by `feeds the price
+    window each frame`; M28 the memo key without `slots`, by `re-derives the runs when the pad
+    changes`; M29 `enabled` ignored, by `mounts nothing when disabled`.
+    ⚠️ **`heatmapDevRoute.test.tsx > arm 1` is an INTERMITTENT, and 1.6's pass runs the same
+    directory, so a lone failure there must read as suspect rather than as a kill.** It failed once
+    inside M27's run while importing nothing M27 touches. Discriminated rather than assumed: the
+    mutant applied and that file run alone passed 3 of 3, and the directory at baseline passed 7 of
+    7. It is a load flake in a `findBy`, which is the failure `setup.ts` already raised
+    `asyncUtilTimeout` to 4000 ms for (D441). Not chased further: one occurrence, no reproduction,
+    and nothing in the code under test.
+    ⚠️ **Two arms deviate from the plan's list, both mine (D298).** (1) `feeds the price window each
+    frame` cannot assert `priceView.rowSpan === (hi - lo) / tickSize` as written: `viewForPrices`
+    returns the whole texture whenever `viewportBaseTick` is null, and the hook ingests nothing
+    until 1.6, so under jsdom that arm would read 2048 for any input. It asserts the two calls and
+    their arguments instead, which pins the per-frame cadence as well and kills M27 on the object
+    rather than on a sign. (2) `never adopts the chart canvas` reads the canvases order-independently
+    rather than through `firstElementChild`, which as first written was re-asserting the arm above
+    it. The layout contract gains `arm 4` for the same rule one level up, driving the hook through
+    the existing `getContext` recorder.
+    ⚠️ **`5fe68f5f` fails `npm run typecheck`, deliberately not amended.** Naming vitest's spy type
+    by hand picked the getter overload and rejected `draw`, `setPriceWindow` and `dispose`; the red
+    still failed on the five assertions, which is what the red commit exists to record, and
+    `12dc94ab` restores the gate one commit later.
+    ⚠️ **PowerShell 5.1's `Set-Content -Encoding utf8` writes a BOM**, and `check_encoding` refused
+    the commit for it. Repaired byte-exact with `read_bytes` / `removeprefix` / `write_bytes`. Use
+    `Edit`, or a Python `write_bytes`, for any in-place rewrite of a source file.
+    ✅ **Gates at `ca919278`:** heatmap suite **189 tests pass** across 24 files, `npm run typecheck`
+    rc=0, `eslint` rc=0 on `ChartPage.tsx` and `src/features/heatmap`, full `npx vitest run` **2,142
+    of 2,144**. The 2 failures are `useMarkerInfo.test.tsx` card-placement pixels, which are the
+    PEER's committed red at `7e6d2f0e` against `cardPlacement.ts` and `useMarkerInfo.ts` still dirty
+    in their tree; that suite renders its own harness and never mounts `ChartPage`.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -457,15 +511,19 @@
   recorded in their DONE bullets above, for part 1's `Dnnn` row at close.
   **Step 1.4a is DONE** and pinned by 12 of 13 mutants at `a5f6cf57`, **step 1.4b is DONE** and
   pinned by 12 of 12 at `1f9baf41`, and **step 1.5.1 is DONE** and pinned by 7 of 7 at `7f0810b2`.
-  **Step 1.5.2 is DONE** and pinned by 8 of 8 mutants at `2afc1162` plus `3db16c1b`.
-  Next edit: **1.5.3, the mount hook.** A new `features/heatmap/chart/useChartHeatmap.ts` owning a
-  `HeatmapEngine` whose canvas is inserted BEFORE `#cv`, one effect keyed on every option, an rAF
-  loop that reads `controller.getPlotFrame()`, sizes the canvas from it, turns the frame into runs
-  with `heatRegions`, feeds the price window and calls `engine.draw(regions)`; then one `useMemo`
-  and one hook call in `ChartPage.tsx`, with `enabled` read from `liveHeatRequested(location.search)`
-  until 1.7 replaces it with the setting. Arms and mutants M23 to M29 are in the plan.
-  **STOP AND ASK FOR `max` AT THE `ChartPage` WIRING**: it is a peer file under active edit, and
-  nothing under vitest reaches the mounted composition.
+  **Step 1.5.2 is DONE** and pinned by 8 of 8 mutants at `2afc1162` plus `3db16c1b`, and
+  **step 1.5.3 is DONE** and pinned by 7 of 7 at `5fe68f5f`, `12dc94ab` and `ca919278`. Both
+  implementation stop points are now spent; the operator dropped the session back to `high` at
+  1.5.3's close, and the next raise is the part 1 review leg.
+  Next edit: **1.6, the live drain and the fetch loop**, in `useChartHeatmap.ts` and its test file.
+  The hook's option surface grows `product`, `instrument` and `client`; `ChartPage.tsx` gets a
+  second small edit for them, under the peer-file protocol again.
+  🔑 **`instrument` is `facts.contract`, NOT `root_symbol`**, and the plan says otherwise. The
+  wrong value returns an EMPTY reply rather than an error, so nothing in the UI would say why the
+  heatmap is blank. Reasoning and the production measurement are in 1.5.3's DONE bullet.
+  🔑 **`heatmapDevRoute.test.tsx > arm 1` flakes about 1 in 8 under a whole-directory run.** 1.6's
+  mutation pass runs that directory, so treat a lone failure there as suspect and re-run the file
+  alone before scoring it as a kill.
   🔑 **Before touching `ChartPage.tsx` or any other peer file, `git status --porcelain -- <file>`
   must print NOTHING**, and the commit follows within minutes, because `--only` carries a peer's
   uncommitted hunks in the same path.
@@ -496,7 +554,8 @@
   and `instrument` resolves server-side through `get_product_for_symbol` (`repository.py:134-141`).
   ⚠️ **Every step from here is EXECUTED ON OPUS AT HIGH** (operator ruling 2026-08-28). Two stop
   points remain inside the implementation: 1.5.2's shader edit and 1.5.3's `ChartPage` wiring, since
-  jsdom has no WebGL2 and nothing but the headless gate and reasoning reaches either.
+  jsdom has no WebGL2 and nothing but the headless gate and reasoning reaches either. **Both are now
+  spent and the session is back at `high`**; 1.6 and 1.7 carry no stop point of their own.
   ⚠️ **And a THIRD, ruled 2026-08-28: BOTH ENDS OF EVERY REVIEW LEG.** Stop and ask for `max`
   BEFORE the leg is launched, because a prompt written at `high` is spent the moment it goes out;
   compose and launch at `max`; adjudicate the findings and PLAN the fixes at `max`; drop to `high`
@@ -504,7 +563,7 @@
   report file, and `high` implements anything further. Step 6 runs once per section, which is my
   recommendation and not the operator's instruction (D298). Nothing here can raise its own effort,
   so the halt is hard and the ask is explicit.
-  Next edit is therefore **1.5.3's red**, then 1.6 and 1.7.
+  Next edit is therefore **1.6's red**, then 1.7.
   🔑 **A second lesson for every later mutation set here, from 1.5.2, and it is about the ASSERTION
   rather than the anchor:** M22b survived on an arm that could not see the guard it was written for,
   because the browser was doing the guard's job for it between frames. A survivor is a negative
