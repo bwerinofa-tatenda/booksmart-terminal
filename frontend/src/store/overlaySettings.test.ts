@@ -194,7 +194,7 @@ describe('overlaySettings re-base (defaultsRev)', () => {
  * the only thing that tells the two counters apart; asserting the constants against
  * each other would be a tautology that passes on the broken build.
  */
-describe('overlaySettings persistence reachability (D460)', () => {
+describe('overlaySettings persistence reachability (D461)', () => {
   const KEY = 'bs.overlaySettings.v1';
   const seed = (version: number, gc: Record<string, unknown>): void => {
     localStorage.setItem(KEY, JSON.stringify({ version, state: { byProduct: { gc } } }));
@@ -206,18 +206,24 @@ describe('overlaySettings persistence reachability (D460)', () => {
     return fresh.useOverlaySettingsStore.getState().get('gc');
   };
 
-  it('re-bases a stored blob written at the previous store version', async () => {
-    seed(OVERLAY_STORE_VERSION - 1, { ...OVERLAY_DEFAULTS, cob: false, lqm: true, defaultsRev: 2 });
+  it('re-bases the version-2 blob every existing browser is actually holding', async () => {
+    // The literal 2 on purpose, not `OVERLAY_STORE_VERSION - 1`: relative arithmetic
+    // moves with the mutant and would pass on the broken build it exists to catch.
+    seed(2, { ...OVERLAY_DEFAULTS, cob: false, lqm: true, defaultsRev: 2 });
     const gc = await rehydrate();
     expect(gc.cob).toBe(true); // re-based by the defaults bump
     expect(gc.lqm).toBe(true); // kept: rev 2 is at the lqm floor
     expect(gc.defaultsRev).toBe(OVERLAY_DEFAULTS_REV);
   });
 
-  it('leaves a blob already at the current store version alone', async () => {
-    seed(OVERLAY_STORE_VERSION, { ...OVERLAY_DEFAULTS, cob: false, defaultsRev: OVERLAY_DEFAULTS_REV });
+  it('migrates without re-basing when the blob is old but its defaultsRev is current', async () => {
+    // The version bump makes the migration RUN for everyone, so this is the arm that
+    // says running it is safe: an opt-out at the current defaultsRev survives it.
+    // Seeded at 2 so the migration genuinely fires; seeding at the current version
+    // would skip it and assert nothing (the shallow merge would install the blob).
+    seed(2, { ...OVERLAY_DEFAULTS, cob: false, defaultsRev: OVERLAY_DEFAULTS_REV });
     const gc = await rehydrate();
-    expect(gc.cob).toBe(false); // a deliberate opt-out survives a reload
+    expect(gc.cob).toBe(false);
   });
 
   it('moves the store version with every defaults bump, or the re-base is unreachable', () => {

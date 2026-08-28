@@ -124,6 +124,11 @@ export const OVERLAY_DEFAULTS_REV = 3;
 /** Revision that re-based `lqm`; a later bump must not disturb a stored one. */
 const LQM_REBASE_REV = 2;
 
+/** persist store version. Derived, because zustand runs `migrate` only on a version
+ *  mismatch, so a defaults bump that leaves this behind never reaches a stored blob
+ *  and re-bases nothing (D461). One counter cannot drift from itself. */
+export const OVERLAY_STORE_VERSION = OVERLAY_DEFAULTS_REV;
+
 export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   kl: true,
   cob: true,
@@ -173,9 +178,9 @@ function enumOf<T extends string>(v: unknown, allowed: readonly T[], fallback: T
  * NaN)` radii → silent no-draw). Mirrors `withChartDefaults`.
  *
  * Re-base rule (2026-07-18): a partial whose `defaultsRev` is not current has its
- * `cob`/`lqm` toggles IGNORED (forced to the new defaults false/false) so stale
- * persisted/server state can't keep the retired everything-on behavior; the output
- * always carries the current `defaultsRev`.
+ * `cob`/`lqm` toggles IGNORED and forced to the current defaults, so stale
+ * persisted/server state can't keep a retired default; the output always carries the
+ * current `defaultsRev`. `lqm` has its own floor from the rev that re-based it.
  */
 export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): ProductOverlaySettings {
   if (!partial) return cloneDefaults();
@@ -213,17 +218,10 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       // field swept into it would ship the band OFF to every persisted gear.
       //
       // A persisted gear carrying the retired `vpGrey` or `vpDeltaGrey` needs no migration
-      // and gets none, but not because anything cleans it up, and the difference matters to
-      // whoever reads this next. This function rebuilds the gear field by field from a
-      // literal set, so an unlisted key is dropped wherever it runs; it is only reached from
-      // localStorage through `migrateOverlaySettings`, wired as persist's `migrate`, which
-      // fires only when the stored version differs from `version` below. That is still 2, so
-      // for an existing user it does not fire at all: the shallow merge installs the stored
-      // `byProduct` verbatim, dead keys and all, and every later `setGear` writes them back.
-      // They are inert because no read site names them, which is the whole of why this needs
-      // no version bump. The same non-firing migration leaves `vpTags` undefined for those
-      // users, and THAT is handled where it is read (`compose.ts` and `OverlayPopover.tsx`
-      // both take `?? true`), which is what makes R8's default-on hold.
+      // of its own: this function rebuilds the gear field by field from a literal set, so an
+      // unlisted key is dropped wherever it runs. The `?? true` at the two read sites
+      // (`compose.ts`, `OverlayPopover.tsx`) is what carried R8's default-on for a user the
+      // migration had not yet reached, and it stays as the belt for a server blob.
       vpProfileBand: bool(kl.vpProfileBand, true),
       vpTags: bool(kl.vpTags, true),
     },
@@ -280,10 +278,10 @@ export interface OverlaySettingsState {
 }
 
 /**
- * Persist migration (localStorage `bs.overlaySettings.v1`, store version 2): map
- * every persisted product through `withOverlayDefaults`, which re-bases stale
- * `cob`/`lqm` toggles that predate the 2026-07-18 default flip (they carry no
- * current `defaultsRev`). A blob without a `byProduct` map → fresh defaults.
+ * Persist migration (localStorage `bs.overlaySettings.v1`, store version
+ * `OVERLAY_STORE_VERSION`): map every persisted product through
+ * `withOverlayDefaults`, which re-bases stale `cob`/`lqm` toggles carrying an
+ * outdated `defaultsRev`. A blob without a `byProduct` map gets fresh defaults.
  */
 export function migrateOverlaySettings(persisted: unknown): Pick<OverlaySettingsState, 'byProduct'> {
   if (isObject(persisted) && isObject(persisted.byProduct)) {
@@ -328,7 +326,7 @@ export const useOverlaySettingsStore = create<OverlaySettingsState>()(
     }),
     {
       name: 'bs.overlaySettings.v1',
-      version: 2,
+      version: OVERLAY_STORE_VERSION,
       migrate: (persisted) => migrateOverlaySettings(persisted) as OverlaySettingsState,
     },
   ),
