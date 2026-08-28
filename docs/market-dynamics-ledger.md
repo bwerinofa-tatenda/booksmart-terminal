@@ -2288,6 +2288,16 @@ run of them to be fitted needs weeks rather than days.
 against 31 and 30, and it is the only row in the table where that is true. It also promotes 63% of the
 time, 106 of 168, and it skews short: 109 of its 168 rows are short-side.
 
+✅ **RE-MEASURED 2026-08-28 at 03:55Z on 798 rows, nearly double the 446 above, and every shape in
+this entry holds.** BREAK_ACCEPT promotes 170 of 278 (61.2%, against 63.1%) and LOADING_AGGRESSIVE
+225 of 433 (52.0%, against 51.3%), so the commonest pattern is still a coin flip by verdict and
+break-and-accept is still the only high-volume one with an edge. The two once-a-day patterns are the
+finding that gets stronger rather than weaker: **doubling the window moved LEVEL_RESOLUTION from 2
+rows to 5 and STOP_RUN_RECLAIM from 2 to 3**, so their rarity is a property of the tape and not of
+the short capture, and anything needing a run of either still needs weeks. Row counts by product are
+ES 400, NQ 211, and GC 187. The one number that moved is FLOW_ABSORPTION, which promoted 1 of 23 in
+the first window and 2 of 33 now, so it remains a pattern that expires rather than resolving.
+
 **2.39 holds on live tape, measured with the reference price that entry named as its own fix.** It
 found 79% of one-sided-flow events going nowhere in the following five minutes, and closed by warning
 that its substituted bar close was worth a whole verdict on one of six hand-checked episodes, so the

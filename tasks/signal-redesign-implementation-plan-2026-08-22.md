@@ -7645,6 +7645,40 @@ against, and the gate declining is a real answer rather than a failure. But the
 plan's assumption that arming GC produces something for P8 to read does not
 survive the measurement.
 
+✅ **CONFIRMED LIVE, 2026-08-28 at 04:20Z, and this is the control the table
+above could not be: it was a REPLAY through the production class, and this is
+the armed process itself.** The window is the whole life of that process,
+`2026-08-27T22:25:19Z` to `2026-08-28T04:19:50Z`, 5h55m.
+
+| what the log holds | count |
+|---|---|
+| `episodes.emission_check` | 15 |
+| of those, `enabled: true` | **15** |
+| of those, `emit: true` | **0** |
+| failed on the CONVICTION limb | **15** |
+| failed on the freshness limb | **0** |
+| `episodes.ledger_changed` | 12 |
+
+🔑 **Every one of the fifteen failed on conviction and not one on freshness, so
+the AND gate's second limb has never been the binding one.** Peak conviction was
+**0.2419** at 00:19:01Z, from four same-side promotions in 69 minutes
+(+0.08, +0.10, +0.10, +0.10 gross, of which decay ate 0.14). That is 40% of the
+0.60 gate and consistent with the replayed GC SHORT max of 0.405 over a window
+eight times longer.
+
+⚠️ **The stale sentence this replaces said "zero emission checks, input
+starvation".** That was true at 22:58Z and is not true now: episodes resolve,
+the ledger accumulates, the changelog writes, and the gate evaluates. **Nothing
+in the emission chain is broken or dark.** The whole of P8's block is one
+number, and it is a prior the operator set.
+
+**What is NOT blocked, and this was being carried as though it were.** P8 item 1
+is the DE rows, which need episode log rows rather than emissions.
+`public.pattern_episodes` holds **798 resolved rows and zero open ones** across
+ES 400, NQ 211, and GC 187, spanning `2026-08-25T18:16Z` to
+`2026-08-28T03:55Z`. So item 1 can start today. Items 2 to 4 are the ones that
+need an emission.
+
 ⚠️ **This was knowable before the arm and was not checked, which is the process
 finding rather than the tape one.** Ledger **8.24** was committed at
 `5593655b`, 00:31Z on 2026-08-27, roughly 22 hours before the arm, and it says
@@ -7903,18 +7937,38 @@ DECIDED:
 
 NEXT, in order:
 
-1. **Answer the review question in DECIDED 7**, which is the only thing on this
-   list that is not mine. Either accept the push as taken, or say the word and
-   `opus-phase-reviewer` goes out at xhigh over `ea674af3..cbae7b2f` with the
-   report written to `docs/p7-minors-phase-review.md` plus its `!docs/…`
-   negation, before any fix off it is applied.
-2. **Answer the Signal Lab question in OPEN**, which is one word: `separate`,
-   `merged`, or `leave it`. The change and the test for both readings are
-   written out below, so it needs no new work from the operator beyond the word.
-3. Watch for GC's first `episodes.emission_check` and then `emit=true`. Zero at
-   22:58Z with the input-starvation control already established, so P8 stays
-   blocked on tape rather than on code. Capture with
-   `cmd /c "docker logs --tail 200 booksmart-booksmart-1 > %TEMP%\gc.log 2>&1"`
+1. 🚀 **PHASE REVIEW DISPATCHED, 2026-08-28 at about `05:1xZ`**, on the
+   operator's instruction answering DECIDED item 7. `opus-phase-reviewer`,
+   xhigh.
+   - **Report path:** `docs/p7-minors-phase-review.md`, with the agent asked to
+     add `!docs/p7-minors-phase-review.md` to `.gitignore` itself and to leave
+     both uncommitted.
+   - **Revision under review:** `cbae7b2f`. **Range `a9157069..cbae7b2f`**, all
+     nine commits, not the `ea674af3..HEAD` I originally offered: F4 and F5 were
+     never reviewed either, so scoping to F2 would have left two of the three
+     minors with nothing scheduled.
+   - **Scope:** the seven attack items in the dispatch, chief among them F5's
+     `log2` closed form against the ledger's runtime `exp(-dt/tau)` decay, F2's
+     three-valued-logic `IS NULL` limb on SQLite-versus-Postgres, whether any
+     other reader of `signals` has F2's bug and was missed, and whether the two
+     mutation arms pin behaviour or merely kill their one mutant.
+   - ⚠️ **The agent was told the working copy moves under it** and to resolve
+     every `src`/`tests` file with `git show cbae7b2f:<path>`, because the
+     Signal Lab change below touches `repository.py` and `serializers.py` while
+     it reads. Its citations therefore resolve at `cbae7b2f`, not at HEAD.
+   - **Did it leave anything behind:** `ls docs/p7-minors-phase-review.md`.
+2. **Signal Lab: the operator took reading A**, so it is `separate` plus the
+   site-3 serializer fix. ⚠️ Recorded per D298 as a recommendation of MINE that
+   the operator ratified, not as the operator's decision. Red first.
+3. ⛔ **P8 needs an operator decision, and it is a different one from what this
+   list said.** Measured at 04:20Z, above: the emission chain is fully alive and
+   all 15 checks fail on the conviction limb alone, peaking at 0.2419 against a
+   0.60 gate. **So P8 items 2 to 4 cannot start until the threshold moves, and
+   the threshold is the operator's**, both because they said "arm it at 0.60,
+   unchanged" and because ledger 8.19 argues a gate that declines to fire may
+   not be failing at anything. **Item 1 is NOT blocked** and can start on the
+   798 stored episodes. Capture with
+   `cmd /c "docker logs --tail 4000 booksmart-booksmart-1 > %TEMP%\gc.log 2>&1"`
    and never `2>$null`, which returns an empty file because the app logs to
    stderr.
 
