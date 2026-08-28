@@ -598,22 +598,47 @@
   1.5.3's close, and the next raise is the part 1 review leg.
   **Step 1.7 is DONE** and pinned by 5 of 5 mutants at `e1b3153f` and `56483a81`, which closes
   every implementation step of part 1.
-  🛑 **NEXT IS A HARD STOP, NOT AN EDIT. Ask the operator for `max` before composing the Codex
-  leg**, per the review-leg ruling: a prompt written at `high` is spent the moment it goes out.
-  Nothing in the session can raise its own effort. The order at `max` is compose and launch the
-  leg, adjudicate every finding in the report itself, then PLAN the fixes; back to `high` to
-  implement them; then a dispatched Fable leg at `xhigh` over those fixes into its own report; then
-  `high` for anything further.
-  🔑 **What the leg needs, measured 2026-08-28 so the `max` session does not re-derive it.** The
-  whole of part 1's mount is `9e3bc027..HEAD`, `9e3bc027` being the parent of step 1.1's red
-  `9aca8635`. That range is **161 commits, 81 of them touching
-  `features/heatmap`, `features/chart`, `store`, `products` or `frontend/scripts`**, and most of
-  those 81 are the peer sprints rather than this work, so a bare `--base 9e3bc027` hands the
-  reviewer two other sessions' diffs. Deciding the scope is part of composing the leg and belongs
-  at `max`; the choice is between that base with an explicit file scope, and a narrower base that
-  drops steps 1.1 to 1.3, which is where the shader arithmetic the regions depend on was written.
-  The command shape, the `!docs/heatmap-mount-review.md` line, and committing the report BEFORE
-  reading it for action are all in the plan.
+  ✅ **The hard stop was taken and the operator raised the session to `max` on 2026-08-28.** The
+  Codex leg is composed and LAUNCHED; what follows is the record a cold reader needs, because a
+  running external agent is the one kind of state an interruption cannot rebuild.
+  🚀 **THE PART 1 CODEX LEG IS RUNNING.** Report path `docs/heatmap-mount-review.md`, already
+  trackable and so committed the moment it lands, BEFORE it is read for action. It reads
+  **`9e3bc027c171af03b7ac245436b99e484d3b5a17..c3af317c`**, and the prompt tells it to pin every
+  read to `git show c3af317c:<path>` rather than to the working copy, which peers keep moving, so
+  the line numbers it cites still resolve afterwards. Launched from PowerShell through a batch file
+  so the redirection and the stdin prompt survive the quoting:
+  `codex exec -m gpt-5.6-sol -c model_reasoning_effort=xhigh -s read-only -o docs\heatmap-mount-review.md - < <scratch>\codex_part1_prompt.txt > <scratch>\codex-part1-transcript.log 2>&1`.
+  Confirmed live from the transcript header: `model: gpt-5.6-sol`, `reasoning effort: xhigh`,
+  `sandbox: read-only`, `approval: never`.
+  **The one command that says whether it left anything behind:** `ls docs/heatmap-mount-review.md`,
+  with `<scratch>\codex-exit.txt` carrying the exit code and the transcript log holding the whole
+  run if the report is short or missing.
+  ⚠️ **The plan's command shape does not exist, and the first launch died on it in seconds:**
+  `codex exec review --base <BRANCH>` **cannot be combined with a custom `[PROMPT]`**, which the
+  CLI rejects outright with *"the argument '--base <BRANCH>' cannot be used with '[PROMPT]'"*. So
+  the `review` subcommand offers a scoped diff OR custom instructions, never both, and on a tree
+  where two other sprints are inside the same range, instructions are worth more than the built-in
+  diff. The leg therefore runs as a plain `codex exec` whose prompt carries the range and the git
+  commands to read it. Both artifacts changed with it: `-o` now writes the report directly, so it
+  is the clean final message rather than a stdout capture, and the transcript goes to scratch.
+  🔑 **Scope given, since it is the whole of what makes the leg usable.** The range is 161 commits
+  over 125 files, and **three** sessions share this tree, so it carries the marker-hover sprint in
+  `features/chart` and the bias sprint in `features/intel` in full. The prompt therefore names
+  every in-scope file by path in three groups: 22 new files, 9 modified outright, and 5 that this
+  work and a peer BOTH touched, where only the named hunk is in scope (`getPlotFrame` and its
+  forwarder, the `PlotFrame` interface, the `useChartHeatmap` call with its `heatClient` memo, and
+  the `HEAT` button). Everything else is named as another session's and explicitly declared waste
+  to report against, while staying readable for context. It also carries the nine measured
+  mechanisms the code turns on, the bar-index x axis first, because a reviewer without that one
+  reads `heatRegions` as gratuitous.
+  ⚠️ **Two deviations from the plan's command shape, both mine (D298).** The plan says to add
+  `!docs/heatmap-mount-review.md` to `.gitignore`; **no edit was needed and none was made**, because
+  `.gitignore:150` is already `!docs/*-review.md`, verified with `git check-ignore -q` returning
+  **1** and a `git add --dry-run` accepting the path. Reading `check-ignore -v` output instead would
+  have got this backwards: it PRINTS the negation pattern, so any-output-means-ignored is wrong and
+  only the exit code answers. And `-o` writes a second copy of the final message, which the plan
+  does not ask for; it costs nothing and covers the case where the stdout capture is progress noise
+  rather than the review.
   🔑 **Carry 1.7's boot-lateness finding into the leg's scope explicitly**, since it is the one
   thing part 1 measured and deliberately did not fix, and its root is in `app/providers.tsx`, a
   file no step of part 1 edited.
