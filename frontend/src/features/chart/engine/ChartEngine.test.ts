@@ -2894,3 +2894,63 @@ describe('ChartEngine — the move handler reads the canvas rect once', () => {
     expect(h.seen[0]?.mark).toBe(ltMark);
   });
 });
+
+/**
+ * MH6b, D453 - the plot rect a hover card is placed inside.
+ *
+ * `placeCard` clamps into this rect, so it is the only thing between a card and the
+ * price gutter or the time axis. The engine owns it because the two pads and the
+ * chrome are its own layout, and nothing outside it can see either.
+ */
+describe('ChartEngine - the plot rect', () => {
+  const PAD_T = 18;
+  const PAD_B = 26;
+
+  it('excludes the right-hand chrome and both pads', () => {
+    const { engine } = makeEngine(800, 400);
+
+    expect(engine.plotRect()).toEqual({
+      x: 0,
+      y: PAD_T,
+      w: bands(800, false).plotW,
+      h: 400 - PAD_T - PAD_B,
+    });
+  });
+
+  it('narrows to the wide arm while the volume profile band has its own column', () => {
+    // The column is chrome, not plot, so a rect taken on the narrow arm would let the
+    // clamp put a card on top of the profile. Same two inputs the draw pass reads: the
+    // `kl` gear, on by default, and a non-null band.
+    const { engine } = makeEngine(1400, 400);
+    engine.setLevels({
+      kl: [],
+      gex: [],
+      zg: null,
+      cob: [],
+      lqm: [],
+      lts: [],
+      vpBand: {
+        bins: [{ price: 100, volume: 1, delta: 0 }],
+        binSize: 1,
+        poc: 100,
+        vah: 100,
+        val: 100,
+        tags: false,
+      },
+    });
+
+    // Asserted rather than assumed: at a width below `PROFILE_MIN_W` the two arms are
+    // the same number and the expectation below would hold whichever one was read.
+    expect(bands(1400, true).plotW).toBe(bands(1400, false).plotW - PROFILE_W);
+    expect(engine.plotRect().w).toBe(bands(1400, true).plotW);
+  });
+
+  it('reports zero rather than a negative size on a collapsed pane', () => {
+    // A pane shorter than the two pads is reachable through a layout transition, and a
+    // negative height inverts `placeCard`'s clamp: the low edge would win and put the
+    // card above the plot instead of inside it.
+    const { engine } = makeEngine(800, 20);
+
+    expect(engine.plotRect().h).toBe(0);
+  });
+});

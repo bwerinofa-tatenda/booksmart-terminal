@@ -16,9 +16,36 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 **STATUS:** phase-review findings ALL CLOSED and mutation-clean, both ratified
 rulings APPLIED, and **MH3, MH3b and MH4 are done and mutation-clean**. The three
 design calls are **RATIFIED, all three as recommended**, and only call 2 needed a
-change; it is applied. Next is the hook half of MH6b, then MH7, then MH9 as the
-council. **NO open design questions.**
+change; it is applied. **MH6b is in flight: the engine half was already complete
+and green (16 arms), and the HOOK half is red, committed alone.** Then MH7, then
+MH9 as the council. **NO open design questions.**
 **LAST UPDATED:** 2026-08-28
+
+**NEXT:** turn the MH6b hook red green, in one commit, four files:
+
+1. `ChartEngine.plotRect(): Rect` -- `{x: 0, y: PAD_T, w: layout().plotW,
+   h: max(0, clientHeight - PAD_T - PAD_B)}`, plus a `plotRect()` passthrough and
+   a `clearMarkerCard()` passthrough on `ChartController` (`setMarkerInfoSink` at
+   `ChartController.ts:534` is the shape both follow).
+2. `frontend/src/features/chart/useMarkerInfo.ts` -- installs the sink, maps with
+   `markerCardContent(hit, decimals)`, writes with `writeMarkerCard`, then
+   measures the host and re-places with `placeCard`. The write has to come first
+   because nothing can measure an unwritten card; both steps are in one task, so
+   there is no paint between them.
+3. `ChartPage.tsx` -- mount `<MarkerInfoCard hostRef={cardRef} />` inside
+   `#chartwrap` and call `useMarkerInfo(controller, cardRef, decimals)` beside
+   `useDrawings`. `decimals` is already in scope at `:28`.
+
+The command that shows where this is:
+
+    cd frontend && npx vitest run src/features/chart/useMarkerInfo.test.tsx src/features/chart/engine/ChartEngine.test.ts
+
+⚠️ **Two things the engine already does that the hook must NOT reimplement**:
+every suppression the engine can see for itself (drag, wheel, pan, leave, the
+toggle, a client-owned pointer) and the one-hit-test-per-frame coalescing. The
+hook owns exactly the two the engine cannot see, an ARMED tool and `Escape`, and
+`Escape` goes through `clearMarkerCard` rather than hiding the host, because the
+engine holds a `markerShown` latch a card hidden behind its back never resets.
 
 **The spec is written, committed, and is the authority. This block is not.**
 
