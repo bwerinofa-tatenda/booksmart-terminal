@@ -87,8 +87,39 @@ from the operator's review of the live INTEL - SPECIALISTS page at 06:08Z on
   unpack the tuple; two of them now also assert the status, which is what those
   two tests are named for.
 
-**NEXT:** P2's mutation pass (`pin-the-defect`), then P4, the `LLM n / code n`
-chip in `FusionStrip.tsx:51-62`. Plan approved 2026-08-28 at
+- **P2 pinned. 9 of 9 mutants killed**, across both runners, each by the test
+  meant to catch it.
+
+  | mutant | killed by |
+  |---|---|
+  | N1 `one_sided` collapses into `not_computed` | `test_a_one_sided_book_reports_one_sided`, `test_one_sided_book_still_returns_none`, +2 |
+  | N2 `no_contribs` collapses into `one_sided` | `test_no_usable_contributions_reports_no_contribs`, `test_empty_contribs_returns_none`, +1 |
+  | N3 the gate claims it measured | `test_a_gated_off_view_reports_not_computed` +1 |
+  | N4 the spot guard drops the key | `test_a_non_positive_spot_reports_bad_spot` +1 |
+  | N5 the result dict drops the key | six tests |
+  | N6 the ladder serializer drops the key | `test_the_ladder_surfaces_the_status_per_bucket` |
+  | N7 the strip never renders NO FLIP | `renders NO FLIP when the profile ran and the book never changed sign` |
+  | **N8 any null reads as one-sided** | **both em-dash tests** |
+  | N9 the guard accepts any string | `a zero-gamma status outside the set fails closed` |
+
+  N8 is the load-bearing one. Rendering `NO FLIP` for every null is the plausible
+  way this regresses, it passes the `one_sided` test, and only an arm asserting
+  the em dash on a DIFFERENT null catches it. `test_the_four_blank_causes_are_distinguishable`
+  killed four of the six Python mutants, which is what that guard was written for.
+
+  ⚠️ **Two harness defects, both already in `tasks/lessons.md` and both hit
+  anyway.** N4, N5 and N6 first reported `NOT APPLIED (anchor x0)`: their anchors
+  carried a trailing `\n` and this tree is CRLF, so the anchor matched zero
+  times. That is the safe direction only because the harness prints NOT APPLIED
+  rather than SURVIVED; the anchors are now normalised to the file's own line
+  ending per mutant. And the final restore assertion failed on `engine.py` for a
+  reason that was not a lost fix: the baseline was snapshotted from the working
+  copy, where `Edit` had written LF, while `git checkout --` restores CRLF. The
+  tree was verified clean against HEAD by hand before continuing, and the
+  baseline is now taken AFTER a restore.
+
+**NEXT:** P4, the `LLM n / code n` chip in `FusionStrip.tsx:51-62`. Plan
+approved 2026-08-28 at
 `.claude/plans/delightful-hugging-knuth.md`. Order is **P1, P2, P4, P3** - see
 the reprioritization below.
 
