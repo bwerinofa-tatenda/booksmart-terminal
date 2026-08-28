@@ -168,14 +168,13 @@ describe('composeKeyLevels — per-category label toggles (DE-42)', () => {
     expect(lines.every((l) => l.chip === undefined)).toBe(true);
   });
 
-  it('labelResting=false drops the +RESTING suffix but still merges the block away', () => {
-    // The suffix is a label; the MERGE is what keeps a duplicate out of the ruled column.
-    // Dropping the suffix must not silently re-admit the block.
+  it('labelResting=false drops the +RESTING suffix', () => {
+    // Since D463 the suffix is all the merge produces, so the toggle is free: the block
+    // draws its own bar in the resting column either way (`compose.test.ts`).
     const merged = composeKeyLevels(
       input({ cobBlocks: [{ price: 2650, size: 400 }], gear: { labelResting: false } }),
     );
     expect(descOf(merged.lines, 'POC')?.d).toBe('POC');
-    expect(merged.mergedCobPrices.has(2650)).toBe(true);
   });
 
   it('labelNaked=false drops the naked suffix', () => {
@@ -240,20 +239,17 @@ describe('composeKeyLevels — liquidity zones', () => {
 });
 
 describe('composeKeyLevels — COB merge (D9) + naked (e)', () => {
-  it('a block within ε ticks merges into the nearest level (+RESTING) and is not standalone', () => {
-    const { lines, mergedCobPrices } = composeKeyLevels(input({ cobBlocks: [{ price: 2650.05, size: 640 }] }));
+  it('a block within ε ticks annotates the nearest level (+RESTING)', () => {
+    const { lines } = composeKeyLevels(input({ cobBlocks: [{ price: 2650.05, size: 640 }] }));
     expect(descOf(lines, 'POC')?.d).toContain('+RESTING');
-    // the merged block's rounded price is recorded (cob.ts skips it standalone).
-    expect(mergedCobPrices.size).toBe(1);
-    expect(mergedCobPrices.has(roundToTick(2650.05, 0.1))).toBe(true);
   });
-  it('two blocks inside ε of one level annotate it ONCE, and both are still recorded', () => {
+  it('two blocks inside ε of one level annotate it ONCE', () => {
     // The dedup guard is what stops the descriptor growing a suffix per block. Two large
     // resting blocks a tick or two apart is the ordinary shape of a book cluster, not a
     // corner case: ε here is 3 ticks, so all three of these merge into POC. Without the
     // guard the descriptor reaches 30 characters, which is the length the shortening at
     // `de3488b` exists to remove, so this level of the record regresses in silence.
-    const { lines, mergedCobPrices } = composeKeyLevels(
+    const { lines } = composeKeyLevels(
       input({
         cobBlocks: [
           { price: 2650.05, size: 640 },
@@ -263,9 +259,6 @@ describe('composeKeyLevels — COB merge (D9) + naked (e)', () => {
       }),
     );
     expect(descOf(lines, 'POC')?.d).toBe('POC +RESTING');
-    // Every block is still merged away from the standalone COB pass; deduping the SUFFIX
-    // must not dedup the levels themselves.
-    expect(mergedCobPrices.size).toBe(3);
   });
   it('appends · NAKED when a naked reaction sits within 1 tick', () => {
     const naked = new Map([[2645, { ts: 1, naked: true }]]);
@@ -275,7 +268,7 @@ describe('composeKeyLevels — COB merge (D9) + naked (e)', () => {
   it('thinned liquidity zones drop before COB merge/naked annotation (annotations only target displayed lines)', () => {
     // 2651 is thinned out (within the clustered GAP of the nearer 2650), so a COB
     // block + naked reaction sitting ON 2651 find no draft to annotate.
-    const { lines, mergedCobPrices } = composeKeyLevels(
+    const { lines } = composeKeyLevels(
       input({
         vp: null,
         keyLevels: [
@@ -289,7 +282,6 @@ describe('composeKeyLevels — COB merge (D9) + naked (e)', () => {
     );
     expect(lines.map((l) => l.px)).toEqual([2650]); // 2651 thinned out
     expect(lines[0].d).toBe('90%'); // no +RESTING, no · NAKED
-    expect(mergedCobPrices.size).toBe(0);
   });
 });
 

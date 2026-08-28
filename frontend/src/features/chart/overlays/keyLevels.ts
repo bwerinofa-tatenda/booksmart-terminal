@@ -57,8 +57,6 @@ export interface KeyLevelsInput {
 
 export interface KeyLevelsResult {
   lines: LevelLine[];
-  /** rounded prices of COB blocks that merged into a level (cob.ts skips these). */
-  mergedCobPrices: Set<number>;
 }
 
 interface Draft {
@@ -202,9 +200,10 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
     }
   }
 
-  // (d) COB merge — a block within ε ticks of a level annotates it (D9 dedup).
+  // (d) COB merge — a block within ε ticks of a level annotates it (D9 dedup). The
+  // suffix is now the WHOLE product of this scan: the block itself still draws its own
+  // bar in the ruled resting column, which is where its size is read (D463).
   const eps = Math.max(0, epsilonTicks) * tickSize;
-  const mergedCobPrices = new Set<number>();
   for (const block of cobBlocks) {
     let best: Draft | null = null;
     let bestDist = Infinity;
@@ -215,12 +214,8 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
         bestDist = dist;
       }
     }
-    if (best) {
-      // The suffix is a LABEL; the merge is what keeps a duplicate out of the ruled
-      // resting column, so `labelResting` gates only the first of the two.
-      if (gear.labelResting && !best.d.includes('+RESTING')) best.d += ' +RESTING';
-      mergedCobPrices.add(round(block.price, tickSize));
-    }
+    // Deduped: one suffix however many blocks cluster on the level.
+    if (best && gear.labelResting && !best.d.includes('+RESTING')) best.d += ' +RESTING';
   }
 
   // (e) naked annotation — a naked LEVEL_REACTION within 1 tick (latest wins).
@@ -247,7 +242,7 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
     ...((d.liq ? gear.labelLiquidity : gear.labelStructural) ? {} : { chip: false }),
   }));
 
-  return { lines, mergedCobPrices };
+  return { lines };
 }
 
 function withinNaked(naked: ReadonlyMap<number, NakedEntry>, px: number, oneTick: number): boolean {
@@ -336,9 +331,4 @@ function priorSessionOpen(dailyRows: readonly DailyLevel[], dayBoundary: number 
     return sessionOpenForTradeDate(t);
   }
   return undefined;
-}
-
-function round(px: number, tickSize: number): number {
-  if (!(tickSize > 0)) return px;
-  return Math.round(px / tickSize) * tickSize;
 }

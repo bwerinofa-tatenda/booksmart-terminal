@@ -124,4 +124,19 @@ describe('composeLevels — a merged COB block still reaches the resting column'
     const poc = compose(near(), settings()).kl.find((l) => l.d.startsWith('POC'));
     expect(poc?.d).toBe('POC +RESTING');
   });
+
+  it('carries a whole cluster into the column while the level takes ONE suffix', () => {
+    // A book cluster is the ordinary shape, not a corner case: all three of these are
+    // inside the 3-tick epsilon of the POC. Deduping the SUFFIX must not dedup the bars.
+    const cluster = data({
+      cobBlocks: [
+        { price: 2650.05, size: 640 },
+        { price: 2650.15, size: 400 },
+        { price: 2649.9, size: 320 },
+      ],
+    });
+    const out = compose(cluster, settings());
+    expect(out.cob.map((c) => c.px)).toEqual([2650.05, 2650.15, 2649.9]);
+    expect(out.kl.find((l) => l.d.startsWith('POC'))?.d).toBe('POC +RESTING');
+  });
 });

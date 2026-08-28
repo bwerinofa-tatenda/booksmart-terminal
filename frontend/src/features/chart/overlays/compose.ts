@@ -60,7 +60,6 @@ export function composeLevels(input: ComposeInput): LevelsData {
 
   const cob = composeCob({
     cobBlocks: data.cobBlocks,
-    mergedCobPrices: kl.mergedCobPrices,
     tickSize,
     gear: settings.cobGear,
   });
