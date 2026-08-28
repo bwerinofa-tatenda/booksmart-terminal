@@ -148,4 +148,5 @@ ai:
   daily_brief_title: "GOLD DAILY BRIEF"   # main.py:2387
 
 episodes:                          # P7.4a bias-ledger breaker (D439, DE-24)
-  emission_enabled: true           # ARMED for GC. threshold stays the 0.60 default
+  emission_enabled: true           # ARMED for GC
+  conviction_threshold: 0.36       # p99 of GC's own conviction distribution (D464)
