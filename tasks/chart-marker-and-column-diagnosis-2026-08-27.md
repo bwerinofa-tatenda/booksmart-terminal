@@ -6,8 +6,8 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.1's CPU half landed: `timeWindow.ts` resolves a
-  wall-clock window against the ring. Red first, with eight mutants killed.
+- **LAST UPDATED:** 2026-08-28, after step 1.1 landed whole. The engine now renders the window the
+  chart asks for, defaulting to everything held. Red first on both halves, 15 mutants killed.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -109,6 +109,24 @@
     EQUIVALENT: every input to it is epoch-derived, so a negative index is unreachable and the guard
     was defending an impossible case. `d8b7cd02` deletes it rather than counting it as a pass, and
     **M8** on the plain `%` that replaced it is killed by three arms.
+  - **Item 5, part 1, step 1.1, GPU half.** `2eca4046` committed the red, staged the same way: the
+    engine ships an inert `setWindow` and a `view` reading today's flush-left behaviour, so the
+    alignment arm fails on `firstOffset` 0 against 90 rather than on a missing method. `7bfa154b`
+    wires `viewForRing` in, drops `uNewestSlot` and `uVisibleColumns` for `uWindowColumns`,
+    `uFirstOffset`, `uFirstSlot` and `uCount`, and feeds them from `draw()`.
+    🔑 **`engine.view` is the seam that makes any of this testable at all.** jsdom returns `null`
+    from `getContext('webgl2')` so no arm can read a pixel; publishing the four integers `draw()` is
+    about to upload puts the whole decision in reach of vitest and leaves only the GLSL to the
+    headless gate. Three of the four arms exist to pin the DEFAULT rather than the window, because
+    `/dev/heatmap` sets none and a regression there is invisible until the gate runs.
+    ⚠️ **The shader's `clamp` on the column index is gone and its removal is deliberate.** It was
+    defending against `x` reaching the width, which `gl_FragCoord.x` cannot do: it samples pixel
+    centres, so it tops out half a pixel short. The new bounds check is the `k` range test, which is
+    load-bearing rather than defensive, since a window wider than the ring genuinely resolves
+    outside `[0, uCount)` for most of the pane.
+    🧪 **Seven mutants, all seven killed on the first pass, each at `anchor_hits=1`.** W1 and W4 kill
+    on the empty-ring and flush-left controls, W2 on the default extent, W3, W5, and W6 on the
+    window actually reaching the view, W7 on the engine reporting the wrong end of the ring.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -131,17 +149,17 @@
   longer wait for the live look, because the screenshot shows they are redundant today with no
   heatmap involved; only the zone LINES still wait for it.
   The label toggles are DONE (D462), part 2b is DONE (D463), and DE-42 is open for the line half.
-  Next edit: **step 1.1's GPU half, wiring `resolveTimeWindow` into `HeatmapEngine`.** The module is
-  committed, tested and mutation-covered, and has NO production reader yet, which is the one thing
-  this step must not leave standing. The shape: an optional window on the engine, set by the mount
-  and defaulting to "everything held", so `/dev/heatmap` and the headless gate are unchanged until
-  the chart supplies one. The shader loses `uNewestSlot` and `uVisibleColumns` and gains
-  `uWindowColumns`, `uFirstOffset`, `uFirstSlot` and `uCount`; a fragment resolves
-  `w = int(x / width * uWindowColumns)`, then `k = w - uFirstOffset`, draws `UNSEEDED` when `k` is
-  outside `[0, uCount)`, and otherwise reads slot `(uFirstSlot + k) % uCapacity`.
-  ⚠️ **The shader is unreachable under vitest** (`getContext('webgl2')` returns `null`, D349/D436),
-  so the arm that can exist is the engine's uniform-feeding path, not a rendered pixel. The rendered
-  half is `scripts/headless-heatmap.mjs`, which is the gate that has to run before the live look.
+  Step 1.1 is DONE whole, CPU half and GPU half, through `7bfa154b`.
+  Next command: **run the headless gate, `node scripts/headless-heatmap.mjs`, from `frontend/`.**
+  It is the ONLY instrument that compiles the fragment shader and reads a pixel back, and `7bfa154b`
+  rewrote that shader's whole column mapping with nothing but a CPU-side arm behind it, so until
+  this runs the render half of step 1.1 is unverified rather than working. A GLSL compile error
+  presents at runtime as a blank canvas and no test failure anywhere. Expect it to need a headless
+  Chrome or a `--gpu` flag; read the script's own header before assuming it takes none, and if the
+  host cannot run it, say so and treat the live look as the gate instead of claiming it passed.
+  Then **step 1.2, the price window**: the shader still spreads all 2,048 texture rows over the
+  canvas height, so y is coupled to nothing outside the engine. Add `uLoPrice` and `uHiPrice` plus a
+  tick size, resolve a fragment's y to a price and then to a row off the column's `base_tick`.
   🔑 **Do not delete the `columnCount` and `tsAt` accessors while wiring**: `HeatmapDevPage` reads
   both, and the dev route is what the headless gate drives.
   🔑 **Two facts that decide whether 1.5 is safe, both already measured:** `ChartEngine.ts:997` is a
