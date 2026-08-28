@@ -27,6 +27,8 @@ export interface TimeWindowQuery {
   /** Newest absolute grid index written. */
   newest: number;
   capacity: number;
+  /** Milliseconds per grid column. Defaults to the live period. */
+  periodMs?: number;
 }
 
 export interface TimeWindowView {
@@ -47,6 +49,8 @@ export interface RingExtent {
   /** `null` before the first column, when nothing is drawable at all. */
   newest: number | null;
   capacity: number;
+  /** Milliseconds per grid column. Defaults to the live period. */
+  periodMs?: number;
 }
 
 /**
@@ -60,7 +64,7 @@ export function viewForRing(
   window: { fromMs: number; toMs: number } | null,
   ring: RingExtent,
 ): TimeWindowView {
-  const { oldestDrawable, newest, capacity } = ring;
+  const { oldestDrawable, newest, capacity, periodMs } = ring;
   if (newest === null) {
     return {
       windowColumns: 0,
@@ -80,15 +84,15 @@ export function viewForRing(
       count,
     };
   }
-  return resolveTimeWindow({ ...window, oldestDrawable, newest, capacity });
+  return resolveTimeWindow({ ...window, oldestDrawable, newest, capacity, periodMs });
 }
 
 /** Resolve `[fromMs, toMs)` against what the ring holds. */
 export function resolveTimeWindow(query: TimeWindowQuery): TimeWindowView {
-  const { fromMs, toMs, oldestDrawable, newest, capacity } = query;
+  const { fromMs, toMs, oldestDrawable, newest, capacity, periodMs = COLUMN_PERIOD_MS } = query;
 
-  const windowColumns = Math.max(0, Math.ceil((toMs - fromMs) / COLUMN_PERIOD_MS));
-  const windowFirst = absIdxOf(fromMs);
+  const windowColumns = Math.max(0, Math.ceil((toMs - fromMs) / periodMs));
+  const windowFirst = absIdxOf(fromMs, periodMs);
 
   // Both ranges are closed and ascending, so the intersection is one run. An
   // empty or inverted window makes `windowLast` fall below `windowFirst`, which

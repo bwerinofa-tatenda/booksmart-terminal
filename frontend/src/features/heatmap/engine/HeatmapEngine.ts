@@ -217,6 +217,7 @@ export class HeatmapEngine {
   private viewportBaseTick: number | null = null;
   private firstAbsIdx: number | null = null;
   private lastAbsIdx: number | null = null;
+  private periodMs = COLUMN_PERIOD_MS;
   private disposed = false;
 
   // The default CREATES a canvas and never looks for one. Adopting a mounted
@@ -248,7 +249,7 @@ export class HeatmapEngine {
     }
     for (const column of columns) {
       this.ring.write(column);
-      const absIdx = absIdxOf(column.ts);
+      const absIdx = absIdxOf(column.ts, this.periodMs);
       const previous = this.lastAbsIdx;
       if (this.firstAbsIdx === null || absIdx < this.firstAbsIdx) {
         this.firstAbsIdx = absIdx;
@@ -276,6 +277,7 @@ export class HeatmapEngine {
       oldestDrawable: this.oldestDrawable(),
       newest: this.lastAbsIdx,
       capacity: RING_CAPACITY,
+      periodMs: this.periodMs,
     });
   }
 
@@ -296,12 +298,24 @@ export class HeatmapEngine {
 
   /** The grid period columns are placed on, in milliseconds. */
   get columnPeriodMs(): number {
-    return COLUMN_PERIOD_MS;
+    return this.periodMs;
   }
 
-  /** Re-base the grid onto a history tier's period. Inert until step 1.4a. */
+  /**
+   * Re-base the grid onto a history tier's period, discarding what is held.
+   *
+   * Set this from the reply's `tier_seconds` before ingesting the page. Left on
+   * the live 50 ms, a four-second page occupies ten of 721 slots and a
+   * sixty-four-second one reaches past the ring entirely.
+   */
   setColumnPeriod(periodMs: number): void {
-    void periodMs;
+    if (periodMs === this.periodMs) {
+      return;
+    }
+    this.periodMs = periodMs;
+    this.ring.rebase(periodMs);
+    this.firstAbsIdx = null;
+    this.lastAbsIdx = null;
   }
 
   /** Grid slots the texture can show, which a full ring caps at its capacity. */

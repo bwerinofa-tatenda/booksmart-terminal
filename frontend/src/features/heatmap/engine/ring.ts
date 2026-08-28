@@ -21,9 +21,16 @@ import type { HeatmapHistoryColumn } from '../column';
 export const COLUMN_PERIOD_MS = 50;
 export const RING_CAPACITY = 2400;
 
-/** The column's absolute index: monotonic, never wraps, and the slot comes from it. */
-export function absIdxOf(ts: number): number {
-  return Math.floor(ts / COLUMN_PERIOD_MS);
+/**
+ * The column's absolute index: monotonic, never wraps, and the slot comes from it.
+ *
+ * The period is a parameter because history arrives at a tier, and a page at any
+ * tier above the live one placed on the live grid lands ten columns in 721 slots
+ * with the rest drawn unseeded. The default is the live period, so every caller
+ * that predates the mount is unaffected.
+ */
+export function absIdxOf(ts: number, periodMs: number = COLUMN_PERIOD_MS): number {
+  return Math.floor(ts / periodMs);
 }
 
 export interface RingSlot {
@@ -53,11 +60,13 @@ export class ColumnRing {
   private readonly slotIdx: Float64Array;
 
   private lastAbsIdx: number | null = null;
+  private periodMs: number;
 
-  constructor({ capacity = RING_CAPACITY, rowCount = 1024 } = {}) {
+  constructor({ capacity = RING_CAPACITY, rowCount = 1024, periodMs = COLUMN_PERIOD_MS } = {}) {
     this.capacity = capacity;
     this.rowCount = rowCount;
     this.stride = rowCount * 2;
+    this.periodMs = periodMs;
 
     this.dense = new Uint16Array(capacity * this.stride);
     this.baseTicks = new Int32Array(capacity);
@@ -70,6 +79,29 @@ export class ColumnRing {
     this.slotIdx = new Float64Array(capacity).fill(-1);
   }
 
+  /** The grid the slots are placed on, in milliseconds per column. */
+  get columnPeriodMs(): number {
+    return this.periodMs;
+  }
+
+  /**
+   * Move onto another grid, discarding everything the old one held.
+   *
+   * A generation is an absolute index, and the same index addresses a different
+   * instant at a different period, so a slot survives a period change only by
+   * coincidence. The case that makes this load-bearing is the return trip: coming
+   * back to 50 ms, an untouched slot's old generation matches again while its
+   * payload has been overwritten by a coarse column that shared the slot.
+   */
+  rebase(periodMs: number): void {
+    if (periodMs === this.periodMs) {
+      return;
+    }
+    this.periodMs = periodMs;
+    this.slotIdx.fill(-1);
+    this.lastAbsIdx = null;
+  }
+
   write(column: HeatmapHistoryColumn): void {
     if (column.dense.length !== this.stride) {
       throw new Error(
@@ -77,7 +109,7 @@ export class ColumnRing {
       );
     }
 
-    const absIdx = absIdxOf(column.ts);
+    const absIdx = absIdxOf(column.ts, this.periodMs);
     if (this.lastAbsIdx !== null) {
       const delta = absIdx - this.lastAbsIdx;
       // Forward past a full cycle and everything still held is older than the
