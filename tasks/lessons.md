@@ -7393,3 +7393,37 @@ operator asked the question, so the miss was not a missing rule; it was a rule r
 Related: [[feedback-commit-and-push-each-task]], [[no-fable-at-implementation]],
 [[feedback-tests-that-pin-the-defect]], [[feedback-finish-it-dont-hand-it-back]],
 [[feedback-log-progress-for-resume]].
+
+## 2026-08-28. A fixture ordered by two writes is ordered by the clock, and this clock TIES
+
+F2 needed a fixture where an AI signal and an episode emission both sit in `booksmart_data.signals`
+and the emission is the newer of the two. The obvious build is two `save_signal` calls in order,
+because `save_signal` stamps `generated_at=datetime.now(timezone.utc)` itself and the second call
+plainly runs after the first.
+
+**Measured before writing it, and the obvious build is flaky.** Six consecutive
+`datetime.now(timezone.utc)` calls on this host gave deltas `[0.0, 0.0, 0.0, 0.0, 0.0]`, five ties
+out of five: the Windows clock is about 15.6 ms coarse and two ORM inserts do not take that long.
+`get_latest_signal` orders by `generated_at DESC` with **no tiebreaker**, so on a tie the row that
+comes back is whatever the engine happens to return first. The test would have passed most runs and
+failed some, and the failure would have read as a defect in the fix rather than in the fixture.
+
+**So a fixture that needs an ORDER must set the ordering column explicitly, not obtain it as a side
+effect of the production write path.** The AI row is inserted directly through the model with an
+explicit earlier stamp; only the row under test goes through `save_signal`.
+`tests/test_signals_product_scope.py:45` already had exactly this helper, with the one-line docstring
+"Insert one row directly so `generated_at` is deterministic", which is the second time this repo has
+solved it and the first time it was written down.
+
+**And add the precondition, because it is what converts a flake into a failure.** The test asserts
+the EP row IS the newest before it reads the anchor. Without that line an ordering accident makes the
+arm pass while pinning nothing; with it, the same accident fails loudly on a line that names the
+reason. That is the same move as a control test, applied to the fixture instead of to the assertion.
+
+The generalisation worth carrying: **any time a test's meaning depends on the order of two things the
+production code timestamps, the clock is a test input and it has a resolution.** Same shape as a
+sub-millisecond cache TTL, a monotonic-vs-wall comparison, or two rows keyed on a "created" column.
+Measure the resolution once rather than assuming it is finer than the operation.
+
+Related: [[feedback-tests-that-pin-the-defect]], [[positive-control-can-be-the-defect]],
+[[a-statistic-asserted-only-at-saturation]], [[feedback-no-claim-without-a-command]].
