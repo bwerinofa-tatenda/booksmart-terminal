@@ -6,8 +6,8 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.1 landed whole. The engine now renders the window the
-  chart asks for, defaulting to everything held. Red first on both halves, 15 mutants killed.
+- **LAST UPDATED:** 2026-08-28, after step 1.1 was verified on the GPU. The headless gate now reads
+  the windowed render back off the drawing buffer. 21 mutants killed across the step.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -127,6 +127,27 @@
     🧪 **Seven mutants, all seven killed on the first pass, each at `anchor_hits=1`.** W1 and W4 kill
     on the empty-ring and flush-left controls, W2 on the default extent, W3, W5, and W6 on the
     window actually reaching the view, W7 on the engine reporting the wrong end of the ring.
+  - **Item 5, part 1, step 1.1, the GPU verification.** `d7bb9238` adds a second phase to
+    `frontend/scripts/headless-heatmap.mjs`, which is the only instrument on this repo that compiles
+    the fragment shader and reads a pixel back. It sets a window twice the ring's held span, derived
+    from what the engine reports rather than from the fixture, then asserts the half the window puts
+    before the data is unseeded, that the other half still draws a book, and that the injected scar
+    moved with it. The middle one is the control: a shader drawing `UNSEEDED` everywhere would
+    satisfy the first perfectly. The probe gains `setWindow` and `view`, both DEV-only, because the
+    gate has no other way in. ⚠️ **`UNSEEDED` is BOTH "outside the window" and "column marked
+    empty"**, which the shader draws the same on purpose, so a gate reading that colour has to know
+    from its own fixture which of the two it is looking at.
+    🧪 **Six shader mutants, and S4 SURVIVED the first pass on a gap that is reachable live.**
+    Deleting the right bound, `k >= uCount`, changed nothing, because both phases ended their window
+    exactly at the newest column so `k` never reached `uCount`. The mount hits that side constantly,
+    since a chart's right edge is wherever the user left it and the newest column is always a moment
+    behind live; unbounded there the shader reads slots past the newest, which **in a wrapped ring
+    are the OLDEST ones**, so two-minute-old book would paint into the future gutter as if it were
+    now. `ea1fcc6b` adds a third window that opens on the data and runs a full span past it. The
+    **whole set** was then re-run rather than S4 alone, per the standing rule that a new guard can
+    unpin an older one: 6 of 6 killed, each at `anchor_hits=1` against a tree verified clean.
+    ✅ **Gate output at `ea1fcc6b`: 21 assertions, all ok, zero console errors.** Both screenshots in
+    `frontend/.artifacts/`.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -149,17 +170,33 @@
   longer wait for the live look, because the screenshot shows they are redundant today with no
   heatmap involved; only the zone LINES still wait for it.
   The label toggles are DONE (D462), part 2b is DONE (D463), and DE-42 is open for the line half.
-  Step 1.1 is DONE whole, CPU half and GPU half, through `7bfa154b`.
-  Next command: **run the headless gate, `node scripts/headless-heatmap.mjs`, from `frontend/`.**
-  It is the ONLY instrument that compiles the fragment shader and reads a pixel back, and `7bfa154b`
-  rewrote that shader's whole column mapping with nothing but a CPU-side arm behind it, so until
-  this runs the render half of step 1.1 is unverified rather than working. A GLSL compile error
-  presents at runtime as a blank canvas and no test failure anywhere. Expect it to need a headless
-  Chrome or a `--gpu` flag; read the script's own header before assuming it takes none, and if the
-  host cannot run it, say so and treat the live look as the gate instead of claiming it passed.
-  Then **step 1.2, the price window**: the shader still spreads all 2,048 texture rows over the
-  canvas height, so y is coupled to nothing outside the engine. Add `uLoPrice` and `uHiPrice` plus a
-  tick size, resolve a fragment's y to a price and then to a row off the column's `base_tick`.
+  **Step 1.1 is DONE and VERIFIED on the GPU**, through `ea1fcc6b`. Nothing about x remains open.
+  Next edit: **step 1.2, the price window.** The shader still spreads all 2,048 texture rows over
+  the canvas height (`row = int(gl_FragCoord.y / uResolution.y * uTexRows)`), so y is coupled to
+  nothing outside the engine, while the chart fits y over its own `[lo, hi]`. Add `uLoPrice` and
+  `uHiPrice` plus a tick size, and resolve a fragment's y to a price, then to a tick, then to a
+  texture row. This is what makes the two surfaces line up, and it is the reason a bare mount of
+  the dev page would not do.
+  🔑 **Follow step 1.1's shape exactly, because it worked**: the arithmetic goes in a CPU module
+  beside `timeWindow.ts` with its own staged red, the engine publishes it the way `view` does, and
+  the headless gate reads the pixels. `engine.view` is the seam that made the x half testable at
+  all; y needs its own, or the same one widened.
+  ⚠️ **The gate's price assertions cannot reuse the y sampling as it stands.** `debugSample(y)`
+  reads ONE row of the drawing buffer, which is enough for a column mapping and not for a row
+  mapping. Expect to sample several rows, or a column of pixels, and check the script's fixture
+  first: `heatFixture.mjs` puts its levels at rows 448 to 575 around a mid of 1024, which is what
+  a price assertion has to be derived from.
+  ⚠️ **The approved plan says to resolve the row "off the column's `base_tick`", and that is the
+  WRONG base. It is the second correction step 1.1's work has forced on that plan** and goes in
+  part 1's `Dnnn` row beside the `uFromMs` one. Measured in `reDerive.ts:1-38`: `TEX_ROWS` is 2,048
+  against a `COLUMN_ROWS` of 1,024, and the whole of that extra height is walking room, because
+  `base_tick = mid_tick - 512` is recomputed **every column** so the band walks with price. A column
+  is placed at offset `base_tick - viewportBaseTick`, so a texture row is a tick index **relative to
+  the VIEWPORT base**, which is the one thing shared across columns. Resolving against a column's
+  own `base_tick` would give each column a different y for the same price, which is the exact defect
+  the mount exists to remove. `viewportBaseTick` therefore has to reach the shader as a uniform, and
+  it MOVES: `needsReDerive` rebuilds and re-centres whenever a column's offset leaves
+  `[0, DRIFT_BUDGET]`, so the uniform is re-uploaded per draw rather than set once.
   🔑 **Do not delete the `columnCount` and `tsAt` accessors while wiring**: `HeatmapDevPage` reads
   both, and the dev route is what the headless gate drives.
   🔑 **Two facts that decide whether 1.5 is safe, both already measured:** `ChartEngine.ts:997` is a
