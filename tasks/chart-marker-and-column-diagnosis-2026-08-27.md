@@ -222,7 +222,11 @@
     `readonly HeatmapHistoryColumn[]`. Measured on the engine before writing anything, and it is
     not: `absIdxOf` divides by the MODULE CONSTANT `COLUMN_PERIOD_MS` of 50 ms, so a history page
     at any coarser tier is placed on the live grid. Ten columns per tier, ingested, then counted
-    through `ColumnRing.read`, because `tsAt` is grid arithmetic and cannot see a hole.
+    through `ColumnRing.read`.
+    🪤 **The first count was wrong and read 10 of 10 at every tier**, because it used `tsAt` and
+    compared the answer against `null`. `tsAt` does read the ring, and it does see a hole, but it
+    answers `NaN`, which `!== null` is true of. A probe can agree with a defect this way and look
+    like a clean measurement.
 
     | tier seconds | grid slots the page spans | columns still reachable |
     |---|---|---|
