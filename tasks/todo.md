@@ -23,11 +23,40 @@ the second tier the premise check called for. **MH7b and MH7c are CLOSED,
 mutation-clean at 26 of 26**: the engine carries both tiers and the card
 describes a level, a resting block and the roll. **MH7d is CLOSED and
 mutation-clean at 24 of 24**, so the index is filled from the draw pass and
-every band on screen is hoverable. **MH9 is the only item left.**
-**NO open design questions.**
+every band on screen is hoverable. **MH9 HAS REPORTED**, both legs, both
+NEEDS-FIXES, consolidated at `c7c5bc59` into nine confirmed findings C1-C9 with
+three refuted. **The three blockers are FIXED**, each red first:
+
+| | Red | Green | What it was |
+|---|---|---|---|
+| **C1** | `a7cd6199` | `ccd2aaef` | `.mkcard` set `display: flex` at author origin, which beats the UA `[hidden]` rule, so the card never hid. An empty bordered box sat on the chart from first paint |
+| **C2** | `9aeb67de` | `6ff66d39` | Five of seven `gex` lines are ladder strikes and all seven carded as `GEX WALL`. The sub-kind now rides on the line the way `va` does |
+| **C3** | `c143e0bf` | `c309b621` | A card that was up described the previous frame. Re-resolved at the END of the draw, where the index is current, rather than at the four setters |
+
+**C4, C5 and C6 are the remainder.** **NO open design questions.**
 **LAST UPDATED:** 2026-08-28
 
-**NEXT:** MH9 is **DISPATCHED**, both legs, concurrently, at 2026-08-28. It runs
+**NEXT:** finish C4 (an oversized card leaves the plot, against
+`work-inventory.md:2660,2662`), C5 (placement avoids the mark's CENTRE, not its
+drawn disc, so the card covers any bubble past about 60% of the visible
+maximum), then C6 (`ChartEngine.ts:790` returns on `e.button !== 0` ahead of
+both clear sites, so a right-click leaves the card up). Each red first. C7, C8
+and C9 are recorded and deliberately not fixed: the first two are pre-existing
+and harmless, and C9 needs a serializer fact neither leg could establish.
+
+⚠️ **One wording call inside C2 is mine and is text a trader reads**, so it is
+offered rather than ruled: the five ladder strikes now read **`GEX STRIKE`**.
+One word from the operator moves it, and the change is one line in
+`markerCardContent.ts`.
+
+**Both held items are DONE and were already done when the review ran:**
+`--shadow-float` is at `tokens.css:27,37,47,56` on the four-selector house
+shape and pinned by `tokens.cssContract.test.ts:111`; MH3b's four labels are at
+`levelReactions.ts:63-70`.
+
+**The dispatch record, kept because the findings cite it:** MH9 ran as the
+council and not `opus-phase-reviewer`, because it closes the whole sprint rather
+than one commit; the operator ruled one review at the end and this was it. It
 as the **council** and not `opus-phase-reviewer`, because it closes the whole
 sprint rather than one commit; the operator ruled one review at the end and this
 is it. The four facts a resume cannot re-derive:
@@ -39,9 +68,18 @@ is it. The four facts a resume cannot re-derive:
 | **Scope given** | the whole MH sprint, `frontend/src/features/chart` only: 62 commits, 46 files, about 4,300 insertions. Brief: ranked defects with a concrete failure scenario each, a SEPARATE `trace-to-request` pass, test-quality findings, then APPROVE or NEEDS-FIXES |
 | **Did it leave anything behind** | `ls docs/marker-hover-council-*.md` |
 
-The Codex leg runs read-only with `-o` writing the last message, so its report
-lands even if I lose this context. The Opus leg writes its own file before it
-returns. **Neither has reported yet at the time this line was written.**
+Both legs reported. The Opus leg is saved at `a73c6f1a`, the Codex leg and my
+consolidation at `c7c5bc59`. **The council earned its cost: each leg found
+blockers the other missed entirely, and the overlap is three findings out of
+eleven.** Opus alone found both defects a trader meets on the first page load;
+Codex alone found the containment deviation and the unpinned page integration.
+
+⚠️ **Two Codex findings were refuted and BOTH are my composition errors, not
+reviewer errors.** The comment budget is Python-only (`comment_budget.py:232`
+diffs `-- "*.py"`), and my brief quoted the rule without its scope. And the six
+DE-42 label toggles are separately ruled work (D456, D459, D462, D463 and
+`2d2f8514`) that my commit RANGE swept in, because I handed both legs a range
+rather than the sprint's own commits.
 
 ⚠️ **The Codex leg died on its first dispatch and the cause is a host trap worth
 carrying: PowerShell 5.1 does NOT escape a double quote when it wraps a native
