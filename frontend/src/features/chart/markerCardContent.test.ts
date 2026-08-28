@@ -118,6 +118,15 @@ describe('markerCardContent - signal pins', () => {
     expect(text(signal())).toEqual(['@ 3450.5']);
   });
 
+  // Mutation-driven. The size row is pinned to the product's decimals two describes up,
+  // but the price-only row is formatted by a different helper, and every arm above it
+  // uses a price whose raw toString already equals its one-decimal form. So a mapper
+  // printing the raw number passed all of them.
+  it('formats the price-only row through the product decimals too', () => {
+    expect(text(signal({ price: 7751.75 }), 2)).toEqual(['@ 7751.75']);
+    expect(text(signal({ price: 7751.75 }), 0)).toEqual(['@ 7752']);
+  });
+
   // D75 keeps an invalidated call on the chart at reduced alpha, so the chart stays the
   // record of what was called and how it resolved. Without this line, hovering a dimmed
   // arrow says nothing about why it is dim.
@@ -140,6 +149,10 @@ describe('markerCardContent - reaction pins (MH3 layer, expanded in MH3b)', () =
     expect(c.accent).toBe('neutral');
     expect(c.rows.map((r) => r.map((s) => s.text).join(''))).toEqual(['@ 3450.5']);
     expect(c.time).toBe(CLOCK);
+  });
+
+  it('formats its price through the product decimals', () => {
+    expect(text(reaction({ price: 7751.75 }), 0)).toEqual(['@ 7752']);
   });
 });
 
