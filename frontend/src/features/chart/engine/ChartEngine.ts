@@ -678,6 +678,7 @@ export class ChartEngine {
       this.raf.cancel(this.flashRaf);
       this.flashRaf = null;
     }
+    this.cancelMarkerHoverRaf(); // MH9 C8: teardown left the hover resolve booked
     this.scheduler.dispose();
     this.canvas.removeEventListener('mousemove', this.onMouseMove);
     this.canvas.removeEventListener('wheel', this.onWheel);
@@ -840,6 +841,10 @@ export class ChartEngine {
    * is a hover-only affordance suppressed for the duration of the drag.
    */
   private handlePointerDown(e: PointerEvent): void {
+    // Above EVERY early return, the button guard included: a right-click starts no pan
+    // and so reached neither clear site below, leaving the card up under a context menu
+    // (MH9 C6). The other three returns cannot have a card up, so this is a no-op there.
+    this.clearMarkerInfo();
     if (e.button !== 0) return; // primary button / single finger only
     if (this.dragging) return; // a drag already owns the pointer — a 2nd finger must not steal its anchors
     const n = this.bars.length;
@@ -856,7 +861,6 @@ export class ChartEngine {
         this.clientOwnsPointer = true;
         this.clientPointerId = e.pointerId;
         this.hoverI = -1; // drop the crosshair while the client drags
-        this.clearMarkerInfo();
         if (typeof this.canvas.setPointerCapture === 'function') this.canvas.setPointerCapture(e.pointerId);
         this.invalidate();
         return; // claimed → NO pan
@@ -870,7 +874,6 @@ export class ChartEngine {
     this.dragSlotPx = plotW / slots;
     this.dragEmittedOlder = false;
     this.hoverI = -1; // drop the crosshair while dragging
-    this.clearMarkerInfo();
     if (typeof this.canvas.setPointerCapture === 'function') this.canvas.setPointerCapture(e.pointerId);
     this.canvas.style.cursor = 'grabbing';
   }
