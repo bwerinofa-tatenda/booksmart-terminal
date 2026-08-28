@@ -49,6 +49,18 @@ describe('columnBudget', () => {
     expect(columnBudget(0, 2)).toBeNull();
   });
 
+  it('a width that did not parse asks for nothing at all', () => {
+    // The plot width is the wrap less `--chart-chrome`, read through
+    // `parseFloat`, which answers NaN for a property that is missing or
+    // malformed. Unrefused it reaches the query string as `max_columns=NaN`.
+    expect(columnBudget(Number.NaN, 2)).toBeNull();
+  });
+
+  it('a ratio that is not a ratio asks for nothing at all', () => {
+    // Same property as the zero width above: the pixel count is not real yet.
+    expect(columnBudget(1280, 0)).toBeNull();
+  });
+
   it('a plot at the default budget asks for the default', () => {
     // Control. Passes against the staged red, so a failure here is the harness.
     expect(columnBudget(DEFAULT_BUDGET, 1)).toBe(DEFAULT_BUDGET);
