@@ -533,15 +533,20 @@ describe('useChartHeatmap, the fetch loop', () => {
     runFrame();
     await advance(FETCH_DEBOUNCE_MS);
 
-    heatMailboxes.accept(PRODUCT, bkh2(NEWEST_TS - PERIOD_MS));
+    // The older stamp is deliberately off the tier grid: at a multiple of the
+    // period it is one of the history columns too, and its presence would say
+    // nothing about which side the join kept.
+    const stale = NEWEST_TS - PERIOD_MS / 2;
+    heatMailboxes.accept(PRODUCT, bkh2(stale));
     heatMailboxes.accept(PRODUCT, bkh2(NEWEST_TS + PERIOD_MS));
     client.settle();
     await advance(0);
 
     const ingested = spies.ingest.mock.calls.at(-1)?.[0].map((c) => c.ts) ?? [];
+    expect(ingested).toHaveLength(HISTORY_TS.length + 1);
     expect(ingested.slice(0, HISTORY_TS.length)).toEqual(HISTORY_TS);
     expect(ingested.at(-1)).toBe(NEWEST_TS + PERIOD_MS);
-    expect(ingested).not.toContain(NEWEST_TS - PERIOD_MS);
+    expect(ingested).not.toContain(stale);
   });
 
   it('ignores a reply after unmount', async () => {

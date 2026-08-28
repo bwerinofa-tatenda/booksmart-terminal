@@ -56,6 +56,11 @@ vi.mock('./useChartHistory', () => ({ useChartHistory: () => undefined }));
 vi.mock('./useChartLocate', () => ({ useChartLocate: () => undefined }));
 vi.mock('./useDrawings', () => ({ useDrawings: () => undefined }));
 vi.mock('./useOverlayData', () => ({ useOverlayData: () => undefined }));
+// The page reads the data source directly to bind the heatmap's client, and the
+// real accessor throws outside a provider this file has no reason to mount.
+vi.mock('../../app/dataSourceContext', () => ({
+  useDataSource: () => ({ request: () => new Promise(() => undefined) }),
+}));
 // Mutable so the market arms can drive all THREE states. `vi.hoisted` because
 // `vi.mock` is hoisted above every other statement in the file, so a plain `let` read
 // inside the factory is in its temporal dead zone.

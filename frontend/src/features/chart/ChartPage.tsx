@@ -6,8 +6,9 @@
  * `#jumplive`) — no React state touches the hot render path.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
+import { useDataSource } from '../../app/dataSourceContext';
 import { useProduct, useProductFacts } from '../../products/productContext';
 import { liveHeatRequested } from '../../services/ws/topics';
 import { useMarketState } from '../../shell/useMarketState';
@@ -58,6 +59,16 @@ export function ChartPage() {
   // Registered LAST so hand-drawn marks paint above the live overlays.
   useDrawings(controller, active);
   useMarkerInfo(controller, markerCardRef, decimals);
+  const ds = useDataSource();
+  // Binds the product the heatmap's own fetch does not carry, and is memoised
+  // because the hook keys its effect on the client's identity.
+  const heatClient = useMemo(
+    () => ({
+      request: <T,>(action: string, params?: Record<string, unknown>) =>
+        ds.request<T>(active, action, params),
+    }),
+    [ds, active],
+  );
   // Its own canvas under `#cv`, so nothing here reaches the controller. `?heat=1`
   // is the gate until the chart setting lands, and it is the same flag that
   // subscribes the live column.
@@ -65,8 +76,12 @@ export function ChartPage() {
     controller,
     wrapRef,
     chartCanvasRef: canvasRef,
+    product: active,
+    // The contract, not the root symbol: the store filters on exact equality.
+    instrument: facts?.contract ?? null,
     tfSec: TF_SECONDS[chart.timeframe],
     tickSize: facts?.tick_size ?? null,
+    client: heatClient,
     enabled: liveHeatRequested(searchParams.toString()),
   });
 

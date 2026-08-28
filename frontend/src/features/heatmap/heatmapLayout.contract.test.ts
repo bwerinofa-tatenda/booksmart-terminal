@@ -131,8 +131,11 @@ describe('heatmap layout: one canvas, and the heatmap made it', () => {
         controller: { getPlotFrame: () => null } as unknown as ChartController,
         wrapRef,
         chartCanvasRef: canvasRef,
+        product: 'gc',
+        instrument: 'GCZ6',
         tfSec: 300,
         tickSize: 0.1,
+        client: { request: () => new Promise(() => undefined) },
         enabled: true,
       });
       return createElement(

@@ -18,10 +18,14 @@ import type { RefObject } from 'react';
 
 import type { ProductId } from '../../../products/registry';
 import type { ChartController } from '../../chart/ChartController';
-import { MIN_COLUMNS } from '../columnBudget';
+import { columnBudget, MIN_COLUMNS } from '../columnBudget';
 import { HeatmapEngine } from '../engine/HeatmapEngine';
 import { fetchHeatmapHistory } from '../fetchHeatmapHistory';
 import type { HeatmapClient } from '../fetchHeatmapHistory';
+import { heatMailboxes } from '../heatMailboxes';
+import { joinColumns } from '../joinColumns';
+import { needsRefetch } from './fetchPolicy';
+import type { Coverage } from './fetchPolicy';
 import { heatRegions, unionWindow } from './heatRegions';
 import type { HeatRegion } from './heatRegions';
 
@@ -78,6 +82,10 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     if (tickSize === null || instrument === null || client === null) {
       return;
     }
+    // Bound here rather than used through the closure: the fetch helpers are
+    // hoisted declarations, so they do not see the guard's narrowing.
+    const source = client;
+    const symbol = instrument;
 
     const engine = new HeatmapEngine();
     const style = engine.canvas.style;
@@ -93,31 +101,100 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     let regionKey = '';
     let regions: HeatRegion[] = [];
 
-    // Staged naive: no debounce, no coverage, no live drain, no backoff. Step
-    // 1.6 turns each of those on, and every arm fails on a value until it does.
+    let cov: Coverage | null = null;
+    let inFlight = false;
+    let pending: FetchJob | null = null;
+    let debounce: ReturnType<typeof setTimeout> | null = null;
+    let cooldownUntil = 0;
+    let lastFrameAt: number | null = null;
+    let warnedTickSize = false;
+
     async function fetchOnce(job: FetchJob): Promise<void> {
+      inFlight = true;
       try {
-        const reply = await fetchHeatmapHistory(client, {
-          instrument,
+        const reply = await fetchHeatmapHistory(source, {
+          instrument: symbol,
           fromMs: job.req.fromMs,
           toMs: job.req.toMs,
-          maxColumns: MIN_COLUMNS,
+          maxColumns: columnBudget(job.plotW, window.devicePixelRatio) ?? MIN_COLUMNS,
         });
-        engine.ingest(reply.columns);
-      } catch {
-        return;
+        if (cancelled) {
+          return;
+        }
+        // A page landing behind what the ring already holds reaches
+        // `ring.write`'s backwards branch, which wipes every slot.
+        engine.clear();
+        engine.setColumnPeriod(reply.tier_seconds * 1000);
+        const newestTs = reply.columns.at(-1)?.ts ?? job.req.fromMs;
+        engine.ingest(joinColumns(reply.columns, heatMailboxes.drain(product), newestTs));
+        cov = {
+          fromMs: job.req.fromMs,
+          toMs: newestTs,
+          periodMs: reply.tier_seconds * 1000,
+          spanMs: job.req.toMs - job.req.fromMs,
+        };
+        if (reply.tick_size !== tickSize && !warnedTickSize) {
+          warnedTickSize = true;
+          console.warn('[heat] history tick size differs from the product facts', {
+            instrument,
+            reply: reply.tick_size,
+            facts: tickSize,
+          });
+        }
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        // The cooldown is what bounds the log too: one failure per window.
+        cooldownUntil = Date.now() + FETCH_ERROR_BACKOFF_MS;
+        console.warn('[heat] history fetch failed', { instrument, error });
+      } finally {
+        inFlight = false;
+        if (!cancelled && pending !== null && pending.req !== job.req) {
+          scheduleFetch(pending.req, pending.plotW);
+        }
       }
     }
 
-    function scheduleFetch(req: { fromMs: number; toMs: number } | null, plotW: number): void {
-      if (req === null) {
+    function onDebounce(): void {
+      debounce = null;
+      // A reply in flight owns the next request: its `finally` picks `pending`
+      // up, so firing here would put two windows on the wire at once.
+      if (pending === null || inFlight || cancelled) {
         return;
       }
-      void fetchOnce({ req, plotW });
+      void fetchOnce(pending);
+    }
+
+    function scheduleFetch(req: { fromMs: number; toMs: number } | null, plotW: number): void {
+      if (req === null || !needsRefetch(cov, req) || Date.now() < cooldownUntil) {
+        return;
+      }
+      pending = { req, plotW };
+      if (debounce !== null) {
+        clearTimeout(debounce);
+      }
+      debounce = setTimeout(onDebounce, FETCH_DEBOUNCE_MS);
     }
 
     const tick = (): void => {
       try {
+        const now = Date.now();
+        // rAF stops in a hidden tab, the mailbox drops what it cannot hold, and
+        // the ring comes back with a hole no coverage arithmetic would notice.
+        if (lastFrameAt !== null && now - lastFrameAt > 2 * engine.columnPeriodMs) {
+          cov = null;
+        }
+        lastFrameAt = now;
+
+        const live = heatMailboxes.drain(product);
+        if (live.length > 0) {
+          engine.ingest(live);
+          if (cov !== null) {
+            cov.toMs = Math.max(cov.toMs, live[live.length - 1].ts);
+          }
+        }
+
         const plot = controller.getPlotFrame();
         if (plot === null) {
           return;
@@ -148,6 +225,9 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
+      if (debounce !== null) {
+        clearTimeout(debounce);
+      }
       engine.canvas.remove();
       engine.dispose();
     };
