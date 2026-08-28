@@ -7730,16 +7730,17 @@ previously said both were unpushed and that is no longer true.
 
 ## P7 council accepted minors, 2026-08-27
 
-STATUS: 🔄 **IN PROGRESS. F4 closed and pushed, F5 green and gating, F2 designed
-and not started.** These are the three items listed as accepted at
+STATUS: 🔄 **IN PROGRESS. F4 closed and pushed, F5 CLOSED with 7 of 7 mutants
+killed, F2 green on its own suites and gating on the full one.** These are the
+three items listed as accepted at
 `docs/signal-redesign-p7-council-consolidated.md:142-154` under "C6: accepted
 minors from leg A". F3 is recorded, not fixed, and stays that way. All three are
 CODING calls, so under the autonomous-fix ruling of 2026-08-15 they are mine;
 nothing here is text a human reads as the product.
 
-LAST UPDATED: 2026-08-27, UTC clock read at `23:27:46` from `[DateTime]::UtcNow`.
-⚠️ The host is UTC+2 and its local date had already rolled to the 28th, so the
-system date is one day ahead of every stamp in this repo.
+LAST UPDATED: 2026-08-28, about `03:40Z`. ⚠️ The host is UTC+2, so its local
+clock and the system date run ahead of UTC. The rows above stamped 2026-08-27
+were written before the UTC roll and are correct as written; do not "fix" them.
 
 DONE, each line with its sha:
 
@@ -7749,6 +7750,10 @@ DONE, each line with its sha:
 | `04a849f3` | F4 red: the replay study's `_session_of` pinned to the same producer |
 | `3d96a50f` | F4 green: `SYD` admitted in both regexes and the `signal_code` docstring |
 | `7eed6b71` | F5 red: the prune pinned against the freshness window, plus D457 |
+| `77189b27` | this progress block, first write |
+| `f6b77ef3` | F5 green: `LedgerConfig` refuses an epsilon outrunning the window |
+| `d7792f68` | F5 mutation: the zero-epsilon arm M4 asked for, plus D457's table |
+| `ea674af3` | F2 red: an emission taken as the cooldown anchor, plus D458 |
 
 **F4 is CLOSED and pushed** at `a9157069..3d96a50f`. Two regexes were hand copies
 of `SIGNAL_CODE_RE` with `SYD` missing, so a signal built in the 21:00-00:00Z
@@ -7765,12 +7770,46 @@ Mutation: 4 applied, 4 killed, each restored, and the tree verified clean.
 | M3 | drop `SYD\|` from `replay_signal_construction.py:59` | KILLED, 1 failed / 17 passed |
 | M4 | `"UNKNOWN"` to `"OFF"` in `_session_of` | KILLED, 1 failed |
 
-**F5's guard is in the tree and green on `tests/episodes` (364 passed).** It
-refuses a `LedgerConfig` whose smallest possible contribution decays under
-`epsilon` before `freshness_window_s` closes, which no per-field bound could
-catch because the defect is a relation between four fields. Shipped margin
-measured at **4.64x**, not the council's 3.5x; this cites my own number. Full
-reasoning, the four rejected alternatives and the boundary arithmetic: **D457**.
+**F5 is CLOSED.** It refuses a `LedgerConfig` whose smallest possible
+contribution decays under `epsilon` before `freshness_window_s` closes, which no
+per-field bound could catch because the defect is a relation between four
+fields. Shipped margin measured at **4.64x**, not the council's 3.5x; this cites
+my own number. Full reasoning, the four rejected alternatives, and the boundary
+arithmetic: **D457**. Full suite **7079 passed, 27 skipped** at `f6b77ef3`.
+
+Mutation: 7 applied, 7 killed, and **the pass earned an arm rather than
+confirming the test**.
+
+| mutant | change | result |
+|---|---|---|
+| M1 | invert `survival_s < freshness_window_s` | KILLED, 19 failed / 21 passed |
+| M2 | drop `* invalidated_fraction` | KILLED, 1 failed / 39 passed |
+| M3 | `min` to `max` over `_WEIGHT_FIELDS` | KILLED, 1 failed / 39 passed |
+| M4 | `if self.epsilon > 0:` to `if True:` | **SURVIVED**, then killed by a new arm |
+| M5 | `log2(smallest / epsilon)` to the bare ratio | KILLED, 1 failed / 39 passed |
+| M6 | drop the `decay_half_life_s` factor | KILLED, 19 failed / 21 passed |
+| M7 | compare against `decay_half_life_s` | KILLED, 1 failed / 39 passed |
+
+M4 survived as predicted: `ledger.py:117` makes `epsilon == 0` legal, no arm
+anywhere constructed one, and the unguarded arithmetic divides by it, so the
+guard clause carrying DECIDED item 1 was pinned by nothing. `d7792f68` adds
+`assert LedgerConfig(epsilon=0.0).epsilon == 0.0` and M4 then dies on
+`ZeroDivisionError`.
+
+⚠️ **The harness was itself defective on its first pass, and the only reason
+that was visible is that it counts its anchors.** M2 and M4 were the two anchors
+carrying a `\n`; the file is CRLF, so both matched **zero times** and neither
+mutant was ever applied. It reported `anchor_hits=0` rather than a pass. That is
+CASE 4 of `tasks/lessons.md`'s surviving-mutant entry firing again on a fresh
+harness, and it is the argument for printing the anchor count on kills as well
+as on survivors: a silent zero would have closed F5 with two of seven checks
+never run and a genuine survivor among them.
+
+**F2's fix is in the tree and green on `tests/signals`, `tests/episodes` and
+`tests/test_signals_product_scope.py` (860 passed).** `get_latest_signal` now
+excludes EP-prefixed rows, so the directional cooldown anchors on a real AI
+signal. Mechanism, the four rejected alternatives and the clock measurement:
+**D458**.
 
 DECIDED:
 
@@ -7796,31 +7835,57 @@ DECIDED:
    `repository.py`, which is precisely the drift F4 was. `EPISODE_CODE_PREFIX`
    lands in `signals/signal_code.py`, which already owns code construction, and
    the import is acyclic (`signal_code` reaches only `killzones.scheduler`).
+   It replaces the literal at BOTH sites, `session_prefix` as well as `build`.
+5. **F2's blast radius is BIDIRECTIONAL and the council's framing covers half
+   of it.** Established by reading `_should_suppress_directional_signal` rather
+   than inheriting the report. The payload is confidence LOW, rank 0, so on the
+   same side it over-suppresses a later LOW while MEDIUM and HIGH escalate past
+   it; on the opposite side the predicate short-circuits, nothing is suppressed
+   at all, and the genuine anchor is gone, so a same-side LOW repeat that the
+   window should have caught reaches the trader. The query-level fix cures both
+   halves at once; a caller-side skip would have cured only the first.
+6. **F2's fixture inserts the AI row DIRECTLY rather than calling `save_signal`
+   twice.** `save_signal` stamps `datetime.now(timezone.utc)`, which ties on
+   this host (six consecutive calls, five ties at 0.0s, the clock being ~15.6 ms
+   coarse), and `get_latest_signal`'s `ORDER BY` carries no tiebreaker. So
+   insertion order is not retrieval order and the two-save version would have
+   been flaky. The test asserts the EP row IS the newest before reading the
+   anchor, so an ordering accident fails a precondition loudly instead of
+   passing the arm quietly.
 
 NEXT, in order:
 
-1. **A full-suite gate is RUNNING in the background right now** on the F5 green
-   tree, launched at about 23:30Z: `PYTHONPATH=src python -m pytest tests -q`
-   followed by `ruff check --no-cache src scripts tests`. Output file is
-   `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\5f5b513f-e800-403a-8e53-5cbff06ceb33\tasks\bxclhlr7v.output`,
-   and the last full run took 513s. **Do not edit `src` or `tests` until it
+1. **A full-suite gate is RUNNING in the background right now** on the F2 green
+   tree, launched at about 03:40Z on the 28th UTC:
+   `PYTHONPATH=src python -m pytest tests -q` followed by
+   `ruff check --no-cache src scripts tests`. Output file is
+   `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\5f5b513f-e800-403a-8e53-5cbff06ceb33\tasks\babdc079k.output`,
+   and the last full run took 511s at **7079 passed, 27 skipped**, so expect
+   **7081** now that F2 adds two arms. **Do not edit `src` or `tests` until it
    returns**; a mid-run edit gives a false result. If the file is empty and no
    notification arrived, re-run it rather than trusting the silence.
-2. Commit F5 green path-scoped over `src/booksmart/episodes/ledger.py`, then
-   mutate it: the `<` comparison, the `min`, the `invalidated_fraction` factor,
-   the `epsilon > 0` guard, and `log2` versus a linear ratio.
-3. F2, red first, in `tests/signals/test_episode_emission.py` beside
-   `test_the_payload_is_not_rehydrated_as_an_active_signal`, which is the same
-   defence on the other rehydrate and is the precedent to copy including its
-   control test. Allocate the `Dnnn` immediately before the edit; D457 is taken.
-4. Push. `origin/main` is `3d96a50f` as of the F4 push.
+2. Commit F2 green path-scoped over `src/booksmart/signals/repository.py`,
+   `src/booksmart/signals/signal_code.py` and
+   `src/booksmart/signals/episode_emission.py`, then mutate the fix: the `or_`
+   arm, the `is_(None)` arm, `startswith` versus equality, and the constant
+   itself set to `""`, which is the realistic drift and should make the filter
+   swallow every row.
+3. Push. `origin/main` is `3d96a50f` as of the F4 push, so `7eed6b71`,
+   `77189b27`, `f6b77ef3`, `d7792f68` and `ea674af3` are all unpushed. Pin
+   `git rev-parse HEAD` first and build the range from pinned shas: a peer
+   session shares this tree and `origin/main` moves during a hold.
+4. Write up the Signal Lab visibility item below as finished-but-unapplied.
 
 OPEN:
 
-- **EP emissions are absent from the Signal Lab selector entirely**, because
-  `_SESSION_PREFIX_RE` anchors on `^\d{6}` and an EP code starts with letters.
-  This is NOT F4, which the council scoped to AI signals, and no decision covers
-  EP visibility. Whether two producers should share one session key and have
-  their counts merged under it is a product-surface question, so it is the
-  operator's rather than mine. Finished-but-unapplied write-up owed.
+- **EP emissions are absent from the Signal Lab entirely, and it is TWO
+  functions rather than one.** `list_signal_sessions`'s `_SESSION_PREFIX_RE`
+  anchors on `^\d{6}` and an EP code starts with letters, so the selector never
+  offers the session; and `list_signals` matches `signal_code LIKE '{session}%'`,
+  which `EP270826NY1` also fails, so relaxing only the regex would show a count
+  the detail view then contradicts. Whichever reading is right, the fix touches
+  both together. This is NOT F4, which the council scoped to AI signals, and no
+  decision covers EP visibility. Whether two producers should share one session
+  key and have their counts merged under it is a product-surface question, so it
+  is the operator's rather than mine. Recorded in D458's reversibility column.
 - P8 stays blocked on the GC arm, unchanged from the block above.
