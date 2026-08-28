@@ -1,7 +1,7 @@
 # Specialist panel: four pending fixes, opened 2026-08-28
 
-**STATUS:** P1, P2 and P5 IMPLEMENTED, GREEN, PINNED, NOT YET DEPLOYED. P4, P3
-open. Opened
+**STATUS:** P1, P2 and P5 IMPLEMENTED, GREEN, PINNED, NOT YET DEPLOYED. P4
+GREEN, mutation pass still to run. P3 open. Opened
 from the operator's review of the live INTEL - SPECIALISTS page at 06:08Z on
 2026-08-28 (GC, ASIA).
 **LAST UPDATED:** 2026-08-28
@@ -188,10 +188,37 @@ of it.
   LF-normalised, which is what "did the pass lose the fix" actually asks. Full
   write-up in `tasks/lessons.md`.
 
-**NEXT:** P4, the `LLM n / code n` chip in `FusionStrip.tsx:51-62`. Plan
-approved 2026-08-28 at
-`.claude/plans/delightful-hugging-knuth.md`. Order is **P1, P2, P4, P3** - see
-the reprioritization below.
+- `ef6aafc3` - **P4 red.** Six arms in `FusionStrip.test.tsx`, the chip's first
+  tests at all: the file set `brief: null`, so `DirectiveBadge` never rendered.
+  **2 failed, 8 passed** - both MECH arms, label and tooltip, on
+  `Received: "LLM 3 / code 3"`. The four LLM arms passed from the start, which
+  is what proves they are not tautological: they pin the cases the plan's own
+  rule would have broken.
+- **P4 green (this commit).** `producerOf(cycle)` on the corrected three-conjunct
+  derivation, the `title` and the label read off it, module docstring updated.
+  **10 passed** in the file, `npx tsc -b` clean, `src/features/intel` **199
+  passed across 21 files**.
+
+  ⚠️ **The approved plan's rule for this was wrong and was corrected before it
+  was written**, not after. See the P4 section for the derivation and the three
+  lines it rests on. Recording the correction here because a plan the operator
+  approved is not thereby verified: they ratified reasoning I claimed to have
+  done, so the check was still mine to run (D298).
+
+  ⚠️ **The full frontend suite was RED on the run before this one and none of it
+  was mine.** `features/heatmap/engine/engineTier.test.ts` returned 5 failed;
+  `git status` showed three of the peer session's engine files modified and
+  uncommitted, and the same file re-run minutes later is **8 passed**. That is
+  the documented shared-tree shape, not a regression. My scope is green by the
+  narrower gates above.
+
+**NEXT:** the P4 mutation pass, then P3. The P4 harness is
+`scratchpad/mutate_p4.py`, 8 mutants over `producerOf` and the chip, run against
+the green commit; it restores with `git checkout --`, so it cannot run before
+the fix is committed. Then ask the operator whether P3 is still wanted, per
+ORDER below. Plan approved 2026-08-28 at
+`.claude/plans/delightful-hugging-knuth.md`, with one rule of it corrected - see
+the P4 section. Order is **P1, P2, P4, P3** - see the reprioritization below.
 
 ✅ **The frontend gate runs whole again.** The `ChartEngine.test.ts:2786` TS2352
 error recorded here is gone: the parallel session committed that file. `npx tsc -b`
@@ -463,3 +490,32 @@ the mech directive's own count, so the chip implies an LLM leg ran when the
 did. The mismatch class can never fire either.
 
 A relabel. No data defect behind it.
+
+⚠️ **The approved plan's rule for the relabel is WRONG, and the code says so in
+prose.** The plan says "label the chip `MECH n / code n` when `briefMode` is
+mech-ish, `LLM n / code n` otherwise". `orchestrator.py:2720-2722`, immediately
+above `brief_producer`, forbids exactly that inference: *"Provenance is read off
+the ARTEFACT, never off the mode. [...] A REPAIR demotes it, because repaired
+text is LLM prose re-parsed. D23, mech log."* Two cases break the plan's rule:
+
+| case | why the mode is not enough |
+|---|---|
+| a **repair** ran | `_reprompt` calls `generate_brief_result` with no override (`:2626-2634`) and re-parses the model's prose (`:2643`), so the count is the LLM's however the cycle was configured |
+| the mech build **failed** | `mech_override_kwargs` is `{}` when `mech_directive is None` (`:2607-2612`), so the brain authored the brief even under mech mode |
+
+**The corrected derivation, and it is exact rather than approximate**, because
+when the override IS passed `provider` is unconditionally `"mech"` (`:2183`), so
+no residual fallback case exists:
+
+```
+mechAuthored =
+  cycle.mech !== null                                       // a directive was BUILT
+  && (briefMode === 'mech' || briefMode === 'mech_shadow')  // ...and passed as an override
+  && brief.directiveRepaired !== true                       // ...and not re-prompted
+```
+
+Each conjunct traces to a line. `_persist_mech_directive_row` returns early on
+`mech is None` (`:2369`), so a mech row exists only when a directive was built;
+`shadow` mode writes that row and withholds the override (`:2607-2612`), which
+is why `shadow` must read LLM while `mech_shadow` reads MECH. All three are on
+the wire already, so the plan's "no backend change needed" holds.

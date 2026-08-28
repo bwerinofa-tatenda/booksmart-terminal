@@ -3,8 +3,8 @@
  * time-travel) cycle: `dominant_side` badge · `dimensions_aligned` as 4 pips · a
  * two-sided long/short alignment bar · the flow `agreement` label · a co-located
  * badge when `shared_level_weight > 1` · a directive badge from the cycle's
- * staging brief (✓ ok / ⟳ repaired, and `LLM n / code n` from the brain vs code
- * dimension counts — red when they disagree).
+ * staging brief (✓ ok / ⟳ repaired, and `MECH n / code n` or `LLM n / code n`
+ * naming whichever producer authored the count — red when they disagree).
  */
 
 import { Badge } from '../../../components/Badge';
@@ -45,12 +45,22 @@ function AlignmentBar({ long, short }: { long: number | null; short: number | nu
   );
 }
 
+// Who authored the count, reconstructed exactly as the backend's `brief_producer`
+// does it: off the artefact, never off the mode. A mech row means a directive was
+// BUILT, the mech modes pass it as an override, and a repair re-prompts the model.
+function producerOf(cycle: SpecialistCycle): 'MECH' | 'LLM' {
+  const mode = cycle.mech?.briefMode ?? null;
+  const authored = mode === 'mech' || mode === 'mech_shadow';
+  return authored && cycle.brief?.directiveRepaired !== true ? 'MECH' : 'LLM';
+}
+
 function DirectiveBadge({ cycle }: { cycle: SpecialistCycle }) {
   const brief = cycle.brief;
   if (brief === null) return <span className="spc-directive low num">DIRECTIVE —</span>;
-  const llm = brief.dimensionsAligned;
+  const produced = brief.dimensionsAligned;
   const code = brief.codeDimensionsAligned;
-  const mismatch = llm !== null && code !== null && llm !== code;
+  const mismatch = produced !== null && code !== null && produced !== code;
+  const producer = producerOf(cycle);
   const mark = brief.directiveRepaired === true ? '⟳' : brief.directiveOk === true ? '✓' : '✗';
   const variant = brief.directiveRepaired === true ? 'neut' : brief.directiveOk === true ? 'bull' : 'bear';
   return (
@@ -58,8 +68,11 @@ function DirectiveBadge({ cycle }: { cycle: SpecialistCycle }) {
       <Badge variant={variant} className={brief.directiveRepaired === true ? 'warn' : undefined}>
         {mark} DIRECTIVE
       </Badge>
-      <span className={`spc-dircount num${mismatch ? ' spc-mismatch' : ''}`} title="LLM vs code dimension count">
-        LLM {llm ?? '—'} / code {code ?? '—'}
+      <span
+        className={`spc-dircount num${mismatch ? ' spc-mismatch' : ''}`}
+        title={`${producer} vs code dimension count`}
+      >
+        {producer} {produced ?? '—'} / code {code ?? '—'}
       </span>
     </span>
   );
