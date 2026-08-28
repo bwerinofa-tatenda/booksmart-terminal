@@ -307,6 +307,74 @@ try {
       );
       await page.screenshot({ path: path.join(outDir, 'p3-heatmap-windowed.png') });
     }
+
+    /* -- phase 3: the window running PAST the newest column ---------------- */
+
+    // Phase 2 puts the empty space before the data, which pins the shader's
+    // left bound and leaves the right one unreached: its window ends exactly at
+    // the newest column, so `k` never reaches `uCount`. The mount hits the other
+    // side constantly, because a chart's right edge is wherever the user left it
+    // and the newest column is always a moment behind live. Unbounded there, the
+    // shader reads slots past the newest, which in a wrapped ring are the OLDEST
+    // ones: two-minute-old book painted into the future gutter as if it were now.
+    const ahead = await page.evaluate((count) => {
+      const probe = window.__heatProbe;
+      if (probe === undefined) return null;
+      const held = probe.view();
+      const PERIOD = 50;
+      probe.setWindow({
+        fromMs: held.firstAbsIdx * PERIOD,
+        toMs: (held.firstAbsIdx + count * 2) * PERIOD,
+      });
+      return probe.view();
+    }, windowed.held.count);
+    check(
+      'the window opens on the data and runs a full span past it',
+      ahead !== null && ahead.firstOffset === 0 && ahead.windowColumns === held.count * 2,
+      ahead === null ? 'no view' : `firstOffset ${ahead.firstOffset}, windowColumns ${ahead.windowColumns}`,
+    );
+
+    await page.waitForTimeout(300);
+    const tail = await page.evaluate(() => {
+      const probe = window.__heatProbe;
+      const bottom = probe?.sample(0);
+      return bottom == null ? null : (probe?.sample(Math.floor(bottom.height / 2)) ?? null);
+    });
+    check('the past-the-end sample came back', tail !== null);
+
+    if (tail !== null) {
+      const { width, pixels } = tail;
+      const nearTail = (i, rgb) =>
+        Math.abs(pixels[i * 4] - rgb[0]) <= TOL &&
+        Math.abs(pixels[i * 4 + 1] - rgb[1]) <= TOL &&
+        Math.abs(pixels[i * 4 + 2] - rgb[2]) <= TOL;
+      const half = Math.floor(width / 2);
+      const future = [];
+      const past = [];
+      for (let i = 0; i < width; i += 1) {
+        if (i > half + 2) future.push(i);
+        else if (i < half - 2) past.push(i);
+      }
+      const lit = future.filter((i) => !nearTail(i, UNSEEDED));
+      check(
+        `nothing is drawn past the newest column (${future.length}px)`,
+        future.length > 0 && lit.length === 0,
+        lit
+          .slice(0, 8)
+          .map((i) => `${i}:${pixels[i * 4]},${pixels[i * 4 + 1]},${pixels[i * 4 + 2]}`)
+          .join(' '),
+      );
+      // The control again: the data has to still be there, on the other side.
+      const colours = new Set();
+      for (const i of past) {
+        colours.add(`${pixels[i * 4]},${pixels[i * 4 + 1]},${pixels[i * 4 + 2]}`);
+      }
+      check(
+        'the held columns still draw, in the half the window gave them',
+        colours.size >= 8,
+        `${colours.size} distinct colours across ${past.length}px`,
+      );
+    }
   }
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
