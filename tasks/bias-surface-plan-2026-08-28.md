@@ -44,7 +44,7 @@ LAST UPDATED: 2026-08-28T20:18Z, fourteenth write: M4 RATIFIED as option 1
 DONE:         §8.1 stage 5, the fixes. Stage 3's close is committed at
               99e1ac1d, which is where docs/bias-surface-l2-review.md became
               tracked.
-              §8.2 item 8, M4, SCOPED ONLY at THIS COMMIT, not implemented.
+              §8.2 item 8, M4, SCOPED ONLY at f17c6428, not implemented.
               The operator ratified option 1 and per D298 the call stays
               mine. The scoping measured the blast radius rather than
               estimating it, and it is SMALLER than the finding implied:
@@ -56,7 +56,7 @@ DONE:         §8.1 stage 5, the fixes. Stage 3's close is committed at
               fifth row in a group of four chart-pin toggles and the only one
               that changes a different panel. That is what rules out option
               2 as well as motivating option 1.
-              §8.2 item 5, F-M2: red at 2a11ad65, green at THIS COMMIT. The
+              §8.2 item 5, F-M2: red at 2a11ad65, green at 66831801. The
               delivery log now names the leg. fan_out takes (name, leg) pairs
               and raises DeliveryLegError naming the FIRST leg that failed,
               chained from that leg's own exception, and the service reads
