@@ -2723,6 +2723,31 @@ describe('ChartEngine — the marker info hover sink', () => {
     expect(h.last()).toBeNull();
   });
 
+  // MH9 C3, and earned by a surviving mutant. Dropping the draw-end cancel changes no
+  // STATE at all: the booked resolve fires against the same pointer and the same index,
+  // and `samePublished` then eats the duplicate, so the sink cannot see it. What it
+  // costs is a second hit-test on every frame a card is up, which is the one thing the
+  // draw-end comment claims. `engine.draw()` is synchronous, so the booking outliving
+  // the draw is the only seam that can read it.
+  it('cancels a booked hover resolve when the draw re-resolves the card itself', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.frame();
+    expect(h.last()?.mark).toBe(ltMark); // premise: a card is up, so the draw re-resolves
+
+    h.move(200, 150);
+    // A move books the hover resolve AND a redraw, so this reads 2 and the absolute
+    // number is not the assertion: the delta is. Measured rather than assumed, after an
+    // absolute `toBe(1)` failed here on the real code.
+    const booked = h.pending();
+    expect(booked).toBeGreaterThan(1); // premise: a resolve really is in flight
+
+    h.engine.draw();
+
+    // Exactly one fewer. The hover resolve is dropped and the redraw is left alone.
+    expect(h.pending()).toBe(booked - 1);
+  });
+
   // MH9 C8. `destroy()` nulls the sink, so an arm asserting that nothing is PUBLISHED
   // after teardown passes with the leak intact. The booking itself is the only
   // observable, which is why `hoverEngine`'s raf cancels for real.

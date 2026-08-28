@@ -78,6 +78,24 @@ describe('placeCard — the mark is a disc, not a point', () => {
     }
   });
 
+  it('avoids the disc on the repair path, not only at the preferred placement', () => {
+    // Earned by a surviving mutant: `const r = mark.r ?? 0` inside the overlap test cut
+    // to `0` killed nothing, because everywhere else `off` has already separated the
+    // card from the bubble by 12px, so the first candidate clears whichever radius the
+    // test uses. Only the clamp path can put them back together, and every arm that
+    // reaches it passed a mark with no radius at all.
+    //
+    // Here the point test accepts (0, 84), whose right edge at x 160 is 2px from a
+    // centre at x 162 and overlaps it on y outright: the C5 defect coming back through
+    // the repair. The disc test rejects it and takes (0, 18), 30.07px out.
+    const cramped: Rect = { x: 0, y: 18, w: 300, h: 130 };
+    const mark = { x: 162, y: 112, r: 22 };
+    const p = placeCard(mark, CARD, cramped);
+
+    expect(p).toEqual({ x: 0, y: 18 });
+    expect(gap(p, CARD, mark)).toBeGreaterThan(mark.r);
+  });
+
   it('places a radius-less band anchor exactly where it always did', () => {
     // The control. A radius that defaulted to something non-zero would pass both arms
     // above and move every level and resting-block card off its anchor.
