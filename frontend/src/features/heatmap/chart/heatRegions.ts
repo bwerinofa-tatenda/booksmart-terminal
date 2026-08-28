@@ -19,23 +19,39 @@ export interface HeatRegion {
 }
 
 export function heatRegions(frame: PlotFrame, tfSec: number): HeatRegion[] {
+  if (!(tfSec > 0)) throw new Error(`heatRegions: timeframe must be positive, got ${tfSec}`);
   const { opens, slots, plotW } = frame;
-  void tfSec;
   if (opens.length === 0) return [];
-  return [
-    {
-      x0: 0,
-      x1: (opens.length / slots) * plotW,
-      fromMs: opens[0] * 1000,
-      toMs: opens[opens.length - 1] * 1000,
-    },
-  ];
+
+  const out: HeatRegion[] = [];
+  let a = 0;
+  for (let i = 1; i <= opens.length; i += 1) {
+    if (i < opens.length && opens[i] - opens[i - 1] === tfSec) continue;
+    const b = i - 1;
+    out.push({
+      x0: (a / slots) * plotW,
+      x1: ((b + 1) / slots) * plotW,
+      fromMs: opens[a] * 1000,
+      toMs: (opens[b] + tfSec) * 1000,
+    });
+    a = i;
+  }
+
+  // The right-edge pad is empty slots AFTER the newest bar, so it extends the last run
+  // alone. Away from live there is no pad and this does nothing.
+  const pad = slots - opens.length;
+  if (pad > 0) {
+    const last = out[out.length - 1];
+    last.x1 = plotW;
+    last.toMs += pad * tfSec * 1000;
+  }
+  return out;
 }
 
 /** The single window covering every run, which is what one history fetch has to ask for. */
 export function unionWindow(
   regions: readonly HeatRegion[],
 ): { fromMs: number; toMs: number } | null {
-  void regions;
-  return null;
+  if (regions.length === 0) return null;
+  return { fromMs: regions[0].fromMs, toMs: regions[regions.length - 1].toMs };
 }
