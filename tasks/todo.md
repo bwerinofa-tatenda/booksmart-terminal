@@ -33,21 +33,137 @@ three refuted. **The three blockers are FIXED**, each red first:
 | **C2** | `9aeb67de` | `6ff66d39` | Five of seven `gex` lines are ladder strikes and all seven carded as `GEX WALL`. The sub-kind now rides on the line the way `va` does |
 | **C3** | `c143e0bf` | `c309b621` | A card that was up described the previous frame. Re-resolved at the END of the draw, where the index is current, rather than at the four setters |
 
-**C4, C5 and C6 are the remainder.** **NO open design questions.**
+**C4, C5, C6 and C8 are the remainder.** **NO open design questions.**
 **LAST UPDATED:** 2026-08-28
-
-**NEXT:** finish C4 (an oversized card leaves the plot, against
-`work-inventory.md:2660,2662`), C5 (placement avoids the mark's CENTRE, not its
-drawn disc, so the card covers any bubble past about 60% of the visible
-maximum), then C6 (`ChartEngine.ts:790` returns on `e.button !== 0` ahead of
-both clear sites, so a right-click leaves the card up). Each red first. C7, C8
-and C9 are recorded and deliberately not fixed: the first two are pre-existing
-and harmless, and C9 needs a serializer fact neither leg could establish.
 
 ⚠️ **One wording call inside C2 is mine and is text a trader reads**, so it is
 offered rather than ruled: the five ladder strikes now read **`GEX STRIKE`**.
 One word from the operator moves it, and the change is one line in
-`markerCardContent.ts`.
+`markerCardContent.ts`. This is the ONLY item that comes back to the operator.
+
+---
+
+#### The close-out plan, written 2026-08-28 at max effort
+
+Six steps. Each one names the command that decides it, so a cold reader runs
+rather than re-derives. `7e6d2f0e` is the C4 plus C5 RED commit and is already
+in; `cardPlacement.ts` and `useMarkerInfo.ts` carry the green in the working
+tree, uncommitted.
+
+⚠️ **Three sessions share this tree.** `HeatmapEngine.ts`,
+`SignalBoard.bias.test.tsx` and `overlaySettings.ts` are modified and are NOT
+mine. Every commit below is `git commit --only -- <paths>`, options before the
+`--`, never `git add -A` and never `git stash`.
+
+**Step 1. The two `useMarkerInfo` arms C5 moved.** Measured, not predicted:
+
+    cd frontend && npx vitest run src/features/chart/useMarkerInfo.test.tsx
+    -> expected '420px' to be '428px'   (:151)
+    -> expected '50px'  to be '42px'    (:173)
+
+Root cause is the fixture, not the fix. `hit()` at `useMarkerInfo.test.tsx:44`
+carries `r: 8`, the hook now passes it through, so `off` is `12 + 8 = 20`. Arm
+1 flips left to `600 - 20 - 160 = 420` and its `top` moves too, to
+`200 - 20 - 64 = 116`, which the run has not reached because the `left`
+assertion fails first. Arm 2 flips below to `30 + 20 = 50`. **Both arms pin the
+FLIP and its direction, which is unchanged**, so the numbers are updated and
+the radius term named in the trailing comment each already carries. Keep the
+literals rather than recomputing from `CARD_OFFSET_PX`: an arm that derives its
+expectation from the constant the code reads follows a change to it silently.
+
+**Step 2. Close C4 and C5.** Left to do: update the `placeCard` JSDoc at
+`cardPlacement.ts:32-39`, which still describes the offset from the mark POINT,
+and the clamp-order comment at `:41-42`, which is still true of `placeCard` but
+is now half the story since the hook caps the host. Then:
+
+    cd frontend && npx tsc -b
+    cd frontend && npx vitest run src/features/chart
+
+Commit green: `cardPlacement.ts`, `useMarkerInfo.ts`, `useMarkerInfo.test.tsx`.
+
+Checked, so it is not carried as an unexamined risk: `base.css:12` is
+`*{box-sizing:border-box}`, so the cap is on the BORDER box and the 1px border
+does not overrun; `chart.css:376` is `overflow: hidden`, which is what makes the
+cap clip rather than merely shrink; and a resize that shrinks the plot under a
+live card is self-correcting, because C3 now re-resolves at the end of the draw
+the `ResizeObserver` triggers.
+
+**Step 3. C6 and C8 together**, both one line in the engine, red first as one
+commit and green as one.
+
+C6 red: `ptr()` at `ChartEngine.test.ts:71` hardcodes `button: 0`, so it gains a
+sixth defaulted parameter, which is additive and leaves its 25 call sites alone.
+The arm dispatches `pointerdown` with button 2 over a live card and asserts
+`h.last()` is null. The negative control already exists and is not rewritten:
+`'is suppressed by a pan drag'` (`:2695`) is the left-button half of the pair.
+
+C6 green: hoist `this.clearMarkerInfo()` to the top of `handlePointerDown`,
+above the `e.button !== 0` guard at `:843`, and delete the two calls at `:859`
+and `:873` that it makes redundant. Those two are orphans MY change creates, so
+they are mine to remove. The three early returns the hoist now runs ahead of are
+all correct: no bars means no card, and a second finger arrives after the first
+press already cleared.
+
+C8: `destroy()` does not cancel `markerHoverRaf`. It was recorded as hygiene and
+NOT fixed, and that was right when it cost a new branch. C3 extracted
+`cancelMarkerHoverRaf()`, so it is now one call, and the harness's `raf.cancel`
+really cancels, so an arm can see it. Bin 1 by the three-bin rule: in scope,
+nothing forbids it, and the only reason it was held no longer holds.
+
+**Step 4. The gates.**
+
+    cd frontend && npx tsc -b        # exit 0
+    cd frontend && npx vitest run    # full suite, report what it returns
+
+⚠️ **Never a bare `npm run build` on this tree**: `frontend/dist` is the live
+caddy bind mount and is served to the public TLS edge on the next request.
+Nothing under `src/` is touched, so `pytest` and `ruff` are unchanged and are
+not re-run; that is a statement, not a skip.
+
+**Step 5. The mutation pass**, `pin-the-defect`, over every guard added since
+the council reported. Eleven mutants, each applied, killed, reverted:
+
+| # | Mutant | Site | Expected killer |
+|---|---|---|---|
+| 1 | delete the rule | `chart.css:385` `.mkcard[hidden]` | the C1 stylesheet-text arm |
+| 2 | `if (this.markerShown)` to `if (false)` | draw end | both C3 arms |
+| 3 | drop `cancelMarkerHoverRaf()` | draw end | the two double-publish arms |
+| 4 | `samePublished` returns `false` | `ChartEngine.ts` | 'reads it once' |
+| 5 | `samePublished` returns `true` | `ChartEngine.ts` | any first-publish arm |
+| 6 | `'ladder'` to `'call'` | `markerCardContent.ts` | wall vs strike |
+| 7 | `off = CARD_OFFSET_PX`, radius dropped | `cardPlacement.ts` | disc-edge arm |
+| 8 | `const r = 0` inside `clears` | `cardPlacement.ts` | every-radius arm |
+| 9 | drop the `maxWidth`/`maxHeight` write | `useMarkerInfo.ts` | the C4 cap arm |
+| 10 | `'r' in hit` to `false` | `useMarkerInfo.ts` | the two step-1 arms |
+| 11 | clear back below the button guard | `ChartEngine.ts` | the C6 arm |
+
+Three standing hazards, all of which have cost this repo a pass before. **A new
+guard can unpin an older one**, so re-run the WHOLE marker set and not only the
+new arms. **A survivor is a NEGATIVE result**: prove the mutant RAN and the arm
+was on the line before calling it a missing guard. And **mutate AFTER each green
+commit**, never before, or `git checkout --` deletes the fix instead of the
+mutant; on this tree the line-ending trap is live, so normalise per mutant and
+at the compare, and read a `diff_chars` drift of one per line as the tell.
+
+**Step 6. Record it.** `D466` is the next free number, measured by grepping
+`docs/work-inventory.md` alone for the highest `**Dnnn**`, which is `D465`.
+Allocate immediately before the `Edit` and commit the append path-scoped in the
+same turn: the counter is shared with two other sessions. One row for the five
+calls taken on the operator's behalf, each carrying what was ruled OUT as well
+as what was chosen: the C3 draw-end seam over the four setters, C2's sub-kind on
+the line rather than a parse of `d`, C4's split of clamp from cap, C5's use of
+the DRAWN radius rather than `hitRadius()` (the slop is invisible, so padding
+for it would move the card for nothing), and C6 as a spec ADDITION, since
+`work-inventory.md:2667` lists leave, wheel, pan and Escape and not a press.
+Then this block, with the gate output and the mutation tally.
+
+**Not fixed, and this is the whole of what is left behind.** **C7**, absorption
+pins draw square and hit-test round past about `r > 7.24`: pre-existing, the
+overlay defaults off, and the fix changes a draw shape rather than this
+sprint's code, so it is an inventory line and not a task. **C9** stays PLAUSIBLE
+rather than confirmed and is one query from settled: whether the history
+serializer can emit a row with a non-empty `outcome` and an omitted `state`. A
+defence written without that fact would guard a case that may not exist.
 
 **Both held items are DONE and were already done when the review ran:**
 `--shadow-float` is at `tokens.css:27,37,47,56` on the four-selector house
