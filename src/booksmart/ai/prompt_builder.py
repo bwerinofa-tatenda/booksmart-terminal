@@ -1778,8 +1778,9 @@ Be specific about what data supports your conclusion.
         if options:
             om = meta.get("options", {})
             age_s = om.get("data_age_seconds", 0)
-            zero_gamma = options.get("zero_gamma")
-            zero_gamma_str = f"${zero_gamma:.2f}" if zero_gamma is not None else "n/a"
+            zero_gamma_str = self._format_zero_gamma(
+                options.get("zero_gamma"), options.get("zero_gamma_status")
+            )
             body = (
                 f"- Total GEX: {options.get('total_gex', 0):,.0f} "
                 f"(gross {options.get('gross_gex', 0):,.0f})\n"
@@ -2042,6 +2043,23 @@ Be specific about what data supports your conclusion.
         return "- reward_check: " + " ".join(verdicts)
 
     @staticmethod
+    def _format_zero_gamma(level: float | None, status: str | None) -> str:
+        """Render the zero-gamma level, saying WHICH blank when there is none.
+
+        Four causes collapse into one null. ``one_sided`` means the profile
+        measured the grid and found no sign change, a fact about the book;
+        every other blank is an unknown and keeps ``n/a``, so an absent
+        computation never reads as a one-sided book.
+
+        Args:
+            level: The flip level, or None.
+            status: The sibling ``zero_gamma_status``, absent on older snapshots.
+        """
+        if level is not None:
+            return f"${level:.2f}"
+        return "no flip in profile range" if status == "one_sided" else "n/a"
+
+    @staticmethod
     def _format_options_0dte_subblock(o: dict) -> str:
         """Render the compact 0DTE sub-block (D12) for the ``<options>`` section.
 
@@ -2055,8 +2073,9 @@ Be specific about what data supports your conclusion.
         call_str = f"${call_wall:.2f}" if call_wall is not None else "n/a"
         put_wall = o.get("put_wall_strike")
         put_str = f"${put_wall:.2f}" if put_wall is not None else "n/a"
-        zero_gamma = o.get("zero_gamma")
-        zg_str = f"${zero_gamma:.2f}" if zero_gamma is not None else "n/a"
+        zg_str = PromptBuilder._format_zero_gamma(
+            o.get("zero_gamma"), o.get("zero_gamma_status")
+        )
         total_gex = o.get("total_gex")
         gex_str = f"{total_gex:,.0f}" if total_gex is not None else "n/a"
         score = o.get("hedging_score")

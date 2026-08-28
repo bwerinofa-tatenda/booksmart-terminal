@@ -118,6 +118,49 @@ from the operator's review of the live INTEL - SPECIALISTS page at 06:08Z on
   tree was verified clean against HEAD by hand before continuing, and the
   baseline is now taken AFTER a restore.
 
+## P5. The same blank, on the LLM prompt surface
+
+Ruled in by the operator on 2026-08-28 out of the OPEN item below, which had
+recorded it as their call because it changes text a model reads rather than text
+the panel renders. Scope is the two sites they named and nothing else.
+
+**One premise from that OPEN item was wrong and is corrected here.** It said
+`context_engine.py:507` "passes the raw value through and needs no change either
+way". True of the value, false of the status: `_build_options_0dte` builds a flat
+view from an **explicit key list**, so anything not named there is dropped and
+the 0DTE sub-block would have had no status to read. That is one of the three red
+arms.
+
+**Rendered text**, and it mirrors P2's `NO FLIP` rather than inventing a second
+vocabulary. `one_sided` renders `no flip in profile range`; the other three
+statuses, and an absent status on an older snapshot, keep `n/a`. The width is
+left unnamed for the reason P2 left it off the panel: the two arms differ 10x
+(`ZERO_GAMMA_GRID_RANGE` 0.05 against the CBOE `profile_range` 0.50) and neither
+the builder nor the snapshot carries which one ran, so `in +/-5%` would be false
+on ES and NQ. `none` was rejected as overclaiming - a crossing can exist outside
+the grid, and GC's does, at 4084.2 once the grid reaches +/-20%.
+
+**Three surfaces were checked and only two needed a change.**
+`prompt_builder.py:1821` renders `zero_gamma_score`, a hedging-pressure component
+on a fixed scale, not the flip level. `telegram/formatters.py:824` and `:881`
+render that same score, so the trader-facing message has no blank flip level to
+disambiguate and is untouched. That leaves the operator's two sites as the whole
+of it.
+
+- `2a7a1e84` - **P5 red.** Seven arms across
+  `tests/test_prompt_builder_render_fields.py` and
+  `tests/ai/test_context_engine_options_0dte.py`. **Three fail, four pass**, and
+  the split is the point: the three red ones are the new rendering and the
+  context-engine carry-through, while the four green ones pin that every unknown
+  blank still says `n/a`. Those four are what catch the mutant that renders EVERY
+  null as one-sided, which is how this regresses and which passes all three red
+  arms on its own.
+
+- **P5 green (this commit).** A `_format_zero_gamma(level, status)` helper on
+  `PromptBuilder` plus the `zero_gamma_status` key in `_build_options_0dte`; both
+  render sites now call the one helper, so the two surfaces cannot drift apart.
+  **7114 passed, 27 skipped** (up 7); `ruff --no-cache src scripts tests` clean.
+
 **NEXT:** P4, the `LLM n / code n` chip in `FusionStrip.tsx:51-62`. Plan
 approved 2026-08-28 at
 `.claude/plans/delightful-hugging-knuth.md`. Order is **P1, P2, P4, P3** - see
@@ -183,14 +226,8 @@ not be wanted once the card reads properly. Ask before building P3.
   mech path does produce, such as `degraded`. Choosing between them is a UI design
   decision, so it comes back to the operator rather than being taken here.
 - Whether P3 is wanted at all once P1 is live (see ORDER above).
-- **The same ambiguity exists on the LLM prompt surface and was deliberately not
-  touched.** `prompt_builder.py:1782` and `:2059` both render a null flip level
-  as `n/a`, which tells the model nothing about whether the book is one-sided or
-  the view never ran. P2's status is available to fix it. It is out of the
-  approved scope, it changes text a model reads rather than text this panel
-  renders, and it would move brief output, so it is the operator's call. Note
-  `context_engine.py:507` passes the raw value through and needs no change
-  either way. Not urgent while `AI_SPECIALIST_ENABLED` is false.
+- ~~The same ambiguity on the LLM prompt surface.~~ **CLOSED as P5**, operator
+  ruled it in on 2026-08-28: "fix this now". See the P5 entry under DONE.
 
 ---
 

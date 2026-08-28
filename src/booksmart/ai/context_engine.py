@@ -505,6 +505,7 @@ class ContextEngine:
             "call_wall_strike": snapshot.get("call_wall_strike"),
             "put_wall_strike": snapshot.get("put_wall_strike"),
             "zero_gamma": snapshot.get("zero_gamma"),
+            "zero_gamma_status": snapshot.get("zero_gamma_status"),
             "total_gex": snapshot.get("total_gex"),
             "hedging_score": hedging.get("score"),
             "hedging_direction": hedging.get("direction"),
