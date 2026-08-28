@@ -6,8 +6,8 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28 07:20 local, after the six per-category label toggles shipped as D462
-  and DE-42 opened for the zone-line half.
+- **LAST UPDATED:** 2026-08-28, after part 2b shipped as D463 and the D462 number collision was
+  recorded in the register.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -74,6 +74,21 @@
     committed red state** (`3fdce1c7`, "pin the card against covering its mark") under the same
     red-before-green rule this file follows. Not mine, not touched, and not a STOP condition:
     it is a deliberate red, not a pre-existing failure I inherited.
+  - **Item 5, part 2b: a merged COB block reaches the resting column.** `0efe4a41` committed the red
+    arm on its own, failing on the column holding only the far control block. `eef53702` deleted
+    `mergedCobPrices` end to end across six files, so the merge scan's only product is now the
+    level's ` +RESTING` suffix. ⚠️ **The warning this NEXT line used to carry is DISCHARGED and the
+    answer is negative:** removing the suppression cannot add a KIND of overlap to the column, since
+    `drawRestingBand` reads `levels.cob` alone, `composeCob`'s `seen` already collapses a tick, and
+    `restingBand.ts:28-35` records the ~7 px number-over-bar case as a known accepted consequence of
+    the per-bar anchor. Eight mutants applied, eight killed, but **M5 survived its first pass**: the
+    nearest-wins comparison in the merge scan was pinned by nothing, because every fixture had one
+    level inside the epsilon. `374de4ab` adds the arm that kills it. Recorded as **D463**.
+  - ⚠️ **D462 IS DOUBLE-ALLOCATED, and the collision is now recorded in both rows.** Mine is the
+    label toggles; a peer session's is the replay-harness emission filter, and theirs reached
+    `docs/work-inventory.md` inside MY commit `3adccf13`, because a path-scoped commit carries a
+    peer's uncommitted edit to the same path. Neither is renumbered, per the standing rule. Cite
+    those two by subject, never by number.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -95,18 +110,26 @@
   per-category label toggles and the liquidity chips, and only then the heatmap mount. The chips no
   longer wait for the live look, because the screenshot shows they are redundant today with no
   heatmap involved; only the zone LINES still wait for it.
-  The label toggles are DONE (D462) and DE-42 is open for the line half.
-  Next edit: **part 2b, undo the COB merge suppression so a merged block reaches the ruled resting
-  column with its own size.** Today a COB block within `cobGear.dedupEpsilonTicks` of a key level
-  merges into that level (`keyLevels.ts`, appending ` +RESTING`) and is then skipped from the column
-  by `composeCob` via `mergedCobPrices`, so its only trace is a suffix on someone else's chip. With
-  `labelResting` now switchable off, and with the liquidity chips off by default, that block can
-  vanish from the pane entirely. Red first: a COB block coincident with a key level reaches
-  `levels.cob`. ⚠️ **Check what the column does with two entries at nearly the same y before
-  removing the suppression** - the merge exists partly to stop the ruled band drawing two numbers on
-  top of each other, and `drawRestingBand` is the file that decides.
-  Then **part 1, the heatmap mount**, steps 1.1 to 1.7 of the plan, then the live look, then the
-  zone lines under DE-42.
+  The label toggles are DONE (D462), part 2b is DONE (D463), and DE-42 is open for the line half.
+  Next edit: **part 1, the heatmap mount**, steps 1.1 to 1.7 of the plan at
+  `~/.claude/plans/moonlit-purring-bee.md`, starting with **1.1, an explicit time window on the
+  engine**. Today `HeatmapEngine`'s fragment shader derives its column from `uNewestSlot` and
+  `uVisibleColumns`, which pins the newest column to the right edge and couples it to nothing
+  outside itself; 1.1 replaces that with wall-clock `uFromMs` / `uToMs`, resolving a fragment's x to
+  a time, then an absolute grid index, then a ring slot through `absIdxOf` in `engine/ring.ts`.
+  ⚠️ **The shader is unreachable under vitest** (`getContext('webgl2')` returns `null`, D349/D436),
+  so the mapping goes in its own CPU module beside `mapColumn.ts` and `dirtyRange.ts`, and the red
+  arm is "a given window selects a given slot range" rather than anything rendered.
+  🔑 **Two facts that decide whether 1.5 is safe, both already measured:** `ChartEngine.ts:997` is a
+  bare `clearRect` and never fills a background, so `#cv` is transparent and a canvas inserted
+  before it shows through with no change to the chart's draw; and `heatmapLayout.contract.test.ts`
+  pins in three arms that the engine creates its OWN canvas and must never adopt one, so follow
+  `HeatmapDevPage.tsx` and append `engine.canvas` to the host.
+  ⚠️ **A peer session owns `ChartEngine.ts`, `ChartEngine.test.ts`, `cardPlacement.ts`,
+  `chartPerf.test.tsx` and `useOverlayData.ts`** for the marker-hover sprint. Part 1 touches
+  `frontend/src/features/heatmap/` plus a mount point in `ChartPage.tsx`, which is clear of all
+  five. Expect their in-flight red arms to show in a full `vitest run`; diagnose before claiming one.
+  Then the live look, which is the gate the operator set, then the zone lines under DE-42.
   ⚠️ **Do NOT edit `config/templates/es-draft.yaml` on its own** if item 2 is ever revisited: the
   mount is live, the running process is already cached, and the guard at `construction.py:207`
   raises at the next restart if the template moves without it.
