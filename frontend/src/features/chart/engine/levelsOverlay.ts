@@ -184,6 +184,11 @@ export function drawLevelLines(dc: DrawContext): void {
       const mx = i2x(bi);
       const my = px2y(m.px);
       const w = Math.max(1, Math.abs(m.dv));
+      // MH4 splits on the SIGN rather than on `m.side`, which keeps the card's three
+      // numbers adding up whatever the producer sent. `dynamics.py:443` couples the two
+      // anyway, so on real data the two readings never differ.
+      const stack = m.dv < 0 ? 0 : m.dv;
+      const pull = m.dv < 0 ? m.dv : 0;
       let hit: LqmCluster | null = null;
       for (const c of clusters) {
         if (Math.abs(c.x - mx) <= GROUP_X && Math.abs(c.ySum / c.wSum - my) <= GROUP_Y) {
@@ -195,6 +200,12 @@ export function drawLevelLines(dc: DrawContext): void {
         hit.ySum += my * w;
         hit.wSum += w;
         hit.net += m.dv;
+        hit.stackSum += stack;
+        hit.pullSum += pull;
+        hit.count += 1;
+        // `composeStackPull` walks its source backwards, so the earliest event in a
+        // cluster is not the first one to reach it.
+        hit.firstT = Math.min(hit.firstT, m.t);
         if (m.t >= hit.lastT) {
           hit.lastT = m.t;
           hit.lastSide = m.side;
@@ -208,10 +219,10 @@ export function drawLevelLines(dc: DrawContext): void {
           net: m.dv,
           lastSide: m.side,
           lastT: m.t,
-          stackSum: 0,
-          pullSum: 0,
-          count: 0,
-          firstT: 0,
+          stackSum: stack,
+          pullSum: pull,
+          count: 1,
+          firstT: m.t,
         });
       }
     }

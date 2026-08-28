@@ -4,7 +4,7 @@
  * Pure presentation. It reads no store and holds no React state: the component
  * renders an empty positioned host once, and `writeMarkerCard` fills it
  * imperatively, the same split as the OHLC readout's `setOhlcSink` (the perf
- * gate — zero React re-renders on the hot path). MH4 owns the sink that calls
+ * gate — zero React re-renders on the hot path). MH6b owns the sink that calls
  * the writer; MH6 owns where the card is put, so `pos` arrives already placed
  * and clamped.
  */

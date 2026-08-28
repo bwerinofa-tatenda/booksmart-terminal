@@ -117,15 +117,30 @@ export function markerCardContent(hit: MarkHit, decimals: number): MarkerCardCon
       };
     }
     case 'lqm': {
-      // MH3's layer. The cluster's composition is added in MH4, which is what makes a net
-      // readable; this shows the net the mark itself was drawn from.
+      // MH4. The two sides keep their own colours whichever of them won, because the
+      // losing side is the thing the marker's single triangle cannot show. `count` is what
+      // separates one large event from thirty small ones netting to the same number.
       const c = hit.mark;
       const up = stacking(c);
       return {
         accent: tone(up),
         label: up ? 'STACK' : 'PULL',
-        rows: [[{ text: 'net ' }, { text: fmtDeltaFull(c.net), tone: tone(up) }]],
-        time: fmtTs(c.lastT),
+        rows: [
+          [
+            { text: 'stack ' },
+            { text: fmtDeltaFull(c.stackSum), tone: 'bull' },
+            { text: '  pull ' },
+            { text: fmtDeltaFull(c.pullSum), tone: 'bear' },
+          ],
+          [
+            { text: 'net ' },
+            { text: fmtDeltaFull(c.net), tone: tone(up) },
+            { text: ` · ${c.count} event${c.count === 1 ? '' : 's'}` },
+          ],
+        ],
+        // Merged events span time, and how long the cluster took separates one burst from
+        // a level worked for three minutes.
+        time: c.firstT === c.lastT ? fmtTs(c.lastT) : `${fmtTs(c.firstT)} to ${fmtTs(c.lastT)}`,
       };
     }
   }
