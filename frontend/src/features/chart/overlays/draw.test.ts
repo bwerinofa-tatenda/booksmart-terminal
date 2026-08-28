@@ -1334,4 +1334,70 @@ describe('hit index pushes (MH1b)', () => {
     drawLevelLines(d);
     expect(hits).toHaveLength(0);
   });
+
+  // MH4. The clustering is screen-space and happens here, so the pass is the only place
+  // the composition exists at all: `net` is a running sum and a finished cluster cannot
+  // say whether +140 was one event or thirty offsetting ones.
+  const marks = (hits: MarkHit[]) => hits.map((h) => (h.kind === 'lqm' ? h.mark : null));
+
+  it('splits the merged net into the two sides it was built from', () => {
+    const { d, hits } = withHits({ kl: false, gex: false, lqm: true });
+    d.levels = {
+      kl: [], gex: [], zg: null, cob: [], lts: [],
+      lqm: [
+        { px: 2650, side: 'stack', dv: 40, t: 150 },
+        { px: 2650, side: 'pull', dv: -10, t: 150 },
+        { px: 2650, side: 'stack', dv: 5, t: 150 },
+      ],
+    };
+    drawLevelLines(d);
+    expect(hits).toHaveLength(1);
+    expect(marks(hits)[0]).toMatchObject({ net: 35, stackSum: 45, pullSum: -10, count: 3 });
+  });
+
+  it('counts per cluster, not across the pass', () => {
+    const { d, hits } = withHits({ kl: false, gex: false, lqm: true });
+    d.levels = {
+      kl: [], gex: [], zg: null, cob: [], lts: [],
+      lqm: [
+        { px: 2650, side: 'stack', dv: 40, t: 150 },
+        { px: 2650, side: 'stack', dv: 40, t: 150 },
+        { px: 2900, side: 'pull', dv: -70, t: 150 },
+      ],
+    };
+    drawLevelLines(d);
+    expect(marks(hits).map((c) => c?.count)).toEqual([2, 1]);
+  });
+
+  // The merge loop takes events in ARRIVAL order, and `composeStackPull` walks its source
+  // backwards, so the first event to reach a cluster is not the earliest one in it.
+  it('records the earliest and the latest event time, not the first and last to arrive', () => {
+    const { d, hits } = withHits({ kl: false, gex: false, lqm: true });
+    d.levels = {
+      kl: [], gex: [], zg: null, cob: [], lts: [],
+      // All three land on bar 1, so they merge; the times are deliberately out of order.
+      lqm: [
+        { px: 2650, side: 'stack', dv: 40, t: 230 },
+        { px: 2650, side: 'stack', dv: 10, t: 210 },
+        { px: 2650, side: 'pull', dv: -5, t: 220 },
+      ],
+    };
+    drawLevelLines(d);
+    expect(marks(hits)[0]).toMatchObject({ firstT: 210, lastT: 230 });
+  });
+
+  // `dynamics.py:443` couples the two — `dominant = "STACKING" if net_impact > 0` — so on
+  // real data the sign and the side always agree. Partitioning on the SIGN anyway is what
+  // makes `stackSum + pullSum === net` an invariant of this loop rather than a promise the
+  // producer keeps: the card shows all three numbers and would otherwise print arithmetic
+  // that does not add up.
+  it('partitions on the sign of dv, so the two halves always add back to the net', () => {
+    const { d, hits } = withHits({ kl: false, gex: false, lqm: true });
+    d.levels = {
+      kl: [], gex: [], zg: null, cob: [], lts: [],
+      lqm: [{ px: 2650, side: 'stack', dv: -10, t: 150 }],
+    };
+    drawLevelLines(d);
+    expect(marks(hits)[0]).toMatchObject({ net: -10, stackSum: 0, pullSum: -10 });
+  });
 });

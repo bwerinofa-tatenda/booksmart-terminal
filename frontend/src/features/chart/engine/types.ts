@@ -150,6 +150,12 @@ export interface LqmCluster {
   net: number;
   lastSide: 'stack' | 'pull';
   lastT: number;
+  /** MH4: the composition `net` throws away. Partitioned on the SIGN of each event's
+   *  `dv`, so `stackSum + pullSum === net` holds whatever the producer sent. */
+  stackSum: number;
+  pullSum: number;
+  count: number;
+  firstT: number;
 }
 
 /** A large-trade bubble keyed by bar index (mockup `cur.lts`). */

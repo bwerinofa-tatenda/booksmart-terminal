@@ -201,7 +201,18 @@ export function drawLevelLines(dc: DrawContext): void {
           hit.x = mx;
         }
       } else {
-        clusters.push({ x: mx, ySum: my * w, wSum: w, net: m.dv, lastSide: m.side, lastT: m.t });
+        clusters.push({
+          x: mx,
+          ySum: my * w,
+          wSum: w,
+          net: m.dv,
+          lastSide: m.side,
+          lastT: m.t,
+          stackSum: 0,
+          pullSum: 0,
+          count: 0,
+          firstT: 0,
+        });
       }
     }
     // MIN SIZE gates the displayed cluster NET (operator 2026-07-21) — a cluster of

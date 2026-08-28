@@ -15,6 +15,9 @@ import type { EventPinLive, LargeTradeLive, ReactionPinLive, SignalPinLive } fro
 const TS = 1_700_000_913;
 /** Local `HH:MM:SS` for `TS`, derived independently of the module under test. */
 const CLOCK = new Date(TS * 1000).toTimeString().slice(0, 8);
+/** A cluster spans time, so MH4 needs a second stamp and its own clock. */
+const TS_LATER = TS + 149;
+const CLOCK_LATER = new Date(TS_LATER * 1000).toTimeString().slice(0, 8);
 
 /** Geometry is MH1's and the card never reads it; one constant keeps it out of the way. */
 const GEOM = { x: 100, y: 200, r: 8 };
@@ -55,7 +58,19 @@ function reaction(over: Partial<ReactionPinLive> = {}): MarkHit {
 }
 
 function cluster(over: Partial<LqmCluster> = {}): MarkHit {
-  const mark: LqmCluster = { x: 100, ySum: 200, wSum: 1, net: 140, lastSide: 'stack', lastT: TS, ...over };
+  const mark: LqmCluster = {
+    x: 100,
+    ySum: 200,
+    wSum: 1,
+    net: 140,
+    lastSide: 'stack',
+    lastT: TS,
+    stackSum: 180,
+    pullSum: -40,
+    count: 6,
+    firstT: TS,
+    ...over,
+  };
   return { ...GEOM, kind: 'lqm', mark };
 }
 
@@ -257,7 +272,10 @@ describe('markerCardContent - reaction pins (MH3b)', () => {
   });
 });
 
-describe('markerCardContent - stack/pull clusters (MH3 layer, expanded in MH4)', () => {
+describe('markerCardContent - stack/pull clusters (MH4)', () => {
+  /** Every span of one row as `text` + `tone`, so a colour can be read off a mixed line. */
+  const spans = (h: MarkHit, row: number) => markerCardContent(h, 1).rows[row].map((s) => [s.text, s.tone]);
+
   it('labels from the NET, which is what the marker draws', () => {
     expect(markerCardContent(cluster({ net: 140 }), 1).label).toBe('STACK');
     expect(markerCardContent(cluster({ net: -140 }), 1).label).toBe('PULL');
@@ -275,12 +293,52 @@ describe('markerCardContent - stack/pull clusters (MH3 layer, expanded in MH4)',
     expect(markerCardContent(cluster({ net: -140 }), 1).accent).toBe('bear');
   });
 
-  it('carries the net, signed', () => {
-    expect(text(cluster({ net: 140 }))).toEqual(['net +140']);
-    expect(text(cluster({ net: -140 }))).toEqual(['net −140']);
+  // The whole of MH4: the marker is one triangle whatever it was built from, so `+140`
+  // alone cannot say whether the book gained 140 lots or gained 180 and lost 40.
+  it('shows the two sides the net was built from', () => {
+    expect(text(cluster())[0]).toBe('stack +180  pull −40');
   });
 
-  it('times the cluster from its last event', () => {
-    expect(markerCardContent(cluster(), 1).time).toBe(CLOCK);
+  it('carries the net and how many events made it', () => {
+    expect(text(cluster())[1]).toBe('net +140 · 6 events');
+    expect(text(cluster({ net: -140, stackSum: 40, pullSum: -180 }))[1]).toBe('net −140 · 6 events');
+  });
+
+  it('says 1 event, not 1 events', () => {
+    expect(text(cluster({ count: 1 }))[1]).toBe('net +140 · 1 event');
+  });
+
+  // A cluster that only pulled still shows the stack column, at zero. Dropping the column
+  // would make the two shapes of card differ in their layout rather than in their numbers,
+  // and a bare `0` reads as missing where `+0` reads as measured.
+  it('keeps both columns on a one-sided cluster', () => {
+    expect(text(cluster({ net: -40, stackSum: 0, pullSum: -40 }))[0]).toBe('stack +0  pull −40');
+  });
+
+  // Stack is a bid building and pull is one leaving, whichever of them won. Colouring the
+  // pair by the net would paint the losing side in the winner's colour.
+  it('colours stack bull and pull bear whatever the net did', () => {
+    const pulling = cluster({ net: -140, stackSum: 40, pullSum: -180 });
+    expect(spans(pulling, 0)).toEqual([
+      ['stack ', undefined],
+      ['+40', 'bull'],
+      ['  pull ', undefined],
+      ['−180', 'bear'],
+    ]);
+  });
+
+  it('colours the net by the net', () => {
+    expect(spans(cluster({ net: 140 }), 1)[1]).toEqual(['+140', 'bull']);
+    expect(spans(cluster({ net: -140 }), 1)[1]).toEqual(['−140', 'bear']);
+  });
+
+  // The merged events span time, and how long a cluster took is what separates one burst
+  // from a level being worked for three minutes.
+  it('spans the cluster from its first event to its last', () => {
+    expect(markerCardContent(cluster({ firstT: TS, lastT: TS_LATER }), 1).time).toBe(`${CLOCK} to ${CLOCK_LATER}`);
+  });
+
+  it('collapses to one time when the whole cluster landed on one second', () => {
+    expect(markerCardContent(cluster({ firstT: TS, lastT: TS }), 1).time).toBe(CLOCK);
   });
 });
