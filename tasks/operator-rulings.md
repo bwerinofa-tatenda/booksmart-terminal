@@ -2166,6 +2166,50 @@ host for the width of the push.
 commits accumulate on `main` and the first push after the lift carries every session's work, so
 count and read the range before firing.
 
+## 2026-08-28 - ES and NQ are armed
+
+**The ruling, verbatim:** *"make an update to the bias surface plan: ES and NQ will be armed now -
+measure and investigate if needed"*.
+
+Two instructions in one sentence, and the second is not a hedge on the first. **ES and NQ are
+armed** is settled and needed no confirmation. **Measure and investigate** is licence to establish
+what arming actually does before doing it, which turned out to matter: the lever is not what the
+plan assumed.
+
+**What the measurement found**, in full at `tasks/bias-surface-plan-2026-08-28.md` §11:
+
+1. **`emission_enabled` is a template field captured at process construction, so arming is a
+   RESTART.** `main.py:2519` reads it off `bias_ledger.config`, which is built once from the
+   template. The read is live per cycle; the value is frozen. So the edit to
+   `config/{es,nq}-draft.yaml` is a **staged** change on the `config/` live bind mount, and the
+   delayed-action discipline applies until the restart lands.
+2. **D464's per-product thresholds have never taken effect on any product.** Every
+   `episodes.emission_check` line in a 24-hour capture across all three containers reports
+   `thr=0.6`. Nothing has restarted since D464 shipped on 2026-08-27.
+3. **So GC, the one product already armed, has been armed at a gate it cannot reach.** Its log
+   reads `enabled=True, thr=0.6` while D464 measured GC's peak at 0.4055 over 61.8 hours. The fix
+   was committed a day ago and merely never landed.
+
+**Two calls taken under this ruling, and both are MINE under D298 rather than the operator's.** The
+operator armed ES and NQ; they did not choose either of these, and neither should be described back
+to them as their decision.
+
+- **The D464 thresholds do not move.** Zero emissions over a 12-hour window is the expected case
+  for a gate set at each product's own p99, not a refutation of it, and re-fitting a tail statistic
+  to the quieter of two samples is fitting to noise. Under-firing is also the safe failure
+  direction for a first arming. Reasoning in §11.3.
+- **GC is restarted alongside ES and NQ**, because finding 3 is a live defect in the surface this
+  plan is about and the restart that fixes it is the one already being taken.
+
+**What stays open:** ES's 0.88 is derived from a single 72-minute burst and arming makes that more
+pressing rather than less, because ES will now be silent in normal tape and then emit in a cluster.
+The recalibration trigger is unchanged, a second independent burst, and a seven-day recount off the
+live gate log is the review that closes it. Neither is scheduled.
+
+**Destination:** here; `tasks/bias-surface-plan-2026-08-28.md`, whose STATUS block and §10 item 1
+were the open record of this question and whose new §11 holds the substance;
+`config/templates/{es,nq}-draft.yaml`, which carry the edit; `docs/work-inventory.md` **D465**.
+
 **Removal trigger:** the operator says they are logged back in, or `git fetch origin` succeeds.
 Verify with the command, not with this paragraph.
 
@@ -2610,3 +2654,39 @@ against a session set to max it is also the lower effort.
 📌 **Relationship to the ruling of 2026-08-21**, which set a single `opus-phase-reviewer` leg as
 Phase 3's close gate. No live conflict: that phase closed on 2026-08-27. Forward, the rule above
 governs the shape of any new single-leg gate while Opus is implementing.
+
+⚠️ **The six-row table this entry ratifies was SUPERSEDED within the hour by the ruling below.** The
+rule it encodes is untouched; what changed is the number of legs and the arrival of a depth setting.
+
+---
+
+## 2026-08-28 - one leg, and make it deep
+
+Two items the operator raised together. The first is a ruling. The second is a question about
+authorship, answered at the foot of this entry.
+
+**"since we are reviewing codex findings with opus I think its fine to have a single leg"** and
+**"I prefer depth especially if its one review at the end of a section"**.
+
+The mechanism the first one turns on: Codex finds, Opus adjudicates, so the adjudication already
+supplies the second model and a second finding leg buys nothing. That drops the two-model council
+from this sprint's close and folds the separate 2a/2b leg into a section close. The second collapses
+the remaining reviews onto section ends and runs each deeper.
+
+| what was ruled | where it lives now |
+|---|---|
+| a single review leg is sufficient while Opus adjudicates its findings | `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, DECIDED, as a four-row table |
+| depth is preferred, especially for one review at the end of a section | same table, as its own column, with the unverified config token flagged |
+| the council is dropped for this sprint; it still governs the live trading path | same entry |
+
+⚠️ **The second item was also a question, "was this your recommendation?", and the answer is partly
+no.** The CADENCE was mine: I folded 1.5's separate leg into the part 1 close, which is one review at
+the end of a section. The DEPTH was not, and that was the gap. I argued the whole table from leg
+count and wall clock and never named an effort level for any leg, which matters precisely because a
+single leg makes depth the only remaining lever on recall. Recorded rather than smoothed over,
+because D298 cuts both ways: a recommendation stays mine once taken, so a hole in one stays mine too.
+
+📌 **The cost of a single leg, so it is on the record before it bites.** Adjudication is precision,
+not recall. The adjudicator here wrote the code and has already missed whatever the leg misses, so
+the recall of the review is the leg's recall and nothing in the loop raises it. Depth and scoping are
+the mitigation; a second leg was the alternative and the operator ruled against paying for it.

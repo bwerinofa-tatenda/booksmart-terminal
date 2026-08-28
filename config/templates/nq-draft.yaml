@@ -190,6 +190,5 @@ tier:
   verified_band_dollars: 300.0
 
 episodes:                        # P7.4a bias-ledger breaker (D439, DE-24)
+  emission_enabled: true         # ARMED for NQ (D465)
   conviction_threshold: 0.32     # p99 of NQ's own conviction distribution (D464)
-  # emission_enabled stays at the False default. NQ is NOT armed; the threshold
-  # only makes the logged emission_check meaningful on this product.

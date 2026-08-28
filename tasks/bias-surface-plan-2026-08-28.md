@@ -2,10 +2,19 @@
 
 ```
 STATUS:       PLANNED, not started. Design ratified in conversation 2026-08-28.
-LAST UPDATED: 2026-08-28T09:56:21Z, first write.
-DONE:         nothing in this plan. Its precondition shipped as a9214d83 (D464,
-              per-product conviction thresholds) and 6b0af4a8 (ledger 8.27).
-NEXT:         L1 step 1 — the red test in tests/websocket/ asserting a LIVE
+              ES and NQ ARMED by operator ruling 2026-08-28. The template edit
+              is committed and STAGED: it lands on each product's restart, not
+              on the next read. See §11.
+LAST UPDATED: 2026-08-28T12:40:00Z, second write — the arming ruling and §11.
+DONE:         none of this plan's own steps. Its precondition shipped as
+              a9214d83 (D464, per-product conviction thresholds) and 6b0af4a8
+              (ledger 8.27). The arming edit to both draft templates is
+              committed with this write (D465).
+NEXT:         restart booksmart-es and booksmart-nq so the armed template is
+              read, then booksmart so D464's 0.36 finally lands on GC (§11.4).
+              Verify each with the in-container probe in §11.1, which must come
+              back enabled=True with the product's own threshold. Then L1
+              step 1 — the red test in tests/websocket/ asserting a LIVE
               SIGNAL_CREATED frame for an episode-emission payload carries
               status EMISSION and the six bias keys. Nothing is dispatched and
               no agent is running.
@@ -14,10 +23,14 @@ DECIDED:      the mark lives in the time gutter, not the price field (§4.1);
               gains a meter rather than a second card component (§4.3);
               hover-peek plus click-to-pin, reversing the never-pins call
               (§4.4); the WS path is a second `deliver`, never an event-bus
-              publish (§5, hazard H1).
-OPEN:         whether ES and NQ get armed at all (operator). Whether L5 ships
-              at all, or the intel link is deferred (operator, after L3 is on
-              screen). The marker-toggle store is UNMEASURED (§6, M1).
+              publish (§5, hazard H1); the D464 thresholds are NOT moved on
+              this window, and GC is restarted alongside the two armed products
+              (§11.3, both mine under D298).
+OPEN:         whether L5 ships at all, or the intel link is deferred (operator,
+              after L3 is on screen). The marker-toggle store is UNMEASURED
+              (§6, M1). ES's 0.88 waits on a second independent burst before it
+              is recalibrated (§11.3), and the seven-day recount that decides
+              it is unscheduled.
 ```
 
 **Design authority:** the conversation of 2026-08-28 and the published artifact
@@ -352,11 +365,175 @@ hardcode in `to_signal`, which is a backend question and not this surface's.
 
 ## 10. Open — the operator's calls
 
-1. **Whether ES and NQ get armed.** Both carry a measured threshold and
-   `emission_enabled` is still `False` in both drafts, so every surface in this
-   plan holds GC alone until that changes.
+1. ✅ **ANSWERED 2026-08-28: ES and NQ get armed.** Operator ruling, given as
+   "ES and NQ will be armed now". The edit is in both draft templates and the
+   measurement behind it is §11. Every surface in this plan now holds three
+   products, which changes nothing structural, since the row is per-product
+   already. It does mean L2's list can carry three emissions in a session rather
+   than one, and L3's gutter can hold three marks on one chart.
 2. **Whether L5 ships at all.** The pin reverses a design call to buy the intel
    link; if the link is not wanted, the never-pins rule is the better one and L5
    should be dropped rather than built.
 3. **Whether to stop after L2** and look at the row on screen before L3 starts.
    Recommended.
+
+---
+
+## 11. Arming ES and NQ: the measurement
+
+Operator ruling 2026-08-28: **"ES and NQ will be armed now - measure and
+investigate if needed."** Registered in `tasks/operator-rulings.md`; the
+substance is here, and the decision row is **D465**.
+
+### 11.1 The lever, and what it takes effect on
+
+This is the part that had to be settled before the edit, because it decides
+whether the change is live, staged, or inert.
+
+`emission_enabled` is **not** an environment variable and **not** live-on-next-
+read. It is a template field, parsed into `LedgerConfig`, captured **once** at
+process construction:
+
+- `main.py:2519` — `emission_enabled=lambda: bias_ledger.config.emission_enabled`,
+  with the comment beside it recording the call: *"DE-24 landed the flag on the
+  product template (P7.4a), so arming is a restart rather than a recreate."*
+- `runner.py:139` — the runner stores that callable and evaluates it per cycle,
+  so the *read* is live but the *value* is frozen at the config the process was
+  built with.
+
+So the template edit is a **staged** change on the `config/` live bind mount.
+Both of that mount's hazards apply and they point in opposite directions: the
+file is inside the running containers the instant the `Edit` returns, and none
+of the three processes will act on it until it restarts. Treat it exactly like
+the `.env.prod` delayed-action case until §11.4 is done.
+
+The probe that settles the resolved value, run from PowerShell (the Bash tool
+rewrites container-side paths):
+
+```powershell
+$probe = "from booksmart.products.profiles import load_profile_from_env, resolve_path; from booksmart.products.templates import load_template; from booksmart.config import load_episodes_config; p=load_profile_from_env(); q=resolve_path(p.instance.template); t=load_template(q); c=load_episodes_config(t); print('RESOLVED', p.instance.product, q, 'enabled=', c.emission_enabled, 'thr=', c.conviction_threshold)"
+foreach ($svc in 'booksmart','booksmart-es','booksmart-nq') {
+  docker compose --env-file .env.prod -p booksmart exec -T $svc python -c $probe
+}
+```
+
+**Ordering check, both sides, per the `config/` rule.** Before the edit it
+returned GC `True/0.36`, ES `False/0.88`, NQ `False/0.32`, and each product
+resolving its own file. So the deployed image already carries the
+`emission_enabled` field and parses all three templates. After the edit it
+returned `True` for all three, and `import booksmart.ai.specialists` still
+succeeds in both edited containers. The next restart therefore cannot
+crash-loop on this change, which is the failure the 2026-08-14 incident was.
+
+### 11.2 What the gate log actually says
+
+The live gate already logs its own decision, so the ledger did not need
+recomputing. `runner.py:746-765` emits `episodes.emission_check` carrying
+`conviction`, `conviction_met`, `threshold`, `fresh_type` and `at` — both limbs
+of the predicate, per evaluation. Captured with an OS-level redirect, because
+structlog writes to stderr and PowerShell drops it otherwise:
+
+```powershell
+cmd /c "docker logs --since 24h booksmart-booksmart-es-1 > out.log 2>&1"
+```
+
+Counting rows whose `fresh_type` is non-null (limb 2 satisfied) and whose
+`conviction` clears the product's own D464 threshold (limb 1):
+
+| product | gate | window | checks | limb 2 met | max conviction | **would emit** |
+|---|---|---|---|---|---|---|
+| GC | 0.36 | 12.6 h | 30 | 15 | 0.2419 | **0** |
+| ES | 0.88 | 10.1 h | 34 | 20 | 0.2800 | **0** |
+| NQ | 0.32 | 12.3 h | 28 | 20 | 0.3141 | **0** |
+
+Three findings, in order of how much they change the plan:
+
+1. **All three running processes hold `threshold=0.6`, not their D464 value.**
+   Every `episodes.emission_check` line in the capture reports `thr=0.6`. D464
+   shipped on 2026-08-27 and **has never taken effect on any product**, because
+   nothing has restarted since. The template is cached per process, and the
+   threshold is captured into `LedgerConfig` the same way `emission_enabled` is.
+2. **GC is armed at a threshold it cannot reach.** GC's log shows
+   `enabled=True` with `thr=0.6`, and D464 measured GC's 61.8 h peak at 0.4055.
+   So the one product the operator armed has been structurally silent since it
+   was armed, and the fix for that is already committed and merely unlanded.
+   This is why §11.4 restarts GC too.
+3. **At the D464 gates, nothing emits over this window on any product.** NQ is
+   the interesting one: its peak of 0.3141 misses its own 0.32 gate by 0.0059,
+   about one part in fifty.
+
+### 11.3 The threshold call, and why they do not move
+
+**Recommendation, and it is mine under D298 rather than the operator's: arm at
+the D464 thresholds unchanged.** Four reasons, and the last is the one that
+decides it:
+
+- Zero over twelve hours is **not** evidence against the design target. D464
+  set each gate at that product's own p99 precisely to target roughly one
+  emission per product per day, which makes the three-per-session cap a backstop
+  rather than the mechanism. Half a day with no p99 event is the expected case,
+  not a refutation.
+- D464's sample is **five times longer** (61.8 h, 832 stored episodes) and it
+  contains a burst. This window contains none. Re-fitting a tail statistic to
+  the quieter of two samples is fitting to noise.
+- For a first arming on two products that have never emitted, **under-firing is
+  the safe failure direction**. A gate set too low floods a Telegram thread and
+  the trader learns to ignore the row, which is unrecoverable in a way that a
+  quiet week is not.
+- Nothing about arming is expensive to reverse. It is one line in a template
+  and one restart, and §11.1 is the probe that proves which state a process is
+  in. A threshold moved on thin evidence costs more than a threshold left alone
+  for a week.
+
+**What stays flagged.** ES's 0.88 is the least trustworthy of the three and
+D464 already said so: ES's entire population above 0.60 is nineteen anchors
+inside one 72-minute window on one product side, so 0.88 is a statistic about a
+single event. Arming makes that *more* pressing rather than less, because the
+consequence is no longer a log line: armed at 0.88, ES will be silent in normal
+tape and then emit in a cluster during a burst, which is the shape D464 said it
+wanted to avoid. The trigger is unchanged, which is to recalibrate on a second
+independent burst, and the arming does not create one.
+
+**The review that closes this.** Seven days after the restart, re-run §11.2's
+count over the pooled live gate log rather than the recomputed ledger, because
+the live log is now the better instrument: it records the real predicate at the
+real cadence, and after §11.4 it records it at the real thresholds. If ES has
+emitted zero and NQ fewer than three across that week, recalibrate all three
+off that log. This is unscheduled and is listed in the STATUS block's OPEN
+field.
+
+### 11.4 The restart, and its cost
+
+Arming needs `docker compose restart` on `booksmart-es` and `booksmart-nq`, and
+on `booksmart` as well so finding 2 above is closed in the same window.
+
+Not a recreate and not a deploy: nothing in the image changes, and the compose
+environment is untouched, so none of the `.env.prod` staged-change hazard
+applies. What it does cost is tape. `HISTORY_PLANT` allows one session per
+login, so restarts are taken one product at a time rather than together, and
+each costs a few minutes of that product's feed. Take the window before the
+13:30Z cash open rather than inside it.
+
+Verify each with the §11.1 probe plus the first `episodes.emission_check` line
+after the restart, which must report the product's own threshold rather than
+0.6. That log line is the confirmation, because it is the running process
+speaking rather than the file.
+
+### 11.5 What arming does not change
+
+No layer in this plan changes shape. L1's serializer gap, L2's list row, L3's
+gutter mark, L4's bubble and L5's intel link are all per-product already and
+none of them branches on which products are armed. Two second-order effects
+are worth holding:
+
+- **L2's list can now hold three emissions in a session where it previously
+  held one**, so the "rare row" premise the design leans on is three times
+  weaker than it was. It is still rare in absolute terms, because the cap is
+  three per product per session and the measured rate is far below it. But if
+  ever stops reading as rare, this is the change that did it.
+- **The `signals` delivery category is whitelisted on all three profiles**
+  (`config/profiles/`: GC 14, ES 4, NQ 10), so an ES or NQ emission has a
+  Telegram destination the moment it fires. Arming is therefore visible to the
+  trader immediately, without any of L1 to L5. That is a reason to keep the
+  thresholds conservative, and it is the fourth bullet in §11.3 stated from the
+  delivery side.

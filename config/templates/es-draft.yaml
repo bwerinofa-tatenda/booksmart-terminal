@@ -182,6 +182,5 @@ tier:
   verified_band_dollars: 40.0
 
 episodes:                        # P7.4a bias-ledger breaker (D439, DE-24)
-  conviction_threshold: 0.88     # p99 of ES's own conviction distribution (D464)
-  # emission_enabled stays at the False default. ES is NOT armed; the threshold
-  # only makes the logged emission_check meaningful on this product.
+  emission_enabled: true         # ARMED for ES (D465)
+  conviction_threshold: 0.88     # p99 off one burst; recalibrate on a second (D464)
