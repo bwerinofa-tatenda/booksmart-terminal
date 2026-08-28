@@ -9,8 +9,11 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { useProduct, useProductFacts } from '../../products/productContext';
+import { liveHeatRequested } from '../../services/ws/topics';
 import { useMarketState } from '../../shell/useMarketState';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../../store/chartSettings';
+import { useChartHeatmap } from '../heatmap/chart/useChartHeatmap';
+import { TF_SECONDS } from './aggregate';
 import { ChartControlBar } from './ChartControlBar';
 import { ChartToolbar } from './ChartToolbar';
 import { MarkerInfoCard } from './MarkerInfoCard';
@@ -55,6 +58,17 @@ export function ChartPage() {
   // Registered LAST so hand-drawn marks paint above the live overlays.
   useDrawings(controller, active);
   useMarkerInfo(controller, markerCardRef, decimals);
+  // Its own canvas under `#cv`, so nothing here reaches the controller. `?heat=1`
+  // is the gate until the chart setting lands, and it is the same flag that
+  // subscribes the live column.
+  useChartHeatmap({
+    controller,
+    wrapRef,
+    chartCanvasRef: canvasRef,
+    tfSec: TF_SECONDS[chart.timeframe],
+    tickSize: facts?.tick_size ?? null,
+    enabled: liveHeatRequested(searchParams.toString()),
+  });
 
   // Declarative settings → controller (never on the hot path).
   useEffect(() => {
