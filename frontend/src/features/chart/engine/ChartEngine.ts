@@ -690,7 +690,9 @@ export class ChartEngine {
   /** Take the card down from outside the engine. A product switch is the sixth moment
    *  the card stops describing the screen, and it is the only one the engine cannot
    *  see for itself: it knows nothing about products (F7, D453). */
-  clearMarkerCard(): void {}
+  clearMarkerCard(): void {
+    this.clearMarkerInfo();
+  }
 
   /** Take the card down. Silent when none is up, so a press or a leave over empty
    *  space never reaches the sink at all. */

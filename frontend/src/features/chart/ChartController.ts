@@ -567,6 +567,9 @@ export class ChartController {
     }
     this.aggBuffer = [];
     this.engine.setBars(this.aggBuffer);
+    // The next draw empties the hit index, but nothing takes the CARD down, so it
+    // would survive the switch naming a mark from the product just left (F7).
+    this.engine.clearMarkerCard();
     this.engine.setSeeded(false); // close the draw gate until the next history seed (P3)
     this.engine.setHistoryState('idle');
     this.generation += 1;
