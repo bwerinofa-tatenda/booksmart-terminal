@@ -15,7 +15,11 @@ STATUS:       §8.1 STAGE 5, IMPLEMENTING THE FIXES. Stage 3 is COMPLETE: the
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T20:25Z, fifteenth write: §8.2 item 6, F-M1,
+LAST UPDATED: 2026-08-28T20:33Z, sixteenth write: §8.2 item 8, M4,
+              landed. ALL EIGHT ITEMS OF §8.2 ARE NOW DONE, so the next
+              thing is the D469 row and then stage 5's second half, the
+              Fable-at-xhigh fix review.
+              2026-08-28T20:25Z, fifteenth write: §8.2 item 6, F-M1,
               landed. The stage 4 handback happened just before this stamp,
               so the session is back at Opus high and item 8 is unblocked.
               2026-08-28T20:18Z, fourteenth write: M4 RATIFIED as option 1
@@ -63,18 +67,29 @@ DONE:         §8.1 stage 5, the fixes. Stage 3's close is committed at
               would be the wrong direction. No test, deliberately: there is
               no behaviour change to pin and inventing one would be the
               tautological kind.
-              §8.2 item 8, M4, SCOPED ONLY at f17c6428, not implemented.
-              The operator ratified option 1 and per D298 the call stays
-              mine. The scoping measured the blast radius rather than
-              estimating it, and it is SMALLER than the finding implied:
-              7 lines leave OverlayPopover.tsx, NO test arm exists to break,
-              overlaySettings.ts does not move at all because the list still
-              reads the key, and there are no orphaned imports. It also found
-              the half the original finding missed, which is that the control
-              is not merely inert but MISLABELLED BY LOCATION: it is the
-              fifth row in a group of four chart-pin toggles and the only one
-              that changes a different panel. That is what rules out option
-              2 as well as motivating option 1.
+              §8.2 item 8, M4: scoped at f17c6428, red at 9962ee83, green at
+              THIS COMMIT. The inert Bias checkbox is gone from the pins
+              gear, 7 lines out of OverlayPopover.tsx and nothing else moved,
+              exactly as the scope's table said. The operator ratified option
+              1 and per D298 the call stays mine.
+              The scoping measured the blast radius rather than estimating
+              it, and it is SMALLER than the finding implied: NO test arm
+              existed to break, overlaySettings.ts does not move at all
+              because the list still reads the key, and there are no orphaned
+              imports. It also found the half the original finding missed,
+              which is that the control is not merely inert but MISLABELLED
+              BY LOCATION: it was the fifth row in a group of four chart-pin
+              toggles and the only one that changes a different panel. That
+              is what rules out option 2 as well as motivating option 1.
+              The arm asserts the SET, not the absence, so L3 step 10 amends
+              it from four names to five rather than deleting it.
+              4 of 4 mutants killed, and TWO of them are the point: M4-3
+              (typo one label) and M4-4 (swap Reactions out for Bias) both
+              hold the COUNT at 4, so they are killed by the name loop and
+              the Bias-null line alone. Without those two the arm would have
+              been a length check wearing a set check's name.
+              tsc -b clean; 79 files and 1157 tests green across
+              src/features/chart, src/features/intel and src/store.
               §8.2 item 5, F-M2: red at 2a11ad65, green at 66831801. The
               delivery log now names the leg. fan_out takes (name, leg) pairs
               and raises DeliveryLegError naming the FIRST leg that failed,
@@ -236,30 +251,20 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               omission: F-B3 and F-B4 pin behaviour that is already correct,
               so the arm passes on arrival and the evidence it is
               load-bearing is the MUTATION. Every other item is red first.
-              ⚠️ §8.2 item 8 IS MID-STEP: THE RED IS COMMITTED AND THE GREEN
-              IS NOT. The arm is "the pins gear carries only toggles that
-              draw on the chart" in OverlayPopover.test.tsx, failing on
-              "expected [ ...(5) ] to have a length of 4 but got 5", which is
-              the inert Bias checkbox counted. THE GREEN IS ONE EDIT: delete
-              OverlayPopover.tsx:405-411, the comment plus the whole
-              <Check id="ping-bias">. Nothing else moves.
-              WORK §8.2 item 8, M4, the LAST item: 1 to 7 are all done.
-              It is SCOPED AND RATIFIED and NOTHING HOLDS IT ANY LONGER: the
-              operator ruled option 1, and the stage 4 handback that was the
-              second hold happened just before 20:25Z, dropping effort from
-              max back to high. Two commits, red then green:
-              the toggle-set arm in OverlayPopover.test.tsx asserting exactly
-              ['Absorption','Sweeps','Reactions','Signals'] behind the
-              'EVENT + SIGNAL PINS settings' gear button, which goes red with
-              the checkbox present; then the 7-line deletion at
-              OverlayPopover.tsx:405-411. Nothing else moves, and item 8
-              carries the measured table proving it. Gate is
-              `cd frontend; npx tsc -b; npx vitest run src/features/chart`.
-              ⛔ NOT a bare `npm run build`.
-              ⚠️ A Dnnn ROW IS OWED and is not written yet: §8.2 items 1 to 7
-              are autonomous fixes taken on the operator's behalf, which
-              AGENTS.md requires be recorded with the ruled-out causes as
-              well as the found ones, and item 8 adds the M4 ratification.
+              ✅ ALL EIGHT ITEMS OF §8.2 ARE DONE. Nothing in the fix list is
+              outstanding, so do not re-open one; the two things left in
+              stage 5 are the record and the review.
+              ⚠️ FIRST, A Dnnn ROW IS OWED and is not written yet: §8.2 items
+              1 to 7 are autonomous fixes taken on the operator's behalf,
+              which AGENTS.md requires be recorded with the ruled-out causes
+              as well as the found ones, and item 8 adds the M4 ratification,
+              which per D298 is recorded as a recommendation of MINE that the
+              operator took, never as an operator decision.
+              ⛔ THE NEXT FREE NUMBER IS D469, NOT D467: the peer session
+              took D467 and D468 for chart-marker work. Re-grep
+              docs/work-inventory.md for the highest **Dnnn** immediately
+              before the Edit, because that is a shared counter with no lock
+              on it.
               ⛔ THE NEXT FREE NUMBER IS D469, NOT D467: the peer session
               took D467 and D468 for chart-marker work. Re-grep
               docs/work-inventory.md for the highest **Dnnn** immediately
