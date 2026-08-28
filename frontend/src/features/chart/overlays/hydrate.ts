@@ -269,6 +269,8 @@ function applyMarkers(data: OverlayLiveData, raw: Record<string, unknown>[]): bo
   return true;
 }
 
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
 function applyReactions(data: OverlayLiveData, raw: Record<string, unknown>[], tickSize: number): boolean {
   const rows = normalizeHistoryRows(raw, 'ts');
   const incoming: ReactionPinLive[] = [];
@@ -288,8 +290,12 @@ function applyReactions(data: OverlayLiveData, raw: Record<string, unknown>[], t
       touched = true;
     }
     // Same whitelist as the live handler, on the two fields persistence keeps.
-    // MH3b stub: deliberately wrong, so the red arms fail on behaviour.
-    if (drawsReactionPin(r.state, r.outcome)) incoming.push({ ts, price: px, tier: '', role: '', state: '' });
+    // `kind` is the level's role; renamed on the pin because `MarkHit.kind` already
+    // means which mark this is. Blank where the row omitted one: the card drops the
+    // segment rather than rendering an empty tier.
+    if (drawsReactionPin(r.state, r.outcome)) {
+      incoming.push({ ts, price: px, tier: str(r.tier), role: str(r.kind), state: str(r.state) });
+    }
   }
   if (incoming.length === 0) return touched;
   // Reactions dedup on rounded price + a bounded ts tolerance (NOT exact ts): the

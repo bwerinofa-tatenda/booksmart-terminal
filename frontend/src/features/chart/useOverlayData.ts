@@ -493,10 +493,11 @@ export function useOverlayData(
           // dedup is rounded-price + bounded-ts-tolerance (NOT exact ts) so a live/replay
           // pin collapses onto its hydrated twin whose ts is created_at, not event.timestamp
           // (see sameReaction / REACTION_TS_TOLERANCE_S).
-          // MH3b stub: deliberately wrong, so the red arms fail on behaviour.
+          // `kind` is the level's role; renamed on the pin because `MarkHit.kind`
+          // already means which mark this is.
           pushRingUnique(
             data.reactions,
-            { ts, price: px, tier: '', role: '', state: '' },
+            { ts, price: px, tier: ev.tier, role: ev.kind, state: ev.state },
             RING_CAPS.ring,
             (a, b) => sameReaction(a, b, tickOf()),
           );
