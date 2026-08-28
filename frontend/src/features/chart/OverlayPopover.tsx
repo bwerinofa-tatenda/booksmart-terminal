@@ -402,6 +402,13 @@ function renderGear(
             checked={s.pinsGear.signals}
             onChange={(v) => setGear(product, 'pinsGear', { signals: v })}
           />
+          {/* Same key the signal list's own BIAS control writes: two controls, one switch. */}
+          <Check
+            id="ping-bias"
+            label="Bias"
+            checked={s.pinsGear.bias}
+            onChange={(v) => setGear(product, 'pinsGear', { bias: v })}
+          />
           <GearLabel>SIZE MODE</GearLabel>
           <Seg
             ariaLabel="Pin size mode"

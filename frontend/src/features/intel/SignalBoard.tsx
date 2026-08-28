@@ -15,6 +15,7 @@ import { ModuleCard } from '../../components/ModuleCard';
 import { fmtPrice } from '../../products/format';
 import type { ProductId } from '../../products/registry';
 import { derivedStatus, type SignalCard as SignalCardT, type SignalStatus, useSignalStore } from '../../store/signals';
+import { useOverlaySettingsStore } from '../../store/overlaySettings';
 import { RangePicker, type TimeContext } from '../../components/RangePicker';
 import { parseEmissionDecision } from './decision';
 import { DecisionPanel } from './DecisionPanel';
@@ -348,6 +349,9 @@ export function SignalBoard({ product, events, decimals, ctx, onCtxChange, range
   const stored = useSignalStore((s) => s.byProduct[product] ?? EMPTY);
   const live = ctx.mode === 'LIVE';
   const signals = live ? stored : range.cards;
+  // The same key the chart draws bias from, so the two surfaces can never disagree (§4.5).
+  const biasOn = useOverlaySettingsStore((s) => s.get(product).pinsGear.bias);
+  const setGear = useOverlaySettingsStore((s) => s.setGear);
 
   // Split the emissions out FIRST, on the key rather than the status: a bias mark has no
   // lifecycle, so every three-way filter below would otherwise read it as ACTIVE (F14).
@@ -362,6 +366,7 @@ export function SignalBoard({ product, events, decimals, ctx, onCtxChange, range
   });
   const hit = lifecycle.filter((s) => derivedStatus(s) === 'HIT');
   const invalidated = lifecycle.filter((s) => derivedStatus(s) === 'INVALIDATED');
+  const showBias = biasOn && bias.length > 0;
 
   const loading = !live && (range.status === 'idle' || range.status === 'loading');
 
@@ -375,6 +380,18 @@ export function SignalBoard({ product, events, decimals, ctx, onCtxChange, range
       <div className="sig-filter">
         {/* No declared signals retention in hello.py RETENTION_DAYS, so no maxDays is invented. */}
         <RangePicker value={ctx} onChange={onCtxChange} maxDays={null} />
+        {/* The count comes from the cards, not the rendered rows: with the group hidden there
+            are no rows, and a control reading zero is the one nobody presses. */}
+        <button
+          type="button"
+          className={biasOn ? 'sig-bias-toggle on' : 'sig-bias-toggle'}
+          aria-pressed={biasOn}
+          title="Show bias emissions"
+          onClick={() => setGear(product, 'pinsGear', { bias: !biasOn })}
+        >
+          BIAS
+          <span className="sig-bias-n">{bias.length}</span>
+        </button>
       </div>
       {!live && range.status === 'error' ? (
         // Distinct from empty: a dropped or rejected request must NOT read as "no signals".
@@ -398,10 +415,10 @@ export function SignalBoard({ product, events, decimals, ctx, onCtxChange, range
             </div>
           )}
           {!live && <div className="sig-depth low num">{rangeDepth(range)}</div>}
-          {/* The BIAS column appears only when something was emitted, so a board with no
-              emissions keeps the three-column layout it has today. */}
-          <div className={bias.length > 0 ? 'sig-board has-bias' : 'sig-board'}>
-            {bias.length > 0 && (
+          {/* The BIAS column appears only when something was emitted AND the switch is on, so a
+              board with no emissions keeps the three-column layout it has today. */}
+          <div className={showBias ? 'sig-board has-bias' : 'sig-board'}>
+            {showBias && (
               <Column label="BIAS" signals={bias} events={events} decimals={decimals} />
             )}
             <Column label="ACTIVE · WAITING" signals={activeWaiting} events={events} decimals={decimals} />

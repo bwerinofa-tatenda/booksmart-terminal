@@ -41,6 +41,10 @@
 .sig-trunc, .sig-depth { padding: 3px 2px; font-size: 0.5625rem; letter-spacing: .05em; }
 .sig-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .sig-board.has-bias { grid-template-columns: repeat(4, 1fr); }
+
+.sig-bias-toggle { display: inline-flex; align-items: center; gap: 4px; background: none; border: 1px solid var(--line); border-radius: 2px; padding: 2px 6px; font-size: 0.53125rem; letter-spacing: .08em; color: var(--ink-low); cursor: pointer; }
+.sig-bias-toggle.on { color: var(--ink-hi); border-color: var(--line-hi); }
+.sig-bias-n { color: var(--ink-mid); }
 .sig-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sig-col-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.53125rem; letter-spacing: .08em; color: var(--ink-low); border-bottom: 1px solid var(--line-soft); padding-bottom: 4px; }
 .sig-col-n { color: var(--ink-mid); }
