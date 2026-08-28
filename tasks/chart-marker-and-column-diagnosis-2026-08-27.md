@@ -6,8 +6,8 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after part 2b shipped as D463 and the D462 number collision was
-  recorded in the register.
+- **LAST UPDATED:** 2026-08-28, after step 1.1's CPU half landed: `timeWindow.ts` resolves a
+  wall-clock window against the ring, red first and eight mutants killed.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -89,6 +89,26 @@
     `docs/work-inventory.md` inside MY commit `3adccf13`, because a path-scoped commit carries a
     peer's uncommitted edit to the same path. Neither is renumbered, per the standing rule. Cite
     those two by subject, never by number.
+  - **Item 5, part 1, step 1.1, CPU half.** `9aca8635` committed the red, and it is a STAGED red:
+    the module ships in that commit carrying today's behaviour, so five arms fail on the arithmetic
+    rather than one failing on a missing import. The alignment arm reads `firstOffset` 13 against 0
+    and `windowColumns` 21 against 8, which is today's stretching stated by the instrument, with the
+    ring-wrap arm passing as the control. `7a31e3df` greened it by intersecting two closed ascending
+    ranges. ⚠️ **The approved plan's step 1.1 names uniforms `uFromMs` and `uToMs`, and NEITHER CAN
+    EXIST.** An epoch millisecond is about 1.8e12 and a GLSL `highp float` is exact only to 2^24,
+    about 1.7e7; that is the same precision wall `HeatmapEngine`'s own shader comment cites for
+    passing a slot rather than an absolute index. So the time arithmetic stays on the CPU and four
+    small integers cross into the shader instead. That is a coding call and it is mine, but it
+    changes an approved plan, so it is recorded here and goes in part 1's `Dnnn` row at close.
+    🧪 **Eight mutants, all killed, and three of the eight were NOT killed on the first pass.** M3 to
+    M6 died immediately. **M1** (no floor on a negative span) and **M2** (`floor` instead of `ceil`)
+    both survived, because every fixture span was a whole number of columns and no arm asserted
+    `windowColumns` except through `count`; M2 is the reachable one, since a real viewport's edges
+    are wherever the user left them and rounding down drops the newest partial column. `5f84f140`
+    adds both arms and kills both. **M7** (the double modulo in `slotOf`) survived as a genuine
+    EQUIVALENT: every input to it is epoch-derived, so a negative index is unreachable and the guard
+    was defending an impossible case. `d8b7cd02` deletes it rather than counting it as a pass, and
+    **M8** on the plain `%` that replaced it is killed by three arms.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -111,15 +131,19 @@
   longer wait for the live look, because the screenshot shows they are redundant today with no
   heatmap involved; only the zone LINES still wait for it.
   The label toggles are DONE (D462), part 2b is DONE (D463), and DE-42 is open for the line half.
-  Next edit: **part 1, the heatmap mount**, steps 1.1 to 1.7 of the plan at
-  `~/.claude/plans/moonlit-purring-bee.md`, starting with **1.1, an explicit time window on the
-  engine**. Today `HeatmapEngine`'s fragment shader derives its column from `uNewestSlot` and
-  `uVisibleColumns`, which pins the newest column to the right edge and couples it to nothing
-  outside itself; 1.1 replaces that with wall-clock `uFromMs` / `uToMs`, resolving a fragment's x to
-  a time, then an absolute grid index, then a ring slot through `absIdxOf` in `engine/ring.ts`.
+  Next edit: **step 1.1's GPU half, wiring `resolveTimeWindow` into `HeatmapEngine`.** The module is
+  committed, tested and mutation-covered, and has NO production reader yet, which is the one thing
+  this step must not leave standing. The shape: an optional window on the engine, set by the mount
+  and defaulting to "everything held", so `/dev/heatmap` and the headless gate are unchanged until
+  the chart supplies one. The shader loses `uNewestSlot` and `uVisibleColumns` and gains
+  `uWindowColumns`, `uFirstOffset`, `uFirstSlot` and `uCount`; a fragment resolves
+  `w = int(x / width * uWindowColumns)`, then `k = w - uFirstOffset`, draws `UNSEEDED` when `k` is
+  outside `[0, uCount)`, and otherwise reads slot `(uFirstSlot + k) % uCapacity`.
   ⚠️ **The shader is unreachable under vitest** (`getContext('webgl2')` returns `null`, D349/D436),
-  so the mapping goes in its own CPU module beside `mapColumn.ts` and `dirtyRange.ts`, and the red
-  arm is "a given window selects a given slot range" rather than anything rendered.
+  so the arm that can exist is the engine's uniform-feeding path, not a rendered pixel. The rendered
+  half is `scripts/headless-heatmap.mjs`, which is the gate that has to run before the live look.
+  🔑 **Do not delete the `columnCount` and `tsAt` accessors while wiring**: `HeatmapDevPage` reads
+  both, and the dev route is what the headless gate drives.
   🔑 **Two facts that decide whether 1.5 is safe, both already measured:** `ChartEngine.ts:997` is a
   bare `clearRect` and never fills a background, so `#cv` is transparent and a canvas inserted
   before it shows through with no change to the chart's draw; and `heatmapLayout.contract.test.ts`
