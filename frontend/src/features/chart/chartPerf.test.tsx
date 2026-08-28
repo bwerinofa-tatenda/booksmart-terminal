@@ -185,11 +185,20 @@ describe('chart perf gate', () => {
 
     // (1) zero React re-renders of the ChartPage subtree
     expect(commits).toBe(0);
-    // (2) 500 invalidations coalesced to a SINGLE scheduled frame
+
+    // (2) 500 invalidations coalesced to a SINGLE booking, and that booking is a draw.
+    // The two are asserted apart because `pendingFrames` counts rAF callbacks of every
+    // kind rather than draws: since MH6b the engine books its own for the marker hover,
+    // so the numbers coincide only in a scenario like this one, which never moves the
+    // pointer. Read as a draw count it would report a later booking of another kind as
+    // an extra draw, which is the opposite of what this gate is for.
     expect(pendingFrames()).toBe(1);
-    const drawn = flushRaf();
-    expect(drawn).toBe(1);
-    // exactly one draw ran (one live engine — no StrictMode double)
+    // Nothing drew synchronously: the trades reached the engine and left a booking, so
+    // the count above is a schedule and not a tally of work already done.
+    expect(drawSpy).toHaveBeenCalledTimes(0);
+    const ran = flushRaf();
+    expect(ran).toBe(1);
+    // and exactly one draw ran (one live engine — no StrictMode double)
     expect(drawSpy).toHaveBeenCalledTimes(1);
   });
 });
