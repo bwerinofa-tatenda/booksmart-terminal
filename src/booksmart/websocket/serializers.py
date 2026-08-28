@@ -513,6 +513,19 @@ def _history_signal_timestamp(payload: dict, generated_at: object) -> str | None
     return ts or None
 
 
+def _history_signal_status(payload: dict) -> str:
+    """The lifecycle status, or EMISSION for a row that has no lifecycle.
+
+    An episode emission carries no ``status`` on purpose and nothing ever
+    resolves one, so the bare ACTIVE fallback reported it as a live signal for
+    ever. A real pre-lifecycle signal still falls back to ACTIVE (D460).
+    """
+    status = payload.get("status")
+    if status:
+        return str(status)
+    return "EMISSION" if payload.get("episode_emission") else "ACTIVE"
+
+
 def normalize_signal_full(row: dict) -> dict:
     """Map a ``signals.repository`` row dict to the full wire signal shape
     (mirrors ``serialize_signal_generated``'s full branch)."""
@@ -526,7 +539,7 @@ def normalize_signal_full(row: dict) -> dict:
         "entry_price": payload.get("entry_price"),
         "targets": payload.get("targets", []),
         "stop_loss": payload.get("stop_loss"),
-        "status": payload.get("status") or "ACTIVE",
+        "status": _history_signal_status(payload),
         "bias_reasoning": payload.get("bias_reasoning") or "",
         "ai_provider": payload.get("ai_provider") or "",
         "ai_model": payload.get("ai_model") or "",
@@ -537,7 +550,12 @@ def normalize_signal_full(row: dict) -> dict:
     # ``placement_path`` (Plan 4: P15's data, not yet landed — one serializer touch covers
     # both phases). VERBATIM when present; ABSENT keys are OMITTED (never null-filled) so a
     # pre-Plan-1 signal's wire shape stays byte-identical.
-    for _key in ("emission_decision", "declared_confidence", "placement_path"):
+    for _key in (
+        "emission_decision",
+        "declared_confidence",
+        "placement_path",
+        "episode_emission",
+    ):
         if _key in payload:
             out[_key] = payload[_key]
     return out
@@ -547,14 +565,19 @@ def normalize_signal_summary(row: dict) -> dict:
     """Lightweight signal shape for list views. Status comes from the payload
     (the authoritative lifecycle state), not the row ``signal_type``."""
     payload = row.get("payload") or {}
-    return {
+    out = {
         "signal_id": str(payload.get("id") or row.get("id")),
         "signal_code": payload.get("id") or row.get("id"),
         "signal_type": payload.get("signal_type") or row.get("signal_type"),
-        "status": payload.get("status") or "ACTIVE",
+        "status": _history_signal_status(payload),
         "confidence": payload.get("confidence") or row.get("confidence"),
         "timestamp": _history_signal_timestamp(payload, row.get("generated_at")),
     }
+    # Omitted rather than null-filled when absent, so an AI signal's summary
+    # shape stays byte-identical to what the frontend already parses.
+    if "episode_emission" in payload:
+        out["episode_emission"] = payload["episode_emission"]
+    return out
 
 
 @register(MarketHolidayEvent)

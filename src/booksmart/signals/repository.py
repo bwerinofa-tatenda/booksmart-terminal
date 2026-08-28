@@ -248,7 +248,12 @@ async def count_signals_for_session(
         return 0
 
 
-_SESSION_PREFIX_RE = re.compile(r"^(\d{6}(?:ASIA|SYD|LON|NY|OFF))\d+$")
+# The EP prefix is INSIDE the group, so an emission gets its own session key
+# rather than merging into the AI one (D460). Built from the constant so this
+# does not become a fourth hand copy of a code shape; F4 was two of those.
+_SESSION_PREFIX_RE = re.compile(
+    rf"^((?:{re.escape(EPISODE_CODE_PREFIX)})?\d{{6}}(?:ASIA|SYD|LON|NY|OFF))\d+$"
+)
 
 
 async def list_signal_sessions(limit: int = 50, instrument: str | None = None) -> list[dict]:
