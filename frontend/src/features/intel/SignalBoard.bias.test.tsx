@@ -1,0 +1,181 @@
+/**
+ * L2 step 5 of tasks/bias-surface-plan-2026-08-28.md: the emission row.
+ *
+ * F14 is what the first three arms fail on today. An emission carries no lifecycle, so
+ * `derivedStatus` hands back its wire status unchanged, the board's three-way filter drops
+ * it into ACTIVE - WAITING, and the strip counts it as a live trade. It is not one, and it
+ * never becomes one.
+ *
+ * Every arm drives the real `parseSignalCard` over the wire shape `EpisodeEmission.to_signal()`
+ * produces, so a drift at either end lands here rather than in a hand-written card literal.
+ */
+
+import { afterEach, describe, expect, it } from 'vitest';
+import { act } from '@testing-library/react';
+import { useSignalStore } from '../../store/signals';
+import { renderShell, createFakeDataSource } from '../../test/shellHarness';
+import { parseSignalCard } from './signalCard';
+import { EMPTY_RANGE } from './useSignalRange';
+import { SignalBoard } from './SignalBoard';
+import { IntelPage } from './IntelPage';
+
+/** `to_signal()` plus the `status: EMISSION` the serializer synthesises for a row with none. */
+function emission(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    signal_id: 'GC-BIAS-1',
+    instrument: 'GCQ6',
+    signal_type: 'LONG',
+    // F12: the producer hardcodes this tier and the real reading is `conviction`.
+    confidence: 'LOW',
+    timestamp: 1_780_000_000,
+    status: 'EMISSION',
+    bias_reasoning: 'long case 0.71, up from 0.48',
+    episode_emission: true,
+    episode_type: 'RESOLVED_HOLD',
+    confirming_at: '2026-08-28T09:14:00',
+    level_price: 3408.5,
+    conviction: 0.71,
+    conviction_threshold: 0.6,
+    ...extra,
+  };
+}
+
+/** An ordinary live signal, so no arm can pass by hiding every card on the board. */
+function signal(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    signal_id: 'SIG-1',
+    instrument: 'GCQ6',
+    signal_type: 'SHORT',
+    confidence: 'MEDIUM',
+    timestamp: 1_780_000_100,
+    entry_price: 2650,
+    targets: [{ label: 'T1', price: 2640, hit: false }],
+    stop_loss: 2655,
+    status: 'ACTIVE',
+    bias_reasoning: '',
+    ...extra,
+  };
+}
+
+function seed(rows: Record<string, unknown>[]) {
+  const cards = rows.map((r) => {
+    const c = parseSignalCard(r);
+    if (c === null) throw new Error('parseSignalCard returned null');
+    return c;
+  });
+  useSignalStore.setState({ byProduct: { gc: cards } });
+}
+
+function board() {
+  return renderShell(
+    <SignalBoard
+      product="gc"
+      events={new Map()}
+      decimals={1}
+      ctx={{ mode: 'LIVE' }}
+      onCtxChange={() => {}}
+      range={EMPTY_RANGE}
+    />,
+    { ds: createFakeDataSource() },
+  );
+}
+
+/** The accessible name of a column group, resolved through `aria-labelledby` as an AT would. */
+function groupName(col: Element): string {
+  const id = col.getAttribute('aria-labelledby');
+  if (id === null) return '';
+  return col.ownerDocument.getElementById(id)?.textContent ?? '';
+}
+
+/** The one column whose accessible name starts with `label`. */
+function column(container: HTMLElement, label: string): Element | undefined {
+  return [...container.querySelectorAll('.sig-col')].find((c) => groupName(c).startsWith(label));
+}
+
+/** A strip Chip's value with its `k` label stripped ("ACTIVE1" -> "1"). */
+function chipValue(container: HTMLElement, key: string): string {
+  const chip = [...container.querySelectorAll('.chip')].find(
+    (c) => c.querySelector('.k')?.textContent === key,
+  );
+  if (!chip) throw new Error(`chip "${key}" not found`);
+  return (chip.textContent ?? '').replace(key, '');
+}
+
+afterEach(() => useSignalStore.setState({ byProduct: {} }));
+
+describe('an emission is not a live trade', () => {
+  it('the ACTIVE column holds the signal and not the emission', () => {
+    seed([emission(), signal()]);
+    const { container } = board();
+    const active = column(container, 'ACTIVE');
+    expect(active).toBeDefined();
+    const ids = [...active!.querySelectorAll('.sig-card')].map((c) => c.textContent ?? '');
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).toContain('2650');
+  });
+
+  it('the emission sits in its own BIAS group', () => {
+    seed([emission(), signal()]);
+    const { container } = board();
+    const bias = column(container, 'BIAS');
+    expect(bias).toBeDefined();
+    expect(bias!.getAttribute('role')).toBe('group');
+    expect(bias!.querySelectorAll('.sig-card')).toHaveLength(1);
+  });
+
+  it('the BIAS group is absent when nothing was emitted, so the board is unchanged', () => {
+    seed([signal()]);
+    const { container } = board();
+    expect(column(container, 'BIAS')).toBeUndefined();
+    expect(container.querySelectorAll('.sig-col')).toHaveLength(3);
+  });
+
+  it('the strip counts the signal only, and the emission is not an outcome either', async () => {
+    seed([emission(), signal()]);
+    const { container } = renderShell(<IntelPage />, {
+      ds: createFakeDataSource(),
+      product: { active: 'gc', section: 'intel' },
+    });
+    await act(async () => {});
+
+    expect(chipValue(container, 'ACTIVE')).toBe('1');
+    // Not terminal either: excluding it from ACTIVE by calling it HIT would be a worse bug.
+    expect(chipValue(container, 'LAST OUTCOME')).toBe('—');
+  });
+});
+
+describe('the emission card shows what an emission has', () => {
+  it('carries a BIAS badge', () => {
+    seed([emission()]);
+    const { container } = board();
+    const card = container.querySelector('.sig-card');
+    expect(card?.textContent).toContain('BIAS');
+    expect(card?.textContent).not.toContain('EMISSION');
+  });
+
+  it('has the level and no entry, stop, target or placeholder dash', () => {
+    seed([emission()]);
+    const { container } = board();
+    const card = container.querySelector('.sig-card');
+    const labels = [...(card?.querySelectorAll('.sig-levels span') ?? [])].map((s) => s.textContent);
+    // The level is the emission's whole geometry; the other three cells do not exist for it.
+    expect(labels).toEqual(['LEVEL']);
+    expect(card?.textContent).toContain('3408.5');
+    // A dash reads as data that failed to arrive, which is why the cells are removed not blanked.
+    expect(card?.textContent).not.toContain('—');
+  });
+
+  it('draws the conviction meter against the gate rather than the LOW tier', () => {
+    seed([emission()]);
+    const { container } = board();
+    const card = container.querySelector('.sig-card');
+    const fill = card?.querySelector<HTMLElement>('.sig-meter-fill');
+    const gate = card?.querySelector<HTMLElement>('.sig-meter-gate');
+    expect(fill?.style.width).toBe('71%');
+    expect(gate?.style.left).toBe('60%');
+    expect(card?.querySelector('.sig-meter')?.getAttribute('aria-label')).toBe(
+      'conviction 71% against gate 60%',
+    );
+    expect(card?.textContent).not.toContain('LOW');
+  });
+});
