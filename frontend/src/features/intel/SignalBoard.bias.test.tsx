@@ -160,6 +160,46 @@ describe('an emission is not a live trade', () => {
   });
 });
 
+describe('the routing key is `episode_emission`, never the status', () => {
+  // Both arms hold `episode_emission` and `status` apart. Every other arm in this file sets
+  // them together, so a split rewritten to read the status stays green across all of them.
+  it('routes on the key even when the wire status is a lifecycle one', () => {
+    showBias(true);
+    // Realistic rather than contrived: `_signal_status` returns an explicit status first
+    // (serializers.py:531-533), so a stored EMISSION row carrying one arrives exactly here.
+    seed([emission({ status: 'ACTIVE' })]);
+    const { container } = board();
+    expect(column(container, 'BIAS')?.querySelectorAll('.sig-card')).toHaveLength(1);
+    expect(column(container, 'ACTIVE')?.querySelectorAll('.sig-card')).toHaveLength(0);
+
+    // The card's own three branches read the key too. Asserting placement alone leaves each
+    // of them free to route on the status, which is a mutant that survived the first pass.
+    const card = container.querySelector('.sig-card');
+    expect(card?.querySelector('.sig-meter')).not.toBeNull();
+    expect(card?.textContent).toContain('BIAS');
+    const labels = [...(card?.querySelectorAll('.sig-levels span') ?? [])].map((s) => s.textContent);
+    expect(labels).toEqual(['LEVEL']);
+  });
+
+  it('the strip counts on the key too, so a lifecycle status cannot re-arm it', async () => {
+    seed([emission({ status: 'ACTIVE' }), signal()]);
+    const { container } = renderShell(<IntelPage />, {
+      ds: createFakeDataSource(),
+      product: { active: 'gc', section: 'intel' },
+    });
+    await act(async () => {});
+    expect(chipValue(container, 'ACTIVE')).toBe('1');
+  });
+
+  it('a truthy non-true key is not an emission, so it stays in the lifecycle', () => {
+    showBias(true);
+    seed([emission({ episode_emission: 'yes' })]);
+    const { container } = board();
+    expect(column(container, 'BIAS')).toBeUndefined();
+    expect(column(container, 'ACTIVE')?.querySelectorAll('.sig-card')).toHaveLength(1);
+  });
+});
+
 describe('the emission card shows what an emission has', () => {
   it('carries a BIAS badge', () => {
     showBias(true);
