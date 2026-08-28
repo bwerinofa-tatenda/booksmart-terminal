@@ -203,6 +203,20 @@ describe('object-of-rows guards — partial on missing rung, null on non-object'
     expect(parsed?.weekly?.zero_gamma).toBeNull();
     for (const bad of [undefined, null, 'x', 5, []]) expect(parseLadderBuckets(bad)).toBeNull();
   });
+
+  it('parseLadderBuckets — a zero-gamma status outside the set fails closed', () => {
+    const allBucket = validBuckets.all as Record<string, unknown>;
+    const withStatus = (s: unknown) =>
+      parseLadderBuckets({ ...validBuckets, all: { ...allBucket, zero_gamma_status: s } })?.all
+        ?.zero_gamma_status;
+
+    expect(withStatus('one_sided')).toBe('one_sided');
+    // The near-misses are what matter: only NO FLIP is rendered off this field,
+    // so an unknown token must degrade to the em dash rather than reach the cell.
+    for (const bad of [undefined, null, 5, {}, 'ONE_SIDED', 'onesided', '']) {
+      expect(withStatus(bad), JSON.stringify(bad)).toBeNull();
+    }
+  });
 });
 
 describe('array guards — [] valid empty, non-array → null, bad elements skipped', () => {

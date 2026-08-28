@@ -1,7 +1,7 @@
 # Specialist panel: four pending fixes, opened 2026-08-28
 
-**STATUS:** P1 IMPLEMENTED, GREEN, NOT YET DEPLOYED. P2, P4, P3 open. Opened from
-the operator's review of the live INTEL - SPECIALISTS page at 06:08Z on
+**STATUS:** P1 and P2 IMPLEMENTED, GREEN, NOT YET DEPLOYED. P4, P3 open. Opened
+from the operator's review of the live INTEL - SPECIALISTS page at 06:08Z on
 2026-08-28 (GC, ASIA).
 **LAST UPDATED:** 2026-08-28
 
@@ -54,18 +54,63 @@ the operator's review of the live INTEL - SPECIALISTS page at 06:08Z on
   applied, which is the safe direction, but only because it crashed; a softer
   version would have logged NOT APPLIED and read as a gap in the mutant set.
 
-**NEXT:** P2, the zero-gamma status string, red test first. Plan approved
-2026-08-28 at
+- `0422010e` - **P2 red.** `tests/options/test_zero_gamma_status.py`, eight
+  tests. All eight fail on `KeyError: zero_gamma_status`, and in every one the
+  PRECEDING assert passes, which is what validates the fixtures rather than the
+  test: `_two_sided()` really produces a crossing and the other four really
+  produce `None`.
+- **P2 green (this commit).** `_zero_gamma_profile` returns
+  `tuple[float | None, str]`; `not_computed` at the gate, `bad_spot` at the spot
+  guard, `no_contribs` and `one_sided` inside the profile. New
+  `zero_gamma_status` key on the snapshot dict, through
+  `serialize_options_ladder`, into `LadderBucket` behind a closed-union guard,
+  rendered as `NO FLIP`.
+
+  **Three plan claims corrected by measurement, all in the smaller direction.**
+  The plan named work that does not exist.
+
+  | plan said | measured |
+  |---|---|
+  | `history_api.py:487` is the ladder hydrate | `normalize_options_snapshot_history` deliberately EXCLUDES `bucket_metrics` and reads the flat column. The ladder has no DB hydrate at all: `server.py:174,249` replay the cached live event, so `serializers.py:978` covers both paths. |
+  | add the key to `frontend/contract/ws_contract.json` | that file enumerates top-level event keys only (`buckets` is one key) and DB column lists. `LadderBucket` fields are not in it. No change. |
+  | may need a column plus an alembic revision | none. `engine.py:339` puts the whole per-bucket `snapshot` into `bucket_metrics`, which `repository.py:124` writes to JSONB, so the key persists as it stands. |
+
+  ⚠️ **One approved string changed, and the reason is a correctness fact rather
+  than taste, so the operator may want to overrule it.** The plan said render
+  `no flip in +/-5%`. The +/-5% is GC's grid alone: `_profile_grid` gives the
+  CBOE arm `0.50`, ten times wider, so that label is false on ES and NQ and the
+  frontend cannot know which it is looking at. It renders `NO FLIP`, which is
+  true on both and fits the narrow `hp-mini` cell, with the width-free
+  explanation on the cell's `title`. One string to change if you want it back.
+
+  Four orphaned call sites in `tests/options/test_zero_gamma_vectorised.py`
+  unpack the tuple; two of them now also assert the status, which is what those
+  two tests are named for.
+
+**NEXT:** P2's mutation pass (`pin-the-defect`), then P4, the `LLM n / code n`
+chip in `FusionStrip.tsx:51-62`. Plan approved 2026-08-28 at
 `.claude/plans/delightful-hugging-knuth.md`. Order is **P1, P2, P4, P3** - see
 the reprioritization below.
 
-⚠️ **The frontend gate cannot be run whole right now, and it is not this work.**
-`npx tsc -b` fails at `frontend/src/features/chart/engine/ChartEngine.test.ts:2786`
-(TS2352, a `PointerClient` cast missing three members). That file is **modified in
-the working tree by the parallel session** and is untouched by this task. It was
-tsc's only error, so the files changed here are type-clean; the scoped
-`npx vitest run src/features/intel/specialists` is what stands in for the gate.
-Re-run `npx tsc -b` once that session commits.
+✅ **The frontend gate runs whole again.** The `ChartEngine.test.ts:2786` TS2352
+error recorded here is gone: the parallel session committed that file. `npx tsc -b`
+is clean.
+
+⚠️ **One frontend test fails and it is not this work.**
+`src/features/structure/structureLogic.test.ts:242` expects `reactionBadge`
+to return `HELD / naked / bull` for `NAKED_HOLD` and gets `NAKED_HOLD / neut`.
+That file is **modified in the working tree by the parallel session**, its last
+commits are all `fix(chart)`, and nothing in this task touches
+`features/structure/`. AGENTS.md STOP: a test already failing before the change
+started is not mine to fix.
+
+⚠️ **Run vitest from `frontend/`, not from the repo root with a path filter.**
+A filtered run from the root collects the files but applies neither `setupFiles`
+nor the jsdom environment, so all 11 `HedgingStrip` tests fail on
+`ReferenceError: document is not defined` and read as a real regression. The
+tell is `setup 0ms` / `environment 0ms` in the summary. Unfiltered from the root
+is fine, which is what makes this look arbitrary. The same 104 tests pass from
+`frontend/`.
 
 **ORDER, and why it changed.** The operator's actual complaint is "the emptiness
 in the cards", not the VP row. **P1 alone fixes that on all six cards including
@@ -107,6 +152,14 @@ not be wanted once the card reads properly. Ask before building P3.
   mech path does produce, such as `degraded`. Choosing between them is a UI design
   decision, so it comes back to the operator rather than being taken here.
 - Whether P3 is wanted at all once P1 is live (see ORDER above).
+- **The same ambiguity exists on the LLM prompt surface and was deliberately not
+  touched.** `prompt_builder.py:1782` and `:2059` both render a null flip level
+  as `n/a`, which tells the model nothing about whether the book is one-sided or
+  the view never ran. P2's status is available to fix it. It is out of the
+  approved scope, it changes text a model reads rather than text this panel
+  renders, and it would move brief output, so it is the operator's call. Note
+  `context_engine.py:507` passes the raw value through and needs no change
+  either way. Not urgent while `AI_SPECIALIST_ENABLED` is false.
 
 ---
 

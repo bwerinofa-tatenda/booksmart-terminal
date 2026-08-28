@@ -955,10 +955,11 @@ def serialize_options_ladder(
     ``hedging`` is ``OptionsEngine.get_latest_hedging_pressure()`` (carries
     ``buckets``); ``snapshot`` is ``get_latest_snapshot()`` (top-level spot /
     coverage). Serialization rules (plan §4.3): engine-omitted buckets stay
-    ABSENT; ``zero_gamma`` exists only for the all/0dte views (null elsewhere
-    is correct, not a bug); each bucket's hedging components dict is an opaque
-    pass-through. ``basis`` (CBOE index→futures snapshot basis) is not
-    surfaced by the engine today — null, rendered "—" (degradation contract).
+    ABSENT; a null ``zero_gamma`` is qualified by ``zero_gamma_status``, which
+    separates a one-sided book from a view that never ran the profile; each
+    bucket's hedging components dict is an opaque pass-through. ``basis`` (CBOE
+    index→futures snapshot basis) is not surfaced by the engine today — null,
+    rendered "—" (degradation contract).
     """
     buckets_out: dict[str, dict] = {}
     for name, bucket in (hedging.get("buckets") or {}).items():
@@ -975,6 +976,7 @@ def serialize_options_ladder(
                 bucket_snapshot.get("put_wall_gex"),
             ),
             "zero_gamma": bucket_snapshot.get("zero_gamma"),
+            "zero_gamma_status": bucket_snapshot.get("zero_gamma_status"),
             "pc_ratio": bucket_snapshot.get("pc_ratio"),
             "ladder": _ladder_rows(bucket_snapshot.get("gex_ladder")),
             "hedging": _ladder_bucket_hedging(bucket.get("hedging") or {}),

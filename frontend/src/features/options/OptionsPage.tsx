@@ -46,7 +46,14 @@ function OptionsDashboard({ product }: { product: ProductId }) {
   // per-cell to the persisted options_snapshots seed (net GEX = total_gex_weighted).
   const headerBucket = live.ladder.buckets?.all;
   const netGex = headerBucket ? fmtDeltaCompact(headerBucket.net_gex) : fmtDeltaCompact(source.netGex);
-  const zeroGamma = headerBucket ? fmtPrice(headerBucket.zero_gamma, decimals) : fmtPrice(source.zeroGamma, decimals);
+  // A one-sided book measured no flip, which is not the same unknown as the seed
+  // path having nothing to show. See HedgingStrip for why the width is omitted.
+  const zeroGamma =
+    headerBucket?.zero_gamma == null && headerBucket?.zero_gamma_status === 'one_sided'
+      ? 'NO FLIP'
+      : headerBucket
+        ? fmtPrice(headerBucket.zero_gamma, decimals)
+        : fmtPrice(source.zeroGamma, decimals);
   const pcRatio = headerBucket
     ? headerBucket.pc_ratio.toFixed(2)
     : source.pcRatio !== null

@@ -10,6 +10,7 @@ function bucket(over: Partial<LadderBucket>): LadderBucket {
     call_wall: { strike: 2670, gex: 50_000 },
     put_wall: { strike: 2630, gex: -40_000 },
     zero_gamma: 2652,
+    zero_gamma_status: 'ok',
     pc_ratio: 1,
     ladder: [],
     hedging: { score: 0, direction: 'NEUTRAL', regime: 'NEUTRAL', regime_intensity: 0, components: {} },

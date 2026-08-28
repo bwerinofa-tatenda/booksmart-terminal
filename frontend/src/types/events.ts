@@ -711,12 +711,24 @@ export interface LadderHedging {
   components: Record<string, unknown>;
 }
 
+/** Why a `zero_gamma` is null. `one_sided` is a fact about the book (the profile
+ * ran and found no sign change); the rest are facts about the code path. */
+export const ZERO_GAMMA_STATUSES = [
+  'ok',
+  'one_sided',
+  'no_contribs',
+  'not_computed',
+  'bad_spot',
+] as const;
+export type ZeroGammaStatus = (typeof ZERO_GAMMA_STATUSES)[number];
+
 export interface LadderBucket {
   net_gex: number;
   gross_gex: number;
   call_wall: WallRef | null;
   put_wall: WallRef | null;
   zero_gamma: number | null;
+  zero_gamma_status: ZeroGammaStatus | null;
   pc_ratio: number;
   ladder: readonly LadderRung[];
   hedging: LadderHedging;

@@ -37,6 +37,38 @@ describe('HedgingStrip (§5 P3)', () => {
     expect(screen.getByText('2655.0')).toBeInTheDocument();
   });
 
+  /** The ZERO-Γ value, read off its own cell rather than by counting em dashes. */
+  const zgCell = () => screen.getByText('ZERO-Γ').parentElement?.querySelector('b')?.textContent;
+
+  it('renders NO FLIP when the profile ran and the book never changed sign', () => {
+    const ds = createFakeDataSource();
+    renderShell(<HedgingStrip />, { ds, product });
+    const one = { ...bucket(0.42, 'BULLISH'), zero_gamma: null, zero_gamma_status: 'one_sided' };
+    act(() => ds.emit('gc', 'OPTIONS_LADDER', ladder({ all: one })));
+
+    // GC has read like this since 2026-08-24 and it is a fact about the book,
+    // so it must not render as the em dash an unknown earns.
+    expect(zgCell()).toBe('NO FLIP');
+  });
+
+  it('keeps the em dash when the view never ran the profile', () => {
+    const ds = createFakeDataSource();
+    renderShell(<HedgingStrip />, { ds, product });
+    const ungated = { ...bucket(0.42, 'BULLISH'), zero_gamma: null, zero_gamma_status: 'not_computed' };
+    act(() => ds.emit('gc', 'OPTIONS_LADDER', ladder({ all: ungated })));
+
+    expect(zgCell()).toBe('—');
+    expect(screen.queryByText('NO FLIP')).toBeNull();
+  });
+
+  it('keeps the em dash when the status is absent altogether', () => {
+    const ds = createFakeDataSource();
+    renderShell(<HedgingStrip />, { ds, product });
+    act(() => ds.emit('gc', 'OPTIONS_LADDER', ladder({ all: { ...bucket(0.42, 'BULLISH'), zero_gamma: null } })));
+
+    expect(zgCell()).toBe('—');
+  });
+
   it('signs a bearish score with U+2212 and tags the badge bear', () => {
     const ds = createFakeDataSource();
     renderShell(<HedgingStrip />, { ds, product });

@@ -88,4 +88,29 @@ describe('OptionsPage summary strip — closed-market snapshot seed (round-3 FIX
     expect(strip.queryByText('+250.0k')).toBeNull(); // seed no longer shown
     expect(strip.queryByText('0.87')).toBeNull();
   });
+
+  it('a one-sided live book reads NO FLIP, not the stale seed level', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('options_snapshots', snapshotReply(nowS() - 45));
+    const { container } = renderShell(<OptionsPage />, { ds, product });
+    await flush();
+    const oneSided = { ...liveAllBucket(), zero_gamma: null, zero_gamma_status: 'one_sided' };
+    act(() => ds.emit('gc', 'OPTIONS_LADDER', ladderEvent(oneSided)));
+
+    const strip = within(container.querySelector('.strip') as HTMLElement);
+    expect(strip.getByText('NO FLIP')).toBeInTheDocument();
+    expect(strip.queryByText('2646.0')).toBeNull(); // the seed level must not come back
+  });
+
+  it('a live bucket that never ran the profile keeps the em dash', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('options_snapshots', snapshotReply(nowS() - 45));
+    const { container } = renderShell(<OptionsPage />, { ds, product });
+    await flush();
+    const ungated = { ...liveAllBucket(), zero_gamma: null, zero_gamma_status: 'not_computed' };
+    act(() => ds.emit('gc', 'OPTIONS_LADDER', ladderEvent(ungated)));
+
+    const strip = within(container.querySelector('.strip') as HTMLElement);
+    expect(strip.queryByText('NO FLIP')).toBeNull();
+  });
 });

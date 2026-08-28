@@ -159,6 +159,8 @@ export function HedgingStrip() {
   const callWall = bucket ? bucket.call_wall?.strike ?? null : seedActive ? seed.callWall : null;
   const putWall = bucket ? bucket.put_wall?.strike ?? null : seedActive ? seed.putWall : null;
   const zeroGamma = bucket ? bucket.zero_gamma ?? null : seedActive ? seed.zeroGamma : null;
+  // The seed row carries no status, so a seeded null stays an em dash.
+  const zgStatus = bucket ? bucket.zero_gamma_status ?? null : null;
   const hasSource = bucket != null || seedActive;
 
   const fillPct = score !== null ? Math.abs(score) * 50 : 0;
@@ -167,7 +169,14 @@ export function HedgingStrip() {
 
   const wall = (v: number | null | undefined) => (v == null ? EMDASH : fmtPrice(v, dec));
   const wallsText = hasSource ? `${wall(callWall)} / ${wall(putWall)}` : EMDASH;
-  const zgText = hasSource ? wall(zeroGamma) : EMDASH;
+  // NO FLIP is a measured fact about the book, so it must not read as the em
+  // dash the other four statuses earn. The label omits the grid width because
+  // the frontend cannot know it: GC runs +/-5%, the CBOE arm +/-50%.
+  const zgOneSided = hasSource && zeroGamma == null && zgStatus === 'one_sided';
+  const zgText = zgOneSided ? 'NO FLIP' : hasSource ? wall(zeroGamma) : EMDASH;
+  const zgTitle = zgOneSided
+    ? 'Net GEX keeps one sign across the whole profile grid, so there is no flip level to show.'
+    : undefined;
 
   // ASOF is frame-level: any live ladder stamps snap.ts even without the selected
   // bucket; only with no frame at all does the seed's (older) timestamp back it.
@@ -220,7 +229,7 @@ export function HedgingStrip() {
         <b className="num">{wallsText}</b>
         <span>CALL / PUT WALL</span>
       </div>
-      <div className="hp-mini opt">
+      <div className="hp-mini opt" title={zgTitle}>
         <b className="num">{zgText}</b>
         <span>ZERO-Γ</span>
       </div>

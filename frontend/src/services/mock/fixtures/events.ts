@@ -798,6 +798,9 @@ function buildBucket(
     call_wall: { strike: roundToTick(spot + 20, f.tick_size), gex: randInt(rng, 10000, 90000) },
     put_wall: { strike: roundToTick(spot - 20, f.tick_size), gex: randInt(rng, -90000, -10000) },
     zero_gamma: withZeroGamma ? roundToTick(spot + randInt(rng, -10, 10), f.tick_size) : null,
+    // withZeroGamma IS the mock's stand-in for the all/0dte gate, so the status
+    // it implies is the engine's own not_computed.
+    zero_gamma_status: withZeroGamma ? 'ok' : 'not_computed',
     pc_ratio: roundTo(randFloat(rng, 0.4, 2.2), 2),
     ladder,
     hedging: {

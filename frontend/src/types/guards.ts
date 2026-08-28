@@ -33,6 +33,7 @@ import type {
   RegimeTimeframeKey,
   RegimeTimeframes,
   WallRef,
+  ZeroGammaStatus,
 } from './events';
 import {
   AXIS_R_VERDICTS,
@@ -40,6 +41,7 @@ import {
   DELTA_TIMEFRAME_KEYS,
   LADDER_BUCKET_KEYS,
   REGIME_TIMEFRAME_KEYS,
+  ZERO_GAMMA_STATUSES,
 } from './events';
 import type { ProductFacts, ServerFacts, SessionSpec } from './hello';
 
@@ -295,6 +297,14 @@ function parseHedging(v: unknown): LadderHedging | null {
   return { score, direction, regime, regime_intensity, components };
 }
 
+// An unrecognised status degrades to null rather than reaching the render, so a
+// server that grows a sixth value shows the em dash instead of a raw token.
+function parseZeroGammaStatus(v: unknown): ZeroGammaStatus | null {
+  return typeof v === 'string' && (ZERO_GAMMA_STATUSES as readonly string[]).includes(v)
+    ? (v as ZeroGammaStatus)
+    : null;
+}
+
 function parseLadderBucket(v: unknown): LadderBucket | null {
   if (!isObject(v)) return null;
   const net_gex = finiteNumber(v.net_gex);
@@ -309,8 +319,10 @@ function parseLadderBucket(v: unknown): LadderBucket | null {
     gross_gex,
     call_wall: parseWall(v.call_wall),
     put_wall: parseWall(v.put_wall),
-    // nullable — null outside all/0dte is correct, not a bug (§4.3).
+    // nullable — null outside all/0dte is correct, not a bug (§4.3), and the
+    // status below says which kind of null this is.
     zero_gamma: finiteNumber(v.zero_gamma),
+    zero_gamma_status: parseZeroGammaStatus(v.zero_gamma_status),
     pc_ratio,
     ladder: parseLadderRungs(v.ladder),
     hedging,

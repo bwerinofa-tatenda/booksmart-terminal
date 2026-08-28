@@ -190,7 +190,8 @@ def test_profile_matches_scalar_reference():
     expected = _scalar_reference(records, SPOT, ES_MULTIPLIER, n, grid_range)
     assert isinstance(expected, float)  # the book must actually cross, or this proves nothing
 
-    actual = engine._zero_gamma_profile(records, SPOT, ES_MULTIPLIER)
+    actual, status = engine._zero_gamma_profile(records, SPOT, ES_MULTIPLIER)
+    assert status == "ok"
     assert actual == pytest.approx(expected, rel=1e-9)
 
 
@@ -207,9 +208,10 @@ def test_one_sided_book_still_returns_none():
         (_quote(4800.0, True, iv=0.20, expiration=NOW + timedelta(days=10)), 500),
         (_quote(5200.0, True, iv=0.22, expiration=NOW + timedelta(days=10)), 500),
     ]
-    result = engine._zero_gamma_profile(records, SPOT, ES_MULTIPLIER)
+    result, status = engine._zero_gamma_profile(records, SPOT, ES_MULTIPLIER)
     assert result is None
     assert not isinstance(result, float)
+    assert status == "one_sided"
 
 
 def test_empty_contribs_returns_none():
@@ -224,7 +226,7 @@ def test_empty_contribs_returns_none():
         (_quote(4800.0, True, iv=0.0, expiration=NOW + timedelta(days=10)), 500),
         (_quote(5200.0, False, iv=0.22, expiration=NOW + timedelta(days=10)), 0),
     ]
-    assert engine._zero_gamma_profile(records, SPOT, ES_MULTIPLIER) is None
+    assert engine._zero_gamma_profile(records, SPOT, ES_MULTIPLIER) == (None, "no_contribs")
 
 
 def test_cboe_scale_profile_is_not_quadratic_python():
@@ -258,7 +260,7 @@ def test_cboe_scale_profile_is_not_quadratic_python():
     ]
 
     start = time.perf_counter()
-    result = engine._zero_gamma_profile(records, SPOT, ES_MULTIPLIER)
+    result, _ = engine._zero_gamma_profile(records, SPOT, ES_MULTIPLIER)
     elapsed_ms = (time.perf_counter() - start) * 1000.0
 
     # A book this size must produce a real level; a None here would mean the guard

@@ -397,6 +397,7 @@ class OptionsEngine:
                 "put_wall_strike": 0.0,
                 "put_wall_gex": 0.0,
                 "zero_gamma": None,
+                "zero_gamma_status": "bad_spot",
                 "pc_ratio": 1.0,
                 "total_call_volume": 0,
                 "total_put_volume": 0,
@@ -556,12 +557,12 @@ class OptionsEngine:
         pc_ratio = total_put_volume / total_call_volume if total_call_volume > 0 else 1.0
 
         # Zero gamma: re-evaluate net GEX across hypothetical spot levels and
-        # return the crossing nearest spot. None when the book is one-sided in
-        # the grid. Gated so it runs only for the views that consume it.
-        zero_gamma = (
+        # return the crossing nearest spot. Gated so it runs only for the views
+        # that consume it, and the status says which of the two that was.
+        zero_gamma, zero_gamma_status = (
             self._zero_gamma_profile(weighted_records, spot, multiplier)
             if compute_zero_gamma
-            else None
+            else (None, "not_computed")
         )
 
         result = {
@@ -576,6 +577,7 @@ class OptionsEngine:
             "put_wall_strike": put_wall_strike,
             "put_wall_gex": put_wall_gex,
             "zero_gamma": zero_gamma,
+            "zero_gamma_status": zero_gamma_status,
             "pc_ratio": pc_ratio,
             "total_call_volume": total_call_volume,
             "total_put_volume": total_put_volume,
@@ -632,12 +634,11 @@ class OptionsEngine:
 
     def _zero_gamma_profile(
         self, weighted_records: list[tuple], spot: float, multiplier: int
-    ) -> float | None:
+    ) -> tuple[float | None, str]:
         """Zero-gamma flip via the gflows profile method.
 
         Re-evaluates the book's aggregate net GEX at hypothetical spot levels and
-        returns the sign crossing nearest spot, or None when the book is one-sided
-        across the whole grid.
+        returns the sign crossing nearest spot.
 
         The grid is levels x contribs, 300 x ~4,900 on the CBOE arm, computed as a
         single numpy broadcast. Do not widen either dimension casually: the
@@ -645,6 +646,11 @@ class OptionsEngine:
         the memory trade are in tasks/todo.md under #68 step 2 (D232, D233);
         test_profile_matches_scalar_reference holds the arithmetic to the old
         scalar form and test_cboe_scale_profile_is_not_quadratic_python the cost.
+
+        Returns:
+            (level, status). The status separates the two ways a level can be
+            absent, which the caller cannot re-derive: ``one_sided`` measured the
+            grid and found no crossing, ``no_contribs`` had nothing to measure.
         """
         from .greeks import GreeksCalculator
 
@@ -661,7 +667,7 @@ class OptionsEngine:
             contribs.append((q.strike, t, q.iv, weight, q.is_call))
 
         if not contribs:
-            return None
+            return None, "no_contribs"
 
         n, grid_range = self._profile_grid()
         lo = spot * (1.0 - grid_range)
@@ -700,8 +706,8 @@ class OptionsEngine:
             crossings.append(levels[-1])
 
         if not crossings:
-            return None
-        return min(crossings, key=lambda x: abs(x - spot))
+            return None, "one_sided"
+        return min(crossings, key=lambda x: abs(x - spot)), "ok"
 
     def _risk_free_curve(self) -> dict[str, float]:
         """Tenor-matched treasury curve (injectable; defaults to the cached fetch)."""
