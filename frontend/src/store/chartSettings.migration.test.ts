@@ -84,8 +84,15 @@ describe('bs.chartSettings.v1 — rehydrating a blob written before markerInfo e
     expect(s.byProduct.gc.markerInfo).toBe(false);
   });
 
-  it('falls back to defaults for a blob with no byProduct at all', async () => {
-    const s = await freshStore({ version: 0, state: { byProduct: 'corrupt' } });
+  it.each([
+    ['a byProduct that is null', { version: 0, state: { byProduct: null } }],
+    ['a byProduct that is a string', { version: 0, state: { byProduct: 'corrupt' } }],
+    ['no state at all', { version: 0, state: null }],
+  ])('falls back to defaults for %s', async (_label, blob) => {
+    // `null` is the one that separates the guard from indexing the value directly:
+    // any other non-object answers `undefined` for a product key and coerces to the
+    // defaults anyway, while `null[p]` throws and takes the whole store down.
+    const s = await freshStore(blob);
     expect(s.byProduct.gc.markerInfo).toBe(true);
     expect(s.byProduct.gc.timeframe).toBe('5M');
   });
