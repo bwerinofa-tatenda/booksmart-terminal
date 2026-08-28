@@ -2,7 +2,8 @@
  * useSignalFeed (§5 P9, ★ cross-feature) — POPULATES the shared `useSignalStore`
  * that BOTH the SignalBoard and the chart's P4b pins overlay consume.
  *
- *  - Initial load: `list_signal_sessions` → newest session → `list_signals` →
+ *  - Initial load: `list_signal_sessions` → newest ordinary session AND newest
+ *    emission session (see `initialSessions`) → `list_signals` →
  *    `get_signal {code}` per summary → full cards → `loadInitial` (the existing
  *    v1 `sessions → signals` action chain; `signal_code` feeds `get_signal`).
  *  - Live SIGNAL_CREATED → `upsertCreated`; SIGNAL_UPDATED → `applyUpdated`
@@ -30,7 +31,28 @@ import { type SignalCard, useSignalStore } from '../../store/signals';
 import { parseSignalCard } from './signalCard';
 
 const SESSION_LIMIT = 30;
-const SIGNAL_LIMIT = 20; // cap the get_signal fan-out for the newest session
+const SIGNAL_LIMIT = 20; // cap the get_signal fan-out per session loaded
+
+/** The backend's `EPISODE_CODE_PREFIX` (signal_code.py:24). An emission gets its own
+ *  session key (D460), so the newest session alone can be all emission and no signal. */
+const EPISODE_SESSION_PREFIX = 'EP';
+
+/** The newest ordinary session and the newest emission session, in reply order.
+ *  Both, never one: the reply is ordered by each group's newest row, so whichever kind
+ *  traded last would otherwise take the whole board. */
+function initialSessions(reply: unknown[]): string[] {
+  const picked: string[] = [];
+  for (const entry of reply) {
+    if (!isObject(entry)) continue;
+    const session = str(entry.session);
+    if (session === null) continue;
+    const isEpisode = session.startsWith(EPISODE_SESSION_PREFIX);
+    if (picked.some((s) => s.startsWith(EPISODE_SESSION_PREFIX) === isEpisode)) continue;
+    picked.push(session);
+    if (picked.length === 2) break;
+  }
+  return picked;
+}
 
 /** A card belongs to the active product when its instrument matches the product root
  *  (full contract "GCQ6" and the bare root "GC" both start with "GC"). A null root (pre-
@@ -54,14 +76,17 @@ export function useSignalFeed(product: ProductId, instrument: string | null): vo
       try {
         const sessionsReply = await ds.request(product, 'list_signal_sessions', { limit: SESSION_LIMIT });
         if (aborted || !isArray(sessionsReply) || sessionsReply.length === 0) return;
-        const first = sessionsReply[0];
-        const session = isObject(first) ? str(first.session) : null;
-        if (session === null) return;
+        const sessions = initialSessions(sessionsReply);
+        if (sessions.length === 0) return;
 
-        const summariesReply = await ds.request(product, 'list_signals', { session, limit: SIGNAL_LIMIT });
-        if (aborted || !isArray(summariesReply)) return;
+        const summaries = await Promise.all(
+          sessions.map((session) =>
+            ds.request(product, 'list_signals', { session, limit: SIGNAL_LIMIT }),
+          ),
+        );
+        if (aborted) return;
         const codes: string[] = [];
-        for (const s of summariesReply) {
+        for (const s of summaries.flatMap((r) => (isArray(r) ? r : []))) {
           if (!isObject(s)) continue;
           const code = s.signal_code ?? s.signal_id; // signal_code feeds get_signal
           if (code !== undefined && code !== null) codes.push(String(code));

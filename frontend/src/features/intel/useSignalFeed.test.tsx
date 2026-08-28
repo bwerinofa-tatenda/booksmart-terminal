@@ -65,8 +65,11 @@ function feedWithBothSessions() {
     { session: EP, count: 1, latest: '2026-08-26T15:31:48+00:00' },
     { session: AI, count: 1, latest: '2026-08-26T14:10:00+00:00' },
   ]);
-  ds.setReply('list_signals', (p) => [{ signal_code: `${String(p?.session)}1` }]);
-  ds.setReply('get_signal', (p) => rows[String(p?.code)] ?? null);
+  const reply: (p: Record<string, unknown> | undefined) => unknown = (p) => [
+    { signal_code: `${String(p?.session)}1` },
+  ];
+  ds.setReply('list_signals', reply);
+  ds.setReply('get_signal', (p: Record<string, unknown> | undefined) => rows[String(p?.code)] ?? null);
   return ds;
 }
 
@@ -101,6 +104,24 @@ describe('a cold load reaches both the AI session and the emission one', () => {
   it('keeps the emission on the board rather than filtering EP out', async () => {
     await mount(feedWithBothSessions());
     expect(stored().filter((c) => c.episodeEmission)).toHaveLength(1);
+  });
+
+  it('two emission sessions in front do not crowd the AI one out', async () => {
+    // Emissions get a session key per day, so two of them ahead of the newest AI
+    // session is the ordinary shape after a quiet day, not an edge case. Taking the
+    // first two entries would then load two emission sessions and no signal at all.
+    const ds = feedWithBothSessions();
+    ds.setReply('list_signal_sessions', [
+      { session: 'EP280826NY', count: 1, latest: '2026-08-26T15:31:48+00:00' },
+      { session: 'EP270826NY', count: 1, latest: '2026-08-25T15:02:11+00:00' },
+      { session: AI, count: 1, latest: '2026-08-24T14:10:00+00:00' },
+    ]);
+    await mount(ds);
+    const asked = ds.requests
+      .filter((r) => r.action === 'list_signals')
+      .map((r) => String(r.params?.session))
+      .sort();
+    expect(asked).toEqual([AI, EP]);
   });
 
   it('a session list with no emission still loads, and asks once', async () => {
