@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 import { bands } from '../engine/bands';
 import {
   defaultOverlayFlags,
+  type BandEntry,
   type DrawContext,
   type MinuteBar,
 } from '../engine/types';
@@ -211,5 +212,53 @@ describe('roll marker', () => {
     // The engine runs every registered overlay over ONE canvas in one pass, so
     // a dash left set is inherited by whatever draws next.
     expect(spy.dashes[spy.dashes.length - 1]).toEqual([]);
+  });
+});
+
+/**
+ * MH7d. The roll is the only VERTICAL band in the index, and it is the only one that
+ * is a moment rather than a price: everything else the tier carries is an hline or a
+ * block. What the card can say is bounded by what arrived, and only the epoch did.
+ */
+describe('roll marker band index (MH7d)', () => {
+  const withBands = (epoch: number | null, vb?: MinuteBar[]) => {
+    const spy = spyCtx();
+    const pushed: BandEntry[] = [];
+    const d = { ...dc(spy.ctx, vb), pushBand: (b: BandEntry) => pushed.push(b) };
+    makeRollMarkerOverlay(() => epoch).draw(d);
+    return { spy, pushed };
+  };
+
+  it('pushes one vertical band down the line it drew', () => {
+    const { spy, pushed } = withBands(250);
+
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0]).toMatchObject({
+      x0: spy.moves[0].x,
+      x1: spy.moves[0].x,
+      y0: spy.moves[0].y,
+      y1: spy.lines[0].y,
+      axis: 'v',
+      kind: 'roll',
+    });
+  });
+
+  it('carries the epoch, which is the whole of what the card can say', () => {
+    // `getEpoch` is the overlay's only input. Which contract the front month rolled
+    // FROM is not on the wire, so a card naming the pair would be inventing it.
+    const { pushed } = withBands(250);
+
+    expect(pushed[0].mark).toEqual({ t: 250 });
+  });
+
+  it('pushes NOTHING before anything has rolled', () => {
+    const { pushed } = withBands(null, [bar(0), bar(100), bar(200)]);
+
+    expect(pushed).toEqual([]);
+  });
+
+  it('pushes NOTHING for an epoch the plot bound culled', () => {
+    expect(withBands(50).pushed).toEqual([]);
+    expect(withBands(10_000).pushed).toEqual([]);
   });
 });

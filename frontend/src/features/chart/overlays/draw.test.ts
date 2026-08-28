@@ -10,8 +10,8 @@ import { makeLargeTradesOverlay, type LargeTradesState } from './largeTrades';
 import { PROFILE_W, bands } from '../engine/bands';
 import { drawLevelLines } from '../engine/levelsOverlay';
 import { drawProfileBand, drawProfileTags } from '../engine/profileBand';
-import type { GutterItem, LevelLine, LevelsData, MarkHit } from '../engine/types';
-import { drawRestingBand } from '../engine/restingBand';
+import type { BandEntry, GutterItem, LevelLine, LevelsData, MarkHit } from '../engine/types';
+import { MAX_BAR, drawRestingBand } from '../engine/restingBand';
 import { makePinsOverlay } from './pins';
 import type { LargeTradesGear, PinsGear } from '../../../store/overlaySettings';
 
@@ -1399,5 +1399,254 @@ describe('hit index pushes (MH1b)', () => {
     };
     drawLevelLines(d);
     expect(marks(hits)[0]).toMatchObject({ net: -10, stackSum: 0, pullSum: -10 });
+  });
+});
+
+/**
+ * MH7d, the producers for the band tier. What is pinned is the DRAWN extent, not the
+ * level's price: a key level ends at the price axis, a value-area line ends at the
+ * profile band's edge, and a resting block is a small rect in the ruled column. A band
+ * whose geometry does not match the pixels is a card that opens where nothing is drawn.
+ */
+describe('band index pushes (MH7d)', () => {
+  const B = bands(800, false);
+  const AXIS_X = 800 - B.chrome;
+  /** Past `PROFILE_MIN_W`, so the profile takes a column of its own. */
+  const WIDE_W = 1400;
+
+  /**
+   * A DrawContext whose `pushBand` collects. Its own spy rather than `spyCtx`, which
+   * records no `setLineDash`: the MH1b arms above never reach `hline` because they run
+   * with `kl` and `gex` off, and every arm here is about a line.
+   */
+  function withBands(ov: Partial<OverlayFlags>, wide = false) {
+    const strokes: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    const pushed: BandEntry[] = [];
+    let at = { x: 0, y: 0 };
+    const ctx = {
+      save() {},
+      restore() {},
+      beginPath() {},
+      setLineDash() {},
+      moveTo(x: number, y: number) {
+        at = { x, y };
+      },
+      lineTo(x: number, y: number) {
+        strokes.push({ x0: at.x, y0: at.y, x1: x, y1: y });
+      },
+      stroke() {},
+      fillText() {},
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 0,
+      font: '',
+      textAlign: '',
+    } as unknown as CanvasRenderingContext2D;
+    // The wide arm is the only one where a value-area band differs from a plain one:
+    // with the profile collapsed inline, `profileX1` IS the plot's right edge, so the
+    // two ends coincide and an arm run at 800 px cannot tell them apart.
+    const B2 = bands(WIDE_W, true);
+    const d = {
+      ...dc(ctx, ov),
+      ...(wide ? { W: WIDE_W, gut: B2.chrome, bands: B2 } : {}),
+      pushBand: (b: BandEntry) => pushed.push(b),
+    };
+    return { d, pushed, strokes };
+  }
+
+  const noLevels = { kl: [], gex: [], zg: null, cob: [], lqm: [], lts: [] } satisfies LevelsData;
+
+  it('pushes one horizontal band per drawn key level, over the line it drew', () => {
+    const { d, pushed, strokes } = withBands({ kl: true, gex: false, lqm: false });
+    const kl: LevelLine[] = [{ px: 2650, cls: 'sup', d: '86% - 234' }];
+    d.levels = { ...noLevels, kl };
+
+    drawLevelLines(d);
+
+    // px2y is identity in this harness, so the line's y IS its price. Asserted against
+    // the stroke as well as against the numbers, because the two agreeing is the whole
+    // property: a band that does not sit on the pixels cards empty chart.
+    expect(strokes).toEqual([{ x0: 0, y0: 2650, x1: AXIS_X, y1: 2650 }]);
+    expect(pushed).toEqual([
+      { x0: 0, x1: AXIS_X, y0: 2650, y1: 2650, axis: 'h', kind: 'level', mark: kl[0] },
+    ]);
+  });
+
+  it('carries the level row by reference, so the card reads the descriptor the chip prints', () => {
+    const { d, pushed } = withBands({ kl: true, gex: false, lqm: false });
+    const kl: LevelLine[] = [{ px: 2650, cls: 'res', d: '91% - 80' }];
+    d.levels = { ...noLevels, kl };
+
+    drawLevelLines(d);
+
+    expect(pushed[0].mark).toBe(kl[0]);
+  });
+
+  it('pushes NOTHING for a level the range culled', () => {
+    // Operator order A/D1: outside the candles-fit range a level renders nothing at
+    // all, so it must be hittable by nothing.
+    const { d, pushed, strokes } = withBands({ kl: true, gex: false, lqm: false });
+    d.levels = { ...noLevels, kl: [{ px: 3500, cls: 'sup', d: '' }] };
+
+    drawLevelLines(d);
+
+    expect(strokes).toEqual([]); // premise: nothing drew
+    expect(pushed).toEqual([]);
+  });
+
+  it('pushes NOTHING for a level whose measured span starts right of the window', () => {
+    // `startX` returns null there and the line is skipped while the gutter chip still
+    // renders, which is the one case where a chip has no line behind it.
+    const { d, pushed, strokes } = withBands({ kl: true, gex: false, lqm: false });
+    d.levels = { ...noLevels, kl: [{ px: 2650, cls: 'sup', d: '', fromTime: 400 }] };
+
+    drawLevelLines(d);
+
+    expect(strokes).toEqual([]); // premise: nothing drew
+    expect(pushed).toEqual([]);
+  });
+
+  it('ends a value-area band at the profile edge, where its line ends', () => {
+    // V8: the trio runs across the profile band rather than to the price axis, so a
+    // band drawn to `AXIS_X` would card the empty gutter right of the bars.
+    const { d, pushed, strokes } = withBands({ kl: true, gex: false, lqm: false }, true);
+    d.levels = { ...noLevels, kl: [{ px: 2650, cls: 'sup', d: 'POC', va: 'poc' }] };
+    const W = bands(WIDE_W, true);
+
+    drawLevelLines(d);
+
+    expect(W.profileX1).toBeGreaterThan(WIDE_W - W.chrome); // premise: the two ends differ
+    expect(strokes[0].x1).toBe(W.profileX1);
+    expect(pushed[0]).toMatchObject({ x0: 0, x1: W.profileX1 });
+  });
+
+  it('pushes ONE band for a heatline, which draws as many segments', () => {
+    const { d, pushed, strokes } = withBands({ kl: true, gex: false, lqm: false });
+    d.levels = {
+      ...noLevels,
+      kl: [
+        {
+          px: 2650,
+          cls: 'sup',
+          d: '',
+          heat: [
+            { t: 100, a: 0.2 },
+            { t: 200, a: 0.6 },
+            { t: 300, a: 0.9 },
+          ],
+        },
+      ],
+    };
+
+    drawLevelLines(d);
+
+    // The level is one thing on screen however many strokes drew it, and three bands
+    // stacked on one line would make the nearest-centre tie-break decide at random.
+    expect(strokes.length).toBeGreaterThan(1); // premise: this path drew segments
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0]).toMatchObject({ x0: 0, x1: AXIS_X, y0: 2650, y1: 2650 });
+  });
+
+  it('pushes the GEX walls and the zero gamma line', () => {
+    const { d, pushed } = withBands({ kl: false, gex: true, lqm: false });
+    const gex: LevelLine[] = [{ px: 2700, cls: 'gex', d: 'CALL WALL' }];
+    const zg: LevelLine = { px: 2600, cls: 'zg', d: '' };
+    d.levels = { ...noLevels, gex, zg };
+
+    drawLevelLines(d);
+
+    expect(pushed.map((b) => b.mark)).toEqual([gex[0], zg]);
+    expect(pushed.map((b) => b.y0)).toEqual([2700, 2600]);
+  });
+
+  it('pushes NOTHING when the master toggles are off', () => {
+    const { d, pushed, strokes } = withBands({ kl: false, gex: false, lqm: false });
+    d.levels = {
+      ...noLevels,
+      kl: [{ px: 2650, cls: 'sup', d: '' }],
+      gex: [{ px: 2700, cls: 'gex', d: '' }],
+      zg: { px: 2600, cls: 'zg', d: '' },
+    };
+
+    drawLevelLines(d);
+
+    expect(strokes).toEqual([]); // premise: nothing drew
+    expect(pushed).toEqual([]);
+  });
+
+  it('does NOT push the dimmed history layer, which the spec does not enumerate', () => {
+    // A chip-less segment at 0.3 alpha behind the live levels. Carding it would put a
+    // hover target on top of every current level the history happens to cross.
+    const { d, pushed, strokes } = withBands({ kl: true, gex: false, lqm: false });
+    d.levels = {
+      ...noLevels,
+      hist: [{ px: 2650, cls: 'sup', d: 'OLD', fromTime: 100, toTime: 300 }],
+    };
+
+    drawLevelLines(d);
+
+    expect(strokes).toHaveLength(1); // premise: the segment DID draw
+    expect(pushed).toEqual([]);
+  });
+
+  /** `spyCtx` records `rect`, and the band fills with `fillRect`, so the resting arms
+   *  need a spy that captures the rect the draw pass ACTUALLY filled. The band is
+   *  asserted against that rect and not against a recomputation of it: the bar's length
+   *  is relative to the largest resting size in view and moves every frame. */
+  function withRestingBars(cob: { px: number; size: number }[], on = true) {
+    const filled: { x: number; y: number; w: number; h: number }[] = [];
+    const pushed: BandEntry[] = [];
+    const ctx = {
+      save() {},
+      restore() {},
+      fillRect(x: number, y: number, w: number, h: number) {
+        filled.push({ x, y, w, h });
+      },
+      fillText() {},
+      fillStyle: '',
+      font: '',
+      textAlign: '',
+    } as unknown as CanvasRenderingContext2D;
+    const d = {
+      ...dc(ctx, { kl: false, gex: false, lqm: false, cob: on }),
+      pushBand: (b: BandEntry) => pushed.push(b),
+    };
+    d.levels = { ...noLevels, cob };
+    drawRestingBand(d);
+    return { filled, pushed };
+  }
+
+  it('pushes one band per drawn resting block, over the bar it filled', () => {
+    const cob = [{ px: 2650, size: 640 }];
+    const { filled, pushed } = withRestingBars(cob);
+
+    expect(filled).toHaveLength(1);
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0]).toMatchObject({
+      x0: filled[0].x,
+      x1: filled[0].x + filled[0].w,
+      y0: filled[0].y,
+      y1: filled[0].y + filled[0].h,
+      axis: 'h',
+      kind: 'cob',
+      mark: cob[0],
+    });
+    // The premise the arm above rests on, stated rather than assumed: the largest size
+    // in view gets `MAX_BAR`, right-anchored `RIGHT_INSET` clear of the label gutter.
+    expect(filled[0].w).toBe(MAX_BAR);
+    expect(filled[0].x + filled[0].w).toBe(B.restX1 - 4);
+  });
+
+  it('pushes NOTHING for a resting block the range culled', () => {
+    const { filled, pushed } = withRestingBars([{ px: 3500, size: 640 }]);
+
+    expect(filled).toEqual([]);
+    expect(pushed).toEqual([]);
+  });
+
+  it('pushes NOTHING for the resting blocks when their toggle is off', () => {
+    const { pushed } = withRestingBars([{ px: 2650, size: 640 }], false);
+
+    expect(pushed).toEqual([]);
   });
 });
