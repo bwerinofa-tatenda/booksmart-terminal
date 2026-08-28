@@ -1,7 +1,8 @@
 # The bias surface — plan
 
 ```
-STATUS:       AT THE HANDBACK. L1 AND L2 ARE BOTH COMPLETE: every step is
+STATUS:       IN REVIEW, §8.1 STAGE 3, AGENT RUNNING. L1 AND L2 ARE BOTH
+              COMPLETE: every step is
               green and committed, L1 mutation-gated at 7 of 7 and L2 at 7 of
               7 (one of the eight was equivalent and was retargeted rather
               than counted). ⛔ The next action is NOT L3. It is the §8.1
@@ -9,8 +10,9 @@ STATUS:       AT THE HANDBACK. L1 AND L2 ARE BOTH COMPLETE: every step is
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T17:52:25Z, ninth write: L2 closed, mutation pass
-              included. Eighth, 16:04:11Z, was L1 closed, steps 3 and 4 red at
+LAST UPDATED: 2026-08-28T18:04Z, tenth write: the stage 3 dispatch, logged in
+              the turn it happened. Ninth, 17:52:25Z, was L2 closed, mutation
+              pass included. Eighth, 16:04:11Z, was L1 closed, steps 3 and 4 red at
               9b8eda6c and green at 8b21ba2c. Seventh, 15:41:06Z, was L1 step 2
               green at d4ee1380. Sixth, 15:07:34Z, was the review protocol
               (§8.1), by operator ruling: the implementer STOPS before any
@@ -99,21 +101,28 @@ DONE:         L2, the list, all three steps.
               and no unresolved skill token in any boot log.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
-NEXT:         ⛔ HAND BACK. §8.1 stage 2, and it is an operator ruling: the
-              implementer does NOT dispatch the L2 phase review. The operator
-              changes effort, then the reviewer legs launch. Nothing else on
-              this plan may start first, L3 included.
-              What the reviewer is given, so a cold reader can dispatch it
-              without re-deriving any of it: scope is L1 and L2 together, the
-              commit is a3beea00, and the range is fe65b3d5..a3beea00 for L2
-              plus 0e28287e..8b21ba2c for L1. Report path
-              docs/bias-surface-l2-review.md, which needs its own
-              `!docs/bias-surface-l2-review.md` line in .gitignore because
-              docs/ is ignored. The one command that shows whether a
-              dispatched leg left anything behind:
-              `ls docs/bias-surface-l2-review.md`.
-              Nothing is dispatched and no agent is running on this plan.
-              After the handback, L3 step 8. Its named mutation is already
+NEXT:         ⚠️ AN AGENT IS RUNNING. §8.1 stage 3 is IN FLIGHT, dispatched
+              2026-08-28T18:04Z after the operator raised session effort to
+              xhigh at the stage 2 handback. ⛔ Do not re-dispatch it and do
+              not start L3: stage 4 is another HANDBACK, back to high, before
+              any fix is written.
+              The four facts a resume cannot re-derive. REPORT PATH
+              docs/bias-surface-l2-review.md, un-ignored in .gitignore in this
+              same commit along with the stage 5 path. COMMIT UNDER REVIEW
+              a3beea00, so resolve every citation with
+              `git show a3beea00:<path>` and never against the working copy,
+              which has moved. SCOPE L1 and L2 together, ranges
+              0e28287e..8b21ba2c and fe65b3d5..a3beea00, with nine named
+              questions, of which the first is the one I had NOT checked: L1
+              puts emissions into the shared useSignalStore and the chart's
+              own signal-pin overlay reads that same store, so an emission
+              with a null entryPrice may already be reaching a surface L3 has
+              not been written for. THE ONE COMMAND that shows whether the leg
+              left anything behind: `ls docs/bias-surface-l2-review.md`.
+              The leg is `opus-phase-reviewer` with NO model override, which
+              is Opus 5 at xhigh from its frontmatter. Stage 5's Fable leg is
+              a SEPARATE, later dispatch over the fix diff, and is NOT running.
+              After stage 6, L3 step 8. Its named mutation is already
               chosen: make the parser set `entryPrice = levelPrice` for an
               emission, and step 8's test must still keep the card out of
               `signals`. ⛔ NEVER a bare `npm run build`: frontend/dist is the
