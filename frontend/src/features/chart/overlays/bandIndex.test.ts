@@ -45,8 +45,11 @@ describe('pickBand', () => {
     expect(pickBand([h()], 300, 100 - BAND_SLOP_PX)).not.toBeNull();
   });
 
-  it('misses one pixel past the slop', () => {
+  it('misses one pixel past the slop, on BOTH sides', () => {
+    // Both, because a bound is dropped one at a time. With only the high side
+    // asserted, a picker missing its low test cards every price above the line.
     expect(pickBand([h()], 300, 100 + BAND_SLOP_PX + 1)).toBeNull();
+    expect(pickBand([h()], 300, 100 - BAND_SLOP_PX - 1)).toBeNull();
   });
 
   it('does not grow the LONG axis', () => {
@@ -61,6 +64,7 @@ describe('pickBand', () => {
     expect(pickBand([v()], 300 + BAND_SLOP_PX, 200)).not.toBeNull();
     expect(pickBand([v()], 300 + BAND_SLOP_PX + 1, 200)).toBeNull();
     expect(pickBand([v()], 300, 374 + 1)).toBeNull();
+    expect(pickBand([v()], 300, 18 - 1)).toBeNull();
   });
 
   it('gives an overlap to the band nearest on its thin axis', () => {
@@ -102,5 +106,17 @@ describe('pickBand', () => {
 
     expect(pickBand([thin, thick], 300, 110)).toBe(thick);
     expect(pickBand([thick, thin], 300, 110)).toBe(thick);
+  });
+
+  it('separates a line INSIDE a block from the block', () => {
+    // A key level drawn through a COB block, which is the live case, and the one
+    // arm above cannot reach: measured to the nearest EDGE both answer zero once
+    // the point is inside them, so the block wins on draw order and the more
+    // specific thing loses. From the centre the line is 0 against the block's 8.
+    const block = h({ y0: 100, y1: 120 });
+    const line = h({ y0: 118, y1: 118 });
+
+    expect(pickBand([line, block], 300, 118)).toBe(line);
+    expect(pickBand([block, line], 300, 118)).toBe(line);
   });
 });
