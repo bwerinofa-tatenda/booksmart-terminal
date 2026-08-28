@@ -68,8 +68,11 @@ function stubRect(canvas: HTMLCanvasElement, w: number, h: number, left = 0, top
 
 /** A pointer-ish event jsdom reliably carries clientX/clientY/button through
  *  (MouseEvent init is honored; PointerEvent's is not across jsdom versions). */
-function ptr(type: string, clientX: number, clientY: number, pointerType = 'mouse', pointerId = 1): PointerEvent {
-  const e = new MouseEvent(type, { clientX, clientY, button: 0, bubbles: true, cancelable: true });
+function ptr(
+  type: string, clientX: number, clientY: number,
+  pointerType = 'mouse', pointerId = 1, button = 0,
+): PointerEvent {
+  const e = new MouseEvent(type, { clientX, clientY, button, bubbles: true, cancelable: true });
   Object.defineProperty(e, 'pointerId', { value: pointerId, configurable: true });
   Object.defineProperty(e, 'pointerType', { value: pointerType, configurable: true });
   return e as unknown as PointerEvent;
@@ -2702,6 +2705,36 @@ describe('ChartEngine — the marker info hover sink', () => {
     h.move(200, 150);
     h.frame();
     expect(h.last()?.mark).toBe(ltMark); // control: the suppression LIFTS
+  });
+
+  // MH9 C6. The button guard returns BEFORE either clear site, so a right-click leaves
+  // the card up over a context menu. The left-button arm above is the control: it is the
+  // same press on the same pixel, and it clears, so this pins the BUTTON and not the press.
+  it('takes the card down on a right-click, which starts no pan at all', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.frame();
+    expect(h.last()?.mark).toBe(ltMark); // premise: a card really is up
+
+    h.canvas.dispatchEvent(ptr('pointerdown', 200, 150, 'mouse', 1, 2));
+
+    // Synchronously, not on the next frame: `clearMarkerInfo` publishes through the sink
+    // itself, so nothing has to be drained for the card to come down.
+    expect(h.last()).toBeNull();
+  });
+
+  // MH9 C8. `destroy()` nulls the sink, so an arm asserting that nothing is PUBLISHED
+  // after teardown passes with the leak intact. The booking itself is the only
+  // observable, which is why `hoverEngine`'s raf cancels for real.
+  it('cancels the pending hover resolve on destroy', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    const booked = h.pending();
+    expect(booked).toBeGreaterThan(0); // premise: a resolve is genuinely in flight
+
+    h.engine.destroy();
+
+    expect(h.pending()).toBe(0);
   });
 
   it('is suppressed while the drawing layer owns the pointer', () => {
