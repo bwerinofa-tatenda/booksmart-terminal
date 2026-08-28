@@ -7773,11 +7773,13 @@ minors from leg A". F3 is recorded, not fixed, and stays that way. All three are
 CODING calls, so under the autonomous-fix ruling of 2026-08-15 they are mine;
 nothing here is text a human reads as the product.
 
-LAST UPDATED: **2026-08-28T07:31Z**, sixth write, and this one IS a true UTC
-stamp from `[DateTime]::UtcNow`: the phase review report is now tracked, and the
-push range in NEXT was re-derived and found stale in both directions. The full
-suite is still running. Fifth write was `2026-08-28T05:2xZ`: the phase review
-landed, its one major is fixed, and all three remaining minors are closed.
+LAST UPDATED: **2026-08-28T07:40Z**, seventh write, true UTC from
+`[DateTime]::UtcNow`: **the full suite came back and my half of this plan is
+gate-green** at 7,097 passed with both failures traced to a peer's concurrent
+mutation pass, and ruff is clean uncached. Sixth write, `07:31Z`: the phase
+review report is now tracked, and the push range in NEXT was re-derived and
+found stale in both directions. Fifth write, `05:2xZ`: the phase review landed,
+its one major is fixed, and all three remaining minors are closed.
 
 ⚠️ **EVERY EARLIER `Z` STAMP IN THIS BLOCK IS THE LOCAL CLOCK WEARING A `Z`, AND
 IT IS TWO HOURS FAST. Measured here, not inferred:** `Get-Date -Format o` returns
@@ -8030,18 +8032,48 @@ NEXT, in order:
    check that settles it, and `git log --oneline origin/main..HEAD` is the range
    to read; a remembered number is not either of those.
 
+   ✅ **`bsyak4ahp` RETURNED: `2 failed, 7097 passed, 27 skipped, 14510 warnings
+   in 719.60s`, and BOTH failures are an artifact of a peer's concurrent
+   mutation pass rather than a defect.** 7,097 clears the predicted floor of
+   7,091. The two are
+   `tests/ai/test_mech_one_line.py::test_volume_profile_defer_carries_its_line`
+   and `::test_defer_line_survives_an_unmapped_class`, and the file re-run in
+   isolation is **8 passed, six times out of six**, so it is not flaky either.
+   My half of this plan is gate-green.
+
+   🔴 **AND THIS CORRECTS WHAT THE PARAGRAPH BELOW USED TO SAY ABOUT THE FIRST
+   RED. The mechanism was NOT a red-first commit awaiting its green.** Same file
+   both times, and the second run has a complete dated timeline (UTC, converted
+   from the local `%cI` this host writes):
+
+   | time | event |
+   |---|---|
+   | 07:20:44 | peer commits `ae9bed1c`, the **green** of their mech fix |
+   | ~07:22:18 | my full suite starts |
+   | ~07:24:00 | the two guards on that fix fail, at 14% of the run |
+   | 07:27:02 | peer commits `f1cb108c`, "record the **mutation pass**" |
+   | 07:34:17 | my suite ends, 2 failed |
+   | after | that file passes 6 of 6 in isolation |
+
+   The green was in the tree **90 seconds before my run started**, so waiting
+   for it was never the answer. The only thing occupying the window is the
+   mutation pass, which writes a mutant into shared `src/` and reverts it, and
+   the two failing tests are exactly the guards such a pass attacks. 🔑 **The
+   remedy is therefore the OTHER one: a mutation pass belongs in a detached
+   worktree**, which `pin-the-defect` already says and which this makes concrete
+   by showing the cost landing on a third session that never knew a pass was
+   running. Note the asymmetry - the mutating session sees a clean pass and
+   never learns it broke anyone.
+
    ⚠️ **The FIRST attempt, `biwra3szo`, came back RED at 22 failed / 7,077
-   passed and it was NOT my work and NOT a real red.** Every FAILED line it
-   captured was `tests/ai/test_mech_one_line.py`, a peer's red commit
-   (`2dbb152c`) whose green had not landed when the run started. Re-running that
-   one file minutes later gave **8 passed**. 🔑 **The general shape, and it is
-   the shared-tree tax on any long gate: an 11-minute suite reads a tree that is
-   being written the whole time, so its verdict is about no single revision.**
-   Two habits follow. Capture the WHOLE failure list rather than a filtered tail
-   (`biwra3szo` kept 344 bytes and named 3 of its 22, so the other 19 could not
-   even be attributed). And re-run the named files before believing a red, since
-   a peer's red-first commit is indistinguishable from a regression in the
-   summary line alone.
+   passed and was likewise not a real red.** Every FAILED line it captured was
+   the same file. 🔑 **The general shape, and it is the shared-tree tax on any
+   long gate: a 12-minute suite reads a tree that is being written the whole
+   time, so its verdict is about no single revision.** Two habits follow.
+   Capture the WHOLE failure list rather than a filtered tail: `biwra3szo` kept
+   344 bytes and named 3 of its 22, so the other 19 could not even be
+   attributed, and the only reason the timeline above exists is that the second
+   run captured everything. And re-run the named files before believing a red.
 4. ✅ **The three remaining review minors: CLOSED**, `42b38832` and `b0c50ce7`.
    - `ledger.py:165`, the `<` to `<=` survivor. 🔑 **The reviewer's implied fix
      does not work and measuring that was the useful half.** An arm at
