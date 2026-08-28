@@ -126,3 +126,98 @@ Reviewed `9e3bc027..c3af317c` at the pinned HEAD. Result: **1 BLOCKER, 10 MAJOR,
 - **Region draw mechanics:** The clear covers the full framebuffer, region boundaries remain monotonic, the viewport and held window are restored, and the headless gate pins `uOriginX` and per-region resolution. Negative widths cannot arise from valid `PlotFrame` input; zero widths can and are covered by finding 9.
 - **Subscription doors and scoping:** `ProductProvider.tsx:46` correctly ORs the URL flag with the active product’s setting, and only the active product receives `HEAT_COLUMN`; neither door closes the other.
 - **Known boot ordering:** “Late by one effect” correctly describes the call order but not the elapsed delay. Normally the cost is one additional subscribe RPC round-trip plus up to one 50 ms sampler interval, with those live frames not replayed; if that replacement fails while the connection remains up, HEAT can remain absent until a dependency change or reconnect. The smallest ordering fix belongs in `providers.tsx`, where the initial topic set is assembled; generic retry for a failed replacement belongs in the connection layer.
+
+---
+
+# Adjudication
+
+Opus 5 at `max`, 2026-08-28, against the tree at `c3af317c`. Every finding was resolved by reading
+the file it cites, and where the finding turns on a fact outside the diff, by reading that source
+too. **15 raw, 15 accepted, 0 refuted, 1 severity downgraded, 2 scenarios corrected.**
+
+⚠️ **A cull of zero is a weak result and it is reported as one.** The rule this repo applies to a
+review is that one refuting nothing has not looked hard enough, and it applies to the adjudication
+just as well. Two things make me report it rather than manufacture a refutation: the leg was given
+an explicitly scoped file list, so it spent no budget on the two peer sprints in the range and had
+no filler to pad with; and the two findings I attacked hardest, 8 and 10, both survived on evidence
+outside the diff, which is where a wrong finding usually dies. What the zero does mean is that the
+leg's own severities are not independently corroborated, so they are re-derived below rather than
+inherited.
+
+## Verdicts
+
+| # | sev as filed | verdict | severity taken | the line that settles it |
+|---|---|---|---|---|
+| 1 | BLOCKER | **ACCEPT** | BLOCKER | `useChartHeatmap.ts:214` runs every frame; `fetchPolicy.ts:28` is `cov === null → true`, so `:174-177` rearms the timer at 16 ms forever |
+| 2 | MAJOR | **ACCEPT**, both halves | BLOCKER | `sampler.py:385` "floor, then report the CLOSE", emitting `(bucket + 1) * period * 1000` |
+| 3 | MAJOR | **ACCEPT**, narrowed | MAJOR | `:190` drains while `inFlight`; `:126` clears; `:129` re-drains an already-emptied mailbox |
+| 4 | MAJOR | **ACCEPT** | MAJOR | `heatRegions.ts:46` pads `toMs`; `unionWindow` returns it; `fetchPolicy.ts:30` can then never be satisfied |
+| 5 | MAJOR | **ACCEPT**, scenario corrected | MAJOR | `cov.fromMs` is written once at `:131` and never re-derived from `oldestDrawable()` |
+| 6 | MAJOR | **ACCEPT** | MAJOR | `fetchPolicy.ts:34` compares against a constant the reply cannot move |
+| 7 | MAJOR | **ACCEPT** | MAJOR | `:185` is `> 2 * columnPeriodMs`; any gap over ONE period can straddle two boundaries |
+| 8 | MAJOR | **ACCEPT** | MAJOR | `aggregate.ts:3-5`: 1D is session-anchored to 18:00 ET, not `floor(epoch/86400)` |
+| 9 | MAJOR | **ACCEPT** | MAJOR | `HeatmapEngine.ts:424` loops unbounded; `:427` can compute a zero device width |
+| 10 | MAJOR | **ACCEPT**, reclassified | MAJOR | `:136` warns after the `:126` clear and the `:129` ingest have already run |
+| 11 | MAJOR | **ACCEPT** | **MINOR** | true against the spec; no device in this deployment reports the guaranteed minimum |
+| 12 | MINOR | **ACCEPT** | MINOR | `Coverage` carries no budget field, so `needsRefetch` cannot see a resize |
+| 13 | MINOR | **ACCEPT** | MINOR | `:214` fetches `unionWindow`, so the tier is chosen from wall-clock the chart does not draw |
+| 14 | MINOR | **ACCEPT** | MINOR | `draw()` returns at `:389` on a null `lastAbsIdx`, before the `:421-422` clear |
+| 15 | MINOR | **ACCEPT**, constrained | MINOR | true, and jsdom has no WebGL2, so the prescribed fix needs the headless gate |
+
+## Where I disagree with the leg, and why
+
+**Finding 2 is promoted to BLOCKER.** The leg filed it MAJOR. Alignment between the heatmap and the
+candles is the entire requirement F12 states, so a systematic one-bucket shift of every history
+column is not a degraded version of the feature, it is the feature not working. At the default view
+that is a 64-second offset and at 168 h it is 256 seconds. It is also the cheapest of the fifteen to
+get wrong twice, because the live column comes off the same emitter and therefore carries the same
+convention, so the two halves agree with each other while both sit one bucket right of the candles.
+That mutual agreement is what would have made it survive a look at the screen.
+
+**Finding 11 is downgraded to MINOR.** The spec claim is correct: WebGL2 inherits OpenGL ES's
+guaranteed `MAX_TEXTURE_SIZE` minimum of 2,048 and the book texture is `RING_CAPACITY` = 2,400 wide.
+Severity here is a property of this deployment, not of the specification, and this dashboard runs in
+desktop Chrome behind the TLS edge, where the reported limit is 8,192 or higher. Accepted because a
+queried cap is a few lines and fails closed; not MAJOR because the failing device does not exist on
+this system.
+
+**Finding 5's scenario is wrong and the defect is real anyway.** The leg's case is a ten-minute
+tier-1 window left open past forty minutes. That case is caught: `req.toMs` advances with each new
+bar, so `req.toMs - cov.fromMs` crosses `fetchPolicy.ts:34`'s 2,160,000 ms at about thirty-six
+minutes and refetches before the eviction it describes. **The reachable case is a view panned OFF
+live**, where `req` is frozen: the left rule cannot fire because `cov.fromMs` never moves, the right
+rule cannot because `:194` keeps advancing `cov.toMs`, the zoom rule sees no span change, and the
+headroom rule compares two constants. Live ingestion still evicts the ring's left edge underneath a
+window nothing will refetch, and the pane empties in place.
+
+**Finding 3 is narrower than filed.** On the FIRST fetch the loss is by design and is written down
+as such: live columns before the first reply sit on the default 50 ms grid and the reply's `clear()`
+is what puts them on the tier grid. The defect is every fetch after that, where a zoom or a pan
+silently drops the live columns that arrive during the request and leaves permanent holes at the
+tier grid.
+
+**Finding 10 changes a decision rather than repairing a deviation.** The plan ruled that a
+`tick_size` disagreement is a server defect that is logged and never corrected client-side, and the
+code implements exactly that. The leg's point stands on top of the decision: logging it while still
+ingesting renders the book against incompatible row units and shows the trader a confidently blank
+pane. Failing closed is a coding call and I am taking it, so the plan's rule narrows to "logged,
+never corrected, and never ingested".
+
+**Finding 8 nearly died and the surviving half is narrow.** `4H` and every tier below it bucket by
+`floor(epoch / tfSec)` (`aggregate.ts:16-25`), so their steps are exact multiples by construction and
+the overlap the leg describes cannot arise. **`1D` is the exception**: it is `daily_bars` pages plus a
+developing candle on the house 18:00 ET trade-date anchor (`aggregate.ts:3-5`, `currentSessionAnchor`),
+which is a local-time convention, so a US DST transition puts a 23-hour or 25-hour step between
+consecutive opens and `heatRegions.ts:35` overshoots or undershoots the next open by an hour. The fix
+belongs on the 1D path alone.
+
+## What the leg did not find, added here
+
+**The two live-path defects compose, and fixing the blocker alone makes the system worse.** Finding
+1 starves the timer, so today nothing is ever fetched and findings 4 and 6 are latent. Apply only
+finding 1's stated fix and both wake up: finding 4 keeps `fetchPolicy.ts:30` permanently unsatisfied
+at live, and finding 6 does the same for any span between 2,160 and 2,400 columns at the chosen
+tier. The request value is unchanged in both cases, so a fix keyed on "leave the timer armed when
+the window is unchanged" fires, resolves, and immediately qualifies again: a 250 ms refetch loop
+against production. **1, 4 and 6 are therefore one fix set and must land together**, which is the
+single most important thing to carry into the implementation.
