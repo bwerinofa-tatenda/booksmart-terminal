@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ProductId } from '../products/registry';
+import { isObject } from '../lib/guard';
+import { PRODUCTS, type ProductId } from '../products/registry';
 
 /**
  * Per-product chart defaults (D12). Keyed `{gc,es,nq}` via the persist middleware
@@ -70,14 +71,39 @@ export interface ChartSettingsState {
   set: (product: ProductId, patch: Partial<ProductChartSettings>) => void;
 }
 
+function freshByProduct(): Record<ProductId, ProductChartSettings> {
+  const out = {} as Record<ProductId, ProductChartSettings>;
+  for (const p of PRODUCTS) out[p.id] = { ...DEFAULTS };
+  return out;
+}
+
+/** Current persist version. Bump it whenever a FIELD is added to
+ *  `ProductChartSettings`, because zustand's default merge is shallow: a stored
+ *  `byProduct` replaces the default one whole, so a field absent from the blob
+ *  rehydrates `undefined` and not its default (D453 F1). */
+export const CHART_SETTINGS_VERSION = 1;
+
+/**
+ * Map every persisted product through the coercion; a shapeless blob to defaults.
+ *
+ * Takes no `version`, unlike `migrateEventFilters`, and the asymmetry is real
+ * rather than an omission: every field here is a scalar the coercion can tell
+ * apart from absence, so a missing `markerInfo` always means "written before the
+ * field existed" and a stored `false` always means the operator turned it off.
+ * `kinds` there is a set, where absence and deselection look identical.
+ */
+export function migrateChartSettings(persisted: unknown): Pick<ChartSettingsState, 'byProduct'> {
+  if (!isObject(persisted) || !isObject(persisted.byProduct)) return { byProduct: freshByProduct() };
+  const bp = persisted.byProduct;
+  const out = {} as Record<ProductId, ProductChartSettings>;
+  for (const p of PRODUCTS) out[p.id] = withChartDefaults(bp[p.id] as Partial<ProductChartSettings>);
+  return { byProduct: out };
+}
+
 export const useChartSettingsStore = create<ChartSettingsState>()(
   persist(
     (set, get) => ({
-      byProduct: {
-        gc: { ...DEFAULTS },
-        es: { ...DEFAULTS },
-        nq: { ...DEFAULTS },
-      },
+      byProduct: freshByProduct(),
       get: (product) => get().byProduct[product] ?? DEFAULTS,
       set: (product, patch) =>
         set((s) => ({
@@ -87,6 +113,10 @@ export const useChartSettingsStore = create<ChartSettingsState>()(
           },
         })),
     }),
-    { name: 'bs.chartSettings.v1' },
+    {
+      name: 'bs.chartSettings.v1',
+      version: CHART_SETTINGS_VERSION,
+      migrate: (persisted) => migrateChartSettings(persisted) as ChartSettingsState,
+    },
   ),
 );

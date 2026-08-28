@@ -18,8 +18,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * `localStorage` blob. `eventFilters.migration.test.ts` is the precedent.
  */
 
-/** A blob written before MH5: the four fields the slice carried then, no `version`. */
+/**
+ * A blob written before MH5: the four fields the slice carried then.
+ *
+ * `version: 0` is measured, not assumed, and it is the whole reason the fix works.
+ * `middleware.js:394` runs `migrate` only when `typeof stored.version === 'number'`,
+ * so a version-LESS blob is unmigratable however the store is configured. A store
+ * declaring no `version` still writes one, because `0` is the option's own default
+ * (`:336`), so every real browser holds `version: 0` and every real browser
+ * migrates. Probed against the installed zustand 5.0.14, which wrote
+ * `{"state":{...},"version":0}` from a store with no `version` option at all.
+ */
 const PRE_MH5 = {
+  version: 0,
   state: {
     byProduct: {
       gc: { timeframe: '5M', type: 'candles', cursor: 'cross', wheel: 'zoom' },
@@ -67,13 +78,14 @@ describe('bs.chartSettings.v1 — rehydrating a blob written before markerInfo e
     // The other side: once the toggle exists, `false` is a choice and the migration
     // must not read it as the same absence it exists to repair.
     const s = await freshStore({
+      version: 0,
       state: { byProduct: { ...PRE_MH5.state.byProduct, gc: { timeframe: '5M', markerInfo: false } } },
     });
     expect(s.byProduct.gc.markerInfo).toBe(false);
   });
 
   it('falls back to defaults for a blob with no byProduct at all', async () => {
-    const s = await freshStore({ state: { byProduct: 'corrupt' } });
+    const s = await freshStore({ version: 0, state: { byProduct: 'corrupt' } });
     expect(s.byProduct.gc.markerInfo).toBe(true);
     expect(s.byProduct.gc.timeframe).toBe('5M');
   });
