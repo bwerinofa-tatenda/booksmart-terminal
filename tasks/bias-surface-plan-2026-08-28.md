@@ -1,20 +1,38 @@
 # The bias surface — plan
 
 ```
-STATUS:       IN PROGRESS. L1 step 2 is green and committed; the step 2
-              mutation pass is the next action. Design ratified in
-              conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
-              Effort-gap audit done (§12): the plan is written at max effort
-              for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T15:41:06Z, seventh write: L1 step 2 green at
-              d4ee1380, full suite 7121 passed / 27 skipped, ruff clean.
-              Sixth write, 15:07:34Z, was the review protocol (§8.1), by
+STATUS:       IN PROGRESS. L1 IS COMPLETE: all four steps are green,
+              committed and mutation-gated at 7 of 7. L2 is the next layer,
+              and its close is the handback. Design ratified in conversation
+              2026-08-28. ES, NQ and GC are ARMED and LIVE (§11). Effort-gap
+              audit done (§12): the plan is written at max effort for a
+              high-effort implementer, by operator ruling 2026-08-28.
+LAST UPDATED: 2026-08-28T16:04:11Z, eighth write: L1 closed. Steps 3 and 4
+              red at 9b8eda6c and green at 8b21ba2c, both mutation passes
+              done. Seventh write, 15:41:06Z, was L1 step 2 green at
+              d4ee1380. Sixth, 15:07:34Z, was the review protocol (§8.1), by
               operator ruling: the implementer STOPS before any reviewer
-              dispatch. Fifth write, 14:54:49Z, was the effort-gap audit: two
-              of the plan's own claims refuted on the code (step 8's
-              mechanism, M1's candidates), one live defect found (F14), M1 and
-              M3 settled. Both of those are committed at e2c5b468.
-DONE:         L1 steps 1 and 2, the wire. Red at 0e28287e
+              dispatch. Fifth, 14:54:49Z, was the effort-gap audit, committed
+              with the sixth at e2c5b468.
+DONE:         L1, the wire, all four steps.
+              Steps 3 and 4, the two delivery legs. Red at 9b8eda6c
+              (tests/signals/test_episode_emission.py, 4 arms, all stopping at
+              `ImportError: cannot import name 'fan_out'`). Green at 8b21ba2c:
+              `fan_out` in signals/episode_emission.py awaits each leg in its
+              own try and re-raises the FIRST failure after every leg has run,
+              and main.py passes `fan_out(bot.broadcast_signal, _ws_deliver)`.
+              The WS leg builds a `SignalGenerated` it never publishes and
+              hands the frame to `ws_server.broadcast_payload`. main.py has no
+              tests, so the frame expression alone was probed once against a
+              real `EpisodeEmission.to_signal()` payload: SIGNAL_CREATED,
+              status EMISSION, all six bias keys present, 569 bytes of valid
+              JSON. Mutations, 4 of 4 killed and each by the arms predicted:
+              drop the try (3 fail, the order arm correctly survives); contain
+              but never re-raise (the same 3, and the service-log arm is what
+              makes the re-raise load-bearing rather than decorative);
+              re-raise the LAST failure (only the first-failure arm); reverse
+              the leg order (all 4).
+              Steps 1 and 2, the wire keys. Red at 0e28287e
               (tests/websocket/test_signal_bias_keys.py, 4 of 7 arms failing:
               the live frame labelled an emission ACTIVE and neither path
               forwarded the five payload fields). Green at d4ee1380:
@@ -25,6 +43,11 @@ DONE:         L1 steps 1 and 2, the wire. Red at 0e28287e
               `ruff check --no-cache src scripts tests` clean; the
               pre-existing live/history parity arms at
               test_history_signal_attempts.py:364-412 stay green untouched.
+              Mutations, 3 of 3 killed and each by exactly its predicted arm:
+              drop `episode_emission` from the tuple (the two presence arms
+              and the verbatim arm); revert the live status line (the live
+              EMISSION arm); return EMISSION ahead of an explicit status (the
+              explicit-status arm, which is the one pinning the rename).
               The effort-gap audit is committed at e2c5b468.
               Earlier: this plan's precondition shipped as
               a9214d83 (D464, per-product conviction thresholds) and 6b0af4a8
@@ -35,27 +58,32 @@ DONE:         L1 steps 1 and 2, the wire. Red at 0e28287e
               and no unresolved skill token in any boot log.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
-NEXT:         the step 2 mutation pass, then L1 step 3. Mutations, run
-              against the COMMITTED fix so `git checkout --
-              src/booksmart/websocket/serializers.py` restores it: drop
-              `episode_emission` from `_PASSTHROUGH_KEYS` (only the presence
-              and verbatim arms should fail); revert the live status line to
-              `signal.get("status") or "ACTIVE"` (only the live EMISSION arm);
-              make `_signal_status` return EMISSION before reading an explicit
-              status (only the explicit-status arm, which is the one pinning
-              the rename). Then step 3, the `fan_out` red in
-              tests/signals/test_episode_emission.py. Nothing is dispatched
-              and no agent is running on this plan. Two standing constraints:
+NEXT:         L2 step 5, the frontend red, in frontend/. Three assertions and
+              the first two fail today on a history-loaded emission (F14): an
+              EMISSION card is out of the active bucket and out of the strip's
+              ACTIVE count without being terminal; SignalBoard groups it under
+              BIAS with no entry/target/stop cells and NO em-dash
+              placeholders; the conviction meter is drawn against the gate.
+              Branch on `card.episodeEmission`, never on `status ===
+              'EMISSION'` alone. Then step 6, the parse, which makes the six
+              keys REQUIRED on `SignalCard` and so needs the six lines added
+              to the one test literal at signalReducer.test.ts:17. ⛔ NEVER a
+              bare `npm run build`: frontend/dist is the live caddy mount.
+              `npx tsc -b` and `npx vitest run` only.
+              Nothing is dispatched and no agent is running on this plan.
+              Two standing constraints:
               all three products deliver an emission straight to a live
               Telegram thread today with none of L1 to L5 in place, so the
               first ES or NQ emission reaches the trader through Telegram
               alone; and L1 does not deploy without L2 (§3, F14). ⛔ AT THE L2
               CLOSE, STOP: do not dispatch a reviewer, hand back for the
-              effort change (§8.1 stage 2). Still owed, and blocked on a peer:
-              two pointers in tasks/operator-rulings.md naming this file as
-              their destination. The peer session has that file open with 49
-              uncommitted lines recording the same §8.1 ruling for its own
-              sprint, so H5 says wait rather than edit it.
+              effort change (§8.1 stage 2). The two pointers owed in
+              tasks/operator-rulings.md are DONE at 8647b0ab: the peer had
+              recorded both rulings from their own session with no Destination
+              line at all, so each gained one naming this file, and the §8.1
+              entry also gained the two Fable-at-xhigh launch forms that fail
+              silently. H5 note for L3: the peer now holds
+              frontend/src/features/chart/engine/ChartEngine.test.ts.
 DECIDED:      the mark lives in the time-axis band, not the price field (§4.1),
               placed at `H - padB + 1 .. + 14` with a disc hit entry of `r: 11`
               (§4.2); the tether extends on hover to `level_price` (§4.2); the
