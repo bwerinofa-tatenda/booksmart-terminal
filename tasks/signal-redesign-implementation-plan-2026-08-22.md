@@ -7773,9 +7773,21 @@ minors from leg A". F3 is recorded, not fixed, and stays that way. All three are
 CODING calls, so under the autonomous-fix ruling of 2026-08-15 they are mine;
 nothing here is text a human reads as the product.
 
-LAST UPDATED: 2026-08-28, about `04:05Z`. ⚠️ The host is UTC+2, so its local
-clock and the system date run ahead of UTC. The rows above stamped 2026-08-27
-were written before the UTC roll and are correct as written; do not "fix" them.
+LAST UPDATED: **2026-08-28T05:03Z**, fourth write: the phase review landed and
+its one major is fixed.
+
+⚠️ **EVERY EARLIER `Z` STAMP IN THIS BLOCK IS THE LOCAL CLOCK WEARING A `Z`, AND
+IT IS TWO HOURS FAST. Measured here, not inferred:** `Get-Date -Format o` returns
+`2026-08-28T07:03:41+02:00` while `[DateTime]::UtcNow` returns
+`2026-08-28T05:03:41Z`, timezone `South Africa Standard Time`, offset `+02:00`.
+So the review dispatch recorded at `05:1xZ` below was **03:1xZ**, and the third
+write's `07:0xZ` was **05:0xZ**. 🔑 **The tell that catches this with no clock at
+all: a stamp that sits in the FUTURE relative to a later entry.** The dispatch
+reads `05:1xZ` and this write reads `05:03Z`, which is impossible in one
+direction of time and is what exposed it. **I am not sweeping the earlier stamps
+- subtract two hours when reading one, and use `[DateTime]::UtcNow` rather than
+`Get-Date` when writing one.** The date rows stamped 2026-08-27 remain correct as
+written; do not "fix" those.
 
 DONE, each line with its sha:
 
@@ -7795,6 +7807,23 @@ DONE, each line with its sha:
 | `7ee80bd3` | F2 mutation: the NULL arm N4 asked for, plus D458's table |
 | `db9a0d87` | this progress block, third write: F2 closed, the review question |
 | `cbae7b2f` | vale: the Oxford comma the changed-lines gate caught |
+| `991a92d2` | this progress block, fourth write: the push and the review dispatch |
+| `7cfe4038` | ledger: the 798-row re-measurement confirming the 446-row entry |
+| `19dfb453` | Signal Lab red: emissions absent from the selector, ACTIVE in both normalizers |
+| `eedcd42c` | Signal Lab green, plus D460 |
+| `342034f2` | replay red: both harnesses read emissions as AI signals |
+| `2e686fbe` | replay green: one shared `not_episode_code_sql`, plus D462 |
+
+⚠️ **D462's row is committed under `3adccf13`, a PEER session's commit titled
+"docs(inventory): open DE-42".** My path-scoped commit named
+`docs/work-inventory.md` and picked up nothing, because the peer had already
+swept my working-tree edit into theirs. The row is present and intact and I am
+not rewriting shared history for a misfiled commit message; a `git log -S` on
+the D-number is what finds it. 🔑 **The lesson generalises past this file:
+path-scoping protects what I COMMIT, and protects nothing about my uncommitted
+edits, which any peer `git add` of the same path will carry off.** On a shared
+tree the window between an `Edit` and its commit is exposure, so commit a
+register row in the turn it is written.
 
 **PUSHED** at `784d08bf..cbae7b2f`, verified by re-reading `origin/main` after
 the push rather than by the push's own output. ⚠️ `origin/main` had moved from
@@ -7937,30 +7966,60 @@ DECIDED:
 
 NEXT, in order:
 
-1. 🚀 **PHASE REVIEW DISPATCHED, 2026-08-28 at about `05:1xZ`**, on the
-   operator's instruction answering DECIDED item 7. `opus-phase-reviewer`,
-   xhigh.
-   - **Report path:** `docs/p7-minors-phase-review.md`, with the agent asked to
-     add `!docs/p7-minors-phase-review.md` to `.gitignore` itself and to leave
-     both uncommitted.
-   - **Revision under review:** `cbae7b2f`. **Range `a9157069..cbae7b2f`**, all
-     nine commits, not the `ea674af3..HEAD` I originally offered: F4 and F5 were
-     never reviewed either, so scoping to F2 would have left two of the three
-     minors with nothing scheduled.
-   - **Scope:** the seven attack items in the dispatch, chief among them F5's
-     `log2` closed form against the ledger's runtime `exp(-dt/tau)` decay, F2's
-     three-valued-logic `IS NULL` limb on SQLite-versus-Postgres, whether any
-     other reader of `signals` has F2's bug and was missed, and whether the two
-     mutation arms pin behaviour or merely kill their one mutant.
-   - ⚠️ **The agent was told the working copy moves under it** and to resolve
-     every `src`/`tests` file with `git show cbae7b2f:<path>`, because the
-     Signal Lab change below touches `repository.py` and `serializers.py` while
-     it reads. Its citations therefore resolve at `cbae7b2f`, not at HEAD.
-   - **Did it leave anything behind:** `ls docs/p7-minors-phase-review.md`.
-2. **Signal Lab: the operator took reading A**, so it is `separate` plus the
-   site-3 serializer fix. ⚠️ Recorded per D298 as a recommendation of MINE that
-   the operator ratified, not as the operator's decision. Red first.
-3. ⛔ **P8 needs an operator decision, and it is a different one from what this
+1. ✅ **PHASE REVIEW LANDED.** Dispatched 2026-08-28 at about `05:1xZ`
+   (`opus-phase-reviewer`, xhigh) over **`a9157069..cbae7b2f`**, report at
+   **`docs/p7-minors-phase-review.md`**, un-ignored by the agent's own
+   `!docs/p7-minors-phase-review.md` line and left uncommitted as asked. Its
+   citations resolve at `cbae7b2f`, not at HEAD: `git show cbae7b2f:<path>`.
+   - **Verdict: one major, four minors, seven attack items cleared, nine
+     refuted.** The major is closed (item 2 of DONE above, `342034f2` red and
+     `2e686fbe` green, D462). Three minors remain and are item 4 below; the
+     fourth is docs-only and folded into that item.
+   - ⚠️ **THE REVIEWER'S BASH WAS DEAD FOR ITS ENTIRE RUN**, the same failure
+     this session hit: every invocation, down to a bare `echo`, returns empty
+     output at reported success. It re-tested four times and said so in its
+     report. **So every finding in that file is a READING claim carrying
+     working-copy line numbers, not a `git show` citation, and not one of them
+     was executed.** That is why the major was re-verified by reading both
+     harnesses end to end before a line was changed, and it is why each
+     remaining minor gets the same treatment. Do not act on a line number in
+     that report without opening the file.
+2. **Signal Lab: CLOSED.** The operator took reading A, so it shipped as
+   `separate` plus the site-3 serializer fix. ⚠️ Recorded per D298 as a
+   recommendation of MINE that the operator ratified, not as their decision.
+   Red `19dfb453`, green `eedcd42c`, **8 of 8 mutants killed**, D460. Two of the
+   eight died only to the positive control, which is the arm a mutation pass
+   never touches by construction. Suite on that tree: **7087 passed, 27
+   skipped**, exactly the predicted 7082 + 5.
+3. 🔜 **Full suite on the current tree**, background id `biwra3szo`, output at
+   `tasks/biwra3szo.output`. Expect **7091 passed, 27 skipped**: 7087 plus the
+   four cases `342034f2` added (two parametrized semantic arms and the two
+   wiring arms). Then push all four commits, pinned-sha form, with `@()` forced
+   on the secret scan's env-path check and `diff_chars` printed; re-read
+   `origin/main` after the push rather than trusting the push's own output,
+   since it moves during a hold.
+4. **The three remaining review minors**, in this order because only the first
+   touches shipped behaviour:
+   - `src/booksmart/episodes/ledger.py:165` - the `<` to `<=` mutant survives.
+     The arms sit at `boundary * 0.99` and `* 1.01`, which STRADDLE the boundary
+     rather than sitting on it, so nothing pins where the boundary IS.
+     ⚠️ **D457 at `docs/work-inventory.md:486` claims those arms "sit ON it",
+     so the register is wrong too and both halves need fixing.**
+   - `tests/episodes/test_ledger_config.py:205-230` - every arm varies only
+     `epsilon`, so replacing `min(getattr(self, f) ...)` with the literal `0.05`
+     keeps all three green. The reviewer hand-derived a killer:
+     `LedgerConfig(weight_loading_passive=0.008)` gives `smallest = 0.004` and
+     `survival_s = -579.5s`, which raises, and clears the per-field weight check
+     first so it reaches the line under test.
+   - `tests/test_history_helpers.py:97` - the docstring claims a sixth session
+     label would fail the test. Both sides of the assertion are sets, so a new
+     label falling through `session_abbrev` to `"OFF"` collapses identically and
+     passes. Needs the docstring corrected plus the free `len` assertion that
+     would make the claim true.
+   - (docs-only, folded in: `docs/work-inventory.md:487`, D458 says "one literal
+     replaced at its single use site". It was two, `episode_emission.py:133` and
+     `:174`.)
+5. ⛔ **P8 needs an operator decision, and it is a different one from what this
    list said.** Measured at 04:20Z, above: the emission chain is fully alive and
    all 15 checks fail on the conviction limb alone, peaking at 0.2419 against a
    0.60 gate. **So P8 items 2 to 4 cannot start until the threshold moves, and
@@ -7981,12 +8040,28 @@ process start prints local.
 
 OPEN:
 
-- 🔒 **EP emissions are absent from the Signal Lab entirely. FINISHED BUT
-  UNAPPLIED: root cause measured, both readings costed, the test written out.
-  The decision is one word and it is the operator's, because whether two
-  producers share one session key is a product surface.** This is NOT F4, which
-  the council scoped to AI signals, and no decision covers EP visibility.
-  Summarised in D458's reversibility column; the whole of it is here.
+- ✅ **CLOSED 2026-08-28. EP emissions were absent from the Signal Lab entirely.
+  The operator took reading A, so it shipped as the separate key plus the site-3
+  serializer fix: red `19dfb453`, green `eedcd42c`, 8 of 8 mutants killed, D460.
+  Everything below is the RECORD of how that call was reached, not open work.**
+  ⚠️ Recorded per D298 as a recommendation of MINE that the operator ratified,
+  not as their decision.
+
+  🔒 **ONE HALF IS STILL GENUINELY OPEN AND IT IS THE OPERATOR'S: what an
+  `EMISSION` row LOOKS LIKE.** The wire now carries `"status": "EMISSION"` and
+  the `episode_emission` flag on both the full and the summary shape, and the
+  frontend types are already safe for it - `frontend/src/store/signals.ts` types
+  `entryPrice` and `stopLoss` as `number | null`, `SignalStatus` carries a
+  `| string` escape so `"EMISSION"` type-checks, and `useSignalRange.
+  parseSummaries` reads only `signal_code` and `timestamp`, so there is no crash
+  path. **What nobody has chosen is the badge, the default filter state, and the
+  card layout for a row with no entry, no target and no stop.** That is text and
+  visual treatment a human reads as the product, so it comes back rather than
+  being decided here.
+
+  **The record follows.** This was NOT F4, which the council scoped to AI
+  signals, and no decision covered EP visibility. Summarised in D458's
+  reversibility column; the whole of it is here.
 
   **Root cause, and it is THREE sites rather than the two recorded earlier.**
 
