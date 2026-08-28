@@ -24,6 +24,12 @@ function input(
     showLiquidity: true,
     showStructural: true,
     vpLookback: 'SESSION',
+    // labels all on, so every arm written before DE-42 sees what it saw then. The
+    // liquidity default is OFF in the shipped gear; the toggle arms pass it explicitly.
+    labelStructural: true,
+    labelLiquidity: true,
+    labelResting: true,
+    labelNaked: true,
     ...over.gear,
   };
   return {

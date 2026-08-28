@@ -17,7 +17,7 @@ function bucket(over: Partial<LadderBucket>): LadderBucket {
   };
 }
 
-const GEAR: GexGear = { dte: 'all', showZeroGamma: true };
+const GEAR: GexGear = { dte: 'all', showZeroGamma: true, labelWalls: true, labelZeroGamma: true };
 
 afterEach(() => __resetGexWarn());
 
@@ -31,7 +31,7 @@ describe('composeGex — normal orientation (call > put)', () => {
     expect(zg).toEqual({ px: 2652, cls: 'zg', d: 'ZERO-Γ' });
   });
   it('showZeroGamma=false hides zero-γ but keeps walls', () => {
-    const { gex, zg } = composeGex(bucket({}), { dte: 'all', showZeroGamma: false });
+    const { gex, zg } = composeGex(bucket({}), { ...GEAR, showZeroGamma: false });
     expect(gex).toHaveLength(2);
     expect(zg).toBeNull();
   });

@@ -217,6 +217,33 @@ function renderGear(
             value={s.keyLevelsGear.history ?? 'structural_liq'}
             onChange={(v) => setGear(product, 'keyLevelsGear', { history: v })}
           />
+          {/* DE-42. These gate the gutter chip alone, so the line keeps drawing; that is
+              what makes them a different control from the two "Show" boxes above. */}
+          <GearLabel>LABEL COLUMN</GearLabel>
+          <Check
+            id="klg-lbl-struct"
+            label="Structural levels"
+            checked={s.keyLevelsGear.labelStructural}
+            onChange={(v) => setGear(product, 'keyLevelsGear', { labelStructural: v })}
+          />
+          <Check
+            id="klg-lbl-liq"
+            label="Liquidity zones"
+            checked={s.keyLevelsGear.labelLiquidity}
+            onChange={(v) => setGear(product, 'keyLevelsGear', { labelLiquidity: v })}
+          />
+          <Check
+            id="klg-lbl-resting"
+            label="Resting-order suffix"
+            checked={s.keyLevelsGear.labelResting}
+            onChange={(v) => setGear(product, 'keyLevelsGear', { labelResting: v })}
+          />
+          <Check
+            id="klg-lbl-naked"
+            label="Naked-level suffix"
+            checked={s.keyLevelsGear.labelNaked}
+            onChange={(v) => setGear(product, 'keyLevelsGear', { labelNaked: v })}
+          />
         </>
       );
     case 'cobGear':
@@ -317,6 +344,20 @@ function renderGear(
             label="Show zero-gamma"
             checked={s.gexGear.showZeroGamma}
             onChange={(v) => setGear(product, 'gexGear', { showZeroGamma: v })}
+          />
+          {/* DE-42, chip only. "Walls" covers the top-5 field strikes: one gutter family. */}
+          <GearLabel>LABEL COLUMN</GearLabel>
+          <Check
+            id="gexg-lbl-walls"
+            label="Walls and field strikes"
+            checked={s.gexGear.labelWalls}
+            onChange={(v) => setGear(product, 'gexGear', { labelWalls: v })}
+          />
+          <Check
+            id="gexg-lbl-zg"
+            label="Zero-gamma"
+            checked={s.gexGear.labelZeroGamma}
+            onChange={(v) => setGear(product, 'gexGear', { labelZeroGamma: v })}
           />
         </>
       );

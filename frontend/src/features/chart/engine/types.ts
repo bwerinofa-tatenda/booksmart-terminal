@@ -108,6 +108,13 @@ export interface LevelLine {
    *  dashing is unconditional, so sourcing this from it would make the dash conditional
    *  on a band that need not be drawn. */
   va?: 'poc' | 'vah' | 'val';
+  /** DE-42: `false` suppresses this level's LABEL-GUTTER CHIP. The line still draws, so
+   *  this is not a second master toggle. ABSENT means push, which is why only suppression
+   *  is ever written and no existing construction site had to change.
+   *
+   *  Decided at compose time, where the gear already is. `DrawContext` carries no gear,
+   *  so a draw-time decision would mean plumbing one through `ChartEngine`. */
+  chip?: boolean;
 }
 
 /** A resting-order block (mockup `lvls.cob`). No description field: the band prints the

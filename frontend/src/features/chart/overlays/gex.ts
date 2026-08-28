@@ -36,6 +36,10 @@ export function composeGex(
   const put = bucket.put_wall;
   const from = sessionOpenEpoch ?? undefined;
 
+  // DE-42: `chip: false` suppresses the gutter item only; the line still draws. Absent
+  // means push, so an unsuppressed level is byte-identical to the pre-toggle output.
+  const chip = gear.labelWalls ? {} : { chip: false as const };
+
   const gex: LevelLine[] = [];
   if (call && put && put.strike >= call.strike) {
     // inverted walls — malformed bucket; exclude from the draw, log for arbitration.
@@ -53,6 +57,7 @@ export function composeGex(
         cls: 'gex',
         d: `CALL WALL · ${compactSigned(call.gex)}`,
         ...(from !== undefined ? { fromTime: from } : {}),
+        ...chip,
       });
     if (put)
       gex.push({
@@ -60,6 +65,7 @@ export function composeGex(
         cls: 'gex',
         d: `PUT WALL · ${compactSigned(put.gex)}`,
         ...(from !== undefined ? { fromTime: from } : {}),
+        ...chip,
       });
   }
 
@@ -81,6 +87,8 @@ export function composeGex(
       d: `GEX · ${compactSigned(r.gex)}`,
       alpha: 0.5,
       ...(from !== undefined ? { fromTime: from } : {}),
+      // rides with the walls: one gutter family, and the operator settled on six toggles.
+      ...chip,
     });
   }
 
@@ -91,6 +99,7 @@ export function composeGex(
           cls: 'zg' as const,
           d: 'ZERO-Γ',
           ...(from !== undefined ? { fromTime: from } : {}),
+          ...(gear.labelZeroGamma ? {} : { chip: false as const }),
         }
       : null;
 

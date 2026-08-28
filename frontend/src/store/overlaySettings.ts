@@ -48,6 +48,17 @@ export interface KeyLevelsGear {
    *  and `vpGrey` because ruling 2 made grey the volume profile's only appearance, which
    *  leaves that switch with the arrangement ruling 2 replaced as its other state. */
   vpTags?: boolean;
+  /** DE-42 label-column toggles. These gate the GUTTER CHIP only; the line keeps
+   *  drawing, which is what separates them from `showStructural` / `showLiquidity`.
+   *  Required rather than optional: `withOverlayDefaults` fills them by gear spread for
+   *  every persisted or server blob, so no read site needs a local default to drift. */
+  labelStructural: boolean;
+  /** Defaults OFF: the zone's line already marks the price its chip repeats. */
+  labelLiquidity: boolean;
+  /** The ` +RESTING` suffix a merged COB block adds to the level it merged into. */
+  labelResting: boolean;
+  /** The ` · NAKED` suffix. */
+  labelNaked: boolean;
 }
 export interface CobGear {
   minBlockSize: number;
@@ -70,6 +81,10 @@ export interface StackPullGear {
 export interface GexGear {
   dte: GexDte;
   showZeroGamma: boolean;
+  /** DE-42, chip only. Distinct from `showZeroGamma`, which removes the level.
+   *  Covers the top-5 field strikes as well: one gutter family, six toggles. */
+  labelWalls: boolean;
+  labelZeroGamma: boolean;
 }
 /** Per-session shading toggles, keyed by the HELLO session names. */
 export interface SessionsGear {
@@ -138,11 +153,11 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   sess: true,
   pins: false,
   defaultsRev: OVERLAY_DEFAULTS_REV,
-  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION', history: 'structural_liq', vpProfileBand: true, vpTags: true },
+  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION', history: 'structural_liq', vpProfileBand: true, vpTags: true, labelStructural: true, labelLiquidity: false, labelResting: true, labelNaked: true },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
   largeTradesGear: { minPrintSize: 0, sizeMode: 'relative', staticPx: 8, ftBadges: true },
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 },
-  gexGear: { dte: 'follow', showZeroGamma: true },
+  gexGear: { dte: 'follow', showZeroGamma: true, labelWalls: true, labelZeroGamma: true },
   sessionsGear: { SYDNEY: true, ASIA: true, LONDON: true, NEW_YORK: true },
   pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, sizeMode: 'relative' },
 };
@@ -224,6 +239,10 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       // migration had not yet reached, and it stays as the belt for a server blob.
       vpProfileBand: bool(kl.vpProfileBand, true),
       vpTags: bool(kl.vpTags, true),
+      labelStructural: bool(kl.labelStructural, d.keyLevelsGear.labelStructural),
+      labelLiquidity: bool(kl.labelLiquidity, d.keyLevelsGear.labelLiquidity),
+      labelResting: bool(kl.labelResting, d.keyLevelsGear.labelResting),
+      labelNaked: bool(kl.labelNaked, d.keyLevelsGear.labelNaked),
     },
     cobGear: {
       minBlockSize: nonNeg(cob.minBlockSize, d.cobGear.minBlockSize),
@@ -247,6 +266,8 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
     gexGear: {
       dte: enumOf(gx.dte, GEX_DTES, d.gexGear.dte),
       showZeroGamma: bool(gx.showZeroGamma, d.gexGear.showZeroGamma),
+      labelWalls: bool(gx.labelWalls, d.gexGear.labelWalls),
+      labelZeroGamma: bool(gx.labelZeroGamma, d.gexGear.labelZeroGamma),
     },
     sessionsGear: {
       SYDNEY: bool(partial.sessionsGear?.SYDNEY, d.sessionsGear.SYDNEY),

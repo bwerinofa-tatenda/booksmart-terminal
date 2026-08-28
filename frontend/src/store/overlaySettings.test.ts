@@ -32,7 +32,7 @@ describe('overlaySettings defaults', () => {
     expect(s.cobGear).toEqual({ minBlockSize: 0, dedupEpsilonTicks: 3 });
     expect(s.largeTradesGear.sizeMode).toBe('relative'); // D10 default
     expect(s.stackPullGear).toEqual({ lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 });
-    expect(s.gexGear).toEqual({ dte: 'follow', showZeroGamma: true });
+    expect(s.gexGear).toEqual({ dte: 'follow', showZeroGamma: true, labelWalls: true, labelZeroGamma: true });
   });
 });
 

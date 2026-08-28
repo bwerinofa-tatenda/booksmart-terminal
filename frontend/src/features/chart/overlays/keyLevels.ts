@@ -76,6 +76,9 @@ interface Draft {
   w?: number;
   /** value-area identity — see LevelLine.va (this session's POC/VAH/VAL only). */
   va?: 'poc' | 'vah' | 'val';
+  /** liquidity-zone identity, set after the push — see the `va` note; DE-42 reads it to
+   *  pick the label toggle without matching on the label text. */
+  liq?: true;
 }
 
 /** Resting-size → stroke alpha (0.25..1), sqrt-compressed vs the max reference.
@@ -184,7 +187,13 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       const w = hasVol && maxVol > 0 && (z.avgVolume as number) / maxVol >= 0.5 ? 2 : undefined;
       const key = roundToTick(z.price, tickSize);
       const from = input.firstSeen?.get(key);
+      const at = drafts.length;
       pushValid(drafts, z.price, roleClass(z.role), label, from, alpha, w);
+      // liquidity identity, post-assigned like `va` and `heat` below: `d` is appended to
+      // by the COB-merge and naked passes, so the category cannot be read off the label.
+      // Indexed at `at` rather than off the end, so a `pushValid` that rejects a price
+      // cannot silently mark the PREVIOUS draft as a liquidity zone.
+      if (drafts.length > at) drafts[at].liq = true;
       // heatline: with >=2 samples the drawn line steps through per-time alphas.
       const ring = input.samples?.get(key);
       if (ring && ring.length >= 2 && maxVol > 0) {
@@ -207,15 +216,19 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       }
     }
     if (best) {
-      if (!best.d.includes('+RESTING')) best.d += ' +RESTING';
+      // The suffix is a LABEL; the merge is what keeps a duplicate out of the ruled
+      // resting column, so `labelResting` gates only the first of the two.
+      if (gear.labelResting && !best.d.includes('+RESTING')) best.d += ' +RESTING';
       mergedCobPrices.add(round(block.price, tickSize));
     }
   }
 
   // (e) naked annotation — a naked LEVEL_REACTION within 1 tick (latest wins).
   const oneTick = tickSize;
-  for (const d of drafts) {
-    if (withinNaked(naked, d.px, oneTick)) d.d += ' · NAKED';
+  if (gear.labelNaked) {
+    for (const d of drafts) {
+      if (withinNaked(naked, d.px, oneTick)) d.d += ' · NAKED';
+    }
   }
 
   // resolve structural sup/res by the anchor (per-draw), keep liquidity classes.
@@ -229,6 +242,9 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
     ...(d.heat !== undefined ? { heat: d.heat } : {}),
     ...(d.w !== undefined ? { w: d.w } : {}),
     ...(d.va !== undefined ? { va: d.va } : {}),
+    // Only suppression is written, so an unsuppressed level is byte-identical to what
+    // this produced before the toggles existed.
+    ...((d.liq ? gear.labelLiquidity : gear.labelStructural) ? {} : { chip: false }),
   }));
 
   return { lines, mergedCobPrices };

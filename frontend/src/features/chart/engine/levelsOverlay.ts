@@ -270,14 +270,19 @@ export function drawLevelLines(dc: DrawContext): void {
   // (`docs/chart-gutter-redesign-plan.md:413` at `0de3030`; it was `:407` and exact at
   // `6e0f4be`, and the plan has grown since). The alternative is worse than the state it
   // guards against, because the column silently refills behind the operator's own choice.
+  //
+  // DE-42: `chip === false` is the per-category label toggle, decided at compose time
+  // where the gear already is. It skips the chip and NOT the line, which is what makes
+  // it a different control from the master overlay flag above it.
   if (ov.kl)
     levels.kl.forEach((l) => {
-      if (l.va) return;
+      if (l.va || l.chip === false) return;
       if (inRange(l.px)) pushGutter({ px: l.px, cls: l.cls, d: l.d });
     });
   if (ov.gex) {
-    levels.gex.forEach((l) => { if (inRange(l.px)) pushGutter({ px: l.px, cls: l.cls, d: l.d }); });
-    if (levels.zg && inRange(levels.zg.px)) pushGutter({ px: levels.zg.px, cls: levels.zg.cls, d: levels.zg.d });
+    levels.gex.forEach((l) => { if (l.chip !== false && inRange(l.px)) pushGutter({ px: l.px, cls: l.cls, d: l.d }); });
+    if (levels.zg && levels.zg.chip !== false && inRange(levels.zg.px))
+      pushGutter({ px: levels.zg.px, cls: levels.zg.cls, d: levels.zg.d });
   }
 }
 
