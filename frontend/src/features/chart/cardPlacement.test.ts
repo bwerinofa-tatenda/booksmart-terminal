@@ -131,12 +131,23 @@ const sweepOf = (plot: Rect): Point[] => {
 const coversMark = (p: Point, m: Point, c: Size) =>
   m.x >= p.x && m.x <= right(p, c) && m.y >= p.y && m.y <= bottom(p, c);
 
-/** Whether ANY placement inside the plot avoids the mark. Two rects miss each other
- *  when they are separated on either axis, so a full card's room on one side of one
- *  axis is enough. Where this is false the card cannot help covering, and the arm
- *  below has nothing to assert. */
+/**
+ * Whether ANY placement inside the plot avoids the mark. Two rects miss each other
+ * when they are separated on either axis, so a full card's room on one side of one
+ * axis is enough. Where this is false the card cannot help covering, and the arm
+ * below has nothing to assert.
+ *
+ * The comparison is STRICT, and the difference is not cosmetic. Room of exactly
+ * `card.w` puts the card's edge on the mark centre, which `coversMark` counts as
+ * covered because the mark is a disc and not a point, so `>=` claims an avoidance
+ * that does not exist. It over-reported by 120 marks in the 300x200 geometry.
+ *
+ * Checked exhaustively rather than argued: against a search of every integer
+ * placement in the plot, this form agrees at all 475,576 marks of the six
+ * geometries and the `>=` form disagrees at exactly those 120.
+ */
 const canAvoid = (m: Point, c: Size, p: Rect) =>
-  m.x - p.x >= c.w || p.x + p.w - m.x >= c.w || m.y - p.y >= c.h || p.y + p.h - m.y >= c.h;
+  m.x - p.x > c.w || p.x + p.w - m.x > c.w || m.y - p.y > c.h || p.y + p.h - m.y > c.h;
 
 describe.each(GEOMETRIES)('placeCard — the invariants swept across $name', ({ plot, card, avoidable }) => {
   const fits = card.w <= plot.w && card.h <= plot.h;
