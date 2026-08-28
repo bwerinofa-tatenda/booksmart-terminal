@@ -182,6 +182,8 @@ export class ChartEngine {
   /** Whether the sink is currently holding a mark. Gates the clears, so a press or a
    *  leave with no card up stays silent — which is what the suppression arms read. */
   private markerShown = false;
+  /** The answer the sink is holding, or `undefined` before the first publish. */
+  private markerLast: HoverHit | null | undefined = undefined;
   private readonly rangeListeners = new Set<VisibleRangeListener>();
   /** Fired ONLY on an explicit user gesture past the loaded left edge — a wheel
    *  pan-left/zoom-out (`handleWheel`) or a drag-pan into the edge (`handlePointerMove`);
@@ -759,7 +761,23 @@ export class ChartEngine {
     if (this.disposed || !this.markerHoverLive) return;
     const h = this.hitMark(this.markerPtX, this.markerPtY);
     this.markerShown = h !== null;
+    // Two resolves can land in one frame once the draw re-resolves a shown card, and a
+    // sweep inside one bubble resolves the same mark every frame either way. The sink
+    // rebuilds DOM, so publish only a change of answer.
+    if (this.samePublished(h)) return;
+    this.markerLast = h;
     this.markerInfoSink?.(h);
+  }
+
+  /** Whether the sink already carries this answer. `undefined` is "nothing published
+   *  yet", which no hit equals, so the first resolve always reaches the card. */
+  private samePublished(h: HoverHit | null): boolean {
+    const p = this.markerLast;
+    if (p === undefined) return false;
+    if (p === null || h === null) return p === h;
+    // `mark` by reference: a producer that rebuilds its rows each draw republishes,
+    // which is one redundant write rather than a stale card.
+    return p.x === h.x && p.y === h.y && p.kind === h.kind && p.mark === h.mark;
   }
 
   /** Take the card down from outside the engine. A product switch is the sixth moment
@@ -769,18 +787,23 @@ export class ChartEngine {
     this.clearMarkerInfo();
   }
 
+  /** Drop a hover resolve that is booked but has not run. */
+  private cancelMarkerHoverRaf(): void {
+    if (this.markerHoverRaf === null) return;
+    this.raf.cancel(this.markerHoverRaf);
+    this.markerHoverRaf = null;
+  }
+
   /** Take the card down. Silent when none is up, so a press or a leave over empty
    *  space never reaches the sink at all. */
   private clearMarkerInfo(): void {
     // Above the `markerShown` gate, and that order is the fix: a clear landing between
     // a move and its frame is exactly the case where no card is up YET, so anything
     // below the early return never runs for the booking it needs to stop (F2).
-    if (this.markerHoverRaf !== null) {
-      this.raf.cancel(this.markerHoverRaf);
-      this.markerHoverRaf = null;
-    }
+    this.cancelMarkerHoverRaf();
     if (!this.markerShown) return;
     this.markerShown = false;
+    this.markerLast = null;
     this.markerInfoSink?.(null);
   }
 
@@ -1445,6 +1468,16 @@ export class ChartEngine {
     // ---- OHLC readout (imperative — zero React re-render) ----
     const shown = this.hoverI >= 0 && this.hoverI < vn ? vb[this.hoverI] : bars[n - 1];
     this.ohlcSink?.(shown);
+
+    // ---- marker card, against the index this frame just rebuilt (MH9 C3) ----
+    // A card that is up describes the PREVIOUS frame, and the pointer is the only thing
+    // that used to re-resolve one. Here rather than in the setters because this is the
+    // only point at which the index is current; the booked hover resolve is superseded
+    // and cancelled, so a frame still costs at most one hit-test.
+    if (this.markerShown) {
+      this.cancelMarkerHoverRaf();
+      this.resolveMarkerHover();
+    }
 
     // ---- affordances + visible-range listeners ----
     this.syncAffordances();
