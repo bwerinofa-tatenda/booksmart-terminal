@@ -79,28 +79,109 @@ describe('placeCard — clamping into the plot', () => {
     expect(p.x).toBe(narrow.x);
     expect(p.y).toBe(narrow.y);
   });
+
+  it('does not clamp the card back over the mark it describes', () => {
+    // F3 (MH phase review). The flip and the clamp are decided per axis and the
+    // clamp runs unconditionally, so a card flipped off the near edge is pushed
+    // back across its own mark. One axis is survivable, because two rects still
+    // miss each other when they are separated on the other one. Both axes at once
+    // is not, and this is the geometry where both happen.
+    const cramped: Rect = { x: 0, y: 18, w: 300, h: 130 };
+    const mark = { x: 150, y: 88 };
+    const p = placeCard(mark, CARD, cramped);
+
+    const coversMark =
+      mark.x >= p.x && mark.x <= right(p, CARD) && mark.y >= p.y && mark.y <= bottom(p, CARD);
+    expect(coversMark).toBe(false);
+  });
 });
 
-describe('placeCard — the invariants, swept across the plot', () => {
-  const marks: Point[] = [];
-  for (let x = PLOT.x; x <= PLOT.x + PLOT.w; x += 13) {
-    for (let y = PLOT.y; y <= PLOT.y + PLOT.h; y += 11) marks.push({ x, y });
-  }
+/*
+ * F3 (MH phase review). Both sweeps below used to run on the shipped PLOT and CARD
+ * alone, and on that one pair the never-covers property is unconditionally true, so
+ * the arm was a control that could not fail: 0 of 188,139 marks, and it would have
+ * read the same against a `placeCard` that did no flipping at all.
+ *
+ * The clamp can only push a flipped card back over its own mark when the plot is
+ * narrower than `2 * card.w + CARD_OFFSET_PX` AND shorter than `2 * card.h + offset`.
+ * At 526x356 with a 160x64 card it is neither, which is why one geometry could never
+ * show it. The matrix carries both single-axis cases as well, because either one
+ * alone is survivable and only the pair is a defect.
+ *
+ * The card is a fixed size while the plot shrinks with the window, so the cramped
+ * geometries are reachable rather than theoretical.
+ */
+const GEOMETRIES: { name: string; plot: Rect; card: Size; avoidable: boolean }[] = [
+  { name: 'the shipped 800x400 canvas', plot: PLOT, card: CARD, avoidable: true },
+  { name: 'a plot too narrow AND too short for the card', plot: { x: 0, y: 18, w: 300, h: 130 }, card: CARD, avoidable: true },
+  { name: 'a plot too narrow on x alone', plot: { x: 0, y: 18, w: 300, h: 356 }, card: CARD, avoidable: true },
+  { name: 'a plot too short on y alone', plot: { x: 0, y: 18, w: 526, h: 130 }, card: CARD, avoidable: true },
+  { name: 'a taller card in a cramped plot', plot: { x: 0, y: 18, w: 300, h: 200 }, card: { w: 160, h: 120 }, avoidable: true },
+  { name: 'a card larger than the plot on both axes', plot: { x: 0, y: 18, w: 120, h: 90 }, card: { w: 160, h: 120 }, avoidable: false },
+];
 
-  it('never returns a rect outside the plot', () => {
+const sweepOf = (plot: Rect): Point[] => {
+  const marks: Point[] = [];
+  for (let x = plot.x; x <= plot.x + plot.w; x += 1) {
+    for (let y = plot.y; y <= plot.y + plot.h; y += 1) marks.push({ x, y });
+  }
+  return marks;
+};
+
+const coversMark = (p: Point, m: Point, c: Size) =>
+  m.x >= p.x && m.x <= right(p, c) && m.y >= p.y && m.y <= bottom(p, c);
+
+/** Whether ANY placement inside the plot avoids the mark. Two rects miss each other
+ *  when they are separated on either axis, so a full card's room on one side of one
+ *  axis is enough. Where this is false the card cannot help covering, and the arm
+ *  below has nothing to assert. */
+const canAvoid = (m: Point, c: Size, p: Rect) =>
+  m.x - p.x >= c.w || p.x + p.w - m.x >= c.w || m.y - p.y >= c.h || p.y + p.h - m.y >= c.h;
+
+describe.each(GEOMETRIES)('placeCard — the invariants swept across $name', ({ plot, card, avoidable }) => {
+  const fits = card.w <= plot.w && card.h <= plot.h;
+  const marks = sweepOf(plot);
+
+  it('sweeps at single-pixel density, so a narrow band cannot be stepped over', () => {
+    expect(marks.length).toBeGreaterThan(10000);
+  });
+
+  it('keeps the top-left corner inside the plot', () => {
     const escaped = marks.filter((m) => {
-      const p = placeCard(m, CARD, PLOT);
-      return p.x < PLOT.x || p.y < PLOT.y || right(p, CARD) > PLOT.x + PLOT.w || bottom(p, CARD) > PLOT.y + PLOT.h;
+      const p = placeCard(m, card, plot);
+      return p.x < plot.x || p.y < plot.y;
     });
-    expect(marks.length).toBeGreaterThan(1000); // premise: the sweep is dense
     expect(escaped).toEqual([]);
   });
 
-  it('never covers the mark it describes', () => {
-    const covered = marks.filter((m) => {
-      const p = placeCard(m, CARD, PLOT);
-      return m.x >= p.x && m.x <= right(p, CARD) && m.y >= p.y && m.y <= bottom(p, CARD);
+  if (fits) {
+    it('never returns a rect outside the plot', () => {
+      const escaped = marks.filter((m) => {
+        const p = placeCard(m, card, plot);
+        return right(p, card) > plot.x + plot.w || bottom(p, card) > plot.y + plot.h;
+      });
+      expect(escaped).toEqual([]);
     });
-    expect(covered).toEqual([]);
+  } else {
+    it('loses the oversized tail rather than the label, at every mark', () => {
+      const contained = marks.filter((m) => {
+        const p = placeCard(m, card, plot);
+        return right(p, card) <= plot.x + plot.w && bottom(p, card) <= plot.y + plot.h;
+      });
+      expect(contained).toEqual([]);
+    });
+  }
+
+  it('never covers a mark it could have avoided', () => {
+    const inScope = marks.filter((m) => canAvoid(m, card, plot));
+
+    // Positive control on the exemption. `canAvoid` decides what this arm is allowed
+    // to skip, so a version of it that was wrong in the permissive direction would
+    // empty the sweep and leave the assertion below passing on nothing at all.
+    if (avoidable) expect(inScope.length / marks.length).toBeGreaterThan(0.9);
+    else expect(inScope).toEqual([]);
+
+    const covered = inScope.filter((m) => coversMark(placeCard(m, card, plot), m, card));
+    expect({ n: covered.length, first: covered[0] ?? null }).toEqual({ n: 0, first: null });
   });
 });
