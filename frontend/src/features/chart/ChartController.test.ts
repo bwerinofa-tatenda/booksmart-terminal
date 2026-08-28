@@ -319,6 +319,23 @@ describe('ChartController — product generation token', () => {
     controller.applyTrade({ trade_id: 'dup', price: 100, volume: 2, side: 'BUY', exchange_timestamp: t });
     expect(lastBar(controller).volume).toBe(volBefore + 2);
   });
+
+  /*
+   * F7. Every buffer is cleared here and the next draw empties the hit index, but
+   * neither takes the marker CARD down, so it survives the switch naming a mark from
+   * the product the trader just left.
+   *
+   * This arm pins the WIRE and the engine's own arms pin the EFFECT, which is the
+   * split F4 exists to enforce rather than a weaker test chosen for convenience: the
+   * harness rAF here never fires, so no hover can be driven to completion and the
+   * effect is not reachable from this file at all.
+   */
+  it('resetForProduct takes down a card describing the product just left', () => {
+    const { controller } = makeController();
+    const clear = vi.spyOn(controller.getEngine(), 'clearMarkerCard');
+    controller.resetForProduct();
+    expect(clear).toHaveBeenCalled();
+  });
 });
 
 describe('ChartController — roll marker epoch (D13)', () => {

@@ -2561,6 +2561,38 @@ describe('ChartEngine — the marker info hover sink', () => {
     expect(h.seen).toEqual([]);
   });
 
+  /*
+   * F7. A product switch is the sixth moment the card stops describing the screen,
+   * and the only one the engine cannot see for itself. `resetForProduct` empties the
+   * buffers and the next draw empties the hit index, but neither takes the CARD down,
+   * so it sits there naming a mark from the product the trader just left.
+   */
+  it('takes a shown card down on demand, for a product switch', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.frame();
+    expect(h.seen).toHaveLength(1);
+    h.engine.clearMarkerCard();
+    expect(h.last()).toBeNull();
+    expect(h.seen).toHaveLength(2);
+  });
+
+  it('stays silent when asked to clear with no card up', () => {
+    const h = hoverEngine();
+    h.engine.clearMarkerCard();
+    expect(h.seen).toEqual([]);
+  });
+
+  // The F2 shape at the new site, and free because the clear already cancels: a switch
+  // landing between a move and its frame must not let the queued resolve through.
+  it('cancels a queued resolve when the switch lands mid-hover', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.engine.clearMarkerCard();
+    h.frame();
+    expect(h.seen).toEqual([]);
+  });
+
   // The control that lifts both suppressions, and it is not optional: a "fix" that
   // simply left the booking flag set would pass the two arms above and kill hover for
   // the life of the chart, which is the same defect the arm at the top of this block
