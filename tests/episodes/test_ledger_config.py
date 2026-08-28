@@ -176,11 +176,9 @@ def test_defaults_are_the_shipped_priors():
     assert config.freshness_window_s == 900.0
     assert config.conviction_threshold == 0.60
     # Added after a mutation pass: `epsilon: 0.005 -> 0.004` survived the whole
-    # suite. It sets three things at once - the prune floor, the changelog's
-    # suppression threshold and the residual's reporting threshold - and every
-    # arm that touches it straddles the boundary rather than sitting on it, so
-    # nothing pinned where the boundary is. `invalidated_fraction` was
-    # unpinned for the same reason.
+    # suite. It sets the prune floor, the changelog's suppression threshold and
+    # the residual's reporting threshold at once, and every arm reading it
+    # derives its own bounds from it, so this line is what pins the value.
     assert config.epsilon == 0.005
     assert config.invalidated_fraction == 0.5
     # P7's emission budget, and it is not fitted to anything: D433 measured
@@ -210,6 +208,12 @@ def test_a_contribution_pruned_before_the_window_closes_is_refused():
     that outruns the window hides an INVALIDATION from the veto while it is
     still fresh. Every field is in range on its own, so no per-field bound
     catches it. Margin and derivation: D457.
+
+    The boundary is EXCLUSIVE. Survival exactly equal to the window is safe,
+    since the contribution is pruned as the window closes rather than inside
+    it. Pinning that takes exact arithmetic: `boundary` below lands at
+    899.9999999999998 and raises, so an arm built from it reads the comparison
+    as `<=` and pins the opposite of the truth.
     """
     defaults = LedgerConfig()
     smallest = (
@@ -223,6 +227,17 @@ def test_a_contribution_pruned_before_the_window_closes_is_refused():
     assert LedgerConfig(epsilon=boundary * 0.99).epsilon < smallest
     with pytest.raises(ValueError, match="freshness_window_s"):
         LedgerConfig(epsilon=boundary * 1.01)
+
+    # ON the boundary, which the two arms above only straddle. `log2` is exact
+    # only on a power of two, so halving `smallest` is the one epsilon whose
+    # survival lands on the window; the half-life moves to put it there.
+    exact = LedgerConfig(epsilon=smallest / 2, decay_half_life_s=900.0)
+    assert exact.freshness_window_s == exact.decay_half_life_s
+
+    # The smallest weight is READ, not assumed. At the defaults it happens to
+    # be `weight_loading_passive`, so a hardcoded 0.05 passes every other arm.
+    with pytest.raises(ValueError, match="freshness_window_s"):
+        LedgerConfig(weight_loading_passive=0.008)
 
     # Zero prunes nothing, so nothing can vanish from the veto and the guard
     # must skip rather than divide by it. Dropping that guard survived every
