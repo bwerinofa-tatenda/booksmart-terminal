@@ -6,7 +6,8 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28 06:30 local, after the resting-column default flip went green.
+- **LAST UPDATED:** 2026-08-28 06:45 local, after the D459 fix was found to be unreachable and D461
+  closed it.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -41,6 +42,19 @@
     reaches settings already persisted, and adds `LQM_REBASE_REV` so that bump cannot switch off
     the stack/pull markers the operator ruled IN. `defaultOverlayFlags()` moves with it and a new
     arm pins the mirror. Five mutants applied, five killed. Recorded as **D459**.
+  - ⚠️ **That fix was UNREACHABLE and did not fix the reported column.** `withOverlayDefaults` holds
+    the whole re-base, and it is reached from localStorage only through `migrateOverlaySettings`,
+    which zustand runs only when the stored version differs from the configured `version`. D459
+    left `version: 2`, so for any browser already holding a blob the migration never fired and its
+    stored `cob: false` survived. Found by reading the persistence path, not by a failing test:
+    every D459 arm called `withOverlayDefaults` directly and none crossed the store. `cfc981fd`
+    committed the red arm alone, failing on a seeded rehydrate returning `false`. `11db83d0`
+    derives `OVERLAY_STORE_VERSION` from `OVERLAY_DEFAULTS_REV` so the two counters cannot drift
+    again, and corrects three comments that reasoned from the migration not firing. Four mutants
+    applied, four killed, and **two arms were rewritten mid-pass for passing on the wrong path**:
+    one seeded a relative version and moved with its mutant, and the positive control seeded the
+    current version, which skips the migration and so asserted nothing. Recorded as **D461**;
+    D460 was taken by a peer mid-mutation.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -58,14 +72,22 @@
     the one built from this tree**, which a dist mtime alone would not establish.
 - **NEXT:** nothing on items 1 to 4; they are closed. **Item 5 is in progress**, plan at
   `~/.claude/plans/moonlit-purring-bee.md`, and its ORDER changed on 2026-08-28 after two further
-  operator messages: the blank resting column is fixed first (done, D459), then the per-category
-  label toggles and the liquidity chips, and only then the heatmap mount. The chips no longer wait
-  for the live look, because the screenshot shows they are redundant today with no heatmap
-  involved; only the zone LINES still wait for it.
-  Next edit: add a `labelsGear` to `frontend/src/store/overlaySettings.ts` carrying six per-category
-  booleans, mirroring the `pinsGear` checkbox pattern already in `OverlayPopover.tsx`, read by the
-  three `pushGutter` producers in `engine/levelsOverlay.ts`. Liquidity defaults OFF. Red first, and
-  allocate **DE-42** for the line removal in the same turn.
+  operator messages: the blank resting column is fixed first (done, D459 plus D461), then the
+  per-category label toggles and the liquidity chips, and only then the heatmap mount. The chips no
+  longer wait for the live look, because the screenshot shows they are redundant today with no
+  heatmap involved; only the zone LINES still wait for it.
+  Next edit: the six per-category label toggles. **Design settled, no code written yet.** Four new
+  fields on `KeyLevelsGear` (`labelStructural`, `labelLiquidity`, `labelResting`, `labelNaked`) and
+  two on `GexGear` (`labelWalls`, `labelZeroGamma`), placed on the two existing gears rather than a
+  new one so `composeGex` needs no extra parameter. `labelLiquidity` defaults **false**; the other
+  five default true. The decision is taken at COMPOSE time, where the gear already lives, and
+  carried as `chip?: boolean` on `LevelLine`, where **absent means push** so every existing
+  construction site and test is untouched and only suppression is written. `Draft` gains a `liq`
+  marker by post-assignment, following the `va`/`heat` precedent at `keyLevels.ts:191`, which also
+  supplies the liquidity identity part 2 needs. Draw-time gating is REJECTED: `DrawContext` carries
+  no gear, and plumbing it in touches `ChartEngine.ts`, which the peer session owns for MH. No rev
+  bump: these are new gear fields and `withOverlayDefaults` fills absent ones by spread. Red first,
+  and allocate **DE-42** for the line removal in the same turn.
   ⚠️ **Do NOT edit `config/templates/es-draft.yaml` on its own** if item 2 is ever revisited: the
   mount is live, the running process is already cached, and the guard at `construction.py:207`
   raises at the next restart if the template moves without it.
