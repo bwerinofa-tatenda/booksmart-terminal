@@ -7,7 +7,7 @@
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
 - **LAST UPDATED:** 2026-08-28, after step 1.1's CPU half landed: `timeWindow.ts` resolves a
-  wall-clock window against the ring, red first and eight mutants killed.
+  wall-clock window against the ring. Red first, with eight mutants killed.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
