@@ -331,6 +331,18 @@
   a staged red that ships today's behaviour, the engine publishes it the way `view` and `priceView`
   do, and the headless gate reads pixels for anything the shader decides. A red that fails on a
   missing import demonstrates nothing.
+  ⚠️ **Every step from here is REFINED ON FABLE AT MAX AND EXECUTED ON OPUS AT HIGH** (operator
+  ruling 2026-08-28, two messages). So a step is not finished until it can be executed without
+  re-deciding anything: name the files, the identifiers, the red arms and the traps outright, and
+  take the judgement calls in the plan. Three points STOP for an effort change instead of pushing
+  through, and they are the ones a high-effort implementer is least likely to notice it has reached:
+  designing a mutation set, step 1.5's mount (no WebGL2 under jsdom, so nothing but reasoning
+  reaches it), and adjudicating the review leg.
+  🔑 **The immediate next action is therefore NOT 1.4b's red. It is the Fable refinement of the
+  plan**, and the plan file `~/.claude/plans/moonlit-purring-bee.md` has been brought current for it
+  first: a dated state header carrying what is done, the four corrections, the re-ordering, the
+  facts the remaining steps turn on, and the routing and effort rulings. Fable reads that file and
+  this block, not the code. Its deliverable is the refined plan on disk.
   Then 1.5 (the mount), 1.6 (re-ingest on `emitVisibleRange`, debounced), 1.7 (behind a
   chart-settings toggle with `/dev/heatmap` intact).
   🔑 **Do not delete the `columnCount` and `tsAt` accessors while wiring**: `HeatmapDevPage` reads
@@ -391,6 +403,20 @@
     nothing was learned. Settle it on the first real dispatch rather than asserting a token here.
     `codex exec review` is a purpose-built subcommand taking `--uncommitted`, `--base <BRANCH>` and
     `--commit <SHA>`, which fits a section close better than a hand-rolled prompt does.
+
+    ⚠️ **A PEER COMMIT ABSORBED THIS RULING, and it is a shape of the shared-tree hazard that had
+    not been seen before.** The corrected entry was written to `tasks/operator-rulings.md` and then
+    committed path-scoped alongside this file. Git committed ONE file: the ruling was already in
+    `ec9481f5`, *"config(episodes): arm emission on es and nq"*, an unrelated peer commit from
+    14:41+02:00 that carried 80 insertions on `tasks/operator-rulings.md` on its way past. Nothing
+    was lost and nothing conflicted, which is exactly the problem.
+    🔑 **The known hazard was a CONFLICT on the shared index; this is SILENT ABSORPTION, which has no
+    symptom at all.** The peer's commit was not path-scoped, so it swept an edit made seconds earlier
+    by another session and attributed a review-routing ruling to a commit about arming ES and NQ
+    emission. The tell is the only one available: **`git commit --only` reporting fewer files than
+    you named**, which reads as a no-op and is not one. Check the count, and when it is short run
+    `git log --oneline -S "<a phrase you just wrote>" -- <path>` to find out who took it. Do not
+    re-apply the edit on the assumption it was dropped.
     ⚠️ **Route facts measured 2026-08-28 before the table was offered, and they change the
     mechanism.** The Bash tool is dead in this session: `echo` printed nothing. So
     `codex:codex-rescue`, which declares Bash alone, is unusable here and would fail looking like a

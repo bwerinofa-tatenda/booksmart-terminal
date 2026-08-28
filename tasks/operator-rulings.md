@@ -2690,3 +2690,51 @@ because D298 cuts both ways: a recommendation stays mine once taken, so a hole i
 not recall. The adjudicator here wrote the code and has already missed whatever the leg misses, so
 the recall of the review is the leg's recall and nothing in the loop raises it. Depth and scoping are
 the mitigation; a second leg was the alternative and the operator ruled against paying for it.
+
+---
+
+## 2026-08-28 - the plan is refined on FABLE at max, then implemented on OPUS at high
+
+**"implementation is going to be at high effort - I want the plan to be aware of that as its being
+written at max effort, dont want errors that we would not have if we implemented at a higher effort,
+you will stop when you need me to change effort level in this main session"**
+
+Then, minutes later: **"I am goig to swtich to fable at max effort to refine the plan (when I said
+high effort above I was referring to opus), since fable is an expensive model I want you to use a
+token efficient approach to the work"**.
+
+So the setup is three-stage, in this one session across model switches: the plan is brought current
+on Opus at `max` (now), refined on **Fable at `max`**, and implemented on **Opus at `high`**. Three
+obligations follow and the first is the load-bearing one.
+
+**1. The plan absorbs the effort difference.** A step written as an instruction to think is a step
+that gets thought about worse at a lower effort. So each remaining step names the files, the
+identifiers, the red arms and the traps outright, and every judgement call is TAKEN in the plan
+rather than left in the step for the implementer to re-derive. The test is mechanical: if a step
+cannot be executed without re-deciding something, the plan is not finished, and finishing it is max
+effort's job while max effort is what is running.
+
+**2. I stop and ask for the effort to be raised rather than pushing through at high.** Naming the
+stop points in advance is part of obligation 1, since a low-effort implementer is exactly the one
+least likely to notice it has reached one. For this sprint they are:
+
+| stop point | why high is not enough |
+|---|---|
+| designing a mutation set | a realistic defect on a given line is a judgement, and a weak set returns green while pinning nothing |
+| step 1.5, the mount | jsdom has no WebGL2, so nothing under vitest reaches it and correctness rests on reasoning alone |
+| adjudicating the review leg's findings | precision is the whole of what adjudication buys, and it is the one place a wrong call is invisible |
+
+**3. Fable's pass is token-efficient, because Fable is the expensive model.** The refinement reads
+the plan file and the task file's DONE bullets, not the code: every fact it needs (signatures, the
+engine's seams, the mount point, the cursor discipline) is transcribed into the plan at the cheaper
+effort BEFORE the switch, so Fable spends its tokens on judgement and none on discovery. Few tool
+calls, no re-reads of what is already in context, short replies. The output is the refined plan on
+disk, not a narrative of the refining.
+⚠️ **Sharpened by a third message: "Do not do house keeping with fable, remember token efficiency.
+fable at max is for the plan only."** So every commit, push, ruling record, Vale pass, and progress
+log entry that the switch would otherwise inherit is closed on Opus BEFORE the switch, and the tree
+Fable receives is clean and pushed. On Fable, the plan file is the only file that changes.
+
+⚠️ **What this is NOT.** It is not licence to write a thinner plan and lean on the stop points, and
+it is not a reason to raise effort by default. The stop is the exception; the plan carrying its own
+decisions is the rule.
