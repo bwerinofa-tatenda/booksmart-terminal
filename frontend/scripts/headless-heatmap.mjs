@@ -575,7 +575,14 @@ try {
     const bottom = probe.sampleRegions(0, regions);
     if (bottom === null) return null;
     const dpr = window.devicePixelRatio || 1;
-    const sample = probe.sampleRegions(Math.floor(bottom.height / 2), regions);
+    const mid = Math.floor(bottom.height / 2);
+    // Paint the gap first, in this same call so no composite intervenes. The
+    // context has no `preserveDrawingBuffer`, so one draw per composite leaves
+    // the gap transparent whether `draw` clears or not.
+    probe.sampleRegions(mid, [
+      { x0: 0, x1: cssW, fromMs: regions[0].fromMs, toMs: regions[0].toMs },
+    ]);
+    const sample = probe.sampleRegions(mid, regions);
     return { dpr, regions, sample, before, after: probe.view() };
   });
   check('the two-region sample came back', twoRegion !== null && twoRegion.sample !== null);
