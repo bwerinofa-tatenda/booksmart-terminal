@@ -6,10 +6,11 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.4a shipped the engine's grid period and its mutation
-  pass closed at 12 of 13. The operator also ruled the review routing for the rest of this sprint,
-  twice: a table, then a single leg run deep at each section end. The second supersedes the first
-  and both are in DECIDED below, indexed in `tasks/operator-rulings.md`.
+- **LAST UPDATED:** 2026-08-28, after step 1.4b shipped the bar runs and the refetch rule with 12 of
+  12 mutants killed. The Fable refinement of the plan is done and the operator added a third effort
+  ruling: both ends of every review leg stop for a raise to `max`, and the fixes each leg motivates
+  get their own dispatched Fable leg at `xhigh`. All three rulings are in DECIDED below and indexed
+  in `tasks/operator-rulings.md`.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -292,6 +293,38 @@
     ⚠️ **`d33190af`, `71e8a840` and `18077f10` reached `origin/main` inside a PEER session's push**,
     not mine, which is the ordinary consequence of three sessions sharing one tree with no branches.
     Read the range before pushing rather than assuming your own commits are the unpushed ones.
+  - **Item 5, part 1, step 1.4b: the bar runs plus the refetch rule.** This is the step the FIFTH
+    correction forced, so it is the one that carries it: the chart's x axis is bar-index based
+    (`axes.ts:69`, `i2x(i) = ((i + 0.5) / slots) * plotW`) while the heatmap's is time-linear, and a
+    closed session occupies no width at all, so one linear window over the plot drifts by the width
+    of every gap. `heatRegions` splits the visible bars into contiguous runs and gives each its own
+    pixel span and time window, which is what lets 1.1's resolver stay correct per run.
+    `dfbb193d` committed the staged red alone, five files and 225 insertions: `heatRegions` returning
+    one run over the whole span with no pad, `needsRefetch` as `cov === null` alone, and the
+    `PlotFrame` interface appended to the peer-owned `features/chart/engine/types.ts` under the
+    peer-file protocol, so 1.5.1 fills a seam that already exists. **10 failed against 7 passing,
+    every failure on a VALUE.** `16a117dc` greened the runs and `1f9baf41` the policy.
+    🔑 **The refetch clause that is not obvious is the SPAN one, and it is not a client heuristic.**
+    The server picks the tier from the requested span (`select_tier`, `repository.py:65-75`), so a
+    zoom past a quarter is a different grid and the ring cannot be extended into it however much of
+    the window it still covers. At the default 24 h view live growth is 0.35% of the span per bar, so
+    it fires after about six hours rather than on every new candle.
+    🧪 **Twelve mutants, twelve killed, no survivors, every restore byte-exact.** M1 the run split
+    removed, M2 `x1` off by one slot, M3 `toMs` without the bar's own duration, M4 the right-edge pad
+    applied to every run, M5 the pad forced to zero, M6 `fromMs` left in seconds: all six killed by
+    `splits at a missing bar`, `pads the last run to the plot edge` and `pads only the last run`.
+    M7 to M10 delete the left-edge, right-edge, span and headroom clauses in turn, each killed by its
+    own arm; M11 the left-edge `<` widened to `<=`, killed by that arm's control a millisecond the
+    other side; M11a `cov === null` returning false, killed by `null coverage needs a fetch`. Each
+    fixture is built so only ONE clause can fire, with a control on the far side of its boundary, so
+    a kill names a clause rather than a stack of them.
+    🔑 **The harness holds the original BYTES in memory and writes them back** rather than reverting
+    with `git checkout --`, which is a no-op on the LF working copy `Edit` writes under autocrlf and
+    is what blinded two earlier passes. It also requires the anchor to occur exactly once, trying
+    both line-ending forms, so a silent zero-hit mutant cannot be scored as a kill.
+    ✅ **Gates at `1f9baf41`:** `npx vitest run src/features/heatmap/chart` 17 of 17 pass, the full
+    `npx vitest run` 178 files and 2,092 tests pass, `npm run typecheck` rc=0, `eslint` rc=0, and
+    `git status --porcelain -- frontend/src` empty after the pass, which is what proves the restores.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -335,15 +368,21 @@
   third pinned by 10 of 10 mutants at `3a40bd64`, which also corrected its own ceiling. Neither axis
   of the mount remains open, and all four corrections the work has forced on the approved plan are
   recorded in their DONE bullets above, for part 1's `Dnnn` row at close.
-  **Step 1.4a is DONE** and pinned by 12 of 13 mutants at `a5f6cf57`.
-  Next edit: **1.4b, fetch, join, ingest.** `fetchHeatmapHistory.ts` and `joinColumns.ts` are built,
-  tested and pinned. Honour the cursor discipline the fetch module documents: a second page carries
-  the `nextBefore` and the `tier` of the first reply together, so a narrower page cannot come back
-  at a finer tier. Set the period from the reply's `tier_seconds` before ingesting the page.
-  ⚠️ **The consequence 1.4b has to state rather than hide:** at any tier above 50 ms the live 50 ms
+  **Step 1.4a is DONE** and pinned by 12 of 13 mutants at `a5f6cf57`, and **step 1.4b is DONE** and
+  pinned by 12 of 12 at `1f9baf41`.
+  Next edit: **1.5.1, the `getPlotFrame` seam.** It fills the `PlotFrame` interface 1.4b already
+  appended to `features/chart/engine/types.ts`, with one method on `ChartEngine` and one forwarder on
+  `ChartController`, both peer-owned files. **First act is the peer check**, `git status --porcelain
+  -- frontend/src/features/chart/engine/ChartEngine.ts`, which must print nothing before the edit;
+  the arms go in a NEW `features/chart/engine/plotFrame.test.ts`, never in `ChartEngine.test.ts`.
+  The frame must be the DRAW pass's own numbers, so the body calls `viewSlots`, `rightEdgePad`, the
+  `bands` chrome and `computeYRange` rather than re-deriving any of them.
+  ⚠️ **The consequence 1.6 has to state rather than hide:** at any tier above 50 ms the live 50 ms
   columns cannot share the ring with the history, so the right edge lags by up to one bucket. At
   tier 1 s that is a second; at tier 256 s it is four minutes. Decide it against the viewport the
-  mount actually uses and write the answer down.
+  mount actually uses and write the answer down. The refined plan's answer, to be confirmed at the
+  live look: the same-bucket overwrite makes the newest bucket a running snapshot, so the edge is
+  live at every tier while the live column flows and freezes with the candles when it does not.
   🔑 **Follow the shape that has now worked three times**: the arithmetic goes in a CPU module with
   a staged red that ships today's behaviour, the engine publishes it the way `view` and `priceView`
   do, and the headless gate reads pixels for anything the shader decides. A red that fails on a
@@ -369,7 +408,7 @@
   report file, and `high` implements anything further. Step 6 runs once per section, which is my
   recommendation and not the operator's instruction (D298). Nothing here can raise its own effort,
   so the halt is hard and the ask is explicit.
-  Next edit is therefore **1.4b's red**, then 1.5.1, 1.5.2, 1.5.3, 1.6 and 1.7.
+  Next edit is therefore **1.5.1's red**, then 1.5.2, 1.5.3, 1.6 and 1.7.
   🔑 **Do not delete the `columnCount` and `tsAt` accessors while wiring**: `HeatmapDevPage` reads
   both, and the dev route is what the headless gate drives.
   🔑 **Two facts that decide whether 1.5 is safe, both already measured:** `ChartEngine.ts:997` is a
