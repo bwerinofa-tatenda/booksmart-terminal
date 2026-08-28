@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultOverlayFlags } from '../features/chart/engine/types';
 import {
   migrateOverlaySettings,
   OVERLAY_DEFAULTS,
   OVERLAY_DEFAULTS_REV,
+  OVERLAY_STORE_VERSION,
   useOverlaySettingsStore,
   withOverlayDefaults,
 } from './overlaySettings';
@@ -180,6 +181,48 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     expect(migrated.byProduct.nq).toEqual(OVERLAY_DEFAULTS);
     // a non-object / missing byProduct → fresh defaults
     expect(migrateOverlaySettings('junk').byProduct.gc).toEqual(OVERLAY_DEFAULTS);
+  });
+});
+
+/**
+ * The re-base above is reachable only through persist's `migrate`, and zustand runs
+ * that ONLY when the stored version differs from the configured one. Two counters
+ * therefore have to move together, and D459 moved one: `OVERLAY_DEFAULTS_REV` went to
+ * 3 while the store version stayed 2, so every browser that already holds a blob kept
+ * its stored `cob: false` and the resting column stayed blank for exactly the person
+ * who reported it. These arms rehydrate the real store from a seeded blob, which is
+ * the only thing that tells the two counters apart; asserting the constants against
+ * each other would be a tautology that passes on the broken build.
+ */
+describe('overlaySettings persistence reachability (D460)', () => {
+  const KEY = 'bs.overlaySettings.v1';
+  const seed = (version: number, gc: Record<string, unknown>): void => {
+    localStorage.setItem(KEY, JSON.stringify({ version, state: { byProduct: { gc } } }));
+  };
+  const rehydrate = async (): Promise<ReturnType<typeof withOverlayDefaults>> => {
+    vi.resetModules();
+    const fresh = await import('./overlaySettings');
+    await fresh.useOverlaySettingsStore.persist.rehydrate();
+    return fresh.useOverlaySettingsStore.getState().get('gc');
+  };
+
+  it('re-bases a stored blob written at the previous store version', async () => {
+    seed(OVERLAY_STORE_VERSION - 1, { ...OVERLAY_DEFAULTS, cob: false, lqm: true, defaultsRev: 2 });
+    const gc = await rehydrate();
+    expect(gc.cob).toBe(true); // re-based by the defaults bump
+    expect(gc.lqm).toBe(true); // kept: rev 2 is at the lqm floor
+    expect(gc.defaultsRev).toBe(OVERLAY_DEFAULTS_REV);
+  });
+
+  it('leaves a blob already at the current store version alone', async () => {
+    seed(OVERLAY_STORE_VERSION, { ...OVERLAY_DEFAULTS, cob: false, defaultsRev: OVERLAY_DEFAULTS_REV });
+    const gc = await rehydrate();
+    expect(gc.cob).toBe(false); // a deliberate opt-out survives a reload
+  });
+
+  it('moves the store version with every defaults bump, or the re-base is unreachable', () => {
+    // Derived rather than hand-kept: one counter cannot drift from itself.
+    expect(OVERLAY_STORE_VERSION).toBe(OVERLAY_DEFAULTS_REV);
   });
 });
 
