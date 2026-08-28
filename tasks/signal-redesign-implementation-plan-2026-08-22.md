@@ -7832,7 +7832,7 @@ limb D458 calls load-bearing was ASSERTED and not pinned. That is the same
 shape as F5's M4 one item earlier: both times the survivor was a guard clause
 the prose had already justified, and neither was covered by anything. The whole
 set was re-run after adding the arm rather than only N4, per the rule that a new
-guard can unpin an older one, and N1, N3 and N5 each gained a failure.
+guard can unpin an older one, and N1, N3, and N5 each gained a failure.
 
 DECIDED:
 
