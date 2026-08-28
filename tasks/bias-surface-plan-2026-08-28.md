@@ -2,11 +2,17 @@
 
 ```
 STATUS:       PLANNED, not started. Design ratified in conversation 2026-08-28.
-              ES and NQ ARMED by operator ruling 2026-08-28. The template edit
-              is committed and STAGED: it lands on each product's restart, not
-              on the next read. See §11.
-LAST UPDATED: 2026-08-28T13:00:00Z, fourth write — the restarts are done and
-              the arming is confirmed. ES, NQ and GC are ARMED and LIVE.
+              ES, NQ and GC are ARMED and LIVE (§11). Effort-gap audit done
+              (§12): the plan is written at max effort for a high-effort
+              implementer, by operator ruling 2026-08-28.
+LAST UPDATED: 2026-08-28T15:07:34Z, sixth write: the review protocol (§8.1),
+              by operator ruling. The implementer STOPS before any reviewer
+              dispatch. Fifth write, 14:54:49Z, was the effort-gap audit: two
+              of the plan's own claims refuted on the code (step 8's
+              mechanism, M1's candidates), one live defect found (F14), M1 and
+              M3 settled. Both writes are refinement only, by operator
+              instruction for this model: NOT committed, no Vale run, no
+              register entry. Those are the first thing NEXT does.
 DONE:         none of this plan's own steps. Its precondition shipped as
               a9214d83 (D464, per-product conviction thresholds) and 6b0af4a8
               (ledger 8.27). The arming edit to both draft templates is
@@ -16,27 +22,49 @@ DONE:         none of this plan's own steps. Its precondition shipped as
               and no unresolved skill token in any boot log.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
-NEXT:         L1 step 1 — the red test in tests/websocket/ asserting a LIVE
-              SIGNAL_CREATED frame for an episode-emission payload carries
-              status EMISSION and the six bias keys. Nothing is dispatched and
-              no agent is running. One thing to watch on the way in, and it is
-              the reason L1 is now more urgent than it was this morning: all
-              three products deliver an emission straight to a live Telegram
-              thread today, with none of L1 to L5 in place, so the first ES or
-              NQ emission reaches the trader through Telegram alone.
-DECIDED:      the mark lives in the time gutter, not the price field (§4.1);
-              the tether extends on hover to `level_price` (§4.2); the bubble
-              gains a meter rather than a second card component (§4.3);
+NEXT:         first, the housekeeping this write skipped: `python
+              scripts/vale_changed.py`, then `git commit --only --
+              tasks/bias-surface-plan-2026-08-28.md` (check `git diff` shows
+              only this file's hunks, H5), then TWO pointers in
+              tasks/operator-rulings.md naming this file as their destination
+              — the max-plan/high-implement effort ruling (§ header) and the
+              stop-before-review protocol (§8.1). Then L1 step 1 — the red test in
+              tests/websocket/ asserting a LIVE SIGNAL_CREATED frame for an
+              episode-emission payload carries status EMISSION and the six
+              bias keys. Nothing is dispatched and no agent is running. One
+              thing to watch on the way in, and it is the reason L1 is now
+              more urgent than it was this morning: all three products deliver
+              an emission straight to a live Telegram thread today, with none
+              of L1 to L5 in place, so the first ES or NQ emission reaches the
+              trader through Telegram alone. And L1 does not deploy without L2
+              (§3, F14). ⛔ AT THE L2 CLOSE, STOP: do not dispatch a reviewer,
+              hand back for the effort change (§8.1 stage 2). No agent is
+              running and none has been dispatched on this plan.
+DECIDED:      the mark lives in the time-axis band, not the price field (§4.1),
+              placed at `H - padB + 1 .. + 14` with a disc hit entry of `r: 11`
+              (§4.2); the tether extends on hover to `level_price` (§4.2); the
+              bubble gains a meter rather than a second card component (§4.3);
               hover-peek plus click-to-pin, reversing the never-pins call
-              (§4.4); the WS path is a second `deliver`, never an event-bus
-              publish (§5, hazard H1); the D464 thresholds are NOT moved on
-              this window, and GC is restarted alongside the two armed products
-              (§11.3, both mine under D298).
+              (§4.4); the one switch is `pinsGear.bias` on
+              `useOverlaySettingsStore` with NO `OVERLAY_DEFAULTS_REV` bump
+              (§4.5); the WS path is a second `deliver` through a tested
+              `fan_out` and `broadcast_payload` on a locally built event, never
+              an event-bus publish (steps 3-4, hazard H1); the six card fields
+              are REQUIRED on `SignalCard` (step 6); routing keys on
+              `episodeEmission`, never on a null price (step 8, H7); the hover
+              redraw goes through a module ref plus the existing `redraw()`
+              (step 14); L1 and L2 deploy as one unit (§3); review is six
+              stages with two handbacks, the phase leg Opus xhigh and the fix
+              leg the SAME agentType overridden to Fable, which is the only
+              route to xhigh because the Agent tool has no effort parameter
+              (§8.1, operator); the D464
+              thresholds are NOT moved on this window, and GC is restarted
+              alongside the two armed products (§11.3). All mine under D298.
 OPEN:         whether L5 ships at all, or the intel link is deferred (operator,
-              after L3 is on screen). The marker-toggle store is UNMEASURED
-              (§6, M1). ES's 0.88 waits on a second independent burst before it
-              is recalibrated (§11.3), and the seven-day recount that decides
-              it is unscheduled.
+              after L3 is on screen). M2 (§6) is still unmeasured. ES's 0.88
+              waits on a second independent burst before it is recalibrated
+              (§11.3), and the seven-day recount that decides it is
+              unscheduled.
 ```
 
 **Design authority:** the conversation of 2026-08-28 and the published artifact
@@ -47,6 +75,16 @@ displays are **D464**.
 **Implementer:** Opus at high effort. This plan is written to be executed without
 re-deriving anything below; every claim in §2 was measured on 2026-08-28 and
 carries the anchor it came from.
+
+**Effort ruling, operator 2026-08-28:** *"implementation is going to be at high
+effort - I want the plan to be aware of that as its being written at max effort,
+dont want errors that we would not have if we implemented at a higher effort."*
+So the plan was audited once more at max effort against the code, and every place
+a high-effort pass would plausibly go wrong is written out here rather than left to
+be derived: the anchors, the trap beside each step, and the mutation that proves
+the guard. §12 is the record of that audit, including the two claims of this
+plan's own that it refuted. Where a step says *do not*, it is because the code
+invites exactly that.
 
 ---
 
@@ -87,10 +125,10 @@ the line numbers are hints and this repo's drift is documented as non-uniform.
 |---|---|---|
 | F1 | The stored emission payload carries `episode_emission`, `episode_type`, `confirming_at`, `level_price`, `conviction`, `conviction_threshold`, `bias_reasoning`, and `confidence: "LOW"` hardcoded. **No `status` key, deliberately** — its absence is what keeps an emission out of the LONG/SHORT+ACTIVE rehydration in `load_active_signals`. | `EpisodeEmission.to_signal` |
 | F2 | **There is NO live WebSocket path for an emission.** `EpisodeEmissionService` subscribes to `EpisodeArmed`, persists with `save_signal`, then calls one `deliver`, and `main.py` passes `deliver=bot.broadcast_signal` — Telegram. Nothing publishes `SignalGenerated`. The dashboard sees an emission only on a history fetch. | `EpisodeEmissionService.on_armed`; `main.py:3428-3432` |
-| F3 | History labels it correctly. `normalize_signal_full` routes status through `_history_signal_status`, which returns `"EMISSION"` for a payload carrying `episode_emission` and falls back to `ACTIVE` otherwise (D460). | `serializers.py:516-526` |
+| F3 | History labels it correctly. `normalize_signal_full` routes status through `_history_signal_status`, which returns an explicit `payload["status"]` **first** and only then `"EMISSION"` for a payload carrying `episode_emission`, else `ACTIVE` (D460). That first limb is what makes step 2's rename safe: the live branch's `signal.get("status") or "ACTIVE"` precedence is already inside the function, so calling it from both normalizers changes only the fallback. | `serializers.py:514-526` |
 | F4 | **The live branch does not.** `serialize_signal_generated`'s full branch is `signal.get("status") or "ACTIVE"` and never calls `_history_signal_status`. This is **latent, not live**: by F2 no emission reaches it today. It becomes a real defect the moment L1 adds the WS path, so L1 must fix it in the same phase it creates the exposure. | `serializers.py:409` |
 | F5 | **Neither normalizer forwards the bias payload.** Both have a passthrough tuple; history's is `("emission_decision", "declared_confidence", "placement_path", "episode_emission")` and live's is the first three only. `conviction`, `conviction_threshold`, `level_price`, `episode_type` and `confirming_at` are forwarded by neither. The payload is stored complete and transmitted empty. | `serializers.py:423`, `:553-560` |
-| F6 | A chart signal pin **requires a price**: `SignalPinLive { ts, price, dir }`, commented *"needs a price"*. An emission has no `entry_price`, so once `episode_emission` rows reach the overlay layer they are either dropped or drawn at a junk price unless routed out first. | `overlays/data.ts:118-122` |
+| F6 | A chart signal pin **requires a price**: `SignalPinLive { ts, price, dir, invalidated }`, commented *"needs a price"*. An emission has no `entry_price` (F1), `parseSignalCard` maps a missing one through `finiteNumber` to `null`, and the pin sync skips any card whose `entryPrice === null`. So today an emission is **dropped** from the pins, silently and correctly; it is not drawn at a junk price. The routing guard in step 8 exists for the day someone maps `level_price` into `entryPrice`, which is the one edit that would turn the drop into a pin at the confirming level (H7). | `overlays/data.ts:118-127`, `signalCard.ts:54`, `lib/guard.ts:17`, `useOverlayData.ts:371` |
 | F7 | The marker card is a **pure function over a tagged union**: `markerCardContent(hit, decimals)` switches on `hit.kind` across `largeTrade`, `absorption`, `sweep`, `signal`, `reaction`, `lqm`. Content model is `MarkerCardContent { accent, label, rows, time, note? }`, rendered by an **imperative** `writeMarkerCard(host, content, pos)`. | `markerCardContent.ts`, `MarkerInfoCard.tsx` |
 | F8 | **Hover already exists and is already per-frame.** *"The engine owns the hover: it coalesces to one hit-test per frame and suppresses the card for every reason it can see for itself."* `useMarkerInfo` owns only the two it cannot: an armed drawing tool, and `Escape`. | `useMarkerInfo.ts:4-6` |
 | F9 | Marker radius is `clamp(22·√(volume / maxSameKindInView), 6, 22)` — 12 to 44 px diameter, **relative to what is in view**. So size is a channel that already carries meaning. | `overlays/format.ts:30`, `relativeRadius` |
@@ -98,6 +136,10 @@ the line numbers are hints and this repo's drift is documented as non-uniform.
 | F11 | **Naming collision.** `features/intel/decision.ts` already exports `EMISSION_FLOOR` (2.5), `EMISSION_TIER_MEDIUM` (4.0), `EMISSION_TIER_HIGH` (6.5). That is the **specialist AI decision** scale and has nothing to do with an episode emission. | `features/intel/decision.ts:20-22` |
 | F12 | The list surface is `features/intel/SignalBoard.tsx`, whose card model treats confidence as *"a tier string (\"HIGH\") or a 0..1 number"*. An emission arrives with the tier string `"LOW"` **and** a separate `conviction` float, so a naive row shows LOW beside 0.71. | `SignalBoard.tsx`, `signalCard.ts:27` |
 | F13 | The peer session's marker-card work has **landed and the tree is clean** (`26e12ec0 feat(chart): show the marker card on hover`, `cf093da1`). It is no longer in flight, so `markerCardContent.ts` and `MarkerInfoCard.tsx` are editable — but they are three days old, so treat them as recently-changed territory and re-read before editing. | `git log`, `git status` |
+| F14 | **The list already mis-files an emission today, on the history path.** `derivedStatus` returns the wire status unchanged unless it is HIT or INVALIDATED (the HIT derivation is guarded by `targets.length > 0`, so an empty target list does not trip it), `SignalBoard` buckets everything else into the active column, and `IntelPage` counts the same set as ACTIVE on the strip. A stored emission therefore renders in the ACTIVE column with `—` in entry, target, and stop, and inflates the strip's ACTIVE count. L2 fixes both; L1 extends the same defect to the live path, which is why L1 and L2 deploy as one unit (§3). | `store/signals.ts:98-112`, `SignalBoard.tsx:317-322`, `IntelPage.tsx:66-69` |
+| F15 | **The per-kind toggle store is `useOverlaySettingsStore`, persisted per product** (`bs.overlaySettings.v1`). The `pins` master toggle defaults OFF, `pinsGear` is `{ absorption, sweeps, reactions, signals, sizeMode }`, the pins overlay gates each kind on it, and `OverlayPopover` edits it with one hand-written checkbox per key. `useChartToolsStore`, which §6 named as a candidate, is the transient armed drawing tool and has nothing to do with visibility. `features/intel` imports neither. | `store/overlaySettings.ts:96-102`, `:154`, `:162`, `:278-284`; `overlays/pins.ts:36-47`; `OverlayPopover.tsx:378-411`; `store/chartTools.ts` |
+| F16 | **Hover does not redraw the canvas.** `resolveMarkerHover` hit-tests the pointer against the LAST frame's index and publishes to the DOM sink; nothing schedules a frame on a hover change. The index is circular: `MarkGeom { x, y, r }`, picked by nearest centre among marks whose `hitRadius(r) = max(r + 3, 6)` covers the point, later entry wins a tie. The pointer is recorded wherever it is over the canvas, with no plot-bounds test, and `placeCard` clamps the card into `plotRect()`. | `ChartEngine.ts:496-515`, `:704-709`, `:728-733`; `overlays/hitIndex.ts:9-50`; `useMarkerInfo.ts:43-51` |
+| F17 | **What the repo calls "the gutter" is the RIGHT chrome**, not the time axis: `pushGutter`, `GutterItem`, `renderGutter`, `#lvl-gutter`, and the GD1 `bands` all mean the price-label column. The time axis lives in the BOTTOM pad: `PAD_B = 26` px, axis line at `y = H - padB`, 3 px ticks below it, stamps centred at baseline `H - 8` every `kstep` bars, `CAT` at the left. `dc.H` and `dc.padB` are on `DrawContext`. No `.clip()` exists anywhere in `engine/`, and the registered overlays draw AFTER the time axis and BEFORE the crosshair's time chip, so an overlay can paint in that band and sits over the stamps and under the chip. | `ChartEngine.ts:54-56`, `:1171-1200`, `:1338`, `:1403-1409`; `engine/types.ts:295`, `:303`, `:334-335` |
 
 **The one-sentence summary of F1 to F5:** the backend computes and stores the
 entire bias payload correctly, and then the wire drops all of it and, on the live
@@ -122,6 +164,12 @@ and everything after them is depth on something that already works.
 **Stop after L2 and reassess.** L3 to L5 are worth building, but L2 on screen is
 what tells the operator whether the row reads the way the artifact promised, and
 that judgement is theirs.
+
+**L1 and L2 deploy as one unit.** Each is its own commits, but the deploy that
+carries L1 must carry L2: L1 forwards the live emission to a list that files it in
+the ACTIVE column and counts it on the strip (F14), so a deploy stopping at L1
+turns a defect the dashboard shows once per page load into one it shows the moment
+an emission fires. The chart is not exposed by L1 at all (F6).
 
 ---
 
@@ -159,7 +207,7 @@ threatening L3.
 |---|---|---|
 | shape | filled circle | rounded capsule, chevron inside |
 | size | 12–44 px diameter, scales with F9 | **18 × 13 px, fixed, never scales** |
-| lives in | price field, at (time, price) | time gutter, at time only |
+| lives in | price field, at (time, price) | time-axis band, at time only |
 | colour | side colour | side colour; **no accent, ever** |
 | fill | solid | bottom-filled to conviction, like the row's meter rotated |
 | tether | none | 1 px dotted, 18 px, rising into the plot |
@@ -174,6 +222,23 @@ floor.
 **No accent.** Gold is this palette's *actionable*. Withholding it is the single
 reason a bias mark cannot be misread as a trade, and it binds on both surfaces.
 
+**Where in the band, measured (F17).** The band is 26 px. Draw the capsule with
+its top at `H - padB + 1` so its 13 px sit at `H - padB + 1 .. H - padB + 14`,
+under the axis line and over the 3 px ticks, and the tether rises from
+`H - padB` into the plot. The stamps' glyphs occupy roughly `H - 15 .. H - 8`, so a
+capsule on a stamped bar overlaps the stamp's ascenders by about 3 px. That is
+accepted: stamps are drawn in `C.low` and the capsule in a full-alpha side colour,
+so the mark reads over the text, and stamps are thinned to at most eight per
+pane so most bars carry none. Do not erase the stamp under the capsule; a 12
+character stamp with an 18 px hole in it is worse than a 3 px overlap.
+
+**The hit entry is a disc, not a rect (F16).** Push `pushHit?.({ x, y, r: 11,
+kind: 'bias', mark })`: the picker adds 3 px of slop, so `r: 11` is what yields
+the 28 px target this table asks for. `r: 14` would give 34 px, and pushing the
+capsule's own half-width of 9 would give 24. The pointer is hit-tested in the
+band without any change to the engine, and the card is clamped up into the plot
+by `placeCard`, which is the right place for it.
+
 ### 4.3 The bubble extends the existing card, it does not become a second one
 
 `MarkerCardContent` (F7) is `{accent, label, rows, time, note?}` — text only. The
@@ -185,9 +250,19 @@ bias bubble needs a drawn meter with a gate line, which that model cannot carry.
 meter?: { value: number; gate: number; tone: CardTone; opposing?: number };
 ```
 
-Optional and additive, so **no existing case changes and no existing test moves**.
-`writeMarkerCard` grows one branch that renders the meter when present. One card
-component, one hover mechanism, one dismissal path, one z-index.
+The interface lives in `MarkerInfoCard.tsx:26-34`, not in `markerCardContent.ts`,
+and `CardTone` (`:17`) is `'bull' | 'bear' | 'neutral' | 'warn'`. Optional and
+additive, so **no existing case changes and no existing test moves**: the
+existing card tests compare with `toEqual` (16 sites, no `toStrictEqual`), which
+ignores an `undefined`-valued key, so the claim holds either way; still omit the
+key rather than writing `meter: undefined`, the way the `signal` case spreads
+`note` conditionally (`markerCardContent.ts:99`). `writeMarkerCard` grows one
+branch beside the `note` one (`MarkerInfoCard.tsx:82`), and because it rebuilds
+the body with `replaceChildren` on every hover (`:87`) a meter can never persist
+onto the next mark's card. Render the meter as DOM in `chart.css`: a filled span
+whose width is the value as a percentage, and a positioned 1 px child at the
+gate. No canvas, no SVG. One card component, one hover mechanism, one dismissal
+path, one z-index.
 
 **What the bubble carries**, and the first item is a correctness fix rather than a
 nicety:
@@ -230,13 +305,41 @@ Bias visibility is **off by default on both surfaces and driven by one switch**.
 Two independent toggles produce the state where a trader sees bias on the chart
 and not in the list, and then has to work out which surface is lying.
 
+**The switch is `pinsGear.bias: boolean`, default `false`, on
+`useOverlaySettingsStore` (F15).** Three edits in `store/overlaySettings.ts`: the
+`PinsGear` interface (`:96-102`), `OVERLAY_DEFAULTS.pinsGear` (`:162`), and the
+`pinsGear` block of `withOverlayDefaults` (`:278-284`) as
+`bias: bool(pn.bias, d.pinsGear.bias)`, which is how every persisted or
+server-supplied gear that predates the key gets `false`. The chart draws bias when
+`pins && pinsGear.bias`, exactly as `signals` pins are gated today
+(`overlays/pins.ts:39-44`). The list reads the same key,
+`useOverlaySettingsStore((s) => s.get(product).pinsGear.bias)`, and its own
+control writes `setGear(product, 'pinsGear', { bias })`. Add the matching
+checkbox to the popover's pins rows (`OverlayPopover.tsx:378-411`, copy the
+`signals` row); two controls on one key is still one switch.
+
+⛔ **Do not bump `OVERLAY_DEFAULTS_REV`.** It exists to force retired default-ON
+state back to the defaults, and `OVERLAY_STORE_VERSION` is derived from it
+(D461), so a bump re-bases `cob` for every client and runs `migrate` on every
+stored blob. A new default-OFF key needs none of that: the spread in
+`withOverlayDefaults` fills it. The file's own comment at `:229-233` records the
+opposite trap, a new default-ON field swept into the re-base and shipped OFF.
+
+**What is not the inconsistency this section forbids:** the master `pins` toggle
+is OFF by default (`:154`), so a trader can have `pinsGear.bias` on, the list
+showing the row, and no mark on the chart. `signals` pins live in that same state
+today, and the list is the primary surface for both. The state to prevent is two
+different `bias` switches, and there is one.
+
 ---
 
 ## 5. The steps
 
 Each numbered step is **one red commit then one green commit**, path-scoped, with
 the STATUS block updated in the same turn. Red-first is binding here: every step
-below changes behaviour.
+below changes behaviour. A step written as "Red + green" is still two commits;
+the label only means the red and the green are described in one line. Pin each
+green afterwards per `pin-the-defect`; §8 names the mutations that matter.
 
 ### L1 — the wire
 
@@ -247,46 +350,105 @@ below changes behaviour.
 2. **Green:** rename `_history_signal_status` to `_signal_status` and call it from
    **both** normalizers; extend **both** passthrough tuples with the six keys.
    Keep the omit-when-absent behaviour verbatim — a pre-emission signal's wire
-   shape must stay byte-identical, which both existing comments require.
-3. **Red:** an armed decision produces a WS broadcast as well as a Telegram send.
-4. **Green:** compose the two deliveries in `main.py`. ⚠️ **See hazard H1 — do
-   NOT do this by publishing `SignalGenerated`.**
+   shape must stay byte-identical, which both existing comments require. The
+   rename cannot change the live branch's precedence: the function already
+   returns an explicit `status` first (F3), so `signal.get("status") or "ACTIVE"`
+   becomes `_signal_status(signal)` with no other edit. Do not write a second
+   helper for the live side.
+3. **Red:** an armed decision produces a WS broadcast as well as a Telegram send,
+   and a failure in one leg does not skip the other. `main.py` has no tests, so
+   the composition is a small `fan_out(*delivers)` in
+   `signals/episode_emission.py` returning one `deliver`, tested there: each leg
+   in its own `try`, the first exception re-raised after both ran, so the
+   service's `episodes.emission_delivery_failed` log (`:268`) still fires.
+   `main.py` only calls it.
+4. **Green:** `deliver=fan_out(bot.broadcast_signal, ws_deliver)` at
+   `main.py:3428-3431`. `ws_server` is built at `:3026`, so it is in scope. The
+   WS half is `ws_server.broadcast_payload(frame)` (`server.py:1103`), which
+   buffers by the frame's `eventType` replay class exactly as the bus path does,
+   and `frame` is `serialize_signal_generated(SignalGenerated(...))` on an event
+   built locally from the payload (`core/types.py:824-829`: `signal_id`,
+   `instrument`, `signal_type`, `timestamp` parsed from the payload's ISO
+   `timestamp`, `full_signal=payload`) and **never published**. ⚠️ **See hazard
+   H1: do NOT do this by publishing `SignalGenerated`.** Telegram first, then
+   WS: the trader's channel is the one that must not wait on a socket.
 
 ### L2 — the row
 
-5. **Red:** `SignalBoard` renders a row for an `EMISSION` signal with a `BIAS`
-   badge, no entry/target/stop cells **and no `—` placeholders in them**, and the
-   conviction meter drawn against the gate. Assert the placeholder absence
-   explicitly: a `—` reads as data that failed to arrive, and that is the whole
-   reason the cells are removed rather than blanked.
-6. **Green:** the row. Resolve F12 here — the row shows `conviction` and the gate,
-   never the hardcoded `"LOW"` tier.
-7. **Red + green:** default-hidden, with a live count on the toggle.
+5. **Red:** three assertions, and the first two fail today on a history-loaded
+   emission (F14). (a) An `EMISSION` card is **not** in the active bucket and the
+   strip's ACTIVE count excludes it (`IntelPage.tsx:66-69`); it is not terminal
+   either, so `lastOutcome` stays as it is. (b) `SignalBoard` renders it in its own
+   `BIAS` group with a `BIAS` badge, no entry/target/stop cells **and no `—`
+   placeholders in them**; a `—` reads as data that failed to arrive, which is
+   the whole reason the cells are removed rather than blanked
+   (`signalCard.ts:4` documents the null-state). (c) The conviction meter is drawn
+   against the gate. Branch on `card.episodeEmission`, never on
+   `status === 'EMISSION'` alone, so the guard survives a later status rename.
+6. **Green:** parse the six keys in `parseSignalCard` after the P13 pattern
+   (`signalCard.ts:61-67`): `episodeEmission: raw.episode_emission === true`,
+   `conviction`, `convictionThreshold`, `levelPrice` through `finiteNumber`,
+   `episodeType` through `str`, `confirmingAt` through `toEpoch`. Make them
+   **required** on `SignalCard`, as P13 did: exactly one test literal builds a
+   card (`signalReducer.test.ts:17`, the only `hasEmissionDecision:` in the
+   tests), so the cost is six lines there and `tsc -b` finds anything else.
+   Resolve F12 here: the row shows `conviction` and the gate, never the
+   hardcoded `"LOW"` tier. `derivedStatus` needs no change; leave it.
+7. **Red + green:** default-hidden behind `pinsGear.bias` (§4.5), with a live
+   count on the control: the number of `episodeEmission` cards in the product's
+   slice, from a `useSignalStore` selector, not from the rendered rows.
 
 ### L3 — the chart mark
 
-8. **Red:** an `episode_emission` row does **not** enter `OverlayLiveData.signals`
-   (F6). This is the routing guard, and it is the step most likely to be skipped
-   and most expensive to skip: without it the mark silently renders as a normal
-   signal pin at a junk price the moment L1 starts forwarding the field.
-9. **Green:** a `bias: BiasPinLive[]` array beside `signals`, and the split.
-10. **Red + green:** the capsule draw, to §4.2's geometry.
-11. **Red + green:** the hit-test at 28 × 28, plus a `bias` case in
+8. **Red:** the routing, asserted from the positive side. An `episodeEmission`
+   card produces one `BiasPinLive` in `data.bias` and nothing in `data.signals`,
+   **including when the fixture carries a finite `entryPrice`**. The negative
+   half alone is already true today by the null guard (F6), so a test of only
+   that half is green for the wrong reason; the finite-price fixture is what
+   makes the guard load-bearing, and it is the mutation §8 names. Route on
+   `card.episodeEmission`, never on `entryPrice === null`: a pre-lifecycle AI
+   signal can also lack a price and must stay a signal.
+9. **Green:** `BiasPinLive` in `overlays/data.ts` beside `SignalPinLive`
+   (`:118-127`): `{ ts, code, side, conviction, threshold, levelPrice,
+   episodeType, confirmingAt }`. A `bias` array on `OverlayLiveData` and on
+   `PinsState` (`overlays/pins.ts:23-29`), supplied at
+   `useOverlayData.ts:290-296`. It gets its own sync and its own dedup key
+   (`:377-380` is the pattern, keyed on `code`). Add
+   `| { kind: 'bias'; mark: BiasPinLive }` to `MarkHit`
+   (`engine/types.ts:250-257`); `markerCardContent`'s switch has no default and
+   a non-optional return, so `tsc` refuses to build until step 11's case exists,
+   which is the compile-time check working as intended.
+10. **Red + green:** the capsule draw, to §4.2's geometry and placement, drawn
+    last in `makePinsOverlay.draw` behind `gear.bias` so it sits on top of the
+    other pins.
+11. **Red + green:** the hit entry at `r: 11` (§4.2, F16), plus the `bias` case in
     `markerCardContent` and the optional `meter` on `MarkerCardContent` (§4.3).
 12. **Red + green:** the clustering collapse. Emissions burst — the session cap is
     3 and two can land inside a minute, which at a wide zoom is a few pixels
-    apart. Collapse to one capsule carrying the latest score, with the bubble
-    listing both. Follow whatever the volume markers already do rather than
-    inventing a second rule.
+    apart. **There is no existing rule to follow**: neither the pins nor the
+    large-trade overlay clusters, and the only clustering in the chart is the
+    stack/pull netting in `levelsOverlay.ts`, which is a different thing. The
+    rule is: marks whose `visibleIndexForTs` resolve to the same bar index
+    collapse to one capsule carrying the latest score, the card lists every
+    member newest first, and the hit entry is pushed once for the group.
 
 ### L4 — the hover tether
 
 13. **Red:** the tether's top coordinate is the stub length when not hovered and
-    `level_price` through the price scale when hovered; a culled bar does not
-    extend. Assert the culled case explicitly — the existing ts→bar helper
-    already returns a cull sentinel, so this must fail safe rather than draw to
-    the top of the plot.
-14. **Green:** the conditional plus the terminus dash. ⚠️ **Measure M3 first.**
+    `px2y(levelPrice)` when hovered; a `levelPrice` outside `[dc.lo, dc.hi]` does
+    not extend. Assert that cull explicitly: `px2y` returns a y above `padT` or
+    inside the band for an off-range price without complaint, so without the
+    branch the tether draws to the top of the plot or down into the axis. (The
+    ts cull is not the case: a mark whose bar is not in `vb` is never drawn, so
+    it can never be hovered.)
+14. **Green:** the conditional plus the terminus dash, **and a redraw on hover
+    change, because hover does not redraw today (F16, M3 settled).** The seam:
+    a plain module ref (`chart/hoveredMark.ts`, get and set of the hovered bias
+    `code` or null) written from `useMarkerInfo`'s `show` and read by
+    `makePinsOverlay`'s `getState`, and `useOverlayData`'s existing `redraw()`
+    (`:382`) called when the value changes. Leave and `Escape` both pass through
+    `show(null)`, so they clear it on the same path. Do not add a second
+    subscriber to the engine's hover sink; it holds exactly one.
 
 ### L5 — pin and link
 
@@ -304,21 +466,19 @@ below changes behaviour.
 Three things this plan does **not** assert, each with the command that settles it.
 Each is cheap, and each changes a step if it comes back the other way.
 
-- **M1 — where the marker toggles live.** §4.5 assumes bias joins an existing
-  per-kind toggle store. `ChartToolbar.tsx` and `useChartToolsStore` are the
-  candidates and neither was read. Settle it before step 7, because L2's toggle
-  and L3's toggle are supposed to be the same switch.
+- **M1, where the marker toggles live. SETTLED 2026-08-28 (F15):** both
+  candidates were wrong; the store is `useOverlaySettingsStore` and the key is
+  `pinsGear.bias`. §4.5 carries the three edits and the one thing not to do.
 - **M2 — is the opposing side's score reachable?** §4.3 item 2 wants it, and
   `EpisodeEmission` does **not** carry it: `BiasLedger.score(side, at)` computes
   per side, and only the armed side reaches the payload. Adding it means a field
   on `EpisodeEmission` and a migration-free payload key. **If that costs more
   than a line, drop item 2 to L5 rather than growing L1.**
-- **M3 — does a hover change trigger a canvas redraw today?** The info card is
-  DOM (F7), so hover may re-render React and never repaint the canvas. F8's
-  per-frame hit-test strongly suggests a loop is already running, but that is an
-  inference. If no redraw fires on hover-change, step 14 needs one, which is
-  still small but is the difference between a conditional in a draw function and
-  touching the frame loop.
+- **M3, does a hover change trigger a canvas redraw today? SETTLED 2026-08-28
+  (F16): no.** The inference from F8 was wrong in the direction that matters:
+  the hit-test is coalesced to one per frame, but it runs against the last
+  frame's index and publishes to the DOM, and nothing requests a frame on a
+  hover change. Step 14 carries the redraw and its seam.
 
 ---
 
@@ -339,7 +499,19 @@ Each is cheap, and each changes a step if it comes back the other way.
   but if a threshold moves, the ordering check from D464 applies again.
 - **H5 — three sessions share this tree.** Commit each step path-scoped in the
   turn it is made. Path-scoping protects what is committed and protects nothing
-  about uncommitted edits.
+  about uncommitted edits, and it has a trap of its own (D462): a path-scoped
+  commit carries a PEER'S uncommitted hunk in the same file. Before every
+  commit, `git diff -- <paths>` and confirm every hunk is yours; if one is not,
+  wait, because interactive staging is not available here.
+- **H6 — "gutter" means the right chrome in this codebase (F17).** `pushGutter`,
+  `GutterItem`, and `renderGutter` all place DOM chips in the price-label column.
+  The bias mark is canvas, drawn by the pins overlay in the bottom pad band, and
+  reaches none of those. An implementer who greps "gutter" lands on the wrong
+  mechanism; grep `padB` instead.
+- **H7, never map `level_price` into `entryPrice`.** It is the one edit that
+  turns F6's silent drop into a signal pin at the confirming level, which is
+  §4.1 leg 3's exact confusion, and it is tempting because §1 says the price
+  exists. `levelPrice` is its own field on the card and on `BiasPinLive`.
 
 ---
 
@@ -355,16 +527,114 @@ Each is cheap, and each changes a step if it comes back the other way.
   tuples, the routing guard at step 8, the tether's cull branch, and the gate
   comparison in the meter. The routing guard is the one to mutate hardest — it is
   a *negative* assertion, and a negative that passes for the wrong reason is the
-  classic false green.
-- **Phase review** by `opus-phase-reviewer` at the L2 close and again at the L5
-  close, report written to a tracked `docs/` file with its `!docs/…` negation
-  **before** any fix is applied.
+  classic false green. Its mutation is named: make the parser set
+  `entryPrice = levelPrice` for an emission, and the step 8 test must still keep
+  the card out of `signals`; a test that drops the finite-price fixture survives
+  that mutant and is the false green. Two more that are cheap and load-bearing:
+  the `fan_out` leg isolation (make the first leg raise; the second must still
+  run and the exception must still reach the service's log), and
+  `withOverlayDefaults` on a persisted gear that predates `bias` at the CURRENT
+  `defaultsRev` (must yield `bias: false` and keep the stored `cob`, which is
+  the assertion a rev bump would break).
+- **Phase review** at the L2 close and again at the L5 close. ⛔ **The implementer
+  does NOT dispatch it. Stop and hand back. See §8.1, which is an operator
+  ruling and binds.**
+
+---
+
+## 8.1 The review protocol, and the stop that opens it
+
+**Operator ruling 2026-08-28**, given as: *"request that it stops before it calls
+the reviewers: you need to change effort level here so that the prompt is good
+and when the leg comes back the smarter model gets to verify and suggest next
+steps. Tell it to scope out and plan the fix implementations then change back to
+high for implementation of the fixes, launch the fixes reviewer as fable at xhigh
+effort, and opus high to implement further fixes if they are needed."*
+
+**The shape.** Implementation runs at high. Review is composed, dispatched and
+*received* at a raised effort, then implementation of the fixes drops back to
+high. Effort is not something a session can set for itself, so each transition is
+a **HANDBACK**: stop, say in one line which stage is next and what it needs, and
+wait. A handback is not an open item and not a failure to finish; it is this
+protocol's own step, and skipping one by dispatching at high effort anyway is the
+defect it exists to prevent.
+
+**Why the stop is where it is, and not one step later.** The expensive half of a
+review is not running it, it is *writing the prompt* and *judging what comes
+back*. A leg dispatched on a thin prompt returns a thin report, and no amount of
+later care recovers it. A returning finding is a **hypothesis someone recorded**,
+not a fact (`diagnose` Phase 3), and the session that just wrote the code is the
+worst-placed reader of a claim that the code is wrong. Both of those land on the
+same seat, so both are raised.
+
+### The six stages
+
+| # | stage | who | effort | dispatch |
+|---|---|---|---|---|
+| 1 | implement the phase | main thread | high | — |
+| 2 | **HANDBACK**: do not dispatch | — | — | halt and name the phase and its commit |
+| 3 | compose prompt, dispatch phase review, receive it, verify findings, plan fixes | main thread | raised | `opus-phase-reviewer` (Opus 5, xhigh) |
+| 4 | **HANDBACK**: back to high to implement | — | — | halt and name the accepted findings |
+| 5 | implement the fixes, then dispatch the fix review | main thread | high | `opus-phase-reviewer` **as Fable**, xhigh |
+| 6 | further fixes, if the fix review finds any | main thread, **Opus** | high | — |
+
+**Stage 3's output is a plan, not an edit.** Verify each finding against the code
+before accepting it. A review leg is subject to the same premise traps as
+anything else here, and the audit in §12 refuted two claims this plan made about
+its own code. Reject with the command that refutes it, in the report file, so a
+rejected finding cannot come back. Then write the fix list into this file, each
+item carrying its anchor, its test, and its mutation, so stage 5 executes rather
+than re-derives. That is the same contract §12 wrote for the steps.
+
+### The two dispatches, exactly
+
+⚠️ **The Agent tool takes `model` and has NO `effort` parameter**, so effort comes
+from the agent definition's frontmatter and cannot be overridden at the call site.
+`.claude/agents/opus-phase-reviewer.md:4-5` is `model: claude-opus-5` / `effort:
+xhigh`. That is what makes the Fable leg expressible at all:
+
+- **Stage 3:** `subagent_type: 'opus-phase-reviewer'`, no `model` override. Opus 5
+  at xhigh, straight from the frontmatter.
+- **Stage 5:** `subagent_type: 'opus-phase-reviewer'`, `model: 'fable'`. The
+  frontmatter supplies xhigh; the override supplies Fable. **Do not** pass
+  `effort`, which the schema rejects, and **do not** reach for a generic agent
+  with `model: 'fable'`, which inherits the session's effort and silently gives
+  you a high-effort review wearing an xhigh label. The precedent for overriding
+  the model on a reviewer definition is `.claude/agents/opus-reviewer.md:35`.
+
+**Why the fix pass changes model rather than re-running Opus.** A reviewer
+re-reading its own accepted findings is checking its own work, and the fixes were
+written from its report, so the two share a premise. Changing the model makes the
+blindness a property of the harness rather than of an instruction, which is the
+same reason `opus-reviewer` is composed as a two-model council. It is also the
+cheaper direction: Fable is on an account spend limit that has already killed one
+gate mid-review (`opus-reviewer.md:36`), so it goes on the **second, narrower**
+pass, over a fix diff, and not on the first pass over a whole phase.
+
+### What binds every leg
+
+- **The report is a tracked file before the next action.** `docs/bias-surface-<L2
+  |L5>-review.md` for stage 3, `docs/bias-surface-<L2|L5>-fix-review.md` for
+  stage 5, each with its `!docs/…` line in `.gitignore` in the same commit,
+  written **before** any fix is applied. A summary is not the artifact and a grep
+  over it is not the artifact. An artifact that exists only in context is an
+  incident to raise in the turn you notice it, not a schedule item.
+- **The dispatch gets its own STATUS line in the turn it happens**, carrying the
+  four things a resume cannot re-derive: the report path, **the commit the agent
+  is reading** (its findings cite lines against that revision, so resolve a
+  citation with `git show <sha>:<path>`, never against the working copy), the
+  scope it was given, and the one `ls` that shows whether it left anything
+  behind. Re-log the line as the leg's state changes; a stale dispatch line is
+  worse than none.
+- **Findings, not edits.** Both legs are read-only on the codebase by definition.
+  Every fix is written in the main thread, red-first, with the mutation that pins
+  it.
 
 ---
 
 ## 9. Out of scope
 
-Arming ES or NQ. Any `.env.prod` write. Any template edit. Any change to the
+Any `.env.prod` write. Any template edit (the arming is done, §11). Any change to the
 ledger arithmetic, the weights or the thresholds — D464 settled those and this
 plan only *displays* them. The Telegram formatter. The `confidence: "LOW"`
 hardcode in `to_signal`, which is a backend question and not this surface's.
@@ -590,3 +860,35 @@ confirmation of a chain that is already closed, and it arrives on its own with
 the first resolved episode on each product. If it ever arrives reading `0.6`,
 that refutes link 5 and is worth a diagnosis; nothing else about it is
 interesting.
+
+---
+
+## 12. The effort-gap audit, 2026-08-28
+
+The operator ruled that implementation runs at high effort while the plan is
+written at max, and asked for the plan to carry every error a higher-effort
+implementation would have avoided. This pass re-read the plan against the code
+at `d2312a66` with that question only. Everything it changed is folded into the
+sections above; this table is the record, so nothing here needs re-deriving and
+none of the refuted claims can come back.
+
+| # | what the plan said | what the code says | where it landed |
+|---|---|---|---|
+| 1 | step 8: an unrouted emission "silently renders as a normal signal pin at a junk price" | **refuted.** `finiteNumber` turns the missing `entry_price` into `null` and `useOverlayData.ts:371` skips it, so it is dropped, not drawn | F6, step 8, H7, §8 |
+| 2 | M1: the toggle store is `ChartToolbar.tsx` or `useChartToolsStore` | **refuted.** `useChartToolsStore` is the armed drawing tool; the store is `useOverlaySettingsStore`, key `pinsGear.bias` | F15, §4.5, M1 |
+| 3 | F3: history "returns EMISSION for a payload carrying `episode_emission`" | **incomplete.** It returns an explicit `status` first, which is what makes step 2's rename safe | F3, step 2 |
+| 4 | F6: `SignalPinLive { ts, price, dir }` | **stale.** It carries `invalidated` (D75) | F6 |
+| 5 | (unstated) the list is correct today on the history path | **a live defect.** An emission files under ACTIVE with `—` cells and inflates the strip's count | F14, §3, step 5 |
+| 6 | M3: hover "strongly suggests a loop is already running" | **wrong direction.** Hover hit-tests the last frame's index and never redraws | F16, M3, step 14 |
+| 7 | §4.2: "28 × 28 px hit target"; "time gutter" | the index is a disc with 3 px slop, so it is `r: 11`; "gutter" is the right chrome here, and the mark lives in the 26 px bottom pad | F16, F17, §4.2, H6 |
+| 8 | step 4: "compose the two deliveries in `main.py`" | the seam is `broadcast_payload` on a locally built `SignalGenerated`; `ws_server` is in scope from `:3026`; `main.py` has no tests, so the composition is a tested helper | steps 3, 4 |
+| 9 | step 12: "follow whatever the volume markers already do" | nothing clusters pins or prints; the rule had to be written | step 12 |
+| 10 | step 13: cull on the ts-to-bar sentinel | a culled bar is never drawn, so never hovered; the real cull is `levelPrice` outside `[lo, hi]` | step 13 |
+| 11 | §4.3: "no existing test moves" | true, for a reason the plan did not give: the tests use `toEqual`, which ignores an `undefined` key | §4.3 |
+| 12 | §5: steps labelled "Red + green" | ambiguous against the header's two-commit rule | §5 header |
+| 13 | §9: "Arming ES or NQ" out of scope | stale since §11 | §9 |
+| 14 | H5: path-scoping | did not carry the D462 trap, a peer's uncommitted hunk in the same file | H5 |
+
+**What the audit did not change.** §4.1's three legs and the band decision
+stand, and leg 3 gains H7 as its enforcement. §11 is untouched. The layer order
+and the stop after L2 stand; the one addition is that L1 and L2 deploy together.
