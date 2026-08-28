@@ -162,7 +162,8 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
       const { label, accent } = LEVEL_LABEL[l.cls];
       return {
         accent,
-        label,
+        // Five of the seven `gex` lines are ladder strikes rather than walls (MH9 C2).
+        label: l.gex === 'ladder' ? 'GEX STRIKE' : label,
         rows: [at(l.px, decimals), ...(l.d === '' ? [] : [[{ text: l.d }]])],
       };
     }

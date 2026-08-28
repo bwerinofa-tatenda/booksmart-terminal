@@ -55,6 +55,7 @@ export function composeGex(
       gex.push({
         px: call.strike,
         cls: 'gex',
+        gex: 'call',
         d: `CALL WALL · ${compactSigned(call.gex)}`,
         ...(from !== undefined ? { fromTime: from } : {}),
         ...chip,
@@ -63,6 +64,7 @@ export function composeGex(
       gex.push({
         px: put.strike,
         cls: 'gex',
+        gex: 'put',
         d: `PUT WALL · ${compactSigned(put.gex)}`,
         ...(from !== undefined ? { fromTime: from } : {}),
         ...chip,
@@ -84,6 +86,7 @@ export function composeGex(
     gex.push({
       px: r.strike,
       cls: 'gex',
+      gex: 'ladder',
       d: `GEX · ${compactSigned(r.gex)}`,
       alpha: 0.5,
       ...(from !== undefined ? { fromTime: from } : {}),
