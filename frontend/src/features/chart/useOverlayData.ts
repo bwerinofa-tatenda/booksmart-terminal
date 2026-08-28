@@ -52,6 +52,7 @@ import {
   type CobBlockLive,
   type DailyLevel,
   type OverlayLiveData,
+  type ReactionPinLive,
   type SignalPinLive,
   type VpBin,
   type VpLive,
@@ -89,6 +90,11 @@ declare global {
       sweeps: number;
       markers: number;
       reactions: number;
+      /** MH3b - the newest reaction pin, or null on an empty ring. Same reason as
+       *  `tradesNewestTs` and `absorptionNewestTs`: the pin now carries the tier, the
+       *  role and the state, and a count cannot tell a pin built from the wire from one
+       *  that landed on a blank. Both producers write this ring. */
+      reactionsNewest: ReactionPinLive | null;
       /** The naked-level shading map, which the LEVEL_REACTION handler writes BEFORE it
        *  pushes a pin. It needs its own seam because the two move independently: a
        *  transition can update the shading and draw no pin. */
@@ -487,7 +493,13 @@ export function useOverlayData(
           // dedup is rounded-price + bounded-ts-tolerance (NOT exact ts) so a live/replay
           // pin collapses onto its hydrated twin whose ts is created_at, not event.timestamp
           // (see sameReaction / REACTION_TS_TOLERANCE_S).
-          pushRingUnique(data.reactions, { ts, price: px }, RING_CAPS.ring, (a, b) => sameReaction(a, b, tickOf()));
+          // MH3b stub: deliberately wrong, so the red arms fail on behaviour.
+          pushRingUnique(
+            data.reactions,
+            { ts, price: px, tier: '', role: '', state: '' },
+            RING_CAPS.ring,
+            (a, b) => sameReaction(a, b, tickOf()),
+          );
         }
         recompose();
       }),
@@ -737,6 +749,7 @@ export function useOverlayData(
         sweeps: dataRef.current.sweeps.length,
         markers: dataRef.current.markers.length,
         reactions: dataRef.current.reactions.length,
+        reactionsNewest: dataRef.current.reactions.at(-1) ?? null,
         naked: dataRef.current.naked.size,
         keyLevels: dataRef.current.keyLevels.size,
         vp: dataRef.current.vp !== null,

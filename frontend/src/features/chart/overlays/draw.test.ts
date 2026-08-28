@@ -1282,7 +1282,7 @@ describe('hit index pushes (MH1b)', () => {
     makePinsOverlay(() => ({
       absorption: [{ ts: 150, price: 2650, side: 'B', volume: 10 }],
       sweeps: [{ ts: 250, price: 2651, side: 'S', volume: 20 }],
-      reactions: [{ ts: 150, price: 2652 }],
+      reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
       signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
       gear: { absorption: true, sweeps: true, reactions: true, signals: true, sizeMode: 'static' },
     })).draw(d);

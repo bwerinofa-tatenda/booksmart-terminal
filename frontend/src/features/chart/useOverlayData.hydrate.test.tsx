@@ -476,6 +476,18 @@ describe('overlay reactions — only an interaction draws a pin', () => {
     expect(probe()?.reactions).toBe(1);
   });
 
+  // MH3b. The wire has always carried the tier, the role and the state; the pin
+  // constructor threw all three away, which is why every reaction card would have said
+  // the same thing about six different events. The count seam cannot see this, hence
+  // `reactionsNewest` beside `tradesNewestTs` and `absorptionNewestTs`.
+  it('carries the tier, the role and the state onto the pin', () => {
+    const emit = live();
+    act(() => {
+      emit('gc', 'LEVEL_REACTION', react({ state: 'TEST', prev_state: 'APPROACH', tier: 'A', kind: 'resistance' }));
+    });
+    expect(probe()?.reactionsNewest).toMatchObject({ tier: 'A', role: 'resistance', state: 'TEST' });
+  });
+
   it('an unknown state defaults to silent', () => {
     const emit = live();
     act(() => {

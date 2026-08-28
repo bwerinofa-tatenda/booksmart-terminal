@@ -288,7 +288,8 @@ function applyReactions(data: OverlayLiveData, raw: Record<string, unknown>[], t
       touched = true;
     }
     // Same whitelist as the live handler, on the two fields persistence keeps.
-    if (drawsReactionPin(r.state, r.outcome)) incoming.push({ ts, price: px });
+    // MH3b stub: deliberately wrong, so the red arms fail on behaviour.
+    if (drawsReactionPin(r.state, r.outcome)) incoming.push({ ts, price: px, tier: '', role: '', state: '' });
   }
   if (incoming.length === 0) return touched;
   // Reactions dedup on rounded price + a bounded ts tolerance (NOT exact ts): the

@@ -139,4 +139,32 @@ describe('applyOverlayHistory - a reactions page that draws nothing still change
     expect(data.reactions).toHaveLength(0);
     expect(data.naked.get(2650.4)?.naked).toBe(true);
   });
+
+  // MH3b. `normalize_level_reaction_history` emits the same field names as the live
+  // serializer minus `prev_state`, so a hydrated pin and a live one must be describable
+  // by the same card. A pin that drops these on one path only would render one way on a
+  // fresh load and another way after a reconnect.
+  it('carries the tier, the role and the state onto a hydrated pin', () => {
+    const data = createOverlayData();
+    applyOverlayHistory(
+      data,
+      'level_reactions',
+      reply([
+        {
+          ts: 1_756_100_000,
+          level_price: 2650.4,
+          naked: false,
+          tier: 'C',
+          kind: 'support',
+          state: 'S1_CONFIRMED',
+          outcome: 'S1_CONFIRMED',
+        },
+      ]),
+      0.1,
+      session,
+    );
+
+    expect(data.reactions).toHaveLength(1);
+    expect(data.reactions[0]).toMatchObject({ tier: 'C', role: 'support', state: 'S1_CONFIRMED' });
+  });
 });

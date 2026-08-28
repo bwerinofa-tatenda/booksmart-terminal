@@ -104,6 +104,15 @@ export interface EventPinLive {
 export interface ReactionPinLive {
   ts: number;
   price: number;
+  /** `A` | `B` | `C`, the level's size tier. */
+  tier: string;
+  /** `support` | `resistance`, and `unknown` where the level has no side
+   *  (`level_reaction.py:359`). The wire calls it `kind`; renamed here because
+   *  `MarkHit.kind` already means which mark this is. */
+  role: string;
+  /** The FSM state verbatim, terminal or in-progress. `reactionBadge` is the only
+   *  thing that turns it into a word, so a new state renders rather than crashing. */
+  state: string;
 }
 
 /** A signal pin (direction-colored circle) — populated in P9 (needs a price). */

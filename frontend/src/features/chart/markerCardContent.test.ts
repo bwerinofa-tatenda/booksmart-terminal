@@ -43,7 +43,14 @@ function signal(over: Partial<SignalPinLive> = {}): MarkHit {
 }
 
 function reaction(over: Partial<ReactionPinLive> = {}): MarkHit {
-  const mark: ReactionPinLive = { ts: TS, price: 3450.5, ...over };
+  const mark: ReactionPinLive = {
+    ts: TS,
+    price: 3450.5,
+    tier: 'A',
+    role: 'support',
+    state: 'S1_CONFIRMED',
+    ...over,
+  };
   return { ...GEOM, kind: 'reaction', mark };
 }
 
@@ -142,17 +149,111 @@ describe('markerCardContent - signal pins', () => {
   });
 });
 
-describe('markerCardContent - reaction pins (MH3 layer, expanded in MH3b)', () => {
-  it('says what it can from the two fields the wire carries today', () => {
-    const c = markerCardContent(reaction(), 1);
-    expect(c.label).toBe('REACTION');
-    expect(c.accent).toBe('neutral');
-    expect(c.rows.map((r) => r.map((s) => s.text).join(''))).toEqual(['@ 3450.5']);
+describe('markerCardContent - reaction pins (MH3b)', () => {
+  const card = (over: Partial<ReactionPinLive>) => markerCardContent(reaction(over), 1);
+
+  it('names the level and what it did, not just that a reaction happened', () => {
+    const c = card({ tier: 'A', role: 'support', state: 'S1_CONFIRMED' });
+    expect(c.label).toBe('SUPPORT HELD');
+    expect(c.rows.map((r) => r.map((s) => s.text).join(''))).toEqual(['Tier A @ 3450.5']);
     expect(c.time).toBe(CLOCK);
   });
 
+  it('reads the outcome word out of reactionBadge rather than a second label map', () => {
+    expect(card({ state: 'S2_CONFIRMED' }).label).toBe('SUPPORT BROKEN');
+    expect(card({ state: 'S3_CONFIRMED' }).label).toBe('SUPPORT TRAP');
+    expect(card({ state: 'S4_BALANCE' }).label).toBe('SUPPORT BALANCE');
+    expect(card({ state: 'S5_WATCH' }).label).toBe('SUPPORT WATCH');
+    expect(card({ state: 'S6_PHANTOM' }).label).toBe('SUPPORT PHANTOM');
+    expect(card({ role: 'resistance', state: 'S1_CONFIRMED' }).label).toBe('RESISTANCE HELD');
+  });
+
+  // The accent is the direction the EVENT implies, not the badge variant. `reactionBadge`
+  // returns bull for S1_CONFIRMED whatever the role, which is right on the STRUCT page
+  // because the row is already labelled by level; on a card floating alone over the chart
+  // a green RESISTANCE HELD says up when the event means down.
+  it('accents a hold by the side of the level it held', () => {
+    expect(card({ role: 'support', state: 'S1_CONFIRMED' }).accent).toBe('bull');
+    expect(card({ role: 'resistance', state: 'S1_CONFIRMED' }).accent).toBe('bear');
+  });
+
+  it('accents a break the other way round', () => {
+    expect(card({ role: 'support', state: 'S2_CONFIRMED' }).accent).toBe('bear');
+    expect(card({ role: 'resistance', state: 'S2_CONFIRMED' }).accent).toBe('bull');
+  });
+
+  // The least obvious row in the table, so it is the one to check first: a trap is a break
+  // that reversed, so it colours like a HOLD while its label says TRAP.
+  it('colours a trap like a hold, against its own label', () => {
+    expect(card({ role: 'support', state: 'S3_CONFIRMED' }).accent).toBe('bull');
+    expect(card({ role: 'resistance', state: 'S3_CONFIRMED' }).accent).toBe('bear');
+  });
+
+  it('stays neutral on the three outcomes that resolve nothing', () => {
+    // 96.1% of terminal reactions are S5_WATCH, so this is the card's COMMON rendering
+    // and not an edge case (7,162 rows over four contracts, ledger 7.15).
+    for (const state of ['S4_BALANCE', 'S5_WATCH', 'S6_PHANTOM']) {
+      expect(card({ role: 'support', state }).accent).toBe('neutral');
+      expect(card({ role: 'resistance', state }).accent).toBe('neutral');
+    }
+  });
+
+  // Neither producer filters on `state`, so a pin sitting mid-transition is already on the
+  // chart. The state renders verbatim, which is a word from a vocabulary disjoint from the
+  // outcomes, so it cannot be misread as one; falling through to an outcome label would
+  // claim the level resolved when it has not.
+  it('names an in-progress transition by its state and gives it no direction', () => {
+    expect(card({ state: 'APPROACH' }).label).toBe('SUPPORT APPROACH');
+    expect(card({ role: 'resistance', state: 'BREAK_TEST' }).label).toBe('RESISTANCE BREAK_TEST');
+    expect(card({ state: 'TEST' }).accent).toBe('neutral');
+    expect(card({ role: 'resistance', state: 'REVERSAL_WATCH' }).accent).toBe('neutral');
+    expect(card({ state: 'TRACKING' }).accent).toBe('neutral');
+  });
+
+  // D453: the naked and value-edge pairs repeat S1/S2's outcome word ON PURPOSE, because a
+  // trader asks what the level did before asking what kind it was. Dropping the qualifier
+  // reinstates the collision one layer out, with BROKEN rendered for both a naked break and
+  // a value break.
+  it('carries the qualifier that separates two levels sharing one outcome word', () => {
+    expect(text(reaction({ tier: 'C', state: 'NAKED_BREAK' }))).toEqual(['Tier C · naked @ 3450.5']);
+    expect(text(reaction({ tier: 'B', state: 'VALUE_BREAK' }))).toEqual(['Tier B · value edge @ 3450.5']);
+    expect(card({ tier: 'C', state: 'NAKED_BREAK' }).label).toBe('SUPPORT BROKEN');
+    expect(card({ role: 'resistance', state: 'VALUE_REJECT_CONFIRMED' }).label).toBe('RESISTANCE REJECTED');
+  });
+
+  it('leaves the qualifier off the six that draw no such distinction', () => {
+    expect(text(reaction({ state: 'S2_CONFIRMED' }))).toEqual(['Tier A @ 3450.5']);
+  });
+
+  it('accents the naked and value pairs the same way as the S* pair they share a word with', () => {
+    expect(card({ state: 'NAKED_HOLD' }).accent).toBe('bull');
+    expect(card({ state: 'NAKED_BREAK' }).accent).toBe('bear');
+    expect(card({ role: 'resistance', state: 'VALUE_REJECT_CONFIRMED' }).accent).toBe('bear');
+    expect(card({ role: 'resistance', state: 'VALUE_BREAK' }).accent).toBe('bull');
+  });
+
+  // `level_reaction.py:359` emits `unknown` where the level has no side. A directional
+  // accent needs a side to be measured against, and `UNKNOWN HELD` reads as a defect.
+  it('drops the prefix and the direction on a level with no side', () => {
+    const c = card({ role: 'unknown', state: 'S1_CONFIRMED' });
+    expect(c.label).toBe('HELD');
+    expect(c.accent).toBe('neutral');
+  });
+
+  // The producers coerce a missing field to '', so an empty tier is reachable from a
+  // malformed row rather than only from a type. `Tier  @ 3450.5` reads as a broken card.
+  it('drops the tier segment when the row carried no tier', () => {
+    expect(text(reaction({ tier: '' }))).toEqual(['@ 3450.5']);
+  });
+
+  it('renders an unknown state rather than crashing on it', () => {
+    const c = card({ state: 'S7_INVENTED' });
+    expect(c.label).toBe('SUPPORT S7_INVENTED');
+    expect(c.accent).toBe('neutral');
+  });
+
   it('formats its price through the product decimals', () => {
-    expect(text(reaction({ price: 7751.75 }), 0)).toEqual(['@ 7752']);
+    expect(text(reaction({ price: 7751.75 }), 0)).toEqual(['Tier A @ 7752']);
   });
 });
 
