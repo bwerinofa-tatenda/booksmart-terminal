@@ -22,6 +22,7 @@ import { useLocation } from 'react-router';
 import { useProduct } from '../../products/productContext';
 import { liveHeatRequested } from '../../services/ws/topics';
 import { HeatmapEngine, type HeatmapSample } from './engine/HeatmapEngine';
+import type { TimeWindowView } from './engine/timeWindow';
 import { heatMailboxes } from './heatMailboxes';
 
 declare global {
@@ -33,6 +34,11 @@ declare global {
       /** BKH2 frames, applied one at a time because the mailbox holds four. */
       feed: (frames: ArrayBuffer[]) => void;
       sample: (y: number) => HeatmapSample | null;
+      /** The window the shader renders. `null` restores the page's own default. */
+      setWindow: (window: { fromMs: number; toMs: number } | null) => void;
+      /** The four integers `draw()` uploads, so the gate can derive a window
+       *  from what the ring actually holds rather than from the fixture. */
+      view: () => TimeWindowView;
     };
   }
 }
@@ -87,6 +93,8 @@ export function HeatmapDevPage() {
           }
         },
         sample: (y) => engine.debugSample(y),
+        setWindow: (window) => engine.setWindow(window),
+        view: () => engine.view,
       };
     }
 

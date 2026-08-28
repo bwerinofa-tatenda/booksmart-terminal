@@ -7,6 +7,10 @@
 //   - every pixel that maps onto the injected gap is the scar colour
 //   - no pixel outside the gap is
 //   - ZERO console errors / pageerrors
+// Then a second phase for step 1.1, with a window twice the ring's held span:
+//   - the half of the pane the window puts before the data is unseeded
+//   - the other half still draws the book, which is the control
+//   - the scar moved with the window and sits in that half
 // Any failed assertion exits non-zero.
 //
 // The stream is INJECTED rather than received. Every headless gate here runs the
@@ -20,7 +24,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { GROUND, SCAR, frameBytes, toBase64 } from './heatFixture.mjs';
+import { GROUND, SCAR, UNSEEDED, frameBytes, toBase64 } from './heatFixture.mjs';
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= 'D:/pw-browsers';
 const { chromium } = await import('playwright');
@@ -153,10 +157,10 @@ try {
       `${colours.size} distinct colours across ${width}px at y=${Math.floor(height / 2)}`,
     );
 
-    // The shader's own column mapping, mirrored: `x = int(gl_FragCoord.x /
-    // uResolution.x * uVisibleColumns)`, newest at the right edge. Deriving it
-    // rather than assuming a pixels-per-column ratio, since the shell chrome
-    // decides the width.
+    // The shader's own column mapping, mirrored: `w = int(gl_FragCoord.x /
+    // uResolution.x * uWindowColumns)`, with no window set, so `uFirstOffset` is
+    // zero and the oldest drawable column sits at x=0. Deriving it rather than
+    // assuming a pixels-per-column ratio, since the shell chrome decides width.
     const colAt = (i) => Math.floor(((i + 0.5) / width) * shown);
     const oldest = SLOTS - 1 - (shown - 1); // slot index of the leftmost column
     const gapFrom = GAP_FIRST - oldest;
@@ -191,6 +195,118 @@ try {
       away.filter((i) => near(i, GROUND)).length === 0,
       `${away.filter((i) => near(i, GROUND)).length} ground pixels outside the gap`,
     );
+  }
+
+  /* -- phase 2: the window (step 1.1) -------------------------------------- */
+
+  // Everything above runs with no window set, which is the mapping the engine
+  // had before step 1.1 and is the only case the unit suite could ever reach a
+  // pixel for. The mount's real case is a chart showing far more time than the
+  // ring holds, and the property that decides whether the mount is worth having
+  // is that those columns sit where the window puts them instead of being
+  // stretched over the pane. jsdom has no WebGL2, so this is the one instrument
+  // that can see it.
+  const windowed = await page.evaluate(() => {
+    const probe = window.__heatProbe;
+    if (probe === undefined) return null;
+    const held = probe.view();
+    // Twice the held span, with the held columns in the RIGHT half: the window
+    // opens one full span before the oldest column and closes just past the
+    // newest. Derived from the engine rather than from the fixture, so the
+    // arithmetic under test is not restated here in a second place.
+    const PERIOD = 50;
+    const fromMs = (held.firstAbsIdx - held.count) * PERIOD;
+    const toMs = (held.firstAbsIdx + held.count) * PERIOD;
+    probe.setWindow({ fromMs, toMs });
+    return { held, view: probe.view() };
+  });
+  check('the probe reported a windowed view', windowed !== null);
+
+  if (windowed !== null) {
+    const { held, view } = windowed;
+    check(
+      'the window doubles the columns and offsets the held ones by a full span',
+      view.windowColumns === held.count * 2 &&
+        view.firstOffset === held.count &&
+        view.count === held.count,
+      `windowColumns ${view.windowColumns}, firstOffset ${view.firstOffset}, count ${view.count}, held ${held.count}`,
+    );
+
+    await page.waitForTimeout(300); // the page's own frame clock redraws it
+    const mid = await page.evaluate(() => {
+      const probe = window.__heatProbe;
+      const bottom = probe?.sample(0);
+      return bottom == null ? null : (probe?.sample(Math.floor(bottom.height / 2)) ?? null);
+    });
+    check('the windowed sample came back', mid !== null);
+
+    if (mid !== null) {
+      const { width, pixels, error } = mid;
+      const near2 = (i, rgb) =>
+        Math.abs(pixels[i * 4] - rgb[0]) <= TOL &&
+        Math.abs(pixels[i * 4 + 1] - rgb[1]) <= TOL &&
+        Math.abs(pixels[i * 4 + 2] - rgb[2]) <= TOL;
+      check('gl.getError() is zero on the windowed read', error === 0, `${error}`);
+
+      // The boundary is at half the width. Staying two pixels clear of it on
+      // both sides, because a column straddling the middle pixel is a rounding
+      // question and not the property under test.
+      const half = Math.floor(width / 2);
+      const leftPx = [];
+      const rightPx = [];
+      for (let i = 0; i < width; i += 1) {
+        if (i < half - 2) leftPx.push(i);
+        else if (i > half + 2) rightPx.push(i);
+      }
+      const litLeft = leftPx.filter((i) => !near2(i, UNSEEDED));
+      check(
+        `the left half is unseeded, not stretched book (${leftPx.length}px)`,
+        leftPx.length > 0 && litLeft.length === 0,
+        litLeft
+          .slice(0, 8)
+          .map((i) => `${i}:${pixels[i * 4]},${pixels[i * 4 + 1]},${pixels[i * 4 + 2]}`)
+          .join(' '),
+      );
+
+      // The control, and the half that makes the assertion above mean anything:
+      // a shader drawing UNSEEDED everywhere would satisfy it perfectly.
+      const colours = new Set();
+      for (const i of rightPx) {
+        colours.add(`${pixels[i * 4]},${pixels[i * 4 + 1]},${pixels[i * 4 + 2]}`);
+      }
+      check(
+        'the right half still draws the book',
+        colours.size >= 8,
+        `${colours.size} distinct colours across ${rightPx.length}px`,
+      );
+
+      // And the scar, which pins WHERE in the right half rather than merely
+      // that something is drawn there. Under the window the held columns start
+      // at `firstOffset`, so the gap's pixel run moves with it.
+      const oldest = SLOTS - 1 - (view.count - 1);
+      const colAt2 = (i) => Math.floor(((i + 0.5) / width) * view.windowColumns) - view.firstOffset;
+      const scarCols = [GAP_FIRST - oldest, GAP_FIRST - oldest + GAP_LEN - 1];
+      const inGap2 = [];
+      for (let i = 0; i < width; i += 1) {
+        const col = colAt2(i);
+        if (col >= scarCols[0] && col <= scarCols[1]) inGap2.push(i);
+      }
+      check('the windowed gap maps onto at least one pixel', inGap2.length > 0);
+      check(
+        `the gap moved with the window and is still a scar (${inGap2.length}px)`,
+        inGap2.length > 0 && inGap2.every((i) => near2(i, SCAR)),
+        inGap2
+          .slice(0, 8)
+          .map((i) => `${i}:${pixels[i * 4]},${pixels[i * 4 + 1]},${pixels[i * 4 + 2]}`)
+          .join(' '),
+      );
+      check(
+        'the scar sits in the right half, where the window puts it',
+        inGap2.length > 0 && inGap2.every((i) => i > half),
+        `first ${inGap2[0]}, half ${half}`,
+      );
+      await page.screenshot({ path: path.join(outDir, 'p3-heatmap-windowed.png') });
+    }
   }
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);

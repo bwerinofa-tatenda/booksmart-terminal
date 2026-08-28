@@ -24,9 +24,13 @@ export const SCALE_REF = 1000;
 export const LEVEL_FIRST = 448;
 export const LEVEL_LAST = 575;
 
-/** The two shader colours a gate reads back, at 8 bits. */
+/** The three shader colours a gate reads back, at 8 bits. */
 export const SCAR = [87, 15, 31];
 export const GROUND = [5, 5, 8];
+/** Both "outside the chart's window" and "a column marked empty", which the
+ *  shader deliberately draws the same. A gate reading this has to know from its
+ *  own fixture which of the two it is looking at. */
+export const UNSEEDED = [33, 33, 41];
 
 /**
  * One BKH2 frame, packed to `bkh2.ts`'s reader.
