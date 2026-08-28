@@ -3,8 +3,9 @@
  * PRINTS, OPTIONS (the five fused specialist reads; VP is context, not a votable
  * dimension), a separator, then FUSION
  * (`dominant_side`) and DIRECTIVE (the brief's parsed bias). COLUMNS: hourly cycles,
- * newest RIGHT. A cell's colour is its bias; dimension-row opacity scales with
- * `confidence`; degraded cells are hatched. Clicking a column time-travels Panel Now
+ * newest RIGHT. A cell's colour is its bias; its OPACITY is one scale across every
+ * row — 0.12 absent, 0.5 present but unproven, 1 proven — and unproven cells are
+ * hatched as well. Clicking a column time-travels Panel Now
  * + the Fusion strip to that cycle (ESC / the live-dot returns to newest).
  *
  * The point of this view (plan §5W2 P12): the FUSION row disagreeing with the
@@ -41,13 +42,15 @@ interface Cell {
 function findingCell(cycle: SpecialistCycle, key: string): Cell {
   const f = cycle.findings.get(key);
   if (f === undefined) return { variant: 'neut', opacity: 0.12, degraded: false, present: false };
-  // Opacity scales with confidence (0.35 floor so a low-confidence read still shows).
-  const conf = f.confidence ?? 0.5;
+  // The grid's one opacity scale, which FLOW and DIRECTIVE already speak: 0.5 is
+  // present-but-unproven, 1 is proven. This read `confidence ?? 0.5` until the
+  // mech switch left confidence permanently null and the cell stuck at 0.675.
   return {
     variant: biasVariant(f.bias),
-    opacity: 0.35 + 0.65 * Math.max(0, Math.min(1, conf)),
+    opacity: f.degraded ? 0.5 : 1,
     degraded: f.degraded,
     present: true,
+    title: f.oneLine ?? f.failureClass ?? undefined,
   };
 }
 
