@@ -13,7 +13,7 @@ STATUS:       §8.1 STAGE 5, IMPLEMENTING THE FIXES. Stage 3 is COMPLETE: the
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T19:31Z, twelfth write: §8.2 items 1 and 2 landed.
+LAST UPDATED: 2026-08-28T19:58Z, twelfth write: §8.2 items 1 to 3 landed.
               Eleventh, 18:41Z: stage 3 closed and §8.2
               written. The review is at docs/bias-surface-l2-review.md with a
               caller verification section appended to it. Seven findings
@@ -50,6 +50,19 @@ DONE:         §8.1 stage 5, the fixes. Stage 3's close is committed at
               capture group with EP outside it. The last of those is killed by
               the new arm ALONE, which is what makes it load-bearing rather
               than incidental. No production code moved.
+              §8.2 item 3, F-B2: red at 3052e686 (two arms, the empty state
+              absent and the banner reading 120), green at 770644f6. One
+              `shown` derived beside `showBias` and read by all three
+              counters, so a future counter has one thing to read rather than
+              a fourth chance to pick the wrong list. The M5 arm in
+              SignalBoard.range.test.tsx had ASSERTED the cap, so it encoded
+              the defect and was rewritten as part of the red. RANGE_CARD_CAP
+              became an orphan import in SignalBoard.tsx and was removed with
+              it. 6 of 6 mutants killed, each site reverted alone so no
+              counter can be covered by another, and B2-2 is what proves the
+              switched-on arm is a control rather than decoration.
+              tsc -b clean; 34 files and 346 tests green across
+              src/features/intel and src/store.
               L2, the list, all three steps.
               Step 5 red at fe65b3d5: SignalBoard.bias.test.tsx, 7 arms,
               driving the real parseSignalCard over the wire shape
@@ -139,14 +152,20 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               section together with any finding, because it settles both of
               the reviewer's open questions and rejects one of its two
               proposed fixes.
-              Work §8.2 items 3 to 7 IN ORDER (items 1 and 2 are done).
-              The order is
-              dependency-first: F-B3 and F-B4 were test-only and landed first
-              so the behaviour changes after them cannot destabilise them.
-              Item 3 is F-B2, and it is RED FIRST: the module badge at
-              SignalBoard.tsx:378 and the empty-state gate at :404 both read
-              the unsplit `signals`, and M5's truncation banner at :412-416
-              prints the RANGE_CARD_CAP constant instead of what it rendered.
+              Work §8.2 items 4 to 7 IN ORDER (items 1 to 3 are done).
+              Item 4 is F-B1, the blocker, and it is RED FIRST:
+              useSignalFeed.ts:57 takes sessionsReply[0] and stops, so on a
+              cold load a product whose newest row is an emission fetches the
+              EP session ALONE and every AI signal is absent until a fresh
+              SIGNAL_CREATED arrives. Load the newest non-EP session AND the
+              newest EP one, concatenated into one loadInitial; the
+              discriminator is !key.startsWith('EP') and the backend
+              equivalent is EPISODE_CODE_PREFIX at signal_code.py:24.
+              ⛔ Do not filter EP out: that takes emissions off the live board
+              and undoes L2. The arm goes in the useSignalFeed.test.tsx that
+              item 2 created, with a fake data source returning
+              ['EP280826NY', '280826NY'] and an EMPTY store to start, since
+              the store's union hides the defect on any pre-populated one.
               The mutation driver is reusable and is
               scratchpad/mutate_vitest.py, taking a JSON spec; it restores
               from captured bytes rather than `git checkout --`, and it
