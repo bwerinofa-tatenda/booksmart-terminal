@@ -307,6 +307,17 @@
     `grep -rl` inside `booksmart-caddy-1` finds that same filename at
     `/srv/booksmart-ui/assets/index-9Le78JdN.js`. **Matching hash, so the bundle on the TLS edge is
     the one built from this tree**, which a dist mtime alone would not establish.
+  - **Pre-switch housekeeping, closed on Opus.** `f462ac4a` cut the routing to one deep leg;
+    `e7b39ddb` recorded the Fable-at-max, Opus-at-high, no-housekeeping rulings and mirrored them
+    into NEXT. Both pushed; `origin/main` was `e7b39ddb` at 2026-08-28T13:0xZ. The plan file
+    `~/.claude/plans/moonlit-purring-bee.md` is current for the refinement: a STATE header, the
+    four corrections, a FACTS section measured against `f462ac4a` (engine seams, fetch and mailbox,
+    chart geometry with the two unpublished terms, the two toggle homes and their version rules,
+    the peer's footprint), and every remaining step marked TO REFINE with its design calls named.
+    Three facts corrected while writing it: the overlay store has no custom `merge`, so a new
+    field there needs the rev bumped; the `+RESTING` suffix is still composed at
+    `overlays/keyLevels.ts:218` behind `labelResting` and is an operator call; and there is no
+    `engine/keyLevels.ts`, the composition lives in `overlays/`.
 - **NEXT:** nothing on items 1 to 4; they are closed. **Item 5 is in progress**, plan at
   `~/.claude/plans/moonlit-purring-bee.md`, and its ORDER changed on 2026-08-28 after two further
   operator messages: the blank resting column is fixed first (done, D459 plus D461), then the
