@@ -6,11 +6,15 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.6 gave the mount its live drain and its history fetch,
-  with 16 of 16 mutants killed. That follows 1.5.3's mount at 7 of 7, 1.5.2's per-run drawing at
-  8 of 8, 1.5.1's plot frame at 7 of 7 and 1.4b's bar runs and refetch rule at 12 of 12. **Only 1.7,
-  the chart setting, is left before the part 1 close**, and the session is at `high` with both
-  implementation stop points spent; the next raise to `max` is the part 1 review leg after 1.7. A
+- **LAST UPDATED:** 2026-08-28, after step 1.7 put the mount behind a chart setting, with 5 of 5
+  mutants killed. That follows 1.6's fetch loop at 16 of 16, 1.5.3's mount at 7 of 7, 1.5.2's
+  per-run drawing at 8 of 8, 1.5.1's plot frame at 7 of 7 and 1.4b's bar runs and refetch rule at
+  12 of 12. **EVERY IMPLEMENTATION STEP OF PART 1 IS NOW DONE**, and what remains is the part 1
+  close, which opens with a hard stop: the session is at `high`, both implementation stop points are
+  spent, and the review-leg ruling says to stop and ask for `max` BEFORE the Codex leg is composed.
+  1.7 also carried a finding it states rather than fixes, on the boot connection subscribing a frame
+  late, and three wrong paths in the plan's own file list, one of which moved the toggle from the
+  control bar to the toolbar. A
   SIXTH correction for part 1's row landed at 1.5.3 and is now shipped: the fetch `instrument` is
   `facts.contract`, and the wrong value fails as an empty reply rather than as an
   error. The Fable refinement of the plan is done and the operator added a third effort ruling: both
@@ -503,6 +507,45 @@
     `npx vitest run` **2,166 of 2,166 across 182 files**, `eslint` rc=0 on everything this step
     touched. `eslint` over all of `src/features/chart` reports two errors in `MarkerInfoCard`, both
     in the peer's committed tree and neither in a file this step edits.
+  - **Item 5, part 1, step 1.7, the chart setting. DONE at 5 of 5 mutants.** `e1b3153f` committed
+    eight failing arms across four files on their own, each failing on a value: two on the store,
+    three on the toolbar control, two on the page's gate and one on the subscription. `56483a81`
+    greened them with the version bump, the toolbar toggle, the provider's second door and
+    `enabled: chart.heatmap`. M41 to M45 applied one at a time, all killed, every restore
+    byte-exact and every anchor unique. M41 is the one that matters: reverting the version to 1
+    kills on the seeded-blob arm, which is the D461 failure one store over.
+    ⚠️ **THREE PATHS IN THE PLAN'S 1.7 FILE LIST ARE WRONG, and the first changes where the control
+    lives.** The plan names `ChartControlBar.tsx` for the toggle; that file takes a controller and a
+    ref, reads no store and writes no setting, while the `markerInfo` control it cites as the shape
+    lives in `ChartToolbar.tsx` with every other per-product chart setting. So the toggle goes in
+    the toolbar, beside the chart type rather than beside the pointer controls, because it answers
+    what is DRAWN. A placement arm pins that decision so it is not an accident of where the JSX
+    landed. The operator was told, kept it, and may still rename or move it; that is text a human
+    reads and stays theirs. The other two: `ProductProvider.tsx` is under `src/products/`, not
+    `src/app/`, and the wiring arms go beside `liveHeatWiring.test.tsx` in
+    `src/features/heatmap/`, not in `src/app/`.
+    ⚠️ **The staged red keeps the `bool` line, deliberately, against the plan's wording.** Adding
+    the field to `ProductChartSettings` without it makes `withChartDefaults` return an object
+    missing a required property, so the red commit would fail `tsc` rather than fail an assertion.
+    The version is what is staged out, and it is the whole of the arm anyway: M44 drops the `bool`
+    line and dies on the same three arms.
+    🔑 **Measured `[false, true]`, and it is a finding this step states rather than fixes.** With
+    the setting ON and no `?heat=1`, the boot connection subscribes WITHOUT `HEAT_COLUMN` and the
+    provider's REPLACE adds it one effect later, so the live column is late by a frame. The boot
+    path in `app/providers.tsx` reads the URL and no store, and it does not resolve the product
+    either, which is the same root as the wrong-product window `liveHeatWiring.test.tsx` arm 4
+    already documents. Fixing my half alone would patch a symptom of theirs, and new arms there
+    need mutants beyond M41 to M45, which is a stop point. The arm pins the shape as the mechanism
+    and the finding goes to the Codex leg, whose range covers that file.
+    ⚠️ **One line in a peer test file was unavoidable.** `chartSettings.migration.test.ts` asserts
+    a whole slice with `toEqual`, which is exhaustive by design and so cannot survive a new field.
+    It was clean at the moment of the edit and committed with the red minutes later.
+    ✅ **Gates at `56483a81`:** `npm run typecheck` rc=0; store, chart, heatmap, app and products
+    suites **1,175 of 1,175 across 86 files**; full `npx vitest run` **2,195 of 2,198**, and all
+    three reds pass alone. One is the known `heatmapDevRoute` flake; the other two are
+    `SignalBoard.bias` and `SignalBoard.range`, whose `SignalBoard.tsx` is dirty in a peer's working
+    tree, which is the documented shape of a peer mutation pass rather than a regression. `eslint`
+    clean on everything this step touched, the two `MarkerInfoCard` errors unchanged and not mine.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -553,18 +596,30 @@
   **step 1.6 is DONE** and pinned by 16 of 16 at `fd23f9d0`, `e8b2001c` and `1a45a0ff`. Both
   implementation stop points are now spent; the operator dropped the session back to `high` at
   1.5.3's close, and the next raise is the part 1 review leg.
-  Next edit: **1.7, the chart setting**, which is the last step before the part 1 close. The field
-  goes on `ProductChartSettings` with `CHART_SETTINGS_VERSION` bumped 1 to 2 and a `bool` line in
-  `withChartDefaults`; `ChartControlBar.tsx` gets a `HEAT` toggle following the `markerInfo`
-  control from `1b1d2051`; `ProductProvider.tsx:38` gets a `||` so the setting subscribes the live
-  column without the URL; `ChartPage.tsx` swaps `liveHeatRequested` for `chart.heatmap`. New arms
-  go in `store/chartSettingsHeatmap.test.ts` and `app/heatToggleWiring.test.tsx`, never in
-  `liveHeatWiring.test.tsx`. The plan's mutation set is M41 to M45, unclaimed: 1.6's page mutants
-  were lettered M40a to M40e to keep it that way.
-  🔑 **The version bump is the arm that matters.** Zustand's shallow merge rehydrates an absent
-  field as `undefined`, and only a version mismatch runs `migrateChartSettings`. That is exactly
-  the D461 failure one store over, so the arm must seed a version-1 blob in `localStorage` and
-  cross the store rather than call `withChartDefaults` directly.
+  **Step 1.7 is DONE** and pinned by 5 of 5 mutants at `e1b3153f` and `56483a81`, which closes
+  every implementation step of part 1.
+  🛑 **NEXT IS A HARD STOP, NOT AN EDIT. Ask the operator for `max` before composing the Codex
+  leg**, per the review-leg ruling: a prompt written at `high` is spent the moment it goes out.
+  Nothing in the session can raise its own effort. The order at `max` is compose and launch the
+  leg, adjudicate every finding in the report itself, then PLAN the fixes; back to `high` to
+  implement them; then a dispatched Fable leg at `xhigh` over those fixes into its own report; then
+  `high` for anything further.
+  🔑 **What the leg needs, measured 2026-08-28 so the `max` session does not re-derive it.** The
+  whole of part 1's mount is `9e3bc027..HEAD`, `9e3bc027` being the parent of step 1.1's red
+  `9aca8635`. That range is **161 commits, 81 of them touching
+  `features/heatmap`, `features/chart`, `store`, `products` or `frontend/scripts`**, and most of
+  those 81 are the peer sprints rather than this work, so a bare `--base 9e3bc027` hands the
+  reviewer two other sessions' diffs. Deciding the scope is part of composing the leg and belongs
+  at `max`; the choice is between that base with an explicit file scope, and a narrower base that
+  drops steps 1.1 to 1.3, which is where the shader arithmetic the regions depend on was written.
+  The command shape, the `!docs/heatmap-mount-review.md` line, and committing the report BEFORE
+  reading it for action are all in the plan.
+  🔑 **Carry 1.7's boot-lateness finding into the leg's scope explicitly**, since it is the one
+  thing part 1 measured and deliberately did not fix, and its root is in `app/providers.tsx`, a
+  file no step of part 1 edited.
+  🔑 **Part 1's `Dnnn` row carries SIX corrections**, not the plan's five: the four in the plan's
+  header, the fifth on the bar-index x axis, and the sixth from 1.5.3, that the fetch `instrument`
+  is `facts.contract` and a root symbol fails as an empty reply rather than as an error.
   🔑 **`heatmapDevRoute.test.tsx > arm 1` flakes about 1 in 8 under a whole-directory run**, and it
   did so again in 1.6's full-suite run before passing alone. Treat a lone failure there as suspect
   and re-run the file by itself before scoring it as a kill. 1.6's mutation pass avoided it by
@@ -608,7 +663,8 @@
   report file, and `high` implements anything further. Step 6 runs once per section, which is my
   recommendation and not the operator's instruction (D298). Nothing here can raise its own effort,
   so the halt is hard and the ask is explicit.
-  Next edit is therefore **1.6's red**, then 1.7.
+  1.6 and 1.7 are both closed, so the next thing is the third stop point, and it is the review leg
+  rather than an edit.
   🔑 **A second lesson for every later mutation set here, from 1.5.2, and it is about the ASSERTION
   rather than the anchor:** M22b survived on an arm that could not see the guard it was written for,
   because the browser was doing the guard's job for it between frames. A survivor is a negative
