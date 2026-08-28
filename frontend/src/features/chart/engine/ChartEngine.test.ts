@@ -2620,6 +2620,46 @@ describe('ChartEngine — the marker info hover sink', () => {
     expect(h.seen).toEqual([]);
   });
 
+  /*
+   * MH9 C3. The pointer is the only thing that used to re-resolve a card, so a redraw
+   * that moves the marks under a STATIONARY pointer left the card describing the frame
+   * before it. A live bar, a pan, a zoom and a resize all do that, and `handleWheel`
+   * already states the reason at one of them: "the marks move under the pointer; the
+   * card would lie".
+   *
+   * Resolved at the end of the draw rather than at each setter, which is where the
+   * hit index has just been rebuilt and where the OHLC readout already publishes. So
+   * the card follows the mark when it is still under the pointer and takes itself down
+   * when it is not; the two arms below are that pair, and neither passes alone.
+   */
+  it('takes the card down when a new buffer moves the mark off the pointer', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.frame();
+    expect(h.last()?.mark).toBe(ltMark); // premise: a card is up
+
+    h.push([hit(200, 260)]); // same mark, 110px lower after the re-aggregation
+    h.engine.setBars(h.engine.getBars());
+    h.frame();
+
+    expect(h.last()).toBeNull();
+  });
+
+  it('follows the mark when a view change keeps it under the pointer', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.frame();
+    const before = h.seen.length;
+
+    h.push([hit(206, 154)]); // panned a little; still inside the disc
+    h.engine.setView({ off: 2, cnt: 8 });
+    h.frame();
+
+    expect(h.seen.length).toBeGreaterThan(before);
+    expect(h.last()?.mark).toBe(ltMark);
+    expect(h.last()?.y).toBe(154);
+  });
+
   // The F2 shape at the new site, and free because the clear already cancels: a switch
   // landing between a move and its frame must not let the queued resolve through.
   it('cancels a queued resolve when the switch lands mid-hover', () => {
