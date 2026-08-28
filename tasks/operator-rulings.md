@@ -2809,3 +2809,44 @@ of "Fable at xhigh" is `subagent_type: 'opus-phase-reviewer'` (`effort: xhigh` i
 with `model: 'fable'` overriding only the model. This is the same trap as the 2026-08-15 entry's
 "effort binds on the `agent()` call", one level over: there the fix was to pass it, here there is
 nothing to pass it to.
+
+## 2026-08-28 - M4 is ratified as option 1, and the ratification stays MINE
+
+<!-- vale off -->
+**"ok, I'll go with option 1, scope it out and add to the plans. then stop, ill swtich to high for
+implementation after that"**
+<!-- vale on -->
+
+The quote above is fenced off from Vale on purpose. It is the operator's words verbatim, so
+`Google.OxfordComma` firing inside it is an alert on something that must not be edited.
+
+M4 is the bias-surface review's one referred finding. The chart overlay popover ships a "Bias"
+checkbox writing `pinsGear.bias`, which nothing on the chart reads until L3 step 10. Option 1 deletes
+the row now and restores it in the commit that gives it a reader; option 2 was to ship it disabled
+with a "list-only" tooltip. Option 1 was my recommendation, and the operator took it.
+
+⚠️ **Per D298 this is a RATIFICATION and not an operator decision, and the register records it that
+way.** The operator agreed to reasoning I claimed to have already done. That is not a second pair of
+eyes and it does not move authorship: if deleting that row proves wrong, it is my call that was wrong.
+
+**Two things the ruling also does, and both are procedure rather than product.**
+
+1. **Scope and plan, then STOP.** The scoping happens at the raised effort where it was asked for, and
+   the implementation waits for the drop back to high. This is §8.1 stage 4's handback applied to one
+   item rather than to a whole section, on the same principle: the expensive pass produces decisions
+   and the cheap pass produces edits.
+2. **A ratified UI deletion needs its restore written down where it becomes due.** The entire argument
+   for removing the control is that it returns when it is honest. That promise lives in L3 step 10 of
+   the plan, not in this register and not in a commit message, because step 10 is the only place a
+   future implementer is guaranteed to read it.
+
+⚠️ **What the scoping found, which is why it was worth doing before the edit rather than during it:
+the control is not merely inert, it is MISLABELLED BY LOCATION.** It is the fifth row in a group of
+four chart-pin toggles and the only one of the five that changes a different panel, because
+`pinsGear.bias` is deliberately shared with the signal list. That is what rules out option 2 as well
+as motivating option 1: a disabled control with a tooltip keeps the row in a group it does not belong
+to. The measured blast radius is also smaller than the finding implied, at 7 lines with no test arm to
+break and nothing moving in the store.
+
+**Destination:** `tasks/bias-surface-plan-2026-08-28.md` §8.2 item 8, which carries the measured
+table and the exact edit, and the same plan's L3 step 10, which carries the restore.

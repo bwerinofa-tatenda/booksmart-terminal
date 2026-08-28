@@ -9,11 +9,19 @@ STATUS:       §8.1 STAGE 5, IMPLEMENTING THE FIXES. Stage 3 is COMPLETE: the
               green and committed, L1 mutation-gated at 7 of 7 and L2 at 7 of
               7 (one of the eight was equivalent and was retargeted rather
               than counted). ⛔ The next action is NOT L3. It is §8.2, items 1
-              to 7 in order. Design ratified in
+              to 8 in order (M4 became item 8 when it was ratified; items 1 to
+              7 are unrenumbered, so every existing citation still resolves).
+              Design ratified in
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T19:39Z, thirteenth write: §8.2 items 4 and 5
+LAST UPDATED: 2026-08-28T20:18Z, fourteenth write: M4 RATIFIED as option 1
+              and SCOPED into §8.2 item 8, with the restore written into L3
+              step 10 and the ruling registered in
+              tasks/operator-rulings.md. NOTHING WAS IMPLEMENTED: the
+              operator holds implementation until effort drops back to high,
+              so the deletion and its test arm are still owed.
+              2026-08-28T19:39Z, thirteenth write: §8.2 items 4 and 5
               landed. ⚠️ This stamp is EARLIER than the twelfth write's and
               the writes are still in order: 19:39Z is true UTC from
               [DateTime]::UtcNow, and the stamps above it are local time with
@@ -36,6 +44,18 @@ LAST UPDATED: 2026-08-28T19:39Z, thirteenth write: §8.2 items 4 and 5
 DONE:         §8.1 stage 5, the fixes. Stage 3's close is committed at
               99e1ac1d, which is where docs/bias-surface-l2-review.md became
               tracked.
+              §8.2 item 8, M4, SCOPED ONLY at THIS COMMIT, not implemented.
+              The operator ratified option 1 and per D298 the call stays
+              mine. The scoping measured the blast radius rather than
+              estimating it, and it is SMALLER than the finding implied:
+              7 lines leave OverlayPopover.tsx, NO test arm exists to break,
+              overlaySettings.ts does not move at all because the list still
+              reads the key, and there are no orphaned imports. It also found
+              the half the original finding missed, which is that the control
+              is not merely inert but MISLABELLED BY LOCATION: it is the
+              fifth row in a group of four chart-pin toggles and the only one
+              that changes a different panel. That is what rules out option
+              2 as well as motivating option 1.
               §8.2 item 5, F-M2: red at 2a11ad65, green at THIS COMMIT. The
               delivery log now names the leg. fan_out takes (name, leg) pairs
               and raises DeliveryLegError naming the FIRST leg that failed,
@@ -208,12 +228,29 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               omission: F-B3 and F-B4 pin behaviour that is already correct,
               so the arm passes on arrival and the evidence it is
               load-bearing is the MUTATION. Every other item is red first.
-              ⛔ M4 IS THE OPERATOR'S, NOT MINE, and it is the one thing in
-              §8.2 that must not be implemented autonomously: the chart
-              popover's Bias checkbox draws nothing until L3 step 10, and a
-              control on a live dashboard is a UI decision. Recommendation on
-              record is option 1, hold the block back to L3. Do not take it
-              without the operator's word.
+              THEN §8.2 item 8, M4, which is SCOPED AND RATIFIED but NOT
+              IMPLEMENTED. ⛔ The hold on it is no longer "the operator has
+              not ruled"; the operator ruled option 1 and the word is given.
+              The hold is that THE OPERATOR STOPPED THE SESSION HERE to drop
+              effort from max back to high, so implementation is the first
+              thing owed after that handback. Two commits, red then green:
+              the toggle-set arm in OverlayPopover.test.tsx asserting exactly
+              ['Absorption','Sweeps','Reactions','Signals'] behind the
+              'EVENT + SIGNAL PINS settings' gear button, which goes red with
+              the checkbox present; then the 7-line deletion at
+              OverlayPopover.tsx:405-411. Nothing else moves, and item 8
+              carries the measured table proving it. Gate is
+              `cd frontend; npx tsc -b; npx vitest run src/features/chart`.
+              ⛔ NOT a bare `npm run build`.
+              ⚠️ A Dnnn ROW IS OWED and is not written yet: §8.2 items 1 to 7
+              are autonomous fixes taken on the operator's behalf, which
+              AGENTS.md requires be recorded with the ruled-out causes as
+              well as the found ones, and item 8 adds the M4 ratification.
+              ⛔ THE NEXT FREE NUMBER IS D469, NOT D467: the peer session
+              took D467 and D468 for chart-marker work. Re-grep
+              docs/work-inventory.md for the highest **Dnnn** immediately
+              before the Edit, because that is a shared counter with no lock
+              on it.
               THEN stage 5's second half: dispatch the fix review over the fix
               diff. REPORT PATH docs/bias-surface-l2-fix-review.md, already
               un-ignored in .gitignore at 963aa23a. The leg is
@@ -659,7 +696,13 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
    which is the compile-time check working as intended.
 10. **Red + green:** the capsule draw, to §4.2's geometry and placement, drawn
     last in `makePinsOverlay.draw` behind `gear.bias` so it sits on top of the
-    other pins.
+    other pins. ⚠️ **This step also RESTORES the popover checkbox that §8.2 item
+    8 deletes**, and that restore is the whole basis on which the deletion was
+    ratified. The `<Check id="ping-bias" label="Bias">` row goes back into
+    `OverlayPopover.tsx` fifth in the pins group, and the toggle-set arm in
+    `OverlayPopover.test.tsx` moves from four names to five. Land both in THIS
+    commit and not a later one: the control becomes honest the moment
+    `gear.bias` has a reader, and not one step before.
 11. **Red + green:** the hit entry at `r: 11` (§4.2, F16), plus the `bias` case in
     `markerCardContent` and the optional `meter` on `MarkerCardContent` (§4.3).
 12. **Red + green:** the clustering collapse. Emissions burst — the session cap is
@@ -1046,20 +1089,55 @@ The headings run 4.1 to 4.5 and then `## 5. The steps`. Re-point the citation at
 the `derivedStatus` decision actually lives. The justification itself is sound and the code honours it;
 F-B3 is what makes it tested.
 
-### M4—not mine: the chart popover ships an inert "Bias" checkbox
+### 8. M4—the chart popover ships an inert "Bias" checkbox. RATIFIED: option 1
 
-`OverlayPopover.tsx:405-411` writes `pinsGear.bias`, and `overlays/pins.ts:40-44` reads no `gear.bias`
+⚠️ **RATIFIED 2026-08-28. Per D298 this is a ratification of a recommendation of MINE, not an operator
+decision, and it is recorded that way: the call and anything it costs stay mine.** The operator's words
+were "I'll go with option 1". That authorises the scope below. It is not a second design pass, and the
+choice is not re-openable.
+
+`OverlayPopover.tsx:405-411` writes `pinsGear.bias`, and `overlays/pins.ts:42-45` reads no `gear.bias`
 because the drawing is L3 step 10. With §3's "stop after L2 and reassess" and L1+L2 deploying as one
 unit, that puts a control on the live chart that does nothing, for however long the reassessment takes.
 
-**This is a visible product surface, so it is the operator's call and not mine.** Two options, both one
-edit:
+⚠️ **It is worse than inert, and this half was missing when the finding was first written: the control
+is MISLABELLED BY ITS LOCATION.** It sits fifth among four chart-pin toggles (`Absorption`, `Sweeps`,
+`Reactions`, `Signals`; ids `ping-abs`, `ping-swp`, `ping-rea`, `ping-sig`) under a gear whose own title
+is `EVENT + SIGNAL PINS` (`OverlayPopover.tsx:49`). Every other row in that group draws on the chart.
+This one changes a different panel, because §4.5 deliberately shares `pinsGear.bias` with the signal
+list. So the reader's model of the whole group is wrong for exactly one row, and nothing on the surface
+says which. **That is also what settles option 2**: a disabled control with a "list-only" tooltip keeps
+the row in a group it does not belong to and adds a second thing to explain, where deleting it leaves
+one honest writer, at the surface §4.5 already calls primary.
 
-1. **Hold the `OverlayPopover.tsx:406-411` block back to L3 step 10** where the draw lands. The list's
-   own BIAS control at `SignalBoard.tsx:390` already writes the same key, so the switch stays fully
-   reachable at L2 from the surface §4.5 itself calls primary. **This is my recommendation**—minimal,
-   and it restores exactly at the commit that makes it true.
-2. Ship it disabled with a title saying it is list-only until the chart mark lands.
+**Blast radius, measured rather than estimated. Every row below was read.**
+
+| Site | Verdict | Why |
+|---|---|---|
+| `OverlayPopover.tsx:405-411` | **DELETE**, 7 lines: the comment plus the whole `<Check id="ping-bias">` | the only writer with no reader |
+| `OverlayPopover.test.tsx` | **NO ARM EXISTS**, so the deletion breaks nothing | and that absence is exactly why an inert control shipped unnoticed |
+| `store/overlaySettings.ts:98-105`, `:165`, `:288` | **ALL STAY**: the `PinsGear.bias` type, the `bias: false` default, the hydration | the list reads the key, so the state stays live |
+| `SignalBoard.tsx:353`, `:390-397` | **STAYS**, and becomes the SOLE writer | §4.5's primary surface, which is what keeps the switch reachable at L2 |
+| `overlays/pins.ts:42-45` | **UNTOUCHED** | step 10 adds the read; there is nothing to remove first |
+| `chart/draw.test.ts:427`, `:1291`, `:1309`, `:1333` | **STAY**: four `bias:` literals in `PinsGear` fixtures | the type still requires the key |
+| orphaned imports | **NONE**: `Check` serves every other row | |
+
+**Red first, and the arm is picked so that step 10 AMENDS it rather than throws it away.** Asserting a
+bare absence (`queryByLabelText('Bias')` returning null) dies the moment the control comes back, and it
+catches nothing else in the meantime. Assert the SET instead, following the precedent already in the
+file at `OverlayPopover.test.tsx:17-37`, which pins the seven master rows and then names the two
+controls that moved out:
+
+- open the pins gear with `fireEvent.click(screen.getByRole('button', { name: 'EVENT + SIGNAL PINS
+  settings' }))`, which is the pattern at `:47-66`;
+- assert the toggle set is exactly `['Absorption', 'Sweeps', 'Reactions', 'Signals']`;
+- it goes RED with the checkbox still present, which is the red-first evidence, and green on the
+  deletion.
+
+At L3 step 10 that arm changes four names to five rather than being deleted, and until then it catches
+any other undrawn control being added to the group. **The restore is written into step 10 itself**,
+which is the whole basis on which deleting was ratified: the block returns in the commit that makes it
+true, not before.
 
 ---
 
