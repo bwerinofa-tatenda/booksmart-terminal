@@ -13,6 +13,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from '@testing-library/react';
 import { useSignalStore } from '../../store/signals';
+import { useOverlaySettingsStore } from '../../store/overlaySettings';
 import { renderShell, createFakeDataSource } from '../../test/shellHarness';
 import { parseSignalCard } from './signalCard';
 import { EMPTY_RANGE } from './useSignalRange';
@@ -101,7 +102,15 @@ function chipValue(container: HTMLElement, key: string): string {
   return (chip.textContent ?? '').replace(key, '');
 }
 
-afterEach(() => useSignalStore.setState({ byProduct: {} }));
+/** The one switch both surfaces read (§4.5). */
+function showBias(on: boolean) {
+  useOverlaySettingsStore.getState().setGear('gc', 'pinsGear', { bias: on });
+}
+
+afterEach(() => {
+  useSignalStore.setState({ byProduct: {} });
+  showBias(false);
+});
 
 describe('an emission is not a live trade', () => {
   it('the ACTIVE column holds the signal and not the emission', () => {
@@ -115,6 +124,7 @@ describe('an emission is not a live trade', () => {
   });
 
   it('the emission sits in its own BIAS group', () => {
+    showBias(true);
     seed([emission(), signal()]);
     const { container } = board();
     const bias = column(container, 'BIAS');
@@ -124,6 +134,8 @@ describe('an emission is not a live trade', () => {
   });
 
   it('the BIAS group is absent when nothing was emitted, so the board is unchanged', () => {
+    // Switched ON, so this pins the group on CONTENT rather than passing on the switch.
+    showBias(true);
     seed([signal()]);
     const { container } = board();
     expect(column(container, 'BIAS')).toBeUndefined();
@@ -146,6 +158,7 @@ describe('an emission is not a live trade', () => {
 
 describe('the emission card shows what an emission has', () => {
   it('carries a BIAS badge', () => {
+    showBias(true);
     seed([emission()]);
     const { container } = board();
     const card = container.querySelector('.sig-card');
@@ -154,6 +167,7 @@ describe('the emission card shows what an emission has', () => {
   });
 
   it('has the level and no entry, stop, target or placeholder dash', () => {
+    showBias(true);
     seed([emission()]);
     const { container } = board();
     const card = container.querySelector('.sig-card');
@@ -166,6 +180,7 @@ describe('the emission card shows what an emission has', () => {
   });
 
   it('draws the conviction meter against the gate rather than the LOW tier', () => {
+    showBias(true);
     seed([emission()]);
     const { container } = board();
     const card = container.querySelector('.sig-card');
@@ -177,5 +192,37 @@ describe('the emission card shows what an emission has', () => {
       'conviction 71% against gate 60%',
     );
     expect(card?.textContent).not.toContain('LOW');
+  });
+});
+
+describe('one switch, and the control says what is behind it', () => {
+  it('is off by default, so the group is hidden until a trader asks for it', () => {
+    seed([emission(), signal()]);
+    const { container } = board();
+    expect(column(container, 'BIAS')).toBeUndefined();
+    expect(container.querySelector('.sig-bias-toggle')?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('counts what is hidden, so the control is not a switch onto nothing', () => {
+    seed([emission(), signal()]);
+    const { container } = board();
+    // Read from the store slice, never from the rendered rows: with the group hidden there
+    // are no rows to count, and a control reading zero is the one that never gets pressed.
+    expect(container.querySelector('.sig-bias-n')?.textContent).toBe('1');
+  });
+
+  it('reveals the group when it is switched on', () => {
+    showBias(true);
+    seed([emission(), signal()]);
+    const { container } = board();
+    expect(column(container, 'BIAS')).toBeDefined();
+    expect(container.querySelector('.sig-bias-toggle')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('hiding the group does not put the emission back among the live trades', () => {
+    seed([emission(), signal()]);
+    const { container } = board();
+    const active = column(container, 'ACTIVE');
+    expect(active?.querySelectorAll('.sig-card')).toHaveLength(1);
   });
 });

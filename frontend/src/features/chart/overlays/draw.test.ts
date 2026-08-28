@@ -424,6 +424,7 @@ const pinsGear = (over: Partial<PinsGear> = {}): PinsGear => ({
   sweeps: true,
   reactions: true,
   signals: true,
+  bias: false,
   sizeMode: 'static',
   ...over,
 });
@@ -1284,7 +1285,7 @@ describe('hit index pushes (MH1b)', () => {
       sweeps: [{ ts: 250, price: 2651, side: 'S', volume: 20 }],
       reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
       signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
-      gear: { absorption: true, sweeps: true, reactions: true, signals: true, sizeMode: 'static' },
+      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
     })).draw(d);
     expect(hits.map((h) => h.kind)).toEqual(['absorption', 'sweep', 'reaction', 'signal']);
   });
@@ -1296,7 +1297,7 @@ describe('hit index pushes (MH1b)', () => {
       sweeps: [],
       reactions: [],
       signals: [{ ts: 250, price: 2653, dir: 'S', invalidated: true }],
-      gear: { absorption: true, sweeps: true, reactions: true, signals: true, sizeMode: 'static' },
+      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
     })).draw(d);
     expect(hits).toHaveLength(1);
     expect(hits[0].kind).toBe('signal');

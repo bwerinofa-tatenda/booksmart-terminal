@@ -98,6 +98,9 @@ export interface PinsGear {
   sweeps: boolean;
   reactions: boolean;
   signals: boolean;
+  /** P7 bias marks, on the chart and in the signal list. One switch for both, so a trader
+   *  can never be shown bias on one surface and not the other (§4.5). */
+  bias: boolean;
   sizeMode: SizeMode;
 }
 
@@ -159,7 +162,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 },
   gexGear: { dte: 'follow', showZeroGamma: true, labelWalls: true, labelZeroGamma: true },
   sessionsGear: { SYDNEY: true, ASIA: true, LONDON: true, NEW_YORK: true },
-  pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, sizeMode: 'relative' },
+  pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'relative' },
 };
 
 const DENSITIES: readonly LabelDensity[] = ['all', 'clustered', 'minimal'];
@@ -280,6 +283,9 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       sweeps: bool(pn.sweeps, d.pinsGear.sweeps),
       reactions: bool(pn.reactions, d.pinsGear.reactions),
       signals: bool(pn.signals, d.pinsGear.signals),
+      // Default OFF, so every gear persisted before this key existed reads false here and no
+      // OVERLAY_DEFAULTS_REV bump is needed to deliver it (D461).
+      bias: bool(pn.bias, d.pinsGear.bias),
       sizeMode: enumOf(pn.sizeMode, SIZE_MODES, d.pinsGear.sizeMode),
     },
   };
