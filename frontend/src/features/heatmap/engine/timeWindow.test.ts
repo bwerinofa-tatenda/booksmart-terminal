@@ -109,12 +109,33 @@ describe('resolveTimeWindow', () => {
     expect(view.count).toBe(0);
   });
 
+  it('a span that is not a whole number of columns keeps the last partial one', () => {
+    // Every real viewport is this: a chart's edges are wherever the user left
+    // them, not on the 50 ms grid. Rounding the span DOWN drops the rightmost
+    // partial column, which is the newest one, so the live edge disappears.
+    const view = resolveTimeWindow({
+      fromMs: BASE_TS - 175,
+      toMs: BASE_TS + 30,
+      ...held,
+    });
+
+    expect(view.windowColumns).toBe(5);
+    expect(view.firstAbsIdx).toBe(NEWEST - 4);
+    expect(view.count).toBe(5);
+  });
+
   it('an inverted or empty window draws nothing rather than inverting the walk', () => {
     // `count` is fed straight to a loop over texture columns, so a negative one
     // is not a blank frame, it is a walk that runs off the end of the ring.
-    expect(resolveTimeWindow({ fromMs: BASE_TS, toMs: BASE_TS, ...held }).count).toBe(0);
-    expect(
-      resolveTimeWindow({ fromMs: BASE_TS, toMs: BASE_TS - cols(10), ...held }).count,
-    ).toBe(0);
+    const empty = resolveTimeWindow({ fromMs: BASE_TS, toMs: BASE_TS, ...held });
+    const inverted = resolveTimeWindow({ fromMs: BASE_TS, toMs: BASE_TS - cols(10), ...held });
+
+    expect(empty.count).toBe(0);
+    expect(inverted.count).toBe(0);
+    // And the SPAN is clamped too, separately from the count. The shader
+    // divides x by it and tier selection divides a pixel budget by it, so a
+    // negative one is a nonsense column index rather than an empty frame.
+    expect(empty.windowColumns).toBe(0);
+    expect(inverted.windowColumns).toBe(0);
   });
 });
