@@ -1,7 +1,10 @@
 # The bias surface — plan
 
 ```
-STATUS:       §8.1 STAGE 5, IMPLEMENTING THE FIXES. Stage 3 is COMPLETE: the
+STATUS:       §8.1 STAGE 5, FIXES DONE AND THE REVIEW LEG IS RUNNING. All
+              eight items of §8.2 are implemented and recorded as D469; the
+              Fable-at-xhigh fix review is dispatched, and NEXT carries its
+              report path and scope. Stage 3 is COMPLETE: the
               review landed, every finding was verified in the main thread at
               xhigh, and the verified fix list is §8.2. Stage 4's handback
               happened and the operator dropped effort back to high. L1 AND L2
@@ -15,7 +18,13 @@ STATUS:       §8.1 STAGE 5, IMPLEMENTING THE FIXES. Stage 3 is COMPLETE: the
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T20:52Z, seventeenth write: D469 written, so the
+LAST UPDATED: 2026-08-28T20:58Z, eighteenth write: the fix review is
+              DISPATCHED and running. Logged in the turn it happened, with
+              the report path, the commit it reads, the sha-list scope and
+              the one `ls` that shows whether it left anything behind. The
+              model diverges from the peer's bbbc0eb3 ruling on purpose and
+              the reasoning is in NEXT.
+              2026-08-28T20:52Z, seventeenth write: D469 written, so the
               record half of stage 5 is closed and only the Fable-at-xhigh
               fix review is left. The full Python gate was re-run on the
               FINAL tree for that row rather than reusing item 5's numbers:
@@ -270,13 +279,38 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               shared counter, which had indeed moved to D468 under the peer
               session's chart-marker work. The duplicated warning that used to
               sit here twice is gone with it.
-              NOW stage 5's second half: dispatch the fix review over the fix
-              diff. REPORT PATH docs/bias-surface-l2-fix-review.md, already
-              un-ignored in .gitignore at 963aa23a. The leg is
-              `opus-phase-reviewer` with model OVERRIDDEN to fable, which is
-              the only route to Fable-at-xhigh because the Agent tool has no
-              effort parameter. THE ONE COMMAND that shows whether it left
-              anything behind: `ls docs/bias-surface-l2-fix-review.md`.
+              🚀 STAGE 5'S SECOND HALF IS DISPATCHED AND RUNNING as of
+              2026-08-28T20:58Z. The four facts a resume cannot re-derive:
+              REPORT PATH docs/bias-surface-l2-fix-review.md, un-ignored in
+              .gitignore at 963aa23a. COMMIT THE AGENT READS: HEAD 1bcead58,
+              so its citations resolve with `git show 1bcead58:<path>` and not
+              against the working copy, which will have moved. SCOPE: an
+              EXPLICIT SHA LIST, not a range, because the peer session's
+              heatmap and chart-marker commits are interleaved with mine and
+              `git diff 99e1ac1d..HEAD` spans 28 files of which more than half
+              are theirs. The list is fb0831c6, 7a9971f7, 3052e686, 770644f6,
+              0853dda5, 712c240f, 2a11ad65, 66831801, 7abee443, 9962ee83,
+              ab8a19a5, plus f17c6428, ac82d64b and 1bcead58 for the record
+              writes. THE ONE COMMAND that shows whether it left anything
+              behind: `ls docs/bias-surface-l2-fix-review.md`.
+              ⚠️ MODEL: fable at xhigh, via `subagent_type:
+              'opus-phase-reviewer'` with model OVERRIDDEN, which is the only
+              route to it because the Agent tool has no effort parameter.
+              ⚖️ THAT DIVERGES from the peer's ruling committed at bbbc0eb3,
+              which routes a fixes leg to Opus at xhigh, and the divergence is
+              deliberate rather than an oversight. That entry scopes itself,
+              in its own words, to "the part 1 fixes and every later section
+              close that cites the same cycle", and its offsetting argument is
+              that the finding list it reviews came from Codex so
+              decorrelation was already bought. NEITHER holds here: §8.1 is a
+              different cycle with its own operator ruling naming fable, and
+              nothing upstream of this fix list came from another lab, so the
+              decorrelation this leg buys is the only decorrelation it gets.
+              🔑 The residual risk is the one that entry names, that fable
+              draws on the account spend limit which killed a gate mid-review
+              before. If this leg dies, RE-DISPATCH rather than resume, and
+              re-dispatching as Opus at xhigh is then the right call because
+              the ruling's cost has been paid.
               THEN stage 6, further fixes on Opus at high if that review finds
               any. Only after that, L3 step 8.
               After stage 6, L3 step 8. Its named mutation is already
