@@ -183,13 +183,15 @@ interface FindingOver {
   confidence?: number | null;
   failureClass?: string | null;
   oneLine?: string | null;
+  cycle?: string;
 }
 
 function findingRow(key: string, over: FindingOver = {}): SpecialistFinding {
+  const cycle = over.cycle ?? 'CYC-A';
   return normalizeFinding({
     generated_at: 100,
-    cycle_id: 'CYC-A',
-    panel_id: 'CYC-A',
+    cycle_id: cycle,
+    panel_id: cycle,
     specialist_key: key,
     bias: over.degraded === true ? 'NEUTRAL' : 'LONG',
     state: 'READ',
@@ -243,6 +245,61 @@ describe('CycleTimeline — the finding rows share the grid opacity scale', () =
       findingRow('liquidity', { degraded: true, failureClass: 'no_own_input', oneLine: 'No book this cycle.' }),
     ]);
     expect(cells[LIQ_CELL].getAttribute('title')).toBe('No book this cycle.');
+  });
+});
+
+// A rule nobody has written yet is not a degraded input, so it gets neither the
+// hatch nor the alarm. The ROW LABEL carries the name, computed from the visible
+// data, so F8b retires it with no edit here. Diagnosis: the P3 section of
+// tasks/specialist-panel-fixes-2026-08-28.md.
+
+function notBuiltRow(cycle: string): SpecialistFinding {
+  return findingRow('volume_profile', {
+    cycle,
+    degraded: true,
+    failureClass: 'developing_va_unimplemented',
+    oneLine: 'No mechanical rule is implemented for volume profile yet.',
+  });
+}
+
+function timelineFor(findings: SpecialistFinding[], cycleIds: string[]): HTMLElement {
+  const fusions = cycleIds.map((id, i) => fusionRow(id, 100 + i, 'LONG'));
+  return renderTimeline(buildCycles(findings, fusions, [])).container;
+}
+
+function cellAt(root: HTMLElement, col: number, row: number): Element {
+  return root.querySelectorAll('.spc-tl-col')[col].querySelectorAll('.spc-cell')[row];
+}
+
+describe('CycleTimeline — a rule nobody has written is not a degraded input', () => {
+  it('spends no alarm styling on a state that cannot clear', () => {
+    const cell = cellAt(timelineFor([notBuiltRow('CYC-A')], ['CYC-A']), 0, VP_CELL);
+    expect(cell.className).toContain('spc-notbuilt');
+    expect(cell.className).not.toContain('spc-hatch');
+  });
+
+  it('names the state on the cell, so the quiet grey is never bare', () => {
+    const cell = cellAt(timelineFor([notBuiltRow('CYC-A')], ['CYC-A']), 0, VP_CELL);
+    expect(cell.getAttribute('title')).toMatch(/no mechanical rule is implemented/i);
+  });
+
+  it('names it in the row label when the whole visible row is unbuilt', () => {
+    const root = timelineFor([notBuiltRow('CYC-A'), notBuiltRow('CYC-B')], ['CYC-A', 'CYC-B']);
+    expect(root.querySelector('.spc-tl-labels')?.textContent).toMatch(/not built/i);
+  });
+
+  it('drops the label the cycle a real read arrives, so F8b retires it unedited', () => {
+    const root = timelineFor(
+      [notBuiltRow('CYC-A'), findingRow('volume_profile', { cycle: 'CYC-B' })],
+      ['CYC-A', 'CYC-B'],
+    );
+    expect(root.querySelector('.spc-tl-labels')?.textContent).not.toMatch(/not built/i);
+  });
+
+  it('leaves a dimension that genuinely degraded on the alarm path', () => {
+    const root = timelineFor([findingRow('liquidity', { degraded: true, failureClass: 'no_own_input' })], ['CYC-A']);
+    expect(cellAt(root, 0, LIQ_CELL).className).toContain('spc-hatch');
+    expect(cellAt(root, 0, LIQ_CELL).className).not.toContain('spc-notbuilt');
   });
 });
 
