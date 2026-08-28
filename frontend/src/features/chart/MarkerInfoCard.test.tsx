@@ -95,6 +95,19 @@ describe('MarkerInfoCard', () => {
     expect(host.style.top).toBe('88px');
   });
 
+  it('adds the time line only when there is a time', () => {
+    // MH7 made `time` optional and nothing pinned the guard, so an unconditional
+    // append survived a mutation pass. A level is a price that persists rather than a
+    // thing that happened, and the failure is an empty line under every band card.
+    const host = mount();
+    const { time: _t, ...LEVEL } = LARGE_BUY;
+    writeMarkerCard(host, { ...LEVEL, label: 'SUPPORT' }, { x: 0, y: 0 });
+    expect(host.querySelector('.t')).toBeNull();
+
+    writeMarkerCard(host, LARGE_BUY, { x: 0, y: 0 });
+    expect(host.querySelector('.t')?.textContent).toBe('10:28:33');
+  });
+
   it('adds the note line only when there is a note', () => {
     const host = mount();
     writeMarkerCard(host, LARGE_BUY, { x: 0, y: 0 });
