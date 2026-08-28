@@ -33,22 +33,54 @@ three refuted. **The three blockers are FIXED**, each red first:
 | **C2** | `9aeb67de` | `6ff66d39` | Five of seven `gex` lines are ladder strikes and all seven carded as `GEX WALL`. The sub-kind now rides on the line the way `va` does |
 | **C3** | `c143e0bf` | `c309b621` | A card that was up described the previous frame. Re-resolved at the END of the draw, where the index is current, rather than at the four setters |
 
-**C4, C5, C6 and C8 are the remainder.** **NO open design questions.**
+**C4, C5, C6, C7 and C8 are the remainder.** **NO open design questions, and
+none left for the operator**: the wording call is ratified and C9 is refuted.
 **LAST UPDATED:** 2026-08-28
 
-⚠️ **One wording call inside C2 is mine and is text a trader reads**, so it is
-offered rather than ruled: the five ladder strikes now read **`GEX STRIKE`**.
-One word from the operator moves it, and the change is one line in
-`markerCardContent.ts`. This is the ONLY item that comes back to the operator.
+✅ **The `GEX STRIKE` wording is RATIFIED as recommended.** I recommended keeping
+it and the operator answered `ok cool` in the same turn as the fold instruction.
+Per **D298 the decision stays MINE**: recorded as *operator went with a decision I
+recommended*, not as the operator's own. It is also the no-change option, so
+nothing is at risk if that read of `ok cool` is generous. **The reasoning, so a
+resume does not re-argue it:** `STRIKE` contrasts with `WALL` on the noun, which
+is the one distinction the trader needs; it is literally what those five are; and
+`LEVEL` is already spent on `LevelLine`, `LevelClass` and "key levels", so it
+cannot carry the specific case. `GEX LEVEL` was the alternative and was not taken.
+
+⚠️ **One item is OFFERED AND NOT TAKEN, so it is NOT in scope and must not be
+built.** The walls card reads `GEX WALL` above a descriptor that already says
+`CALL WALL`. `LevelLine.gex` now carries `'call' | 'put'`, so the label could read
+`CALL WALL` / `PUT WALL` directly and drop the repeat. Offered 2026-08-28, no
+answer, and it is text a trader reads, so it stays the operator's. Do not fold it
+into any commit below.
 
 ---
 
 #### The close-out plan, written 2026-08-28 at max effort
 
-Six steps. Each one names the command that decides it, so a cold reader runs
+Seven steps. Each one names the command that decides it, so a cold reader runs
 rather than re-derives. `7e6d2f0e` is the C4 plus C5 RED commit and is already
 in; `cardPlacement.ts` and `useMarkerInfo.ts` carry the green in the working
 tree, uncommitted.
+
+⚠️ **Written at max effort to be EXECUTED at high, so it is a build order and not
+a brief. Four things follow from that, and they are the contract:**
+
+1. **Every design call is already taken**, with the rejected alternatives and the
+   reason beside each. If you find yourself choosing between approaches, you are
+   re-doing planning that is done: re-read the step. The calls are C4's split of
+   clamp from cap, C5's DRAWN radius, C6 as a spec addition, C7's separate `hitR`
+   (three alternatives, all rejected in step 3b), and C9's refutation.
+2. **Every number is derived, with its arithmetic beside it.** Type the literals
+   as written. Do NOT recompute an expectation from the constant the code reads,
+   which is the trap step 1 already names: an arm derived from `CARD_OFFSET_PX`
+   follows a change to it silently and stops being a test.
+3. **Do not widen.** Two things are deliberately out: no guard for C9, because the
+   row cannot exist, and no `CALL WALL` / `PUT WALL` relabel, because it is
+   offered and unanswered. Both look like free wins and both are refused above.
+4. **If the tree disagrees with this plan, the plan is wrong.** Say so, paste the
+   command, and correct this file in the same turn. Three sessions share this
+   tree, so a line number here is a hint and the identifier is the address.
 
 ⚠️ **Three sessions share this tree.** `HeatmapEngine.ts`,
 `SignalBoard.bias.test.tsx` and `overlaySettings.ts` are modified and are NOT
@@ -71,10 +103,24 @@ the radius term named in the trailing comment each already carries. Keep the
 literals rather than recomputing from `CARD_OFFSET_PX`: an arm that derives its
 expectation from the constant the code reads follows a change to it silently.
 
-**Step 2. Close C4 and C5.** Left to do: update the `placeCard` JSDoc at
-`cardPlacement.ts:32-39`, which still describes the offset from the mark POINT,
-and the clamp-order comment at `:41-42`, which is still true of `placeCard` but
-is now half the story since the hook caps the host. Then:
+**Step 2. Close C4 and C5.** Left to do is comment only, and the replacement text
+is written out so it is typed rather than composed. The `placeCard` JSDoc at
+`cardPlacement.ts:32-39` never mentions that a mark can carry a radius; its third
+sentence becomes:
+
+    * Flips to the other side rather than sliding along it, then clamps into `plot`.
+    * `mark.r` is the radius the mark was DRAWN at, so the gap is measured from its
+    * edge and the card clears the whole bubble, not just its centre (MH9 C5). The
+
+The clamp-order comment at `:41-42` is still true of `placeCard` but is now half
+the story, since containment moved to the hook. Three lines, replacing two, which
+keeps the block inside the 3-line cap:
+
+    // Low edge last, so a card too large for the plot keeps its top-left corner inside:
+    // reading starts there. Containment itself is the HOOK's: `useMarkerInfo` caps the
+    // host at the plot before measuring, so an oversized card is clipped, not clamped.
+
+Then:
 
     cd frontend && npx tsc -b
     cd frontend && npx vitest run src/features/chart
@@ -110,6 +156,86 @@ NOT fixed, and that was right when it cost a new branch. C3 extracted
 really cancels, so an arm can see it. Bin 1 by the three-bin rule: in scope,
 nothing forbids it, and the only reason it was held no longer holds.
 
+**Step 3b. C7, the square that hit-tests round.** In scope as of 2026-08-28. My
+consolidation had called it *"pre-existing, not introduced by this sprint"*, which
+is true of the SQUARE and false of the DEFECT: `pins.ts:8-10` cites MH1b and D453,
+so before this sprint there was no hit index and the mismatch could not exist. It
+is this sprint's and it is mine.
+
+**The premise check first, because the reviewer named one site and there are two.**
+Every `pushHit` site measured against `hitRadius(r) = max(r + 3, 6)`. A shape is
+covered when its farthest drawn point sits inside that circle:
+
+| Site | Shape | Farthest point from centre | Hit radius | Covered |
+|---|---|---|---|---|
+| `largeTrades.ts:99` | disc, radius `r` | `r` | `r + 3` | yes, at every `r` |
+| `pins.ts:87` absorption | square, half-side `r` | `r√2` | `max(r + 3, 6)` | **NO past `r > 7.243`** |
+| `pins.ts:87` sweep | diamond, vertices at `r` | `r` | `r + 3` | yes, inscribed by construction |
+| `pins.ts:116` reaction | flag, pennant tip `(s, -s/2)` | `s√1.25` = 8.94 at `s` 8 | 11 | yes |
+| `pins.ts:158` signal | triangle, base corners `(±s, ±s)` | `s√2` = 11.314 at `s` 8 | 11 | **NO, by 0.314 px** |
+| `levelsOverlay.ts:270` | triangle, base corners `(±5, ±5)` | 7.071 | 8 | yes |
+
+The threshold is `r√2 > r + 3`, so `r > 3/(√2 - 1)` = **7.2426**.
+
+**Magnitudes, so the fix is not sold as bigger than it is.** Absorption in static
+mode is `STATIC_PX = 8` throughout (`pins.ts:31`): corner at 11.314 against 11, a
+0.314 px sliver. In relative mode `relativeRadius` reaches 22 (`format.ts:34-38`),
+corner at 31.113 against 25, a **6.11 px dead band**, and `pinsGear.sizeMode`
+defaults to `'relative'` (`overlaySettings.ts:165`), so a trader who turns pins on
+lands in the worse mode. The signal arrow is permanently in the sliver regime,
+because `drawSignalPins` fixes `s = STATIC_PX` at `pins.ts:127` and never sizes by
+volume. Both are genuinely reachable at DPR 1: `(X+8, Y+8)` is an integer pointer
+position, is inside the drawn shape, and is not picked. `pins` defaults OFF
+(`overlaySettings.ts:157`), so this needs an opt-in to meet at all.
+
+**The design call, and it CHANGED because C5 landed.** Add an optional `hitR` to
+`MarkGeom`, meaning the circumradius of the drawn shape, defaulting to `r`.
+`pickHit` reads `hitRadius(h.hitR ?? h.r)`, so the 3 px slop still sits on top of
+the true extent and every mark keeps the same affordance. Three alternatives, all
+rejected, recorded so a resume does not re-open them:
+
+1. **Inflate `r` itself at the push site** (`r * Math.SQRT2`). One expression, and
+   it is what I would have done a day ago. **Rejected because C5 gave `r` a
+   meaning**: `useMarkerInfo.ts:60` now passes it to `placeCard` as the drawn
+   radius, so inflating it pushes the card 9 px past the square's edge at `r` 22.
+   The two consumers want different numbers, and one field cannot carry both.
+2. **A `shape` discriminator with a rect branch in `pickHit`.** More faithful, but
+   it puts a second geometry rule inside a picker whose design note is
+   discs-then-bands, and it needs a case per pin kind (square, diamond, flag, two
+   triangles) where one number covers all five.
+3. **Draw the pins as discs.** Changes what the trader sees, so it is not mine.
+
+`hitR` rather than `hitRadius`, which is already the function name in that module.
+The field is optional, so all six existing push literals type-check unchanged and
+the four covered sites are not touched.
+
+**Red commit, tests plus the type only.** The field alone has no reader, so it
+changes no behaviour and the arms below genuinely fail; declaring it in the red
+commit is what keeps the arms compiling instead of hiding a type error behind a
+cast. State that in the commit body.
+
+- `hitIndex.test.ts`, the picker. Geom `{ x: 0, y: 0, r: 22, hitR: 22 * Math.SQRT2 }`,
+  pick at `(22, 22)`, distance 31.113. Today `hitRadius(22)` is 25, so it answers
+  null; after, `hitRadius(31.113)` is 34.113 and it answers the mark.
+- `hitIndex.test.ts`, the fallback, and it is the control that stops the fix from
+  becoming "inflate everything": the SAME geom with no `hitR`, same pointer, must
+  stay null.
+- `draw.test.ts`, in the `withHits` block beside `'names each pin kind'` (`:1281`).
+  With `sizeMode: 'static'` the absorption entry carries `hitR` about **11.3137**
+  (`toBeCloseTo(11.3137, 4)`) and the sweep entry carries **`undefined`**.
+- `draw.test.ts`, same shape for the other pair: the signal entry carries `hitR`
+  about 11.3137, the reaction entry carries `undefined`.
+
+**Green commit.** `hitIndex.ts`: declare `hitR` with its one-line contract, and
+change `:42` to `if (dist > hitRadius(h.hitR ?? h.r)) continue;`. `pins.ts`: the
+absorption branch pushes `hitR: r * Math.SQRT2` and the signal push does the same
+with `s`. Nothing else moves. `placeCard` keeps reading `r`, which is the correct
+number for it: the card goes right, left, above or below, so it is measured
+against the square's flat edge and not its corner.
+
+    cd frontend && npx tsc -b
+    cd frontend && npx vitest run src/features/chart
+
 **Step 4. The gates.**
 
     cd frontend && npx tsc -b        # exit 0
@@ -121,7 +247,9 @@ Nothing under `src/` is touched, so `pytest` and `ruff` are unchanged and are
 not re-run; that is a statement, not a skip.
 
 **Step 5. The mutation pass**, `pin-the-defect`, over every guard added since
-the council reported. Eleven mutants, each applied, killed, reverted:
+the council reported. Fifteen mutants, each applied, killed, reverted. **Mutant
+15 is the load-bearing one** and is there because the positive control can BE the
+defect: without it, a fix that inflated every mark would pass all four C7 arms:
 
 | # | Mutant | Site | Expected killer |
 |---|---|---|---|
@@ -136,6 +264,10 @@ the council reported. Eleven mutants, each applied, killed, reverted:
 | 9 | drop the `maxWidth`/`maxHeight` write | `useMarkerInfo.ts` | the C4 cap arm |
 | 10 | `'r' in hit` to `false` | `useMarkerInfo.ts` | the two step-1 arms |
 | 11 | clear back below the button guard | `ChartEngine.ts` | the C6 arm |
+| 12 | `h.hitR ?? h.r` back to `h.r` | `hitIndex.ts:42` | the C7 picker arm |
+| 13 | drop `hitR` from the absorption push | `pins.ts:87` | the absorption push arm |
+| 14 | `Math.SQRT2` to `1` at both push sites | `pins.ts:87,158` | both push arms, which assert the VALUE and not its presence |
+| 15 | ADD `hitR` to the sweep push as well | `pins.ts:87` | the `undefined` control |
 
 Three standing hazards, all of which have cost this repo a pass before. **A new
 guard can unpin an older one**, so re-run the WHOLE marker set and not only the
@@ -148,22 +280,51 @@ at the compare, and read a `diff_chars` drift of one per line as the tell.
 **Step 6. Record it.** `D466` is the next free number, measured by grepping
 `docs/work-inventory.md` alone for the highest `**Dnnn**`, which is `D465`.
 Allocate immediately before the `Edit` and commit the append path-scoped in the
-same turn: the counter is shared with two other sessions. One row for the five
+same turn: the counter is shared with two other sessions. One row for the SEVEN
 calls taken on the operator's behalf, each carrying what was ruled OUT as well
 as what was chosen: the C3 draw-end seam over the four setters, C2's sub-kind on
 the line rather than a parse of `d`, C4's split of clamp from cap, C5's use of
 the DRAWN radius rather than `hitRadius()` (the slop is invisible, so padding
-for it would move the card for nothing), and C6 as a spec ADDITION, since
-`work-inventory.md:2667` lists leave, wheel, pan and Escape and not a press.
-Then this block, with the gate output and the mutation tally.
+for it would move the card for nothing), C6 as a spec ADDITION, since
+`work-inventory.md:2667` lists leave, wheel, pan and Escape and not a press,
+**C7's separate `hitR` over the three alternatives in step 3b**, and **C9's
+refutation**. Then this block, with the gate output and the mutation tally.
 
-**Not fixed, and this is the whole of what is left behind.** **C7**, absorption
-pins draw square and hit-test round past about `r > 7.24`: pre-existing, the
-overlay defaults off, and the fix changes a draw shape rather than this
-sprint's code, so it is an inventory line and not a task. **C9** stays PLAUSIBLE
-rather than confirmed and is one query from settled: whether the history
-serializer can emit a row with a non-empty `outcome` and an omitted `state`. A
-defence written without that fact would guard a case that may not exist.
+⚠️ **The row carries the C9 REFUTATION, not a fix**, and the evidence goes in it
+rather than only in the council report, because that report is not a register and
+nothing sweeps it. `core/booksmart_data_models.py:390` is
+`state = Column(Text, nullable=False)` while `scenario`, the wire's `outcome`, is
+the nullable one at `:391`; `websocket/history_api.py:424` emits `"state"`
+unconditionally. So the row Codex described cannot be persisted and cannot be
+serialized, and a guard for it would be error handling for an impossible
+scenario, which §2 forbids. **No code change, and that is the finding.**
+
+⚠️ **The row also records the `GEX STRIKE` ratification under D298**: I
+recommended it, the operator went with it, and it stays MY decision in the record.
+The `CALL WALL` / `PUT WALL` tidy is written as OFFERED AND OPEN, not as done.
+
+✅ **Nothing is left behind. All nine findings are in scope or answered**, which
+is a correction: this paragraph used to park C7, C8 and C9 here, and every one of
+the three calls was wrong. C8 came into scope the moment C3 extracted the cancel
+helper (step 3). C7 is this sprint's own defect, not a pre-existing shape (step
+3b). C9 is refuted at the source (step 6).
+
+⚠️ **The shape of that miss is worth more than the three items, so it is written
+down rather than quietly fixed.** All three were parked in a closing sentence of
+`docs/marker-hover-council-consolidated.md`, and **a report is not a register**:
+nothing sweeps that file, no `Dnnn` cites it, and the DEFERRED EVALUATIONS table
+at `docs/work-inventory.md:611` had no row for any of them. D373 wants the row **in
+the turn the deferral is taken**, and this is the exact failure it names, which is
+that a probe CLOSING is the highest-risk moment for the rule: the conclusion reads
+as finished, so the residue inside it is what escapes. Three items sat unowned for
+a day, and it took the operator asking *"who owns it?"* to surface them. **The
+tell to carry: a deferral written in the same document as a verdict inherits the
+verdict's air of being done.** Corrected in the report at `3d25fa47`.
+
+**No DE row is opened for any of them**, and that is deliberate rather than a
+second miss: a DE row is for an evaluation blocked on something that does not
+exist yet, and none of these three was blocked on anything. Two were work, and one
+was a grep.
 
 **Both held items are DONE and were already done when the review ran:**
 `--shadow-float` is at `tokens.css:27,37,47,56` on the four-selector house
@@ -172,10 +333,8 @@ shape and pinned by `tokens.cssContract.test.ts:111`; MH3b's four labels are at
 
 **The dispatch record, kept because the findings cite it:** MH9 ran as the
 council and not `opus-phase-reviewer`, because it closes the whole sprint rather
-than one commit; the operator ruled one review at the end and this was it. It
-as the **council** and not `opus-phase-reviewer`, because it closes the whole
-sprint rather than one commit; the operator ruled one review at the end and this
-is it. The four facts a resume cannot re-derive:
+than one commit; the operator ruled one review at the end and this was it. The
+four facts a resume cannot re-derive:
 
 | | |
 |---|---|
