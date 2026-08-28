@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
-import { ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
+import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
 
 /**
  * Step 3.2 of `docs/heatmap-poc-plan.md`: D17's ring, as amended by D25.
@@ -61,6 +61,12 @@ function columnAt(absIdx: number, mark: number): HeatmapHistoryColumn {
 }
 
 /** Every stored field of a slot, flattened, so one assertion covers all five arrays. */
+/** A column at an explicit epoch, for the arm that leaves the 50 ms grid. */
+function columnAtTs(ts: number, mark: number): HeatmapHistoryColumn {
+  const column = columnAt(0, mark);
+  return { ...column, ts, header: { ...column.header, epoch_ms: ts } };
+}
+
 function marks(ring: ColumnRing, absIdx: number): number[] | null {
   const slot = ring.read(absIdx);
   if (slot === null) {
@@ -153,6 +159,29 @@ describe('ColumnRing', () => {
     expect(marks(r, BASE + 5)).toBeNull();
     expect(marks(r, BASE)).toBeNull();
     expect(marks(r, BASE + 2)).toEqual(expected(BASE + 2, 9));
+  });
+
+  it('arm 7 (grid period): a return trip through a tier leaves nothing readable', () => {
+    const r = ring();
+    r.write(columnAt(BASE, 1));
+    r.write(columnAt(BASE + 1, 2));
+
+    // Out to a history tier and back. The coarse column lands on slot 800 and
+    // the pair above on 1600 and 1601, so no write overwrites them and only
+    // the generation refill can turn them into holes.
+    r.rebase(4_000);
+    r.write(columnAtTs(BASE_TS, 3));
+    r.rebase(COLUMN_PERIOD_MS);
+
+    // Rev 1's defect, re-opened by the period change. The pair would read back
+    // as current while being a whole history page old, and the ring cannot see
+    // it: their generations are the indices being asked for.
+    expect(marks(r, BASE)).toBeNull();
+    expect(marks(r, BASE + 1)).toBeNull();
+    // And the ring still takes columns afterwards, which a rebase that merely
+    // broke it would also pass the two assertions above.
+    r.write(columnAt(BASE + 2, 4));
+    expect(marks(r, BASE + 2)).toEqual(expected(BASE + 2, 4));
   });
 
   it('arm 6 (guard, not one of D17s five): a column of the wrong width is refused', () => {

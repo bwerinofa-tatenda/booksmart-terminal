@@ -80,6 +80,25 @@ describe('HeatmapEngine.setColumnPeriod', () => {
     expect(engine.view.windowColumns).toBe(10);
   });
 
+  it('places the window on the tier grid, not merely sizing it there', () => {
+    // `windowColumns` above needs only the period. This needs the origin too:
+    // a window first index taken on the live grid intersects the tier columns
+    // nowhere, so the pane resolves to a count of zero and draws nothing.
+    const engine = engineAt(4_000, 1, 10);
+    engine.setWindow({ fromMs: BASE_TS - 9 * 4_000, toMs: BASE_TS + 4_000 });
+    expect(engine.view.count).toBe(10);
+    expect(engine.view.firstOffset).toBe(0);
+  });
+
+  it('reports the period it holds, which is what decides a re-base', () => {
+    // Step 1.4b compares this against the reply's `tier_seconds`. A getter
+    // pinned to the constant answers 50 for every tier, so the comparison
+    // either re-bases on every page or never notices the tier moved.
+    const engine = new HeatmapEngine();
+    engine.setColumnPeriod(4_000);
+    expect(engine.columnPeriodMs).toBe(4_000);
+  });
+
   it('re-basing the grid clears what the old grid held', () => {
     // A generation recorded at one period means nothing at another: the slot
     // arithmetic that wrote it is not the arithmetic that would read it back.
