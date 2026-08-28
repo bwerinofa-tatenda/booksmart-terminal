@@ -151,7 +151,7 @@ def test_no_recent_alerts_is_a_measured_neutral():
     assert f.degraded is False, "an empty tape IS a measurement, not a DEFER"
     assert f.failure_class is None
     assert f.bias == "NEUTRAL"
-    assert f.one_line is None
+    assert f.one_line
     # The contract emits no PRIMARY_LEVEL and the spec forbids naming a level.
     assert f.primary_level is None
     assert f.primary_level_role is None

@@ -120,9 +120,9 @@ def test_every_state_matches_the_production_tracker_verdict(expected):
     assert f.state in STATE_ENUMS["svi"]
     assert f.degraded is False
     assert f.failure_class is None
-    # one_line stays unset: KEY EVIDENCE is rendered from the (key, STATE)
-    # template table, never from specialist prose.
-    assert f.one_line is None
+    # The panel card renders one_line. KEY EVIDENCE still comes from the
+    # (key, STATE) template table and never from this (operator, 2026-08-28).
+    assert f.one_line
     # svi's contract emits no PRIMARY_LEVEL.
     assert f.primary_level is None
     assert f.primary_level_role is None

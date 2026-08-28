@@ -122,7 +122,7 @@ def test_cleared_wall_in_momentum_is_continuation(spot, expected_gravity, expect
     # inputs.call_wall / put_wall instead.
     assert f.primary_level is None
     assert f.primary_level_role is None
-    assert f.one_line is None
+    assert f.one_line
 
 
 def test_momentum_wall_gravity_is_a_three_valued_cleared_wall_indicator():

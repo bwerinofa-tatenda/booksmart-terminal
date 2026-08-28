@@ -364,7 +364,7 @@ def test_no_primary_level_is_ever_published():
     f = classify_cumulative_delta(ctx, None, NOW)
     assert f.primary_level is None
     assert f.primary_level_role is None
-    assert f.one_line is None
+    assert f.one_line
 
 
 def test_classifier_does_not_mutate_the_context():

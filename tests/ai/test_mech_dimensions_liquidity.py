@@ -612,7 +612,7 @@ def test_every_enum_member_is_reachable_and_carries_a_bias(state):
     assert f.degraded is False
     assert f.bias is not None, f"{state} left bias unset — it would cast no vote"
     assert f.bias in {"LONG", "SHORT", "NEUTRAL"}
-    assert f.one_line is None
+    assert f.one_line
 
 
 def test_levels_resolve_through_the_production_finding_accessors():
