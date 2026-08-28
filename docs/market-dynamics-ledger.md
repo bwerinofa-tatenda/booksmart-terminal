@@ -5337,3 +5337,50 @@ limit, but the margin is 1.6 times rather than the order of magnitude the commen
 Neighbouring entries: 8.24 is the entry this corrects and its arithmetic is the thing to reuse.
 8.23 is why neither entry can claim a rate. 8.19 is why neither ends in a recommendation to move
 the threshold.
+
+### 8.26a Update, 2026-08-28 07:5xZ: confirmed by a second instrument, and eleven more hours of tape add no second event
+
+**Measured**, by recomputing the decayed evidence sum in raw SQL directly over
+`public.pattern_episodes`, at every resolution instant, with the shipped weights, the 0.5
+invalidated fraction, the 1800 s half-life and the 0.005 epsilon prune applied per contribution.
+**823 rows over 61.2 hours**, 2026-08-25T18:16:40Z to 2026-08-28T07:30:59Z. This is a different
+instrument from 8.26, which drove the production `BiasLedger` class over the same table: the two
+share the stored rows and share nothing else, so an agreement is a real cross-check on the class
+rather than a re-run of it.
+
+| product-side | 8.26 max (replay) | this max (SQL) | crossed 0.60 |
+|---|---|---|---|
+| ES LONG | 0.981 | **0.9815** | yes, 19 anchors |
+| ES SHORT | 0.464 | 0.4636 | no |
+| GC LONG | 0.266 | 0.2658 | no |
+| GC SHORT | 0.405 | 0.4055 | no |
+| NQ LONG | 0.375 | 0.3753 | no |
+| NQ SHORT | 0.355 | 0.3552 | no |
+
+All six agree to three or four decimal places, and the peak live-contribution count agrees exactly
+at **40**. Two independent computations of a decayed sum landing on the same six maxima is about
+as strong as this kind of confirmation gets.
+
+🔑 **The finding, and it is a negative one: 10.7 hours of NEW tape produced ZERO new crossings.**
+The 19 anchors above 0.60 all fall between **14:49:59Z and 16:02:34Z on 2026-08-27**, one day, one
+run, the same window 8.26 named to the second. So 8.26's "one qualifying event" is now one event
+in **61.2** hours rather than one in 50.5, and the extra tape moved the estimate of the rate down
+rather than up. Gold's LONG case still never reaches 0.30 at all.
+
+⚠️ **This does NOT establish a rate either, and 8.23 is still the reason.** One event in 61 hours
+and one event in 50 hours are the same single observation. What the extra window buys is only that
+the run was not the first of a series that continued.
+
+⚠️ **Method note, because it nearly produced a false correction of 8.26 and the trap generalises.**
+The first version of this recomputation grouped the self-join by `(instrument, side, resolved_at)`
+rather than by the anchor's row `id`. This tape resolves episodes simultaneously: two
+`LEVEL_RESOLUTION` rows on ES LONG both carry `resolved_at 19:59:15`. Where two anchors share a
+timestamp the group merges both anchors' join rows, and the sum **doubles** silently. That
+manufactured a phantom crossing of 0.768 at 19:59:15Z, four hours after the real run, which read
+exactly like a second qualifying event that 8.26 had missed. Hand-arithmetic over the visible
+contributions gave 0.376, and 0.376 times two is what exposed it. 🔑 **Key an aggregate on row
+identity, never on a timestamp, on any table where two rows can share an instant** - and this
+repo already knows its clocks tie, which is why a fixture here cannot order by one either.
+
+Neighbouring entries: 8.26 is what this confirms, 8.24 is what 8.26 corrects, 8.23 is why none of
+the three may claim a rate.
