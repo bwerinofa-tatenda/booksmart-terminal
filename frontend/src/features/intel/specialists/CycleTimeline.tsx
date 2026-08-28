@@ -173,10 +173,7 @@ export function CycleTimeline({
   // visible columns, so the note leaves on its own the cycle a real read lands.
   const unbuiltLabels = new Set(
     TIMELINE_DIMENSION_ROWS.filter(
-      (r) =>
-        r.kind === 'finding' &&
-        columns.length > 0 &&
-        columns.every((c) => isNotBuilt(c.findings.get(r.key as string))),
+      (r) => r.kind === 'finding' && columns.every((c) => isNotBuilt(c.findings.get(r.key as string))),
     ).map((r) => r.label),
   );
 
