@@ -3446,7 +3446,7 @@ async def main() -> None:
 
     emission_service = EpisodeEmissionService(
         max_per_session=bias_ledger.config.max_emissions_per_session,
-        deliver=fan_out(bot.broadcast_signal, _ws_deliver),
+        deliver=fan_out(("telegram", bot.broadcast_signal), ("ws", _ws_deliver)),
     )
     emission_service.subscribe(event_bus)
 

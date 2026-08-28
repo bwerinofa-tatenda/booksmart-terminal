@@ -186,32 +186,46 @@ class EpisodeEmitter:
         )
 
 
+class DeliveryLegError(Exception):
+    """A named delivery leg failed. The name is the whole point.
+
+    Args:
+        leg: the failing leg's name, which the caller logs as ``leg=``.
+    """
+
+    def __init__(self, leg: str) -> None:
+        super().__init__(f"{leg} delivery leg failed")
+        self.leg = leg
+
+
 def fan_out(
-    *legs: Callable[[dict[str, Any]], Awaitable[None]],
+    *legs: tuple[str, Callable[[dict[str, Any]], Awaitable[None]]],
 ) -> Callable[[dict[str, Any]], Awaitable[None]]:
     """Compose delivery legs so one leg's outage cannot skip the others.
 
     Args:
-        legs: awaited in order, each in its own try. Telegram goes first,
-            because the trader's channel is the one that must not wait on a
-            socket.
+        legs: ``(name, leg)`` pairs, awaited in order, each in its own try.
+            Telegram goes first, because the trader's channel is the one that
+            must not wait on a socket.
 
     Returns:
-        One deliver callable. It re-raises the FIRST failure once every leg has
-        run, so the caller's ``episodes.emission_delivery_failed`` stays
-        reachable and reports the leg that actually failed first.
+        One deliver callable. Once every leg has run it raises
+        ``DeliveryLegError`` naming the FIRST leg that failed, chained from
+        that leg's own exception, so the caller's
+        ``episodes.emission_delivery_failed`` stays reachable and says which
+        component to go and look at.
     """
 
     async def deliver(payload: dict[str, Any]) -> None:
-        first: Exception | None = None
-        for leg in legs:
+        first: tuple[str, Exception] | None = None
+        for name, leg in legs:
             try:
                 await leg(payload)
             except Exception as exc:
                 if first is None:
-                    first = exc
+                    first = (name, exc)
         if first is not None:
-            raise first
+            raise DeliveryLegError(first[0]) from first[1]
 
     return deliver
 
@@ -291,12 +305,15 @@ class EpisodeEmissionService:
             return
         try:
             await self._deliver(payload)
-        except Exception:
+        except Exception as exc:
             # The row is written by here, so an outage has nothing to roll back
             # and must not take the subscriber down with it.
             logger.warning(
                 "episodes.emission_delivery_failed",
                 instrument=emission.instrument,
                 code=emission.code,
+                # fan_out names the leg. A deliver that is one plain callable
+                # has no legs to tell apart, so None is the honest answer.
+                leg=getattr(exc, "leg", None),
                 exc_info=True,
             )

@@ -13,7 +13,13 @@ STATUS:       §8.1 STAGE 5, IMPLEMENTING THE FIXES. Stage 3 is COMPLETE: the
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T19:58Z, twelfth write: §8.2 items 1 to 3 landed.
+LAST UPDATED: 2026-08-28T19:39Z, thirteenth write: §8.2 items 4 and 5
+              landed. ⚠️ This stamp is EARLIER than the twelfth write's and
+              the writes are still in order: 19:39Z is true UTC from
+              [DateTime]::UtcNow, and the stamps above it are local time with
+              a Z appended, so they read two hours fast. Every stamp from here
+              down is the inflated kind. Do not "correct" this one forward.
+              2026-08-28T19:58Z, twelfth write: §8.2 items 1 to 3 landed.
               Eleventh, 18:41Z: stage 3 closed and §8.2
               written. The review is at docs/bias-surface-l2-review.md with a
               caller verification section appended to it. Seven findings
@@ -30,6 +36,30 @@ LAST UPDATED: 2026-08-28T19:58Z, twelfth write: §8.2 items 1 to 3 landed.
 DONE:         §8.1 stage 5, the fixes. Stage 3's close is committed at
               99e1ac1d, which is where docs/bias-surface-l2-review.md became
               tracked.
+              §8.2 item 5, F-M2: red at 2a11ad65, green at THIS COMMIT. The
+              delivery log now names the leg. fan_out takes (name, leg) pairs
+              and raises DeliveryLegError naming the FIRST leg that failed,
+              chained from that leg's own exception, and the service reads
+              `leg=getattr(exc, "leg", None)` so a plain single callable
+              still logs honestly rather than lying about a leg it has not
+              got. The four existing arms moved to the named form in the red
+              commit, ordering unchanged; the two that pinned exception
+              IDENTITY now pin it through __cause__, which is the one
+              semantic this deliberately changes. TWO new arms, not one: a
+              single arm passes on a hardcoded name, and M2-4 (self.leg =
+              "telegram") is killed by the second alone. 7 of 7 mutants
+              killed. 480 tests green in tests/signals; ruff clean uncached.
+              §8.2 item 4, F-B1, THE BLOCKER: red at 0853dda5, green at
+              712c240f. initialSessions takes the newest ordinary session AND
+              the newest emission one and asks for both. Emissions are NOT
+              filtered out, which would have undone L2. The two picks are
+              held apart by KIND rather than by position, and that is not
+              decoration: mutant B1-2 (drop the different-kind guard)
+              SURVIVED the first pass, because a two-entry fixture already
+              happens to hold one of each. The arm that kills it puts two EP
+              sessions ahead of the AI one, which is the ordinary shape after
+              a quiet day. 6 of 6 killed; 350 tests green across
+              src/features/intel and src/store.
               §8.2 item 1, F-B3, at fb0831c6: three arms holding
               episode_emission and the wire status apart, since every fixture
               in that file had set them together. 5 of 5 mutants killed.
@@ -152,20 +182,21 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               section together with any finding, because it settles both of
               the reviewer's open questions and rejects one of its two
               proposed fixes.
-              Work §8.2 items 4 to 7 IN ORDER (items 1 to 3 are done).
-              Item 4 is F-B1, the blocker, and it is RED FIRST:
-              useSignalFeed.ts:57 takes sessionsReply[0] and stops, so on a
-              cold load a product whose newest row is an emission fetches the
-              EP session ALONE and every AI signal is absent until a fresh
-              SIGNAL_CREATED arrives. Load the newest non-EP session AND the
-              newest EP one, concatenated into one loadInitial; the
-              discriminator is !key.startsWith('EP') and the backend
-              equivalent is EPISODE_CODE_PREFIX at signal_code.py:24.
-              ⛔ Do not filter EP out: that takes emissions off the live board
-              and undoes L2. The arm goes in the useSignalFeed.test.tsx that
-              item 2 created, with a fake data source returning
-              ['EP280826NY', '280826NY'] and an EMPTY store to start, since
-              the store's union hides the defect on any pre-populated one.
+              Work §8.2 item 6 (items 1 to 5 are done, item 7 was done in the
+              twelfth write). Item 6 is F-M1, and it is the ONE item with NO
+              TEST, deliberately: broadcast_payload swallows every exception
+              (websocket/server.py:1111-1120), so once control reaches it the
+              WS leg cannot fail, and there is no behaviour to pin. Three
+              edits, all prose. One comment at the _ws_deliver site in
+              main.py saying the WS leg is best-effort by construction and
+              that its failures surface at server.py:1118's own
+              "Error broadcasting payload"; fan_out's docstring, which item 5
+              has already rewritten, checked for the same wrong claim; and
+              §5 step 3's re-raise justification, whose WS half is struck so
+              the next reader does not inherit the belief.
+              ⛔ The reviewer's alternative, making broadcast_payload report
+              failure, is REJECTED and §8.2 item 6 carries the six call sites
+              and the typed test double that decide it. Do not re-open it.
               The mutation driver is reusable and is
               scratchpad/mutate_vitest.py, taking a JSON spec; it restores
               from captured bytes rather than `git checkout --`, and it
@@ -557,6 +588,19 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
    in its own `try`, the first exception re-raised after both ran, so the
    service's `episodes.emission_delivery_failed` log (`:268`) still fires.
    `main.py` only calls it.
+
+   ⚠️ **Corrected by §8.2 item 6 (F-M1): the last clause is true of the Telegram
+   leg and FALSE of the WS one, and the sentence as written invited the wrong
+   fix.** `broadcast_payload` swallows every exception
+   (`websocket/server.py:1111-1120`), so once control reaches it the WS leg
+   cannot raise and so cannot reach `emission_delivery_failed`. What can still
+   raise on that leg is the frame construction ahead of the call. A WS outage is
+   not unobservable, it just surfaces somewhere else: `server.py:1118` logs
+   `Error broadcasting payload` itself. The swallow is deliberate and five other
+   callers depend on it, so item 6 rejects changing it and corrects the claim
+   instead. **Also stale in both steps: `fan_out` takes `(name, leg)` pairs since
+   §8.2 item 5**, and raises `DeliveryLegError` naming the first leg that failed
+   rather than re-raising that leg's own exception.
 4. **Green:** `deliver=fan_out(bot.broadcast_signal, ws_deliver)` at
    `main.py:3428-3431`. `ws_server` is built at `:3026`, so it is in scope. The
    WS half is `ws_server.broadcast_payload(frame)` (`server.py:1103`), which
