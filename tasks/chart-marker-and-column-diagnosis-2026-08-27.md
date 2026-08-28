@@ -7,8 +7,9 @@
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
 - **LAST UPDATED:** 2026-08-28, after step 1.4a shipped the engine's grid period and its mutation
-  pass closed at 12 of 13. The operator also ruled the review routing for the rest of this sprint;
-  it is in DECIDED below and indexed in `tasks/operator-rulings.md`.
+  pass closed at 12 of 13. The operator also ruled the review routing for the rest of this sprint,
+  twice: a table, then a single leg run deep at each section end. The second supersedes the first
+  and both are in DECIDED below, indexed in `tasks/operator-rulings.md`.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -356,20 +357,40 @@
     effort as well. It takes effect at implementation, not now, and D298 binds: this is a
     recommendation the operator took, not a decision the operator made.
 
-    | point | reviewer | what it is buying |
-    |---|---|---|
-    | 1.4b | none | mutation reaches all of it; a review here is wall clock against a collapsed find rate |
-    | part 1 close, covering 1.5 to 1.7 | **Codex**, one leg | jsdom has no WebGL2, so the mount is the step with the least coverage available. One leg absorbs the separate 1.5 review |
-    | the live look | the operator | not a model question |
-    | 2a and 2b | **Fable**, one leg | small dense diff changing what the trader reads. Precision, where volume is noise |
-    | 2c, 2d | none | a factual lookup and a mechanically decidable orphan check |
-    | close and deploy | **council**, Opus max and Codex xhigh, concurrent | multi-commit, ends at the public TLS edge |
+    | section | leg | depth | what it is buying |
+    |---|---|---|---|
+    | 1.4b | none | | mutation reaches all of it; a review here is wall clock against a collapsed find rate |
+    | part 1 close, 1.5 to 1.7 | **Codex**, one | deep | jsdom has no WebGL2, so the mount is where coverage runs out. `exec review --base` is built for a range |
+    | the live look | the operator | | not a model question |
+    | part 2 close, 2a to 2d, plus the deploy | **Fable**, one | deep | a small dense diff changing what the trader reads. Precision, where volume is noise |
 
     🔑 **The rule the table encodes, which outlives this sprint: while the implementer is Opus, a
     SINGLE-leg review is never Opus.** A lone leg's whole job is to be differently wrong, and fresh
-    context fixes anchoring rather than a family-level blind spot. Opus stays legitimate as the
+    context fixes anchoring rather than a blind spot the family shares. Opus stays legitimate as the
     RECALL leg of a multi-leg council, because there the independence comes from the other leg; that
-    is why the 2026-08-20 council composition survives unchanged.
+    is why the 2026-08-20 council composition survives on the live trading path.
+
+    ⚠️ **Two rows fewer than the version committed at `88ba4390`, and the difference is a second
+    operator ruling rather than a correction of mine.** That table gave 2a and 2b their own Fable leg
+    and closed on a two-model council. The operator ruled a SINGLE leg sufficient, on the mechanism
+    that Codex findings are adjudicated by Opus here, so the adjudication supplies the second model
+    and a second finding leg is redundant. They also ruled for DEPTH, *"especially if its one review
+    at the end of a section"*. Both fold the same way: reviews collapse onto section ends and each
+    one runs deeper.
+
+    ⚠️ **What a single leg actually costs, stated because the table hides it.** Adjudication is
+    PRECISION and not recall. Rejecting a false positive needs only a re-read of the code; finding
+    what the leg missed needs someone who did not write it, and the adjudicator here is the author.
+    So the recall of a single-leg review IS the leg's recall, and the only levers on it are depth and
+    scoping. That is why the depth column exists, and why leaving it blank was the defect in the
+    first table: with one leg, depth is the sole remaining lever and it was the one variable I never
+    specified. The cadence was my recommendation; the depth was the operator's.
+
+    ⚠️ **The depth lever is `-c model_reasoning_effort=<value>` and THE VALID VALUES ARE UNVERIFIED.**
+    A probe with a bogus value hung reading stdin and exited 255 before rejecting or accepting it, so
+    nothing was learned. Settle it on the first real dispatch rather than asserting a token here.
+    `codex exec review` is a purpose-built subcommand taking `--uncommitted`, `--base <BRANCH>` and
+    `--commit <SHA>`, which fits a section close better than a hand-rolled prompt does.
     ⚠️ **Route facts measured 2026-08-28 before the table was offered, and they change the
     mechanism.** The Bash tool is dead in this session: `echo` printed nothing. So
     `codex:codex-rescue`, which declares Bash alone, is unusable here and would fail looking like a
