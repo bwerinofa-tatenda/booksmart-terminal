@@ -84,7 +84,11 @@ function drawEventPins(
     }
     x.fill();
     x.stroke();
-    pushHit?.({ x: X, y: Y, r, kind, mark: p });
+    // The square's corner sits at r * SQRT2, outside hitRadius(r) once r passes 7.243,
+    // so it pushes the circumradius as well. The diamond's vertices are at exactly r,
+    // which the hit disc already covers, so it pushes none (MH9 C7).
+    const hitR = kind === 'absorption' ? r * Math.SQRT2 : undefined;
+    pushHit?.({ x: X, y: Y, r, hitR, kind, mark: p });
   }
 }
 
@@ -155,6 +159,9 @@ function drawSignalPins(dc: DrawContext, pins: readonly SignalPinLive[]): void {
     if (p.invalidated) x.restore();
     // An invalidated call is dimmed, not erased (D75), so it stays hittable: the card
     // is where the chart says WHY the arrow is dim.
-    pushHit?.({ x: X, y: Y, r: s, kind: 'signal', mark: p });
+    // Base corners at (+/-s, +/-s), so the arrow escapes its own hit disc exactly as the
+    // square does. `s` is STATIC_PX and never volume-sized, so this is always the
+    // narrow 0.31px case rather than the square's 6.11px at full size (MH9 C7).
+    pushHit?.({ x: X, y: Y, r: s, hitR: s * Math.SQRT2, kind: 'signal', mark: p });
   }
 }

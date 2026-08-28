@@ -11,7 +11,8 @@ export const HIT_SLOP_PX = 3;
 /** Floor under the slopped radius, so a 2px mark is still catchable. */
 export const HIT_MIN_PX = 6;
 
-/** The geometry the picker needs: a mark's centre and its own drawn radius. */
+/** The geometry the picker needs: a mark's centre, the radius it drew at, and the
+ *  circumradius of its shape where that is a larger number. */
 export interface MarkGeom {
   /** mark centre x, CSS px relative to the canvas. */
   x: number;
@@ -44,7 +45,7 @@ export function pickHit<T extends MarkGeom>(hits: readonly T[], x: number, y: nu
     const dx = h.x - x;
     const dy = h.y - y;
     const dist = Math.hypot(dx, dy);
-    if (dist > hitRadius(h.r)) continue;
+    if (dist > hitRadius(h.hitR ?? h.r)) continue;
     // `<=` rather than `<`: on a tie the later entry replaces the earlier one.
     if (dist <= bestDist) {
       best = h;
