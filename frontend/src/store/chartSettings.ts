@@ -21,6 +21,9 @@ export interface ProductChartSettings {
   /** Marker info on hover (MH5, D453). Sits beside `cursor` and `wheel` because it
    *  is the same kind of setting: how the pointer behaves over the plot. */
   markerInfo: boolean;
+  /** The liquidity heatmap behind the candles (F12). A chart layer, like `type`,
+   *  and OFF by default because ON also subscribes the live column. */
+  heatmap: boolean;
 }
 
 export const CHART_DEFAULTS: ProductChartSettings = {
@@ -29,6 +32,7 @@ export const CHART_DEFAULTS: ProductChartSettings = {
   cursor: 'cross',
   wheel: 'zoom',
   markerInfo: true,
+  heatmap: false,
 };
 const DEFAULTS = CHART_DEFAULTS;
 
@@ -62,6 +66,7 @@ export function withChartDefaults(partial?: Partial<ProductChartSettings>): Prod
     cursor: pick(p.cursor, CURSOR_MODES, CHART_DEFAULTS.cursor),
     wheel: pick(p.wheel, WHEEL_MODES, CHART_DEFAULTS.wheel),
     markerInfo: bool(p.markerInfo, CHART_DEFAULTS.markerInfo),
+    heatmap: bool(p.heatmap, CHART_DEFAULTS.heatmap),
   };
 }
 

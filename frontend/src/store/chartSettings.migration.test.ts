@@ -72,6 +72,7 @@ describe('bs.chartSettings.v1 — rehydrating a blob written before markerInfo e
       cursor: 'pointer',
       wheel: 'pan',
       markerInfo: true,
+      heatmap: false,
     });
   });
 

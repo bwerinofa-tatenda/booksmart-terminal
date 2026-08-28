@@ -48,9 +48,9 @@ const productValue: ProductContextValue = {
   closes: {},
 };
 
-function renderPage() {
+function renderPage(path = '/chart?heat=1') {
   return render(
-    <MemoryRouter initialEntries={['/chart?heat=1']}>
+    <MemoryRouter initialEntries={[path]}>
       <ProductContext.Provider value={productValue}>
         <ChartPage />
       </ProductContext.Provider>
@@ -96,6 +96,24 @@ describe('ChartPage feeds the heatmap hook', () => {
     void seen.at(-1)?.client?.request('get_heatmap_columns', { from_ms: 1 });
 
     expect(ds.request).toHaveBeenCalledWith('es', 'get_heatmap_columns', { from_ms: 1 });
+  });
+
+  it('mounts on the chart setting, with no flag in the URL', () => {
+    // The setting is the gate on the MOUNT from 1.7 on. The URL keeps its own
+    // job, which is subscribing the live column for the dev route.
+    useChartSettingsStore.getState().set('es', { heatmap: true });
+    renderPage('/chart');
+
+    expect(seen.at(-1)?.enabled).toBe(true);
+  });
+
+  it('does not mount on the URL flag while the setting is off', () => {
+    // The other side, and the one that says which of the two is the gate. Left
+    // reading the URL, a trader who turned the heatmap off still gets one on any
+    // link that carries the flag.
+    renderPage('/chart?heat=1');
+
+    expect(seen.at(-1)?.enabled).toBe(false);
   });
 
   it('keeps one client across renders, so the hook does not remount', () => {
