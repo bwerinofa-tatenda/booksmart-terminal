@@ -21,22 +21,24 @@ change; it is applied. **MH6b is CLOSED, both halves, mutation-clean at 18 of
 placed card. **MH7a is CLOSED too, mutation-clean at 18 of 18**: `pickBand` is
 the second tier the premise check called for. **MH7b and MH7c are CLOSED,
 mutation-clean at 26 of 26**: the engine carries both tiers and the card
-describes a level, a resting block and the roll. Only MH7d and MH9 are left.
+describes a level, a resting block and the roll. **MH7d is CLOSED and
+mutation-clean at 24 of 24**, so the index is filled from the draw pass and
+every band on screen is hoverable. **MH9 is the only item left.**
 **NO open design questions.**
 **LAST UPDATED:** 2026-08-28
 
-**NEXT:** MH7d, the producers. Three of them, and only the third is more than a
-push: `drawLevelLines` pushes `kl`, `gex` and `zg` (NOT `hist`, which the spec
-does not enumerate); `drawRestingBand` needs a `src: CobLevel` field added to
-`restingBandLayout`'s bar, because the layout carries the drawn geometry and
-drops the row it came from; `makeRollMarkerOverlay` pushes the one vertical
-band. Red first, as every package here has been, then a mutation pass. MH9 is
-the last item and runs as the **council** (`opus-reviewer`), not the phase
-reviewer, because it closes the whole sprint.
+**NEXT:** MH9, the review, and it runs as the **council** (`opus-reviewer`,
+Opus 5 max plus Codex), not `opus-phase-reviewer`, because it closes the whole
+sprint rather than one commit. The operator ruled one review at the end, so this
+is it. Scope: the whole MH sprint, `11297b63..087235a7`, the chart feature only
+(nothing under `src/` is touched, so the Python gates are unchanged). Report
+path `docs/marker-hover-council.md` plus its `!docs/…` line in `.gitignore`,
+because `docs/*` is ignored and a gate report that exists only in a context
+window is the loss this repo's rule exists to stop. Dispatch both legs
+concurrently. Gate before dispatch, and it is already met:
 
-The command that shows where this is:
-
-    cd frontend && npx vitest run src/features/chart
+    cd frontend && npx vitest run       # 176 files / 2075 tests passed
+    cd frontend && npx tsc -b           # exit 0
 
 ⚠️ **Nothing in MH1 to MH6b needs revisiting for it**, and MH7a deliberately kept
 it that way: the band tier is a separate module and a separate array, so MH1's
@@ -535,6 +537,41 @@ test cards every price ABOVE a level line, and measuring to the nearest EDGE
 rather than the centre lets a COB block swallow a key level drawn through it,
 because once the point is inside both they answer zero and draw order decides.
 Both are live cases and both now have arms (`0262bfb6`).
+
+✅ **MH7d DONE at `38a6e9f6` (red, 16 arms) and `4a92d36b` (green)**,
+mutation-clean at 24 of 24 after `087235a7`. Three producers fill the index:
+`drawLevelLines` pushes one band per drawn key level, GEX wall and zero-gamma
+line, `drawRestingBand` pushes one per resting block, and
+`makeRollMarkerOverlay` pushes the one vertical band in the whole index.
+
+**Every geometry arm asserts the band against the stroke or the rect the pass
+ACTUALLY made**, not against a recomputation of it. A band that drifts off its
+own pixels then fails in the test rather than carding empty chart, and the
+resting bar's length is relative to the largest size in view, so a recomputation
+would have had to duplicate that scale to say anything at all.
+
+**Three calls taken here, all coding, all mine.** One band per LEVEL and not per
+stroke, so the push sits ahead of the heat/plain branch split: a heatline draws
+a segment per sample and the level is still one thing on screen, and three bands
+stacked on one line would let the nearest-centre tie-break decide at random. The
+dimmed `hist` layer pushes NOTHING, because the spec enumerates four surfaces
+and that is not one of them, and carding it would put a target over every live
+level an old segment happens to cross; an in-code comment records the omission
+so it does not read as a miss. And `RestingBar` gains a `src: CobLevel` field,
+because the layout kept only geometry and the card needs the size and the price.
+
+**The mutation pass found four survivors and all four were HARNESS defects, not
+missing arms**, which is the failure mode a green suite hides best: the harness
+could not tell the correct value from the wrong one. `dc()` hands the whole file
+an IDENTITY `px2y`, so price equals pixel and a band anchored at `l.px` instead
+of `px2y(l.px)` is indistinguishable from a correct one. No level arm set
+`fromTime` inside the window, so every `x0` was 0 and a band pinned to the plot
+edge passed. And one resting block cannot separate `MAX_BAR` from the bar that
+drew it, because the largest size in view IS `MAX_BAR`, nor the first row from
+its own row, because with one row they are the same object. Fixed at `087235a7`
+with an inverted `px2y`, a mid-window `fromTime`, and a second resting block.
+**The whole set was re-run afterwards, not just the four**: a new guard can unpin
+an older one, and here it did not.
 
 ✅ **MH7b and MH7c DONE at `5bdeadbd` (red, 16 arms) and `86aa44bc` (green)**,
 mutation-clean at 26 of 26 after `b7220962`. The engine keeps a `bandHits` array
