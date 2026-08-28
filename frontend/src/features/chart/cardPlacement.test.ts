@@ -94,6 +94,19 @@ describe('placeCard — clamping into the plot', () => {
       mark.x >= p.x && mark.x <= right(p, CARD) && mark.y >= p.y && mark.y <= bottom(p, CARD);
     expect(coversMark).toBe(false);
   });
+
+  it('repairs on the axis the flip did not decide, moving y before x', () => {
+    // Two of the repair's four candidates keep the x the flip chose and move y; the
+    // other two put x back on the side the flip rejected. BOTH orders satisfy the
+    // never-covers invariant, so no sweep here can see the difference, and they
+    // disagree on 110 of the 39,431 marks in this geometry alone.
+    //
+    // y first is the decision: those candidates repair only what the CLAMP broke,
+    // where the x candidates discard the flip's answer as well. Pinned because a
+    // mutation pass found the order load-bearing and unheld by anything.
+    const cramped: Rect = { x: 0, y: 18, w: 300, h: 130 };
+    expect(placeCard({ x: 129, y: 84 }, CARD, cramped)).toEqual({ x: 0, y: 18 });
+  });
 });
 
 /*
