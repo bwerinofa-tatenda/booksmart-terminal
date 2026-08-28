@@ -6,8 +6,9 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.1 was verified on the GPU. The headless gate now reads
-  the windowed render back off the drawing buffer. 21 mutants killed across the step.
+- **LAST UPDATED:** 2026-08-28, after step 1.2 was verified on the GPU. The gate now samples a
+  ladder of rows, so both axes of the mount are pinned by pixels. 20 mutants killed across the step,
+  and step 1.1's six shader mutants re-run and killed again.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -148,6 +149,47 @@
     unpin an older one: 6 of 6 killed, each at `anchor_hits=1` against a tree verified clean.
     ✅ **Gate output at `ea1fcc6b`: 21 assertions, all ok, zero console errors.** Both screenshots in
     `frontend/.artifacts/`.
+  - **Item 5, part 1, step 1.2, the price window.** `fa1ff0b0` committed the CPU red and `923dcd70`
+    the GPU red, both staged the way step 1.1's were: `priceWindow.ts` and the engine's `priceView`
+    ship carrying today's whole-texture mapping, so three arms and then two arms fail on the rows
+    rather than one failing on a missing import. `5c534a69` greened both.
+    ⚠️ **The shader gains `uRowAtBottom` and `uRowSpan`, and NOT the plan's `uLoPrice` and
+    `uHiPrice`. This is the SECOND correction step 1.1's work has forced on the approved plan** and
+    it goes in part 1's `Dnnn` row beside the `uFromMs` one. The plan says to resolve a row off the
+    column's own `base_tick`, and that is the wrong base: `base_tick = mid_tick - 512` is recomputed
+    every column, so it walks with price and each column would give a different y for the same
+    price, which is the exact defect the mount exists to remove. A texture row is a tick index
+    relative to the VIEWPORT base, the one thing every column in the texture shares. The
+    subtraction `loPrice / tickSize - viewportBaseTick` then happens on the CPU, because both terms
+    are absolute tick indices in the tens of thousands while their difference is in the hundreds,
+    which is the same precision wall that made x pass a slot rather than an absolute index.
+    🔑 **The seam is on the ENGINE and has to be**, because `viewportBaseTick` is private and
+    `needsReDerive` re-centres it whenever a column walks out of the texture. One arm walks price
+    2,000 ticks to force that and asserts the same pane maps somewhere new afterwards; a mount
+    holding its own base would be stale there.
+    🪤 **A trap worth naming, because the error message points at the wrong thing: `FRAGMENT_SRC` is
+    a JS TEMPLATE LITERAL.** It interpolates `${TREATMENT_CODE.scar}u`, so a backtick inside a GLSL
+    comment terminates the string, and esbuild then reports `Expected ";" but found "uRowAtBottom"`
+    against the comment line, naming the identifier rather than the quote. It broke five test files
+    and the gate at once. Write shader comments without backticks.
+    🧪 **Eight CPU mutants, all killed at `anchor_hits=1`**: both early exits, the sign on the
+    base, the direction of the tick division, the wrong pane edge, a halved default, the engine
+    ignoring the base, and an inert setter.
+  - **Item 5, part 1, step 1.2, the GPU verification.** `33f27306` adds the gate's fourth phase. One
+    row of the drawing buffer cannot see a row mapping, so it samples a LADDER of fourteen rows up
+    the pane and classifies each by the shader's own arithmetic mirrored in the script, with eight
+    rows of clearance either side of the band so no assertion turns on a pixel the GPU is entitled
+    to round the other way. The pair that pins the mapping as having MOVED is the canvas middle: it
+    draws the book by default, which is where every earlier phase sampled, and stops once the pane
+    sets the rows. Two further arms put a pane off each end of the texture, which nothing else
+    reaches. `heatFixture.mjs` gains `VIEWPORT_BASE_TICK`, `BAND_FIRST_ROW` and `BAND_LAST_ROW`,
+    mirrored the way `ROW_COUNT` already is, so a `.mjs` gate can predict a row without importing
+    TypeScript.
+    🧪 **Six new shader mutants, all killed on the first pass, and step 1.1's six RE-RUN and killed
+    again**, per the standing rule that a new guard can unpin an older one. 12 of 12, each at
+    `anchor_hits=1` against a tree verified clean per mutant.
+    ✅ **Gate output at `33f27306`: 30 assertions, all ok, zero console errors.** `npm run typecheck`
+    rc=0, `eslint` rc=0, `npx vitest run src/features/heatmap` 18 files and 125 tests pass.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -170,33 +212,23 @@
   longer wait for the live look, because the screenshot shows they are redundant today with no
   heatmap involved; only the zone LINES still wait for it.
   The label toggles are DONE (D462), part 2b is DONE (D463), and DE-42 is open for the line half.
-  **Step 1.1 is DONE and VERIFIED on the GPU**, through `ea1fcc6b`. Nothing about x remains open.
-  Next edit: **step 1.2, the price window.** The shader still spreads all 2,048 texture rows over
-  the canvas height (`row = int(gl_FragCoord.y / uResolution.y * uTexRows)`), so y is coupled to
-  nothing outside the engine, while the chart fits y over its own `[lo, hi]`. Add `uLoPrice` and
-  `uHiPrice` plus a tick size, and resolve a fragment's y to a price, then to a tick, then to a
-  texture row. This is what makes the two surfaces line up, and it is the reason a bare mount of
-  the dev page would not do.
-  🔑 **Follow step 1.1's shape exactly, because it worked**: the arithmetic goes in a CPU module
-  beside `timeWindow.ts` with its own staged red, the engine publishes it the way `view` does, and
-  the headless gate reads the pixels. `engine.view` is the seam that made the x half testable at
-  all; y needs its own, or the same one widened.
-  ⚠️ **The gate's price assertions cannot reuse the y sampling as it stands.** `debugSample(y)`
-  reads ONE row of the drawing buffer, which is enough for a column mapping and not for a row
-  mapping. Expect to sample several rows, or a column of pixels, and check the script's fixture
-  first: `heatFixture.mjs` puts its levels at rows 448 to 575 around a mid of 1024, which is what
-  a price assertion has to be derived from.
-  ⚠️ **The approved plan says to resolve the row "off the column's `base_tick`", and that is the
-  WRONG base. It is the second correction step 1.1's work has forced on that plan** and goes in
-  part 1's `Dnnn` row beside the `uFromMs` one. Measured in `reDerive.ts:1-38`: `TEX_ROWS` is 2,048
-  against a `COLUMN_ROWS` of 1,024, and the whole of that extra height is walking room, because
-  `base_tick = mid_tick - 512` is recomputed **every column** so the band walks with price. A column
-  is placed at offset `base_tick - viewportBaseTick`, so a texture row is a tick index **relative to
-  the VIEWPORT base**, which is the one thing shared across columns. Resolving against a column's
-  own `base_tick` would give each column a different y for the same price, which is the exact defect
-  the mount exists to remove. `viewportBaseTick` therefore has to reach the shader as a uniform, and
-  it MOVES: `needsReDerive` rebuilds and re-centres whenever a column's offset leaves
-  `[0, DRIFT_BUDGET]`, so the uniform is re-uploaded per draw rather than set once.
+  **Steps 1.1 and 1.2 are DONE and VERIFIED on the GPU**, through `33f27306`. Neither axis of the
+  mount remains open, and both corrections they forced on the approved plan are recorded in their
+  DONE bullets above, for part 1's `Dnnn` row at close.
+  Next edit: **step 1.3, tier selection from the visible span.** `TIER_SECONDS` is
+  `(1, 4, 16, 64, 256)` and the server picks a tier on the first request; the client half is a pure
+  function of a pixel budget, so it is visible seconds over plot width in pixels, rounded up to the
+  coarsest tier still giving at least one column per pixel. Own module beside `timeWindow.ts` and
+  `priceWindow.ts`, own staged red, and no GL is involved, so the headless gate has nothing to add
+  to this one.
+  🔑 **Follow the shape that worked twice now**: the arithmetic goes in a CPU module with a staged
+  red that ships today's behaviour, the engine publishes it the way `view` and `priceView` do, and
+  the headless gate reads pixels for anything the shader decides. A red that fails on a missing
+  import demonstrates nothing.
+  Then 1.4 (fetch, join and ingest through `fetchHeatmapHistory.ts` and `joinColumns.ts`, honouring
+  the `nextBefore` plus `tier` cursor pairing so a narrower second page cannot return a finer tier),
+  1.5 (the mount), 1.6 (re-ingest on `emitVisibleRange`, debounced), 1.7 (behind a chart-settings
+  toggle with `/dev/heatmap` intact).
   🔑 **Do not delete the `columnCount` and `tsAt` accessors while wiring**: `HeatmapDevPage` reads
   both, and the dev route is what the headless gate drives.
   🔑 **Two facts that decide whether 1.5 is safe, both already measured:** `ChartEngine.ts:997` is a
