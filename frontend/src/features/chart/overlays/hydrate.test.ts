@@ -167,4 +167,37 @@ describe('applyOverlayHistory - a reactions page that draws nothing still change
     expect(data.reactions).toHaveLength(1);
     expect(data.reactions[0]).toMatchObject({ tier: 'C', role: 'support', state: 'S1_CONFIRMED' });
   });
+
+  // Mutation-driven. On a TERMINAL row `state` and `outcome` carry the same word, so the
+  // arm above cannot tell which of the two the producer read. `drawsReactionPin` admits
+  // TEST, REVERSAL_WATCH and BREAK_TEST on `state` alone with `outcome` null, and reading
+  // `outcome` there leaves the card with no label at all.
+  it('reads the state, not the outcome, on a pin that has no outcome yet', () => {
+    const data = createOverlayData();
+    applyOverlayHistory(
+      data,
+      'level_reactions',
+      reply([{ ts: 1_756_100_000, level_price: 2650.4, tier: 'B', kind: 'resistance', state: 'TEST', outcome: null }]),
+      0.1,
+      session,
+    );
+
+    expect(data.reactions[0]).toMatchObject({ tier: 'B', role: 'resistance', state: 'TEST' });
+  });
+
+  // Mutation-driven. The history rows are `Record<string, unknown>`, so a field the query
+  // did not project arrives undefined; `String(undefined)` would put `Tier undefined` on
+  // the card, which the blank-tier path in `markerCardContent` exists to avoid.
+  it('leaves a field the row omitted blank rather than stringifying it', () => {
+    const data = createOverlayData();
+    applyOverlayHistory(
+      data,
+      'level_reactions',
+      reply([{ ts: 1_756_100_000, level_price: 2650.4, state: 'TEST', outcome: null }]),
+      0.1,
+      session,
+    );
+
+    expect(data.reactions[0]).toMatchObject({ tier: '', role: '', state: 'TEST' });
+  });
 });
