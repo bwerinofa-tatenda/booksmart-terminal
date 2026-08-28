@@ -260,6 +260,24 @@ describe('composeKeyLevels — COB merge (D9) + naked (e)', () => {
     );
     expect(descOf(lines, 'POC')?.d).toBe('POC +RESTING');
   });
+  it('the NEAREST level in range takes the suffix, not the last one found', () => {
+    // Two zones a tick apart both sit inside the 3-tick epsilon of one block, which is
+    // the ordinary shape of a dense book. Dropping the distance comparison leaves a
+    // scan that annotates whichever level came last, and no other arm sees it.
+    const { lines } = composeKeyLevels(
+      input({
+        vp: null,
+        keyLevels: [
+          { price: 2650.0, role: 'support', persistencePct: 0.9 },
+          { price: 2650.2, role: 'support', persistencePct: 0.4 },
+        ],
+        cobBlocks: [{ price: 2650.05, size: 640 }],
+        gear: { density: 'all', showLiquidity: true, showStructural: false },
+      }),
+    );
+    expect(lines.find((l) => l.px === 2650.0)?.d).toBe('90% +RESTING');
+    expect(lines.find((l) => l.px === 2650.2)?.d).toBe('40%');
+  });
   it('appends · NAKED when a naked reaction sits within 1 tick', () => {
     const naked = new Map([[2645, { ts: 1, naked: true }]]);
     const { lines } = composeKeyLevels(input({ naked }));
