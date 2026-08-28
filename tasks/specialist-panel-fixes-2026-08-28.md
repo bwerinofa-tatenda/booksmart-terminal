@@ -25,10 +25,36 @@ the operator's review of the live INTEL - SPECIALISTS page at 06:08Z on
   `_evidence_sentence` off typed fields, and no `f.one_line` read is left in
   `src/`).
 
-**NEXT:** `pin-the-defect` on the P1 fix - mutate `_defer` to a constant line and
-confirm `test_every_defer_failure_class_has_a_line` is what fails, and mutate
-`_mech_finding`'s `one_line` back to a default and confirm
-`test_mech_finding_requires_a_one_line` is what fails. Then P2. Plan approved
+- **P1 pinned. 8 of 8 mutants killed**, each by the test meant to catch it. Byte
+  level replacement so no line ending was rewritten, byte equality against the
+  intended mutant asserted before each pytest run, and the file restored from
+  `ae9bed1c` and diffed clean afterwards.
+
+  | mutant | killed by |
+  |---|---|
+  | M1 `_defer` ignores `_DEFER_LINE` | `test_defer_line_survives_an_unmapped_class`, `test_volume_profile_defer_carries_its_line` |
+  | M2 `_defer` emits `one_line=None` | the same two |
+  | M3 `one_line` becomes optional | `test_mech_finding_requires_a_one_line` |
+  | M4 `_mech_finding` drops the line | `test_mech_finding_carries_the_line_it_was_given` plus 5 dimension tests |
+  | M5 a class loses its line | `test_every_defer_failure_class_has_a_line` |
+  | M6 a dead entry appears | `test_defer_line_table_carries_no_dead_entries` |
+  | M7 a line echoes its enum | `test_every_defer_line_is_prose_not_an_enum_echo` |
+  | **M8 a new dynamic failure class** | **`test_the_scan_resolves_every_defer_call`** |
+
+  M8 is the load-bearing one: it is the only mutant that proves the AST scan
+  actually fires when a `_defer` argument stops being a literal, which is the
+  shape in which this regresses.
+
+  ⚠️ **One harness defect, found and fixed inside the pass rather than read as a
+  result.** The first M6 run aborted on my own "prove it applied" assertion,
+  which tested that the anchor was GONE from the file. M6's replacement contains
+  its anchor as a prefix, so the check was wrong, not the mutant. Byte equality
+  against the intended mutant is the correct proof and is what the harness uses
+  now. An assertion of that shape fails toward reporting a real mutant as not
+  applied, which is the safe direction, but only because it crashed; a softer
+  version would have logged NOT APPLIED and read as a gap in the mutant set.
+
+**NEXT:** P2, the zero-gamma status string, red test first. Plan approved
 2026-08-28 at
 `.claude/plans/delightful-hugging-knuth.md`. Order is **P1, P2, P4, P3** - see
 the reprioritization below.
