@@ -35,7 +35,7 @@ export function makeRollMarkerOverlay(getEpoch: () => number | null): Overlay {
       const epoch = getEpoch();
       if (epoch === null) return;
 
-      const { ctx: x, vb, colors: C, i2x, W, H, gut, padT, padB, FS } = dc;
+      const { ctx: x, vb, colors: C, i2x, W, H, gut, padT, padB, FS, pushBand } = dc;
       if (vb.length === 0) return;
 
       const X = i2x(tsToFracIndex(vb, epoch));
@@ -68,6 +68,11 @@ export function makeRollMarkerOverlay(getEpoch: () => number | null): Overlay {
       x.textAlign = 'left';
       x.fillText(LABEL, X + 3, padT + LABEL_DY);
       x.restore();
+
+      // MH7d. The only VERTICAL band in the index, and the only one that is a moment
+      // rather than a price. The epoch is all this overlay is given, so it is all the
+      // card can say: which contract the front month rolled from is not on the wire.
+      pushBand?.({ x0: X, x1: X, y0: padT, y1: H - padB, axis: 'v', kind: 'roll', mark: { t: epoch } });
     },
   };
 }

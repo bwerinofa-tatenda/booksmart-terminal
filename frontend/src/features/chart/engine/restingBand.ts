@@ -125,6 +125,9 @@ interface RestingBar {
    *  (section 1, operator ruling 2026-08-17). Moves with the bar as the relative scale
    *  moves it, which is the study's own flex-row behaviour. */
   textX: number;
+  /** The row this bar was laid out from (MH7d). The layout otherwise keeps only the
+   *  geometry, and the hover card needs the size and the price, not the pixels. */
+  src: CobLevel;
 }
 
 export interface RestingBandLayout {
@@ -154,6 +157,7 @@ export function restingBandLayout(input: RestingBandInput): RestingBandLayout {
       tone: l.px > lastPx ? 'bear' : 'bull',
       label: formatRestingSize(l.size),
       textX: right - w - TEXT_GAP,
+      src: l,
     });
   }
   return { bars };
@@ -161,7 +165,7 @@ export function restingBandLayout(input: RestingBandInput): RestingBandLayout {
 
 /** Paint the layout above. Nothing is decided here; see `restingBandLayout`. */
 export function drawRestingBand(dc: DrawContext): void {
-  const { ctx: x, bands: b, FS, hi, lo, px2y, colors: C, mix, levels, ov, lastPx } = dc;
+  const { ctx: x, bands: b, FS, hi, lo, px2y, colors: C, mix, levels, ov, lastPx, pushBand } = dc;
   if (!ov.cob || !levels) return;
   const { bars } = restingBandLayout({
     band: { x0: b.restX0, x1: b.restX1 },
@@ -181,6 +185,18 @@ export function drawRestingBand(dc: DrawContext): void {
     x.fillRect(bar.x, bar.y, bar.w, bar.h);
     x.fillStyle = C.low;
     x.fillText(bar.label, bar.textX, bar.y + bar.h / 2 + 3);
+    // MH7d, over the bar and not over the printed size: the number sits left of its own
+    // bar and moves with the relative scale, so a band spanning both would reach across
+    // whatever a shorter neighbour's bar occupies.
+    pushBand?.({
+      x0: bar.x,
+      x1: bar.x + bar.w,
+      y0: bar.y,
+      y1: bar.y + bar.h,
+      axis: 'h',
+      kind: 'cob',
+      mark: bar.src,
+    });
   }
   x.restore();
 }

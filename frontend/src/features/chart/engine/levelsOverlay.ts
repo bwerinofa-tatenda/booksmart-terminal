@@ -12,7 +12,7 @@
  * being clamped to a pane edge. It re-enters the pane when price approaches.
  */
 
-import type { DrawContext, LqmCluster } from './types';
+import type { DrawContext, LevelLine, LqmCluster } from './types';
 import { compactSigned, visibleIndexForTs } from '../overlays/format';
 
 /**
@@ -21,7 +21,8 @@ import { compactSigned, visibleIndexForTs } from '../overlays/format';
  * price-anchored element is gated by `inRange` (off-range levels are culled).
  */
 export function drawLevelLines(dc: DrawContext): void {
-  const { ctx: x, W, H, gut, padB, FS, hi, lo, px2y, i2x, vb, colors: C, mix, ov, levels, pushGutter, pushHit } = dc;
+  const { ctx: x, W, H, gut, padB, FS, hi, lo, px2y, i2x, vb, colors: C, mix, ov, levels, pushGutter } = dc;
+  const { pushHit, pushBand } = dc;
   // Named `bnd` and not `b`: the two binary searches below both use `b` as a bound.
   const bnd = dc.bands;
   if (!levels) return;
@@ -75,6 +76,15 @@ export function drawLevelLines(dc: DrawContext): void {
     x.restore();
   };
 
+  // MH7d. One entry per DRAWN line, over the extent it drew: `x1` is the caller's,
+  // because the value-area trio stops at the profile band and everything else runs to
+  // the price axis. Thin in y, so `pickBand` grows only that axis and a 1px line stays
+  // catchable without the whole plot width becoming a hover target.
+  const pushLine = (l: LevelLine, x0: number, x1: number) => {
+    const y = px2y(l.px);
+    pushBand?.({ x0, x1, y0: y, y1: y, axis: 'h', kind: 'level', mark: l });
+  };
+
   if (ov.kl)
     levels.kl.forEach((l) => {
       if (!inRange(l.px)) return;
@@ -100,6 +110,9 @@ export function drawLevelLines(dc: DrawContext): void {
       // two edges are the same pixel on the narrow arm, where the profile is an overlay
       // inside the plot and crossing anything would paint over the candles.
       const x1 = l.va ? bnd.profileX1 : W - gut;
+      // Once, ahead of the two draw branches: the heatline below strokes a segment per
+      // sample and the level is still one thing on screen, so one band spans them all.
+      pushLine(l, x0, x1);
       if (l.heat && l.heat.length >= 2 && vn > 0) {
         // heatline: step segments -- each sample's alpha holds until the next
         // sample; the last holds to the axis. Samples sharing a bar are averaged.
@@ -134,13 +147,20 @@ export function drawLevelLines(dc: DrawContext): void {
       const x0 = startX(l.fromTime);
       if (x0 === null) return;
       hline(l.px, C.acc, [6, 4], l.alpha ?? 0.8, x0);
+      pushLine(l, x0, W - gut);
     });
     if (levels.zg && inRange(levels.zg.px)) {
       const x0 = startX(levels.zg.fromTime);
-      if (x0 !== null) hline(levels.zg.px, C.mid, [2, 3], levels.zg.alpha ?? 0.8, x0);
+      if (x0 !== null) {
+        hline(levels.zg.px, C.mid, [2, 3], levels.zg.alpha ?? 0.8, x0);
+        pushLine(levels.zg, x0, W - gut);
+      }
     }
   }
   // ---- history-layer segments (bounded, dimmed, chip-less; mini-labels) ----
+  // No `pushLine` here, deliberately: MH7d enumerates four surfaces and this dimmed
+  // layer is not one of them, and carding it would put a target over every live level
+  // an old segment happens to cross.
   if (ov.kl && levels.hist && levels.hist.length > 0) {
     levels.hist.forEach((l) => {
       if (!inRange(l.px)) return;
