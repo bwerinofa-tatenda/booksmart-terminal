@@ -5,6 +5,8 @@
  * the ring cannot be extended into it.
  */
 
+import { RING_CAPACITY } from '../engine/ring';
+
 /** What the ring holds contiguously, as of the last reply plus the live columns since. */
 export interface Coverage {
   fromMs: number;
@@ -23,6 +25,11 @@ export function needsRefetch(
   cov: Coverage | null,
   req: { fromMs: number; toMs: number },
 ): boolean {
-  void req;
-  return cov === null;
+  if (cov === null) return true;
+  if (req.fromMs < cov.fromMs - cov.periodMs) return true;
+  if (req.toMs > cov.toMs + cov.periodMs) return true;
+  // A zoom changes the span, and the span is what the server picks the tier from, so the
+  // ring's grid is wrong however much of the window it still covers.
+  if (Math.abs(req.toMs - req.fromMs - cov.spanMs) > REFETCH_SPAN_RATIO * cov.spanMs) return true;
+  return req.toMs - cov.fromMs > RING_HEADROOM * RING_CAPACITY * cov.periodMs;
 }
