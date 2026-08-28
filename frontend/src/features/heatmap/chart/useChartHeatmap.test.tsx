@@ -50,9 +50,16 @@ function runFrame(): void {
   for (const cb of due) cb(0);
 }
 
-let drawSpy: ReturnType<typeof vi.spyOn<HeatmapEngine, 'draw'>>;
-let priceSpy: ReturnType<typeof vi.spyOn<HeatmapEngine, 'setPriceWindow'>>;
-let disposeSpy: ReturnType<typeof vi.spyOn<HeatmapEngine, 'dispose'>>;
+/** Grouped so the types infer, rather than naming vitest's spy type by hand. */
+function installSpies() {
+  return {
+    draw: vi.spyOn(HeatmapEngine.prototype, 'draw'),
+    price: vi.spyOn(HeatmapEngine.prototype, 'setPriceWindow'),
+    dispose: vi.spyOn(HeatmapEngine.prototype, 'dispose'),
+  };
+}
+
+let spies: ReturnType<typeof installSpies>;
 
 beforeEach(() => {
   scheduled.clear();
@@ -66,9 +73,7 @@ beforeEach(() => {
   vi.stubGlobal('cancelAnimationFrame', (id: number) => {
     scheduled.delete(id);
   });
-  drawSpy = vi.spyOn(HeatmapEngine.prototype, 'draw');
-  priceSpy = vi.spyOn(HeatmapEngine.prototype, 'setPriceWindow');
-  disposeSpy = vi.spyOn(HeatmapEngine.prototype, 'dispose');
+  spies = installSpies();
 });
 
 afterEach(() => {
@@ -128,7 +133,7 @@ describe('useChartHeatmap, the mount', () => {
     const { wrap } = mount({ controller: fakeController(() => plotFrame()) });
     runFrame();
 
-    const chartCanvas = wrap.querySelector('#cv');
+    const chartCanvas = wrap.querySelector<HTMLCanvasElement>('#cv');
     const owned = [...wrap.querySelectorAll('canvas')].filter((c) => c !== chartCanvas);
     expect(owned).toHaveLength(1);
     expect(chartCanvas?.isConnected).toBe(true);
@@ -153,7 +158,7 @@ describe('useChartHeatmap, the mount', () => {
 
     const expected = heatRegions(plotFrame(), TF_SEC);
     expect(expected).toHaveLength(2);
-    expect(drawSpy).toHaveBeenCalledWith(expected);
+    expect(spies.draw).toHaveBeenCalledWith(expected);
   });
 
   it('feeds the price window each frame', () => {
@@ -166,7 +171,7 @@ describe('useChartHeatmap, the mount', () => {
     frame = plotFrame({ hi: 2460, lo: 2430 });
     runFrame();
 
-    expect(priceSpy.mock.calls).toEqual([
+    expect(spies.price.mock.calls).toEqual([
       [{ loPrice: 2440, hiPrice: 2450.5, tickSize: TICK_SIZE }],
       [{ loPrice: 2430, hiPrice: 2460, tickSize: TICK_SIZE }],
     ]);
@@ -181,31 +186,31 @@ describe('useChartHeatmap, the mount', () => {
     frame = plotFrame({ slots: 9 });
     runFrame();
 
-    expect(drawSpy.mock.calls[0][0]).toEqual(heatRegions(plotFrame(), TF_SEC));
-    expect(drawSpy.mock.calls[1][0]).toEqual(heatRegions(plotFrame({ slots: 9 }), TF_SEC));
-    expect(drawSpy.mock.calls[1][0]).not.toEqual(drawSpy.mock.calls[0][0]);
+    expect(spies.draw.mock.calls[0][0]).toEqual(heatRegions(plotFrame(), TF_SEC));
+    expect(spies.draw.mock.calls[1][0]).toEqual(heatRegions(plotFrame({ slots: 9 }), TF_SEC));
+    expect(spies.draw.mock.calls[1][0]).not.toEqual(spies.draw.mock.calls[0][0]);
   });
 
   it('draws nothing before the first layout', () => {
     mount({ controller: fakeController(() => null) });
     runFrame();
 
-    expect(drawSpy).not.toHaveBeenCalled();
-    expect(priceSpy).not.toHaveBeenCalled();
+    expect(spies.draw).not.toHaveBeenCalled();
+    expect(spies.price).not.toHaveBeenCalled();
   });
 
   it('tears down on unmount', () => {
     const { wrap, unmount } = mount({ controller: fakeController(() => plotFrame()) });
     runFrame();
     const engineCanvas = wrap.firstElementChild as HTMLCanvasElement;
-    expect(drawSpy).toHaveBeenCalledTimes(1);
+    expect(spies.draw).toHaveBeenCalledTimes(1);
 
     unmount();
     runFrame();
 
     expect(engineCanvas.isConnected).toBe(false);
-    expect(disposeSpy).toHaveBeenCalledTimes(1);
-    expect(drawSpy).toHaveBeenCalledTimes(1);
+    expect(spies.dispose).toHaveBeenCalledTimes(1);
+    expect(spies.draw).toHaveBeenCalledTimes(1);
   });
 
   it('mounts nothing when disabled', () => {
@@ -213,7 +218,7 @@ describe('useChartHeatmap, the mount', () => {
     runFrame();
 
     expect(wrap.childElementCount).toBe(1);
-    expect(drawSpy).not.toHaveBeenCalled();
+    expect(spies.draw).not.toHaveBeenCalled();
   });
 
   it('mounts nothing without a controller', () => {
@@ -221,7 +226,7 @@ describe('useChartHeatmap, the mount', () => {
     runFrame();
 
     expect(wrap.childElementCount).toBe(1);
-    expect(drawSpy).not.toHaveBeenCalled();
+    expect(spies.draw).not.toHaveBeenCalled();
   });
 
   it('mounts nothing without a tick size', () => {
@@ -231,6 +236,6 @@ describe('useChartHeatmap, the mount', () => {
     runFrame();
 
     expect(wrap.childElementCount).toBe(1);
-    expect(drawSpy).not.toHaveBeenCalled();
+    expect(spies.draw).not.toHaveBeenCalled();
   });
 });

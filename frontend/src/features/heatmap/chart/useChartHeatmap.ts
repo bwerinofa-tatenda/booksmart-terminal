@@ -48,10 +48,11 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     style.left = '0px';
     style.pointerEvents = 'none';
     style.display = 'block';
-    wrap.append(engine.canvas);
+    wrap.insertBefore(engine.canvas, chartCanvas);
 
     let cancelled = false;
     let frame = 0;
+    let sizeKey = '';
     let regionKey = '';
     let regions: HeatRegion[] = [];
 
@@ -61,13 +62,20 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
         if (plot === null) {
           return;
         }
+        const size = `${plot.padT}|${plot.plotW}|${plot.plotH}`;
+        if (size !== sizeKey) {
+          sizeKey = size;
+          style.top = `${plot.padT}px`;
+          style.width = `${plot.plotW}px`;
+          style.height = `${plot.plotH}px`;
+        }
         const key = `${plot.opens[0]}|${plot.opens.length}|${plot.slots}|${plot.plotW}`;
         if (key !== regionKey) {
           regionKey = key;
           regions = heatRegions(plot, tfSec);
         }
         engine.setPriceWindow({ loPrice: plot.lo, hiPrice: plot.hi, tickSize });
-        engine.draw();
+        engine.draw(regions);
       } finally {
         if (!cancelled) {
           frame = requestAnimationFrame(tick);
@@ -80,6 +88,7 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
       cancelled = true;
       cancelAnimationFrame(frame);
       engine.canvas.remove();
+      engine.dispose();
     };
   }, [controller, wrapRef, chartCanvasRef, tfSec, tickSize, enabled]);
 }
