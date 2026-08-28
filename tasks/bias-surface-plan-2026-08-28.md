@@ -1,19 +1,32 @@
 # The bias surface — plan
 
 ```
-STATUS:       PLANNED, not started. Design ratified in conversation 2026-08-28.
-              ES, NQ and GC are ARMED and LIVE (§11). Effort-gap audit done
-              (§12): the plan is written at max effort for a high-effort
-              implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T15:07:34Z, sixth write: the review protocol (§8.1),
-              by operator ruling. The implementer STOPS before any reviewer
+STATUS:       IN PROGRESS. L1 step 2 is green and committed; the step 2
+              mutation pass is the next action. Design ratified in
+              conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
+              Effort-gap audit done (§12): the plan is written at max effort
+              for a high-effort implementer, by operator ruling 2026-08-28.
+LAST UPDATED: 2026-08-28T15:41:06Z, seventh write: L1 step 2 green at
+              d4ee1380, full suite 7121 passed / 27 skipped, ruff clean.
+              Sixth write, 15:07:34Z, was the review protocol (§8.1), by
+              operator ruling: the implementer STOPS before any reviewer
               dispatch. Fifth write, 14:54:49Z, was the effort-gap audit: two
               of the plan's own claims refuted on the code (step 8's
               mechanism, M1's candidates), one live defect found (F14), M1 and
-              M3 settled. Both writes are refinement only, by operator
-              instruction for this model: NOT committed, no Vale run, no
-              register entry. Those are the first thing NEXT does.
-DONE:         none of this plan's own steps. Its precondition shipped as
+              M3 settled. Both of those are committed at e2c5b468.
+DONE:         L1 steps 1 and 2, the wire. Red at 0e28287e
+              (tests/websocket/test_signal_bias_keys.py, 4 of 7 arms failing:
+              the live frame labelled an emission ACTIVE and neither path
+              forwarded the five payload fields). Green at d4ee1380:
+              `_history_signal_status` renamed to `_signal_status` and called
+              from the live branch too, and the two passthrough tuples
+              replaced by ONE `_PASSTHROUGH_KEYS`, since their drift is what
+              F4 and F5 were. Full suite 7121 passed, 27 skipped, and
+              `ruff check --no-cache src scripts tests` clean; the
+              pre-existing live/history parity arms at
+              test_history_signal_attempts.py:364-412 stay green untouched.
+              The effort-gap audit is committed at e2c5b468.
+              Earlier: this plan's precondition shipped as
               a9214d83 (D464, per-product conviction thresholds) and 6b0af4a8
               (ledger 8.27). The arming edit to both draft templates is
               committed as ec9481f5 (D465). All three product containers were
@@ -22,24 +35,27 @@ DONE:         none of this plan's own steps. Its precondition shipped as
               and no unresolved skill token in any boot log.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
-NEXT:         first, the housekeeping this write skipped: `python
-              scripts/vale_changed.py`, then `git commit --only --
-              tasks/bias-surface-plan-2026-08-28.md` (check `git diff` shows
-              only this file's hunks, H5), then TWO pointers in
-              tasks/operator-rulings.md naming this file as their destination
-              — the max-plan/high-implement effort ruling (§ header) and the
-              stop-before-review protocol (§8.1). Then L1 step 1 — the red test in
-              tests/websocket/ asserting a LIVE SIGNAL_CREATED frame for an
-              episode-emission payload carries status EMISSION and the six
-              bias keys. Nothing is dispatched and no agent is running. One
-              thing to watch on the way in, and it is the reason L1 is now
-              more urgent than it was this morning: all three products deliver
-              an emission straight to a live Telegram thread today, with none
-              of L1 to L5 in place, so the first ES or NQ emission reaches the
-              trader through Telegram alone. And L1 does not deploy without L2
-              (§3, F14). ⛔ AT THE L2 CLOSE, STOP: do not dispatch a reviewer,
-              hand back for the effort change (§8.1 stage 2). No agent is
-              running and none has been dispatched on this plan.
+NEXT:         the step 2 mutation pass, then L1 step 3. Mutations, run
+              against the COMMITTED fix so `git checkout --
+              src/booksmart/websocket/serializers.py` restores it: drop
+              `episode_emission` from `_PASSTHROUGH_KEYS` (only the presence
+              and verbatim arms should fail); revert the live status line to
+              `signal.get("status") or "ACTIVE"` (only the live EMISSION arm);
+              make `_signal_status` return EMISSION before reading an explicit
+              status (only the explicit-status arm, which is the one pinning
+              the rename). Then step 3, the `fan_out` red in
+              tests/signals/test_episode_emission.py. Nothing is dispatched
+              and no agent is running on this plan. Two standing constraints:
+              all three products deliver an emission straight to a live
+              Telegram thread today with none of L1 to L5 in place, so the
+              first ES or NQ emission reaches the trader through Telegram
+              alone; and L1 does not deploy without L2 (§3, F14). ⛔ AT THE L2
+              CLOSE, STOP: do not dispatch a reviewer, hand back for the
+              effort change (§8.1 stage 2). Still owed, and blocked on a peer:
+              two pointers in tasks/operator-rulings.md naming this file as
+              their destination. The peer session has that file open with 49
+              uncommitted lines recording the same §8.1 ruling for its own
+              sprint, so H5 says wait rather than edit it.
 DECIDED:      the mark lives in the time-axis band, not the price field (§4.1),
               placed at `H - padB + 1 .. + 14` with a disc hit entry of `r: 11`
               (§4.2); the tether extends on hover to `level_price` (§4.2); the
