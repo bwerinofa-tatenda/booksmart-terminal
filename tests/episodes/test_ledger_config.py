@@ -224,6 +224,11 @@ def test_a_contribution_pruned_before_the_window_closes_is_refused():
     with pytest.raises(ValueError, match="freshness_window_s"):
         LedgerConfig(epsilon=boundary * 1.01)
 
+    # Zero prunes nothing, so nothing can vanish from the veto and the guard
+    # must skip rather than divide by it. Dropping that guard survived every
+    # arm above; this is the arm the mutation pass asked for. D457.
+    assert LedgerConfig(epsilon=0.0).epsilon == 0.0
+
 
 def test_the_walk_finds_the_types_declared_below_the_top_level():
     """The derivation's own guard, and it pins the case that breaks it.
