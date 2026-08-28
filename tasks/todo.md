@@ -19,16 +19,20 @@ design calls are **RATIFIED, all three as recommended**, and only call 2 needed 
 change; it is applied. **MH6b is CLOSED, both halves, mutation-clean at 18 of
 18.** The card is live end to end: a hover over any point-event mark writes a
 placed card. **MH7a is CLOSED too, mutation-clean at 18 of 18**: `pickBand` is
-the second tier the premise check called for. Next is MH7b, then MH7c, MH7d and
-MH9 as the council. **NO open design questions.**
+the second tier the premise check called for. **MH7b and MH7c are CLOSED,
+mutation-clean at 26 of 26**: the engine carries both tiers and the card
+describes a level, a resting block and the roll. Only MH7d and MH9 are left.
+**NO open design questions.**
 **LAST UPDATED:** 2026-08-28
 
-**NEXT:** MH7b, the engine wiring for the band tier. A `pushBand` seam in
-`DrawContext` beside `pushHit`, a second array cleared on the same frame
-boundary, `hitMark` trying discs first and bands only on a miss, and the
-`MarkHit` union widened with the band kinds. Red first, as every package here
-has been. MH7c is the card content and MH7d the producers
-(`drawLevelLines`, `drawRestingBand`, `makeRollMarkerOverlay`).
+**NEXT:** MH7d, the producers. Three of them, and only the third is more than a
+push: `drawLevelLines` pushes `kl`, `gex` and `zg` (NOT `hist`, which the spec
+does not enumerate); `drawRestingBand` needs a `src: CobLevel` field added to
+`restingBandLayout`'s bar, because the layout carries the drawn geometry and
+drops the row it came from; `makeRollMarkerOverlay` pushes the one vertical
+band. Red first, as every package here has been, then a mutation pass. MH9 is
+the last item and runs as the **council** (`opus-reviewer`), not the phase
+reviewer, because it closes the whole sprint.
 
 The command that shows where this is:
 
@@ -531,6 +535,38 @@ test cards every price ABOVE a level line, and measuring to the nearest EDGE
 rather than the centre lets a COB block swallow a key level drawn through it,
 because once the point is inside both they answer zero and draw order decides.
 Both are live cases and both now have arms (`0262bfb6`).
+
+✅ **MH7b and MH7c DONE at `5bdeadbd` (red, 16 arms) and `86aa44bc` (green)**,
+mutation-clean at 26 of 26 after `b7220962`. The engine keeps a `bandHits` array
+beside `hits`, cleared on the same frame boundary and filled through a `pushBand`
+seam gated on the same toggle as `pushHit`; `hitMark` tries the discs first and
+the bands only on a miss.
+
+**The two halves are one commit because the type union couples them.** Widening
+what the sink publishes makes `markerCardContent`'s exhaustive switch fall
+through and stop returning a `MarkerCardContent`, so a commit landing only the
+engine leaves the tree failing to typecheck. That is stated in `5bdeadbd`'s own
+message so a bisect does not read it as a broken commit.
+
+**Two calls taken here, both coding, both mine.** The band ANCHOR is computed at
+pick time rather than stored, because a level runs the width of the plot and has
+no single point: the card takes the pointer coordinate ALONG the band and the
+band's own centre ACROSS it, so it lands where the trader is reading instead of
+mid-chart. And `MarkerCardContent.time` becomes OPTIONAL, because a level and a
+resting block are prices that persist rather than things that happened; the roll
+is the one band that is a moment and keeps its line.
+
+**The card cannot name the two contracts, and that is a data fact rather than a
+choice.** `makeRollMarkerOverlay` is handed `getEpoch(): number | null` and
+nothing else, and which contract the front month rolled FROM is not on the wire.
+The card says `CONTRACT ROLL`, `front month changed` and the time. `RollMark`'s
+doc comment records why, so the next reader does not go looking for a field that
+was never sent. The spec's content sketch for it is explicitly not locked.
+
+**The one mutation survivor was the writer's own guard**, and it is the same
+shape as MH7a's two: making `time` optional is only half the change, and nothing
+pinned that an absent time renders no line, so an unconditional append passed all
+189 arms. Arm added at `b7220962`, modelled on the `note` arm two lines below it.
 
 ✅ **All three RATIFIED 2026-08-28, every one as recommended.** Asked to see them
 as options rather than as prose, I drew each at every answer it has in the visual
