@@ -2894,3 +2894,46 @@ that reading is too strict or too loose it is my call that was wrong.
 **Destination:** `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, which owns item 5 and
 will carry the adjudication and the fix plan as a new section under its STATUS block; the cycle
 table in the 2026-08-28 entry above stays the procedure.
+
+## 2026-08-28 - the fixes leg is OPUS at xhigh, against my recommendation
+
+<!-- vale off -->
+**"actually just switch the model to opus at xhigh for this leg over the fixes"**
+<!-- vale on -->
+
+Step 6 of the review cycle changes model. It was ruled as a Fable leg at `xhigh` on 2026-08-28
+morning and is now **Opus 5 at `xhigh`**, for the part 1 fixes and for every later section close
+that cites the same cycle.
+
+🔑 **Mechanically this is the cheapest form the step has had, and it needs nothing built.**
+`.claude/agents/opus-phase-reviewer.md` already IS Opus 5 at `xhigh`, in tracked frontmatter, and
+its own description names it the default reviewer for routine implementation work. So the leg is
+`subagent_type: 'opus-phase-reviewer'` with **no `model` override and no new agent file**, and the
+effort is pinned in the repo rather than inherited from whatever the session happens to be set to.
+That also retires the handback I offered: the session effort no longer has to be raised for the
+leg, so the only stop points left around it are the two the cycle already requires.
+
+⚠️ **The entry two above, on the Fable-at-xhigh execution traps, stays and is still correct as a
+MECHANISM.** What lapses is the roster it was written for. Read it as the record of how effort
+reaches a subagent, which is exactly the fact that makes `opus-phase-reviewer` the right call here.
+
+**Not a ratification, and it goes the other way from the M4 entry.** I recommended Fable and
+argued it on decorrelation rather than capability: the one head-to-head on disk
+(`docs/standaside-f1-gate-{opus,fable}.md`, same gate, same commit `694dda7`) has Opus ahead on
+volume by roughly ten to one while losing the single finding that shipped a fix, to a
+case-sensitive grep on prose that Fable found by reading the file. The operator ruled against that,
+so the sequence is theirs and the cost of it is mine to state rather than to bury.
+
+**What the ruling costs, stated plainly.** The reviewer now runs the same model as the fixer, which
+is the one shape the council doctrine in [[no-fable-at-implementation]] exists to avoid, and on
+this surface it bites harder than usual because jsdom has no WebGL2, so no test reaches the shader
+or the draw path and reading is the whole of the instrument. **What offsets it, and why the ruling
+is defensible rather than merely accepted:** the finding list this leg reviews came from Codex, a
+different lab entirely, so decorrelation was already bought once at the expensive end of the cycle;
+the reviewer runs in a fresh context with an adversarial findings-only framing, which the routing
+memory rates above the effort tier; and Fable draws on the account spend limit that killed gate 9
+mid-review, which is a real failure mode this avoids. The habit that closes the residual gap is
+already written down and is free: **when a leg REFUTES something on a grep, read the grep.**
+
+**Destination:** here, and `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, whose STATUS
+block carries step 6's dispatch line.
