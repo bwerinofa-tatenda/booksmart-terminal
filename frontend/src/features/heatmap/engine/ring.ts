@@ -92,11 +92,11 @@ export class ColumnRing {
    * coincidence. The case that makes this load-bearing is the return trip: coming
    * back to 50 ms, an untouched slot's old generation matches again while its
    * payload has been overwritten by a coarse column that shared the slot.
+   *
+   * Unconditional, because the caller decides whether the period moved. A guard
+   * here as well was a mutant nothing could kill.
    */
   rebase(periodMs: number): void {
-    if (periodMs === this.periodMs) {
-      return;
-    }
     this.periodMs = periodMs;
     this.slotIdx.fill(-1);
     this.lastAbsIdx = null;
