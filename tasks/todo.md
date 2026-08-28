@@ -13,9 +13,9 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
 
-**STATUS:** the phase review has REPORTED and I am working its findings in
-severity order. F1 and F2 closed and mutation-clean; F4, F7, F5, F3, F6 to go,
-then the two ratified rulings, then MH3/MH3b/MH4 and the hook half of MH6b
+**STATUS:** phase-review findings ALL CLOSED and mutation-clean, and both ratified
+rulings are APPLIED. Next is MH3/MH3b/MH4, then the hook half of MH6b, then MH9 as
+the council. The two design questions below are still the operator's and unanswered.
 **LAST UPDATED:** 2026-08-28
 
 **The spec is written, committed, and is the authority. This block is not.**
@@ -240,7 +240,52 @@ since.
   `hitContext` already takes an optional rect and `handlePointerDown:740` already
   passes one. Note `chartPerf.test.tsx` never dispatches a mousemove.
 
-**THEN** the two ratified rulings below, then MH3/MH3b/MH4, then the HOOK half
+**ALL SEVEN FINDINGS ARE CLOSED as of 2026-08-28.** F5 `16d4981b` (4/4 mutants).
+F3 red `3fdce1c7`, green `060b6138`, repair-order arm `d2e311c7` (34 passing,
+11/12 with one proven equivalent). F6 red `4621249d`, green `279d6aea`, origin
+arms `37d12b07`, perf-gate split `99feec13`.
+
+Three things the F3 and F6 passes turned up that were not in the report:
+
+- **The reviewer's F3 geometry was wrong and the defect is real anyway.** It
+  reported 1216/45451 covered at 300x150; measured there, 0. The actual boundary
+  is `plot.w < 2*card.w + offset` AND `plot.h < 2*card.h + offset`, so 300x130 is
+  the smallest shipped-card geometry that shows it. Derived, then measured.
+- **My own avoidance predicate was off by one** and reported 120 phantom
+  avoidances, because room of exactly `card.w` puts the card edge ON the mark
+  centre, which the inclusive cover test counts as covered. Settled against an
+  exhaustive search of every integer placement rather than by argument: strict
+  agrees at all 475,576 marks, loose disagrees at exactly those 120.
+- **The F6 mutation CONTROL survived, and that was the finding.** `stubRect` pins
+  the canvas at (0, 0), where `clientX - r.left` and `clientX` are the same
+  number, so no arm in a 114-test file could tell a canvas-relative pointer from
+  a viewport one. THREE paths take that subtraction and none was held. Closed in
+  `37d12b07`; 8/8 after. A real page puts chrome above the canvas, so every
+  hit-test, hover card and crosshair row would have been offset by it.
+
+**Both ratified rulings are APPLIED.** `--shadow-float` in `4d7d9f38`, with a new
+four-selector contract test over all 16 themed tokens (4 mutants, one per arm,
+all killed). MH3b's four labels red `635707ad`, green `9e3bc027` (6/6). The
+`qualifier` field has no renderer yet and MH3b's card is what reads it.
+`TERMINAL_STATES` deliberately stays at six: adding rows to a trader-facing
+matrix is a product call, not a vocabulary one.
+
+**CLOSURE CHECK for the next package**, run 2026-08-28. One command that proves
+what MH3 builds on, with its output, rather than a claim that it is ready:
+
+```
+$ npx vitest run src/features/chart src/features/structure src/theme
+  Test Files  48 passed (48)
+       Tests  758 passed (758)
+$ git status --porcelain frontend/src/features/{chart,structure} frontend/src/theme
+ M frontend/src/features/chart/overlays/gex.test.ts
+```
+
+So every seam MH3 consumes is committed and green: the engine's marker sink,
+`pickHit`, `placeCard`, `writeMarkerCard` and `reactionBadge`. The one dirty file
+is the OTHER session's, not mine, and it is not on MH3's path.
+
+**THEN** MH3/MH3b/MH4, then the HOOK half
 of MH6b, red first, in a `useMarkerInfo` hook beside `useDrawings`. It installs
 the engine sink, maps the `MarkHit` to `MarkerCardContent` (MH3/MH4 own the
 map), places it with `placeCard` and writes it with `writeMarkerCard`. Two
