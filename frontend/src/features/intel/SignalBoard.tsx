@@ -22,7 +22,7 @@ import { DecisionPanel } from './DecisionPanel';
 import { parsePlacementPath } from './placementPath';
 import { PlacementSection } from './PlacementSection';
 import type { SignalEventRow, SignalEventsMap } from './useSignalEvents';
-import { RANGE_CARD_CAP, type SignalRangeResult } from './useSignalRange';
+import { type SignalRangeResult } from './useSignalRange';
 
 const EMPTY: readonly SignalCardT[] = [];
 
@@ -367,6 +367,9 @@ export function SignalBoard({ product, events, decimals, ctx, onCtxChange, range
   const hit = lifecycle.filter((s) => derivedStatus(s) === 'HIT');
   const invalidated = lifecycle.filter((s) => derivedStatus(s) === 'INVALIDATED');
   const showBias = biasOn && bias.length > 0;
+  // Every counter reads THIS, never `signals`: with the group hidden the emissions are not
+  // on the board, so a badge over the unsplit list counts rows a trader cannot see.
+  const shown = showBias ? signals.length : lifecycle.length;
 
   const loading = !live && (range.status === 'idle' || range.status === 'loading');
 
@@ -375,7 +378,7 @@ export function SignalBoard({ product, events, decimals, ctx, onCtxChange, range
       title="SIGNALS"
       moduleId="signals"
       span={5}
-      badge={<Badge variant="neut" className="num">{signals.length}</Badge>}
+      badge={<Badge variant="neut" className="num">{shown}</Badge>}
     >
       <div className="sig-filter">
         {/* No declared signals retention in hello.py RETENTION_DAYS, so no maxDays is invented. */}
@@ -401,7 +404,7 @@ export function SignalBoard({ product, events, decimals, ctx, onCtxChange, range
         />
       ) : loading ? (
         <EmptyState title="loading signals…" description="walking the sessions in this range" />
-      ) : signals.length === 0 ? (
+      ) : shown === 0 ? (
         live ? (
           <EmptyState title="no signals yet" description="waiting for the first signal" />
         ) : (
@@ -411,7 +414,7 @@ export function SignalBoard({ product, events, decimals, ctx, onCtxChange, range
         <>
           {!live && range.truncated && (
             <div className="sig-trunc low num">
-              showing the newest {RANGE_CARD_CAP} — older signals in this range truncated
+              showing the newest {shown} — older signals in this range truncated
             </div>
           )}
           {!live && <div className="sig-depth low num">{rangeDepth(range)}</div>}
