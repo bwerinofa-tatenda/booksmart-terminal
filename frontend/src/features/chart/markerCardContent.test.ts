@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { markerCardContent } from './markerCardContent';
-import type { LqmCluster, MarkHit } from './engine/types';
+import type { CobLevel, HoverHit, LevelLine, LqmCluster, MarkHit } from './engine/types';
 import type { EventPinLive, LargeTradeLive, ReactionPinLive, SignalPinLive } from './overlays/data';
 
 const TS = 1_700_000_913;
@@ -347,5 +347,83 @@ describe('markerCardContent - stack/pull clusters (MH4)', () => {
 
   it('collapses to one time when the whole cluster landed on one second', () => {
     expect(markerCardContent(cluster({ firstT: TS, lastT: TS }), 1).time).toBe(CLOCK);
+  });
+});
+
+/**
+ * MH7c. The band tier's four cards. None of the three payloads carries a `ts`, which
+ * is the shape difference from every mark above: a level is a price that persists,
+ * not a thing that happened at a moment, so only the roll has a time line at all.
+ */
+describe('markerCardContent - the price-anchored bands (MH7)', () => {
+  const BAND = { x: 100, y: 200, x0: 0, x1: 700, y0: 200, y1: 200, axis: 'h' as const };
+  const level = (over: Partial<LevelLine> = {}): HoverHit => ({
+    ...BAND,
+    kind: 'level',
+    mark: { px: 3450.5, cls: 'sup', d: '86% · 234', ...over },
+  });
+  const cob = (over: Partial<CobLevel> = {}): HoverHit => ({
+    ...BAND,
+    kind: 'cob',
+    mark: { px: 3450.5, size: 480, ...over },
+  });
+  const roll = (): HoverHit => ({ ...BAND, kind: 'roll', mark: { t: TS } });
+  const rows = (h: HoverHit, decimals = 1) =>
+    markerCardContent(h, decimals).rows.map((r) => r.map((s) => s.text).join(''));
+
+  it('names a key level by the side it is holding', () => {
+    expect(markerCardContent(level({ cls: 'sup' }), 1).label).toBe('SUPPORT');
+    expect(markerCardContent(level({ cls: 'res' }), 1).label).toBe('RESISTANCE');
+    expect(markerCardContent(level({ cls: 'con' }), 1).label).toBe('CONTESTED');
+  });
+
+  it('names the two options levels apart from the key levels', () => {
+    expect(markerCardContent(level({ cls: 'gex' }), 1).label).toBe('GEX WALL');
+    expect(markerCardContent(level({ cls: 'zg' }), 1).label).toBe('ZERO GAMMA');
+  });
+
+  it('accents a level by its side and leaves the rest neutral', () => {
+    expect(markerCardContent(level({ cls: 'sup' }), 1).accent).toBe('bull');
+    expect(markerCardContent(level({ cls: 'res' }), 1).accent).toBe('bear');
+    expect(markerCardContent(level({ cls: 'con' }), 1).accent).toBe('neutral');
+    expect(markerCardContent(level({ cls: 'gex' }), 1).accent).toBe('neutral');
+    expect(markerCardContent(level({ cls: 'zg' }), 1).accent).toBe('neutral');
+  });
+
+  // `d` is the descriptor the gutter chip already prints, composed in `keyLevels.ts`
+  // as persistence over resting size. Reading it rather than recomposing it is what
+  // keeps the card and the chip from drifting.
+  it('carries the price and the level own descriptor', () => {
+    expect(rows(level())).toEqual(['@ 3450.5', '86% · 234']);
+  });
+
+  it('drops the descriptor row when the level has none', () => {
+    expect(rows(level({ d: '' }))).toEqual(['@ 3450.5']);
+  });
+
+  it('gives a level NO time line', () => {
+    expect(markerCardContent(level(), 1).time).toBeUndefined();
+  });
+
+  it('formats a level price through the product decimals', () => {
+    expect(rows(level(), 0)).toEqual(['@ 3451', '86% · 234']);
+  });
+
+  it('names a resting block and prints its size', () => {
+    const c = markerCardContent(cob(), 1);
+    expect(c.label).toBe('RESTING BLOCK');
+    expect(c.accent).toBe('neutral');
+    expect(rows(cob())).toEqual(['480 contracts @ 3450.5']);
+    expect(c.time).toBeUndefined();
+  });
+
+  // The roll is the one band that IS a moment, and the moment is the whole of what it
+  // says: the client is never told which contract it rolled from.
+  it('names the roll and carries its time', () => {
+    const c = markerCardContent(roll(), 1);
+    expect(c.label).toBe('CONTRACT ROLL');
+    expect(c.accent).toBe('neutral');
+    expect(c.time).toBe(CLOCK);
+    expect(rows(roll())).toEqual(['front month changed']);
   });
 });

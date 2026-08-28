@@ -3,7 +3,16 @@ import { ChartEngine } from './ChartEngine';
 import { isMajorRow } from './axes';
 import { PROFILE_W, bands } from './bands';
 import { defaultOverlayFlags } from './types';
-import type { HitContext, LevelsData, MarkHit, MinuteBar, OverlayFlags, PointerClient } from './types';
+import type {
+  BandEntry,
+  HitContext,
+  LevelLine,
+  LevelsData,
+  MarkHit,
+  MinuteBar,
+  OverlayFlags,
+  PointerClient,
+} from './types';
 import type { SessionSpec } from '../../../types/hello';
 import type { RafLike } from './scheduler';
 import golden from '../../../test/fixtures/mockup-golden.json';
@@ -2952,5 +2961,148 @@ describe('ChartEngine - the plot rect', () => {
     const { engine } = makeEngine(800, 20);
 
     expect(engine.plotRect().h).toBe(0);
+  });
+});
+
+/**
+ * The band tier (MH7b, D453). Key levels, GEX walls, zero gamma, COB blocks and the
+ * roll marker are lines and rects rather than discs, so they get their own index and
+ * their own pick. `hitMark` tries the discs FIRST and reaches this only on a miss.
+ */
+describe('ChartEngine - the band tier', () => {
+  const level: LevelLine = { px: 2650, cls: 'sup', d: '86% - 234' };
+  const ltMark = { ts: 100, tradeId: 'a', price: 2650, volume: 50, side: 'B' as const, threshold: 10 };
+  const disc = (x: number, y: number, r = 8): MarkHit => ({ x, y, r, kind: 'largeTrade', mark: ltMark });
+  const hline = (over: Partial<BandEntry> = {}): BandEntry =>
+    ({ x0: 0, x1: 700, y0: 150, y1: 150, axis: 'h', kind: 'level', mark: level, ...over }) as BandEntry;
+
+  /** An engine drawing 10 bars, plus a handle on both of what its one overlay pushes. */
+  function bandEngine() {
+    const { engine } = makeEngine(800, 400);
+    let discs: MarkHit[] = [];
+    let lines: BandEntry[] = [];
+    let offered: unknown = 'the overlay never drew';
+    engine.registerOverlay({
+      draw: (dc) => {
+        offered = dc.pushBand;
+        for (const h of discs) dc.pushHit?.(h);
+        for (const b of lines) dc.pushBand?.(b);
+      },
+    });
+    engine.setBars(
+      Array.from({ length: 10 }, (_, i) => ({
+        time: 1_704_067_200 + i * 300,
+        open: 100, high: 110, low: 90, close: 100, volume: 1, bidVolume: 0, askVolume: 0,
+      })),
+    );
+    engine.setView({ off: 0, cnt: 10 });
+    return {
+      engine,
+      push: (next: { discs?: MarkHit[]; lines?: BandEntry[] }) => {
+        discs = next.discs ?? [];
+        lines = next.lines ?? [];
+      },
+      offered: () => offered,
+    };
+  }
+
+  it('returns the band an overlay pushed', () => {
+    const { engine, push } = bandEngine();
+    push({ lines: [hline()] });
+    engine.draw();
+
+    expect(engine.hitMark(400, 150)?.mark).toBe(level);
+  });
+
+  it('has nothing to hit before the first draw', () => {
+    const { engine, push } = bandEngine();
+    push({ lines: [hline()] });
+
+    expect(engine.hitMark(400, 150)).toBeNull();
+  });
+
+  it('gives a point both cover to the DISC', () => {
+    // The tier order IS the rule. One flat index cannot express it: a band measured
+    // from its midpoint loses to every disc by accident, and measured on its thin axis
+    // it beats a disc whose centre is plainly the thing being reached for.
+    const { engine, push } = bandEngine();
+    push({ discs: [disc(400, 150)], lines: [hline()] });
+    engine.draw();
+
+    expect(engine.hitMark(400, 150)?.mark).toBe(ltMark);
+  });
+
+  it('falls through to the band where no disc covers', () => {
+    const { engine, push } = bandEngine();
+    push({ discs: [disc(400, 150)], lines: [hline()] });
+    engine.draw();
+
+    expect(engine.hitMark(600, 150)?.mark).toBe(level);
+  });
+
+  it('REBUILDS the band index every frame', () => {
+    const { engine, push } = bandEngine();
+    push({ lines: [hline()] });
+    engine.draw();
+    expect(engine.hitMark(400, 150)).not.toBeNull(); // premise: it was indexed
+
+    push({ lines: [] });
+    engine.draw();
+
+    expect(engine.hitMark(400, 150)).toBeNull();
+  });
+
+  it('clears the band index when the pane empties', () => {
+    const { engine, push } = bandEngine();
+    push({ lines: [hline()] });
+    engine.draw();
+    engine.setBars([]);
+    engine.draw(); // empty-pane path: returns before the overlay pass
+
+    expect(engine.hitMark(400, 150)).toBeNull();
+  });
+
+  it('offers a way to push a band while the toggle is on, which is the default', () => {
+    const { engine, offered } = bandEngine();
+    engine.draw();
+
+    expect(typeof offered()).toBe('function');
+  });
+
+  it('offers NO way to push a band when the toggle is off', () => {
+    // MH6's suppression half, and the same shape as `pushHit`: not built rather than
+    // built and unread, so the feature costs nothing when it is unused.
+    const { engine, offered } = bandEngine();
+    engine.setMarkerInfo(false);
+    engine.draw();
+
+    expect(offered()).toBeUndefined();
+  });
+
+  it('anchors a horizontal band at the POINTER x and the line', () => {
+    // The card belongs where the trader is looking. A level runs the width of the
+    // plot, so anchoring it at the band's own midpoint would put the card in the
+    // middle of the chart however far right the pointer is.
+    const { engine, push } = bandEngine();
+    push({ lines: [hline()] });
+    engine.draw();
+
+    expect(engine.hitMark(600, 152)).toMatchObject({ x: 600, y: 150 });
+  });
+
+  it('anchors a vertical band at the line and the POINTER y', () => {
+    const { engine, push } = bandEngine();
+    push({ lines: [hline({ x0: 300, x1: 300, y0: 18, y1: 374, axis: 'v' })] });
+    engine.draw();
+
+    expect(engine.hitMark(302, 250)).toMatchObject({ x: 300, y: 250 });
+  });
+
+  it('anchors a thick band at its centre, not at its edge', () => {
+    const { engine, push } = bandEngine();
+    push({ lines: [hline({ y0: 140, y1: 160 })] });
+    engine.draw();
+
+    expect(engine.hitMark(400, 145)).toMatchObject({ x: 400, y: 150 });
   });
 });
