@@ -186,6 +186,36 @@ class EpisodeEmitter:
         )
 
 
+def fan_out(
+    *legs: Callable[[dict[str, Any]], Awaitable[None]],
+) -> Callable[[dict[str, Any]], Awaitable[None]]:
+    """Compose delivery legs so one leg's outage cannot skip the others.
+
+    Args:
+        legs: awaited in order, each in its own try. Telegram goes first,
+            because the trader's channel is the one that must not wait on a
+            socket.
+
+    Returns:
+        One deliver callable. It re-raises the FIRST failure once every leg has
+        run, so the caller's ``episodes.emission_delivery_failed`` stays
+        reachable and reports the leg that actually failed first.
+    """
+
+    async def deliver(payload: dict[str, Any]) -> None:
+        first: Exception | None = None
+        for leg in legs:
+            try:
+                await leg(payload)
+            except Exception as exc:
+                if first is None:
+                    first = exc
+        if first is not None:
+            raise first
+
+    return deliver
+
+
 class EpisodeEmissionService:
     """The delivery path for an armed decision. P7.
 

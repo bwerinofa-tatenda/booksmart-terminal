@@ -3425,9 +3425,28 @@ async def main() -> None:
     # P7 delivery, here rather than beside the ledger because it needs the bot.
     # Unconditional: only an `EpisodeArmed` reaches it, and the gate that
     # publishes one already carries the breaker.
+    from .core.types import SignalGenerated
+    from .signals.episode_emission import fan_out
+    from .websocket.serializers import serialize_signal_generated
+
+    async def _ws_deliver(payload: dict) -> None:
+        # Built here and never published: an emission is not a SignalGenerated
+        # the rest of the system should react to, only a frame the board draws.
+        await ws_server.broadcast_payload(
+            serialize_signal_generated(
+                SignalGenerated(
+                    signal_id=str(payload["id"]),
+                    instrument=payload["instrument"],
+                    signal_type=payload["signal_type"],
+                    timestamp=datetime.fromisoformat(payload["timestamp"]),
+                    full_signal=payload,
+                )
+            )
+        )
+
     emission_service = EpisodeEmissionService(
         max_per_session=bias_ledger.config.max_emissions_per_session,
-        deliver=bot.broadcast_signal,
+        deliver=fan_out(bot.broadcast_signal, _ws_deliver),
     )
     emission_service.subscribe(event_bus)
 
