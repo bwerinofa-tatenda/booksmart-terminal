@@ -56,6 +56,7 @@ uniform int uTexRows;
 uniform float uRowAtBottom;
 uniform float uRowSpan;
 uniform vec2 uResolution;
+uniform float uOriginX;
 
 out vec4 fragColor;
 
@@ -77,7 +78,11 @@ void main() {
   // are the same only when the chart is showing exactly two minutes; every
   // other span leaves columns the ring cannot answer for, and those draw
   // unseeded rather than stretching the data over them.
-  int w = int(gl_FragCoord.x / uResolution.x * float(uWindowColumns));
+  //
+  // uOriginX is the region's left edge in device pixels, and it is zero for a
+  // whole-canvas draw. gl_FragCoord is framebuffer-relative, so restricting the
+  // viewport to a bar run does NOT move it and every run would sample from x=0.
+  int w = int((gl_FragCoord.x - uOriginX) / uResolution.x * float(uWindowColumns));
   int k = w - uFirstOffset;
   if (k < 0 || k >= uCount) {
     fragColor = vec4(UNSEEDED, 1.0);
@@ -158,6 +163,7 @@ interface Uniforms {
   rowAtBottom: WebGLUniformLocation | null;
   rowSpan: WebGLUniformLocation | null;
   resolution: WebGLUniformLocation | null;
+  originX: WebGLUniformLocation | null;
 }
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
@@ -263,8 +269,15 @@ export class HeatmapEngine {
       return;
     }
     for (const column of columns) {
-      this.ring.write(column);
       const absIdx = absIdxOf(column.ts, this.periodMs);
+      // A late column must never reach `ring.write`, whose backwards branch
+      // wipes every slot; through this loop that also inverts the drawn span,
+      // because `firstAbsIdx` stays put while `lastAbsIdx` drops below it.
+      if (this.lastAbsIdx !== null && absIdx < this.lastAbsIdx) {
+        this.droppedBackwardsCount += 1;
+        continue;
+      }
+      this.ring.write(column);
       const previous = this.lastAbsIdx;
       if (this.firstAbsIdx === null || absIdx < this.firstAbsIdx) {
         this.firstAbsIdx = absIdx;
@@ -323,7 +336,9 @@ export class HeatmapEngine {
    * behind what the ring already holds reaches `ring.write`'s backwards branch.
    */
   clear(): void {
-    // Staged for step 1.5.2's red: the body lands with the guard.
+    this.ring.rebase(this.periodMs);
+    this.firstAbsIdx = null;
+    this.lastAbsIdx = null;
   }
 
   /** The grid period columns are placed on, in milliseconds. */
@@ -343,9 +358,7 @@ export class HeatmapEngine {
       return;
     }
     this.periodMs = periodMs;
-    this.ring.rebase(periodMs);
-    this.firstAbsIdx = null;
-    this.lastAbsIdx = null;
+    this.clear();
   }
 
   /** Grid slots the texture can show, which a full ring caps at its capacity. */
@@ -362,10 +375,16 @@ export class HeatmapEngine {
     return slot === null ? Number.NaN : slot.ts;
   }
 
-  /** Draw the visible window. A no-op without a context, and after dispose. */
+  /**
+   * Draw the held window, or one window per region. A no-op without a context,
+   * and after dispose.
+   *
+   * @param regions slices of the canvas in CSS pixels, each carrying its own
+   *   linear window. With none, the whole canvas takes the window `setWindow`
+   *   holds, which is what `/dev/heatmap` and the headless gate drive. The
+   *   window each region sets is restored before this returns.
+   */
   draw(regions?: readonly DrawRegion[]): void {
-    // Staged for step 1.5.2's red: the per-region loop lands with the shader.
-    void regions;
     const gl = this.gl;
     if (gl === null || this.disposed || this.uniforms === null || this.lastAbsIdx === null) {
       return;
@@ -378,7 +397,6 @@ export class HeatmapEngine {
       this.canvas.height = height;
     }
 
-    gl.viewport(0, 0, width, height);
     gl.useProgram(this.program);
     gl.bindVertexArray(this.vao);
     gl.activeTexture(gl.TEXTURE0);
@@ -386,19 +404,30 @@ export class HeatmapEngine {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.metaTexture);
 
-    const view = this.view;
-    gl.uniform1i(this.uniforms.windowColumns, view.windowColumns);
-    gl.uniform1i(this.uniforms.firstOffset, view.firstOffset);
-    gl.uniform1i(this.uniforms.firstSlot, view.firstSlot);
-    gl.uniform1i(this.uniforms.count, view.count);
     gl.uniform1i(this.uniforms.capacity, RING_CAPACITY);
     gl.uniform1i(this.uniforms.texRows, TEX_ROWS);
     const rows = this.priceView;
     gl.uniform1f(this.uniforms.rowAtBottom, rows.rowAtBottom);
     gl.uniform1f(this.uniforms.rowSpan, rows.rowSpan);
-    gl.uniform2f(this.uniforms.resolution, width, height);
 
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (regions === undefined) {
+      this.drawQuad(gl, 0, width, height);
+      return;
+    }
+
+    // Once, before the loop. A region's quad clips itself to its own viewport,
+    // so the canvas between two runs is written by nothing at all and would
+    // otherwise hold the last draw. Transparent: the chart sits in front.
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const held = this.window;
+    for (const region of regions) {
+      const originX = Math.round(region.x0 * dpr);
+      this.setWindow({ fromMs: region.fromMs, toMs: region.toMs });
+      this.drawQuad(gl, originX, Math.round(region.x1 * dpr) - originX, height);
+    }
+    this.window = held;
+    gl.viewport(0, 0, width, height);
   }
 
   /**
@@ -458,6 +487,26 @@ export class HeatmapEngine {
     return Math.max(this.firstAbsIdx, this.lastAbsIdx - RING_CAPACITY + 1);
   }
 
+  /** One quad over `[originX, originX + width)` device pixels, on the window
+   * now held. `uOriginX` is what makes the shader's `gl_FragCoord` read as an
+   * offset into this slice rather than into the framebuffer. */
+  private drawQuad(
+    gl: WebGL2RenderingContext, originX: number, width: number, height: number,
+  ): void {
+    if (this.uniforms === null) {
+      return;
+    }
+    gl.viewport(originX, 0, width, height);
+    gl.uniform1f(this.uniforms.originX, originX);
+    gl.uniform2f(this.uniforms.resolution, width, height);
+    const view = this.view;
+    gl.uniform1i(this.uniforms.windowColumns, view.windowColumns);
+    gl.uniform1i(this.uniforms.firstOffset, view.firstOffset);
+    gl.uniform1i(this.uniforms.firstSlot, view.firstSlot);
+    gl.uniform1i(this.uniforms.count, view.count);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
   private initGl(gl: WebGL2RenderingContext): void {
     this.program = link(gl);
     this.book = integerTexture(gl, TEX_ROWS, RING_CAPACITY);
@@ -473,6 +522,7 @@ export class HeatmapEngine {
       rowAtBottom: gl.getUniformLocation(this.program, 'uRowAtBottom'),
       rowSpan: gl.getUniformLocation(this.program, 'uRowSpan'),
       resolution: gl.getUniformLocation(this.program, 'uResolution'),
+      originX: gl.getUniformLocation(this.program, 'uOriginX'),
     };
     gl.useProgram(this.program);
     gl.uniform1i(gl.getUniformLocation(this.program, 'uBook'), 0);

@@ -571,10 +571,12 @@ try {
         toMs: (held.firstAbsIdx + held.count) * PERIOD,
       },
     ];
+    const before = probe.view();
     const bottom = probe.sampleRegions(0, regions);
     if (bottom === null) return null;
     const dpr = window.devicePixelRatio || 1;
-    return { dpr, regions, sample: probe.sampleRegions(Math.floor(bottom.height / 2), regions) };
+    const sample = probe.sampleRegions(Math.floor(bottom.height / 2), regions);
+    return { dpr, regions, sample, before, after: probe.view() };
   });
   check('the two-region sample came back', twoRegion !== null && twoRegion.sample !== null);
 
@@ -643,6 +645,14 @@ try {
       `the second region draws its book in its own right half (${bRight.length}px)`,
       bRight.length > 0 && distinct(bRight) >= 8,
       `${distinct(bRight)} distinct colours`,
+    );
+    // A region sets the window it draws on, so a draw that did not put it back
+    // would leave the engine holding the LAST run's window, and the next
+    // whole-canvas draw would render that across the pane.
+    check(
+      'the per-region draw leaves the held window alone',
+      JSON.stringify(twoRegion.after) === JSON.stringify(twoRegion.before),
+      `${JSON.stringify(twoRegion.before)} -> ${JSON.stringify(twoRegion.after)}`,
     );
     await page.screenshot({ path: path.join(outDir, 'p3-heatmap-regions.png') });
   }

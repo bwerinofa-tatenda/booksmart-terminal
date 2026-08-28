@@ -143,9 +143,12 @@ describe('HeatmapEngine backwards guard', () => {
 });
 
 describe('HeatmapEngine.draw regions, under jsdom', () => {
-  // Both arms below are the DOCUMENTED GAP, not a test of the loop. jsdom has
-  // no WebGL2, so `draw` returns at its context guard whatever it is passed.
-  it('is a no-op without a context, with regions', () => {
+  // The DOCUMENTED GAP, stated rather than dressed up. jsdom has no WebGL2, so
+  // `draw` returns at its context guard whatever it is passed and nothing here
+  // reaches the loop, the origin uniform or the clear. The same property with a
+  // context is asserted in the headless gate's phase 5, which is the instrument
+  // that can see all four.
+  it('leaves the held window alone, with regions', () => {
     const engine = engineWith(1000, 1100);
     engine.setWindow({ fromMs: 1000, toMs: 1200 });
     const before = engine.view;
@@ -153,7 +156,7 @@ describe('HeatmapEngine.draw regions, under jsdom', () => {
     expect(engine.view).toEqual(before);
   });
 
-  it('is a no-op without a context, with no regions', () => {
+  it('leaves the held window alone, with no regions', () => {
     const engine = engineWith(1000, 1100);
     engine.setWindow({ fromMs: 1000, toMs: 1200 });
     const before = engine.view;
