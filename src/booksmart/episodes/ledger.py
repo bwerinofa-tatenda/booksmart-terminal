@@ -20,6 +20,7 @@ additive sum clamped to [0, 1] and needs no squashing curve.
 
 from __future__ import annotations
 
+import math
 from collections import deque
 from dataclasses import asdict, dataclass
 from datetime import datetime
@@ -152,6 +153,23 @@ class LedgerConfig:
                     f"{field_name} must be positive, got {weight!r} "
                     f"(a non-positive weight makes {episode_type} present as a "
                     f"pattern that fires and never moves the score)"
+                )
+        # Last, because it reads four fields the checks above have just cleared,
+        # and because each of those raises a message naming its own field. D457.
+        if self.epsilon > 0:
+            smallest = (
+                min(getattr(self, f) for f in _WEIGHT_FIELDS.values())
+                * self.invalidated_fraction
+            )
+            survival_s = self.decay_half_life_s * math.log2(smallest / self.epsilon)
+            if survival_s < self.freshness_window_s:
+                raise ValueError(
+                    f"epsilon {self.epsilon!r} prunes the smallest contribution "
+                    f"({smallest:g}) after {survival_s:.1f}s, inside "
+                    f"freshness_window_s {self.freshness_window_s!r}: a pruned "
+                    f"INVALIDATION is invisible to the confirmation veto while it "
+                    f"is still fresh, so an older promotion confirms in its place "
+                    f"(D457)"
                 )
 
     def weight_for(self, episode_type: str) -> float:
