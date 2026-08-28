@@ -1,0 +1,72 @@
+# MH9 council, consolidated
+
+Two legs, dispatched concurrently on the same brief against `b060899d..087235a7`,
+`frontend/src/features/chart` only.
+
+- **Opus leg** (`opus-reviewer`, Opus 5 max): `docs/marker-hover-council-opus.md`, saved
+  at `a73c6f1a`. Verdict NEEDS-FIXES, blockers O1 and O2.
+- **Codex leg** (`gpt-5.6-sol`, `model_reasoning_effort=xhigh`, read-only):
+  `docs/marker-hover-council-codex.md`. Verdict NEEDS-FIXES, six blockers.
+
+**Both legs cleared the two constraints the brief named as automatic blockers.** The D22
+seam holds: one canvas, one post-price pass, no second surface anywhere in the range. The
+perf gate holds: `useMarkerInfo.ts` carries no React state and the card is written through
+`writeMarkerCard` and `style` alone.
+
+**The council was worth running as a council.** Each leg found blockers the other missed
+entirely, and the overlap is only three findings out of eleven. Opus alone found both of
+the defects a trader would have seen on the first page load; Codex alone found the
+containment deviation and the unpinned page integration.
+
+## What I verified myself
+
+Every finding below carries my own verdict, not the leg's. A leg's severity is recorded
+where it differs from mine. Nothing here is taken on the reviewer's word.
+
+| # | Leg | Verdict | Finding |
+|---|---|---|---|
+| **C1** | Opus O1 | **CONFIRMED, blocker** | The card never hides. `chart.css:374` is `.mkcard { display: flex }`, author origin, and it beats the UA `[hidden] { display: none }`. `MarkerInfoCard.tsx:44,59,90` use the `hidden` attribute as the ONLY hide mechanism, and `[hidden]` matches nothing anywhere in `frontend/src` (grep, zero hits). An empty bordered box with the card's shadow sits on the chart from first paint and parks at the last card position after every clear. |
+| **C2** | Opus O2 | **CONFIRMED, blocker** | Five of seven GEX lines card as `GEX WALL`. `gex.ts:57,65` push the two walls and `gex.ts:86` pushes the top-5 ladder strikes, all three under `cls: 'gex'`; `markerCardContent.ts:76` keys the label off `cls` alone. The ladder rows already carry a distinct descriptor (`GEX - <signed>` against `CALL WALL - <signed>`), so the card contradicts its own detail row. GEX is on by default. |
+| **C3** | Codex 1, Opus O3 | **CONFIRMED, blocker** | A visible card is not cleared when the geometry moves under it. `setBars` (`:259`), `setView` (`:269`), `applyLiveView` (`:287`) and the `ResizeObserver` (`:243`) all invalidate and redraw without clearing. **The codebase already states the principle at one site**: `handleWheel` (`:917`) clears with the comment *"the marks move under the pointer; the card would lie"*. That is the same reasoning, applied at one of the five places it holds. |
+| **C4** | Codex 2 | **CONFIRMED, spec deviation** | `cardPlacement.ts:37-38` clamps the low edge last on purpose, so a card larger than the plot keeps its top-left corner and overruns the far edges. The spec is unconditional at `docs/work-inventory.md:2660,2662`: *"never leaves the plot"*, *"Never overlaps the price gutter or the time axis"*. The code comment records the trade and `cardPlacement.test.ts:190` pins it, so this is a deliberate reading rather than an oversight, but it is a reading the spec does not authorise and no `Dnnn` records it. |
+| **C5** | Codex 3, Opus O4 | **CONFIRMED, real** | Placement avoids the mark's CENTRE, not the drawn disc. `clears()` (`cardPlacement.ts:48`) is a point test and `useMarkerInfo.ts:45` discards `HoverHit.r`. Both legs computed the same failure independently and got the same number: the card's nearest corner sits about 17 px from the centre, inside any bubble at or above roughly 60% of the visible maximum. |
+| **C6** | Opus O6 | **CONFIRMED, minor** | A right-click leaves the card up: `ChartEngine.ts:790` returns on `e.button !== 0` ahead of both clear sites. Not on MH6's suppression list, so a gap rather than a spec miss. |
+| **C7** | Opus O5 | **CONFIRMED, minor** | Absorption pins draw as squares and hit-test as discs, so the corners are unreachable past about `r > 7.24`. Pins default off. Pre-existing shape, not introduced by this sprint. |
+| **C8** | Opus O7 | **CONFIRMED, hygiene** | `destroy()` does not cancel `markerHoverRaf`. Provably harmless behind the `disposed` guard and the nulled sink; recorded, not urgent. |
+| **C9** | Codex 5 | **PLAUSIBLE** | A history row admitted with a non-empty `outcome` but an omitted `state` reaches `reactionBadge('')`, so the card reads `SUPPORT` where it should read `SUPPORT HELD`. Depends on a serializer contract Codex could not close; the boundary is typed as untrusted and already defends other omitted fields. |
+
+## What I refuted
+
+| Leg finding | Why it does not stand |
+|---|---|
+| **Codex 4, blocker: added comments break the three-line budget** (`chart.css:366`, `ChartEngine.test.ts:2573`, `ChartPage.settings.test.tsx:93`) | **The gate is Python-only.** `scripts/comment_budget.py:232` diffs `-- "*.py"`, so no CSS or TypeScript file is in scope, and none of the three cited files can violate it. **The fault is mine, not the reviewer's**: my brief quoted the budget without its scope, so Codex applied a real rule to files it has never governed. A brief that states a constraint has to state what it binds. |
+| **Codex, nobody asked for: the six DE-42 label-column toggles are unauthorised** | **Separately ruled work, not unauthorised work.** Opus independently identified the same commits and reached the correct reading: `975c346a` (D456), `0d1e628d` (D459), `ef0cc53a` (D462), `eef53702` (D463) and `2d2f8514` are other ruled items that landed in the same range. **The composition error is mine again**: I handed both legs a commit range rather than the sprint's own commits, so five unrelated rulings were inside the scope I asked them to judge. The observation stands and is worth keeping: a revert of this range takes four unrelated rulings with it. |
+| **Opus, apparent MH4 violation in the `lastSide` read** | Opus refuted this itself: ratified at `work-inventory.md:2468-2475` and confined to `net === 0`. Correct as shipped. |
+
+## Test quality, consolidated
+
+Both legs converged on the same shape: **the suite is green in places where it cannot see
+the property it claims to pin.**
+
+1. **No jsdom test can ever catch C1**, and Opus measured the control rather than asserting
+   it: jsdom 29.1.1 returns `display: none` for `.mkcard[hidden]` and `flex` for a plain
+   `.mkcard`, so it parsed the author rule and simply does not model cascade origin. Every
+   visibility assertion in the sprint reads the `hidden` IDL attribute, so all of them would
+   be green with the card fully visible on screen. The guard has to be a source-level one.
+2. **`markerCardContent.test.ts:380-383` blesses C2**, pinning `GEX WALL` off a hand-built
+   fixture, so the defect is not merely unpinned, it is asserted.
+3. **The placement sweep models a disc as a point** (`cardPlacement.test.ts:144`), which is
+   exactly the wrong property, and `:190` positively asserts the prohibited overrun in C4.
+   A well-built harness measuring something slightly beside the requirement.
+4. **No arm shows a card and then moves the geometry**, which is why C3 passes today.
+5. **The real page integration is unpinned** (Codex 1): removing `useMarkerInfo` or
+   `MarkerInfoCard` from `ChartPage.tsx` leaves every unit harness intact and the shipped
+   page with no card.
+
+## Verdict
+
+**NEEDS-FIXES.** Three blockers to fix before this sprint closes: C1, C2, C3. Then C4 and
+C5, which are spec deviations rather than crashes, and C6, which is one line.
+
+C7, C8 and C9 are recorded and not fixed here: C7 and C8 are pre-existing and harmless,
+and C9 needs a serializer fact neither leg could establish.
