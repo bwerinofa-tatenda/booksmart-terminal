@@ -175,7 +175,31 @@ closed and mutation-clean; MH3b unblocked; the hook half of MH6b next
   which is what made re-deriving it cheap. Four new arms, each killing exactly
   one mutant with exactly one failure. Full suite **163 files / 1815 tests**.
 
-**NEXT:** the HOOK half of MH6b, red first, in a `useMarkerInfo` hook beside
+🔴 **NEXT, and it is a RUNNING AGENT rather than an edit.** Dispatched
+2026-08-28 on the operator's prompt, which was the correction that
+**nothing in this sprint had been reviewed at all**: MH1, MH2, MH5, MH6a, MH6b
+and the toggle fix all landed on my own verification.
+
+- **Agent:** `opus-phase-reviewer` (xhigh), adversarial, returns findings not edits.
+- **Report path:** `docs/mh-sprint-phase-review.md`. The `!docs/` negation is in
+  `.gitignore` already, so the file is tracked the moment it appears.
+- **Reviewing commit `ea43419e`.** Every line number it cites is against that
+  revision, so resolve a citation with `git show ea43419e:<path>` and not by
+  opening the working copy, which moves as soon as I act on the findings.
+- **Scope:** my 18 sprint commits from `11297b63` to `8574c08a`. `975c346a`,
+  `a1984278` and `c885bbca` are in the same range and belong to other sessions;
+  everything under `features/intel/` is theirs and is explicitly out of scope.
+  Seven attack surfaces named, the first being the hover state machine's
+  interleavings and the second its behaviour across `destroy()` and a booked
+  frame.
+- **The one command that shows whether it left anything behind:**
+
+      ls -l docs/mh-sprint-phase-review.md
+
+⚠️ **HOLD the chart files until it reports.** It is reading essentially all of
+them, and MH3 would edit `useOverlayData.ts` and `hydrate.ts` underneath it.
+
+**THEN:** the HOOK half of MH6b, red first, in a `useMarkerInfo` hook beside
 `useDrawings`. It installs the engine sink, maps the `MarkHit` to
 `MarkerCardContent` (MH3/MH4 own the map), places it with `placeCard` and writes
 it with `writeMarkerCard`. Two suppressions stay with it because they need store
