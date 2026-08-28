@@ -505,14 +505,15 @@ export class ChartEngine {
     const { off, cnt } = clampView(this.view, n);
     const vb = this.bars.slice(off, off + cnt);
     if (vb.length === 0) return null;
-    const { hi, lo } = computeYRange(this.bars);
+    const { hi, lo } = computeYRange(vb);
+    const { slots } = this.viewSlots();
     return {
       padT: PAD_T,
       padB: PAD_B,
       plotW: b.plotW,
-      plotH: H - PAD_T,
-      slots: vb.length,
-      opens: this.bars.map((x) => x.time),
+      plotH: H - PAD_T - PAD_B,
+      slots,
+      opens: vb.map((x) => x.time),
       hi,
       lo,
     };

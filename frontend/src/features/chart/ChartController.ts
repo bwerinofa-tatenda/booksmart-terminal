@@ -494,7 +494,7 @@ export class ChartController {
   }
 
   getPlotFrame(): PlotFrame | null {
-    return null;
+    return this.engine.getPlotFrame();
   }
 
   onVisibleRangeChange(cb: (r: VisibleRange) => void): () => void {
