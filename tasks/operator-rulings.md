@@ -2494,3 +2494,54 @@ stop. The edits land in the turn after it reports.
 both records; `frontend/src/theme/tokens.css` and `frontend/src/features/chart/chart.css` for the
 shadow substance; `frontend/src/features/structure/levelReactions.ts` for the labels, with its own
 test file pinning all four; and `tasks/todo.md`'s OPEN block until both are applied.
+
+## 2026-08-28 - the liquidity zones go, the resting column stays, and the heatmap comes first
+
+Four exchanges, because **I mis-scoped this twice and the corrections are the ruling**. The item as I
+had written it in `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`'s own `NEXT` line was "the
+labels-column removal", which is not what was asked for and is not what any of these messages say.
+
+**Correction 1**, on being offered four ways to remove the labels column: *"Is this in the labels
+column? I never said remove this, answer this question: Which labels are these?"* The column stays.
+
+**Correction 2:** *"the seecond half of item 5 was simply this: liquidity-zone labels, the rest of
+the unwanted labels had already been removed as you advised"*.
+
+**Correction 3, which supersedes both:** *"I said I wanted the liquidity zones labels and lines gone,
+not just the labels. This also inlcudes the resting orders lines and labels: you can chime in here -
+it becomes repetetive since thats what the heatmap is also going to be showing"*.
+
+**Correction 4**, answering my proposal to delete the 90 px resting column and asking where the
+absolute size would then live: *"we have a resting order column for this: did you forget about it?"*
+The column is the designated survivor and is where the number lives.
+
+**And on the stack/pull markers:** *"thanks for asking to clarify, it would have been a mess if you
+just removed without asking. So these are markers not lables, we are only talking about labels
+here"*. The `lqm` triangles stay.
+
+🔑 **What the fourth correction settles is a definition, and it is the thing to carry forward: the
+redundancy is with the PLOT, not with everything that draws resting size.** The heatmap occupies the
+plot, so what duplicates it is what is drawn over the candles. A ruled column at the edge is a
+different surface answering a different question, which is the exact number rather than the shape.
+
+⚠️ **The measurement that made the scope legible, and it inverts the sentence's plain reading.**
+"High resting orders" (COB) draws **no lines and no labels anywhere**; G7 moved it wholly into the
+column (`cob.ts:8-10`). So "the resting orders lines and labels" cannot name COB's own drawing,
+because none exists. It names the liquidity-zone lines, whose brightness, thickness, and heatline
+all encode resting size, and whose chip prints it as `86% · 234`. Both clauses of correction 3 are
+one family of thing seen from two sides.
+
+📌 **The ordering is MINE and was taken, not given (D298).** I recommended mounting the heatmap,
+looking at it live, and only then removing, because the heatmap is undeployed, opt-in, reads a store
+whose live tail is 120 seconds with known history gaps, and **failed** its own S4 bar (accepted as
+failed, D442). Removing the lines in the same change would leave the chart strictly worse than today
+whenever the heatmap is off or empty. The operator's reply was *"option 1, but record the remove in
+the work inventory"*. If that ordering is wrong it is my error. The same applies to defaulting the
+`cob` overlay on, which is also my recommendation and also taken.
+
+| what was ruled | where it lives now |
+|---|---|
+| the scope table: zones out, column in, `lqm` in, `cob` default on | `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, the item 5 section |
+| mount, look, then remove | same section, and the plan at `~/.claude/plans/moonlit-purring-bee.md` |
+| the removal is recorded as a deferred item, gated on the live look | **DE-42** in `docs/work-inventory.md` |
+| the labels column is NOT being removed, and D343 is untouched | `frontend/src/theme/uiScale.cssContract.test.ts`, unchanged |

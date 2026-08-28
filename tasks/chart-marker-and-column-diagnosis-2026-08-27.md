@@ -21,7 +21,8 @@
     no-legacy-client clean. Six mutants applied, six killed, one only after a test was added for it.
     Pushed.
   - `9344fa51` committed item 2's failing test on its own; `8d5330e3` moved ES `block_min_size` to
-    300 across the template and the locked-parameter guard together. NOT pushed, NOT deployed.
+    300 across the template and the locked-parameter guard together. Pushed, and **live**: the
+    production verification below reads 300 from inside the container.
   - `706dea7c` recorded D456, item 1's decision row, before any of item 1's code was written.
   - `975c346a` committed item 1's five failing arms on their own, against three passing controls.
   - Item 1's green. ⚠️ **It is in `1b1d2051`, which is NOT my commit**: its subject reads
@@ -50,11 +51,14 @@
     `grep -rl` inside `booksmart-caddy-1` finds that same filename at
     `/srv/booksmart-ui/assets/index-9Le78JdN.js`. **Matching hash, so the bundle on the TLS edge is
     the one built from this tree**, which a dist mtime alone would not establish.
-- **NEXT:** nothing on items 1 to 4; they are closed. Item 5 is on a one-shot timer for 04:30 local,
-  and it is the heatmap mount followed by the labels-column removal. ⚠️ **Do NOT edit
-  `config/templates/es-draft.yaml` on its own** if item 2 is ever revisited: the mount is live, the
-  running process is already cached, and the guard at `construction.py:207` raises at the next
-  restart if the template moves without it.
+- **NEXT:** nothing on items 1 to 4; they are closed. **Item 5 is in progress**, plan approved
+  2026-08-28 and held at `~/.claude/plans/moonlit-purring-bee.md`. It is the heatmap mount, then a
+  live look, then the liquidity removal. Step 1.1 is next: give `HeatmapEngine` an explicit
+  `uFromMs`/`uToMs` time window, with the CPU-side mapping in its own module beside
+  `engine/mapColumn.ts` because the shader is unreachable under vitest (D436). Red first.
+  ⚠️ **Do NOT edit `config/templates/es-draft.yaml` on its own** if item 2 is ever revisited: the
+  mount is live, the running process is already cached, and the guard at `construction.py:207`
+  raises at the next restart if the template moves without it.
 - **DECIDED:**
   - Items 2, 3, and 4 all go ahead. The operator went with the recommendations I made on each, in
     the message *"lets run it"*, with a deadline of 23:00 local which is also the next deployment.
@@ -69,14 +73,54 @@
     predicate is `drawsReactionPin` in `overlays/data.ts`, keyed on `state` and `outcome` only,
     because `prev_state` does not survive persistence and the two producers would otherwise
     disagree about the same reaction.
-  - Item 2 is re-scoped and NOT applied. It is a locked product parameter, so the template and
-    `construction.py` must move together behind a rebuild. My "no rebuild, no deploy" was wrong and
-    the correction is mine, not the operator's (D298).
+  - Item 2 was re-scoped mid-task and IS applied. It is a locked product parameter, so the template
+    and `construction.py` had to move together behind a rebuild. My "no rebuild, no deploy" was wrong
+    and the correction is mine, not the operator's (D298). The rebuild ran at 22:24Z and the
+    verification below reads 300 from inside the container.
 - **OPEN:**
-  - Item 2: 300 or 400. The measurement establishes the direction and the band but cannot choose
-    inside it, and the choice changes how many signals ES offers, so it is the operator's.
+  - ~~Item 2: 300 or 400.~~ Closed at **300**. Shipped, and live in production.
   - Item 1: whether to draw absorption at `last_trade_time` instead of the adjudication time.
     Operator's, because the product is a visual convention a human reads.
+
+## Item 5: the heatmap mount, then the liquidity removal
+
+Scope settled 2026-08-28 over four operator exchanges, after I mis-scoped it twice. The plan is at
+`~/.claude/plans/moonlit-purring-bee.md`; what belongs here is the ruling and the ordering.
+
+**Ordering, and it is load-bearing.** Mount the heatmap, look at it live behind real candles, then
+remove. The heatmap is undeployed, opt-in, reads a store whose live tail is 120 seconds and whose
+history has known gaps, and it **failed** its own S4 bar (42.7 to 49.3 ms worst against 33 ms,
+accepted as failed under D442). Removing the lines in the same change would leave the chart strictly
+worse than today in every state where the heatmap is off or empty. The operator went with this
+ordering on my recommendation; ratifying is not authoring (D298).
+
+**What goes, and what stays.**
+
+| surface | verdict | source |
+|---|---|---|
+| Liquidity-zone lines (brightness, thickness, heatline) | remove | operator, explicit |
+| Liquidity-zone chips (`86%`, `86% · 234`) | remove | operator, explicit |
+| `+RESTING` suffix on a merged level's chip | remove | a resting-order label |
+| The ruled 90 px resting-order column | **stays** | *"we have a resting order column for this"* |
+| `cob` overlay default | flip to on | operator answer, 2026-08-28 |
+| Liquidity stack/pull markers (`lqm` triangles) | **stays** | *"these are markers not lables, we are only talking about labels here"* |
+| Structural lines and chips, GEX, zero-gamma, the labels column, D343 | **stays** | not in scope |
+
+**Two measurements that shaped it.** "High resting orders" (COB) draws no lines and no labels at
+all; G7 moved it entirely into the ruled column (`cob.ts:8-10`), so the resting-order lines and
+labels on the plot are the liquidity-zone ones. And `drawRestingBand` reads `levels.cob` and nothing
+else (`restingBand.ts:165-173`) while `defaultOverlayFlags()` has `cob: false`, so that column is
+ruled and empty on a default chart and resting size reaches the trader only through the zone lines
+about to go. Hence the default flip.
+
+**A regression the removal creates, and the fix.** A COB block within epsilon ticks of a key level
+merges into it and is then skipped from the column (`cob.ts:34`, `keyLevels.ts:210`), its only trace
+the `+RESTING` suffix. Remove the chips and the block disappears twice over. So the merge
+suppression is undone in the same change. Coding call, taken.
+
+**A consequence stated rather than hidden.** The naked annotation (` · NAKED`, `keyLevels.ts:218`)
+is text-only with no other surface, so on a liquidity zone it goes with the chip. Direct consequence
+of the removal, not a defect.
 
 ## The question this started from
 
