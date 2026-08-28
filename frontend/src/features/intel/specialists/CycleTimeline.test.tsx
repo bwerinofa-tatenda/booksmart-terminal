@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { CycleTimeline } from './CycleTimeline';
-import { buildCycles, normalizeBrief, normalizeFusion, normalizeMech, type SpecialistCycle } from './specialistCycle';
+import {
+  buildCycles,
+  normalizeBrief,
+  normalizeFinding,
+  normalizeFusion,
+  normalizeMech,
+  type SpecialistCycle,
+  type SpecialistFinding,
+} from './specialistCycle';
 
 function fusionRow(cycle: string, ts: number, side: string) {
   return normalizeFusion({ generated_at: ts, cycle_id: cycle, panel_id: cycle, dominant_side: side, flow_vote: null });
@@ -163,6 +171,78 @@ describe('CycleTimeline — MECH row (P12-1)', () => {
     const cell = container.querySelectorAll('.spc-tl-col')[0].querySelectorAll('.spc-cell')[MECH_CELL];
     expect(cell.getAttribute('title')).toBe('mech NEUTRAL · mech');
     expect(cell.className).not.toContain('spc-x'); // matchBias null → no marker
+  });
+});
+
+// Opacity is ONE scale across this grid: 0.12 absent, 0.5 present-but-unproven,
+// 1 proven. FLOW and DIRECTIVE already speak it; the finding rows were excluded
+// by a confidence ramp that has been inert since 2026-08-05.
+
+interface FindingOver {
+  degraded?: boolean;
+  confidence?: number | null;
+  failureClass?: string | null;
+  oneLine?: string | null;
+}
+
+function findingRow(key: string, over: FindingOver = {}): SpecialistFinding {
+  return normalizeFinding({
+    generated_at: 100,
+    cycle_id: 'CYC-A',
+    panel_id: 'CYC-A',
+    specialist_key: key,
+    bias: over.degraded === true ? 'NEUTRAL' : 'LONG',
+    state: 'READ',
+    confidence: over.confidence ?? null,
+    one_line: over.oneLine ?? null,
+    degraded: over.degraded ?? false,
+    failure_class: over.failureClass ?? null,
+  });
+}
+
+function dimCells(findings: SpecialistFinding[]): NodeListOf<Element> {
+  const cycles = buildCycles(findings, [fusionRow('CYC-A', 100, 'LONG')], []);
+  return renderTimeline(cycles).container
+    .querySelectorAll('.spc-tl-col')[0]
+    .querySelectorAll('.spc-cell');
+}
+
+function opacityOf(cells: NodeListOf<Element>, i: number): string {
+  return (cells[i] as HTMLElement).style.opacity;
+}
+
+const LIQ_CELL = 1;
+const VP_CELL = 2;
+
+describe('CycleTimeline — the finding rows share the grid opacity scale', () => {
+  it('renders a proven read at full strength, like a coherent FLOW cell', () => {
+    expect(opacityOf(dimCells([findingRow('liquidity')]), LIQ_CELL)).toBe('1');
+  });
+
+  it('dims a degraded read to the 0.5 the FLOW and DIRECTIVE rows already use', () => {
+    const cells = dimCells([findingRow('liquidity', { degraded: true })]);
+    expect(opacityOf(cells, LIQ_CELL)).toBe('0.5');
+    expect(cells[LIQ_CELL].className).toContain('spc-hatch');
+  });
+
+  it('keeps a dimension with no finding at the absent opacity', () => {
+    const cells = dimCells([findingRow('liquidity')]);
+    expect(opacityOf(cells, VP_CELL)).toBe('0.12');
+    expect(cells[VP_CELL].className).toContain('spc-absent');
+  });
+
+  it('no longer scales with confidence, which the mech path never sets', () => {
+    // The ramp read `confidence ?? 0.5`, so every cell has rendered at 0.675
+    // since the switch. A value either side of that must not move the cell.
+    expect(opacityOf(dimCells([findingRow('liquidity', { confidence: 0.1 })]), LIQ_CELL)).toBe('1');
+    expect(opacityOf(dimCells([findingRow('liquidity', { confidence: 0.9 })]), LIQ_CELL)).toBe('1');
+  });
+
+  it('names a degraded cell on hover, reusing the classifier one-line', () => {
+    const cells = dimCells([
+      findingRow('liquidity', { degraded: true, failureClass: 'no_own_input', oneLine: 'No book this cycle.' }),
+    ]);
+    expect(cells[LIQ_CELL].getAttribute('title')).toBe('No book this cycle.');
   });
 });
 
