@@ -446,6 +446,46 @@ class TestStagingAttemptWriteIsScoped:
         assert not flags[FOREIGN]
 
 
+# Two instrument forms, one scope
+
+
+class TestBothInstrumentFormsShareOneScope:
+    """The dependency the bias surface rests on, measured 2026-08-28 in production.
+
+    Every episode emission is stored under the BARE contract and every AI signal
+    under the exchange-qualified one, with no overlap: GCZ6 held 3 emissions and
+    0 signals, GCZ6:COMEX 0 and 47. That is the seam between two subsystems, not
+    a bug — ``public.pattern_episodes`` holds bare contracts and ``confirming_at``
+    joins back into it — so the split is deliberate and stays.
+
+    What it means is that the emission and the signal reach one dashboard only
+    because the scope keys on the ROOT, which spans both forms. Narrow it to a
+    contract and the board silently shows one kind of row.
+    """
+
+    QUALIFIED = "GCZ6:COMEX"  # what generate_signal stores
+    BARE = "GCZ6"  # what EpisodeEmission.to_signal passes through
+
+    async def test_one_root_scope_returns_both_forms(self, bd_session):
+        from booksmart.core.booksmart_data_models import BdSignalModel
+        from booksmart.signals import repository
+        from booksmart.signals.signal_code import EPISODE_CODE_PREFIX
+
+        emission_code = f"{EPISODE_CODE_PREFIX}180626NY1"
+        await _insert_signal(bd_session, BdSignalModel, self.QUALIFIED, "180626NY1", T0)
+        await _insert_signal(bd_session, BdSignalModel, self.BARE, emission_code, T1)
+
+        # Both call sites in websocket/server.py pass no instrument, so this is
+        # the scope the dashboard actually reads with.
+        sessions = await repository.list_signal_sessions()
+        assert sorted(s["session"] for s in sessions) == ["180626NY", "EP180626NY"]
+
+        signals = await repository.list_signals("180626NY")
+        emissions = await repository.list_signals("EP180626NY")
+        assert [r["instrument"] for r in signals] == [self.QUALIFIED]
+        assert [r["instrument"] for r in emissions] == [self.BARE]
+
+
 # The scope is a default, not a hard-wire
 
 

@@ -13,7 +13,8 @@ STATUS:       §8.1 STAGE 5, IMPLEMENTING THE FIXES. Stage 3 is COMPLETE: the
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T18:41Z, eleventh write: stage 3 closed and §8.2
+LAST UPDATED: 2026-08-28T19:31Z, twelfth write: §8.2 items 1 and 2 landed.
+              Eleventh, 18:41Z: stage 3 closed and §8.2
               written. The review is at docs/bias-surface-l2-review.md with a
               caller verification section appended to it. Seven findings
               CONFIRMED, one (M4) referred to the operator, one new one (B4)
@@ -26,7 +27,30 @@ LAST UPDATED: 2026-08-28T18:41Z, eleventh write: stage 3 closed and §8.2
               (§8.1), by operator ruling: the implementer STOPS before any
               reviewer dispatch. Fifth, 14:54:49Z, was the effort-gap audit,
               committed with the sixth at e2c5b468.
-DONE:         L2, the list, all three steps.
+DONE:         §8.1 stage 5, the fixes. Stage 3's close is committed at
+              99e1ac1d, which is where docs/bias-surface-l2-review.md became
+              tracked.
+              §8.2 item 1, F-B3, at fb0831c6: three arms holding
+              episode_emission and the wire status apart, since every fixture
+              in that file had set them together. 5 of 5 mutants killed.
+              ⚠️ ONE OF THE FIVE WAS FOUND BY THE PASS, NOT PREDICTED: the
+              first arm asserted column placement only, which left the card's
+              own three branches (meter, badge, LEVEL-only geometry) free to
+              route on the status. The arm now asserts the rendered treatment
+              too, and a fourth arm was added for IntelPage's strip, which the
+              board arms could not reach. Null control green at 14.
+              §8.2 item 2, F-B4: the two-instrument-form dependency, pinned on
+              both sides. Python in tests/test_signals_product_scope.py
+              (TestBothInstrumentFormsShareOneScope, an EP row at GCZ6 and an
+              AI row at GCZ6:COMEX returning under ONE unscoped-prefix read),
+              TypeScript in the new
+              frontend/src/features/intel/useSignalFeed.test.tsx. 6 of 6
+              mutants killed: qualified-only and bare-only scoping on each
+              side independently, the vacuous `return true`, and the D460
+              capture group with EP outside it. The last of those is killed by
+              the new arm ALONE, which is what makes it load-bearing rather
+              than incidental. No production code moved.
+              L2, the list, all three steps.
               Step 5 red at fe65b3d5: SignalBoard.bias.test.tsx, 7 arms,
               driving the real parseSignalCard over the wire shape
               to_signal() produces so a drift at either end lands here. The
@@ -115,9 +139,19 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               section together with any finding, because it settles both of
               the reviewer's open questions and rejects one of its two
               proposed fixes.
-              Work §8.2 items 1 to 7 IN ORDER. The order is
-              dependency-first: F-B3 and F-B4 are test-only and land first so
-              the behaviour changes after them cannot destabilise them.
+              Work §8.2 items 3 to 7 IN ORDER (items 1 and 2 are done).
+              The order is
+              dependency-first: F-B3 and F-B4 were test-only and landed first
+              so the behaviour changes after them cannot destabilise them.
+              Item 3 is F-B2, and it is RED FIRST: the module badge at
+              SignalBoard.tsx:378 and the empty-state gate at :404 both read
+              the unsplit `signals`, and M5's truncation banner at :412-416
+              prints the RANGE_CARD_CAP constant instead of what it rendered.
+              The mutation driver is reusable and is
+              scratchpad/mutate_vitest.py, taking a JSON spec; it restores
+              from captured bytes rather than `git checkout --`, and it
+              retries an LF anchor as CRLF, which is what the first F-B3 pass
+              needed.
               F-N1 is ALREADY DONE in this same write, since the dangling
               §4.6 citation was in this block: it now reads "per step 6".
               ⚠️ TWO items are NOT red-first and that is deliberate, not an
