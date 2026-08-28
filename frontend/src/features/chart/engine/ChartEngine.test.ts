@@ -2417,10 +2417,22 @@ describe('ChartEngine — the marker info hover sink', () => {
   const EMPTY: [number, number] = [420, 300];
 
   function hoverEngine() {
-    const frames: FrameRequestCallback[] = [];
+    // `cancel` really cancels, and that is load-bearing rather than tidiness: it used
+    // to be `() => undefined`, so no arm in this file could observe a cancellation and
+    // a whole class of defect was invisible to all 19 mutants (F2, MH phase review).
+    // Keyed by handle rather than by index so a stale handle from an earlier batch
+    // deletes nothing instead of silently killing an unrelated booking.
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextHandle = 1;
     const raf: RafLike = {
-      request: (cb) => frames.push(cb),
-      cancel: () => undefined,
+      request: (cb) => {
+        const handle = nextHandle++;
+        frames.set(handle, cb);
+        return handle;
+      },
+      cancel: (handle) => {
+        frames.delete(handle);
+      },
     };
     const { engine, canvas } = makeEngine(800, 400, raf);
     stubRect(canvas, 800, 400);
@@ -2447,10 +2459,15 @@ describe('ChartEngine — the marker info hover sink', () => {
       last: () => seen[seen.length - 1],
       push: (next: MarkHit[]) => { pushes = next; },
       move: (x: number, y: number) => canvas.dispatchEvent(ptr('mousemove', x, y)),
-      /** Run every frame the engine has asked for, draws included. */
+      /** Run every frame the engine has asked for, draws included. Drained before the
+       *  batch runs, so a callback that re-books lands in the NEXT frame and not this
+       *  one. */
       frame: () => {
-        for (const cb of frames.splice(0)) cb(0);
+        const batch = [...frames.values()];
+        frames.clear();
+        for (const cb of batch) cb(0);
       },
+      pending: () => frames.size,
     };
   }
 
@@ -2514,6 +2531,49 @@ describe('ChartEngine — the marker info hover sink', () => {
     h.canvas.dispatchEvent(new MouseEvent('mouseleave'));
     h.canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true }));
     expect(h.seen).toEqual([null]); // and no second null behind it
+  });
+
+  /*
+   * F2 (MH phase review). Five sites clear the card, and three of them work by
+   * accident of what they ALSO do: a drawing claim sets `clientOwnsPointer`, a pan
+   * start sets `dragging`, the toggle clears `markerInfo`. Each turns a condition of
+   * `markerHoverLive` false, so a booking already in flight short-circuits when the
+   * frame reads that gate a second time.
+   *
+   * `mouseleave` and `wheel` change nothing the frame reads. So `move -> leave ->
+   * frame` put a card up with the pointer off the plot, and nothing was left that
+   * could take it down: the clear had already run and returned early on
+   * `!markerShown`, because at that moment no card was up yet.
+   */
+  it('cancels a queued resolve when the pointer leaves before the frame', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.canvas.dispatchEvent(new MouseEvent('mouseleave'));
+    h.frame();
+    expect(h.seen).toEqual([]);
+  });
+
+  it('cancels a queued resolve when the wheel turns before the frame', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true }));
+    h.frame();
+    expect(h.seen).toEqual([]);
+  });
+
+  // The control that lifts both suppressions, and it is not optional: a "fix" that
+  // simply left the booking flag set would pass the two arms above and kill hover for
+  // the life of the chart, which is the same defect the arm at the top of this block
+  // already exists to catch.
+  it('hovers again after a leave, so the cancel is not a one-way latch', () => {
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.canvas.dispatchEvent(new MouseEvent('mouseleave'));
+    h.frame();
+    h.move(200, 150);
+    h.frame();
+    expect(h.seen).toHaveLength(1);
+    expect(h.last()?.mark).toBe(ltMark);
   });
 
   it('says nothing at all while the pointer never moves', () => {
