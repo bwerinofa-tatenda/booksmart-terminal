@@ -134,6 +134,20 @@ export interface HeatmapSample {
   pixels: number[];
 }
 
+/**
+ * One slice of the canvas, drawn with its own linear time window.
+ *
+ * The chart's x axis is bar-index based, so a closed session occupies no width
+ * and one linear window over the whole plot drifts by the width of every gap.
+ * A region is a run of time-contiguous bars, in CSS pixels of the canvas.
+ */
+export interface DrawRegion {
+  x0: number;
+  x1: number;
+  fromMs: number;
+  toMs: number;
+}
+
 interface Uniforms {
   windowColumns: WebGLUniformLocation | null;
   firstOffset: WebGLUniformLocation | null;
@@ -218,6 +232,7 @@ export class HeatmapEngine {
   private firstAbsIdx: number | null = null;
   private lastAbsIdx: number | null = null;
   private periodMs = COLUMN_PERIOD_MS;
+  private droppedBackwardsCount = 0;
   private disposed = false;
 
   // The default CREATES a canvas and never looks for one. Adopting a mounted
@@ -296,6 +311,21 @@ export class HeatmapEngine {
     this.priceWindow = window;
   }
 
+  /** Columns skipped for arriving behind the newest, since construction. */
+  get droppedBackwards(): number {
+    return this.droppedBackwardsCount;
+  }
+
+  /**
+   * Discard every column held, keeping the grid period.
+   *
+   * The fetch loop calls this before ingesting a reply, because a page landing
+   * behind what the ring already holds reaches `ring.write`'s backwards branch.
+   */
+  clear(): void {
+    // Staged for step 1.5.2's red: the body lands with the guard.
+  }
+
   /** The grid period columns are placed on, in milliseconds. */
   get columnPeriodMs(): number {
     return this.periodMs;
@@ -333,7 +363,9 @@ export class HeatmapEngine {
   }
 
   /** Draw the visible window. A no-op without a context, and after dispose. */
-  draw(): void {
+  draw(regions?: readonly DrawRegion[]): void {
+    // Staged for step 1.5.2's red: the per-region loop lands with the shader.
+    void regions;
     const gl = this.gl;
     if (gl === null || this.disposed || this.uniforms === null || this.lastAbsIdx === null) {
       return;
@@ -381,14 +413,16 @@ export class HeatmapEngine {
    *
    * @param y row counted from the BOTTOM, as `readPixels` and `gl_FragCoord`
    *   both count, clamped into the buffer.
+   * @param regions optional draw regions, for the same reason: the dev page's
+   *   own frame clock redraws without them before any separate read could run.
    * @returns `null` without a context, which is every jsdom caller.
    */
-  debugSample(y: number): HeatmapSample | null {
+  debugSample(y: number, regions?: readonly DrawRegion[]): HeatmapSample | null {
     const gl = this.gl;
     if (gl === null || this.disposed) {
       return null;
     }
-    this.draw();
+    this.draw(regions);
 
     const { width, height } = this.canvas;
     const row = Math.min(Math.max(0, Math.round(y)), height - 1);

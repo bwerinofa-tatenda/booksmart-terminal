@@ -21,7 +21,7 @@ import { useLocation } from 'react-router';
 
 import { useProduct } from '../../products/productContext';
 import { liveHeatRequested } from '../../services/ws/topics';
-import { HeatmapEngine, type HeatmapSample } from './engine/HeatmapEngine';
+import { HeatmapEngine, type DrawRegion, type HeatmapSample } from './engine/HeatmapEngine';
 import type { PriceWindow } from './engine/priceWindow';
 import type { TimeWindowView } from './engine/timeWindow';
 import { heatMailboxes } from './heatMailboxes';
@@ -35,6 +35,10 @@ declare global {
       /** BKH2 frames, applied one at a time because the mailbox holds four. */
       feed: (frames: ArrayBuffer[]) => void;
       sample: (y: number) => HeatmapSample | null;
+      /** One row of a per-region draw. Regions are in CSS pixels of the canvas.
+       *  It samples rather than only drawing because this page's own frame
+       *  clock redraws without regions before any separate read could run. */
+      sampleRegions: (y: number, regions: readonly DrawRegion[]) => HeatmapSample | null;
       /** The window the shader renders. `null` restores the page's own default. */
       setWindow: (window: { fromMs: number; toMs: number } | null) => void;
       /** The price span the pane covers, `null` for the whole texture. */
@@ -96,6 +100,7 @@ export function HeatmapDevPage() {
           }
         },
         sample: (y) => engine.debugSample(y),
+        sampleRegions: (y, regions) => engine.debugSample(y, regions),
         setWindow: (window) => engine.setWindow(window),
         setPriceWindow: (window) => engine.setPriceWindow(window),
         view: () => engine.view,

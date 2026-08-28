@@ -16,6 +16,11 @@
 //   - the rows the pane puts on the book draw it and the rest do not
 //   - the canvas middle drew the book before the window and stops after it
 //   - a pane off either end of the texture is unseeded, not a fetched texel
+// A fifth is step 1.5.2's bar runs, two regions with a window each:
+//   - each region draws its own window, in its own slice of the canvas
+//   - the canvas between them is left at the clear, alpha and all
+//   - the second region's unseeded half sits where ITS window puts it, which
+//     is what a missing origin uniform gets wrong
 // Any failed assertion exits non-zero.
 //
 // The stream is INJECTED rather than received. Every headless gate here runs the
@@ -527,6 +532,120 @@ try {
     );
   }
   await page.screenshot({ path: path.join(outDir, 'p3-heatmap-priced.png') });
+
+  /* -- phase 5: one window per region (step 1.5.2) -------------------------- */
+
+  // The mount draws the plot in RUNS of time-contiguous bars, one linear window
+  // each, because the chart's x axis is bar-index based and a closed session
+  // occupies no width. Restricting the viewport is not enough on its own:
+  // `gl_FragCoord` is framebuffer-relative, so without an origin uniform every
+  // run samples as if it started at x = 0. jsdom has no WebGL2, so this phase is
+  // the only instrument that sees either half.
+  await page.evaluate(() => {
+    window.__heatProbe?.setPriceWindow(null);
+    window.__heatProbe?.setWindow(null);
+  });
+
+  const twoRegion = await page.evaluate(() => {
+    const probe = window.__heatProbe;
+    const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+    if (probe === undefined || canvas === null) return null;
+    const held = probe.view();
+    const cssW = canvas.clientWidth;
+    const PERIOD = 50;
+    // A takes everything the ring holds, so its quarter is a full book. B takes
+    // phase 2's window, twice the held span with the data in the right half, so
+    // the unseeded-to-book boundary falls at B's OWN midpoint: that is what
+    // makes the assertions positional rather than merely "something is drawn".
+    const regions = [
+      {
+        x0: 0,
+        x1: cssW / 4,
+        fromMs: held.firstAbsIdx * PERIOD,
+        toMs: (held.firstAbsIdx + held.count) * PERIOD,
+      },
+      {
+        x0: (cssW * 3) / 4,
+        x1: cssW,
+        fromMs: (held.firstAbsIdx - held.count) * PERIOD,
+        toMs: (held.firstAbsIdx + held.count) * PERIOD,
+      },
+    ];
+    const bottom = probe.sampleRegions(0, regions);
+    if (bottom === null) return null;
+    const dpr = window.devicePixelRatio || 1;
+    return { dpr, regions, sample: probe.sampleRegions(Math.floor(bottom.height / 2), regions) };
+  });
+  check('the two-region sample came back', twoRegion !== null && twoRegion.sample !== null);
+
+  if (twoRegion?.sample) {
+    const { dpr, regions } = twoRegion;
+    const { width, pixels, error } = twoRegion.sample;
+    const nearR = (i, rgb) =>
+      Math.abs(pixels[i * 4] - rgb[0]) <= TOL &&
+      Math.abs(pixels[i * 4 + 1] - rgb[1]) <= TOL &&
+      Math.abs(pixels[i * 4 + 2] - rgb[2]) <= TOL;
+    const distinct = (run) => {
+      const seen = new Set();
+      for (const i of run) seen.add(`${pixels[i * 4]},${pixels[i * 4 + 1]},${pixels[i * 4 + 2]}`);
+      return seen.size;
+    };
+    check('gl.getError() is zero on the two-region read', error === 0, `${error}`);
+
+    // Device pixels, the way the engine rounds them, with two pixels of
+    // clearance at every boundary: a column straddling one is a rounding
+    // question and not the property under test.
+    const aEnd = Math.round(regions[0].x1 * dpr);
+    const bStart = Math.round(regions[1].x0 * dpr);
+    const bEnd = Math.min(width, Math.round(regions[1].x1 * dpr));
+    const bMid = bStart + Math.floor((bEnd - bStart) / 2);
+    const run = (from, to) => {
+      const out = [];
+      for (let i = Math.max(0, from); i < Math.min(width, to); i += 1) out.push(i);
+      return out;
+    };
+    const inA = run(2, aEnd - 2);
+    const between = run(aEnd + 2, bStart - 2);
+    const bLeft = run(bStart + 2, bMid - 2);
+    const bRight = run(bMid + 2, bEnd - 2);
+
+    // Premise. Empty runs would satisfy `every` vacuously, which is the whole
+    // phase passing on a canvas nobody looked at.
+    check(
+      'both regions and the gap between them map onto pixels',
+      inA.length > 0 && between.length > 0 && bLeft.length > 0 && bRight.length > 0,
+      `A ${inA.length}, gap ${between.length}, B ${bLeft.length}+${bRight.length}, width ${width}`,
+    );
+
+    check(
+      `the first region draws its book (${inA.length}px)`,
+      inA.length > 0 && distinct(inA) >= 8,
+      `${distinct(inA)} distinct colours`,
+    );
+    check(
+      `nothing is drawn between the regions (${between.length}px)`,
+      between.length > 0 && between.every((i) => pixels[i * 4 + 3] === 0),
+      `${between.filter((i) => pixels[i * 4 + 3] !== 0).length}px carry an alpha`,
+    );
+    // The second region's window opens a full span before the data, so its own
+    // left half has nothing to draw. Under a missing origin uniform, or a
+    // resolution left at the canvas width, the whole region reads as this half.
+    check(
+      `the second region is unseeded where its window has no data (${bLeft.length}px)`,
+      bLeft.length > 0 && bLeft.every((i) => nearR(i, UNSEEDED)),
+      bLeft
+        .filter((i) => !nearR(i, UNSEEDED))
+        .slice(0, 8)
+        .map((i) => `${i}:${pixels[i * 4]},${pixels[i * 4 + 1]},${pixels[i * 4 + 2]}`)
+        .join(' '),
+    );
+    check(
+      `the second region draws its book in its own right half (${bRight.length}px)`,
+      bRight.length > 0 && distinct(bRight) >= 8,
+      `${distinct(bRight)} distinct colours`,
+    );
+    await page.screenshot({ path: path.join(outDir, 'p3-heatmap-regions.png') });
+  }
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
 } finally {
