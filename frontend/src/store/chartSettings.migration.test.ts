@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CHART_DEFAULTS, migrateChartSettings } from './chartSettings';
 
 /**
  * F1 (MH phase review) — a field added to a persisted slice needs a migration, and
@@ -89,9 +90,6 @@ describe('bs.chartSettings.v1 — rehydrating a blob written before markerInfo e
     ['a byProduct that is a string', { version: 0, state: { byProduct: 'corrupt' } }],
     ['no state at all', { version: 0, state: null }],
   ])('falls back to defaults for %s', async (_label, blob) => {
-    // `null` is the one that separates the guard from indexing the value directly:
-    // any other non-object answers `undefined` for a product key and coerces to the
-    // defaults anyway, while `null[p]` throws and takes the whole store down.
     const s = await freshStore(blob);
     expect(s.byProduct.gc.markerInfo).toBe(true);
     expect(s.byProduct.gc.timeframe).toBe('5M');
@@ -100,5 +98,33 @@ describe('bs.chartSettings.v1 — rehydrating a blob written before markerInfo e
   it('still starts at the defaults when nothing is stored', async () => {
     const s = await freshStore();
     expect(s.byProduct.nq.markerInfo).toBe(true);
+  });
+});
+
+/**
+ * The shapeless-blob guard is pinned HERE and not through the store above, and the
+ * reason is measured rather than stylistic.
+ *
+ * `middleware.js:439` ends the hydrate chain in a `.catch()`, and `set(stateFromStorage,
+ * true)` sits inside the `.then()` it skips. So a `migrate` that THROWS leaves the store
+ * at the creator's own defaults, which is byte-identical to what the guard returns when
+ * it works. Dropping the guard is therefore invisible at the store surface: two mutants
+ * that delete it both survived every arm above. Nothing in `src` reads `hasHydrated` or
+ * `onFinishHydration` either, so there is no second channel that would have caught it.
+ *
+ * `migrateChartSettings` is exported, so the honest surface for a totality guard is a
+ * direct call. `eventFilters.test.ts` pins its own migration the same way.
+ */
+describe('migrateChartSettings — total for any stored shape', () => {
+  const fresh = { gc: CHART_DEFAULTS, es: CHART_DEFAULTS, nq: CHART_DEFAULTS };
+
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['a byProduct that is null', { byProduct: null }],
+    ['a byProduct that is a string', { byProduct: 'corrupt' }],
+    ['an object with no byProduct', { nope: 1 }],
+  ])('returns the full default set for %s, without throwing', (_label, persisted) => {
+    expect(migrateChartSettings(persisted)).toEqual({ byProduct: fresh });
   });
 });
