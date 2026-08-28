@@ -27,18 +27,46 @@ every band on screen is hoverable. **MH9 is the only item left.**
 **NO open design questions.**
 **LAST UPDATED:** 2026-08-28
 
-**NEXT:** MH9, the review, and it runs as the **council** (`opus-reviewer`,
-Opus 5 max plus Codex), not `opus-phase-reviewer`, because it closes the whole
-sprint rather than one commit. The operator ruled one review at the end, so this
-is it. Scope: the whole MH sprint, `11297b63..087235a7`, the chart feature only
-(nothing under `src/` is touched, so the Python gates are unchanged). Report
-path `docs/marker-hover-council.md` plus its `!docs/…` line in `.gitignore`,
-because `docs/*` is ignored and a gate report that exists only in a context
-window is the loss this repo's rule exists to stop. Dispatch both legs
-concurrently. Gate before dispatch, and it is already met:
+**NEXT:** MH9 is **DISPATCHED**, both legs, concurrently, at 2026-08-28. It runs
+as the **council** and not `opus-phase-reviewer`, because it closes the whole
+sprint rather than one commit; the operator ruled one review at the end and this
+is it. The four facts a resume cannot re-derive:
+
+| | |
+|---|---|
+| **Report paths** | `docs/marker-hover-council-opus.md` and `docs/marker-hover-council-codex.md`, both un-ignored in `.gitignore` in the same commit as this line |
+| **Revision reviewed** | `b060899d..087235a7`. Findings cite lines against `087235a7`, so resolve one with `git show 087235a7:<path>` and NOT by opening the working copy, which will have moved |
+| **Scope given** | the whole MH sprint, `frontend/src/features/chart` only: 62 commits, 46 files, about 4,300 insertions. Brief: ranked defects with a concrete failure scenario each, a SEPARATE `trace-to-request` pass, test-quality findings, then APPROVE or NEEDS-FIXES |
+| **Did it leave anything behind** | `ls docs/marker-hover-council-*.md` |
+
+The Codex leg runs read-only with `-o` writing the last message, so its report
+lands even if I lose this context. The Opus leg writes its own file before it
+returns. **Neither has reported yet at the time this line was written.**
+
+⚠️ **The Codex leg died on its first dispatch and the cause is a host trap worth
+carrying: PowerShell 5.1 does NOT escape a double quote when it wraps a native
+command's argument.** The brief carries two of them, so the argument terminated
+early and the remainder split on whitespace; codex answered `error: unexpected
+argument 'info' found`, which names a word from the middle of the prose and
+reads as a bad flag rather than as a quoting failure. Exit 2, nothing run. The
+route that works is stdin with an OS-level redirect, which the CLI documents
+(`instructions are read from stdin`) and which sidesteps PowerShell's quoting
+entirely:
+
+    cmd /c "codex exec -s read-only -c model_reasoning_effort=xhigh \
+        -o docs\marker-hover-council-codex.md - < <prompt>.md"
+
+`cmd /c` resolves the `codex.cmd` shim npm installs beside `codex.ps1`, and
+inherits the PowerShell working directory, so `-C` is not needed and the one
+path carrying spaces never has to be quoted.
+
+The gate was met before dispatch:
 
     cd frontend && npx vitest run       # 176 files / 2075 tests passed
     cd frontend && npx tsc -b           # exit 0
+
+Nothing under `src/` is touched by this sprint, so the Python gates are
+unchanged and were not re-run.
 
 ⚠️ **Nothing in MH1 to MH6b needs revisiting for it**, and MH7a deliberately kept
 it that way: the band tier is a separate module and a separate array, so MH1's
