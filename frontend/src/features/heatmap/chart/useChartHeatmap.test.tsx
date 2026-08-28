@@ -5,20 +5,29 @@
  * the seam rather than a pixel: where the canvas lands, what it is sized to,
  * what `draw` and `setPriceWindow` are handed, and what unmount leaves behind.
  * The pixels are the headless gate's job.
+ *
+ * The fetch arms run a real `fetchHeatmapHistory` against a fake client, so the
+ * wire names and the reply parser are in the loop rather than mocked past.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { useRef } from 'react';
 
+import type { ProductId } from '../../../products/registry';
 import type { ChartController } from '../../chart/ChartController';
 import type { PlotFrame } from '../../chart/engine/types';
+import { columnBudget } from '../columnBudget';
 import { HeatmapEngine } from '../engine/HeatmapEngine';
+import type { HeatmapClient } from '../fetchHeatmapHistory';
+import { heatMailboxes } from '../heatMailboxes';
 import { heatRegions } from './heatRegions';
-import { useChartHeatmap } from './useChartHeatmap';
+import { FETCH_DEBOUNCE_MS, FETCH_ERROR_BACKOFF_MS, useChartHeatmap } from './useChartHeatmap';
 
 const TF_SEC = 300;
 const TICK_SIZE = 0.1;
+const PRODUCT: ProductId = 'gc';
+const INSTRUMENT = 'GCZ6';
 
 /**
  * A 1500x600 pane with 274 px of chrome: plot 1226 x 556, top pad 18.
@@ -56,6 +65,9 @@ function installSpies() {
     draw: vi.spyOn(HeatmapEngine.prototype, 'draw'),
     price: vi.spyOn(HeatmapEngine.prototype, 'setPriceWindow'),
     dispose: vi.spyOn(HeatmapEngine.prototype, 'dispose'),
+    ingest: vi.spyOn(HeatmapEngine.prototype, 'ingest'),
+    clear: vi.spyOn(HeatmapEngine.prototype, 'clear'),
+    period: vi.spyOn(HeatmapEngine.prototype, 'setColumnPeriod'),
   };
 }
 
@@ -64,6 +76,7 @@ let spies: ReturnType<typeof installSpies>;
 beforeEach(() => {
   scheduled.clear();
   nextFrameId = 1;
+  heatMailboxes.clear();
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
     const id = nextFrameId;
     nextFrameId += 1;
@@ -84,21 +97,37 @@ function fakeController(getPlotFrame: () => PlotFrame | null): ChartController {
   return { getPlotFrame } as unknown as ChartController;
 }
 
+/** Mounts and never answers, so a layout arm can ignore the fetch loop entirely. */
+const IDLE_CLIENT: HeatmapClient = { request: () => new Promise(() => undefined) };
+
 interface HostProps {
   controller: ChartController | null;
   enabled?: boolean;
   tickSize?: number | null;
+  instrument?: string | null;
+  client?: HeatmapClient | null;
+  tfSec?: number;
 }
 
-function Host({ controller, enabled = true, tickSize = TICK_SIZE }: HostProps) {
+function Host({
+  controller,
+  enabled = true,
+  tickSize = TICK_SIZE,
+  instrument = INSTRUMENT,
+  client = IDLE_CLIENT,
+  tfSec = TF_SEC,
+}: HostProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useChartHeatmap({
     controller,
     wrapRef,
     chartCanvasRef: canvasRef,
-    tfSec: TF_SEC,
+    product: PRODUCT,
+    instrument,
+    tfSec,
     tickSize,
+    client,
     enabled,
   });
   return (
@@ -237,5 +266,347 @@ describe('useChartHeatmap, the mount', () => {
 
     expect(wrap.childElementCount).toBe(1);
     expect(spies.draw).not.toHaveBeenCalled();
+  });
+
+  it('mounts nothing before the contract arrives', () => {
+    const { wrap } = mount({ controller: fakeController(() => plotFrame()), instrument: null });
+    runFrame();
+
+    expect(wrap.childElementCount).toBe(1);
+    expect(spies.draw).not.toHaveBeenCalled();
+  });
+
+  it('mounts nothing without a client', () => {
+    // A live-only heatmap would sit on the 50 ms grid under a 24 hour view,
+    // which is 2,400 slots of the newest two minutes and nothing else.
+    const { wrap } = mount({ controller: fakeController(() => plotFrame()), client: null });
+    runFrame();
+
+    expect(wrap.childElementCount).toBe(1);
+    expect(spies.draw).not.toHaveBeenCalled();
+  });
+});
+
+const FETCH_TF = 60;
+const TIER_SECONDS = 64;
+const PERIOD_MS = TIER_SECONDS * 1000;
+
+/** 64,000 to 896,000 ms, one column per tier bucket. */
+const HISTORY_TS = Array.from({ length: 14 }, (_, i) => (i + 1) * PERIOD_MS);
+const NEWEST_TS = HISTORY_TS[HISTORY_TS.length - 1];
+
+/** A header-only BKH2 frame, which is all any arm here reads off a column. */
+function bkh2(epochMs: number): ArrayBuffer {
+  const bytes = new Uint8Array(40);
+  const view = new DataView(bytes.buffer);
+  bytes.set([0x42, 0x4b, 0x48, 0x32]);
+  view.setUint8(4, 2);
+  view.setBigUint64(12, BigInt(epochMs), true);
+  view.setUint16(24, 1024, true);
+  view.setUint16(32, 0, true);
+  view.setUint16(38, 1, true);
+  return bytes.buffer;
+}
+
+function b64(epochMs: number): string {
+  return btoa(String.fromCharCode(...new Uint8Array(bkh2(epochMs))));
+}
+
+function reply(over: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    instrument: INSTRUMENT,
+    tier: 3,
+    tier_seconds: TIER_SECONDS,
+    tick_size: TICK_SIZE,
+    row_count: 1024,
+    band_ticks: 1024,
+    truncated: false,
+    next_before: null,
+    columns: HISTORY_TS.map((ts) => ({ ts, b64: b64(ts) })),
+    ...over,
+  };
+}
+
+/** Records what went out, and answers either at once or when an arm says so. */
+class FakeClient {
+  readonly sent: Record<string, unknown>[] = [];
+
+  private readonly waiting: { resolve: (v: unknown) => void; reject: (e: unknown) => void }[] = [];
+
+  manual = false;
+
+  next: unknown = reply();
+
+  request(action: string, params?: Record<string, unknown>): Promise<unknown> {
+    this.sent.push({ action, ...params });
+    if (!this.manual) return Promise.resolve(this.next);
+    return new Promise((resolve, reject) => {
+      this.waiting.push({ resolve, reject });
+    });
+  }
+
+  settle(value: unknown = this.next): void {
+    this.waiting.shift()?.resolve(value);
+  }
+
+  fail(error: unknown): void {
+    this.waiting.shift()?.reject(error);
+  }
+}
+
+/** A run of one-minute bars, so the whole plot is one region. */
+function barsFrame(firstSec: number, count: number): PlotFrame {
+  return plotFrame({
+    slots: count,
+    opens: Array.from({ length: count }, (_, i) => firstSec + i * FETCH_TF),
+  });
+}
+
+async function advance(ms: number): Promise<void> {
+  await vi.advanceTimersByTimeAsync(ms);
+  await vi.advanceTimersByTimeAsync(0);
+}
+
+describe('useChartHeatmap, the fetch loop', () => {
+  let client: FakeClient;
+  let view: { current: PlotFrame | null };
+
+  function mountFetch() {
+    return mount({
+      controller: fakeController(() => view.current),
+      client: client as unknown as HeatmapClient,
+      tfSec: FETCH_TF,
+    });
+  }
+
+  beforeEach(() => {
+    // rAF is stubbed by hand above, so it stays out of `toFake` or the frames
+    // would be vitest's to drive rather than the arm's.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    client = new FakeClient();
+    view = { current: barsFrame(0, 15) };
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('sets the period from the reply before ingesting', async () => {
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(spies.period).toHaveBeenCalledWith(PERIOD_MS);
+    // Left on the live 50 ms, a 64 second page reaches past the ring entirely,
+    // and a clear after the ingest throws the page away again.
+    expect(spies.clear.mock.invocationCallOrder[0])
+      .toBeLessThan(spies.period.mock.invocationCallOrder[0]);
+    expect(spies.period.mock.invocationCallOrder[0])
+      .toBeLessThan(spies.ingest.mock.invocationCallOrder[0]);
+  });
+
+  it('clears before a same-period reply', async () => {
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    spies.clear.mockClear();
+
+    view.current = barsFrame(0, 10);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    // `setColumnPeriod` is a no-op on the same period, so it clears nothing on
+    // the second reply and the explicit clear is the only one that can fire.
+    expect(client.sent).toHaveLength(2);
+    expect(spies.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it('debounces', async () => {
+    mountFetch();
+    runFrame();
+    await advance(200);
+    view.current = barsFrame(0, 14);
+    runFrame();
+    await advance(200);
+    view.current = barsFrame(0, 13);
+    runFrame();
+
+    // 400 ms and three windows: a timer that is not restarted has already fired.
+    expect(client.sent).toHaveLength(0);
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+    expect(client.sent[0].to_ms).toBe(13 * FETCH_TF * 1000);
+  });
+
+  it('keeps one request in flight and refetches the newest pending window', async () => {
+    client.manual = true;
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    view.current = barsFrame(0, 10);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    client.settle();
+    await advance(0);
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(client.sent).toHaveLength(2);
+    expect(client.sent[1].to_ms).toBe(600_000);
+  });
+
+  it('does not refetch a covered pan', async () => {
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    view.current = barsFrame(FETCH_TF, 15);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS * 2);
+
+    expect(client.sent).toHaveLength(1);
+  });
+
+  it('refetches when the left edge leaves coverage', async () => {
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    view.current = barsFrame(-2 * FETCH_TF, 16);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(client.sent).toHaveLength(2);
+    expect(client.sent[1].from_ms).toBe(-120_000);
+  });
+
+  it('refetches on a quarter zoom', async () => {
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    // Same left edge and a right edge still inside coverage, so the span is the
+    // only clause that can fire.
+    view.current = barsFrame(0, 10);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(client.sent).toHaveLength(2);
+    expect(client.sent[1].to_ms).toBe(600_000);
+  });
+
+  it('sends the pixel budget', async () => {
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(columnBudget(1226, window.devicePixelRatio)).toBe(1226);
+    expect(client.sent[0]).toMatchObject({
+      action: 'get_heatmap_columns',
+      instrument: INSTRUMENT,
+      from_ms: 0,
+      to_ms: 900_000,
+      max_columns: 1226,
+    });
+  });
+
+  it('drains the mailbox onto the grid each frame', () => {
+    mountFetch();
+    heatMailboxes.accept(PRODUCT, bkh2(123));
+    runFrame();
+
+    expect(spies.ingest).toHaveBeenCalledTimes(1);
+    expect(spies.ingest.mock.calls[0][0].map((c) => c.ts)).toEqual([123]);
+
+    // Drained rather than read, so a second frame ingests nothing twice.
+    runFrame();
+    expect(spies.ingest).toHaveBeenCalledTimes(1);
+  });
+
+  it('joins the live tail behind the reply', async () => {
+    client.manual = true;
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    heatMailboxes.accept(PRODUCT, bkh2(NEWEST_TS - PERIOD_MS));
+    heatMailboxes.accept(PRODUCT, bkh2(NEWEST_TS + PERIOD_MS));
+    client.settle();
+    await advance(0);
+
+    const ingested = spies.ingest.mock.calls.at(-1)?.[0].map((c) => c.ts) ?? [];
+    expect(ingested.slice(0, HISTORY_TS.length)).toEqual(HISTORY_TS);
+    expect(ingested.at(-1)).toBe(NEWEST_TS + PERIOD_MS);
+    expect(ingested).not.toContain(NEWEST_TS - PERIOD_MS);
+  });
+
+  it('ignores a reply after unmount', async () => {
+    client.manual = true;
+    const { unmount } = mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    unmount();
+    spies.ingest.mockClear();
+    client.settle();
+    await advance(0);
+
+    expect(spies.ingest).not.toHaveBeenCalled();
+  });
+
+  it('backs off after an error', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    client.manual = true;
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    client.fail(new Error('history is down'));
+    await advance(0);
+
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    await advance(FETCH_ERROR_BACKOFF_MS);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(2);
+  });
+
+  it('refetches after a frame gap', async () => {
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    // A hidden tab stops rAF, the mailbox drops what it cannot hold, and the
+    // ring comes back with a hole no coverage arithmetic would notice.
+    await advance(3 * PERIOD_MS);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(client.sent).toHaveLength(2);
+  });
+
+  it('advances coverage with live columns', async () => {
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    heatMailboxes.accept(PRODUCT, bkh2(18 * PERIOD_MS));
+    view.current = barsFrame(5 * FETCH_TF, 15);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    // The right edge is past the reply's newest column and inside what the live
+    // drain has since added, so only a coverage that grew keeps this quiet.
+    expect(client.sent).toHaveLength(1);
   });
 });
