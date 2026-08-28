@@ -9,11 +9,23 @@
  * to.
  */
 
+import { RING_CAPACITY } from './engine/ring';
+
 /** `MIN_MAX_COLUMNS` and `MAX_MAX_COLUMNS` (`repository.py:35-36`), mirrored so
  *  the client knows the budget it will be served and not merely the one it
  *  asked for. */
 export const MIN_COLUMNS = 200;
-export const MAX_COLUMNS = 4096;
+const SERVER_MAX_COLUMNS = 4096;
+
+/**
+ * The tighter of the two ceilings, which is the client's own.
+ *
+ * The ring holds `RING_CAPACITY` slots and the book texture is that wide, so
+ * past it `oldestDrawable` discards the rest however many the server was
+ * willing to serve. Derived rather than written out, because a capacity that
+ * moved without this moving is a pane whose left edge silently goes blank.
+ */
+export const MAX_COLUMNS = Math.min(SERVER_MAX_COLUMNS, RING_CAPACITY);
 
 /**
  * Columns to ask for on a plot `cssWidth` wide, or `null` for a plot with no

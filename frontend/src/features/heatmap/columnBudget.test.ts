@@ -14,8 +14,6 @@ import { RING_CAPACITY } from './engine/ring';
  * request the server clamps without saying so.
  */
 
-const DEFAULT_BUDGET = 2600;
-
 describe('columnBudget', () => {
   it('spends one column per device pixel', () => {
     expect(columnBudget(1280, 1)).toBe(1280);
@@ -77,9 +75,11 @@ describe('columnBudget', () => {
     expect(columnBudget(1280, 0)).toBeNull();
   });
 
-  it('a plot at the default budget asks for the default', () => {
-    // Control. Passes against the staged red, so a failure here is the harness.
-    expect(columnBudget(DEFAULT_BUDGET, 1)).toBe(DEFAULT_BUDGET);
+  it('an ordinary plot clear of both clamps asks for its own pixels', () => {
+    // Control, and it replaces one that asserted the server's 2,600 default
+    // unchanged. That width is past the ring, so the control the staged red
+    // needed became a control asserting something false.
+    expect(columnBudget(900, 1.5)).toBe(1350);
   });
 
   it('always asks for a whole number of columns', () => {
