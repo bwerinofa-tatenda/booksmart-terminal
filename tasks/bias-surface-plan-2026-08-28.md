@@ -1,20 +1,61 @@
 # The bias surface — plan
 
 ```
-STATUS:       IN PROGRESS. L1 IS COMPLETE: all four steps are green,
-              committed and mutation-gated at 7 of 7. L2 is the next layer,
-              and its close is the handback. Design ratified in conversation
-              2026-08-28. ES, NQ and GC are ARMED and LIVE (§11). Effort-gap
-              audit done (§12): the plan is written at max effort for a
-              high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T16:04:11Z, eighth write: L1 closed. Steps 3 and 4
-              red at 9b8eda6c and green at 8b21ba2c, both mutation passes
-              done. Seventh write, 15:41:06Z, was L1 step 2 green at
-              d4ee1380. Sixth, 15:07:34Z, was the review protocol (§8.1), by
-              operator ruling: the implementer STOPS before any reviewer
-              dispatch. Fifth, 14:54:49Z, was the effort-gap audit, committed
-              with the sixth at e2c5b468.
-DONE:         L1, the wire, all four steps.
+STATUS:       AT THE HANDBACK. L1 AND L2 ARE BOTH COMPLETE: every step is
+              green and committed, L1 mutation-gated at 7 of 7 and L2 at 7 of
+              7 (one of the eight was equivalent and was retargeted rather
+              than counted). ⛔ The next action is NOT L3. It is the §8.1
+              stage 2 handback for the effort change. Design ratified in
+              conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
+              Effort-gap audit done (§12): the plan is written at max effort
+              for a high-effort implementer, by operator ruling 2026-08-28.
+LAST UPDATED: 2026-08-28T17:52:25Z, ninth write: L2 closed, mutation pass
+              included. Eighth, 16:04:11Z, was L1 closed, steps 3 and 4 red at
+              9b8eda6c and green at 8b21ba2c. Seventh, 15:41:06Z, was L1 step 2
+              green at d4ee1380. Sixth, 15:07:34Z, was the review protocol
+              (§8.1), by operator ruling: the implementer STOPS before any
+              reviewer dispatch. Fifth, 14:54:49Z, was the effort-gap audit,
+              committed with the sixth at e2c5b468.
+DONE:         L2, the list, all three steps.
+              Step 5 red at fe65b3d5: SignalBoard.bias.test.tsx, 7 arms,
+              driving the real parseSignalCard over the wire shape
+              to_signal() produces so a drift at either end lands here. The
+              red captured F14 and F12 in one rendered string,
+              `▲ LONGLOWEMISSIONENTRY—STOP—28 May 22…`. Step 6 green at
+              e1d08875: the six keys REQUIRED on SignalCard, parsed with
+              `episode_emission === true` rather than key presence, and the
+              cost was exactly the one literal at signalReducer.test.ts:17 as
+              predicted. Step 7 red at 69b5c0f0 (4 gate arms, pinsGear.bias,
+              and three PinsGear literals in draft.test.ts that tsc found)
+              and green at 7621ed4f (board split, control, popover checkbox).
+              The mutation-pass fixes are at a3beea00.
+              derivedStatus is left untouched, per §4.6: every routing site
+              reads episodeEmission, so a later status rename cannot turn a
+              bias mark back into a tradeable signal.
+              Mutations, 7 killed and each by exactly its predicted arm:
+              the meter fill drawn from the gate (the meter arm); the F14
+              split dropped, `lifecycle = signals` (the ACTIVE-column arm and
+              the switched-off arm); showBias ignoring the switch (the
+              off-by-default arm); the levels block always rendering entry and
+              stop (the `toEqual(['LEVEL'])` arm); the BIAS badge never
+              rendering (the badge arm); IntelPage's emission guard removed
+              (the strip arm). ⚠️ The EIGHTH was an EQUIVALENT MUTANT and is
+              the finding worth carrying: `bias: bool(pn.bias, ...)` cannot be
+              mutated, because withOverlayDefaults spreads `pn` over the
+              defaults at overlaySettings.ts:214, so pn.bias is never
+              undefined and the fallback is dead code for EVERY pins key. My
+              own comment had named that fallback as the mechanism delivering
+              false to a legacy gear, which was wrong; it now names the
+              spread. Retargeted to OVERLAY_DEFAULTS.pinsGear.bias, and that
+              one partially survived on a FALSE GREEN of my own making: the
+              afterEach wrote a hardcoded false, so the off-by-default arm was
+              reading its own reset. It resets to withOverlayDefaults() now
+              and the arm fails under the mutant as it should.
+              Gates: tsc -b clean on everything of mine, 33 files and 354
+              tests green across src/features/intel, src/store and
+              OverlayPopover.test.tsx. No Python moved in L2, so L1's full
+              suite and ruff run stands.
+              L1, the wire, all four steps.
               Steps 3 and 4, the two delivery legs. Red at 9b8eda6c
               (tests/signals/test_episode_emission.py, 4 arms, all stopping at
               `ImportError: cannot import name 'fan_out'`). Green at 8b21ba2c:
@@ -58,19 +99,25 @@ DONE:         L1, the wire, all four steps.
               and no unresolved skill token in any boot log.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
-NEXT:         L2 step 5, the frontend red, in frontend/. Three assertions and
-              the first two fail today on a history-loaded emission (F14): an
-              EMISSION card is out of the active bucket and out of the strip's
-              ACTIVE count without being terminal; SignalBoard groups it under
-              BIAS with no entry/target/stop cells and NO em-dash
-              placeholders; the conviction meter is drawn against the gate.
-              Branch on `card.episodeEmission`, never on `status ===
-              'EMISSION'` alone. Then step 6, the parse, which makes the six
-              keys REQUIRED on `SignalCard` and so needs the six lines added
-              to the one test literal at signalReducer.test.ts:17. ⛔ NEVER a
-              bare `npm run build`: frontend/dist is the live caddy mount.
-              `npx tsc -b` and `npx vitest run` only.
+NEXT:         ⛔ HAND BACK. §8.1 stage 2, and it is an operator ruling: the
+              implementer does NOT dispatch the L2 phase review. The operator
+              changes effort, then the reviewer legs launch. Nothing else on
+              this plan may start first, L3 included.
+              What the reviewer is given, so a cold reader can dispatch it
+              without re-deriving any of it: scope is L1 and L2 together, the
+              commit is a3beea00, and the range is fe65b3d5..a3beea00 for L2
+              plus 0e28287e..8b21ba2c for L1. Report path
+              docs/bias-surface-l2-review.md, which needs its own
+              `!docs/bias-surface-l2-review.md` line in .gitignore because
+              docs/ is ignored. The one command that shows whether a
+              dispatched leg left anything behind:
+              `ls docs/bias-surface-l2-review.md`.
               Nothing is dispatched and no agent is running on this plan.
+              After the handback, L3 step 8. Its named mutation is already
+              chosen: make the parser set `entryPrice = levelPrice` for an
+              emission, and step 8's test must still keep the card out of
+              `signals`. ⛔ NEVER a bare `npm run build`: frontend/dist is the
+              live caddy mount. `npx tsc -b` and `npx vitest run` only.
               Two standing constraints:
               all three products deliver an emission straight to a live
               Telegram thread today with none of L1 to L5 in place, so the
@@ -82,8 +129,13 @@ NEXT:         L2 step 5, the frontend red, in frontend/. Three assertions and
               recorded both rulings from their own session with no Destination
               line at all, so each gained one naming this file, and the §8.1
               entry also gained the two Fable-at-xhigh launch forms that fail
-              silently. H5 note for L3: the peer now holds
-              frontend/src/features/chart/engine/ChartEngine.test.ts.
+              silently. H5 note for L3, re-measured at 17:52Z: the peer now
+              holds frontend/src/features/chart/cardPlacement.ts and
+              useMarkerInfo.ts uncommitted, and has two untracked files under
+              frontend/src/features/heatmap/chart/. Those two are the ONLY
+              source of the five tsc -b errors on this tree, so do not read
+              a red tsc as a defect of L2 without checking the file list
+              first, and do not touch either file.
 DECIDED:      the mark lives in the time-axis band, not the price field (§4.1),
               placed at `H - padB + 1 .. + 14` with a disc hit entry of `r: 11`
               (§4.2); the tether extends on hover to `level_price` (§4.2); the
@@ -103,7 +155,21 @@ DECIDED:      the mark lives in the time-axis band, not the price field (§4.1),
               route to xhigh because the Agent tool has no effort parameter
               (§8.1, operator); the D464
               thresholds are NOT moved on this window, and GC is restarted
-              alongside the two armed products (§11.3). All mine under D298.
+              alongside the two armed products (§11.3).
+              TWO L2 coding calls are mine and are recorded as D466: the BIAS
+              column is conditional on CONTENT as well as the switch, so a
+              board that emitted nothing keeps its three-column layout byte
+              for byte; and the control's count is read from the cards rather
+              than from the rendered rows, because with the group hidden there
+              are no rows and a control that always reads zero is the one
+              nobody presses. That second one deviates from this plan's
+              literal `useSignalStore` selector: the count comes off
+              `signals`, which is `stored` in LIVE and `range.cards` in RANGE,
+              so it stays consistent with what the board would actually show.
+              ⚠️ The single LEVEL cell with NO em-dash placeholder is NOT a
+              call of mine and must not be written up as one: this plan's own
+              NEXT line already specified it before step 5 was written. All
+              mine under D298.
 OPEN:         whether L5 ships at all, or the intel link is deferred (operator,
               after L3 is on screen). M2 (§6) is still unmeasured. ES's 0.88
               waits on a second independent burst before it is recalibrated
