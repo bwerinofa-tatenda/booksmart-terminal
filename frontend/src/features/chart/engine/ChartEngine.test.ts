@@ -6,6 +6,7 @@ import { defaultOverlayFlags } from './types';
 import type {
   BandEntry,
   HitContext,
+  HoverHit,
   LevelLine,
   LevelsData,
   MarkHit,
@@ -2485,7 +2486,7 @@ describe('ChartEngine — the marker info hover sink', () => {
       })),
     );
     engine.setView({ off: 0, cnt: 10 });
-    const seen: (MarkHit | null)[] = [];
+    const seen: (HoverHit | null)[] = [];
     engine.setMarkerInfoSink((h) => seen.push(h));
     engine.draw(); // build the index the hover resolves against
     return {
@@ -2760,7 +2761,7 @@ describe('ChartEngine — the marker info hover sink', () => {
     h.engine.setMarkerInfoSink(null);
     h.move(200, 150);
     h.frame();
-    const late: (MarkHit | null)[] = [];
+    const late: (HoverHit | null)[] = [];
     h.engine.setMarkerInfoSink((x) => late.push(x));
     h.canvas.dispatchEvent(new MouseEvent('mouseleave'));
     expect(late).toEqual([]);
@@ -2817,7 +2818,7 @@ describe('ChartEngine — the move handler reads the canvas rect once', () => {
     };
 
     const hovers: number[] = [];
-    const seen: (MarkHit | null)[] = [];
+    const seen: (HoverHit | null)[] = [];
     engine.registerOverlay({
       draw: (dc) => dc.pushHit?.({ x: 200, y: 150, r: 8, kind: 'largeTrade', mark: ltMark }),
     });

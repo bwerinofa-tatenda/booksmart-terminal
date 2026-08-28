@@ -13,7 +13,7 @@ import { useEffect, type RefObject } from 'react';
 import { useChartToolsStore } from '../../store/chartTools';
 import type { ChartController } from './ChartController';
 import { placeCard } from './cardPlacement';
-import type { MarkHit } from './engine/types';
+import type { HoverHit } from './engine/types';
 import { markerCardContent } from './markerCardContent';
 import { writeMarkerCard } from './MarkerInfoCard';
 
@@ -30,7 +30,7 @@ export function useMarkerInfo(
     const host = hostRef.current;
     if (host === null) return;
 
-    const show = (hit: MarkHit | null): void => {
+    const show = (hit: HoverHit | null): void => {
       // Read per hover, not captured at install: a tool is armed for ONE placement and
       // then clears itself, so a decision taken once would leave the card suppressed
       // until something unrelated re-ran this effect.

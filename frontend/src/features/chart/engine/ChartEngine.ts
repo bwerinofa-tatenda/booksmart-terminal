@@ -23,6 +23,7 @@ import { bands as layoutBands, type Bands } from './bands';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { drawProfileBand, drawProfileTags } from './profileBand';
 import { drawRestingBand } from './restingBand';
+import { pickBand } from '../overlays/bandIndex';
 import { pickHit } from '../overlays/hitIndex';
 import type { Rect } from '../cardPlacement';
 import { RafScheduler, type RafLike } from './scheduler';
@@ -36,7 +37,9 @@ import {
   type DrawContext,
   type GutterItem,
   type HistoryState,
+  type BandEntry,
   type HitContext,
+  type HoverHit,
   type LevelsData,
   type MarkHit,
   type MinuteBar,
@@ -90,7 +93,7 @@ export interface ChartEngineOptions {
 
 type OhlcSink = (bar: MinuteBar | null) => void;
 /** MH6b: the mark under the pointer, or null for "nothing there". */
-export type MarkerInfoSink = (hit: MarkHit | null) => void;
+export type MarkerInfoSink = (hit: HoverHit | null) => void;
 type VisibleRangeListener = (r: VisibleRange) => void;
 
 export interface Affordances {
@@ -161,6 +164,9 @@ export class ChartEngine {
    *  move does not happen inside one; emptied at the top of every draw, including the
    *  ones that bail early, so a dead frame leaves nothing hittable behind. */
   private readonly hits: MarkHit[] = [];
+  /** The band tier's half of the same index (MH7). Named for the hits and not for the
+   *  layout: `this.bands` would read as `layoutBands`, which is a different thing. */
+  private readonly bandHits: BandEntry[] = [];
 
   // -- sinks --------------------------------------------------------------
   private ohlcSink: OhlcSink | null = null;
@@ -492,8 +498,20 @@ export class ChartEngine {
    * and cannot be reconstructed outside it, so a card built on re-derived geometry would
    * describe a mark that is not the one on screen.
    */
-  hitMark(x: number, y: number): MarkHit | null {
-    return pickHit(this.hits, x, y);
+  hitMark(x: number, y: number): HoverHit | null {
+    const disc = pickHit(this.hits, x, y);
+    if (disc !== null) return disc;
+    const band = pickBand(this.bandHits, x, y);
+    if (band === null) return null;
+    // The anchor is the pointer ALONG the band and the band's own centre across it: a
+    // level runs the width of the plot, so anchoring at its midpoint would put the card
+    // in the middle of the chart however far right the trader is reading.
+    const h = band.axis === 'h';
+    return {
+      ...band,
+      x: h ? x : (band.x0 + band.x1) / 2,
+      y: h ? (band.y0 + band.y1) / 2 : y,
+    };
   }
 
   /**
@@ -1007,6 +1025,7 @@ export class ChartEngine {
     // Before the early bails below, not after: a frame that draws nothing must leave
     // nothing hittable, or a product switch keeps the old product's marks live.
     this.hits.length = 0;
+    this.bandHits.length = 0;
     const dpr = window.devicePixelRatio || 1;
     const W = this.wrap.clientWidth;
     const H = this.wrap.clientHeight;
@@ -1210,6 +1229,11 @@ export class ChartEngine {
       pushHit: this.markerInfo
         ? (hit) => {
             this.hits.push(hit);
+          }
+        : undefined,
+      pushBand: this.markerInfo
+        ? (band) => {
+            this.bandHits.push(band);
           }
         : undefined,
     };

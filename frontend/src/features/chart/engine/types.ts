@@ -10,6 +10,7 @@ import type { ChartTf, ChartType, CursorMode, WheelMode } from '../../../store/c
 import type { ChText } from '../../../store/theme';
 // Type-only, so it is erased at build and adds no runtime edge from engine/ to overlays/.
 import type { EventPinLive, LargeTradeLive, ReactionPinLive, SignalPinLive, VpBin } from '../overlays/data';
+import type { BandGeom } from '../overlays/bandIndex';
 import type { MarkGeom } from '../overlays/hitIndex';
 import type { Bands } from './bands';
 
@@ -255,6 +256,35 @@ export type MarkHit = MarkGeom &
     | { kind: 'lqm'; mark: LqmCluster }
   );
 
+/** The contract roll as the marker overlay knows it (MH7). A moment and nothing else:
+ *  `HELLO.product.roll_epoch` is a number, and which contract it rolled FROM is not on
+ *  the wire, so the card cannot name the two months without new server data. */
+export interface RollMark {
+  /** roll epoch seconds, the SERVER's. */
+  t: number;
+}
+
+/**
+ * One entry in the per-frame BAND index (MH7, D453): where a LINE or a BLOCK was drawn.
+ *
+ * A second tier beside `MarkHit` rather than more members of it, because a band and a
+ * disc cannot share one nearest-centre rule. `ChartEngine.hitMark` tries the discs
+ * first and reaches this only on a miss.
+ */
+export type BandEntry = BandGeom &
+  (
+    | { kind: 'level'; mark: LevelLine }
+    | { kind: 'cob'; mark: CobLevel }
+    | { kind: 'roll'; mark: RollMark }
+  );
+
+/** A picked band, carrying the point the card is anchored against. Computed at pick
+ *  time from the pointer, because a level spans the plot and has no single point. */
+export type BandHit = BandEntry & { x: number; y: number };
+
+/** Anything the marker hover can publish. */
+export type HoverHit = MarkHit | BandHit;
+
 /**
  * The per-draw context handed to overlay draw functions (D22 seam). Overlays draw
  * onto the SAME canvas inside the ONE pass — a second synced canvas is FORBIDDEN.
@@ -311,6 +341,9 @@ export interface DrawContext {
    *  that `pushHit?.({...})` evaluates no argument, which is what makes the index cost
    *  nothing when the feature is unused rather than merely go unread. */
   pushHit?: (hit: MarkHit) => void;
+  /** push ONE entry per DRAWN band into this frame's band index (MH7). Same contract as
+   *  `pushHit`, including the optionality: absent when the toggle is off. */
+  pushBand?: (band: BandEntry) => void;
 }
 
 /**

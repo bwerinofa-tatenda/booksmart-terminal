@@ -6,7 +6,7 @@
  * wire row by reference instead of resolved text (`engine/types.ts:238-241`).
  */
 
-import type { LqmCluster, MarkHit } from './engine/types';
+import type { HoverHit, LevelClass, LqmCluster } from './engine/types';
 import type { CardSpan, CardTone, MarkerCardContent } from './MarkerInfoCard';
 import { fmtDeltaFull, fmtPrice, fmtTs } from '../../products/format';
 import { reactionBadge } from '../structure/levelReactions';
@@ -66,7 +66,18 @@ function reactionTone(role: string, state: string): CardTone {
   return tone((role === 'support') === held);
 }
 
-export function markerCardContent(hit: MarkHit, decimals: number): MarkerCardContent {
+/** What a level's `cls` is called on a card, and which way it leans.
+ *  `sup`/`res` are the only two that carry a direction; a contested price and the two
+ *  options levels are facts about the book rather than about a side. */
+const LEVEL_LABEL: Record<LevelClass, { label: string; accent: CardTone }> = {
+  sup: { label: 'SUPPORT', accent: 'bull' },
+  res: { label: 'RESISTANCE', accent: 'bear' },
+  con: { label: 'CONTESTED', accent: 'neutral' },
+  gex: { label: 'GEX WALL', accent: 'neutral' },
+  zg: { label: 'ZERO GAMMA', accent: 'neutral' },
+};
+
+export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardContent {
   switch (hit.kind) {
     case 'largeTrade': {
       const m = hit.mark;
@@ -141,6 +152,34 @@ export function markerCardContent(hit: MarkHit, decimals: number): MarkerCardCon
         // Merged events span time, and how long the cluster took separates one burst from
         // a level worked for three minutes.
         time: c.firstT === c.lastT ? fmtTs(c.lastT) : `${fmtTs(c.firstT)} to ${fmtTs(c.lastT)}`,
+      };
+    }
+    case 'level': {
+      // MH7. `d` is the descriptor the right-gutter chip already prints, composed in
+      // `keyLevels.ts` as persistence over resting size and appended to by the COB-merge
+      // and naked passes. Read rather than recomposed, so the card and the chip agree.
+      const l = hit.mark;
+      const { label, accent } = LEVEL_LABEL[l.cls];
+      return {
+        accent,
+        label,
+        rows: [at(l.px, decimals), ...(l.d === '' ? [] : [[{ text: l.d }]])],
+      };
+    }
+    case 'cob': {
+      // Neutral, deliberately: the bar's own colour says which side of the last price it
+      // sits on, which is a fact about the chart rather than about the block.
+      const b = hit.mark;
+      return { accent: 'neutral', label: 'RESTING BLOCK', rows: [sized(b.size, b.px, decimals)] };
+    }
+    case 'roll': {
+      // The one band that IS a moment. Which contract it rolled FROM is not on the wire,
+      // so the card says what the line means and stops rather than inventing the pair.
+      return {
+        accent: 'neutral',
+        label: 'CONTRACT ROLL',
+        rows: [[{ text: 'front month changed' }]],
+        time: fmtTs(hit.mark.t),
       };
     }
   }

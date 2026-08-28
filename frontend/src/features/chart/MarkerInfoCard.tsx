@@ -27,7 +27,9 @@ export interface MarkerCardContent {
   accent: CardTone;
   label: string;
   rows: readonly (readonly CardSpan[])[];
-  time: string;
+  /** Absent on the price-anchored bands (MH7): a level is a price that persists rather
+   *  than a thing that happened, so it has no moment to print. */
+  time?: string;
   /** A fourth line under the time, in `--ink-low`. INVALIDATED (D75) is the
    *  only current user. */
   note?: string;
@@ -78,7 +80,7 @@ export function writeMarkerCard(
     }
     body.append(line);
   }
-  body.append(el('div', 't', content.time));
+  if (content.time !== undefined) body.append(el('div', 't', content.time));
   if (content.note !== undefined) body.append(el('div', 'note', content.note));
 
   host.dataset.tone = content.accent;
