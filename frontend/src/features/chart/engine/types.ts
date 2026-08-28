@@ -214,8 +214,8 @@ export interface OverlayFlags {
 }
 
 export function defaultOverlayFlags(): OverlayFlags {
-  // defaults per operator order 2026-07-18 (cob/lqm off); mirrors OVERLAY_DEFAULTS.
-  return { kl: true, cob: false, lt: true, gex: true, sess: true, pins: false, lqm: false };
+  // lqm off per operator order 2026-07-18, cob on per D459; mirrors OVERLAY_DEFAULTS.
+  return { kl: true, cob: true, lt: true, gex: true, sess: true, pins: false, lqm: false };
 }
 
 /** A gutter chip the overlay pass pushes for collision-stacked DOM rendering. */

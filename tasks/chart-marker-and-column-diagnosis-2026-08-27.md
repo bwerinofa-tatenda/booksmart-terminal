@@ -6,8 +6,7 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28 00:45 local, after verifying both items live from inside the
-  containers.
+- **LAST UPDATED:** 2026-08-28 06:30 local, after the resting-column default flip went green.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -36,6 +35,12 @@
     clean, `comment_budget.py` exit 0, `vale_changed.py` no changed Markdown, `npm run typecheck`
     clean, `npx vitest run` 162 files passed. Mutation 7 applied, 6 killed first pass, M7 survived
     on a real coverage gap and is now killed by a value arm on the absorption normalizer.
+  - `ffd3437b` recorded item 5's scope, the four operator corrections, and the D298 attribution.
+  - **Item 5, the blank resting column.** `8d9426c5` committed five failing arms on their own.
+    Green flips `OVERLAY_DEFAULTS.cob` to `true`, bumps `OVERLAY_DEFAULTS_REV` 2 to 3 so the flip
+    reaches settings already persisted, and adds `LQM_REBASE_REV` so that bump cannot switch off
+    the stack/pull markers the operator ruled IN. `defaultOverlayFlags()` moves with it and a new
+    arm pins the mirror. Five mutants applied, five killed. Recorded as **D459**.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -51,11 +56,16 @@
     `grep -rl` inside `booksmart-caddy-1` finds that same filename at
     `/srv/booksmart-ui/assets/index-9Le78JdN.js`. **Matching hash, so the bundle on the TLS edge is
     the one built from this tree**, which a dist mtime alone would not establish.
-- **NEXT:** nothing on items 1 to 4; they are closed. **Item 5 is in progress**, plan approved
-  2026-08-28 and held at `~/.claude/plans/moonlit-purring-bee.md`. It is the heatmap mount, then a
-  live look, then the liquidity removal. Step 1.1 is next: give `HeatmapEngine` an explicit
-  `uFromMs`/`uToMs` time window, with the CPU-side mapping in its own module beside
-  `engine/mapColumn.ts` because the shader is unreachable under vitest (D436). Red first.
+- **NEXT:** nothing on items 1 to 4; they are closed. **Item 5 is in progress**, plan at
+  `~/.claude/plans/moonlit-purring-bee.md`, and its ORDER changed on 2026-08-28 after two further
+  operator messages: the blank resting column is fixed first (done, D459), then the per-category
+  label toggles and the liquidity chips, and only then the heatmap mount. The chips no longer wait
+  for the live look, because the screenshot shows they are redundant today with no heatmap
+  involved; only the zone LINES still wait for it.
+  Next edit: add a `labelsGear` to `frontend/src/store/overlaySettings.ts` carrying six per-category
+  booleans, mirroring the `pinsGear` checkbox pattern already in `OverlayPopover.tsx`, read by the
+  three `pushGutter` producers in `engine/levelsOverlay.ts`. Liquidity defaults OFF. Red first, and
+  allocate **DE-42** for the line removal in the same turn.
   ⚠️ **Do NOT edit `config/templates/es-draft.yaml` on its own** if item 2 is ever revisited: the
   mount is live, the running process is already cached, and the guard at `construction.py:207`
   raises at the next restart if the template moves without it.

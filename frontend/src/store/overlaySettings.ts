@@ -118,12 +118,15 @@ export type GearKey =
   | 'sessionsGear'
   | 'pinsGear';
 
-/** Current default-on set revision (bumped 2026-07-18: cob/lqm default OFF). */
-export const OVERLAY_DEFAULTS_REV = 2;
+/** Current default-on set revision (bumped 2026-08-28: cob default ON, D459). */
+export const OVERLAY_DEFAULTS_REV = 3;
+
+/** Revision that re-based `lqm`; a later bump must not disturb a stored one. */
+const LQM_REBASE_REV = 2;
 
 export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   kl: true,
-  cob: false,
+  cob: true,
   lt: true,
   lqm: false,
   gex: true,
@@ -179,6 +182,7 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
   const d = OVERLAY_DEFAULTS;
   const p = partial as Record<string, unknown> & Partial<ProductOverlaySettings>;
   const revCurrent = p.defaultsRev === OVERLAY_DEFAULTS_REV;
+  const lqmRebased = typeof p.defaultsRev === 'number' && p.defaultsRev >= LQM_REBASE_REV;
   const kl = { ...d.keyLevelsGear, ...partial.keyLevelsGear };
   const cob = { ...d.cobGear, ...partial.cobGear };
   const lt = { ...d.largeTradesGear, ...partial.largeTradesGear };
@@ -187,10 +191,11 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
   const pn = { ...d.pinsGear, ...partial.pinsGear };
   return {
     kl: bool(p.kl, d.kl),
-    // cob/lqm are re-based: an outdated `defaultsRev` ignores the stored value.
+    // An outdated `defaultsRev` ignores the stored value. lqm has its own floor,
+    // since it was re-based at rev 2 and a later bump must leave a stored one be.
     cob: revCurrent ? bool(p.cob, d.cob) : d.cob,
     lt: bool(p.lt, d.lt),
-    lqm: revCurrent ? bool(p.lqm, d.lqm) : d.lqm,
+    lqm: lqmRebased ? bool(p.lqm, d.lqm) : d.lqm,
     gex: bool(p.gex, d.gex),
     sess: bool(p.sess, d.sess),
     pins: bool(p.pins, d.pins),
