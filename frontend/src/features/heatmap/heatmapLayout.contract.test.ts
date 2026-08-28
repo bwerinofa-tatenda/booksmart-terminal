@@ -20,7 +20,11 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { createElement, useRef } from 'react';
 import { HeatmapEngine } from './engine/HeatmapEngine';
+import type { ChartController } from '../chart/ChartController';
+import { useChartHeatmap } from './chart/useChartHeatmap';
 
 interface ContextCall {
   canvas: HTMLCanvasElement;
@@ -114,5 +118,36 @@ describe('heatmap layout: one canvas, and the heatmap made it', () => {
     expect(
       calls.filter((call) => call.canvas === second.canvas && call.id === 'webgl2'),
     ).toHaveLength(1);
+  });
+
+  it('arm 4: the mount hook asks the chart canvas for nothing', () => {
+    // The engine's own contract holds only if whatever MOUNTS it honours the
+    // same rule, and the hook is the one place handed a ref to the chart's
+    // canvas: rendering into that ref is the shortest path to a live heatmap.
+    function Host() {
+      const wrapRef = useRef<HTMLDivElement | null>(null);
+      const canvasRef = useRef<HTMLCanvasElement | null>(null);
+      useChartHeatmap({
+        controller: { getPlotFrame: () => null } as unknown as ChartController,
+        wrapRef,
+        chartCanvasRef: canvasRef,
+        tfSec: 300,
+        tickSize: 0.1,
+        enabled: true,
+      });
+      return createElement(
+        'div',
+        { ref: wrapRef },
+        createElement('canvas', { id: 'cv', ref: canvasRef }),
+      );
+    }
+
+    const view = render(createElement(Host));
+    const chartCanvas = view.container.querySelector('#cv');
+
+    // Premise: an engine was built, so the zero below is a choice the hook made.
+    expect(calls.filter((call) => call.id === 'webgl2')).toHaveLength(1);
+    expect(calls.filter((call) => call.canvas === chartCanvas)).toHaveLength(0);
+    view.unmount();
   });
 });
