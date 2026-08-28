@@ -18,25 +18,25 @@ rulings APPLIED, and **MH3, MH3b and MH4 are done and mutation-clean**. The thre
 design calls are **RATIFIED, all three as recommended**, and only call 2 needed a
 change; it is applied. **MH6b is CLOSED, both halves, mutation-clean at 18 of
 18.** The card is live end to end: a hover over any point-event mark writes a
-placed card. Next is MH7, then MH9 as the council. **NO open design questions.**
+placed card. **MH7a is CLOSED too, mutation-clean at 18 of 18**: `pickBand` is
+the second tier the premise check called for. Next is MH7b, then MH7c, MH7d and
+MH9 as the council. **NO open design questions.**
 **LAST UPDATED:** 2026-08-28
 
-**NEXT:** MH7, the price-anchored overlays: key levels, COB blocks, GEX walls
-and the roll marker. Red first, as every package here has been. The spec is
-`docs/work-inventory.md:2674` and it is the one package the sprint deliberately
-sequenced SECOND, so read that section before anything else: these are BANDS
-rather than point events, several carry no `ts` at all, and they already have
-on-chart labels, which makes the hit geometry a different problem from MH1's
-discs rather than more of the same.
+**NEXT:** MH7b, the engine wiring for the band tier. A `pushBand` seam in
+`DrawContext` beside `pushHit`, a second array cleared on the same frame
+boundary, `hitMark` trying discs first and bands only on a miss, and the
+`MarkHit` union widened with the band kinds. Red first, as every package here
+has been. MH7c is the card content and MH7d the producers
+(`drawLevelLines`, `drawRestingBand`, `makeRollMarkerOverlay`).
 
 The command that shows where this is:
 
     cd frontend && npx vitest run src/features/chart
 
-⚠️ **Nothing in MH1 to MH6b needs revisiting for it.** `pushHit` is the seam and
-it already takes an arbitrary `r`; the precedence rule is nearest-centre among
-covering marks, which a band has to be given a centre and a radius to join, and
-whether that is even the right rule for a band is the first thing MH7 decides.
+⚠️ **Nothing in MH1 to MH6b needs revisiting for it**, and MH7a deliberately kept
+it that way: the band tier is a separate module and a separate array, so MH1's
+`pickHit` is untouched and the 18 mutants already proving it stay proving it.
 
 **The spec is written, committed, and is the authority. This block is not.**
 
@@ -513,6 +513,24 @@ already proving it stay proving it.
 it lands at the block's height against the plot's right edge rather than beside
 it. That follows from MH6's "never overlaps the price gutter", which is not
 being reopened for this.
+
+✅ **MH7a DONE at `d07eee85`, `9e3bf0d6`, `ac718f28` and `0262bfb6`**, mutation
+clean at 18 of 18. `overlays/bandIndex.ts` is the second tier: a rect `BandGeom`
+with an explicit `axis`, and a `pickBand` that tests containment first, then
+takes the nearest to the band's own centre on its thin axis, tie to the later
+entry. The slop grows the thin axis ONLY, so a 1px level line is catchable while
+one ending at its `toTime` still ends there.
+
+**Two things the pass caught that reading did not, and both are the same shape:
+an arm that passed for a reason other than the one in its name.** The overlap
+arm put its two lines 6px apart, which is past the slop, so containment alone
+settled it and no precedence was ever exercised; the thick-band arm had the same
+defect. Fixed as a red commit of its own at `9e3bf0d6` before the implementation
+existed. Then two mutants survived the first pass: a picker that drops its LOW y
+test cards every price ABOVE a level line, and measuring to the nearest EDGE
+rather than the centre lets a COB block swallow a key level drawn through it,
+because once the point is inside both they answer zero and draw order decides.
+Both are live cases and both now have arms (`0262bfb6`).
 
 ✅ **All three RATIFIED 2026-08-28, every one as recommended.** Asked to see them
 as options rather than as prose, I drew each at every answer it has in the visual
