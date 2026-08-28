@@ -7730,9 +7730,10 @@ previously said both were unpushed and that is no longer true.
 
 ## P7 council accepted minors, 2026-08-27
 
-STATUS: 🔄 **F4, F5 and F2 are all CLOSED and mutation-gated. Remaining: a final
-full-suite gate, the push, and the review question in DECIDED item 7.** These
-are the three items listed as accepted at
+STATUS: 🔄 **F4, F5 and F2 are all CLOSED, mutation-gated, gate-green and
+PUSHED at `cbae7b2f`. Remaining: the phase review (dispatched, see NEXT) and the
+Signal Lab change the operator ratified.** These are the three items listed as
+accepted at
 `docs/signal-redesign-p7-council-consolidated.md:142-154` under "C6: accepted
 minors from leg A". F3 is recorded, not fixed, and stays that way. All three are
 CODING calls, so under the autonomous-fix ruling of 2026-08-15 they are mine;
@@ -7758,6 +7759,15 @@ DONE, each line with its sha:
 | `a0a47954` | lessons: this host's clock ties, so a fixture cannot order by it |
 | `64b04b51` | F2 green: `get_latest_signal` excludes EP-prefixed rows |
 | `7ee80bd3` | F2 mutation: the NULL arm N4 asked for, plus D458's table |
+| `db9a0d87` | this progress block, third write: F2 closed, the review question |
+| `cbae7b2f` | vale: the Oxford comma the changed-lines gate caught |
+
+**PUSHED** at `784d08bf..cbae7b2f`, verified by re-reading `origin/main` after
+the push rather than by the push's own output. ⚠️ `origin/main` had moved from
+`3d96a50f` to `784d08bf` during the hold and already carried seven of these
+commits: the peer session pushed them. The range was rebuilt from a fresh fetch
+against pinned shas, which is the only reason that was noticed. Scan before the
+push: `files_changed 9`, `diff_chars 79675`, `env_path_hits 0`, `secret_hits 0`.
 
 **F4 is CLOSED and pushed** at `a9157069..3d96a50f`. Two regexes were hand copies
 of `SIGNAL_CODE_RE` with `SYD` missing, so a signal built in the 21:00-00:00Z
@@ -7893,37 +7903,109 @@ DECIDED:
 
 NEXT, in order:
 
-1. **A full-suite gate is RUNNING in the background right now** on the F2
-   mutation-arm tree at `7ee80bd3`, launched at about 04:05Z on the 28th UTC:
-   `PYTHONPATH=src python -m pytest tests -q` followed by
-   `ruff check --no-cache src scripts tests`. Output file is
-   `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\5f5b513f-e800-403a-8e53-5cbff06ceb33\tasks\br2eov52r.output`,
-   and the last full run took 585s at **7081 passed, 27 skipped**, so expect
-   **7082** now that the NULL arm is in. **Do not edit `src` or `tests` until it
-   returns**; a mid-run edit gives a false result. ⚠️ **If the file is empty and
-   no notification arrived, DO NOT read that as still running or as finished:**
-   confirm with `Get-Process python` and compare `StartTime` against
-   `[DateTime]::UtcNow`, because the host is UTC+2 and the process start prints
-   local. A `Bash` `until [ -s "$f" ]` wait loop is NOT a usable instrument
-   here; it returned exit 0 with no output while the suite was still running.
-2. Push, on DECIDED item 7's recommendation. `origin/main` is `3d96a50f` as of
-   the F4 push, so nine commits are unpushed: `7eed6b71`, `77189b27`,
-   `f6b77ef3`, `d7792f68`, `ea674af3`, `6a9c4b67`, `a0a47954`, `64b04b51` and
-   `7ee80bd3`. Pin `git rev-parse HEAD` first and build the range from pinned
-   shas: a peer session shares this tree and `origin/main` moves during a hold.
-   Force `@()` on the secret scan's env-path check and print `diff_chars`.
-3. Write up the Signal Lab visibility item below as finished-but-unapplied.
+1. **Answer the review question in DECIDED 7**, which is the only thing on this
+   list that is not mine. Either accept the push as taken, or say the word and
+   `opus-phase-reviewer` goes out at xhigh over `ea674af3..cbae7b2f` with the
+   report written to `docs/p7-minors-phase-review.md` plus its `!docs/…`
+   negation, before any fix off it is applied.
+2. **Answer the Signal Lab question in OPEN**, which is one word: `separate`,
+   `merged`, or `leave it`. The change and the test for both readings are
+   written out below, so it needs no new work from the operator beyond the word.
+3. Watch for GC's first `episodes.emission_check` and then `emit=true`. Zero at
+   22:58Z with the input-starvation control already established, so P8 stays
+   blocked on tape rather than on code. Capture with
+   `cmd /c "docker logs --tail 200 booksmart-booksmart-1 > %TEMP%\gc.log 2>&1"`
+   and never `2>$null`, which returns an empty file because the app logs to
+   stderr.
+
+⚠️ **Instrument note, kept because it cost a wedge-shaped false read this
+window:** a `Bash` `until [ -s "$f" ]` wait loop is NOT usable here. It returned
+exit 0 with no output while the suite was still running, so an empty output file
+proves nothing either way. Confirm with `Get-Process python` and compare
+`StartTime` against `[DateTime]::UtcNow`, remembering the host is UTC+2 and the
+process start prints local.
 
 OPEN:
 
-- **EP emissions are absent from the Signal Lab entirely, and it is TWO
-  functions rather than one.** `list_signal_sessions`'s `_SESSION_PREFIX_RE`
-  anchors on `^\d{6}` and an EP code starts with letters, so the selector never
-  offers the session; and `list_signals` matches `signal_code LIKE '{session}%'`,
-  which `EP270826NY1` also fails, so relaxing only the regex would show a count
-  the detail view then contradicts. Whichever reading is right, the fix touches
-  both together. This is NOT F4, which the council scoped to AI signals, and no
-  decision covers EP visibility. Whether two producers should share one session
-  key and have their counts merged under it is a product-surface question, so it
-  is the operator's rather than mine. Recorded in D458's reversibility column.
+- 🔒 **EP emissions are absent from the Signal Lab entirely. FINISHED BUT
+  UNAPPLIED: root cause measured, both readings costed, the test written out.
+  The decision is one word and it is the operator's, because whether two
+  producers share one session key is a product surface.** This is NOT F4, which
+  the council scoped to AI signals, and no decision covers EP visibility.
+  Summarised in D458's reversibility column; the whole of it is here.
+
+  **Root cause, and it is THREE sites rather than the two recorded earlier.**
+
+  | # | site | why an EP code misses |
+  |---|---|---|
+  | 1 | `signals/repository.py:251` `_SESSION_PREFIX_RE = ^(\d{6}(?:ASIA\|SYD\|LON\|NY\|OFF))\d+$` | `EP250826NY1` starts with letters, fails `^\d{6}`, and is `continue`d at `:288-289` with no log. The selector never offers the session |
+  | 2 | `signals/repository.py:321` `signal_code.like(f"{session}%")` | `LIKE '250826NY%'` is a prefix anchor, so it does not reach `EP250826NY1` either |
+  | 3 | `websocket/serializers.py:554` and `:529` `payload.get("status") or "ACTIVE"` | the emission payload deliberately carries **no** `status` key (`episode_emission.py:79-82`, so `load_active_signals` cannot rehydrate it into a target-and-stop lifecycle it has no geometry for). The fallback therefore renders every emission as **ACTIVE, forever**, with `entry_price` None, `targets` `[]` and `stop_loss` None |
+
+  🔑 **Site 3 is the one nobody had named, and it is why this is a product
+  decision rather than a repository fix.** Making EP visible without answering
+  it grows a permanent list of ACTIVE signals that never close, which is a worse
+  surface than the current invisibility. The same `to_signal` docstring that
+  explains the missing status is what guarantees the fallback fires.
+
+  ⚠️ **Correcting my own earlier line here, because it changes the size of the
+  change:** I wrote that sites 1 and 2 "must change together whichever reading
+  is right". That holds for the MERGED reading only. Under the separate reading
+  site 2 is already correct and must not be touched.
+
+  **Reading A, separate key `EP250826NY`. Recommended.**
+
+  - Site 1, one line: `^((?:EP)?\d{6}(?:ASIA|SYD|LON|NY|OFF))\d+$`, the optional
+    prefix INSIDE the captured group, so the key is `EP250826NY`.
+  - Site 2 unchanged, and this is the property that makes A cheap:
+    `list_signals("EP250826NY")` already matches `LIKE 'EP250826NY%'` correctly,
+    and `LIKE '250826NY%'` already excludes EP rows. Every existing
+    product-scope and history test stays untouched.
+  - Site 3 still required, below.
+  - Cost: the selector grows a parallel `EP…` entry beside each `…` entry, so a
+    trader sees two rows per killzone.
+
+  **Reading B, merged under `250826NY`.**
+
+  - Site 1: capture only the date and abbreviation, allowing a leading `EP`
+    outside the group, so both producers land on one key.
+  - Site 2 **in the same commit, non-negotiable**:
+    `or_(signal_code.like(f"{session}%"), signal_code.like(f"{EPISODE_CODE_PREFIX}{session}%"))`.
+    Without it the selector counts N+M and the detail view lists N, so the
+    count contradicts its own list.
+  - Site 3 still required, below.
+  - Cost: emissions interleave with AI signals in one list, separable only by
+    the `EP` prefix inside `signal_code`.
+
+  **Site 3, required by BOTH readings.** Either the serializer special-cases the
+  row it already has the discriminator for, `payload.get("episode_emission")`
+  giving a distinct status the frontend renders as non-tradeable, or the emitter
+  starts writing a terminal status. The serializer is the smaller change and
+  keeps `to_signal` as it is; the emitter route would re-open the
+  `load_active_signals` question the missing key exists to close.
+
+  **Why A over B.** One regex line against two sites plus a compound `or_`; no
+  existing test moves; and it keeps the two producers separable in the UI, which
+  is the same principle the fix shipped two commits ago rests on. D458 exists
+  precisely because an emission is not an AI signal, and merging their session
+  keys argues the opposite on the one surface where a trader reads them.
+
+  **The test that pins it**, beside
+  `test_list_signal_sessions_groups_every_abbreviation_the_codes_can_carry` in
+  `tests/test_history_helpers.py`, red before the change:
+
+  - insert one AI row `250826NY1` and one EP row `EP250826NY1`;
+  - reading A: assert the selector keys are exactly
+    `{"250826NY", "EP250826NY"}`, each with count 1. Reading B: exactly
+    `{"250826NY"}` with count 2;
+  - assert `list_signals("250826NY")` returns only the AI row. **This arm is
+    the one that catches the collision** and it is what fails under B if site 2
+    ships alone;
+  - assert `normalize_signal_summary` of the EP row does not report `ACTIVE`,
+    which is site 3 and fails today whichever reading lands.
+
+  **The mutation that proves the arms are load-bearing:** revert site 1 to
+  `^\d{6}`, and the selector arm must be the failure; revert site 3's
+  special-case, and the status arm must be the failure. Under B additionally
+  drop the second `like` limb, and the `list_signals("250826NY")` arm must fail.
 - P8 stays blocked on the GC arm, unchanged from the block above.
