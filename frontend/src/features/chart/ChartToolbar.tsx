@@ -88,6 +88,20 @@ export function ChartToolbar({ controller, product, decimals }: ChartToolbarProp
         value={chart.type}
         onChange={(v) => setChart(product, { type: v })}
       />
+      {/* A layer, so it groups with the chart type and not with the pointer
+          controls; a pressed button rather than a Seg, like marker info. */}
+      <div className="seg tf" role="group" aria-label="Heatmap">
+        <button
+          type="button"
+          aria-pressed={chart.heatmap}
+          title="Liquidity heatmap behind the candles"
+          onClick={() => {
+            setChart(product, { heatmap: !chart.heatmap });
+          }}
+        >
+          HEAT
+        </button>
+      </div>
       <Seg
         className="tf"
         ariaLabel="Cursor"

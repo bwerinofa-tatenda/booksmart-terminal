@@ -10,7 +10,6 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { useDataSource } from '../../app/dataSourceContext';
 import { useProduct, useProductFacts } from '../../products/productContext';
-import { liveHeatRequested } from '../../services/ws/topics';
 import { useMarketState } from '../../shell/useMarketState';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../../store/chartSettings';
 import { useChartHeatmap } from '../heatmap/chart/useChartHeatmap';
@@ -69,9 +68,9 @@ export function ChartPage() {
     }),
     [ds, active],
   );
-  // Its own canvas under `#cv`, so nothing here reaches the controller. `?heat=1`
-  // is the gate until the chart setting lands, and it is the same flag that
-  // subscribes the live column.
+  // Its own canvas under `#cv`, so nothing here reaches the controller. The
+  // chart setting is the gate; `?heat=1` keeps subscribing the live column for
+  // the dev route, and no longer mounts anything here.
   useChartHeatmap({
     controller,
     wrapRef,
@@ -82,7 +81,7 @@ export function ChartPage() {
     tfSec: TF_SECONDS[chart.timeframe],
     tickSize: facts?.tick_size ?? null,
     client: heatClient,
-    enabled: liveHeatRequested(searchParams.toString()),
+    enabled: chart.heatmap,
   });
 
   // Declarative settings → controller (never on the hot path).

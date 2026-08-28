@@ -3,6 +3,7 @@ import { useLocation, useParams } from 'react-router';
 import { isSectionId, type SectionId } from '../app/sections';
 import { useDataSource } from '../app/dataSourceContext';
 import { useConnectionStore } from '../store/connection';
+import { CHART_DEFAULTS, useChartSettingsStore } from '../store/chartSettings';
 import { setActiveProductForTint } from '../theme/theme';
 import { parseProductFacts } from '../types/guards';
 import {
@@ -31,15 +32,18 @@ const DAY_ROLL_POLL_MS = 60_000;
 export function ProductProvider({ children }: { children: ReactNode }) {
   const ds = useDataSource();
   const params = useParams();
-  // The live heatmap column is opt-in per page (`?heat=1`) and belongs to the
-  // ACTIVE product alone: asking for it is what makes that product's server
-  // walk the book twenty times a second, and a watchlist connection renders
-  // one price.
-  const heat = liveHeatRequested(useLocation().search);
+  const search = useLocation().search;
 
   const active: ProductId = routeProduct(params.product);
   const section: SectionId | undefined = isSectionId(params.section) ? params.section : undefined;
   const peer = peerOf(active);
+  // The live heatmap column belongs to the ACTIVE product alone: asking for it
+  // is what makes that product's server walk the book twenty times a second,
+  // and a watchlist connection renders one price. Two doors, and neither may
+  // close the other: the chart setting is the trader's, `?heat=1` is the dev
+  // route's, which has no chart settings to read.
+  const heatSetting = useChartSettingsStore((s) => (s.byProduct[active] ?? CHART_DEFAULTS).heatmap);
+  const heat = liveHeatRequested(search) || heatSetting;
 
   const enabled = useMemo(
     () => PRODUCTS.filter((p) => isProductEnabled(p.id)).map((p) => p.id),

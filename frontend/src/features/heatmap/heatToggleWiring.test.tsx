@@ -50,8 +50,14 @@ describe('the chart setting asking for the live column', () => {
     await screen.findByText(/BOOKSMART/);
 
     const gc = topicsFor(spy.mock.calls, 'gc');
-    expect(gc.length).toBeGreaterThan(0);
-    for (const topics of gc) expect(topics).toContain('HEAT_COLUMN');
+    // Measured `[false, true]`, and the shape is the mechanism. The boot
+    // connection reads the URL and no store, so it cannot carry a topic the
+    // setting asks for; the provider's REPLACE adds it one effect later. That
+    // makes the subscription LATE by a frame rather than wrong, the benign
+    // mirror of the wrong-product window `liveHeatWiring` pins.
+    expect(gc.length).toBeGreaterThan(1);
+    expect(gc[0]).not.toContain('HEAT_COLUMN');
+    expect(gc.at(-1)).toContain('HEAT_COLUMN');
   });
 
   it('subscribes nothing with the setting off and no URL flag', async () => {
