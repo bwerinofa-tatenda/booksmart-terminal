@@ -5,8 +5,8 @@ STATUS:       PLANNED, not started. Design ratified in conversation 2026-08-28.
               ES and NQ ARMED by operator ruling 2026-08-28. The template edit
               is committed and STAGED: it lands on each product's restart, not
               on the next read. See §11.
-LAST UPDATED: 2026-08-28T12:50:00Z, third write — the restarts are done and
-              the in-process confirmation is still outstanding.
+LAST UPDATED: 2026-08-28T13:00:00Z, fourth write — the restarts are done and
+              the arming is confirmed. ES, NQ and GC are ARMED and LIVE.
 DONE:         none of this plan's own steps. Its precondition shipped as
               a9214d83 (D464, per-product conviction thresholds) and 6b0af4a8
               (ledger 8.27). The arming edit to both draft templates is
@@ -14,21 +14,16 @@ DONE:         none of this plan's own steps. Its precondition shipped as
               then restarted one at a time, ES at 12:42:42Z, NQ at 12:43:41Z
               and GC at 12:43:49Z, each cleanly: no traceback, no TemplateError
               and no unresolved skill token in any boot log.
-NEXT:         CONFIRM THE RUNNING PROCESSES, which is not yet done and is the
-              one open thread. The in-container probe reads the FILE, so it is
-              not evidence about the process; the instrument is the first
-              `episodes.emission_check` line whose `at` is later than the
-              container's `StartedAt`, and it must report thr 0.88 on ES, 0.32
-              on NQ and 0.36 on GC rather than 0.6. The three lines captured
-              right after the restarts are the OLD processes flushing at
-              shutdown, and all three still say 0.6, so they are not it. Checks
-              fire roughly every 25 minutes per product, so this resolves on
-              its own within the hour:
-                cmd /c "docker logs --since 30m booksmart-booksmart-es-1 > es.log 2>&1"
-              Then L1 step 1 — the red test in tests/websocket/ asserting a
-              LIVE SIGNAL_CREATED frame for an episode-emission payload carries
+              Confirmed by §11.6, both ends measured. The direct in-process
+              echo has NOT been seen yet and is redundant, not outstanding.
+NEXT:         L1 step 1 — the red test in tests/websocket/ asserting a LIVE
+              SIGNAL_CREATED frame for an episode-emission payload carries
               status EMISSION and the six bias keys. Nothing is dispatched and
-              no agent is running.
+              no agent is running. One thing to watch on the way in, and it is
+              the reason L1 is now more urgent than it was this morning: all
+              three products deliver an emission straight to a live Telegram
+              thread today, with none of L1 to L5 in place, so the first ES or
+              NQ emission reaches the trader through Telegram alone.
 DECIDED:      the mark lives in the time gutter, not the price field (§4.1);
               the tether extends on hover to `level_price` (§4.2); the bubble
               gains a meter rather than a second card component (§4.3);
@@ -549,3 +544,49 @@ are worth holding:
   trader immediately, without any of L1 to L5. That is a reason to keep the
   thresholds conservative, and it is the fourth bullet in §11.3 stated from the
   delivery side.
+
+### 11.6 The restart, and how the arming was confirmed
+
+Restarted one product at a time, before the 13:30Z cash open: **ES at
+12:42:42Z, NQ at 12:43:41Z, GC at 12:43:49Z**. All three booted clean, with no
+traceback, no `TemplateError` and no unresolved skill token in any boot log,
+which is the specific control the 2026-08-14 incident earned.
+
+⚠️ **The obvious instrument does not work, and mistaking it for evidence is the
+trap here.** The §11.1 probe runs `docker compose exec`, which starts a **new**
+Python process that reads the file. It therefore says nothing about the process
+that is already running, which is the only thing arming depends on. The direct
+observation is the first `episodes.emission_check` line stamped after the
+container's own `StartedAt`, and ⚠️ **the three lines captured immediately after
+the restarts are the OLD processes flushing at shutdown**: their stamps fall
+inside the restart second and all three still read `thr=0.6`.
+
+**No such line had appeared 14 minutes after the last restart, on any product.**
+That is quiet tape rather than a fault, and it was checked rather than assumed:
+in the four minutes to 12:57Z each container logged 13 to 14 lines with a
+newest stamp within a second of the clock, so all three are alive and consuming
+tape. The gate fires on episode resolution, which ran at roughly one per
+25 minutes per product before the restart, and the window straddled the
+pre-open lull.
+
+**So the confirmation is built from both ends instead, and every link but the
+last is measured:**
+
+| # | link | how | value |
+|---|---|---|---|
+| 1 | the file each process resolves | measured, in-container, through the product's own profile | GC `gc-default.yaml`, ES `es-draft.yaml`, NQ `nq-draft.yaml` |
+| 2 | what that file now says | measured, in-container, after the edit | `enabled=True` on all three; thresholds 0.36, 0.88, 0.32 |
+| 3 | when that file last changed, as the container sees it | measured, `os.path.getmtime` on the mounted path | GC 09:09:41Z (D464), ES 12:27:19Z, NQ 12:27:21Z |
+| 4 | when the process started | measured, `docker inspect .State.StartedAt` | GC 12:43:49Z, ES 12:42:41Z, NQ 12:43:41Z |
+| 5 | the config is built at construction and never re-read | **mechanism**, read at `main.py:2508` and `:2519` | `BiasLedger(..., config=load_episodes_config(analysis_template))` |
+
+Every process started **after** the edit it reads, on the file it resolves, and
+the config is built once at construction. **ES, NQ and GC are armed and live.**
+Link 5 is the one link taken from the source rather than from an instrument,
+and it is labelled that way on purpose.
+
+🔑 **Do not treat the missing log echo as an open item.** It is redundant
+confirmation of a chain that is already closed, and it arrives on its own with
+the first resolved episode on each product. If it ever arrives reading `0.6`,
+that refutes link 5 and is worth a diagnosis; nothing else about it is
+interesting.
