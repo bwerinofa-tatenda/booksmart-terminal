@@ -48,11 +48,18 @@ export function useMarkerInfo(
       // Written before it is placed, because a card with no content has no size. Both
       // steps are one task, so the provisional position never reaches a paint.
       writeMarkerCard(host, markerCardContent(hit, decimals), { x: 0, y: 0 });
+      const plot = controller.plotRect();
+      // Capped BEFORE it is measured, so the box below is already the drawn size (MH9
+      // C4). Placement cannot keep an oversized card off the price gutter on its own:
+      // the node is whatever its content measures, and `.mkcard` clips what is left.
+      host.style.maxWidth = `${plot.w}px`;
+      host.style.maxHeight = `${plot.h}px`;
       const box = host.getBoundingClientRect();
+      // `r` where the hit is a disc; a band anchor is a point and carries none (MH9 C5).
       const pos = placeCard(
-        { x: hit.x, y: hit.y },
+        { x: hit.x, y: hit.y, ...('r' in hit ? { r: hit.r } : {}) },
         { w: box.width, h: box.height },
-        controller.plotRect(),
+        plot,
       );
       host.style.left = `${pos.x}px`;
       host.style.top = `${pos.y}px`;

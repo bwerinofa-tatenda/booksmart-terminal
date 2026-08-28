@@ -143,13 +143,13 @@ describe('useMarkerInfo', () => {
   it('places the card inside the ENGINE plot rect, not the canvas box', () => {
     const c = mount();
 
-    // x 600 with a 160px card wants 612..772, which crosses the plot's right edge at 700
-    // and so flips to the left of the mark: 600 - 12 - 160. A hook measuring against the
-    // full canvas would not flip at all and would answer 612, on top of the gutter.
+    // x 600 with a 160px card wants 620..780, crossing the plot's right edge at 700, so
+    // it flips left: 600 - 20 - 160. A hook measuring the full CANVAS would never flip.
+    // The offset is 20 and not 12: it runs from the disc EDGE and the fixture is r 8 (C5).
     c.hover(hit({ x: 600, y: 200 }));
 
-    expect(c.host.style.left).toBe('428px');
-    expect(c.host.style.top).toBe('124px'); // 200 - 12 - 64, above the mark
+    expect(c.host.style.left).toBe('420px');
+    expect(c.host.style.top).toBe('116px'); // 200 - 20 - 64, above the mark
   });
 
   // MH9 C4. Placement alone cannot keep an oversized card off the gutter, because the
@@ -167,10 +167,11 @@ describe('useMarkerInfo', () => {
   it('clamps down to the plot top rather than off it', () => {
     const c = mount();
 
-    // 30 - 12 - 64 is above the plot's y of 18, so the card flips below the mark.
+    // 30 - 20 - 64 is above the plot's y of 18, so the card flips below the mark, to
+    // 30 + 20. The 20 is CARD_OFFSET_PX plus the fixture's r 8, from the EDGE (C5).
     c.hover(hit({ x: 100, y: 30 }));
 
-    expect(c.host.style.top).toBe('42px');
+    expect(c.host.style.top).toBe('50px');
   });
 
   it('takes the card down on a null hit', () => {
