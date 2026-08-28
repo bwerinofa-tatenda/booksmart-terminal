@@ -1253,6 +1253,9 @@ describe('hit index pushes (MH1b)', () => {
     // The pushed radius is the radius that DREW, not a constant: D10 sizes in-pass and
     // a card anchored on a nominal radius would sit off the bubble it describes.
     expect(hits.map((h) => h.r).sort((a, b) => a - b)).toEqual([...s.arcs].sort((a, b) => a - b));
+    // A bubble is a disc, so its circumradius IS the radius it drew at and declaring
+    // anything larger would steal picks from a neighbouring mark (D468).
+    for (const h of hits) expect(h.hitR).toBeCloseTo(h.r, 10);
     expect(hits[0].mark).toBe(state.marks[0]);
   });
 
