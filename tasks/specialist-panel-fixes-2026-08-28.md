@@ -1,9 +1,10 @@
 # Specialist panel: four pending fixes, opened 2026-08-28
 
-**STATUS:** P1, P2, P4 and P5 IMPLEMENTED, GREEN, PINNED, NOT YET DEPLOYED. P3
-open and needs an operator answer before it starts. Opened
-from the operator's review of the live INTEL - SPECIALISTS page at 06:08Z on
-2026-08-28 (GC, ASIA).
+**STATUS:** ALL FIVE (P1, P2, P3, P4, P5) plus the timeline opacity fix are
+IMPLEMENTED, GREEN, PINNED and PUSHED. **NOT YET DEPLOYED, and the deploy is not
+mine** - the operator delegated it to another session. Opened from the
+operator's review of the live INTEL - SPECIALISTS page at 06:08Z on 2026-08-28
+(GC, ASIA).
 **LAST UPDATED:** 2026-08-28
 
 **DONE:**
@@ -232,11 +233,99 @@ of it.
   plan's rule omitted, and each is killed by exactly one arm. Had the plan been
   implemented as written, both mutants would have been the shipped code.
 
-**NEXT:** P3, and it opens with a question rather than an edit - ask the
-operator whether the interim VP badge is still wanted now that P1 gives the
-volume-profile card a defer line. See ORDER below. Plan approved 2026-08-28 at
-`.claude/plans/delightful-hugging-knuth.md`, with one rule of it corrected - see
-the P4 section. Order is **P1, P2, P4, P3** - see the reprioritization below.
+- `bc84c77b` - **item 3 red.** The finding rows were the only rows on the
+  timeline still reading `0.35 + 0.65 * (confidence ?? 0.5)`, and `confidence`
+  has been null on every mech finding since 2026-08-05, so all four rows have
+  rendered at a flat **0.675** for three weeks. **4 failed, 9 passed**, measured
+  at 0.675 where 1 was expected and 0.415 where 0.5 was.
+- `846c0da1` - **item 3 green.** `findingCell` drops the confidence ramp for
+  `f.degraded ? 0.5 : 1`, which is the scale FLOW and DIRECTIVE already speak.
+  **69 tests across 5 files**, `npx tsc -b` clean.
+
+  ⚠️ **My own first recommendation on this was wrong and I reversed it before
+  the operator acted on it.** I leaned toward flattening every present cell to
+  1.0 on the argument that no magnitude exists in the mech path, which is true
+  (`fusion.py:344` and `:368` give every votable dimension weight 1.0
+  unconditionally). Reading `CycleTimeline.tsx:60-170` refuted the conclusion:
+  opacity is a LIVE three-level scale, 0.12 absent / 0.5 present-but-unproven /
+  1 proven, and FLOW and DIRECTIVE both already speak it. Flattening would have
+  left one component with two dialects of the same channel. D298: a
+  recommendation is gated before it is offered.
+
+- `cd2452b0` - **P3 red.** Nine arms: five in `CycleTimeline.test.tsx` and four
+  in a new `PanelNow.test.tsx`, which is the card's first test file. **4 failed,
+  18 passed.** The five that passed from the start are the positive controls and
+  the two label arms, which is what stops the set being tautological.
+- `707242e5` - **P3 green.** A shared `isNotBuilt` predicate on the one failure
+  class; the card keeps full opacity and shows a quiet `NOT BUILT` badge, and
+  the timeline cell drops the hatch for a quiet grey while the ROW LABEL carries
+  the name. **213 passed across 22 files**, `npx tsc -b` clean.
+
+  **The measurement that sized this.** Over the seven days to 2026-08-28,
+  `booksmart_data.staging_specialist_findings`, 383 cycles per dimension:
+
+  | dimension | degraded | rate |
+  |---|---|---|
+  | **volume_profile** | **383** | **100.0%** |
+  | options | 161 | 42.0% |
+  | svi | 116 | 30.3% |
+  | liquidity | 56 | 14.6% |
+  | large_trades | 53 | 13.8% |
+  | cumulative_delta | 37 | 9.7% |
+
+  Across the four timeline finding rows that is 653 of 1,532 cells hatched
+  (42.6%), of which volume_profile alone is 59%. Removing it takes the page to
+  **23.5%**, which is what makes the hatch mean something again.
+
+  ⚠️ **The approved plan named two surfaces and there are three.** It named the
+  badge and the hatch and missed `.spc-is-degraded` (`specialists.css:21`),
+  which sets the whole card to 55% opacity - so the plan as written would have
+  left P1's new one-line permanently faded on the one card where the sentence IS
+  the entire content. Same class of miss as P4's, recorded for the same reason
+  (D298).
+
+  ⚠️ **The operator objected to the design mid-implementation and was right.**
+  Rendering "not built" as a flat grey cell would have collapsed "no rule yet"
+  into "no data", which is the exact ambiguity P2 and P5 had just spent two
+  commits removing. The answer is that the cell stays quiet and the ROW LABEL
+  carries the words, computed from the visible columns rather than hardcoded -
+  so the note leaves on its own the cycle a real VP read lands, and F8b retires
+  this with no edit here. The cell keeps a tooltip reusing P1's classifier line.
+
+- `0405910a` - **the mutation pass changed the code.** `columns.length > 0` in
+  the `unbuiltLabels` filter could not be killed, and reading it showed why: the
+  labels render only inside the non-empty branch of the ternary above them, so
+  no value of that guard can change anything rendered. Removed rather than
+  recorded as equivalent.
+
+- **P3 pinned. 9 of 9 mutants killed**, every anchor matching exactly once and
+  the LF-normalised restore clean. Harness: `scratchpad/mutate_p3.py`.
+
+  | mutant | killed by |
+  |---|---|
+  | M1 the not-built branch is gone (pre-fix) | `spends no alarm styling on a state that cannot clear` |
+  | M2 the class name matches nothing on the wire | 4 arms across both files |
+  | **M3 one unbuilt column labels the whole row** | **`drops the label the cycle a real read arrives`** |
+  | M4 the not-built cell keeps the hatch | `spends no alarm styling ...` |
+  | M5 the cell loses its own class | the same arm |
+  | M6 the quiet grey is left bare | `names the state on the cell, so the quiet grey is never bare` |
+  | M7 the card fades again | `does not fade the card, so the one-line stays legible` |
+  | M8 the badge goes back to the red alarm | `states it once, quietly, instead of restating it as an alarm` |
+  | **M9 every finding reads as not-built** | **both positive controls, plus 3 item-3 arms** |
+
+  M3 is the load-bearing one: `some` for `every` is the plausible regression and
+  it is what makes the label self-retiring rather than a hardcoded stopgap. M9
+  exists because mutation never touches the arm asserting that good input still
+  passes, so without it the two positive controls would be decorative.
+
+**NEXT:** deploy, and **it is not mine** - the operator delegated it to another
+session on 2026-08-28. Everything below is pushed and none of it is live until
+`scripts/deploy.ps1` runs. Nothing here touches `config/`, `skills/`,
+`.env.prod` or `scripts/docker_autoheal.ps1`, so no live-bind-mount ordering
+check applies; `frontend/dist` IS live, which is why no bare `npm run build` was
+run on this tree. Plan approved 2026-08-28 at
+`.claude/plans/delightful-hugging-knuth.md`, with two of its rules corrected -
+see the P4 and P3 sections. Order was **P1, P2, P4, P3** and all four are done.
 
 ✅ **The frontend gate runs whole again.** The `ChartEngine.test.ts:2786` TS2352
 error recorded here is gone: the parallel session committed that file. `npx tsc -b`
@@ -496,6 +585,15 @@ noticing degraded styling anywhere on the page.
 **Proposed:** render `developing_va_unimplemented` as a distinct neutral
 "not implemented" state, separate from a degraded input. This is a UI decision
 and belongs to the operator.
+
+✅ **RULED AND SHIPPED, 2026-08-28.** The operator took the recommendation and
+then improved it: a flat grey cell would read as "no data", so the row LABEL
+carries the words. Three surfaces changed, not the two the plan named - the card
+fade at `specialists.css:21` is the third and is the one that mattered, because
+it was fading P1's new one-line. `isNotBuilt` is scoped to that single failure
+class in `specialistCycle.ts`, and the timeline note is computed off the visible
+columns, so F8b retires both with no edit here. `cd2452b0` red, `707242e5`
+green, 9 of 9 mutants killed.
 
 ---
 
