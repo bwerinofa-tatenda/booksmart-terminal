@@ -200,6 +200,28 @@ describe('the routing key is `episode_emission`, never the status', () => {
   });
 });
 
+describe('the counters read the board, not the unsplit list', () => {
+  // F-B2. A killzone with emissions and no AI signal is the common case here, and it
+  // rendered three empty columns under a badge reading 2 with no empty state to explain
+  // them, because both counters were left over `signals` when the split landed.
+  it('a board holding only hidden emissions says so and counts zero', () => {
+    seed([emission()]);
+    const { container } = board();
+    expect(container.querySelector('.empty h3')?.textContent).toMatch(/no signals yet/i);
+    expect(container.querySelector('.badge')?.textContent).toBe('0');
+    // The BIAS control still counts the hidden one, which is what makes it pressable.
+    expect(container.querySelector('.sig-bias-n')?.textContent).toBe('1');
+  });
+
+  it('switching the group on brings both the badge and the board back', () => {
+    showBias(true);
+    seed([emission()]);
+    const { container } = board();
+    expect(container.querySelector('.empty')).toBeNull();
+    expect(container.querySelector('.badge')?.textContent).toBe('1');
+  });
+});
+
 describe('the emission card shows what an emission has', () => {
   it('carries a BIAS badge', () => {
     showBias(true);

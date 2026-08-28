@@ -105,13 +105,16 @@ describe('SignalBoard range states stay distinct', () => {
     expect(screen.getByText(/no signals in this range/i)).toBeTruthy();
   });
 
-  it('truncation is reported, never silent', () => {
+  it('truncation is reported, never silent, and it counts what it rendered', () => {
+    // M5: the banner printed the CAP, so a board rendering one card claimed 120.
+    // The cap is what was fetched; the count a trader can check is what is on screen.
     board(RANGE, ranged({ cards: [card('R-1', 1111)], truncated: true }));
-    expect(screen.getByText(new RegExp(`newest ${RANGE_CARD_CAP}`, 'i'))).toBeTruthy();
+    expect(screen.getByText(/newest 1\b/i)).toBeTruthy();
+    expect(screen.queryByText(new RegExp(`newest ${RANGE_CARD_CAP}`, 'i'))).toBeNull();
   });
 
   it('an untruncated range shows no truncation note', () => {
     board(RANGE, ranged({ cards: [card('R-1', 1111)] }));
-    expect(screen.queryByText(new RegExp(`newest ${RANGE_CARD_CAP}`, 'i'))).toBeNull();
+    expect(screen.queryByText(/older signals in this range truncated/i)).toBeNull();
   });
 });
