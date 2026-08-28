@@ -165,6 +165,96 @@ async def test_the_same_payload_with_an_active_status_would_be_rehydrated(bd_ses
     assert [p["id"] for p in rehydrated] == ["EP250826NY1"]
 
 
+AI_CODE = "250826LON3"
+
+
+async def _insert_ai_signal(bd_session, code: str, at: datetime) -> None:
+    """Insert one AI row directly, so its ``generated_at`` is deterministic.
+
+    ``save_signal`` stamps ``datetime.now``, and consecutive calls TIE on this
+    host: the clock is coarser than two inserts, so a fixture ordered by
+    insertion alone would be flaky rather than merely slow.
+    """
+    from booksmart.core.booksmart_data_models import BdSignalModel
+
+    async with bd_session.get_bd_session() as db:
+        db.add(
+            BdSignalModel(
+                instrument="GCZ6",
+                signal_type="LONG",
+                confidence="HIGH",
+                trigger=None,
+                signal_code=code,
+                payload={"id": code, "instrument": "GCZ6", "signal_type": "LONG"},
+                generated_at=at,
+            )
+        )
+
+
+async def _newest_code(bd_session) -> str | None:
+    from sqlalchemy import select
+
+    from booksmart.core.booksmart_data_models import BdSignalModel
+
+    async with bd_session.get_bd_session() as db:
+        return (
+            (
+                await db.execute(
+                    select(BdSignalModel.signal_code).order_by(
+                        BdSignalModel.generated_at.desc()
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+
+
+async def test_the_payload_is_not_taken_as_the_cooldown_anchor(bd_session):
+    """An emission must not become the directional cooldown's anchor.
+
+    ``_rehydrate_directional_cooldown`` anchors on the newest row, and the
+    payload is confidence LOW, which ranks below every AI signal. So on a
+    restart it BOTH over-suppresses a later LOW on the same side and loses the
+    genuine anchor on the other. Both halves and the blast radius: D458.
+    """
+    from booksmart.signals.repository import get_latest_signal, save_signal
+
+    emission = EpisodeEmitter("GCZ6").build(_armed())
+    assert emission is not None
+
+    await _insert_ai_signal(bd_session, AI_CODE, T0 - timedelta(hours=4))
+    await save_signal(emission.to_signal())
+
+    # The EP row must genuinely be the newest, or the arm below passes on an
+    # ordering accident and pins nothing.
+    assert await _newest_code(bd_session) == emission.code
+
+    latest = await get_latest_signal(instrument="GCZ6")
+    assert latest is not None
+    assert latest["payload"]["id"] == AI_CODE
+
+
+async def test_the_same_payload_without_the_prefix_would_be_the_anchor(bd_session):
+    """The control, and it pins the discriminator to the PREFIX.
+
+    Without it the arm above also passes on a filter keyed on confidence, on
+    the ``episode_emission`` payload key, or on anything else the emission
+    happens to carry, none of which is what was asked for.
+    """
+    from booksmart.signals.repository import get_latest_signal, save_signal
+
+    emission = EpisodeEmitter("GCZ6").build(_armed())
+    assert emission is not None
+
+    await _insert_ai_signal(bd_session, AI_CODE, T0 - timedelta(hours=4))
+    await save_signal({**emission.to_signal(), "id": emission.code.removeprefix("EP")})
+
+    latest = await get_latest_signal(instrument="GCZ6")
+    assert latest is not None
+    assert latest["payload"]["id"] == "250826NY1"
+
+
 def _armed_event(at: datetime = T0) -> EpisodeArmed:
     return EpisodeArmed(
         instrument="GCZ6", decision=_armed(at), changelog="long case 0.60, up from 0.50"
