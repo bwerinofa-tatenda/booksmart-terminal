@@ -98,3 +98,30 @@ describe('composeLevels — the vpBand gate (V6)', () => {
     expect(band?.bins).toEqual(client.bins);
   });
 });
+
+/**
+ * A COB block within the dedup epsilon of a key level merges into that level (D9 clause
+ * (d), `docs/frontend-v2-sprint-plan.md:530`) and was then skipped from the ruled resting
+ * column. D9 was pinned while COB drew its own gutter chip, "RESTING {size}"; G7 moved
+ * COB into the column and deleted that chip, and the suppression outlived the surface it
+ * was written for. `cob.ts:9` still claims "the size reaches the trader once, from the
+ * band", which its own line 34 contradicts for exactly the blocks D9 catches.
+ */
+describe('composeLevels — a merged COB block still reaches the resting column', () => {
+  // 2650.05 is 0.5 tick from the POC, inside the default epsilon of 3; 2655 is 40 ticks
+  // from the nearest level and is the control, so a composeCob that had stopped emitting
+  // altogether cannot read as a pass here.
+  const near = () => data({ cobBlocks: [{ price: 2650.05, size: 640 }, { price: 2655, size: 100 }] });
+
+  it('carries the coincident block into `cob` with its own size', () => {
+    expect(compose(near(), settings()).cob).toEqual([
+      { px: 2650.05, size: 640 },
+      { px: 2655, size: 100 },
+    ]);
+  });
+
+  it('still annotates the level it sits on, so the merge detection is unchanged', () => {
+    const poc = compose(near(), settings()).kl.find((l) => l.d.startsWith('POC'));
+    expect(poc?.d).toBe('POC +RESTING');
+  });
+});
