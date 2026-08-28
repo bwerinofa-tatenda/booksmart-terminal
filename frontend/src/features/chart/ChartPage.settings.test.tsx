@@ -56,7 +56,11 @@ vi.mock('./useChartHistory', () => ({ useChartHistory: () => undefined }));
 vi.mock('./useChartLocate', () => ({ useChartLocate: () => undefined }));
 vi.mock('./useDrawings', () => ({ useDrawings: () => undefined }));
 vi.mock('./useOverlayData', () => ({ useOverlayData: () => undefined }));
-vi.mock('../../shell/useMarketState', () => ({ useMarketState: () => ({ open: true }) }));
+// Mutable so the market arms can drive all THREE states. `vi.hoisted` because
+// `vi.mock` is hoisted above every other statement in the file, so a plain `let` read
+// inside the factory is in its temporal dead zone.
+const market = vi.hoisted(() => ({ open: true as boolean | null }));
+vi.mock('../../shell/useMarketState', () => ({ useMarketState: () => ({ open: market.open }) }));
 
 const { ChartPage } = await import('./ChartPage');
 
@@ -82,18 +86,32 @@ describe('ChartPage — declarative settings reach the controller', () => {
     useChartSettingsStore.setState({
       byProduct: { gc: { ...CHART_DEFAULTS }, es: { ...CHART_DEFAULTS }, nq: { ...CHART_DEFAULTS } },
     });
+    market.open = true;
     vi.clearAllMocks();
   });
 
-  it('hands over every stored setting on mount, marker info included', () => {
+  /*
+   * Every setter is asserted with the NON-DEFAULT value, and that is the rule this
+   * file runs on rather than a detail of one arm: the engine's own fields carry the
+   * same defaults the store does, so a stored default agrees with an engine that was
+   * never told anything and the arm passes on a dead wire.
+   *
+   * F4 (MH phase review): three of the five spies below were declared and asserted
+   * nowhere, under this test's own name. Deleting `setChartType`, `setWheelMode` or
+   * `setMarketClosed`'s effect left the whole suite green. That is the same seam the
+   * dead `setMarkerInfo` wire came through, so the fix is the seam and not the one
+   * setter.
+   */
+  it('hands over every stored setting the controller takes, on mount', () => {
     act(() => {
-      useChartSettingsStore.getState().set('gc', { markerInfo: false, cursor: 'pointer' });
+      useChartSettingsStore
+        .getState()
+        .set('gc', { markerInfo: false, cursor: 'pointer', type: 'line', wheel: 'pan' });
     });
     renderPage();
+    expect(setChartType).toHaveBeenCalledWith('line');
     expect(setCursorMode).toHaveBeenCalledWith('pointer');
-    // The one that was missing. Asserted with the NON-default value, because the
-    // engine's own field defaults to true: a stored `true` would agree with an
-    // engine that was never told anything and the arm would pass on a dead wire.
+    expect(setWheelMode).toHaveBeenCalledWith('pan');
     expect(setMarkerInfo).toHaveBeenCalledWith(false);
   });
 
@@ -104,5 +122,25 @@ describe('ChartPage — declarative settings reach the controller', () => {
       useChartSettingsStore.getState().set('gc', { markerInfo: false });
     });
     expect(setMarkerInfo).toHaveBeenCalledWith(false);
+  });
+
+  /*
+   * The market watermark is the fifth wire and it does not come from the store, so it
+   * needs its own arms. It has THREE states, not two, and the third is the one the
+   * effect's comment claims and nothing pinned: `null` means no killzone frame has
+   * been seen for this product yet, and it must read as NEUTRAL rather than closed,
+   * or a product switch flashes MARKET CLOSED. That is why the effect is
+   * `marketOpen === false` and not `!marketOpen`.
+   */
+  it('watermarks the chart when the market is explicitly closed', () => {
+    market.open = false;
+    renderPage();
+    expect(setMarketClosed).toHaveBeenCalledWith(true);
+  });
+
+  it('treats an unknown market state as neutral, not as closed', () => {
+    market.open = null;
+    renderPage();
+    expect(setMarketClosed).toHaveBeenCalledWith(false);
   });
 });
