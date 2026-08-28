@@ -157,4 +157,14 @@ describe('MarkerInfoCard styling', () => {
     const rule = /\.mkcard\s*\{([^}]*)\}/.exec(css);
     expect(rule?.[1]).toMatch(/position:\s*absolute/);
   });
+
+  // The rule above is `display: flex` at author origin, so it beats the UA sheet's
+  // `[hidden] { display: none }` and the `hidden` attribute stops hiding anything. No
+  // render test can catch that: jsdom 29 answers `none` for `.mkcard[hidden]` either
+  // way, because it parses the author rule but does not model cascade origin (MH9 C1).
+  it('hides when the `hidden` attribute is set, which `display: flex` would otherwise beat', () => {
+    const rule = /\.mkcard\[hidden\]\s*\{([^}]*)\}/.exec(css);
+    expect(rule).not.toBeNull();
+    expect(rule?.[1]).toMatch(/display:\s*none/);
+  });
 });
