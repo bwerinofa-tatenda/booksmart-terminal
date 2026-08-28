@@ -29,6 +29,7 @@ import { dirtyRange } from './dirtyRange';
 import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
 import { TREATMENT_CODE } from './renderState';
 import { ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
+import type { TimeWindowView } from './timeWindow';
 import { uploadRange, type ColumnStaging } from './uploadRange';
 
 const VERTEX_SRC = `#version 300 es
@@ -243,6 +244,30 @@ export class HeatmapEngine {
       });
       this.upload(range.first, range.last);
     }
+  }
+
+  /**
+   * The window `draw()` will render, as the four integers the shader takes.
+   *
+   * The body IGNORES `window` on purpose: it is today's behaviour, everything
+   * held flush left, so the red arms in `engineWindow.test.ts` fail on the
+   * arithmetic rather than on a missing method.
+   */
+  get view(): TimeWindowView {
+    const count = this.columnCount;
+    const firstAbsIdx = this.oldestDrawable();
+    return {
+      windowColumns: count,
+      firstOffset: 0,
+      firstAbsIdx,
+      firstSlot: firstAbsIdx % RING_CAPACITY,
+      count,
+    };
+  }
+
+  /** Drive the render off a wall-clock span, or `null` for everything held. */
+  setWindow(_window: { fromMs: number; toMs: number } | null): void {
+    // Stored by the green. Kept inert here so the red fails on the arithmetic.
   }
 
   /** Grid slots the texture can show, which a full ring caps at its capacity. */
