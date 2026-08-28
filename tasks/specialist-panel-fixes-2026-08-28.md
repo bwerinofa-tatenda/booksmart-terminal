@@ -1,6 +1,7 @@
 # Specialist panel: four pending fixes, opened 2026-08-28
 
-**STATUS:** P1 and P2 IMPLEMENTED, GREEN, NOT YET DEPLOYED. P4, P3 open. Opened
+**STATUS:** P1, P2 and P5 IMPLEMENTED, GREEN, PINNED, NOT YET DEPLOYED. P4, P3
+open. Opened
 from the operator's review of the live INTEL - SPECIALISTS page at 06:08Z on
 2026-08-28 (GC, ASIA).
 **LAST UPDATED:** 2026-08-28
@@ -156,10 +157,36 @@ of it.
   null as one-sided, which is how this regresses and which passes all three red
   arms on its own.
 
-- **P5 green (this commit).** A `_format_zero_gamma(level, status)` helper on
+- `b582e884` - **P5 green.** A `_format_zero_gamma(level, status)` helper on
   `PromptBuilder` plus the `zero_gamma_status` key in `_build_options_0dte`; both
   render sites now call the one helper, so the two surfaces cannot drift apart.
   **7114 passed, 27 skipped** (up 7); `ruff --no-cache src scripts tests` clean.
+
+- **P5 pinned. 7 of 7 mutants killed**, each by the arm written for it.
+
+  | mutant | killed by |
+  |---|---|
+  | **P1 every null reads as one-sided** | **the three `n/a` arms** |
+  | P2 the wrong status wins the label | all four rendering arms |
+  | P3 the helper reverts to `n/a` | both no-flip arms |
+  | P4 a present level is overridden by the status | `test_a_present_level_ignores_the_status` |
+  | P5 the options block drops the status | `test_a_one_sided_book_renders_no_flip_not_na` |
+  | P6 the 0DTE sub-block drops the status | `test_the_0dte_subblock_renders_no_flip_for_a_one_sided_book` |
+  | P7 the flat 0DTE view drops the key | `test_options_0dte_carries_the_zero_gamma_status` |
+
+  P1 is the load-bearing one and it is the same shape as P2's N8: rendering every
+  null as one-sided passes all three arms that assert the new text, and only an
+  arm asserting `n/a` on a DIFFERENT null catches it. That is why four of the
+  seven tests in the red commit were green from the start.
+
+  ⚠️ **A third harness defect, and it is the P2 pass's fix failing.** The pass
+  ended on `RESTORE FAILED: prompt_builder.py` again, and the file was again
+  fine: 2,403 CRLF against a `HEAD` blob exactly 2,403 bytes shorter, equal once
+  normalised, `git diff HEAD` empty. Taking the baseline after a `git checkout
+  --` does not help, because that checkout is a NO-OP on a file git considers
+  unmodified, which an LF working copy under `autocrlf` is. The comparison is now
+  LF-normalised, which is what "did the pass lose the fix" actually asks. Full
+  write-up in `tasks/lessons.md`.
 
 **NEXT:** P4, the `LLM n / code n` chip in `FusionStrip.tsx:51-62`. Plan
 approved 2026-08-28 at

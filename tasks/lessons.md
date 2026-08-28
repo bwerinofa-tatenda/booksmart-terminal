@@ -7427,3 +7427,40 @@ Measure the resolution once rather than assuming it is finer than the operation.
 
 Related: [[feedback-tests-that-pin-the-defect]], [[positive-control-can-be-the-defect]],
 [[a-statistic-asserted-only-at-saturation]], [[feedback-no-claim-without-a-command]].
+
+## 2026-08-28. "Take the mutation baseline after a restore" does not work, because that restore is a no-op
+
+The P2 pass ended on `RESTORE FAILED: src/booksmart/options/engine.py`, was verified by hand as a
+false alarm, and the fix recorded was to snapshot the baseline **after** a `git checkout --` rather
+than from the working copy. The P5 pass, running that fixed harness, ended on `RESTORE FAILED:
+src/booksmart/ai/prompt_builder.py`. Same alarm, same file-was-fine, fix did nothing.
+
+**Measured, and the numbers settle it in one command.** The working copy afterwards is 119,614 bytes
+at 2,403 CRLF and 0 bare LF; the `HEAD` blob is 117,211, which is exactly 119,614 minus 2,403. LF
+normalised, the two are equal, and `git status --short` and `git diff HEAD` are both empty.
+
+🔑 **The reason the fix failed is that `git checkout --` DOES NOTHING to a file git considers
+unmodified**, and under `autocrlf` an LF working copy matches the index, so it is unmodified. `Edit`
+writes LF. So at baseline time the restore is a no-op and the snapshot is LF; the first restore
+after a mutant is written is a real checkout, and a real checkout emits CRLF. Every later comparison
+is LF against CRLF. The 2026-08-27 entry above is the same root cause one step earlier, where an LF
+anchor matched zero times in a CRLF file: **the harness kept assuming a file has one stable line
+ending, and on this tree its ending changes underneath the pass.**
+
+**How to apply: compare LF-normalised, because that is what the question actually is.** The
+assertion exists to answer "did the pass lose the fix", and that question does not care about line
+endings; `after.replace(b"\r\n", b"\n") == blob.replace(b"\r\n", b"\n")` answers it and stops the
+false alarm. Keep the assertion, since a real loss is what it catches.
+
+⚠️ **And read `diff_chars` as a tell rather than as noise.** The same mutant deleting the same line
+reported `-68` on the first run and `-69` on the re-run, because the file had become CRLF in
+between. A one-byte-per-line drift between two runs of one mutant is this defect announcing itself,
+and it is visible without any extra instrumentation.
+
+**Both times the alarm fired at the very end, after every verdict was already printed, which is the
+safe direction and is why it has now cost nothing twice.** It is still worth fixing: an assertion
+that cries wolf on two consecutive passes is one that gets waved through on the pass where it is
+real.
+
+Related: [[surviving-mutant-may-be-a-harness-defect]], [[write-text-flips-line-endings]],
+[[mutating-an-uncommitted-fix]], [[two-sessions-one-working-tree]].
