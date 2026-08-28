@@ -24,6 +24,16 @@ export const SCALE_REF = 1000;
 export const LEVEL_FIRST = 448;
 export const LEVEL_LAST = 575;
 
+/** The texture base the engine adopts here: `viewportBaseFor` subtracts half
+ *  the 1,024-row drift budget. Mirrored the way ROW_COUNT is, so a gate can
+ *  predict a row without importing TypeScript. */
+export const VIEWPORT_BASE_TICK = BASE_TICK - 512;
+
+/** Texture rows the levels land on, which is where a price window has to put
+ *  them for the heatmap's y to be the chart's y. */
+export const BAND_FIRST_ROW = BASE_TICK + LEVEL_FIRST - VIEWPORT_BASE_TICK;
+export const BAND_LAST_ROW = BASE_TICK + LEVEL_LAST - VIEWPORT_BASE_TICK;
+
 /** The three shader colours a gate reads back, at 8 bits. */
 export const SCAR = [87, 15, 31];
 export const GROUND = [5, 5, 8];

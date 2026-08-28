@@ -22,6 +22,7 @@ import { useLocation } from 'react-router';
 import { useProduct } from '../../products/productContext';
 import { liveHeatRequested } from '../../services/ws/topics';
 import { HeatmapEngine, type HeatmapSample } from './engine/HeatmapEngine';
+import type { PriceWindow } from './engine/priceWindow';
 import type { TimeWindowView } from './engine/timeWindow';
 import { heatMailboxes } from './heatMailboxes';
 
@@ -36,6 +37,8 @@ declare global {
       sample: (y: number) => HeatmapSample | null;
       /** The window the shader renders. `null` restores the page's own default. */
       setWindow: (window: { fromMs: number; toMs: number } | null) => void;
+      /** The price span the pane covers, `null` for the whole texture. */
+      setPriceWindow: (window: PriceWindow | null) => void;
       /** The four integers `draw()` uploads, so the gate can derive a window
        *  from what the ring actually holds rather than from the fixture. */
       view: () => TimeWindowView;
@@ -94,6 +97,7 @@ export function HeatmapDevPage() {
         },
         sample: (y) => engine.debugSample(y),
         setWindow: (window) => engine.setWindow(window),
+        setPriceWindow: (window) => engine.setPriceWindow(window),
         view: () => engine.view,
       };
     }

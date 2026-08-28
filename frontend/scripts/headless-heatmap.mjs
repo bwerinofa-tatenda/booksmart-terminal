@@ -11,6 +11,11 @@
 //   - the half of the pane the window puts before the data is unseeded
 //   - the other half still draws the book, which is the control
 //   - the scar moved with the window and sits in that half
+// A third runs the window PAST the newest column, which is the shader's other
+// bound, and a fourth is step 1.2's price window, sampling a ladder of rows:
+//   - the rows the pane puts on the book draw it and the rest do not
+//   - the canvas middle drew the book before the window and stops after it
+//   - a pane off either end of the texture is unseeded, not a fetched texel
 // Any failed assertion exits non-zero.
 //
 // The stream is INJECTED rather than received. Every headless gate here runs the
@@ -24,7 +29,16 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { GROUND, SCAR, UNSEEDED, frameBytes, toBase64 } from './heatFixture.mjs';
+import {
+  BAND_FIRST_ROW,
+  BAND_LAST_ROW,
+  GROUND,
+  SCAR,
+  UNSEEDED,
+  VIEWPORT_BASE_TICK,
+  frameBytes,
+  toBase64,
+} from './heatFixture.mjs';
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= 'D:/pw-browsers';
 const { chromium } = await import('playwright');
@@ -376,6 +390,143 @@ try {
       );
     }
   }
+
+  /* -- phase 4: the price window (step 1.2) -------------------------------- */
+
+  // Everything above is x. This is y, and it is the half that decides whether
+  // the mount is worth having: the chart fits y over its own low and high, so a
+  // heatmap spreading all 2,048 texture rows over the pane draws the right book
+  // at the wrong price. One row of the drawing buffer cannot see that, so this
+  // phase samples a LADDER of rows and asks which of them carry the book.
+  const TICK = 0.5;
+  const ROW_AT_BOTTOM = 512;
+  const ROW_SPAN = 640;
+  const LO_PRICE = (VIEWPORT_BASE_TICK + ROW_AT_BOTTOM) * TICK;
+  const HI_PRICE = LO_PRICE + ROW_SPAN * TICK;
+  const FRACS = [0.05, 0.15, 0.25, 0.35, 0.45, 0.5, 0.55, 0.65, 0.72, 0.75, 0.8, 0.85, 0.88, 0.95];
+
+  /** Distinct colours, ground and unseeded counts for each of `fracs` up the pane. */
+  const profileAt = (fracs) =>
+    page.evaluate(
+      ({ at, ground, unseeded, tol }) => {
+        const probe = window.__heatProbe;
+        const bottom = probe?.sample(0);
+        if (bottom == null) return null;
+        const height = bottom.height;
+        const near = (px, i, rgb) =>
+          Math.abs(px[i * 4] - rgb[0]) <= tol &&
+          Math.abs(px[i * 4 + 1] - rgb[1]) <= tol &&
+          Math.abs(px[i * 4 + 2] - rgb[2]) <= tol;
+        const rows = at.map((f) => {
+          const y = Math.min(height - 1, Math.floor(f * height));
+          const s = probe?.sample(y) ?? null;
+          if (s === null) return { f, y, width: 0, distinct: -1, ground: -1, unseeded: -1 };
+          const seen = new Set();
+          let g = 0;
+          let u = 0;
+          for (let i = 0; i < s.width; i += 1) {
+            seen.add(`${s.pixels[i * 4]},${s.pixels[i * 4 + 1]},${s.pixels[i * 4 + 2]}`);
+            if (near(s.pixels, i, ground)) g += 1;
+            if (near(s.pixels, i, unseeded)) u += 1;
+          }
+          return { f, y, width: s.width, distinct: seen.size, ground: g, unseeded: u };
+        });
+        return { height, rows };
+      },
+      { at: fracs, ground: GROUND, unseeded: UNSEEDED, tol: TOL },
+    );
+
+  await page.evaluate(() => {
+    window.__heatProbe?.setWindow(null);
+    window.__heatProbe?.setPriceWindow(null);
+  });
+  const before = await profileAt(FRACS);
+  check('the default price profile came back', before !== null);
+
+  await page.evaluate((w) => window.__heatProbe?.setPriceWindow(w), {
+    loPrice: LO_PRICE,
+    hiPrice: HI_PRICE,
+    tickSize: TICK,
+  });
+  const after = await profileAt(FRACS);
+  check('the windowed price profile came back', after !== null);
+
+  if (before !== null && after !== null) {
+    // The shader's own row mapping, mirrored the way `colAt2` mirrors x, and
+    // with clearance either side of the band so no assertion turns on a single
+    // boundary pixel the GPU is entitled to round the other way.
+    const rowAt = (y, h) => Math.floor(ROW_AT_BOTTOM + ((y + 0.5) / h) * ROW_SPAN);
+    const isBook = (r) => r.distinct >= 8;
+    const CLEAR = 8;
+    const inBand = after.rows.filter((r) => {
+      const row = rowAt(r.y, after.height);
+      return row >= BAND_FIRST_ROW + CLEAR && row <= BAND_LAST_ROW - CLEAR;
+    });
+    const outBand = after.rows.filter((r) => {
+      const row = rowAt(r.y, after.height);
+      return row < BAND_FIRST_ROW - CLEAR || row > BAND_LAST_ROW + CLEAR;
+    });
+
+    // Premise. A ladder that missed the band would satisfy the two assertions
+    // below vacuously, which is the whole phase passing on nothing.
+    check(
+      'the ladder straddles the band the window puts the book on',
+      inBand.length >= 2 && outBand.length >= 4,
+      `${inBand.length} inside, ${outBand.length} outside, of ${after.rows.length} sampled`,
+    );
+    check(
+      `every row the price window puts on the book draws it (${inBand.length})`,
+      inBand.length > 0 && inBand.every(isBook),
+      inBand.map((r) => `y${r.y}:${r.distinct}`).join(' '),
+    );
+    check(
+      `no row the window puts off the book draws it (${outBand.length})`,
+      outBand.every((r) => !isBook(r)),
+      outBand
+        .filter(isBook)
+        .map((r) => `y${r.y}:${r.distinct}`)
+        .join(' '),
+    );
+
+    // And the pair that pins the mapping MOVED rather than merely agreeing with
+    // itself. The fixture's levels sit around texture row 1024, which is the
+    // middle of the pane by default and is where every phase above sampled.
+    const midBefore = before.rows.find((r) => r.f === 0.5);
+    const midAfter = after.rows.find((r) => r.f === 0.5);
+    check(
+      'the canvas middle drew the book before any price window',
+      midBefore !== undefined && isBook(midBefore),
+      `${midBefore?.distinct} distinct`,
+    );
+    check(
+      'the same y stops drawing it once the pane sets the rows',
+      midAfter !== undefined && !isBook(midAfter),
+      `${midAfter?.distinct} distinct`,
+    );
+  }
+
+  // Both texture bounds, which nothing above reaches. A chart can sit entirely
+  // off the book in either direction, and there the shader has to answer
+  // unseeded rather than fetch a texel it has no row for.
+  for (const [name, rowBottom] of [
+    ['above', 3000],
+    ['below', -3000],
+  ]) {
+    await page.evaluate((w) => window.__heatProbe?.setPriceWindow(w), {
+      loPrice: (VIEWPORT_BASE_TICK + rowBottom) * TICK,
+      hiPrice: (VIEWPORT_BASE_TICK + rowBottom + 100) * TICK,
+      tickSize: TICK,
+    });
+    const off = await profileAt([0.25, 0.5, 0.75]);
+    check(
+      `a pane ${name} the texture draws unseeded, not a texel`,
+      off !== null && off.rows.every((r) => r.width > 0 && r.unseeded === r.width),
+      off === null
+        ? 'no profile'
+        : off.rows.map((r) => `y${r.y}:${r.unseeded}/${r.width}`).join(' '),
+    );
+  }
+  await page.screenshot({ path: path.join(outDir, 'p3-heatmap-priced.png') });
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
 } finally {
