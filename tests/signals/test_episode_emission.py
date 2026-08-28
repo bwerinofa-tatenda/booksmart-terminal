@@ -168,12 +168,14 @@ async def test_the_same_payload_with_an_active_status_would_be_rehydrated(bd_ses
 AI_CODE = "250826LON3"
 
 
-async def _insert_ai_signal(bd_session, code: str, at: datetime) -> None:
+async def _insert_ai_signal(bd_session, code: str, at: datetime, *, coded: bool = True) -> None:
     """Insert one AI row directly, so its ``generated_at`` is deterministic.
 
     ``save_signal`` stamps ``datetime.now``, and consecutive calls TIE on this
     host: the clock is coarser than two inserts, so a fixture ordered by
-    insertion alone would be flaky rather than merely slow.
+    insertion alone would be flaky rather than merely slow. ``coded=False`` is
+    the pre-code legacy shape, whose payload carries an id and whose column
+    does not.
     """
     from booksmart.core.booksmart_data_models import BdSignalModel
 
@@ -184,7 +186,7 @@ async def _insert_ai_signal(bd_session, code: str, at: datetime) -> None:
                 signal_type="LONG",
                 confidence="HIGH",
                 trigger=None,
-                signal_code=code,
+                signal_code=code if coded else None,
                 payload={"id": code, "instrument": "GCZ6", "signal_type": "LONG"},
                 generated_at=at,
             )
@@ -253,6 +255,28 @@ async def test_the_same_payload_without_the_prefix_would_be_the_anchor(bd_sessio
     latest = await get_latest_signal(instrument="GCZ6")
     assert latest is not None
     assert latest["payload"]["id"] == "250826NY1"
+
+
+async def test_a_legacy_row_carrying_no_code_is_still_eligible(bd_session):
+    """The NULL arm of the filter, which is load-bearing rather than defensive.
+
+    ``signal_code`` is nullable and pre-code AI rows carry none. In SQL
+    ``NOT (NULL LIKE 'EP%')`` is NULL, so a bare negation drops exactly the
+    history the cooldown most needs and leaves it anchored on nothing. The
+    mutation pass asked for this arm: dropping the NULL limb passed every other
+    one. D458.
+    """
+    from booksmart.signals.repository import get_latest_signal, save_signal
+
+    emission = EpisodeEmitter("GCZ6").build(_armed())
+    assert emission is not None
+
+    await _insert_ai_signal(bd_session, AI_CODE, T0 - timedelta(hours=4), coded=False)
+    await save_signal(emission.to_signal())
+
+    latest = await get_latest_signal(instrument="GCZ6")
+    assert latest is not None
+    assert latest["payload"]["id"] == AI_CODE
 
 
 def _armed_event(at: datetime = T0) -> EpisodeArmed:
