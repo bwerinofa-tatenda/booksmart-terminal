@@ -19,23 +19,10 @@ import {
   type SpecialistFinding,
 } from './specialistCycle';
 
-function ConfidenceBar({ value }: { value: number | null }) {
-  const pct = value === null ? 0 : Math.round(Math.max(0, Math.min(1, value)) * 100);
-  return (
-    <div className="spc-conf" title={value === null ? 'confidence —' : `confidence ${value.toFixed(2)}`}>
-      <div className="spc-conf-track">
-        <div className="spc-conf-fill" style={{ width: `${pct}%` }} />
-      </div>
-      <span className="spc-conf-val num">{value === null ? '—' : value.toFixed(2)}</span>
-    </div>
-  );
-}
-
 function FindingBody({ finding, decimals }: { finding: SpecialistFinding; decimals: number }) {
   return (
     <>
       <div className="spc-card-state num">{finding.state ?? '—'}</div>
-      <ConfidenceBar value={finding.confidence} />
       {finding.oneLine !== null && finding.oneLine !== '' && (
         <p className="spc-oneline" title={finding.oneLine}>
           {finding.oneLine}

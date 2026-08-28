@@ -1,19 +1,51 @@
 # Specialist panel: four pending fixes, opened 2026-08-28
 
-**STATUS:** DIAGNOSED, NOTHING APPLIED. Opened from the operator's review of the
-live INTEL - SPECIALISTS page at 06:08Z on 2026-08-28 (GC, ASIA).
+**STATUS:** P1 IMPLEMENTED, GREEN, NOT YET DEPLOYED. P2, P4, P3 open. Opened from
+the operator's review of the live INTEL - SPECIALISTS page at 06:08Z on
+2026-08-28 (GC, ASIA).
 **LAST UPDATED:** 2026-08-28
 
-**DONE:** measurement and diagnosis only, nothing applied. The deploy check that
-preceded this is `1612a1aa`, appended to
-`tasks/specialist-darkness-diagnosis-2026-08-06.md`. P2 is diagnosed to a
-confirmed root cause with two controls passed.
+**DONE:**
+- `1612a1aa` - the deploy check that preceded this, appended to
+  `tasks/specialist-darkness-diagnosis-2026-08-06.md`.
+- `71d3dbf7` - this file. P2 diagnosed to a confirmed root cause, two controls
+  passed.
+- `2dbb152c` - **P1 red.** `tests/ai/test_mech_one_line.py` plus five flipped
+  `one_line is None` assertions. 22 failed, 351 passed in `tests/ai`.
+- **P1 green (this commit).** `_DEFER_LINE` (19 classes), `_SVI_LINE` (7
+  regimes), a required `one_line` keyword on `_mech_finding` and a sentence at
+  all 13 call sites; `ConfidenceBar` and the four `.spc-conf*` CSS rules deleted.
+  **7099 passed, 27 skipped**; `ruff --no-cache` clean; frontend specialists 58
+  passed.
+- Verified by command rather than assumed, both asserted by the plan: `one_line`
+  needs no schema or wire work (`booksmart_data_models.py:211` is already a
+  nullable `Text` column, `repository.py:589` writes it, `history_api.py:722`
+  serializes it), and populating it cannot change the brief
+  (`mech_directive.py:1009-1016` builds `## KEY EVIDENCE` from
+  `_evidence_sentence` off typed fields, and no `f.one_line` read is left in
+  `src/`).
 
-**NEXT:** two decisions are the operator's and block the work behind them.
-(a) P1: whether `confidence` ships at all and on what scale - the one-line half
-is already ruled in. (b) P2: whether GC's zero-gamma grid widens from +/-5%
-toward the CBOE arm's +/-50%. The coding half of P2 (make a one-sided book
-distinguishable from an uncomputed one) needs neither decision and is mine.
+**NEXT:** `pin-the-defect` on the P1 fix - mutate `_defer` to a constant line and
+confirm `test_every_defer_failure_class_has_a_line` is what fails, and mutate
+`_mech_finding`'s `one_line` back to a default and confirm
+`test_mech_finding_requires_a_one_line` is what fails. Then P2. Plan approved
+2026-08-28 at
+`.claude/plans/delightful-hugging-knuth.md`. Order is **P1, P2, P4, P3** - see
+the reprioritization below.
+
+⚠️ **The frontend gate cannot be run whole right now, and it is not this work.**
+`npx tsc -b` fails at `frontend/src/features/chart/engine/ChartEngine.test.ts:2786`
+(TS2352, a `PointerClient` cast missing three members). That file is **modified in
+the working tree by the parallel session** and is untouched by this task. It was
+tsc's only error, so the files changed here are type-clean; the scoped
+`npx vitest run src/features/intel/specialists` is what stands in for the gate.
+Re-run `npx tsc -b` once that session commits.
+
+**ORDER, and why it changed.** The operator's actual complaint is "the emptiness
+in the cards", not the VP row. **P1 alone fixes that on all six cards including
+volume profile**, because VP returns through `_defer()` and the defer table
+gives it a line. So P1 leads, and P3 shrinks to a cosmetic badge tweak that may
+not be wanted once the card reads properly. Ask before building P3.
 
 **DECIDED:**
 - The mech classifiers WILL emit a one-line. Operator, 2026-08-28. This reverses
@@ -23,8 +55,32 @@ distinguishable from an uncomputed one) needs neither decision and is mine.
   conviction cost is wrong.
 - `9aef4d1d` is not reverted. It is a correct fix and the zero-gamma loss is a
   consequence of GC's chain becoming complete; see P2.
+- GC's zero-gamma grid stays at +/-5%. Make the blank honest instead of widening.
+  Operator, 2026-08-28.
+- `confidence` is dropped from the card rather than emitted. Recommended by me,
+  operator did not dispute. No single scale exists across six dimensions: three
+  classifiers have a real numeric predicate and three are identity maps, so one
+  column would print six different statistics. The pre-mech value carried no
+  measured semantics either - `contract.py:31` scraped `CONFIDENCE: 0.72` out of
+  the model's own text. Reversible: the `Finding` field stays, so restoring it is
+  a render change.
+- **F8b is deprioritized. Operator, 2026-08-28.** It is not unimportant and that
+  is not why it has sat: it belongs to the parallel session, which owns
+  `indicators/volume_profile/*` (`tasks/fix-plan-2026-08-20.md:133`). It is
+  deprioritized here because it is not what fixes the emptiness the operator
+  raised. It stays theirs to run.
 
-**OPEN:** the two decisions in NEXT.
+**OPEN:**
+- **The timeline's opacity encoding is now inert, and the fix is a design call.**
+  `CycleTimeline.tsx:44-45` scales each cell's opacity by `f.confidence ?? 0.5`,
+  and its own docstring at `:7` says the cells encode confidence. Since the mech
+  switch on 2026-08-05 every finding's `confidence` is NULL, so every cell has
+  taken the 0.5 fallback and the encoding has carried no information for 23 days.
+  P1 does not create this and does not touch it. Two honest fixes exist - drop the
+  opacity ramp and correct the docstring, or re-encode the cell on something the
+  mech path does produce, such as `degraded`. Choosing between them is a UI design
+  decision, so it comes back to the operator rather than being taken here.
+- Whether P3 is wanted at all once P1 is live (see ORDER above).
 
 ---
 

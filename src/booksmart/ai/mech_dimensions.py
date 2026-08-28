@@ -44,22 +44,48 @@ __all__ = [
 
 # ── Finding builders ─────────────────────────────────────────────────────────
 
+# One sentence per DEFER failure class: the card renders ``one_line``, so a DEFER
+# carrying none is a blank row rather than a stated reason. An unmapped class gets
+# a generated sentence. Ruling: tasks/specialist-panel-fixes-2026-08-28.md.
+_DEFER_LINE: dict[str, str] = {
+    "stale_clock": "The SVI volume clock is not advancing, so its label is stale.",
+    "warmup": "SVI has too few completed volume buckets for a directional read.",
+    "unmapped_regime": "The SVI tracker returned a regime this classifier cannot map.",
+    "reward_check_unavailable": "No timeframe carried the data a reward check needs.",
+    "book_regime_unknown": "No book event fired and the heatmap reports no regime.",
+    "hedging_data_stale": "The hedging-pressure read is outside its coverage horizon.",
+    "hedging_regime_unavailable": "Hedging pressure reports no usable gamma regime.",
+    "unmapped_hedging_direction": "Hedging pressure returned an unmapped direction.",
+    "wall_geometry_unavailable": "Both walls are not located, so wall gravity is unmeasured.",
+    "wall_gravity_unavailable": "Hedging pressure carries no wall gravity.",
+    "alert_fields_missing": "The latest large print carries no usable side or price.",
+    "absorption_at_levels_absent": "A large print is live with nothing to judge it against.",
+    "absorption_level_unmatched": "The latest large print sits at no tracked book level.",
+    "broken_without_followthrough": "The print broke its level but no follow-through fired.",
+    "absorption_outcome_unknown": "The book verdict at the print's level is unreliable.",
+    "developing_va_disabled": "The developing value area is switched off for this product.",
+    "developing_va_unimplemented": "No mechanical rule is implemented for volume profile yet.",
+    "classifier_error": "This dimension's classifier raised, so it has no read this cycle.",
+    "no_own_input": "This dimension received none of its own inputs this cycle.",
+}
+
 
 def _mech_finding(
     key: str,
     state: str,
     bias: str,
     *,
+    one_line: str,
     primary_level: float | None = None,
     primary_level_role: str | None = None,
 ) -> Finding:
     """A determined, non-degraded mechanical Finding.
 
-    ``bias`` is REQUIRED (not defaulted) so a classifier cannot silently omit the
-    field the vote is read from. ``one_line`` and ``trajectory`` stay unset on
-    purpose: ``## KEY EVIDENCE`` renders from a template table, not from prose,
-    and ctx carries no deterministic trajectory. See "Why ``one_line`` can be
-    empty" in ``docs/mech-sprint-implementation-plan.md``.
+    ``bias`` and ``one_line`` are both REQUIRED, for the same reason: the panel
+    reads each directly, so an omitted one is silent rather than wrong.
+    ``one_line`` states the predicate that fired, never advice. ``trajectory``
+    stays unset because ctx carries no deterministic one. ``## KEY EVIDENCE`` is
+    unaffected: it renders from a template table, not from this sentence.
     """
     return Finding(
         specialist_key=key,
@@ -67,7 +93,7 @@ def _mech_finding(
         state=state,
         trajectory=None,
         confidence=None,
-        one_line=None,
+        one_line=one_line,
         report=None,
         primary_level=primary_level,
         primary_level_role=primary_level_role,
@@ -84,7 +110,9 @@ def _defer(key: str, failure_class: str) -> Finding:
 
     Mirrors ``specialists.runtime._defer_finding`` — NEUTRAL bias, the key's
     ``DEFER_STATE``, ``degraded=True`` — without importing the LLM runtime this
-    module exists to replace (Phase 6 deletes it).
+    module exists to replace (Phase 6 deletes it). The ``one_line`` fallback
+    mirrors it too: an unmapped class degrades to a sentence naming itself, never
+    to a blank card.
     """
     return Finding(
         specialist_key=key,
@@ -92,7 +120,7 @@ def _defer(key: str, failure_class: str) -> Finding:
         state=DEFER_STATE[key],
         trajectory=None,
         confidence=None,
-        one_line=None,
+        one_line=_DEFER_LINE.get(failure_class, f"No read this cycle ({failure_class})."),
         report=None,
         primary_level=None,
         primary_level_role=None,
@@ -116,6 +144,19 @@ _SVI_BIAS: dict[str, str] = {
     "ABSORBING": "NEUTRAL",
     "CHOPPY": "NEUTRAL",
     "NEUTRAL": "NEUTRAL",
+}
+
+# The predicate ``SVITracker._classify_regime`` actually applied, in words. Keyed
+# on the regime rather than the bias, so the three NEUTRAL-bias members stay
+# distinct: absorption, chop and a quiet band are different reads.
+_SVI_LINE: dict[str, str] = {
+    "TRENDING_LONG": "Buy pressure clears the trending gate with signal-to-noise aligned.",
+    "DRIFT_LONG": "Buy pressure leans long without clearing the trending gate.",
+    "TRENDING_SHORT": "Sell pressure clears the trending gate with signal-to-noise aligned.",
+    "DRIFT_SHORT": "Sell pressure leans short without clearing the trending gate.",
+    "ABSORBING": "Pressure is one-sided and price is not following it.",
+    "CHOPPY": "Pressure is inside the neutral band and flips sign bucket to bucket.",
+    "NEUTRAL": "Pressure sits inside the neutral band with no chop evidence.",
 }
 
 
@@ -190,7 +231,7 @@ def classify_svi(
         # label, or a tracker regime this map does not know. Never guess.
         return _defer("svi", "warmup" if regime == "WARMING_UP" else "unmapped_regime")
 
-    return _mech_finding("svi", regime, bias)
+    return _mech_finding("svi", regime, bias, one_line=_SVI_LINE[regime])
 
 
 # ── cumulative_delta ─────────────────────────────────────────────────────────
@@ -298,22 +339,41 @@ def classify_cumulative_delta(
 
     if not verdicts:
         if _has_below_floor_timeframe(timeframes):
-            return _mech_finding("cumulative_delta", "BALANCED", "NEUTRAL")
+            return _mech_finding(
+                "cumulative_delta",
+                "BALANCED",
+                "NEUTRAL",
+                one_line="No timeframe's delta cleared its reward floor.",
+            )
         # Returns / fill / delta unavailable — NOT balance. Defer.
         return _defer("cumulative_delta", "reward_check_unavailable")
 
-    if "DIVERGENT" in verdicts.values():
-        return _mech_finding("cumulative_delta", "DIVERGENT", "NEUTRAL")
+    divergent = sorted(tf for tf, kind in verdicts.items() if kind == "DIVERGENT")
+    if divergent:
+        return _mech_finding(
+            "cumulative_delta",
+            "DIVERGENT",
+            "NEUTRAL",
+            one_line=f"Delta and price disagree on {', '.join(divergent)}.",
+        )
 
     rewarded = [tf for tf, kind in verdicts.items() if kind == "REWARDED"]
     unrewarded = [tf for tf, kind in verdicts.items() if kind == "UNREWARDED"]
     if len(rewarded) > len(unrewarded):
         state, driving = "TRENDING", rewarded
+        line = f"Delta was rewarded on {len(rewarded)} of {len(verdicts)} timeframes."
     else:
         state, driving = "UNREWARDED", unrewarded
+        line = (
+            f"Delta pushed without reward on {len(unrewarded)} "
+            f"of {len(verdicts)} timeframes."
+        )
 
     return _mech_finding(
-        "cumulative_delta", state, _majority_delta_bias(timeframes, driving)
+        "cumulative_delta",
+        state,
+        _majority_delta_bias(timeframes, driving),
+        one_line=line,
     )
 
 
@@ -546,11 +606,14 @@ def classify_liquidity(
     wall = _absorption_wall(at_levels, key_levels, reactions)
     if wall is not None:
         role = _role_upper(wall, "level_role")
+        zone = wall.get("level_price_zone")
+        role_text = role.lower() if role else "the level"
         return _mech_finding(
             "liquidity",
             "ABSORPTION_WALL",
             "LONG" if role == "SUPPORT" else "SHORT" if role == "RESISTANCE" else "NEUTRAL",
-            primary_level=wall.get("level_price_zone"),
+            one_line=f"Repeated absorption has held {role_text} at {zone:g}.",
+            primary_level=zone,
             primary_level_role=role,
         )
 
@@ -559,10 +622,12 @@ def classify_liquidity(
         level = broke.get("level_price_zone")
         if not isinstance(level, (int, float)):
             level = broke.get("price_level")
+        at = f" at {level:g}" if isinstance(level, (int, float)) else ""
         return _mech_finding(
             "liquidity",
             "CONTINUATION",
             _break_bias(broke),
+            one_line=f"A tracked level{at} gave way to one-sided flow.",
             primary_level=level if isinstance(level, (int, float)) else None,
             primary_level_role=_role_upper(broke, "level_role"),
         )
@@ -575,10 +640,16 @@ def classify_liquidity(
         # support. Never read from bid/ask depth totals.
         side = pull.get("side") if pull is not None else None
         role = "RESISTANCE" if side == "SELL" else "SUPPORT" if side == "BUY" else None
+        where = f"{level:g}" if isinstance(level, (int, float)) else "a key level"
         return _mech_finding(
             "liquidity",
             "BREAKOUT",
             bias,
+            one_line=(
+                "The book regime reads a break as imminent."
+                if pull is None
+                else f"Defence is fading at {where} with stacking on the same side."
+            ),
             primary_level=level if isinstance(level, (int, float)) else None,
             primary_level_role=role,
         )
@@ -587,7 +658,12 @@ def classify_liquidity(
     if not isinstance(regime, str) or regime == "UNKNOWN":
         return _defer("liquidity", "book_regime_unknown")
 
-    return _mech_finding("liquidity", "TWO_SIDED", "NEUTRAL")
+    return _mech_finding(
+        "liquidity",
+        "TWO_SIDED",
+        "NEUTRAL",
+        one_line="No book event fired and stacking is balanced on both sides.",
+    )
 
 
 # ── options ──────────────────────────────────────────────────────────────────
@@ -706,7 +782,16 @@ def classify_options(
         return _defer("options", "wall_gravity_unavailable")
 
     cleared = regime == HedgingRegime.MOMENTUM.value and abs(gravity) == 1.0
-    return _mech_finding("options", "CONTINUATION" if cleared else "BALANCE", bias)
+    return _mech_finding(
+        "options",
+        "CONTINUATION" if cleared else "BALANCE",
+        bias,
+        one_line=(
+            "Dealers are short gamma and spot has cleared a wall."
+            if cleared
+            else f"Spot sits inside the walls with hedging regime {regime}."
+        ),
+    )
 
 
 # ── large_trades ─────────────────────────────────────────────────────────────
@@ -795,7 +880,12 @@ def classify_large_trades(
     alerts = _dicts(large.get("recent_alerts"))
     if not alerts:
         # Nothing to adjudicate — the only genuine NEUTRAL measurement.
-        return _mech_finding("large_trades", "NEUTRAL", "NEUTRAL")
+        return _mech_finding(
+            "large_trades",
+            "NEUTRAL",
+            "NEUTRAL",
+            one_line="No large prints in the alert window.",
+        )
 
     followthroughs = _dicts(large.get("recent_followthroughs"))
     latest = max(alerts, key=_alert_ts)
@@ -814,15 +904,30 @@ def classify_large_trades(
     outcome = driving.get("level_outcome") if driving is not None else None
 
     if outcome == "BROKEN" and _followthrough_fired(latest, followthroughs):
-        return _mech_finding("large_trades", "CONTINUATION", _SIDE_BIAS[side])
+        return _mech_finding(
+            "large_trades",
+            "CONTINUATION",
+            _SIDE_BIAS[side],
+            one_line="The largest print broke its level and follow-through fired.",
+        )
     if outcome == "HELD":
-        return _mech_finding("large_trades", "ABSORBED", _ABSORBED_BIAS[side])
+        return _mech_finding(
+            "large_trades",
+            "ABSORBED",
+            _ABSORBED_BIAS[side],
+            one_line="The largest print drove into an opposing level that held.",
+        )
 
     sides = {a.get("side") for a in alerts}
     if {"BUY", "SELL"} <= sides and not any(
         _followthrough_fired(a, followthroughs) for a in alerts
     ):
-        return _mech_finding("large_trades", "TWO_SIDED", "NEUTRAL")
+        return _mech_finding(
+            "large_trades",
+            "TWO_SIDED",
+            "NEUTRAL",
+            one_line="Large prints on both sides with no follow-through.",
+        )
 
     # A live print whose outcome could not be adjudicated. Never NEUTRAL.
     if not at_levels:
