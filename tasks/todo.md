@@ -472,6 +472,48 @@ placing with `placeCard`. The two suppressions that need store knowledge stayed
 with it, an ARMED drawing tool and `Escape`, and nothing the engine already does
 was reimplemented. **MH6b is closed, both halves.**
 
+**MH7 PREMISE CHECK**, run 2026-08-28 before any MH7 code. The package's whole
+claim is that these marks are a different hit-geometry problem, so the thing to
+prove is what each one actually draws:
+
+```
+$ grep -n "pushHit?\.(" src/features/chart/engine/*.ts src/features/chart/overlays/*.ts
+levelsOverlay.ts:250:  pushHit?.({ x: c.x, y, r: 5, kind: 'lqm', mark: c });
+overlays/largeTrades.ts:99:  pushHit?.({ x: X, y: Y, r, kind: 'largeTrade', mark: m });
+overlays/pins.ts:87:   pushHit?.({ x: X, y: Y, r, kind, mark: p });
+overlays/pins.ts:116:  pushHit?.({ x: X, y: Y, r: s, kind: 'reaction', mark: p });
+overlays/pins.ts:158:  pushHit?.({ x: X, y: Y, r: s, kind: 'signal', mark: p });
+$ grep -n "restX0" src/features/chart/engine/restingBand.ts src/features/chart/engine/bands.ts
+restingBand.ts:167:    band: { x0: b.restX0, x1: b.restX1 },
+bands.ts:95:    restX0: axisX1,
+```
+
+**Three geometries, not one, and the third is the surprise.** A `LevelLine` (key
+levels, GEX walls, zero gamma) is a HORIZONTAL line at one price, spanning
+`fromTime` to `toTime` or the full width. The roll marker is a VERTICAL line
+across the full plot height (`overlays/rollMarker.ts:54-55`, `padT` to
+`H - padB`). And **COB resting blocks are not in the plot at all**: they draw in
+the `rest` column of the gutter, and `restX0` is `axisX1`, which is right of
+`plotW`. So every existing hit is a disc, and none of the four MH7 marks is.
+
+⚖️ **FILLED, and it is a coding call so it is taken rather than routed: bands go
+in a SECOND tier, consulted only when the disc index misses**, with a rect hit
+shape and an explicit `axis`, and precedence inside the tier measured on the
+band's own thin axis. One flat index cannot work, and the reason is worth
+writing down because the failure is silent either way. Measuring a band's
+distance from its MIDPOINT makes it lose to every disc that covers the same
+point, which looks correct and is an accident: two overlapping bands would then
+resolve by which midpoint is nearer, which means nothing. Measuring on the thin
+axis instead makes the band WIN at 1px from the line against a disc whose centre
+is 10px away, when the trader is plainly reaching for the disc. The tier is what
+gets both right, and it leaves MH1's `pickHit` untouched, so the 18 mutants
+already proving it stay proving it.
+
+⚠️ **A COB card is clamped into the plot while its block is in the gutter**, so
+it lands at the block's height against the plot's right edge rather than beside
+it. That follows from MH6's "never overlaps the price gutter", which is not
+being reopened for this.
+
 ✅ **All three RATIFIED 2026-08-28, every one as recommended.** Asked to see them
 as options rather than as prose, I drew each at every answer it has in the visual
 spec with its measured cost; the reply was *"recommendations look good, I'll go
