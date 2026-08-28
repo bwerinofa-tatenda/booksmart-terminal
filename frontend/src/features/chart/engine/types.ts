@@ -376,6 +376,32 @@ export interface HitContext {
 }
 
 /**
+ * The plot geometry a per-frame layer OUTSIDE this canvas needs (the heatmap mount).
+ * `HitContext` answers "where is this pointer"; this answers "where is the plot, and what
+ * time and price does it span", which no other seam publishes: `computeYRange` runs inside
+ * the draw pass and `VisibleRange` carries no pixels.
+ *
+ * `opens` holds the VISIBLE bars only, so a gap in it is a gap in the tape. x is bar-index
+ * based, so a closed session occupies no width and ONE linear time window over `plotW`
+ * cannot align; a reader splits `opens` into contiguous runs and maps each run separately.
+ */
+export interface PlotFrame {
+  /** css px, the plot's top edge inside the canvas. */
+  padT: number;
+  padB: number;
+  /** css px, the canvas width less the right chrome. */
+  plotW: number;
+  plotH: number;
+  /** visible bars plus the right-edge pad, so always `>= opens.length`. */
+  slots: number;
+  /** open time (epoch SECONDS) of each visible bar, ascending. */
+  opens: readonly number[];
+  /** the drawn price range: `computeYRange` over the visible bars. */
+  hi: number;
+  lo: number;
+}
+
+/**
  * ONE optional pointer client the engine consults BEFORE it starts a drag-to-pan
  * (drawing-tools spec §5). The engine already owns `pointerdown/move/up` on the
  * canvas and calls `setPointerCapture`; a layer that added its own listeners would
