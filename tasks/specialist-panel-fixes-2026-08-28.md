@@ -1,0 +1,235 @@
+# Specialist panel: four pending fixes, opened 2026-08-28
+
+**STATUS:** DIAGNOSED, NOTHING APPLIED. Opened from the operator's review of the
+live INTEL - SPECIALISTS page at 06:08Z on 2026-08-28 (GC, ASIA).
+**LAST UPDATED:** 2026-08-28
+
+**DONE:** measurement and diagnosis only, nothing applied. The deploy check that
+preceded this is `1612a1aa`, appended to
+`tasks/specialist-darkness-diagnosis-2026-08-06.md`. P2 is diagnosed to a
+confirmed root cause with two controls passed.
+
+**NEXT:** two decisions are the operator's and block the work behind them.
+(a) P1: whether `confidence` ships at all and on what scale - the one-line half
+is already ruled in. (b) P2: whether GC's zero-gamma grid widens from +/-5%
+toward the CBOE arm's +/-50%. The coding half of P2 (make a one-sided book
+distinguishable from an uncomputed one) needs neither decision and is mine.
+
+**DECIDED:**
+- The mech classifiers WILL emit a one-line. Operator, 2026-08-28. This reverses
+  the M3 decision recorded at `ai/mech_directive.py:1012`; see P1.
+- `volume_profile` is NOT in the vote roster and its DEFER costs no conviction
+  (`ai/specialists/fusion.py:33-38`, A4). Anything below that reads as a
+  conviction cost is wrong.
+- `9aef4d1d` is not reverted. It is a correct fix and the zero-gamma loss is a
+  consequence of GC's chain becoming complete; see P2.
+
+**OPEN:** the two decisions in NEXT.
+
+---
+
+## P2. GC zero-gamma has been dark since 2026-08-24. **Highest priority.**
+
+The header's ZERO-G reads blank on GC and has since 08-24. This is a real
+defect, not a display gap.
+
+Measured over `booksmart_data.options_snapshots`, 7 days:
+
+| symbol | provider | rows | zero-gamma | call wall | last zero-gamma |
+|---|---|---:|---:|---:|---|
+| ES | cboe | 259 | 259 | 259 | 04:05Z 08-28 |
+| NQ | cboe | 30 | 30 | 30 | 15:44Z 08-27 (NDX RTH close, expected) |
+| GC | nats | 227 | **59** | 227 | **10:54Z 08-24** |
+
+Per day on GC, and the step is sharp rather than a drift:
+
+```
+08-17 41/46   08-20  5/7    08-23  3/4    08-26  0/47
+08-18 43/46   08-21 42/44   08-24 23/37   08-27  0/48
+08-19 27/28                 08-25  0/47   08-28  0/9
+```
+
+Spot is flat across the boundary (4663-4740 on 08-24, 4624-4740 after), the
+walls keep computing on every row, and `oi_coverage` is 0.99+ throughout. So the
+chain is healthy and only the flip is missing.
+
+### Root cause, CONFIRMED by recomputation
+
+**`9aef4d1d` "fix(options): walk the og calendar for gc monthly chains",
+committed 2026-08-24T10:26:32Z, deployed in the image built
+2026-08-24T11:17:13Z.** The last populated GC row is 10:54Z that day, between
+the commit and the build, which is the old container still serving. Every row
+after the deploy is null.
+
+**That commit is correct and must not be reverted.** It fixed the dark GC
+MONTHLY bucket recorded in `docs/gex-ladder-dark-buckets-2026-08-24.md`, where
+GC's chain on 08-24 09:30Z was 640 quotes with `monthly` absent entirely. The
+zero-gamma loss is a consequence of the chain becoming complete, not of it
+breaking.
+
+**The mechanism, measured.** Bucket composition per day, from
+`options_snapshots.bucket_metrics`:
+
+| day | buckets present | all | monthly | net GEX | gross GEX | zero-gamma |
+|---|---|---:|---:|---:|---:|---|
+| 08-21 | 0dte, all, weekly | 596 | - | 361M | 435M | populated |
+| 08-23 | 1dte, all, weekly | 480 | - | 290M | 371M | populated |
+| **08-24** | + **monthly** | 638 | 160 | 706M | 812M | last day |
+| 08-25 | all, monthly, weekly | 771 | 160 | 1,316M | 1,940M | **none** |
+| 08-27 | 0dte, 1dte, all, monthly, weekly | 1,073 | 159 | 1,325M | 2,306M | **none** |
+| 08-28 | 0dte, all, monthly, weekly | 1,088 | 160 | 1,406M | 2,646M | **none** |
+
+The `monthly` bucket first appears on 08-24 and never leaves. Net GEX triples.
+On the latest snapshot the single 2026-09-24 monthly expiry contributes
+**+913M of the +1,390M total, 66%, all one sign**, against nine weekly
+expirations that sum to roughly +459M.
+
+`_zero_gamma_profile` (`options/engine.py:633-696`) signs calls +1 and puts -1
+(`:680`) and returns the sign crossing nearest spot, or None when the profile
+never crosses. Its grid comes from `_profile_grid` (`:622-631`), and **the two
+arms differ by a factor of ten**: `ZERO_GAMMA_GRID_RANGE = 0.05` on GC/Rithmic
+(`engine.py:72`, 201 levels) against `profile_range = 0.50` on the CBOE spec
+(`products/base.py:605`, 300 levels).
+
+**Recomputation of the engine's own formula** (`engine.py:684-687` transcribed
+term for term) over the latest stored GC chain, 532 contribs, spot 4630.6,
+strikes 4465-4860, call OI 52,286 against put OI 22,806:
+
+| grid | profile min .. max | crossings | nearest |
+|---|---|---:|---|
+| **+/-5%, 201 (shipped GC)** | 2.137e+06 .. 1.556e+07 | **0** | - |
+| +/-10%, 401 | 4.734e+05 .. 1.556e+07 | 0 | - |
+| +/-20%, 401 | -1.854e+05 .. 1.556e+07 | 1 | **4084.2** |
+| +/-50%, 300 (CBOE width) | -1.854e+05 .. 1.556e+07 | 2 | 4080.9 |
+
+The +/-5% row reproduces the production null exactly, which is the control that
+the recomputation is faithful. **So the flip is real and sits about 11.8% below
+spot, outside a grid that is 5% wide.** Note it sits in a nearly flat tail:
+-1.85e5 against a +1.56e7 maximum, 84 times smaller, so it is numerically
+fragile as well as far away.
+
+Probe: `scripts`-free, run from the host against
+`booksmart_data.options_strike_data` for the latest GC `snapshot_id`.
+
+**Controls run, and both passed.** ES carries a monthly leg too and is 259 of
+259, so "the chain gained a monthly bucket" is present on the healthy arm and
+is not by itself the cause; what ES also has is the ten-times-wider grid.
+The +/-5% recomputation reproducing the null is the second control.
+
+**Ruled out:** gold moving out of its own structure (spot is flat 4620-4740
+across the boundary and the walls track it); a dead options feed (227 GC rows in
+7 days, latest 04:06Z today, `oi_coverage` 0.99+); the `hedging_data_stale`
+class on the options dimension (T20 / D210, a per-process sticky field rather
+than a per-snapshot computation); a revert of `9aef4d1d` (it would re-dark the
+MONTHLY bucket to recover a level 11.8% away).
+
+### What the fix is, and it is not "restore zero-gamma"
+
+The blank is **arithmetically correct**. GC is genuinely in a strongly
+net-positive-gamma regime with no flip anywhere near spot. Two separable halves:
+
+- **Coding, mine to run.** A one-sided book and an uncomputed one are currently
+  indistinguishable: both persist NULL through
+  `repository.py:117` (`snapshot_data.get("zero_gamma")`) and both render blank.
+  The engine knows which it was and throws that away. Make the two distinct so
+  the header can say "no flip in range" rather than showing the same blank a
+  dead feed shows.
+- **Operator's call, because it is a number a trader reads.** Whether GC's grid
+  widens toward the CBOE convention, and whether a flip 11.8% from spot in a
+  flat tail should be printed at all. Widening to +/-20% would print 4084.2
+  today. My recommendation is to make the blank honest first and leave the grid
+  at 5%, because a level that far out in a tail that shallow is not a level a
+  trader can use, and printing it would look like the feature working.
+
+---
+
+## P1. Mech classifiers emit `one_line`, and possibly `confidence`
+
+**Operator has ruled: the classifiers start emitting.** What follows is the
+shape of the work and the one question still open.
+
+### What is true now
+
+`ai/mech_dimensions.py` has one constructor for a live finding, `_finding()` at
+`:55-79`, and one for a DEFER, `_defer()` at `:82-102`. Both hardcode
+`one_line=None`, `trajectory=None` and `confidence=None`. Every field the panel
+cards leave blank comes from those two functions and nowhere else.
+
+`one_line` and `trajectory` are unset **on purpose**, and `_finding`'s own
+docstring says so: `## KEY EVIDENCE` renders from a template table rather than
+from prose. `mech_directive.py:1012` records the same decision from the other
+end - M3 removed the `and f.one_line` guard because the line is now templated.
+So this reverses a recorded decision, which is the operator's to reverse.
+
+`confidence` carries **no** such justification. It is silently None, and it has
+a live consumer already wired: `orchestrator.py:2582-2584` and `:2912-2914` emit
+a `specialist.confidence.{key}` metric whenever it is not None. That metric has
+recorded nothing since the mech switch on 2026-08-05.
+
+Last time either field was populated anywhere in the table: **2026-08-05
+07:16:40Z**, eight minutes before `mech` mode began.
+
+### Size of the change
+
+14 `_finding(` call sites and 18 `_defer(` call sites in `mech_dimensions.py`.
+The signature grows one required argument and each site supplies its own text,
+because the whole point is that the line states the predicate that fired.
+
+### Accuracy
+
+A one-line generated from the predicate that already selected the state cannot
+disagree with the state: it renders a decision rather than making a new claim.
+The risk is register, not correctness - it must read as a mechanism statement
+("two-sided book, no wall inside 0.5 ATR") and never as advice.
+
+`confidence` is the part that can be wrong. A mechanical classifier has no
+natural probability. Three candidate scales, and only the first is honest:
+
+1. **Margin from the threshold that decided the state**, normalised. Defensible
+   and derivable at every site. It is NOT a probability of being right, so
+   rendering it as `0.00-1.00` beside a state invites the trader to read it as
+   one. If it ships it should be labelled as margin.
+2. A fixed value per state. Says nothing; worse than blank.
+3. Input completeness. Duplicates `degraded`, which the panel already shows.
+
+**Recommendation: ship the one-line, and ship confidence only as margin with a
+margin label.** Open for the operator.
+
+### Does `volume_profile` start showing something?
+
+Yes, but not what the question hopes for. VP returns through `_defer()`, so its
+line would say what the DEFER means - the rule is not implemented - rather than
+a read of the profile. That is strictly better than today's red `DEGRADED ·
+developing_va_unimplemented` badge showing a raw enum, and it is not a working
+dimension. VP becomes readable, not votable. The vote needs F8b.
+
+---
+
+## P3. The VP badge renders an always-true condition as an alarm
+
+`volume_profile` is 100% degraded on every cycle and always will be until F8b
+writes the rule (`classify_volume_profile`, `ai/mech_dimensions.py:848-878`,
+both paths return `_defer`). The flag is on: `developing_va_enabled: true` in
+all three templates, repo and container, so F8a shipped and the dominant class
+is now `developing_va_unimplemented` rather than `developing_va_disabled`.
+
+The cost is not conviction - VP is not in `_DIM_OF_KEY`, so its DEFER is free.
+The cost is that a permanently-true condition renders as a red badge and a fully
+hatched timeline row (`CycleTimeline.tsx:127`), which trains the reader to stop
+noticing degraded styling anywhere on the page.
+
+**Proposed:** render `developing_va_unimplemented` as a distinct neutral
+"not implemented" state, separate from a degraded input. This is a UI decision
+and belongs to the operator.
+
+---
+
+## P4. The `LLM n / code n` chip is mislabelled
+
+`FusionStrip.tsx:51-52` reads `brief.dimensionsAligned` and prints it as "LLM".
+In the LLM era the brief was LLM-written and the label was true. It now carries
+the mech directive's own count, so the chip implies an LLM leg ran when the
+`brain_*` columns on the last three GC directives are all null, because none
+did. The mismatch class can never fire either.
+
+A relabel. No data defect behind it.
