@@ -166,6 +166,22 @@ describe('OverlayPopover', () => {
     fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
     expect(screen.queryByTestId('vp-lookback-fallback')).toBeNull();
   });
+
+  // The pins gear is a group of CHART toggles, so a row here that draws nothing is
+  // mislabelled by its location rather than merely inert. Asserting the SET is what
+  // outlives the fix: L3 step 10 turns four into five (plan section 8.2 item 8).
+  it('the pins gear carries only toggles that draw on the chart', () => {
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'EVENT + SIGNAL PINS settings' }));
+    // SIZE MODE is a Seg of buttons, so every checkbox here is a pin toggle.
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+    for (const label of ['Absorption', 'Sweeps', 'Reactions', 'Signals']) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    }
+    // Back at L3 step 10, when overlays/pins.ts reads gear.bias. The switch stays
+    // reachable meanwhile from the signal list's own BIAS control (plan section 4.5).
+    expect(screen.queryByLabelText('Bias')).toBeNull();
+  });
 });
 
 /**

@@ -236,6 +236,13 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               omission: F-B3 and F-B4 pin behaviour that is already correct,
               so the arm passes on arrival and the evidence it is
               load-bearing is the MUTATION. Every other item is red first.
+              ⚠️ §8.2 item 8 IS MID-STEP: THE RED IS COMMITTED AND THE GREEN
+              IS NOT. The arm is "the pins gear carries only toggles that
+              draw on the chart" in OverlayPopover.test.tsx, failing on
+              "expected [ ...(5) ] to have a length of 4 but got 5", which is
+              the inert Bias checkbox counted. THE GREEN IS ONE EDIT: delete
+              OverlayPopover.tsx:405-411, the comment plus the whole
+              <Check id="ping-bias">. Nothing else moves.
               WORK §8.2 item 8, M4, the LAST item: 1 to 7 are all done.
               It is SCOPED AND RATIFIED and NOTHING HOLDS IT ANY LONGER: the
               operator ruled option 1, and the stage 4 handback that was the
