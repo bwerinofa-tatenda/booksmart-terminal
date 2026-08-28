@@ -48,6 +48,7 @@ from booksmart.signals.path_metrics import (
     TERMINAL_TARGET_LADDER_COMPLETE,
     SignalPathSampler,
 )
+from booksmart.signals.signal_code import not_episode_code_sql  # noqa: E402
 
 # Connection env names that are FORBIDDEN in this read-only tool's environment.
 # The application's read-write DSN is ``DATABASE_URL`` (config.database_url); its
@@ -66,6 +67,16 @@ TRADE_PRINTS_SQL = (
     "WHERE instrument = :instr AND ts >= :start AND ts <= :end "
     "AND source = 'live' "
     "ORDER BY ts"
+)
+
+# Lifted out of `run_db` for the same reason. An episode emission shares this
+# table and sets `signal_type` to its side, satisfying the only filter (D462).
+SIGNALS_SQL = (
+    "SELECT signal_code, instrument, payload, generated_at "
+    "FROM booksmart_data.signals "
+    "WHERE generated_at >= :since AND signal_type IN ('LONG','SHORT') "
+    f"AND {not_episode_code_sql('signal_code')} "
+    "ORDER BY generated_at"
 )
 
 
@@ -620,12 +631,7 @@ def run_db(dsn: str, since: str, output_path: str | Path, *, tick: float) -> str
     try:
         conn.execute(text("SET TRANSACTION READ ONLY"))
         signal_rows = conn.execute(
-            text(
-                "SELECT signal_code, instrument, payload, generated_at "
-                "FROM booksmart_data.signals "
-                "WHERE generated_at >= :since AND signal_type IN ('LONG','SHORT') "
-                "ORDER BY generated_at"
-            ),
+            text(SIGNALS_SQL),
             {"since": since_dt},
         ).fetchall()
         sampler = SignalPathSampler(tick)

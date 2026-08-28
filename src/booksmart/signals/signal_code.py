@@ -24,6 +24,15 @@ SIGNAL_CODE_RE = re.compile(r"^\d{6}(ASIA|SYD|LON|NY|OFF)\d+$")
 EPISODE_CODE_PREFIX = "EP"
 
 
+def not_episode_code_sql(column: str) -> str:
+    """A raw-SQL predicate admitting every row except an episode emission.
+
+    The ``IS NULL`` limb is load-bearing: ``NOT (col LIKE 'EP%')`` is NULL,
+    not true, so without it every pre-code row is dropped too (D462).
+    """
+    return f"({column} IS NULL OR {column} NOT LIKE '{EPISODE_CODE_PREFIX}%')"
+
+
 def session_abbrev(session: str | None) -> str:
     """Map a session label to a signal-code abbreviation.
 

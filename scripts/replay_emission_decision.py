@@ -46,6 +46,7 @@ from booksmart.signals.emission import (  # noqa: E402
     EmissionParams,
     decide_emission,
 )
+from booksmart.signals.signal_code import not_episode_code_sql  # noqa: E402
 
 DEFAULT_DSN = "postgresql://booksmart:booksmart_dev@localhost:5432/booksmart"
 
@@ -141,6 +142,7 @@ LEFT JOIN LATERAL (
     ORDER BY ev.ts
     LIMIT 1
 ) ev ON true
+WHERE """ + not_episode_code_sql("s.signal_code") + """
 ORDER BY s.id
 """
 

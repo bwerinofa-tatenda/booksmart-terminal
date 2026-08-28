@@ -100,8 +100,10 @@ def test_not_episode_code_sql_keeps_ai_rows_and_legacy_nulls_but_drops_emissions
     Executed against an engine rather than pattern-matched, because the defect
     it pins is three-valued logic: ``NOT (NULL LIKE 'EP%')`` is NULL and not
     true, so the ``IS NULL`` limb is the whole of what keeps a pre-code legacy
-    row in the population (D458). The alias arm is not decoration either, since
-    one of the two call sites qualifies the column and the other does not.
+    row in the population (D462).
+
+    The alias arm shows the output survives aliasing; it does NOT pin the
+    qualification, and a mutant ignoring ``column`` survives both arms.
     """
     import sqlite3
 
