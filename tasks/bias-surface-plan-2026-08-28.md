@@ -15,10 +15,13 @@ STATUS:       §8.1 STAGE 5, IMPLEMENTING THE FIXES. Stage 3 is COMPLETE: the
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T20:33Z, sixteenth write: §8.2 item 8, M4,
-              landed. ALL EIGHT ITEMS OF §8.2 ARE NOW DONE, so the next
-              thing is the D469 row and then stage 5's second half, the
-              Fable-at-xhigh fix review.
+LAST UPDATED: 2026-08-28T20:52Z, seventeenth write: D469 written, so the
+              record half of stage 5 is closed and only the Fable-at-xhigh
+              fix review is left. The full Python gate was re-run on the
+              FINAL tree for that row rather than reusing item 5's numbers:
+              ruff clean, 7,128 passed and 27 skipped.
+              2026-08-28T20:33Z, sixteenth write: §8.2 item 8, M4,
+              landed. ALL EIGHT ITEMS OF §8.2 ARE NOW DONE.
               2026-08-28T20:25Z, fifteenth write: §8.2 item 6, F-M1,
               landed. The stage 4 handback happened just before this stamp,
               so the session is back at Opus high and item 8 is unblocked.
@@ -51,7 +54,7 @@ LAST UPDATED: 2026-08-28T20:33Z, sixteenth write: §8.2 item 8, M4,
 DONE:         §8.1 stage 5, the fixes. Stage 3's close is committed at
               99e1ac1d, which is where docs/bias-surface-l2-review.md became
               tracked.
-              §8.2 item 6, F-M1, at THIS COMMIT. Three prose edits were
+              §8.2 item 6, F-M1, at 7abee443. Three prose edits were
               planned and only ONE was needed, which is the finding. The
               comment landed above _ws_deliver in main.py: the WS leg is
               best-effort by construction because broadcast_payload swallows
@@ -67,8 +70,17 @@ DONE:         §8.1 stage 5, the fixes. Stage 3's close is committed at
               would be the wrong direction. No test, deliberately: there is
               no behaviour change to pin and inventing one would be the
               tautological kind.
+              §8.2 items 1 to 8 are RECORDED at THIS COMMIT as D469 in
+              docs/work-inventory.md, which is what AGENTS.md owes for an
+              autonomous fix taken on the operator's behalf: the ruled-out
+              causes as well as the found ones, both REJECTED alternatives on
+              F-M1 and M4, the four red-before-green sha pairs, 34 of 34
+              mutants, and the full-tree gate re-run on the FINAL tree rather
+              than item 5's stale numbers (ruff clean, 7,128 passed and 27
+              skipped). Per D298 the M4 ratification is recorded there as a
+              recommendation of mine that the operator took.
               §8.2 item 8, M4: scoped at f17c6428, red at 9962ee83, green at
-              THIS COMMIT. The inert Bias checkbox is gone from the pins
+              ab8a19a5. The inert Bias checkbox is gone from the pins
               gear, 7 lines out of OverlayPopover.tsx and nothing else moved,
               exactly as the scope's table said. The operator ratified option
               1 and per D298 the call stays mine.
@@ -254,23 +266,11 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               ✅ ALL EIGHT ITEMS OF §8.2 ARE DONE. Nothing in the fix list is
               outstanding, so do not re-open one; the two things left in
               stage 5 are the record and the review.
-              ⚠️ FIRST, A Dnnn ROW IS OWED and is not written yet: §8.2 items
-              1 to 7 are autonomous fixes taken on the operator's behalf,
-              which AGENTS.md requires be recorded with the ruled-out causes
-              as well as the found ones, and item 8 adds the M4 ratification,
-              which per D298 is recorded as a recommendation of MINE that the
-              operator took, never as an operator decision.
-              ⛔ THE NEXT FREE NUMBER IS D469, NOT D467: the peer session
-              took D467 and D468 for chart-marker work. Re-grep
-              docs/work-inventory.md for the highest **Dnnn** immediately
-              before the Edit, because that is a shared counter with no lock
-              on it.
-              ⛔ THE NEXT FREE NUMBER IS D469, NOT D467: the peer session
-              took D467 and D468 for chart-marker work. Re-grep
-              docs/work-inventory.md for the highest **Dnnn** immediately
-              before the Edit, because that is a shared counter with no lock
-              on it.
-              THEN stage 5's second half: dispatch the fix review over the fix
+              ✅ THE Dnnn ROW IS WRITTEN: D469, allocated after re-grepping the
+              shared counter, which had indeed moved to D468 under the peer
+              session's chart-marker work. The duplicated warning that used to
+              sit here twice is gone with it.
+              NOW stage 5's second half: dispatch the fix review over the fix
               diff. REPORT PATH docs/bias-surface-l2-fix-review.md, already
               un-ignored in .gitignore at 963aa23a. The leg is
               `opus-phase-reviewer` with model OVERRIDDEN to fable, which is
