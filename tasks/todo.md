@@ -13,8 +13,9 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
 
-**STATUS:** implementing. MH1, MH2, MH5, MH6a and the ENGINE half of MH6b all
-closed and mutation-clean; MH3b unblocked; the hook half of MH6b next
+**STATUS:** the phase review has REPORTED and I am working its findings in
+severity order. F1 and F2 closed and mutation-clean; F4, F7, F5, F3, F6 to go,
+then the two ratified rulings, then MH3/MH3b/MH4 and the hook half of MH6b
 **LAST UPDATED:** 2026-08-28
 
 **The spec is written, committed, and is the authority. This block is not.**
@@ -175,37 +176,97 @@ closed and mutation-clean; MH3b unblocked; the hook half of MH6b next
   which is what made re-deriving it cheap. Four new arms, each killing exactly
   one mutant with exactly one failure. Full suite **163 files / 1815 tests**.
 
-🔴 **NEXT, and it is a RUNNING AGENT rather than an edit.** Dispatched
-2026-08-28 on the operator's prompt, which was the correction that
-**nothing in this sprint had been reviewed at all**: MH1, MH2, MH5, MH6a, MH6b
-and the toggle fix all landed on my own verification.
+✅ **The phase review REPORTED and the hold is lifted.** `opus-phase-reviewer`
+(xhigh), dispatched 2026-08-28 on the operator's correction that **nothing in
+this sprint had been reviewed at all**. Verdict **fix-first**, against revision
+`ea43419e`: **7 findings (3 major, 4 minor), 9 claims refuted, 2 routed to the
+operator.** Report: `docs/mh-sprint-phase-review.md`, tracked.
 
-- **Agent:** `opus-phase-reviewer` (xhigh), adversarial, returns findings not edits.
-- **Report path:** `docs/mh-sprint-phase-review.md`. The `!docs/` negation is in
-  `.gitignore` already, so the file is tracked the moment it appears.
-- **Reviewing commit `ea43419e`.** Every line number it cites is against that
-  revision, so resolve a citation with `git show ea43419e:<path>` and not by
-  opening the working copy, which moves as soon as I act on the findings.
-- **Scope:** my 18 sprint commits from `11297b63` to `8574c08a`. `975c346a`,
-  `a1984278` and `c885bbca` are in the same range and belong to other sessions;
-  everything under `features/intel/` is theirs and is explicitly out of scope.
-  Seven attack surfaces named, the first being the hover state machine's
-  interleavings and the second its behaviour across `destroy()` and a booked
-  frame.
-- **The one command that shows whether it left anything behind:**
+⚠️ **Resolve every citation in it with `git show ea43419e:<path>`.** Its line
+numbers are against that revision and the working copy has moved under them
+since.
 
-      ls -l docs/mh-sprint-phase-review.md
+**NEXT: the findings, in severity order. F1 and F2 are closed.**
 
-⚠️ **HOLD the chart files until it reports.** It is reading essentially all of
-them, and MH3 would edit `useOverlayData.ts` and `hydrate.ts` underneath it.
+- ✅ **F1 [major] closed.** `4d7b9111` red, `50671623` green, `568d875f` the
+  guard arms, **7 of 7 mutants killed**. Script `scratchpad/plan_f1.py`.
+  The persisted chart slice had no `version` and no `migrate`, and zustand's
+  default merge is SHALLOW, so a stored `byProduct` replaced the default one
+  whole and `markerInfo` rehydrated `undefined` for every browser that had ever
+  loaded the chart. The feature was dead for exactly the population that already
+  uses the product, under 1817 green tests.
+  ⚠️ **My red fixture was wrong and the correction is the substantive finding**:
+  `middleware.js:394` runs `migrate` only when `typeof stored.version ===
+  'number'`, and a store declaring no `version` still writes `0` because that is
+  the option's own default at `:336`. So every real blob is `version: 0` and
+  every real blob migrates. Probed against zustand 5.0.14.
+  ⚠️ **M6 and M7 survived the first pass and are EQUIVALENT at the store
+  surface**, which is a measurement rather than a concession: `middleware.js:439`
+  ends the hydrate chain in a `.catch()` and the `set(stateFromStorage, true)`
+  that applies a migration sits in the `.then()` a throw skips, so a throwing
+  `migrate` leaves the store at the creator's defaults, byte-identical to what
+  the guard returns. Nothing in `src` reads `hasHydrated` or
+  `onFinishHydration` either. Killed by direct arms on the exported
+  `migrateChartSettings`, which is how `eventFilters.test.ts` pins its own.
+- ✅ **F2 [major] closed.** `b836139b` red, `85a85a5f` green, **7 of 7 killed**
+  including a control. Script `scratchpad/plan_f2.py`. Five sites clear the card
+  and three worked by accident of what they ALSO do (a drawing claim sets
+  `clientOwnsPointer`, a pan sets `dragging`, the toggle clears `markerInfo`),
+  each turning a condition of `markerHoverLive` false. `mouseleave` and `wheel`
+  changed nothing the frame reads, so `move -> leave -> frame` put a card up with
+  the pointer off the plot and nothing was left that could take it down. Fix:
+  `markerHoverQueued` becomes a tracked handle and `clearMarkerInfo` cancels it
+  ABOVE the `markerShown` early return.
+  🔑 **Why 19 earlier mutants were blind to it: the test harness `cancel` was
+  `() => undefined`.** No arm in that file could observe a cancellation at all.
+  Repaired in the red commit, keyed by handle so a stale handle deletes nothing,
+  and control **C1** re-neuters it and confirms all three new arms then fail.
+- **F4 [major]**, next. `ChartPage.settings.test.tsx:88-98` declares five spies
+  and asserts two: `setChartType`, `setWheelMode` and `setMarketClosed` appear in
+  no `expect`, under a test named "hands over EVERY stored setting on mount".
+  Deleting any of those three `useEffect`s leaves the suite green. This is the
+  same seam the dead-toggle gap came through, one finding later.
+- **F7 [minor]** `ChartController.resetForProduct` touches no marker state, so a
+  card survives a product switch showing the previous product's mark.
+- **F5 [minor]** the accent bar (`MarkerInfoCard.tsx:87`) is unpinned; `bar`
+  appears in the marker tests only inside a test NAME. Child order is
+  load-bearing under `display:flex` and equally unpinned.
+- **F3 [minor]** `cardPlacement.ts` flip-then-unconditional-clamp puts the card
+  over its own mark when both axes clamp (1216/45451 in a 300x150 plot). Paired:
+  the sweep at `cardPlacement.test.ts:99-105` is fixed at one card/plot size
+  where the property is unconditionally true, so it is a control that cannot
+  fail.
+- **F6 [minor]** up to three `getBoundingClientRect()` per mousemove.
+  `hitContext` already takes an optional rect and `handlePointerDown:740` already
+  passes one. Note `chartPerf.test.tsx` never dispatches a mousemove.
 
-**THEN:** the HOOK half of MH6b, red first, in a `useMarkerInfo` hook beside
-`useDrawings`. It installs the engine sink, maps the `MarkHit` to
-`MarkerCardContent` (MH3/MH4 own the map), places it with `placeCard` and writes
-it with `writeMarkerCard`. Two suppressions stay with it because they need store
-knowledge the engine does not have: an ARMED drawing tool (not merely one that
-has claimed a press) and `Escape`. Everything else is done in the engine and
-must not be reimplemented there.
+**THEN** the two ratified rulings below, then MH3/MH3b/MH4, then the HOOK half
+of MH6b, red first, in a `useMarkerInfo` hook beside `useDrawings`. It installs
+the engine sink, maps the `MarkHit` to `MarkerCardContent` (MH3/MH4 own the
+map), places it with `placeCard` and writes it with `writeMarkerCard`. Two
+suppressions stay with it because they need store knowledge the engine does not
+have: an ARMED drawing tool (not merely one that has claimed a press) and
+`Escape`. Everything else is done in the engine and must not be reimplemented
+there.
+
+**Two design calls are ROUTED TO THE OPERATOR and are not mine to take**, both
+raised by the review and both producing text/behaviour a human reads:
+
+1. Nearest-centre-beats-draw-order means a small mark under a big one wins the
+   hover. Measured: an lqm cluster at `r:5`, x=200 beats a large trade at
+   `r:20`, x=212 across x=200..204. The alternative is "among covering marks
+   prefer the LATEST-drawn, break ties on nearest centre".
+2. The spec's "pins beat large trades" parenthetical is **false for the `ft`
+   layer**, which `useOverlayData.ts:294-299` registers after pins.
+
+**Operator answer to the process question, 2026-08-28:** effort back to xhigh,
+and **ONE review at the end** rather than per package. That end review is MH9,
+which the plan already ends on; run it as the COUNCIL, not the phase reviewer,
+since it closes the whole sprint. The gap that schedule leaves, named so it can
+be held: an end review catches defects but not a FALSE PREMISE already built on
+(F1 existed from MH5 and MH6-MH8 were built on top of it). Closing it costs no
+reviewer -- at each package close, run one command that proves what the next
+package builds on, and record the command AND its output here.
 
 ✅ **The dead-toggle gap is CLOSED**, `7d1d7df5` red and `8574c08a` green, 4 of 4
 mutants killed. `ChartPage` never called `setMarkerInfo`, so MH5's button had
