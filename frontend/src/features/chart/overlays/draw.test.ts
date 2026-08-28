@@ -1290,10 +1290,13 @@ describe('hit index pushes (MH1b)', () => {
     expect(hits.map((h) => h.kind)).toEqual(['absorption', 'sweep', 'reaction', 'signal']);
   });
 
-  // MH9 C7. The picker is a disc, so a shape whose corners escape its own radius is
-  // unreachable there: a square at r 8 has corners 11.31 out against a hit radius of 11,
-  // and in relative mode r reaches 22, where the dead band is 6.11px.
-  it('pushes a hit circumradius for the shapes whose corners escape the disc', () => {
+  // MH9 C7, widened at D468. The picker is a disc, so a shape whose corners escape its
+  // own radius is unreachable there: a square at r 8 has corners 11.31 out against a hit
+  // radius of 11, and in relative mode r reaches 22, where the dead band is 6.11px.
+  // EVERY shape declares its circumradius now, not only the ones that escape the slop as
+  // well, because the slop is forgiveness OUTSIDE the drawn shape rather than budget for
+  // covering it.
+  it('declares a hit circumradius for every pin shape, not only the escaping ones', () => {
     const { d, hits } = withHits({ pins: true });
     makePinsOverlay(() => ({
       absorption: [{ ts: 150, price: 2650, side: 'B', volume: 10 }],
@@ -1306,10 +1309,15 @@ describe('hit index pushes (MH1b)', () => {
     // STATIC_PX is 8, so the square's corner and the arrow's base corner are both 8√2.
     expect(by.absorption).toBeCloseTo(11.3137, 4);
     expect(by.signal).toBeCloseTo(11.3137, 4);
-    // Controls, and they carry the rule: the diamond's vertices sit at exactly r and the
-    // flag's tip at 8.94 against 11, so inflating either would only steal picks.
-    expect(by.sweep).toBeUndefined();
-    expect(by.reaction).toBeUndefined();
+    // The flag's pennant tip is at (s, s/2), so 8√1.25. It declared nothing under the old
+    // rule, because 8.94 already sat inside a hit radius of 11 - which left it 2.06px of
+    // forgiveness where every other mark has 3.
+    expect(by.reaction).toBeCloseTo(8.9443, 4);
+    // Not a control - it fails today too, and it is the arm that pins DECLARED rather
+    // than merely correct. The diamond's vertices sit at exactly r, so its circumradius
+    // IS r and no hit radius moves; what changes is that the number is stated, because an
+    // omission cannot be told apart from a shape nobody thought about.
+    expect(by.sweep).toBeCloseTo(8, 4);
   });
 
   it('keeps an INVALIDATED signal hittable — D75 draws it, so it must be readable', () => {
@@ -1341,6 +1349,20 @@ describe('hit index pushes (MH1b)', () => {
     expect(hits.every((h) => h.kind === 'lqm')).toBe(true);
     const nets = hits.map((h) => (h.kind === 'lqm' ? h.mark.net : NaN)).sort((a, b) => a - b);
     expect(nets).toEqual([30, 70]);
+  });
+
+  // D468. The one push site outside `pins.ts`, and it had no reasoning about its shape at
+  // all: the triangle's base corners are at (5, 5) against a pushed r of 5, so the 3px
+  // slop was covering 2.07px of the mark's own body and leaving 0.93px of forgiveness.
+  it('declares the stack/pull triangle circumradius, so its corners keep the full slop', () => {
+    const { d, hits } = withHits({ kl: false, gex: false, lqm: true });
+    d.levels = {
+      kl: [], gex: [], zg: null, cob: [], lts: [],
+      lqm: [{ px: 2650, side: 'stack', dv: 40, t: 150 }],
+    };
+    drawLevelLines(d);
+    expect(hits).toHaveLength(1);
+    expect(hits[0].hitR).toBeCloseTo(7.0711, 4);
   });
 
   it('pushes NOTHING for a cluster MIN SIZE dropped', () => {

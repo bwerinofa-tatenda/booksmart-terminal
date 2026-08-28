@@ -87,10 +87,77 @@ correction, the second defective site the council missed, the `GEX STRIKE`
 ratification as MINE per D298, and `CALL WALL`/`PUT WALL` as offered and open.
 `docs/marker-hover-council-consolidated.md` gains a closure section citing it.
 
-**NEXT:** step 7, the close commit. `git commit --only -- tasks/todo.md
-docs/work-inventory.md docs/marker-hover-council-consolidated.md`, path-scoped
-because three sessions share this tree, and `.gitignore` already un-ignores the
-council report. Nothing else is left in this sprint.
+✅ **Step 7 CLOSED: `ca2dd4be`, pushed as `0b2a0459..ca2dd4be`.** The range carried
+a peer session's `fd23f9d0` and its two heatmap files, which is expected on a
+shared tree with no branches.
+
+---
+
+#### The two open items, taken 2026-08-28
+
+📌 **The operator delegated both**, verbatim: *"ill go with your recommendation
+for the 2 open items"*. **Per D298 both decisions stay MINE** and are recorded as
+*operator went with a decision I recommended*, never as theirs.
+
+**ITEM 1, `CALL WALL` / `PUT WALL` as the card title: RECOMMENDED AGAINST.
+Nothing is built, and the item closes as a recorded rejection.** The card today
+is `GEX WALL` over `at 2670.5` over `CALL WALL - +50k`, because
+`markerCardContent.ts:167` prints `l.d` and `gex.ts:59` composes that string.
+**The two lines are complementary, not redundant:** the title's own contribution
+is `GEX` and the detail's is `CALL` plus the number. Retitling to `CALL WALL`
+makes the title a verbatim prefix of the line under it and deletes the only token
+naming the overlay. ⚖️ **REJECTED: also trim `d` to the bare number.**
+`markerCardContent.ts:158-160` records that `d` is the descriptor the RIGHT
+GUTTER CHIP already prints, read rather than recomposed so the two agree, so
+trimming it moves a second surface, which is a visual call and not mine.
+⚖️ **REJECTED: `GEX CALL WALL`.** It keeps both tokens and makes the detail row
+fully redundant instead, trading the repeat for a longer one.
+
+**ITEM 2, the C7 shape convention: BUILDING the mechanism, and reading for it
+found TWO sites that already had it wrong.** The forward risk as I wrote it was a
+hypothetical fifth marker. It is not hypothetical: of the six shapes pushed
+today, two under-declare.
+
+| site | shape | true circumradius | declared today |
+|---|---|---|---|
+| `largeTrades.ts:99` | disc | `r` | none, so `r` — correct |
+| `pins.ts:91` absorption | square | `r√2` | `r√2` — correct |
+| `pins.ts:91` sweep | diamond, vertices at exactly `r` | `r` | none, so `r` — correct |
+| `pins.ts:120` reaction | flag, pennant tip at `(s, s/2)` | `s√1.25` = 8.944 | **none, so 8 — UNDER** |
+| `pins.ts:165` signal | triangle, base corners at `(s, s)` | `s√2` | `s√2` — correct |
+| `levelsOverlay.ts:270` lqm | triangle, base corners at `(5, 5)` | `5√2` = 7.071 | **none, so 5 — UNDER** |
+
+⚠️ **Neither under-declaration is a live defect, and that is exactly why it
+survived.** Both are rescued by the 3px slop at their fixed sizes: the flag's tip
+sits at 8.94 inside a hit radius of 11, the lqm corner at 7.07 inside 8. **What
+they cost is the SLOP, which is supposed to be forgiveness OUTSIDE the drawn
+shape and is instead being spent covering the shape itself** — 2.06px of real
+forgiveness at the flag and 0.93px at the lqm triangle, against 3px everywhere
+else. ⚠️ **This REVERSES my own C7-era control comment** at `draw.test.ts:1309`,
+which reasoned that the flag's tip "at 8.94 against 11" meant "inflating either
+would only steal picks". **The tell is that it asked whether the corner was
+REACHABLE, which the slop answers, rather than whether the declaration was TRUE,
+which only the shape answers.** The lqm site had no comment at all, so nobody
+decided it either way. 🔑 **The fix is one total `Record<MarkShape, number>` in
+`hitIndex.ts` plus a `circumradius(shape, r)`, with every production push naming
+its shape.** A new shape must join the union, which makes the Record a compile
+error until its multiplier is stated: that is what turns the convention into a
+mechanism. ⚖️ **This does NOT reopen D467's rejected `shape` discriminator**,
+which was about branching per shape inside `pickHit`. Here the discriminator is
+resolved at PUSH time to a single number and the picker stays shape-blind.
+
+**STEPS**
+1. RED, tests only: flip the two controls in `draw.test.ts` and add the lqm arm.
+   Verify: both fail on `undefined`, not on an import.
+2. GREEN: `MarkShape` + the table + `circumradius` in `hitIndex.ts`; route the
+   five production push sites through it. Verify: the two arms pass.
+3. Mutate every new guard. Verify: each dies, `anchor_hits=1`, tree clean after.
+4. Gates: `npx tsc -b`, `npx vitest run`. Nothing under `src/` moves.
+5. **D468** (re-measure the max immediately before the edit), then commit
+   path-scoped and push.
+
+**NEXT:** step 1, the red commit. `git commit --only -- tasks/todo.md
+frontend/src/features/chart/overlays/draw.test.ts`.
 **LAST UPDATED:** 2026-08-28
 
 ✅ **The `GEX STRIKE` wording is RATIFIED as recommended.** I recommended keeping
