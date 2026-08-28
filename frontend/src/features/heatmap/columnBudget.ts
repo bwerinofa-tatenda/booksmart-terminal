@@ -26,10 +26,11 @@ export const MAX_COLUMNS = 4096;
  * answering a two-minute viewport.
  */
 export function columnBudget(cssWidth: number, dpr: number): number | null {
-  // Staged red. Today no caller sends a budget at all, so the server falls back
-  // to its own DEFAULT_MAX_COLUMNS; saying that here rather than throwing keeps
-  // the failing arms about the arithmetic and not about a missing export.
-  void cssWidth;
-  void dpr;
-  return 2600;
+  if (!Number.isFinite(cssWidth) || cssWidth <= 0 || !Number.isFinite(dpr) || dpr <= 0) {
+    return null;
+  }
+  // Up rather than to nearest: short by one column is a whole tier coarser at
+  // the boundary, and one column of slack costs nothing.
+  const devicePixels = Math.ceil(cssWidth * dpr);
+  return Math.max(MIN_COLUMNS, Math.min(devicePixels, MAX_COLUMNS));
 }
