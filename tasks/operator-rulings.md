@@ -2302,7 +2302,14 @@ corrupt both sets of numbers.
 Operator: **"dispatch the reviewer as fable max"**. Dispatched against `2489e25e`, reporting to
 `docs/heatmap-poc-phase-3-review-fable.md`, which was un-ignored in `.gitignore` before the agent
 started and confirmed visible with an empirical `git status` probe rather than with
-`git check-ignore`, whose exit code does not distinguish a negated match from an ignored one.
+`git check-ignore`. ⚠️ **The reason given there was wrong, corrected 2026-08-28, and it matters
+because it discards the cheapest instrument.** It said the **exit code** does not distinguish a
+negated match from an ignored one. It does, and that is the whole of the test: measured on
+`docs/heatmap-mount-review.md` against the `!docs/*-review.md` glob at `.gitignore:150`,
+`git check-ignore -q` returns **1**, and `git add --dry-run` accepts the path. What does not
+distinguish is the **`-v` output**, which prints the matching pattern whether it ignores or
+negates, so a script reading any-output-as-ignored gets the answer backwards. Use `-q` and read
+the exit code.
 
 âš ï¸ **"max" did NOT bind, and saying so is the point of this entry.** The Agent tool exposes a
 `model` override and **no per-dispatch effort knob**; effort comes from the agent definition's
@@ -2850,3 +2857,40 @@ break and nothing moving in the store.
 
 **Destination:** `tasks/bias-surface-plan-2026-08-28.md` §8.2 item 8, which carries the measured
 table and the exact edit, and the same plan's L3 step 10, which carries the restore.
+
+## 2026-08-28 - the fix plan is written FOR the high implementer, and that is the deliverable
+
+<!-- vale off -->
+**"when youve actioned the report, you are going to scope out and plan the fixes(opus max
+accounting for opus high implementer) before I switch back to high for implementation of the
+fixes"**
+<!-- vale on -->
+
+The quote is fenced off from Vale because it is the operator's words verbatim.
+
+This confirms steps 4 and 5 of the cycle above rather than replacing them, and it sharpens one
+thing that the table states only as a verb. **"Accounting for opus high implementer" makes the
+audience of the fix plan an explicit requirement of the fix plan.** The output of step 4 is not a
+list of what is wrong; it is a set of instructions a high-effort session executes without
+re-deciding anything. Every fix names its file and its identifier, its red arm, its mutants, and
+the call already taken where there was a choice. Where a fix needs a judgement, the judgement is
+made at max and written down, not deferred to the implementer with the options laid out beside it.
+
+**Why the distinction is worth an entry when the table already said "PLAN the fixes".** A plan that
+merely records a decision reads as complete to its author and hands its hardest sentence to the
+cheaper pass. The precedent is one level up and one day old: `moonlit-purring-bee` was written on
+Fable at max under exactly this rule and opens by saying every step names its files, identifiers,
+red arms, mutants and traps so the implementer executes without re-deciding. That is the standard
+being applied again, now to a fix set rather than to a sprint. Its own failure mode is on record
+too, and it is the thing to guard against: three of the file paths that plan named do not exist,
+which cost the implementing session a live re-decision at the one moment the rule exists to
+prevent. **So paths and identifiers in the fix plan get verified against the tree at max, not
+asserted from the review report.**
+
+**Not a ratification.** The operator is directing the sequence, so this is theirs, unlike the M4
+entry above. The only part that is mine is the standard I am reading into "accounting for", and if
+that reading is too strict or too loose it is my call that was wrong.
+
+**Destination:** `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, which owns item 5 and
+will carry the adjudication and the fix plan as a new section under its STATUS block; the cycle
+table in the 2026-08-28 entry above stays the procedure.
