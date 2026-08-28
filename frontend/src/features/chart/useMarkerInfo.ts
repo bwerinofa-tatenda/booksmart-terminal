@@ -31,11 +31,18 @@ export function useMarkerInfo(
     if (host === null) return;
 
     const show = (hit: HoverHit | null): void => {
+      if (hit === null) {
+        writeMarkerCard(host, null, null);
+        return;
+      }
       // Read per hover, not captured at install: a tool is armed for ONE placement and
       // then clears itself, so a decision taken once would leave the card suppressed
-      // until something unrelated re-ran this effect.
-      if (hit === null || useChartToolsStore.getState().tool !== null) {
-        writeMarkerCard(host, null, null);
+      // until something unrelated re-ran this effect. Cleared through the controller for
+      // the same reason as Escape below, and the engine's answer cache is what makes it
+      // load-bearing: hiding the host behind the engine's back leaves that cache naming
+      // a card the trader cannot see, and the identical next resolve is then dropped.
+      if (useChartToolsStore.getState().tool !== null) {
+        controller.clearMarkerCard();
         return;
       }
       // Written before it is placed, because a card with no content has no size. Both
