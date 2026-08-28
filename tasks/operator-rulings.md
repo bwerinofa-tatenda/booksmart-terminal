@@ -2587,3 +2587,26 @@ needed.
 | call 2: the precedence sentence is corrected, the draw order is not touched | `docs/work-inventory.md`, the MH1 hit-index section |
 | call 3: the card keeps `stacking()` and agrees with the marker | `frontend/src/features/chart/markerCardContent.ts`, unchanged |
 | all three, drawn at every answer with the measured cost | the visual spec, <https://claude.ai/code/artifact/31b5816a-544d-4811-a960-2e5486b89a76> |
+
+## 2026-08-28 - review routing for the rest of item 5
+
+**"not now but when we are implementing thats the setup"**, given in reply to a corrected routing
+table. It takes effect at implementation, not on receipt.
+
+⚠️ **Under D298 this is the operator going with a decision I recommended, not a decision the
+operator made.** The table is mine and so is its first version, which routed the part 1 close to a
+single `opus-phase-reviewer` leg. The operator asked whether I had kept in mind that the implementer
+in the main session is Opus, and I had not carried that to every row: a lone same-family leg supplies
+none of the independence the doctrine says a single leg is bought for, and at the definition's xhigh
+against a session set to max it is also the lower effort.
+
+| what was ruled | where it lives now |
+|---|---|
+| the six-row routing table for 1.4b through the close | `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, DECIDED |
+| while the implementer is Opus, a SINGLE-leg review is never Opus | same file, same entry, stated as the rule the table encodes |
+| Opus stays legitimate as the recall leg of a multi-leg council | same, and it is why the 2026-08-20 council composition is unchanged |
+| Bash is dead in this session, so `codex:codex-rescue` is unusable and `codex exec` from PowerShell is the route | same entry, measured before the table was offered |
+
+📌 **Relationship to the ruling of 2026-08-21**, which set a single `opus-phase-reviewer` leg as
+Phase 3's close gate. No live conflict: that phase closed on 2026-08-27. Forward, the rule above
+governs the shape of any new single-leg gate while Opus is implementing.

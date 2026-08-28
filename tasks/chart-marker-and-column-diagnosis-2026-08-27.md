@@ -6,9 +6,9 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.4 was measured before being written. The measurement
-  refuted the plan's claim that 1.4 is a call rather than a rewrite, and it found a defect in step
-  1.3's own green, now fixed. Two corrections to the approved plan land here, making four.
+- **LAST UPDATED:** 2026-08-28, after step 1.4a shipped the engine's grid period and its mutation
+  pass closed at 12 of 13. The operator also ruled the review routing for the rest of this sprint;
+  it is in DECIDED below and indexed in `tasks/operator-rulings.md`.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -264,6 +264,33 @@
     standing rule that a new guard can unpin an older one, with two added for the new ceiling.
     ✅ **Gates at `3a40bd64`:** `npx vitest run src/features/heatmap` 19 files and 137 tests pass,
     `npm run typecheck` rc=0, `eslint` rc=0.
+  - **Item 5, part 1, step 1.4a, the engine's grid period.** `71e8a840` committed the staged red:
+    the engine ships `setColumnPeriod` inert and `columnPeriodMs` reading the constant, so five arms
+    fail on the counts in the table above rather than on a missing method, against three controls.
+    `18077f10` greened it. `absIdxOf`, `ColumnRing` and `resolveTimeWindow` all take a period
+    defaulting to the live 50 ms, so every caller that predates the mount is untouched, and the
+    engine carries one that `setColumnPeriod` re-bases.
+    🔑 **What makes the clear on re-base load-bearing is the RETURN trip, not the outbound one.**
+    Coming back to 50 ms, a slot the coarse page never wrote still holds a generation that matches
+    the index being asked for, while a coarse column sharing another slot has overwritten its
+    payload. That is rev 1's stale-render defect re-opened by the period change, and the ring cannot
+    see it, because the generation is exactly what it checks.
+    🧪 **Fourteen mutants, nine killed on the first pass and FIVE survived**, which is the worst
+    first-pass ratio of the four steps so far. Three were real gaps: a window sized on the tier grid
+    but placed on the live one, which resolves to a count of zero and draws nothing; the period
+    getter, pinned only at its default, which 1.4b compares against the reply's tier; and the return
+    trip above. `46f9c762` adds an arm for each. One was a DEAD GUARD rather than a missing arm, the
+    ring duplicating the engine's early return and so unreachable through its only caller; `a5f6cf57`
+    removes it rather than counting it a pass. One is a genuine EQUIVALENT, clearing `lastAbsIdx` on
+    re-base, which the generation refill on the line above subsumes in every case reachable through
+    `write`; the line stays, because leaving the field describing a grid the ring no longer uses is
+    the latent nonsense the clear exists to prevent. **Whole set re-run: 12 of 13 killed**, each at
+    `anchor_hits=1` against a tree verified clean per mutant.
+    ✅ **Gates at `a5f6cf57`:** `npx vitest run src/features/heatmap` 20 files and 148 tests pass,
+    `npm run typecheck` rc=0, `eslint` rc=0.
+    ⚠️ **`d33190af`, `71e8a840` and `18077f10` reached `origin/main` inside a PEER session's push**,
+    not mine, which is the ordinary consequence of three sessions sharing one tree with no branches.
+    Read the range before pushing rather than assuming your own commits are the unpushed ones.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -290,15 +317,8 @@
   third pinned by 10 of 10 mutants at `3a40bd64`, which also corrected its own ceiling. Neither axis
   of the mount remains open, and all four corrections the work has forced on the approved plan are
   recorded in their DONE bullets above, for part 1's `Dnnn` row at close.
-  Next edit: **step 1.4a, the engine's grid period.** Measured and settled above, and it is the
-  rewrite the plan says is not needed. `absIdxOf(ts)` gains a period, `ColumnRing` holds one,
-  `resolveTimeWindow` takes one for `windowColumns`, and `HeatmapEngine` carries
-  `columnPeriodMs`, defaulting to `COLUMN_PERIOD_MS` so `/dev/heatmap` and the live path are
-  untouched. A `setColumnPeriod` that differs from the current one clears the ring and both index
-  bounds, because a generation recorded at one period means nothing at another. Staged red as
-  before: ship the setter inert, so the arms fail on the counts in the table above rather than on a
-  missing method.
-  Then **1.4b, fetch, join, ingest.** `fetchHeatmapHistory.ts` and `joinColumns.ts` are built,
+  **Step 1.4a is DONE** and pinned by 12 of 13 mutants at `a5f6cf57`.
+  Next edit: **1.4b, fetch, join, ingest.** `fetchHeatmapHistory.ts` and `joinColumns.ts` are built,
   tested and pinned. Honour the cursor discipline the fetch module documents: a second page carries
   the `nextBefore` and the `tier` of the first reply together, so a narrower page cannot come back
   at a finer tier. Set the period from the reply's `tier_seconds` before ingesting the page.
@@ -328,6 +348,34 @@
   mount is live, the running process is already cached, and the guard at `construction.py:207`
   raises at the next restart if the template moves without it.
 - **DECIDED:**
+  - **Review routing for the rest of item 5.** Operator ruling 2026-08-28, in the words *"not now but
+    when we are implementing thats the setup"*, on a table I recommended and then corrected when the
+    operator asked whether I had kept in mind that the implementer in the main session is Opus. I had
+    not carried it to every row: I routed the part 1 close to a single `opus-phase-reviewer` leg,
+    which is the same family as the implementer and, at xhigh against a session set to max, a lower
+    effort as well. It takes effect at implementation, not now, and D298 binds: this is a
+    recommendation the operator took, not a decision the operator made.
+
+    | point | reviewer | what it is buying |
+    |---|---|---|
+    | 1.4b | none | mutation reaches all of it; a review here is wall clock against a collapsed find rate |
+    | part 1 close, covering 1.5 to 1.7 | **Codex**, one leg | jsdom has no WebGL2, so the mount is the step with the least coverage available. One leg absorbs the separate 1.5 review |
+    | the live look | the operator | not a model question |
+    | 2a and 2b | **Fable**, one leg | small dense diff changing what the trader reads. Precision, where volume is noise |
+    | 2c, 2d | none | a factual lookup and a mechanically decidable orphan check |
+    | close and deploy | **council**, Opus max and Codex xhigh, concurrent | multi-commit, ends at the public TLS edge |
+
+    🔑 **The rule the table encodes, which outlives this sprint: while the implementer is Opus, a
+    SINGLE-leg review is never Opus.** A lone leg's whole job is to be differently wrong, and fresh
+    context fixes anchoring rather than a family-level blind spot. Opus stays legitimate as the
+    RECALL leg of a multi-leg council, because there the independence comes from the other leg; that
+    is why the 2026-08-20 council composition survives unchanged.
+    ⚠️ **Route facts measured 2026-08-28 before the table was offered, and they change the
+    mechanism.** The Bash tool is dead in this session: `echo` printed nothing. So
+    `codex:codex-rescue`, which declares Bash alone, is unusable here and would fail looking like a
+    flake; `codex` 0.144.1 is on PATH from PowerShell and that is the working route. All three
+    `opus-*` reviewer definitions also declare Bash rather than PowerShell, so they can read a diff
+    but probably cannot run a command. Unverified for subagents; have the first dispatch echo.
   - Items 2, 3, and 4 all go ahead. The operator went with the recommendations I made on each, in
     the message *"lets run it"*, with a deadline of 23:00 local which is also the next deployment.
     Ratifying is not authoring: these stay my recommendations and my responsibility (D298).
