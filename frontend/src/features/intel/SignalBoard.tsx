@@ -31,6 +31,24 @@ function fmtConviction(v: string | number | null): string {
   return v;
 }
 
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+/** Conviction against its gate. F12: `confidence` is the hardcoded tier LOW on every
+ *  emission, so the meter is the only honest reading of how convinced the ledger was. */
+function ConvictionMeter({ value, gate }: { value: number | null; gate: number | null }) {
+  if (value === null || gate === null) return null;
+  return (
+    <div
+      className="sig-meter"
+      role="img"
+      aria-label={`conviction ${pct(value)} against gate ${pct(gate)}`}
+    >
+      <span className="sig-meter-fill" style={{ width: pct(value) }} />
+      <span className="sig-meter-gate" style={{ left: pct(gate) }} />
+    </div>
+  );
+}
+
 function statusVariant(status: SignalStatus): { variant: 'bull' | 'bear' | 'neut'; cls?: string } {
   if (status === 'HIT') return { variant: 'bull' };
   if (status === 'INVALIDATED') return { variant: 'bear' };
@@ -140,9 +158,13 @@ function SignalCard({
         <Badge variant={side.variant} className="num">
           {side.glyph} {signal.signalType || '—'}
         </Badge>
-        <span className="sig-conf num" title="conviction">
-          {fmtConviction(signal.confidence)}
-        </span>
+        {signal.episodeEmission ? (
+          <ConvictionMeter value={signal.conviction} gate={signal.convictionThreshold} />
+        ) : (
+          <span className="sig-conf num" title="conviction">
+            {fmtConviction(signal.confidence)}
+          </span>
+        )}
         {/* P15: the construction recipe identity (decision JSON `construction.selected_recipe_id`),
             when present — a chip on the card header. */}
         {decisionView?.recipeId != null && (
@@ -156,25 +178,40 @@ function SignalCard({
             header and the badge repeats it. HIT is redundant on identical grounds and is left
             alone on purpose (D176). ACTIVE·WAITING keeps its badge: it is the one column
             holding two distinct statuses, so there the badge is what separates them. */}
-        {shownStatus !== 'INVALIDATED' && (
-          <Badge variant={st.variant} className={st.cls}>
-            {shownStatus}
-          </Badge>
+        {signal.episodeEmission ? (
+          <Badge variant="neut">BIAS</Badge>
+        ) : (
+          shownStatus !== 'INVALIDATED' && (
+            <Badge variant={st.variant} className={st.cls}>
+              {shownStatus}
+            </Badge>
+          )
         )}
       </div>
 
-      <div className="sig-levels num">
-        <div>
-          <span>ENTRY</span>
-          <b>{fmtPrice(signal.entryPrice, decimals)}</b>
+      {/* An emission has no entry, no stop and no targets, and never grows any. The cells are
+          removed rather than blanked: a dash here would read as data that failed to arrive. */}
+      {signal.episodeEmission ? (
+        <div className="sig-levels num">
+          <div>
+            <span>LEVEL</span>
+            <b>{fmtPrice(signal.levelPrice, decimals)}</b>
+          </div>
         </div>
-        <div>
-          <span>STOP</span>
-          <b className={signal.status === 'INVALIDATED' ? 'sig-bad' : undefined}>
-            {fmtPrice(signal.stopLoss, decimals)}
-          </b>
+      ) : (
+        <div className="sig-levels num">
+          <div>
+            <span>ENTRY</span>
+            <b>{fmtPrice(signal.entryPrice, decimals)}</b>
+          </div>
+          <div>
+            <span>STOP</span>
+            <b className={signal.status === 'INVALIDATED' ? 'sig-bad' : undefined}>
+              {fmtPrice(signal.stopLoss, decimals)}
+            </b>
+          </div>
         </div>
-      </div>
+      )}
 
       {signal.targets.length > 0 && (
         <div className="sig-targets num">
@@ -312,14 +349,19 @@ export function SignalBoard({ product, events, decimals, ctx, onCtxChange, range
   const live = ctx.mode === 'LIVE';
   const signals = live ? stored : range.cards;
 
+  // Split the emissions out FIRST, on the key rather than the status: a bias mark has no
+  // lifecycle, so every three-way filter below would otherwise read it as ACTIVE (F14).
+  const bias = signals.filter((s) => s.episodeEmission);
+  const lifecycle = signals.filter((s) => !s.episodeEmission);
+
   // Bucket by the DERIVED status (all-targets-hit → HIT) — see `derivedStatus`; the store's
   // wire status is left untouched so a later wire flip stays consistent.
-  const activeWaiting = signals.filter((s) => {
+  const activeWaiting = lifecycle.filter((s) => {
     const ds = derivedStatus(s);
     return ds !== 'HIT' && ds !== 'INVALIDATED';
   });
-  const hit = signals.filter((s) => derivedStatus(s) === 'HIT');
-  const invalidated = signals.filter((s) => derivedStatus(s) === 'INVALIDATED');
+  const hit = lifecycle.filter((s) => derivedStatus(s) === 'HIT');
+  const invalidated = lifecycle.filter((s) => derivedStatus(s) === 'INVALIDATED');
 
   const loading = !live && (range.status === 'idle' || range.status === 'loading');
 
@@ -356,7 +398,12 @@ export function SignalBoard({ product, events, decimals, ctx, onCtxChange, range
             </div>
           )}
           {!live && <div className="sig-depth low num">{rangeDepth(range)}</div>}
-          <div className="sig-board">
+          {/* The BIAS column appears only when something was emitted, so a board with no
+              emissions keeps the three-column layout it has today. */}
+          <div className={bias.length > 0 ? 'sig-board has-bias' : 'sig-board'}>
+            {bias.length > 0 && (
+              <Column label="BIAS" signals={bias} events={events} decimals={decimals} />
+            )}
             <Column label="ACTIVE · WAITING" signals={activeWaiting} events={events} decimals={decimals} />
             <Column label="HIT" signals={hit} events={events} decimals={decimals} />
             <Column label="INVALIDATED" signals={invalidated} events={events} decimals={decimals} />

@@ -64,6 +64,9 @@ function IntelDashboard({ product }: { product: ProductId }) {
   // buckets exactly — otherwise a stale-ACTIVE-but-all-TPs-hit signal shows HIT on the board
   // while the strip counts it ACTIVE and omits it from LAST OUTCOME.
   const activeCount = signals.filter((s) => {
+    // An emission has no lifecycle to be terminal, so the filter below would count every
+    // bias mark as a live trade (F14). Routed on the key, never on the status.
+    if (s.episodeEmission) return false;
     const st = derivedStatus(s);
     return st !== 'HIT' && st !== 'INVALIDATED';
   }).length;

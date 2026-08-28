@@ -40,6 +40,7 @@
 .sig-filter { display: flex; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
 .sig-trunc, .sig-depth { padding: 3px 2px; font-size: 0.5625rem; letter-spacing: .05em; }
 .sig-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sig-board.has-bias { grid-template-columns: repeat(4, 1fr); }
 .sig-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sig-col-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.53125rem; letter-spacing: .08em; color: var(--ink-low); border-bottom: 1px solid var(--line-soft); padding-bottom: 4px; }
 .sig-col-n { color: var(--ink-mid); }
@@ -48,6 +49,11 @@
 .sig-head { display: flex; align-items: center; gap: 6px; }
 .sig-head .sp { flex: 1; }
 .sig-conf { font-size: 0.625rem; color: var(--ink-mid); }
+
+/* Conviction against its gate: the fill is the score, the 1px child is the threshold. */
+.sig-meter { position: relative; width: 52px; height: 6px; background: var(--bg3); border: 1px solid var(--line-soft); border-radius: 2px; overflow: hidden; }
+.sig-meter-fill { position: absolute; inset: 0 auto 0 0; background: var(--ink-mid); }
+.sig-meter-gate { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-hi); }
 
 .sig-levels { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
 .sig-levels div { display: flex; justify-content: space-between; font-size: 0.625rem; }

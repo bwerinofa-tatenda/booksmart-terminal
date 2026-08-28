@@ -69,5 +69,13 @@ export function parseSignalCard(raw: unknown): SignalCard | null {
     // omitted when absent). Kept RAW; parsed at render behind `parsePlacementPath` (absent →
     // no Placement section → byte-identical vs the P9 fixtures).
     placementPath: raw.placement_path,
+    // P7: an emission. `=== true` rather than key presence, because this one routes a card
+    // to a different surface and a falsy value must not do that.
+    episodeEmission: raw.episode_emission === true,
+    episodeType: str(raw.episode_type),
+    confirmingAt: toEpoch(raw.confirming_at),
+    levelPrice: finiteNumber(raw.level_price),
+    conviction: finiteNumber(raw.conviction),
+    convictionThreshold: finiteNumber(raw.conviction_threshold),
   };
 }

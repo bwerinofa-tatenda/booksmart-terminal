@@ -50,6 +50,16 @@ export interface SignalCard {
   // the store's newest-wins-by-signalId reducers (below) carry a refetched/re-created grown
   // snapshot over a stale one — never JSON-equality dedup.
   placementPath: unknown;
+  // P7: the episode emission. `episodeEmission` is the routing key for every bias surface,
+  // and it is the KEY rather than the status: a status rename must not silently turn a bias
+  // mark back into a tradeable signal. The rest is an emission's whole geometry - it has no
+  // entry, no targets and no stop, and never grows any.
+  episodeEmission: boolean;
+  episodeType: string | null;
+  confirmingAt: number | null; // epoch seconds; the join key into pattern_episodes
+  levelPrice: number | null;
+  conviction: number | null;
+  convictionThreshold: number | null;
 }
 
 /** A live SIGNAL_UPDATED frame / signal_events row, parsed. */

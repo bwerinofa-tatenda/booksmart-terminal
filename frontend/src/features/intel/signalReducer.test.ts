@@ -28,6 +28,12 @@ function signal(over: Partial<SignalCard> = {}): SignalCard {
     emissionDecision: undefined,
     declaredConfidence: null,
     placementPath: undefined,
+    episodeEmission: false,
+    episodeType: null,
+    confirmingAt: null,
+    levelPrice: null,
+    conviction: null,
+    convictionThreshold: null,
     ...over,
   };
 }
