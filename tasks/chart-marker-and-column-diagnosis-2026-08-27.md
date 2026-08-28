@@ -6,9 +6,10 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.2 was verified on the GPU. The gate now samples a
-  ladder of rows, so both axes of the mount are pinned by pixels. 20 mutants killed across the step,
-  and step 1.1's six shader mutants re-run and killed again.
+- **LAST UPDATED:** 2026-08-28, after step 1.3 closed at 8 of 8 mutants. It carries the third
+  correction to the approved plan and the largest of them: the plan asks for a client-side tier
+  rule, and the client must not have one, so the module computes the pixel budget the server's rule
+  is applied to instead.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -190,6 +191,33 @@
     `anchor_hits=1` against a tree verified clean per mutant.
     ✅ **Gate output at `33f27306`: 30 assertions, all ok, zero console errors.** `npm run typecheck`
     rc=0, `eslint` rc=0, `npx vitest run src/features/heatmap` 18 files and 125 tests pass.
+  - **Item 5, part 1, step 1.3, the column budget.** `a9fc0eb5` committed the red, staged the way
+    1.1 and 1.2 were: `columnBudget.ts` ships answering with the server's own `DEFAULT_MAX_COLUMNS`
+    of 2,600 for a request that carries no budget, so six arms fail on the arithmetic against two
+    controls. `d1102a72` greened it at one column per DEVICE pixel, clamped to the server's own
+    floor and ceiling, with `null` for a plot that has no width to spend yet.
+    ⚠️ **This is the THIRD correction the work has forced on the approved plan and the largest of
+    them: the plan asks for a client-side TIER rule, and the client must not have one.**
+    `select_tier` (`repository.py:65`) records in its own docstring that the client never runs it,
+    because only the server knows `TIER_SECONDS`; and `fetchHeatmapHistory.ts`'s cursor exists for
+    the sole purpose of pinning the server's single choice across pages. A second copy of the rule
+    on the client is a policy that can disagree with the server with nothing in the reply saying so.
+    What the client does own is the pixel budget that rule gets applied to, so the module computes
+    that and stops.
+    🔑 **The `null` before layout is what earns a module rather than an inline expression.**
+    `getBoundingClientRect` reads zero until the first layout, and a zero budget clamps UP to the
+    200-column floor, which over any real span selects the coarsest tier: 256-second buckets
+    answering a two-minute viewport. Device pixels rather than CSS pixels is the same failure in
+    the other direction, since a CSS-pixel budget asks for half the columns on every retina display
+    and is served a tier coarser than it needs.
+    🧪 **Eight mutants, and TWO survived the first pass**, both of them finite checks in the guard.
+    The reachable one is the width: the plot width is the wrap less `--chart-chrome`, read through
+    `parseFloat`, which answers `NaN` for a property that is missing or malformed, and an unrefused
+    `NaN` reaches the query string as `max_columns=NaN`. `d1f8813a` adds an arm for each, and the
+    **whole set** was re-run rather than those two alone: 8 of 8 killed, each at `anchor_hits=1`
+    against a tree verified clean per mutant.
+    ✅ **Gates at `d1f8813a`:** `npx vitest run src/features/heatmap` 19 files and 135 tests pass,
+    `npm run typecheck` rc=0, `eslint` rc=0.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -212,23 +240,26 @@
   longer wait for the live look, because the screenshot shows they are redundant today with no
   heatmap involved; only the zone LINES still wait for it.
   The label toggles are DONE (D462), part 2b is DONE (D463), and DE-42 is open for the line half.
-  **Steps 1.1 and 1.2 are DONE and VERIFIED on the GPU**, through `33f27306`. Neither axis of the
-  mount remains open, and both corrections they forced on the approved plan are recorded in their
-  DONE bullets above, for part 1's `Dnnn` row at close.
-  Next edit: **step 1.3, tier selection from the visible span.** `TIER_SECONDS` is
-  `(1, 4, 16, 64, 256)` and the server picks a tier on the first request; the client half is a pure
-  function of a pixel budget, so it is visible seconds over plot width in pixels, rounded up to the
-  coarsest tier still giving at least one column per pixel. Own module beside `timeWindow.ts` and
-  `priceWindow.ts`, own staged red, and no GL is involved, so the headless gate has nothing to add
-  to this one.
-  🔑 **Follow the shape that worked twice now**: the arithmetic goes in a CPU module with a staged
-  red that ships today's behaviour, the engine publishes it the way `view` and `priceView` do, and
-  the headless gate reads pixels for anything the shader decides. A red that fails on a missing
-  import demonstrates nothing.
-  Then 1.4 (fetch, join and ingest through `fetchHeatmapHistory.ts` and `joinColumns.ts`, honouring
-  the `nextBefore` plus `tier` cursor pairing so a narrower second page cannot return a finer tier),
-  1.5 (the mount), 1.6 (re-ingest on `emitVisibleRange`, debounced), 1.7 (behind a chart-settings
-  toggle with `/dev/heatmap` intact).
+  **Steps 1.1, 1.2 and 1.3 are DONE**, the first two verified on the GPU through `33f27306` and the
+  third pinned by 8 of 8 mutants at `d1f8813a`. Neither axis of the mount remains open, and all
+  three corrections they forced on the approved plan are recorded in their DONE bullets above, for
+  part 1's `Dnnn` row at close.
+  Next edit: **step 1.4, fetch the window, join it to the live ring, ingest it.**
+  `fetchHeatmapHistory.ts` and `joinColumns.ts` are already built, tested and pinned, and step 3.0
+  deliberately made `HeatmapEngine.ingest` take `readonly HeatmapHistoryColumn[]`, so this is a call
+  rather than a rewrite. Honour the cursor discipline the fetch module documents: a second page
+  carries the `nextBefore` and the `tier` of the first reply together, so a narrower page cannot
+  come back at a finer tier.
+  ⚠️ **The question 1.4 has to answer before anything is written, and the plan does not raise it:**
+  a tier-4 column is 256 seconds wide while the ring's grid is 50 ms, so `absIdxOf` cannot place a
+  coarse column without a rule for what it occupies. Measure what `joinColumns.ts` already does
+  with one.
+  🔑 **Follow the shape that has now worked three times**: the arithmetic goes in a CPU module with
+  a staged red that ships today's behaviour, the engine publishes it the way `view` and `priceView`
+  do, and the headless gate reads pixels for anything the shader decides. A red that fails on a
+  missing import demonstrates nothing.
+  Then 1.5 (the mount), 1.6 (re-ingest on `emitVisibleRange`, debounced), 1.7 (behind a
+  chart-settings toggle with `/dev/heatmap` intact).
   🔑 **Do not delete the `columnCount` and `tsAt` accessors while wiring**: `HeatmapDevPage` reads
   both, and the dev route is what the headless gate drives.
   🔑 **Two facts that decide whether 1.5 is safe, both already measured:** `ChartEngine.ts:997` is a
