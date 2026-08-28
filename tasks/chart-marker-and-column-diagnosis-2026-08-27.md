@@ -6,8 +6,8 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28 06:45 local, after the D459 fix was found to be unreachable and D461
-  closed it.
+- **LAST UPDATED:** 2026-08-28 07:20 local, after the six per-category label toggles shipped as D462
+  and DE-42 opened for the zone-line half.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -55,6 +55,25 @@
     one seeded a relative version and moved with its mutant, and the positive control seeded the
     current version, which skips the migration and so asserted nothing. Recorded as **D461**;
     D460 was taken by a peer mid-mutation.
+  - **Item 5, the six per-category label toggles.** `9d692f83` committed 15 arms on their own, 13
+    red against 2 controls. `3adccf13` opened **DE-42** for the zone-line half. `ef0cc53a` shipped
+    the toggles across nine files: four fields on `KeyLevelsGear`, two on `GexGear`, `chip?: boolean`
+    on `LevelLine` where absent means push, a `liq` marker on `Draft` by post-assignment, the three
+    gutter producers in `levelsOverlay.ts`, and six checkboxes in `OverlayPopover.tsx` under a
+    LABEL COLUMN heading. `labelLiquidity` defaults off; the other five default on. Twelve mutants
+    applied, twelve killed, all at `anchor_hits=1`. ⚠️ **The mutation harness was itself defective on
+    its first pass and had to be re-run**: an `ErrorActionPreference` of `Stop` turned a node stderr
+    warning into a terminating error between the mutant write and its revert, so the second run
+    started with M1 already applied and M2 ran contaminated; and one `git checkout --` lost a race
+    for `.git/index.lock` with a peer session, leaving M9 applied through M10 to M12. All four were
+    re-run against a tree verified clean per mutant, with the revert moved into a `finally`.
+    Recorded as **D462**.
+  - Gates after the toggles: `npm run typecheck` clean, `npx vitest run` **1,880 passed** across 164
+    of 165 files, `check:no-legacy-client` clean, `vale_changed.py` 0 on changed lines.
+    ⚠️ **The one failing file is `cardPlacement.test.ts`, 3 arms, and it is the PEER session's
+    committed red state** (`3fdce1c7`, "pin the card against covering its mark") under the same
+    red-before-green rule this file follows. Not mine, not touched, and not a STOP condition:
+    it is a deliberate red, not a pre-existing failure I inherited.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -76,18 +95,18 @@
   per-category label toggles and the liquidity chips, and only then the heatmap mount. The chips no
   longer wait for the live look, because the screenshot shows they are redundant today with no
   heatmap involved; only the zone LINES still wait for it.
-  Next edit: the six per-category label toggles. **Design settled, no code written yet.** Four new
-  fields on `KeyLevelsGear` (`labelStructural`, `labelLiquidity`, `labelResting`, `labelNaked`) and
-  two on `GexGear` (`labelWalls`, `labelZeroGamma`), placed on the two existing gears rather than a
-  new one so `composeGex` needs no extra parameter. `labelLiquidity` defaults **false**; the other
-  five default true. The decision is taken at COMPOSE time, where the gear already lives, and
-  carried as `chip?: boolean` on `LevelLine`, where **absent means push** so every existing
-  construction site and test is untouched and only suppression is written. `Draft` gains a `liq`
-  marker by post-assignment, following the `va`/`heat` precedent at `keyLevels.ts:191`, which also
-  supplies the liquidity identity part 2 needs. Draw-time gating is REJECTED: `DrawContext` carries
-  no gear, and plumbing it in touches `ChartEngine.ts`, which the peer session owns for MH. No rev
-  bump: these are new gear fields and `withOverlayDefaults` fills absent ones by spread. Red first,
-  and allocate **DE-42** for the line removal in the same turn.
+  The label toggles are DONE (D462) and DE-42 is open for the line half.
+  Next edit: **part 2b, undo the COB merge suppression so a merged block reaches the ruled resting
+  column with its own size.** Today a COB block within `cobGear.dedupEpsilonTicks` of a key level
+  merges into that level (`keyLevels.ts`, appending ` +RESTING`) and is then skipped from the column
+  by `composeCob` via `mergedCobPrices`, so its only trace is a suffix on someone else's chip. With
+  `labelResting` now switchable off, and with the liquidity chips off by default, that block can
+  vanish from the pane entirely. Red first: a COB block coincident with a key level reaches
+  `levels.cob`. ⚠️ **Check what the column does with two entries at nearly the same y before
+  removing the suppression** - the merge exists partly to stop the ruled band drawing two numbers on
+  top of each other, and `drawRestingBand` is the file that decides.
+  Then **part 1, the heatmap mount**, steps 1.1 to 1.7 of the plan, then the live look, then the
+  zone lines under DE-42.
   ⚠️ **Do NOT edit `config/templates/es-draft.yaml` on its own** if item 2 is ever revisited: the
   mount is live, the running process is already cached, and the guard at `construction.py:207`
   raises at the next restart if the template moves without it.
