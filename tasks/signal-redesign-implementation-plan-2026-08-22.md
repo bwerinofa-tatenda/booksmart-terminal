@@ -7773,8 +7773,9 @@ minors from leg A". F3 is recorded, not fixed, and stays that way. All three are
 CODING calls, so under the autonomous-fix ruling of 2026-08-15 they are mine;
 nothing here is text a human reads as the product.
 
-LAST UPDATED: **2026-08-28T05:03Z**, fourth write: the phase review landed and
-its one major is fixed.
+LAST UPDATED: **2026-08-28T05:2xZ**, fifth write: the phase review landed, its
+one major is fixed, and all three remaining minors are closed. Only the full
+suite and the push are left in my half of the plan.
 
 ⚠️ **EVERY EARLIER `Z` STAMP IN THIS BLOCK IS THE LOCAL CLOCK WEARING A `Z`, AND
 IT IS TWO HOURS FAST. Measured here, not inferred:** `Get-Date -Format o` returns
@@ -7813,6 +7814,9 @@ DONE, each line with its sha:
 | `eedcd42c` | Signal Lab green, plus D460 |
 | `342034f2` | replay red: both harnesses read emissions as AI signals |
 | `2e686fbe` | replay green: one shared `not_episode_code_sql`, plus D462 |
+| `eb5dd578` | this progress block, fourth write |
+| `42b38832` | review minors 1 and 2, plus the D457 and D458 corrections |
+| `b0c50ce7` | review minor 3: the session count arm beside the set |
 
 ⚠️ **D462's row is committed under `3adccf13`, a PEER session's commit titled
 "docs(inventory): open DE-42".** My path-scoped commit named
@@ -7991,34 +7995,52 @@ NEXT, in order:
    eight died only to the positive control, which is the arm a mutation pass
    never touches by construction. Suite on that tree: **7087 passed, 27
    skipped**, exactly the predicted 7082 + 5.
-3. 🔜 **Full suite on the current tree**, background id `biwra3szo`, output at
-   `tasks/biwra3szo.output`. Expect **7091 passed, 27 skipped**: 7087 plus the
-   four cases `342034f2` added (two parametrized semantic arms and the two
-   wiring arms). Then push all four commits, pinned-sha form, with `@()` forced
-   on the secret scan's env-path check and `diff_chars` printed; re-read
-   `origin/main` after the push rather than trusting the push's own output,
-   since it moves during a hold.
-4. **The three remaining review minors**, in this order because only the first
-   touches shipped behaviour:
-   - `src/booksmart/episodes/ledger.py:165` - the `<` to `<=` mutant survives.
-     The arms sit at `boundary * 0.99` and `* 1.01`, which STRADDLE the boundary
-     rather than sitting on it, so nothing pins where the boundary IS.
-     ⚠️ **D457 at `docs/work-inventory.md:486` claims those arms "sit ON it",
-     so the register is wrong too and both halves need fixing.**
-   - `tests/episodes/test_ledger_config.py:205-230` - every arm varies only
-     `epsilon`, so replacing `min(getattr(self, f) ...)` with the literal `0.05`
-     keeps all three green. The reviewer hand-derived a killer:
-     `LedgerConfig(weight_loading_passive=0.008)` gives `smallest = 0.004` and
-     `survival_s = -579.5s`, which raises, and clears the per-field weight check
-     first so it reaches the line under test.
-   - `tests/test_history_helpers.py:97` - the docstring claims a sixth session
-     label would fail the test. Both sides of the assertion are sets, so a new
-     label falling through `session_abbrev` to `"OFF"` collapses identically and
-     passes. Needs the docstring corrected plus the free `len` assertion that
-     would make the claim true.
-   - (docs-only, folded in: `docs/work-inventory.md:487`, D458 says "one literal
-     replaced at its single use site". It was two, `episode_emission.py:133` and
-     `:174`.)
+3. 🔜 **Full suite on the current tree**, background id `bsyak4ahp`, output at
+   `scratchpad/suite-full.txt`. Then push all six commits, pinned-sha form, with
+   `@()` forced on the secret scan's env-path check and `diff_chars` printed;
+   re-read `origin/main` after the push rather than trusting the push's own
+   output, since it moves during a hold.
+
+   ⚠️ **The FIRST attempt, `biwra3szo`, came back RED at 22 failed / 7,077
+   passed and it was NOT my work and NOT a real red.** Every FAILED line it
+   captured was `tests/ai/test_mech_one_line.py`, a peer's red commit
+   (`2dbb152c`) whose green had not landed when the run started. Re-running that
+   one file minutes later gave **8 passed**. 🔑 **The general shape, and it is
+   the shared-tree tax on any long gate: an 11-minute suite reads a tree that is
+   being written the whole time, so its verdict is about no single revision.**
+   Two habits follow. Capture the WHOLE failure list rather than a filtered tail
+   (`biwra3szo` kept 344 bytes and named 3 of its 22, so the other 19 could not
+   even be attributed). And re-run the named files before believing a red, since
+   a peer's red-first commit is indistinguishable from a regression in the
+   summary line alone.
+4. ✅ **The three remaining review minors: CLOSED**, `42b38832` and `b0c50ce7`.
+   - `ledger.py:165`, the `<` to `<=` survivor. 🔑 **The reviewer's implied fix
+     does not work and measuring that was the useful half.** An arm at
+     `epsilon = boundary` computes `survival_s = 899.9999999999998`, not 900.0,
+     so it raises under BOTH comparisons and pins the opposite of the truth.
+     `log2` is exact only on a power of two, so `epsilon = smallest / 2` with
+     the half-life moved to 900 is the one construction landing ON the window.
+     Killed, and the straddling arms are KEPT because they pin direction and
+     formula. D457's "sit ON it" claim corrected in the same commit.
+   - The hardcoded-`min` survivor. Killed by
+     `LedgerConfig(weight_loading_passive=0.008)`: `smallest` 0.004,
+     `survival_s` **-579.5s** against the real `min` and **4179.5s** under the
+     hardcode. Both mutants applied, killed at the new arms, reverted, and
+     `git diff` on both source files is empty afterwards.
+   - `tests/test_history_helpers.py`, the overclaiming docstring. **Measured
+     rather than reasoned:** `"TOKYO": 3` added to `_SESSION_START_HOUR_UTC`
+     leaves the test PASSING, and the duplicate `200626OFF1` insert does not
+     even collide. `assert len(keys) == len(labels)` reads 5 against 6 and
+     fails. ⚖️ **The sibling arm in
+     `tests/scripts/test_replay_signal_construction.py:338` looks like the same
+     gap and is NOT one**: it pins the replay regex against every abbreviation
+     `session_abbrev` can produce, and a fallthrough to OFF adds no
+     abbreviation, so it pins exactly what it claims. Left alone.
+   - D458's "one literal replaced at its single use site" corrected: there are
+     two, `episode_emission.py:133` in `session_prefix` and `:174` in `build`.
+   - **Gates on the pair:** `ruff check --no-cache src scripts tests` clean,
+     `comment_budget.py --range 2e686fbe..HEAD` exit 0, `vale_changed.py` 0
+     alerts on changed lines across 2 files.
 5. ⛔ **P8 needs an operator decision, and it is a different one from what this
    list said.** Measured at 04:20Z, above: the emission chain is fully alive and
    all 15 checks fail on the conviction limb alone, peaking at 0.2419 against a
