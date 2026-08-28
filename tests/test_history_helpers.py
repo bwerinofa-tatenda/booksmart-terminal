@@ -93,8 +93,13 @@ async def test_list_signal_sessions_groups_every_abbreviation_the_codes_can_carr
 
     SYDNEY was absent from the regex while `session_abbrev` emits SYD, so a
     signal built in the 21:00-00:00 UTC killzone was dropped from the Signal
-    Lab selector with no error. Deriving the set here rather than listing it
-    means a sixth session added to the scheduler fails this test.
+    Lab selector with no error. Deriving the set from `session_abbrev` rather
+    than listing it means the regex cannot drift from its producer again.
+
+    The count is a separate arm because the set comparison cannot carry it:
+    both sides are built through `session_abbrev`, so a sixth scheduler
+    session with no branch of its own falls through to OFF and collapses
+    identically on each side. That arm passed the mutation, measured.
     """
     labels = [*_SESSION_START_HOUR_UTC, "OFF_HOURS"]
     for offset, label in enumerate(labels):
@@ -102,6 +107,7 @@ async def test_list_signal_sessions_groups_every_abbreviation_the_codes_can_carr
         await _insert_signal(code, {"id": code, "status": "ACTIVE"}, _BASE + timedelta(minutes=offset))
     keys = {s["session"] for s in await signals_repo.list_signal_sessions()}
     assert keys == {f"200626{session_abbrev(label)}" for label in labels}
+    assert len(keys) == len(labels)
 
 
 async def test_list_signals_filters_by_session_prefix_newest_first(_init_bd):
