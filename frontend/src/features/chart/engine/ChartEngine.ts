@@ -167,7 +167,10 @@ export class ChartEngine {
   /** Newest pointer position in canvas CSS pixels, resolved at most once per frame. */
   private markerPtX = 0;
   private markerPtY = 0;
-  private markerHoverQueued = false;
+  /** Handle of the booked resolve, or null when none is in flight. A handle rather
+   *  than a flag because two of the five clear sites can only stop a queued resolve by
+   *  cancelling it (F2); `flashRaf` is the same pattern. */
+  private markerHoverRaf: number | null = null;
   /** Whether the sink is currently holding a mark. Gates the clears, so a press or a
    *  leave with no card up stays silent — which is what the suppression arms read. */
   private markerShown = false;
@@ -660,10 +663,9 @@ export class ChartEngine {
     const r = this.canvas.getBoundingClientRect();
     this.markerPtX = e.clientX - r.left;
     this.markerPtY = e.clientY - r.top;
-    if (this.markerHoverQueued) return; // last position wins; the frame is already booked
-    this.markerHoverQueued = true;
-    this.raf.request(() => {
-      this.markerHoverQueued = false;
+    if (this.markerHoverRaf !== null) return; // last position wins; the frame is booked
+    this.markerHoverRaf = this.raf.request(() => {
+      this.markerHoverRaf = null;
       this.resolveMarkerHover();
     });
   }
@@ -688,6 +690,13 @@ export class ChartEngine {
   /** Take the card down. Silent when none is up, so a press or a leave over empty
    *  space never reaches the sink at all. */
   private clearMarkerInfo(): void {
+    // Above the `markerShown` gate, and that order is the fix: a clear landing between
+    // a move and its frame is exactly the case where no card is up YET, so anything
+    // below the early return never runs for the booking it needs to stop (F2).
+    if (this.markerHoverRaf !== null) {
+      this.raf.cancel(this.markerHoverRaf);
+      this.markerHoverRaf = null;
+    }
     if (!this.markerShown) return;
     this.markerShown = false;
     this.markerInfoSink?.(null);
