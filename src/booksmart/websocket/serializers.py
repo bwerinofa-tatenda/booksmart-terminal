@@ -380,6 +380,21 @@ def serialize_hedging_pressure(event: HedgingPressureUpdate) -> dict:
 
 # ── Signal Events ────────────────────────────────────────────────────────────
 
+# P13-0 / P15 / P7 passthrough: forwarded VERBATIM when present and OMITTED when
+# absent, so a signal predating a key keeps its wire shape byte-identical. ONE
+# tuple for both normalizers; their drift is F4 in the bias-surface plan.
+_PASSTHROUGH_KEYS = (
+    "emission_decision",
+    "declared_confidence",
+    "placement_path",
+    "episode_emission",
+    "episode_type",
+    "confirming_at",
+    "level_price",
+    "conviction",
+    "conviction_threshold",
+)
+
 
 @register(SignalGenerated)
 def serialize_signal_generated(event: SignalGenerated) -> dict:
@@ -406,21 +421,12 @@ def serialize_signal_generated(event: SignalGenerated) -> dict:
             "entry_price": signal.get("entry_price"),
             "targets": signal.get("targets", []),
             "stop_loss": signal.get("stop_loss"),
-            "status": signal.get("status") or "ACTIVE",
+            "status": _signal_status(signal),
             "bias_reasoning": signal.get("bias_reasoning") or "",
             "ai_provider": signal.get("ai_provider") or "",
             "ai_model": signal.get("ai_model") or "",
         }
-        # P13-0 / P15 passthrough (mirror of ``normalize_signal_full``): forward the
-        # emission-decision telemetry the orchestrator attaches to the LIVE signal
-        # ``full_signal`` — ``emission_decision`` + ``declared_confidence`` (Plan 1:
-        # ai/orchestrator.py:1380 / :1300) and ``placement_path`` (Plan 4, not yet
-        # landed). Without this the live SIGNAL_CREATED frame carries NO decision and the
-        # card renders no Decision section all session (there is no refetch path). VERBATIM
-        # when present; ABSENT keys are OMITTED (never null-filled) so a pre-Plan-1 signal's
-        # wire shape stays byte-identical. Kept identical to the history normalizer so
-        # live + history forward the keys the same way.
-        for _key in ("emission_decision", "declared_confidence", "placement_path"):
+        for _key in _PASSTHROUGH_KEYS:
             if _key in signal:
                 out[_key] = signal[_key]
         return out
@@ -513,12 +519,14 @@ def _history_signal_timestamp(payload: dict, generated_at: object) -> str | None
     return ts or None
 
 
-def _history_signal_status(payload: dict) -> str:
+def _signal_status(payload: dict) -> str:
     """The lifecycle status, or EMISSION for a row that has no lifecycle.
 
     An episode emission carries no ``status`` on purpose and nothing ever
     resolves one, so the bare ACTIVE fallback reported it as a live signal for
-    ever. A real pre-lifecycle signal still falls back to ACTIVE (D460).
+    ever. A real pre-lifecycle signal still falls back to ACTIVE (D460). Shared
+    with the LIVE serializer, which carried the same bare fallback and so the
+    same bug (F4 in the bias-surface plan).
     """
     status = payload.get("status")
     if status:
@@ -539,23 +547,12 @@ def normalize_signal_full(row: dict) -> dict:
         "entry_price": payload.get("entry_price"),
         "targets": payload.get("targets", []),
         "stop_loss": payload.get("stop_loss"),
-        "status": _history_signal_status(payload),
+        "status": _signal_status(payload),
         "bias_reasoning": payload.get("bias_reasoning") or "",
         "ai_provider": payload.get("ai_provider") or "",
         "ai_model": payload.get("ai_model") or "",
     }
-    # P13-0 / P15 passthrough (plan §5W2 P13-0(b)): forward the emission-decision
-    # telemetry the orchestrator attaches to the signal payload — ``declared_confidence``
-    # + ``emission_decision`` (Plan 1: ai/orchestrator.py:1300 / :1380) and
-    # ``placement_path`` (Plan 4: P15's data, not yet landed — one serializer touch covers
-    # both phases). VERBATIM when present; ABSENT keys are OMITTED (never null-filled) so a
-    # pre-Plan-1 signal's wire shape stays byte-identical.
-    for _key in (
-        "emission_decision",
-        "declared_confidence",
-        "placement_path",
-        "episode_emission",
-    ):
+    for _key in _PASSTHROUGH_KEYS:
         if _key in payload:
             out[_key] = payload[_key]
     return out
@@ -569,7 +566,7 @@ def normalize_signal_summary(row: dict) -> dict:
         "signal_id": str(payload.get("id") or row.get("id")),
         "signal_code": payload.get("id") or row.get("id"),
         "signal_type": payload.get("signal_type") or row.get("signal_type"),
-        "status": _history_signal_status(payload),
+        "status": _signal_status(payload),
         "confidence": payload.get("confidence") or row.get("confidence"),
         "timestamp": _history_signal_timestamp(payload, row.get("generated_at")),
     }
