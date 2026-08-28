@@ -28,7 +28,7 @@ import type { HeatmapHistoryColumn } from '../column';
 import { dirtyRange } from './dirtyRange';
 import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
 import { TREATMENT_CODE } from './renderState';
-import { ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
+import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
 import { viewForPrices, type PriceWindow, type PriceWindowView } from './priceWindow';
 import { viewForRing, type TimeWindowView } from './timeWindow';
 import { uploadRange, type ColumnStaging } from './uploadRange';
@@ -292,6 +292,16 @@ export class HeatmapEngine {
   /** Drive the render off a price span, or `null` for the whole texture. */
   setPriceWindow(window: PriceWindow | null): void {
     this.priceWindow = window;
+  }
+
+  /** The grid period columns are placed on, in milliseconds. */
+  get columnPeriodMs(): number {
+    return COLUMN_PERIOD_MS;
+  }
+
+  /** Re-base the grid onto a history tier's period. Inert until step 1.4a. */
+  setColumnPeriod(periodMs: number): void {
+    void periodMs;
   }
 
   /** Grid slots the texture can show, which a full ring caps at its capacity. */
