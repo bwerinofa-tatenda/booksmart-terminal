@@ -109,6 +109,10 @@ export interface LevelLine {
    *  dashing is unconditional, so sourcing this from it would make the dash conditional
    *  on a band that need not be drawn. */
   va?: 'poc' | 'vah' | 'val';
+  /** Which of the GEX overlay's lines this is, if it is one (MH9 C2). Same reason as
+   *  `va` above: two of the seven are walls and five are ladder strikes, and that
+   *  identity survived only inside `d`, which no consumer can parse. */
+  gex?: 'call' | 'put' | 'ladder';
   /** DE-42: `false` suppresses this level's LABEL-GUTTER CHIP. The line still draws, so
    *  this is not a second master toggle. ABSENT means push, which is why only suppression
    *  is ever written and no existing construction site had to change.

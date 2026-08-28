@@ -378,8 +378,17 @@ describe('markerCardContent - the price-anchored bands (MH7)', () => {
   });
 
   it('names the two options levels apart from the key levels', () => {
-    expect(markerCardContent(level({ cls: 'gex' }), 1).label).toBe('GEX WALL');
+    expect(markerCardContent(level({ cls: 'gex', gex: 'call' }), 1).label).toBe('GEX WALL');
     expect(markerCardContent(level({ cls: 'zg' }), 1).label).toBe('ZERO GAMMA');
+  });
+
+  // MH9 C2. `gex` produces seven lines and only two of them are walls; the other five
+  // are the top-|GEX| ladder strikes, which the card called a wall while the row under
+  // it said `GEX · <signed>`. The sub-kind is carried on the line for the same reason
+  // `va` is: it only ever survived inside `d`, which nothing downstream can parse.
+  it('tells a gamma wall from a ladder strike', () => {
+    expect(markerCardContent(level({ cls: 'gex', gex: 'put' }), 1).label).toBe('GEX WALL');
+    expect(markerCardContent(level({ cls: 'gex', gex: 'ladder' }), 1).label).toBe('GEX STRIKE');
   });
 
   it('accents a level by its side and leaves the rest neutral', () => {
