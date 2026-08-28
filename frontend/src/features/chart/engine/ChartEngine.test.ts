@@ -2739,3 +2739,92 @@ describe('ChartEngine — the marker info hover sink', () => {
     expect(h.engine.debugState().markerInfoSink).toBe(false);
   });
 });
+
+/**
+ * F6 (MH phase review). `handleMouseMove` served three consumers and each read the
+ * canvas rect for itself: the pointer client's hover through `hitContext`, the
+ * marker-hover booking, and the crosshair.
+ *
+ * `getBoundingClientRect` forces layout, and this is the one path where that is paid
+ * PER EVENT rather than per frame: a mouse sweep delivers moves far faster than the
+ * compositor delivers frames, which is the same asymmetry the marker booking already
+ * coalesces against one line below it.
+ */
+describe('ChartEngine — the move handler reads the canvas rect once', () => {
+  const ltMark = { ts: 100, tradeId: 'a', price: 2650, volume: 50, side: 'B' as const, threshold: 10 };
+
+  function countingEngine() {
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextHandle = 1;
+    const raf: RafLike = {
+      request: (cb) => {
+        const handle = nextHandle++;
+        frames.set(handle, cb);
+        return handle;
+      },
+      cancel: (handle) => {
+        frames.delete(handle);
+      },
+    };
+    const { engine, canvas } = makeEngine(800, 400, raf);
+    stubRect(canvas, 800, 400);
+    const stubbed = canvas.getBoundingClientRect.bind(canvas);
+    let reads = 0;
+    canvas.getBoundingClientRect = () => {
+      reads += 1;
+      return stubbed();
+    };
+
+    const hovers: number[] = [];
+    const seen: (MarkHit | null)[] = [];
+    engine.registerOverlay({
+      draw: (dc) => dc.pushHit?.({ x: 200, y: 150, r: 8, kind: 'largeTrade', mark: ltMark }),
+    });
+    engine.setBars(Array.from({ length: 10 }, (_, i) => bar(1_704_067_200 + i * 300)));
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setMarkerInfoSink((h) => seen.push(h));
+    engine.setPointerClient({ onHoverMove: (_e, hc) => hovers.push(hc.x) } as PointerClient);
+    engine.draw();
+    // Drain the setup's bookings by RUNNING them, never by emptying the map. The
+    // engine holds its own already-booked flag, so clearing the map behind it leaves
+    // that flag set, the next `invalidate` books nothing, and the control below then
+    // reads one pending frame where two are due.
+    for (let i = 0; i < 5 && frames.size > 0; i++) {
+      const batch = [...frames.values()];
+      frames.clear();
+      for (const cb of batch) cb(0);
+    }
+    reads = 0; // baseline: measure the MOVE, not the setup
+
+    return {
+      engine,
+      hovers,
+      seen,
+      reads: () => reads,
+      pending: () => frames.size,
+      move: (x: number, y: number) => canvas.dispatchEvent(ptr('mousemove', x, y)),
+      frame: () => {
+        const batch = [...frames.values()];
+        frames.clear();
+        for (const cb of batch) cb(0);
+      },
+    };
+  }
+
+  it('reads it once for a move that feeds all three consumers', () => {
+    const h = countingEngine();
+    h.move(200, 150);
+    const readsForTheMove = h.reads();
+
+    // Positive control, and the arm is worthless without it. Every consumer here is
+    // conditional, so a rect count of one is also what a move that reached only ONE
+    // of them returns, and the assertion below would then be measuring a chart with
+    // the hover and the crosshair switched off.
+    expect(h.hovers).toEqual([200]); // the pointer client got its hit context
+    expect(h.pending()).toBe(2); // the marker resolve, and the crosshair's redraw
+    h.frame();
+    expect(h.seen).toHaveLength(1); // and the marker resolve reached the sink
+
+    expect(readsForTheMove).toBe(1);
+  });
+});
