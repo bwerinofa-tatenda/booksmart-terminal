@@ -265,3 +265,110 @@ shadow implementation to promote: it was not built.
   120 cycles in blocks up to 21 cycles long. Still not measured, and it is the next question rather
   than this one: **why** the NQ options input goes away for ~29 hours at a time.
 - Whether `options` is always BALANCE beyond this 24h window.
+
+---
+
+## Deploy check, 2026-08-28. Are the fixes live?
+
+Operator question: "we did a sprint to fix the specialists being dark, was that
+work deployed?" Answer measured, not inferred. **Yes, all of it is in the running
+image, and the tape shows it working.** Numbers below are the probe output, kept
+so the next session re-measures instead of re-arguing.
+
+### The deploy state
+
+| fact | value |
+|---|---|
+| running image, all four services | built `2026-08-27T22:24:48Z`, tagged `809841c8` |
+| product containers created | `2026-08-27T22:25:02Z`; GC restarted `22:36:14Z` |
+| commits since the build touching image paths | **4**, none of them specialist code |
+
+Image paths derived from the `Dockerfile` rather than transcribed, per AGENTS.md:
+`alembic alembic.ini config Dockerfile pyproject.toml scripts skills src`. The
+four uncovered commits are `64b04b51`, `f6b77ef3`, `3d96a50f` (signals and
+ledger) and `3f89faba` (`config/templates/gc-default.yaml`, on the live bind
+mount; its mtime `22:29:59Z` precedes the GC container's `22:36:14Z` start, so
+GC read it and it is live too).
+
+**No deploy skew.** In-container `md5sum` of `ai/mech_dimensions.py`,
+`ai/mech_directive.py` and `ai/specialists/fusion.py` equals the working tree
+byte for byte. Do not compare against `git cat-file`: two of those three blobs
+are stored CRLF and one LF, so a blob comparison returns two false mismatches.
+
+Every fix from the sprint predates the build and is therefore live: `e0d56375`
+and `da45b9fc` (the price trend gets a vote, 08-21), `3bfeceee` (developing value
+area computed in production, 08-21), `aa45128a` (measured SVI neutral floor per
+product, 08-24), `9650b037` (liquidity sweep list filtered, 08-25).
+
+### What the tape says now
+
+Degrade rate per specialist, 48h to `2026-08-28T04:00Z`, n=52 cycles per key per
+product, against the 7-day table measured 2026-08-13 higher up this file:
+
+| key | ES then | ES now | GC then | GC now | NQ then | NQ now |
+|---|---:|---:|---:|---:|---:|---:|
+| volume_profile | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+| svi | 70.0 | **59.6** | 45.5 | **21.2** | 55.0 | **26.9** |
+| liquidity | 44.2 | **17.3** | 32.2 | **15.4** | 38.3 | **15.4** |
+| options | 38.3 | **26.9** | 29.8 | **13.5** | 71.7 | **92.3** |
+| cumulative_delta | 33.3 | **9.6** | 33.1 | **7.7** | 36.7 | **9.6** |
+| large_trades | 11.7 | **5.8** | 18.2 | **15.4** | 17.5 | **1.9** |
+
+Whole-panel, excluding `volume_profile` so the two windows compare like for like
+(the 08-13 figures include it at 100%, which flatters nothing): ES 39.5% then
+against 23.8% on 08-27, GC 31.7% against 12.6%, NQ 43.8% against 29.2%. Roughly
+halved on all three.
+
+**The directive is no longer stuck.** The 60-day control in this file read 82
+`mech` rows, 82 WAIT, 0 non-WAIT. Daily non-WAIT since:
+
+```
+08-12  0/57   08-17  0/84   08-21   5/68   08-25   7/75
+08-13  0/82   08-18 15/84   08-23   0/10   08-26  13/77
+08-14  1/84   08-19  5/75   08-24   1/78   08-27  12/79
+08-16  0/6    08-20  3/88                  08-28   4/15
+```
+
+⚠️ **The step is 2026-08-18, not the 08-21 trend-vote fix, so do not attribute it
+to that commit.** What landed on 08-18 has not been identified and the series is
+noisy (08-19 to 08-24 falls back to 1 to 7%), so the honest claim is that
+directional regimes became reachable in the 08-18 window and now run 9 to 27%.
+Live 48h split by product: ES 6 non-WAIT of 52, GC 12 of 52, NQ 5 of 52, in
+`CONTINUATION_UP` and `CONTINUATION_DOWN` at WEAK and MODERATE.
+
+### Two things still dark, and only one is a defect
+
+📌 **`volume_profile` at 100% is BY DESIGN and the failure class has changed.**
+The dominant class is now `developing_va_unimplemented` (149 of 156 rows in 48h),
+not `developing_va_disabled` (7 rows, all in the minutes after a process start).
+`developing_va_enabled: true` in all three templates in the repo and in the
+container, so F8a shipped and the input is live; `classify_volume_profile`
+(`ai/mech_dimensions.py:848-878`) still returns `_defer` on both paths because
+**F8b, the rule itself, is not written**. The label is doing its job: it says a
+missing rule rather than blaming a flag that is evidently on.
+
+🔴 **NQ `options` went the wrong way: 71.7% to 92.3%, and the class changed from
+`no_own_input` to `hedging_data_stale`.** The class change is `63370a2f` working
+as designed (T20 / D210: the absent key is `hedging_pressure`, sticky per process
+and gated by `products/nq.py` `rth_only=True`), so the read is now honest where it
+used to be silent. The **level** is not explained by that, and this window carries
+no weekend. Not chased in this turn; it is the live item on this file.
+
+Also standing, and not a regression: `AI_SPECIALIST_ENABLED=false` in all three
+product containers, so no LLM leg runs and every finding is
+`provider=mech / model=mech-dimensions-v1`.
+
+### The probes
+
+```powershell
+docker image inspect booksmart-booksmart --format '{{.Created}}'
+docker compose --env-file .env.prod -p booksmart exec -T timescaledb `
+  psql -U booksmart -d booksmart -c "<query>"
+docker compose --env-file .env.prod -p booksmart exec -T booksmart `
+  sh -c "md5sum /app/src/booksmart/ai/mech_dimensions.py"
+```
+
+Queries: degrade rate grouped by `instrument, specialist_key` over
+`booksmart_data.staging_specialist_findings`; `failure_class` counts filtered to
+`specialist_key='volume_profile'`; `conviction <> 'WAIT'` per day over
+`booksmart_data.staging_mech_directives`.
