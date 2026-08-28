@@ -14,9 +14,9 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 ### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
 
 **STATUS:** phase-review findings ALL CLOSED and mutation-clean, both ratified
-rulings APPLIED, and **MH3 and MH3b are done and mutation-clean**. Next is MH4,
-then the hook half of MH6b, then MH7, then MH9 as the council. The two design
-questions below are still the operator's and unanswered.
+rulings APPLIED, and **MH3, MH3b and MH4 are done and mutation-clean**. Next is
+the hook half of MH6b, then MH7, then MH9 as the council. THREE design questions
+below are the operator's and unanswered; the third is new and came out of MH4.
 **LAST UPDATED:** 2026-08-28
 
 **The spec is written, committed, and is the authority. This block is not.**
@@ -365,7 +365,62 @@ shows cannot be recovered from a finished cluster; it has to be accumulated
 alongside. The tree is fully clean this time, so nothing here is confounded by
 the other session.
 
-**THEN** MH4, then the HOOK half
+- `fddb8c56` -- MH4 red, 4 files. **11 of 15 arms fail, all on behaviour.** The
+  type widening and four stub fields on the insert arm ship with the red so
+  nothing fails on collection. The four that pass are MH3's own label and accent
+  arms plus the collapsed-time arm, which the current `fmtTs(lastT)` satisfies by
+  accident; M23 and M24 are what make that one load-bearing.
+- `a69bfdbb` -- MH4 green. The draw pass accumulates `stackSum`, `pullSum`,
+  `count` and `firstT` alongside the running net, and the card renders all four.
+  **The split is on the SIGN of each event's `dv` rather than on its `side`**, so
+  `stackSum + pullSum === net` is an invariant of this loop rather than a promise
+  the producer keeps. `dynamics.py:443` couples the two anyway
+  (`dominant = "STACKING" if net_impact > 0`), so on real data the two readings
+  never differ, and the card would otherwise be able to print arithmetic that
+  does not add up. `firstT` needs `Math.min` because `composeStackPull` walks its
+  source backwards, so the earliest event in a cluster is not the first to reach
+  it. **171 files / 1968 tests**, `npx tsc -b` clean.
+- `28c22ddb` -- MH4 mutation arms. **26 of 26 killed over two passes**, scripts
+  `scratchpad/plan_mh4.py` and `plan_mh4b.py`. **The single survivor was
+  predicted in writing before the run and was a real gap**: row 0 is read span by
+  span with its tones, so only the net row could take a colour on its wording
+  with nothing noticing. The realistic defect is colouring the whole net line
+  instead of the number, which is what row 0 exists to prevent on the other pair.
+  One mutant was deliberately NOT authored and the reason is recorded in the
+  script: widening `m.dv < 0` to `<= 0` is equivalent, since `dv == 0`
+  contributes 0 to either half. M12 is the realistic defect on that line instead.
+
+**CLOSURE CHECK for the MH6b hook**, run 2026-08-28 after MH4 closed. The hook
+consumes four seams it does not own, so the thing to prove is that all four are
+committed with the signatures it will call, not that the tests pass:
+
+```
+$ grep -n "setMarkerInfoSink\|MarkerInfoSink" src/features/chart/engine/ChartEngine.ts
+92:export type MarkerInfoSink = (hit: MarkHit | null) => void;
+166:  private markerInfoSink: MarkerInfoSink | null = null;
+365:  setMarkerInfoSink(fn: MarkerInfoSink | null): void {
+$ grep -n "export function placeCard" src/features/chart/cardPlacement.ts
+34:export function placeCard(mark: Point, card: Size, plot: Rect): Point {
+$ grep -n "^export function useDrawings" src/features/chart/useDrawings.ts
+79:export function useDrawings(controller: ChartController | null, product: ProductId): void
+$ npx vitest run src/features/chart src/features/structure src/theme
+  Test Files  49 passed (49)
+       Tests  804 passed (804)
+$ git status --porcelain frontend/src
+ M frontend/src/features/heatmap/columnBudget.ts
+```
+
+Three facts that decide how the hook is written. The sink takes `MarkHit | null`
+and NOT a resolved card, so the mapping is the hook's job and `markerCardContent`
+is called once per hover rather than per mark per frame. `placeCard` takes the
+mark point, the card SIZE and the plot rect, so the hook has to measure the card
+after writing it or carry a size, which is the one ordering question the package
+has. And `useDrawings(controller, product)` is the shape to mirror, taking the
+controller rather than the engine, so `useMarkerInfo` reads the same handle and
+registers in the same place. The one dirty file is the other session's and is
+not on this path.
+
+**THEN** the HOOK half
 of MH6b, red first, in a `useMarkerInfo` hook beside `useDrawings`. It installs
 the engine sink, maps the `MarkHit` to `MarkerCardContent` (MH3/MH4 own the
 map), places it with `placeCard` and writes it with `writeMarkerCard`. Two
@@ -374,8 +429,9 @@ have: an ARMED drawing tool (not merely one that has claimed a press) and
 `Escape`. Everything else is done in the engine and must not be reimplemented
 there.
 
-**Two design calls are ROUTED TO THE OPERATOR and are not mine to take**, both
-raised by the review and both producing text/behaviour a human reads:
+**Three design calls are ROUTED TO THE OPERATOR and are not mine to take**, all
+producing text or behaviour a human reads. The first two came out of the review,
+the third out of MH4:
 
 1. Nearest-centre-beats-draw-order means a small mark under a big one wins the
    hover. Measured: an lqm cluster at `r:5`, x=200 beats a large trade at
@@ -383,6 +439,18 @@ raised by the review and both producing text/behaviour a human reads:
    prefer the LATEST-drawn, break ties on nearest centre".
 2. The spec's "pins beat large trades" parenthetical is **false for the `ft`
    layer**, which `useOverlayData.ts:294-299` registers after pins.
+3. **MH4's ruling says "the card must not read `lastSide`" and the shipped card
+   reads it, in the zero-net case only.** Both readings are defensible and I took
+   the one that serves the ruling's own stated reason. The reason it gives is
+   that a card labelled from the last event "could read `PULL` on a marker drawn
+   bull-coloured"; `levelsOverlay.ts:229` draws a zero-net cluster from
+   `lastSide`, so a card labelled strictly from the sign would produce exactly
+   that disagreement at net 0. The card therefore shares the marker's own
+   expression through `stacking()` and can never disagree with it. **The case is
+   reachable, not theoretical**: MIN SIZE drops a zero-net cluster only when the
+   gear is above 0, and it defaults to 0. Reverting to the literal reading is one
+   line and one arm. Recorded rather than taken silently because the divergence
+   is from an operator ruling's own words.
 
 **Operator answer to the process question, 2026-08-28:** effort back to xhigh,
 and **ONE review at the end** rather than per package. That end review is MH9,
