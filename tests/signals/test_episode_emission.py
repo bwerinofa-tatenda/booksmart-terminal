@@ -762,7 +762,9 @@ async def test_fan_out_runs_every_leg_in_the_order_it_was_given():
     log: list = []
     payload = {"id": "EP250826NY1"}
 
-    await fan_out(_recorder(log, "telegram"), _recorder(log, "ws"))(payload)
+    await fan_out(
+        ("telegram", _recorder(log, "telegram")), ("ws", _recorder(log, "ws"))
+    )(payload)
 
     assert [name for name, _ in log] == ["telegram", "ws"]
     assert all(sent is payload for _, sent in log)
@@ -770,17 +772,21 @@ async def test_fan_out_runs_every_leg_in_the_order_it_was_given():
 
 async def test_fan_out_runs_the_later_leg_when_an_earlier_one_raises():
     """The whole reason this exists: one leg down must not silence the other."""
-    from booksmart.signals.episode_emission import fan_out
+    from booksmart.signals.episode_emission import DeliveryLegError, fan_out
 
     log: list = []
     boom = RuntimeError("telegram is down")
-    deliver = fan_out(_recorder(log, "telegram", boom=boom), _recorder(log, "ws"))
+    deliver = fan_out(
+        ("telegram", _recorder(log, "telegram", boom=boom)),
+        ("ws", _recorder(log, "ws")),
+    )
 
-    with pytest.raises(RuntimeError) as raised:
+    with pytest.raises(DeliveryLegError) as raised:
         await deliver({"id": "EP250826NY1"})
 
     assert [name for name, _ in log] == ["telegram", "ws"]
-    assert raised.value is boom
+    assert raised.value.leg == "telegram"
+    assert raised.value.__cause__ is boom
 
 
 async def test_fan_out_re_raises_the_first_failure_when_every_leg_raises():
@@ -789,20 +795,21 @@ async def test_fan_out_re_raises_the_first_failure_when_every_leg_raises():
     A later leg's exception overwriting it would attribute a Telegram outage to
     the socket, which is the misattribution the premise-check rule names.
     """
-    from booksmart.signals.episode_emission import fan_out
+    from booksmart.signals.episode_emission import DeliveryLegError, fan_out
 
     log: list = []
     first = RuntimeError("telegram is down")
     deliver = fan_out(
-        _recorder(log, "telegram", boom=first),
-        _recorder(log, "ws", boom=RuntimeError("socket is down")),
+        ("telegram", _recorder(log, "telegram", boom=first)),
+        ("ws", _recorder(log, "ws", boom=RuntimeError("socket is down"))),
     )
 
-    with pytest.raises(RuntimeError) as raised:
+    with pytest.raises(DeliveryLegError) as raised:
         await deliver({"id": "EP250826NY1"})
 
     assert [name for name, _ in log] == ["telegram", "ws"]
-    assert raised.value is first
+    assert raised.value.leg == "telegram"
+    assert raised.value.__cause__ is first
 
 
 async def test_a_fan_out_leg_failure_still_reaches_the_service_failure_log(
@@ -819,8 +826,8 @@ async def test_a_fan_out_leg_failure_still_reaches_the_service_failure_log(
 
     log: list = []
     deliver = fan_out(
-        _recorder(log, "telegram", boom=RuntimeError("telegram is down")),
-        _recorder(log, "ws"),
+        ("telegram", _recorder(log, "telegram", boom=RuntimeError("down"))),
+        ("ws", _recorder(log, "ws")),
     )
     bus = EventBus()
     EpisodeEmissionService(max_per_session=3, deliver=deliver).subscribe(bus)
@@ -837,3 +844,45 @@ async def test_a_fan_out_leg_failure_still_reaches_the_service_failure_log(
         "episodes.emission_delivery_failed",
     ]
     assert [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR] == []
+
+
+async def _failed_legs(deliver) -> list:
+    """Publish one armed emission and return the leg each failure log named."""
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3, deliver=deliver).subscribe(bus)
+    with capture_logs() as logs:
+        await bus.publish(_armed_event())
+    return [
+        e.get("leg") for e in logs if e["event"] == "episodes.emission_delivery_failed"
+    ]
+
+
+async def test_the_delivery_failure_log_names_the_leg_that_failed(bd_session):
+    """Telegram down and the socket down otherwise write the identical line.
+
+    That leaves the next diagnosis guessing which component failed, which is
+    the misattribution `diagnose` phase 2 spends a whole bullet on.
+    """
+    from booksmart.signals.episode_emission import fan_out
+
+    log: list = []
+    deliver = fan_out(
+        ("telegram", _recorder(log, "telegram", boom=RuntimeError("down"))),
+        ("ws", _recorder(log, "ws")),
+    )
+
+    assert await _failed_legs(deliver) == ["telegram"]
+
+
+async def test_the_delivery_failure_log_names_the_socket_leg_too(bd_session):
+    """The pair is the point: one arm alone passes on a hardcoded name."""
+    from booksmart.signals.episode_emission import fan_out
+
+    log: list = []
+    deliver = fan_out(
+        ("telegram", _recorder(log, "telegram")),
+        ("ws", _recorder(log, "ws", boom=RuntimeError("down"))),
+    )
+
+    assert await _failed_legs(deliver) == ["ws"]
+    assert [name for name, _ in log] == ["telegram", "ws"]
