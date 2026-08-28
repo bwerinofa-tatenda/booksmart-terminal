@@ -7773,9 +7773,11 @@ minors from leg A". F3 is recorded, not fixed, and stays that way. All three are
 CODING calls, so under the autonomous-fix ruling of 2026-08-15 they are mine;
 nothing here is text a human reads as the product.
 
-LAST UPDATED: **2026-08-28T05:2xZ**, fifth write: the phase review landed, its
-one major is fixed, and all three remaining minors are closed. Only the full
-suite and the push are left in my half of the plan.
+LAST UPDATED: **2026-08-28T07:31Z**, sixth write, and this one IS a true UTC
+stamp from `[DateTime]::UtcNow`: the phase review report is now tracked, and the
+push range in NEXT was re-derived and found stale in both directions. The full
+suite is still running. Fifth write was `2026-08-28T05:2xZ`: the phase review
+landed, its one major is fixed, and all three remaining minors are closed.
 
 ⚠️ **EVERY EARLIER `Z` STAMP IN THIS BLOCK IS THE LOCAL CLOCK WEARING A `Z`, AND
 IT IS TWO HOURS FAST. Measured here, not inferred:** `Get-Date -Format o` returns
@@ -7817,6 +7819,21 @@ DONE, each line with its sha:
 | `eb5dd578` | this progress block, fourth write |
 | `42b38832` | review minors 1 and 2, plus the D457 and D458 corrections |
 | `b0c50ce7` | review minor 3: the session count arm beside the set |
+| `a6416703` | this progress block, fifth write: the minors closed, the false red |
+| `225b276c` | the phase review report itself, finally tracked |
+
+⚠️ **The phase review report was UNTRACKED until `225b276c`, and the half that
+failed is not the half the rule warns about.** `.gitignore:148` is
+`!docs/*-review.md`, so `docs/p7-minors-phase-review.md` was never ignored and
+nothing was blocking the add. It simply never got one, for a day, while its
+findings were read and acted on. 🔑 **So "write it to `docs/` with the negation"
+is not the whole instruction and the negation is the easy half: the file is not
+a tracked artifact until it is COMMITTED, and an un-added file in `docs/` is
+indistinguishable at a glance from a tracked one, because both just sit there
+and open normally.** The instrument is `git status --porcelain` showing it as
+`??`, which is also how every scratch file in this tree looks, so it hides in a
+list of eleven. Read that list rather than trusting that the report "is in
+`docs/`".
 
 ⚠️ **D462's row is committed under `3adccf13`, a PEER session's commit titled
 "docs(inventory): open DE-42".** My path-scoped commit named
@@ -7996,10 +8013,22 @@ NEXT, in order:
    never touches by construction. Suite on that tree: **7087 passed, 27
    skipped**, exactly the predicted 7082 + 5.
 3. 🔜 **Full suite on the current tree**, background id `bsyak4ahp`, output at
-   `scratchpad/suite-full.txt`. Then push all six commits, pinned-sha form, with
+   `scratchpad/suite-full.txt`. Then push, pinned-sha form, with
    `@()` forced on the secret scan's env-path check and `diff_chars` printed;
    re-read `origin/main` after the push rather than trusting the push's own
    output, since it moves during a hold.
+
+   ⚠️ **Do NOT push "the six commits". Re-derive the range at the moment of
+   acting.** Measured `2026-08-28T07:27Z`: five of the shas this block listed as
+   unpushed - `19dfb453`, `eedcd42c`, `342034f2`, `2e686fbe`, `eb5dd578` - are
+   all ancestors of `origin/main` already, because a PEER pushed them up
+   underneath me while I was working. The count read **10** and none of the top
+   four were mine. 🔑 **On a shared tree with a shared remote, a push range
+   written down is stale the moment it is written, in BOTH directions: my own
+   commits arrive on the remote without me, and peer commits arrive in my range
+   without me.** `git merge-base --is-ancestor <sha> origin/main` per sha is the
+   check that settles it, and `git log --oneline origin/main..HEAD` is the range
+   to read; a remembered number is not either of those.
 
    ⚠️ **The FIRST attempt, `biwra3szo`, came back RED at 22 failed / 7,077
    passed and it was NOT my work and NOT a real red.** Every FAILED line it
