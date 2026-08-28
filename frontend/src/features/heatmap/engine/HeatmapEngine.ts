@@ -29,6 +29,7 @@ import { dirtyRange } from './dirtyRange';
 import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
 import { TREATMENT_CODE } from './renderState';
 import { ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
+import { viewForPrices, type PriceWindow, type PriceWindowView } from './priceWindow';
 import { viewForRing, type TimeWindowView } from './timeWindow';
 import { uploadRange, type ColumnStaging } from './uploadRange';
 
@@ -269,6 +270,16 @@ export class HeatmapEngine {
   /** Drive the render off a wall-clock span, or `null` for everything held. */
   setWindow(window: { fromMs: number; toMs: number } | null): void {
     this.window = window;
+  }
+
+  /** The rows `draw()` will render, as the two floats the shader takes. */
+  get priceView(): PriceWindowView {
+    return viewForPrices(null, this.viewportBaseTick);
+  }
+
+  /** Drive the render off a price span, or `null` for the whole texture. */
+  setPriceWindow(_window: PriceWindow | null): void {
+    // Step 1.2's staged red: the seam exists and answers with today's mapping.
   }
 
   /** Grid slots the texture can show, which a full ring caps at its capacity. */
