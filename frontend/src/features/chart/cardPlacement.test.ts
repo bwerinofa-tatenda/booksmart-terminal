@@ -50,6 +50,42 @@ describe('placeCard — flipping at the plot edges', () => {
   });
 });
 
+/*
+ * MH9 C5. Every disc hit carries the radius it was DRAWN at, and placement used to
+ * discard it and avoid the centre point instead. The centre is the one part of a
+ * bubble the offset already clears, so the property held while the card sat on top of
+ * everything a trader can actually see of the mark.
+ */
+describe('placeCard — the mark is a disc, not a point', () => {
+  /** Distance from the centre to the nearest point of the card, which is what a rect
+   *  and a circle overlap on. Zero while the centre is inside the card. */
+  const gap = (p: Point, c: Size, m: Point) =>
+    Math.hypot(m.x - Math.max(p.x, Math.min(p.x + c.w, m.x)), m.y - Math.max(p.y, Math.min(p.y + c.h, m.y)));
+
+  it('measures the offset from the disc edge rather than from the centre', () => {
+    const p = placeCard({ x: 300, y: 200, r: 22 }, CARD, PLOT);
+    expect(p.x).toBe(300 + 22 + CARD_OFFSET_PX);
+    expect(bottom(p, CARD)).toBe(200 - 22 - CARD_OFFSET_PX);
+  });
+
+  it('leaves the whole disc uncovered, at every radius the overlays draw', () => {
+    // The corner is what the point test cannot see: at r 22 the preferred placement's
+    // nearest corner is about 17px from the centre, well inside the bubble, while the
+    // centre itself is outside the card and so reads as cleared.
+    for (const r of [4, 8, 14, 22, 30]) {
+      const m = { x: 300, y: 200, r };
+      expect({ r, gap: gap(placeCard(m, CARD, PLOT), CARD, m) > r }).toEqual({ r, gap: true });
+    }
+  });
+
+  it('places a radius-less band anchor exactly where it always did', () => {
+    // The control. A radius that defaulted to something non-zero would pass both arms
+    // above and move every level and resting-block card off its anchor.
+    expect(placeCard({ x: 300, y: 200 }, CARD, PLOT)).toEqual(placeCard({ x: 300, y: 200, r: 0 }, CARD, PLOT));
+    expect(placeCard({ x: 300, y: 200 }, CARD, PLOT).x).toBe(300 + CARD_OFFSET_PX);
+  });
+});
+
 describe('placeCard — clamping into the plot', () => {
   it('clamps horizontally when the flipped card would leave the left edge', () => {
     // A card wider than the space either side of the mark: the flip alone cannot save it.
@@ -163,7 +199,6 @@ const canAvoid = (m: Point, c: Size, p: Rect) =>
   m.x - p.x > c.w || p.x + p.w - m.x > c.w || m.y - p.y > c.h || p.y + p.h - m.y > c.h;
 
 describe.each(GEOMETRIES)('placeCard — the invariants swept across $name', ({ plot, card, avoidable }) => {
-  const fits = card.w <= plot.w && card.h <= plot.h;
   const marks = sweepOf(plot);
 
   it('sweeps at single-pixel density, so a narrow band cannot be stepped over', () => {
@@ -178,23 +213,19 @@ describe.each(GEOMETRIES)('placeCard — the invariants swept across $name', ({ 
     expect(escaped).toEqual([]);
   });
 
-  if (fits) {
-    it('never returns a rect outside the plot', () => {
-      const escaped = marks.filter((m) => {
-        const p = placeCard(m, card, plot);
-        return right(p, card) > plot.x + plot.w || bottom(p, card) > plot.y + plot.h;
-      });
-      expect(escaped).toEqual([]);
+  // MH9 C4. The spec is unconditional (`work-inventory.md:2660,2662`), so there is no
+  // size at which the card may reach the price gutter or the time axis. A card too
+  // large for the pane is CLIPPED to it and keeps its top-left corner, which loses the
+  // tail rather than the label; this used to assert the overrun instead.
+  const drawn = { w: Math.min(card.w, plot.w), h: Math.min(card.h, plot.h) };
+
+  it('never returns a rect outside the plot, at any card size', () => {
+    const escaped = marks.filter((m) => {
+      const p = placeCard(m, card, plot);
+      return right(p, drawn) > plot.x + plot.w || bottom(p, drawn) > plot.y + plot.h;
     });
-  } else {
-    it('loses the oversized tail rather than the label, at every mark', () => {
-      const contained = marks.filter((m) => {
-        const p = placeCard(m, card, plot);
-        return right(p, card) <= plot.x + plot.w && bottom(p, card) <= plot.y + plot.h;
-      });
-      expect(contained).toEqual([]);
-    });
-  }
+    expect(escaped).toEqual([]);
+  });
 
   it('never covers a mark it could have avoided', () => {
     const inScope = marks.filter((m) => canAvoid(m, card, plot));

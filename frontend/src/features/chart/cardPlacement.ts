@@ -23,6 +23,12 @@ export interface Size {
  *  chrome and the top and bottom pads that carry the session labels and the time axis. */
 export interface Rect extends Point, Size {}
 
+/** The mark a card is placed against. `r` is the radius the disc was DRAWN at; absent
+ *  on a band anchor, which is a point and not a disc (MH9 C5). */
+export interface MarkPoint extends Point {
+  r?: number;
+}
+
 /**
  * Top-left of the card for a mark at `mark`, preferring above-and-right.
  *
@@ -31,7 +37,7 @@ export interface Rect extends Point, Size {}
  * card covers the mark only where no placement inside the plot avoids it, which
  * takes a plot smaller than the card plus its offset on both axes at once.
  */
-export function placeCard(mark: Point, card: Size, plot: Rect): Point {
+export function placeCard(mark: MarkPoint, card: Size, plot: Rect): Point {
   // Low edge last, so a card too large for the plot keeps its top-left corner inside:
   // reading starts there, and the alternative loses the label rather than the tail.
   const clampX = (v: number) => Math.max(plot.x, Math.min(plot.x + plot.w - card.w, v));

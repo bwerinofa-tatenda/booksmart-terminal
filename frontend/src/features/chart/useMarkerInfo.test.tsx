@@ -152,6 +152,18 @@ describe('useMarkerInfo', () => {
     expect(c.host.style.top).toBe('124px'); // 200 - 12 - 64, above the mark
   });
 
+  // MH9 C4. Placement alone cannot keep an oversized card off the gutter, because the
+  // DOM node is whatever its content measures. The host is capped at the plot instead,
+  // and `.mkcard` already sets `overflow: hidden`, so the card is clipped to the pane.
+  it('caps the host at the plot, so a card larger than the pane is clipped to it', () => {
+    const c = mount(2, { x: 0, y: 18, w: 120, h: 90 });
+
+    c.hover(hit({ x: 60, y: 60 }));
+
+    expect(c.host.style.maxWidth).toBe('120px');
+    expect(c.host.style.maxHeight).toBe('90px');
+  });
+
   it('clamps down to the plot top rather than off it', () => {
     const c = mount();
 
