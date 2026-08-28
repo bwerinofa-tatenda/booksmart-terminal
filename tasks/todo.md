@@ -13,9 +13,10 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
 
-**STATUS:** phase-review findings ALL CLOSED and mutation-clean, and both ratified
-rulings are APPLIED. Next is MH3/MH3b/MH4, then the hook half of MH6b, then MH9 as
-the council. The two design questions below are still the operator's and unanswered.
+**STATUS:** phase-review findings ALL CLOSED and mutation-clean, both ratified
+rulings APPLIED, and **MH3 and MH3b are done and mutation-clean**. Next is MH4,
+then the hook half of MH6b, then MH7, then MH9 as the council. The two design
+questions below are still the operator's and unanswered.
 **LAST UPDATED:** 2026-08-28
 
 **The spec is written, committed, and is the authority. This block is not.**
@@ -270,7 +271,49 @@ all killed). MH3b's four labels red `635707ad`, green `9e3bc027` (6/6). The
 `TERMINAL_STATES` deliberately stays at six: adding rows to a trader-facing
 matrix is a product call, not a vocabulary one.
 
-**CLOSURE CHECK for the next package**, run 2026-08-28. One command that proves
+- `d144ef37` -- MH3 red, the mapper's own test file plus a stub module so all 18
+  arms fail on behaviour rather than on module resolution. **18 failed, 0
+  passed.**
+- `651f528a` -- MH3 green. `markerCardContent.ts`, pure: a `MarkHit` and the
+  product's `decimals` in, a `MarkerCardContent` out. It runs once per hover
+  rather than per mark per frame, which is why `MarkHit` carries the wire row by
+  reference. Two helpers are shared rather than re-derived because both encode a
+  discriminator that already exists elsewhere: `alertGrade` is
+  `Number.isFinite(threshold)`, the ONLY thing separating D383's two trade rings,
+  and `stacking` is `levelsOverlay.ts:229`'s expression including its zero case,
+  so a card can never name a cluster the opposite of the colour it was drawn in.
+- `3ebc2ca4` -- MH3 mutation arms. **19 of 19 killed**, script
+  `scratchpad/plan_mh3.py`. **M14 was written into the script as a PREDICTED
+  SURVIVOR before the run and survived exactly as predicted**: every arm reaching
+  `at()` used 3450.5, whose raw `toString` equals its one-decimal form, so no arm
+  could tell a formatted price from an unformatted one. Two arms at decimals 2
+  and 0 on 7751.75 close it.
+
+- `f959e9aa` -- MH3b red, 7 files. **14 of 16 arms fail, all on behaviour.** Both
+  producers are stubbed to blank strings so nothing fails on collection. The two
+  that pass assert a fallback the stub happens to give already (neutral accent,
+  no tier segment) and were deferred to mutation by name; M8 and M14 below are
+  what make them load-bearing.
+- `f4b79054` -- MH3b green. Both producers now carry `tier`, `role` (the wire's
+  `kind`) and `state` onto the pin, and the card reads its outcome word out of
+  `reactionBadge` rather than a second label map. **The accent is DERIVED and
+  that is the substance of the package**: the badge is bull for a hold whatever
+  the level, which is right on a STRUCT row already labelled by level and a
+  directional lie on a card floating over the chart, so `RESISTANCE HELD` reads
+  bear and a trap reads like the hold it is.
+- `7bf695ce` -- MH3b mutation arms. **23 of 23 killed over two passes**, scripts
+  `scratchpad/plan_mh3b_card.py` and `_card2.py`. **Both survivors were predicted
+  in writing before the run and both were real gaps, not equivalent mutants.**
+  M20: on a terminal row `state` and `outcome` carry the same word, so the one
+  hydrated arm could not tell which the producer read, while the drawn
+  non-terminals (`TEST`, `REVERSAL_WATCH`, `BREAK_TEST`) carry `outcome` null and
+  would have lost their label entirely. M23: a history row is a bag of unknowns,
+  so a field the query did not project would have rendered `Tier undefined`.
+  M21 is the one worth keeping visible -- it makes the live producer read
+  `prev_state`, which the spec forbids because hydrate has no such field, and it
+  dies on the live arm.
+
+**CLOSURE CHECK for MH3**, run 2026-08-28. One command that proves
 what MH3 builds on, with its output, rather than a claim that it is ready:
 
 ```
@@ -285,7 +328,44 @@ So every seam MH3 consumes is committed and green: the engine's marker sink,
 `pickHit`, `placeCard`, `writeMarkerCard` and `reactionBadge`. The one dirty file
 is the OTHER session's, not mine, and it is not on MH3's path.
 
-**THEN** MH3/MH3b/MH4, then the HOOK half
+**CLOSURE CHECK for MH4**, run 2026-08-28 after MH3b closed. MH4 widens
+`LqmCluster`, so the thing to prove is its shape and the single site that builds
+it, not that the tests pass:
+
+```
+$ grep -n "interface LqmCluster" -A 8 src/features/chart/engine/types.ts
+146:export interface LqmCluster {
+147-  x: number;
+148-  ySum: number;
+149-  wSum: number;
+150-  net: number;
+151-  lastSide: 'stack' | 'pull';
+152-  lastT: number;
+153-}
+$ grep -rn "lastSide\|ySum" src/features/chart/engine/levelsOverlay.ts
+189:        if (Math.abs(c.x - mx) <= GROUP_X && ...
+195:        hit.ySum += my * w;
+200:          hit.lastSide = m.side;
+204:        clusters.push({ x: mx, ySum: my * w, wSum: w, net: m.dv, lastSide: m.side, lastT: m.t });
+224:      const y = c.ySum / c.wSum;
+229:      const up = c.net > 0 || (c.net === 0 && c.lastSide === 'stack');
+$ npx vitest run src/features/chart src/features/structure src/theme
+  Test Files  49 passed (49)
+       Tests  794 passed (794)
+$ git status --porcelain frontend/src/features/{chart,structure} frontend/src/theme
+(empty)
+```
+
+Two facts that decide how MH4 is written, and both come out of that output
+rather than out of the spec. There is exactly ONE accumulation site (`:189-204`),
+an update arm and an insert arm, so `stackSum`, `pullSum`, `count` and `firstT`
+are four fields added in two places and nothing else can construct a cluster.
+And `net` is a running sum with no record of its parts, so the composition MH4
+shows cannot be recovered from a finished cluster; it has to be accumulated
+alongside. The tree is fully clean this time, so nothing here is confounded by
+the other session.
+
+**THEN** MH4, then the HOOK half
 of MH6b, red first, in a `useMarkerInfo` hook beside `useDrawings`. It installs
 the engine sink, maps the `MarkHit` to `MarkerCardContent` (MH3/MH4 own the
 map), places it with `placeCard` and writes it with `writeMarkerCard`. Two
