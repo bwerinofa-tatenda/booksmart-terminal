@@ -1413,6 +1413,11 @@ describe('band index pushes (MH7d)', () => {
   const AXIS_X = 800 - B.chrome;
   /** Past `PROFILE_MIN_W`, so the profile takes a column of its own. */
   const WIDE_W = 1400;
+  /** Deliberately NOT the identity `dc()` hands the rest of this file, and inverted the
+   *  way the real one is. With price and pixel equal, a band anchored at the level's
+   *  price instead of at its y is indistinguishable from a correct one. Divides by 5 so
+   *  every price used here lands on an exact integer. */
+  const Y = (v: number) => (3000 - v) / 5;
 
   /**
    * A DrawContext whose `pushBand` collects. Its own spy rather than `spyCtx`, which
@@ -1449,6 +1454,7 @@ describe('band index pushes (MH7d)', () => {
     const d = {
       ...dc(ctx, ov),
       ...(wide ? { W: WIDE_W, gut: B2.chrome, bands: B2 } : {}),
+      px2y: Y,
       pushBand: (b: BandEntry) => pushed.push(b),
     };
     return { d, pushed, strokes };
@@ -1458,17 +1464,20 @@ describe('band index pushes (MH7d)', () => {
 
   it('pushes one horizontal band per drawn key level, over the line it drew', () => {
     const { d, pushed, strokes } = withBands({ kl: true, gex: false, lqm: false });
-    const kl: LevelLine[] = [{ px: 2650, cls: 'sup', d: '86% - 234' }];
+    // Measured from mid-window, so the line starts at the bucket holding `fromTime`
+    // rather than at the plot edge: a band anchored at 0 would be hoverable across a
+    // stretch of chart the level was never drawn on.
+    const kl: LevelLine[] = [{ px: 2650, cls: 'sup', d: '86% - 234', fromTime: 200 }];
     d.levels = { ...noLevels, kl };
 
     drawLevelLines(d);
 
-    // px2y is identity in this harness, so the line's y IS its price. Asserted against
-    // the stroke as well as against the numbers, because the two agreeing is the whole
-    // property: a band that does not sit on the pixels cards empty chart.
-    expect(strokes).toEqual([{ x0: 0, y0: 2650, x1: AXIS_X, y1: 2650 }]);
+    // Asserted against the stroke as well as against the numbers, because the two
+    // agreeing is the whole property: a band off its pixels cards empty chart.
+    expect(strokes).toEqual([{ x0: 10, y0: Y(2650), x1: AXIS_X, y1: Y(2650) }]);
+    expect(strokes[0].x0).toBeGreaterThan(0); // premise: the span does start inside
     expect(pushed).toEqual([
-      { x0: 0, x1: AXIS_X, y0: 2650, y1: 2650, axis: 'h', kind: 'level', mark: kl[0] },
+      { x0: 10, x1: AXIS_X, y0: Y(2650), y1: Y(2650), axis: 'h', kind: 'level', mark: kl[0] },
     ]);
   });
 
@@ -1544,7 +1553,7 @@ describe('band index pushes (MH7d)', () => {
     // stacked on one line would make the nearest-centre tie-break decide at random.
     expect(strokes.length).toBeGreaterThan(1); // premise: this path drew segments
     expect(pushed).toHaveLength(1);
-    expect(pushed[0]).toMatchObject({ x0: 0, x1: AXIS_X, y0: 2650, y1: 2650 });
+    expect(pushed[0]).toMatchObject({ x0: 0, x1: AXIS_X, y0: Y(2650), y1: Y(2650) });
   });
 
   it('pushes the GEX walls and the zero gamma line', () => {
@@ -1556,7 +1565,7 @@ describe('band index pushes (MH7d)', () => {
     drawLevelLines(d);
 
     expect(pushed.map((b) => b.mark)).toEqual([gex[0], zg]);
-    expect(pushed.map((b) => b.y0)).toEqual([2700, 2600]);
+    expect(pushed.map((b) => b.y0)).toEqual([Y(2700), Y(2600)]);
   });
 
   it('pushes NOTHING when the master toggles are off', () => {
@@ -1635,6 +1644,25 @@ describe('band index pushes (MH7d)', () => {
     // in view gets `MAX_BAR`, right-anchored `RIGHT_INSET` clear of the label gutter.
     expect(filled[0].w).toBe(MAX_BAR);
     expect(filled[0].x + filled[0].w).toBe(B.restX1 - 4);
+  });
+
+  it('gives each resting block its own bar and its own row', () => {
+    // One block could not pin either half. The largest size in view is the one that
+    // gets `MAX_BAR`, so a band taking that constant instead of the bar it drew still
+    // lands on it; and the first row is every row when there is only one.
+    const cob = [
+      { px: 2650, size: 640 },
+      { px: 2620, size: 160 },
+    ];
+    const { filled, pushed } = withRestingBars(cob);
+
+    expect(filled).toHaveLength(2);
+    expect(filled[1].w).toBeLessThan(filled[0].w); // premise: the two bars differ
+    expect(pushed.map((b) => [b.x0, b.x1])).toEqual([
+      [filled[0].x, filled[0].x + filled[0].w],
+      [filled[1].x, filled[1].x + filled[1].w],
+    ]);
+    expect(pushed.map((b) => b.mark)).toEqual(cob);
   });
 
   it('pushes NOTHING for a resting block the range culled', () => {
