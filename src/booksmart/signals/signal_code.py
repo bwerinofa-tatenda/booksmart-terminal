@@ -18,6 +18,11 @@ from ..killzones.scheduler import KILLZONE_SOURCE_TZ
 # Validates an already-built signal code so the backfill stays idempotent.
 SIGNAL_CODE_RE = re.compile(r"^\d{6}(ASIA|SYD|LON|NY|OFF)\d+$")
 
+# Marks an episode emission, which shares the signals table with AI signals but
+# is not one: it carries no geometry, so no reader keyed on a real signal may
+# take it. Named here so the emitter and every filter read one string (D458).
+EPISODE_CODE_PREFIX = "EP"
+
 
 def session_abbrev(session: str | None) -> str:
     """Map a session label to a signal-code abbreviation.

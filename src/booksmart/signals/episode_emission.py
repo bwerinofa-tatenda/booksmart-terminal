@@ -21,7 +21,12 @@ from booksmart.killzones.scheduler import KillzoneScheduler
 from booksmart.products.registry import get_product_for_symbol
 
 from .repository import count_signals_for_session, save_signal
-from .signal_code import build_signal_code, session_abbrev, source_date_for
+from .signal_code import (
+    EPISODE_CODE_PREFIX,
+    build_signal_code,
+    session_abbrev,
+    source_date_for,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -124,7 +129,9 @@ class EpisodeEmitter:
     def session_prefix(self, at: datetime) -> str:
         """The DDMMYY+session prefix every code of this killzone shares."""
         session = session_abbrev(_SCHEDULER.get_current_session(at))
-        return f"EP{self._session_date(at).strftime('%d%m%y')}{session}"
+        return (
+            f"{EPISODE_CODE_PREFIX}{self._session_date(at).strftime('%d%m%y')}{session}"
+        )
 
     def build(
         self,
@@ -164,7 +171,7 @@ class EpisodeEmitter:
             instrument=self.instrument,
             side=decision.side,
             at=decision.at,
-            code="EP"
+            code=EPISODE_CODE_PREFIX
             + build_signal_code(
                 self._session_date(decision.at), session_abbrev(session), issued + 1
             ),

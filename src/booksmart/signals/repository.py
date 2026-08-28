@@ -24,6 +24,7 @@ from ..core.booksmart_data_models import (
 )
 from ..products.registry import get_active_product
 from .product_scope import product_scope
+from .signal_code import EPISODE_CODE_PREFIX
 
 if TYPE_CHECKING:  # `save_staging_mech_directive`'s annotation only — importing
     # booksmart.ai at runtime from a signals-layer repository would invert the
@@ -115,12 +116,18 @@ async def update_signal_payload(signal: dict) -> bool:
 
 
 async def get_latest_signal(instrument: str | None = None) -> dict | None:
-    """Return this product's most recent signal as a dict, or None.
+    """Return this product's most recent AI signal as a dict, or None.
 
     Scoped because the caller that matters is the orchestrator's directional
     cooldown restore (``_rehydrate_directional_cooldown``), which keys the
     cooldown anchor on the LOADED row's instrument: unscoped, GC's process could
     boot and anchor its cooldown on an ES emission.
+
+    Episode emissions share this table and are excluded for the same reason:
+    the anchor feeds ``_should_suppress_directional_signal``, whose confidence
+    rank an emission's LOW sits at the bottom of, so anchoring on one both
+    over-suppresses on its own side and abandons the real anchor on the other
+    (D458). A NULL code is a legacy AI row and stays eligible.
     """
     if not bd_ready():
         bd_degraded("get_latest_signal")
@@ -130,7 +137,13 @@ async def get_latest_signal(instrument: str | None = None) -> dict | None:
             (
                 await db.execute(
                     select(SignalModel)
-                    .where(*product_scope(SignalModel.instrument, instrument))
+                    .where(
+                        *product_scope(SignalModel.instrument, instrument),
+                        or_(
+                            SignalModel.signal_code.is_(None),
+                            ~SignalModel.signal_code.startswith(EPISODE_CODE_PREFIX),
+                        ),
+                    )
                     .order_by(SignalModel.generated_at.desc())
                 )
             )
