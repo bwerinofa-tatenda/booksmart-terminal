@@ -51,6 +51,22 @@ def test_trade_prints_query_reads_live_tape_only():
     assert "source = 'live'" in replay.TRADE_PRINTS_SQL
 
 
+def test_signals_query_excludes_episode_emissions():
+    """`public.trades` is not one population, and neither is `signals`.
+
+    The query's only filter is `signal_type IN ('LONG','SHORT')`, and
+    `EpisodeEmission.to_signal` sets `signal_type` to the side, so every armed
+    emission entered the run. `_record_from_db_row` then hardcodes
+    `eligible: True` while the deliberately pathless payload makes `covered`
+    False, which puts a row that can never carry a placement path into the
+    §3.5 #3 coverage denominator and understates coverage. `_session_of`
+    buckets it UNKNOWN, the same silent bucket F4 exists to remove.
+    """
+    from booksmart.signals.signal_code import not_episode_code_sql
+
+    assert not_episode_code_sql("signal_code") in replay.SIGNALS_SQL
+
+
 # ── RO connection guard ──────────────────────────────────────────────────────
 
 

@@ -84,6 +84,41 @@ def test_signal_code_regex_matches_built_codes():
         assert SIGNAL_CODE_RE.match(code), code
 
 
+@pytest.mark.parametrize(
+    "column, table",
+    [("signal_code", "signals"), ("s.signal_code", "signals s")],
+)
+def test_not_episode_code_sql_keeps_ai_rows_and_legacy_nulls_but_drops_emissions(column, table):
+    """The raw-SQL half of the filter every non-ORM reader of ``signals`` needs.
+
+    Two replay harnesses read that table with their own SQL and neither could
+    exclude an emission: the construction replay filters only
+    ``signal_type IN ('LONG','SHORT')``, which an emission matches because
+    ``BiasLedger.SIDES`` is that exact pair, and the emission-decision replay
+    has no ``WHERE`` clause at all.
+
+    Executed against an engine rather than pattern-matched, because the defect
+    it pins is three-valued logic: ``NOT (NULL LIKE 'EP%')`` is NULL and not
+    true, so the ``IS NULL`` limb is the whole of what keeps a pre-code legacy
+    row in the population (D458). The alias arm is not decoration either, since
+    one of the two call sites qualifies the column and the other does not.
+    """
+    import sqlite3
+
+    from booksmart.signals.signal_code import not_episode_code_sql
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE signals (signal_code TEXT)")
+    db.executemany(
+        "INSERT INTO signals VALUES (?)",
+        [("250826NY1",), (None,), ("EP250826NY1",)],
+    )
+    rows = db.execute(
+        f"SELECT signal_code FROM {table} WHERE {not_episode_code_sql(column)}"
+    ).fetchall()
+    assert {r[0] for r in rows} == {"250826NY1", None}
+
+
 def test_signal_code_regex_rejects_non_codes():
     assert SIGNAL_CODE_RE.match("3") is None  # legacy int id
     assert SIGNAL_CODE_RE.match("050626XYZ1") is None  # bad session
