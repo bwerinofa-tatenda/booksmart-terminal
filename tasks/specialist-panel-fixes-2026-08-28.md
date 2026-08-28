@@ -1,7 +1,7 @@
 # Specialist panel: four pending fixes, opened 2026-08-28
 
-**STATUS:** P1, P2 and P5 IMPLEMENTED, GREEN, PINNED, NOT YET DEPLOYED. P4
-GREEN, mutation pass still to run. P3 open. Opened
+**STATUS:** P1, P2, P4 and P5 IMPLEMENTED, GREEN, PINNED, NOT YET DEPLOYED. P3
+open and needs an operator answer before it starts. Opened
 from the operator's review of the live INTEL - SPECIALISTS page at 06:08Z on
 2026-08-28 (GC, ASIA).
 **LAST UPDATED:** 2026-08-28
@@ -212,11 +212,29 @@ of it.
   the documented shared-tree shape, not a regression. My scope is green by the
   narrower gates above.
 
-**NEXT:** the P4 mutation pass, then P3. The P4 harness is
-`scratchpad/mutate_p4.py`, 8 mutants over `producerOf` and the chip, run against
-the green commit; it restores with `git checkout --`, so it cannot run before
-the fix is committed. Then ask the operator whether P3 is still wanted, per
-ORDER below. Plan approved 2026-08-28 at
+- **P4 pinned. 8 of 8 mutants killed**, each by the arm written for it. Every
+  anchor matched exactly once, so none was a silent non-application, and the
+  LF-normalised restore check passed clean for the first time across three
+  passes. Harness: `scratchpad/mutate_p4.py`, run against `1ab7b4d2`.
+
+  | mutant | killed by |
+  |---|---|
+  | M1 every cycle reads as LLM (the pre-fix behaviour) | both MECH arms |
+  | M2 every cycle reads as MECH | all four LLM arms |
+  | **M3 a repair no longer demotes to LLM** | **`names the LLM when a repair re-prompted the model`** |
+  | M4 shadow mode counts as mech-authored | `names the LLM in shadow mode` |
+  | M5 `mech_shadow` stops counting as mech-authored | `names the mechanical synthesizer` |
+  | **M6 a missing mech row no longer forces LLM** | **`names the LLM when no mechanical directive was built`** |
+  | M7 the tooltip keeps the hardcoded LLM wording | `names the same producer in the tooltip` |
+  | M8 the mismatch class never fires | `still flags a producer/code disagreement` |
+
+  M3 and M6 are the load-bearing pair: they are the two conjuncts the approved
+  plan's rule omitted, and each is killed by exactly one arm. Had the plan been
+  implemented as written, both mutants would have been the shipped code.
+
+**NEXT:** P3, and it opens with a question rather than an edit - ask the
+operator whether the interim VP badge is still wanted now that P1 gives the
+volume-profile card a defer line. See ORDER below. Plan approved 2026-08-28 at
 `.claude/plans/delightful-hugging-knuth.md`, with one rule of it corrected - see
 the P4 section. Order is **P1, P2, P4, P3** - see the reprioritization below.
 
