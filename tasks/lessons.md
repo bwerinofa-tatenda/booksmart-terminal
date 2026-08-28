@@ -7464,3 +7464,44 @@ real.
 
 Related: [[surviving-mutant-may-be-a-harness-defect]], [[write-text-flips-line-endings]],
 [[mutating-an-uncommitted-fix]], [[two-sessions-one-working-tree]].
+
+## 2026-08-28. I spent the expensive model on housekeeping because I never checked which model I was
+
+The operator ruled that the plan is refined on **Fable at max**, the implementation runs on **Opus
+at high**, and Fable does **no housekeeping**, so every commit, push, ruling record, and Vale pass
+closes before the switch. I then did exactly the housekeeping that ruling forbids, on Fable: three
+commits, two pushes, a Vale fix and a full transcription of the plan file's facts section. The
+operator stopped it with **"youve been at fable this whole time and I told you that, I dont know
+why you assumed you were using opus"**.
+
+**The instrument was in my context the whole time and I never read it.** The environment block
+states the model in two forms, a name and an exact ID, and the ID said `claude-fable-5`. Nothing
+had to be run, fetched, or inferred. I wrote three records claiming the work was "closed on Opus"
+while a line six screens up said otherwise.
+
+🔑 **The mechanism, and it is the part that generalises: I took an INTENTION recorded in a summary
+as evidence about the PRESENT.** The pre-compaction summary said a Fable switch was pending, which
+was true when it was written. A summary is a snapshot of a moment plus the plans held at that
+moment; a plan inside it is the weakest possible evidence that the plan has not since executed,
+because the whole reason a summary exists is that the session continued past it. The same class as
+[[AGENTS.md's stale mechanisms]]: the honest answer to "has this changed since it was written?" is
+always *I do not know*, and here the answer was *yes, in the first message after it*.
+
+**The tell is specific and worth memorising: I asserted a fact about my own runtime that I had
+never measured.** "No claim without a command" is applied to the code, the containers and the tape,
+and it was not applied to self-description, which felt like something I would simply know. I do not
+know it; I read it, like anything else.
+
+**How to apply.** At the first turn of a resumed or compacted session, and before any decision that
+turns on which model is running, read the environment's model line and say what it says. If a
+ruling routes work by model, restate the routing against that line before acting on it. And treat
+any sentence beginning "I am on X" or "the switch to Y has not happened yet" as a claim needing the
+same one-line citation as any other.
+
+**Cost this time**, and it is the shape of the cost that matters rather than the size: the
+expensive model was spent on the cheapest work in the sprint, and the cheap work was done
+*correctly*, so nothing failed and nothing surfaced the error. A mistake that produces good output
+is one only the operator can catch, which is why it ran for a whole session.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-recommendations-stay-mine]],
+[[no-fable-at-implementation]], [[feedback-log-progress-for-resume]].
