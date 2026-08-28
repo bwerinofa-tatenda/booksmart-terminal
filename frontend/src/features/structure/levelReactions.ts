@@ -6,7 +6,9 @@
  * against the real backend, `outcome = event.scenario`).
  */
 
-/** Terminal FSM states = the six S* scenarios (also the `outcome` values). */
+/** The six S* scenarios. The FSM has TEN terminal states (`level_reaction.py:69-82`);
+ *  the naked and value-edge four are badged below but stay out of this list, which is
+ *  the detail matrix's row set and so a product decision rather than a vocabulary one. */
 export const TERMINAL_STATES = [
   'S1_CONFIRMED',
   'S2_CONFIRMED',
@@ -30,6 +32,9 @@ export interface ReactionBadge {
   /** Extra phase CSS class on a neutral Badge (warn/muted) — the built Badge is bull/bear/neut only. */
   cls?: string;
   label: string;
+  /** The kind of level, where two kinds share one outcome word. Absent on the S* six,
+   *  which draw no such distinction. */
+  qualifier?: string;
 }
 
 /**
@@ -51,6 +56,18 @@ export function reactionBadge(state: string): ReactionBadge {
       return { variant: 'neut', label: 'WATCH' };
     case 'S6_PHANTOM':
       return { variant: 'neut', cls: 'muted', label: 'PHANTOM' };
+    // A naked level and a value edge reach the same two outcomes as S1/S2 by a
+    // size-independent geometry (`level_reaction.py:53-64`). They repeat the outcome
+    // word and differ in the qualifier, because a trader asks what the level did
+    // before asking what kind of level it was.
+    case 'NAKED_HOLD':
+      return { variant: 'bull', label: 'HELD', qualifier: 'naked' };
+    case 'NAKED_BREAK':
+      return { variant: 'bear', label: 'BROKEN', qualifier: 'naked' };
+    case 'VALUE_REJECT_CONFIRMED':
+      return { variant: 'bull', label: 'REJECTED', qualifier: 'value edge' };
+    case 'VALUE_BREAK':
+      return { variant: 'bear', label: 'BROKEN', qualifier: 'value edge' };
     case 'TRACKING':
       return { variant: 'neut', label: 'TRACKING' };
     default:
