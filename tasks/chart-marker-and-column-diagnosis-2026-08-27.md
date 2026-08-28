@@ -6,7 +6,13 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.7 put the mount behind a chart setting, with 5 of 5
+- **LAST UPDATED:** 2026-08-28, after the Codex leg returned 15 findings, all 15 were adjudicated at
+  `max` in the report itself (`8c898d92`), and the accepted set was turned into the **PART 1 FIX
+  PLAN** at the end of this file. Two findings are blocker-class: the debounce is rearmed every frame
+  so history is never fetched at all, and the server emits a bucket CLOSE that `absIdxOf` floors, so
+  every history column draws one bucket right of the candles. Findings 1, 4, 5 and 6 are ONE commit
+  set: repairing the starved timer alone converts a dead loop into a 250 ms refetch against
+  production. Before that, step 1.7 put the mount behind a chart setting, with 5 of 5
   mutants killed. That follows 1.6's fetch loop at 16 of 16, 1.5.3's mount at 7 of 7, 1.5.2's
   per-run drawing at 8 of 8, 1.5.1's plot frame at 7 of 7 and 1.4b's bar runs and refetch rule at
   12 of 12. **EVERY IMPLEMENTATION STEP OF PART 1 IS NOW DONE**, and what remains is the part 1
@@ -601,7 +607,13 @@
   ✅ **The hard stop was taken and the operator raised the session to `max` on 2026-08-28.** The
   Codex leg is composed and LAUNCHED; what follows is the record a cold reader needs, because a
   running external agent is the one kind of state an interruption cannot rebuild.
-  🚀 **THE PART 1 CODEX LEG IS RUNNING.** Report path `docs/heatmap-mount-review.md`, already
+  ✅ **THE PART 1 CODEX LEG IS DONE**, exit 0, and its report is committed unread at `9e38ae32` and
+  adjudicated at `8c898d92`. **The next action is SET A of the fix plan at the end of this file**,
+  which needs the session at `high`; the sets are ordered A, B, C, D, E and A is the blocker set.
+  The fixes leg that follows them is **Opus at `xhigh`**, ruled 2026-08-28, which is
+  `subagent_type: 'opus-phase-reviewer'` with no model override and no effort change, into
+  `docs/heatmap-mount-fixes-review.md`. What follows is the record of how the leg was launched.
+  Report path `docs/heatmap-mount-review.md`, already
   trackable and so committed the moment it lands, BEFORE it is read for action. It reads
   **`9e3bc027c171af03b7ac245436b99e484d3b5a17..c3af317c`**, and the prompt tells it to pin every
   read to `git show c3af317c:<path>` rather than to the working copy, which peers keep moving, so
@@ -1150,3 +1162,377 @@ line drawn at price zero.
   24h on `source='live'`, joined per minute: ES 97 minutes with no bar of 757,418 trades, GC 78 of
   106,777 with 489 prints outside the bar hi/lo, NQ 65 of 414,977 with 0 outside. Real, GC-only for
   the hi/lo case, and far too small to explain what the screenshots show.
+
+---
+
+# PART 1 FIX PLAN, written at max for the high implementer
+
+Adjudication: `docs/heatmap-mount-review.md`, committed at `8c898d92`, 15 accepted of 15 raw. This
+section is the executable half. **Every path and identifier below was opened at `max`**, per the
+2026-08-28 ruling that a fix plan verifies against the tree rather than copying the review report;
+the five test files the leg cites all exist and are named with their real paths.
+
+**How to read this.** Each fix names its file, the identifier to anchor on, the change, the red arm
+that must fail first, and the mutants. Where a call was open, it is taken here with its reason, so
+nothing below needs a design decision at `high`. One step is marked VERIFY: it names the one command
+whose answer picks between two branches, and both branches are written out.
+
+**Order is A, B, C, D, E and it is not arbitrary.** A is the blocker set and it is what makes the
+feature fetch at all, so every later manual check depends on it landing first.
+
+**Discipline, unchanged from part 1.** Red committed alone, then green, then each listed mutant
+applied one at a time, killed, reverted, and reported here with the arm that killed it. A survivor is
+a negative result: prove it ran before calling it equivalent.
+
+## SET A - the fetch loop. Findings 1, 4, 5, 6. ONE commit set.
+
+🔑 **These four land together or not at all, and this is the single most important sentence in the
+plan.** Today finding 1 starves the debounce so nothing is ever fetched, which makes 4 and 6 latent.
+Fix 1 alone and both wake up: 4 leaves `fetchPolicy.ts:30` permanently unsatisfiable at live, 6 does
+the same for any span between 2,160 and 2,400 columns at the chosen tier, and because the request
+value is unchanged in both cases the repaired timer fires, resolves, and immediately qualifies again.
+That converts a dead loop into a 250 ms refetch against production. **Do not split this set.**
+
+### A1 Do not rearm the debounce for a request already armed (finding 1, BLOCKER)
+
+`frontend/src/features/heatmap/chart/useChartHeatmap.ts`, `scheduleFetch`. Before writing `pending`,
+return early when a timer is already armed for the identical job:
+
+```ts
+if (debounce !== null && pending !== null &&
+    pending.req.fromMs === req.fromMs && pending.req.toMs === req.toMs &&
+    pending.plotW === plotW) {
+  return;
+}
+```
+
+`onDebounce` sets `debounce = null` before it fires, so a window that is still genuinely uncovered
+rearms on the next frame. Nothing else in the function changes; `pending` is deliberately still not
+cleared after a fetch, because `fetchOnce`'s `finally` compares against it by identity.
+
+**Red arm**, new, in `chart/useChartHeatmap.test.tsx`: `keeps fetching while frames keep coming` -
+drive frames continuously across the debounce window (a frame every 16 ms of fake time for 400 ms)
+and assert exactly one request. It fails today with zero. **This arm is the whole finding**: the
+existing arm at `useChartHeatmap.test.tsx:424` passes only because it stops generating frames before
+advancing the clock, so it omits the production frame clock. Leave that arm alone and add this one
+beside it.
+
+**Mutants:** M46 delete the guard (the new arm); M47 compare `fromMs` only, leaving `toMs` out (a
+second arm where only `toMs` moves must still refetch); M48 drop the `debounce !== null` conjunct,
+which stops a legitimately-needed window from ever rearming after the timer fires.
+
+### A2 Keep the right-edge pad out of the fetch window (finding 4)
+
+`frontend/src/features/heatmap/chart/heatRegions.ts`. The pad is correct for DRAWING and its arms
+stay green; it is wrong for fetching, because it asks the server for time that cannot exist yet.
+
+**Call taken:** add one optional field to `HeatRegion`, `padMs`, written at the single site that
+applies the pad (`heatRegions.ts:43-47`) and read by `unionWindow`, which subtracts it. Rejected
+alternatives and why: a separate `fetchWindow()` duplicates the run walk, and passing the pad in from
+the hook puts the pad formula in two files where it will drift.
+
+```ts
+export interface HeatRegion { x0: number; x1: number; fromMs: number; toMs: number; padMs?: number }
+// in the pad block: last.padMs = pad * tfSec * 1000;
+// in unionWindow: toMs: last.toMs - (last.padMs ?? 0)
+```
+
+**Red arm**, in `chart/heatRegions.test.ts`: `the union window excludes the right-edge pad` - the
+existing `pads the last run to the plot edge` fixture (opens `[0, 300, 600]`, slots 7, plotW 700),
+asserting `unionWindow(...)` is `{ fromMs: 0, toMs: 900_000 }` while the region itself still ends at
+`2_100_000`. Both halves in the one arm, so a fix that removes the draw pad fails too.
+
+**Mutants:** M49 `unionWindow` ignores `padMs`; M50 the pad block stops setting `padMs`; M51 the pad
+is subtracted from the region's own `toMs` as well, which breaks the existing draw arm.
+
+### A3 Derive coverage from the ring, and delete the headroom predicate (findings 5 and 6)
+
+`frontend/src/features/heatmap/chart/fetchPolicy.ts` and `useChartHeatmap.ts`.
+
+**Call taken: 5 and 6 are one fix, and it removes a predicate rather than adding one.** `cov.fromMs`
+is written once at `useChartHeatmap.ts:131` and never moves, which is finding 5; `RING_HEADROOM`
+exists to approximate the eviction that a real left bound would report, which is finding 6. Derive
+the bounds and the approximation is redundant.
+
+- `fetchPolicy.ts`: delete `RING_HEADROOM` and the `:34` return. `needsRefetch` ends at the zoom
+  clause with `return false`.
+- `useChartHeatmap.ts`: after every ingest, in BOTH the live drain and `fetchOnce`, recompute
+  `cov.fromMs` and `cov.toMs` from `engine.tsAt(0)` and `engine.tsAt(engine.columnCount - 1)`.
+  `tsAt` returns `NaN` for an unwritten slot, so guard with `Number.isFinite` and leave the previous
+  value when it is not. **`spanMs` still comes from the REQUEST** and must not be derived: it is what
+  the server picked the tier from, which is the whole point of the zoom clause.
+
+**Why the left rule then covers eviction:** as live ingestion evicts the ring's left edge, the derived
+`cov.fromMs` rises above a frozen `req.fromMs`, and `fetchPolicy.ts:29` fires. That is the case the
+leg's finding 5 scenario missed and the one that actually bites, a view panned OFF live where every
+other predicate compares two constants.
+
+**Red arms**, in `chart/fetchPolicy.test.ts` and `chart/useChartHeatmap.test.tsx`:
+- `a span that fits the ring does not refetch itself forever` - cov `{fromMs 0, toMs 2_300_000,
+  periodMs 1_000, spanMs 2_300_000}`, req identical, expect `false`. Red today at `true`. Delete the
+  two existing headroom arms at `fetchPolicy.test.ts:52` and their control in the same commit: they
+  pin the predicate being removed, and leaving them green would mean the deletion did not happen.
+- `coverage follows the ring's oldest column` - after a reply, ingest live columns until the ring has
+  evicted past the request start, then assert a request for the original window refetches.
+
+**Mutants:** M52 restore the headroom return (the first arm); M53 derive `spanMs` from the ring too
+(the zoom arm goes wrong); M54 derive only `toMs` and leave `fromMs` at the request (the eviction
+arm); M55 drop the `Number.isFinite` guard and assert a hole does not poison coverage with `NaN`.
+
+## SET B - the time grid. Findings 2 and 8.
+
+### B1 A stored column's ts is a bucket CLOSE (finding 2, promoted to BLOCKER)
+
+`frontend/src/features/heatmap/engine/ring.ts` and `engine/timeWindow.ts`.
+
+**The measurement this rests on:** `src/booksmart/heatmap/sampler.py:385` is "floor, then report the
+CLOSE", and both emit sites (`:411`, `:432`) write `(bucket + 1) * period * 1000`. So for bucket `k`
+the ts is `(k+1)*period`, and `absIdxOf`'s `Math.floor(ts / periodMs)` returns `k+1`. Every history
+column is indexed one bucket late, which draws the whole heatmap one column right of the candles: 64
+seconds at the default view, 256 seconds at the 168 h ceiling.
+
+⚠️ **VERIFY BEFORE EDITING, and this is the one open branch in the plan.** The live column reaches the
+client over the wire, and D345 puts the store and the wire behind separate paths. Confirm the wire's
+convention with one command:
+
+```
+grep -n "ts" src/booksmart/heatmap/publisher.py src/booksmart/heatmap/sampler.py | grep -n "bucket"
+```
+
+- **If the wire also emits `(bucket + 1) * period`** (expected, since both come from `_accumulate`):
+  apply the change below to the shared ingest path, and live and history stay consistent with each
+  other while both move one bucket left onto the candles.
+- **If the wire emits the bucket START**: apply the change to the HISTORY ingest only, and add an arm
+  pinning that a live column and a history column with the same ts land in DIFFERENT slots. Do not
+  make them agree; they genuinely disagree and the conversion belongs at the boundary.
+
+**The change.** Add a second exported function beside `absIdxOf`, named for its convention so the two
+can never be confused again:
+
+```ts
+/** A stored column's ts is its bucket CLOSE, so the bucket it belongs to is one below. */
+export function absIdxOfClose(ts: number, periodMs: number = COLUMN_PERIOD_MS): number {
+  return Math.ceil(ts / periodMs) - 1;
+}
+```
+
+`absIdxOf` keeps the START convention and stays in `timeWindow.ts`, where it resolves a window from
+bar-open times. `absIdxOfClose` is what indexes an arriving column.
+
+**Second half, same finding:** `resolveTimeWindow` (`timeWindow.ts:94`) computes `windowColumns` from
+the duration alone, so a window whose edges are not on the grid drops its last partial bucket. The
+leg's own case: `[60s, 180s)` at 64 s touches buckets 0, 1 and 2 but `ceil(120/64) = 2` selects 0 and
+1. Replace the duration arithmetic with an explicit last index:
+
+```ts
+const windowFirst = absIdxOf(fromMs, periodMs);
+const windowLast = Math.ceil(toMs / periodMs) - 1;
+const windowColumns = Math.max(0, windowLast - windowFirst + 1);
+```
+
+**Red arms:** in `engine/ring.test.ts`, `a bucket close indexes to its own bucket` - `absIdxOfClose(
+128_000, 64_000)` is `1`, with `absIdxOf(128_000, 64_000)` asserted as `2` beside it so the two
+conventions are pinned against each other. In `engine/timeWindow.test.ts`, `a window off the grid
+keeps its last partial bucket` - the `[60s, 180s)` case at 64 s, expecting `windowColumns` 3. ⚠️ The
+existing arm at `engine/engineTier.test.ts:79` extends its window a full period past the newest close
+and so masks the shift; widen that fixture to end ON the newest close in the same commit, or it will
+stay green through the fix and prove nothing.
+
+**Mutants:** M56 `absIdxOfClose` reverts to `floor`; M57 the `- 1` is dropped; M58 `windowLast` uses
+`floor`; M59 the ingest path calls `absIdxOf` instead of `absIdxOfClose`.
+
+### B2 A 1D region must end at the next open, not at open plus a day (finding 8)
+
+`frontend/src/features/heatmap/chart/heatRegions.ts:31-36`.
+
+**This nearly refuted and the surviving half is narrow, so do not widen it.** `5M`, `15M`, `1H` and
+`4H` all bucket by `floor(epoch / tfSec)` (`features/chart/aggregate.ts:16-25`), so their steps are
+exact multiples by construction and the overlap cannot arise. **`1D` is the exception**: it is
+`daily_bars` pages plus a developing candle on the house 18:00 ET trade-date anchor
+(`aggregate.ts:3-5`, `currentSessionAnchor`), a local-time convention, so a US DST transition puts a
+23-hour or 25-hour step between consecutive opens. At 23 hours the region ending at `open + 86400`
+overshoots the next open by an hour and the same hour of liquidity is drawn in two candle slots.
+
+**Call taken, and it is simpler than the leg's.** The leg proposes classifying session-anchor
+transitions separately, which needs a session calendar in a pure geometry module. Clamp instead:
+
+```ts
+const nextOpen = i < opens.length ? opens[i] : null;
+toMs: (nextOpen === null ? opens[b] + tfSec : Math.min(opens[b] + tfSec, nextOpen)) * 1000,
+```
+
+One line, no timeframe special case, and it is correct for both directions: the 23-hour step clamps
+to the next open so nothing overlaps, and the 25-hour step is left as a genuine one-hour gap, which is
+right because no bar covers it.
+
+**Red arm**, in `chart/heatRegions.test.ts`: `a short daily step does not overlap the next run` -
+opens `[0, 82_800]` at `tfSec 86_400`, slots 2, plotW 200, expecting the first region to end at
+`82_800_000` and the second to begin there. A control in the same arm keeps the long step: opens
+`[0, 90_000]` must leave the first region ending at `86_400_000`.
+
+**Mutants:** M60 drop the `Math.min`; M61 clamp with `Math.max`; M62 apply the clamp to the last run
+too, which would eat the right-edge pad.
+
+## SET C - liveness. Findings 3 and 7.
+
+### C1 Keep live columns that arrive while a fetch is in flight (finding 3)
+
+`useChartHeatmap.ts`. `tick` drains the mailbox every frame at `:190`, including while `inFlight`;
+`fetchOnce` then calls `engine.clear()` at `:126` and joins against a mailbox those frames already
+emptied at `:129`. Those columns are gone.
+
+**Narrowed from the filing, which matters for the arm.** On the FIRST fetch the loss is by design and
+is written down: live columns before the first reply sit on the default 50 ms grid and the reply's
+`clear()` is what moves the engine onto the tier grid. The defect is every fetch AFTER that, where a
+zoom or a pan drops the live columns arriving during the request and leaves permanent holes.
+
+Add `let fetchTail: HeatmapHistoryColumn[] = [];`, push into it from `tick` when `inFlight`, and in
+`fetchOnce` join it after the reply, then clear it. It needs no first-fetch special case: those
+columns land in one tier bucket and the newest wins, which is the right answer anyway.
+
+**Red arm:** `live columns arriving during a refetch survive it` - complete one fetch, start a second,
+run frames that deliver live columns while it is in flight, resolve, and assert `ingest` receives
+them. The existing arm at `useChartHeatmap.test.tsx:530` settles the request without an intervening
+frame, so it cannot see this; add beside it.
+
+**Mutants:** M63 never clear `fetchTail`, so columns are re-ingested every fetch; M64 push
+unconditionally rather than only when `inFlight`; M65 join `fetchTail` before the history columns.
+
+### C2 The frame-gap detector triggers on ONE period (finding 7)
+
+`useChartHeatmap.ts:185`. `> 2 * engine.columnPeriodMs` misses a pause that crosses two grid
+boundaries while being under two periods long: at 64 s, frames at 63 s and 163 s are 100 s apart and
+bucket 1 is lost with coverage still believed intact. **Call taken: the threshold is ONE period**,
+because any gap longer than a single period can straddle two boundaries.
+
+**Red arm:** `a gap shorter than two periods still invalidates coverage` - the leg's own 63 s / 163 s
+case, asserting a refetch. The existing arm at `useChartHeatmap.test.tsx:586` uses a three-period
+pause and stays green either way; leave it as the control.
+
+**Mutants:** M66 restore the `2 *`; M67 use `>=` and show the exact-one-period control does not
+refetch.
+
+## SET D - engine hardening. Findings 9, 10, 14, 11.
+
+### D1 Bound the region draw loop and drop zero-width regions (finding 9)
+
+`frontend/src/features/heatmap/engine/HeatmapEngine.ts`, the `draw` region loop at `:424`. There is no
+bound between one region per discontinuous bar and one `drawArrays` per region, and `:427` can compute
+a zero device width. A 1M chart zoomed out over a tape with real holes produces thousands of both.
+
+**Calls taken.** Skip a region whose rounded device width is `<= 0`, before the draw. Cap the count at
+`MAX_DRAW_REGIONS = 64`: the plan's own worst case is about seven at 168 h, so 64 is an order of
+magnitude of headroom and still bounds a frame. **Past the cap, draw NOTHING and warn once per
+mount** rather than drawing the first 64. A partially drawn heatmap is a directional lie about the
+part it did not reach, which is the same failure class as the min-size times maxMarks bug, and a blank
+pane is at least honest.
+
+**Red arm**, in `engine/regions.test.ts`: `a zero-width region is skipped` and `past the cap nothing is
+drawn`, both spying on `drawQuad`. jsdom has no WebGL2, so drive these through the same staged path
+the existing region arms use and keep the pixel assertions in the headless gate.
+
+**Mutants:** M68 drop the zero-width skip; M69 raise the cap past the fixture; M70 draw the first 64
+instead of none.
+
+### D2 A tick-size mismatch fails closed (finding 10)
+
+`useChartHeatmap.ts:136`. The check runs AFTER `engine.clear()` at `:126` and `engine.ingest()` at
+`:129`, so a reply whose rows are in different units is already rendered: facts at `0.25` against a
+reply at `0.10` puts a 5,000 price at about 20,000 fact ticks against a texture base near 50,000
+server ticks, off-texture, showing a confidently blank pane.
+
+⚠️ **This CHANGES a plan decision rather than repairing a deviation from one, and the row must say
+so.** The plan ruled that a mismatch is a server defect, logged and never corrected client-side, and
+the code implements exactly that. The rule narrows to **"logged, never corrected, and never
+ingested"**: move the comparison above `:126` and return without clearing or ingesting. It is a coding
+call and I am taking it.
+
+**Red arm:** `a reply whose tick size disagrees is not ingested` - assert `clear` and `ingest` are
+both untouched and the previous window still draws.
+
+**Mutants:** M71 warn but continue; M72 compare with `==` against a string tick size.
+
+### D3 An emptied engine clears the canvas (finding 14)
+
+`HeatmapEngine.ts:387-398`. `draw()` returns at `:389` when `lastAbsIdx === null`, which is the state
+`clear()` leaves, so it returns before the resize at `:393-398` and before the `gl.clear` at
+`:421-422`. The context is created without `preserveDrawingBuffer`, so what stays on screen is
+implementation-defined and on a retaining implementation it is stale liquidity.
+
+Split the guard: keep the `gl === null || disposed || uniforms === null` arm as the early return, then
+size and clear the framebuffer, and only then return on `lastAbsIdx === null`.
+
+**Red arm:** in the headless gate `frontend/scripts/headless-heatmap.mjs`, ingest, draw, `clear()`,
+draw, and assert `debugSample(y)` reads the clear colour across the row. It cannot be a jsdom arm.
+
+**Mutants:** M73 restore the combined guard; M74 clear without resizing first.
+
+### D4 Query MAX_TEXTURE_SIZE (finding 11, downgraded to MINOR)
+
+`HeatmapEngine.ts`, at context creation. The book texture is `RING_CAPACITY` = 2,400 wide against
+WebGL2's guaranteed minimum of 2,048. **Downgraded because the failing device does not exist on this
+system**: this dashboard runs in desktop Chrome behind the TLS edge, where the reported limit is 8,192
+or higher. Read `gl.getParameter(gl.MAX_TEXTURE_SIZE)` once, and if it is below either `RING_CAPACITY`
+or `TEX_ROWS`, log once and leave `draw()` a no-op rather than allocating storage that will be
+rejected.
+
+**This is the one item in the plan that may be dropped if the set runs long.** Say so in the close if
+it is; do not drop it silently.
+
+## SET E - the rest. Findings 12, 13, 15.
+
+### E1 A wider plot can ask for a finer tier (finding 12, MINOR)
+
+`fetchPolicy.ts`. `Coverage` carries no budget, so widening the window from 300 px to 1,200 px leaves
+the same time window covered and the heatmap four times coarser than it could be. Add `maxColumns` to
+`Coverage`, record the completed request's budget, and refetch when the new budget exceeds it by more
+than half: `export const REFETCH_BUDGET_RATIO = 1.5`. Only widening matters, so the comparison is
+one-sided by design. **Do not reimplement `select_tier` client-side to predict the tier** - the plan's
+third correction is explicit that tier choice is the server's and the client's only lever is the
+budget.
+
+**Red arm:** `a materially wider budget refetches` plus a control at an unchanged budget.
+**Mutants:** M75 compare two-sided; M76 ratio at 1.0, which refetches on every pixel of resize.
+
+### E2 Per-run budgets - DEFERRED, and recorded rather than done (finding 13, MINOR)
+
+Fetching `unionWindow` makes the server pick a tier from wall-clock the bar-index chart does not draw:
+fifty Friday and fifty Monday 1M bars span a weekend in the request and land at roughly 256 s where
+each 500 px run could support about 16 s.
+
+**Call taken: this is deferred with a `DE` row in `docs/work-inventory.md`, not implemented here, and
+the reason is that it is a design change rather than a fix.** It needs per-run requests, per-run
+coverage, multiple flights, and a same-tier merge before ingest, which is larger than every other item
+in this plan combined and replaces the deliberate "one call, the function pages" shape. Its symptom is
+a coarser grid across a closed session, which is visible and not wrong. The row's gate is the live
+look: if the weekend seam reads as unusably blocky on a 1M chart, it is promoted.
+
+### E3 Pin the WebGL teardown in the headless gate (finding 15, MINOR)
+
+`useChartHeatmap.test.tsx:231` asserts only that `dispose()` was called, so an empty `dispose` body
+would pass. **The prescribed fix does not fit where the leg put it**: jsdom has no WebGL2, so the
+assertion cannot live in that file. Put it in `frontend/scripts/headless-heatmap.mjs`, which has a
+real context: mount and unmount past the browser's context allowance and assert the canvas still
+draws. Leave the jsdom arm as the call-order check it already is.
+
+## Gates for the whole set
+
+`cd frontend; npm run typecheck`, then `npx vitest run src/features/heatmap` and the full
+`npx vitest run`; `npx eslint src/features/heatmap src/features/chart src/store src/app`;
+`npm run check:no-legacy-client`; `node frontend/scripts/headless-heatmap.mjs` against the dev server
+for B1, D1, D3 and E3. Never a bare `npm run build` and never a bare `npm test`.
+
+**Peer protocol still binds**: `git status --porcelain -- <file>` must print nothing before editing
+any file in `features/chart/`, and new arms for peer files go in new test files.
+
+## What this set does NOT do
+
+- **E2 is deferred by decision**, with a `DE` row and a gate. It is the only accepted finding not
+  implemented here.
+- The boot-lateness item stays a stated finding. The leg confirmed the ordering claim, corrected the
+  cost (one subscribe round-trip plus up to one 50 ms interval, not replayed), and added a failure
+  mode worth carrying: **if the topic replacement fails while the connection stays up, HEAT can remain
+  absent until a dependency change or a reconnect.** Its fix belongs in `app/providers.tsx`, which no
+  step of part 1 edited, and generic retry belongs in the connection layer. Neither is in this scope.
+- Part 1's `Dnnn` row is written at the close, after this set is green, and carries the six
+  corrections plus D2's narrowing of the tick-size rule.
