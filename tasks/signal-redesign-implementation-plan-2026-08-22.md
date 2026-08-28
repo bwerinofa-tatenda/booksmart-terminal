@@ -7672,12 +7672,38 @@ the ledger accumulates, the changelog writes, and the gate evaluates. **Nothing
 in the emission chain is broken or dark.** The whole of P8's block is one
 number, and it is a prior the operator set.
 
-**What is NOT blocked, and this was being carried as though it were.** P8 item 1
-is the DE rows, which need episode log rows rather than emissions.
-`public.pattern_episodes` holds **798 resolved rows and zero open ones** across
-ES 400, NQ 211, and GC 187, spanning `2026-08-25T18:16Z` to
-`2026-08-28T03:55Z`. So item 1 can start today. Items 2 to 4 are the ones that
-need an emission.
+**What is NOT blocked by the EMISSION, and this was being carried as though it
+were.** P8 item 1 is the DE rows, which need episode log rows rather than
+emissions. `public.pattern_episodes` holds **798 resolved rows and zero open
+ones** across ES 400, NQ 211, and GC 187, spanning `2026-08-25T18:16Z` to
+`2026-08-28T03:55Z`. Items 2 to 4 are the ones that need an emission.
+
+🔴 **CORRECTED 2026-08-28. The sentence that used to close that paragraph, "so
+item 1 can start today", is WRONG, and the way it is wrong is worth naming
+because the two clauses either side of it are both true.** Item 1 does need log
+rows rather than emissions, and the log rows do exist. Neither fact says the DE
+rows can be fitted, and the 446-row table at `:7325-7331` had already measured
+each of them individually blocked for reasons that have nothing to do with
+emissions. **A re-measure over 823 episodes and 61.2 hours
+(`2026-08-25T18:16:40Z` to `2026-08-28T07:30:59Z`) confirms all five are still
+blocked, and the reason differs per row**, which is the part a pooled count
+hides:
+
+| row | population | why it is still blocked |
+|---|---|---|
+| **DE-2** | `STOP_RUN_RECLAIM`, **3 rows in its entire history** (GC 2, ES 1, NQ 0) | All three `PROMOTED`. **The outcome variable is constant**, so no sample size fits it. Not a sample-size blocker at all. |
+| **DE-3** | `FLOW_ABSORPTION`, 33 rows (GC 20, NQ 7, ES 6) | 29 `EXPIRED`, and `ledger.py:522` files nothing for an expired episode, so **4 events contribute in 61.2 hours**. The 87.9% expiry rate is stable against 87.0% at 23 rows. |
+| **DE-5** | same population as DE-3 | Same 4 contributing events. |
+| **DE-7** | `BREAK_ACCEPT`, **299 rows**, the best populated (GC 123, NQ 105, ES 71; 185 promoted / 114 invalidated) | **Blocked structurally, not statistically.** The stored row records that the acceptance gate was met, not by how much, so nothing separates a marginal acceptance from a decisive one. |
+| **DE-8** | `LOADING_AGGRESSIVE`, 443 rows | ES 311, NQ 97, GC 35. **ES supplies 70% and GC 8%, unchanged from 71% and 8% at 35.6 hours**, so the skew is a property of the detector and not a small-sample artifact. Pooled it looks sufficient; per product GC is at 13.7 a day and weeks out. |
+
+🔑 **The generalisable half: "the input exists" and "the question is answerable"
+are different claims, and a row-count check only settles the first.** Two of
+the five are blocked by something a larger count cannot fix - a constant outcome
+variable in DE-2, a missing discriminator on the stored row in DE-7 - and DE-7
+is the best-populated detector of the six, so counting rows ranks it FIRST among
+the candidates while it is in fact the one furthest from being fittable. Written
+into all five rows in `docs/work-inventory.md` at `fe4ea5e3`.
 
 ⚠️ **This was knowable before the arm and was not checked, which is the process
 finding rather than the tape one.** Ledger **8.24** was committed at
@@ -7773,13 +7799,17 @@ minors from leg A". F3 is recorded, not fixed, and stays that way. All three are
 CODING calls, so under the autonomous-fix ruling of 2026-08-15 they are mine;
 nothing here is text a human reads as the product.
 
-LAST UPDATED: **2026-08-28T07:40Z**, seventh write, true UTC from
-`[DateTime]::UtcNow`: **the full suite came back and my half of this plan is
-gate-green** at 7,097 passed with both failures traced to a peer's concurrent
-mutation pass, and ruff is clean uncached. Sixth write, `07:31Z`: the phase
-review report is now tracked, and the push range in NEXT was re-derived and
-found stale in both directions. Fifth write, `05:2xZ`: the phase review landed,
-its one major is fixed, and all three remaining minors are closed.
+LAST UPDATED: **2026-08-28T07:54Z**, eighth write, true UTC from
+`[DateTime]::UtcNow`: **P8 item 1 was re-measured and is NOT startable, which
+reverses what item 5 of NEXT said**, and all five DE rows now carry the 61.2-hour
+measurement at `fe4ea5e3`. Ledger **8.26a** was written in the same commit: 8.26
+now holds under a second instrument and eleven further hours of tape add no new
+threshold crossing. Seventh write, `07:40Z`: **the full suite came back and my
+half of this plan is gate-green** at 7,097 passed with both failures traced to a
+peer's concurrent mutation pass, and ruff is clean uncached. Sixth write,
+`07:31Z`: the phase review report is now tracked, and the push range in NEXT was
+re-derived and found stale in both directions. Fifth write, `05:2xZ`: the phase
+review landed, its one major is fixed, and all three remaining minors are closed.
 
 ⚠️ **EVERY EARLIER `Z` STAMP IN THIS BLOCK IS THE LOCAL CLOCK WEARING A `Z`, AND
 IT IS TWO HOURS FAST. Measured here, not inferred:** `Get-Date -Format o` returns
@@ -7823,6 +7853,9 @@ DONE, each line with its sha:
 | `b0c50ce7` | review minor 3: the session count arm beside the set |
 | `a6416703` | this progress block, fifth write: the minors closed, the false red |
 | `225b276c` | the phase review report itself, finally tracked |
+| `5a3ac540` | this progress block, sixth write |
+| `eb0dd8c1` | this progress block, seventh write: the mutation-pass correction |
+| `fe4ea5e3` | all five DE rows re-measured on 61.2 hours, plus ledger 8.26a |
 
 ⚠️ **The phase review report was UNTRACKED until `225b276c`, and the half that
 failed is not the half the rule warns about.** `.gitignore:148` is
@@ -8014,11 +8047,14 @@ NEXT, in order:
    eight died only to the positive control, which is the arm a mutation pass
    never touches by construction. Suite on that tree: **7087 passed, 27
    skipped**, exactly the predicted 7082 + 5.
-3. 🔜 **Full suite on the current tree**, background id `bsyak4ahp`, output at
-   `scratchpad/suite-full.txt`. Then push, pinned-sha form, with
-   `@()` forced on the secret scan's env-path check and `diff_chars` printed;
-   re-read `origin/main` after the push rather than trusting the push's own
-   output, since it moves during a hold.
+3. ✅ **Full suite ran and the push went out.** Background id `bsyak4ahp`, output
+   at `scratchpad/suite-full.txt`. **PUSHED at `d1550c78..eb0dd8c1`**, all six of
+   my commits confirmed ancestors of `origin/main` afterwards and `unpushed_now`
+   read 0. Scan before it: 19 files, `diff_chars 181309`, `added_lines 1408`,
+   `env_path_hits 0`, `secret_pattern_hits 0`. ⚠️ `git push` printed to stderr and
+   PowerShell rendered that as a `NativeCommandError`, but the exit code was 0 and
+   the ref line confirmed the update; **that is the documented 5.1 behaviour, not a
+   failure**. Verified by re-reading `origin/main`, not by the push's own output.
 
    ⚠️ **Do NOT push "the six commits". Re-derive the range at the moment of
    acting.** Measured `2026-08-28T07:27Z`: five of the shas this block listed as
@@ -8108,8 +8144,29 @@ NEXT, in order:
    0.60 gate. **So P8 items 2 to 4 cannot start until the threshold moves, and
    the threshold is the operator's**, both because they said "arm it at 0.60,
    unchanged" and because ledger 8.19 argues a gate that declines to fire may
-   not be failing at anything. **Item 1 is NOT blocked** and can start on the
-   798 stored episodes. Capture with
+   not be failing at anything.
+
+   🔴 **ITEM 1 IS BLOCKED TOO, which reverses what this bullet used to say, and
+   the reversal is measured rather than reasoned.** It read "**Item 1 is NOT
+   blocked** and can start on the 798 stored episodes." Re-measured 2026-08-28
+   over 823 episodes and 61.2 hours: **all five DE rows are still blocked, each
+   for a different reason, and only two of the five are blocked by population at
+   all.** DE-2 has three rows in its entire history and all three are `PROMOTED`,
+   so its outcome variable is constant; DE-7 is the best-populated detector of the
+   six at 299 rows and is blocked because the stored row records that the gate was
+   met and not by how much. The per-row table is at `:7681` above and the rows
+   themselves carry it at `fe4ea5e3`.
+
+   🔑 **What the wrong sentence did was substitute an input check for an
+   answerability check**, and both its premises were true: item 1 does need log
+   rows rather than emissions, and the log rows do exist. **A row count settles
+   whether the input is there and says nothing about whether the question can be
+   answered from it**, so the two rows a larger count can never unblock were
+   scored as ready, and DE-7 was ranked FIRST on volume while being the furthest
+   from fittable. The 446-row table at `:7325-7331` had already measured each row
+   individually blocked; the pooled figure was read in preference to it.
+
+   Capture with
    `cmd /c "docker logs --tail 4000 booksmart-booksmart-1 > %TEMP%\gc.log 2>&1"`
    and never `2>$null`, which returns an empty file because the app logs to
    stderr.
