@@ -2739,6 +2739,14 @@ Fable receives is clean and pushed. On Fable, the plan file is the only file tha
 it is not a reason to raise effort by default. The stop is the exception; the plan carrying its own
 decisions is the rule.
 
+**Destination:** here; `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, whose sprint the
+stop-point table above is written against.
+⚠️ **The ruling reached a SECOND session on the same host and the same tree, and this line is the
+only place that is visible.** The obligation-1 pass for the bias surface is
+`tasks/bias-surface-plan-2026-08-28.md` §12, the effort-gap audit, which refuted two of that plan's
+own claims against the code and found one live defect (F14) before the switch. Its stop points are
+not the three in the table above: they are §8.1's, which the entry below sets.
+
 ## 2026-08-28 - the review legs are bracketed by an effort raise, and the fixes get their own leg
 
 **"since the implementer in the main thread is going to be at high effort, request that it stops
@@ -2787,3 +2795,17 @@ the section closes on the gates plus my own read of the fix, not on a third leg;
 round is only launched if the operator asks for one.** The reasoning is that step 6 is already
 reviewing work that a max-effort pass planned and a review leg motivated, so the marginal round is
 buying less than it costs, and an unbounded loop is how a section never closes.
+
+**Destination:** here; `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, whose two section
+closes point 4 names; `tasks/bias-surface-plan-2026-08-28.md` §8.1, which is the same six stages
+bound to that sprint's own closes and report paths.
+
+⚠️ **The bias-surface §8.1 records two ways of executing this that DO NOT work, and they are worth
+having in the register because both fail silently rather than erroring.** The `Agent` tool takes
+`model` but has **no `effort` parameter**, so effort comes only from the agent definition's
+frontmatter; and a generic agent given `model: 'fable'` inherits the SESSION effort, which at step 6
+is `high`. Either route returns a high-effort review wearing an xhigh label. The one executable form
+of "Fable at xhigh" is `subagent_type: 'opus-phase-reviewer'` (`effort: xhigh` in its frontmatter)
+with `model: 'fable'` overriding only the model. This is the same trap as the 2026-08-15 entry's
+"effort binds on the `agent()` call", one level over: there the fix was to pass it, here there is
+nothing to pass it to.
