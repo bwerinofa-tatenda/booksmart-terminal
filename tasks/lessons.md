@@ -7352,3 +7352,44 @@ clock while you are there; that is the separate rotation trap in the same comman
 
 Related: [[docker-logs-since-is-a-liar]], [[feedback-use-the-existing-instrument]],
 [[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]].
+
+## 2026-08-28. Eighteen commits and five mutation passes with no reviewer, and the tighter the inner loop got the less it felt like anything was missing
+
+The operator asked, mid-turn: *"are you remembering to review where needed?"* I was not. The marker
+hover sprint had shipped MH1, MH2, MH5, MH6a, MH6b and a bug fix across eighteen commits, and not one
+of them had been seen by anything except me.
+
+**What makes this worth an entry is that the verification was not thin. It was unusually thorough.**
+Red-before-green on every behaviour change, the failing test committed alone so the red state is in
+git history, five mutation passes returning 7/7, 16/16, 19/19 and 4/4, and the full frontend suite
+green at every step. That is the whole of the local bar and I cleared all of it. The reviewer was
+never skipped as a decision; it never came up, because at no point did the work feel unverified.
+
+**So the failure mode is specific: rigour inside the loop reads as a substitute for a second pair of
+eyes, and it is not one.** Everything a mutation pass proves is a property of code I wrote against
+tests I wrote. It cannot see a requirement I read wrong, a seam I never thought to test, or a design
+that is locally correct and wrong in the system. `trace-to-request` exists as a separate skill for
+exactly that reason, and this sprint proves the point on its own evidence: **the dead toggle** was
+found by reading the code for an unrelated purpose, not by any of the five mutation passes, and four
+green test files covered every link in that chain while the chain was broken.
+
+**The tell, and it is the opposite of what you would expect.** A messy stretch prompts a review,
+because the mess is legible. A clean one does not: the greener the gate output, the more finished the
+work reads, and the more natural it is to go straight to the next item. Eighteen consecutive green
+closes is not evidence that a review would find nothing; it is the condition under which nobody
+thinks to ask for one.
+
+**The rule.** A review is dispatched at the close of each WORK PACKAGE, not at the end of the sprint,
+and the trigger is the package being finished rather than anything feeling wrong. `opus-phase-reviewer`
+at xhigh is the default here, `opus-reviewer` as a council only at high blast radius. **Log the
+dispatch in the turn it happens** with the four facts a resume cannot re-derive - report path, the
+commit being reviewed, the scope, and the `ls` that shows whether it left anything behind - because
+an agent that is running is the only state a compaction cannot rebuild from the tree.
+
+**And the second half, which is what actually failed here: the standing push gate is REVIEWED and
+COMPLETED.** I have been pushing on COMPLETED alone. That gate had the answer written down before the
+operator asked the question, so the miss was not a missing rule; it was a rule read as one word.
+
+Related: [[feedback-commit-and-push-each-task]], [[no-fable-at-implementation]],
+[[feedback-tests-that-pin-the-defect]], [[feedback-finish-it-dont-hand-it-back]],
+[[feedback-log-progress-for-resume]].
