@@ -889,6 +889,53 @@ describe('drawLevelLines + drawRestingBand — resting sizes are out of the gutt
   });
 });
 
+/**
+ * The gutter side of DE-42. The compose pass decides, because that is where the gear
+ * lives; the draw pass reads one boolean and never learns what a category is. `chip`
+ * suppresses the CHIP only, so a suppressed level keeps its line, which is what makes
+ * this different from clearing the master toggle.
+ */
+describe('drawLevelLines — chip: false suppresses the gutter item, not the line', () => {
+  const run = (kl: LevelLine[], gex: LevelLine[] = [], zg: LevelLine | null = null) => {
+    let strokes = 0;
+    const ctx = {
+      save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {},
+      fill() {}, fillRect() {}, fillText() {}, setLineDash() {},
+      stroke() { strokes += 1; },
+      fillStyle: '', strokeStyle: '', lineWidth: 0, font: '', textAlign: '',
+    } as unknown as CanvasRenderingContext2D;
+    const chips: GutterItem[] = [];
+    const d = { ...dc(ctx, { kl: true, gex: true }), pushGutter: (g: GutterItem) => chips.push(g) };
+    d.levels = { kl, gex, zg, cob: [], lqm: [], lts: [], vpBand: null };
+    drawLevelLines(d);
+    return { chips, strokes };
+  };
+
+  it('drops a chip: false level from the gutter and keeps every other chip', () => {
+    const { chips } = run([
+      { px: 2600, cls: 'sup', d: 'SUPPRESSED', chip: false },
+      { px: 2700, cls: 'res', d: 'KEPT' },
+    ]);
+    expect(chips.map((c) => c.d)).toEqual(['KEPT']);
+  });
+
+  it('still strokes the suppressed level, so this is not a second master toggle', () => {
+    const one = run([{ px: 2600, cls: 'sup', d: 'SUPPRESSED', chip: false }]);
+    const two = run([{ px: 2600, cls: 'sup', d: 'SHOWN' }]);
+    expect(one.chips).toHaveLength(0);
+    expect(one.strokes).toBe(two.strokes);
+  });
+
+  it('applies to the GEX walls and to zero-gamma on the same rule', () => {
+    const { chips } = run(
+      [],
+      [{ px: 2670, cls: 'gex', d: 'CALL WALL', chip: false }],
+      { px: 2652, cls: 'zg', d: 'ZERO-G', chip: false },
+    );
+    expect(chips).toHaveLength(0);
+  });
+});
+
 describe('drawLevelLines — the value-area trio draws dashed (G13)', () => {
   /** Records one entry per stroked line: the dash it was set to and the price it ran at.
    *  `hline` sets the dash, moves to the price's y, then strokes, so pairing them at the

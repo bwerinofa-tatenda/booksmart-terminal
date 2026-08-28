@@ -40,6 +40,27 @@ describe('composeGex — normal orientation (call > put)', () => {
   });
 });
 
+describe('composeGex — per-category label toggles (DE-42)', () => {
+  it('labelWalls=false suppresses the wall chips and leaves zero-gamma alone', () => {
+    const { gex, zg } = composeGex(bucket({}), { ...GEAR, labelWalls: false });
+    expect(gex.map((l) => l.chip)).toEqual([false, false]);
+    expect(zg?.chip).toBeUndefined();
+  });
+  it('labelZeroGamma=false suppresses the zero-gamma chip but still DRAWS the line', () => {
+    // Distinct from showZeroGamma, which removes the level entirely. Suppressing the
+    // label must not become a second way of hiding the line.
+    const { gex, zg } = composeGex(bucket({}), { ...GEAR, labelZeroGamma: false });
+    expect(zg?.px).toBe(2652);
+    expect(zg?.chip).toBe(false);
+    expect(gex.every((l) => l.chip === undefined)).toBe(true);
+  });
+  it('labels on leave chip absent rather than true', () => {
+    const { gex, zg } = composeGex(bucket({}), { ...GEAR, labelWalls: true, labelZeroGamma: true });
+    expect(gex.every((l) => l.chip === undefined)).toBe(true);
+    expect(zg?.chip).toBeUndefined();
+  });
+});
+
 describe('composeGex — inverted-wall guard (carry-in)', () => {
   it('put_wall ≥ call_wall → both walls excluded from the draw + logged', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

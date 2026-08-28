@@ -232,6 +232,56 @@ describe('overlaySettings persistence reachability (D461)', () => {
   });
 });
 
+/**
+ * Six per-category label toggles, operator 2026-08-28: *"add to this a setting in the
+ * overlay settings for switching on/off certain labels"*. They live on the two existing
+ * gears rather than a seventh, so `composeGex` needs no new parameter, and they are new
+ * gear FIELDS, so they follow the `history` / `minSize` precedent: filled by the gear
+ * spread, no `defaultsRev` change and no store version bump.
+ */
+describe('label-column toggles (DE-42)', () => {
+  it('defaults liquidity labels OFF and the other five ON', () => {
+    // The screenshot that opened this: 15 of 17 gutter chips were liquidity zones,
+    // their percentages clustered 77-100% so they do not discriminate, and one read
+    // `0% · 0`. The zone's own line already marks the price the chip repeats.
+    const kl = OVERLAY_DEFAULTS.keyLevelsGear;
+    expect([kl.labelStructural, kl.labelLiquidity, kl.labelResting, kl.labelNaked]).toEqual([
+      true,
+      false,
+      true,
+      true,
+    ]);
+    expect([OVERLAY_DEFAULTS.gexGear.labelWalls, OVERLAY_DEFAULTS.gexGear.labelZeroGamma]).toEqual([true, true]);
+  });
+
+  it('fills all six from defaults for a gear persisted before they existed', () => {
+    const kl = withOverlayDefaults({ keyLevelsGear: { density: 'all' } } as never).keyLevelsGear;
+    expect(kl.labelLiquidity).toBe(false);
+    expect(kl.labelStructural).toBe(true);
+    expect(withOverlayDefaults({ gexGear: { dte: 'all' } } as never).gexGear.labelWalls).toBe(true);
+  });
+
+  it('keeps a stored choice and coerces a non-boolean back to the default', () => {
+    const kl = (p: unknown) => withOverlayDefaults({ keyLevelsGear: p } as never).keyLevelsGear;
+    expect(kl({ labelLiquidity: true }).labelLiquidity).toBe(true);
+    expect(kl({ labelStructural: false }).labelStructural).toBe(false);
+    expect(kl({ labelLiquidity: 'yes' }).labelLiquidity).toBe(false);
+    expect(kl({ labelNaked: 0 }).labelNaked).toBe(true);
+    const gx = (p: unknown) => withOverlayDefaults({ gexGear: p } as never).gexGear;
+    expect(gx({ labelWalls: false }).labelWalls).toBe(false);
+    expect(gx({ labelZeroGamma: 'no' }).labelZeroGamma).toBe(true);
+  });
+
+  it('is NOT swept into the defaultsRev re-base', () => {
+    // Same reason `vpProfileBand` is not: the re-base exists to strip retired cob/lqm
+    // state, and a new field swept into it would ship a stored choice back to default
+    // on every bump. A stale blob still picks the new fields up from the spread.
+    const stale = withOverlayDefaults({ keyLevelsGear: { labelLiquidity: true } } as never);
+    delete (stale as { defaultsRev?: number }).defaultsRev;
+    expect(withOverlayDefaults(stale).keyLevelsGear.labelLiquidity).toBe(true);
+  });
+});
+
 describe('stackPullGear.minSize (P1 threshold knob)', () => {
   it('defaults 0, coerces junk / negatives to 0, and keeps a valid value', () => {
     expect(OVERLAY_DEFAULTS.stackPullGear.minSize).toBe(0);

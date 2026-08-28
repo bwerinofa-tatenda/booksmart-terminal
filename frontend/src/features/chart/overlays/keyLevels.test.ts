@@ -4,7 +4,7 @@ import type { LevelLine } from '../engine/types';
 import { composeKeyLevels, liqAlpha, type KeyLevelsInput } from './keyLevels';
 import { roundToTick } from './format';
 import { sessionOpenForTradeDate } from '../../../products/tradingDay';
-import type { KeyLevelLive, VpLive } from './data';
+import type { KeyLevelLive, NakedEntry, VpLive } from './data';
 
 const VP: VpLive = {
   poc: 2650,
@@ -129,6 +129,55 @@ describe('composeKeyLevels — the value-area trio keeps its identity (G13)', ()
     const poc = descOf(lines, 'POC');
     expect(poc?.d).toBe('POC +RESTING');
     expect(poc?.va).toBe('poc');
+  });
+});
+
+/**
+ * `chip === false` suppresses the gutter chip and nothing else: the line keeps drawing.
+ * ABSENT means push, so only suppression is ever written and every existing construction
+ * site is untouched. Decided at compose time because that is where the gear already is;
+ * `DrawContext` carries none, and plumbing it in would touch `ChartEngine.ts`.
+ */
+describe('composeKeyLevels — per-category label toggles (DE-42)', () => {
+  const zone: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.8 }];
+
+  it('suppresses the liquidity chip while the structural chip in the same run survives', () => {
+    // Both halves in one arm: a `chip` that suppressed everything would otherwise read
+    // as a pass on the half this feature is about.
+    const { lines } = composeKeyLevels(input({ keyLevels: zone, gear: { labelLiquidity: false } }));
+    expect(lines.find((l) => l.d === '80%')?.chip).toBe(false);
+    expect(descOf(lines, 'POC')?.chip).toBeUndefined();
+  });
+
+  it('suppresses the structural chip while the liquidity chip in the same run survives', () => {
+    const { lines } = composeKeyLevels(
+      input({ keyLevels: zone, gear: { labelStructural: false, labelLiquidity: true } }),
+    );
+    expect(descOf(lines, 'POC')?.chip).toBe(false);
+    expect(lines.find((l) => l.d === '80%')?.chip).toBeUndefined();
+  });
+
+  it('labels ON leave chip absent rather than true, so nothing else has to change', () => {
+    const { lines } = composeKeyLevels(input({ keyLevels: zone, gear: { labelLiquidity: true } }));
+    expect(lines.every((l) => l.chip === undefined)).toBe(true);
+  });
+
+  it('labelResting=false drops the +RESTING suffix but still merges the block away', () => {
+    // The suffix is a label; the MERGE is what keeps a duplicate out of the ruled column.
+    // Dropping the suffix must not silently re-admit the block.
+    const merged = composeKeyLevels(
+      input({ cobBlocks: [{ price: 2650, size: 400 }], gear: { labelResting: false } }),
+    );
+    expect(descOf(merged.lines, 'POC')?.d).toBe('POC');
+    expect(merged.mergedCobPrices.has(2650)).toBe(true);
+  });
+
+  it('labelNaked=false drops the naked suffix', () => {
+    const naked = new Map([[2650, { naked: true } as NakedEntry]]);
+    const off = composeKeyLevels(input({ naked, gear: { labelNaked: false } }));
+    expect(descOf(off.lines, 'POC')?.d).toBe('POC');
+    const on = composeKeyLevels(input({ naked }));
+    expect(descOf(on.lines, 'POC')?.d).toBe('POC · NAKED');
   });
 });
 
