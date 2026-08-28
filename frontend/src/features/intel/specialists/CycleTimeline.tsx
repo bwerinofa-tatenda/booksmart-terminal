@@ -22,7 +22,7 @@
 import { useEffect, useRef } from 'react';
 import { ModuleCard } from '../../../components/ModuleCard';
 import { fmtTs } from '../../../products/format';
-import { biasVariant, TIMELINE_DIMENSION_ROWS, type SpecialistCycle } from './specialistCycle';
+import { biasVariant, isNotBuilt, TIMELINE_DIMENSION_ROWS, type SpecialistCycle } from './specialistCycle';
 
 // Plan §5W2 P12 pins the default view to the last 24 columns (the newest cycles sit
 // at the right edge); scroll within the strip or use the RANGE picker for older.
@@ -35,6 +35,8 @@ interface Cell {
   present: boolean;
   /** Overlay a small ✕ (the MECH row's mech-vs-brain disagreement marker). */
   mark?: boolean;
+  /** No rule is written for this dimension yet — quiet, and never the hatch. */
+  notBuilt?: boolean;
   /** Per-cell tooltip (the MECH row carries mech · brief_mode · brain). */
   title?: string;
 }
@@ -42,6 +44,9 @@ interface Cell {
 function findingCell(cycle: SpecialistCycle, key: string): Cell {
   const f = cycle.findings.get(key);
   if (f === undefined) return { variant: 'neut', opacity: 0.12, degraded: false, present: false };
+  if (isNotBuilt(f)) {
+    return { variant: 'neut', opacity: 0.12, degraded: false, present: true, notBuilt: true, title: f.oneLine ?? undefined };
+  }
   // The grid's one opacity scale, which FLOW and DIRECTIVE already speak: 0.5 is
   // present-but-unproven, 1 is proven. This read `confidence ?? 0.5` until the
   // mech switch left confidence permanently null and the cell stuck at 0.675.
@@ -127,7 +132,7 @@ const FUSION_ROWS: RowDef[] = [
 const MECH_ROW: RowDef = { label: 'MECH', cell: mechCell };
 
 function HeatCell({ cell }: { cell: Cell }) {
-  const cls = `spc-cell spc-${cell.variant}${cell.degraded ? ' spc-hatch' : ''}${cell.present ? '' : ' spc-absent'}${cell.mark ? ' spc-x' : ''}`;
+  const cls = `spc-cell spc-${cell.variant}${cell.degraded ? ' spc-hatch' : ''}${cell.present ? '' : ' spc-absent'}${cell.mark ? ' spc-x' : ''}${cell.notBuilt === true ? ' spc-notbuilt' : ''}`;
   return <span className={cls} style={{ opacity: cell.opacity }} title={cell.title} />;
 }
 
@@ -163,6 +168,18 @@ export function CycleTimeline({
   const hasMech = cycles.some((c) => c.mech !== null);
   const fusionRows = hasMech ? [...FUSION_ROWS, MECH_ROW] : FUSION_ROWS;
 
+  // A whole row of unbuilt cells is named in the LABEL, because at 12px the cell
+  // itself cannot say whether a blank is "no rule yet" or "no data". Read off the
+  // visible columns, so the note leaves on its own the cycle a real read lands.
+  const unbuiltLabels = new Set(
+    TIMELINE_DIMENSION_ROWS.filter(
+      (r) =>
+        r.kind === 'finding' &&
+        columns.length > 0 &&
+        columns.every((c) => isNotBuilt(c.findings.get(r.key as string))),
+    ).map((r) => r.label),
+  );
+
   // Default-scroll to the newest (right) edge whenever the column set changes.
   useEffect(() => {
     const el = colsRef.current;
@@ -192,6 +209,7 @@ export function CycleTimeline({
             {ROWS.map((r) => (
               <span key={r.label} className="spc-tl-label">
                 {r.label}
+                {unbuiltLabels.has(r.label) && <span className="spc-tl-note">not built</span>}
               </span>
             ))}
             <span className="spc-tl-sep" />

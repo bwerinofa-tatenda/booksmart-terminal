@@ -14,6 +14,7 @@ import {
   biasGlyph,
   biasVariant,
   DIMENSION_CARDS,
+  isNotBuilt,
   type FlowVote,
   type SpecialistCycle,
   type SpecialistFinding,
@@ -35,10 +36,18 @@ function FindingBody({ finding, decimals }: { finding: SpecialistFinding; decima
             {finding.primaryLevelRole !== null ? ` ${finding.primaryLevelRole}` : ''}
           </span>
         )}
-        {finding.degraded && (
-          <Badge variant="bear" className="spc-degraded-badge">
-            DEGRADED{finding.failureClass !== null ? ` · ${finding.failureClass}` : ''}
+        {/* The one-line above already says a rule is missing, so the badge states
+            it once and quietly rather than restating it in snake_case and red. */}
+        {isNotBuilt(finding) ? (
+          <Badge variant="neut" className="spc-degraded-badge">
+            NOT BUILT
           </Badge>
+        ) : (
+          finding.degraded && (
+            <Badge variant="bear" className="spc-degraded-badge">
+              DEGRADED{finding.failureClass !== null ? ` · ${finding.failureClass}` : ''}
+            </Badge>
+          )
         )}
       </div>
     </>
@@ -55,8 +64,11 @@ function DimensionCard({
   decimals: number;
 }) {
   const bias = finding?.bias ?? null;
+  // Not-built is exempt from the fade: it never clears, so fading it would leave the
+  // one-line permanently at 55% on the one card where the sentence IS the content.
+  const faded = finding?.degraded === true && !isNotBuilt(finding);
   return (
-    <div className={`spc-card${finding?.degraded ? ' spc-is-degraded' : ''}`}>
+    <div className={`spc-card${faded ? ' spc-is-degraded' : ''}`}>
       <div className="spc-card-head">
         <span className="spc-card-key">{label}</span>
         <Badge variant={biasVariant(bias)} className="num">

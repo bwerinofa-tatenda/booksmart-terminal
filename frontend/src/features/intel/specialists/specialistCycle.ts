@@ -43,6 +43,15 @@ export const TIMELINE_DIMENSION_ROWS = [
   { label: 'OPTIONS', kind: 'finding' as const, key: 'options' },
 ];
 
+// A DEFER meaning "no rule is written" rather than "the input failed", so it takes
+// neither the alarm badge nor the hatch. F8b implements the rule and stops the
+// classifier emitting this, which retires the state with no edit here.
+const NOT_BUILT_CLASS = 'developing_va_unimplemented';
+
+export function isNotBuilt(finding: SpecialistFinding | undefined): boolean {
+  return finding?.failureClass === NOT_BUILT_CLASS;
+}
+
 export interface SpecialistFinding {
   key: string; // group key (cycle_id ?? panel_id ?? '')
   cycleId: string | null;

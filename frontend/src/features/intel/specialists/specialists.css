@@ -58,6 +58,9 @@
 .spc-tl { display: flex; gap: 8px; }
 .spc-tl-labels { display: flex; flex-direction: column; gap: 3px; flex: none; padding-top: 1px; }
 .spc-tl-label { height: 14px; line-height: 14px; font-size: 0.5rem; letter-spacing: .06em; color: var(--ink-low); text-align: right; }
+/* Row-level note (a dimension with no rule written yet). The label gutter is
+   flex:none against ~336px of columns, so the extra width costs nothing. */
+.spc-tl-note { margin-left: 4px; opacity: 0.6; }
 .spc-tl-sep { height: 7px; }
 .spc-tl-cols { display: flex; gap: 2px; overflow-x: auto; padding: 1px; }
 .spc-tl-col { display: flex; flex-direction: column; gap: 3px; background: none; border: 1px solid transparent; border-radius: 2px; padding: 1px; cursor: pointer; flex: none; }
@@ -68,6 +71,9 @@
 .spc-bear { background: var(--bear); }
 .spc-neut { background: var(--ink-low); }
 .spc-absent { background: var(--line); }
+/* No rule written yet: the same quiet grey as absent, because at this size a third
+   shade would not read. The row LABEL is what separates it from missing data. */
+.spc-notbuilt { background: var(--line); }
 .spc-hatch { background-image: repeating-linear-gradient(45deg, transparent 0 1px, var(--bg0) 1px 3px); }
 /* MECH-row mech-vs-brain disagreement (match_bias === false): a small ✕ drawn in the
    page background colour (same --bg0 token as the degraded hatch), so it reads against
