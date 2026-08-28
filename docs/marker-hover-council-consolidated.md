@@ -110,3 +110,19 @@ survivors were coverage gaps rather than equivalent mutants: the disc-aware over
 load-bearing only on the clamp path, which no arm carrying a radius reached, and the
 draw-end cancel is a cost guard whose every state effect is masked by `samePublished`. Both
 are pinned now. Full derivation in `D467` and in `tasks/todo.md`.
+
+**The two items `D467` left open are closed at `D468`, and one of them was not a wording
+call after all.** The `CALL WALL` / `PUT WALL` retitle is rejected and not built: the title
+would become a verbatim prefix of the descriptor line under it and would delete the only
+token on the card naming the overlay. The C7 shape convention became a mechanism, a total
+`Record<MarkShape, number>` that a sixth shape cannot be added to without stating what its
+corners do.
+
+⚠️ **Auditing the remaining shapes for that change found two more already under-declaring**,
+which neither council leg reported and which the C7 fix itself had walked past: the reaction
+flag's pennant tip at `s√1.25` and the stack/pull triangle's base corners at `5√2`. Neither
+is a live defect, because the 3 px slop covers both at their fixed sizes. What they lost is
+that the slop was spent on their own shape, leaving 2.06 px and 0.93 px of forgiveness where
+every other mark has 3. **The reasoning that walked past them is in this repo's history and
+is worth reading**: it asked whether the corner was REACHABLE, which the slop answers,
+rather than whether the declaration was TRUE, which only the shape answers.

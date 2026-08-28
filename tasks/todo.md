@@ -37,6 +37,14 @@ three refuted. **The three blockers are FIXED**, each red first:
 **NO open design questions, and none left for the operator**: the wording call is
 ratified and C9 is refuted.
 
+✅ **THE SPRINT IS COMPLETE.** MH1-MH9 plus MH3b are delivered, MH9 has reported
+and all nine of its findings are closed at `D467`, and the two items that record
+left open are closed at `D468`: the `CALL WALL` retitle rejected and not built,
+the C7 shape convention replaced by a mechanism. Nothing is queued, nothing is
+deferred, and nothing waits on the operator. **The work is NOT deployed**, which
+is the one thing left and is a separate decision: it reaches production only
+through `scripts/deploy.ps1`.
+
 | | Red | Green | What it was |
 |---|---|---|---|
 | **C4+C5** | `7e6d2f0e` | `606cd8da` | The host was measured before it was capped, and the card gap ran from the mark's CENTRE, so it sat inside any bubble drawn past about r 8 |
@@ -147,17 +155,40 @@ which was about branching per shape inside `pickHit`. Here the discriminator is
 resolved at PUSH time to a single number and the picker stays shape-blind.
 
 **STEPS**
-1. RED, tests only: flip the two controls in `draw.test.ts` and add the lqm arm.
-   Verify: both fail on `undefined`, not on an import.
-2. GREEN: `MarkShape` + the table + `circumradius` in `hitIndex.ts`; route the
-   five production push sites through it. Verify: the two arms pass.
-3. Mutate every new guard. Verify: each dies, `anchor_hits=1`, tree clean after.
-4. Gates: `npx tsc -b`, `npx vitest run`. Nothing under `src/` moves.
-5. **D468** (re-measure the max immediately before the edit), then commit
-   path-scoped and push.
+1. ✅ RED, tests only, committed ALONE at `c1c23e87`. Fails on `expected
+   undefined to be close to 8.9443` and `7.0711`, which is the assertion and not
+   an import.
+2. ✅ GREEN at `a048cfab`: `MarkShape`, the `Record<MarkShape, number>` and
+   `circumradius` in `hitIndex.ts`, with all five production push sites routed
+   through it.
+3. ✅ Mutation pass, fourteen mutants, every one at `anchor_hits=1`.
+4. ✅ Gates: `npx tsc -b` exit 0; `npx vitest run` **187 files, 2,196 tests
+   passed**. Nothing under `src/` moved, so `pytest` and `ruff --no-cache` are
+   unchanged and were not re-run; that is a statement and not a skip.
+5. ✅ **D468 allocated**, re-measured immediately before the edit rather than
+   taken from this plan (`Select-String '\*\*D(\d+)\*\*'`, 487 hits, max 467).
 
-**NEXT:** step 1, the red commit. `git commit --only -- tasks/todo.md
-frontend/src/features/chart/overlays/draw.test.ts`.
+🧪 **Step 3's first pass: 13 of 14 killed, and the survivor was a coverage gap
+rather than an equivalent mutant.** **Mutant 13**, the large-trade bubble
+declaring `'square'`, killed nothing, because no arm asserted that push's `hitR`
+at all. The existing arm pinned the drawn `r` against the spied `arc` calls and
+stopped there. Not equivalent: the mutant inflates every bubble's pick radius by
+√2, which steals picks from a neighbouring mark, so it is a real defect that
+nothing was watching. The arm is a loop over the pushed hits asserting `hitR`
+equals the radius that drew, committed at `40a9f383`.
+
+✅ **Step 3 CLOSED: the full fourteen re-ran and returned 14/14 killed.** Run
+whole rather than re-running the one, because a new guard can unpin an older one.
+It did not here, and the new arm additionally earned kills on mutant 05 (the disc
+multiplier widened at the table) and mutant 07 (`circumradius` ignoring its
+radius), so two older mutants gained killers.
+
+**NEXT:** step 6, the close. Commit path-scoped and push:
+`git commit --only -m "..." -- tasks/todo.md docs/work-inventory.md
+docs/marker-hover-council-consolidated.md`. The two code commits `c1c23e87` and
+`a048cfab` and the arm commit `40a9f383` are already in, unpushed; the peer
+session's `ChartPage.tsx` and `ChartToolbar.tsx` edits are UNCOMMITTED in this
+tree and must not be swept in.
 **LAST UPDATED:** 2026-08-28
 
 ✅ **The `GEX STRIKE` wording is RATIFIED as recommended.** I recommended keeping
