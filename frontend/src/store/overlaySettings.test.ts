@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { defaultOverlayFlags } from '../features/chart/engine/types';
 import {
   migrateOverlaySettings,
   OVERLAY_DEFAULTS,
@@ -22,8 +23,9 @@ beforeEach(reset);
 describe('overlaySettings defaults', () => {
   it('reproduce the mockup checkbox states + pinned gear defaults', () => {
     const s = useOverlaySettingsStore.getState().get('gc');
-    // cob/lqm default OFF per operator order 2026-07-18 (not everything-on).
-    expect([s.kl, s.cob, s.lt, s.lqm, s.gex, s.sess]).toEqual([true, false, true, false, true, true]);
+    // lqm defaults OFF per operator order 2026-07-18; cob defaults ON per D459,
+    // because the ruled resting column reads levels.cob and nothing else.
+    expect([s.kl, s.cob, s.lt, s.lqm, s.gex, s.sess]).toEqual([true, true, true, false, true, true]);
     expect(s.pins).toBe(false); // mockup: pins OFF
     expect(s.keyLevelsGear.density).toBe('clustered');
     expect(s.cobGear).toEqual({ minBlockSize: 0, dedupEpsilonTicks: 3 });
@@ -126,30 +128,55 @@ describe('withOverlayDefaults', () => {
 });
 
 describe('overlaySettings re-base (defaultsRev)', () => {
+  it('defaults cob ON, so the ruled resting column is fed on a chart nobody has configured', () => {
+    // drawRestingBand returns early on !ov.cob and reads levels.cob alone, so a
+    // default-off cob rules the 90px column and leaves it permanently empty (D459).
+    expect(OVERLAY_DEFAULTS.cob).toBe(true);
+  });
+
+  it('defaultOverlayFlags mirrors OVERLAY_DEFAULTS for every master toggle', () => {
+    // Two default sites, and types.ts calls itself the mirror. Flipping one
+    // alone leaves the pre-store paint disagreeing with the configured chart.
+    const d = OVERLAY_DEFAULTS;
+    expect(defaultOverlayFlags()).toEqual({
+      kl: d.kl, cob: d.cob, lt: d.lt, gex: d.gex, sess: d.sess, pins: d.pins, lqm: d.lqm,
+    });
+  });
+
   it('re-bases cob/lqm to the new defaults when defaultsRev is absent (stale localStorage/server blob)', () => {
-    const stale = withOverlayDefaults({ cob: true, lqm: true }); // no defaultsRev
-    expect(stale.cob).toBe(false);
+    // Both stored values are the opposite of the current default, so honoring
+    // them and re-basing them give different answers.
+    const stale = withOverlayDefaults({ cob: false, lqm: true }); // no defaultsRev
+    expect(stale.cob).toBe(true);
     expect(stale.lqm).toBe(false);
     expect(stale.defaultsRev).toBe(OVERLAY_DEFAULTS_REV);
   });
 
   it('honors stored cob/lqm when defaultsRev is current', () => {
-    const fresh = withOverlayDefaults({ defaultsRev: OVERLAY_DEFAULTS_REV, cob: true, lqm: true });
-    expect(fresh.cob).toBe(true);
+    const fresh = withOverlayDefaults({ defaultsRev: OVERLAY_DEFAULTS_REV, cob: false, lqm: true });
+    expect(fresh.cob).toBe(false);
     expect(fresh.lqm).toBe(true);
+  });
+
+  it('keeps a stored lqm from rev 2 onward while still re-basing cob (per-flag re-base floor)', () => {
+    // lqm was re-based once, at rev 2. A later bump is about cob, so it must not
+    // silently switch off stack/pull markers the operator turned on.
+    const revTwo = withOverlayDefaults({ defaultsRev: 2, cob: false, lqm: true });
+    expect(revTwo.cob).toBe(true);
+    expect(revTwo.lqm).toBe(true);
   });
 
   it('migrateOverlaySettings maps every product through withOverlayDefaults', () => {
     const migrated = migrateOverlaySettings({
       byProduct: {
-        gc: { cob: true, lqm: true }, // stale (no defaultsRev) → forced false
-        es: { defaultsRev: OVERLAY_DEFAULTS_REV, cob: true }, // current → honored
+        gc: { cob: false, lqm: true }, // stale (no defaultsRev) → re-based
+        es: { defaultsRev: OVERLAY_DEFAULTS_REV, cob: false }, // current → honored
         nq: {},
       },
     });
-    expect(migrated.byProduct.gc.cob).toBe(false);
+    expect(migrated.byProduct.gc.cob).toBe(true);
     expect(migrated.byProduct.gc.lqm).toBe(false);
-    expect(migrated.byProduct.es.cob).toBe(true);
+    expect(migrated.byProduct.es.cob).toBe(false);
     expect(migrated.byProduct.nq).toEqual(OVERLAY_DEFAULTS);
     // a non-object / missing byProduct → fresh defaults
     expect(migrateOverlaySettings('junk').byProduct.gc).toEqual(OVERLAY_DEFAULTS);
