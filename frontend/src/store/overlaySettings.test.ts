@@ -159,6 +159,19 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     expect(fresh.lqm).toBe(true);
   });
 
+  it('fills bias with false on a gear that predates it, without touching the stored cob', () => {
+    // The whole reason a new default-OFF key needs no OVERLAY_DEFAULTS_REV bump: the spread
+    // supplies it, and the stored cob survives. A bump would re-base cob here and fail line 2.
+    const legacy = withOverlayDefaults({
+      defaultsRev: OVERLAY_DEFAULTS_REV,
+      cob: false,
+      pinsGear: { absorption: true, sweeps: true, reactions: true, signals: false, sizeMode: 'static' },
+    } as never);
+    expect(legacy.pinsGear.bias).toBe(false);
+    expect(legacy.cob).toBe(false);
+    expect(legacy.pinsGear.signals).toBe(false); // the rest of the stored gear is untouched
+  });
+
   it('keeps a stored lqm from rev 2 onward while still re-basing cob (per-flag re-base floor)', () => {
     // lqm was re-based once, at rev 2. A later bump is about cob, so it must not
     // silently switch off stack/pull markers the operator turned on.

@@ -13,7 +13,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from '@testing-library/react';
 import { useSignalStore } from '../../store/signals';
-import { useOverlaySettingsStore } from '../../store/overlaySettings';
+import { useOverlaySettingsStore, withOverlayDefaults } from '../../store/overlaySettings';
 import { renderShell, createFakeDataSource } from '../../test/shellHarness';
 import { parseSignalCard } from './signalCard';
 import { EMPTY_RANGE } from './useSignalRange';
@@ -109,7 +109,11 @@ function showBias(on: boolean) {
 
 afterEach(() => {
   useSignalStore.setState({ byProduct: {} });
-  showBias(false);
+  // Reset to the DEFAULTS, never to a hardcoded false: writing false here is what makes the
+  // "off by default" arm read its own reset and pass whatever the default actually is.
+  useOverlaySettingsStore.setState({
+    byProduct: { gc: withOverlayDefaults(), es: withOverlayDefaults(), nq: withOverlayDefaults() },
+  });
 });
 
 describe('an emission is not a live trade', () => {

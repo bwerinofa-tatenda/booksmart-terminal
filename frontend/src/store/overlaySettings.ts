@@ -283,8 +283,8 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       sweeps: bool(pn.sweeps, d.pinsGear.sweeps),
       reactions: bool(pn.reactions, d.pinsGear.reactions),
       signals: bool(pn.signals, d.pinsGear.signals),
-      // Default OFF, so every gear persisted before this key existed reads false here and no
-      // OVERLAY_DEFAULTS_REV bump is needed to deliver it (D461).
+      // What delivers false to a gear persisted before this key is the `pn` spread above, not
+      // this fallback, so no OVERLAY_DEFAULTS_REV bump is needed to ship it (D461).
       bias: bool(pn.bias, d.pinsGear.bias),
       sizeMode: enumOf(pn.sizeMode, SIZE_MODES, d.pinsGear.sizeMode),
     },
