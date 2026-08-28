@@ -19,6 +19,7 @@ import type { PinsGear, SizeMode } from '../../../store/overlaySettings';
 import type { DrawContext, Overlay } from '../engine/types';
 import type { EventPinLive, ReactionPinLive, SignalPinLive } from './data';
 import { relativeRadius, visibleIndexForTs } from './format';
+import { circumradius } from './hitIndex';
 
 export interface PinsState {
   absorption: readonly EventPinLive[];
@@ -84,11 +85,11 @@ function drawEventPins(
     }
     x.fill();
     x.stroke();
-    // The square's corner sits at r * SQRT2, outside hitRadius(r) once r passes 7.243,
-    // so it pushes the circumradius as well. The diamond's vertices are at exactly r,
-    // which the hit disc already covers, so it pushes none (MH9 C7).
-    const hitR = kind === 'absorption' ? r * Math.SQRT2 : undefined;
-    pushHit?.({ x: X, y: Y, r, hitR, kind, mark: p });
+    // The square's corner sits at r * SQRT2, outside hitRadius(r) once r passes 7.243.
+    // The diamond's vertices are at exactly r, so its circumradius IS r and the number
+    // does not move; it is stated anyway, per D468 (MH9 C7).
+    const shape = kind === 'absorption' ? 'square' : 'diamond';
+    pushHit?.({ x: X, y: Y, r, hitR: circumradius(shape, r), kind, mark: p });
   }
 }
 
@@ -116,8 +117,9 @@ function drawReactionPins(dc: DrawContext, pins: readonly ReactionPinLive[]): vo
     x.fillStyle = C.warn;
     x.fill();
     // The flag hangs to the right of its anchor, but the anchor IS the price, so the
-    // hit disc centres there rather than on the pennant's own middle.
-    pushHit?.({ x: X, y: Y, r: s, kind: 'reaction', mark: p });
+    // hit disc centres there rather than on the pennant's own middle. The pennant tip is
+    // the far corner, at s * sqrt(1.25) (D468).
+    pushHit?.({ x: X, y: Y, r: s, hitR: circumradius('flag', s), kind: 'reaction', mark: p });
   }
 }
 
@@ -162,6 +164,6 @@ function drawSignalPins(dc: DrawContext, pins: readonly SignalPinLive[]): void {
     // Base corners at (+/-s, +/-s), so the arrow escapes its own hit disc exactly as the
     // square does. `s` is STATIC_PX and never volume-sized, so this is always the
     // narrow 0.31px case rather than the square's 6.11px at full size (MH9 C7).
-    pushHit?.({ x: X, y: Y, r: s, hitR: s * Math.SQRT2, kind: 'signal', mark: p });
+    pushHit?.({ x: X, y: Y, r: s, hitR: circumradius('triangle', s), kind: 'signal', mark: p });
   }
 }

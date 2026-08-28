@@ -22,6 +22,7 @@ import type { LargeTradesGear } from '../../../store/overlaySettings';
 import type { Overlay } from '../engine/types';
 import type { LargeTradeLive } from './data';
 import { relativeRadius, visibleIndexForTs } from './format';
+import { circumradius } from './hitIndex';
 
 export interface LargeTradesState {
   marks: readonly LargeTradeLive[];
@@ -95,8 +96,9 @@ export function makeLargeTradesOverlay(
         const Y = px2y(m.price);
         const r = gear.sizeMode === 'relative' ? relativeRadius(m.volume, maxVol) : Math.max(1, gear.staticPx);
         // The radius that DREW, not a nominal one: D10 sizes from the visible slice, so a
-        // card anchored on anything else sits off the bubble it describes.
-        pushHit?.({ x: X, y: Y, r, kind: 'largeTrade', mark: m });
+        // card anchored on anything else sits off the bubble it describes. A disc's
+        // circumradius IS that radius; stated rather than omitted, per D468.
+        pushHit?.({ x: X, y: Y, r, hitR: circumradius('disc', r), kind: 'largeTrade', mark: m });
         x.beginPath();
         x.arc(X, Y, r, 0, 7);
         x.fillStyle = mix(m.side === 'B' ? C.bull : C.bear, 0.78);

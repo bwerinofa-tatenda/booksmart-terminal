@@ -11,6 +11,30 @@ export const HIT_SLOP_PX = 3;
 /** Floor under the slopped radius, so a 2px mark is still catchable. */
 export const HIT_MIN_PX = 6;
 
+/** The shapes the overlays draw. A push names one of these rather than computing a raw
+ *  number, so the geometry lives in one place and a NEW shape is a compile error in
+ *  `CIRCUMRADIUS` until someone states what its corners do (MH9 C7, D468). */
+export type MarkShape = 'disc' | 'diamond' | 'square' | 'triangle' | 'flag';
+
+/** Each shape's circumradius as a multiple of the radius it drew at. */
+const CIRCUMRADIUS: Record<MarkShape, number> = {
+  disc: 1,
+  // Vertices at exactly (0, +/-r) and (+/-r, 0), so the drawn disc already covers them.
+  diamond: 1,
+  // Corner at (r, r).
+  square: Math.SQRT2,
+  // Base corners at (+/-r, +/-r). The apex is nearer, so the base is what decides.
+  triangle: Math.SQRT2,
+  // Pole ends at (0, +/-r), pennant tip at (r, r/2), and the tip is the farther of the two.
+  flag: Math.sqrt(1.25),
+};
+
+/** The radius beyond which a pointer is definitely NOT on this mark, so the slop that
+ *  `hitRadius` adds sits OUTSIDE the drawn shape rather than being spent covering it. */
+export function circumradius(shape: MarkShape, r: number): number {
+  return r * CIRCUMRADIUS[shape];
+}
+
 /** The geometry the picker needs: a mark's centre, the radius it drew at, and the
  *  circumradius of its shape where that is a larger number. */
 export interface MarkGeom {
@@ -20,10 +44,11 @@ export interface MarkGeom {
   y: number;
   /** the mark's OWN drawn radius in px, before slop. */
   r: number;
-  /** Circumradius of the drawn shape when it is NOT a disc: a square pushes
-   *  `r * Math.SQRT2` (MH9 C7). Defaults to `r`, which is exact for a disc and for
-   *  anything inscribed in one. Separate from `r` because `placeCard` reads `r` as the
-   *  DRAWN size and measures the card gap off the flat edge, not the corner. */
+  /** Circumradius of the drawn shape, from `circumradius()` (MH9 C7, D468). EVERY
+   *  production push states it, disc and diamond included, so an omission cannot be read
+   *  as a shape nobody considered. Optional only because this type is deliberately
+   *  generic, and it then defaults to `r`. Separate from `r` because `placeCard` reads
+   *  `r` as the DRAWN size and measures the card gap off the flat edge, not the corner. */
   hitR?: number;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HIT_MIN_PX, HIT_SLOP_PX, hitRadius, pickHit, type MarkGeom } from './hitIndex';
+import { HIT_MIN_PX, HIT_SLOP_PX, circumradius, hitRadius, pickHit, type MarkGeom } from './hitIndex';
 
 type Probe = MarkGeom & { id: string };
 
@@ -21,6 +21,36 @@ describe('hitRadius', () => {
     // 2 + 3 = 5, which is under the floor, so the floor is what applies.
     expect(hitRadius(2)).toBe(HIT_MIN_PX);
     expect(HIT_MIN_PX).toBe(6);
+  });
+});
+
+// D468. One table for the six shapes the overlays draw, so a seventh cannot get a disc
+// hit test by omission. The picker stays shape-blind: this resolves to one number at PUSH
+// time, which is what separates it from the per-shape branching MH9 C7 rejected.
+describe('circumradius', () => {
+  it('leaves a disc and a diamond at the radius they drew at', () => {
+    // The diamond's vertices sit at exactly (0, +/-r) and (+/-r, 0), so the drawn disc
+    // already covers them and inflating it would only steal picks from a neighbour.
+    expect(circumradius('disc', 8)).toBe(8);
+    expect(circumradius('diamond', 8)).toBe(8);
+  });
+
+  it('reaches the far corner of a square and of a flat-based triangle', () => {
+    expect(circumradius('square', 8)).toBeCloseTo(11.3137, 4);
+    expect(circumradius('triangle', 8)).toBeCloseTo(11.3137, 4);
+  });
+
+  it("reaches the flag's pennant tip, which is past the pole and short of a corner", () => {
+    // Tip at (r, r/2) against pole ends at (0, +/-r), so sqrt(1.25) and not 1 or SQRT2.
+    expect(circumradius('flag', 8)).toBeCloseTo(8.9443, 4);
+    expect(circumradius('flag', 8)).toBeGreaterThan(8);
+    expect(circumradius('flag', 8)).toBeLessThan(circumradius('square', 8));
+  });
+
+  it('scales with the radius, because a relative-mode pin is sized per frame', () => {
+    // r reaches 22 in relative mode, which is where C7's dead band was 6.11px.
+    expect(circumradius('square', 22)).toBeCloseTo(31.1127, 4);
+    expect(circumradius('square', 0)).toBe(0);
   });
 });
 

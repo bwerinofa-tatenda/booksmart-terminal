@@ -14,6 +14,7 @@
 
 import type { DrawContext, LevelLine, LqmCluster } from './types';
 import { compactSigned, visibleIndexForTs } from '../overlays/format';
+import { circumradius } from '../overlays/hitIndex';
 
 /**
  * Pre-price layer: kl/gex/zg hlines, COB blocks, stack/pull markers, and the
@@ -267,7 +268,9 @@ export function drawLevelLines(dc: DrawContext): void {
       // Placed after BOTH gates, so a cluster the MIN SIZE or the maxMarks cap dropped
       // is hittable by nothing. The cluster goes by reference because it is the only
       // record of what was merged: the clustering is screen-space and lives here.
-      pushHit?.({ x: c.x, y, r: 5, kind: 'lqm', mark: c });
+      // The triangle below spans X..X+10 around this anchor with its base at y +/- 5, so
+      // its base corners are at 5 * SQRT2 and the drawn r of 5 under-states them (D468).
+      pushHit?.({ x: c.x, y, r: 5, hitR: circumradius('triangle', 5), kind: 'lqm', mark: c });
       const up = c.net > 0 || (c.net === 0 && c.lastSide === 'stack');
       const col = up ? C.bull : C.bear;
       const X = c.x - 5; // triangle spans X..X+10 → centered on the anchor bar
