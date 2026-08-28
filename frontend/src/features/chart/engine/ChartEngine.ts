@@ -631,17 +631,23 @@ export class ChartEngine {
   /* -- interaction -------------------------------------------------------- */
 
   private handleMouseMove(e: MouseEvent): void {
+    // ONE forced layout for the whole move, where the three consumers below each used
+    // to take their own (F6). Lazy rather than hoisted, so a move that reaches none of
+    // them still costs nothing, and so their gates are not restated a second time here.
+    let rect: DOMRect | null = null;
+    const canvasRect = (): DOMRect => (rect ??= this.canvas.getBoundingClientRect());
+
     // Hover affordance for the pointer client (cursor over a drawing) — BEFORE the
     // cross-mode gate, since a drawing must stay grabbable in pointer mode too.
     // Never claims the pointer.
     if (this.pointerClient?.onHoverMove && !this.dragging && !this.clientOwnsPointer) {
-      const hc = this.hitContext(e);
+      const hc = this.hitContext(e, canvasRect());
       if (hc) this.pointerClient.onHoverMove(e as unknown as PointerEvent, hc);
     }
-    this.queueMarkerHover(e);
+    this.queueMarkerHover(e, canvasRect);
     if (this.cursorMode !== 'cross') return;
     if (this.dragging) return; // an active pan drag owns the pointer — no crosshair
-    const r = this.canvas.getBoundingClientRect();
+    const r = canvasRect();
     // Map through the full slot space (incl. the right-edge gap) so the crosshair
     // stays aligned with the candles; a hover in the empty gap (i ≥ vn) shows none.
     const { vn, slots } = this.viewSlots();
@@ -658,9 +664,11 @@ export class ChartEngine {
    * than frames, and `hitMark` reads an index that only a draw can change, so every
    * resolve but the last would be answering a question the frame never showed.
    */
-  private queueMarkerHover(e: MouseEvent): void {
+  private queueMarkerHover(e: MouseEvent, canvasRect: () => DOMRect): void {
     if (!this.markerHoverLive) return;
-    const r = this.canvas.getBoundingClientRect();
+    // Taken AFTER the gate, which is why the caller hands over a thunk and not a rect:
+    // a chart with the card switched off must not pay a layout per move (F6).
+    const r = canvasRect();
     this.markerPtX = e.clientX - r.left;
     this.markerPtY = e.clientY - r.top;
     if (this.markerHoverRaf !== null) return; // last position wins; the frame is booked

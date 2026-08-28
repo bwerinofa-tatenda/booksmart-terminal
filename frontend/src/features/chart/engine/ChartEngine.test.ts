@@ -3,7 +3,7 @@ import { ChartEngine } from './ChartEngine';
 import { isMajorRow } from './axes';
 import { PROFILE_W, bands } from './bands';
 import { defaultOverlayFlags } from './types';
-import type { LevelsData, MarkHit, MinuteBar, OverlayFlags, PointerClient } from './types';
+import type { HitContext, LevelsData, MarkHit, MinuteBar, OverlayFlags, PointerClient } from './types';
 import type { SessionSpec } from '../../../types/hello';
 import type { RafLike } from './scheduler';
 import golden from '../../../test/fixtures/mockup-golden.json';
@@ -2783,7 +2783,12 @@ describe('ChartEngine — the move handler reads the canvas rect once', () => {
     engine.setBars(Array.from({ length: 10 }, (_, i) => bar(1_704_067_200 + i * 300)));
     engine.setView({ off: 0, cnt: 10 });
     engine.setMarkerInfoSink((h) => seen.push(h));
-    engine.setPointerClient({ onHoverMove: (_e, hc) => hovers.push(hc.x) } as PointerClient);
+    engine.setPointerClient({
+      onPointerDown: () => false,
+      onPointerMove: () => {},
+      onPointerUp: () => {},
+      onHoverMove: (_e: PointerEvent, hc: HitContext) => { hovers.push(hc.x); },
+    });
     engine.draw();
     // Drain the setup's bookings by RUNNING them, never by emptying the map. The
     // engine holds its own already-booked flag, so clearing the map behind it leaves
