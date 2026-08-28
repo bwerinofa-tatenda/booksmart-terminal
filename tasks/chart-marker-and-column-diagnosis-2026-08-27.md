@@ -6,12 +6,13 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.5.3 put a heatmap canvas under the chart's and had
-  `ChartPage` call it, with 7 of 7 mutants killed. That follows 1.5.2's per-run drawing at 8 of 8,
-  1.5.1's plot frame at 7 of 7 and 1.4b's bar runs and refetch rule at 12 of 12. **Both
-  implementation stop points are spent and the session is back at `high`**; the next raise to `max`
-  is the part 1 review leg after 1.7. A SIXTH correction for part 1's row landed here: the fetch
-  `instrument` is `facts.contract`, and the wrong value fails as an empty reply rather than as an
+- **LAST UPDATED:** 2026-08-28, after step 1.6 gave the mount its live drain and its history fetch,
+  with 16 of 16 mutants killed. That follows 1.5.3's mount at 7 of 7, 1.5.2's per-run drawing at
+  8 of 8, 1.5.1's plot frame at 7 of 7 and 1.4b's bar runs and refetch rule at 12 of 12. **Only 1.7,
+  the chart setting, is left before the part 1 close**, and the session is at `high` with both
+  implementation stop points spent; the next raise to `max` is the part 1 review leg after 1.7. A
+  SIXTH correction for part 1's row landed at 1.5.3 and is now shipped: the fetch `instrument` is
+  `facts.contract`, and the wrong value fails as an empty reply rather than as an
   error. The Fable refinement of the plan is done and the operator added a third effort ruling: both
   ends of every review leg stop for a raise to `max`, and the fixes each leg motivates get their own
   dispatched Fable leg at `xhigh`. All three rulings are in DECIDED below and indexed in
@@ -466,6 +467,42 @@
     of 2,144**. The 2 failures are `useMarkerInfo.test.tsx` card-placement pixels, which are the
     PEER's committed red at `7e6d2f0e` against `cardPlacement.ts` and `useMarkerInfo.ts` still dirty
     in their tree; that suite renders its own harness and never mounts `ChartPage`.
+  - **Item 5, part 1, step 1.6: the live drain and the history fetch.** `fd23f9d0` committed the
+    staged red alone: the hook ships asking on every frame and taking the reply as it comes, with no
+    debounce, no coverage, no grid period, no join and no backoff, so **12 of 14 arms fail on a
+    value**. The two that pass are the refetch arms, which a body that fetches unconditionally does
+    satisfy; they earn their keep in the green, where everything around them has stopped fetching.
+    `e8b2001c` greened them and wired `ChartPage.tsx`, and `1a45a0ff` added five arms for that
+    wiring in a new file, because nothing pinned where the hook's options come from.
+    🔑 **The client is FAKE but `fetchHeatmapHistory` is REAL**, so the wire names (`from_ms`,
+    `to_ms`, `max_columns`, `instrument`) and the reply parser stay in the loop. Mocking the module
+    would have let a wrong option name pass every arm.
+    🔑 **The mount guard grew `instrument` and `client`**, a call of mine (D298). A client-less
+    heatmap is a live-only heatmap, which at the default 24 h view is 2,400 slots of the newest two
+    minutes and nothing else. Two arms pin it.
+    🧪 **Sixteen mutants, sixteen killed**, every anchor unique and every restore byte-exact. M30 the
+    period set after the ingest, M31 `clear` dropped, M32 the debounce timer not restarted, M33
+    `inFlight` ignored, M34 the post-await `cancelled` guard dropped, M35 `pending` dropped after the
+    flight, M36 the backoff at 0, M37 the frame-gap detector removed, M38 `maxColumns` hardcoded,
+    M39 the join stamp taken from the request rather than from the newest column, M40 `cov.toMs` not
+    advanced by the live drain; then five on the page, M40a the root symbol for the contract, M40b
+    and M40c the product hardcoded in the option and in the client, M40d the memo dropped, M40e the
+    timeframe hardcoded.
+    ⚠️ **M39 deviates from the plan, deliberately.** The plan mutated `joinColumns`'s own
+    comparison, which that module's arms already pin, so a kill there would say nothing about this
+    step. The fact this step owns is the stamp the hook hands the join, and that is what is mutated.
+    The page mutants are lettered M40a to M40e so 1.7 keeps the plan's M41 to M45.
+    ⚠️ **One red arm carried a fixture defect and the green corrects it.** `joins the live tail
+    behind the reply` put its stale live column at `NEWEST_TS - PERIOD_MS`, which is itself one of
+    the history stamps, so a kept history column and a dropped live one were the same value. The
+    stamp is off the tier grid now and the arm asserts the joined length as a premise.
+    ⚠️ **`ChartPage.settings.test.tsx` needed a data-source mock**, because the page reads that
+    accessor directly now and the real one throws outside a provider that file has no reason to
+    mount. It is a peer file; the four arms my change broke were mine to fix and the fix is one mock.
+    ✅ **Gates at `1a45a0ff`:** `npm run typecheck` rc=0, heatmap suite 205 of 205, full
+    `npx vitest run` **2,166 of 2,166 across 182 files**, `eslint` rc=0 on everything this step
+    touched. `eslint` over all of `src/features/chart` reports two errors in `MarkerInfoCard`, both
+    in the peer's committed tree and neither in a file this step edits.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -512,18 +549,26 @@
   **Step 1.4a is DONE** and pinned by 12 of 13 mutants at `a5f6cf57`, **step 1.4b is DONE** and
   pinned by 12 of 12 at `1f9baf41`, and **step 1.5.1 is DONE** and pinned by 7 of 7 at `7f0810b2`.
   **Step 1.5.2 is DONE** and pinned by 8 of 8 mutants at `2afc1162` plus `3db16c1b`, and
-  **step 1.5.3 is DONE** and pinned by 7 of 7 at `5fe68f5f`, `12dc94ab` and `ca919278`. Both
+  **step 1.5.3 is DONE** and pinned by 7 of 7 at `5fe68f5f`, `12dc94ab` and `ca919278`, and
+  **step 1.6 is DONE** and pinned by 16 of 16 at `fd23f9d0`, `e8b2001c` and `1a45a0ff`. Both
   implementation stop points are now spent; the operator dropped the session back to `high` at
   1.5.3's close, and the next raise is the part 1 review leg.
-  Next edit: **1.6, the live drain and the fetch loop**, in `useChartHeatmap.ts` and its test file.
-  The hook's option surface grows `product`, `instrument` and `client`; `ChartPage.tsx` gets a
-  second small edit for them, under the peer-file protocol again.
-  🔑 **`instrument` is `facts.contract`, NOT `root_symbol`**, and the plan says otherwise. The
-  wrong value returns an EMPTY reply rather than an error, so nothing in the UI would say why the
-  heatmap is blank. Reasoning and the production measurement are in 1.5.3's DONE bullet.
-  🔑 **`heatmapDevRoute.test.tsx > arm 1` flakes about 1 in 8 under a whole-directory run.** 1.6's
-  mutation pass runs that directory, so treat a lone failure there as suspect and re-run the file
-  alone before scoring it as a kill.
+  Next edit: **1.7, the chart setting**, which is the last step before the part 1 close. The field
+  goes on `ProductChartSettings` with `CHART_SETTINGS_VERSION` bumped 1 to 2 and a `bool` line in
+  `withChartDefaults`; `ChartControlBar.tsx` gets a `HEAT` toggle following the `markerInfo`
+  control from `1b1d2051`; `ProductProvider.tsx:38` gets a `||` so the setting subscribes the live
+  column without the URL; `ChartPage.tsx` swaps `liveHeatRequested` for `chart.heatmap`. New arms
+  go in `store/chartSettingsHeatmap.test.ts` and `app/heatToggleWiring.test.tsx`, never in
+  `liveHeatWiring.test.tsx`. The plan's mutation set is M41 to M45, unclaimed: 1.6's page mutants
+  were lettered M40a to M40e to keep it that way.
+  🔑 **The version bump is the arm that matters.** Zustand's shallow merge rehydrates an absent
+  field as `undefined`, and only a version mismatch runs `migrateChartSettings`. That is exactly
+  the D461 failure one store over, so the arm must seed a version-1 blob in `localStorage` and
+  cross the store rather than call `withChartDefaults` directly.
+  🔑 **`heatmapDevRoute.test.tsx > arm 1` flakes about 1 in 8 under a whole-directory run**, and it
+  did so again in 1.6's full-suite run before passing alone. Treat a lone failure there as suspect
+  and re-run the file by itself before scoring it as a kill. 1.6's mutation pass avoided it by
+  scoping to the three files its arms live in.
   🔑 **Before touching `ChartPage.tsx` or any other peer file, `git status --porcelain -- <file>`
   must print NOTHING**, and the commit follows within minutes, because `--only` carries a peer's
   uncommitted hunks in the same path.
