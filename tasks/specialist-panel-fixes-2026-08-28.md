@@ -197,13 +197,13 @@ the reprioritization below.
 error recorded here is gone: the parallel session committed that file. `npx tsc -b`
 is clean.
 
-⚠️ **One frontend test fails and it is not this work.**
-`src/features/structure/structureLogic.test.ts:242` expects `reactionBadge`
-to return `HELD / naked / bull` for `NAKED_HOLD` and gets `NAKED_HOLD / neut`.
-That file is **modified in the working tree by the parallel session**, its last
-commits are all `fix(chart)`, and nothing in this task touches
-`features/structure/`. AGENTS.md STOP: a test already failing before the change
-started is not mine to fix.
+✅ **The frontend suite is whole again; the one failure was never this work.**
+`src/features/structure/structureLogic.test.ts:242` expected `reactionBadge` to
+return `HELD / naked / bull` for `NAKED_HOLD` and got `NAKED_HOLD / neut`. The
+operator deferred it on 2026-08-28 ("point 1 we can fix once the other session is
+done if it's still open"); re-run the same day, the file is **33 passed**, so the
+parallel session closed it. Nothing in this task ever touched
+`features/structure/` and the AGENTS.md STOP applied throughout.
 
 ⚠️ **Run vitest from `frontend/`, not from the repo root with a path filter.**
 A filtered run from the root collects the files but applies neither `setupFiles`
