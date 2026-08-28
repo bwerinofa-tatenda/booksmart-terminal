@@ -34,6 +34,7 @@ import type {
   LevelsData,
   MinuteBar,
   OverlayFlags,
+  PlotFrame,
   PointerClient,
   VisibleRange,
   WheelMode,
@@ -490,6 +491,10 @@ export class ChartController {
 
   getVisibleRange(): VisibleRange {
     return this.engine.getVisibleRange();
+  }
+
+  getPlotFrame(): PlotFrame | null {
+    return null;
   }
 
   onVisibleRangeChange(cb: (r: VisibleRange) => void): () => void {

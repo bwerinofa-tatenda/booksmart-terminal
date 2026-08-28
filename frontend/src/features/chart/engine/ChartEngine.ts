@@ -44,6 +44,7 @@ import {
   type MarkHit,
   type MinuteBar,
   type Overlay,
+  type PlotFrame,
   type PointerClient,
   type OverlayFlags,
   type ViewState,
@@ -487,6 +488,34 @@ export class ChartEngine {
     const { off, cnt } = clampView(this.view, n);
     const { fromTs, toTs } = visibleTsBounds(this.bars, this.view);
     return { off, cnt, total: n, fromTs, toTs, atLive: isAtLive(this.view, n) };
+  }
+
+  /**
+   * The plot geometry a layer outside this canvas needs per frame (the heatmap mount).
+   * Composed the way `hitContext` is, from the same calls the draw pass makes, so the
+   * frame IS the drawn geometry rather than a second derivation of it.
+   */
+  getPlotFrame(): PlotFrame | null {
+    const n = this.bars.length;
+    if (n === 0) return null;
+    const W = this.wrap.clientWidth;
+    const H = this.wrap.clientHeight;
+    const b = this.layout(W);
+    if (!W || !H || b.plotW <= 0) return null;
+    const { off, cnt } = clampView(this.view, n);
+    const vb = this.bars.slice(off, off + cnt);
+    if (vb.length === 0) return null;
+    const { hi, lo } = computeYRange(this.bars);
+    return {
+      padT: PAD_T,
+      padB: PAD_B,
+      plotW: b.plotW,
+      plotH: H - PAD_T,
+      slots: vb.length,
+      opens: this.bars.map((x) => x.time),
+      hi,
+      lo,
+    };
   }
 
   /**
