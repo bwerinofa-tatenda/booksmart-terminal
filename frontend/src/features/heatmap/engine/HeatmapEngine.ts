@@ -53,6 +53,8 @@ uniform int uFirstSlot;
 uniform int uCount;
 uniform int uCapacity;
 uniform int uTexRows;
+uniform float uRowAtBottom;
+uniform float uRowSpan;
 uniform vec2 uResolution;
 
 out vec4 fragColor;
@@ -85,8 +87,15 @@ void main() {
   // which neither a GLSL int nor a highp float represents exactly.
   int col = (uFirstSlot + k) % uCapacity;
 
-  int row = int(gl_FragCoord.y / uResolution.y * float(uTexRows));
-  row = clamp(row, 0, uTexRows - 1);
+  // y is a price of the CHART's pane, resolved to a texture row on the CPU:
+  // both terms of uRowAtBottom are absolute tick indices in the tens of
+  // thousands and their difference is in the hundreds, so the subtraction
+  // happens there for the same reason x is handed a slot.
+  int row = int(floor(uRowAtBottom + gl_FragCoord.y / uResolution.y * uRowSpan));
+  if (row < 0 || row >= uTexRows) {
+    fragColor = vec4(UNSEEDED, 1.0);
+    return;
+  }
 
   uvec4 meta = texelFetch(uMeta, ivec2(col, 0), 0);
   if (meta.g == ${TREATMENT_CODE.scar}u) {
@@ -132,6 +141,8 @@ interface Uniforms {
   count: WebGLUniformLocation | null;
   capacity: WebGLUniformLocation | null;
   texRows: WebGLUniformLocation | null;
+  rowAtBottom: WebGLUniformLocation | null;
+  rowSpan: WebGLUniformLocation | null;
   resolution: WebGLUniformLocation | null;
 }
 
@@ -202,6 +213,7 @@ export class HeatmapEngine {
   private uniforms: Uniforms | null = null;
 
   private window: { fromMs: number; toMs: number } | null = null;
+  private priceWindow: PriceWindow | null = null;
   private viewportBaseTick: number | null = null;
   private firstAbsIdx: number | null = null;
   private lastAbsIdx: number | null = null;
@@ -274,12 +286,12 @@ export class HeatmapEngine {
 
   /** The rows `draw()` will render, as the two floats the shader takes. */
   get priceView(): PriceWindowView {
-    return viewForPrices(null, this.viewportBaseTick);
+    return viewForPrices(this.priceWindow, this.viewportBaseTick);
   }
 
   /** Drive the render off a price span, or `null` for the whole texture. */
-  setPriceWindow(_window: PriceWindow | null): void {
-    // Step 1.2's staged red: the seam exists and answers with today's mapping.
+  setPriceWindow(window: PriceWindow | null): void {
+    this.priceWindow = window;
   }
 
   /** Grid slots the texture can show, which a full ring caps at its capacity. */
@@ -325,6 +337,9 @@ export class HeatmapEngine {
     gl.uniform1i(this.uniforms.count, view.count);
     gl.uniform1i(this.uniforms.capacity, RING_CAPACITY);
     gl.uniform1i(this.uniforms.texRows, TEX_ROWS);
+    const rows = this.priceView;
+    gl.uniform1f(this.uniforms.rowAtBottom, rows.rowAtBottom);
+    gl.uniform1f(this.uniforms.rowSpan, rows.rowSpan);
     gl.uniform2f(this.uniforms.resolution, width, height);
 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -397,6 +412,8 @@ export class HeatmapEngine {
       count: gl.getUniformLocation(this.program, 'uCount'),
       capacity: gl.getUniformLocation(this.program, 'uCapacity'),
       texRows: gl.getUniformLocation(this.program, 'uTexRows'),
+      rowAtBottom: gl.getUniformLocation(this.program, 'uRowAtBottom'),
+      rowSpan: gl.getUniformLocation(this.program, 'uRowSpan'),
       resolution: gl.getUniformLocation(this.program, 'uResolution'),
     };
     gl.useProgram(this.program);

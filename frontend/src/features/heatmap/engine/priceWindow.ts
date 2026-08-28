@@ -50,5 +50,12 @@ export function viewForPrices(
   if (window === null || viewportBaseTick === null) {
     return { rowAtBottom: 0, rowSpan: TEX_ROWS };
   }
-  return { rowAtBottom: 0, rowSpan: TEX_ROWS };
+  const { loPrice, hiPrice, tickSize } = window;
+  return {
+    // Subtracted here rather than in the shader. Both terms are absolute tick
+    // indices in the tens of thousands and their difference is in the hundreds,
+    // which is the same reason `timeWindow` hands the shader a slot.
+    rowAtBottom: loPrice / tickSize - viewportBaseTick,
+    rowSpan: (hiPrice - loPrice) / tickSize,
+  };
 }
