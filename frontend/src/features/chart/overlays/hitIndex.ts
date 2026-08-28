@@ -19,6 +19,11 @@ export interface MarkGeom {
   y: number;
   /** the mark's OWN drawn radius in px, before slop. */
   r: number;
+  /** Circumradius of the drawn shape when it is NOT a disc: a square pushes
+   *  `r * Math.SQRT2` (MH9 C7). Defaults to `r`, which is exact for a disc and for
+   *  anything inscribed in one. Separate from `r` because `placeCard` reads `r` as the
+   *  DRAWN size and measures the card gap off the flat edge, not the corner. */
+  hitR?: number;
 }
 
 export function hitRadius(r: number): number {

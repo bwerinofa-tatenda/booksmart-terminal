@@ -1290,6 +1290,28 @@ describe('hit index pushes (MH1b)', () => {
     expect(hits.map((h) => h.kind)).toEqual(['absorption', 'sweep', 'reaction', 'signal']);
   });
 
+  // MH9 C7. The picker is a disc, so a shape whose corners escape its own radius is
+  // unreachable there: a square at r 8 has corners 11.31 out against a hit radius of 11,
+  // and in relative mode r reaches 22, where the dead band is 6.11px.
+  it('pushes a hit circumradius for the shapes whose corners escape the disc', () => {
+    const { d, hits } = withHits({ pins: true });
+    makePinsOverlay(() => ({
+      absorption: [{ ts: 150, price: 2650, side: 'B', volume: 10 }],
+      sweeps: [{ ts: 250, price: 2651, side: 'S', volume: 20 }],
+      reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
+      signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
+      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
+    })).draw(d);
+    const by = Object.fromEntries(hits.map((h) => [h.kind, h.hitR]));
+    // STATIC_PX is 8, so the square's corner and the arrow's base corner are both 8√2.
+    expect(by.absorption).toBeCloseTo(11.3137, 4);
+    expect(by.signal).toBeCloseTo(11.3137, 4);
+    // Controls, and they carry the rule: the diamond's vertices sit at exactly r and the
+    // flag's tip at 8.94 against 11, so inflating either would only steal picks.
+    expect(by.sweep).toBeUndefined();
+    expect(by.reaction).toBeUndefined();
+  });
+
   it('keeps an INVALIDATED signal hittable — D75 draws it, so it must be readable', () => {
     const { d, hits } = withHits({ pins: true });
     makePinsOverlay(() => ({

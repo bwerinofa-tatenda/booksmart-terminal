@@ -64,6 +64,18 @@ describe('pickHit', () => {
     expect(pickHit([over, under], 104, 100)?.id).toBe('under');
   });
 
+  // MH9 C7. The picker assumes a disc, so a shape whose corners reach past its own
+  // radius is unreachable there. The pushed circumradius is what closes that, and the
+  // slop still sits on top of it, so every mark keeps the same affordance.
+  it('honours a pushed circumradius over the drawn radius', () => {
+    // A square of half-side 22: its corner is 31.11 out, against a hit radius of 25.
+    const square = g({ id: 'square', r: 22, hitR: 22 * Math.SQRT2 });
+    expect(pickHit([square], 122, 122)?.id).toBe('square');
+    // Control, and it is the point: the SAME geometry pushing nothing stays unreachable,
+    // so this is opt-in per shape and not a slop increase handed to every mark.
+    expect(pickHit([g({ r: 22 })], 122, 122)).toBeNull();
+  });
+
   it('skips a nearer mark that does not cover the point', () => {
     // The cheap wrong implementation is a global nearest-centre search. Nearest
     // only decides between marks that are already hits.
