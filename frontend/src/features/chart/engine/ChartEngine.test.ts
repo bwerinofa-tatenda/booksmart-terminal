@@ -47,9 +47,13 @@ const dragSlots = (dx: number, slots: number): number =>
   Math.round(dx / (bands(800, false).plotW / slots));
 
 /** Give the (jsdom) canvas a real bounding box so pointer math has a plot width. */
-function stubRect(canvas: HTMLCanvasElement, w: number, h: number): void {
+function stubRect(canvas: HTMLCanvasElement, w: number, h: number, left = 0, top = 0): void {
+  // The origin defaults to (0, 0), where `clientX - r.left` and `clientX` are the same
+  // number and no arm using it can tell a canvas-relative pointer from a viewport one.
+  // Pass a real origin to pin the subtraction; see the crosshair-chip arm below.
   canvas.getBoundingClientRect = () =>
-    ({ x: 0, y: 0, left: 0, top: 0, right: w, bottom: h, width: w, height: h, toJSON() {} }) as DOMRect;
+    ({ x: left, y: top, left, top, right: left + w, bottom: top + h,
+       width: w, height: h, toJSON() {} }) as DOMRect;
 }
 
 /** A pointer-ish event jsdom reliably carries clientX/clientY/button through
@@ -497,6 +501,29 @@ describe('ChartEngine — the price axis draws one row per ladder step', () => {
     expect(strays).toEqual([]);
     // and the chip is really there, at the hovered row rather than merely absent.
     expect(calls.some((c) => c.y === 304 && c.x >= b.axisX0 && c.x < b.axisX1)).toBe(true);
+  });
+
+  it('measures the crosshair row from the canvas top, not from the viewport', () => {
+    // The arm above hovers on a canvas pinned at (0, 0), where the client y and the
+    // canvas-relative y are the same number, so it reads identically against an engine
+    // that never subtracts the origin at all. Any real page puts chrome above the
+    // canvas, and there the two differ by exactly that much: the crosshair, its price
+    // chip and the price it prints would all sit one header below the cursor.
+    const { engine, canvas, calls } = textRecordingEngine(1384, 820);
+    engine.setDecimals(1);
+    engine.setTickSize(0.1);
+    engine.setLevels(profileLevels());
+    engine.setBars(axisBars());
+    engine.setCursorMode('cross');
+    stubRect(canvas, 1384, 820, 40, 60);
+    // 60 lower in the viewport than the arm above, which is the same row on the canvas.
+    canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 440, clientY: 360 }));
+    engine.draw();
+    const b = engine.debugState().bands;
+    const chip = calls.filter((c) => c.x >= b.axisX0 && c.x < b.axisX1 && c.y === 304);
+    expect(chip).toHaveLength(1);
+    // and nothing is drawn at the viewport row, which is where the defect puts it.
+    expect(calls.filter((c) => c.y === 364)).toEqual([]);
   });
 
   it('rules a grid line on the majors and on no other row (GD14)', () => {
@@ -2753,7 +2780,7 @@ describe('ChartEngine — the marker info hover sink', () => {
 describe('ChartEngine — the move handler reads the canvas rect once', () => {
   const ltMark = { ts: 100, tradeId: 'a', price: 2650, volume: 50, side: 'B' as const, threshold: 10 };
 
-  function countingEngine() {
+  function countingEngine(origin: { left: number; top: number } = { left: 0, top: 0 }) {
     const frames = new Map<number, FrameRequestCallback>();
     let nextHandle = 1;
     const raf: RafLike = {
@@ -2767,12 +2794,17 @@ describe('ChartEngine — the move handler reads the canvas rect once', () => {
       },
     };
     const { engine, canvas } = makeEngine(800, 400, raf);
-    stubRect(canvas, 800, 400);
-    const stubbed = canvas.getBoundingClientRect.bind(canvas);
+    // A counting stub rather than `stubRect`, and it takes an ORIGIN because that
+    // helper pins the canvas at (0, 0) where `clientX - r.left` and `clientX` are the
+    // same number. See the last arm below, which is what that hides.
     let reads = 0;
     canvas.getBoundingClientRect = () => {
       reads += 1;
-      return stubbed();
+      return {
+        x: origin.left, y: origin.top, left: origin.left, top: origin.top,
+        right: origin.left + 800, bottom: origin.top + 400,
+        width: 800, height: 400, toJSON() {},
+      } as DOMRect;
     };
 
     const hovers: number[] = [];
@@ -2831,5 +2863,34 @@ describe('ChartEngine — the move handler reads the canvas rect once', () => {
     expect(h.seen).toHaveLength(1); // and the marker resolve reached the sink
 
     expect(readsForTheMove).toBe(1);
+  });
+
+  it('reads it no times when the move reaches no consumer', () => {
+    // The other half of the fix, and the half a shared-but-EAGER rect would lose. A
+    // chart in pointer mode with the card off has nothing to position, so it must not
+    // force layout on every move to discover that.
+    const h = countingEngine();
+    h.engine.setPointerClient(null);
+    h.engine.setMarkerInfo(false);
+    h.engine.setCursorMode('pointer');
+    h.move(200, 150);
+    expect(h.reads()).toBe(0);
+  });
+
+  it('measures the pointer from the canvas origin, not from the viewport', () => {
+    // Found by mutation, and it is a hole in the HARNESS rather than in this fix.
+    // `stubRect` puts the canvas at (0, 0), so `clientX - r.left` and `clientX` are
+    // the same number in every other pointer arm in this file. Deleting both
+    // subtractions in `hitContext` survived all 114 of them.
+    //
+    // A real chart never sits at the viewport origin: it is below the header and
+    // right of the rail, so a lost origin puts every hit-test and every hover card
+    // at an offset that grows with the chrome.
+    const h = countingEngine({ left: 40, top: 60 });
+    h.move(240, 210); // the same plot point as (200, 150) above
+
+    expect(h.hovers).toEqual([200]);
+    h.frame();
+    expect(h.seen[0]?.mark).toBe(ltMark);
   });
 });
