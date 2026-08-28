@@ -2738,3 +2738,52 @@ Fable receives is clean and pushed. On Fable, the plan file is the only file tha
 ⚠️ **What this is NOT.** It is not licence to write a thinner plan and lean on the stop points, and
 it is not a reason to raise effort by default. The stop is the exception; the plan carrying its own
 decisions is the rule.
+
+## 2026-08-28 - the review legs are bracketed by an effort raise, and the fixes get their own leg
+
+**"since the implementer in the main thread is going to be at high effort, request that it stops
+before it calls the reviewers: you need to change effort level here so that the prompt is good and
+when the leg comes back the smarter model gets to verify and suggest next steps. Tell it to scope
+out and plan the fix implementations then change back to high for implementation of the fixes,
+launch the fixes reviewer as fable at xhigh effort, and opus high to implement further fixes if
+they are needed."**
+
+This adds a fourth stop point to the table above and a second review round, and it is given because
+the two ends of a review leg are the parts high effort is worst at. **Composing the prompt** decides
+what the leg looks at, and a leg pointed at the wrong range returns a clean report that means
+nothing. **Receiving the findings** is adjudication, which the previous ruling already named as a
+stop; this extends it to the planning that follows adjudication, because deciding what a fix should
+be is the same judgement as deciding whether the finding is real.
+
+**The cycle, per section close, and it is now the procedure rather than a preference:**
+
+| step | effort | what happens |
+|---|---|---|
+| 1. reach the section close | Opus `high` | implementation, gates green, everything committed |
+| 2. **STOP and ask** | - | I cannot change the session's effort myself; only `/model` does, so the halt is hard and the ask is explicit |
+| 3. compose the leg's prompt and launch it | Opus `max` | the range, the scope, the report path, the commit the leg reads |
+| 4. the leg returns | Opus `max` | verify each finding against the code, adjudicate accept or refute in the report itself, then scope and PLAN the fixes |
+| 5. **change back** | Opus `high` | implement the planned fixes, red first where behaviour changes |
+| 6. review the fixes | **Fable at `xhigh`**, as a dispatched leg | its own report file, written before it is acted on |
+| 7. any further fixes | Opus `high` | implement, then close |
+
+**Four things this pins that would otherwise drift.**
+
+1. **The stop is before the launch, not after it.** A prompt written at high and launched is spent:
+   the leg has already read the wrong thing by the time anyone notices.
+2. **Step 4 produces a PLAN, not edits.** The value of the raise is lost if the high-effort pass
+   starts from findings rather than from decisions already taken about them, which is the same
+   principle as the plan-absorbs-the-effort-difference obligation above, applied one level down.
+3. **The fixes leg is Fable at `xhigh` and is a dispatched agent**, so the session-level default of
+   not calling the Agent tool unattended is lifted for exactly this use, by this ruling.
+4. **It applies to every review leg in the sprint**, so both section closes: Codex after 1.7 and
+   Fable after 2d, each now bracketed by steps 2 to 5 and followed by step 6.
+
+⚠️ **Where the loop ends is MY recommendation, not the operator's instruction, and it is recorded
+that way per D298.** Nothing in the message bounds the rounds, and a fixes-review that finds
+something whose fix needs reviewing recurses forever if nobody says otherwise. **The recommendation:
+step 6 runs once per section. If its report carries a blocker, the fix is implemented at step 7 and
+the section closes on the gates plus my own read of the fix, not on a third leg; a second Fable
+round is only launched if the operator asks for one.** The reasoning is that step 6 is already
+reviewing work that a max-effort pass planned and a review leg motivated, so the marginal round is
+buying less than it costs, and an unbounded loop is how a section never closes.
