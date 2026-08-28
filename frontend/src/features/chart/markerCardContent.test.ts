@@ -327,8 +327,15 @@ describe('markerCardContent - stack/pull clusters (MH4)', () => {
     ]);
   });
 
-  it('colours the net by the net', () => {
-    expect(spans(cluster({ net: 140 }), 1)[1]).toEqual(['+140', 'bull']);
+  // Mutation-driven, and the gap was asymmetric: the stack/pull row above reads all four
+  // of its spans with their tones, so only this row could take a colour on its wording.
+  // The number is the directional thing on the line; the count is not.
+  it('colours the net by the net and nothing else on the line', () => {
+    expect(spans(cluster({ net: 140 }), 1)).toEqual([
+      ['net ', undefined],
+      ['+140', 'bull'],
+      [' · 6 events', undefined],
+    ]);
     expect(spans(cluster({ net: -140 }), 1)[1]).toEqual(['−140', 'bear']);
   });
 
