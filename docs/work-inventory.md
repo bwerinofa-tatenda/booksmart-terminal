@@ -2407,13 +2407,34 @@ at review rather than merely be a different style.
 
 | Part | Value |
 |---|---|
-| Surface | `var(--bg2)`, `1px solid var(--line)`, radius 4px, `box-shadow: 0 4px 12px rgb(0 0 0 / .45)` |
+| Surface | `var(--bg2)`, `1px solid var(--line)`, radius 4px, `box-shadow: var(--shadow-float)` |
 | Accent bar | 3px, full height, flush to the left edge; colour is the mark's semantic colour, not always bull/bear |
 | Label | `.6875rem`, weight 600, `var(--ink)`, uppercase, letter-spacing `.08em` |
 | Detail | `.625rem`, `var(--ink-mid)`; numerals in the mono face |
 | Time | `.5625rem`, `var(--ink-low)`, mono |
 | Padding | 6px 9px, gap 2px between lines, no tail or arrow (the screenshot has none) |
 | Scale | multiplied by the existing `theme/uiScale.ts` factor, like every other chart chrome element |
+
+✅ **RULED and APPLIED 2026-08-28: the surface shadow is a TOKEN, `--shadow-float`, not the literal the
+row above used to carry.** The operator went with a recommendation of mine. The spec's
+`0 4px 12px rgb(0 0 0 / .45)` is a dark-theme value, and hardcoded it paints on light too, where it reads
+as a smudge rather than a lift; the light value is `0 4px 12px rgb(20 22 26 / .18)`. Applied in
+`4d7d9f38`.
+
+**The existing `--shadow` was the wrong token and this is worth stating, because reaching for it is the
+obvious move.** That one is RESTING elevation and is `none` on dark, which suits a panel that sits on the
+page and is bordered against it. The card floats over the chart with no ground of its own, so it needs a
+shadow in both themes. Four selectors, not eight: the `custom` scheme's blocks override some base tokens
+and inherit the rest, and every theme-and-scheme combination resolves correctly by cascade.
+
+🔑 **The same commit closes a gap that had nothing to do with this card, and it is the reusable half.**
+Nothing pinned the four-selector shape, and it cannot be caught by eye: a viewer is in one of THREE
+states, and the default one stamps no attribute at all, so a token defined only inside the light query or
+only on a stamp still looks right in jsdom and in every render test, which run in exactly that state.
+`theme/tokens.cssContract.test.ts` now sweeps all 16 themed tokens across all four rules, keeping the
+at-rule context so the light query's `:root` is not credited to the bare one. Four mutants, one per arm,
+all killed. It also carries two controls, because the sweep is a set difference and an empty parse or an
+empty token set would report every arm complete.
 
 ⚖️ **FILLED: the price separator stays a decimal POINT.** The screenshot reads `7751,75` because the
 source application is on a comma-decimal locale. Ours formats through the product's `decimals`
@@ -2506,6 +2527,23 @@ operator's to change.
 against the code.** All four states have produced **zero rows** in `booksmart_data.level_reactions` in
 the 81 days to 2026-08-27, so nobody has ever seen the raw enum string on the STRUCT page. It is still
 worth closing while the file is open, and it is no longer a reason to hurry.
+
+✅ **RULED and APPLIED 2026-08-28.** The operator went with the four words as proposed above. Red
+`635707ad`, green `9e3bc027`, six mutants all killed. The label reuse against `S1_CONFIRMED` /
+`S2_CONFIRMED` is the point rather than a collision: the outcome is the first thing asked of a level, so
+inventing `NAKED_HELD` would make one outcome read as two. The kind of level goes in a new optional
+`qualifier` field instead, which the S* six deliberately do not carry, and a mutant that defaults the
+qualifier onto all of them is killed by its own control arm.
+
+⚖️ **FILLED, and it is a smaller change than the table above implies: `TERMINAL_STATES` stays at SIX.**
+That list is the STRUCT detail matrix's row set, so extending it to ten adds four rows to a trader-facing
+table, which is a product decision and not a vocabulary one. The badge map and the row set are separate
+questions and only the first was ruled. The list now carries a comment saying so, because six against the
+FSM's ten reads as an oversight to whoever opens it next.
+
+⚠️ **One consequence to carry into MH3b's card work: `qualifier` has no renderer.** Nothing reads the
+field yet, so a card that maps the badge and drops it renders `BROKEN` for both a naked break and a value
+break, which is the same collision this decision exists to remove, one layer further out.
 
 **The measured distribution changes what this card mostly is.** Same query, 7,162 terminal reactions over
 four contracts:
