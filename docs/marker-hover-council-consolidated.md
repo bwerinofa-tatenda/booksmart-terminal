@@ -85,3 +85,28 @@ the deferral is taken**, and this is exactly the failure it names, which is that
 closing is the highest-risk moment for the rule: the conclusion reads as finished, so the
 residue inside it is what escapes. Three items sat unowned for a day because the deferral was
 recorded where the reader already believes the work is done.
+
+## Closed 2026-08-28
+
+**All nine confirmed findings are fixed or refuted, and the sprint's record is `D467`.** C1,
+C2 and C3 landed first; C4 and C5, C6 and C8, and C7 followed, each with its failing test
+committed alone ahead of the fix. C9 needed no code: `core/booksmart_data_models.py:390` is
+`state = Column(Text, nullable=False)` on `LevelReactionModel`, and
+`websocket/history_api.py:411-424` emits it unconditionally, so the row Codex described
+cannot exist.
+
+**Two things this report got wrong, both corrected in the direction of more work.** C7 was
+called pre-existing and is not: the sprint's own hit test created the mismatch. C9 was
+carried as PLAUSIBLE and is refuted outright. The second is a composition error of mine
+rather than a Codex error, since that leg was frontend-scoped and the deciding fact is one
+grep away in Python; the brief should have said so.
+
+**And the premise check beat both legs on C7.** Auditing all six `pushHit` sites rather than
+fixing the one site the report named found the signal arrow failing identically, which
+neither leg reported.
+
+⚠️ **The mutation pass then EARNED two arms rather than certifying the set**, and both
+survivors were coverage gaps rather than equivalent mutants: the disc-aware overlap test was
+load-bearing only on the clamp path, which no arm carrying a radius reached, and the
+draw-end cancel is a cost guard whose every state effect is masked by `samePublished`. Both
+are pinned now. Full derivation in `D467` and in `tasks/todo.md`.

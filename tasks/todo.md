@@ -33,8 +33,64 @@ three refuted. **The three blockers are FIXED**, each red first:
 | **C2** | `9aeb67de` | `6ff66d39` | Five of seven `gex` lines are ladder strikes and all seven carded as `GEX WALL`. The sub-kind now rides on the line the way `va` does |
 | **C3** | `c143e0bf` | `c309b621` | A card that was up described the previous frame. Re-resolved at the END of the draw, where the index is current, rather than at the four setters |
 
-**C4, C5, C6, C7 and C8 are the remainder.** **NO open design questions, and
-none left for the operator**: the wording call is ratified and C9 is refuted.
+**C4 to C8 are now FIXED TOO, each red first, so all nine findings are closed.**
+**NO open design questions, and none left for the operator**: the wording call is
+ratified and C9 is refuted.
+
+| | Red | Green | What it was |
+|---|---|---|---|
+| **C4+C5** | `7e6d2f0e` | `606cd8da` | The host was measured before it was capped, and the card gap ran from the mark's CENTRE, so it sat inside any bubble drawn past about r 8 |
+| **C6+C8** | `6eaf91eb` | `6dec39b7` | A right-click left the card up under the context menu, because the clear sat below the button guard. `destroy()` left a hover resolve booked |
+| **C7** | `cc06a31d` | `fe60b1a0` | The picker assumes a disc, so the square pin's corners were dead. A six-site audit found the signal ARROW failing identically, which the council missed |
+
+✅ **Step 4, the gates, both green.** `npx tsc -b` exit 0. `npx vitest run`, the
+FULL frontend suite and not the chart subset: **182 files, 2148 tests passed** in
+149 s. Nothing under `src/` moved, so `pytest` and `ruff --no-cache` are unchanged
+and were not re-run; that is a statement and not a skip.
+
+🧪 **Step 5's first pass: 15 of 17 killed, and BOTH survivors were coverage gaps
+rather than equivalent mutants.** Each was proved rather than assumed, and the
+two arms that close them are committed at `caf8e827`.
+
+- **Mutant 08**, `clears()` cut back to a point test, killed nothing. The overlap
+  test is disc-aware, but `off = 12 + r` has already separated card from bubble
+  everywhere except the CLAMP path, so every arm carrying a radius cleared on the
+  first candidate; and every arm that does reach the clamp path passes a mark
+  with no radius at all. **Not argued: a search over the six committed geometries
+  finds 6,509 placements where the disc and point tests return different
+  positions**, from r 4 upward, all in the two plots cramped on both axes. New
+  arm takes the worked case, mark `(162, 112, r 22)` in the 300x130 plot, where
+  the point test accepts a card whose right edge is 2px from the centre.
+- **Mutant 03**, dropping the draw-end cancel, changes NO state: the booked
+  resolve fires against the same pointer and the same index, and `samePublished`
+  eats the duplicate, so the sink cannot see it. Read at `:746` rather than
+  assumed, the raf callback nulls its own handle, so the stale-handle path I
+  first suspected cannot happen either. What it costs is a second hit-test on
+  every frame a card is up, which is exactly what the draw-end comment claims.
+  `engine.draw()` is synchronous, so the booking outliving it is the only seam
+  that reads it. ⚠️ **The first form of that arm asserted `pending()` is 1 and
+  FAILED on the real code at 2**, because a move books a redraw as well; the arm
+  reads the delta now, and the premise line is what caught it.
+
+✅ **Step 5 CLOSED: the full seventeen re-ran and returned 17/17 killed.** Run
+whole rather than re-running the two, because a new guard can unpin an older one.
+It did not here, and two OLDER mutants gained killers from the new arms: mutant
+02 goes from two arms to three, mutant 07 from four to five. Both former
+survivors die on exactly the arm written for them, 03 on `cancels a booked hover
+resolve when the draw re-resolves the card itself` and 08 on `avoids the disc on
+the repair path, not only at the preferred placement`.
+
+✅ **Step 6 CLOSED: the row is `D467`**, re-measured immediately before the edit
+rather than taken from the plan (`Select-String '\*\*D(\d+)\*\*'`, 486 hits, max
+466). It carries all seven calls with what each ruled OUT, the C7 ownership
+correction, the second defective site the council missed, the `GEX STRIKE`
+ratification as MINE per D298, and `CALL WALL`/`PUT WALL` as offered and open.
+`docs/marker-hover-council-consolidated.md` gains a closure section citing it.
+
+**NEXT:** step 7, the close commit. `git commit --only -- tasks/todo.md
+docs/work-inventory.md docs/marker-hover-council-consolidated.md`, path-scoped
+because three sessions share this tree, and `.gitignore` already un-ignores the
+council report. Nothing else is left in this sprint.
 **LAST UPDATED:** 2026-08-28
 
 ✅ **The `GEX STRIKE` wording is RATIFIED as recommended.** I recommended keeping
@@ -268,6 +324,20 @@ defect: without it, a fix that inflated every mark would pass all four C7 arms:
 | 13 | drop `hitR` from the absorption push | `pins.ts:87` | the absorption push arm |
 | 14 | `Math.SQRT2` to `1` at both push sites | `pins.ts:87,158` | both push arms, which assert the VALUE and not its presence |
 | 15 | ADD `hitR` to the sweep push as well | `pins.ts:87` | the `undefined` control |
+| 16 | drop the cancel from `destroy()` | `ChartEngine.ts:681` | the C8 destroy arm |
+
+⚠️ **Three corrections made while executing this step, per contract point 4.**
+**Mutant 16 is an ADDITION**: the table as written had no mutant for C8's
+`destroy()` cancel, while this step's own scope is "every guard added since the
+council reported", so that guard was about to ship unmutated. **Mutant 14 runs as
+14a and 14b**, because it names two sites and the harness rejects a two-match
+anchor as a harness defect rather than a verdict; split, it pins each push site
+independently, which is what its own killer column already claimed. So the pass
+is **seventeen mutants, not fifteen**. And **`D466` below is WRONG**: a peer
+session took it for the bias-surface L2 row between this plan being written and
+being executed, which is the shared-counter race the step itself warns about.
+Re-measured with `Select-String '\*\*D(\d+)\*\*'` over `docs/work-inventory.md`,
+486 hits, max **466**, so the number is **D467**.
 
 Three standing hazards, all of which have cost this repo a pass before. **A new
 guard can unpin an older one**, so re-run the WHOLE marker set and not only the
