@@ -1,16 +1,24 @@
 # The bias surface — plan
 
 ```
-STATUS:       IN REVIEW, §8.1 STAGE 3, AGENT RUNNING. L1 AND L2 ARE BOTH
-              COMPLETE: every step is
+STATUS:       §8.1 STAGE 5, IMPLEMENTING THE FIXES. Stage 3 is COMPLETE: the
+              review landed, every finding was verified in the main thread at
+              xhigh, and the verified fix list is §8.2. Stage 4's handback
+              happened and the operator dropped effort back to high. L1 AND L2
+              ARE BOTH COMPLETE: every step is
               green and committed, L1 mutation-gated at 7 of 7 and L2 at 7 of
               7 (one of the eight was equivalent and was retargeted rather
-              than counted). ⛔ The next action is NOT L3. It is the §8.1
-              stage 2 handback for the effort change. Design ratified in
+              than counted). ⛔ The next action is NOT L3. It is §8.2, items 1
+              to 7 in order. Design ratified in
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T18:04Z, tenth write: the stage 3 dispatch, logged in
+LAST UPDATED: 2026-08-28T18:41Z, eleventh write: stage 3 closed and §8.2
+              written. The review is at docs/bias-surface-l2-review.md with a
+              caller verification section appended to it. Seven findings
+              CONFIRMED, one (M4) referred to the operator, one new one (B4)
+              added from a DB read the reviewer could not run. Tenth, 18:04Z,
+              was the stage 3 dispatch, logged in
               the turn it happened. Ninth, 17:52:25Z, was L2 closed, mutation
               pass included. Eighth, 16:04:11Z, was L1 closed, steps 3 and 4 red at
               9b8eda6c and green at 8b21ba2c. Seventh, 15:41:06Z, was L1 step 2
@@ -31,7 +39,7 @@ DONE:         L2, the list, all three steps.
               and three PinsGear literals in draft.test.ts that tsc found)
               and green at 7621ed4f (board split, control, popover checkbox).
               The mutation-pass fixes are at a3beea00.
-              derivedStatus is left untouched, per §4.6: every routing site
+              derivedStatus is left untouched, per step 6: every routing site
               reads episodeEmission, so a later status rename cannot turn a
               bias mark back into a tradeable signal.
               Mutations, 7 killed and each by exactly its predicted arm:
@@ -101,27 +109,36 @@ DONE:         L2, the list, all three steps.
               and no unresolved skill token in any boot log.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
-NEXT:         ⚠️ AN AGENT IS RUNNING. §8.1 stage 3 is IN FLIGHT, dispatched
-              2026-08-28T18:04Z after the operator raised session effort to
-              xhigh at the stage 2 handback. ⛔ Do not re-dispatch it and do
-              not start L3: stage 4 is another HANDBACK, back to high, before
-              any fix is written.
-              The four facts a resume cannot re-derive. REPORT PATH
-              docs/bias-surface-l2-review.md, un-ignored in .gitignore in this
-              same commit along with the stage 5 path. COMMIT UNDER REVIEW
-              a3beea00, so resolve every citation with
-              `git show a3beea00:<path>` and never against the working copy,
-              which has moved. SCOPE L1 and L2 together, ranges
-              0e28287e..8b21ba2c and fe65b3d5..a3beea00, with nine named
-              questions, of which the first is the one I had NOT checked: L1
-              puts emissions into the shared useSignalStore and the chart's
-              own signal-pin overlay reads that same store, so an emission
-              with a null entryPrice may already be reaching a surface L3 has
-              not been written for. THE ONE COMMAND that shows whether the leg
-              left anything behind: `ls docs/bias-surface-l2-review.md`.
-              The leg is `opus-phase-reviewer` with NO model override, which
-              is Opus 5 at xhigh from its frontmatter. Stage 5's Fable leg is
-              a SEPARATE, later dispatch over the fix diff, and is NOT running.
+NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
+              docs/bias-surface-l2-review.md, tracked, with the caller
+              verification section appended at the end of it. Read that
+              section together with any finding, because it settles both of
+              the reviewer's open questions and rejects one of its two
+              proposed fixes.
+              Work §8.2 items 1 to 7 IN ORDER. The order is
+              dependency-first: F-B3 and F-B4 are test-only and land first so
+              the behaviour changes after them cannot destabilise them.
+              F-N1 is ALREADY DONE in this same write, since the dangling
+              §4.6 citation was in this block: it now reads "per step 6".
+              ⚠️ TWO items are NOT red-first and that is deliberate, not an
+              omission: F-B3 and F-B4 pin behaviour that is already correct,
+              so the arm passes on arrival and the evidence it is
+              load-bearing is the MUTATION. Every other item is red first.
+              ⛔ M4 IS THE OPERATOR'S, NOT MINE, and it is the one thing in
+              §8.2 that must not be implemented autonomously: the chart
+              popover's Bias checkbox draws nothing until L3 step 10, and a
+              control on a live dashboard is a UI decision. Recommendation on
+              record is option 1, hold the block back to L3. Do not take it
+              without the operator's word.
+              THEN stage 5's second half: dispatch the fix review over the fix
+              diff. REPORT PATH docs/bias-surface-l2-fix-review.md, already
+              un-ignored in .gitignore at 963aa23a. The leg is
+              `opus-phase-reviewer` with model OVERRIDDEN to fable, which is
+              the only route to Fable-at-xhigh because the Agent tool has no
+              effort parameter. THE ONE COMMAND that shows whether it left
+              anything behind: `ls docs/bias-surface-l2-fix-review.md`.
+              THEN stage 6, further fixes on Opus at high if that review finds
+              any. Only after that, L3 step 8.
               After stage 6, L3 step 8. Its named mutation is already
               chosen: make the parser set `entryPrice = levelPrice` for an
               emission, and step 8's test must still keep the card out of
@@ -179,7 +196,13 @@ DECIDED:      the mark lives in the time-axis band, not the price field (§4.1),
               call of mine and must not be written up as one: this plan's own
               NEXT line already specified it before step 5 was written. All
               mine under D298.
-OPEN:         whether L5 ships at all, or the intel link is deferred (operator,
+OPEN:         M4 (§8.2), the inert Bias checkbox in the chart overlay popover:
+              two one-edit options, recommendation on record is option 1, and
+              it is the operator's because the product is a visible control.
+              ⚠️ Not to be confused with the review's M1 and M2, which are
+              accepted and ARE mine, nor with §6's own M2 below, which is a
+              measurement item and unrelated to the review's numbering.
+              Whether L5 ships at all, or the intel link is deferred (operator,
               after L3 is on screen). M2 (§6) is still unmeasured. ES's 0.88
               waits on a second independent burst before it is recalibrated
               (§11.3), and the seven-day recount that decides it is
@@ -748,6 +771,198 @@ pass, over a fix diff, and not on the first pass over a whole phase.
 - **Findings, not edits.** Both legs are read-only on the codebase by definition.
   Every fix is written in the main thread, red-first, with the mutation that pins
   it.
+
+---
+
+## 8.2 Stage 3 output: the verified fix list
+
+Written 2026-08-28 at the end of stage 3, at xhigh, from `docs/bias-surface-l2-review.md` plus the
+caller verification section appended to it. **Every item below was checked against the code before it
+was accepted**, and the two the reviewer could not run were settled by command. Stage 5 executes this
+list at high effort without re-deriving it.
+
+Order is dependency-first, not severity-first: B3 and B4 are test-only and touch nothing, so they land
+first and cannot be destabilised by the behaviour changes after them.
+
+| # | id | kind | files | red-first? |
+|---|---|---|---|---|
+| 1 | F-B3 | test only | `SignalBoard.bias.test.tsx` | no—mutation-first |
+| 2 | F-B4 | test only | new `useSignalFeed.test.tsx`, `tests/signals/test_repository_sessions.py` | no—mutation-first |
+| 3 | F-B2 | behaviour | `SignalBoard.tsx` | yes |
+| 4 | F-B1 | behaviour | `useSignalFeed.ts` | yes |
+| 5 | F-M2 | behaviour | `episode_emission.py`, `main.py` | yes |
+| 6 | F-M1 | comment + this plan | `main.py`, `episode_emission.py`, §5 step 3 | no |
+| 7 | F-N1 | this plan | STATUS block | no |
+|—| M4 | **operator's call** |—| not mine |
+
+**Why B3 and B4 are not red-first.** Red-first binds behaviour changes. Both of these add an arm to
+pin behaviour that is already correct, so the arm passes on arrival and the evidence it is
+load-bearing is the mutation, not a red commit. That is `pin-the-defect`, and it is the exemption §
+"Red before green" already carries for changes with no behaviour to pin.
+
+### 1. F-B3—pin the routing key so a status rename cannot re-arm a mark
+
+The requirement is written four times (step 5(c), step 8, H3, `store/signals.ts:53-56`) and the code
+honours it at every site. Nothing tests it: `episode_emission` appears in exactly one frontend fixture,
+`SignalBoard.bias.test.tsx:34`, and that fixture also sets `status: 'EMISSION'` at `:32`, so no arm can
+tell the two discriminators apart. **Verified by applying the mutant**: rewriting the split at
+`SignalBoard.tsx:358-359` to `s.status === 'EMISSION'` / `s.status !== 'EMISSION'` leaves all eleven
+arms green.
+
+- **Arms.** `emission({ status: 'ACTIVE' })` lands in BIAS and leaves ACTIVE empty. Second arm,
+  `emission({ episode_emission: 'yes' })` lands in the lifecycle columns, which pins
+  `signalCard.ts:72-74`'s documented `=== true` against both `'episode_emission' in raw` and
+  `!!raw.episode_emission`.
+- **Why the fixture is realistic, not a contrivance.** `_signal_status` returns an explicit status
+  first (`serializers.py:531-533`), and the Python suite already builds the analogue at
+  `test_signal_bias_keys.py:121`.
+- **Mutation.** The status-routed split above, plus `shownStatus === 'EMISSION'` at `SignalBoard.tsx:162`,
+  `:182`, `:195` and `derivedStatus(s) === 'EMISSION'` at `IntelPage.tsx:69`. Each must turn an arm red.
+
+### 2. F-B4—pin root-symbol scoping across the two instrument forms
+
+⚠️ **New at stage 3, from the DB read, and it is not a defect to fix—it is a dependency to pin.**
+Every emission row is stored under the **bare contract** and every AI signal under the
+**exchange-qualified** form, with no overlap:
+
+| instrument | EP rows | AI rows |
+|---|---|---|
+| `NQU6` | 3 | 0 |
+| `GCZ6` | 3 | 0 |
+| `GCZ6:COMEX` | 0 | 47 |
+| `ESU6:CME` | 0 | 43 |
+| `NQU6:CME` | 0 | 40 |
+
+That is the seam between two subsystems, not a bug: `public.pattern_episodes` holds only bare
+contracts, and `to_signal` passes `self.instrument` through unchanged (`episode_emission.py:85`).
+Since `confirming_at` is the documented join key back into `pattern_episodes`
+(`episode_emission.py:92-94`), the bare form is the defensible one to store and changing it would break
+the side the row points at. **So no production change.**
+
+What makes it worth an item is that the bias surface is visible today only because two independent
+scopes happen to key on the root symbol, and neither is tested with an emission's instrument:
+
+- `product_scope` (`signals/product_scope.py:43-44`) falls back to
+  `get_active_product().root_symbol`, and both list call sites pass no prefix
+  (`websocket/server.py:1380`, `:1382-1385`), so `LIKE 'GC%'` spans both forms.
+- `belongsToProduct` (`useSignalFeed.ts:38-41`) is fed `facts[active]?.root_symbol` from
+  `App.tsx:43`, so `'GCZ6'.startsWith('GC')` is true. **This was the leading hypothesis for a second
+  blocker and the call site refutes it.** Had `App.tsx` passed the qualified contract, every emission
+  card would be dropped at `useSignalFeed.ts:76` and L2 would render nothing.
+
+- **Arms.** Python: rows at `GCZ6` and `GCZ6:COMEX` both come back from one unscoped-prefix
+  `list_signal_sessions` / `list_signals`. TypeScript: `belongsToProduct('GCZ6', 'GC')` is true and
+  `belongsToProduct('GCZ6:COMEX', 'GC')` is true.
+- **Mutation.** Scope on the qualified contract instead of the root, on each side independently. Both
+  arms must go red.
+
+### 3. F-B2—the two counters left reading the unsplit list
+
+L2 split the three lifecycle columns and fixed `IntelPage`'s ACTIVE strip, and left two of the four
+counters over the same list unsplit: the module badge at `SignalBoard.tsx:378` and the empty-state gate
+at `:404`. F14 named two sites; there are four. A killzone with two emissions and no AI signal renders
+three empty columns under a badge reading 2, with no empty state to explain it, and that is the common
+case here rather than an edge.
+
+- **Fix.** `:378` reads the count the board will actually render—`signals.length` when `biasOn`,
+  `lifecycle.length` otherwise. `:404` takes the same treatment, so a board holding only hidden
+  emissions says "no signals yet".
+- **M5, folded in because it is the same defect at a third counter.** The truncation banner at `:412-416`
+  prints the constant `RANGE_CARD_CAP` (120, `useSignalRange.ts:25`), so with bias off it claims 120 rows
+  while rendering fewer. It prints the rendered count instead. The cap itself is left alone: the fetch has
+  to happen for the BIAS control's own count to be honest.
+- **Arm.** Seed `[emission()]` alone with bias off: the empty state renders and the badge reads 0. One
+  arm covers `:378` and `:404` together. A second arm covers the banner.
+- **Mutation.** Revert either site to `signals.length`. Each must turn an arm red.
+
+### 4. F-B1—on a cold load the board fetches only the emission session
+
+**The blocker, and it is CONFIRMED live rather than analytic.** Measured 2026-08-28: GC's newest
+signals row is `EP280826NY3` at 15:00:13Z against its newest AI signal at 14:10:00Z, and NQ's is
+`EP280826NY3` at 15:31:48Z against an AI signal from the previous day. `useSignalFeed.ts:57` takes
+`sessionsReply[0]` and stops, `list_signal_sessions` returns groups ordered by their newest row, and
+D460 gave emissions their own session key by putting `EP` inside the capture group
+(`repository.py:254-256`). So on GC and NQ today, a cold load fetches `EP280826NY` alone and every AI
+signal is absent until a fresh `SIGNAL_CREATED` arrives, which for a signal generated 95 minutes ago
+never comes. The same store feeds the chart (`useOverlayData.ts:370`), so the signal pins go too.
+
+⚠️ **Pre-existing, root-caused to D460, and NOT introduced by L1 or L2**—the decision that shipped
+the regex considered the RANGE selector and never considered `sessionsReply[0]`. It is still the state
+the operator would judge L2 in, and a bug found while doing a task belongs to that task.
+
+⚠️ **Blast radius is the COLD LOAD only.** A reconnect or a product switch does not wipe the board:
+`loadInitial` routes through `mergeById`, which is a union (`store/signals.ts:130-135`), `byProduct` is
+module-level, and `LIST_CAP` is 200. The reviewer wrote the wider claim and then refuted it itself.
+
+- **Fix.** `useSignalFeed.ts:57` selects the newest non-`EP` session **and** the newest `EP` session and
+  loads both, concatenating into one `loadInitial`. The client-side discriminator is
+  `!key.startsWith('EP')`; the backend equivalent already exists as `EPISODE_CODE_PREFIX` /
+  `not_episode_code_sql` (`signal_code.py:24`, `:27-33`). ⛔ **Do not filter `EP` out**—that takes
+  emissions back off the live board and undoes L2.
+- **Arm.** A new `useSignalFeed.test.tsx` with a fake data source whose `list_signal_sessions` returns
+  `['EP280826NY', '280826NY']`, asserting the store ends up holding **both** cards **from an empty
+  start**. The empty start is load-bearing: the union hides the defect on any pre-populated store.
+- **Mutation.** Restore `sessionsReply[0]`. The arm must go red.
+
+### 5. F-M2—`emission_delivery_failed` names no leg
+
+`fan_out` discards which leg failed (`episode_emission.py:205-214`) and the service logs one event
+with no leg field (`:297-302`). With two legs and one ambiguous line, an operator reading
+`emission_delivery_failed` after a Telegram rate-limit concludes nothing was delivered, when the
+dashboard did get the row.
+
+- **Fix.** Named legs: `fan_out(("telegram", bot.broadcast_signal), ("ws", _ws_deliver))`, with the name
+  threaded into the raised exception or onto a `leg=` field on the service's log.
+- **Arm.** The four existing `fan_out` arms already pin the ordering and re-raise semantics the change
+  must preserve; one new arm asserts the failing leg's **name** reaches the log.
+- **Mutation.** Report the second leg's name for a first-leg failure. The new arm must go red.
+- ✅ **Cleared and not to be re-opened: there is no double-Telegram risk.** `on_armed` catches and only
+  logs, `EpisodeArmed` has one subscriber, `_ws_deliver` never publishes `SignalGenerated`, and
+  `save_signal` runs before delivery so a re-emit would mint a new code anyway.
+
+### 6. F-M1—the WS leg cannot report a failure, so correct the claim rather than the mechanism
+
+`broadcast_payload` swallows every exception and never re-raises (`websocket/server.py:1111-1120`), so
+once control reaches it the WS leg cannot fail. What can still raise in `_ws_deliver` is the frame
+construction ahead of the call. The plan's step 3 justification and `fan_out`'s docstring both claim
+the re-raise keeps `episodes.emission_delivery_failed` reachable for this leg. For the WS leg that is
+false.
+
+⛔ **The reviewer's alternative—make `broadcast_payload` report failure—is REJECTED, and not on
+blast-radius grounds alone.** It has six call sites in `main.py` (`:324`, `:3435`, `:5083`, `:5589`,
+`:5611`, `:5627`) and a test double typed `-> None` at `tests/test_roll_broadcast.py:33`. Its swallow is
+deliberate: a broadcast failure must not take down the producer of the event, which is why every other
+caller uses it. Wiring one caller to raise would fire `emission_delivery_failed` on a transient
+client-enqueue error where the emission was saved and Telegram delivered—a worse line than the one
+that exists. **And the outage is not unobservable**: `server.py:1118` logs `Error broadcasting payload`
+itself. The defect is the claim, not the mechanism.
+
+- **Fix.** One comment at the `_ws_deliver` site recording that the WS leg is best-effort by
+  construction and where its failures do surface; correct `fan_out`'s docstring, which M2 makes honest
+  for the leg that can fail; and strike the WS half of step 3's re-raise justification in §5 so the next
+  reader does not inherit the wrong belief.
+- No test. There is no behaviour change to pin, and inventing one would be the tautological kind.
+
+### 7. F-N1—the STATUS block cites a §4.6 that does not exist
+
+The headings run 4.1 to 4.5 and then `## 5. The steps`. Re-point the citation at step 6, which is where
+the `derivedStatus` decision actually lives. The justification itself is sound and the code honours it;
+F-B3 is what makes it tested.
+
+### M4—not mine: the chart popover ships an inert "Bias" checkbox
+
+`OverlayPopover.tsx:405-411` writes `pinsGear.bias`, and `overlays/pins.ts:40-44` reads no `gear.bias`
+because the drawing is L3 step 10. With §3's "stop after L2 and reassess" and L1+L2 deploying as one
+unit, that puts a control on the live chart that does nothing, for however long the reassessment takes.
+
+**This is a visible product surface, so it is the operator's call and not mine.** Two options, both one
+edit:
+
+1. **Hold the `OverlayPopover.tsx:406-411` block back to L3 step 10** where the draw lands. The list's
+   own BIAS control at `SignalBoard.tsx:390` already writes the same key, so the switch stays fully
+   reachable at L2 from the surface §4.5 itself calls primary. **This is my recommendation**—minimal,
+   and it restores exactly at the commit that makes it true.
+2. Ship it disabled with a title saying it is list-only until the chart mark lands.
 
 ---
 
