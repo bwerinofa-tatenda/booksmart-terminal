@@ -31,9 +31,9 @@ where it differs from mine. Nothing here is taken on the reviewer's word.
 | **C4** | Codex 2 | **CONFIRMED, spec deviation** | `cardPlacement.ts:37-38` clamps the low edge last on purpose, so a card larger than the plot keeps its top-left corner and overruns the far edges. The spec is unconditional at `docs/work-inventory.md:2660,2662`: *"never leaves the plot"*, *"Never overlaps the price gutter or the time axis"*. The code comment records the trade and `cardPlacement.test.ts:190` pins it, so this is a deliberate reading rather than an oversight, but it is a reading the spec does not authorise and no `Dnnn` records it. |
 | **C5** | Codex 3, Opus O4 | **CONFIRMED, real** | Placement avoids the mark's CENTRE, not the drawn disc. `clears()` (`cardPlacement.ts:48`) is a point test and `useMarkerInfo.ts:45` discards `HoverHit.r`. Both legs computed the same failure independently and got the same number: the card's nearest corner sits about 17 px from the centre, inside any bubble at or above roughly 60% of the visible maximum. |
 | **C6** | Opus O6 | **CONFIRMED, minor** | A right-click leaves the card up: `ChartEngine.ts:790` returns on `e.button !== 0` ahead of both clear sites. Not on MH6's suppression list, so a gap rather than a spec miss. |
-| **C7** | Opus O5 | **CONFIRMED, minor** | Absorption pins draw as squares and hit-test as discs, so the corners are unreachable past about `r > 7.24`. Pins default off. Pre-existing shape, not introduced by this sprint. |
+| **C7** | Opus O5 | **CONFIRMED, minor** | Absorption pins draw as squares and hit-test as discs, so the corners are unreachable past about `r > 7.24`. The square is pre-existing; the HIT TEST is MH1b (`pins.ts:8-10` cites it and D453), so the MISMATCH is this sprint's and mine. Corrected 2026-08-28: my "not introduced by this sprint" was true of the shape and false of the defect. Magnitude scales with the pin. Static mode is `STATIC_PX = 8` throughout (`pins.ts:31`), corner at 11.31 against a hit radius of 11, so a 0.31 px sliver. Relative mode reaches `r` 22 (`format.ts:34-38`), corner at 31.11 against 25, so a 6.1 px dead band on the largest pins, which are the highest-volume absorptions. |
 | **C8** | Opus O7 | **CONFIRMED, hygiene** | `destroy()` does not cancel `markerHoverRaf`. Provably harmless behind the `disposed` guard and the nulled sink; recorded, not urgent. |
-| **C9** | Codex 5 | **PLAUSIBLE** | A history row admitted with a non-empty `outcome` but an omitted `state` reaches `reactionBadge('')`, so the card reads `SUPPORT` where it should read `SUPPORT HELD`. Depends on a serializer contract Codex could not close; the boundary is typed as untrusted and already defends other omitted fields. |
+| **C9** | Codex 5 | ~~PLAUSIBLE~~ **REFUTED 2026-08-28** | A history row admitted with a non-empty `outcome` but an omitted `state` reaches `reactionBadge('')`, so the card reads `SUPPORT` where it should read `SUPPORT HELD`. The serializer contract Codex could not close is closed below, and it refutes the finding. |
 
 ## What I refuted
 
@@ -42,6 +42,7 @@ where it differs from mine. Nothing here is taken on the reviewer's word.
 | **Codex 4, blocker: added comments break the three-line budget** (`chart.css:366`, `ChartEngine.test.ts:2573`, `ChartPage.settings.test.tsx:93`) | **The gate is Python-only.** `scripts/comment_budget.py:232` diffs `-- "*.py"`, so no CSS or TypeScript file is in scope, and none of the three cited files can violate it. **The fault is mine, not the reviewer's**: my brief quoted the budget without its scope, so Codex applied a real rule to files it has never governed. A brief that states a constraint has to state what it binds. |
 | **Codex, nobody asked for: the six DE-42 label-column toggles are unauthorised** | **Separately ruled work, not unauthorised work.** Opus independently identified the same commits and reached the correct reading: `975c346a` (D456), `0d1e628d` (D459), `ef0cc53a` (D462), `eef53702` (D463) and `2d2f8514` are other ruled items that landed in the same range. **The composition error is mine again**: I handed both legs a commit range rather than the sprint's own commits, so five unrelated rulings were inside the scope I asked them to judge. The observation stands and is worth keeping: a revert of this range takes four unrelated rulings with it. |
 | **Opus, apparent MH4 violation in the `lastSide` read** | Opus refuted this itself: ratified at `work-inventory.md:2468-2475` and confined to `net === 0`. Correct as shipped. |
+| **C9, an omitted `state` under a non-empty `outcome`** | **The row Codex describes cannot be produced.** `core/booksmart_data_models.py:390` is `state = Column(Text, nullable=False)`, while `scenario`, which is the wire's `outcome`, is nullable at `:391`. So the column that would have to be missing is the one the schema requires, and the nullable one is the other half of the pair. `websocket/history_api.py:411-427` then emits both keys unconditionally, `"state": row.state` at `:424`. The two together close it: the persisted path admits no such row and the serializer omits no such key. Adding a guard would be error handling for an impossible scenario. **The fault is mine, not the reviewer's**: Codex was scoped to the frontend and the deciding fact is one grep away in Python, so the leg could not have closed it and my brief should have carried the boundary. I then wrote its limitation into the verdict as if it were the project's. |
 
 ## Test quality, consolidated
 
@@ -68,5 +69,19 @@ the property it claims to pin.**
 **NEEDS-FIXES.** Three blockers to fix before this sprint closes: C1, C2, C3. Then C4 and
 C5, which are spec deviations rather than crashes, and C6, which is one line.
 
-C7, C8 and C9 are recorded and not fixed here: C7 and C8 are pre-existing and harmless,
-and C9 needs a serializer fact neither leg could establish.
+~~C7, C8 and C9 are recorded and not fixed here: C7 and C8 are pre-existing and harmless,
+and C9 needs a serializer fact neither leg could establish.~~
+
+**Superseded 2026-08-28. All three of those calls were wrong, and none of them survived the
+first check.** C8 came into scope as soon as C3 extracted the cancel helper, which is the
+only reason it had been held. C7 is not pre-existing: the square is, the hit test is MH1b,
+so the sprint created the mismatch. C9 is refuted outright, above.
+
+**And the shape of the miss is worth more than the three items.** Every one of them was
+parked in a sentence at the bottom of a report, and a report is not a register: nothing
+sweeps this file, no `Dnnn` cites it, and the DEFERRED EVALUATIONS table at
+`docs/work-inventory.md:611` has no row for any of them. D373 requires the row **in the turn
+the deferral is taken**, and this is exactly the failure it names, which is that a probe
+closing is the highest-risk moment for the rule: the conclusion reads as finished, so the
+residue inside it is what escapes. Three items sat unowned for a day because the deferral was
+recorded where the reader already believes the work is done.
