@@ -741,3 +741,99 @@ async def test_two_arms_in_flight_are_not_given_the_same_code(bd_session):
         codes = sorted((await db.execute(select(BdSignalModel.signal_code))).scalars())
 
     assert codes == ["EP250826NY1", "EP250826NY2"]
+
+
+# fan_out is the composition main.py hands to `deliver`. It lives here because
+# main.py has no tests, so this is the only seam where its branching is pinned.
+
+
+def _recorder(log: list, name: str, *, boom: Exception | None = None):
+    async def leg(payload: dict) -> None:
+        log.append((name, payload))
+        if boom is not None:
+            raise boom
+
+    return leg
+
+
+async def test_fan_out_runs_every_leg_in_the_order_it_was_given():
+    from booksmart.signals.episode_emission import fan_out
+
+    log: list = []
+    payload = {"id": "EP250826NY1"}
+
+    await fan_out(_recorder(log, "telegram"), _recorder(log, "ws"))(payload)
+
+    assert [name for name, _ in log] == ["telegram", "ws"]
+    assert all(sent is payload for _, sent in log)
+
+
+async def test_fan_out_runs_the_later_leg_when_an_earlier_one_raises():
+    """The whole reason this exists: one leg down must not silence the other."""
+    from booksmart.signals.episode_emission import fan_out
+
+    log: list = []
+    boom = RuntimeError("telegram is down")
+    deliver = fan_out(_recorder(log, "telegram", boom=boom), _recorder(log, "ws"))
+
+    with pytest.raises(RuntimeError) as raised:
+        await deliver({"id": "EP250826NY1"})
+
+    assert [name for name, _ in log] == ["telegram", "ws"]
+    assert raised.value is boom
+
+
+async def test_fan_out_re_raises_the_first_failure_when_every_leg_raises():
+    """The first is the one that reaches the log, so it is the one to keep.
+
+    A later leg's exception overwriting it would attribute a Telegram outage to
+    the socket, which is the misattribution the premise-check rule names.
+    """
+    from booksmart.signals.episode_emission import fan_out
+
+    log: list = []
+    first = RuntimeError("telegram is down")
+    deliver = fan_out(
+        _recorder(log, "telegram", boom=first),
+        _recorder(log, "ws", boom=RuntimeError("socket is down")),
+    )
+
+    with pytest.raises(RuntimeError) as raised:
+        await deliver({"id": "EP250826NY1"})
+
+    assert [name for name, _ in log] == ["telegram", "ws"]
+    assert raised.value is first
+
+
+async def test_a_fan_out_leg_failure_still_reaches_the_service_failure_log(
+    bd_session, caplog
+):
+    """The re-raise is not decoration: it is what keeps the service's log honest.
+
+    A fan_out that swallowed its legs' exceptions would leave
+    `episodes.emission_delivery_failed` unreachable, and a half-delivered
+    emission would then be indistinguishable from a clean one.
+    """
+    from booksmart.signals.episode_emission import fan_out
+    from booksmart.signals.repository import get_signal_by_code
+
+    log: list = []
+    deliver = fan_out(
+        _recorder(log, "telegram", boom=RuntimeError("telegram is down")),
+        _recorder(log, "ws"),
+    )
+    bus = EventBus()
+    EpisodeEmissionService(max_per_session=3, deliver=deliver).subscribe(bus)
+
+    event = _armed_event()
+    with capture_logs() as logs:
+        with caplog.at_level(logging.ERROR, logger="booksmart.core.event_bus"):
+            await bus.publish(event)
+
+    assert [name for name, _ in log] == ["telegram", "ws"]
+    assert await get_signal_by_code("EP250826NY1", instrument="GCZ6") is not None
+    assert [e["event"] for e in logs if e["event"].startswith("episodes.")] == [
+        "episodes.emission_saved",
+        "episodes.emission_delivery_failed",
+    ]
+    assert [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR] == []
