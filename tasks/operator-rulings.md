@@ -2406,3 +2406,91 @@ effort binding would need `Workflow`'s `agent()`, which is not authorised here.
 block, which carries the dispatch line and the four facts a resume cannot re-derive; the two report
 paths under `docs/`, un-ignored before dispatch; and for item 4, `docs/style-guide.md` with
 `.vale.ini` beside it, which is where the substance lands.
+
+## 2026-08-28, early - the marker-card shadow and MH3b's four reaction labels come back to me
+
+**Verbatim:** *"ill go with your recommendations"*.
+
+It answers the two calls I had surfaced as operator-owned during the marker-hover sprint (D453), on
+the rule that a decision whose product is text or design a human reads is not mine to take alone.
+**Both are therefore MINE, recorded per D298 as *operator went with a decision I recommended* and
+never as *the operator decided*.** Ratifying is not authoring, and it is not review either: the
+operator is agreeing to reasoning I claimed to have already done, which is why D298's diligence
+half binds hardest on exactly this kind of message.
+
+### 1. The card shadow, where the measurement invalidated one of the two options I had offered
+
+I offered two: keep the artifact spec's literal `0 4px 12px rgb(0 0 0 / 0.45)`
+(`frontend/src/features/chart/chart.css:381`), or swap it to `var(--shadow)` so the card tracks the
+theme system like every other surface. **Measured before recommending, and option B is not viable
+at all:** `--shadow` is `none` in the dark theme, which is the design default, and is declared
+`none` again in `[data-theme="dark"]` and in both dark variants of the `custom` scheme
+(`tokens.css:22`, `:48`, `:94`, `:143`). It carries a value only in light, `0 1px 3px
+rgba(20,22,26,.08)` house and `.10` custom (`:31`, `:40`, `:125`, `:136`). Swapping to it would
+leave the card floating over the canvas with **no lift at all** in the primary theme.
+
+That is D298's failure shape in miniature and it is mine: I presented two options as differing in
+the way the presentation claimed, without first verifying the property the choice turned on. The
+options were not a real pair.
+
+**Why `--shadow` is right for its own job and wrong for this one.** It separates panels sitting on
+the page ground. In dark that separation is already done by the surface ramp (`--bg1/2/3`) plus
+`--line`, so `none` is correct there rather than an omission. The marker card is a different
+problem: it is `position: absolute; z-index: 5` over the **canvas**, which is not a step in that
+ramp, so nothing but a shadow says it is above the chart rather than painted into it. It already
+carries `border: 1px solid var(--line)` and `background: var(--bg2)`, both theme-aware, so the
+shadow is buying elevation and not separation.
+
+**The call: a third option, which is a new card-specific token in the four-selector house shape.**
+
+```
+--shadow-float
+  dark  (`:root`, `:root[data-theme="dark"]`)              0 4px 12px rgb(0 0 0 / .45)
+  light (media `prefers-color-scheme: light`, `[data-theme="light"]`)  0 4px 12px rgb(20 22 26 / .18)
+```
+
+Four points on it:
+
+- **The dark value is the artifact spec verbatim**, so the design the operator approved ships
+  unchanged in the theme they will see it in. This is a departure from a filled decision (the
+  earlier ruling that *the artifact's CSS block IS the spec*), and it is a departure only in light.
+- **The precedent is in the same file**: `--cur-arrow` at `tokens.css:51-67` is a chart-specific
+  token added in exactly this four-selector shape, with a comment that says so. It is also the
+  answer to the cost question - **four selectors, not eight.** The `custom` scheme does not override
+  `--cur-arrow`, so it inherits; `:root[data-theme="light"]` matches whatever `data-scheme` is set,
+  and a `custom` block that declares nothing for a token cannot beat it. Custom therefore inherits
+  `--shadow-float` for free, which is right, because its light ground `#C2C2C2` and its dark
+  `#24272D` both take the same shadow correctly.
+- **`.18` is a judgement, not a measurement, and is labelled as one.** Same ink as the house light
+  shadow (`20,22,26`), alpha raised because the blur went from 3px to 12px and spreads the same ink
+  over roughly four times the area. On `#F4F4F1` it darkens to about 200 at peak, a visible lift; the
+  spec's `.45` would go to about 134, which is a hard drop shadow and wrong on a light UI.
+- **It alters no existing declaration**, which keeps the file header's standing instruction
+  (*"Palette is validator-passed... Do not alter hex values"*) intact. A new token is an addition.
+
+### 2. MH3b's four reaction labels
+
+The four backend scenario values with no case in `reactionBadge`
+(`frontend/src/features/structure/levelReactions.ts:40-60`), so today they fall through `default`
+and render the raw state as a neutral badge:
+
+| state | label | qualifier | variant |
+|---|---|---|---|
+| `NAKED_HOLD` | `HELD` | naked | bull |
+| `NAKED_BREAK` | `BROKEN` | naked | bear |
+| `VALUE_REJECT_CONFIRMED` | `REJECTED` | value edge | bull |
+| `VALUE_BREAK` | `BROKEN` | value edge | bear |
+
+The label reuse is deliberate. `HELD` and `BROKEN` already mean held and broken for `S1_CONFIRMED`
+and `S2_CONFIRMED`, and a trader reading a card wants the outcome first; inventing `N_HELD` or
+`NAKED_HELD` would make the same outcome read as a different one. The **qualifier** carries what
+kind of level it was, which is the second question and not the first.
+
+**Both are held, not applied.** `opus-phase-reviewer` is reading essentially every chart file at
+`ea43419e`, and an edit under its feet is the collision the agent-file-ownership rule exists to
+stop. The edits land in the turn after it reports.
+
+**Destination:** here; `docs/work-inventory.md`'s D453 block, which owns the sprint spec and takes
+both records; `frontend/src/theme/tokens.css` and `frontend/src/features/chart/chart.css` for the
+shadow substance; `frontend/src/features/structure/levelReactions.ts` for the labels, with its own
+test file pinning all four; and `tasks/todo.md`'s OPEN block until both are applied.

@@ -269,14 +269,30 @@ only at a moment the other session is green.
 
 - The per-frame cost of building the index at `MARKER_CAP` 400 is unmeasured and
   the spec says so. No number gets claimed until MH1b exists to take one from.
-- **The card's `box-shadow` is the spec's `0 4px 12px rgb(0 0 0 / .45)`, taken
-  from the operator's screenshot of a DARK application, and this repo carries a
-  theme-aware `--shadow` token that the card does not use.** At 45% black over
-  the light theme's `#F4F4F1` ground that is heavier than anything else on the
-  chart. Shipped as specified rather than quietly softened, because the
-  operator ruled the artifact's CSS block IS the spec, and a visual value is the
-  kind of call that comes back rather than one I take alone. One word either
-  way: keep it, or move it to `var(--shadow)`. It is one line in `chart.css`.
+- ✅ **The card's `box-shadow` is RULED, 2026-08-28, and it is MINE**: the
+  operator said *"ill go with your recommendations"*, so per D298 this reads as
+  *operator went with a decision I recommended*, never as *the operator
+  decided*. Full record and reasoning: `tasks/operator-rulings.md`, 2026-08-28.
+  ⚠️ **The measurement invalidated one of the two options I had offered**, which
+  is D298's diligence half failing on my side: `--shadow` is `none` in the dark
+  theme, the design default, so "move it to `var(--shadow)`" would have left the
+  card with **no lift at all** in the theme the operator uses. The two options
+  were not a real pair and I had not checked the property they turned on. The
+  call is a third one: a new `--shadow-float` token in the four-selector house
+  shape that `--cur-arrow` (`tokens.css:51-67`) already sets as precedent, dark
+  `0 4px 12px rgb(0 0 0 / .45)` (the spec verbatim) and light
+  `0 4px 12px rgb(20 22 26 / .18)`. The `custom` scheme inherits it, so four
+  selectors and not eight. **Held, not applied**: the reviewer is reading
+  `chart.css`.
+- ✅ **MH3b's four missing `reactionBadge` labels are RULED, 2026-08-28**, on the
+  same message and with the same D298 attribution. `NAKED_HOLD` to `HELD` and
+  `NAKED_BREAK` to `BROKEN`, qualifier "naked"; `VALUE_REJECT_CONFIRMED` to
+  `REJECTED` and `VALUE_BREAK` to `BROKEN`, qualifier "value edge". The label
+  reuse against `S1_CONFIRMED`/`S2_CONFIRMED` is deliberate: the outcome is the
+  first question a trader asks and inventing `NAKED_HELD` would make the same
+  outcome read as a different one, so the kind of level goes in the qualifier.
+  Destination `features/structure/levelReactions.ts:40-60` plus its test file.
+  **Held, not applied**, same reason.
 - Actual pointer behaviour is not unit-testable here. Hit geometry, placement and
   the toggle all pin in vitest; whether the card feels right on a real pointer
   needs a manual pass in `npm run dev`, and that pass is the operator's.
