@@ -64,11 +64,14 @@ describe('pickBand', () => {
   });
 
   it('gives an overlap to the band nearest on its thin axis', () => {
-    const near = h({ y0: 102, y1: 102 });
-    const far = h({ y0: 108, y1: 108 });
+    // Four apart, so the slop puts the point on BOTH and only the distance can
+    // separate them. Asserted in both orders, because one order alone is also
+    // satisfied by taking the first match, and the other by taking the last.
+    const near = h();
+    const far = h({ y0: 104, y1: 104 });
 
-    expect(pickBand([far, near], 300, 103)).toBe(near);
-    expect(pickBand([near, far], 300, 103)).toBe(near);
+    expect(pickBand([near, far], 300, 101)).toBe(near);
+    expect(pickBand([far, near], 300, 101)).toBe(near);
   });
 
   it('gives an exact tie to the later entry', () => {
@@ -89,12 +92,15 @@ describe('pickBand', () => {
     expect(pickBand([short, under], 300, 108)).toBe(under);
   });
 
-  it('measures a thick band from its centre', () => {
-    // A COB block is a rect rather than a line, so `y0 === y1` cannot be assumed.
+  it('measures a thick band from its CENTRE, not from an edge', () => {
+    // A COB block is a rect rather than a line, so `y0 === y1` cannot be assumed,
+    // and the point sits on both. Measured from the centre the thick band is the
+    // answer at 0; measured from `y0`, which is the cheap way to write it, the
+    // thin one wins at 2 against 10.
     const thick = h({ y0: 100, y1: 120 });
-    const thin = h({ y0: 118, y1: 118 });
+    const thin = h({ y0: 112, y1: 112 });
 
-    // 110 is the thick band's centre and 8 from the thin one.
     expect(pickBand([thin, thick], 300, 110)).toBe(thick);
+    expect(pickBand([thick, thin], 300, 110)).toBe(thick);
   });
 });
