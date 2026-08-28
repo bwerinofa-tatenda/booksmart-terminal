@@ -5,17 +5,28 @@ STATUS:       PLANNED, not started. Design ratified in conversation 2026-08-28.
               ES and NQ ARMED by operator ruling 2026-08-28. The template edit
               is committed and STAGED: it lands on each product's restart, not
               on the next read. See §11.
-LAST UPDATED: 2026-08-28T12:40:00Z, second write — the arming ruling and §11.
+LAST UPDATED: 2026-08-28T12:50:00Z, third write — the restarts are done and
+              the in-process confirmation is still outstanding.
 DONE:         none of this plan's own steps. Its precondition shipped as
               a9214d83 (D464, per-product conviction thresholds) and 6b0af4a8
               (ledger 8.27). The arming edit to both draft templates is
-              committed with this write (D465).
-NEXT:         restart booksmart-es and booksmart-nq so the armed template is
-              read, then booksmart so D464's 0.36 finally lands on GC (§11.4).
-              Verify each with the in-container probe in §11.1, which must come
-              back enabled=True with the product's own threshold. Then L1
-              step 1 — the red test in tests/websocket/ asserting a LIVE
-              SIGNAL_CREATED frame for an episode-emission payload carries
+              committed as ec9481f5 (D465). All three product containers were
+              then restarted one at a time, ES at 12:42:42Z, NQ at 12:43:41Z
+              and GC at 12:43:49Z, each cleanly: no traceback, no TemplateError
+              and no unresolved skill token in any boot log.
+NEXT:         CONFIRM THE RUNNING PROCESSES, which is not yet done and is the
+              one open thread. The in-container probe reads the FILE, so it is
+              not evidence about the process; the instrument is the first
+              `episodes.emission_check` line whose `at` is later than the
+              container's `StartedAt`, and it must report thr 0.88 on ES, 0.32
+              on NQ and 0.36 on GC rather than 0.6. The three lines captured
+              right after the restarts are the OLD processes flushing at
+              shutdown, and all three still say 0.6, so they are not it. Checks
+              fire roughly every 25 minutes per product, so this resolves on
+              its own within the hour:
+                cmd /c "docker logs --since 30m booksmart-booksmart-es-1 > es.log 2>&1"
+              Then L1 step 1 — the red test in tests/websocket/ asserting a
+              LIVE SIGNAL_CREATED frame for an episode-emission payload carries
               status EMISSION and the six bias keys. Nothing is dispatched and
               no agent is running.
 DECIDED:      the mark lives in the time gutter, not the price field (§4.1);
@@ -429,8 +440,9 @@ crash-loop on this change, which is the failure the 2026-08-14 incident was.
 
 The live gate already logs its own decision, so the ledger did not need
 recomputing. `runner.py:746-765` emits `episodes.emission_check` carrying
-`conviction`, `conviction_met`, `threshold`, `fresh_type` and `at` — both limbs
-of the predicate, per evaluation. Captured with an OS-level redirect, because
+`conviction`, `conviction_met`, `threshold`, `fresh_type` and `at`, which is
+both limbs of the predicate, per evaluation. Captured with an OS-level
+redirect, because
 structlog writes to stderr and PowerShell drops it otherwise:
 
 ```powershell
