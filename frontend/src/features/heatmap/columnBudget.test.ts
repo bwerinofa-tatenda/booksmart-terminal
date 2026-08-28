@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { MAX_COLUMNS, MIN_COLUMNS, columnBudget } from './columnBudget';
+import { RING_CAPACITY } from './engine/ring';
 
 /**
  * Step 1.3, staged the way 1.1 and 1.2 were: the module ships answering with
@@ -23,7 +24,22 @@ describe('columnBudget', () => {
   it('asks in device pixels, not css pixels', () => {
     // The property a css-pixel budget would get wrong on every retina display:
     // half the columns for the same plot, so a tier coarser than it needs.
-    expect(columnBudget(1280, 2)).toBe(2560);
+    // Kept clear of the ceiling below, which would otherwise answer for it.
+    expect(columnBudget(1000, 2)).toBe(2000);
+  });
+
+  it('asks for no more columns than the ring can show', () => {
+    // 1280 css pixels at a ratio of 2 is an ordinary retina laptop, and it is
+    // already past the ring. Asked for more, the excess wraps and overwrites
+    // the oldest slots, so the left edge of the pane goes blank.
+    expect(columnBudget(1280, 2)).toBe(MAX_COLUMNS);
+  });
+
+  it('the ceiling is the ring, which is tighter than the server', () => {
+    // Two ceilings apply and the client owns the smaller one. Measured on the
+    // engine: past `RING_CAPACITY` slots `oldestDrawable` discards the rest,
+    // whatever the server was willing to serve.
+    expect(MAX_COLUMNS).toBe(RING_CAPACITY);
   });
 
   it('rounds a fractional ratio up rather than short', () => {
@@ -32,9 +48,9 @@ describe('columnBudget', () => {
     expect(columnBudget(1281, 1.5)).toBe(1922);
   });
 
-  it('asks for no more than the server would serve', () => {
+  it('a plot far past the ceiling still asks for the ceiling', () => {
     // Past the clamp the client would believe it had a column per pixel while
-    // being served two thirds of one, and nothing in the reply says so.
+    // holding fewer, and nothing in the reply says so.
     expect(columnBudget(3000, 2)).toBe(MAX_COLUMNS);
   });
 
