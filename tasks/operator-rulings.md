@@ -2545,3 +2545,45 @@ the work inventory"*. If that ordering is wrong it is my error. The same applies
 | mount, look, then remove | same section, and the plan at `~/.claude/plans/moonlit-purring-bee.md` |
 | the removal is recorded as a deferred item, gated on the live look | **DE-42** in `docs/work-inventory.md` |
 | the labels column is NOT being removed, and D343 is untouched | `frontend/src/theme/uiScale.cssContract.test.ts`, unchanged |
+
+## 2026-08-28 - the three open MH calls are ratified, all three as recommended
+
+Asked to see the three routed MH design calls presented as options rather than as prose, I drew
+each one at every answer it has in the visual spec, with the cost of each and my recommendation
+marked. The reply was *"recommendations look good, I'll go with those"*.
+
+📌 **All three stay MINE (D298).** The operator ratified reasoning I claimed to have already done;
+that is not a second pair of eyes on it. Recorded as *went with a decision I recommended*, and if
+any of the three is wrong it is my error, not theirs.
+
+**What was ratified, and what each turns on.** Every number below came from running the picker
+rather than from reading it.
+
+- **Call 1, hover precedence: A, nearest centre, which is what shipped.** The alternative, latest
+  drawn wins among covering marks, makes the lqm cluster **unreachable** in the measured case: its
+  8 px hit disc (x 192 to 208) lies wholly inside the large trade's 23 px one, so no pointer
+  position anywhere returns it. Nearest centre gives it a 14 px band instead. The cluster card is
+  the only one carrying numbers the chart does not already draw, so losing it is the expensive
+  direction. A radius-normalised middle rule was measured too and lands within 2 px of A, so it
+  was not offered.
+- **Call 2, the layer ladder: A, fix the sentence rather than the order.** The spec's *"pins beat
+  large trades beat lqm clusters"* is false for the `ft` layer, which `useOverlayData.ts:300-305`
+  registers after pins. That order is D77's and was decided for a drawing reason, which outranks a
+  hover one; and under call 1 A the ladder settles only an exact distance tie.
+- **Call 3, the zero-net cluster label: A, the card agrees with the marker.** At a net of exactly
+  zero the marker itself is drawn from `lastSide` (`levelsOverlay.ts:251`), so the literal reading
+  of the MH4 ruling renders a red PULL card on a green triangle, which is the disagreement that
+  ruling's own stated reason exists to prevent. The card shares the marker's expression through
+  one helper instead. Reachable rather than theoretical: MIN SIZE drops a zero-net cluster only
+  above 0 and defaults to 0.
+
+⚠️ **Only call 2 produces a change.** Calls 1 and 3 ratify what is already committed and green, so
+their record is this row and nothing else. Do not re-open them looking for an edit that was never
+needed.
+
+| what was ruled | where it lives now |
+|---|---|
+| call 1: nearest centre stays | `frontend/src/features/chart/overlays/hitIndex.ts`, unchanged; section 08 of the visual spec |
+| call 2: the precedence sentence is corrected, the draw order is not touched | `docs/work-inventory.md`, the MH1 hit-index section |
+| call 3: the card keeps `stacking()` and agrees with the marker | `frontend/src/features/chart/markerCardContent.ts`, unchanged |
+| all three, drawn at every answer with the measured cost | the visual spec, <https://claude.ai/code/artifact/31b5816a-544d-4811-a960-2e5486b89a76> |

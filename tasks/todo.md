@@ -14,9 +14,10 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 ### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
 
 **STATUS:** phase-review findings ALL CLOSED and mutation-clean, both ratified
-rulings APPLIED, and **MH3, MH3b and MH4 are done and mutation-clean**. Next is
-the hook half of MH6b, then MH7, then MH9 as the council. THREE design questions
-below are the operator's and unanswered; the third is new and came out of MH4.
+rulings APPLIED, and **MH3, MH3b and MH4 are done and mutation-clean**. The three
+design calls are **RATIFIED, all three as recommended**, and only call 2 needed a
+change; it is applied. Next is the hook half of MH6b, then MH7, then MH9 as the
+council. **NO open design questions.**
 **LAST UPDATED:** 2026-08-28
 
 **The spec is written, committed, and is the authority. This block is not.**
@@ -429,16 +430,35 @@ have: an ARMED drawing tool (not merely one that has claimed a press) and
 `Escape`. Everything else is done in the engine and must not be reimplemented
 there.
 
-**Three design calls are ROUTED TO THE OPERATOR and are not mine to take**, all
-producing text or behaviour a human reads. The first two came out of the review,
-the third out of MH4:
+✅ **All three RATIFIED 2026-08-28, every one as recommended.** Asked to see them
+as options rather than as prose, I drew each at every answer it has in the visual
+spec with its measured cost; the reply was *"recommendations look good, I'll go
+with those"*. **They stay MINE (D298)**: ratifying reasoning I claimed to have
+done is not review of it, so a wrong one is my error. Full record and the
+destination table: `tasks/operator-rulings.md`, 2026-08-28.
+
+**Only call 2 produced a change**, and it is applied: the false parenthetical is
+out of `docs/work-inventory.md`'s MH1 hit-index section, replaced with the
+measured ladder and the reason the order is NOT changed to match it. Calls 1 and
+3 ratify code that is already committed and green, so they need no edit at all.
+Do not re-open them looking for one.
+
+The three as they were routed, kept because the measurements are the reasoning:
 
 1. Nearest-centre-beats-draw-order means a small mark under a big one wins the
-   hover. Measured: an lqm cluster at `r:5`, x=200 beats a large trade at
-   `r:20`, x=212 across x=200..204. The alternative is "among covering marks
-   prefer the LATEST-drawn, break ties on nearest centre".
+   hover. **Re-measured by running `pickHit` rather than reading it, and the
+   band is wider than the x=200..204 first written here: an lqm cluster at
+   `r:5`, x=200 beats a large trade at `r:20`, x=212 across x=192..205, which
+   is 14 px.** The alternative is "among covering marks prefer the LATEST-drawn,
+   break ties on nearest centre", and running THAT is what decided the call:
+   the cluster's 8 px disc (192..208) lies wholly inside the trade's 23 px one
+   (189..235), so it returns **0 px** and the cluster becomes unreachable. A
+   radius-normalised middle rule lands within 2 px of nearest centre, so it is
+   not a third answer.
 2. The spec's "pins beat large trades" parenthetical is **false for the `ft`
-   layer**, which `useOverlayData.ts:294-299` registers after pins.
+   layer**, which `useOverlayData.ts:300-305` registers after pins (`:294-299`
+   as first written here was stale). Full ladder:
+   `lqm -> roll marker -> large trades base -> pins -> large trades ft`.
 3. **MH4's ruling says "the card must not read `lastSide`" and the shipped card
    reads it, in the zero-net case only.** Both readings are defensible and I took
    the one that serves the ruling's own stated reason. The reason it gives is

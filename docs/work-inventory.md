@@ -2448,9 +2448,30 @@ would put a European separator on a US futures terminal.
 cleared at the top of each frame. `largeTrades.ts`, `pins.ts`, `levelsOverlay.ts` (lqm clusters) and
 `tradeMarks.ts` push one entry per drawn mark. The engine exposes `hitMark(x, y): MarkHit | null`.
 **Radius** = the mark's own drawn radius + 3px slop, floored at 6px so a 2px mark is still catchable.
-**Precedence** when two hits overlap: nearest centre wins; on a tie, later draw order wins (pins beat
-large trades beat lqm clusters), because that is what is visually on top. **Exactly one card, ever.**
+**Precedence** when two hits overlap: nearest centre wins; on a tie, later draw order wins, because
+that is what is visually on top. **Exactly one card, ever.**
 Also rewrites the `pins.ts:8` sentence in the same commit, per D453.
+
+⚠️ **The parenthetical this sentence carried, "pins beat large trades beat lqm clusters", was FALSE
+and is removed. Measured 2026-08-28.** Levels draw before the registered overlays
+(`ChartEngine.drawLevelLines`, then the `this.overlays` loop), and `useOverlayData.ts:300-305`
+registers large trades **twice**, a `base` layer under the pins and an `ft` layer over them, which is
+D77 so that a follow-through print is never buried by an absorption square at the same price and
+minute. The real ladder is `lqm -> roll marker -> large trades base -> pins -> large trades ft`, so
+pins do not beat every trade layer. **The order is not changed to make the old sentence true**:
+D77's reason is a drawing one and outranks a hover one, and under nearest-centre the ladder settles
+only an exact distance tie anyway. Operator went with this, a decision I recommended; the two
+alternatives (re-register pins last, or give `pickHit` a precedence independent of draw order) are
+drawn with their costs in section 08 of the visual spec.
+
+⚖️ **RATIFIED 2026-08-28, and both of these are already shipped, so neither is a work item.**
+Nearest-centre stays: the alternative, latest-drawn wins among covering marks, makes an lqm cluster
+**unreachable** whenever a large trade lands on it, measured at 0 px of pointer travel against the
+14 px nearest-centre gives it, because the cluster's 8 px hit disc lies wholly inside the trade's
+23 px one. And at a net of exactly zero the card keeps reading the marker's own expression through
+`stacking()` rather than the sign alone, because `levelsOverlay.ts:251` draws that marker from
+`lastSide`, so the literal reading of the MH4 ruling renders a red PULL card on a green triangle.
+Full record: `tasks/operator-rulings.md`, 2026-08-28.
 
 #### The card component and its styling (MH2)
 
