@@ -6,10 +6,9 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after step 1.3 closed at 8 of 8 mutants. It carries the third
-  correction to the approved plan and the largest of them: the plan asks for a client-side tier
-  rule, and the client must not have one, so the module computes the pixel budget the server's rule
-  is applied to instead.
+- **LAST UPDATED:** 2026-08-28, after step 1.4 was measured before being written. The measurement
+  refuted the plan's claim that 1.4 is a call rather than a rewrite, and it found a defect in step
+  1.3's own green, now fixed. Two corrections to the approved plan land here, making four.
 - **DONE:**
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
@@ -218,6 +217,49 @@
     against a tree verified clean per mutant.
     ✅ **Gates at `d1f8813a`:** `npx vitest run src/features/heatmap` 19 files and 135 tests pass,
     `npm run typecheck` rc=0, `eslint` rc=0.
+  - **Item 5, part 1, step 1.4, the measurement that re-shaped it.** The plan calls 1.4 a call
+    rather than a rewrite, because step 3.0 deliberately made `ingest` take
+    `readonly HeatmapHistoryColumn[]`. Measured on the engine before writing anything, and it is
+    not: `absIdxOf` divides by the MODULE CONSTANT `COLUMN_PERIOD_MS` of 50 ms, so a history page
+    at any coarser tier is placed on the live grid. Ten columns per tier, ingested, then counted
+    through `ColumnRing.read`, because `tsAt` is grid arithmetic and cannot see a hole.
+
+    | tier seconds | grid slots the page spans | columns still reachable |
+    |---|---|---|
+    | 1 | 181 | 10 |
+    | 4 | 721 | 10 |
+    | 64 | 2,400 | **2** |
+    | 256 | 2,400 | **1** |
+
+    ⚠️ **Two separate failures, and the first theory was wrong about both.** I expected
+    `ring.write`'s `delta >= capacity` guard to wipe the ring on every coarse column. It does not,
+    because at 4 s the delta is 80. What happens instead is HOLES: ten columns occupy ten of 721
+    slots and the other 711 are never written, so the page draws as stripes with `UNSEEDED` between
+    them. The second failure bites at 64 s and above and arrives through `oldestDrawable`, which
+    clamps at `lastAbsIdx - 2399`, so everything older than 2,400 grid slots is unreachable whatever
+    was ingested. At 50 ms a slot, 2,400 of them is 120 seconds.
+    🔑 **Hence the FOURTH correction, and it is a design one rather than a detail: the grid period
+    has to be a property of the ENGINE, set from the reply's `tier_seconds`, and not a module
+    constant.** `absIdxOf`, `ColumnRing.write` and `resolveTimeWindow`'s `windowColumns` all key off
+    the same constant, so they move together. Changing the period invalidates every generation the
+    ring holds, so it clears, which is the case `write` already handles for a jump past a full
+    cycle. The envelope already carries `tier_seconds`, which is the input this needs and is the
+    same reason the client still must not select a tier for itself.
+  - **Item 5, part 1, a defect that measurement found in step 1.3's own green.** `MAX_COLUMNS`
+    mirrored the server's 4,096 alone, which is the LOOSER of the two ceilings that apply. The ring
+    holds 2,400 slots and the book texture is that wide, so a plot 1,280 CSS pixels wide at a ratio
+    of 2 asks for 2,560, and the oldest 160 columns wrap, overwrite, and leave the left edge of the
+    pane blank. That is an ordinary retina laptop rather than an edge case. `ce750af9` committed two
+    failing arms alone, red at 2,560 against 4,096 and at 4,096 against 2,400; `3a40bd64` derives
+    `MAX_COLUMNS` from `RING_CAPACITY` so the two cannot drift.
+    ⚠️ **The positive control was the casualty, exactly as `tasks/lessons.md` warns it can be.** It
+    asserted the server's 2,600 default came back unchanged, which was true of the staged red and is
+    a width past the ring, so by the time the ceiling was right the control was asserting something
+    false. Replaced by one clear of both clamps rather than deleted.
+    🧪 **Ten mutants, all killed at `anchor_hits=1`:** the whole step 1.3 set re-run, per the
+    standing rule that a new guard can unpin an older one, with two added for the new ceiling.
+    ✅ **Gates at `3a40bd64`:** `npx vitest run src/features/heatmap` 19 files and 137 tests pass,
+    `npm run typecheck` rc=0, `eslint` rc=0.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -241,19 +283,25 @@
   heatmap involved; only the zone LINES still wait for it.
   The label toggles are DONE (D462), part 2b is DONE (D463), and DE-42 is open for the line half.
   **Steps 1.1, 1.2 and 1.3 are DONE**, the first two verified on the GPU through `33f27306` and the
-  third pinned by 8 of 8 mutants at `d1f8813a`. Neither axis of the mount remains open, and all
-  three corrections they forced on the approved plan are recorded in their DONE bullets above, for
-  part 1's `Dnnn` row at close.
-  Next edit: **step 1.4, fetch the window, join it to the live ring, ingest it.**
-  `fetchHeatmapHistory.ts` and `joinColumns.ts` are already built, tested and pinned, and step 3.0
-  deliberately made `HeatmapEngine.ingest` take `readonly HeatmapHistoryColumn[]`, so this is a call
-  rather than a rewrite. Honour the cursor discipline the fetch module documents: a second page
-  carries the `nextBefore` and the `tier` of the first reply together, so a narrower page cannot
-  come back at a finer tier.
-  ⚠️ **The question 1.4 has to answer before anything is written, and the plan does not raise it:**
-  a tier-4 column is 256 seconds wide while the ring's grid is 50 ms, so `absIdxOf` cannot place a
-  coarse column without a rule for what it occupies. Measure what `joinColumns.ts` already does
-  with one.
+  third pinned by 10 of 10 mutants at `3a40bd64`, which also corrected its own ceiling. Neither axis
+  of the mount remains open, and all four corrections the work has forced on the approved plan are
+  recorded in their DONE bullets above, for part 1's `Dnnn` row at close.
+  Next edit: **step 1.4a, the engine's grid period.** Measured and settled above, and it is the
+  rewrite the plan says is not needed. `absIdxOf(ts)` gains a period, `ColumnRing` holds one,
+  `resolveTimeWindow` takes one for `windowColumns`, and `HeatmapEngine` carries
+  `columnPeriodMs`, defaulting to `COLUMN_PERIOD_MS` so `/dev/heatmap` and the live path are
+  untouched. A `setColumnPeriod` that differs from the current one clears the ring and both index
+  bounds, because a generation recorded at one period means nothing at another. Staged red as
+  before: ship the setter inert, so the arms fail on the counts in the table above rather than on a
+  missing method.
+  Then **1.4b, fetch, join, ingest.** `fetchHeatmapHistory.ts` and `joinColumns.ts` are built,
+  tested and pinned. Honour the cursor discipline the fetch module documents: a second page carries
+  the `nextBefore` and the `tier` of the first reply together, so a narrower page cannot come back
+  at a finer tier. Set the period from the reply's `tier_seconds` before ingesting the page.
+  ⚠️ **The consequence 1.4b has to state rather than hide:** at any tier above 50 ms the live 50 ms
+  columns cannot share the ring with the history, so the right edge lags by up to one bucket. At
+  tier 1 s that is a second; at tier 256 s it is four minutes. Decide it against the viewport the
+  mount actually uses and write the answer down.
   🔑 **Follow the shape that has now worked three times**: the arithmetic goes in a CPU module with
   a staged red that ships today's behaviour, the engine publishes it the way `view` and `priceView`
   do, and the headless gate reads pixels for anything the shader decides. A red that fails on a
