@@ -7,7 +7,7 @@ import {
   roleBadge,
   sortKeyLevels,
 } from './keyLevels';
-import { reactionBadge } from './levelReactions';
+import { reactionBadge, TERMINAL_STATES } from './levelReactions';
 import { computeSessionRanges, type MinuteBar, type SessionRangeRow } from './sessionRanges';
 import { tradeDateLabel } from '../../products/tradingDay';
 import { buildMatrix } from './reactionsMatrix';
@@ -227,6 +227,38 @@ describe('reactionBadge vocabularies', () => {
     expect(reactionBadge('TRACKING')).toEqual({ variant: 'neut', label: 'TRACKING' });
     for (const s of ['APPROACH', 'TEST', 'REVERSAL_WATCH', 'BREAK_TEST']) {
       expect(reactionBadge(s)).toEqual({ variant: 'neut', cls: 'warn', label: s });
+    }
+  });
+
+  it('maps the naked and value-edge terminals, and says which kind of level', () => {
+    // The FSM has TEN terminal states and this module named six, so the other four
+    // reached the badge's fallback and a trader read the raw `NAKED_HOLD` off the
+    // card. `level_reaction.py:56-64` is where all ten are declared.
+    //
+    // The label repeats what the S1/S2 pair already says, deliberately: the outcome is
+    // the first thing asked of a level, and a separate `NAKED_HELD` would make one
+    // outcome read as two. What differs is the KIND of level, so that goes in its own
+    // field rather than into the word.
+    expect(reactionBadge('NAKED_HOLD')).toEqual({ variant: 'bull', label: 'HELD', qualifier: 'naked' });
+    expect(reactionBadge('NAKED_BREAK')).toEqual({ variant: 'bear', label: 'BROKEN', qualifier: 'naked' });
+    expect(reactionBadge('VALUE_REJECT_CONFIRMED')).toEqual({
+      variant: 'bull',
+      label: 'REJECTED',
+      qualifier: 'value edge',
+    });
+    expect(reactionBadge('VALUE_BREAK')).toEqual({
+      variant: 'bear',
+      label: 'BROKEN',
+      qualifier: 'value edge',
+    });
+  });
+
+  it('leaves the six original terminals unqualified', () => {
+    // The control on the field. A qualifier defaulted onto every badge would satisfy
+    // the arm above while saying nothing about the level, and the six S* outcomes are
+    // exactly the ones that carry no such distinction.
+    for (const s of TERMINAL_STATES) {
+      expect(reactionBadge(s)).not.toHaveProperty('qualifier');
     }
   });
 });
