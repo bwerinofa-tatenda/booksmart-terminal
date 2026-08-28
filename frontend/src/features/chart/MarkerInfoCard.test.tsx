@@ -60,6 +60,25 @@ describe('MarkerInfoCard', () => {
     expect(host.dataset.tone).toBe('bear');
   });
 
+  /*
+   * F5 (MH phase review). The arm above pins the tone the bar colours FROM and
+   * nothing pinned the bar itself: `bar` appeared in this file only inside a test
+   * name. Both properties here are load-bearing under `.mkcard { display: flex }` --
+   * the class is what `.mkcard .bar` selects for its 3px width, and the ORDER is the
+   * whole of what puts it on the leading edge rather than after the text.
+   *
+   * The element's TAG is deliberately not asserted. `<i>` and `<span>` style
+   * identically under a class selector, so pinning it would refuse a harmless change
+   * without protecting anything.
+   */
+  it('puts the accent bar first, which is what places it on the leading edge', () => {
+    const host = mount();
+    writeMarkerCard(host, LARGE_BUY, { x: 0, y: 0 });
+    expect(host.children).toHaveLength(2);
+    expect(host.children[0].className).toBe('bar');
+    expect(host.children[1].className).toBe('body');
+  });
+
   it('gives each span its own tone, so one row can carry three colours', () => {
     const host = mount();
     writeMarkerCard(host, CLUSTER, { x: 0, y: 0 });
