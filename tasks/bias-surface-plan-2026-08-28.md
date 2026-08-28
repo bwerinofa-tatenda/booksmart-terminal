@@ -15,7 +15,10 @@ STATUS:       §8.1 STAGE 5, IMPLEMENTING THE FIXES. Stage 3 is COMPLETE: the
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T20:18Z, fourteenth write: M4 RATIFIED as option 1
+LAST UPDATED: 2026-08-28T20:25Z, fifteenth write: §8.2 item 6, F-M1,
+              landed. The stage 4 handback happened just before this stamp,
+              so the session is back at Opus high and item 8 is unblocked.
+              2026-08-28T20:18Z, fourteenth write: M4 RATIFIED as option 1
               and SCOPED into §8.2 item 8, with the restore written into L3
               step 10 and the ruling registered in
               tasks/operator-rulings.md. NOTHING WAS IMPLEMENTED: the
@@ -44,6 +47,22 @@ LAST UPDATED: 2026-08-28T20:18Z, fourteenth write: M4 RATIFIED as option 1
 DONE:         §8.1 stage 5, the fixes. Stage 3's close is committed at
               99e1ac1d, which is where docs/bias-surface-l2-review.md became
               tracked.
+              §8.2 item 6, F-M1, at THIS COMMIT. Three prose edits were
+              planned and only ONE was needed, which is the finding. The
+              comment landed above _ws_deliver in main.py: the WS leg is
+              best-effort by construction because broadcast_payload swallows
+              everything (server.py:1111-1120), so a WS outage cannot reach
+              fan_out's caller and surfaces only in that method's own
+              "Error broadcasting payload" at server.py:1118. §5 step 3's
+              re-raise justification was already struck in the thirteenth
+              write. ⚠️ AND fan_out's docstring NEEDED NO EDIT, which was
+              checked rather than assumed: item 5 rewrote it into a
+              CONDITIONAL claim, that a leg which fails is named to the
+              caller, and that is true. It never claimed every leg can fail,
+              and fan_out is generic, so teaching it about broadcast_payload
+              would be the wrong direction. No test, deliberately: there is
+              no behaviour change to pin and inventing one would be the
+              tautological kind.
               §8.2 item 8, M4, SCOPED ONLY at f17c6428, not implemented.
               The operator ratified option 1 and per D298 the call stays
               mine. The scoping measured the blast radius rather than
@@ -202,21 +221,10 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               section together with any finding, because it settles both of
               the reviewer's open questions and rejects one of its two
               proposed fixes.
-              Work §8.2 item 6 (items 1 to 5 are done, item 7 was done in the
-              twelfth write). Item 6 is F-M1, and it is the ONE item with NO
-              TEST, deliberately: broadcast_payload swallows every exception
-              (websocket/server.py:1111-1120), so once control reaches it the
-              WS leg cannot fail, and there is no behaviour to pin. Three
-              edits, all prose. One comment at the _ws_deliver site in
-              main.py saying the WS leg is best-effort by construction and
-              that its failures surface at server.py:1118's own
-              "Error broadcasting payload"; fan_out's docstring, which item 5
-              has already rewritten, checked for the same wrong claim; and
-              §5 step 3's re-raise justification, whose WS half is struck so
-              the next reader does not inherit the belief.
-              ⛔ The reviewer's alternative, making broadcast_payload report
-              failure, is REJECTED and §8.2 item 6 carries the six call sites
-              and the typed test double that decide it. Do not re-open it.
+              ⛔ Item 6's rejected alternative, making broadcast_payload
+              report failure, STAYS rejected now that item 6 has landed, and
+              §8.2 item 6 carries the six call sites and the typed test
+              double that decide it. Do not re-open it.
               The mutation driver is reusable and is
               scratchpad/mutate_vitest.py, taking a JSON spec; it restores
               from captured bytes rather than `git checkout --`, and it
@@ -228,12 +236,11 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               omission: F-B3 and F-B4 pin behaviour that is already correct,
               so the arm passes on arrival and the evidence it is
               load-bearing is the MUTATION. Every other item is red first.
-              THEN §8.2 item 8, M4, which is SCOPED AND RATIFIED but NOT
-              IMPLEMENTED. ⛔ The hold on it is no longer "the operator has
-              not ruled"; the operator ruled option 1 and the word is given.
-              The hold is that THE OPERATOR STOPPED THE SESSION HERE to drop
-              effort from max back to high, so implementation is the first
-              thing owed after that handback. Two commits, red then green:
+              WORK §8.2 item 8, M4, the LAST item: 1 to 7 are all done.
+              It is SCOPED AND RATIFIED and NOTHING HOLDS IT ANY LONGER: the
+              operator ruled option 1, and the stage 4 handback that was the
+              second hold happened just before 20:25Z, dropping effort from
+              max back to high. Two commits, red then green:
               the toggle-set arm in OverlayPopover.test.tsx asserting exactly
               ['Absorption','Sweeps','Reactions','Signals'] behind the
               'EVENT + SIGNAL PINS settings' gear button, which goes red with

@@ -3429,6 +3429,9 @@ async def main() -> None:
     from .signals.episode_emission import fan_out
     from .websocket.serializers import serialize_signal_generated
 
+    # Best-effort by construction: broadcast_payload swallows everything it is
+    # given (server.py:1111-1120), so a WS outage cannot reach fan_out's caller
+    # and surfaces only in that method's own "Error broadcasting payload".
     async def _ws_deliver(payload: dict) -> None:
         # Built here and never published: an emission is not a SignalGenerated
         # the rest of the system should react to, only a frame the board draws.
