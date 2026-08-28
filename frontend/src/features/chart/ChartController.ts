@@ -535,6 +535,18 @@ export class ChartController {
     this.engine.setMarkerInfoSink(fn);
   }
 
+  /** Take the marker card down from outside the engine. `Escape` goes through here
+   *  rather than hiding the host, because the engine holds a `markerShown` latch that
+   *  a card hidden behind its back never resets. */
+  clearMarkerCard(): void {
+    this.engine.clearMarkerCard();
+  }
+
+  /** Where a marker card may be placed (MH6b). */
+  plotRect(): ReturnType<ChartEngine['plotRect']> {
+    return this.engine.plotRect();
+  }
+
   attachAffordances(a: Parameters<ChartEngine['attachAffordances']>[0]): void {
     this.engine.attachAffordances(a);
   }

@@ -93,7 +93,19 @@ function mount(decimals = 2, plot: Rect = PLOT) {
   host.getBoundingClientRect = () =>
     ({ x: 0, y: 0, left: 0, top: 0, right: CARD.w, bottom: CARD.h,
        width: CARD.w, height: CARD.h, toJSON() {} }) as DOMRect;
-  return { ...c, host, view };
+  // Getters forwarded rather than spread: a spread reads each one ONCE, at mount, and
+  // freezes it, which makes every arm below assert against the state before its own act.
+  return {
+    host,
+    view,
+    hover: c.hover,
+    get installed() {
+      return c.installed;
+    },
+    get cleared() {
+      return c.cleared;
+    },
+  };
 }
 
 const rowsOf = (host: HTMLElement) => Array.from(host.querySelectorAll('.row')).map((n) => n.textContent);

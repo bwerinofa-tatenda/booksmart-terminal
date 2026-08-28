@@ -13,11 +13,13 @@ import { useMarketState } from '../../shell/useMarketState';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../../store/chartSettings';
 import { ChartControlBar } from './ChartControlBar';
 import { ChartToolbar } from './ChartToolbar';
+import { MarkerInfoCard } from './MarkerInfoCard';
 import { useChartController } from './useChartController';
 import { useChartData } from './useChartData';
 import { useChartHistory } from './useChartHistory';
 import { useChartLocate } from './useChartLocate';
 import { useDrawings } from './useDrawings';
+import { useMarkerInfo } from './useMarkerInfo';
 import { useOverlayData } from './useOverlayData';
 import './chart.css';
 
@@ -35,6 +37,7 @@ export function ChartPage() {
   const gutterRef = useRef<HTMLDivElement>(null);
   const jumpLiveRef = useRef<HTMLButtonElement>(null);
   const histPillRef = useRef<HTMLDivElement>(null);
+  const markerCardRef = useRef<HTMLDivElement>(null);
 
   const controller = useChartController({ canvasRef, wrapRef, gutterRef });
 
@@ -51,6 +54,7 @@ export function ChartPage() {
   useOverlayData(controller, active, facts);
   // Registered LAST so hand-drawn marks paint above the live overlays.
   useDrawings(controller, active);
+  useMarkerInfo(controller, markerCardRef, decimals);
 
   // Declarative settings → controller (never on the hot path).
   useEffect(() => {
@@ -91,6 +95,7 @@ export function ChartPage() {
           loading older data…
         </div>
         <ChartControlBar controller={controller} liveRef={jumpLiveRef} />
+        <MarkerInfoCard hostRef={markerCardRef} />
       </div>
     </section>
   );

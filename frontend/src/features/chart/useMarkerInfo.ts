@@ -1,0 +1,69 @@
+/**
+ * MH6b, D453 - the hook half of the marker info card.
+ *
+ * The engine owns the hover: it coalesces to one hit-test per frame and suppresses the
+ * card for every reason it can see for itself. This owns the two it cannot, an ARMED
+ * drawing tool and `Escape`, plus the DOM host and the mapping to card content.
+ *
+ * Imperative through the sink rather than React state, which is the perf gate stated at
+ * `ChartToolbar.tsx:9-11`: a `useState` card renders on every pointer move.
+ */
+
+import { useEffect, type RefObject } from 'react';
+import { useChartToolsStore } from '../../store/chartTools';
+import type { ChartController } from './ChartController';
+import { placeCard } from './cardPlacement';
+import type { MarkHit } from './engine/types';
+import { markerCardContent } from './markerCardContent';
+import { writeMarkerCard } from './MarkerInfoCard';
+
+export function useMarkerInfo(
+  controller: ChartController | null,
+  hostRef: RefObject<HTMLDivElement | null>,
+  decimals: number,
+): void {
+  useEffect(() => {
+    if (controller === null) return;
+    // Captured, not read per call, and the CLEANUP is why: React detaches a ref before
+    // it runs the passive cleanup, so a teardown reading `hostRef.current` finds null
+    // and leaves the last card written on a host that is still on screen.
+    const host = hostRef.current;
+    if (host === null) return;
+
+    const show = (hit: MarkHit | null): void => {
+      // Read per hover, not captured at install: a tool is armed for ONE placement and
+      // then clears itself, so a decision taken once would leave the card suppressed
+      // until something unrelated re-ran this effect.
+      if (hit === null || useChartToolsStore.getState().tool !== null) {
+        writeMarkerCard(host, null, null);
+        return;
+      }
+      // Written before it is placed, because a card with no content has no size. Both
+      // steps are one task, so the provisional position never reaches a paint.
+      writeMarkerCard(host, markerCardContent(hit, decimals), { x: 0, y: 0 });
+      const box = host.getBoundingClientRect();
+      const pos = placeCard(
+        { x: hit.x, y: hit.y },
+        { w: box.width, h: box.height },
+        controller.plotRect(),
+      );
+      host.style.left = `${pos.x}px`;
+      host.style.top = `${pos.y}px`;
+    };
+
+    const onKey = (e: KeyboardEvent): void => {
+      // Through the controller rather than by hiding the host: the engine holds a
+      // `markerShown` latch, and a card hidden behind its back is never re-shown,
+      // because the next null it publishes is suppressed as a no-op.
+      if (e.key === 'Escape') controller.clearMarkerCard();
+    };
+
+    controller.setMarkerInfoSink(show);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      controller.setMarkerInfoSink(null);
+      writeMarkerCard(host, null, null);
+    };
+  }, [controller, hostRef, decimals]);
+}

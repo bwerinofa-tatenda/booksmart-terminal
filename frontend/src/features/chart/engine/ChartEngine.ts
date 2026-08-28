@@ -24,6 +24,7 @@ import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { drawProfileBand, drawProfileTags } from './profileBand';
 import { drawRestingBand } from './restingBand';
 import { pickHit } from '../overlays/hitIndex';
+import type { Rect } from '../cardPlacement';
 import { RafScheduler, type RafLike } from './scheduler';
 import { mix, readTokens } from './tokens';
 import { clampView, isAtLive, viewLive } from './view';
@@ -493,6 +494,24 @@ export class ChartEngine {
    */
   hitMark(x: number, y: number): MarkHit | null {
     return pickHit(this.hits, x, y);
+  }
+
+  /**
+   * The plot in canvas CSS px: the pane less the right-hand chrome and the two pads
+   * (MH6b, D453). A hover card is clamped into this, so it is the only thing between
+   * the card and the price gutter or the time axis, and it is the engine's to publish
+   * because the pads and the chrome are its own layout.
+   *
+   * Clamped at zero: a pane shorter than the pads would otherwise invert the clamp and
+   * place a card above the plot rather than inside it.
+   */
+  plotRect(): Rect {
+    return {
+      x: 0,
+      y: PAD_T,
+      w: Math.max(0, this.layout().plotW),
+      h: Math.max(0, this.wrap.clientHeight - PAD_T - PAD_B),
+    };
   }
 
   onVisibleRangeChange(cb: VisibleRangeListener): () => void {
