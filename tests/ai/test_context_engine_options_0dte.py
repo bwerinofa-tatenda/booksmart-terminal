@@ -89,6 +89,27 @@ async def test_options_0dte_built_from_bucket():
 
 
 @pytest.mark.asyncio
+async def test_options_0dte_carries_the_zero_gamma_status():
+    # The flat view is an EXPLICIT key list, so anything not named there is
+    # dropped and the prompt cannot tell a one-sided book from an unknown.
+    hedging = _hedging_with_0dte()
+    bucket_snapshot = hedging["buckets"]["0dte"]["snapshot"]
+    bucket_snapshot["zero_gamma"] = None
+    bucket_snapshot["zero_gamma_status"] = "one_sided"
+    snapshot = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "spot_price": 3348.0,
+        "total_gex": 1.0,
+        "gross_gex": 1.0,
+    }
+    engine = ContextEngine(options_engine=FakeOptionsEngine(snapshot, hedging))
+    ctx = await engine.build_context("GCM6")
+
+    assert ctx["options_0dte"]["zero_gamma"] is None
+    assert ctx["options_0dte"]["zero_gamma_status"] == "one_sided"
+
+
+@pytest.mark.asyncio
 async def test_options_0dte_omitted_when_no_0dte_bucket():
     snapshot = {
         "timestamp": datetime.now(timezone.utc).isoformat(),

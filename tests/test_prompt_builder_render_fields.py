@@ -1641,3 +1641,70 @@ def test_brief_system_addendum_present_only_when_panel_present():
     assert _ADDENDUM_MARKER in s_panel
     assert _ADDENDUM_FOUR in s_panel
     assert s_panel.startswith(s_empty)
+
+
+# --- A blank flip level says WHICH blank, on both options surfaces ----------
+# One-sided is a measured fact about the book; the other three nulls are
+# unknowns. Diagnosis: tasks/specialist-panel-fixes-2026-08-28.md.
+
+_NO_FLIP = "no flip in profile range"
+
+
+def test_a_one_sided_book_renders_no_flip_not_na():
+    pb = PromptBuilder()
+    out = pb._format_context_sections(
+        _options_ctx(zero_gamma=None, zero_gamma_status="one_sided")
+    )
+    assert f"- Zero Gamma: {_NO_FLIP}" in out
+    assert "Zero Gamma: n/a" not in out
+
+
+def test_an_unknown_blank_still_renders_na():
+    # Load-bearing: rendering EVERY null as one-sided passes the test above and
+    # puts the ambiguity straight back, the other way round.
+    pb = PromptBuilder()
+    for status in ("not_computed", "no_contribs", "bad_spot"):
+        out = pb._format_context_sections(
+            _options_ctx(zero_gamma=None, zero_gamma_status=status)
+        )
+        assert "- Zero Gamma: n/a" in out, status
+        assert "no flip" not in out, status
+
+
+def test_a_blank_with_no_status_key_still_renders_na():
+    pb = PromptBuilder()
+    out = pb._format_context_sections(_options_ctx(zero_gamma=None))
+    assert "- Zero Gamma: n/a" in out
+    assert "no flip" not in out
+
+
+def test_a_present_level_ignores_the_status():
+    pb = PromptBuilder()
+    out = pb._format_context_sections(_options_ctx(zero_gamma_status="one_sided"))
+    assert "- Zero Gamma: $3345.00" in out
+    assert "no flip" not in out
+
+
+def _0dte_blank(status: str | None) -> dict:
+    o = _options_0dte() | {"zero_gamma": None}
+    if status is not None:
+        o["zero_gamma_status"] = status
+    return o
+
+
+def test_the_0dte_subblock_renders_no_flip_for_a_one_sided_book():
+    pb = PromptBuilder()
+    out = pb._format_context_sections(
+        _ctx(options=_options_ctx()["options"], options_0dte=_0dte_blank("one_sided"))
+    )
+    assert f"zero gamma {_NO_FLIP}" in out
+
+
+def test_the_0dte_subblock_keeps_na_for_an_unknown_blank():
+    pb = PromptBuilder()
+    for status in ("not_computed", None):
+        out = pb._format_context_sections(
+            _ctx(options=_options_ctx()["options"], options_0dte=_0dte_blank(status))
+        )
+        assert "zero gamma n/a" in out, status
+        assert "no flip" not in out, status
