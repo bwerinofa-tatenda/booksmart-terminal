@@ -1,10 +1,10 @@
 # The bias surface — plan
 
 ```
-STATUS:       §8.1 STAGE 5, FIXES DONE AND THE REVIEW LEG IS RUNNING. All
-              eight items of §8.2 are implemented and recorded as D469; the
-              Fable-at-xhigh fix review is dispatched, and NEXT carries its
-              report path and scope. Stage 3 is COMPLETE: the
+STATUS:       §8.1 STAGE 6 DONE. The whole review protocol is closed: the fix
+              review landed three findings, all minor, and all three are
+              applied. §8.2's eight items are recorded as D469. THE NEXT
+              ACTION IS L3 STEP 8. Stage 3 is COMPLETE: the
               review landed, every finding was verified in the main thread at
               xhigh, and the verified fix list is §8.2. Stage 4's handback
               happened and the operator dropped effort back to high. L1 AND L2
@@ -18,7 +18,14 @@ STATUS:       §8.1 STAGE 5, FIXES DONE AND THE REVIEW LEG IS RUNNING. All
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-28T20:58Z, eighteenth write: the fix review is
+LAST UPDATED: 2026-08-29T04:00Z, nineteenth write: STAGE 6 IS DONE and the
+              §8.1 protocol is closed. The fix review is at
+              docs/bias-surface-l2-fix-review.md, tracked at fa107bc0. Its
+              three minor findings are all applied, each CONFIRMED against
+              the file first rather than taken on the leg's word, because
+              the leg ran with a dead Bash tool and every claim in it is an
+              analytic trace rather than an executed pass.
+              2026-08-28T20:58Z, eighteenth write: the fix review is
               DISPATCHED and running. Logged in the turn it happened, with
               the report path, the commit it reads, the sha-list scope and
               the one `ls` that shows whether it left anything behind. The
@@ -60,7 +67,53 @@ LAST UPDATED: 2026-08-28T20:58Z, eighteenth write: the fix review is
               (§8.1), by operator ruling: the implementer STOPS before any
               reviewer dispatch. Fifth, 14:54:49Z, was the effort-gap audit,
               committed with the sixth at e2c5b468.
-DONE:         §8.1 stage 5, the fixes. Stage 3's close is committed at
+DONE:         §8.1 stage 6, the fix review's own findings, at THIS COMMIT.
+              The leg DIED on the account session limit, and the report
+              survived anyway because the agent definition makes the report a
+              RUNNING record rather than a final artifact: 21,140 bytes were
+              already on disk, verdict included, when it was killed. Tracked
+              at fa107bc0. ⚠️ ITS BASH TOOL WAS DEAD FOR THE WHOLE RUN, the
+              second leg in a row on this plan, so it executed nothing and
+              every mutant claim in it is an ANALYTIC TRACE. All three
+              findings were therefore re-confirmed against the files here
+              before being acted on, and all three held.
+              F1, and it is the one the dispatch asked for, a realistic defect
+              on a changed line that none of the 34 mutants catch:
+              episode_emission.py:317's `getattr(exc, "leg", None)` default
+              was unpinned. The two named-leg arms drive fan_out, so `exc`
+              always HAS `.leg` and the default never evaluates; the one
+              plain-callable arm never read `leg` at all. FIXED with three
+              lines in test_a_delivery_failure_does_not_cost_the_stored_row,
+              and the mutant `getattr(exc, "leg", "telegram")` now fails
+              exactly that arm with the other 32 green, which is what proves
+              it was a real gap and not a duplicate of the pair at :860/:877.
+              F2: app/App.tsx:43 passes `facts[active]?.root_symbol ?? null`
+              and NO test reads that argument, so rewiring it to `.instrument`
+              would darken the whole bias surface with all six F-B4 arms and
+              all 34 mutants green. ⚠️ NOT FIXED BY AN ARM, and that is
+              stated rather than glossed: no test imports App, and jsdom has
+              no WebGL2 so the shell will not mount, which makes an
+              App-render harness disproportionate and brittle for one
+              argument. TAKEN INSTEAD, and it is stronger than the reviewer's
+              suggested comment: the parameter is RENAMED
+              `instrument` -> `root` at useSignalFeed.ts:65. The value was
+              already called `root` by the helper it feeds
+              (`belongsToProduct(cardInstrument, root)`), so the old name was
+              the actual invitation to the bad edit, and `belongsToProduct(
+              c.instrument, root)` now reads correctly at the two call sites
+              where the card's own instrument sits beside it. A rename cannot
+              CATCH the regression the way an arm would; it makes it read as
+              wrong at the point where it would be written. Pure rename, no
+              behaviour, so no red-first.
+              F3: §8.2's item 2 row named tests/signals/test_repository_
+              sessions.py, which does not exist. The F-B4 python arm is in
+              tests/test_signals_product_scope.py, which is what the DONE
+              block and D469 both already said. One cell, corrected, and it
+              matters because §8.2 is the document stage 6 executes from.
+              ⚖️ THE LEG ALSO REFUTED 12 SUSPICIONS and they are listed in
+              its own report. Do not re-open them; the F-B2 cap in particular
+              is intact at useSignalRange.ts:147-149 and still pinned.
+              §8.1 stage 5, the fixes. Stage 3's close is committed at
               99e1ac1d, which is where docs/bias-surface-l2-review.md became
               tracked.
               §8.2 item 6, F-M1, at 7abee443. Three prose edits were
@@ -279,8 +332,21 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               shared counter, which had indeed moved to D468 under the peer
               session's chart-marker work. The duplicated warning that used to
               sit here twice is gone with it.
-              🚀 STAGE 5'S SECOND HALF IS DISPATCHED AND RUNNING as of
-              2026-08-28T20:58Z. The four facts a resume cannot re-derive:
+              ✅ STAGE 5'S REVIEW LEG IS FINISHED AND STAGE 6 IS APPLIED, so
+              nothing below this line is outstanding; it is kept as the record
+              of what was dispatched and what it cost. THE NEXT ACTION IS L3
+              STEP 8.
+              ⚠️ THE MODEL CALL BELOW WAS WRONG ON ITS OWN TERMS AND THE COST
+              LANDED: the leg died on the account session limit mid-run,
+              which is the exact failure the peer's bbbc0eb3 ruling names as
+              its reason for routing a fixes leg to Opus. It survived only
+              because the report was already on disk. ⛔ SO IF ANOTHER FIXES
+              LEG IS DISPATCHED ON THIS PLAN, RUN IT AS OPUS AT XHIGH with no
+              model override, per that ruling. The decorrelation argument
+              below is still true and it lost to a spend limit, which is not
+              an argument it can answer.
+              🚀 STAGE 5'S SECOND HALF WAS DISPATCHED at 2026-08-28T20:58Z.
+              The four facts a resume cannot re-derive:
               REPORT PATH docs/bias-surface-l2-fix-review.md, un-ignored in
               .gitignore at 963aa23a. COMMIT THE AGENT READS: HEAD 1bcead58,
               so its citations resolve with `git show 1bcead58:<path>` and not
@@ -980,7 +1046,7 @@ first and cannot be destabilised by the behaviour changes after them.
 | # | id | kind | files | red-first? |
 |---|---|---|---|---|
 | 1 | F-B3 | test only | `SignalBoard.bias.test.tsx` | no—mutation-first |
-| 2 | F-B4 | test only | new `useSignalFeed.test.tsx`, `tests/signals/test_repository_sessions.py` | no—mutation-first |
+| 2 | F-B4 | test only | new `useSignalFeed.test.tsx`, `tests/test_signals_product_scope.py` | no—mutation-first |
 | 3 | F-B2 | behaviour | `SignalBoard.tsx` | yes |
 | 4 | F-B1 | behaviour | `useSignalFeed.ts` | yes |
 | 5 | F-M2 | behaviour | `episode_emission.py`, `main.py` | yes |

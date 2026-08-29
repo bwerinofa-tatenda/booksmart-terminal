@@ -14,11 +14,11 @@
  *
  * Cross-product scoping (Fix 6): on the shared `booksmart_data` DB the backend signal
  * queries (`list_signals`/`get_signal`) carry NO instrument filter, so a product's load
- * can include a SIBLING product's signals (an NQ pin on the ES axis). `instrument` is the
+ * can include a SIBLING product's signals (an NQ pin on the ES axis). `root` is the
  * active product's root symbol (HELLO facts) — cards + live SIGNAL_CREATED whose instrument
  * doesn't match are dropped at the store WRITE, scoping BOTH the board and the chart pins
  * (both read the product-keyed slice). Best-effort: a card with no instrument, or a load
- * before HELLO facts arrive (`instrument === null`), cannot be scoped and is kept — the
+ * before HELLO facts arrive (`root === null`), cannot be scoped and is kept — the
  * REAL fix is a backend instrument filter (FLAGGED for the shared-spine cutover).
  */
 
@@ -62,7 +62,10 @@ export function belongsToProduct(cardInstrument: string, root: string | null): b
   return cardInstrument === root || cardInstrument.startsWith(root);
 }
 
-export function useSignalFeed(product: ProductId, instrument: string | null): void {
+// `root`, never the qualified contract: an emission card stores the bare "GCZ6", so
+// passing "GCZ6:COMEX" here drops every one of them and the bias surface goes dark.
+// No arm reaches this argument (the sole caller is app/App.tsx); the name is the guard.
+export function useSignalFeed(product: ProductId, root: string | null): void {
   const ds = useDataSource();
   const loadInitial = useSignalStore((s) => s.loadInitial);
   const upsertCreated = useSignalStore((s) => s.upsertCreated);
@@ -98,7 +101,7 @@ export function useSignalFeed(product: ProductId, instrument: string | null): vo
         const cards: SignalCard[] = [];
         for (const f of fulls) {
           const c = parseSignalCard(f);
-          if (c && belongsToProduct(c.instrument, instrument)) cards.push(c);
+          if (c && belongsToProduct(c.instrument, root)) cards.push(c);
         }
         if (cards.length > 0) loadInitial(product, cards);
       } catch {
@@ -110,14 +113,14 @@ export function useSignalFeed(product: ProductId, instrument: string | null): vo
       aborted = true;
       stopGate();
     };
-  }, [ds, product, instrument, loadInitial]);
+  }, [ds, product, root, loadInitial]);
 
   // live lifecycle.
   useEffect(() => {
     const unsubs = [
       ds.subscribe(product, 'SIGNAL_CREATED', (ev) => {
         const card = parseSignalCard(ev);
-        if (card && belongsToProduct(card.instrument, instrument)) upsertCreated(product, card);
+        if (card && belongsToProduct(card.instrument, root)) upsertCreated(product, card);
       }),
       ds.subscribe(product, 'SIGNAL_UPDATED', (ev) => {
         if (!isObject(ev)) return;
@@ -136,5 +139,5 @@ export function useSignalFeed(product: ProductId, instrument: string | null): vo
     return () => {
       for (const u of unsubs) u();
     };
-  }, [ds, product, instrument, upsertCreated, applyUpdated]);
+  }, [ds, product, root, upsertCreated, applyUpdated]);
 }

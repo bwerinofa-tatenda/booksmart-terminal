@@ -606,6 +606,11 @@ async def test_a_delivery_failure_does_not_cost_the_stored_row(bd_session, caplo
         "episodes.emission_saved",
         "episodes.emission_delivery_failed",
     ]
+    # This deliver is one plain callable, so there is no leg to name and the log
+    # must say so. Without the arm the getattr default is free to invent one.
+    assert [
+        e.get("leg") for e in logs if e["event"] == "episodes.emission_delivery_failed"
+    ] == [None]
     assert [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR] == []
 
 
