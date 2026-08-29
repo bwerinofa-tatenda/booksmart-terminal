@@ -6,14 +6,21 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-29, after the **fixes-review leg returned and was ADJUDICATED**, and the
+- **LAST UPDATED:** 2026-08-29, after **SET F SHIPPED** at 15 of 15 mutants over three red/green
+  pairs, which closes every accepted finding of the fixes review. Three refetch loops are shut: a
+  coverage that could not satisfy its own request, a live drain that outran the window being drawn
+  and blanked the pane a ring's width out, and a window wider than the ring, which no point fix
+  reaches and which the backstop now refuses once and reports. The draw cap moves 64 to 512 on the
+  daily timeframe rather than on intraday feed holes, and a refused WebGL2 context is released.
+  One mutant survived its first application and bought an arm. **The two items for the operator are
+  still open and are surfaced with this update**: the leg's recommendation to escalate the close to
+  `opus-reviewer`, which contradicts the one-leg ruling, and the sequencing consequence that the
+  live look could not be taken before F-a and F-b, which it now can. Before it, the
+  **fixes-review leg returned and was ADJUDICATED**, and the
   **SET F fix plan** was written at the bottom of this file. Four of five findings accepted; F2's
   severity refuted on a production gap count the leg could not run, its calibration error accepted
   and fixed anyway. A third 4 Hz loop path, the `MAX_PAGES` paging one, was found in adjudication and
-  is what makes the fix a structural backstop rather than two point fixes. **The next action is the
-  hard stop for the effort drop to `high`.** Two items go back to the operator: the leg's
-  recommendation to escalate the close to `opus-reviewer`, which contradicts the one-leg ruling, and
-  the sequencing consequence that the live look must wait for F-a and F-b. Before it,
+  is what makes the fix a structural backstop rather than two point fixes. Before it,
   **SET E shipped, which CLOSES the part 1 fix plan** at 5 of 5
   mutants, no survivors. E1 gives `Coverage` the pixel budget it was missing, so a pane widened from
   a sidebar to the full plot stops keeping the coarse grid it was served at the narrow width; the
@@ -812,6 +819,51 @@
     (was 240); `node scripts/headless-heatmap.mjs` **OK, rc=0**, 4 assertions added;
     `npx eslint src/features/heatmap` rc=0; `vale_changed.py` 0 on changed lines. The one typecheck
     error in the leg is `features/chart/markerCardContent.test.ts`, a peer's dirty file, not mine.
+- **SET F, the fixes the fixes-review motivated. DONE**, five items over three red/green pairs.
+  `e0c51142` red and `8aa061dd` green for F-a, F-b and F-c; `2c09f1b8` red and `b9ffd939` green for
+  F-d; `5b927c0a` red and `0e942ecf` green for F-e; `c01efa6d` for the arm a survivor exposed.
+  F-f is the record and carries no code.
+  - **F-a**, the coverage right edge. `cov.toMs` is the window that was ASKED FOR rather than the
+    newest column that came back. `to_ms` is the developing bar's close, so the store is always
+    behind it and coverage read off the reply never satisfies the request that produced it: three
+    requests where there should be one, and every one of them clears the ring and refills it.
+  - **F-b**, the live drain. It moved below the regions and is filtered against the window being
+    drawn, one-sided, because an older column is already dropped by the engine's backwards guard.
+    The visible half is the wipe: a column a ring's width past the view reaches `ring.write`'s
+    backwards branch and blanks the pane, which the arm measures as 14 columns going to 2,400. The
+    same filter guards the drain inside `fetchOnce`, which empties a mailbox no frame has checked.
+  - **F-c**, the backstop. `needsRefetch` is the only thing between the frame clock and the wire, so
+    any predicate that survives its own satisfying reply is a request four times a second. It
+    survives legitimately whenever the ring cannot hold what was asked for, which the pager reaches
+    past 171 hours, so the fix is to refuse a request identical to the one that just completed and
+    warn once per mount. The warning is the only reporter that the coverage model and the server
+    disagree, and it is what keeps F-a's and F-b's mutants killable: without it a reverted fix is
+    refused rather than observed, and the arm passes on the refusal.
+  - **F-d**, the draw cap, 64 to 512. The old justification counted session breaks; the producer
+    splits on any missing bar. The daily timeframe is what sets the bound, since a weekend is a gap
+    and a run is a trading week, so 80 weeks of view blanked the pane at the old cap. Nothing is
+    coalesced: two regions either side of a hole carry different linear windows, which is the drift
+    the runs exist to remove.
+  - **F-e**, the refused context. `dispose` returns at its own null check, so a device whose texture
+    limit is too small leaked one live WebGL2 context per mount against a small per-tab limit.
+  - ⚠️ **Mutation pass: 15 of 15 killed, one survivor on its first application.** M83 (coverage from
+    `newestTs`) dies on `does not re-ask for a window the reply fell short of`, and only through that
+    arm's `expect(warn).not.toHaveBeenCalled()`; the request count alone passes, because F-c refuses
+    the loop it cannot see. M84 and M85 (drop the fetch-side filter, then `<` for `<=`) die on the
+    two join arms. M86 and M87 are the same pair on the frame drain. **M88 SURVIVED**: folding the
+    no-window guard into the filter as a null that passes everything left every arm green, because
+    no arm drove a plot with a frame and no visible bars, which the chart hands back during a product
+    switch; the arm is `c01efa6d` and the mutant dies on it. M89 to M92 are the backstop, and two are
+    worth naming: dropping its `cov !== null` clause dies on the two frame-gap arms, because an
+    invalidated coverage would be refused a legitimate re-ask, and dropping `maxColumns` from the
+    identity dies on `refetches the same window on a materially wider plot`. M93 to M95 are the cap
+    and its fail-closed shape. M96 and M97 are the release and its control, which is what stops the
+    fix being a blanket `loseContext` on every context.
+  ✅ **Gates at `c01efa6d`:** full `npx vitest run` **188 files and 2,297 tests pass**;
+  `npm run typecheck` clean; `npm run check:no-legacy-client` clean. ⚠️ **`npx eslint` returns two
+  errors and both are the peer's**, in `features/chart/MarkerInfoCard.tsx` and its test, committed by
+  the marker-hover sprint at `894d6b13` and `4a3dfdd2` and clean in the working tree. Not mine to fix
+  and not mine to leave silent.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -902,8 +954,18 @@
   a span past 171 hours ingests up to 19,200 columns into a 2,400-column ring, the ring evicts, and
   the left-edge clause is permanently true through no defect in F1's or F4's mechanism. That is what
   turns two point fixes into a structural backstop, F-c.
-  ⚠️ **NEXT ACTION IS A HARD STOP for the effort change.** The 2026-08-28 cycle's step 7 is `high`
-  for the fixes; the session is at `xhigh` and cannot lower itself. Nothing else is in flight.
+  ✅ **SET F IS DONE** at `e0c51142`, `8aa061dd`, `2c09f1b8`, `b9ffd939`, `5b927c0a`, `0e942ecf` and
+  `c01efa6d`, 15 of 15 mutants, one survivor on its first application, which closes the fixes review
+  and with it the review cycle's step 7. The DONE bullet above carries each item, each mutant, and
+  the arm that killed it.
+  🔑 **NEXT ACTION: part 1's `Dnnn` row**, then the live look. The row carries the plan's five
+  corrections plus the sixth from 1.5.3 (`facts.contract`), Set A's empty-reply defect and its
+  corrected A3 prescription, Set D's narrowing, F2's calibration record (F-f), and the right-edge and
+  tier-ladder consequences. Allocate immediately before the edit by re-grepping the highest `Dnnn` in
+  `docs/work-inventory.md`, since peers allocate from the same counter.
+  🔑 **The live look is the operator's gate and both DE-42 and DE-43 turn on it.** It could not be
+  taken before Set F, because F-a and F-b were both visible on the surface being looked at: a refetch
+  four times a second and a pane that blanks on a pan. It can be taken now.
   Below it is the record of the dispatch, which is history now.
   It was **Opus at `xhigh`**, ruled 2026-08-28, dispatched
   as `subagent_type: 'opus-phase-reviewer'` with no model override and no effort override, since that
