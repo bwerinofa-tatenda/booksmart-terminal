@@ -710,6 +710,43 @@ describe('useChartHeatmap, the fetch loop', () => {
     expect(client.sent).toHaveLength(2);
   });
 
+  it('does not ingest a reply whose tick size disagrees', async () => {
+    // D2. The comparison ran AFTER the clear and the ingest, so a reply whose
+    // rows are in other units was already drawn: facts at 0.25 against a reply
+    // at 0.10 puts the band off the texture and the pane goes blank.
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    client.next = reply({ tick_size: 0.25 });
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    await advance(0);
+
+    expect(client.sent).toHaveLength(1);
+    expect(spies.clear).not.toHaveBeenCalled();
+    expect(spies.ingest).not.toHaveBeenCalled();
+  });
+
+  it('backs off after a tick size mismatch', async () => {
+    // Refusing the reply leaves coverage null, which the frame clock reads as
+    // uncovered and retries four times a second. A mismatch is a server defect,
+    // so it takes the same cooldown an outright failure does.
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    client.next = reply({ tick_size: 0.25 });
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    await advance(0);
+
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    await advance(FETCH_ERROR_BACKOFF_MS);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(2);
+  });
+
   it('refetches after a frame gap', async () => {
     mountFetch();
     runFrame();
