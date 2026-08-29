@@ -1,17 +1,25 @@
 # The bias surface — plan
 
 ```
-STATUS:       §13 DRIFT AUDIT DONE, and it is the reason L3 did not start on
+STATUS:       L3 IS UNDER WAY. Steps 8 and 9 are both done, red at 935a0a30
+              and green at 695924eb: an episode emission now routes onto its
+              own overlay ring and never reaches the signal pins, whichever
+              entry price it carries. THE NEXT ACTION IS L3 STEP 10, the
+              capsule draw, which also carries the M4 checkbox restore in the
+              same commit.
+              §13 DRIFT AUDIT DONE, and it is the reason L3 did not start on
               2026-08-29. §12 was written at max against d2312a66; 47 commits
               have touched the chart and intel trees since, and FOUR L3/L4
               premises had moved. All four are folded into §4.2, §6 M3 and
               steps 9, 11 and 14, with the record in §13. None was a design
-              break, so no §8.1 handback fired. THE NEXT ACTION IS L3 STEP 8,
-              now against corrected premises.
-              ⛔ Two operator calls are still open and BOTH gate the start:
-              §10.3, whether to look at the L2 row on screen first
-              (recommended by the plan and endorsed here), and §10.2, whether
-              L5 ships at all.
+              break, so no §8.1 handback fired.
+              ✅ §10.3 IS ANSWERED: the operator said "ok continue" twice with
+              L3 named as the next action, which takes the on-screen look at
+              the L2 row as read. Recorded here rather than left implicit,
+              because a call answered in conversation and written nowhere is
+              exactly the loss the operator-rulings rule exists to stop.
+              ⛔ §10.2, whether L5 ships at all, is STILL OPEN. It does not
+              gate L3 or L4 and comes due at step 15.
               §8.1 STAGE 6 DONE. The whole review protocol is closed: the fix
               review landed three findings, all minor, and all three are
               applied. §8.2's eight items are recorded as D469. Stage 3 is COMPLETE: the
@@ -28,7 +36,14 @@ STATUS:       §13 DRIFT AUDIT DONE, and it is the reason L3 did not start on
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-29, twentieth write: the §13 drift audit, run at HIGH
+LAST UPDATED: 2026-08-29T05:12Z, twenty-first write: L3 steps 8 and 9, red and
+              green. Two plan deviations, both coding calls and both taken
+              rather than referred, are written into the step text below.
+              tsc is RED on the whole project and it is not mine: two errors
+              in frontend/src/features/heatmap/chart/useChartHeatmap.test.tsx,
+              a peer session's UNCOMMITTED working-tree edit. My scope is
+              green at 55 files and 923 tests.
+              2026-08-29, twentieth write: the §13 drift audit, run at HIGH
               effort after the operator asked whether one was needed and
               whether the records could stand in for it. They cannot: only 8
               lines across all 47 commits name a Dnnn, and three of the four
@@ -86,7 +101,26 @@ LAST UPDATED: 2026-08-29, twentieth write: the §13 drift audit, run at HIGH
               (§8.1), by operator ruling: the implementer STOPS before any
               reviewer dispatch. Fifth, 14:54:49Z, was the effort-gap audit,
               committed with the sixth at e2c5b468.
-DONE:         §8.1 stage 6, the fix review's own findings, at a1b38f82.
+DONE:         L3 step 9 GREEN at 695924eb. The routing keys on
+              `episodeEmission` and the price check moves below it, so a
+              flagged card builds a `BiasPinLive` and skips the signal ring
+              while an unflagged one still needs a price. `syncSignals` gains
+              a second dedup key and redraws when either moves, and the DEV
+              probe returns the marks whole.
+              L3 step 8 RED at 935a0a30, four arms, two of them failing on a
+              value. The seam is `deriveSignalPins`, a pure exported function
+              extracted from the sync closure, which no test and no probe can
+              reach; the extraction is behaviour-preserving, which the 921
+              other green tests are the evidence for.
+              ⚠️ TWO DEVIATIONS FROM THE STEP TEXT, both mine, both coding
+              calls under the 2026-08-15 ruling. (1) The `BiasPinLive` type
+              and the empty `bias` array ship in step 8's RED, not step 9,
+              following the convention e1b3153f states: a red must fail on a
+              value rather than on a missing import. (2) `PinsState.bias`
+              moves OUT of step 9 and into step 10. Nothing reads it until
+              the draw exists, and adding it now would edit eleven inline
+              call sites in overlays/draw.test.ts for a field with no reader.
+              §8.1 stage 6, the fix review's own findings, at a1b38f82.
               The leg DIED on the account session limit, and the report
               survived anyway because the agent definition makes the report a
               RUNNING record rather than a final artifact: 21,140 bytes were
@@ -324,12 +358,18 @@ DONE:         §8.1 stage 6, the fix review's own findings, at a1b38f82.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
 NEXT:         NO AGENT IS RUNNING, and none is owed until the L5 close.
-              L3 STEP 8, the red routing test, HELD on the two open operator
-              calls above (§10.3 and §10.2). Its premises are now current: the
-              §13 audit corrected §4.2, steps 9, 11 and 14, and re-confirmed
-              §6 M3 against HEAD. A cold reader starting L3 should read §13
+              ▶ L3 STEP 10, the capsule draw in the bottom pad band, plus the
+              M4 checkbox restore in the SAME commit (§8.2 item 8 wrote that
+              pairing). It is the step that first needs `PinsState.bias`,
+              which step 9 deliberately did not add, so it opens by putting
+              that field on the interface and `bias: []` on the eleven inline
+              `makePinsOverlay` call sites in overlays/draw.test.ts.
+              Steps 8 and 9 are DONE. Their premises were current: the §13
+              audit corrected §4.2, steps 9, 11 and 14, and re-confirmed
+              §6 M3 against HEAD. A cold reader continuing L3 should read §13
               FIRST, because three of its four rows change a line of code the
-              step text used to specify outright.
+              step text used to specify outright, and steps 11 and 14 are
+              both still ahead.
               ⚠️ The §13 scope is bounded in one place on purpose: the six
               heatmap commits were read by subject only. If something later
               goes wrong in the pins band's draw order, that corner is where
@@ -362,10 +402,13 @@ NEXT:         NO AGENT IS RUNNING, and none is owed until the L5 close.
               shared counter, which had indeed moved to D468 under the peer
               session's chart-marker work. The duplicated warning that used to
               sit here twice is gone with it.
-              ▶ THE NEXT ACTION IS L3 STEP 8. Its named mutation is already
-              chosen: make the parser set `entryPrice = levelPrice` for an
-              emission, and step 8's test must still keep the card out of
-              `signals`. ⛔ NEVER a bare `npm run build`: frontend/dist is the
+              L3 step 8's named mutation is STILL OWED and belongs to the L3
+              mutation pass, not to the step: make the parser set
+              `entryPrice = levelPrice` for an emission, and step 8's test
+              must still keep the card out of `signals`. Its second target is
+              the routing key itself, flipping `s.episodeEmission` to
+              `s.entryPrice === null`, which the fourth arm exists to kill.
+              ⛔ NEVER a bare `npm run build`: frontend/dist is the
               live caddy mount. `npx tsc -b` and `npx vitest run` only, both
               run from frontend/ and never the repo root.
               ⚖️ THE MAX COUNCIL IS DEFERRED TO THE L5 CLOSE, NOT NOW, and
@@ -872,7 +915,7 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
 
 ### L3 — the chart mark
 
-8. **Red:** the routing, asserted from the positive side. An `episodeEmission`
+8. ✅ **DONE at 935a0a30.** **Red:** the routing, asserted from the positive side. An `episodeEmission`
    card produces one `BiasPinLive` in `data.bias` and nothing in `data.signals`,
    **including when the fixture carries a finite `entryPrice`**. The negative
    half alone is already true today by the null guard (F6), so a test of only
@@ -880,16 +923,38 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
    makes the guard load-bearing, and it is the mutation §8 names. Route on
    `card.episodeEmission`, never on `entryPrice === null`: a pre-lifecycle AI
    signal can also lack a price and must stay a signal.
-9. **Green:** `BiasPinLive` in `overlays/data.ts` beside `SignalPinLive`
-   (`:118-127`): `{ ts, code, side, conviction, threshold, levelPrice,
-   episodeType, confirmingAt }`. A `bias` array on `OverlayLiveData` and on
+9. ✅ **DONE at 695924eb.** **Green:** `BiasPinLive` in `overlays/data.ts` beside
+   `SignalPinLive` (`:118-127`): `{ ts, code, side, conviction, threshold,
+   levelPrice, episodeType, confirmingAt }`. A `bias` array on
+   `OverlayLiveData` and on
    `PinsState` (`overlays/pins.ts:23-29`), supplied at
    `useOverlayData.ts:290-296`. It gets its own sync and its own dedup key
-   (`:377-380` is the pattern, keyed on `code`). Add
+   (`:377-380` is the pattern, keyed on `code`).
+   ⚠️ **Two things landed differently, both coding calls taken here.** The type
+   and the empty array shipped in step 8's RED instead, so the arms would fail
+   on a value rather than on a missing import, which is the convention
+   `e1b3153f` states. And **`PinsState.bias` moved to step 10**: nothing reads
+   the field until the draw exists, and adding it in this step would have meant
+   editing eleven inline `makePinsOverlay` literals in `overlays/draw.test.ts`
+   for a field with no reader.
+   ⚠️ **The dedup key is every field, not `code` alone.** A pin key names four
+   because a pin draws exactly four and always will. A bias mark picks up a
+   meter at step 11, a card at step 11 and a tether at L4, so a key naming
+   today's fields goes stale under the next layer and suppresses a redraw the
+   trader needs. The DEV probe returns the marks whole for the same reason a
+   count cannot separate a mark built from a card from one built on blanks.
+   ⛔ **THIRD DEVIATION, and it is the one worth arguing with: the `MarkHit`
+   widening MOVED TO STEP 11 and did not happen here.** The step said to add
    `| { kind: 'bias'; mark: BiasPinLive }` to `MarkHit`
-   (`engine/types.ts:254`, from `:250-257`); `markerCardContent`'s switch has no
-   default and a non-optional return, so `tsc` refuses to build until step 11's
-   case exists, which is the compile-time check working as intended.
+   (`engine/types.ts:254`, from `:250-257`) on the reasoning that
+   `markerCardContent`'s switch has no default and a non-optional return, so
+   `tsc` refuses to build until step 11's case exists, "which is the
+   compile-time check working as intended". The check is real, but the cost is
+   that **steps 9 and 10 both close with the project un-typecheckable**, so
+   neither can run its own gate and a genuine type error in either hides behind
+   the deliberate one. The compile-time argument is an argument for keeping the
+   widening and the case in ONE commit, which is step 11. Nothing is lost: the
+   widening has no other reader before then.
    ⚠️ **The switch is over `HoverHit`, not `MarkHit`, since `86aa44bc`** (§13
    row 2). `HoverHit = MarkHit | BandHit` (`types.ts:290`), because the engine
    grew a second index for the lines and boxes a disc rule cannot serve.
@@ -900,7 +965,12 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
    one thing `placeCard` now needs (§4.2).
 10. **Red + green:** the capsule draw, to §4.2's geometry and placement, drawn
     last in `makePinsOverlay.draw` behind `gear.bias` so it sits on top of the
-    other pins. ⚠️ **This step also RESTORES the popover checkbox that §8.2 item
+    other pins. ⚠️ **It opens by adding `bias: readonly BiasPinLive[]` to
+    `PinsState` and supplying it from `dataRef.current.bias`**, which step 9
+    deliberately left out (see its second deviation). That means `bias: []` on
+    the eleven inline `makePinsOverlay` literals in `overlays/draw.test.ts`;
+    they carry no factory, so the edit is eleven sites and is mechanical.
+    ⚠️ **This step also RESTORES the popover checkbox that §8.2 item
     8 deletes**, and that restore is the whole basis on which the deletion was
     ratified. The `<Check id="ping-bias" label="Bias">` row goes back into
     `OverlayPopover.tsx` fifth in the pins group, and the toggle-set arm in
@@ -910,7 +980,9 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
 11. **Red + green:** the hit entry (§4.2, F16, and read its ⛔ block: the form is
     `r: 6.5, hitR: circumradius('capsule', 6.5)`, **not** the `r: 11` this step
     used to name), plus the sixth `MarkShape` member and its `CIRCUMRADIUS`
-    entry, the `bias` case in `markerCardContent`, and the optional `meter` on
+    entry, **the `MarkHit` widening step 9 handed forward** (`| { kind: 'bias';
+    mark: BiasPinLive }` at `engine/types.ts:254`), the `bias` case in
+    `markerCardContent`, and the optional `meter` on
     `MarkerCardContent` (§4.3). ✅ **The optional-field half has a precedent to
     copy rather than invent**: `86aa44bc` made `MarkerCardContent.time` optional
     for exactly this reason, a band being a price that persists rather than a
