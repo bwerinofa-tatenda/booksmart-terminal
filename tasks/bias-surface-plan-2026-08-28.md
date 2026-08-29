@@ -1,12 +1,14 @@
 # The bias surface — plan
 
 ```
-STATUS:       L3 IS UNDER WAY. Steps 8 and 9 are both done, red at 935a0a30
-              and green at 695924eb: an episode emission now routes onto its
-              own overlay ring and never reaches the signal pins, whichever
-              entry price it carries. THE NEXT ACTION IS L3 STEP 10, the
-              capsule draw, which also carries the M4 checkbox restore in the
-              same commit.
+STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
+              935a0a30 and green at 695924eb: an episode emission routes onto
+              its own overlay ring and never reaches the signal pins,
+              whichever entry price it carries. 10 red at d87af4fc and green
+              at 96075950: the capsule draws in the pad band, and the M4
+              popover checkbox is RESTORED in the same commit, which closes
+              the last obligation §8.2 item 8 left open. THE NEXT ACTION IS
+              L3 STEP 11, the hit entry and the hover card case.
               §13 DRIFT AUDIT DONE, and it is the reason L3 did not start on
               2026-08-29. §12 was written at max against d2312a66; 47 commits
               have touched the chart and intel trees since, and FOUR L3/L4
@@ -36,7 +38,11 @@ STATUS:       L3 IS UNDER WAY. Steps 8 and 9 are both done, red at 935a0a30
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-29T05:12Z, twenty-first write: L3 steps 8 and 9, red and
+LAST UPDATED: 2026-08-29T05:44Z, twenty-second write: L3 step 10, red at
+              d87af4fc and green at 96075950. tsc is CLEAN again: the peer's
+              heatmap test that made it red an hour ago has been fixed in
+              their own tree. 55 files and 928 tests green.
+              2026-08-29T05:12Z, twenty-first write: L3 steps 8 and 9, red and
               green. Two plan deviations, both coding calls and both taken
               rather than referred, are written into the step text below.
               tsc is RED on the whole project and it is not mine: two errors
@@ -101,7 +107,21 @@ LAST UPDATED: 2026-08-29T05:12Z, twenty-first write: L3 steps 8 and 9, red and
               (§8.1), by operator ruling: the implementer STOPS before any
               reviewer dispatch. Fifth, 14:54:49Z, was the effort-gap audit,
               committed with the sixth at e2c5b468.
-DONE:         L3 step 9 GREEN at 695924eb. The routing keys on
+DONE:         L3 step 10 RED at d87af4fc, GREEN at 96075950. Five failing
+              arms, five green. The capsule is built from arcs and lines
+              rather than `roundRect`, so the ends are the circle step 11's
+              hit radius is derived from and one path serves the fill, the
+              clip and the stroke; the conviction fill is CLIPPED because a
+              rect squares off the rounded ends at most heights. `PinsState`
+              gained `bias` here, which is the field step 9 handed forward,
+              and that cost `bias: []` on ten inline literals in
+              overlays/draw.test.ts. The spy gained a `fillStyles` record and
+              a no-op `clip`, which is what makes "no accent, ever"
+              assertable rather than assumed.
+              ✅ §8.2 ITEM 8 IS FULLY CLOSED: the popover checkbox is back in
+              the same commit that gives it a reader, which is the whole
+              basis on which deleting it was ratified.
+              L3 step 9 GREEN at 695924eb. The routing keys on
               `episodeEmission` and the price check moves below it, so a
               flagged card builds a `BiasPinLive` and skips the signal ring
               while an unflagged one still needs a price. `syncSignals` gains
@@ -358,13 +378,15 @@ DONE:         L3 step 9 GREEN at 695924eb. The routing keys on
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
 NEXT:         NO AGENT IS RUNNING, and none is owed until the L5 close.
-              ▶ L3 STEP 10, the capsule draw in the bottom pad band, plus the
-              M4 checkbox restore in the SAME commit (§8.2 item 8 wrote that
-              pairing). It is the step that first needs `PinsState.bias`,
-              which step 9 deliberately did not add, so it opens by putting
-              that field on the interface and `bias: []` on the eleven inline
-              `makePinsOverlay` call sites in overlays/draw.test.ts.
-              Steps 8 and 9 are DONE. Their premises were current: the §13
+              ▶ L3 STEP 11, the hit entry and the hover card. It carries the
+              `MarkHit` widening step 9 handed forward, the sixth `MarkShape`
+              member with its aspect-dependent `CIRCUMRADIUS.capsule`, the
+              `bias` case in `markerCardContent`, and the optional `meter`.
+              `drawBiasPins` pushes NO hit today, which is why the mark is
+              drawn and unhoverable between step 10 and step 11.
+              ⚠️ §6 M2 comes due here: is the opposing side's score reachable?
+              If it costs more than a line, §4.3 item 2 drops to L5.
+              Steps 8, 9 and 10 are DONE. Their premises were current: the §13
               audit corrected §4.2, steps 9, 11 and 14, and re-confirmed
               §6 M3 against HEAD. A cold reader continuing L3 should read §13
               FIRST, because three of its four rows change a line of code the
@@ -963,7 +985,7 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
    the discs first and the bands only on a miss, so a bias mark pushed as a band
    would lose to any disc near it, and a band carries no radius, which is the
    one thing `placeCard` now needs (§4.2).
-10. **Red + green:** the capsule draw, to §4.2's geometry and placement, drawn
+10. ✅ **DONE. Red at d87af4fc, green at 96075950.** **Red + green:** the capsule draw, to §4.2's geometry and placement, drawn
     last in `makePinsOverlay.draw` behind `gear.bias` so it sits on top of the
     other pins. ⚠️ **It opens by adding `bias: readonly BiasPinLive[]` to
     `PinsState` and supplying it from `dataRef.current.bias`**, which step 9
