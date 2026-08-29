@@ -6,13 +6,16 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-28, after the Codex leg returned 15 findings, all 15 were adjudicated at
+- **LAST UPDATED:** 2026-08-29, after **SET A of the part 1 fix plan shipped** at 10 of 10 mutants.
+  It closes the first blocker: the debounce was rearmed every frame, so history was never fetched at
+  all. The set also deleted the ring-headroom clause rather than bounding it, corrected the plan's
+  own A3 prescription, and its mutation pass measured a sixth defect, an empty history reply leaving
+  the request unsatisfied and retried four times a second, which is fixed red first in the same
+  window. The second blocker is still OPEN and is Set B's: the server emits a bucket CLOSE that
+  `absIdxOf` floors, so every history column draws one bucket right of the candles.
+  Before that, the Codex leg returned 15 findings, all 15 adjudicated at
   `max` in the report itself (`8c898d92`), and the accepted set was turned into the **PART 1 FIX
-  PLAN** at the end of this file. Two findings are blocker-class: the debounce is rearmed every frame
-  so history is never fetched at all, and the server emits a bucket CLOSE that `absIdxOf` floors, so
-  every history column draws one bucket right of the candles. Findings 1, 4, 5 and 6 are ONE commit
-  set: repairing the starved timer alone converts a dead loop into a 250 ms refetch against
-  production. Before that, step 1.7 put the mount behind a chart setting, with 5 of 5
+  PLAN** at the end of this file. Before that, step 1.7 put the mount behind a chart setting, with 5 of 5
   mutants killed. That follows 1.6's fetch loop at 16 of 16, 1.5.3's mount at 7 of 7, 1.5.2's
   per-run drawing at 8 of 8, 1.5.1's plot frame at 7 of 7 and 1.4b's bar runs and refetch rule at
   12 of 12. **EVERY IMPLEMENTATION STEP OF PART 1 IS NOW DONE**, and what remains is the part 1
@@ -552,6 +555,54 @@
     `SignalBoard.bias` and `SignalBoard.range`, whose `SignalBoard.tsx` is dirty in a peer's working
     tree, which is the documented shape of a peer mutation pass rather than a regression. `eslint`
     clean on everything this step touched, the two `MarkerInfoCard` errors unchanged and not mine.
+  - **Item 5, part 1, SET A of the fix plan: the fetch loop. DONE at 10 of 10 mutants.** Findings
+    1, 4, 5 and 6 landed as one commit set, as the plan requires: repairing the starved timer alone
+    converts a loop that fetches nothing into one that fetches every 250 ms against production.
+    `fd39ea47` committed four failing arms on their own across three files, each failing on a value.
+    `073e6940` greened them across five files: the debounce is no longer rearmed by a frame asking
+    for the window already queued, `HeatRegion` carries the right-edge `padMs` so `unionWindow` can
+    subtract it, the ring-headroom clause is deleted, and a new `syncCoverage` re-reads coverage off
+    the ring after every ingest.
+    ⚠️ **The plan's A3 prescription was wrong, and this is a SEVENTH correction for part 1's `Dnnn`
+    row.** It says to recompute `cov.fromMs` from `engine.tsAt(0)`. `tsAt` answers `Number.NaN` for
+    a slot the ring never wrote, which is the normal state of a ring holding a sparse history page,
+    so guarded with `Number.isFinite` it would never fire in the eviction case it exists to fix.
+    Coverage is derived from the newest column and the capacity instead,
+    `newestTs - (RING_CAPACITY - 1) * columnPeriodMs`, which needs no unwritten slot to be readable.
+    🔑 **The headroom clause was DELETED rather than bounded, and that is the call worth recording.**
+    It compared a request in absolute time against the ring at the current period, so it stayed true
+    for a window that had already been served and no reply could move it: the frame clock asked
+    again, forever. What it approximated is now read off the ring itself, so a window the ring can
+    no longer hold reaches the left-edge clause. `fetchPolicy.test.ts` keeps one arm whose only job
+    is to stop the clause coming back.
+    🧪 **M46 to M55 applied one at a time, all ten killed, and TWO survived their first pass on real
+    coverage gaps.** M46 (guard removed) dies on `keeps fetching while the frames keep coming`; M47
+    (guard compares only `fromMs`) on `debounces`; M48 (the `debounce !== null` condition dropped)
+    on four arms including `refetches after a frame gap`; M49 (`padMs = 0`) on three; M50
+    (`unionWindow` drops the subtraction) on `excludes the right-edge pad`; M52 (headroom clause
+    restored) on `holds on the window it just fetched, however deep`; M53 (`syncCoverage` not called
+    from the live drain) on two; M54 (the `cov.toMs` line dropped) on `advances coverage with live
+    columns`.
+    ⚠️ **M51 survived: `unionWindow` reading `regions[0].padMs` instead of the last region's.** Every
+    padded fixture had ONE run, where the first region IS the last. The production shape has two: a
+    session break splits the view and the pad sits on the run at the live edge, so the wrong run
+    leaves the whole pad in the request again. `excludes the pad of the LAST run, not of the first`
+    kills it.
+    ⚠️ **M55 survived, and probing why MEASURED A SIXTH DEFECT that the set had not been written
+    for.** Dropping the `Number.isFinite` guard killed nothing because nothing here had ever asked
+    what an EMPTY reply does. It does the thing set A exists to stop: coverage took its right edge
+    from the newest COLUMN, so a reply carrying none left that edge at the left of the window, the
+    right-edge clause stayed true, and the frame clock asked again every 250 ms. Measured at three
+    requests for three frames, which is four a second against a store that has nothing for that
+    window, and reachable on any view older than the store or on any session it never recorded.
+    Fixed red first on its own: `2a149fc3` committed the red arm plus its control, `676fc857` takes
+    the right edge from the window that was ASKED for when the reply is empty. The control
+    `still reads its edges after an empty reply` is what then kills M55, since asking again is one
+    failure and going deaf is the other.
+    ✅ **Gates at `676fc857`:** `npm run typecheck` rc=0; `npx vitest run src/features/heatmap` 25
+    files and 214 tests pass; full `npx vitest run` **2,209 across 187 files, all passing**;
+    `npx eslint src/features/heatmap` rc=0; `check:no-legacy-client` clean; `vale_changed.py` no
+    changed Markdown lines; `comment_budget.py` exit 0.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -608,8 +659,12 @@
   Codex leg is composed and LAUNCHED; what follows is the record a cold reader needs, because a
   running external agent is the one kind of state an interruption cannot rebuild.
   ✅ **THE PART 1 CODEX LEG IS DONE**, exit 0, and its report is committed unread at `9e38ae32` and
-  adjudicated at `8c898d92`. **The next action is SET A of the fix plan at the end of this file**,
-  which needs the session at `high`; the sets are ordered A, B, C, D, E and A is the blocker set.
+  adjudicated at `8c898d92`. **SET A IS DONE** at `fd39ea47`, `073e6940`, `2a149fc3` and `676fc857`,
+  10 of 10 mutants, with a sixth defect found by the mutation pass and fixed red first.
+  🔑 **The next action is SET B, and it OPENS WITH A VERIFY**: whether the wire also emits a bucket
+  close, `grep -n "ts" src/booksmart/heatmap/publisher.py src/booksmart/heatmap/sampler.py | grep -n
+  "bucket"`, whose answer picks between the two branches the fix plan writes out. Then C, D, and E
+  in order. The four Set A commits are committed and **NOT YET PUSHED**.
   The fixes leg that follows them is **Opus at `xhigh`**, ruled 2026-08-28, which is
   `subagent_type: 'opus-phase-reviewer'` with no model override and no effort change, into
   `docs/heatmap-mount-fixes-review.md`. What follows is the record of how the leg was launched.
