@@ -96,6 +96,10 @@ declare global {
        *  role and the state, and a count cannot tell a pin built from the wire from one
        *  that landed on a blank. Both producers write this ring. */
       reactionsNewest: ReactionPinLive | null;
+      /** L3 - the emission marks, whole rather than counted. Every field is optional on
+       *  the wire, so a count cannot tell a mark built from a card from one that landed
+       *  on eight blanks. Small by construction: a handful of emissions a session. */
+      bias: BiasPinLive[];
       /** The naked-level shading map, which the LEVEL_REACTION handler writes BEFORE it
        *  pushes a pin. It needs its own seam because the two move independently: a
        *  transition can update the shading and draw no pin. */
@@ -206,7 +210,23 @@ export function deriveSignalPins(cards: readonly SignalCard[]): {
   const signals: SignalPinLive[] = [];
   const bias: BiasPinLive[] = [];
   for (const s of cards) {
-    if (s.entryPrice === null || s.timestamp === null) continue;
+    if (s.timestamp === null) continue;
+    // Routed on the emission flag, never on a missing price: a pre-lifecycle AI
+    // signal also lacks one and must stay a signal.
+    if (s.episodeEmission) {
+      bias.push({
+        ts: s.timestamp,
+        code: s.signalId,
+        side: s.signalType === 'SHORT' ? 'S' : 'B',
+        conviction: s.conviction,
+        threshold: s.convictionThreshold,
+        levelPrice: s.levelPrice,
+        episodeType: s.episodeType,
+        confirmingAt: s.confirmingAt,
+      });
+      continue;
+    }
+    if (s.entryPrice === null) continue;
     signals.push({
       ts: s.timestamp,
       price: s.entryPrice,
@@ -391,12 +411,23 @@ export function useOverlayData(
     // invalidated alpha (pins.ts), so those four are the full visual identity key — the
     // ACTIVE→INVALIDATED flip changes the pixels and MUST get through this gate (D75).
     let lastSignalsKey: string | null = null;
+    let lastBiasKey: string | null = null;
     const syncSignals = () => {
-      const { signals: pins } = deriveSignalPins(getSignalsFor(product));
+      const { signals: pins, bias } = deriveSignalPins(getSignalsFor(product));
       const key = pins.map((p) => `${p.ts}:${p.price}:${p.dir}:${p.invalidated ? 1 : 0}`).join('|');
-      if (key === lastSignalsKey) return; // no change to this product's pin set → no redraw
+      // Every field, where the pin key above names four. A pin draws exactly those four
+      // and always will; a bias mark's drawn surface grows across L3 to L5, so a key
+      // naming today's fields is one that goes stale under the next layer.
+      const bKey = bias
+        .map((b) =>
+          [b.code, b.ts, b.side, b.conviction, b.threshold, b.levelPrice, b.episodeType, b.confirmingAt].join(':'),
+        )
+        .join('|');
+      if (key === lastSignalsKey && bKey === lastBiasKey) return; // no change → no redraw
       lastSignalsKey = key;
+      lastBiasKey = bKey;
       data.signals = pins;
+      data.bias = bias;
       redraw();
     };
     syncSignals();
@@ -768,6 +799,7 @@ export function useOverlayData(
         markers: dataRef.current.markers.length,
         reactions: dataRef.current.reactions.length,
         reactionsNewest: dataRef.current.reactions.at(-1) ?? null,
+        bias: dataRef.current.bias,
         naked: dataRef.current.naked.size,
         keyLevels: dataRef.current.keyLevels.size,
         vp: dataRef.current.vp !== null,
