@@ -632,6 +632,41 @@ describe('useChartHeatmap, the fetch loop', () => {
     expect(client.sent).toHaveLength(1);
   });
 
+  it('does not retry a window the store has nothing for', async () => {
+    // The store is empty before it was switched on, and for any window whose
+    // session was never recorded. Coverage taken from the newest COLUMN cannot
+    // describe a reply that carried none, so the right-edge clause stays true
+    // and the frame clock asks four times a second for what does not exist.
+    client.next = reply({ columns: [] });
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(client.sent).toHaveLength(1);
+  });
+
+  it('still reads its edges after an empty reply', async () => {
+    // The control on the arm above: asking again is wrong, and going deaf is a
+    // different wrong. A pan clean out of the window still has to fetch.
+    client.next = reply({ columns: [] });
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    view.current = barsFrame(-15 * FETCH_TF, 15);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(client.sent).toHaveLength(2);
+    expect(client.sent[1].from_ms).toBe(-900_000);
+  });
+
   it('follows the ring when it evicts what it fetched', async () => {
     mountFetch();
     runFrame();
