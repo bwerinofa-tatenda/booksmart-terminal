@@ -48,6 +48,24 @@ describe('heatRegions', () => {
     ]);
   });
 
+  it('a short daily step does not overlap the next run', () => {
+    // 1D alone can do this. Every smaller timeframe buckets by
+    // `floor(epoch / tfSec)`, so its steps are exact multiples by construction;
+    // 1D is anchored on the house 18:00 ET trade date, a LOCAL-time convention,
+    // so a US DST transition puts a 23-hour or a 25-hour step between opens.
+    // At 23 hours a run ending at `open + 86400` overruns the next open by an
+    // hour and the same hour of book is drawn in two candle slots.
+    const short = heatRegions(frameOf([0, 82_800], 2, 200), 86_400);
+    expect(short[0].toMs).toBe(82_800_000);
+    expect(short[1].fromMs).toBe(82_800_000);
+
+    // The control, and it is the reason this clamps rather than snapping to the
+    // next open: a 25-hour step leaves a genuine one-hour gap that no bar
+    // covers, and drawing book into it would be the same error the other way.
+    const long = heatRegions(frameOf([0, 90_000], 2, 200), 86_400);
+    expect(long[0].toMs).toBe(86_400_000);
+  });
+
   it('returns no regions for an empty view', () => {
     expect(heatRegions(frameOf([], 4, 400), TF)).toEqual([]);
   });

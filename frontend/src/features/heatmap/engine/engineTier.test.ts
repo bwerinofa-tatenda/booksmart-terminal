@@ -76,7 +76,7 @@ describe('HeatmapEngine.setColumnPeriod', () => {
 
   it('spans the window in the tier columns, not the live grid ones', () => {
     const engine = engineAt(4_000, 1, 10);
-    engine.setWindow({ fromMs: BASE_TS - 9 * 4_000, toMs: BASE_TS + 4_000 });
+    engine.setWindow({ fromMs: BASE_TS - 10 * 4_000, toMs: BASE_TS });
     expect(engine.view.windowColumns).toBe(10);
   });
 
@@ -84,8 +84,13 @@ describe('HeatmapEngine.setColumnPeriod', () => {
     // `windowColumns` above needs only the period. This needs the origin too:
     // a window first index taken on the live grid intersects the tier columns
     // nowhere, so the pane resolves to a count of zero and draws nothing.
+    //
+    // Both windows here run from the oldest column's bucket START to the newest
+    // column's bucket CLOSE, which is what a chart's bar-open times give. The
+    // fixture used to end a full period past the newest close, which is
+    // self-consistent under either indexing convention and so masked the shift.
     const engine = engineAt(4_000, 1, 10);
-    engine.setWindow({ fromMs: BASE_TS - 9 * 4_000, toMs: BASE_TS + 4_000 });
+    engine.setWindow({ fromMs: BASE_TS - 10 * 4_000, toMs: BASE_TS });
     expect(engine.view.count).toBe(10);
     expect(engine.view.firstOffset).toBe(0);
   });

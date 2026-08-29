@@ -124,6 +124,24 @@ describe('resolveTimeWindow', () => {
     expect(view.count).toBe(5);
   });
 
+  it('a window off the grid keeps its last partial bucket', () => {
+    // The arm above lands its right edge inside the last column by 30 ms of
+    // 50, so the duration rounds up to the same answer the grid gives. At a
+    // history tier the two come apart: 60 s to 180 s at 64 s touches buckets
+    // 0, 1 and 2, and the duration alone selects 2 and drops the newest.
+    const view = resolveTimeWindow({
+      fromMs: 60_000,
+      toMs: 180_000,
+      oldestDrawable: 0,
+      newest: 2,
+      capacity: CAPACITY,
+      periodMs: 64_000,
+    });
+
+    expect(view.windowColumns).toBe(3);
+    expect(view.count).toBe(3);
+  });
+
   it('an inverted or empty window draws nothing rather than inverting the walk', () => {
     // `count` is fed straight to a loop over texture columns, so a negative one
     // is not a blank frame, it is a walk that runs off the end of the ring.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
-import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
+import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOf, absIdxOfClose } from './ring';
 
 /**
  * Step 3.2 of `docs/heatmap-poc-plan.md`: D17's ring, as amended by D25.
@@ -182,6 +182,24 @@ describe('ColumnRing', () => {
     // broke it would also pass the two assertions above.
     r.write(columnAt(BASE + 2, 4));
     expect(marks(r, BASE + 2)).toEqual(expected(BASE + 2, 4));
+  });
+
+  it('arm 8 (grid convention): a bucket close indexes to its own bucket', () => {
+    // The two conventions pinned against each other, because the whole defect
+    // is one being read as the other. 128,000 ms at 64 s is the close of bucket
+    // 1 and the start of bucket 2, and the sampler only ever writes a close.
+    expect(absIdxOfClose(128_000, 64_000)).toBe(1);
+    expect(absIdxOf(128_000, 64_000)).toBe(2);
+  });
+
+  it('arm 9 (grid convention): a column lands in the bucket its ts closes', () => {
+    // The unit arm above can be satisfied by a function nothing calls. This is
+    // the ring reading its own write back through the index the chart asks for.
+    const r = ring();
+    r.write(columnAtTs((BASE + 1) * COLUMN_PERIOD_MS, 5));
+
+    expect(marks(r, BASE)).not.toBeNull();
+    expect(marks(r, BASE + 1)).toBeNull();
   });
 
   it('arm 6 (guard, not one of D17s five): a column of the wrong width is refused', () => {

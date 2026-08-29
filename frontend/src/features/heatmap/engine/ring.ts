@@ -33,6 +33,19 @@ export function absIdxOf(ts: number, periodMs: number = COLUMN_PERIOD_MS): numbe
   return Math.floor(ts / periodMs);
 }
 
+/**
+ * An arriving column's absolute index, whose `ts` is its bucket CLOSE.
+ *
+ * The sampler reports a close on both paths: the stored tier writes
+ * `(bucket + 1) * period * 1000` and the wire frame carries `_live_stamp_ms`,
+ * which is the same arithmetic on the sample grid. Flooring a close therefore
+ * indexes every column one bucket late, which draws the whole heatmap one
+ * column right of the candles.
+ */
+export function absIdxOfClose(ts: number, periodMs: number = COLUMN_PERIOD_MS): number {
+  return absIdxOf(ts, periodMs);
+}
+
 export interface RingSlot {
   absIdx: number;
   ts: number;
