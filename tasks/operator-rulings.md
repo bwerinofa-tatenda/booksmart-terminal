@@ -2436,6 +2436,49 @@ work that is otherwise ready to run. That is exactly the case the rule refuses.
 write, and the word ANALYTIC at each unexecuted claim rather than in a footer a skimming reader
 never reaches.** Committed `68296e52`.
 
+## 2026-08-29 - L5 of the bias surface is dropped, both steps
+
+<!-- vale off -->
+**"I dont want the intel deep link anymore, can you explain to me what the click to pin is?"**, then
+after the explanation, **"yeah lets drop it all."**
+<!-- vale on -->
+
+**Destination:** `tasks/bias-surface-plan-2026-08-28.md` §10.2, which is the open call this answers,
+plus §4.4 and §4.3 item 2, which are the two sections whose content it changes. Decision row
+**D471**. The register is the index; the substance is in those three sections.
+
+**What it settles.** The bias surface ships at four layers and stops there. Step 16, the intel deep
+link, is dropped. Step 15, click-to-pin, is dropped with it. §4.3 item 2, the opposing score on the
+card, is dropped under §6 M2, which had deferred it to L5.
+
+⚠️ **The two halves have different authors and must not be collapsed into one, per D298.** The link
+is the operator's own call, unprompted, and stated first. Dropping the pin as well is a
+recommendation of MINE that they then ratified, and a ratification is not an authoring: they agreed
+to reasoning I claimed to have already done. So a later reader asking why the pin went should find
+me, not them.
+
+🔑 **The reason the pin falls with the link rather than surviving on its own is written into §4.4,
+and it is why that section is kept rather than deleted.** I ruled the bubble "hover only, never
+pins" on 2026-08-27. The ONLY thing that reversed that ruling was the link: a hover-only card cannot
+contain one, because reaching the link means leaving the mark, which closes the card. Remove the
+link and the reversal has no requirement behind it, so the original ruling stands again on its own
+merits. §4.4 therefore now records a reversal that was itself reversed, which is more useful than a
+deleted section.
+
+**What was offered and rejected.** Keeping the pin for readability alone, on the argument that the
+bias card is the wordiest on the chart and sits on the smallest target: rejected, because it costs a
+pinned-versus-peeked state across three files including the hover seam L4 just closed, and it puts a
+persistent click behaviour on an 18x13 px target that is easy to hit by accident, which is the same
+objection that killed marker-click navigation in §4.4. The safe-corridor tooltip stays rejected on
+§4.4's original grounds. Carrying L5 forward as a queued item: rejected, on D468's precedent that a
+recommendation against building is an answer, and carrying it would be an open item dressed as a
+plan.
+
+✅ **Nothing is unbuilt by this.** L1 to L4 are complete, committed and mutation-gated, and dropping
+L5 removes work rather than leaving a gap. No file under `src/` or `frontend/src` changes:
+`BiasPinLive` already omits the `opposing` key rather than setting it `undefined`, which §6 M2 chose
+precisely so that L5 would ADD a key rather than change one.
+
 **Destination:** `.claude/agents/opus-phase-reviewer.md`, which is where the substance lives and is
 tracked in-repo, so every future dispatch of that type carries it without depending on the prompt I
 happen to write. The plan's own record of the leg is

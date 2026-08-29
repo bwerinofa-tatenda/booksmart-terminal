@@ -14,8 +14,12 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               ✅ L4 IS COMPLETE: both steps are green and committed and the
               mutation pass is run, 13 mutants, 12 killed and 1 equivalent
               whose equivalence rests on a cross-file ordering that is cited
-              rather than assumed. ⛔ THE NEXT ACTION IS NOT STEP 15. It is
-              §10.2, which is the operator's and now gates everything left.
+              rather than assumed.
+              ✅ §10.2 IS ANSWERED AND L5 IS DROPPED, both steps, 2026-08-29.
+              EVERY LAYER THIS PLAN SHIPS IS NOW BUILT. The only thing owed is
+              the close: the max council over L3 and L4, which carries the
+              §8.1 effort handback. Push was lifted by the operator in the
+              same exchange and is taken BEFORE the council.
               §13 DRIFT AUDIT DONE, and it is the reason L3 did not start on
               2026-08-29. §12 was written at max against d2312a66; 47 commits
               have touched the chart and intel trees since, and FOUR L3/L4
@@ -45,7 +49,31 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-29T07:12Z, twenty-seventh write: THE L4 MUTATION PASS IS
+LAST UPDATED: 2026-08-29T07:26Z, twenty-eighth write: L5 IS DROPPED AND THE
+              BUILD IS COMPLETE. Operator ruling, registered in
+              tasks/operator-rulings.md and recorded as D471, allocated after
+              re-grepping the shared counter, which had moved to D470 under the
+              peer session's Caddy work since I took D469.
+              ⚠️ THE ATTRIBUTION IS SPLIT AND MUST STAY SPLIT, per D298. The
+              intel link is the operator's own call, stated first and
+              unprompted. Dropping the pin as well is a recommendation of MINE
+              that they ratified after I explained what the pin was, so a
+              later reader asking why the pin went should find me and not
+              them.
+              🔑 The pin falls with the link rather than surviving alone
+              because the link was the ONLY thing that ever reversed my
+              never-pins ruling of 2026-08-27: a hover-only card cannot hold a
+              link, since reaching it means leaving the mark. Take the link
+              away and the reversal has no requirement behind it.
+              §4.4 is KEPT and marked withdrawn rather than deleted, because a
+              reversal that was itself reversed is worth more to a later
+              reader than a gap. §4.3 item 2 dropped with it under §6 M2, and
+              NOTHING has to be removed for either: `meter` already omits
+              `opposing` rather than setting it `undefined`, which is exactly
+              what M2 chose that shape for.
+              ⚠️ PUSH WAS LIFTED in the same exchange, mid-turn, and is taken
+              BEFORE the council rather than after.
+              2026-08-29T07:12Z, twenty-seventh write: THE L4 MUTATION PASS IS
               RUN AND L4 IS CLOSED. 13 mutants over the thirteen targets NEXT
               named, 12 killed, 1 equivalent. Every arm that was green on
               arrival is now killed by something: both cull bounds fell
@@ -613,32 +641,41 @@ DONE:         THE L4 MUTATION PASS, 13 mutants, 12 killed and 1 equivalent.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
 NEXT:         NO AGENT IS RUNNING, and none is owed until the L5 close.
-              ⛔ ▶ §10.2 IS THE NEXT ACTION AND IT IS THE OPERATOR'S. L1 to L4
-              are all complete, committed and mutation-gated, and NOTHING in
-              them is outstanding. L5 is the only work left in the plan and it
-              cannot start until §10.2 is answered, because §10.2 is the
-              question of whether L5 should exist.
-              The call, stated so it can be answered in one word: L5 step 15
-              is click-to-pin, which REVERSES the standing never-pins rule,
-              and it exists only to buy step 16's intel link. If the link is
-              not wanted, the never-pins rule is the better one and L5 should
-              be DROPPED rather than built. §4.3 item 2, the opposing score on
-              the card, inherits the same answer under §6 M2.
-              ⚖️ IF §10.2 ANSWERS YES, the L5 close is where the MAX COUNCIL
-              falls, and it is not optional there: two models launched
-              concurrently so blindness is a property of the harness, over
-              L3, L4 and L5 together plus the delivery surface. Reports to
-              docs/bias-surface-l5-review.md and
-              docs/bias-surface-l5-fix-review.md, each with its `!docs/` line,
-              written before any fix is applied.
-              ⚖️ AND THE EFFORT HANDBACK FALLS THERE TOO, per §8.1: stop
-              before dispatching the reviewers so effort can be raised for the
-              prompt and for verifying what comes back, then dropped again for
-              implementing the fixes.
-              ✅ IF §10.2 ANSWERS NO, the plan is COMPLETE at L4 and what is
-              owed is the close rather than more code: the council over L3 and
-              L4, and the §4.3 item 2 row recorded as dropped rather than
-              left open.
+              ▶ THE MAX COUNCIL OVER L3 AND L4, and it is the LAST thing this
+              plan owes. Every layer that ships is built, committed and
+              mutation-gated; L5 is dropped, not deferred, so there is no code
+              step left anywhere in the plan.
+              ⚖️ THE EFFORT HANDBACK COMES FIRST, per §8.1 stage 2 and the
+              operator ruling of 2026-08-29. STOP before composing the
+              dispatch. Effort is raised so the prompt is good and so the
+              returned legs are judged by the raised setting, then dropped
+              back to high to implement whatever they find. The failure this
+              prevents is silent: effort is not a tool, so a step that wanted
+              the raised setting simply runs at the current one and returns a
+              normal-looking answer.
+              The council is NOT optional at this blast radius: two models
+              launched CONCURRENTLY so blindness is a property of the harness
+              rather than of either leg's good behaviour. Scope is L3 and L4
+              together, meaning routing, the gutter capsule, the hit-test and
+              group collapse, the card case, the tether, the terminus and the
+              hover seam, plus the delivery path L1 and L2 closed over.
+              Reports to docs/bias-surface-l4-review.md and
+              docs/bias-surface-l4-fix-review.md, each with its own `!docs/`
+              negation line since `docs/*` is ignored, and both written to
+              disk BEFORE any fix is applied.
+              ⚠️ CHECK EACH LEG'S DECLARED TOOLSET BEFORE DISPATCH. The last
+              two legs on this plan both ran with a dead Bash tool and neither
+              said so until the end of its report, which turns every mutation
+              claim into an analytic trace while the report still reads
+              normal.
+              ⚠️ AND N13 IS THE ONE THING TO HAND THE COUNCIL DIRECTLY: it
+              survived as equivalent on an ordering in ChartEngine.ts that
+              this plan's files do not own, so it is exactly the shape a
+              second pair of eyes is for.
+              ✅ PUSH IS DONE and is no longer owed. The operator lifted the
+              hold mid-turn on 2026-08-29 with "you can also push before the
+              max council", so it was taken before the council rather than
+              after.
               Steps 8 to 12 are DONE. Their premises were current: the §13
               audit corrected §4.2, steps 9, 11 and 14, and re-confirmed
               §6 M3 against HEAD. A cold reader continuing L3 should read §13
@@ -906,7 +943,7 @@ and everything after them is depth on something that already works.
 | **L2** | the BIAS row on `SignalBoard`, default-hidden with a live count | the surface the operator asked for, complete |
 | **L3** | the chart mark: routing, the gutter capsule, hit-test, card case | bias becomes visible where context belongs |
 | **L4** | hover-extend the tether to `level_price` | answers "at what level did the book lean" |
-| **L5** | click-to-pin and the intel link | the "why did this happen" depth |
+| ~~**L5**~~ | ~~click-to-pin and the intel link~~ | ⛔ **DROPPED 2026-08-29, §10.2 and D471. Not built.** |
 
 **Stop after L2 and reassess.** L3 to L5 are worth building, but L2 on screen is
 what tells the operator whether the row reads the way the artifact promised, and
@@ -1059,7 +1096,19 @@ nicety:
 answers *should I care about this right now*; the intel page answers *why did this
 happen*.
 
-### 4.4 Hover to peek, click to pin — reversing my own earlier call
+### 4.4 Hover to peek, click to pin: reversed, and then reversed back
+
+⛔ **WITHDRAWN 2026-08-29 by the ruling at §10.2, and this section is kept rather
+than deleted because a reversal that was itself reversed is more useful to a
+later reader than a gap.** The bubble is hover-only. Nothing pins. Read the rest
+of this section as the record of why the pin was proposed and what removed the
+need for it, not as a specification of anything the surface does.
+
+**What the ruling turns on, in one line:** the pin existed ONLY to make the intel
+link reachable, the link is dropped, so the requirement that reversed my original
+call is gone and the original call stands again on its own merits. Full record,
+including the readability argument for keeping the pin anyway and why it was
+rejected, in **D471**.
 
 I ruled the bubble "hover only, never pins" on 2026-08-27. **The intel link is
 what breaks it**: a hover-only bubble cannot contain a link, because reaching it
@@ -1340,7 +1389,13 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
     itself never redraws (`:761-771` publishes to the DOM sink only), which is
     what keeps the cycle at one extra frame rather than making it re-entrant.
 
-### L5 — pin and link
+### L5, pin and link ⛔ dropped, not built
+
+⛔ **Both steps are dropped by the ruling at §10.2 on 2026-08-29 and neither is
+written. The plan ends at L4.** Kept here as the record of what was scoped and
+declined; do not read either step as outstanding work, and do not resurface them
+as queued. Reasoning, the three rejected alternatives, and the consequence a
+trader lives with are in **D471**.
 
 15. **Red + green:** click-to-pin, `Escape` and click-away dismissal.
 16. **Red + green:** the intel link. Mirror F10's mechanism in reverse — the chart
@@ -1387,6 +1442,13 @@ Each is cheap, and each changes a step if it comes back the other way.
   changing one. Not deferred silently: it inherits §10.2, so if L5 does not
   ship, item 2 does not ship either, and that is the honest reading of a bubble
   line whose input does not exist on the wire.
+  ⛔ **CLOSED 2026-08-29: L5 does not ship, so §4.3 ITEM 2 DOES NOT SHIP.** The
+  inheritance written into the sentence above fired exactly as stated, which is
+  the whole reason it was written rather than left implicit. **Nothing is owed
+  and there is nothing to remove:** `meter` already omits `opposing` rather than
+  setting it `undefined`, so the shipped object is the final one. The nine sites
+  are not touched and L1's closed wire is not reopened. Recorded in **D471**;
+  do not resurface item 2 as queued work.
 - **M3, does a hover change trigger a canvas redraw today? SETTLED 2026-08-28
   (F16): no.** The inference from F8 was wrong in the direction that matters:
   the hit-test is coalesced to one per frame, but it runs against the last
@@ -1802,9 +1864,16 @@ hardcode in `to_signal`, which is a backend question and not this surface's.
    products, which changes nothing structural, since the row is per-product
    already. It does mean L2's list can carry three emissions in a session rather
    than one, and L3's gutter can hold three marks on one chart.
-2. **Whether L5 ships at all.** The pin reverses a design call to buy the intel
-   link; if the link is not wanted, the never-pins rule is the better one and L5
-   should be dropped rather than built.
+2. ✅ **ANSWERED 2026-08-29: L5 IS DROPPED, both steps, and the plan closes at
+   L4.** Operator ruling, given as *"I dont want the intel deep link anymore"*
+   and then, after I explained what the pin was and recommended dropping it too,
+   *"yeah lets drop it all"*. ⚠️ **The two halves have different authors and per
+   D298 must not be collapsed:** the link is the operator's own call, stated
+   first and unprompted; dropping the pin as well is a recommendation of MINE
+   that they ratified. The reasoning, the three rejected alternatives, and what a
+   trader consequently does not get are in **D471**. §4.4 below is kept rather
+   than deleted, because the reversal it records is now itself reversed, and
+   §4.3 item 2 is dropped under §6 M2.
 3. **Whether to stop after L2** and look at the row on screen before L3 starts.
    Recommended.
 
