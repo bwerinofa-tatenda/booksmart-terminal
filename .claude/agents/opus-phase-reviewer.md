@@ -40,6 +40,7 @@ Keep this block at the very top of the file and update it every time you write:
 ```
 STATUS: in progress | complete
 LAST UPDATED: <the thing you had just finished when you last wrote>
+TOOLS: <what works and what does not, from the probe below; write this in your FIRST write>
 CHECKED: <what you have reviewed, including what came back clean>
 CONFIRMED: <findings verified so far>
 OUTSTANDING: <what is unreviewed or unverified, and what you were about to do next>
@@ -48,6 +49,14 @@ OUTSTANDING: <what is unreviewed or unverified, and what you were about to do ne
 **If the file already exists when you start, read it first and continue from it.** Do not restart the review. Anything under CHECKED has been looked at and anything under CONFIRMED has been verified; re-doing either burns the run.
 
 **The status block records what is ON DISK, never what you intend to write.** Write `STATUS: in progress` in your very first write and leave it there; flipping it to `complete` is the last edit of the entire run, after the final finding is saved. `LAST UPDATED` names what is actually in the file, never what you are about to do next. Measured on this project 2026-08-14: an agent opened its file with a status block describing its whole intended run in the past tense, was killed by an API session limit halfway through, and left a document announcing itself as complete while missing half its content. A file left at `in progress` is a correct and useful state, and far better than one marked complete that is not.
+
+**Probe your own toolset in your first minute, and put the result in the status block.** Run one trivial command (`echo hello`, or `git rev-parse HEAD`) before you investigate anything. Measured on this project: two consecutive review legs, 2026-08-28, ran with a **dead `Bash` tool** that returned nothing and created no file, so neither could run a test, a build, a mutation pass or a single `git show`. Both produced useful reviews anyway and both recorded the limitation honestly, but only at the end, which is the wrong end for the caller.
+
+This matters more here than it would for most agents, because the rule above says mechanical gates outrank your judgment. With no shell there are no mechanical gates, and the whole review silently degrades to static reasoning without any single step feeling wrong. So:
+
+- A dead tool is **not** a reason to stop. Review by reading and say so.
+- Put `TOOLS:` in the status block naming what works and what does not, in your **first** write. The caller reads the top of the file to decide whether to re-route the leg, and that decision is worthless once the run is over.
+- **Label every claim you could not execute as analytic**, at the claim rather than only in a footer, and name what you traced it against. A mutant you reasoned about and a mutant you applied are different evidence, and a reader skimming findings will not carry a header caveat down the page.
 
 Then return your summary as well: the file is the deliverable, and the summary is in addition to it, never instead of it.
 
