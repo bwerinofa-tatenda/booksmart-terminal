@@ -882,13 +882,32 @@
   ⚠️ **Set E's mutant numbers COLLIDED with Set D's**, because the plan allocated M75 and M76 before
   Set D's pass needed five numbers and took M73 to M77. **Set E ran as M78 to M82**, four on E1 and
   one on E3; do not read a bare "M75" without checking which set it belongs to.
-  🔑 **The next action is a HARD STOP: the part 1 fixes-review leg needs the effort raised, and
-  nothing in this session can raise its own.** It is **Opus at `xhigh`**, ruled 2026-08-28, which is
-  `subagent_type: 'opus-phase-reviewer'` with no model override and no effort change, into
-  `docs/heatmap-mount-fixes-review.md`, whose `!docs/*-review.md` line is already at `.gitignore:150`.
-  Its range starts at `c3af317c`, the commit the part 1 leg read, and ends at the last fix commit,
-  so it reads sets A to E and nothing the first leg already saw. Everything up to and including this
-  line is committed and pushed; the fixes leg has NOT been launched.
+  ✅ **The hard stop was taken and the operator raised the session to `xhigh` on 2026-08-29. THE
+  FIXES-REVIEW LEG IS LAUNCHED AND RUNNING.** It is **Opus at `xhigh`**, ruled 2026-08-28, dispatched
+  as `subagent_type: 'opus-phase-reviewer'` with no model override and no effort override, since that
+  definition already carries both. What follows is what a cold reader cannot rebuild, because a
+  running agent is the one kind of state an interruption destroys with no trace.
+  🔑 **Report path `docs/heatmap-mount-fixes-review.md`**, trackable through `.gitignore:150`
+  (`!docs/*-review.md`), to be committed the moment it lands and BEFORE it is read for action.
+  🔑 **The commit it reads is `92195eb5f037a90ba881cb6467b336d5fbe7db1a`**, so its citations resolve
+  with `git show 92195eb5:<path>` rather than against the working copy, which peers keep moving.
+  ⚠️ **It was told to read the WORKING COPY rather than `git show`, and that is deliberate**: the
+  Bash tool has been returning empty output in this session, and a leg that cannot run `git` would
+  otherwise present as a flake. The premise was measured first, so the substitution is safe: with
+  eight peer commits landed since `92195eb5`, `git diff --name-only 92195eb5 HEAD` over all 19 files
+  plus both document inputs printed NOTHING, because the peer sprint lives in `features/chart/` and
+  `features/intel/` and does not touch `features/heatmap/`.
+  🔑 **The scope it was given:** the 16 fix commits of sets A to E, named individually with their
+  set and their finding numbers, over 19 files (all of `features/heatmap/` touched by the sets, plus
+  `frontend/scripts/headless-heatmap.mjs`). Five axes: does each accepted finding's fix close the
+  mechanism the finding named, did a fix introduce a new defect, are the committed arms load-bearing
+  against a defect class the mutation passes did not try, are the REFUTATIONS sound, and what residue
+  the fixes left. Three bounds were stated so they cannot come back as findings: client-side tier
+  prediction is rejected by design, jsdom has no WebGL2 so "no vitest arm" is not itself a finding
+  for GL-dependent behaviour, and DE-42 and DE-43 are recorded decisions rather than gaps.
+  🔑 **The one command that says whether it left anything behind:**
+  `ls docs/heatmap-mount-fixes-review.md`. If it is absent the leg died before writing, and a
+  re-dispatch is a FRESH one rather than a resume, per `tasks/lessons.md`.
   What follows is the record of how the PART 1 leg was launched, which is history now.
   Report path `docs/heatmap-mount-review.md`, already
   trackable and so committed the moment it lands, BEFORE it is read for action. It reads
