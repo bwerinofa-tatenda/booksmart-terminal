@@ -91,8 +91,12 @@ export function viewForRing(
 export function resolveTimeWindow(query: TimeWindowQuery): TimeWindowView {
   const { fromMs, toMs, oldestDrawable, newest, capacity, periodMs = COLUMN_PERIOD_MS } = query;
 
-  const windowColumns = Math.max(0, Math.ceil((toMs - fromMs) / periodMs));
+  // Both edges resolved against the grid rather than the duration divided by it.
+  // A window whose edges are not on the grid spans one more bucket than its own
+  // length: 60 s to 180 s at 64 s touches three, and the duration selects two.
   const windowFirst = absIdxOf(fromMs, periodMs);
+  const windowLast = Math.ceil(toMs / periodMs) - 1;
+  const windowColumns = Math.max(0, windowLast - windowFirst + 1);
 
   // Both ranges are closed and ascending, so the intersection is one run. An
   // empty or inverted window makes `windowLast` fall below `windowFirst`, which

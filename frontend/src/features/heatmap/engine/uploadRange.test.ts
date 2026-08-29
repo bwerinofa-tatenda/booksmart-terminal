@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FLAG_SUSPECT, FLAG_UNCONFIRMED, FLAG_UNSEEDED } from '../bkh2';
 import type { Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
-import { ColumnRing } from './ring';
+import { COLUMN_PERIOD_MS, ColumnRing } from './ring';
 import { TREATMENT_CODE } from './renderState';
 import { uploadRange, type ColumnGl } from './uploadRange';
 
@@ -87,6 +87,9 @@ function slotRow(up: Upload, nth: number): number[][] {
   return up.snapshot.slice(nth * TEX_ROWS, (nth + 1) * TEX_ROWS);
 }
 
+/** A column's ts is its bucket CLOSE, so the one indexing to `absIdx` is one period later. */
+const closeOf = (absIdx: number) => (absIdx + 1) * COLUMN_PERIOD_MS;
+
 /** A column whose payload identifies its own rows, so a shift in placement shows. */
 function columnAt(
   absIdx: number,
@@ -96,7 +99,7 @@ function columnAt(
     version: 2,
     flags,
     symbol_id: 0,
-    epoch_ms: absIdx * 50,
+    epoch_ms: closeOf(absIdx),
     base_tick: baseTick,
     row_count: ROW_COUNT,
     scale_ref: scaleRef,

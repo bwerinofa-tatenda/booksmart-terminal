@@ -28,7 +28,7 @@ import type { HeatmapHistoryColumn } from '../column';
 import { dirtyRange } from './dirtyRange';
 import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
 import { TREATMENT_CODE } from './renderState';
-import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOf } from './ring';
+import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOfClose } from './ring';
 import { viewForPrices, type PriceWindow, type PriceWindowView } from './priceWindow';
 import { viewForRing, type TimeWindowView } from './timeWindow';
 import { uploadRange, type ColumnStaging } from './uploadRange';
@@ -269,7 +269,7 @@ export class HeatmapEngine {
       return;
     }
     for (const column of columns) {
-      const absIdx = absIdxOf(column.ts, this.periodMs);
+      const absIdx = absIdxOfClose(column.ts, this.periodMs);
       // A late column must never reach `ring.write`, whose backwards branch
       // wipes every slot; through this loop that also inverts the drawn span,
       // because `firstAbsIdx` stays put while `lastAbsIdx` drops below it.

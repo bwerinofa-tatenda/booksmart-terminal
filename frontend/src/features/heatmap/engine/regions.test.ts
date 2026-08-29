@@ -115,12 +115,13 @@ describe('HeatmapEngine backwards guard', () => {
 
   it('does not drop a column that overwrites the newest bucket', () => {
     // The live path: at a coarse tier every 50 ms column falls in the bucket
-    // already held, and dropping those would freeze the right edge.
-    const engine = engineWith(1000);
-    engine.ingest([columnAt(1050)]);
+    // already held, and dropping those would freeze the right edge. A ts is a
+    // bucket CLOSE, so the pair sharing bucket 9 at this period is 950 and 1000.
+    const engine = engineWith(950);
+    engine.ingest([columnAt(1000)]);
     expect(engine.columnCount).toBe(1);
     expect(engine.droppedBackwards).toBe(0);
-    expect(engine.tsAt(0)).toBe(1050);
+    expect(engine.tsAt(0)).toBe(1000);
   });
 
   it('does not drop the first column of a fresh engine', () => {

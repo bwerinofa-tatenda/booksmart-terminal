@@ -34,6 +34,9 @@ const ROW_COUNT = 4;
 const BASE_TS = 1_700_000_000_000;
 const BASE = absIdxOf(BASE_TS);
 
+/** A column's ts is its bucket CLOSE, so the one indexing to `absIdx` is one period later. */
+const closeOf = (absIdx: number) => (absIdx + 1) * COLUMN_PERIOD_MS;
+
 /**
  * A column at `absIdx` whose every stored field carries `mark`.
  *
@@ -46,7 +49,7 @@ function columnAt(absIdx: number, mark: number): HeatmapHistoryColumn {
     version: 2,
     flags: mark & 0xff,
     symbol_id: 0,
-    epoch_ms: absIdx * 50,
+    epoch_ms: closeOf(absIdx),
     base_tick: 20_000 + mark,
     row_count: ROW_COUNT,
     scale_ref: 200 + mark,
@@ -76,7 +79,7 @@ function marks(ring: ColumnRing, absIdx: number): number[] | null {
 }
 
 function expected(absIdx: number, mark: number): number[] {
-  return [absIdx, absIdx * 50, 20_000 + mark, mark & 0xff, 200 + mark, mark, mark, mark, mark, mark, mark, mark, mark];
+  return [absIdx, closeOf(absIdx), 20_000 + mark, mark & 0xff, 200 + mark, mark, mark, mark, mark, mark, mark, mark, mark];
 }
 
 function ring(): ColumnRing {

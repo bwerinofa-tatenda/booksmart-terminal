@@ -4,7 +4,7 @@ import type { Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
 import { HeatmapEngine } from './HeatmapEngine';
 import { COLUMN_ROWS } from './reDerive';
-import { COLUMN_PERIOD_MS, RING_CAPACITY, absIdxOf } from './ring';
+import { COLUMN_PERIOD_MS, RING_CAPACITY, absIdxOfClose } from './ring';
 
 /**
  * Step 1.1's GPU half, pinned on the CPU side of it.
@@ -55,7 +55,9 @@ function ingested(n: number): HeatmapEngine {
 describe('HeatmapEngine.view', () => {
   it('with no window set, draws everything held flush left', () => {
     const engine = ingested(4);
-    const newest = absIdxOf(BASE_TS);
+    // A column's ts is its bucket CLOSE, so the newest one indexes one below
+    // the bucket that close also starts.
+    const newest = absIdxOfClose(BASE_TS);
 
     expect(engine.view).toEqual({
       windowColumns: 4,
@@ -71,10 +73,14 @@ describe('HeatmapEngine.view', () => {
     // held inside a window spanning a hundred, so ninety are unseeded and the
     // ten sit last rather than stretched across the pane.
     const engine = ingested(10);
-    const newest = absIdxOf(BASE_TS);
+    // A column's ts is its bucket CLOSE, so the newest one indexes one below
+    // the bucket that close also starts.
+    const newest = absIdxOfClose(BASE_TS);
+    // Start of the hundredth bucket back to the close of the newest one, which
+    // is the pair of edges a chart's bar-open times give.
     engine.setWindow({
-      fromMs: BASE_TS - 99 * COLUMN_PERIOD_MS,
-      toMs: BASE_TS + COLUMN_PERIOD_MS,
+      fromMs: BASE_TS - 100 * COLUMN_PERIOD_MS,
+      toMs: BASE_TS,
     });
 
     expect(engine.view).toEqual({

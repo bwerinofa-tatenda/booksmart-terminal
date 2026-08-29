@@ -30,11 +30,16 @@ export function heatRegions(frame: PlotFrame, tfSec: number): HeatRegion[] {
   for (let i = 1; i <= opens.length; i += 1) {
     if (i < opens.length && opens[i] - opens[i - 1] === tfSec) continue;
     const b = i - 1;
+    // Clamped to the next open, because 1D is anchored on a local-time trade
+    // date and a DST transition puts a 23-hour step between two of them. The
+    // 25-hour step is left alone: that hour is a real gap no bar covers.
+    const nextOpen = i < opens.length ? opens[i] : null;
+    const end = nextOpen === null ? opens[b] + tfSec : Math.min(opens[b] + tfSec, nextOpen);
     out.push({
       x0: (a / slots) * plotW,
       x1: ((b + 1) / slots) * plotW,
       fromMs: opens[a] * 1000,
-      toMs: (opens[b] + tfSec) * 1000,
+      toMs: end * 1000,
     });
     a = i;
   }

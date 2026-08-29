@@ -43,7 +43,7 @@ export function absIdxOf(ts: number, periodMs: number = COLUMN_PERIOD_MS): numbe
  * column right of the candles.
  */
 export function absIdxOfClose(ts: number, periodMs: number = COLUMN_PERIOD_MS): number {
-  return absIdxOf(ts, periodMs);
+  return Math.ceil(ts / periodMs) - 1;
 }
 
 export interface RingSlot {
@@ -122,7 +122,7 @@ export class ColumnRing {
       );
     }
 
-    const absIdx = absIdxOf(column.ts, this.periodMs);
+    const absIdx = absIdxOfClose(column.ts, this.periodMs);
     if (this.lastAbsIdx !== null) {
       const delta = absIdx - this.lastAbsIdx;
       // Forward past a full cycle and everything still held is older than the
