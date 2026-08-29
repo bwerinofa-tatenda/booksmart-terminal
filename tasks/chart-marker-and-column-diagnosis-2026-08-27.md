@@ -6,7 +6,19 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-29, after **SET D of the part 1 fix plan shipped** at 10 of 10 mutants
+- **LAST UPDATED:** 2026-08-29, after **SET E shipped, which CLOSES the part 1 fix plan** at 5 of 5
+  mutants, no survivors. E1 gives `Coverage` the pixel budget it was missing, so a pane widened from
+  a sidebar to the full plot stops keeping the coarse grid it was served at the narrow width; the
+  clause is one-sided at 1.5, because a narrower plot is already served finer than it can draw, and
+  the budget now resolves in `scheduleFetch` so the number the policy reads is the number the fetch
+  sends. E3 pins the WebGL teardown in the headless gate, which is the only instrument that can see
+  it: 32 mount cycles either side of the same row, ahead of the clear phase because an emptied ring
+  draws nothing either way. **E2 is deferred by decision rather than implemented**, as DE-43, since
+  per-run fetching replaces `fetchHeatmapHistory`'s one-call shape; ⚠️ **DE-42 had to be OPENED in
+  the same edit, because D462 cites it by number and the register held no such row.** Two of the
+  plan's three E1 mutants were replaced: the two-sided compare it named is equivalent by
+  construction, since `Math.abs` against a 1.5 ratio can never fire on a shrink.
+  Before it, **SET D shipped** at 10 of 10 mutants
   across two red/green pairs, no survivors. Set D closes the bounds pair and the units pair: the
   draw loop is capped at 64 regions and drops zero-device-width ones, the reply's tick size is
   compared BEFORE the clear and the ingest rather than after, a `clear()` now empties the pane
@@ -757,6 +769,41 @@
     (was 233); `node scripts/headless-heatmap.mjs` **OK, rc=0**; `npm run typecheck` rc=0;
     `npx eslint src/features/heatmap` rc=0. One typecheck failure seen mid-leg was in
     `features/chart/overlays/draw.test.ts`, a peer's dirty file, and it cleared on its own.
+  - **SET E, findings 12, 13, and 15: the rest, which closes the part 1 fix plan.** Two items
+    implemented and one deferred with a row, 5 of 5 mutants killed.
+    **E1**, red `e751f6c9` (two arms failing on a value against three controls), green `b4037333`.
+    `Coverage` carried no budget, so a pane widened from a sidebar to the full plot kept the grid it
+    was served at the narrow width: the same window and the same span, so no existing clause could
+    see it. One clause, `req.maxColumns > REFETCH_BUDGET_RATIO * cov.maxColumns` at 1.5, and it is
+    one-sided on purpose, because a narrower plot is already being served finer than it can draw.
+    🔑 **The budget now resolves in `scheduleFetch` rather than at the request**, so the number the
+    policy reads is the number the fetch carries and the one coverage records; `FetchJob` carries it.
+    The client still predicts no tier, which is the plan's third correction.
+    **E3**, `45b40c38`, and it is a gate arm rather than a fix: `dispose()` already returns its
+    context through `WEBGL_lose_context`, and nothing pinned it. The jsdom arm can only watch
+    `dispose` get called, so an empty body passes it. Phase 6 of the headless gate now builds and
+    disposes 32 engines, twice a renderer's allowance, and reads the same row either side. It goes
+    AHEAD of the clear phase, which is renumbered 7, because an emptied ring draws nothing either way
+    and the arm would pass vacuously.
+    **E2 is DEFERRED with a row rather than implemented**, which is the call the fix plan took: it is
+    a design change, needing per-run requests, per-run coverage, several flights and a same-tier
+    merge, which replaces `fetchHeatmapHistory`'s one-call shape. **DE-43**, gated on the live look.
+    ⚠️ **DE-42 had to be OPENED here, not merely cited.** D462 names it by number as the reason the
+    liquidity-zone lines were held back, and the register held no such row, so the citation resolved
+    to nothing. Both rows are in `docs/work-inventory.md` and both take the live look as their gate.
+    ⚠️ **Mutation pass: 5 of 5 killed, no survivors, and two of the plan's three were replaced.**
+    M78 as planned (compare two-sided) is EQUIVALENT in the naive form, since `Math.abs` against a
+    1.5 ratio can never fire on a shrink; the realistic defect is the span clause's own shape copied
+    across, `Math.abs(delta) > 0.5 * cov.maxColumns`, and that dies on `holds on a budget that
+    shrank`. M79 (ratio at 1.0) and M80 (`>=` for `>`) both die on `holds at exactly half again the
+    budget`. M81 passes coverage's own budget into the policy, which is the plausible keep-the-type-
+    happy slip, and dies on the hook arm. M82 drops the `loseContext` call: it fails the gate at
+    `2504px -> 0px` with `gl.getError()` **37442** while phases 1 to 5 stay green, and that shape is
+    exactly what separates a real defect from the gate losing its own context.
+    ✅ **Gates at `45b40c38`:** `npx vitest run src/features/heatmap` **26 files and 244 tests pass**
+    (was 240); `node scripts/headless-heatmap.mjs` **OK, rc=0**, 4 assertions added;
+    `npx eslint src/features/heatmap` rc=0; `vale_changed.py` 0 on changed lines. The one typecheck
+    error in the leg is `features/chart/markerCardContent.test.ts`, a peer's dirty file, not mine.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -826,16 +873,23 @@
   because two of the four items have no jsdom instrument at all. 10 of 10 mutants across both
   passes, no survivors, with three of the plan's own mutants replaced as unreachable or equivalent
   and its D1 red-arm prescription corrected. The DONE bullet above carries each substitution and why.
-  🔑 **The next action is SET E**, the last of the fix plan: M75 and M76 as the plan names them, plus
-  E1 (`maxColumns` carried in `Coverage` with `REFETCH_BUDGET_RATIO = 1.5`), E2 (the `DE` row) and E3
-  (a headless arm). It is at the `## SET E` heading below. The four Set D commits are committed and
-  were NOT YET PUSHED when this line was written; the push follows in the same turn.
-  ⚠️ **Set E's mutant numbers COLLIDE with Set D's.** The plan allocated M75 and M76 to Set E before
-  Set D's pass needed five numbers, and Set D took M73 to M77. Set E's are renumbered M78 and M79 at
-  its close; nothing is lost, but do not read a bare "M75" without checking which set it belongs to.
-  The fixes leg that follows them is **Opus at `xhigh`**, ruled 2026-08-28, which is
+  **SET E IS DONE** at `e751f6c9` and `b4037333` (E1) and `45b40c38` (E3), 5 of 5 mutants, no
+  survivors, **which closes every accepted finding of the part 1 fix plan.** E2 is the one accepted
+  finding NOT implemented: it is deferred by decision as **DE-43**, gated on the live look, because
+  per-run fetching replaces `fetchHeatmapHistory`'s one-call shape. **DE-42 was opened in the same
+  edit**, having been cited by D462 against an empty register. Both rows are in
+  `docs/work-inventory.md`.
+  ⚠️ **Set E's mutant numbers COLLIDED with Set D's**, because the plan allocated M75 and M76 before
+  Set D's pass needed five numbers and took M73 to M77. **Set E ran as M78 to M82**, four on E1 and
+  one on E3; do not read a bare "M75" without checking which set it belongs to.
+  🔑 **The next action is a HARD STOP: the part 1 fixes-review leg needs the effort raised, and
+  nothing in this session can raise its own.** It is **Opus at `xhigh`**, ruled 2026-08-28, which is
   `subagent_type: 'opus-phase-reviewer'` with no model override and no effort change, into
-  `docs/heatmap-mount-fixes-review.md`. What follows is the record of how the leg was launched.
+  `docs/heatmap-mount-fixes-review.md`, whose `!docs/*-review.md` line is already at `.gitignore:150`.
+  Its range starts at `c3af317c`, the commit the part 1 leg read, and ends at the last fix commit,
+  so it reads sets A to E and nothing the first leg already saw. Everything up to and including this
+  line is committed and pushed; the fixes leg has NOT been launched.
+  What follows is the record of how the PART 1 leg was launched, which is history now.
   Report path `docs/heatmap-mount-review.md`, already
   trackable and so committed the moment it lands, BEFORE it is read for action. It reads
   **`9e3bc027c171af03b7ac245436b99e484d3b5a17..c3af317c`**, and the prompt tells it to pin every
