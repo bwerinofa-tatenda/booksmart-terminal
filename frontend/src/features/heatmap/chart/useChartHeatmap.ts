@@ -112,6 +112,9 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     let cooldownUntil = 0;
     let lastFrameAt: number | null = null;
     let warnedTickSize = false;
+    let warnedRepeat = false;
+    /** The last request that completed, recorded on success only. */
+    let lastRequest: FetchJob['req'] & { maxColumns: number } | null = null;
     /**
      * Live columns drained by a frame while a request was in flight.
      *
@@ -169,19 +172,23 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
         engine.clear();
         engine.setColumnPeriod(reply.tier_seconds * 1000);
         const newestTs = reply.columns.at(-1)?.ts ?? job.req.fromMs;
-        const live = [...fetchTail, ...heatMailboxes.drain(product)];
+        const live = [...fetchTail, ...heatMailboxes.drain(product)].filter(
+          (c) => c.ts <= job.req.toMs,
+        );
         fetchTail = [];
         engine.ingest(joinColumns(reply.columns, live, newestTs));
         cov = {
           fromMs: job.req.fromMs,
-          // A reply with no columns still answers the window: taking the right
-          // edge from a column that does not exist leaves the request forever
-          // unsatisfied, and the frame clock repeats it four times a second.
-          toMs: reply.columns.length === 0 ? job.req.toMs : newestTs,
+          // The window ASKED FOR, not the newest column that came back. `to_ms`
+          // is the developing bar's close, so the store is always behind it,
+          // and a coverage that stops at the reply never satisfies the request
+          // that produced it however many times it is repeated.
+          toMs: job.req.toMs,
           periodMs: reply.tier_seconds * 1000,
           spanMs: job.req.toMs - job.req.fromMs,
           maxColumns: job.maxColumns,
         };
+        lastRequest = { ...job.req, maxColumns: job.maxColumns };
         syncCoverage();
       } catch (error) {
         if (cancelled) {
@@ -216,6 +223,29 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
       if (!needsRefetch(cov, { ...req, maxColumns })) {
         return;
       }
+      // The backstop. `needsRefetch` is the only thing between the frame clock
+      // and the wire, so any predicate that survives its own satisfying reply
+      // is a request four times a second. It survives legitimately whenever the
+      // ring cannot hold what was asked for, which the pager reaches on any
+      // span past 171 hours, and re-asking cannot help. The warning is the only
+      // reporter that the coverage model and the server disagree.
+      if (
+        cov !== null &&
+        lastRequest !== null &&
+        lastRequest.fromMs === req.fromMs &&
+        lastRequest.toMs === req.toMs &&
+        lastRequest.maxColumns === maxColumns
+      ) {
+        if (!warnedRepeat) {
+          warnedRepeat = true;
+          console.warn('[heat] coverage still short of the window it just fetched', {
+            instrument,
+            ...req,
+            maxColumns,
+          });
+        }
+        return;
+      }
       // A frame that asks for the window already queued must not restart the
       // timer. rAF runs inside the debounce, so an unchanged view would push the
       // deadline forward on every frame and the request would never go out.
@@ -248,15 +278,6 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
         }
         lastFrameAt = now;
 
-        const live = heatMailboxes.drain(product);
-        if (live.length > 0) {
-          if (inFlight) {
-            fetchTail.push(...live);
-          }
-          engine.ingest(live);
-          syncCoverage();
-        }
-
         const plot = controller.getPlotFrame();
         if (plot === null) {
           return;
@@ -273,7 +294,24 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
           regionKey = key;
           regions = heatRegions(plot, tfSec);
         }
-        scheduleFetch(unionWindow(regions), plot.plotW);
+        const win = unionWindow(regions);
+        // Drained against the window this frame is about to draw, which is why
+        // it runs here and not above `getPlotFrame`. The ring holds that
+        // window, so a column newer than its right edge belongs to a view
+        // nobody is looking at: ingesting it drags the ring forward, coverage
+        // follows, and past a ring's width `ring.write` wipes the pane.
+        // One-sided, because an older column is already dropped by the
+        // engine's backwards guard and can evict nothing.
+        const live =
+          win === null ? [] : heatMailboxes.drain(product).filter((c) => c.ts <= win.toMs);
+        if (live.length > 0) {
+          if (inFlight) {
+            fetchTail.push(...live);
+          }
+          engine.ingest(live);
+          syncCoverage();
+        }
+        scheduleFetch(win, plot.plotW);
         engine.setPriceWindow({ loPrice: plot.lo, hiPrice: plot.hi, tickSize });
         engine.draw(regions);
       } finally {

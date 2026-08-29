@@ -888,6 +888,7 @@ describe('useChartHeatmap, the fetch loop', () => {
     // Coverage read off the reply therefore never satisfies the request that
     // produced it, and the frame clock repeats that request four times a
     // second, clearing and refilling the ring on each one.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     client.next = reply({
       columns: HISTORY_TS.slice(0, -3).map((ts) => ({ ts, b64: b64(ts) })),
     });
@@ -902,6 +903,44 @@ describe('useChartHeatmap, the fetch loop', () => {
     await advance(FETCH_DEBOUNCE_MS);
 
     expect(client.sent).toHaveLength(1);
+    // Silence is the assertion. The backstop below would hold the count at one
+    // on its own, so an arm reading only the count passes on a coverage that
+    // never satisfies its request and merely gets refused.
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('does not join a live column past the window it fetched', async () => {
+    // The same one-sided filter as the frame drain, at the other drain site.
+    // `fetchOnce` empties the mailbox itself, so a column that arrived between
+    // the request and its reply has passed no window check at all, and joining
+    // it puts the ring ahead of the coverage the reply is about to set.
+    client.manual = true;
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    heatMailboxes.accept(PRODUCT, bkh2(900_001));
+    client.settle();
+    await advance(0);
+
+    const joined = (spies.ingest.mock.calls.at(-1)?.[0] ?? []).map((c) => c.ts);
+    expect(joined).toEqual(HISTORY_TS);
+  });
+
+  it('joins a live column at the edge of the window it fetched', async () => {
+    // The boundary control on the arm above, on the edge rather than inside it.
+    client.manual = true;
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    heatMailboxes.accept(PRODUCT, bkh2(900_000));
+    client.settle();
+    await advance(0);
+
+    const joined = (spies.ingest.mock.calls.at(-1)?.[0] ?? []).map((c) => c.ts);
+    expect(joined).toEqual([...HISTORY_TS, 900_000]);
   });
 
   it('refetches a right edge past coverage by more than a period', async () => {
