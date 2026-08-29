@@ -173,15 +173,20 @@ describe('HeatmapEngine against the texture limit', () => {
   // only in the limit it reports.
   const MAX_TEXTURE_SIZE = 0x0d33;
 
+  let lost: ReturnType<typeof vi.fn>;
+
   function fakeContext(maxTextureSize: number): WebGL2RenderingContext {
     return {
       MAX_TEXTURE_SIZE,
       getParameter: (name: number) => (name === MAX_TEXTURE_SIZE ? maxTextureSize : 0),
       createProgram: () => null,
+      getExtension: (name: string) =>
+        name === 'WEBGL_lose_context' ? { loseContext: lost } : null,
     } as unknown as WebGL2RenderingContext;
   }
 
   function withContext(maxTextureSize: number): void {
+    lost = vi.fn();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
       fakeContext(maxTextureSize) as unknown as RenderingContext,
     );
@@ -199,6 +204,20 @@ describe('HeatmapEngine against the texture limit', () => {
     // value otherwise, so it separates refused from merely undrawn.
     expect(engine.debugSample(0)).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
+    // Refusing the context is not the same as not having one. The browser
+    // holds a live WebGL2 context per canvas against a small hard limit, and
+    // `dispose` returns at its own null check without ever reaching the
+    // release, so a mount and unmount cycle on such a device leaks one each
+    // time until the oldest context in the tab is killed to make room.
+    expect(lost).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a context it accepted', () => {
+    // The control on the release, and the one that says the engine does not
+    // simply lose whatever it is handed.
+    withContext(8192);
+    expect(() => new HeatmapEngine()).toThrow('WebGL2 refused to create a program');
+    expect(lost).not.toHaveBeenCalled();
   });
 
   it('goes on to initialise a context that clears the limit', () => {
