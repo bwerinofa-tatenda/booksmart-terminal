@@ -234,7 +234,16 @@ describe('the emission card shows what an emission has', () => {
 
   it('has the level and no entry, stop, target or placeholder dash', () => {
     showBias(true);
-    seed([emission()]);
+    // Carrying a full trade geometry on purpose. The cells are removed by the emission KEY,
+    // never by the prices being absent, and a fixture with no prices cannot tell the two
+    // apart: it passes under a board that prints whatever price it is handed. L3 mutant M1.
+    seed([
+      emission({
+        entry_price: 2650,
+        stop_loss: 2655,
+        targets: [{ label: 'T1', price: 2640, hit: false }],
+      }),
+    ]);
     const { container } = board();
     const card = container.querySelector('.sig-card');
     const labels = [...(card?.querySelectorAll('.sig-levels span') ?? [])].map((s) => s.textContent);
