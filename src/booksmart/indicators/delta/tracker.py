@@ -75,22 +75,18 @@ class _TimeframeState:
     def trimmed_stats(self, now_epoch: int | None = None) -> dict:
         """Compute delta stats only from buckets within the actual wall-clock window.
 
-        This fixes the identical-timeframe bug: when trades are sparse, all
-        deques contain the same bucket objects. By filtering to only buckets
-        whose timestamps fall within the last `window_seconds`, each
-        timeframe correctly reflects its own time horizon.
+        Fixes the identical-timeframe bug: when trades are sparse every deque holds
+        the same bucket objects, so filtering to buckets whose timestamps fall inside
+        the last ``window_seconds`` is what makes each timeframe reflect its own horizon.
 
-        ``window_fill_pct`` is time-COVERAGE: the fraction of the window that is
-        actually backed by tape. The window is anchored on ``now_epoch`` (the
-        wall clock), not on the newest bucket, and every hole longer than
-        ``_gap_threshold`` is subtracted — leading, interior and trailing alike.
-        A quiet but connected window still reads 1.0; a window that is mostly
-        hole reads near 0.0 wherever the surviving buckets sit. Distinct from
-        ``trade_count`` (density).
+        ``window_fill_pct`` is time-COVERAGE, the fraction of the window actually backed by tape.
+        It anchors on ``now_epoch`` (the wall clock) rather than the newest bucket, and subtracts
+        every hole longer than ``_gap_threshold``, leading, interior and trailing alike. A quiet
+        but connected window still reads 1.0; a mostly-hole window reads near 0.0 wherever the
+        surviving buckets sit. Distinct from ``trade_count`` (density).
 
-        ``now_epoch`` defaults to the newest bucket's timestamp, which by
-        construction cannot see a trailing hole. Production always passes the
-        wall clock.
+        ``now_epoch`` defaults to the newest bucket's timestamp, which by construction
+        cannot see a trailing hole. Production always passes the wall clock.
         """
         buckets = self.trimmed_buckets()
         if not buckets:
@@ -186,25 +182,20 @@ RETURNS_ONLY_TIMEFRAMES = {
 
 
 def _firmness(delta: int, returns_points: float | None) -> float | None:
-    """Lots per point of displacement over one window (DLT.3).
+    """Lots per point of displacement over one window (Q-DLT.3).
 
-    Delta only means something against what it bought. The reward check reduces
-    the pair to which side of a floor it landed on; this is that same pair as a
-    continuous quantity, so the 800 lots that move gold four points in Asia stop
-    reading like the 800 that move it one point into a New York wall.
+    Delta only means something against what it bought. The reward check reduces that pair
+    to which side of a floor it landed on; this is that pair as a continuous quantity, so
+    800 lots moving gold four points in Asia stop reading like 800 moving it one point.
 
-    Unsigned: direction is already carried twice over, by ``delta`` itself and by
-    the reward check's DIVERGENT verdict, and delta spent moving price the wrong
-    way is exactly as firm as delta spent moving it the right way.
+    Unsigned, since direction is already carried twice, by ``delta`` itself and by the
+    reward check's DIVERGENT verdict. ``None``, never a large number, when there is no
+    displacement to divide by: a window with no bar coverage and one that is exactly
+    flat, the same pair ``_format_reward_check`` refuses to conflate.
 
-    None, never a large number, when there is no displacement to divide by. That
-    covers a window with no bar coverage and one that is exactly flat, which is
-    the same pair ``_format_reward_check`` refuses to conflate.
-
-    A function rather than an expression because it has two call sites: the row
-    build here and the in-flight bucket merge in ``get_state``. It is derived
-    from ``delta``, so it goes stale the moment that merge moves it, which is
-    why ``imbalance`` is recomputed there too.
+    A function rather than an expression because it has two call sites, the row build
+    here and the in-flight bucket merge in ``get_state``. It is derived from ``delta``,
+    so it goes stale when that merge moves it, which is why ``imbalance`` is recomputed.
     """
     if not returns_points:
         return None

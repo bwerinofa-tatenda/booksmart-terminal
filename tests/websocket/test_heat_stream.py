@@ -100,24 +100,20 @@ async def test_heat_frames_are_topic_filtered() -> None:
 
 
 async def test_a_client_that_never_subscribed_receives_no_column() -> None:
-    """M1 and M3. The bystander above uses topics=["TRADE"], which is the case
-    that already worked. The case that did not is topics=None.
+    """M1 and M3 of docs/heatmap-poc-phase-2-council-opus.md. The bystander above uses
+    topics=["TRADE"], the case that already worked; the case that did not is topics=None.
 
-    ``_topics_allow`` returns True for a client with no recorded topic set, by
-    a documented back-compat rule, and every client starts that way:
-    ``ConnectionManager.ts:126`` only sends a subscribe once ``desiredTopics``
-    is non-empty, so on a page that never calls ``replaceTopics`` the window is
-    the whole connection. ``has_heat_subscribers`` already refuses to count
-    such a client and its docstring says why; the delivery side did not match
-    it. So one console socket subscribing to HEAT_COLUMN, which is exactly how
-    Step 2.8's browser check is performed, started 20 binary frames a second at
-    every dashboard still inside that window, on both subprotocols, where a
-    JSON client cannot parse them.
+    ``_topics_allow`` returns True for a client with no recorded topic set, by a documented
+    back-compat rule, and every client starts that way: ``ConnectionManager.ts:126`` sends a
+    subscribe only once ``desiredTopics`` is non-empty, so on a page that never calls
+    ``replaceTopics`` the window is the whole connection. ``has_heat_subscribers`` already refused
+    to count such a client; the delivery side did not, so one console socket on HEAT_COLUMN, which
+    is how Step 2.8 browser-checks, started 20 binary frames a second at every dashboard still
+    inside that window, on both subprotocols, where a JSON client cannot parse them.
 
-    The second assertion is M3's, and it is what kills the natural wrong
-    implementation of ``has_heat_subscribers`` (``any(self._topics_allow(c,
-    HEAT_EVENT_TYPE) for c in self._clients)``), which is the hazard the
-    method's own docstring names.
+    The second assertion is M3's, killing the natural wrong implementation of
+    ``has_heat_subscribers``, ``any(self._topics_allow(c, HEAT_EVENT_TYPE) for c in
+    self._clients)``.
     """
     server = _make_server()
     watcher = FakeWebSocket()
@@ -281,23 +277,20 @@ async def test_live_emit_is_not_called_with_zero_subscribers() -> None:
 
 
 async def test_the_trade_tape_is_sent_even_while_columns_keep_arriving() -> None:
-    """M4. Heat drains LAST, and nothing pinned that: draining it FIRST passed
-    the whole suite.
+    """M4 of docs/heatmap-poc-phase-2-council-opus.md. Heat drains LAST, and nothing pinned that:
+    draining it FIRST passed the whole suite.
 
-    The ordering is load-bearing and `_drain_client_queue`'s own docstring says
-    why. Once per-send latency is above 50 ms the one-slot mailbox is refilled
-    between every two sends, so a heat-first loop never reaches the hot deque and
-    the trade tape is starved for as long as the client stays slow. That is the
-    exact failure ``test_heat_does_not_evict_the_trade_tape`` above is written to
-    prevent, and it cannot see this one, because it inspects the QUEUE and never
-    runs the drain.
+    The ordering is load-bearing and ``_drain_client_queue``'s own docstring says why. Once
+    per-send latency is above 50 ms the one-slot mailbox is refilled between every two sends, so a
+    heat-first loop never reaches the hot deque and the trade tape starves for as long as the
+    client stays slow. ``test_heat_does_not_evict_the_trade_tape`` above is written against that
+    exact failure and cannot see this one, because it inspects the QUEUE and never runs the drain.
 
-    So this arm runs the real drain against a socket that is slow and that
-    refills the mailbox on every send, which is what a 20 Hz producer does to a
-    client sending slower than 50 ms a frame. The refill is deliberately
-    unbounded: bound it, and a heat-first loop eventually runs out of columns
-    and delivers the trade anyway, which is the assertion passing for a reason
-    that has nothing to do with the ordering.
+    So this arm runs the real drain against a socket that is slow and refills the mailbox on every
+    send, which is what a 20 Hz producer does to a client sending slower than 50 ms a frame. The
+    refill is deliberately unbounded: bound it and a heat-first loop eventually runs out of
+    columns and delivers the trade anyway, which is the assertion passing for a reason unrelated
+    to ordering.
     """
     server = _make_server()
     sent: list[str | bytes] = []

@@ -1,22 +1,17 @@
 """Flow-absorption detection: high one-sided flow that price did not reward.
 
-Two independent paths emit a :class:`FlowAbsorptionEvent`:
+Two independent paths emit a :class:`FlowAbsorptionEvent`, both resolved against the
+duck-typed ``get_returns(window_seconds) -> dict | None`` of BarReturnsProvider.
 
-- FLOW_DELTA — driven off :class:`DeltaUpdate`. For each watched timeframe a
-  signed window delta beyond ``delta_threshold_*`` whose directional return
-  (``returns_points * sign``) stays below ``returns_floor_*_points`` is flagged
-  once. The flag latches per (instrument, timeframe) until the delta re-arms
-  (drops below threshold or flips sign); a per-timeframe cooldown (one window
-  length) suppresses repeats even across an opposite-direction episode.
-- LARGE_TRADE_FT — driven off the large-trade 5m follow-through alert. The
-  alert is held pending until its window closes, then resolved against the live
-  5m bar return: a directional return below ``ft_returns_floor_points`` emits;
-  a rewarded move emits nothing. If returns stay unavailable through the grace
-  deadline the pending is dropped.
-
-Returns are sourced from a duck-typed provider exposing
-``get_returns(window_seconds) -> dict | None`` (the BarReturnsProvider that also
-feeds DeltaTracker).
+- FLOW_DELTA, off :class:`DeltaUpdate`: per watched timeframe, a signed window delta beyond
+  ``delta_threshold_*`` whose directional return (``returns_points * sign``) stays below
+  ``returns_floor_*_points`` flags once. The flag latches per (instrument, timeframe) until the
+  delta re-arms, by dropping below threshold or flipping sign, and a per-timeframe cooldown of one
+  window length suppresses repeats even across an opposite-direction episode.
+- LARGE_TRADE_FT, off the large-trade 5m follow-through alert: the alert is held pending until
+  its window closes, then resolved against the live 5m bar return, so a directional return below
+  ``ft_returns_floor_points`` emits and a rewarded move emits nothing. A pending whose returns
+  stay unavailable through the grace deadline is dropped.
 """
 
 from __future__ import annotations

@@ -184,23 +184,18 @@ async def upsert_news_item(
 ) -> bool:
     """Upsert one news item; return ``True`` iff THIS call inserted the row.
 
-    ``ON CONFLICT (natural_key) DO NOTHING``: a second instance upserting the same
-    ``natural_key`` gets ``False`` (insert-wins). Best-effort — a store outage
-    returns ``False`` (nothing inserted) and never raises into a fetch loop.
+    ``ON CONFLICT (natural_key) DO NOTHING``, so a second instance upserting the same
+    key gets ``False`` (insert-wins); a store outage also returns ``False``, never raising.
 
-    ``update_on_conflict`` folds a later revision into the row that already
-    exists (see :func:`_apply_revision`). It is a SECOND statement on the losing
-    path, never ``DO UPDATE``, and that shape is the point: ``DO UPDATE`` reports
-    rowcount 1 for an update too, so it would make every instance believe it won
-    the insert and hand insert-wins arbitration to all of them at once. Splitting
-    the statements keeps the return value meaning exactly "did THIS call INSERT"
-    under any number of writers.
+    ``update_on_conflict`` folds a later revision into the existing row (see
+    :func:`_apply_revision`) as a SECOND statement on the losing path, never
+    ``DO UPDATE``, which reports rowcount 1 for an update too and so would make
+    every instance believe it won the insert.
 
-    ``supersedes_natural_key`` moves an existing row onto ``natural_key`` before
-    the insert is attempted, for the one identity change that is real: Forex
-    Factory publishing a concrete time for an event it had listed ``Tentative``.
-    A re-keyed row then loses the insert and takes the revision path, so it
-    correctly returns ``False`` — nothing was inserted, the row was already ours.
+    ``supersedes_natural_key`` re-keys a row before the insert is tried, for the one
+    real identity change: Forex Factory giving a concrete time to an event it listed
+    ``Tentative``. That row then loses the insert, takes the revision path, and
+    correctly returns ``False``.
     """
     if not bd_ready():
         bd_degraded("upsert_news_item")

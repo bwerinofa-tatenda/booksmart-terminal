@@ -344,19 +344,14 @@ def build_option_symbol(
 def parse_option_symbol(symbol: str) -> dict | None:
     """Parse a supported CME GC option symbol into components.
 
-    Accepts three forms, all yielding the same additive shape:
-      * monthly spaced form ``"OGQ6 C2650"`` (4-char root ``OG`` + month code
-        + year digit) and the legacy compact form ``"OGJ6C2800"``;
-      * weekly spaced form ``"OG1M6 P5755"`` / ``"G1RM6 C3250"`` (5-char root
-        = product + month code + year digit), where ``OG{w}`` is the Friday
-        family and ``G{w}{D}`` the Mon/Tue/Wed/Thu families.
+    Three forms, all yielding the same additive shape: the monthly spaced form
+    ``"OGQ6 C2650"`` (4-char root ``OG`` + month code + year digit), the legacy compact
+    form ``"OGJ6C2800"``, and the weekly spaced form ``"OG1M6 P5755"`` or
+    ``"G1RM6 C3250"`` (5-char root = product + month code + year digit), where
+    ``OG{w}`` is the Friday family and ``G{w}{D}`` the Mon/Tue/Wed/Thu families.
 
     Weekly roots are only recognised in the spaced live form; the compact form
     stays monthly-only.
-
-    Args:
-        symbol: CME option symbol (e.g., "OGQ6 C2650", "OGJ6C2800",
-            "G1RM6 C3250", "OG1M6 P5755")
 
     Returns:
         Dict with month, year_digit, option_type, strike, is_weekly, week
