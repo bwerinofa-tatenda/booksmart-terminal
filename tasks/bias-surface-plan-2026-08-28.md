@@ -38,7 +38,14 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-29T05:44Z, twenty-second write: L3 step 10, red at
+LAST UPDATED: 2026-08-29T05:41Z, twenty-third write: L3 step 11, red at
+              4a3dfdd2 and green at 894d6b13. §6 M2 is SETTLED and §4.3 item 2
+              drops to L5. ⚠️ This stamp is EARLIER than the twenty-second
+              write's and both are in order: 05:41Z is true UTC from
+              [DateTime]::UtcNow, and 05:44Z sits in the FUTURE of it, which is
+              the free tell that it was derived the inflated way. Do not
+              "correct" this one forward.
+              2026-08-29T05:44Z, twenty-second write: L3 step 10, red at
               d87af4fc and green at 96075950. tsc is CLEAN again: the peer's
               heatmap test that made it red an hour ago has been fixed in
               their own tree. 55 files and 928 tests green.
@@ -107,7 +114,53 @@ LAST UPDATED: 2026-08-29T05:44Z, twenty-second write: L3 step 10, red at
               (§8.1), by operator ruling: the implementer STOPS before any
               reviewer dispatch. Fifth, 14:54:49Z, was the effort-gap audit,
               committed with the sixth at e2c5b468.
-DONE:         L3 step 10 RED at d87af4fc, GREEN at 96075950. Five failing
+DONE:         L3 step 11 RED at 4a3dfdd2, GREEN at 894d6b13. Eleven failing
+              arms, eleven green. The capsule pushes a hit entry, the card has
+              a `bias` case, `MarkShape` has its sixth member and
+              `MarkerCardContent` has its optional `meter`. `hitR` and `r` are
+              two separate numbers here and that matters more than on any other
+              mark: the capsule is the only one wider than it is tall, so one
+              field carrying both would put the card 4.5px off the glyph.
+              ⚠️ `CIRCUMRADIUS.capsule` is the ONE aspect-dependent entry in
+              that map. Every other multiple is shape-intrinsic and holds at any
+              size; this one is 18 x 13 over its half-height, so
+              re-proportioning the capsule silently invalidates it and nothing
+              else would catch that. The comment above it says so.
+              ⛔ §6 M2 IS SETTLED AND §4.3 ITEM 2 DROPS TO L5, under M2's own
+              fallback rule. The opposing score is one line inside
+              `emission_check`, where the ledger is in scope, and NINE sites
+              from `EpisodeEmitter.build`, which takes an `EmissionDecision` and
+              never sees a ledger. Five of those nine are Python that L1 never
+              touched and four are inside L1's CLOSED, six-stage-reviewed wire.
+              `meter` therefore carries `value`, `gate` and `tone` and OMITS an
+              `opposing` key rather than declaring it `undefined`, so L5 adds a
+              key rather than changing one. Not deferred silently: it inherits
+              §10.2, so if L5 does not ship, item 2 does not either.
+              ⚠️ THE DEVIATION IS `BiasPinLive.reasoning`, one field, and it is
+              written into step 11's text. §4.3's bubble wanted four structured
+              fields and three of them have NO wire field to rebuild from; the
+              server already composes that sentence by arithmetic and
+              `SignalCard.biasReasoning` already parses it, so the card prints
+              it. Zero Python moved, and there is now no TypeScript sentence
+              that can disagree with the one Telegram sent.
+              ⚠️ THREE ARMS WERE GREEN ON ARRIVAL and are controls rather than
+              red-first: the gear-off push, the absent meter and the absent
+              level row. The absent-meter arm asserts `'meter' in c` and NOT
+              `toBeUndefined`, because `toEqual` ignores an undefined-valued key
+              (§12 row 11) and a writer setting `meter: undefined` would pass a
+              comparison while drawing an empty bar.
+              The `reasoning` pass-through is NOT red-first by construction, and
+              is owed to the L3 mutation pass on the F-B3/F-B4 precedent.
+              Card rows wrap now (`pre-wrap`, not `normal`: the LQM cluster row
+              spaces two of its three figures with a double space that `normal`
+              collapses) and `.mkcard` is bounded at 320px.
+              Gates: `npx tsc -b` clean; 55 files and 942 tests green across
+              src/features/chart and src/store. ⚠️ The FULL frontend run has 3
+              failures in src/features/heatmap/engine/regions.test.ts and they
+              are NOT mine: `git status --porcelain` shows the peer session's
+              uncommitted HeatmapEngine.ts against their own committed test at
+              601de084. Named, not touched.
+              L3 step 10 RED at d87af4fc, GREEN at 96075950. Five failing
               arms, five green. The capsule is built from arcs and lines
               rather than `roundRect`, so the ends are the circle step 11's
               hit radius is derived from and one path serves the fill, the
@@ -378,15 +431,26 @@ DONE:         L3 step 10 RED at d87af4fc, GREEN at 96075950. Five failing
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
 NEXT:         NO AGENT IS RUNNING, and none is owed until the L5 close.
-              ▶ L3 STEP 11, the hit entry and the hover card. It carries the
-              `MarkHit` widening step 9 handed forward, the sixth `MarkShape`
-              member with its aspect-dependent `CIRCUMRADIUS.capsule`, the
-              `bias` case in `markerCardContent`, and the optional `meter`.
-              `drawBiasPins` pushes NO hit today, which is why the mark is
-              drawn and unhoverable between step 10 and step 11.
-              ⚠️ §6 M2 comes due here: is the opposing side's score reachable?
-              If it costs more than a line, §4.3 item 2 drops to L5.
-              Steps 8, 9 and 10 are DONE. Their premises were current: the §13
+              ▶ L3 STEP 12, the clustering collapse, and it is the LAST step of
+              L3. Marks whose `visibleIndexForTs` resolve to the same bar index
+              collapse to one capsule carrying the latest score; the card lists
+              every member newest first; one hit entry per group.
+              ⚠️ THERE IS NO EXISTING RULE TO COPY and the step says so: neither
+              the pins nor the large-trade overlay clusters, and
+              `levelsOverlay.ts`'s stack/pull netting is a different thing. So
+              this step WRITES a rule rather than following one, and §13 row 9
+              is the audit line that found the plan's "follow the volume
+              markers" premise to be false.
+              The card side of it lands in `markerCardContent`'s `bias` case,
+              which now prints `m.reasoning` split on newlines; a group has to
+              decide what happens to the OTHER members' narratives, and the
+              likely answer is the latest member's narrative plus a time line
+              per older member rather than n narratives.
+              Then the L3 MUTATION PASS, which is owed six targets and is the
+              last thing before L4: step 8's two named below, plus step 11's
+              `reasoning` pass-through, the `capsule` circumradius, the `meter`
+              guard and the level-row guard.
+              Steps 8, 9, 10 and 11 are DONE. Their premises were current: the §13
               audit corrected §4.2, steps 9, 11 and 14, and re-confirmed
               §6 M3 against HEAD. A cold reader continuing L3 should read §13
               FIRST, because three of its four rows change a line of code the
@@ -999,7 +1063,7 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
     `OverlayPopover.test.tsx` moves from four names to five. Land both in THIS
     commit and not a later one: the control becomes honest the moment
     `gear.bias` has a reader, and not one step before.
-11. **Red + green:** the hit entry (§4.2, F16, and read its ⛔ block: the form is
+11. ✅ **DONE. Red at 4a3dfdd2, green at 894d6b13.** **Red + green:** the hit entry (§4.2, F16, and read its ⛔ block: the form is
     `r: 6.5, hitR: circumradius('capsule', 6.5)`, **not** the `r: 11` this step
     used to name), plus the sixth `MarkShape` member and its `CIRCUMRADIUS`
     entry, **the `MarkHit` widening step 9 handed forward** (`| { kind: 'bias';
@@ -1012,6 +1076,19 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
     after a mutation pass found the writer's own guard unpinned. Pin `meter` the
     same way, absent then present, and note that the tests use `toEqual`, which
     ignores an `undefined` key (§12 row 11) and so cannot fail on an omission.
+    ⚠️ **ONE DEVIATION, a coding call taken here: `BiasPinLive` gained a
+    `reasoning` field and the card PRINTS it rather than composing a sentence
+    from parts.** §4.3's bubble items 1, 3 and 5 need the confirming verdict, the
+    changelog delta and the contribution list, and **none of the three is a field
+    on the wire**; two of them cannot be rebuilt from what is there at all. The
+    server already composes exactly that sentence by arithmetic in
+    `EpisodeEmission.reasoning`, `to_signal()` already ships it as
+    `bias_reasoning`, and `SignalCard.biasReasoning` already parses it, so one
+    pass-through field delivers all three items with **no Python change** and no
+    second sentence that could disagree with the one Telegram sent.
+    ⚠️ **The pass-through itself is not red-first**, because a required field
+    forces its own writer to compile. It is owed to the L3 mutation pass, on the
+    F-B3 and F-B4 precedent.
 12. **Red + green:** the clustering collapse. Emissions burst — the session cap is
     3 and two can land inside a minute, which at a wide zoom is a few pixels
     apart. **There is no existing rule to follow**: neither the pins nor the
@@ -1079,6 +1156,29 @@ Each is cheap, and each changes a step if it comes back the other way.
   per side, and only the armed side reaches the payload. Adding it means a field
   on `EpisodeEmission` and a migration-free payload key. **If that costs more
   than a line, drop item 2 to L5 rather than growing L1.**
+  ⛔ **SETTLED 2026-08-29 at step 11: reachable, but nowhere near one line, so
+  §4.3 item 2 DROPS TO L5** under this bullet's own test. Measured against
+  `HEAD`, and the fact that decides it is a scoping one: **the ledger is in
+  scope at the DECISION and not at the EMISSION.** `emission_check`
+  (`ledger.py:402`) already holds `self._raw_score`, so the opposing number
+  genuinely is one line there. `EpisodeEmitter.build`
+  (`episode_emission.py:136`) takes an `EmissionDecision` and never sees a
+  ledger, so the number can only reach the payload by riding on that decision
+  through nine sites: a field on `EmissionDecision` and its computation at
+  `:402`, a field on `EpisodeEmission` (`:41`), the pass-through in `build`, a
+  key in `to_signal` (`:76`), then `SignalCard`, the store parse, `BiasPinLive`,
+  `deriveSignalPins` and the L3 dedup key.
+  🔑 **Five of those are Python that L1 never touched and four are inside L1's
+  CLOSED wire**, which is the part that makes the number an argument rather than
+  an inconvenience: L1 went through all six §8.1 stages and reopening it to add
+  a field is a second pass over a reviewed surface for one bubble line. The
+  fallback this bullet already wrote is the right call and is taken as written.
+  **What step 11 ships instead:** §4.3's four remaining items, and `meter`
+  carries `value`, `gate` and `tone` with **`opposing` left off the object
+  rather than set to `undefined`**, so the L5 pass adds a key rather than
+  changing one. Not deferred silently: it inherits §10.2, so if L5 does not
+  ship, item 2 does not ship either, and that is the honest reading of a bubble
+  line whose input does not exist on the wire.
 - **M3, does a hover change trigger a canvas redraw today? SETTLED 2026-08-28
   (F16): no.** The inference from F8 was wrong in the direction that matters:
   the hit-test is coalesced to one per frame, but it runs against the last
