@@ -36,6 +36,9 @@ export function needsRefetch(
   if (cov === null) return true;
   if (req.fromMs < cov.fromMs - cov.periodMs) return true;
   if (req.toMs > cov.toMs + cov.periodMs) return true;
+  // The budget is the other input the server picks the tier from, and it moves
+  // with the plot rather than with the window, so no clause below can see it.
+  if (req.maxColumns > REFETCH_BUDGET_RATIO * cov.maxColumns) return true;
   // A zoom changes the span, and the span is what the server picks the tier from, so the
   // ring's grid is wrong however much of the window it still covers.
   return Math.abs(req.toMs - req.fromMs - cov.spanMs) > REFETCH_SPAN_RATIO * cov.spanMs;
