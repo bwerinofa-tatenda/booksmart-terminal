@@ -753,6 +753,25 @@ describe('pins overlay (glyph map)', () => {
         expect(tether(s)[0].to.y).toBe(2800);
       });
 
+      it('ends AT the level with a solid terminus, and only when it reached one', () => {
+        // A dotted line that merely stops reads as an unfinished stroke. The tick is what
+        // makes the tether end at a price, so it exists only where a price was reached.
+        // The one solid horizontal stroke ABOVE the band: the chevron is horizontal too,
+        // but it is inside the capsule, and the tether itself is the dashed one.
+        const ticks = (s: ReturnType<typeof spyCtx>) =>
+          s.strokes.filter((k) => k.dash.length === 0 && k.from.y === k.to.y && k.from.y < 374);
+        setHoveredMark('BIAS-1');
+        const hit = ticks(drawBias([mark({ levelPrice: 2800 })]));
+        expect(hit).toHaveLength(1);
+        expect(hit[0].from.y).toBe(2800);
+        expect(hit[0].to.x - hit[0].from.x).toBe(9);
+        expect(hit[0].stroke).toBe('#ff0000');
+        // A stub that ends in a tick claims a price it never reached.
+        expect(ticks(drawBias([mark({ levelPrice: 3408 })]))).toHaveLength(0);
+        setHoveredMark(null);
+        expect(ticks(drawBias([mark({ levelPrice: 2800 })]))).toHaveLength(0);
+      });
+
       it('is culled with its mark, so gear off leaves no line behind', () => {
         setHoveredMark('BIAS-1');
         expect(tether(drawBias([mark()], { bias: false }))).toHaveLength(0);
