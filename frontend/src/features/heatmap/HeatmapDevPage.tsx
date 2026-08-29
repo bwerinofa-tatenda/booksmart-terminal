@@ -49,6 +49,9 @@ declare global {
       /** Empty the ring, which is what the fetch loop does before every reply.
        *  The gate uses it to ask what a drawn canvas holds afterwards. */
       clear: () => void;
+      /** Build and dispose `count` engines, which is what a remount cycle does.
+       *  The gate uses it to ask whether this page's own context survived. */
+      churn: (count: number) => void;
     };
   }
 }
@@ -108,6 +111,11 @@ export function HeatmapDevPage() {
         setPriceWindow: (window) => engine.setPriceWindow(window),
         view: () => engine.view,
         clear: () => engine.clear(),
+        churn: (count) => {
+          for (let i = 0; i < count; i += 1) {
+            new HeatmapEngine().dispose();
+          }
+        },
       };
     }
 

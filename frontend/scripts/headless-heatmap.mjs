@@ -21,7 +21,10 @@
 //   - the canvas between them is left at the clear, alpha and all
 //   - the second region's unseeded half sits where ITS window puts it, which
 //     is what a missing origin uniform gets wrong
-// A sixth clears the engine and reads the same row again, which is the fetch
+// A sixth builds and disposes 32 engines, twice what a renderer holds:
+//   - the same row draws the same pixel count afterwards, so no context was
+//     held back long enough for this page's own to be evicted for it
+// A seventh clears the engine and reads the same row again, which is the fetch
 // loop's own first move on every reply:
 //   - the row carried a book going in
 //   - not one pixel carries an alpha coming out
@@ -668,7 +671,56 @@ try {
     await page.screenshot({ path: path.join(outDir, 'p3-heatmap-regions.png') });
   }
 
-  /* -- phase 6: a cleared engine clears the canvas (set D item D3) ---------- */
+  /* -- phase 6: dispose gives the context back (set E item E3) -------------- */
+
+  // Before the clear below, because this phase asks whether the pane still
+  // DRAWS and an emptied ring draws nothing either way. A browser caps how many
+  // WebGL contexts live at once and evicts the oldest, so an engine whose
+  // dispose only deletes its objects holds its context until the GC runs: the
+  // jsdom arm can watch `dispose` get called and never see that.
+  const churned = await page.evaluate(() => {
+    const probe = window.__heatProbe;
+    if (probe === undefined) return null;
+    const first = probe.sample(0);
+    if (first === null) return null;
+    const row = Math.floor(first.height / 2);
+    const before = probe.sample(row);
+    // Twice Chrome's per-renderer allowance, so a context held back is a
+    // context this page's own engine is evicted for.
+    probe.churn(32);
+    return { before, after: probe.sample(row) };
+  });
+  check(
+    'the churn phase read the row twice',
+    churned !== null && churned.before !== null && churned.after !== null,
+  );
+
+  if (churned?.before && churned?.after) {
+    const painted = ({ width, pixels }) => {
+      let n = 0;
+      for (let i = 0; i < width; i += 1) if (pixels[i * 4 + 3] !== 0) n += 1;
+      return n;
+    };
+    // Premise: the row drew before the churn, so an empty row afterwards is the
+    // eviction and not a pane that was already blank.
+    check(
+      'the row drew before the churn',
+      painted(churned.before) > 0,
+      `${painted(churned.before)}px`,
+    );
+    check(
+      'gl.getError() is zero after 32 mount cycles',
+      churned.after.error === 0,
+      `${churned.after.error}`,
+    );
+    check(
+      'the pane still draws after 32 mount cycles',
+      painted(churned.after) === painted(churned.before),
+      `${painted(churned.before)}px -> ${painted(churned.after)}px`,
+    );
+  }
+
+  /* -- phase 7: a cleared engine clears the canvas (set D item D3) ---------- */
 
   // LAST, because `clear()` empties the ring for good. `draw` returned at a
   // guard that included "nothing ingested", so a clear left the previous frame
