@@ -20,6 +20,7 @@ import type { DrawContext, Overlay } from '../engine/types';
 import type { BiasGroup, BiasPinLive, EventPinLive, ReactionPinLive, SignalPinLive } from './data';
 import { relativeRadius, visibleIndexForTs } from './format';
 import { circumradius } from './hitIndex';
+import { getHoveredMark } from '../hoveredMark';
 
 export interface PinsState {
   absorption: readonly EventPinLive[];
@@ -208,21 +209,28 @@ function capsulePath(x: CanvasRenderingContext2D, cx: number, cy: number, r: num
  * reason a bias mark cannot be misread as a trade.
  */
 function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
-  const { ctx: x, vb, colors: C, H, padB, i2x, mix, pushHit } = dc;
+  const { ctx: x, vb, colors: C, H, padB, hi, lo, i2x, px2y, mix, pushHit } = dc;
   const r = BIAS_H / 2;
   const top = H - padB + 1; // under the axis line, over the 3px ticks (F17)
   const cy = top + r;
+  const hovered = getHoveredMark();
   for (const [idx, group] of biasGroups(vb, pins)) {
     const p = group[0];
     const X = i2x(idx);
     const col = p.side === 'B' ? C.bull : C.bear;
+    // The level is read off the GROUP LEAD, which is the one the card prints. Culled on
+    // the drawn range because `px2y` answers for an off-range price without complaint,
+    // and the tether would then run into the axis or off the top of the plot.
+    const level = p.code === hovered ? p.levelPrice : null;
+    const onScreen = level !== null && level >= lo && level <= hi;
+    const tipY = onScreen ? px2y(level) : top - 1 - BIAS_TETHER;
     // Drawn first, so the capsule sits over its own root. Saved and restored around,
     // because a leaked dash would dot every overlay that draws after this pass.
     x.save();
     x.setLineDash(BIAS_DASH);
     x.beginPath();
     x.moveTo(X, top - 1);
-    x.lineTo(X, top - 1 - BIAS_TETHER);
+    x.lineTo(X, tipY);
     x.strokeStyle = col;
     x.lineWidth = 1;
     x.stroke();
