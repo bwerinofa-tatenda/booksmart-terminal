@@ -1,20 +1,17 @@
 """Zero-gamma flip via the re-evaluated gamma profile (replaces the cumulative scan).
 
-WHAT this pins (per the WP shared contracts):
-- contribs = quotes with q.iv > 0, final GEX weight > 0, and T > 0 where
-    T = max(time_to_expiry(q.expiration, q.timestamp), MIN_TIME_TO_EXPIRY_YEARS).
-- The profile is 201 levels over spot*(1-0.05)..spot*(1+0.05); per level
-    net = sum strike_gex(b76_gamma(level, q.strike, T, iv), weight, level, is_call).
-    b76_gamma is always positive, so calls push the net up and puts push it down.
-- zero_gamma = the zero crossing NEAREST current spot (linear interpolation between
-    bracketing levels), or None when the profile never crosses. None is preserved
-    end-to-end (the prompt renders "n/a"), so the contract is float-or-None, never 0.0.
+WHAT this pins, as the contract between the profile builder and its consumers:
+- contribs = quotes with ``q.iv > 0``, final GEX weight > 0, and ``T > 0`` for
+  ``T = max(time_to_expiry(q.expiration, q.timestamp), MIN_TIME_TO_EXPIRY_YEARS)``.
+- The profile is 201 levels over ``spot*0.95..spot*1.05``; per level net = sum
+  ``strike_gex(b76_gamma(level, q.strike, T, iv), weight, level, is_call)``, and
+  ``b76_gamma`` is always positive, so calls push net up and puts push it down.
+- ``zero_gamma`` is the crossing NEAREST spot, linearly interpolated between bracketing
+  levels, else None (rendered "n/a"), so the contract is float-or-None and never 0.0.
 
-WHY ranges not exact values: the per-level gamma comes from scipy norm.pdf and the
-crossing is interpolated across a 201-point grid, so these assert sign behavior,
-brackets, and None/float-ness rather than over-pinning interpolated decimals. Quotes
-carry explicit iv so the profile can re-evaluate gamma at each grid level; the feed
-stub declares provides_greeks()=True so the explicit per-quote gamma/iv is used as-is.
+WHY ranges not exact values: per-level gamma comes from scipy ``norm.pdf`` and the crossing
+is interpolated across a 201-point grid, so these assert sign behaviour, brackets and
+None/float-ness rather than over-pinning interpolated decimals.
 """
 
 from __future__ import annotations

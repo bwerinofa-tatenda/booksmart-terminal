@@ -1,20 +1,17 @@
 """Per-window VOLATILITY / RANGE regime classifier (delta-suite range axis).
 
-Third axis, ORTHOGONAL to both the SVI ``flow_regime`` (LONG/SHORT) and the
-displacement ``price_regime`` (UP/DOWN). The range axis reads windowed
-high-low travel — ``range_points`` = max(high) - min(low) over the window's
-minute bars — and labels its magnitude ``QUIET`` / ``ELEVATED`` / ``EXPANDED``
-(no direction: range is unsigned). Names deliberately avoid the displacement
-vocabulary (DRIFT/TREND) so consumers cannot conflate the axes.
+Third axis, ORTHOGONAL to both the SVI ``flow_regime`` (LONG/SHORT) and the displacement
+``price_regime`` (UP/DOWN). It reads windowed high-low travel, ``range_points`` =
+max(high) - min(low) over the window's minute bars, and labels the magnitude ``QUIET`` /
+``ELEVATED`` / ``EXPANDED`` with no direction, since range is unsigned. The names avoid the
+displacement vocabulary (DRIFT/TREND) so consumers cannot conflate the axes.
 
-Because range >= |displacement| by construction, the information is in the
-DIVERGENCE between the axes: EXPANDED range + BALANCED price = churn/coiling
-(wicks without travel); EXPANDED + TRENDING = climax risk.
+Because range >= |displacement| by construction, the information is in the DIVERGENCE:
+EXPANDED with BALANCED is churn or coiling (wicks, no travel), EXPANDED with TRENDING is climax.
 
-Thresholds are GC-calibrated points, matched-anchor derived (each rung sits at
-the same percentile of the range CDF as the price rung's drift/trend on the
-displacement CDF). Config-shaped like ``PRICE_REGIME_THRESHOLDS`` and
-template-overridable per product.
+Thresholds are GC-calibrated points, matched-anchor derived, each rung sitting at the same
+percentile of the range CDF as the price rung's drift/trend on the displacement CDF.
+Config-shaped like ``PRICE_REGIME_THRESHOLDS`` and template-overridable per product.
 """
 
 from __future__ import annotations

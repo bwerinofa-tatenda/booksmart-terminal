@@ -174,21 +174,18 @@ def _liquidity_levels(ctx: dict) -> list[float]:
 def _consumer_target_levels(consumer: str | None, ctx: dict) -> list[float] | None:
     """The CONSUMING specialist's OWN target prices for an at-level join.
 
-    EVERY level-bound consumer — one whose registry label claims a co-located read —
-    gets an explicit target set so a row at an UNRELATED level can never corroborate
-    it (the review's false-confluence finding). The generic any-row fallback is kept
-    ONLY for a non-level-bound caller (``consumer=None``):
-      * options        → the dealer call/put walls ("AT wall strike" / "block on a
-        wall side");
-      * volume_profile → the VP value nodes (developing POC/VA, with session POC/VA/
-        HVN fallbacks — "at the VP level" / "at/just beyond a VP level");
-      * liquidity      → its OWN heatmap key levels ("flow_absorption HELD/BROKEN" at
-        a level the liquidity suite itself defends) — uses ``_liquidity_levels``;
-      * large_trades   → the nearest structural levels (heatmap key levels + VP value
+    EVERY level-bound consumer, one whose registry label claims a co-located read, gets an
+    explicit target set so a row at an UNRELATED level can never corroborate it (the
+    review's false-confluence finding). The generic any-row fallback is kept ONLY for a
+    non-level-bound caller (``consumer=None``):
+      * options        -> the dealer call/put walls ("AT wall strike", "block on a wall side");
+      * volume_profile -> the VP value nodes (developing POC/VA, session POC/VA/HVN fallbacks);
+      * liquidity      -> its OWN heatmap key levels, via ``_liquidity_levels``;
+      * large_trades   -> the nearest structural levels (heatmap key levels plus VP value
         nodes) the large-print read is supposed to be located against.
-    ``None`` ⇒ no consumer filter (generic call). An empty list ⇒ the consumer has a
-    target set but NO level available right now ⇒ the adapter returns absent (it
-    cannot prove co-location — never invent confluence from an arbitrary row).
+
+    ``None`` means no consumer filter; an empty list means the consumer has a target set but
+    no level right now, so the adapter returns absent rather than inventing confluence.
     """
     if consumer == "options":
         hp = ctx.get("hedging_pressure")

@@ -438,21 +438,17 @@ async def test_an_incomplete_status_is_a_no_op():
 async def test_an_unusable_confirmed_fetch_never_rolls_on_the_candidate_alone(failure):
     """The asymmetric failure, which is the only shape this property does anything in.
 
-    None and an empty map are different answers and the gate acts on the difference:
-    an empty map is a contract that did not trade, which can confirm a roll off an
-    expired month, while None is a fetch whose answer is unknown. The two tests above
-    fail BOTH fetches, so under a mutation that returns an empty map instead of None
-    they still refuse to roll, through the session-count floor, and pin nothing.
+    None and an empty map are different answers and the gate acts on the difference: an empty map
+    is a contract that did not trade, which can confirm a roll off an expired month; None is a
+    fetch whose answer is unknown. The two tests above fail BOTH fetches, so a mutation returning
+    an empty map for None still refuses to roll through the session-count floor, and pins nothing.
 
-    Asymmetric is also the realistic shape rather than a contrivance. The two fetches
-    are separate history-plant round trips and the CONFIRMED one is issued first, so
-    it is the one that meets a busy plant, a timeout or an error. Under the mutation
-    the gate then compares an empty confirmed map against a healthy candidate, which
-    is exactly the case the expired-contract guard pins as True, and rolls the product
-    onto the next month because its own fetch failed.
-
-    Parametrized over both arms because they are separate returns: the fetch throwing
-    and the fetch answering with an unusable status.
+    Asymmetric is the realistic shape too. The two fetches are separate history-plant round trips
+    and the CONFIRMED one goes first, so it is the one that meets a busy plant, a timeout or an
+    error. Under the mutation the gate then compares an empty confirmed map against a healthy
+    candidate, exactly the case the expired-contract guard pins as True, and rolls the product
+    onto the next month because its own fetch failed. Parametrized over both arms because they are
+    separate returns: the fetch throwing, and the fetch answering with an unusable status.
     """
     provider = _primed("GCV6:COMEX")
     candidate = provider.calendar.get_next_contract(
