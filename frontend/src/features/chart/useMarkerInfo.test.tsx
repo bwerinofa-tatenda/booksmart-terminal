@@ -16,7 +16,8 @@ import type { ChartController } from './ChartController';
 import type { Rect } from './cardPlacement';
 import type { MarkerInfoSink } from './engine/ChartEngine';
 import type { MarkHit } from './engine/types';
-import type { LargeTradeLive } from './overlays/data';
+import type { BiasPinLive, LargeTradeLive } from './overlays/data';
+import { getHoveredMark, setHoveredMark } from './hoveredMark';
 import { MarkerInfoCard } from './MarkerInfoCard';
 import { useMarkerInfo } from './useMarkerInfo';
 
@@ -44,14 +45,37 @@ function hit(over: Partial<LargeTradeLive & { x: number; y: number }> = {}): Mar
   return { x, y, r: 8, kind: 'largeTrade', mark };
 }
 
+/** An L4 emission hit. The mark is a GROUP, and the lead is the member the card prints
+ *  and the tether points at, so an arm can tell the lead from a later member. */
+function biasHit(...members: Partial<BiasPinLive>[]): MarkHit {
+  const one = (over: Partial<BiasPinLive>): BiasPinLive => ({
+    ts: TS,
+    code: 'BIAS-1',
+    side: 'B',
+    conviction: 0.71,
+    threshold: 0.6,
+    levelPrice: 3408.5,
+    episodeType: 'RESOLVED_HOLD',
+    confirmingAt: TS - 600,
+    reasoning: '',
+    ...over,
+  });
+  const [lead = {}, ...rest] = members;
+  return { x: 100, y: 380, r: 6.5, kind: 'bias', mark: [one(lead), ...rest.map(one)] };
+}
+
 /* -- controller stub --------------------------------------------------------- */
 
 function stubController(plot: Rect = PLOT) {
   let sink: MarkerInfoSink | null = null;
   let cleared = 0;
+  let redraws = 0;
   const ctrl = {
     setMarkerInfoSink(fn: MarkerInfoSink | null) {
       sink = fn;
+    },
+    invalidate() {
+      redraws += 1;
     },
     clearMarkerCard() {
       cleared += 1;
@@ -71,6 +95,9 @@ function stubController(plot: Rect = PLOT) {
     },
     get cleared() {
       return cleared;
+    },
+    get redraws() {
+      return redraws;
     },
     hover(h: MarkHit | null) {
       if (sink === null) throw new Error('no marker sink installed');
@@ -109,6 +136,9 @@ function mount(decimals = 2, plot: Rect = PLOT) {
     get cleared() {
       return c.cleared;
     },
+    get redraws() {
+      return c.redraws;
+    },
   };
 }
 
@@ -116,6 +146,7 @@ const rowsOf = (host: HTMLElement) => Array.from(host.querySelectorAll('.row')).
 
 afterEach(() => {
   useChartToolsStore.setState({ tool: null });
+  setHoveredMark(null);
 });
 
 describe('useMarkerInfo', () => {
@@ -262,5 +293,75 @@ describe('useMarkerInfo', () => {
 
     expect(view.container.querySelector('.mkcard')?.hasAttribute('hidden')).toBe(true);
     expect(() => view.unmount()).not.toThrow();
+  });
+
+  /**
+   * L4 step 14. The tether reads the hovered mark inside a draw, and hover does not
+   * redraw on its own (M3), so without this seam the tether is drawn from a value that
+   * only ever changes between frames nothing asked for.
+   */
+  describe('the hover tether seam', () => {
+    it('publishes the mark under the pointer and asks for one redraw', () => {
+      const c = mount();
+
+      c.hover(biasHit());
+
+      expect(getHoveredMark()).toBe('BIAS-1');
+      expect(c.redraws).toBe(1);
+    });
+
+    it('asks for NO redraw when the same mark resolves a second time', () => {
+      const c = mount();
+      c.hover(biasHit());
+
+      // The one guard that cannot be dropped. A draw re-resolves the card it is showing,
+      // so an unconditional redraw here is hover to redraw to resolve to hover, without
+      // end. Every other arm in this block passes with the comparison removed.
+      c.hover(biasHit());
+
+      expect(c.redraws).toBe(1);
+    });
+
+    it('carries the group LEAD, which is the reading the card prints', () => {
+      const c = mount();
+
+      c.hover(biasHit({ code: 'NEW' }, { code: 'OLD' }));
+
+      expect(getHoveredMark()).toBe('NEW');
+    });
+
+    it('clears on the way out, so no tether stays extended', () => {
+      const c = mount();
+      c.hover(biasHit());
+
+      c.hover(null);
+
+      expect(getHoveredMark()).toBeNull();
+      expect(c.redraws).toBe(2);
+    });
+
+    it('clears when the pointer moves onto a mark that is not an emission', () => {
+      const c = mount();
+      c.hover(biasHit());
+
+      // A large trade at the same bar is still a hit, so the sink is not handed a null
+      // and the tether would otherwise stay out under a card describing something else.
+      c.hover(hit());
+
+      expect(getHoveredMark()).toBeNull();
+      expect(c.redraws).toBe(2);
+    });
+
+    it('clears when a drawing tool is armed, the same as the card does', () => {
+      const c = mount();
+      c.hover(biasHit());
+
+      useChartToolsStore.setState({ tool: 'trend' });
+      c.hover(biasHit({ code: 'BIAS-2' }));
+
+      // Suppressed, not merely unshown: the card is cleared on this path, and a tether
+      // left reaching for a level the trader can no longer read is the same defect.
+      expect(getHoveredMark()).toBeNull();
+    });
   });
 });
