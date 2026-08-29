@@ -7,6 +7,7 @@
  */
 
 import type { HoverHit, LevelClass, LqmCluster } from './engine/types';
+import type { BiasPinLive } from './overlays/data';
 import type { CardSpan, CardTone, MarkerCardContent } from './MarkerInfoCard';
 import { fmtDeltaFull, fmtPrice, fmtTs } from '../../products/format';
 import { reactionBadge } from '../structure/levelReactions';
@@ -18,6 +19,17 @@ const sized = (volume: number, price: number, decimals: number): CardSpan[] => [
 ];
 
 const tone = (bullish: boolean): CardTone => (bullish ? 'bull' : 'bear');
+
+/** One older member of a collapsed bias group. Toned by ITS OWN side, because a bar can
+ *  hold a long emission and a short one and a line coloured by the lead would invert it. */
+const earlier = (o: BiasPinLive): CardSpan[] => {
+  const long = o.side === 'B';
+  return [
+    { text: `${fmtTs(o.ts)} ` },
+    { text: long ? 'LONG' : 'SHORT', tone: tone(long) },
+    ...(o.conviction === null ? [] : [{ text: ` ${o.conviction.toFixed(2)}` }]),
+  ];
+};
 
 /**
  * Which of the two trade rings this print came from (D383).
@@ -114,20 +126,26 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
       // L3 step 11. The one card that must be unable to read like a trade: an emission
       // has no entry, no stop and no target, so the confirming LEVEL is the only price
       // here, and it is the same number L4's tether points at.
-      const m = hit.mark[0];
+      const group = hit.mark;
+      const m = group[0];
       const long = m.side === 'B';
       // Printed, not recomposed. `EpisodeEmission.reasoning` already names the confirming
       // limb, the delta and the contributions, and two of those have no field on the wire
       // to rebuild them from; a second sentence here could also disagree with Telegram's.
       const narrative = m.reasoning === '' ? [] : m.reasoning.split('\n');
+      const oldest = group[group.length - 1];
       return {
         accent: tone(long),
         label: `BIAS ${long ? 'LONG' : 'SHORT'}`,
         rows: [
           ...(m.levelPrice === null ? [] : [at(m.levelPrice, decimals)]),
           ...narrative.map((line) => [{ text: line }]),
+          // L3 step 12, and one line each rather than a narrative each: three narratives
+          // is a card taller than the chart, and what the older readings are here for is
+          // the direction of travel. Each one is on the L2 list in full.
+          ...group.slice(1).map(earlier),
         ],
-        time: fmtTs(m.ts),
+        time: group.length === 1 ? fmtTs(m.ts) : `${fmtTs(oldest.ts)} to ${fmtTs(m.ts)}`,
         // The gate travels with the value or not at all. The predicate has two limbs, so
         // 0.71 on its own cannot say whether this one fired.
         ...(m.conviction !== null && m.threshold !== null

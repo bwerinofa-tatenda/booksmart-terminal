@@ -17,7 +17,7 @@
 
 import type { PinsGear, SizeMode } from '../../../store/overlaySettings';
 import type { DrawContext, Overlay } from '../engine/types';
-import type { BiasPinLive, EventPinLive, ReactionPinLive, SignalPinLive } from './data';
+import type { BiasGroup, BiasPinLive, EventPinLive, ReactionPinLive, SignalPinLive } from './data';
 import { relativeRadius, visibleIndexForTs } from './format';
 import { circumradius } from './hitIndex';
 
@@ -208,9 +208,8 @@ function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
   const r = BIAS_H / 2;
   const top = H - padB + 1; // under the axis line, over the 3px ticks (F17)
   const cy = top + r;
-  for (const p of pins) {
-    const idx = visibleIndexForTs(vb, p.ts);
-    if (idx < 0) continue;
+  for (const [idx, group] of biasGroups(vb, pins)) {
+    const p = group[0];
     const X = i2x(idx);
     const col = p.side === 'B' ? C.bull : C.bear;
     capsulePath(x, X, cy, r);
@@ -237,8 +236,34 @@ function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
     // `r` is the half-height and the circumradius reaches the flat end's far corner, so
     // the two differ here more than on any other mark: the capsule is the only one wider
     // than it is tall. D468 keeps them apart because `placeCard` reads `r`.
-    pushHit?.({ x: X, y: cy, r, hitR: circumradius('capsule', r), kind: 'bias', mark: [p] });
+    pushHit?.({ x: X, y: cy, r, hitR: circumradius('capsule', r), kind: 'bias', mark: group });
   }
+}
+
+/**
+ * Emissions in view, gathered by the bar they land on and ordered newest first.
+ *
+ * The collapse rule for L3 step 12, and it has no precedent in this file: nothing else
+ * here clusters. It has to exist because the x axis is bar-quantised, so a burst that a
+ * trader reads as three readings minutes apart is one pixel column, drawn as three
+ * capsules stacked invisibly and pushed as three hit entries the picker cannot separate.
+ */
+function biasGroups(
+  vb: DrawContext['vb'],
+  pins: readonly BiasPinLive[],
+): Map<number, BiasGroup> {
+  const out = new Map<number, [BiasPinLive, ...BiasPinLive[]]>();
+  for (const p of pins) {
+    const idx = visibleIndexForTs(vb, p.ts);
+    if (idx < 0) continue;
+    const g = out.get(idx);
+    if (g === undefined) out.set(idx, [p]);
+    else g.push(p);
+  }
+  // Sorted, not assumed: the store's order is arrival order, and a hydrate can deliver an
+  // older emission after a newer one.
+  for (const g of out.values()) g.sort((a, b) => b.ts - a.ts);
+  return out;
 }
 
 /** Up for a long case, down for a short one. Stroked in the background colour so it
