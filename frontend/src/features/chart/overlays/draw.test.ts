@@ -50,6 +50,7 @@ function spyCtx() {
   type Pt = { x: number; y: number };
   const strokes: { dash: number[]; from: Pt; to: Pt; stroke: string }[] = [];
   const dashStack: number[][] = [];
+  const strokeStack: string[] = [];
   let dash: number[] = [];
   let from: Pt = { x: NaN, y: NaN };
   let to: Pt = { x: NaN, y: NaN };
@@ -58,10 +59,14 @@ function spyCtx() {
     save() {
       alphaStack.push((this as { globalAlpha?: number }).globalAlpha ?? 1);
       dashStack.push(dash);
+      strokeStack.push((this as { strokeStyle?: string }).strokeStyle ?? '');
     },
     restore() {
       (this as { globalAlpha: number }).globalAlpha = alphaStack.pop() ?? 1;
       dash = dashStack.pop() ?? [];
+      // Restored like the real thing, or a colour set inside a save and read after one
+      // looks right here and is gone on the canvas.
+      (this as { strokeStyle: string }).strokeStyle = strokeStack.pop() ?? '';
     },
     arc(_x: number, _y: number, r: number) {
       arcs.push(r);
@@ -756,10 +761,15 @@ describe('pins overlay (glyph map)', () => {
       it('ends AT the level with a solid terminus, and only when it reached one', () => {
         // A dotted line that merely stops reads as an unfinished stroke. The tick is what
         // makes the tether end at a price, so it exists only where a price was reached.
-        // The one solid horizontal stroke ABOVE the band: the chevron is horizontal too,
-        // but it is inside the capsule, and the tether itself is the dashed one.
-        const ticks = (s: ReturnType<typeof spyCtx>) =>
-          s.strokes.filter((k) => k.dash.length === 0 && k.from.y === k.to.y && k.from.y < 374);
+        // Found at the tether's own tip rather than by a y range: `px2y` is the identity
+        // here, so an in-range price is not a small number. The chevron is horizontal too
+        // and sits inside the capsule, nowhere near a tip.
+        const ticks = (s: ReturnType<typeof spyCtx>) => {
+          const tips = new Set(s.strokes.filter((k) => k.dash.length > 0).map((k) => k.to.y));
+          return s.strokes.filter(
+            (k) => k.dash.length === 0 && k.from.y === k.to.y && tips.has(k.from.y),
+          );
+        };
         setHoveredMark('BIAS-1');
         const hit = ticks(drawBias([mark({ levelPrice: 2800 })]));
         expect(hit).toHaveLength(1);

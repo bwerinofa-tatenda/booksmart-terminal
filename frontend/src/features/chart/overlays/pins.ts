@@ -44,6 +44,8 @@ const BIAS_GROUND_ALPHA = 0.25;
  *  only part of a bias mark allowed above `H - padB`. */
 const BIAS_TETHER = 18;
 const BIAS_DASH = [1, 2];
+/** The tick where an extended tether ends, so it stops AT a price and not in mid-plot. */
+const BIAS_TERMINUS = 9;
 /** Alpha for an INVALIDATED signal arrow (D75). Same glyph, same anchor, same
  *  color — only the opacity says "this call is dead". */
 const INVALID_ALPHA = 0.35;
@@ -235,6 +237,17 @@ function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
     x.lineWidth = 1;
     x.stroke();
     x.restore();
+    if (onScreen) {
+      // Solid, so the tether ends AT a price rather than merely stopping in the plot.
+      // Restated after the restore rather than inherited: the save that carries the dash
+      // carries the stroke style with it, so the colour is gone by here.
+      x.strokeStyle = col;
+      x.lineWidth = 1;
+      x.beginPath();
+      x.moveTo(X - BIAS_TERMINUS / 2, tipY);
+      x.lineTo(X + BIAS_TERMINUS / 2, tipY);
+      x.stroke();
+    }
     capsulePath(x, X, cy, r);
     x.fillStyle = mix(col, BIAS_GROUND_ALPHA);
     x.fill();
