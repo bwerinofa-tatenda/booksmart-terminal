@@ -32,5 +32,8 @@ export function drawableRegions(
   regions: readonly DrawRegion[],
   dpr: number,
 ): readonly DrawRegion[] {
-  return regions.filter(() => dpr > 0);
+  const wide = regions.filter(
+    (r) => Math.round(r.x1 * dpr) - Math.round(r.x0 * dpr) > 0,
+  );
+  return wide.length > MAX_DRAW_REGIONS ? [] : wide;
 }

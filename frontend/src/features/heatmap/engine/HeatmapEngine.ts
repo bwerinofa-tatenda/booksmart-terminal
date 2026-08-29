@@ -26,6 +26,7 @@
 
 import type { HeatmapHistoryColumn } from '../column';
 import { dirtyRange } from './dirtyRange';
+import { MAX_DRAW_REGIONS, drawableRegions } from './drawableRegions';
 import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
 import { TREATMENT_CODE } from './renderState';
 import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOfClose } from './ring';
@@ -239,6 +240,7 @@ export class HeatmapEngine {
   private lastAbsIdx: number | null = null;
   private periodMs = COLUMN_PERIOD_MS;
   private droppedBackwardsCount = 0;
+  private warnedRegionCap = false;
   private disposed = false;
 
   // The default CREATES a canvas and never looks for one. Adopting a mounted
@@ -420,8 +422,16 @@ export class HeatmapEngine {
     // otherwise hold the last draw. Transparent: the chart sits in front.
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    const drawable = drawableRegions(regions, dpr);
+    if (regions.length > 0 && drawable.length === 0 && !this.warnedRegionCap) {
+      this.warnedRegionCap = true;
+      console.warn('[heat] no run was drawn this frame', {
+        regions: regions.length,
+        cap: MAX_DRAW_REGIONS,
+      });
+    }
     const held = this.window;
-    for (const region of regions) {
+    for (const region of drawable) {
       const originX = Math.round(region.x0 * dpr);
       this.setWindow({ fromMs: region.fromMs, toMs: region.toMs });
       this.drawQuad(gl, originX, Math.round(region.x1 * dpr) - originX, height);

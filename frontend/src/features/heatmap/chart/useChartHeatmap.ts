@@ -147,6 +147,21 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
         if (cancelled) {
           return;
         }
+        // Before the clear, not after it: rows are in product ticks, so a reply
+        // in other units draws the band off the texture and the pane goes
+        // blank. The cooldown is what stops the refusal becoming a retry storm.
+        if (reply.tick_size !== tickSize) {
+          cooldownUntil = Date.now() + FETCH_ERROR_BACKOFF_MS;
+          if (!warnedTickSize) {
+            warnedTickSize = true;
+            console.warn('[heat] history tick size differs from the product facts', {
+              instrument,
+              reply: reply.tick_size,
+              facts: tickSize,
+            });
+          }
+          return;
+        }
         // A page landing behind what the ring already holds reaches
         // `ring.write`'s backwards branch, which wipes every slot.
         engine.clear();
@@ -165,14 +180,6 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
           spanMs: job.req.toMs - job.req.fromMs,
         };
         syncCoverage();
-        if (reply.tick_size !== tickSize && !warnedTickSize) {
-          warnedTickSize = true;
-          console.warn('[heat] history tick size differs from the product facts', {
-            instrument,
-            reply: reply.tick_size,
-            facts: tickSize,
-          });
-        }
       } catch (error) {
         if (cancelled) {
           return;
