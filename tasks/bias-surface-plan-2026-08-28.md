@@ -38,7 +38,11 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-29T05:41Z, twenty-third write: L3 step 11, red at
+LAST UPDATED: 2026-08-29T05:54Z, twenty-fourth write: L3 step 12, red at
+              b1721010 and green at bbfa10ec. EVERY IMPLEMENTATION STEP OF L3
+              IS NOW DONE and only the L3 mutation pass stands between here and
+              L4.
+              2026-08-29T05:41Z, twenty-third write: L3 step 11, red at
               4a3dfdd2 and green at 894d6b13. §6 M2 is SETTLED and §4.3 item 2
               drops to L5. ⚠️ This stamp is EARLIER than the twenty-second
               write's and both are in order: 05:41Z is true UTC from
@@ -114,7 +118,23 @@ LAST UPDATED: 2026-08-29T05:41Z, twenty-third write: L3 step 11, red at
               (§8.1), by operator ruling: the implementer STOPS before any
               reviewer dispatch. Fifth, 14:54:49Z, was the effort-gap audit,
               committed with the sixth at e2c5b468.
-DONE:         L3 step 11 RED at 4a3dfdd2, GREEN at 894d6b13. Eleven failing
+DONE:         L3 step 12 RED at b1721010, GREEN at bbfa10ec. Seven failing
+              arms, seven green, plus THREE green on arrival as controls: two
+              bars stay two capsules, two hit entries hold one member each, and
+              a single member still renders exactly as it did.
+              The hit payload is `BiasGroup`, a NON-EMPTY TUPLE, so the member
+              the capsule is drawn from is a type rather than a comment.
+              ⚠️ L4 THEREFORE READS `mark[0].levelPrice`, not `mark.levelPrice`.
+              The group is SORTED by time rather than left in arrival order, and
+              the hit arm asserts the same answer from BOTH push orders, because
+              a hydrate can deliver an older emission after a newer one.
+              The canvas spy gained `rectArgs` and kept `rects` as the count the
+              older arms read. The clip rect's height IS the conviction, so
+              without it "one capsule" is assertable and "at the latest score"
+              is not.
+              tsc -b clean; 55 files and 952 tests green across
+              src/features/chart and src/store.
+              L3 step 11 RED at 4a3dfdd2, GREEN at 894d6b13. Eleven failing
               arms, eleven green. The capsule pushes a hit entry, the card has
               a `bias` case, `MarkShape` has its sixth member and
               `MarkerCardContent` has its optional `meter`. `hitR` and `r` are
@@ -431,26 +451,31 @@ DONE:         L3 step 11 RED at 4a3dfdd2, GREEN at 894d6b13. Eleven failing
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
 NEXT:         NO AGENT IS RUNNING, and none is owed until the L5 close.
-              ▶ L3 STEP 12, the clustering collapse, and it is the LAST step of
-              L3. Marks whose `visibleIndexForTs` resolve to the same bar index
-              collapse to one capsule carrying the latest score; the card lists
-              every member newest first; one hit entry per group.
-              ⚠️ THERE IS NO EXISTING RULE TO COPY and the step says so: neither
-              the pins nor the large-trade overlay clusters, and
-              `levelsOverlay.ts`'s stack/pull netting is a different thing. So
-              this step WRITES a rule rather than following one, and §13 row 9
-              is the audit line that found the plan's "follow the volume
-              markers" premise to be false.
-              The card side of it lands in `markerCardContent`'s `bias` case,
-              which now prints `m.reasoning` split on newlines; a group has to
-              decide what happens to the OTHER members' narratives, and the
-              likely answer is the latest member's narrative plus a time line
-              per older member rather than n narratives.
-              Then the L3 MUTATION PASS, which is owed six targets and is the
-              last thing before L4: step 8's two named below, plus step 11's
-              `reasoning` pass-through, the `capsule` circumradius, the `meter`
-              guard and the level-row guard.
-              Steps 8, 9, 10 and 11 are DONE. Their premises were current: the §13
+              ▶ THE L3 MUTATION PASS, and it is the last thing before L4. Every
+              implementation step of L3 is committed. The driver is
+              scratchpad/mutate_vitest.py, taking a JSON spec.
+              ELEVEN targets, and the first two are the ones carried since
+              step 8 because they were named there rather than run:
+              (1) make the parser set `entryPrice = levelPrice` for an emission,
+              and step 8's test must still keep the card out of `signals`;
+              (2) flip the routing key from `s.episodeEmission` to
+              `s.entryPrice === null`, which step 8's fourth arm exists to kill.
+              Then step 11: (3) the `reasoning` pass-through in
+              `deriveSignalPins`, which is NOT red-first by construction and is
+              the reason it is owed here; (4) `CIRCUMRADIUS.capsule`, the one
+              aspect-dependent entry; (5) the `meter` guard, mutated to
+              `meter: undefined` rather than to an omission, since `toEqual`
+              would not catch the first; (6) the level-row guard.
+              Then step 12: (7) drop the grouping entirely, back to one hit per
+              mark; (8) reverse the sort to oldest-first; (9) draw the group
+              from `group[group.length - 1]`; (10) tone the older lines by the
+              LEAD's side rather than their own; (11) drop the time span.
+              ⚠️ TARGET 8 IS THE ONE TO WATCH, on the a-statistic-asserted-at-
+              saturation precedent: a two-member fixture whose members were
+              pushed newest-first already reads correctly under a reversed sort,
+              which is exactly why the hit arm asserts BOTH push orders. If 8
+              survives, check the arm ran before believing it.
+              Steps 8 to 12 are DONE. Their premises were current: the §13
               audit corrected §4.2, steps 9, 11 and 14, and re-confirmed
               §6 M3 against HEAD. A cold reader continuing L3 should read §13
               FIRST, because three of its four rows change a line of code the
@@ -1089,7 +1114,8 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
     ⚠️ **The pass-through itself is not red-first**, because a required field
     forces its own writer to compile. It is owed to the L3 mutation pass, on the
     F-B3 and F-B4 precedent.
-12. **Red + green:** the clustering collapse. Emissions burst — the session cap is
+12. ✅ **DONE. Red at b1721010, green at bbfa10ec.** **Red + green:** the
+    clustering collapse. Emissions burst: the session cap is
     3 and two can land inside a minute, which at a wide zoom is a few pixels
     apart. **There is no existing rule to follow**: neither the pins nor the
     large-trade overlay clusters, and the only clustering in the chart is the
@@ -1097,6 +1123,24 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
     rule is: marks whose `visibleIndexForTs` resolve to the same bar index
     collapse to one capsule carrying the latest score, the card lists every
     member newest first, and the hit entry is pushed once for the group.
+    ⚠️ **The hit payload became `BiasGroup`, a NON-EMPTY TUPLE
+    (`readonly [BiasPinLive, ...BiasPinLive[]]`), not an array.** The member the
+    capsule is drawn from and the card leads with is then a type rather than a
+    comment, and `[0]` needs no null check anywhere downstream. **L4 reads
+    `mark[0].levelPrice` for the tether**, not `mark.levelPrice`.
+    ⚠️ **The group is SORTED, not assumed sorted.** The store's order is arrival
+    order and a hydrate can deliver an older emission after a newer one, so the
+    hit arm asserts the same answer from both push orders: time is the rule and
+    iteration order is not.
+    **The card:** the newest member whole (level, narrative, meter), then ONE
+    line per older member carrying its time, side and score, toned by ITS OWN
+    side because a bar can hold a long emission and a short one. A narrative per
+    member would be a card taller than the chart, and each is on the L2 list in
+    full. The `time` spans the burst, which is the LQM cluster card's own rule.
+    ⚠️ **The canvas spy gained `rectArgs`**, keeping `rects` as the count the
+    older arms read. The clip rect's height IS the conviction, so it is the only
+    place the score a capsule was drawn AT survives; without it "one capsule"
+    is assertable and "at the latest score" is not.
 
 ### L4 — the hover tether
 
