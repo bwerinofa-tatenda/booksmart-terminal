@@ -46,6 +46,9 @@ declare global {
       /** The four integers `draw()` uploads, so the gate can derive a window
        *  from what the ring actually holds rather than from the fixture. */
       view: () => TimeWindowView;
+      /** Empty the ring, which is what the fetch loop does before every reply.
+       *  The gate uses it to ask what a drawn canvas holds afterwards. */
+      clear: () => void;
     };
   }
 }
@@ -104,6 +107,7 @@ export function HeatmapDevPage() {
         setWindow: (window) => engine.setWindow(window),
         setPriceWindow: (window) => engine.setPriceWindow(window),
         view: () => engine.view,
+        clear: () => engine.clear(),
       };
     }
 

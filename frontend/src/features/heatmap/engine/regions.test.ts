@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
-import { HeatmapEngine } from './HeatmapEngine';
+import { HeatmapEngine, textureLimitOk } from './HeatmapEngine';
 import { COLUMN_ROWS } from './reDerive';
+import { RING_CAPACITY } from './ring';
 
 /**
  * Step 1.5.2: the engine's CPU half of drawing one window per bar run.
@@ -140,6 +141,71 @@ describe('HeatmapEngine backwards guard', () => {
     engine.ingest([columnAt(500)]);
     expect(engine.columnCount).toBe(1);
     expect(engine.tsAt(0)).toBe(500);
+  });
+});
+
+describe('textureLimitOk', () => {
+  // Set D item D4. The book texture is `TEX_ROWS` wide by `RING_CAPACITY` tall,
+  // so 2,400 is the dimension that binds, against WebGL2's guaranteed minimum
+  // of 2,048. A conforming device can therefore refuse the allocation, and the
+  // engine should say so once rather than allocate into a rejection.
+  it('refuses the WebGL2 guaranteed minimum', () => {
+    expect(textureLimitOk(2048)).toBe(false);
+  });
+
+  it('refuses one below the dimension that binds', () => {
+    expect(textureLimitOk(RING_CAPACITY - 1)).toBe(false);
+  });
+
+  it('accepts the dimension that binds', () => {
+    expect(textureLimitOk(RING_CAPACITY)).toBe(true);
+  });
+
+  it('accepts what a desktop context reports', () => {
+    expect(textureLimitOk(8192)).toBe(true);
+  });
+});
+
+describe('HeatmapEngine against the texture limit', () => {
+  // The wiring half, which needs a context jsdom does not have. A fake one is
+  // enough: what is under test is whether the constructor ASKS, so the fake
+  // answers `MAX_TEXTURE_SIZE` and refuses a program, and the two arms differ
+  // only in the limit it reports.
+  const MAX_TEXTURE_SIZE = 0x0d33;
+
+  function fakeContext(maxTextureSize: number): WebGL2RenderingContext {
+    return {
+      MAX_TEXTURE_SIZE,
+      getParameter: (name: number) => (name === MAX_TEXTURE_SIZE ? maxTextureSize : 0),
+      createProgram: () => null,
+    } as unknown as WebGL2RenderingContext;
+  }
+
+  function withContext(maxTextureSize: number): void {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      fakeContext(maxTextureSize) as unknown as RenderingContext,
+    );
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('does not initialise a context that cannot hold the texture', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    withContext(2048);
+    const engine = new HeatmapEngine();
+    // `debugSample` is the one reader that answers null on a context and a
+    // value otherwise, so it separates refused from merely undrawn.
+    expect(engine.debugSample(0)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes on to initialise a context that clears the limit', () => {
+    // Control, and the arm that proves the limit is what stopped the one above:
+    // past the check the constructor reaches `link`, which this fake refuses.
+    withContext(8192);
+    expect(() => new HeatmapEngine()).toThrow('WebGL2 refused to create a program');
   });
 });
 

@@ -54,6 +54,14 @@ describe('drawableRegions', () => {
     expect(drawableRegions(regions, 1)).toHaveLength(MAX_DRAW_REGIONS);
   });
 
+  it('caps at an order of magnitude over the worst real case', () => {
+    // Every fixture above derives its length from the constant, so raising the
+    // constant moves them with it and no arm above can see the drift. About
+    // seven runs is the worst case at a 168 hour lookback.
+    expect(MAX_DRAW_REGIONS).toBeGreaterThanOrEqual(16);
+    expect(MAX_DRAW_REGIONS).toBeLessThanOrEqual(256);
+  });
+
   it('leaves an empty list empty', () => {
     expect(drawableRegions([], 1)).toEqual([]);
   });

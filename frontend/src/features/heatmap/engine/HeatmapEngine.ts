@@ -154,6 +154,19 @@ export interface DrawRegion {
   toMs: number;
 }
 
+/**
+ * Whether a context can hold the book texture at all.
+ *
+ * The texture is `RING_CAPACITY` wide by `TEX_ROWS` tall against WebGL2's
+ * guaranteed minimum of 2,048, so a conforming device can refuse it. Pure and
+ * exported so it can be pinned without a context, which jsdom cannot give.
+ *
+ * @param maxTextureSize what `gl.getParameter(gl.MAX_TEXTURE_SIZE)` answers.
+ */
+export function textureLimitOk(maxTextureSize: number): boolean {
+  return maxTextureSize > 0;
+}
+
 interface Uniforms {
   windowColumns: WebGLUniformLocation | null;
   firstOffset: WebGLUniformLocation | null;

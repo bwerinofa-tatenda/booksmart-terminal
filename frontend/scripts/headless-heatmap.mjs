@@ -21,6 +21,10 @@
 //   - the canvas between them is left at the clear, alpha and all
 //   - the second region's unseeded half sits where ITS window puts it, which
 //     is what a missing origin uniform gets wrong
+// A sixth clears the engine and reads the same row again, which is the fetch
+// loop's own first move on every reply:
+//   - the row carried a book going in
+//   - not one pixel carries an alpha coming out
 // Any failed assertion exits non-zero.
 //
 // The stream is INJECTED rather than received. Every headless gate here runs the
@@ -662,6 +666,63 @@ try {
       `${JSON.stringify(twoRegion.before)} -> ${JSON.stringify(twoRegion.after)}`,
     );
     await page.screenshot({ path: path.join(outDir, 'p3-heatmap-regions.png') });
+  }
+
+  /* -- phase 6: a cleared engine clears the canvas (set D item D3) ---------- */
+
+  // LAST, because `clear()` empties the ring for good. `draw` returned at a
+  // guard that included "nothing ingested", so a clear left the previous frame
+  // on screen; the fetch loop clears before every reply, which is exactly when
+  // the pane must not still be showing the window it is replacing.
+  await page.evaluate(() => {
+    window.__heatProbe?.setPriceWindow(null);
+    window.__heatProbe?.setWindow(null);
+  });
+
+  // One `evaluate` for the draw, the clear and both reads: the context has no
+  // `preserveDrawingBuffer`, so a composite between them empties the buffer and
+  // the arm would pass on a canvas nobody drew.
+  const cleared = await page.evaluate(() => {
+    const probe = window.__heatProbe;
+    if (probe === undefined) return null;
+    const first = probe.sample(0);
+    if (first === null) return null;
+    const before = probe.sample(Math.floor(first.height / 2));
+    probe.clear();
+    const after = probe.sample(Math.floor(first.height / 2));
+    return { before, after };
+  });
+  check(
+    'the clear phase read the row twice',
+    cleared !== null && cleared.before !== null && cleared.after !== null,
+  );
+
+  if (cleared?.before && cleared?.after) {
+    const distinctRow = ({ width, pixels }) => {
+      const seen = new Set();
+      for (let i = 0; i < width; i += 1) {
+        seen.add(`${pixels[i * 4]},${pixels[i * 4 + 1]},${pixels[i * 4 + 2]},${pixels[i * 4 + 3]}`);
+      }
+      return seen.size;
+    };
+    // Premise: the row carried a book going in, so an empty row afterwards is
+    // the clear and not a canvas that was blank all along.
+    check(
+      'the row held a book before the clear',
+      distinctRow(cleared.before) >= 8,
+      `${distinctRow(cleared.before)} distinct colours`,
+    );
+    check('gl.getError() is zero on the cleared read', cleared.after.error === 0, `${cleared.after.error}`);
+    const painted = [];
+    for (let i = 0; i < cleared.after.width; i += 1) {
+      if (cleared.after.pixels[i * 4 + 3] !== 0) painted.push(i);
+    }
+    check(
+      `a cleared engine leaves no pixel drawn (${cleared.after.width}px)`,
+      cleared.after.width > 0 && painted.length === 0,
+      `${painted.length}px still carry an alpha`,
+    );
+    await page.screenshot({ path: path.join(outDir, 'p3-heatmap-cleared.png') });
   }
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
