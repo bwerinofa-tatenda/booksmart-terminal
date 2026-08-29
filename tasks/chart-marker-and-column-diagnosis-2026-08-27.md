@@ -6,13 +6,17 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-29, after **SET B of the part 1 fix plan shipped** at 7 of 7 mutants.
-  It closes the first blocker: the debounce was rearmed every frame, so history was never fetched at
-  all. The set also deleted the ring-headroom clause rather than bounding it, corrected the plan's
-  own A3 prescription, and its mutation pass measured a sixth defect, an empty history reply leaving
-  the request unsatisfied and retried four times a second, which is fixed red first in the same
-  window. The second blocker is still OPEN and is Set B's: the server emits a bucket CLOSE that
-  `absIdxOf` floors, so every history column draws one bucket right of the candles.
+- **LAST UPDATED:** 2026-08-29, after **SET C of the part 1 fix plan shipped** at 5 of 5 mutants,
+  three of them surviving their first application. Set C closes the liveness pair: a frame draining
+  the live mailbox during a request now holds what it took in a fetch tail that the reply joins
+  back, and the frame-gap detector drops from two periods to one. The three survivors share one
+  cause worth carrying, that every liveness arm read the argument `ingest` was called with and none
+  read what the engine kept. Before it, Set B closed the grid blocker: the server emits a bucket
+  CLOSE that `absIdxOf` floored, so every history column drew one bucket right of the candles. Set A
+  closed the first blocker, a debounce rearmed every frame, so history was never fetched at all; it
+  also deleted the ring-headroom clause rather than bounding it, corrected the plan's own A3
+  prescription, and its mutation pass measured a sixth defect, an empty history reply leaving the
+  request unsatisfied and retried four times a second, fixed red first in the same window.
   Before that, the Codex leg returned 15 findings, all 15 adjudicated at
   `max` in the report itself (`8c898d92`), and the accepted set was turned into the **PART 1 FIX
   PLAN** at the end of this file. Before that, step 1.7 put the mount behind a chart setting, with 5 of 5
@@ -651,6 +655,37 @@
     files and 218 tests pass; full `npx vitest run` **2,213 across 187 files, all passing**;
     `npx eslint src/features/heatmap` rc=0; `check:no-legacy-client` clean; `vale_changed.py` no
     changed Markdown lines; `comment_budget.py` exit 0.
+  - **SET C, findings 3 and 7, the liveness pair.** Red at `f6716b55`, two arms failing on a value
+    plus the control the threshold change needs; green at `95f6d5e1`. The frame clock drains the
+    live mailbox while a request is in flight, and the reply then clears the engine and joins
+    against a mailbox those frames have already emptied, so a zoom or a pan left a permanent hole at
+    the live edge. A `fetchTail` now holds what a frame took while `inFlight`, and the reply joins
+    it back. The first fetch needs no special case: those columns land in one tier bucket and the
+    newest wins. The frame-gap detector moves from two periods to one, because a pause under two
+    periods long can still cross two bucket boundaries and lose a whole bucket while the coverage
+    arithmetic still reads intact.
+    ⚠️ **Mutation pass: 5 of 5 killed, and THREE survived their first application**, which is the
+    set's real finding. M66 (restore the `2 *`) dies on `invalidates coverage on a gap shorter than
+    two periods`, and M67 (`>` to `>=`) on the control `holds coverage across a gap of exactly one
+    period`. The three survivors all sat in one blind spot: every liveness arm read the ARGUMENT
+    `ingest` was called with, and none read what the engine kept. M63 (never empty `fetchTail`)
+    needed `does not carry the tail into the fetch after it`, because nothing asked what the fetch
+    AFTER the one that filled the tail does; the defect is unbounded growth at twenty columns a
+    second plus a stale re-ingest on every later reply. M64 (push unconditionally rather than only
+    while `inFlight`) needed `collects the tail only while a request is in flight`: a column
+    arriving between fetches belongs to a window the next reply replaces and nothing empties the
+    tail there, where a column arriving DURING a request postdates it, so no reply can carry it.
+    M65 (join the tail in front of the history) needed `joins the tail behind the reply, not in
+    front of it`, and that arm reads `engine.columnCount` and `engine.droppedBackwards` off
+    `spies.ingest.mock.contexts` rather than the call argument. Its defect is the severe one:
+    `ingest` takes ascending ts, so a tail in front sends all fourteen history columns into the
+    backwards guard and the window collapses to a single column, `expected 1 to be 15`. The three
+    arms are committed at `c98fee0b`, and M65's kill was re-proven after the arm moved from
+    `mock.instances`, which types as `never[]`, to `mock.contexts`.
+    ✅ **Gates at `c98fee0b`:** `npm run typecheck` rc=0; `npx vitest run src/features/heatmap` 25
+    files and 224 tests pass; full `npx vitest run` **2,223 across 187 files, all passing**;
+    `npx eslint src/features/heatmap` rc=0; `check:no-legacy-client` clean; `vale_changed.py` no
+    changed Markdown lines; `comment_budget.py` exit 0.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -712,8 +747,13 @@
   **SET B IS DONE** at `a238ee86` and `2d18187e`, 7 of 7 mutants and no survivors; its VERIFY is
   answered in the DONE bullet above, and the answer is that both the store and the wire emit a
   bucket close.
-  🔑 **The next action is SET C**, findings 3 and 7, the liveness pair, at the `## SET C` heading
-  below; then D and E in order. The two Set B commits are committed and **NOT YET PUSHED**.
+  The two Set B commits were pushed with the log commit `0c1bee5c`.
+  **SET C IS DONE** at `f6716b55`, `95f6d5e1` and `c98fee0b`, 5 of 5 mutants, three of which
+  survived their first application and each needed a new arm; the DONE bullet above carries which
+  arm killed which.
+  🔑 **The next action is SET D**, findings 9, 10, 14 and 11, at the `## SET D` heading below; then
+  E. The three Set C commits are committed and were NOT YET PUSHED when this line was written; the
+  push follows in the same turn.
   The fixes leg that follows them is **Opus at `xhigh`**, ruled 2026-08-28, which is
   `subagent_type: 'opus-phase-reviewer'` with no model override and no effort change, into
   `docs/heatmap-mount-fixes-review.md`. What follows is the record of how the leg was launched.
