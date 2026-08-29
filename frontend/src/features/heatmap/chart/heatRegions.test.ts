@@ -68,4 +68,13 @@ describe('unionWindow', () => {
   it('is null for no regions', () => {
     expect(unionWindow([])).toBeNull();
   });
+
+  it('excludes the right-edge pad', () => {
+    // The pad is empty slots to the right of the newest bar, so its time has not
+    // happened yet. Asking history for it widens every request by up to four bars
+    // of the future and reads back as coverage the reply can never satisfy.
+    const regions = heatRegions(frameOf([0, 300, 600], 7, 700), TF);
+    expect(regions[0].toMs).toBe(2_100_000);
+    expect(unionWindow(regions)).toEqual({ fromMs: 0, toMs: 900_000 });
+  });
 });

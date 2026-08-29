@@ -56,4 +56,13 @@ describe('needsRefetch', () => {
   it('holds at exactly the ring headroom', () => {
     expect(needsRefetch(DEEP, { fromMs: 0, toMs: 2_160_000 })).toBe(false);
   });
+
+  it('holds on the window it just fetched, however deep', () => {
+    // The headroom clause reads a request in absolute time against the ring at
+    // the CURRENT period, so a deep window answers true for a request that has
+    // already been served: the reply cannot move it, and the frame clock asks
+    // again 250 ms later, forever.
+    const served: Coverage = { fromMs: 0, toMs: 2_300_000, periodMs: 1_000, spanMs: 2_300_000 };
+    expect(needsRefetch(served, { fromMs: 0, toMs: 2_300_000 })).toBe(false);
+  });
 });

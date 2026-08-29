@@ -19,6 +19,7 @@ import type { ChartController } from '../../chart/ChartController';
 import type { PlotFrame } from '../../chart/engine/types';
 import { columnBudget } from '../columnBudget';
 import { HeatmapEngine } from '../engine/HeatmapEngine';
+import { RING_CAPACITY } from '../engine/ring';
 import type { HeatmapClient } from '../fetchHeatmapHistory';
 import { heatMailboxes } from '../heatMailboxes';
 import { heatRegions } from './heatRegions';
@@ -438,6 +439,22 @@ describe('useChartHeatmap, the fetch loop', () => {
     expect(client.sent[0].to_ms).toBe(13 * FETCH_TF * 1000);
   });
 
+  it('keeps fetching while the frames keep coming', async () => {
+    mountFetch();
+
+    // The arm above changes the view between frames, which is the gesture the
+    // debounce exists for. This one changes nothing, which is every other frame
+    // the chart draws: rAF runs about every 16 ms, well inside the 250 ms
+    // window, so a timer restarted per frame never reaches its own deadline and
+    // the request that would fill the heatmap at mount is never made.
+    for (let i = 0; i < 25; i += 1) {
+      runFrame();
+      await advance(16);
+    }
+
+    expect(client.sent).toHaveLength(1);
+  });
+
   it('keeps one request in flight and refetches the newest pending window', async () => {
     client.manual = true;
     mountFetch();
@@ -613,5 +630,23 @@ describe('useChartHeatmap, the fetch loop', () => {
     // The right edge is past the reply's newest column and inside what the live
     // drain has since added, so only a coverage that grew keeps this quiet.
     expect(client.sent).toHaveLength(1);
+  });
+
+  it('follows the ring when it evicts what it fetched', async () => {
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    // One live column a ring's width ahead of the reply. Every history column
+    // that answered the first request is now older than the ring can address,
+    // so the view is drawing over an empty grid while coverage still reports
+    // the left edge of the request that fetched it.
+    heatMailboxes.accept(PRODUCT, bkh2((RING_CAPACITY + 20) * PERIOD_MS));
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(client.sent).toHaveLength(2);
+    expect(client.sent[1].from_ms).toBe(0);
   });
 });
