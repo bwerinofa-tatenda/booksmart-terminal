@@ -971,6 +971,20 @@ describe('useChartHeatmap, the fetch loop', () => {
     expect(spies.ingest).not.toHaveBeenCalled();
   });
 
+  it('ingests nothing into a frame with no bars to draw', () => {
+    // Found by a surviving mutant. A plot with no visible bars gives no runs
+    // and so no window, which the chart hands back while a product switch
+    // reloads. There is nothing for a column to be inside, so the guard cannot
+    // be folded into the filter as a null that passes everything: that ingests
+    // into a ring nobody is drawing, which is what the filter exists to stop.
+    view.current = plotFrame({ opens: [], slots: 0 });
+    mountFetch();
+    heatMailboxes.accept(PRODUCT, bkh2(900_000));
+    runFrame();
+
+    expect(spies.ingest).not.toHaveBeenCalled();
+  });
+
   it('ingests a live column at the window edge', () => {
     // The boundary control, deliberately ON the edge rather than inside it, so
     // the comparison cannot be tightened without an arm noticing.
