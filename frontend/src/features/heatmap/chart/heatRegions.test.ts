@@ -77,4 +77,14 @@ describe('unionWindow', () => {
     expect(regions[0].toMs).toBe(2_100_000);
     expect(unionWindow(regions)).toEqual({ fromMs: 0, toMs: 900_000 });
   });
+
+  it('excludes the pad of the LAST run, not of the first', () => {
+    // The production shape: a session break splits the view, and the pad is on
+    // the run at the live edge. Reading the pad off the wrong run leaves the
+    // whole of it in the request again, and a single-run fixture cannot tell.
+    const regions = heatRegions(frameOf(GAPPED, 9, 900), TF);
+    expect(regions).toHaveLength(2);
+    expect(regions[0].padMs).toBeUndefined();
+    expect(unionWindow(regions)).toEqual({ fromMs: 0, toMs: 2_400_000 });
+  });
 });

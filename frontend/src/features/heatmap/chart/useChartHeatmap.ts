@@ -147,7 +147,10 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
         engine.ingest(joinColumns(reply.columns, heatMailboxes.drain(product), newestTs));
         cov = {
           fromMs: job.req.fromMs,
-          toMs: newestTs,
+          // A reply with no columns still answers the window: taking the right
+          // edge from a column that does not exist leaves the request forever
+          // unsatisfied, and the frame clock repeats it four times a second.
+          toMs: reply.columns.length === 0 ? job.req.toMs : newestTs,
           periodMs: reply.tier_seconds * 1000,
           spanMs: job.req.toMs - job.req.fromMs,
         };
