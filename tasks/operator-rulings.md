@@ -2377,6 +2377,42 @@ unchanged by the lift before it. The 2026-08-26 evening entry settles the decisi
 every flip of the state. It would also be beside the point here: the workaround addresses a
 credential, and nothing about a credential answers an operator hold.
 
+## 2026-08-29 - a dispatched agent logs its own progress, for its own interruption
+
+<!-- vale off -->
+**"remember to log the progress in the agent for continuation if it gets interrupted."**
+<!-- vale on -->
+
+The progress-log rule already covered the agent as a THING I log about: `NEXT` carries the dispatch,
+the report path, the reviewed commit and the scope, so a resume knows a leg was launched. This
+extends it one level down. **The agent keeps its own log, inside its own deliverable, so its own
+death is survivable.** Those are different failures with different victims: the first protects me
+from losing track of the leg, the second protects the leg's work from being lost with the leg.
+
+🔑 **It was tested the same hour and it held.** The fix-review leg was killed mid-run by the account
+session limit, and 21,140 bytes of finished report were already on disk, verdict included, because
+`.claude/agents/opus-phase-reviewer.md` makes the report a running record rather than a final
+artifact. A leg that wrote only at the end would have returned nothing at all, and the expensive
+half of a review is the verification that had already been paid for.
+
+⚠️ **What the run exposed is the gap the reminder did not name, and it is the one worth carrying.**
+The leg logged its findings faithfully and did NOT log its own capability: its `Bash` tool was dead
+for the entire run, the second leg in a row on this plan, so it executed nothing and every mutant
+claim it made was an analytic trace. It recorded that honestly, at the END of the report, which is
+the wrong end. By then the caller cannot re-route the leg. **A progress log that records what was
+found but not what the finder could do lets a degraded run read as a normal one**, and this agent's
+own rules say mechanical gates outrank its judgment, so with no shell the whole review quietly
+becomes reasoning without any single step feeling wrong.
+
+**So the definition now requires a toolset probe in the first minute, a `TOOLS:` field in the first
+write, and the word ANALYTIC at each unexecuted claim rather than in a footer a skimming reader
+never reaches.** Committed `68296e52`.
+
+**Destination:** `.claude/agents/opus-phase-reviewer.md`, which is where the substance lives and is
+tracked in-repo, so every future dispatch of that type carries it without depending on the prompt I
+happen to write. The plan's own record of the leg is
+`tasks/bias-surface-plan-2026-08-28.md` under §8.1 stage 6.
+
 **Destination:** here; the memory `feedback-commit-and-push-each-task.md`, which indexes the state
 and is already updated;
 `tasks/signal-redesign-implementation-plan-2026-08-22.md`, whose P7 progress block records the

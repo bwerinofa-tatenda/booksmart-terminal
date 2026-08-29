@@ -67,7 +67,7 @@ LAST UPDATED: 2026-08-29T04:00Z, nineteenth write: STAGE 6 IS DONE and the
               (§8.1), by operator ruling: the implementer STOPS before any
               reviewer dispatch. Fifth, 14:54:49Z, was the effort-gap audit,
               committed with the sixth at e2c5b468.
-DONE:         §8.1 stage 6, the fix review's own findings, at THIS COMMIT.
+DONE:         §8.1 stage 6, the fix review's own findings, at a1b38f82.
               The leg DIED on the account session limit, and the report
               survived anyway because the agent definition makes the report a
               RUNNING record rather than a final artifact: 21,140 bytes were
@@ -332,10 +332,31 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               shared counter, which had indeed moved to D468 under the peer
               session's chart-marker work. The duplicated warning that used to
               sit here twice is gone with it.
+              ▶ THE NEXT ACTION IS L3 STEP 8. Its named mutation is already
+              chosen: make the parser set `entryPrice = levelPrice` for an
+              emission, and step 8's test must still keep the card out of
+              `signals`. ⛔ NEVER a bare `npm run build`: frontend/dist is the
+              live caddy mount. `npx tsc -b` and `npx vitest run` only, both
+              run from frontend/ and never the repo root.
+              ⚖️ THE MAX COUNCIL IS DEFERRED TO THE L5 CLOSE, NOT NOW, and
+              this is a call rather than an oversight. BOTH review legs have
+              now recommended escalating to `opus-reviewer` at max, and the
+              reason both give is the right one: F-M2 and F-M1 sit on the live
+              emission delivery path, which is that gate's territory by this
+              project's own routing. What neither leg had is the schedule.
+              `opus-reviewer` is defined for a WHOLE-PLAN close and the plan
+              is five layers of which two are done, so running it now buys a
+              max-effort council over a third of the surface and then owes a
+              second one at L5 over the same code plus the rest. The delivery
+              path does not reach a trader any sooner for it either, because
+              L1 does not deploy without L2 (§3, F14) and nothing here is
+              deployed. ⛔ SO THE COUNCIL IS OWED AT THE L5 CLOSE AND IS NOT
+              OPTIONAL THERE. If the plan is cut short, or L1+L2 is deployed
+              on its own, the escalation comes due immediately and this
+              deferral expires with it.
               ✅ STAGE 5'S REVIEW LEG IS FINISHED AND STAGE 6 IS APPLIED, so
               nothing below this line is outstanding; it is kept as the record
-              of what was dispatched and what it cost. THE NEXT ACTION IS L3
-              STEP 8.
+              of what was dispatched and what it cost.
               ⚠️ THE MODEL CALL BELOW WAS WRONG ON ITS OWN TERMS AND THE COST
               LANDED: the leg died on the account session limit mid-run,
               which is the exact failure the peer's bbbc0eb3 ruling names as
@@ -377,13 +398,6 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               before. If this leg dies, RE-DISPATCH rather than resume, and
               re-dispatching as Opus at xhigh is then the right call because
               the ruling's cost has been paid.
-              THEN stage 6, further fixes on Opus at high if that review finds
-              any. Only after that, L3 step 8.
-              After stage 6, L3 step 8. Its named mutation is already
-              chosen: make the parser set `entryPrice = levelPrice` for an
-              emission, and step 8's test must still keep the card out of
-              `signals`. ⛔ NEVER a bare `npm run build`: frontend/dist is the
-              live caddy mount. `npx tsc -b` and `npx vitest run` only.
               Two standing constraints:
               all three products deliver an emission straight to a live
               Telegram thread today with none of L1 to L5 in place, so the
