@@ -111,8 +111,29 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
       };
     }
     case 'bias': {
-      // STUB, replaced by step 11's green.
-      return { accent: 'neutral', label: 'BIAS', rows: [] };
+      // L3 step 11. The one card that must be unable to read like a trade: an emission
+      // has no entry, no stop and no target, so the confirming LEVEL is the only price
+      // here, and it is the same number L4's tether points at.
+      const m = hit.mark;
+      const long = m.side === 'B';
+      // Printed, not recomposed. `EpisodeEmission.reasoning` already names the confirming
+      // limb, the delta and the contributions, and two of those have no field on the wire
+      // to rebuild them from; a second sentence here could also disagree with Telegram's.
+      const narrative = m.reasoning === '' ? [] : m.reasoning.split('\n');
+      return {
+        accent: tone(long),
+        label: `BIAS ${long ? 'LONG' : 'SHORT'}`,
+        rows: [
+          ...(m.levelPrice === null ? [] : [at(m.levelPrice, decimals)]),
+          ...narrative.map((line) => [{ text: line }]),
+        ],
+        time: fmtTs(m.ts),
+        // The gate travels with the value or not at all. The predicate has two limbs, so
+        // 0.71 on its own cannot say whether this one fired.
+        ...(m.conviction !== null && m.threshold !== null
+          ? { meter: { value: m.conviction, gate: m.threshold, tone: tone(long) } }
+          : {}),
+      };
     }
     case 'reaction': {
       // MH3b. `reactionBadge` is the one label map for this vocabulary and the STRUCT

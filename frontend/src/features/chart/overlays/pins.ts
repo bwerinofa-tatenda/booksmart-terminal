@@ -204,7 +204,7 @@ function capsulePath(x: CanvasRenderingContext2D, cx: number, cy: number, r: num
  * reason a bias mark cannot be misread as a trade.
  */
 function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
-  const { ctx: x, vb, colors: C, H, padB, i2x, mix } = dc;
+  const { ctx: x, vb, colors: C, H, padB, i2x, mix, pushHit } = dc;
   const r = BIAS_H / 2;
   const top = H - padB + 1; // under the axis line, over the 3px ticks (F17)
   const cy = top + r;
@@ -234,6 +234,10 @@ function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
     x.lineWidth = 1;
     x.stroke();
     drawBiasChevron(x, X, cy, p.side, C.bg);
+    // `r` is the half-height and the circumradius reaches the flat end's far corner, so
+    // the two differ here more than on any other mark: the capsule is the only one wider
+    // than it is tall. D468 keeps them apart because `placeCard` reads `r`.
+    pushHit?.({ x: X, y: cy, r, hitR: circumradius('capsule', r), kind: 'bias', mark: p });
   }
 }
 

@@ -44,6 +44,10 @@ export interface MarkerCardPos {
   y: number;
 }
 
+/** Percentages, so the browser lays the bar out and no pixel width is recomputed on a
+ *  resize. `SignalBoard.tsx:35` is the same helper for the same meter on the list. */
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
 export function MarkerInfoCard({ hostRef }: { hostRef: RefObject<HTMLDivElement | null> }) {
   return <div ref={hostRef} className="mkcard" hidden aria-hidden="true" />;
 }
@@ -74,6 +78,21 @@ export function writeMarkerCard(
 
   const body = el('div', 'body');
   body.append(el('div', 'lbl', content.label));
+  if (content.meter !== undefined) {
+    const { value, gate, tone } = content.meter;
+    const meter = el('div', 'mk-meter');
+    meter.dataset.tone = tone;
+    meter.setAttribute('role', 'img');
+    // The same sentence the signal list's own meter announces, so the two surfaces read
+    // identically to a screen reader as well as to an eye.
+    meter.setAttribute('aria-label', `conviction ${pct(value)} against gate ${pct(gate)}`);
+    const fill = el('span', 'mk-meter-fill');
+    fill.style.width = pct(value);
+    const tick = el('span', 'mk-meter-gate');
+    tick.style.left = pct(gate);
+    meter.append(fill, tick);
+    body.append(meter);
+  }
   for (const row of content.rows) {
     const line = el('div', 'row');
     for (const span of row) {
