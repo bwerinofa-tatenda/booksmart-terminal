@@ -1137,16 +1137,70 @@ is ever re-scored by anything. Trimming them is churn on immutable records with
 no gate benefit. That is a scope question whose answer is a plan a human reads,
 so it goes to the operator rather than being settled here.
 
-**NEXT** Continue Wave 3 Lane B on the 24-file roster above, which is the read
-and classified subset, taking `options/feeds/config.py:345` next. Do **not**
-start on the wider 287 until the operator has ruled on whether
-`alembic/versions/` and the one-off `scripts/probe_*.py` are in scope; the
-recommendation to put to them is that both are out, on the forward-only
+- ✅ **DONE `6c9d266d` — Wave 3 Lane B, second batch, five files, +80/-111**, and
+  the citations are the substance. `indicators/delta/tracker.py:189` cited a bare
+  `DLT.3`, which **resolves** as `Q-DLT.3` in
+  `tasks/signal-redesign-answers-explained-2026-08-22.md:444` ("Firmness on the
+  card, and over which window?"), so the docstring now carries the register's own
+  `Q-` form and the identifier greps to exactly one row. Both
+  `tests/websocket/test_heat_stream.py` sites cited bare `M1`, `M3` and `M4`, which
+  **resolve** to `docs/heatmap-poc-phase-2-council-opus.md:220`, `:301` and `:329`,
+  with closure recorded at `docs/heatmap-poc-phase-2-final-opus.md:98-101`. ⚠️ **But
+  a bare `Mn` does not resolve on its own here: at least four review documents use
+  an `Mn` namespace** (`heatmap-poc-plan.md`, `book-persistence-plan-council-2-review.md`,
+  `absorption-sweep-council-2026-08-25.md`, `bias-surface-l2-review.md`), several
+  with an `M1` about something else entirely. Both docstrings now name the file.
+  Sizes: `options/feeds/config.py:345` 20→15 (the `Args` block went, since the three
+  worked examples above it already carry the shape), `news/store.py:185` 20→15 (the
+  `DO UPDATE` rowcount trap kept in full, because it is the reason the losing path
+  is a second statement), `tracker.py:189` 20→15, `tracker.py:76` 19→15,
+  `absorption/flow_absorption.py` 20→15, `test_heat_stream.py:103` 19→15 and `:284`
+  18→15. Gates all clean; 820 passed, 2 skipped.
+
+- ✅ **DONE `5e02ccf9` — Wave 3 Lane B, third batch, four files, +44/-57. First
+  DANGLING citation of Wave 3, which is mode 3 of the five.**
+  `tests/options/test_zero_gamma_profile.py` attributed its contract to *"per the WP
+  shared contracts"*, and **nothing resolves it**: no WP plan, sprint document or
+  work-inventory row carries a zero-gamma contract, and the three `shared contract`
+  hits under `docs/` are a frontend plan, an archived rules pointer and a template.
+  So the docstring's own text is the only record of what the profile builder
+  guarantees. Every claim stays and only the pointer goes, replaced by what is true.
+  18→15. 🔑 **The general lesson, and it is the one mode the multiset diff cannot
+  see: a citation phrased as a category rather than an identifier ("the WP shared
+  contracts", "the review", "the audit") is not checkable, so it reads as provenance
+  while carrying none.** `cit.py` matched nothing here in either direction, because
+  there is no identifier in the string at all. Also: `tests/test_roll_gate.py:439`
+  18→14, `indicators/delta/vol_regime.py` 18→15, `ai/specialists/adapters.py:175`
+  18→15. Gates clean; 814 passed.
+
+**NEXT** Continue Wave 3 Lane B on the 24-file roster above, which is the read and
+classified subset. Fifteen of it are now done; the next unstarted entry is
+`tests/test_specialist_live_runtime.py:373`, then `tests/test_bias_tracker.py:1`,
+`tests/ai/test_mech_candidate.py:84`, `telegram/bot.py:311`,
+`signals/bias_tracker.py:164`, `feeds/bars/repository.py:272`, `feeds/bars/feed.py:1`,
+`ai/specialists/runtime.py:637`, `ai/specialists/contract.py:1`,
+`tests/test_tape_persistence_guard.py:361`, `tests/test_svi.py:1649`,
+`tests/test_level_grid.py:1`, `tests/ai/test_orchestrator_lifecycle.py:1`,
+`indicators/delta/reward.py:134`, `ai/specialists/adapters.py:665`,
+`ai/providers.py:133`. ⛔ **Do NOT start on the wider 287 until the operator has
+ruled on whether `alembic/versions/` and the one-off `scripts/probe_*.py` are in
+scope**; the recommendation put to them is that both are out, on the forward-only
 argument above. Re-derive the list with
 `PYTHONPATH=scripts python scratchpad/w3b_list.py` rather than differencing.
-`tests/episodes/` stays excluded (the other session's active ground; re-check
-it for a same-day commit before touching anything there). Wave 2 (pointer
-swaps) is still paused behind Wave 3.
+`tests/episodes/` stays excluded (the other session's active ground; re-check it for
+a same-day commit before touching anything there). Wave 2 (pointer swaps) is still
+paused behind Wave 3.
+
+🔑 **Two working notes for whoever resumes this, both of which cost real time today.**
+First, **the docstring overhead is 3 lines, not 5**: a test or module docstring's
+first line is part of its first paragraph, so the fixed cost is the blank lines plus
+the closing `"""`, and budgeting for a separate summary line silently loses one
+usable line per site. Second, **pre-compute the wrap** with
+`textwrap.wrap(paragraph, width=94, break_on_hyphens=False)` in a throwaway
+`python -c` before applying the `Edit`, then check with `comment_budget.regions()`
+after. Five of today's sites landed at 16 on a first pass that had been counted by
+eye. `break_on_hyphens=False` matters, since the default splits `back-compat` across
+a line and mis-states the count.
 
 **Backlog after `65e7f5fc`, re-derived rather than differenced: 379 files /
 5,231 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
