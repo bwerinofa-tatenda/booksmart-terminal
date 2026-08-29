@@ -566,6 +566,33 @@ describe('useChartHeatmap, the fetch loop', () => {
     expect(ingested).not.toContain(stale);
   });
 
+  it('keeps the live columns that arrive during a refetch', async () => {
+    // The frame clock drains the mailbox while a request is in flight, and the
+    // reply then clears the engine and joins against a mailbox those frames
+    // already emptied. On the FIRST fetch that loss is by design, because the
+    // reply is what moves the engine off the default 50 ms grid; on every fetch
+    // after it a zoom or a pan leaves a permanent hole at the live edge.
+    client.manual = true;
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    client.settle();
+    await advance(0);
+
+    view.current = barsFrame(0, 10);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(2);
+
+    heatMailboxes.accept(PRODUCT, bkh2(NEWEST_TS + PERIOD_MS));
+    runFrame();
+    client.settle();
+    await advance(0);
+
+    const ingested = spies.ingest.mock.calls.at(-1)?.[0].map((c) => c.ts) ?? [];
+    expect(ingested).toContain(NEWEST_TS + PERIOD_MS);
+  });
+
   it('ignores a reply after unmount', async () => {
     client.manual = true;
     const { unmount } = mountFetch();
@@ -615,6 +642,41 @@ describe('useChartHeatmap, the fetch loop', () => {
     await advance(FETCH_DEBOUNCE_MS);
 
     expect(client.sent).toHaveLength(2);
+  });
+
+  it('invalidates coverage on a gap shorter than two periods', async () => {
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    // 100 s at a 64 s tier is under two periods and still crosses two bucket
+    // boundaries, so a whole bucket is lost while coverage reads intact. Any
+    // gap longer than a single period can straddle two boundaries.
+    await advance(100_000);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(client.sent).toHaveLength(2);
+  });
+
+  it('holds coverage across a gap of exactly one period', async () => {
+    // The control on the arm above, and the one a `>=` threshold fails: a frame
+    // exactly one period late has crossed one boundary, which is the ordinary
+    // case at a coarse tier and not a reason to refetch.
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    runFrame();
+    await advance(PERIOD_MS);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(client.sent).toHaveLength(1);
   });
 
   it('advances coverage with live columns', async () => {
