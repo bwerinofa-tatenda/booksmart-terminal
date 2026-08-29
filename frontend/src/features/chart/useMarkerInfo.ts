@@ -14,6 +14,7 @@ import { useChartToolsStore } from '../../store/chartTools';
 import type { ChartController } from './ChartController';
 import { placeCard } from './cardPlacement';
 import type { HoverHit } from './engine/types';
+import { setHoveredMark } from './hoveredMark';
 import { markerCardContent } from './markerCardContent';
 import { writeMarkerCard } from './MarkerInfoCard';
 
@@ -30,8 +31,17 @@ export function useMarkerInfo(
     const host = hostRef.current;
     if (host === null) return;
 
+    // The tether is drawn from this, and nothing else redraws on a hover, so the redraw
+    // is asked for here. `setHoveredMark` reports whether the value MOVED and the request
+    // hangs off that: a draw re-resolves the card it is showing, so an unconditional
+    // request is hover to redraw to resolve to here again, without end.
+    const hover = (code: string | null): void => {
+      if (setHoveredMark(code)) controller.invalidate();
+    };
+
     const show = (hit: HoverHit | null): void => {
       if (hit === null) {
+        hover(null);
         writeMarkerCard(host, null, null);
         return;
       }
@@ -42,9 +52,11 @@ export function useMarkerInfo(
       // load-bearing: hiding the host behind the engine's back leaves that cache naming
       // a card the trader cannot see, and the identical next resolve is then dropped.
       if (useChartToolsStore.getState().tool !== null) {
+        hover(null);
         controller.clearMarkerCard();
         return;
       }
+      hover(hit.kind === 'bias' ? hit.mark[0].code : null);
       // Written before it is placed, because a card with no content has no size. Both
       // steps are one task, so the provisional position never reaches a paint.
       writeMarkerCard(host, markerCardContent(hit, decimals), { x: 0, y: 0 });
