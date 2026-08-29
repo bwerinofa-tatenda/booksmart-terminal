@@ -1066,13 +1066,87 @@ escalation roster, 24 files: `journal/ingest.py`, `core/contract_calendar.py`,
 `indicators/delta/reward.py`, `ai/providers.py`. **These are queued for Wave
 3 Lane B (Opus/high, judgement work), not touched under this instruction.**
 
-**NEXT** Wave 3 Lane A has no further work outside `tests/episodes/` (the
-other session's active ground — re-check it for a same-day commit before
-touching anything there). The remaining choices are: (a) start Wave 3 Lane B
-on the 24-file roster above, which needs the operator's go-ahead since
-"continue with phase A, stop before phase B" is still the standing scope, or
-(b) resume Wave 2 (pointer swaps), which was paused for this detour. Do not
-begin Lane B work without that go-ahead.
+**Retired NEXT, kept because the choice it offered was taken.** It read:
+*"Wave 3 Lane A has no further work outside `tests/episodes/` ... The
+remaining choices are: (a) start Wave 3 Lane B on the 24-file roster above,
+which needs the operator's go-ahead ... or (b) resume Wave 2 (pointer swaps)
+... Do not begin Lane B work without that go-ahead."* The operator switched
+the session to Opus 5 (1M context) at `high` effort and said continue, which
+is option (a). Wave 2 stays paused.
+
+- ✅ **DONE `5d9d96d2` — Wave 3 Lane B, first batch, six files, +72/-116.**
+  Every one carries genuine design reasoning or an external citation, so each
+  is rewritten as tighter prose that keeps every claim rather than being
+  collapsed to a pointer. That is the Lane B judgement rule: relocation to a
+  register is for content that belongs in a register, and a docstring only a
+  few lines over that documents a trap in the code below is not that.
+  `journal/ingest.py` 24→15 (both bug-derived rationales kept: why the
+  timezone check runs ahead of the symbol-map seed, and why deriving positions
+  deletes as well as writes); `core/contract_calendar.py:356` 23→15, two
+  passes, the first landing at 16 (kept the `as_of` ambiguity, the
+  raise-rather-than-guess call, and the **leading-zero trap** where `int("06")`
+  is 6 so `"GCZ06"` would resolve silently to the real December 2026
+  contract); `core/booksmart_data.py` 23→15 (separate-engine rationale, the
+  locked degraded mode, why the sqlite shims exist; dropped the explicit type
+  list, which the shims below show); `tests/ai/test_mech_dimensions_large_trades.py`
+  22→15; `tests/test_session_profile.py` 21→15 (GAP-1, Δ4, WP0 and the
+  zero-valued-thread-id distinction all kept);
+  `tests/scripts/test_complexity_tools_bom.py` 21→15.
+  Two citation checks worth recording, both discriminations the five-mode list
+  exists to force. The large-trades docstring's *"feasibility audit §6"* is
+  **mode 1, resolved**: `docs/mech-dimension-feasibility.md` carries §6 at line
+  341 and the exact amendment at line 400 (*"An unadjudicable print DEFERS,
+  degraded, with its own `failure_class`"*), so the docstring now names the
+  file rather than the phrase; and the delegating record this plan flags at
+  that document's `:113` was read and is about svi/D445, **not** this test, so
+  no mode-2 hazard. The BOM test is **mode 4 with a near miss**: D437
+  (`docs/work-inventory.md:466`) covers the same root cause, `ast.parse`
+  rejecting U+FEFF, and the same false-CLEAN-is-the-dangerous-direction
+  insight, but in `scripts/comment_budget.py` and **not** in this tool pair, so
+  citing it would have pointed at a record that does not hold the claim. The
+  two tool-specific failure shapes stay in the docstring. Rule 4's
+  write-the-record clause did not fire because nothing was being deleted.
+  Gates: ruff `--no-cache` clean; 6× `token_identity --allow 1` all
+  `1 differ, all STRING`; `LOST {} GAINED {}`; `docstr_check` ALL OK; 188
+  passed on the four touched test files, 97 passed on the
+  calendar/booksmart_data/contract_state/roll_gate slice.
+
+⚠️ **The "24-file roster" above is NOT the Lane B scope, and this plan carried
+that error into its own NEXT. Measured against `comment_budget.regions()` on
+2026-08-29: the true Lane B set is 287 docstrings / 2,589 lines over.** The
+roster is the *residue of the Lane A scanner*, and `w3a_list2.py:29` is why —
+`if REC.search(body): continue` **discards every record-bearing docstring
+before it can be listed**, since that scanner's whole job was to find the
+mechanical ones. So the 24 files are the entries that looked mechanical to the
+regex and turned out on reading not to be. They are a high-confidence subset of
+Lane B, not its extent. The tell that something was missing was cheap and was
+nearly skipped: a `regions()` check on `core/contract_calendar.py` returned
+over-cap sites at `:548` (25 lines) and `:658` (17) that the Lane A scanner had
+never printed. Full list at `scratchpad/w3b_list.txt` via `w3b_list.py`, which
+is `w3a_list2.py` with the `REC` filter removed and `tests/episodes/` added to
+the exclusions.
+
+🔑 **And the shape of that 287 changes what Lane B should mean, so read it
+before working the list.** The worst entries are not application code:
+`alembic/versions/` supplies 24 of the top 60, headed by
+`0037_minute_bars_opening_edge.py` at 69 lines over, and `scripts/probe_*.py`
+supplies most of the rest. Both are append-only historical artifacts —
+AGENTS.md protects the migration chain explicitly ("migrations accumulate by
+design") — and the gate is forward-only and scores **added** lines, so neither
+is ever re-scored by anything. Trimming them is churn on immutable records with
+no gate benefit. That is a scope question whose answer is a plan a human reads,
+so it goes to the operator rather than being settled here.
+
+**NEXT** Continue Wave 3 Lane B on the 24-file roster above, which is the read
+and classified subset, taking `options/feeds/config.py:345` next. Do **not**
+start on the wider 287 until the operator has ruled on whether
+`alembic/versions/` and the one-off `scripts/probe_*.py` are in scope; the
+recommendation to put to them is that both are out, on the forward-only
+argument above. Re-derive the list with
+`PYTHONPATH=scripts python scratchpad/w3b_list.py` rather than differencing.
+`tests/episodes/` stays excluded (the other session's active ground; re-check
+it for a same-day commit before touching anything there). Wave 2 (pointer
+swaps) is still paused behind Wave 3.
 
 **Backlog after `65e7f5fc`, re-derived rather than differenced: 379 files /
 5,231 lines over** (excluding `docs/`, `tasks/`, `frontend/`, `graphify-out/`).
