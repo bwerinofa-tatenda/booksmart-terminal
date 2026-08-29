@@ -7,8 +7,11 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               whichever entry price it carries. 10 red at d87af4fc and green
               at 96075950: the capsule draws in the pad band, and the M4
               popover checkbox is RESTORED in the same commit, which closes
-              the last obligation §8.2 item 8 left open. THE NEXT ACTION IS
-              L3 STEP 11, the hit entry and the hover card case.
+              the last obligation §8.2 item 8 left open. ✅ L3 IS COMPLETE:
+              steps 11 and 12 are green and committed and the mutation pass
+              is run, 15 mutants, 14 killed and 1 equivalent whose
+              equivalence is read out of the code rather than assumed. THE
+              NEXT ACTION IS L4 STEP 13.
               §13 DRIFT AUDIT DONE, and it is the reason L3 did not start on
               2026-08-29. §12 was written at max against d2312a66; 47 commits
               have touched the chart and intel trees since, and FOUR L3/L4
@@ -38,7 +41,31 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-29T05:54Z, twenty-fourth write: L3 step 12, red at
+LAST UPDATED: 2026-08-29T06:11Z, twenty-fifth write: THE L3 MUTATION PASS IS
+              RUN AND L3 IS CLOSED. 15 mutants over the eleven targets NEXT
+              named, 14 killed, 1 equivalent. The equivalent one is worth
+              reading before L4: it is the parser mutant step 8 named, giving
+              an emission the level as its entry price, and it survives
+              because NOTHING on the emission path reads that field. Every
+              read is inside a branch keyed on the flag, filtered out at
+              IntelPage.tsx:69, or behind a placement payload an emission
+              never carries. So the line is pinned by the realistic defect
+              instead, dropping entry_price outright, which three arms kill.
+              ⚠️ Chasing the equivalence found a real gap and it is fixed at
+              a8cde213. The L2 arm that pins "an emission has a level and no
+              entry" seeded a fixture with NO trade geometry, so a board
+              choosing its cells on the price rather than on the emission key
+              took the right branch by accident and passed. The fixture now
+              carries an entry, a stop and a target; the arm reads the same
+              and now kills that mutant. This is the equivalent-mutant rule
+              paying for itself: the survivor was not the defect, it was the
+              pointer to one.
+              The other flagged risk did NOT materialise. Reversing the group
+              sort to oldest-first is killed by two arms, and the one that
+              matters is the hit arm asserting both push orders, which is
+              exactly what a two-member fixture pushed newest first would
+              otherwise have hidden.
+              2026-08-29T05:54Z, twenty-fourth write: L3 step 12, red at
               b1721010 and green at bbfa10ec. EVERY IMPLEMENTATION STEP OF L3
               IS NOW DONE and only the L3 mutation pass stands between here and
               L4.
@@ -118,7 +145,35 @@ LAST UPDATED: 2026-08-29T05:54Z, twenty-fourth write: L3 step 12, red at
               (§8.1), by operator ruling: the implementer STOPS before any
               reviewer dispatch. Fifth, 14:54:49Z, was the effort-gap audit,
               committed with the sixth at e2c5b468.
-DONE:         L3 step 12 RED at b1721010, GREEN at bbfa10ec. Seven failing
+DONE:         THE L3 MUTATION PASS, 15 mutants, 14 killed and 1 equivalent.
+              Specs and the driver are in the session scratchpad, not the
+              repo, so the table below is the record.
+              DRAW (draw.test.ts), 5 of 5: M4 the capsule circumradius
+              flattened to 1; M7 the collapse dropped, back to one capsule
+              and one hit per emission; M8 the sort reversed to oldest-first;
+              M8b the sort dropped for arrival order; M9 the capsule drawn
+              from the oldest member. M7 fell to three arms, M8 and M8b to
+              two each.
+              CARD (markerCardContent.test.ts), 6 of 6: M5 the meter emitted
+              as undefined rather than omitted, which is the shape a bare
+              toEqual would miss; M6 a level row printed unconditionally; M10
+              every older line toned bearish rather than by its own side; M11
+              the time span dropped; M12 a missing older score printed as
+              0.00; M13 slice(1) widened to the whole group, so the lead is
+              printed twice, killed by five arms.
+              ROUTING AND PARSER, 3 of 4 plus 1 equivalent: M2 the routing
+              key flipped from the emission flag to a missing price, killed
+              by three arms; M3 the reasoning pass-through dropped, which is
+              the one owed here because a required field is not red-first;
+              M1b entry_price dropped outright, killed by three arms. M1,
+              step 8's own named mutant, SURVIVED and is equivalent, with the
+              reason and the gap it exposed in LAST UPDATED.
+              BOARD, 1 of 1: M1c the board choosing its level cells on the
+              price rather than the emission key, killed ONLY by the fixture
+              strengthened at a8cde213 and green on HEAD before it.
+              Gate on the closing tree: tsc clean, 79 files and 1,190 tests
+              green across chart, intel and store.
+              L3 step 12 RED at b1721010, GREEN at bbfa10ec. Seven failing
               arms, seven green, plus THREE green on arrival as controls: two
               bars stay two capsules, two hit entries hold one member each, and
               a single member still renders exactly as it did.
@@ -451,30 +506,17 @@ DONE:         L3 step 12 RED at b1721010, GREEN at bbfa10ec. Seven failing
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
 NEXT:         NO AGENT IS RUNNING, and none is owed until the L5 close.
-              ▶ THE L3 MUTATION PASS, and it is the last thing before L4. Every
-              implementation step of L3 is committed. The driver is
-              scratchpad/mutate_vitest.py, taking a JSON spec.
-              ELEVEN targets, and the first two are the ones carried since
-              step 8 because they were named there rather than run:
-              (1) make the parser set `entryPrice = levelPrice` for an emission,
-              and step 8's test must still keep the card out of `signals`;
-              (2) flip the routing key from `s.episodeEmission` to
-              `s.entryPrice === null`, which step 8's fourth arm exists to kill.
-              Then step 11: (3) the `reasoning` pass-through in
-              `deriveSignalPins`, which is NOT red-first by construction and is
-              the reason it is owed here; (4) `CIRCUMRADIUS.capsule`, the one
-              aspect-dependent entry; (5) the `meter` guard, mutated to
-              `meter: undefined` rather than to an omission, since `toEqual`
-              would not catch the first; (6) the level-row guard.
-              Then step 12: (7) drop the grouping entirely, back to one hit per
-              mark; (8) reverse the sort to oldest-first; (9) draw the group
-              from `group[group.length - 1]`; (10) tone the older lines by the
-              LEAD's side rather than their own; (11) drop the time span.
-              ⚠️ TARGET 8 IS THE ONE TO WATCH, on the a-statistic-asserted-at-
-              saturation precedent: a two-member fixture whose members were
-              pushed newest-first already reads correctly under a reversed sort,
-              which is exactly why the hit arm asserts BOTH push orders. If 8
-              survives, check the arm ran before believing it.
+              ▶ L4 STEP 13, the tether. L3 is CLOSED: every implementation
+              step is committed and the mutation pass is run and recorded in
+              DONE. Nothing from L3 is outstanding.
+              ⚠️ READ THIS BEFORE WRITING STEP 13'S RED. The hit payload is a
+              GROUP now, so the level the tether points at is
+              `mark[0].levelPrice` and NOT `mark.levelPrice`. Step 13's text
+              was written before step 12 and still says the latter.
+              ⚠️ AND STEP 14 CARRIES THE ONE GUARD THAT CANNOT BE DROPPED: the
+              redraw-on-hover-change comparison. c309b621 wired the reverse
+              edge, so the cycle terminates only on that comparison, and an
+              arm for it is part of step 14 rather than an extra.
               Steps 8 to 12 are DONE. Their premises were current: the §13
               audit corrected §4.2, steps 9, 11 and 14, and re-confirmed
               §6 M3 against HEAD. A cold reader continuing L3 should read §13
