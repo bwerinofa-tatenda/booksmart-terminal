@@ -10,7 +10,13 @@
 import { describe, expect, it } from 'vitest';
 import { markerCardContent } from './markerCardContent';
 import type { CobLevel, HoverHit, LevelLine, LqmCluster, MarkHit } from './engine/types';
-import type { EventPinLive, LargeTradeLive, ReactionPinLive, SignalPinLive } from './overlays/data';
+import type {
+  BiasPinLive,
+  EventPinLive,
+  LargeTradeLive,
+  ReactionPinLive,
+  SignalPinLive,
+} from './overlays/data';
 
 const TS = 1_700_000_913;
 /** Local `HH:MM:SS` for `TS`, derived independently of the module under test. */
@@ -161,6 +167,95 @@ describe('markerCardContent - signal pins', () => {
     // The de-emphasis is the mark's, not the card's: the card is up because the trader
     // asked for this one, so telling them the direction is the whole point of opening it.
     expect(markerCardContent(signal({ dir: 'S', invalidated: true }), 1).accent).toBe('bear');
+  });
+});
+
+/**
+ * L3 step 11. The bias card, which is the one card that must be unable to read like a
+ * trade: an emission has no entry, no stop and no target, and the card is where that
+ * would otherwise be invented.
+ *
+ * The narrative is asserted line for line rather than by a shape, because the card
+ * PRINTS the payload's own sentence. `BiasLedger.changelog` and
+ * `EpisodeEmission.reasoning` compose it by arithmetic on the server, so a card
+ * recomposing it here would be a second sentence that can disagree with the one
+ * Telegram already sent.
+ */
+describe('markerCardContent - bias marks (L3 step 11)', () => {
+  const NARRATIVE = [
+    'short case 0.71, up from 0.58: RESOLVED_HOLD at 3408 (+0.10), FLOW_DELTA (+0.03)',
+    'Confirmed by RESOLVED_HOLD held at 3408, 600s old.',
+    'Conviction 0.71 against a 0.60 threshold.',
+  ].join('\n');
+
+  function bias(over: Partial<BiasPinLive> = {}): MarkHit {
+    const mark: BiasPinLive = {
+      ts: TS,
+      code: 'BIAS-1',
+      side: 'S',
+      conviction: 0.71,
+      threshold: 0.6,
+      levelPrice: 3408.5,
+      episodeType: 'RESOLVED_HOLD',
+      confirmingAt: TS - 600,
+      reasoning: NARRATIVE,
+      ...over,
+    };
+    return { ...GEOM, kind: 'bias', mark };
+  }
+
+  it('labels it BIAS and reads the side as LONG and SHORT', () => {
+    // Not "SIGNAL". The list surface already says BIAS on its badge
+    // (`SignalBoard.tsx:183`), and two words for one thing is how a trader comes to
+    // believe there are two things.
+    expect(markerCardContent(bias({ side: 'B' }), 1).label).toBe('BIAS LONG');
+    expect(markerCardContent(bias(), 1).label).toBe('BIAS SHORT');
+  });
+
+  it('accents by side', () => {
+    expect(markerCardContent(bias({ side: 'B' }), 1).accent).toBe('bull');
+    expect(markerCardContent(bias(), 1).accent).toBe('bear');
+  });
+
+  it('prints the confirming level through the product decimals', () => {
+    // Section 4.3 item 4, and it is also L4's tether terminus, so the number the card
+    // prints and the number the tether points at have to be the same one.
+    expect(text(bias())[0]).toBe('@ 3408.5');
+    expect(text(bias(), 2)[0]).toBe('@ 3408.50');
+  });
+
+  it('carries the payload narrative line for line, rather than recomposing it', () => {
+    expect(text(bias()).slice(1)).toEqual(NARRATIVE.split('\n'));
+  });
+
+  it('prints the level alone when the narrative is blank', () => {
+    // An emission stored before the field existed. A blank string appended as a row
+    // would be an empty line under the level, which reads as data that failed to arrive.
+    expect(text(bias({ reasoning: '' }))).toEqual(['@ 3408.5']);
+  });
+
+  it('omits the level row rather than printing a dash when there is no level', () => {
+    expect(text(bias({ levelPrice: null, reasoning: '' }))).toEqual([]);
+  });
+
+  it('carries a meter at the conviction against its gate, toned by side', () => {
+    // Section 4.3 item 1 is the whole reason this is a meter and not a number: the
+    // predicate has two limbs, and a reader cannot tell a 0.71 that fired from a 0.71
+    // that did not unless the gate is on screen beside it.
+    expect(markerCardContent(bias(), 1).meter).toEqual({ value: 0.71, gate: 0.6, tone: 'bear' });
+    expect(markerCardContent(bias({ side: 'B' }), 1).meter?.tone).toBe('bull');
+  });
+
+  it('omits the meter when either number is missing', () => {
+    // `in`, not `toBeUndefined`: `toEqual` ignores an undefined-valued key, so an
+    // implementation writing `meter: undefined` would pass a comparison and still put
+    // an empty bar on the card.
+    expect('meter' in markerCardContent(bias({ conviction: null }), 1)).toBe(false);
+    expect('meter' in markerCardContent(bias({ threshold: null }), 1)).toBe(false);
+  });
+
+  it('carries the emission time', () => {
+    expect(markerCardContent(bias(), 1).time).toBe(CLOCK);
   });
 });
 

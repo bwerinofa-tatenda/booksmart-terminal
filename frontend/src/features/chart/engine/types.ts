@@ -9,7 +9,14 @@
 import type { ChartTf, ChartType, CursorMode, WheelMode } from '../../../store/chartSettings';
 import type { ChText } from '../../../store/theme';
 // Type-only, so it is erased at build and adds no runtime edge from engine/ to overlays/.
-import type { EventPinLive, LargeTradeLive, ReactionPinLive, SignalPinLive, VpBin } from '../overlays/data';
+import type {
+  BiasPinLive,
+  EventPinLive,
+  LargeTradeLive,
+  ReactionPinLive,
+  SignalPinLive,
+  VpBin,
+} from '../overlays/data';
 import type { BandGeom } from '../overlays/bandIndex';
 import type { MarkGeom } from '../overlays/hitIndex';
 import type { Bands } from './bands';
@@ -257,6 +264,9 @@ export type MarkHit = MarkGeom &
     | { kind: 'absorption' | 'sweep'; mark: EventPinLive }
     | { kind: 'reaction'; mark: ReactionPinLive }
     | { kind: 'signal'; mark: SignalPinLive }
+    // Its own member rather than a flag on `signal`: the card must be unable to print an
+    // entry, a stop or a target for it, and a shared member would make that a runtime rule.
+    | { kind: 'bias'; mark: BiasPinLive }
     | { kind: 'lqm'; mark: LqmCluster }
   );
 

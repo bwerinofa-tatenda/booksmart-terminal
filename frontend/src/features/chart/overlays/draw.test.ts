@@ -13,6 +13,7 @@ import { drawProfileBand, drawProfileTags } from '../engine/profileBand';
 import type { BandEntry, GutterItem, LevelLine, LevelsData, MarkHit } from '../engine/types';
 import { MAX_BAR, drawRestingBand } from '../engine/restingBand';
 import { makePinsOverlay } from './pins';
+import { hitRadius } from './hitIndex';
 import type { BiasPinLive } from './data';
 import type { LargeTradesGear, PinsGear } from '../../../store/overlaySettings';
 
@@ -550,6 +551,7 @@ describe('pins overlay (glyph map)', () => {
       levelPrice: 3408,
       episodeType: 'RESOLVED_HOLD',
       confirmingAt: 190,
+      reasoning: 'short case 0.50, up from 0.41',
       ...over,
     });
 
@@ -1430,6 +1432,69 @@ describe('hit index pushes (MH1b)', () => {
     })).draw(d);
     expect(hits).toHaveLength(1);
     expect(hits[0].kind).toBe('signal');
+  });
+
+  /**
+   * L3 step 11. Between step 10 and this one the capsule was drawn and unhoverable,
+   * which is a sequence rather than a defect: the draw had no hit entry at all.
+   *
+   * dc() puts H at 400 and padB at 26, so section 4.2's top is 375 and the centre is
+   * 375 + 6.5. i2x is i * 10 and ts 200 is the middle of the three bars, so x is 10.
+   */
+  describe('bias capsules', () => {
+    const biasMark: BiasPinLive = {
+      ts: 200,
+      code: 'BIAS-1',
+      side: 'S',
+      conviction: 0.71,
+      threshold: 0.6,
+      levelPrice: 3408,
+      episodeType: 'RESOLVED_HOLD',
+      confirmingAt: 190,
+      reasoning: 'short case 0.71, up from 0.58',
+    };
+
+    const drawn = (gear: Partial<PinsGear> = {}) => {
+      const { d, hits } = withHits({ pins: true });
+      makePinsOverlay(() => ({
+        absorption: [],
+        sweeps: [],
+        reactions: [],
+        signals: [],
+        bias: [biasMark],
+        gear: pinsGear({ bias: true, ...gear }),
+      })).draw(d);
+      return hits;
+    };
+
+    it('pushes one entry at the capsule, which is a time and never a price', () => {
+      const hits = drawn();
+      expect(hits).toHaveLength(1);
+      expect(hits[0].kind).toBe('bias');
+      expect(hits[0].x).toBe(10);
+      // 3408 is on the mark and `px2y` here is the identity, so a y read from the level
+      // would be 3408. The band is the assertion that the level never becomes a position.
+      expect(hits[0].y).toBe(381.5);
+    });
+
+    it('states the drawn half-height and the circumradius as two different numbers', () => {
+      // D468 split them because `placeCard` reads `r` as the DRAWN size and measures the
+      // card gap off the flat edge, while the picker slops outward from `hitR`. One field
+      // carrying both is how the old form reached 28px by accident.
+      const [h] = drawn();
+      expect(h.r).toBe(6.5);
+      expect(h.hitR).toBeCloseTo(Math.hypot(9, 6.5), 10);
+      // Section 4.2 asks for a 28px target on an 18 x 13 glyph.
+      expect(hitRadius(h.hitR ?? h.r) * 2).toBeCloseTo(28.2036, 4);
+    });
+
+    it('carries the mark itself, so the card reads the narrative and not a copy of it', () => {
+      expect(drawn()[0].mark).toBe(biasMark);
+    });
+
+    it('pushes NOTHING when the bias gear is off', () => {
+      expect(drawn({ bias: false })).toHaveLength(0);
+    });
   });
 
   it('pushes one entry per DRAWN stack/pull cluster, carrying the cluster itself', () => {

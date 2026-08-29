@@ -33,6 +33,10 @@ export interface MarkerCardContent {
   /** A fourth line under the time, in `--ink-low`. INVALIDATED (D75) is the
    *  only current user. */
   note?: string;
+  /** A drawn bar with a gate tick, which `rows` cannot carry because it is text.
+   *  Bias marks only: the gate is what separates a 0.71 that fired from one that
+   *  did not. `value` and `gate` are both 0..1. */
+  meter?: { value: number; gate: number; tone: CardTone };
 }
 
 export interface MarkerCardPos {

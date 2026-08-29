@@ -150,6 +150,15 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
  * an emission before it can be drawn (F6), so a test of only that half is green for
  * the wrong reason and survives the mutant that maps `level_price` into `entryPrice`.
  */
+/** `EpisodeEmission.reasoning`'s real three-line shape: the changelog, the confirming
+ *  limb, then the conviction against its gate. Kept verbatim because the card prints it
+ *  rather than recomposing it, so a paraphrase here would not pin what a trader reads. */
+const EMISSION_NARRATIVE = [
+  'short case 0.71, up from 0.58: RESOLVED_HOLD at 3408 (+0.10), FLOW_DELTA (+0.03)',
+  'Confirmed by RESOLVED_HOLD held at 3408, 600s old.',
+  'Conviction 0.71 against a 0.60 threshold.',
+].join('\n');
+
 describe('deriveSignalPins — an emission is a separate surface, not a signal', () => {
   function card(over: Partial<SignalCard> = {}): SignalCard {
     return {
@@ -189,6 +198,7 @@ describe('deriveSignalPins — an emission is a separate surface, not a signal',
       levelPrice: 3408,
       conviction: 0.71,
       convictionThreshold: 0.6,
+      biasReasoning: EMISSION_NARRATIVE,
       ...over,
     });
 
@@ -216,6 +226,7 @@ describe('deriveSignalPins — an emission is a separate surface, not a signal',
       levelPrice: 3408,
       episodeType: 'RESOLVED_HOLD',
       confirmingAt: 1_779_999_400,
+      reasoning: EMISSION_NARRATIVE,
     });
     // H7: `levelPrice` is its own field. Mapping it onto a pin price is the one edit
     // that puts a bias mark in the price field at a level, which 4.1 leg 3 forbids.

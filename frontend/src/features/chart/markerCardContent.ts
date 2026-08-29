@@ -110,6 +110,10 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
         ...(m.invalidated ? { note: 'INVALIDATED' } : {}),
       };
     }
+    case 'bias': {
+      // STUB, replaced by step 11's green.
+      return { accent: 'neutral', label: 'BIAS', rows: [] };
+    }
     case 'reaction': {
       // MH3b. `reactionBadge` is the one label map for this vocabulary and the STRUCT
       // detail reads the same one; a second map here would drift from it. A non-terminal

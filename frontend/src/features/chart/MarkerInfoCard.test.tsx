@@ -108,6 +108,23 @@ describe('MarkerInfoCard', () => {
     expect(host.querySelector('.t')?.textContent).toBe('10:28:33');
   });
 
+  // L3 step 11. Same shape as the two guards above, and for the same reason: an
+  // unconditional append is what a mutation pass found surviving on `time`, and the meter
+  // is worse than an empty line because an empty BAR reads as a conviction of zero.
+  it('adds the meter only when there is one', () => {
+    const host = mount();
+    writeMarkerCard(host, LARGE_BUY, { x: 0, y: 0 });
+    expect(host.querySelector('.mk-meter')).toBeNull();
+
+    writeMarkerCard(host, { ...LARGE_BUY, meter: { value: 0.71, gate: 0.6, tone: 'bear' } }, { x: 0, y: 0 });
+    const meter = host.querySelector('.mk-meter');
+    expect(meter?.getAttribute('data-tone')).toBe('bear');
+    // Percentages, so the bar is laid out by the browser rather than by a pixel width
+    // this code would have to recompute on every resize.
+    expect(meter?.querySelector<HTMLElement>('.mk-meter-fill')?.style.width).toBe('71%');
+    expect(meter?.querySelector<HTMLElement>('.mk-meter-gate')?.style.left).toBe('60%');
+  });
+
   it('adds the note line only when there is a note', () => {
     const host = mount();
     writeMarkerCard(host, LARGE_BUY, { x: 0, y: 0 });

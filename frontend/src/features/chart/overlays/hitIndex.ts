@@ -14,7 +14,7 @@ export const HIT_MIN_PX = 6;
 /** The shapes the overlays draw. A push names one of these rather than computing a raw
  *  number, so the geometry lives in one place and a NEW shape is a compile error in
  *  `CIRCUMRADIUS` until someone states what its corners do (MH9 C7, D468). */
-export type MarkShape = 'disc' | 'diamond' | 'square' | 'triangle' | 'flag';
+export type MarkShape = 'disc' | 'diamond' | 'square' | 'triangle' | 'flag' | 'capsule';
 
 /** Each shape's circumradius as a multiple of the radius it drew at. */
 const CIRCUMRADIUS: Record<MarkShape, number> = {
@@ -27,6 +27,10 @@ const CIRCUMRADIUS: Record<MarkShape, number> = {
   triangle: Math.SQRT2,
   // Pole ends at (0, +/-r), pennant tip at (r, r/2), and the tip is the farther of the two.
   flag: Math.sqrt(1.25),
+  // The one ASPECT-dependent entry. Every other multiple is shape-intrinsic and holds at
+  // any size; this one is 18 x 13 divided by its half-height, so re-proportioning the
+  // capsule silently invalidates it and nothing else would catch that.
+  capsule: Math.hypot(9, 6.5) / 6.5,
 };
 
 /** The radius beyond which a pointer is definitely NOT on this mark, so the slop that

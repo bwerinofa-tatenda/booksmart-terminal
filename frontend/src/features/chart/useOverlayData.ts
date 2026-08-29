@@ -223,6 +223,7 @@ export function deriveSignalPins(cards: readonly SignalCard[]): {
         levelPrice: s.levelPrice,
         episodeType: s.episodeType,
         confirmingAt: s.confirmingAt,
+        reasoning: s.biasReasoning,
       });
       continue;
     }
@@ -421,7 +422,17 @@ export function useOverlayData(
       // naming today's fields is one that goes stale under the next layer.
       const bKey = bias
         .map((b) =>
-          [b.code, b.ts, b.side, b.conviction, b.threshold, b.levelPrice, b.episodeType, b.confirmingAt].join(':'),
+          [
+            b.code,
+            b.ts,
+            b.side,
+            b.conviction,
+            b.threshold,
+            b.levelPrice,
+            b.episodeType,
+            b.confirmingAt,
+            b.reasoning,
+          ].join(':'),
         )
         .join('|');
       if (key === lastSignalsKey && bKey === lastBiasKey) return; // no change → no redraw
