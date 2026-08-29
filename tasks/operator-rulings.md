@@ -2404,6 +2404,34 @@ found but not what the finder could do lets a degraded run read as a normal one*
 own rules say mechanical gates outrank its judgment, so with no shell the whole review quietly
 becomes reasoning without any single step feeling wrong.
 
+## 2026-08-29 - pause and hand back when the effort needs to change
+
+<!-- vale off -->
+**"also remember to pause when you need me to change the effort."**
+<!-- vale on -->
+
+**Destination:** `tasks/bias-surface-plan-2026-08-28.md` §8.1, which already defines the HANDBACK
+stages and already says that skipping one by dispatching at high effort anyway is the defect the
+protocol exists to prevent. This entry is the general form of that clause, so it outlives the plan
+that carries it.
+
+**The rule.** Where a step needs a different reasoning effort than the one the session is running at,
+stop and say so, rather than doing the step at the effort I happen to have. Name what the next step
+is, what effort it wants, and why, then wait. That covers both directions: raising it to compose a
+dispatch prompt or to judge a returned leg, and dropping it back to implement.
+
+🔑 **The reason this needs saying at all is that the failure is silent and it always looks like
+progress.** Effort is not a tool I can set, so there is nothing to fail: a step that wanted the
+raised setting simply runs at the current one and returns a normal-looking answer. Nothing in the
+output says it was reasoned about more cheaply than the step deserved. The `Agent` tool has the
+matching gap one level down, and it is worth naming here because the two get confused: `Agent` takes
+`model` and has **no** effort parameter at all, so a leg's effort comes only from the `effort:` field
+in its `.claude/agents/*.md` frontmatter, and asking for xhigh in the prompt does nothing.
+
+⚠️ **A handback is a step of the protocol, not an open item, so it does not get carried.** The
+temptation is to note the needed change and press on, because the pause reads as an interruption to
+work that is otherwise ready to run. That is exactly the case the rule refuses.
+
 **So the definition now requires a toolset probe in the first minute, a `TOOLS:` field in the first
 write, and the word ANALYTIC at each unexecuted claim rather than in a footer a skimming reader
 never reaches.** Committed `68296e52`.

@@ -974,6 +974,15 @@ wait. A handback is not an open item and not a failure to finish; it is this
 protocol's own step, and skipping one by dispatching at high effort anyway is the
 defect it exists to prevent.
 
+⚠️ **Generalised by operator ruling 2026-08-29**, given as *"also remember to
+pause when you need me to change the effort"*, and registered in
+`tasks/operator-rulings.md`. The handback is no longer scoped to this protocol's
+four transitions: **any** step that wants an effort other than the one the
+session is running at gets the same stop. Name the step, the effort it wants and
+why, then wait. The reason it needs stating is that the failure is silent, since
+effort is not a tool a session can call and therefore nothing fails when it is
+wrong. The step runs at whatever is set and returns a normal-looking answer.
+
 **Why the stop is where it is, and not one step later.** The expensive half of a
 review is not running it, it is *writing the prompt* and *judging what comes
 back*. A leg dispatched on a thin prompt returns a thin report, and no amount of
