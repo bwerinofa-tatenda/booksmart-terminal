@@ -4,8 +4,14 @@ Adversarial review of the 16 fix commits (sets A-E) implementing the accepted fi
 `docs/heatmap-mount-review.md`. Pinned revision: `92195eb5f037a90ba881cb6467b336d5fbe7db1a`.
 
 ```
-STATUS: complete
-LAST UPDATED: all five findings written up, the deferral and scope axes run, the cull stated
+STATUS: adjudicated
+LAST UPDATED: 2026-08-29, ADJUDICATION section appended at the bottom by the main session at
+  xhigh. F1, F3, F4 and F5 accepted; F2's calibration error accepted and its severity REFUTED on a
+  measurement the leg had no instrument for; all seven refutations accepted. A THIRD 4 Hz loop path
+  (MAX_PAGES paging past a 171 hour span) was found during adjudication and is fixed by the same
+  structural backstop. Read the ADJUDICATION section, not the finding bodies, for what is being
+  implemented.
+LAST UPDATED (leg): all five findings written up, the deferral and scope axes run, the cull stated
 TOOLS: Bash is DEAD in this environment. `echo "PROBE_OK"` returned empty output, as did
   `git rev-parse HEAD`, and a third probe after a session boundary on 2026-08-29 returned empty
   again. `Edit` is also disabled in this session, so this file is rewritten whole by `Write` on
@@ -550,3 +556,150 @@ test ran, no build ran, no mutation was applied, and no `git show` confirmed the
 `92195eb5`. The specific claims that most want a mechanical check before being acted on: F2's trigger
 frequency (needs a query for hole density in the visible bar series), and F4's two regimes (needs the
 vitest arm described in its fix note, which would settle it in one run).
+
+---
+
+# ADJUDICATION
+
+Written 2026-08-29 at `xhigh`, against the working copy, which is byte-identical to `92195eb5` for
+every file named here. Each finding was re-derived from the source rather than taken on the leg's
+word, because the leg itself reports that it executed nothing.
+
+⚠️ **The one claim the leg could not check, I measured, and it moves a severity DOWN.** See F2.
+
+| id | leg's rank | verdict | action |
+|---|---|---|---|
+| F1 | blocker | **ACCEPT** | one line at `useChartHeatmap.ts:180` |
+| F4 | blocker | **ACCEPT, root cause re-scoped** | filter the live drain to the drawn window; neither of the leg's two candidates as written |
+| F2 | major | **ACCEPT the calibration error, REFUTE the severity** | measured 10 to 16 gaps where the finding assumed thousands; raise the cap on the measurement and add the producer-side arm |
+| F3 | minor | **ACCEPT** | one line at the refusal site |
+| F5 | minor | **ACCEPT as a record** | part 1's `Dnnn` row, no code |
+| R1 to R7 | refuted | **ACCEPT all seven refutations** | none |
+
+## F1, accepted
+
+Re-derived. `heatRegions.ts:49-55` adds `padMs` for the empty right-edge slots and `unionWindow:67`
+subtracts exactly that, so `req.toMs` lands on the **developing bar's close**, which is in the future
+by the bar's unelapsed remainder. `select_tier` (`src/booksmart/heatmap/repository.py:65-75`) is the
+smallest tier that fits the budget else the largest, so `cov.periodMs` is far under one bar at every
+timeframe, and `fetchPolicy.ts:38` stays true for most of every bar. The loop closes as the leg
+traced: `onDebounce:202` nulls the timer before firing, so the next frame passes the dedup guard at
+`:222-230` with a fresh object literal, and `finally:195` re-schedules on object identity.
+
+**Fix taken:** `toMs: job.req.toMs` unconditionally at `:180`. It is the smallest correct change and
+it makes the record consistent, since `cov.fromMs` and `cov.spanMs` are already the window that was
+ASKED FOR rather than what came back. The empty-reply special case that `676fc857` added then
+disappears into the general rule, which is the tell that the general rule is the right one.
+
+## F4 - ACCEPT, with the root cause re-scoped
+
+Re-derived, and `useChartHeatmap.ts:251-258` is worse than the finding says: the drain runs
+**before** `getPlotFrame`, so at the moment it ingests, the tick does not yet know what window it is
+about to draw. Every step holds. Live columns are ingested whatever the view, `syncCoverage:137`
+raises `cov.fromMs` off a `newestTs` that the live tail has pushed to ~now, the left-edge clause goes
+permanently true, and the refetch cannot answer it because `joinColumns` re-injects the same live
+tail inside the same `ingest`.
+
+⚠️ **Neither of the leg's two candidate fixes is taken as written, and its option (b) does not close
+the loop at all.** Deriving `cov.fromMs` from the oldest *written* index makes coverage TRUTHFUL, and
+a truthful coverage still says the ring no longer holds the window, so the clause still fires and the
+refetch still cannot satisfy it. It needs the backstop below to terminate, which the leg says itself.
+
+**Fix taken, which is its option (a) stated as an invariant:** the ring holds the window being drawn,
+so a live column newer than that window's right edge is dropped rather than ingested. One-sided on
+purpose, the same shape as E1: a column OLDER than the window is already handled by the backwards
+guard and cannot evict anything. The filter applies at both entry points, the frame drain and the
+`fetchTail` join in `fetchOnce`, or step 6 re-opens it.
+
+🔑 **A THIRD loop path, found while adjudicating, which is why a structural backstop is taken as
+well.** `select_tier` falls back to the LARGEST tier and lets the server truncate, and
+`fetchHeatmapHistory:160` then pages up to `MAX_PAGES = 8`. At a 2,400 budget a window wider than
+`2400 * 256 s`, which is **171 hours**, truncates, so up to 19,200 columns are ingested into a
+2,400-column ring. The ring evicts, `cov.fromMs` legitimately rises above `job.req.fromMs`, and the
+left-edge clause is permanently true through no defect in either F1's or F4's mechanism. A 1D or 4H
+chart showing more than about seven days reaches this by simply turning the toggle on.
+
+**So the common root cause is not any one clause.** `needsRefetch` is the only thing standing between
+the frame clock and the wire, and **any** predicate that survives its own satisfying reply is a 4 Hz
+loop by construction. The backstop is therefore taken as its own fix: refuse to re-issue a request
+whose `(fromMs, toMs, maxColumns)` triple equals the one that just completed, while `cov !== null`.
+It bounds all three paths to one wasted request, and it self-invalidates correctly, because the two
+cases that legitimately re-ask the same window both clear `cov` or the cooldown first: the frame-gap
+detector nulls `cov` (`:246-248`), and an error leaves the triple unrecorded.
+
+## F2, a real calibration error under a severity that does not survive measurement
+
+**The calibration error is real and is exactly as stated.** `drawableRegions.ts:16-17` justifies 64
+with *"about seven is the worst case at a 168 hour lookback"*, and seven is the count of session
+breaks. `heatRegions.ts:31` splits on **any** step that is not exactly `tfSec`, which its own
+docstring calls a feed hole. The number describes a different quantity from the one the code counts,
+and it is the reasoning a future reader would use to change the constant.
+
+⚠️ **The severity does not survive measurement.** Measured 2026-08-29 against the production
+Timescale, gaps being any consecutive pair of `public.minute_bars` rows not exactly 60 s apart:
+
+| instrument | newest 1,200 bars | newest 10,080 bars (the whole 7-day 1M buffer) |
+|---|---|---|
+| GCZ6 | **0 gaps** | **10 gaps** |
+| ESU6 | 1 gap | 16 gaps |
+| NQU6 | 1 gap | 16 gaps |
+
+So the realistic worst case on the intraday timeframes is **16 regions against a cap of 64**, a 4x
+margin, and the finding's own "ten thousand regions" scenario is not reachable on this tape.
+(`GCQ6` returns 430 bars and 191 gaps and is the RETIRED front month, residue of the roll rather than
+anything a chart draws.) The leg named this as its open question and was right to; it simply had no
+instrument.
+
+🔑 **What the measurement does NOT clear is the 1D timeframe, and that is a latent cliff rather than
+a live one.** On 1D every weekend is a step of three days, so `heatRegions` splits at each one and
+the region count is about 4.3 per month of view. At 64 the pane blanks past roughly 15 months of
+daily bars. The store holds about one month today, so it is unreachable now and becomes reachable
+with nothing but the passage of time, which is the worst way for a cliff to arrive.
+
+**Fix taken:** raise `MAX_DRAW_REGIONS` to **512**, replace the wrong justification with the measured
+one, and add the arm the leg correctly identified as missing, which runs `heatRegions` over a
+realistic hole density and asserts the count against the cap. 512 is not arbitrary: the zero-width
+filter already bounds survivors at the plot's device width, since regions are contiguous and a
+survivor is at least one device pixel, so the natural ceiling is 1,200 to 2,560 and the cap's only
+job is to sit below it while clearing every reachable case. 512 clears the measured intraday worst
+case by 32x and the 1D weekend structure for about ten years of tape.
+
+**Fail-closed is KEPT**, against the leg's suggestion to coalesce. Merging is only safe across a
+narrow gap: the leg's "under a device pixel" argument is true of a feed hole and false of a weekend,
+which is the case that actually produces the count, so coalescing would trade a blank pane for a
+silently misaligned one. Blanking a pane that has become unreachable at 32x margin is the right
+trade, and a UI state for it is product surface, not mine.
+
+## F3, accepted
+
+Re-derived at `HeatmapEngine.ts:271-284` against `:503-519`. The constructor allocates a real context
+at `:271` and `:275` then discards the REFERENCE, not the context; `dispose:509` uses the same field
+as its discriminator and returns before `:518`. The diagnosis of why is right too, and is the
+transferable part: `this.gl === null` meant "no context exists" until this commit gave it a second
+meaning, "a context exists that we refuse to use".
+
+**Fix taken:** release it at the point of refusal, one line beside the warn. Its arm extends the
+existing `regions.test.ts` fake to record the `WEBGL_lose_context` request, which is the only
+instrument that can see it, since the headless gate runs on a GPU that clears the limit and never
+enters the branch.
+
+## F5 - ACCEPT as a record, no code
+
+Correct, including the attribution: the substitution happened in the fix PLAN, not in the
+implementation, so there is no implementer error to find. The residual is bounded by one heatmap
+column, which is the data's own resolution. It goes in part 1's `Dnnn` row as an eighth correction.
+
+## R1 to R7, all seven refutations accepted
+
+Spot-checked R2 and R6, which are the two that would have been expensive to get wrong, and both hold
+as argued. R2's cancellation is exact: `fetchPolicy.ts:37` grants one period of slack and the close
+is one period late, so the clause fires precisely at the oldest addressable bucket.
+
+## Two process points, which are the operator's and not mine
+
+1. **The leg recommends escalating the close to `opus-reviewer` at max.** That contradicts the
+   standing 2026-08-28 ruling of ONE deep leg per section plus one fixes leg, which I recommended and
+   the operator took specifically so the cycle terminates. Surfaced, not acted on.
+2. **The live look must not be taken before F1 and F4 are closed.** Both DE-42 and DE-43 are gated on
+   it, and a deployed mounted heatmap being looked at is exactly the condition under which the loops
+   run. Recorded here and carried to both rows.

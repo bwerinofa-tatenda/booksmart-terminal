@@ -6,7 +6,15 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-29, after **SET E shipped, which CLOSES the part 1 fix plan** at 5 of 5
+- **LAST UPDATED:** 2026-08-29, after the **fixes-review leg returned and was ADJUDICATED**, and the
+  **SET F fix plan** was written at the bottom of this file. Four of five findings accepted; F2's
+  severity refuted on a production gap count the leg could not run, its calibration error accepted
+  and fixed anyway. A third 4 Hz loop path, the `MAX_PAGES` paging one, was found in adjudication and
+  is what makes the fix a structural backstop rather than two point fixes. **The next action is the
+  hard stop for the effort drop to `high`.** Two items go back to the operator: the leg's
+  recommendation to escalate the close to `opus-reviewer`, which contradicts the one-leg ruling, and
+  the sequencing consequence that the live look must wait for F-a and F-b. Before it,
+  **SET E shipped, which CLOSES the part 1 fix plan** at 5 of 5
   mutants, no survivors. E1 gives `Coverage` the pixel budget it was missing, so a pane widened from
   a sidebar to the full plot stops keeping the coarse grid it was served at the narrow width; the
   clause is one-sided at 1.5, because a narrower plot is already served finer than it can draw, and
@@ -882,8 +890,22 @@
   ⚠️ **Set E's mutant numbers COLLIDED with Set D's**, because the plan allocated M75 and M76 before
   Set D's pass needed five numbers and took M73 to M77. **Set E ran as M78 to M82**, four on E1 and
   one on E3; do not read a bare "M75" without checking which set it belongs to.
-  ✅ **The hard stop was taken and the operator raised the session to `xhigh` on 2026-08-29. THE
-  FIXES-REVIEW LEG IS LAUNCHED AND RUNNING.** It is **Opus at `xhigh`**, ruled 2026-08-28, dispatched
+  ✅ **THE FIXES-REVIEW LEG IS DONE AND ADJUDICATED.** Report committed unread at `00b30f3f`; the
+  adjudication is appended to the same file and the SET F fix plan is at the bottom of this one.
+  **F1, F3, F4 and F5 accepted, all seven refutations accepted, and F2's severity REFUTED** on a
+  production measurement the leg had no instrument for: over the newest 10,080 one-minute bars,
+  GCZ6 has 10 gaps and ESU6/NQU6 16 each, against a cap of 64. Its calibration error is real and is
+  fixed anyway, because the comment counts session breaks while the code splits on feed holes, and
+  the 1D weekend structure is a latent cliff that arrives with nothing but the passage of time.
+  🔑 **A THIRD 4 Hz loop path was found during adjudication and the leg did not have it:**
+  `fetchHeatmapHistory` pages to `MAX_PAGES = 8` and `select_tier` falls back to the largest tier, so
+  a span past 171 hours ingests up to 19,200 columns into a 2,400-column ring, the ring evicts, and
+  the left-edge clause is permanently true through no defect in F1's or F4's mechanism. That is what
+  turns two point fixes into a structural backstop, F-c.
+  ⚠️ **NEXT ACTION IS A HARD STOP for the effort change.** The 2026-08-28 cycle's step 7 is `high`
+  for the fixes; the session is at `xhigh` and cannot lower itself. Nothing else is in flight.
+  Below it is the record of the dispatch, which is history now.
+  It was **Opus at `xhigh`**, ruled 2026-08-28, dispatched
   as `subagent_type: 'opus-phase-reviewer'` with no model override and no effort override, since that
   definition already carries both. What follows is what a cold reader cannot rebuild, because a
   running agent is the one kind of state an interruption destroys with no trace.
@@ -1832,3 +1854,169 @@ any file in `features/chart/`, and new arms for peer files go in new test files.
   step of part 1 edited, and generic retry belongs in the connection layer. Neither is in this scope.
 - Part 1's `Dnnn` row is written at the close, after this set is green, and carries the six
   corrections plus D2's narrowing of the tick-size rule.
+
+---
+
+# Set F fix plan, from the fixes review
+
+Adjudicated at `xhigh` on 2026-08-29 in `docs/heatmap-mount-fixes-review.md`, which carries the
+verdict per finding and the measurement that moved F2. This section is the executable half: five
+fixes, the order they land in, the red arm each one turns green, and the mutants that pin it.
+Implement at `high`.
+
+⚠️ **The order is load-bearing and F5 is not code.** F1 and F4 land BEFORE the backstop, because
+the backstop hides both loops by design and a mutant reverted under it survives. F6 carries the
+mitigation that makes them killable afterwards.
+
+| step | fix | file | red arm fails on |
+|---|---|---|---|
+| F-a | coverage records the window ASKED FOR | `useChartHeatmap.ts` | a second request for an unchanged window |
+| F-b | the live drain cannot outrun the drawn window | `useChartHeatmap.ts` | a live column past the right edge reaching `ingest` |
+| F-c | the repeat-request backstop, and its warning | `useChartHeatmap.ts` | a third identical request on the paging path |
+| F-d | `MAX_DRAW_REGIONS` 64 to 512, on the measurement | `drawableRegions.ts` | 512 regions being culled at the old cap |
+| F-e | release a refused context | `HeatmapEngine.ts` | `loseContext` never asked for |
+
+## F-a Coverage is the window asked for, not the window that came back (F1, BLOCKER)
+
+`useChartHeatmap.ts:180`, one line: `toMs: reply.columns.length === 0 ? job.req.toMs : newestTs`
+becomes `toMs: job.req.toMs`. The empty-reply special case from `676fc857` dissolves into the
+general rule, which is the tell that the general rule is right; `cov.fromMs` and `cov.spanMs`
+already record the request rather than the reply, so this makes the record internally consistent.
+
+`syncCoverage:136` keeps `Math.max(cov.toMs, newestTs)`, which is what lets live columns push the
+right edge past the request between fetches. That is the intended growth path and F-b bounds it.
+
+**Red arm**, `useChartHeatmap.test.tsx`: a reply whose newest column is one period short of the
+requested `toMs` (the developing-bar case, which is EVERY fetch in production), then a second frame
+with the identical window. Assert exactly one request. Red today because
+`req.toMs > cov.toMs + cov.periodMs` stays true forever.
+
+**Mutants:** M83 revert to `newestTs` unconditionally. M84 `toMs: job.req.toMs + cov.periodMs`,
+which passes the arm above by luck and is caught by an arm asserting no request when the window
+right edge sits exactly one period past coverage (`fetchPolicy`'s own boundary control).
+
+## F-b, the live drain cannot outrun the window being drawn (F4, blocker)
+
+Today `useChartHeatmap.ts:251-258` drains and ingests BEFORE `getPlotFrame` is called, so at the
+moment it ingests, the tick does not yet know what window it is about to draw. Two edits:
+
+1. **Move the drain below `const plot = controller.getPlotFrame()` and below `regions`/`win`**, so
+   it runs against the frame it is about to draw.
+2. **Filter, one-sided:** ingest only `c.ts <= win.toMs`. Columns older than the window need no
+   filter, because the engine's backwards guard already drops them and they cannot evict anything.
+   Apply the same filter to `fetchTail` and to the fresh drain inside `fetchOnce`, against
+   `job.req.toMs`, or step 6 re-opens through the join.
+
+**Consequence, stated rather than discovered later:** with no plot frame there is no window, so
+nothing drains and the four-deep mailbox drops. That costs nothing, because before the first reply
+live columns ingest at the default 50 ms period and the reply's `clear()` discards them anyway.
+
+**Red arms** (both, and the boundary is the point):
+- `a live column past the drawn window is not ingested`: frame window ends at `T1`, mailbox holds
+  `T1 + 1`, assert `ingest` is not called with it.
+- `a live column at the window edge is ingested`: same frame, mailbox holds exactly `T1`, assert it
+  IS. This is the positive control and it sits ON the boundary deliberately, so `<=` to `<` is
+  killable rather than an equivalent mutant.
+
+**Mutants:** M85 drop the filter. M86 `<=` to `<` (the edge arm). M87 filter the fresh drain in
+`fetchOnce` but not `fetchTail`. M88 drain back above `getPlotFrame` with the filter kept, which
+filters against the PREVIOUS frame's window and is the subtle half of the bug.
+
+## F-c The repeat-request backstop (the third loop path, found in adjudication)
+
+`fetchHeatmapHistory:160` pages up to `MAX_PAGES = 8`, and `select_tier` falls back to the LARGEST
+tier and lets the server truncate, so a span wider than `2400 * 256 s` = **171 hours** returns up
+to 19,200 columns into a 2,400-column ring. The ring evicts, `cov.fromMs` legitimately rises above
+`job.req.fromMs`, and `needsRefetch`'s left-edge clause is permanently true with no defect in F-a's
+or F-b's mechanism. A 1D or 4H chart showing more than a week reaches this by turning the toggle on.
+
+**So the generic property is the fix:** `needsRefetch` is the only thing between the frame clock and
+the wire, and any predicate that survives its own satisfying reply is a 4 Hz loop by construction.
+Record the completed request as `lastRequest = { fromMs, toMs, maxColumns }` on SUCCESS only, and
+refuse in `scheduleFetch` when `cov !== null` and the triple is equal. Clear `lastRequest` wherever
+`cov` is nulled (the frame-gap detector at `:246-248`) and leave it unrecorded on error, so the
+backoff path is unaffected.
+
+🔑 **It warns once per mount when it refuses, and that warning is what keeps F-a and F-b killable.**
+A silent backstop makes M83 and M85 survive, because the loop they restore is refused rather than
+observed. With the warning, F-a's and F-b's arms each add `expect(warn).not.toHaveBeenCalled()` and
+the mutants die on that line. The warning also earns its place in production on its own: it means
+the client's coverage model disagrees with what the server returned, which is a real diagnostic and
+has no other reporter. Same shape as D2's tick-size mismatch warning.
+
+**Red arm:** a client whose reply is truncated so that the ring cannot hold the requested span
+(mock `fetchHeatmapHistory` to return more columns than `RING_CAPACITY`), then three frames on one
+unchanged window. Assert two requests at most, and that the warning fired once rather than per
+frame.
+
+**Mutants:** M89 drop the guard. M90 record on error too (an arm: an error then a retry after the
+backoff still issues its request). M91 leave `lastRequest` set when the frame-gap detector nulls
+`cov` (an arm: a hidden-tab gap re-fetches the same window). M92 compare only `fromMs`/`toMs`, which
+survives unless an arm changes `maxColumns` alone through a plot resize.
+
+## F-d `MAX_DRAW_REGIONS` 64 to 512, and the justification replaced (F2, MAJOR downgraded)
+
+The calibration comment at `drawableRegions.ts:16-17` counts SESSION BREAKS and the code splits on
+FEED HOLES, which is the reasoning a future reader would use to move the constant. Replace it with
+the measurement, which is the part that was missing:
+
+> Measured 2026-08-29 against production `public.minute_bars`: over the newest 10,080 one-minute
+> bars, GCZ6 has 10 gaps and ESU6/NQU6 have 16 each. On 1D the split is one per weekend, about 4.3
+> per month of view. The zero-width filter above already bounds survivors at the plot's device
+> width, so this cap only has to sit under that while clearing every reachable case.
+
+**Severity note, so nobody re-raises it:** at 64 the measured intraday worst case has 4x headroom
+and the finding's blank-pane trigger is NOT reachable on this tape. What 512 buys is the 1D cliff,
+which arrives with nothing but the passage of time: at 64 the pane blanks past roughly 15 months of
+daily bars, and the store holds about one month.
+
+**Fail-closed is KEPT.** Coalescing was considered and rejected: merging is only defensible across a
+gap under a device pixel, which is true of a feed hole and false of a weekend, and the weekend is
+the case that produces the count. Blanking beats silently misaligning, and a visible UI state for it
+is product surface, not a coding call.
+
+**Arms** (`drawableRegions.test.ts`, mine, no peer protocol): raise the existing cap arms from 64/65
+to 512/513, and add the producer-side arm the leg correctly said was missing: build `opens` with 20
+holes, run `heatRegions`, assert 21 regions and that `drawableRegions` returns all 21 rather than
+`[]`. That arm is what connects the constant to the thing it counts, which is what went wrong.
+
+**Mutants:** M93 cap back to 64 (the producer arm still passes at 21, so this one is pinned by the
+513 arm only, which is correct: 64 is not a defect today, it is a latent one). M94 `>` to `>=` at
+`:38`. M95 drop the zero-width filter (an arm: a region rounding to zero device pixels is excluded).
+
+## F-e, release a refused context (F3, minor)
+
+`HeatmapEngine.ts:275` keeps the allocated context out of `this.gl` when `textureLimitOk` fails, and
+`dispose:509` discriminates on that same field, so `:518`'s `loseContext()` never runs on this path
+and the browser holds a context it can only reclaim by eviction. Call
+`gl.getExtension('WEBGL_lose_context')?.loseContext()` at the refusal site, beside the warn at
+`:276-281`.
+
+**The transferable half, for the row:** `this.gl === null` meant "no context exists" until this
+commit gave it a second meaning, "a context exists that we refuse to use", and every reader of the
+field inherited the older one.
+
+**Red arm:** `regions.test.ts`'s `fakeContext` already answers `MAX_TEXTURE_SIZE` and refuses a
+program. Add a recording `getExtension` to it and assert, in the existing 2048 arm, that
+`WEBGL_lose_context` was requested and `loseContext` called. The headless gate cannot see this: its
+GPU clears the limit and never enters the branch.
+
+**Mutants:** M96 drop the call. M97 call it without the optional chain on a fake returning null,
+which must not throw the constructor.
+
+## F-f, the record (F5, no code)
+
+Finding 2's phase clause was replaced by the `windowColumns` correction in the fix PLAN, not by the
+implementer, so there is no implementation error to find; the residual is bounded by one heatmap
+column, which is the data's own resolution. It becomes an eighth correction in part 1's `Dnnn` row.
+
+## Gates and the close
+
+The whole-set gates above apply unchanged. Additionally the headless gate runs for F-d, because the
+region loop is the thing it draws.
+
+**Two items are the operator's and are surfaced, not acted on:** the leg's recommendation to
+escalate the close to `opus-reviewer` at max, which contradicts the 2026-08-28 ruling of one deep
+leg plus one fixes leg per section; and the sequencing consequence that the live look DE-42 and
+DE-43 both gate on must not be taken until F-a and F-b are closed, or it is a look at a broken
+surface and returns a wrong verdict on both rows.
