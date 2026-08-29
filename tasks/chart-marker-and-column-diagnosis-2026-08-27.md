@@ -6,7 +6,7 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-29, after **SET A of the part 1 fix plan shipped** at 10 of 10 mutants.
+- **LAST UPDATED:** 2026-08-29, after **SET B of the part 1 fix plan shipped** at 7 of 7 mutants.
   It closes the first blocker: the debounce was rearmed every frame, so history was never fetched at
   all. The set also deleted the ring-headroom clause rather than bounding it, corrected the plan's
   own A3 prescription, and its mutation pass measured a sixth defect, an empty history reply leaving
@@ -603,6 +603,54 @@
     files and 214 tests pass; full `npx vitest run` **2,209 across 187 files, all passing**;
     `npx eslint src/features/heatmap` rc=0; `check:no-legacy-client` clean; `vale_changed.py` no
     changed Markdown lines; `comment_budget.py` exit 0.
+  - **Item 5, part 1, SET B of the fix plan: the time grid. DONE at 7 of 7 mutants.** Findings 2
+    and 8, red at `a238ee86` and green at `2d18187e`.
+    ✅ **The VERIFY the set opens with is ANSWERED, and the answer is the plan's shared-path
+    branch: BOTH the store and the wire emit a bucket CLOSE.** The stored tier writes
+    `(tier_state.bucket + 1) * period * 1000` (`sampler.py:411`, and the same arithmetic at `:432`),
+    and the live frame carries `encode_column(epoch_ms=self._live_stamp_ms(now_ms))`
+    (`sampler.py:184`), where `_live_stamp_ms` is `((now_ms // interval) + 1) * interval` and its
+    own docstring reads *"A-D3 plus A-D26 on the SAMPLE grid: floor, then report the CLOSE."* So
+    live and history share one convention and the fix belongs on the shared ingest path, not on a
+    per-source adapter.
+    ⚠️ **The plan's VERIFY command names `src/booksmart/heatmap/publisher.py`, which does not
+    exist.** The package is `__init__.py`, `column.py`, `repository.py`, `divergence.py` and
+    `sampler.py`; the wire stamp is in the sampler, and `broadcast_heat_column` plus
+    `HEAT_EVENT_TYPE` are in `src/booksmart/websocket/server.py`. Traced through those instead
+    rather than reading the missing file's absence as an answer.
+    🔑 **What the green changes, in three parts.** `absIdxOfClose(ts, periodMs)` is
+    `ceil(ts / periodMs) - 1` and replaces the floor on both ingest paths, `ColumnRing.write` and
+    `HeatmapEngine.ingest`; flooring a close indexed every column one bucket late, which drew the
+    whole heatmap one column right of the candles. `absIdxOf` keeps the START convention and stays
+    where a window EDGE is resolved, which is what a chart's bar-open time is. In `resolveTimeWindow`
+    the last index is now resolved against the grid rather than taken as the duration divided by the
+    period, because a window whose edges are off the grid spans one more bucket than its own length:
+    60 s to 180 s at 64 s touches three and the duration selects two. Every pre-existing arm was
+    hand-checked to give the identical answer under both forms before the line moved, so the only
+    behaviour change is the off-grid case. And in `heatRegions` a bar run's end is clamped to the
+    next open, because 1D is session-anchored on a local trade date (`aggregate.ts`,
+    `currentSessionAnchor`) while every smaller timeframe is epoch-bucketed, so only 1D can carry a
+    23-hour step across a DST transition; the 25-hour step is deliberately left alone, since that
+    hour is a real gap no bar covers.
+    🧪 **M56 to M62 applied one at a time, all seven killed, NO survivors**, each reverted against a
+    `git status --porcelain` that printed nothing. M56 (`absIdxOfClose` reverts to `floor`) and M57
+    (the `- 1` dropped) both die on `arm 8 (grid convention): a bucket close indexes to its own
+    bucket`, with 19 further arms behind it. M58 (`windowLast` floors) dies on
+    `a window off the grid keeps its last partial bucket`. M59 (the engine's `ingest` calls
+    `absIdxOf`) dies on `with no window set, draws everything held flush left`, 11 arms in all, and
+    it was given the import it needs first so that it failed on a VALUE rather than on a
+    `ReferenceError`. M60 (the run-end clamp dropped) and M61 (the clamp takes the max) die on
+    `a short daily step does not overlap the next run`, M61 taking `splits at a missing bar` with
+    it. M62 (the clamp extended to the last run) dies on eleven arms across two files.
+    ⚠️ **Eighteen green failures were fixture restatements, not regressions**, across
+    `ring.test.ts`, `uploadRange.test.ts`, `engineWindow.test.ts` and `regions.test.ts`: each helper
+    that builds a column wrote its `ts` on the old START convention, so each now writes the close.
+    `regions.test.ts`'s live-overwrite arm needed a real fixture move rather than a restatement,
+    since at period 100 the pair sharing a bucket is 950 and 1000 where it used to be 1000 and 1050.
+    ✅ **Gates at `2d18187e`:** `npm run typecheck` rc=0; `npx vitest run src/features/heatmap` 25
+    files and 218 tests pass; full `npx vitest run` **2,213 across 187 files, all passing**;
+    `npx eslint src/features/heatmap` rc=0; `check:no-legacy-client` clean; `vale_changed.py` no
+    changed Markdown lines; `comment_budget.py` exit 0.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -661,10 +709,11 @@
   ✅ **THE PART 1 CODEX LEG IS DONE**, exit 0, and its report is committed unread at `9e38ae32` and
   adjudicated at `8c898d92`. **SET A IS DONE** at `fd39ea47`, `073e6940`, `2a149fc3` and `676fc857`,
   10 of 10 mutants, with a sixth defect found by the mutation pass and fixed red first.
-  🔑 **The next action is SET B, and it OPENS WITH A VERIFY**: whether the wire also emits a bucket
-  close, `grep -n "ts" src/booksmart/heatmap/publisher.py src/booksmart/heatmap/sampler.py | grep -n
-  "bucket"`, whose answer picks between the two branches the fix plan writes out. Then C, D, and E
-  in order. The four Set A commits are committed and **NOT YET PUSHED**.
+  **SET B IS DONE** at `a238ee86` and `2d18187e`, 7 of 7 mutants and no survivors; its VERIFY is
+  answered in the DONE bullet above, and the answer is that both the store and the wire emit a
+  bucket close.
+  🔑 **The next action is SET C**, findings 3 and 7, the liveness pair, at the `## SET C` heading
+  below; then D and E in order. The two Set B commits are committed and **NOT YET PUSHED**.
   The fixes leg that follows them is **Opus at `xhigh`**, ruled 2026-08-28, which is
   `subagent_type: 'opus-phase-reviewer'` with no model override and no effort change, into
   `docs/heatmap-mount-fixes-review.md`. What follows is the record of how the leg was launched.
