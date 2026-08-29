@@ -13,6 +13,7 @@ import { drawProfileBand, drawProfileTags } from '../engine/profileBand';
 import type { BandEntry, GutterItem, LevelLine, LevelsData, MarkHit } from '../engine/types';
 import { MAX_BAR, drawRestingBand } from '../engine/restingBand';
 import { makePinsOverlay } from './pins';
+import type { BiasPinLive } from './data';
 import type { LargeTradesGear, PinsGear } from '../../../store/overlaySettings';
 
 const bar = (time: number): MinuteBar => ({
@@ -33,6 +34,8 @@ function spyCtx() {
   const moves: { x: number; y: number }[] = [];
   // alpha captured at each fill() — the only way to see the D75 invalidated dim.
   const fillAlphas: number[] = [];
+  // ...and the style at each fill, which is how "no accent, ever" is assertable.
+  const fillStyles: string[] = [];
   const alphaStack: number[] = [];
   let rects = 0;
   const ctx = {
@@ -56,7 +59,9 @@ function spyCtx() {
     closePath() {},
     fill() {
       fillAlphas.push((this as { globalAlpha?: number }).globalAlpha ?? 1);
+      fillStyles.push((this as { fillStyle?: string }).fillStyle ?? '');
     },
+    clip() {},
     stroke() {},
     fillText(t: string) {
       texts.push(t);
@@ -74,6 +79,7 @@ function spyCtx() {
     texts,
     moves,
     fillAlphas,
+    fillStyles,
     get alpha() {
       return ctx.globalAlpha;
     },
@@ -393,6 +399,7 @@ describe('largeTrades overlay (D10)', () => {
         sweeps: [],
         reactions: [],
         signals: [],
+        bias: [],
         gear: pinsGear(),
       })).draw(ctx);
       const afterPins = s.arcs.length;
@@ -437,6 +444,7 @@ describe('pins overlay (glyph map)', () => {
       sweeps: [],
       reactions: [],
       signals: [],
+      bias: [],
       gear: pinsGear(),
     })).draw(dc(s.ctx, { pins: false }));
     expect(s.rects).toBe(0);
@@ -450,6 +458,7 @@ describe('pins overlay (glyph map)', () => {
       sweeps: [],
       reactions: [],
       signals: [{ ts: 250, price: 2651, dir: 'B', invalidated: false }],
+      bias: [],
       gear: pinsGear({ sweeps: false, reactions: false }),
     })).draw(dc(s.ctx, { pins: true }));
     expect(s.rects).toBe(1); // one absorption square
@@ -465,6 +474,7 @@ describe('pins overlay (glyph map)', () => {
       sweeps: [],
       reactions: [],
       signals: [{ ts: 250, price: 2651, dir: 'B', invalidated: false }],
+      bias: [],
       gear: pinsGear(),
     })).draw(dc(buy.ctx, { pins: true }));
     expect(buy.moves[0].y).toBe(2651 - 8); // up-arrow apex ABOVE the price
@@ -475,6 +485,7 @@ describe('pins overlay (glyph map)', () => {
       sweeps: [],
       reactions: [],
       signals: [{ ts: 250, price: 2651, dir: 'S', invalidated: false }],
+      bias: [],
       gear: pinsGear(),
     })).draw(dc(sell.ctx, { pins: true }));
     expect(sell.moves[0].y).toBe(2651 + 8); // down-arrow apex BELOW the price
@@ -489,6 +500,7 @@ describe('pins overlay (glyph map)', () => {
       sweeps: [],
       reactions: [],
       signals: [{ ts: 250, price: 2651, dir: 'B' as const, invalidated }],
+      bias: [],
       gear: pinsGear(),
     });
 
@@ -513,10 +525,91 @@ describe('pins overlay (glyph map)', () => {
           { ts: 250, price: 2651, dir: 'B', invalidated: true },
           { ts: 250, price: 2652, dir: 'S', invalidated: false },
         ],
+        bias: [],
         gear: pinsGear(),
       })).draw(dc(s.ctx, { pins: true }));
       expect(s.fillAlphas).toEqual([0.35, 1]); // dim is per-pin, not sticky
       expect(s.alpha).toBe(1); // and the shared pass gets alpha=1 handed back
+    });
+  });
+
+  /**
+   * L3 step 10. The bias capsule, drawn in the bottom pad band at a time only.
+   *
+   * dc() puts H at 400 and padB at 26, so the band runs from y=374 and section 4.2
+   * places the capsule's top at H - padB + 1 = 375. i2x is i * 10 and vb holds bars
+   * at ts 100/200/300, so ts 200 is index 1 and x = 10.
+   */
+  describe('bias marks (L3 section 4.2)', () => {
+    const mark = (over: Partial<BiasPinLive> = {}): BiasPinLive => ({
+      ts: 200,
+      code: 'BIAS-1',
+      side: 'S',
+      conviction: 0.5,
+      threshold: 0.6,
+      levelPrice: 3408,
+      episodeType: 'RESOLVED_HOLD',
+      confirmingAt: 190,
+      ...over,
+    });
+
+    const drawBias = (marks: BiasPinLive[], gearOver: Partial<PinsGear> = {}) => {
+      const s = spyCtx();
+      makePinsOverlay(() => ({
+        absorption: [],
+        sweeps: [],
+        reactions: [],
+        signals: [],
+        bias: marks,
+        gear: pinsGear({ bias: true, ...gearOver }),
+      })).draw(dc(s.ctx, { pins: true }));
+      return s;
+    };
+
+    it('sits in the pad band at the bar, never at a price', () => {
+      // The whole of section 4.1: an emission is a reading, so it has no price to be
+      // drawn at, and a y derived from one would be the bug rather than a detail.
+      const s = drawBias([mark()]);
+      const tops = s.moves.filter((m) => m.y === 375);
+      expect(tops.length).toBeGreaterThan(0);
+      expect(tops.every((m) => m.x === 10 - 2.5)).toBe(true); // 2.5 = the straight run
+      expect(s.moves.every((m) => m.y >= 375)).toBe(true); // nothing in the plot
+    });
+
+    it('is 18 by 13 and never scales, whatever the conviction', () => {
+      // The tell that makes it read as a different kind of object within seconds.
+      // Every other mark on this chart is volume-sized; this one is not sized at all.
+      for (const conviction of [0.05, 0.5, 0.95]) {
+        const s = drawBias([mark({ conviction })]);
+        expect(s.arcs.length).toBeGreaterThan(0);
+        expect(s.arcs.every((r) => r === 6.5)).toBe(true);
+      }
+    });
+
+    it('is side-coloured and never the accent', () => {
+      // Gold is this palette's actionable. Withholding it is the single reason a bias
+      // mark cannot be misread as a trade, so it is asserted rather than assumed.
+      const sell = drawBias([mark({ side: 'S' })]);
+      expect(sell.fillStyles.length).toBeGreaterThan(0);
+      expect(sell.fillStyles.every((f) => f.includes('#ff0000'))).toBe(true);
+      expect(sell.fillStyles.some((f) => f.includes('#ffaa00'))).toBe(false);
+      const buy = drawBias([mark({ side: 'B' })]);
+      expect(buy.fillStyles.every((f) => f.includes('#00ff00'))).toBe(true);
+    });
+
+    it('fills from the bottom to the conviction, and not at all without one', () => {
+      // The row's meter rotated. A null conviction is a mark with no reading behind
+      // it, which must draw as an empty outline rather than as a full one.
+      const filled = drawBias([mark({ conviction: 0.5 })]);
+      expect(filled.rects).toBe(1); // the clip that stops the fill squaring the ends
+      const empty = drawBias([mark({ conviction: null })]);
+      expect(empty.arcs.length).toBeGreaterThan(0); // still drawn
+      expect(empty.rects).toBe(0); // but nothing filled
+    });
+
+    it('honours its own gear key and culls a mark outside the view', () => {
+      expect(drawBias([mark()], { bias: false }).arcs).toHaveLength(0);
+      expect(drawBias([mark({ ts: 9_999 })]).arcs).toHaveLength(0);
     });
   });
 });
@@ -1288,6 +1381,7 @@ describe('hit index pushes (MH1b)', () => {
       sweeps: [{ ts: 250, price: 2651, side: 'S', volume: 20 }],
       reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
       signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
+      bias: [],
       gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
     })).draw(d);
     expect(hits.map((h) => h.kind)).toEqual(['absorption', 'sweep', 'reaction', 'signal']);
@@ -1306,6 +1400,7 @@ describe('hit index pushes (MH1b)', () => {
       sweeps: [{ ts: 250, price: 2651, side: 'S', volume: 20 }],
       reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
       signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
+      bias: [],
       gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
     })).draw(d);
     const by = Object.fromEntries(hits.map((h) => [h.kind, h.hitR]));
@@ -1330,6 +1425,7 @@ describe('hit index pushes (MH1b)', () => {
       sweeps: [],
       reactions: [],
       signals: [{ ts: 250, price: 2653, dir: 'S', invalidated: true }],
+      bias: [],
       gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
     })).draw(d);
     expect(hits).toHaveLength(1);

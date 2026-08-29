@@ -17,7 +17,7 @@
 
 import type { PinsGear, SizeMode } from '../../../store/overlaySettings';
 import type { DrawContext, Overlay } from '../engine/types';
-import type { EventPinLive, ReactionPinLive, SignalPinLive } from './data';
+import type { BiasPinLive, EventPinLive, ReactionPinLive, SignalPinLive } from './data';
 import { relativeRadius, visibleIndexForTs } from './format';
 import { circumradius } from './hitIndex';
 
@@ -26,6 +26,8 @@ export interface PinsState {
   sweeps: readonly EventPinLive[];
   reactions: readonly ReactionPinLive[];
   signals: readonly SignalPinLive[];
+  /** Drawn in the bottom pad band at a time only, never at a price. */
+  bias: readonly BiasPinLive[];
   gear: PinsGear;
 }
 

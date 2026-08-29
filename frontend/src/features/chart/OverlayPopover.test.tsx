@@ -174,13 +174,12 @@ describe('OverlayPopover', () => {
     render(<OverlayPopover product="gc" />);
     fireEvent.click(screen.getByRole('button', { name: 'EVENT + SIGNAL PINS settings' }));
     // SIZE MODE is a Seg of buttons, so every checkbox here is a pin toggle.
-    expect(screen.getAllByRole('checkbox')).toHaveLength(4);
-    for (const label of ['Absorption', 'Sweeps', 'Reactions', 'Signals']) {
+    expect(screen.getAllByRole('checkbox')).toHaveLength(5);
+    // Bias is back, and only now: L3 step 10 gives it a reader in overlays/pins.ts,
+    // which is the whole basis on which deleting it was ratified.
+    for (const label of ['Absorption', 'Sweeps', 'Reactions', 'Signals', 'Bias']) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
-    // Back at L3 step 10, when overlays/pins.ts reads gear.bias. The switch stays
-    // reachable meanwhile from the signal list's own BIAS control (plan section 4.5).
-    expect(screen.queryByLabelText('Bias')).toBeNull();
   });
 });
 
