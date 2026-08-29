@@ -13,10 +13,13 @@ import type { DrawRegion } from './HeatmapEngine';
 /**
  * The most regions one frame will draw.
  *
- * About seven is the worst case at a 168 hour lookback, so this is an order of
- * magnitude of headroom and still bounds the frame.
+ * Set by the daily timeframe, not by session breaks: the producer closes a run
+ * at any missing bar, so a weekend is a gap, a run is a trading week, and a
+ * decade of view is about 520 regions. Intraday is nowhere near it, at 10 to 16
+ * measured feed holes per 168 hours. A region narrower than a device pixel is
+ * dropped before the count, so the plot's own width bounds this above.
  */
-export const MAX_DRAW_REGIONS = 64;
+export const MAX_DRAW_REGIONS = 512;
 
 /**
  * The regions worth a draw call, or none at all past the cap.
