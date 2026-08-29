@@ -593,6 +593,89 @@ describe('useChartHeatmap, the fetch loop', () => {
     expect(ingested).toContain(NEWEST_TS + PERIOD_MS);
   });
 
+  it('joins the tail behind the reply, not in front of it', async () => {
+    // M65, and the arm that reads the engine rather than the call it was made
+    // with. `ingest` takes ascending ts, so a tail placed in front of the
+    // history sends every history column into the backwards guard.
+    client.manual = true;
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    client.settle();
+    await advance(0);
+
+    view.current = barsFrame(0, 10);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    heatMailboxes.accept(PRODUCT, bkh2(NEWEST_TS + PERIOD_MS));
+    runFrame();
+    client.settle();
+    await advance(0);
+
+    const engine = spies.ingest.mock.contexts.at(-1) as HeatmapEngine | undefined;
+    expect(engine?.columnCount).toBe(HISTORY_TS.length + 1);
+    expect(engine?.droppedBackwards).toBe(0);
+  });
+
+  it('does not carry the tail into the fetch after it', async () => {
+    // M63. A tail that is joined and never emptied grows for as long as the
+    // mount lives, at twenty columns a second while any request is in flight,
+    // and every later reply re-ingests columns the ring has already moved past.
+    client.manual = true;
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    client.settle();
+    await advance(0);
+
+    view.current = barsFrame(0, 10);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    heatMailboxes.accept(PRODUCT, bkh2(NEWEST_TS + PERIOD_MS));
+    runFrame();
+    client.settle();
+    await advance(0);
+
+    view.current = barsFrame(0, 5);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(3);
+    client.settle();
+    await advance(0);
+
+    const ingested = spies.ingest.mock.calls.at(-1)?.[0].map((c) => c.ts) ?? [];
+    expect(ingested).not.toContain(NEWEST_TS + PERIOD_MS);
+  });
+
+  it('collects the tail only while a request is in flight', async () => {
+    // M64, and the bound on the tail. Between fetches nothing empties it, so
+    // pushing there unconditionally grows it at twenty columns a second for as
+    // long as the view stays still, and the next reply then reopens a backlog
+    // from a window that is no longer the one being drawn. A column arriving
+    // while a request is in flight is different in kind: it POSTDATES the
+    // request, so no reply to it can carry the column.
+    client.manual = true;
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    client.settle();
+    await advance(0);
+
+    heatMailboxes.accept(PRODUCT, bkh2(NEWEST_TS + PERIOD_MS));
+    runFrame();
+
+    view.current = barsFrame(0, 10);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(2);
+    client.settle();
+    await advance(0);
+
+    const ingested = spies.ingest.mock.calls.at(-1)?.[0].map((c) => c.ts) ?? [];
+    expect(ingested).toEqual(HISTORY_TS);
+  });
+
   it('ignores a reply after unmount', async () => {
     client.manual = true;
     const { unmount } = mountFetch();
