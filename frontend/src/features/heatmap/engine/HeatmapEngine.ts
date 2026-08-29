@@ -274,6 +274,10 @@ export class HeatmapEngine {
     // cannot hold it every later call is a no-op, the way jsdom already is.
     this.gl = gl !== null && textureLimitOk(limit) ? gl : null;
     if (gl !== null && this.gl === null) {
+      // Released here because `dispose` cannot: it returns at its own null
+      // check, and the browser holds a live context per canvas against a small
+      // per-tab limit, so an unreleased refusal costs one on every mount.
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
       console.warn('[heat] this device cannot hold the book texture', {
         limit,
         needed: Math.max(RING_CAPACITY, TEX_ROWS),
