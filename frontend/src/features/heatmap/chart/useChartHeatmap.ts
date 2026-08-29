@@ -20,6 +20,7 @@ import type { ProductId } from '../../../products/registry';
 import type { ChartController } from '../../chart/ChartController';
 import { columnBudget, MIN_COLUMNS } from '../columnBudget';
 import { HeatmapEngine } from '../engine/HeatmapEngine';
+import { RING_CAPACITY } from '../engine/ring';
 import { fetchHeatmapHistory } from '../fetchHeatmapHistory';
 import type { HeatmapClient } from '../fetchHeatmapHistory';
 import { heatMailboxes } from '../heatMailboxes';
@@ -109,6 +110,23 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     let lastFrameAt: number | null = null;
     let warnedTickSize = false;
 
+    /**
+     * Re-read coverage off the ring, which is the only thing that knows what it
+     * still holds. A request's own left edge stops being true the moment live
+     * columns push the oldest one out, and nothing else notices.
+     */
+    function syncCoverage(): void {
+      if (cov === null) {
+        return;
+      }
+      const newestTs = engine.tsAt(engine.columnCount - 1);
+      if (!Number.isFinite(newestTs)) {
+        return;
+      }
+      cov.toMs = Math.max(cov.toMs, newestTs);
+      cov.fromMs = Math.max(cov.fromMs, newestTs - (RING_CAPACITY - 1) * engine.columnPeriodMs);
+    }
+
     async function fetchOnce(job: FetchJob): Promise<void> {
       inFlight = true;
       try {
@@ -133,6 +151,7 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
           periodMs: reply.tier_seconds * 1000,
           spanMs: job.req.toMs - job.req.fromMs,
         };
+        syncCoverage();
         if (reply.tick_size !== tickSize && !warnedTickSize) {
           warnedTickSize = true;
           console.warn('[heat] history tick size differs from the product facts', {
@@ -170,6 +189,18 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
       if (req === null || !needsRefetch(cov, req) || Date.now() < cooldownUntil) {
         return;
       }
+      // A frame that asks for the window already queued must not restart the
+      // timer. rAF runs inside the debounce, so an unchanged view would push the
+      // deadline forward on every frame and the request would never go out.
+      if (
+        debounce !== null &&
+        pending !== null &&
+        pending.req.fromMs === req.fromMs &&
+        pending.req.toMs === req.toMs &&
+        pending.plotW === plotW
+      ) {
+        return;
+      }
       pending = { req, plotW };
       if (debounce !== null) {
         clearTimeout(debounce);
@@ -190,9 +221,7 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
         const live = heatMailboxes.drain(product);
         if (live.length > 0) {
           engine.ingest(live);
-          if (cov !== null) {
-            cov.toMs = Math.max(cov.toMs, live[live.length - 1].ts);
-          }
+          syncCoverage();
         }
 
         const plot = controller.getPlotFrame();

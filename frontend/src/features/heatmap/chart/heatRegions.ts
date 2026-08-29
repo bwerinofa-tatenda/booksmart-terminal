@@ -16,6 +16,8 @@ export interface HeatRegion {
   /** epoch MILLISECONDS, half-open [fromMs, toMs). */
   fromMs: number;
   toMs: number;
+  /** how much of `toMs` is empty right-edge slots, which no fetch should ask for. */
+  padMs?: number;
 }
 
 export function heatRegions(frame: PlotFrame, tfSec: number): HeatRegion[] {
@@ -43,7 +45,8 @@ export function heatRegions(frame: PlotFrame, tfSec: number): HeatRegion[] {
   if (pad > 0) {
     const last = out[out.length - 1];
     last.x1 = plotW;
-    last.toMs += pad * tfSec * 1000;
+    last.padMs = pad * tfSec * 1000;
+    last.toMs += last.padMs;
   }
   return out;
 }
@@ -53,5 +56,8 @@ export function unionWindow(
   regions: readonly HeatRegion[],
 ): { fromMs: number; toMs: number } | null {
   if (regions.length === 0) return null;
-  return { fromMs: regions[0].fromMs, toMs: regions[regions.length - 1].toMs };
+  // The pad is drawn, because the engine has to cover those pixels with something,
+  // but it is time that has not happened and no reply can carry it.
+  const last = regions[regions.length - 1];
+  return { fromMs: regions[0].fromMs, toMs: last.toMs - (last.padMs ?? 0) };
 }

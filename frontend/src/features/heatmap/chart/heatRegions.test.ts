@@ -31,14 +31,14 @@ describe('heatRegions', () => {
 
   it('pads the last run to the plot edge', () => {
     expect(heatRegions(frameOf([0, 300, 600], 7, 700), TF)).toEqual([
-      { x0: 0, x1: 700, fromMs: 0, toMs: 2_100_000 },
+      { x0: 0, x1: 700, fromMs: 0, toMs: 2_100_000, padMs: 1_200_000 },
     ]);
   });
 
   it('pads only the last run', () => {
     expect(heatRegions(frameOf(GAPPED, 9, 900), TF)).toEqual([
       { x0: 0, x1: 300, fromMs: 0, toMs: 900_000 },
-      { x0: 300, x1: 900, fromMs: 1_800_000, toMs: 3_600_000 },
+      { x0: 300, x1: 900, fromMs: 1_800_000, toMs: 3_600_000, padMs: 1_200_000 },
     ]);
   });
 

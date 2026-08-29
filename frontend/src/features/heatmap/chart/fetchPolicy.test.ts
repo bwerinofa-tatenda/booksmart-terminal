@@ -46,22 +46,13 @@ describe('needsRefetch', () => {
     expect(needsRefetch(WIDE, { fromMs: 250_000, toMs: 1_750_000 })).toBe(false);
   });
 
-  // 0.9 * RING_CAPACITY(2400) * 1,000 ms = 2,160,000 ms of ring headroom.
-  const DEEP: Coverage = { fromMs: 0, toMs: 2_200_000, periodMs: 1_000, spanMs: 2_200_000 };
-
-  it('fetches when the window would outrun the ring', () => {
-    expect(needsRefetch(DEEP, { fromMs: 0, toMs: 2_160_001 })).toBe(true);
-  });
-
-  it('holds at exactly the ring headroom', () => {
-    expect(needsRefetch(DEEP, { fromMs: 0, toMs: 2_160_000 })).toBe(false);
-  });
-
   it('holds on the window it just fetched, however deep', () => {
-    // The headroom clause reads a request in absolute time against the ring at
-    // the CURRENT period, so a deep window answers true for a request that has
-    // already been served: the reply cannot move it, and the frame clock asks
-    // again 250 ms later, forever.
+    // There is no ring-headroom clause any more, and this arm is what stops one
+    // coming back. It read a request in absolute time against the ring at the
+    // current period, so a deep window stayed true for a request already served,
+    // which the reply could not move: the frame clock asked again, forever.
+    // What the ring can no longer hold now reaches the left-edge clause instead,
+    // because coverage is derived from the ring after every ingest.
     const served: Coverage = { fromMs: 0, toMs: 2_300_000, periodMs: 1_000, spanMs: 2_300_000 };
     expect(needsRefetch(served, { fromMs: 0, toMs: 2_300_000 })).toBe(false);
   });
