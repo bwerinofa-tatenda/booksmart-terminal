@@ -355,26 +355,18 @@ class ContractCalendar:
     def contract_for_symbol(self, symbol: str, *, as_of: date) -> FuturesContract:
         """The contract a symbol names. The inverse of :meth:`build_symbol`.
 
-        ``as_of`` is required rather than defaulted because a CME symbol carries
-        a SINGLE year digit, so the symbol on its own is ambiguous once a decade
-        and the reference date is the only thing that resolves it. The search
-        starts one year back so that a December contract still held in January
-        resolves to the year it actually traded in, rather than to the same
-        delivery month ten years forward.
+        ``as_of`` is required rather than defaulted because a CME symbol carries a SINGLE
+        year digit, so it is ambiguous once a decade. The search starts one year back so a
+        December contract still held in January resolves to the year it traded in.
 
-        Raises ``ValueError`` rather than guessing on anything that is not a
-        contract of this product, including a delivery month the product does
-        not list: ``get_next_contract`` indexes into ``contract_months``, so an
-        unlisted month would otherwise fail later and further away.
+        Raises ``ValueError`` rather than guessing on anything that is not a contract of
+        this product, an unlisted delivery month included: ``get_next_contract`` indexes
+        into ``contract_months``, so it would otherwise fail later and further away.
 
-        Exactly one year digit is required, because that is exactly what
-        ``build_symbol`` emits (``year % 10``). The length check is load-bearing
-        for one case rather than for the obvious one. ``"GCZ26"`` is refused
-        either way, since no year satisfies ``year % 10 == 26``; the case that
-        needs the check is a LEADING ZERO. ``int("06")`` is 6, so ``"GCZ06"``
-        would resolve, silently and with no error anywhere, to the real December
-        2026 contract. A symbol that names one thing answering as another is the
-        class of silent wrong answer this gate exists to prevent, so it raises.
+        Exactly one year digit is required, matching what ``build_symbol`` emits
+        (``year % 10``). The load-bearing case is not ``"GCZ26"`` (refused either way,
+        since no year satisfies ``year % 10 == 26``) but a LEADING ZERO: ``int("06")``
+        is 6, so ``"GCZ06"`` would resolve silently to the real December 2026 contract.
         """
         month_code = symbol[len(self.root):len(self.root) + 1]
         digits = symbol[len(self.root) + 1:]

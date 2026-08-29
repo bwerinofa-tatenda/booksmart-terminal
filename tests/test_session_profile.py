@@ -1,23 +1,17 @@
 """SessionProfile loader, delivery guards, and launch profile coverage.
 
-Proven here:
+``config/profiles/gc.yaml`` parses to a single-instance ``SessionProfile`` (v1
+enforces exactly one); unknown keys, a two-instance list and a bare-off news
+boolean are hard errors. **Δ4**: an unset ``BOOKSMART_PROFILE`` errors loudly,
+naming the var and the profiles dir. Whitelist env-override scope and
+suppression are covered at both the loader and the bot choke point.
 
-1. **Loader + schema:** ``config/profiles/gc.yaml`` parses to a single-instance
-   ``SessionProfile`` (v1 enforces exactly one); the slim whitelist, chat id,
-   mode, and features are correct; unknown keys / a two-instance list / a bare-off
-   news boolean are hard errors.
-2. **GAP-1 live-delivery guard:** a ``mode: live`` instance whose ``chat_id`` is
-   unset/empty/``"0"``/``0`` errors; the same shape under ``mode: observe`` loads;
-   the GC parity profile (live, real chat id, zero-valued THREAD ids) loads —
-   proving zero-valued thread ids stay legal.
-3. **Δ4:** ``BOOKSMART_PROFILE`` unset → a loud error naming the var + profiles dir.
-4. **Golden equality gate:** resolving the GC profile and loading its selected
-   template yields merge-factory configs byte-equal to the WP0 fixture (i.e. the
-   profile indirection introduces no config drift).
-5. **Whitelist env-override scope + suppression** (loader + bot choke point).
-6. **ES/NQ delivery:** both products are live rather than ``observe``, so the
-   regime advisories reach the Signals thread they already addressed; and the
-   other eleven categories stay suppressed, matching GC.
+The **GAP-1** guard rejects a ``mode: live`` instance whose ``chat_id`` is unset,
+empty, ``"0"`` or ``0``, while the same shape under ``observe`` loads and the GC
+parity profile loads with zero-valued THREAD ids, so those stay legal. The golden
+gate resolves the GC profile to configs byte-equal to the WP0 fixture, proving the
+indirection adds no drift; ES/NQ are live rather than ``observe``, so advisories
+reach Signals with the other eleven categories suppressed as on GC.
 """
 
 from __future__ import annotations

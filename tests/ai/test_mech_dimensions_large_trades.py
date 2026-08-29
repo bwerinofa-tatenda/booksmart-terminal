@@ -1,24 +1,17 @@
 """Phase 2 — mechanical ``large_trades`` classifier.
 
-Assertions are resolved through the production path wherever one exists:
+Assertions resolve through the production path where one exists: every
+``recent_alerts``/``recent_followthroughs`` row is built by ``LargeTradeTracker``'s
+own ``_alert_to_dict``/``_followthrough_to_dict``, so a renamed field breaks these
+tests instead of silently starving the classifier; ``level_outcome`` is pinned
+against ``LiquidityHeatmap``'s outcome ladder; every non-DEFER state carries a ``bias``.
 
-* every ``recent_alerts`` / ``recent_followthroughs`` row is built by
-  ``LargeTradeTracker._alert_to_dict`` / ``._followthrough_to_dict`` from a real
-  ``LargeTradeAlert`` / ``LargeTradeFollowThroughAlert``, so a renamed or dropped
-  field breaks these tests instead of silently starving the classifier;
-* the ``level_outcome`` vocabulary is pinned against ``LiquidityHeatmap``'s own
-  outcome ladder;
-* every non-DEFER state is asserted to carry a ``bias``.
-
-Two things this file is built around:
-
-* **CLIMAX is unreachable by design** (no session size distribution reaches
-  ``ctx``). That is pinned exhaustively, not anecdotally.
-* **``DEFER_STATE["large_trades"]`` IS "NEUTRAL"**, and NEUTRAL is also a genuine
-  computed measurement. ``state`` alone therefore proves nothing — every DEFER
-  assertion here carries ``degraded`` and a distinct ``failure_class``, and the
-  amendment to feasibility audit §6 (an unadjudicable print DEFERS, it does not
-  collapse into NEUTRAL) gets its own section.
+Two things the file is built around. CLIMAX is unreachable by design (no session
+size distribution reaches ``ctx``), pinned exhaustively rather than anecdotally.
+And ``DEFER_STATE["large_trades"]`` IS ``"NEUTRAL"``, which is also a genuine
+computed measurement, so ``state`` alone proves nothing: every DEFER assertion
+carries ``degraded`` and a distinct ``failure_class``, per the amendment at
+``docs/mech-dimension-feasibility.md`` §6 (an unadjudicable print DEFERS).
 """
 
 from __future__ import annotations

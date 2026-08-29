@@ -1,26 +1,17 @@
 """Run one export through the journal: parse, check, map, store.
 
-The order of the steps is the design. Every check that can reject the whole file
-runs before anything is written, so a bad export leaves the journal exactly as
-it was rather than half-loaded.
+The order is the design: every check that can reject the whole file runs before
+anything is written, so a bad export leaves the journal as it was rather than
+half-loaded. Parse, account guard, timezone check, symbol map (seed defaults,
+then read the table), normalise to UTC, write deals, derive positions.
 
-  1. parse            is this file even an export?
-  2. account guard    is it *this* account's export?
-  3. timezone check   does the configured clock agree with the recorded one?
-  4. symbol map       seed the defaults, then read the table
-  5. normalise        UTC timestamps and products
-  6. write deals      the source of truth
-  7. derive positions, write what derived and remove what no longer does
+The timezone check is called here rather than left to normalisation, which
+repeats it: seeding the symbol map is a write that used to run first, so a
+rejected file left rows behind. It is pure, so running it twice buys the check.
 
-Step 3 is called here rather than left to step 5, which repeats it. Seeding the
-symbol map is a write, and it used to happen first, so a file rejected for a
-disagreeing clock left rows behind and the paragraph above was not true. The
-check is pure, so running it twice costs a comparison and buys the invariant.
-
-Step 7 removes as well as writes because a position stops being derivable: the
-deal that spoils a group arrives after the group was already assembled and
-stored. Deleting derived rows is safe, since the deals in step 6 are what they
-are derived from.
+Deriving positions removes as well as writes: a position stops being derivable
+when a spoiling deal lands after the group was stored, and deleting derived rows
+is safe because the deals are what they derive from.
 """
 
 from __future__ import annotations

@@ -1,23 +1,17 @@
 """The complexity/dark-branch pair must parse a source file that carries a UTF-8 BOM.
 
-Two files under src/ start with EF BB BF: ai/cross_context.py and
-websocket/history_api.py. Python imports both without complaint, because the
-tokenizer strips the mark per PEP 263, so nothing about them is illegal.
+Two files under src/ start with EF BB BF, ai/cross_context.py and
+websocket/history_api.py; Python imports both, because the tokenizer strips the
+mark per PEP 263. Both tools instead read with encoding="utf-8", which leaves the
+mark in the text and makes ast.parse reject it as "invalid non-printable
+character U+FEFF".
 
-Both tools read source with encoding="utf-8", which leaves the mark in the text
-and makes ast.parse reject it as "invalid non-printable character U+FEFF". The
-two failures differ in how loud they are, and the quiet one is the expensive one:
-
-  analyze_complexity  prints "skipped <path>" to stderr and continues, so the
-                      ranked table silently omits the file. A tool whose whole
-                      job is "here is the risk surface" answering with a short
-                      list is worse than one that crashes.
-  report_dark_branches  runs the full pytest-under-coverage pass first, then
-                      dies in function_spans with a traceback, so the cost is
-                      paid and the answer is lost.
-
-These tests pin the read, not the two files. A file gaining or losing a BOM must
-not change what either tool reports.
+The two failures differ in how loud they are, and the quiet one is the expensive
+one. analyze_complexity prints "skipped <path>" to stderr and continues, so the
+ranked table silently omits the file, which is worse than a crash for a tool whose
+job is naming the risk surface. report_dark_branches pays the full
+pytest-under-coverage pass first, then dies in function_spans. These tests pin the
+read, not the two files: a BOM appearing or leaving must not change either report.
 """
 
 from __future__ import annotations

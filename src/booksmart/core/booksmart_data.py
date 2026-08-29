@@ -1,25 +1,17 @@
 """Async session layer for the ``booksmart_data`` Postgres schema.
 
-The signal/brief/attempt/level-reaction/options repositories persist their
-app-state here (retiring the former SQLite ``options.db``). This module owns a
-dedicated async engine + ``async_sessionmaker`` pointed at the same
-TimescaleDB database as the raw-data engine (:mod:`booksmart.core.database`),
-kept separate so the app-state store can be initialised, degraded, or (in
-tests) swapped for an in-memory SQLite independently of the raw-tape engine.
+The signal, brief, attempt, level-reaction and options repositories persist their
+app-state here, retiring the former SQLite ``options.db``. Its engine is kept
+separate from the raw-data one (:mod:`booksmart.core.database`) on the same
+database, so app-state can be initialised, degraded or stubbed independently.
 
-Degraded mode (locked): if :func:`init_booksmart_data` failed or was never
-called, :func:`bd_ready` returns ``False`` and every repository short-circuits
-to a benign default — writes are no-ops that log once per function, reads
-return empty. This mirrors today's ``postgres_ready=False`` behaviour so the
-app still boots with the database down.
+Degraded mode (locked): if :func:`init_booksmart_data` failed or never ran,
+:func:`bd_ready` is ``False`` and every repository short-circuits — writes become
+no-ops logging once per function, reads return empty — and the app still boots.
 
-Tests bind ``sqlite+aiosqlite://`` (an in-memory SQLite on a single shared
-connection). SQLite has no ``booksmart_data`` schema, so the engine carries a
-``schema_translate_map`` that folds ``booksmart_data`` to the default schema,
-and the three ``@compiles`` shims below make the Postgres column types the
-models declare (``JSONB``/``DOUBLE_PRECISION``/``BigInteger``+``Identity``)
-render as their SQLite equivalents. All three are dialect-scoped to ``sqlite``
-and therefore inert on Postgres.
+Tests bind in-memory ``sqlite+aiosqlite://``, which has no ``booksmart_data``
+schema, so a ``schema_translate_map`` folds it away and the three ``@compiles``
+shims below render the declared Postgres types for SQLite, inert on Postgres.
 """
 
 from __future__ import annotations
