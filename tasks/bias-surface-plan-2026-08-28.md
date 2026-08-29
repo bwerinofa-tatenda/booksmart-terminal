@@ -1,10 +1,20 @@
 # The bias surface — plan
 
 ```
-STATUS:       §8.1 STAGE 6 DONE. The whole review protocol is closed: the fix
+STATUS:       §13 DRIFT AUDIT DONE, and it is the reason L3 did not start on
+              2026-08-29. §12 was written at max against d2312a66; 47 commits
+              have touched the chart and intel trees since, and FOUR L3/L4
+              premises had moved. All four are folded into §4.2, §6 M3 and
+              steps 9, 11 and 14, with the record in §13. None was a design
+              break, so no §8.1 handback fired. THE NEXT ACTION IS L3 STEP 8,
+              now against corrected premises.
+              ⛔ Two operator calls are still open and BOTH gate the start:
+              §10.3, whether to look at the L2 row on screen first
+              (recommended by the plan and endorsed here), and §10.2, whether
+              L5 ships at all.
+              §8.1 STAGE 6 DONE. The whole review protocol is closed: the fix
               review landed three findings, all minor, and all three are
-              applied. §8.2's eight items are recorded as D469. THE NEXT
-              ACTION IS L3 STEP 8. Stage 3 is COMPLETE: the
+              applied. §8.2's eight items are recorded as D469. Stage 3 is COMPLETE: the
               review landed, every finding was verified in the main thread at
               xhigh, and the verified fix list is §8.2. Stage 4's handback
               happened and the operator dropped effort back to high. L1 AND L2
@@ -18,7 +28,16 @@ STATUS:       §8.1 STAGE 6 DONE. The whole review protocol is closed: the fix
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-29T04:00Z, nineteenth write: STAGE 6 IS DONE and the
+LAST UPDATED: 2026-08-29, twentieth write: the §13 drift audit, run at HIGH
+              effort after the operator asked whether one was needed and
+              whether the records could stand in for it. They cannot: only 8
+              lines across all 47 commits name a Dnnn, and three of the four
+              findings carry none, because a convention tightened in passing
+              never becomes a decision somebody records. Four premises
+              corrected, no design break, no handback. The heatmap cluster is
+              the one bounded corner, read by subject only and named as such
+              in §13 rather than left silent.
+              2026-08-29T04:00Z, nineteenth write: STAGE 6 IS DONE and the
               §8.1 protocol is closed. The fix review is at
               docs/bias-surface-l2-fix-review.md, tracked at fa107bc0. Its
               three minor findings are all applied, each CONFIRMED against
@@ -304,7 +323,18 @@ DONE:         §8.1 stage 6, the fix review's own findings, at a1b38f82.
               and no unresolved skill token in any boot log.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
-NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
+NEXT:         NO AGENT IS RUNNING, and none is owed until the L5 close.
+              L3 STEP 8, the red routing test, HELD on the two open operator
+              calls above (§10.3 and §10.2). Its premises are now current: the
+              §13 audit corrected §4.2, steps 9, 11 and 14, and re-confirmed
+              §6 M3 against HEAD. A cold reader starting L3 should read §13
+              FIRST, because three of its four rows change a line of code the
+              step text used to specify outright.
+              ⚠️ The §13 scope is bounded in one place on purpose: the six
+              heatmap commits were read by subject only. If something later
+              goes wrong in the pins band's draw order, that corner is where
+              to look before anywhere else.
+              The stage 3 leg finished; its report is at
               docs/bias-surface-l2-review.md, tracked, with the caller
               verification section appended at the end of it. Read that
               section together with any finding, because it settles both of
@@ -417,8 +447,11 @@ NEXT:         NO AGENT IS RUNNING. The stage 3 leg finished; its report is at
               a red tsc as a defect of L2 without checking the file list
               first, and do not touch either file.
 DECIDED:      the mark lives in the time-axis band, not the price field (§4.1),
-              placed at `H - padB + 1 .. + 14` with a disc hit entry of `r: 11`
-              (§4.2); the tether extends on hover to `level_price` (§4.2); the
+              placed at `H - padB + 1 .. + 14` with a disc hit entry of
+              `r: 6.5, hitR: circumradius('capsule', 6.5)` (§4.2, corrected by
+              §13 row 1 from a bare `r: 11`, which now means the DRAWN radius
+              and would over-clear the card gap by 4.5 px);
+              the tether extends on hover to `level_price` (§4.2); the
               bubble gains a meter rather than a second card component (§4.3);
               hover-peek plus click-to-pin, reversing the never-pins call
               (§4.4); the one switch is `pinsGear.bias` on
@@ -628,12 +661,42 @@ so the mark reads over the text, and stamps are thinned to at most eight per
 pane so most bars carry none. Do not erase the stamp under the capsule; a 12
 character stamp with an 18 px hole in it is worse than a 3 px overlap.
 
-**The hit entry is a disc, not a rect (F16).** Push `pushHit?.({ x, y, r: 11,
-kind: 'bias', mark })`: the picker adds 3 px of slop, so `r: 11` is what yields
-the 28 px target this table asks for. `r: 14` would give 34 px, and pushing the
-capsule's own half-width of 9 would give 24. The pointer is hit-tested in the
+**The hit entry is a disc, not a rect (F16).** The pointer is hit-tested in the
 band without any change to the engine, and the card is clamped up into the plot
 by `placeCard`, which is the right place for it.
+
+⛔ **The push form this paragraph carried is STALE and would ship a wrong card
+gap. Corrected 2026-08-29 by §13 row 1; the reasoning below replaces it.** It
+read `pushHit?.({ x, y, r: 11, kind: 'bias', mark })`, on the argument that the
+picker adds 3 px of slop so `r: 11` yields the 28 px target. **`r` stopped
+meaning that six hours after this plan's audit base.** D468 (`a048cfab`,
+`fe60b1a0`) split the two numbers, and `fe60b1a0`'s own message states why one
+field cannot carry both: `placeCard` gained `r` as a second reader and wants the
+**drawn** size, so the card gap runs off the flat edge rather than the corner,
+while `hitR` carries the circumradius the picker slops outward from.
+
+**So the bias push states both, and names its shape:**
+
+```ts
+pushHit?.({ x, y, r: 6.5, hitR: circumradius('capsule', 6.5), kind: 'bias', mark })
+```
+
+- `r: 6.5` is the capsule's half-height, which is the extent `placeCard` must
+  clear because the card sits **above** the mark. The old `r: 11` would have
+  pushed the card 4.5 px further off than the glyph needs.
+- `hitR` is `hypot(9, 6.5) = 11.10`, so `hitRadius` returns `14.10` and the
+  target is **28.2 px**, which still meets this table's 28 px ask. The old form
+  reached the same hit target **by accident**, since an absent `hitR` defaults to
+  `r` and `r` happened to be 11. Right number, wrong field, and only the card gap
+  showed it.
+- ⚠️ **`MarkShape` is a closed union of five and has no `capsule`, so step 11
+  does not compile until one is added** — which is D468's gate working as
+  designed, not an obstacle. `CIRCUMRADIUS.capsule` is `Math.hypot(9, 6.5) / 6.5`,
+  and it is a constant **only because this table fixes the size at 18 × 13 and
+  forbids scaling**. Every other entry is shape-intrinsic (a square is `√2` at any
+  size); this one is aspect-dependent. Say so at the entry, because a later
+  change to the capsule's proportions silently invalidates the multiple and
+  nothing else would catch it.
 
 ### 4.3 The bubble extends the existing card, it does not become a second one
 
@@ -824,9 +887,17 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
    `useOverlayData.ts:290-296`. It gets its own sync and its own dedup key
    (`:377-380` is the pattern, keyed on `code`). Add
    `| { kind: 'bias'; mark: BiasPinLive }` to `MarkHit`
-   (`engine/types.ts:250-257`); `markerCardContent`'s switch has no default and
-   a non-optional return, so `tsc` refuses to build until step 11's case exists,
-   which is the compile-time check working as intended.
+   (`engine/types.ts:254`, from `:250-257`); `markerCardContent`'s switch has no
+   default and a non-optional return, so `tsc` refuses to build until step 11's
+   case exists, which is the compile-time check working as intended.
+   ⚠️ **The switch is over `HoverHit`, not `MarkHit`, since `86aa44bc`** (§13
+   row 2). `HoverHit = MarkHit | BandHit` (`types.ts:290`), because the engine
+   grew a second index for the lines and boxes a disc rule cannot serve.
+   **Widen `MarkHit`, which is still the disc tier**, and the bias mark reaches
+   the card through it unchanged. Do NOT reach for `BandEntry`: `hitMark` tries
+   the discs first and the bands only on a miss, so a bias mark pushed as a band
+   would lose to any disc near it, and a band carries no radius, which is the
+   one thing `placeCard` now needs (§4.2).
 10. **Red + green:** the capsule draw, to §4.2's geometry and placement, drawn
     last in `makePinsOverlay.draw` behind `gear.bias` so it sits on top of the
     other pins. ⚠️ **This step also RESTORES the popover checkbox that §8.2 item
@@ -836,8 +907,17 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
     `OverlayPopover.test.tsx` moves from four names to five. Land both in THIS
     commit and not a later one: the control becomes honest the moment
     `gear.bias` has a reader, and not one step before.
-11. **Red + green:** the hit entry at `r: 11` (§4.2, F16), plus the `bias` case in
-    `markerCardContent` and the optional `meter` on `MarkerCardContent` (§4.3).
+11. **Red + green:** the hit entry (§4.2, F16, and read its ⛔ block: the form is
+    `r: 6.5, hitR: circumradius('capsule', 6.5)`, **not** the `r: 11` this step
+    used to name), plus the sixth `MarkShape` member and its `CIRCUMRADIUS`
+    entry, the `bias` case in `markerCardContent`, and the optional `meter` on
+    `MarkerCardContent` (§4.3). ✅ **The optional-field half has a precedent to
+    copy rather than invent**: `86aa44bc` made `MarkerCardContent.time` optional
+    for exactly this reason, a band being a price that persists rather than a
+    moment that happened, and `b7220962` pins that an absent one renders no line
+    after a mutation pass found the writer's own guard unpinned. Pin `meter` the
+    same way, absent then present, and note that the tests use `toEqual`, which
+    ignores an `undefined` key (§12 row 11) and so cannot fail on an omission.
 12. **Red + green:** the clustering collapse. Emissions burst — the session cap is
     3 and two can land inside a minute, which at a wide zoom is a few pixels
     apart. **There is no existing rule to follow**: neither the pins nor the
@@ -864,6 +944,22 @@ green afterwards per `pin-the-defect`; §8 names the mutations that matter.
     (`:382`) called when the value changes. Leave and `Escape` both pass through
     `show(null)`, so they clear it on the same path. Do not add a second
     subscriber to the engine's hover sink; it holds exactly one.
+    ⛔ **This step now closes a CYCLE, and the plan could not know it: since
+    `c309b621` the draw pass re-resolves a shown card at its end**
+    (`ChartEngine.ts:1480-1483`, `if (this.markerShown) { cancelMarkerHoverRaf();
+    resolveMarkerHover(); }`). §13 row 3. So the chain this step creates is
+    hover to module ref to `redraw()` to draw to `resolveMarkerHover` to `show`
+    to module ref again. **It terminates on the second pass and only for one
+    reason: the "called when the value changes" clause above.** The second
+    resolve returns the same mark, the hovered `code` is unchanged, and no
+    further redraw is requested. Drop that comparison and this is an unbounded
+    redraw loop for as long as the pointer rests on a bias mark.
+    🔑 **So the comparison is load-bearing and gets its own arm**, asserting a
+    second identical `show` requests **no** redraw. Without that arm the guard is
+    exactly the shape `b7220962` caught one commit earlier: a writer's own
+    condition that every other arm passes straight through. `resolveMarkerHover`
+    itself never redraws (`:761-771` publishes to the DOM sink only), which is
+    what keeps the cycle at one extra frame rather than making it re-entrant.
 
 ### L5 — pin and link
 
@@ -894,6 +990,12 @@ Each is cheap, and each changes a step if it comes back the other way.
   the hit-test is coalesced to one per frame, but it runs against the last
   frame's index and publishes to the DOM, and nothing requests a frame on a
   hover change. Step 14 carries the redraw and its seam.
+  ✅ **RE-CONFIRMED 2026-08-29 against `HEAD`, not carried forward on trust**
+  (§13 row 3). `resolveMarkerHover` (`ChartEngine.ts:761-771`) hit-tests and
+  calls `markerInfoSink`, and there is no `invalidate()` on that path, so the
+  answer is still no. The re-measurement was worth its cost anyway: the
+  **opposite** edge has since been wired, a draw now re-resolving a shown card,
+  which is what makes step 14's guard load-bearing rather than tidy.
 
 ---
 
@@ -1543,3 +1645,51 @@ none of the refuted claims can come back.
 **What the audit did not change.** §4.1's three legs and the band decision
 stand, and leg 3 gains H7 as its enforcement. §11 is untouched. The layer order
 and the stop after L2 stand; the one addition is that L1 and L2 deploy together.
+
+---
+
+## 13. The drift audit, 2026-08-29
+
+§12 was written at max effort against the tree at **`d2312a66`, 2026-08-28
+12:58Z**. L1 and L2 then took a day, and a peer session worked the chart the
+whole time. This pass asks the one question §12 could not: **has anything landed
+since that base which undercuts a premise L3 or L4 stands on?** Same form as §12,
+same rule that everything it finds is folded into the sections above so nothing
+here needs re-deriving.
+
+**Scope, stated so the coverage is legible rather than implied.** 113 commits in
+`d2312a66..HEAD`; **47** touch `features/chart` or `features/intel`; about 13 of
+those are this plan's own L1 and L2 work. The remaining ~34 were triaged by
+subject into four clusters, and three were read in full: hit geometry, card
+placement and lifecycle, and hover with the band index. **The heatmap cluster
+(six commits) was read by subject only and dropped**, on the ground that
+`ca919278` puts it on its own canvas *behind* the candles, registered after the
+drawing overlays without disturbing their order, so it cannot reach the pins
+band. That is the one bounded corner of this pass, and it is named here rather
+than left silent.
+
+| # | what the plan said | what the code says at `HEAD` | where it landed |
+|---|---|---|---|
+| 1 | §4.2 and step 11: push `{ x, y, r: 11, kind: 'bias', mark }`, since slop over 11 yields the 28 px target | **stale, and wrong in the field that does not show.** D468 (`a048cfab`, `fe60b1a0`) split `r` from `hitR`: `r` is now the DRAWN radius that `placeCard` runs the card gap off, `hitR` the circumradius the picker slops outward from. `r: 11` on a 13 px-tall capsule over-clears the gap by 4.5 px. The hit target was right **by accident**, an absent `hitR` defaulting to `r`. `MarkShape` is also a closed union of five with no `capsule`, so the step does not compile | §4.2 ⛔ block, step 11 |
+| 2 | step 9: widen `MarkHit`; `markerCardContent`'s switch then refuses to build | **half stale.** `86aa44bc` added a second index for lines and boxes, so the switch is over `HoverHit = MarkHit \| BandHit`. Widening `MarkHit` is still right and still trips the exhaustiveness check; the anchor moved to `types.ts:254` | step 9 |
+| 3 | §6 M3 and step 14: hover does not redraw, so step 14 adds one | **premise HOLDS, and a new edge appeared beside it.** `resolveMarkerHover` (`:761-771`) still publishes to the DOM sink and never invalidates. But `c309b621` wired the reverse: a draw now re-resolves a shown card (`:1480-1483`). Step 14 therefore closes a cycle that terminates only on its own "when the value changes" clause | §6 M3, step 14 |
+| 4 | step 11: the optional `meter` on `MarkerCardContent`, no precedent named | **a precedent now exists and should be copied.** `86aa44bc` made `time` optional for the same reason, and `b7220962` pins the absent case after a mutation pass found the writer's own guard unpinned at 25 of 26 | step 11 |
+
+**What this audit did not change.** Every §4.1 decision, the band placement and
+the 18 × 13 fixed size, step 8's routing premise, step 10's draw order, step 12's
+clustering rule and step 13's cull all stand. **None of the four is a design
+break**, which is what kept this pass at high effort rather than triggering the
+§8.1 handback: three are anchors that moved under a convention the peer
+tightened, and the fourth is a free improvement.
+
+🔑 **The methodological finding, because it is the reusable half.** The cheaper
+route considered first was to read the **records** rather than the commits, on
+the reasoning that anything mattering would carry a `Dnnn`. Measured, that route
+misses most of it: **8 lines across all 47 commits name any `Dnnn`**. Row 1 is
+inside that 8 and would have been caught, which is exactly what makes the record
+route feel sufficient, since the first example anybody pulls is the recorded one.
+Rows 2, 3 and 4 carry no decision number at all, because they are conventions
+tightened in passing rather than decisions taken. **A `Dnnn` marks a decision
+somebody chose to record; nothing obliges a convention to become one.** The
+instrument that actually worked was a pathspec over the range plus the plan's own
+written premises as a checklist, which cost one command and one read per cluster.
