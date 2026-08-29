@@ -11,8 +11,11 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               steps 11 and 12 are green and committed and the mutation pass
               is run, 15 mutants, 14 killed and 1 equivalent whose
               equivalence is read out of the code rather than assumed.
-              ✅ L4 STEPS 13 AND 14 ARE BOTH GREEN AND COMMITTED. THE NEXT
-              ACTION IS THE L4 MUTATION PASS.
+              ✅ L4 IS COMPLETE: both steps are green and committed and the
+              mutation pass is run, 13 mutants, 12 killed and 1 equivalent
+              whose equivalence rests on a cross-file ordering that is cited
+              rather than assumed. ⛔ THE NEXT ACTION IS NOT STEP 15. It is
+              §10.2, which is the operator's and now gates everything left.
               §13 DRIFT AUDIT DONE, and it is the reason L3 did not start on
               2026-08-29. §12 was written at max against d2312a66; 47 commits
               have touched the chart and intel trees since, and FOUR L3/L4
@@ -42,7 +45,31 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-29T06:35Z, twenty-sixth write: ALL OF L4 IS IMPLEMENTED,
+LAST UPDATED: 2026-08-29T07:12Z, twenty-seventh write: THE L4 MUTATION PASS IS
+              RUN AND L4 IS CLOSED. 13 mutants over the thirteen targets NEXT
+              named, 12 killed, 1 equivalent. Every arm that was green on
+              arrival is now killed by something: both cull bounds fell
+              separately, the no-level arm fell to the defensive-default
+              shape, and the guard arm killed its own mutant and nothing
+              else's, which is what makes it load-bearing rather than
+              incidental.
+              ⛔ N13 SURVIVED AND IS EQUIVALENT, and its equivalence rests on
+              an ordering in a file this one does not own, so it is cited
+              rather than asserted. Dropping `hover(null)` from the armed-tool
+              branch changes nothing because ChartEngine.ts:764 sets
+              `markerShown` BEFORE :770 publishes, so a hit reaching `show`
+              always finds the flag already true, `clearMarkerInfo`'s
+              `!markerShown` gate at :805 lets the clear through, and the null
+              it publishes re-enters `show` and clears the tether by the other
+              path.
+              🔑 THE LINE STAYS, and the survivor is the reason rather than an
+              argument against it: what it guards is not local, so the arm
+              cannot see it and neither can the mutation. If that ordering
+              ever flips, the stub still publishes and the arm still passes
+              while production leaves a line reaching for a level the trader
+              can no longer read. That is the contained-seam shape, and the
+              citation above is what a future session needs to notice it.
+              2026-08-29T06:35Z, twenty-sixth write: ALL OF L4 IS IMPLEMENTED,
               in six commits, and only its mutation pass is left. Step 13 red
               at 96a5675c and green at bd937dfe: the tether extends to the
               confirming level on hover and stays a stub otherwise, culled on
@@ -173,7 +200,31 @@ LAST UPDATED: 2026-08-29T06:35Z, twenty-sixth write: ALL OF L4 IS IMPLEMENTED,
               (§8.1), by operator ruling: the implementer STOPS before any
               reviewer dispatch. Fifth, 14:54:49Z, was the effort-gap audit,
               committed with the sixth at e2c5b468.
-DONE:         ALL OF L4, steps 13 and 14, six commits.
+DONE:         THE L4 MUTATION PASS, 13 mutants, 12 killed and 1 equivalent.
+              The spec is scratchpad/mut_l4.json, not the repo, so this table
+              is the record.
+              DRAW (pins.ts), 9 of 9: N1 the hover comparison dropped so every
+              mark extends; N3 and N4 the low and high cull bounds dropped
+              SEPARATELY, each killed, which is what a single two-sided arm
+              could not have shown; N5 a missing level defaulted to the range
+              top rather than culled; N6 the level read off the oldest member
+              instead of the group lead; N7 the stub length and N8 the
+              terminus width retuned; N9 the terminus drawn on a stub too;
+              N10 the save and restore around the dash removed; N11 the
+              restated stroke style dropped, so the terminus inherits what the
+              restore put back.
+              SEAM AND WIRING, 3 of 4 plus 1 equivalent: N2 the
+              changed-comparison dropped, killed by the second-identical-
+              resolve arm AND BY NOTHING ELSE; N12 a non-emission mark leaving
+              the last tether extended. N13 SURVIVED and is equivalent, with
+              the ordering it rests on cited in LAST UPDATED.
+              ⚠️ N7 AND N10 EACH FELL TO FOUR ARMS and N11 to one. The narrow
+              kill is the honest one to read: the stroke-style restatement is
+              held up by a single arm, and that arm exists only because the
+              spy was fixed to restore the style the way a real canvas does.
+              Gate on the closing tree: tsc clean, 79 files and 1,204 tests
+              green across chart, intel and store.
+              ALL OF L4, steps 13 and 14, six commits.
               STEP 13, red 96a5675c, green bd937dfe. The red ships the STUB
               rather than nothing at all, on the peer convention from
               e1b3153f: with no tether whatsoever four of the seven arms crash
@@ -562,32 +613,32 @@ DONE:         ALL OF L4, steps 13 and 14, six commits.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
 NEXT:         NO AGENT IS RUNNING, and none is owed until the L5 close.
-              ▶ THE L4 MUTATION PASS. Every implementation step of L1 to L4 is
-              committed and L3's pass is recorded in DONE. Nothing else in L4
-              is outstanding.
-              Run it with scratchpad/mutate_vitest.py, the same driver as L3,
-              over three files: overlays/pins.ts, hoveredMark.ts and
-              useMarkerInfo.ts. Named targets, and the first two are the ones
-              most likely to survive:
-              N1 the `p.code === hovered` comparison inverted or made truthy;
-              N2 the `setHoveredMark` changed-comparison dropped, so it always
-              reports a move — the step 14 guard arm is the only thing that
-              can kill this one;
-              N3 and N4 the `lo` and `hi` cull bounds, each dropped alone,
-              because a single-sided cull passes every arm that only tests the
-              other side;
-              N5 `p.levelPrice !== null` dropped;
-              N6 the level read off a later member instead of `group[0]`;
-              N7 BIAS_TETHER and N8 BIAS_TERMINUS retuned;
-              N9 the `onScreen` guard on the terminus dropped, so a stub also
-              gets a tick;
-              N10 the save/restore around the dash removed, which is the one
-              that dots every overlay drawn after this pass;
-              N11 the restated strokeStyle before the terminus dropped, which
-              is the bug the spy caught at 8b13ab2f and must stay caught.
-              ⚠️ FOUR ARMS ARE GREEN ON ARRIVAL and their kill has to come from
-              this pass rather than from a red: the two cull arms, the
-              no-level arm, and step 14's armed-tool arm.
+              ⛔ ▶ §10.2 IS THE NEXT ACTION AND IT IS THE OPERATOR'S. L1 to L4
+              are all complete, committed and mutation-gated, and NOTHING in
+              them is outstanding. L5 is the only work left in the plan and it
+              cannot start until §10.2 is answered, because §10.2 is the
+              question of whether L5 should exist.
+              The call, stated so it can be answered in one word: L5 step 15
+              is click-to-pin, which REVERSES the standing never-pins rule,
+              and it exists only to buy step 16's intel link. If the link is
+              not wanted, the never-pins rule is the better one and L5 should
+              be DROPPED rather than built. §4.3 item 2, the opposing score on
+              the card, inherits the same answer under §6 M2.
+              ⚖️ IF §10.2 ANSWERS YES, the L5 close is where the MAX COUNCIL
+              falls, and it is not optional there: two models launched
+              concurrently so blindness is a property of the harness, over
+              L3, L4 and L5 together plus the delivery surface. Reports to
+              docs/bias-surface-l5-review.md and
+              docs/bias-surface-l5-fix-review.md, each with its `!docs/` line,
+              written before any fix is applied.
+              ⚖️ AND THE EFFORT HANDBACK FALLS THERE TOO, per §8.1: stop
+              before dispatching the reviewers so effort can be raised for the
+              prompt and for verifying what comes back, then dropped again for
+              implementing the fixes.
+              ✅ IF §10.2 ANSWERS NO, the plan is COMPLETE at L4 and what is
+              owed is the close rather than more code: the council over L3 and
+              L4, and the §4.3 item 2 row recorded as dropped rather than
+              left open.
               Steps 8 to 12 are DONE. Their premises were current: the §13
               audit corrected §4.2, steps 9, 11 and 14, and re-confirmed
               §6 M3 against HEAD. A cold reader continuing L3 should read §13
