@@ -126,6 +126,26 @@ export interface SignalPinLive {
   invalidated: boolean;
 }
 
+/**
+ * An episode-emission bias mark. Drawn in the bottom pad band at a time only, never
+ * at a price, because an emission is a reading and not a tradeable call.
+ *
+ * Separate from `SignalPinLive` rather than a flag on it: the two differ in where they
+ * are drawn, what they may be coloured, and whether a trader may act on them.
+ */
+export interface BiasPinLive {
+  ts: number;
+  /** the signal code, and the dedup key: unique per emission. */
+  code: string;
+  side: 'B' | 'S';
+  conviction: number | null;
+  threshold: number | null;
+  /** the confirming level. Feeds the L4 tether ONLY, never a pin price (H7). */
+  levelPrice: number | null;
+  episodeType: string | null;
+  confirmingAt: number | null;
+}
+
 const KEY_LEVEL_CAP = 48;
 const LIQ_SAMPLE_CAP = 200; // per-zone (ts, vol) ring — heatline + lifespan source
 const MARKER_CAP = 400;
@@ -168,6 +188,7 @@ export interface OverlayLiveData {
   sweeps: EventPinLive[];
   reactions: ReactionPinLive[];
   signals: SignalPinLive[];
+  bias: BiasPinLive[];
 }
 
 export function createOverlayData(): OverlayLiveData {
@@ -189,6 +210,7 @@ export function createOverlayData(): OverlayLiveData {
     sweeps: [],
     reactions: [],
     signals: [],
+    bias: [],
   };
 }
 
@@ -211,6 +233,7 @@ export function resetOverlayData(d: OverlayLiveData): void {
   d.sweeps = [];
   d.reactions = [];
   d.signals = [];
+  d.bias = [];
 }
 
 /**

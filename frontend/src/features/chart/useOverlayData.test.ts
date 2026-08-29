@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { resolveVp } from './useOverlayData';
+import { deriveSignalPins, resolveVp } from './useOverlayData';
 import { createOverlayData } from './overlays/data';
+import type { SignalCard } from '../../store/signals';
 import type { ChartController } from './ChartController';
 import type { MinuteBar, VisibleRange } from './engine/types';
 
@@ -138,5 +139,101 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
     const controller = stub([bar(now - 5 * 3600), bar(now - 120), bar(now - 60)]);
     const res = resolveVp(controller, data, '4H');
     expect(res.windowStart).toBe(now - 60 - 4 * 3600);
+  });
+});
+
+/**
+ * L3 step 8. The routing that decides which chart surface a stored card reaches.
+ *
+ * Asserted from the POSITIVE side and with a finite `entryPrice` on the emission,
+ * because the negative half alone is already true today: the null-price guard drops
+ * an emission before it can be drawn (F6), so a test of only that half is green for
+ * the wrong reason and survives the mutant that maps `level_price` into `entryPrice`.
+ */
+describe('deriveSignalPins — an emission is a separate surface, not a signal', () => {
+  function card(over: Partial<SignalCard> = {}): SignalCard {
+    return {
+      signalId: 'a',
+      instrument: 'GCZ6',
+      signalType: 'LONG',
+      confidence: 0.6,
+      timestamp: 1_780_000_000,
+      entryPrice: 2650,
+      targets: [],
+      stopLoss: null,
+      status: 'ACTIVE',
+      biasReasoning: '',
+      aiProvider: '',
+      aiModel: '',
+      hasEmissionDecision: false,
+      emissionDecision: undefined,
+      declaredConfidence: null,
+      placementPath: undefined,
+      episodeEmission: false,
+      episodeType: null,
+      confirmingAt: null,
+      levelPrice: null,
+      conviction: null,
+      convictionThreshold: null,
+      ...over,
+    };
+  }
+
+  const emission = (over: Partial<SignalCard> = {}) =>
+    card({
+      signalId: 'BIAS-1',
+      signalType: 'SHORT',
+      episodeEmission: true,
+      episodeType: 'RESOLVED_HOLD',
+      confirmingAt: 1_779_999_400,
+      levelPrice: 3408,
+      conviction: 0.71,
+      convictionThreshold: 0.6,
+      ...over,
+    });
+
+  it('routes an emission to bias and keeps it OUT of signals, price or no price', () => {
+    // The finite price is the whole point of this arm. An emission carries none today,
+    // so a fixture leaving it null would pass against the existing null guard alone and
+    // would prove nothing about the routing key.
+    const withPrice = deriveSignalPins([emission({ entryPrice: 3408 })]);
+    expect(withPrice.signals).toEqual([]);
+    expect(withPrice.bias).toHaveLength(1);
+
+    const withoutPrice = deriveSignalPins([emission({ entryPrice: null })]);
+    expect(withoutPrice.signals).toEqual([]);
+    expect(withoutPrice.bias).toHaveLength(1);
+  });
+
+  it('carries the emission geometry, and never a price', () => {
+    const [mark] = deriveSignalPins([emission()]).bias;
+    expect(mark).toEqual({
+      ts: 1_780_000_000,
+      code: 'BIAS-1',
+      side: 'S',
+      conviction: 0.71,
+      threshold: 0.6,
+      levelPrice: 3408,
+      episodeType: 'RESOLVED_HOLD',
+      confirmingAt: 1_779_999_400,
+    });
+    // H7: `levelPrice` is its own field. Mapping it onto a pin price is the one edit
+    // that puts a bias mark in the price field at a level, which 4.1 leg 3 forbids.
+    expect(mark).not.toHaveProperty('price');
+  });
+
+  it('leaves an ordinary signal on the signal surface', () => {
+    const out = deriveSignalPins([card()]);
+    expect(out.bias).toEqual([]);
+    expect(out.signals).toEqual([{ ts: 1_780_000_000, price: 2650, dir: 'B', invalidated: false }]);
+  });
+
+  it('drops a priceless NON-emission from both surfaces', () => {
+    // The control that pins the routing key. A pre-lifecycle AI signal also lacks a
+    // price, so an implementation routing on `entryPrice === null` would turn one into
+    // a bias mark and would still pass every arm above.
+    const out = deriveSignalPins([card({ entryPrice: null })]);
+    expect(out.signals).toEqual([]);
+    expect(out.bias).toEqual([]);
   });
 });

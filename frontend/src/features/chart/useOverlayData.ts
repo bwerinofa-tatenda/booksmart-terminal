@@ -19,7 +19,7 @@ import { onEachConnect, runWhenConnected } from '../../services/datasource/conne
 import { useOverlayFloorsStore } from '../../store/overlayFloors';
 import { useVpFallbackStore } from '../../store/vpFallback';
 import { OVERLAY_DEFAULTS, useOverlaySettingsStore, type VpLookback } from '../../store/overlaySettings';
-import { getSignalsFor, useSignalStore } from '../../store/signals';
+import { getSignalsFor, useSignalStore, type SignalCard } from '../../store/signals';
 import { finiteNumber, isArray, isObject } from '../../lib/guard';
 import { parseLadderBuckets, parsePriorDay } from '../../types/guards';
 import type {
@@ -54,6 +54,7 @@ import {
   type OverlayLiveData,
   type ReactionPinLive,
   type SignalPinLive,
+  type BiasPinLive,
   type VpBin,
   type VpLive,
 } from './overlays/data';
@@ -189,6 +190,31 @@ export function resolveVp(
 
 function sideBS(side: string): 'B' | 'S' {
   return /sell/i.test(side) ? 'S' : 'B';
+}
+
+/**
+ * Split a product's stored cards into the two chart surfaces they drive.
+ *
+ * Exported and pure so the routing is testable at the rule rather than through the
+ * hook, the same seam `resolveVp` above uses. `syncSignals` is a closure over an
+ * effect and reaches neither a test nor the DEV probe.
+ */
+export function deriveSignalPins(cards: readonly SignalCard[]): {
+  signals: SignalPinLive[];
+  bias: BiasPinLive[];
+} {
+  const signals: SignalPinLive[] = [];
+  const bias: BiasPinLive[] = [];
+  for (const s of cards) {
+    if (s.entryPrice === null || s.timestamp === null) continue;
+    signals.push({
+      ts: s.timestamp,
+      price: s.entryPrice,
+      dir: s.signalType === 'SHORT' ? 'S' : 'B',
+      invalidated: s.status === 'INVALIDATED',
+    });
+  }
+  return { signals, bias };
 }
 
 export function useOverlayData(
@@ -366,16 +392,7 @@ export function useOverlayData(
     // ACTIVE→INVALIDATED flip changes the pixels and MUST get through this gate (D75).
     let lastSignalsKey: string | null = null;
     const syncSignals = () => {
-      const pins: SignalPinLive[] = [];
-      for (const s of getSignalsFor(product)) {
-        if (s.entryPrice === null || s.timestamp === null) continue;
-        pins.push({
-          ts: s.timestamp,
-          price: s.entryPrice,
-          dir: s.signalType === 'SHORT' ? 'S' : 'B',
-          invalidated: s.status === 'INVALIDATED',
-        });
-      }
+      const { signals: pins } = deriveSignalPins(getSignalsFor(product));
       const key = pins.map((p) => `${p.ts}:${p.price}:${p.dir}:${p.invalidated ? 1 : 0}`).join('|');
       if (key === lastSignalsKey) return; // no change to this product's pin set → no redraw
       lastSignalsKey = key;
