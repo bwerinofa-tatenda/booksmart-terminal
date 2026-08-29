@@ -60,6 +60,8 @@ export const FETCH_ERROR_BACKOFF_MS = 5_000;
 interface FetchJob {
   req: { fromMs: number; toMs: number };
   plotW: number;
+  /** Resolved once, where the policy reads it, so the recorded budget is the one sent. */
+  maxColumns: number;
 }
 
 export function useChartHeatmap(options: ChartHeatmapOptions): void {
@@ -142,7 +144,7 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
           instrument: symbol,
           fromMs: job.req.fromMs,
           toMs: job.req.toMs,
-          maxColumns: columnBudget(job.plotW, window.devicePixelRatio) ?? MIN_COLUMNS,
+          maxColumns: job.maxColumns,
         });
         if (cancelled) {
           return;
@@ -178,6 +180,7 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
           toMs: reply.columns.length === 0 ? job.req.toMs : newestTs,
           periodMs: reply.tier_seconds * 1000,
           spanMs: job.req.toMs - job.req.fromMs,
+          maxColumns: job.maxColumns,
         };
         syncCoverage();
       } catch (error) {
@@ -206,7 +209,11 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     }
 
     function scheduleFetch(req: { fromMs: number; toMs: number } | null, plotW: number): void {
-      if (req === null || !needsRefetch(cov, req) || Date.now() < cooldownUntil) {
+      if (req === null || Date.now() < cooldownUntil) {
+        return;
+      }
+      const maxColumns = columnBudget(plotW, window.devicePixelRatio) ?? MIN_COLUMNS;
+      if (!needsRefetch(cov, { ...req, maxColumns })) {
         return;
       }
       // A frame that asks for the window already queued must not restart the
@@ -221,7 +228,7 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
       ) {
         return;
       }
-      pending = { req, plotW };
+      pending = { req, plotW, maxColumns };
       if (debounce !== null) {
         clearTimeout(debounce);
       }

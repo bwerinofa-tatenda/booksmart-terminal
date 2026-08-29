@@ -516,6 +516,29 @@ describe('useChartHeatmap, the fetch loop', () => {
     expect(client.sent[1].to_ms).toBe(600_000);
   });
 
+  it('refetches the same window on a materially wider plot', async () => {
+    // Set E item E1, the wiring half. `does not refetch a covered pan` above is
+    // its control: same plot, same coverage, no request. Only the budget moves
+    // here, so nothing but the budget clause can send the second one.
+    view.current = plotFrame({
+      slots: 15,
+      opens: Array.from({ length: 15 }, (_, i) => i * FETCH_TF),
+      plotW: 400,
+    });
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+    expect(client.sent[0].max_columns).toBe(400);
+
+    view.current = barsFrame(0, 15);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(client.sent).toHaveLength(2);
+    expect(client.sent[1]).toMatchObject({ from_ms: 0, to_ms: 900_000, max_columns: 1226 });
+  });
+
   it('sends the pixel budget', async () => {
     mountFetch();
     runFrame();

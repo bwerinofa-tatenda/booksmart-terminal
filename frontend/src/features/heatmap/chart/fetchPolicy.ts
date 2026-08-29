@@ -15,13 +15,23 @@ export interface Coverage {
   periodMs: number;
   /** the span REQUESTED at that fetch, which is what the server chose the tier from. */
   spanMs: number;
+  /** the budget SENT at that fetch, which is the other half of what it chose from. */
+  maxColumns: number;
 }
 
 export const REFETCH_SPAN_RATIO = 0.25;
 
+/**
+ * How much wider a plot has to get before the coarser grid is worth a request.
+ *
+ * One-sided by design: a narrower plot is already being served a grid finer
+ * than it can draw, so only growth is a reason to ask again.
+ */
+export const REFETCH_BUDGET_RATIO = 1.5;
+
 export function needsRefetch(
   cov: Coverage | null,
-  req: { fromMs: number; toMs: number },
+  req: { fromMs: number; toMs: number; maxColumns: number },
 ): boolean {
   if (cov === null) return true;
   if (req.fromMs < cov.fromMs - cov.periodMs) return true;
