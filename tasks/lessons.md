@@ -6118,6 +6118,59 @@ Related: [[two-sessions-one-working-tree]], [[feedback-commit-and-push-each-task
 
 ---
 
+## A GPU gate that fails EVERY pixel arm at once has lost its context, not found a bug
+
+2026-08-29, twice in two days, and it will happen again. `node frontend/scripts/headless-heatmap.mjs`
+came back with **15 failed assertions** on a tree whose only change was a new test phase. Every
+sampled pixel read `0,0,0`. The book was not drawn, the injected gap was not a scar, the price window
+put nothing on the texture, and both draw regions were blank. That is a catastrophic-looking result
+and it is worth nothing, because one line at the top of the failure list explains all fifteen:
+
+```
+gl.getError() is zero on both reads — mid 0, bottom 37442
+```
+
+**37442 is `0x9242`, `CONTEXT_LOST_WEBGL`.** Headless Chromium dropped the GPU context mid-run. A
+re-run of the identical tree passed with `HEATMAP GATE OK` and rc=0.
+
+🔑 **The discriminator is free and it is the re-run.** Do it BEFORE forming any hypothesis, because
+`diagnose` Phase 1 wants a command whose output you have already read, and here the second run IS
+that command. Nothing else needs measuring: a context loss is not a property of the tree, so if the
+tree did not change and the verdict did, the instrument moved.
+
+**The tell that separates this from a real regression, and it is the useful half.** A code defect
+fails the arms that touch the thing it broke and leaves the rest green: this session's real red was
+exactly ONE assertion out of 28. A lost context fails every arm that reads a pixel and leaves every
+structural arm standing, so the failure list looks like *the renderer stopped existing* rather than
+like *this property is wrong*. If a run tells you the shader, the ring, the price window, the origin
+uniform and the region loop are all simultaneously broken, it is telling you about the GPU.
+
+⚠️ **The dangerous direction is not the false failure, it is the false SUCCESS, and I nearly took
+one.** I was proving a red arm at the time: *a cleared engine leaves no pixel drawn*, which asserts
+that no pixel carries an alpha. Under a lost context no pixel carries anything, so the arm **passed
+vacuously on the run that should have failed it**. Had I stopped there I would have recorded a
+proven red for a defect the gate could not see, then written a fix, then watched the same arm pass
+and called it killed. **A red proved on a run carrying a context loss is worthless, in both
+directions.** So check `getError` on the run that establishes a red, not only on the run that
+establishes a green.
+
+This is [[surviving-mutant-may-be-a-harness-defect]] pointed the other way. That rule says a
+surviving mutant is a negative result and you must prove the mutant ran; this says a FAILING gate is
+also a result you must prove ran, on a live instrument, before you believe what it says about the
+code. The general form is that an assertion which reads a resource can fail because the resource is
+gone, and every arm that reads the same resource then fails together. Whenever a whole class of arms
+falls at once, ask what they SHARE before asking what the code did.
+
+Practical, for this gate specifically: `check('gl.getError() is zero on both reads', ...)` is already
+the first pixel assertion in the file, so the answer is always at the top of the failure list. Read
+that line first. `37442` means re-run; `0` means the failures are real.
+
+Related: [[surviving-mutant-may-be-a-harness-defect]], [[feedback-use-the-existing-instrument]],
+[[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]],
+[[positive-control-can-be-the-defect]].
+
+---
+
 ## 2026-08-26. A number that fits twice is not a law, and the tell was the free term I added to make it fit
 
 **Operator ruling, and it is about the CLASS rather than the instance:** *"you claimed something

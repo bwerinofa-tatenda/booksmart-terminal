@@ -6,8 +6,19 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-29, after **SET C of the part 1 fix plan shipped** at 5 of 5 mutants,
-  three of them surviving their first application. Set C closes the liveness pair: a frame draining
+- **LAST UPDATED:** 2026-08-29, after **SET D of the part 1 fix plan shipped** at 10 of 10 mutants
+  across two red/green pairs, no survivors. Set D closes the bounds pair and the units pair: the
+  draw loop is capped at 64 regions and drops zero-device-width ones, the reply's tick size is
+  compared BEFORE the clear and the ingest rather than after, a `clear()` now empties the pane
+  instead of leaving the previous window on screen, and a device whose `MAX_TEXTURE_SIZE` cannot
+  hold the book texture is refused once at construction. Two of the four have no jsdom instrument,
+  so D1's logic was extracted into a pure module and D3 became phase 6 of the headless gate. Three
+  of the plan's own mutants were unreachable or equivalent and were replaced, and its D1 red-arm
+  prescription was wrong. ⚠️ **The headless gate flaked a second time with `CONTEXT_LOST_WEBGL`
+  (`gl.getError()` 37442), failing 15 assertions on an unchanged tree; the discriminator is a
+  re-run, and it passes the clear arm VACUOUSLY, so a red proved on such a run is worthless.**
+  Before it, Set C closed the liveness pair at 5 of 5 mutants,
+  three of them surviving their first application: a frame draining
   the live mailbox during a request now holds what it took in a fetch tail that the reply joins
   back, and the frame-gap detector drops from two periods to one. The three survivors share one
   cause worth carrying, that every liveness arm read the argument `ingest` was called with and none
@@ -686,6 +697,66 @@
     files and 224 tests pass; full `npx vitest run` **2,223 across 187 files, all passing**;
     `npx eslint src/features/heatmap` rc=0; `check:no-legacy-client` clean; `vale_changed.py` no
     changed Markdown lines; `comment_budget.py` exit 0.
+  - **SET D, findings 9, 10, 14, and 11: the bounds pair plus the units pair.** Four items in two
+    red/green pairs, because two of them are reachable under vitest and two are not.
+    **D1 and D2**, red `0815ebe5` (six arms failing on a value against three controls), green
+    `011cb4d4`. D1: the draw loop had nothing between one region per discontinuous bar run and one
+    `drawArrays` per region, and a region's device width could round to zero, so a long timeframe
+    zoomed out over a holed tape could ask for thousands of draw calls a frame. The CPU half is
+    extracted into `engine/drawableRegions.ts` with `MAX_DRAW_REGIONS = 64`, which drops
+    zero-device-width regions and, past the cap, draws NOTHING rather than the first 64: a partly
+    drawn heatmap is a directional lie about the part it did not reach, where a blank pane is at
+    least honest. D2: `reply.tick_size` was compared to the product facts AFTER the clear and the
+    ingest, so a reply in other units was already drawn before anything was logged; the comparison
+    moves ahead of the clear and takes the same cooldown a failed fetch does, because a fail-closed
+    return leaves coverage null and the frame clock would otherwise retry four times a second.
+    ⚠️ **The plan's red-arm prescription for D1 was wrong and two of its mutants were unreachable.**
+    It said to spy `drawQuad` under jsdom; jsdom has no WebGL2, so `draw` returns at its context
+    guard and reaches no loop, which `regions.test.ts` already documents. Hence the extraction into a
+    pure module. M69 as planned (raise the cap past the fixture) is unkillable, because every fixture
+    derives its length from the constant, so it became M69' (loosen the cap comparison) plus an arm
+    pinning the constant's order of magnitude. M72 as planned (compare with `==` against a STRING
+    tick size) is unreachable by construction: `requireNumber` goes through `finiteNumber`, which is
+    `typeof v === 'number' && Number.isFinite(v)`, so a string throws long before the comparison. It
+    became M72' (a 0.5 tolerance instead of equality), killed by both D2 arms. M68, M70, and M71 as
+    planned. Five applied, five killed, no survivors.
+    **D3 and D4**, red `601de084` (three vitest arms and one gate assertion failing on a value,
+    premise and control arms green), green `dfde88f7`. D3: `draw` returned at a single guard that
+    included `lastAbsIdx === null`, so the fetch loop's `clear()` before every reply left the
+    PREVIOUS window on screen until the reply landed. The guard splits: no context, disposed, or no
+    uniforms still returns at once, and an empty ring now sizes and clears the buffer before
+    returning. The regions branch loses its own clear, which that one replaces. D4: the book texture
+    is `TEX_ROWS` wide by `RING_CAPACITY` tall, so 2,400 binds against WebGL2's guaranteed minimum of
+    2,048, and a conforming device could refuse the allocation with nothing said; the constructor now
+    asks `MAX_TEXTURE_SIZE` before `initGl`, warns once, and leaves every later call a no-op the way
+    jsdom already is.
+    🔑 **D3 has NO jsdom instrument at all**, so it is phase 6 of `scripts/headless-heatmap.mjs`:
+    draw, read the row, `clear()`, read it again, all inside ONE `page.evaluate` because the context
+    has no `preserveDrawingBuffer` and a composite between the two reads would empty the buffer and
+    pass on a canvas nobody drew. It is LAST in the gate, because `clear()` empties the ring for
+    good. Red value: 2,504 of 2,504 pixels still carried an alpha. D4's wiring half is pinned in
+    jsdom by a FAKE context that answers `MAX_TEXTURE_SIZE` and refuses a program, so the two arms
+    differ only in the limit it reports, and the control asserting the constructor reaches `link` is
+    what proves the limit is what stopped the other.
+    ⚠️ **Mutation pass: 5 of 5 killed, no survivors.** M73 (restore the combined guard) and M74
+    (clear opaque, `clearColor(0, 0, 0, 1)`) both need the headless gate: M73 dies on `a cleared
+    engine leaves no pixel drawn` alone, M74 on that plus `nothing is drawn between the regions`,
+    which is the real defect, since an opaque clear would black out the chart behind the pane. M75
+    (`>= TEX_ROWS` only) dies on three arms, M76 (`>` for `>=`) on `accepts the dimension that
+    binds`, and M77 (constructor drops the check) on `does not initialise a context that cannot hold
+    the texture`. The planned M74 (clear before the resize) was replaced: a resize clears the buffer
+    itself, so that mutant is equivalent by construction rather than a survivor.
+    ⚠️ **The headless gate flaked again, for the second time in two days, and it costs a whole
+    diagnosis if it is read as a code defect.** A baseline run returned 15 failed assertions with
+    every sampled pixel reading `0,0,0` and `gl.getError()` returning **37442**, which is `0x9242`,
+    `CONTEXT_LOST_WEBGL`. A re-run of the identical tree passed. The free discriminator is the
+    re-run, and the tell is that a context loss fails EVERY pixel arm at once while the structural
+    arms stay green. It also passes the phase 6 clear arm VACUOUSLY, since a lost context reads as an
+    empty canvas, so a red proved on such a run is worthless. Recorded in `tasks/lessons.md`.
+    ✅ **Gates at `dfde88f7`:** `npx vitest run src/features/heatmap` **26 files and 240 tests pass**
+    (was 233); `node scripts/headless-heatmap.mjs` **OK, rc=0**; `npm run typecheck` rc=0;
+    `npx eslint src/features/heatmap` rc=0. One typecheck failure seen mid-leg was in
+    `features/chart/overlays/draw.test.ts`, a peer's dirty file, and it cleared on its own.
 - **PRODUCTION VERIFICATION**, run 2026-08-28 00:45 local from inside the running containers rather
   than from the tree, because the tree cannot tell you which side of a rebuild you are on:
   - Image built `2026-08-27T22:24:48Z`. Commits ahead of it over the Dockerfile's own derived path
@@ -750,10 +821,18 @@
   The two Set B commits were pushed with the log commit `0c1bee5c`.
   **SET C IS DONE** at `f6716b55`, `95f6d5e1` and `c98fee0b`, 5 of 5 mutants, three of which
   survived their first application and each needed a new arm; the DONE bullet above carries which
-  arm killed which.
-  🔑 **The next action is SET D**, findings 9, 10, 14 and 11, at the `## SET D` heading below; then
-  E. The three Set C commits are committed and were NOT YET PUSHED when this line was written; the
-  push follows in the same turn.
+  arm killed which. Pushed with the log commit `fc06ce61`.
+  **SET D IS DONE** at `0815ebe5`, `011cb4d4`, `601de084` and `dfde88f7`, in two red/green pairs
+  because two of the four items have no jsdom instrument at all. 10 of 10 mutants across both
+  passes, no survivors, with three of the plan's own mutants replaced as unreachable or equivalent
+  and its D1 red-arm prescription corrected. The DONE bullet above carries each substitution and why.
+  🔑 **The next action is SET E**, the last of the fix plan: M75 and M76 as the plan names them, plus
+  E1 (`maxColumns` carried in `Coverage` with `REFETCH_BUDGET_RATIO = 1.5`), E2 (the `DE` row) and E3
+  (a headless arm). It is at the `## SET E` heading below. The four Set D commits are committed and
+  were NOT YET PUSHED when this line was written; the push follows in the same turn.
+  ⚠️ **Set E's mutant numbers COLLIDE with Set D's.** The plan allocated M75 and M76 to Set E before
+  Set D's pass needed five numbers, and Set D took M73 to M77. Set E's are renumbered M78 and M79 at
+  its close; nothing is lost, but do not read a bare "M75" without checking which set it belongs to.
   The fixes leg that follows them is **Opus at `xhigh`**, ruled 2026-08-28, which is
   `subagent_type: 'opus-phase-reviewer'` with no model override and no effort change, into
   `docs/heatmap-mount-fixes-review.md`. What follows is the record of how the leg was launched.
