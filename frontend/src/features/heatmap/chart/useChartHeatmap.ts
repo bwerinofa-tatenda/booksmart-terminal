@@ -19,6 +19,7 @@ import type { RefObject } from 'react';
 import type { ProductId } from '../../../products/registry';
 import type { ChartController } from '../../chart/ChartController';
 import { columnBudget, MIN_COLUMNS } from '../columnBudget';
+import type { HeatmapHistoryColumn } from '../column';
 import { HeatmapEngine } from '../engine/HeatmapEngine';
 import { RING_CAPACITY } from '../engine/ring';
 import { fetchHeatmapHistory } from '../fetchHeatmapHistory';
@@ -109,6 +110,13 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     let cooldownUntil = 0;
     let lastFrameAt: number | null = null;
     let warnedTickSize = false;
+    /**
+     * Live columns drained by a frame while a request was in flight.
+     *
+     * The reply clears the engine, so anything the frame clock took out of the
+     * mailbox meanwhile is gone unless it is held here and joined back.
+     */
+    let fetchTail: HeatmapHistoryColumn[] = [];
 
     /**
      * Re-read coverage off the ring, which is the only thing that knows what it
@@ -144,7 +152,9 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
         engine.clear();
         engine.setColumnPeriod(reply.tier_seconds * 1000);
         const newestTs = reply.columns.at(-1)?.ts ?? job.req.fromMs;
-        engine.ingest(joinColumns(reply.columns, heatMailboxes.drain(product), newestTs));
+        const live = [...fetchTail, ...heatMailboxes.drain(product)];
+        fetchTail = [];
+        engine.ingest(joinColumns(reply.columns, live, newestTs));
         cov = {
           fromMs: job.req.fromMs,
           // A reply with no columns still answers the window: taking the right
@@ -216,13 +226,19 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
         const now = Date.now();
         // rAF stops in a hidden tab, the mailbox drops what it cannot hold, and
         // the ring comes back with a hole no coverage arithmetic would notice.
-        if (lastFrameAt !== null && now - lastFrameAt > 2 * engine.columnPeriodMs) {
+        // One period, not two: any gap longer than a single period can straddle
+        // two bucket boundaries, which loses a whole bucket while the coverage
+        // arithmetic still reads intact.
+        if (lastFrameAt !== null && now - lastFrameAt > engine.columnPeriodMs) {
           cov = null;
         }
         lastFrameAt = now;
 
         const live = heatMailboxes.drain(product);
         if (live.length > 0) {
+          if (inFlight) {
+            fetchTail.push(...live);
+          }
           engine.ingest(live);
           syncCoverage();
         }
