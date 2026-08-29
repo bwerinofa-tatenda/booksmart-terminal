@@ -49,8 +49,11 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-29T07:26Z, twenty-eighth write: L5 IS DROPPED AND THE
-              BUILD IS COMPLETE. Operator ruling, registered in
+LAST UPDATED: 2026-08-29T07:52Z, twenty-ninth write: the drop is COMMITTED at
+              dcffbf66 and PUSHED, so the only thing left in this plan is the
+              council. The twenty-eighth write, below, is what that commit
+              carries and stands unchanged.
+              L5 IS DROPPED AND THE BUILD IS COMPLETE. Operator ruling, registered in
               tasks/operator-rulings.md and recorded as D471, allocated after
               re-grepping the shared counter, which had moved to D470 under the
               peer session's Caddy work since I took D469.
@@ -675,7 +678,10 @@ NEXT:         NO AGENT IS RUNNING, and none is owed until the L5 close.
               ✅ PUSH IS DONE and is no longer owed. The operator lifted the
               hold mid-turn on 2026-08-29 with "you can also push before the
               max council", so it was taken before the council rather than
-              after.
+              after. Pushed f2abd537..dcffbf66, three commits, of which
+              00b30f3f is the peer session's and rode along. The scan read
+              104,448 diff characters over four files, with no .env path and
+              no secret-like added line.
               Steps 8 to 12 are DONE. Their premises were current: the §13
               audit corrected §4.2, steps 9, 11 and 14, and re-confirmed
               §6 M3 against HEAD. A cold reader continuing L3 should read §13
