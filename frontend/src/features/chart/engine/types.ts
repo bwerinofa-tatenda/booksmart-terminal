@@ -10,7 +10,7 @@ import type { ChartTf, ChartType, CursorMode, WheelMode } from '../../../store/c
 import type { ChText } from '../../../store/theme';
 // Type-only, so it is erased at build and adds no runtime edge from engine/ to overlays/.
 import type {
-  BiasPinLive,
+  BiasGroup,
   EventPinLive,
   LargeTradeLive,
   ReactionPinLive,
@@ -266,7 +266,8 @@ export type MarkHit = MarkGeom &
     | { kind: 'signal'; mark: SignalPinLive }
     // Its own member rather than a flag on `signal`: the card must be unable to print an
     // entry, a stop or a target for it, and a shared member would make that a runtime rule.
-    | { kind: 'bias'; mark: BiasPinLive }
+    // A GROUP rather than one mark, because emissions burst and the axis is bar-quantised.
+    | { kind: 'bias'; mark: BiasGroup }
     | { kind: 'lqm'; mark: LqmCluster }
   );
 

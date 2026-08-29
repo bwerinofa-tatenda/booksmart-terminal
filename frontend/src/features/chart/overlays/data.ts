@@ -151,6 +151,16 @@ export interface BiasPinLive {
   reasoning: string;
 }
 
+/**
+ * Every emission that lands on ONE bar, newest first.
+ *
+ * The x axis is bar-quantised, so two emissions minutes apart share a pixel column at a
+ * wide zoom; the session cap is 3 and a burst of two inside a minute is ordinary. A
+ * non-empty tuple rather than an array, so `[0]` — the one the capsule is drawn from and
+ * the one the card leads with — is a type and not a comment.
+ */
+export type BiasGroup = readonly [BiasPinLive, ...BiasPinLive[]];
+
 const KEY_LEVEL_CAP = 48;
 const LIQ_SAMPLE_CAP = 200; // per-zone (ts, vol) ring — heatline + lifespan source
 const MARKER_CAP = 400;

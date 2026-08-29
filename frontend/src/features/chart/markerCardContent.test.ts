@@ -188,20 +188,26 @@ describe('markerCardContent - bias marks (L3 step 11)', () => {
     'Conviction 0.71 against a 0.60 threshold.',
   ].join('\n');
 
+  const emission = (over: Partial<BiasPinLive> = {}): BiasPinLive => ({
+    ts: TS,
+    code: 'BIAS-1',
+    side: 'S',
+    conviction: 0.71,
+    threshold: 0.6,
+    levelPrice: 3408.5,
+    episodeType: 'RESOLVED_HOLD',
+    confirmingAt: TS - 600,
+    reasoning: NARRATIVE,
+    ...over,
+  });
+
   function bias(over: Partial<BiasPinLive> = {}): MarkHit {
-    const mark: BiasPinLive = {
-      ts: TS,
-      code: 'BIAS-1',
-      side: 'S',
-      conviction: 0.71,
-      threshold: 0.6,
-      levelPrice: 3408.5,
-      episodeType: 'RESOLVED_HOLD',
-      confirmingAt: TS - 600,
-      reasoning: NARRATIVE,
-      ...over,
-    };
-    return { ...GEOM, kind: 'bias', mark };
+    return { ...GEOM, kind: 'bias', mark: [emission(over)] };
+  }
+
+  /** A step-12 group: the collapse hands the card every member, newest first. */
+  function group(...members: BiasPinLive[]): MarkHit {
+    return { ...GEOM, kind: 'bias', mark: [emission(), ...members] };
   }
 
   it('labels it BIAS and reads the side as LONG and SHORT', () => {
@@ -256,6 +262,57 @@ describe('markerCardContent - bias marks (L3 step 11)', () => {
 
   it('carries the emission time', () => {
     expect(markerCardContent(bias(), 1).time).toBe(CLOCK);
+  });
+
+  /**
+   * L3 step 12. The card is the only place a collapsed group is legible: the capsule
+   * shows the latest score and nothing else, so a burst of three would otherwise read as
+   * one emission and the two the trader cannot see are the ones that show the case
+   * BUILDING.
+   */
+  describe('a collapsed group', () => {
+    /** Derived from `Date`, not from `fmtTs`, for this file's stated reason. */
+    const clockAt = (ts: number) => new Date(ts * 1000).toTimeString().slice(0, 8);
+    const earlier = emission({ ts: TS - 600, code: 'BIAS-0', conviction: 0.58 });
+
+    it('leads with the newest member, whole', () => {
+      // Everything the single-member card prints, unchanged. The group adds lines; it
+      // does not replace the reading with a summary of one.
+      const c = markerCardContent(group(earlier), 1);
+      expect(c.label).toBe('BIAS SHORT');
+      expect(c.meter).toEqual({ value: 0.71, gate: 0.6, tone: 'bear' });
+      expect(text(group(earlier)).slice(0, 4)).toEqual(['@ 3408.5', ...NARRATIVE.split('\n')]);
+    });
+
+    it('lists each older member on one line, newest first', () => {
+      // One line, not a narrative each: three full narratives is a card taller than the
+      // chart, and the older readings are here to show the direction of travel.
+      const oldest = emission({ ts: TS - 1200, code: 'BIAS-X', side: 'B', conviction: 0.4 });
+      expect(text(group(earlier, oldest)).slice(4)).toEqual([
+        `${clockAt(TS - 600)} SHORT 0.58`,
+        `${clockAt(TS - 1200)} LONG 0.40`,
+      ]);
+    });
+
+    it('tones each older line by ITS OWN side', () => {
+      // A group is not one case. A long emission and a short one can land on one bar, and
+      // a line coloured by the lead would say the opposite of what it reads.
+      const flipped = emission({ ts: TS - 600, code: 'BIAS-0', side: 'B', conviction: 0.58 });
+      const rows = markerCardContent(group(flipped), 1).rows;
+      expect(rows[rows.length - 1].map((s) => s.tone)).toContain('bull');
+    });
+
+    it('drops the score from an older line that has none, rather than printing a blank', () => {
+      const scoreless = emission({ ts: TS - 600, code: 'BIAS-0', conviction: null });
+      expect(text(group(scoreless)).slice(4)).toEqual([`${clockAt(TS - 600)} SHORT`]);
+    });
+
+    it('spans the time from the oldest member to the newest', () => {
+      // The LQM cluster card's own rule (`markerCardContent.ts:179`), and for the same
+      // reason: one stamp on a merged mark says the burst happened at an instant.
+      expect(markerCardContent(group(earlier), 1).time).toBe(`${clockAt(TS - 600)} to ${CLOCK}`);
+      expect(markerCardContent(bias(), 1).time).toBe(CLOCK);
+    });
   });
 });
 

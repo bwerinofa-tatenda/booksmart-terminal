@@ -38,6 +38,10 @@ function spyCtx() {
   // ...and the style at each fill, which is how "no accent, ever" is assertable.
   const fillStyles: string[] = [];
   const alphaStack: number[] = [];
+  // The clip rect's own numbers, which is the only place the conviction a capsule was
+  // drawn AT survives: the height IS the score. `rects` stays a count for the arms that
+  // only ask whether one was drawn.
+  const rectArgs: { x: number; y: number; w: number; h: number }[] = [];
   let rects = 0;
   const ctx = {
     beginPath() {},
@@ -50,7 +54,8 @@ function spyCtx() {
     arc(_x: number, _y: number, r: number) {
       arcs.push(r);
     },
-    rect() {
+    rect(x: number, y: number, w: number, h: number) {
+      rectArgs.push({ x, y, w, h });
       rects += 1;
     },
     moveTo(x: number, y: number) {
@@ -81,6 +86,7 @@ function spyCtx() {
     moves,
     fillAlphas,
     fillStyles,
+    rectArgs,
     get alpha() {
       return ctx.globalAlpha;
     },
@@ -612,6 +618,43 @@ describe('pins overlay (glyph map)', () => {
     it('honours its own gear key and culls a mark outside the view', () => {
       expect(drawBias([mark()], { bias: false }).arcs).toHaveLength(0);
       expect(drawBias([mark({ ts: 9_999 })]).arcs).toHaveLength(0);
+    });
+
+    /**
+     * L3 step 12. The bars here are at 100/200/300, so 200, 250 and 299 all resolve to
+     * index 1 and 300 does not. That is the whole of the collapse rule: same bar, one
+     * capsule.
+     */
+    it('draws ONE capsule for two emissions on the same bar', () => {
+      // Two capsules at the same x is not two marks, it is one mark drawn twice, and the
+      // second stroke over the first is invisible while the hit index quietly holds two.
+      const one = drawBias([mark()]);
+      const two = drawBias([mark({ ts: 200, code: 'A' }), mark({ ts: 250, code: 'B' })]);
+      expect(two.arcs.length).toBe(one.arcs.length);
+      expect(two.rects).toBe(1);
+    });
+
+    it('draws the group at the LATEST score, not the first one it met', () => {
+      // The fill height IS the conviction, so this is the assertion that the capsule
+      // reports where the case stands NOW rather than where it stood at the first
+      // emission of the burst. Iteration order is not the rule; time is.
+      const older = mark({ ts: 200, code: 'A', conviction: 0.2 });
+      const newer = mark({ ts: 250, code: 'B', conviction: 0.9 });
+      for (const pair of [
+        [older, newer],
+        [newer, older],
+      ]) {
+        const s = drawBias(pair);
+        expect(s.rectArgs).toHaveLength(1);
+        expect(s.rectArgs[0].h).toBeCloseTo(13 * 0.9, 10);
+      }
+    });
+
+    it('still draws one capsule per bar when the bars differ', () => {
+      // The control. A rule that collapses everything is not a clustering rule.
+      const s = drawBias([mark({ ts: 200, code: 'A' }), mark({ ts: 300, code: 'B' })]);
+      expect(s.rects).toBe(2);
+      expect(s.moves.filter((m) => m.y === 375).map((m) => m.x)).toContain(20 - 2.5);
     });
   });
 });
@@ -1454,18 +1497,22 @@ describe('hit index pushes (MH1b)', () => {
       reasoning: 'short case 0.71, up from 0.58',
     };
 
-    const drawn = (gear: Partial<PinsGear> = {}) => {
+    const drawn = (marks: BiasPinLive[] = [biasMark], gear: Partial<PinsGear> = {}) => {
       const { d, hits } = withHits({ pins: true });
       makePinsOverlay(() => ({
         absorption: [],
         sweeps: [],
         reactions: [],
         signals: [],
-        bias: [biasMark],
+        bias: marks,
         gear: pinsGear({ bias: true, ...gear }),
       })).draw(d);
       return hits;
     };
+
+    /** Narrowed, because `MarkHit.mark` is a union and only this member is a group. */
+    const groups = (marks: BiasPinLive[] = [biasMark], gear: Partial<PinsGear> = {}) =>
+      drawn(marks, gear).flatMap((h) => (h.kind === 'bias' ? [h.mark] : []));
 
     it('pushes one entry at the capsule, which is a time and never a price', () => {
       const hits = drawn();
@@ -1489,11 +1536,36 @@ describe('hit index pushes (MH1b)', () => {
     });
 
     it('carries the mark itself, so the card reads the narrative and not a copy of it', () => {
-      expect(drawn()[0].mark).toBe(biasMark);
+      expect(groups()[0][0]).toBe(biasMark);
     });
 
     it('pushes NOTHING when the bias gear is off', () => {
-      expect(drawn({ bias: false })).toHaveLength(0);
+      expect(drawn([biasMark], { bias: false })).toHaveLength(0);
+    });
+
+    /** L3 step 12. One hit for the group, and the group in the order the card reads. */
+    it('pushes ONE entry for a bar, carrying every member newest first', () => {
+      // The half a count cannot catch: two hits at one x means the picker returns
+      // whichever the loop pushed last, so the card silently describes an emission the
+      // trader is not pointing at.
+      const older = { ...biasMark, ts: 200, code: 'A' };
+      const newer = { ...biasMark, ts: 250, code: 'B' };
+      const g = groups([older, newer]);
+      expect(g).toHaveLength(1);
+      expect(g[0].map((m) => m.code)).toEqual(['B', 'A']);
+      // Pushed in the other order, the answer is the same one: time orders the group.
+      expect(groups([newer, older])[0].map((m) => m.code)).toEqual(['B', 'A']);
+    });
+
+    it('keeps two bars apart, and each entry holds only its own members', () => {
+      const marks = [
+        { ...biasMark, ts: 200, code: 'A' },
+        { ...biasMark, ts: 300, code: 'B' },
+      ];
+      const hits = drawn(marks);
+      expect(hits).toHaveLength(2);
+      expect(hits.map((h) => h.x).sort((a, b) => a - b)).toEqual([10, 20]);
+      expect(groups(marks).every((g) => g.length === 1)).toBe(true);
     });
   });
 

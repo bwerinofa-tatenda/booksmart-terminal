@@ -237,7 +237,7 @@ function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
     // `r` is the half-height and the circumradius reaches the flat end's far corner, so
     // the two differ here more than on any other mark: the capsule is the only one wider
     // than it is tall. D468 keeps them apart because `placeCard` reads `r`.
-    pushHit?.({ x: X, y: cy, r, hitR: circumradius('capsule', r), kind: 'bias', mark: p });
+    pushHit?.({ x: X, y: cy, r, hitR: circumradius('capsule', r), kind: 'bias', mark: [p] });
   }
 }
 

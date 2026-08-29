@@ -114,7 +114,7 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
       // L3 step 11. The one card that must be unable to read like a trade: an emission
       // has no entry, no stop and no target, so the confirming LEVEL is the only price
       // here, and it is the same number L4's tether points at.
-      const m = hit.mark;
+      const m = hit.mark[0];
       const long = m.side === 'B';
       // Printed, not recomposed. `EpisodeEmission.reasoning` already names the confirming
       // limb, the delta and the contributions, and two of those have no field on the wire
