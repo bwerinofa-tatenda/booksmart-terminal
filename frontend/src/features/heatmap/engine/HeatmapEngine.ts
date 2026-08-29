@@ -157,14 +157,15 @@ export interface DrawRegion {
 /**
  * Whether a context can hold the book texture at all.
  *
- * The texture is `RING_CAPACITY` wide by `TEX_ROWS` tall against WebGL2's
- * guaranteed minimum of 2,048, so a conforming device can refuse it. Pure and
- * exported so it can be pinned without a context, which jsdom cannot give.
+ * The texture is `TEX_ROWS` wide by `RING_CAPACITY` tall, so 2,400 is the
+ * dimension that binds, against WebGL2's guaranteed minimum of 2,048: a
+ * conforming device can refuse it. Pure and exported so it can be pinned
+ * without a context, which jsdom cannot give.
  *
  * @param maxTextureSize what `gl.getParameter(gl.MAX_TEXTURE_SIZE)` answers.
  */
 export function textureLimitOk(maxTextureSize: number): boolean {
-  return maxTextureSize > 0;
+  return maxTextureSize >= Math.max(RING_CAPACITY, TEX_ROWS);
 }
 
 interface Uniforms {
@@ -267,7 +268,17 @@ export class HeatmapEngine {
       book: new Uint16Array(RING_CAPACITY * TEX_ROWS * 2),
     };
 
-    this.gl = canvas.getContext('webgl2', { antialias: false, depth: false });
+    const gl = canvas.getContext('webgl2', { antialias: false, depth: false });
+    const limit = gl === null ? 0 : Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    // Asked before `initGl`, which allocates the texture: on a device that
+    // cannot hold it every later call is a no-op, the way jsdom already is.
+    this.gl = gl !== null && textureLimitOk(limit) ? gl : null;
+    if (gl !== null && this.gl === null) {
+      console.warn('[heat] this device cannot hold the book texture', {
+        limit,
+        needed: Math.max(RING_CAPACITY, TEX_ROWS),
+      });
+    }
     if (this.gl !== null) {
       this.initGl(this.gl);
     }
@@ -401,7 +412,7 @@ export class HeatmapEngine {
    */
   draw(regions?: readonly DrawRegion[]): void {
     const gl = this.gl;
-    if (gl === null || this.disposed || this.uniforms === null || this.lastAbsIdx === null) {
+    if (gl === null || this.disposed || this.uniforms === null) {
       return;
     }
     const dpr = window.devicePixelRatio || 1;
@@ -410,6 +421,15 @@ export class HeatmapEngine {
     if (this.canvas.width !== width || this.canvas.height !== height) {
       this.canvas.width = width;
       this.canvas.height = height;
+    }
+
+    // Ahead of both returns below: the fetch loop empties the ring before every
+    // reply and a region's quad clips itself, so each leaves pixels this frame
+    // writes nothing to. Transparent, because the chart sits in front.
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (this.lastAbsIdx === null) {
+      return;
     }
 
     gl.useProgram(this.program);
@@ -430,11 +450,6 @@ export class HeatmapEngine {
       return;
     }
 
-    // Once, before the loop. A region's quad clips itself to its own viewport,
-    // so the canvas between two runs is written by nothing at all and would
-    // otherwise hold the last draw. Transparent: the chart sits in front.
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
     const drawable = drawableRegions(regions, dpr);
     if (regions.length > 0 && drawable.length === 0 && !this.warnedRegionCap) {
       this.warnedRegionCap = true;
