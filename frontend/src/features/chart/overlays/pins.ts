@@ -32,6 +32,13 @@ export interface PinsState {
 }
 
 const STATIC_PX = 8;
+/** The bias capsule, 18 x 13 and FIXED: on a chart where every other mark is sized by
+ *  volume, the one that never moves reads as a different kind of object within
+ *  seconds. Section 4.2 of the bias-surface plan. */
+const BIAS_W = 18;
+const BIAS_H = 13;
+/** The unfilled part of the capsule, behind the conviction fill. */
+const BIAS_GROUND_ALPHA = 0.25;
 /** Alpha for an INVALIDATED signal arrow (D75). Same glyph, same anchor, same
  *  color — only the opacity says "this call is dead". */
 const INVALID_ALPHA = 0.35;
@@ -40,11 +47,14 @@ export function makePinsOverlay(getState: () => PinsState): Overlay {
   return {
     draw(dc) {
       if (!dc.ov.pins) return;
-      const { absorption, sweeps, reactions, signals, gear } = getState();
+      const { absorption, sweeps, reactions, signals, bias, gear } = getState();
       if (gear.absorption) drawEventPins(dc, absorption, gear.sizeMode, 'absorption');
       if (gear.sweeps) drawEventPins(dc, sweeps, gear.sizeMode, 'sweep');
       if (gear.reactions) drawReactionPins(dc, reactions);
       if (gear.signals) drawSignalPins(dc, signals);
+      // Last, so it sits over the other pins. It is also the only one drawn outside
+      // the price field, so it competes with none of them for a pixel.
+      if (gear.bias) drawBiasPins(dc, bias);
     },
   };
 }
@@ -168,4 +178,81 @@ function drawSignalPins(dc: DrawContext, pins: readonly SignalPinLive[]): void {
     // narrow 0.31px case rather than the square's 6.11px at full size (MH9 C7).
     pushHit?.({ x: X, y: Y, r: s, hitR: circumradius('triangle', s), kind: 'signal', mark: p });
   }
+}
+
+/** The stadium outline, centred on (cx, cy). Built from arcs and lines rather than
+ *  `roundRect` so the two ends are the same circle the hit circumradius is derived
+ *  from, and so the path is one shape for fill, clip and stroke alike. */
+function capsulePath(x: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+  const run = BIAS_W / 2 - r; // the straight section each side of centre
+  x.beginPath();
+  x.moveTo(cx - run, cy - r);
+  x.lineTo(cx + run, cy - r);
+  x.arc(cx + run, cy, r, -Math.PI / 2, Math.PI / 2);
+  x.lineTo(cx - run, cy + r);
+  x.arc(cx - run, cy, r, Math.PI / 2, -Math.PI / 2);
+  x.closePath();
+}
+
+/**
+ * The episode-emission bias mark: a fixed capsule in the bottom pad band, bottom-filled
+ * to the conviction, with a side chevron inside.
+ *
+ * Drawn at a time and never at a price, because an emission is a reading of where the
+ * book stands and not a tradeable call (section 4.1). It is never given the accent
+ * colour either: gold is this palette's actionable, and withholding it is the single
+ * reason a bias mark cannot be misread as a trade.
+ */
+function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
+  const { ctx: x, vb, colors: C, H, padB, i2x, mix } = dc;
+  const r = BIAS_H / 2;
+  const top = H - padB + 1; // under the axis line, over the 3px ticks (F17)
+  const cy = top + r;
+  for (const p of pins) {
+    const idx = visibleIndexForTs(vb, p.ts);
+    if (idx < 0) continue;
+    const X = i2x(idx);
+    const col = p.side === 'B' ? C.bull : C.bear;
+    capsulePath(x, X, cy, r);
+    x.fillStyle = mix(col, BIAS_GROUND_ALPHA);
+    x.fill();
+    if (p.conviction !== null) {
+      // Clipped rather than drawn as a rect: a rect would square off the rounded ends
+      // at whatever height the conviction lands on.
+      const h = BIAS_H * Math.min(Math.max(p.conviction, 0), 1);
+      x.save();
+      x.beginPath();
+      x.rect(X - BIAS_W / 2, top + BIAS_H - h, BIAS_W, h);
+      x.clip();
+      capsulePath(x, X, cy, r);
+      x.fillStyle = col;
+      x.fill();
+      x.restore();
+    }
+    capsulePath(x, X, cy, r);
+    x.strokeStyle = col;
+    x.lineWidth = 1;
+    x.stroke();
+    drawBiasChevron(x, X, cy, p.side, C.bg);
+  }
+}
+
+/** Up for a long case, down for a short one. Stroked in the background colour so it
+ *  reads against both the filled and the unfilled part of the capsule. */
+function drawBiasChevron(
+  x: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  side: 'B' | 'S',
+  stroke: string,
+): void {
+  const w = 3.5;
+  const h = side === 'B' ? -2.5 : 2.5;
+  x.beginPath();
+  x.moveTo(cx - w, cy - h / 2);
+  x.lineTo(cx, cy + h / 2);
+  x.lineTo(cx + w, cy - h / 2);
+  x.strokeStyle = stroke;
+  x.lineWidth = 1.5;
+  x.stroke();
 }

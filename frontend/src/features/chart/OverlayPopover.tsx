@@ -402,6 +402,14 @@ function renderGear(
             checked={s.pinsGear.signals}
             onChange={(v) => setGear(product, 'pinsGear', { signals: v })}
           />
+          {/* One switch, two surfaces: the same key gates the signal list's bias rows,
+              so a trader can never be shown bias on one surface and not the other. */}
+          <Check
+            id="ping-bias"
+            label="Bias"
+            checked={s.pinsGear.bias}
+            onChange={(v) => setGear(product, 'pinsGear', { bias: v })}
+          />
           <GearLabel>SIZE MODE</GearLabel>
           <Seg
             ariaLabel="Pin size mode"
