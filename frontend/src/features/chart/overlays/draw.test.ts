@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   defaultOverlayFlags,
   type ChartTokens,
@@ -14,6 +14,7 @@ import type { BandEntry, GutterItem, LevelLine, LevelsData, MarkHit } from '../e
 import { MAX_BAR, drawRestingBand } from '../engine/restingBand';
 import { makePinsOverlay } from './pins';
 import { hitRadius } from './hitIndex';
+import { setHoveredMark } from '../hoveredMark';
 import type { BiasPinLive } from './data';
 import type { LargeTradesGear, PinsGear } from '../../../store/overlaySettings';
 
@@ -43,13 +44,24 @@ function spyCtx() {
   // only ask whether one was drawn.
   const rectArgs: { x: number; y: number; w: number; h: number }[] = [];
   let rects = 0;
+  // L4. A stroked path with its own segment and dash, which is what separates the tether
+  // from the capsule outline drawn at the same x. The dash rides save/restore the way a
+  // real context does, so an arm can pin that the tether does not dot everything after it.
+  type Pt = { x: number; y: number };
+  const strokes: { dash: number[]; from: Pt; to: Pt; stroke: string }[] = [];
+  const dashStack: number[][] = [];
+  let dash: number[] = [];
+  let from: Pt = { x: NaN, y: NaN };
+  let to: Pt = { x: NaN, y: NaN };
   const ctx = {
     beginPath() {},
     save() {
       alphaStack.push((this as { globalAlpha?: number }).globalAlpha ?? 1);
+      dashStack.push(dash);
     },
     restore() {
       (this as { globalAlpha: number }).globalAlpha = alphaStack.pop() ?? 1;
+      dash = dashStack.pop() ?? [];
     },
     arc(_x: number, _y: number, r: number) {
       arcs.push(r);
@@ -60,15 +72,28 @@ function spyCtx() {
     },
     moveTo(x: number, y: number) {
       moves.push({ x, y });
+      from = { x, y };
     },
-    lineTo() {},
+    lineTo(x: number, y: number) {
+      to = { x, y };
+    },
+    setLineDash(d: number[]) {
+      dash = d;
+    },
     closePath() {},
     fill() {
       fillAlphas.push((this as { globalAlpha?: number }).globalAlpha ?? 1);
       fillStyles.push((this as { fillStyle?: string }).fillStyle ?? '');
     },
     clip() {},
-    stroke() {},
+    stroke() {
+      strokes.push({
+        dash: [...dash],
+        from,
+        to,
+        stroke: (this as { strokeStyle?: string }).strokeStyle ?? '',
+      });
+    },
     fillText(t: string) {
       texts.push(t);
     },
@@ -87,6 +112,7 @@ function spyCtx() {
     fillAlphas,
     fillStyles,
     rectArgs,
+    strokes,
     get alpha() {
       return ctx.globalAlpha;
     },
@@ -581,7 +607,11 @@ describe('pins overlay (glyph map)', () => {
       const tops = s.moves.filter((m) => m.y === 375);
       expect(tops.length).toBeGreaterThan(0);
       expect(tops.every((m) => m.x === 10 - 2.5)).toBe(true); // 2.5 = the straight run
-      expect(s.moves.every((m) => m.y >= 375)).toBe(true); // nothing in the plot
+      // The capsule outline's own moves, which start half a straight run left of the bar.
+      // Narrowed at L4 because the TETHER is deliberately in the plot and has its own
+      // arms; a capsule drawn at a price would still be at this x with a different y.
+      const outline = s.moves.filter((m) => m.x === 10 - 2.5);
+      expect(outline.every((m) => m.y >= 375)).toBe(true);
     });
 
     it('is 18 by 13 and never scales, whatever the conviction', () => {
@@ -655,6 +685,79 @@ describe('pins overlay (glyph map)', () => {
       const s = drawBias([mark({ ts: 200, code: 'A' }), mark({ ts: 300, code: 'B' })]);
       expect(s.rects).toBe(2);
       expect(s.moves.filter((m) => m.y === 375).map((m) => m.x)).toContain(20 - 2.5);
+    });
+
+    /**
+     * L4 steps 13 and 14. `px2y` is the identity in this `dc` and the drawn range is
+     * 2000 to 3000, so a level of 2800 is in range and reads back as y 2800, while the
+     * fixture's own 3408 is above `hi` and is the cull case for free.
+     */
+    describe('the hover tether (L4)', () => {
+      /** The dotted stroke. Nothing else in this band carries a dash. */
+      const tether = (s: ReturnType<typeof spyCtx>) => s.strokes.filter((k) => k.dash.length > 0);
+
+      const STUB = 374 - 18; // the band's top edge, less section 4.2's 18px
+
+      beforeEach(() => setHoveredMark(null));
+      afterEach(() => setHoveredMark(null));
+
+      it('is a dotted stub rising out of the band when nothing is hovered', () => {
+        const s = drawBias([mark()]);
+        const t = tether(s);
+        expect(t).toHaveLength(1);
+        expect(t[0].from).toEqual({ x: 10, y: 374 }); // H - padB, where the band ends
+        expect(t[0].to).toEqual({ x: 10, y: STUB });
+        // Side-coloured and never the accent, the same rule the capsule is held to.
+        expect(t[0].stroke).toBe('#ff0000');
+        // Reset with it, or the capsule outline and every overlay after it is dotted too.
+        expect(s.strokes.some((k) => k.dash.length === 0)).toBe(true);
+      });
+
+      it('extends to the confirming level when the mark is hovered', () => {
+        setHoveredMark('BIAS-1');
+        expect(tether(drawBias([mark({ levelPrice: 2800 })]))[0].to).toEqual({ x: 10, y: 2800 });
+      });
+
+      it('does not extend to a level outside the drawn price range', () => {
+        // `px2y` answers for an off-range price without complaint, so without the branch
+        // the tether runs to the top of the plot or down into the axis.
+        setHoveredMark('BIAS-1');
+        for (const levelPrice of [3408, 1500]) {
+          expect(tether(drawBias([mark({ levelPrice })]))[0].to.y).toBe(STUB);
+        }
+      });
+
+      it('does not extend a mark that has no level at all', () => {
+        setHoveredMark('BIAS-1');
+        expect(tether(drawBias([mark({ levelPrice: null })]))[0].to.y).toBe(STUB);
+      });
+
+      it('extends the hovered mark only, and leaves its neighbours as stubs', () => {
+        setHoveredMark('BIAS-2');
+        const s = drawBias([
+          mark({ ts: 200, code: 'BIAS-1', levelPrice: 2800 }),
+          mark({ ts: 300, code: 'BIAS-2', levelPrice: 2700 }),
+        ]);
+        expect(tether(s).map((k) => k.to.y)).toEqual([STUB, 2700]);
+      });
+
+      it('extends on the GROUP LEAD, which is the level the card prints', () => {
+        // Step 12 made the payload a group, so the terminus is `mark[0].levelPrice` and
+        // never the level of whichever member the loop happened to meet first.
+        setHoveredMark('NEW');
+        const s = drawBias([
+          mark({ ts: 200, code: 'OLD', levelPrice: 2600 }),
+          mark({ ts: 250, code: 'NEW', levelPrice: 2800 }),
+        ]);
+        expect(tether(s)).toHaveLength(1);
+        expect(tether(s)[0].to.y).toBe(2800);
+      });
+
+      it('is culled with its mark, so gear off leaves no line behind', () => {
+        setHoveredMark('BIAS-1');
+        expect(tether(drawBias([mark()], { bias: false }))).toHaveLength(0);
+        expect(tether(drawBias([mark({ ts: 9_999 })]))).toHaveLength(0);
+      });
     });
   });
 });

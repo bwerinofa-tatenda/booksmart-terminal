@@ -39,6 +39,10 @@ const BIAS_W = 18;
 const BIAS_H = 13;
 /** The unfilled part of the capsule, behind the conviction fill. */
 const BIAS_GROUND_ALPHA = 0.25;
+/** The tether at rest: 1px dotted, 18px, rising out of the band (section 4.2). It is the
+ *  only part of a bias mark allowed above `H - padB`. */
+const BIAS_TETHER = 18;
+const BIAS_DASH = [1, 2];
 /** Alpha for an INVALIDATED signal arrow (D75). Same glyph, same anchor, same
  *  color — only the opacity says "this call is dead". */
 const INVALID_ALPHA = 0.35;
@@ -212,6 +216,17 @@ function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
     const p = group[0];
     const X = i2x(idx);
     const col = p.side === 'B' ? C.bull : C.bear;
+    // Drawn first, so the capsule sits over its own root. Saved and restored around,
+    // because a leaked dash would dot every overlay that draws after this pass.
+    x.save();
+    x.setLineDash(BIAS_DASH);
+    x.beginPath();
+    x.moveTo(X, top - 1);
+    x.lineTo(X, top - 1 - BIAS_TETHER);
+    x.strokeStyle = col;
+    x.lineWidth = 1;
+    x.stroke();
+    x.restore();
     capsulePath(x, X, cy, r);
     x.fillStyle = mix(col, BIAS_GROUND_ALPHA);
     x.fill();
