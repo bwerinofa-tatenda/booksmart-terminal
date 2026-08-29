@@ -569,6 +569,9 @@ describe('useChartHeatmap, the fetch loop', () => {
 
   it('joins the live tail behind the reply', async () => {
     client.manual = true;
+    // Wide enough that both live stamps sit inside the window being drawn: a
+    // column past the right edge is dropped now, which is a different arm.
+    view.current = barsFrame(0, 20);
     mountFetch();
     runFrame();
     await advance(FETCH_DEBOUNCE_MS);
@@ -602,7 +605,9 @@ describe('useChartHeatmap, the fetch loop', () => {
     client.settle();
     await advance(0);
 
-    view.current = barsFrame(0, 10);
+    // Widened rather than narrowed, so the live stamp below stays inside the
+    // window the second request draws.
+    view.current = barsFrame(0, 20);
     runFrame();
     await advance(FETCH_DEBOUNCE_MS);
     expect(client.sent).toHaveLength(2);
@@ -627,7 +632,7 @@ describe('useChartHeatmap, the fetch loop', () => {
     client.settle();
     await advance(0);
 
-    view.current = barsFrame(0, 10);
+    view.current = barsFrame(0, 20);
     runFrame();
     await advance(FETCH_DEBOUNCE_MS);
 
@@ -652,7 +657,7 @@ describe('useChartHeatmap, the fetch loop', () => {
     client.settle();
     await advance(0);
 
-    view.current = barsFrame(0, 10);
+    view.current = barsFrame(0, 20);
     runFrame();
     await advance(FETCH_DEBOUNCE_MS);
     heatMailboxes.accept(PRODUCT, bkh2(NEWEST_TS + PERIOD_MS));
@@ -660,7 +665,9 @@ describe('useChartHeatmap, the fetch loop', () => {
     client.settle();
     await advance(0);
 
-    view.current = barsFrame(0, 5);
+    // Wider again rather than narrower, so the window filter cannot be what
+    // keeps the stale tail out and only the emptying can.
+    view.current = barsFrame(0, 30);
     runFrame();
     await advance(FETCH_DEBOUNCE_MS);
     expect(client.sent).toHaveLength(3);
@@ -685,11 +692,13 @@ describe('useChartHeatmap, the fetch loop', () => {
     client.settle();
     await advance(0);
 
+    // The view widens FIRST, so the column below is inside the window when the
+    // frame drains it. Dropped by the window filter it would prove nothing
+    // about where the tail is collected.
+    view.current = barsFrame(0, 20);
     heatMailboxes.accept(PRODUCT, bkh2(NEWEST_TS + PERIOD_MS));
     runFrame();
 
-    view.current = barsFrame(0, 10);
-    runFrame();
     await advance(FETCH_DEBOUNCE_MS);
     expect(client.sent).toHaveLength(2);
     client.settle();
@@ -872,21 +881,104 @@ describe('useChartHeatmap, the fetch loop', () => {
     expect(client.sent[1].from_ms).toBe(-900_000);
   });
 
-  it('follows the ring when it evicts what it fetched', async () => {
+  it('does not re-ask for a window the reply fell short of', async () => {
+    // F1. `to_ms` is the developing bar's CLOSE, so the newest stored column is
+    // behind it by up to a whole bar, which at any tier finer than the
+    // timeframe is more than the one period of slack the policy grants.
+    // Coverage read off the reply therefore never satisfies the request that
+    // produced it, and the frame clock repeats that request four times a
+    // second, clearing and refilling the ring on each one.
+    client.next = reply({
+      columns: HISTORY_TS.slice(0, -3).map((ts) => ({ ts, b64: b64(ts) })),
+    });
     mountFetch();
     runFrame();
     await advance(FETCH_DEBOUNCE_MS);
     expect(client.sent).toHaveLength(1);
 
-    // One live column a ring's width ahead of the reply. Every history column
-    // that answered the first request is now older than the ring can address,
-    // so the view is drawing over an empty grid while coverage still reports
-    // the left edge of the request that fetched it.
-    heatMailboxes.accept(PRODUCT, bkh2((RING_CAPACITY + 20) * PERIOD_MS));
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(client.sent).toHaveLength(1);
+  });
+
+  it('refetches a right edge past coverage by more than a period', async () => {
+    // The control on the arm above, and the one that separates the fix from a
+    // coverage padded by a period: 1,020,000 is past 900,000 by more than one
+    // 64 s period and short of 964,000 by less than one, so a padded coverage
+    // reads it as covered and the window is redrawn against nothing.
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    view.current = barsFrame(0, 17);
     runFrame();
     await advance(FETCH_DEBOUNCE_MS);
 
     expect(client.sent).toHaveLength(2);
-    expect(client.sent[1].from_ms).toBe(0);
+    expect(client.sent[1].to_ms).toBe(1_020_000);
+  });
+
+  it('does not ingest a live column past the window being drawn', () => {
+    // F4. The ring holds the window being drawn, so a column newer than its
+    // right edge belongs to a view nobody is looking at.
+    mountFetch();
+    heatMailboxes.accept(PRODUCT, bkh2(900_001));
+    runFrame();
+
+    expect(spies.ingest).not.toHaveBeenCalled();
+  });
+
+  it('ingests a live column at the window edge', () => {
+    // The boundary control, deliberately ON the edge rather than inside it, so
+    // the comparison cannot be tightened without an arm noticing.
+    mountFetch();
+    heatMailboxes.accept(PRODUCT, bkh2(900_000));
+    runFrame();
+
+    expect(spies.ingest.mock.calls[0][0].map((c) => c.ts)).toEqual([900_000]);
+  });
+
+  it('does not let a live column off the window evict what it drew', async () => {
+    // The visible half of F4, and the reason the filter is not just a coverage
+    // repair. A column a ring's width past the view reaches `ring.write`'s
+    // wipe branch, so panning back through yesterday blanks the pane outright.
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    const engine = spies.ingest.mock.contexts.at(-1) as HeatmapEngine;
+    expect(engine.columnCount).toBe(HISTORY_TS.length);
+
+    heatMailboxes.accept(PRODUCT, bkh2((RING_CAPACITY + 20) * PERIOD_MS));
+    runFrame();
+
+    expect(engine.columnCount).toBe(HISTORY_TS.length);
+  });
+
+  it('asks once for a window the ring cannot hold, then stops', async () => {
+    // The third path to the same loop, and the one neither blocker explains.
+    // 2,600 one-minute bars is 43.3 hours and the ring is 2,400 columns of the
+    // 64 s tier, which is 42.7, so coverage read off the ring is CORRECT and
+    // permanently short of its own request. No further request can fix that,
+    // and the same shape arrives on any span past 171 hours through
+    // `select_tier`'s largest-tier fallback and the pager behind it.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    view.current = barsFrame(0, 2600);
+    mountFetch();
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+
+    heatMailboxes.accept(PRODUCT, bkh2(2410 * PERIOD_MS));
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(client.sent).toHaveLength(1);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
