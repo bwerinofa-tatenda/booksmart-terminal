@@ -2,7 +2,7 @@
  * Where a price window lands in the ring texture, so the heatmap's y is the chart's y.
  *
  * The counterpart to `timeWindow.ts`, and it exists for the same reason: the
- * shader spreads all 2,048 texture rows over the canvas height, which couples y
+ * shader spreads all 4,096 texture rows over the canvas height, which couples y
  * to nothing outside the engine, while the chart fits y over its own low and
  * high. Behind the candles that reads as a heatmap whose prices do not line up
  * with the price they are drawn beside, which is worse than no heatmap.

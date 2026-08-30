@@ -6,7 +6,7 @@ import { type PlaceableColumn, mapColumnIntoScratch } from './mapColumn';
  * written before the module it tests.
  *
  * D16 is one memcpy and not a gather, and the whole of it is three lines of
- * arithmetic that decide where a 1024-row column lands inside a 2048-row
+ * arithmetic that decide where a 1024-row column lands inside a 4096-row
  * texture. The council brute-forced 4,225 configurations against it, so what
  * these arms owe is not coverage of that space but a named case for each
  * branch: the two clipped ends, the disjoint case at and past the boundary,
@@ -14,7 +14,7 @@ import { type PlaceableColumn, mapColumnIntoScratch } from './mapColumn';
  *
  * The numbers here are deliberately small. Eight rows makes the expected
  * scratch readable as a literal, and the arithmetic under test has no scale in
- * it: a case that works at texRows 8 works at 2048.
+ * it: a case that works at texRows 8 works at 4096.
  *
  * No GL. This function never sees bytes either, per Step 3.0: it reads a base
  * tick and a payload, both of which `decodeBkh2` has already produced and the

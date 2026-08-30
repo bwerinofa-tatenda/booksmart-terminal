@@ -1,13 +1,13 @@
 // BENCH 4, forced-re-derive arm (POC plan step 3.7). Measures the frame D17's
 // re-derive produces, which the live arm structurally cannot reach: the trigger
-// fires when the newest `base_tick` leaves the middle 1024 rows, which on NQ at
-// 0.25 is 128 points, so ten minutes of live tape will essentially never see it.
+// fires when the newest `base_tick` leaves the 3072 rows of walking room, which
+// on NQ at 0.25 is 768 points, so ten minutes of tape will never see it.
 // Without this, S4's "no frame over 33 ms" is certified without ever running the
 // frame most likely to break it.
 //
 // Each trial fills the 2,400-column ring with a WALKING base tick, times a
 // population of ordinary single-column arrivals against that full ring, then
-// feeds one column 600 ticks out of band and times that. The walk is what makes
+// feeds one column far out of band and times that. The walk is what makes
 // the trial the real worst case: a re-derive re-places every column in the ring
 // against the new base, and columns that have drifted out of band cost only a
 // clear and an upload, while columns still inside it cost the copy as well.
@@ -54,18 +54,19 @@ const TRIALS = 21;
 /** Ordinary arrivals timed per trial, against an already-full ring. */
 const STEADY = 40;
 
-/** Ticks the walk covers over one ring, well inside D17's 1024-row band. */
+/** Ticks the walk covers over one ring, well inside D17's 3072-row band. */
 const WALK = 300;
 
-/** 600 clears the 512 the re-centring leaves above the newest column, so this
- *  is the smallest jump the plan names that is certain to trip the trigger. */
-const JUMP = 600;
+/** The re-centring now follows the union of the bands the ring holds, and the
+ *  base it returns is at most the newest column's own, so any jump past the
+ *  3072-row budget trips the trigger whatever the walk left behind. */
+const JUMP = 3200;
 
 /** D17's texture height, and so the height of one column's upload strip. */
-const TEX_ROWS = 2048;
+const TEX_ROWS = 4096;
 
-/** RG16UI is 4 bytes a texel: the book is 2400 by 2048, the metadata 2400 by 1. */
-const BOOK_BYTES = 2400 * 2048 * 4;
+/** RG16UI is 4 bytes a texel: the book is 2400 by 4096, the metadata 2400 by 1. */
+const BOOK_BYTES = 2400 * 4096 * 4;
 const META_BYTES = 2400 * 1 * 4;
 
 let slot = 0;
@@ -147,7 +148,7 @@ const FEED = (b64s) => {
 /**
  * The control for the re-derive's cost, and the reason it is a control rather
  * than a second opinion: it tests a falsifiable cause. `renderState.ts` uploads
- * one column per call as a 1-wide by 2048-tall strip, which is the worst shape
+ * one column per call as a 1-wide by 4096-tall strip, which is the worst shape
  * a driver can be handed, and the re-derive issues 2,400 of them. If the bill is
  * the CALL COUNT then moving the identical bytes in one full-width call is
  * dramatically cheaper; if the bill is the BYTES then both arms cost the same

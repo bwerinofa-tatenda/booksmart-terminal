@@ -12,7 +12,7 @@
  * under cover of a rename.
  *
  * This module stops at producing the array. A 1024-row column sits at a
- * variable row offset inside POC D17's 2048-row texture, computed from
+ * variable row offset inside POC D17's 4096-row texture, computed from
  * `base_tick`, and computing that offset and calling `texSubImage2D` is POC
  * Phase 3's step, not this one.
  */

@@ -407,11 +407,13 @@ try {
 
   // Everything above is x. This is y, and it is the half that decides whether
   // the mount is worth having: the chart fits y over its own low and high, so a
-  // heatmap spreading all 2,048 texture rows over the pane draws the right book
+  // heatmap spreading all 4,096 texture rows over the pane draws the right book
   // at the wrong price. One row of the drawing buffer cannot see that, so this
   // phase samples a LADDER of rows and asks which of them carry the book.
   const TICK = 0.5;
-  const ROW_AT_BOTTOM = 512;
+  // Keeps LO_PRICE at BASE_TICK * TICK, so every colour assertion below is
+  // written against the fixture's own mid whatever the texture height is.
+  const ROW_AT_BOTTOM = 1536;
   const ROW_SPAN = 640;
   const LO_PRICE = (VIEWPORT_BASE_TICK + ROW_AT_BOTTOM) * TICK;
   const HI_PRICE = LO_PRICE + ROW_SPAN * TICK;
@@ -501,7 +503,7 @@ try {
     );
 
     // And the pair that pins the mapping MOVED rather than merely agreeing with
-    // itself. The fixture's levels sit around texture row 1024, which is the
+    // itself. The fixture's levels sit around texture row 2048, which is the
     // middle of the pane by default and is where every phase above sampled.
     const midBefore = before.rows.find((r) => r.f === 0.5);
     const midAfter = after.rows.find((r) => r.f === 0.5);
@@ -521,7 +523,7 @@ try {
   // off the book in either direction, and there the shader has to answer
   // unseeded rather than fetch a texel it has no row for.
   for (const [name, rowBottom] of [
-    ['above', 3000],
+    ['above', 5000],
     ['below', -3000],
   ]) {
     await page.evaluate((w) => window.__heatProbe?.setPriceWindow(w), {

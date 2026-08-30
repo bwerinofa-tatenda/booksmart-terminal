@@ -19,7 +19,7 @@
  * `getContext('webgl2')`, so every GPU path is guarded and the CPU side keeps
  * working, which is what lets the seam contract run in a unit suite.
  *
- * The view shows all 2048 texture rows rather than the middle 1024 a column
+ * The view shows all 4096 texture rows rather than the 1024 a column
  * occupies. The extra height is D17's walking room, and a POC that hid it
  * would hide the one thing the re-derive trigger exists to manage.
  */
@@ -28,7 +28,7 @@ import type { HeatmapHistoryColumn } from '../column';
 import { dirtyRange } from './dirtyRange';
 import { MAX_DRAW_REGIONS, drawableRegions } from './drawableRegions';
 import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
-import { TREATMENT_CODE } from './renderState';
+import { TREATMENT_CODE, carriesAnchor } from './renderState';
 import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOfClose } from './ring';
 import { viewForPrices, type PriceWindow, type PriceWindowView } from './priceWindow';
 import { viewForRing, type TimeWindowView } from './timeWindow';
@@ -314,10 +314,14 @@ export class HeatmapEngine {
       }
       this.lastAbsIdx = absIdx;
 
-      const rebuild = this.viewportBaseTick === null
-        || needsReDerive(column.header.base_tick, this.viewportBaseTick);
+      // A column with no mid carries a header base rather than a price, so it
+      // is drawn like any other and never allowed to position the texture.
+      const base = column.header.base_tick;
+      const rebuild = carriesAnchor(column.header.flags)
+        && (this.viewportBaseTick === null || needsReDerive(base, this.viewportBaseTick));
       if (rebuild) {
-        this.viewportBaseTick = viewportBaseFor(column.header.base_tick);
+        const union = this.anchorUnion();
+        this.viewportBaseTick = viewportBaseFor(base, union.lo, union.hi);
       }
       const range = dirtyRange({
         arriving: absIdx,
@@ -327,6 +331,28 @@ export class HeatmapEngine {
       });
       this.upload(range.first, range.last);
     }
+  }
+
+  /**
+   * The span of ticks the drawable columns cover, over anchoring ones only.
+   *
+   * The arriving column is written to the ring before the rebuild is decided,
+   * so whenever a rebuild asks for this the union holds at least that column
+   * and is never empty.
+   */
+  private anchorUnion(): { lo: number; hi: number } {
+    let lo = Infinity;
+    let maxBase = -Infinity;
+
+    for (let absIdx = this.oldestDrawable(); absIdx <= (this.lastAbsIdx ?? 0); absIdx += 1) {
+      const slot = this.ring.read(absIdx);
+      if (slot === null || !carriesAnchor(slot.flags)) {
+        continue;
+      }
+      lo = Math.min(lo, slot.baseTick);
+      maxBase = Math.max(maxBase, slot.baseTick);
+    }
+    return { lo, hi: maxBase + COLUMN_ROWS };
   }
 
   /** The window `draw()` will render, as the four integers the shader takes. */

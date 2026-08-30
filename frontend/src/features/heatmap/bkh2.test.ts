@@ -240,9 +240,9 @@ describe('decodeBkh2', () => {
     const { header, dense } = decodeBkh2(frame);
 
     // `row_count * 2` is 1024 rows times two interleaved channels. It is NOT
-    // POC D17's `texRows = 2048`, which is a texture HEIGHT that a 1024-row
-    // column sits inside at a variable offset (gate 3 finding 9). The two are
-    // equal today by coincidence of the numbers, not by construction, so the
+    // POC D17's `texRows`, which is a texture HEIGHT that a 1024-row column
+    // sits inside at a variable offset (gate 3 finding 9). The two were equal
+    // by coincidence of the numbers until the texture grew to 4096, and the
     // assertion is written against the header and never against a literal.
     expect(dense.length).toBe(header.row_count * 2);
     expect(dense[1023 * 2]).toBe(4321);

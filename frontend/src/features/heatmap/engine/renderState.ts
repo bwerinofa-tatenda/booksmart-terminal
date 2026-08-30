@@ -18,6 +18,7 @@
 
 import {
   FLAG_DIVERGED,
+  FLAG_NO_MID,
   FLAG_SUSPECT,
   FLAG_UNCONFIRMED,
   FLAG_UNSEEDED,
@@ -76,5 +77,5 @@ export function carriesBook(treatment: Treatment): boolean {
  * @param flags the column header's flag word.
  */
 export function carriesAnchor(flags: number): boolean {
-  return flags >= 0;
+  return (flags & (FLAG_UNSEEDED | FLAG_NO_MID)) === 0;
 }

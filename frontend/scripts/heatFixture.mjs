@@ -10,7 +10,7 @@ const ENTRY_SIZE = 4;
 /** Grid quantum in ms, so a slot's absolute index is its epoch over this. */
 export const COLUMN_MS = 50;
 
-/** BKH2 `row_count`, which D426 fixed at half the texture height. */
+/** BKH2 `row_count`, which is a quarter of the texture height. */
 export const ROW_COUNT = 1024;
 
 /** A multiple of COLUMN_MS, so slot N lands on grid index EPOCH0 / 50 + N. */
@@ -20,14 +20,14 @@ export const BASE_TICK = 20_000;
 export const SCALE_REF = 1000;
 
 /** Rows either side of the mid. The viewport puts these around texture row
- *  1024, and so around the middle of the canvas, where a gate samples. */
+ *  2048, and so around the middle of the canvas, where a gate samples. */
 export const LEVEL_FIRST = 448;
 export const LEVEL_LAST = 575;
 
-/** The texture base the engine adopts here: `viewportBaseFor` subtracts half
- *  the 1,024-row drift budget. Mirrored the way ROW_COUNT is, so a gate can
- *  predict a row without importing TypeScript. */
-export const VIEWPORT_BASE_TICK = BASE_TICK - 512;
+/** The texture base the engine adopts here: one column is its own union, so
+ *  `viewportBaseFor` splits the spare 3,072 rows evenly. Mirrored the way
+ *  ROW_COUNT is, so a gate can predict a row without importing TypeScript. */
+export const VIEWPORT_BASE_TICK = BASE_TICK - 1536;
 
 /** Texture rows the levels land on, which is where a price window has to put
  *  them for the heatmap's y to be the chart's y. */
