@@ -6,7 +6,10 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-30T21:22Z, after **THE LIVE LOOK WAS TAKEN AND IT FAILS, ON TWO
+- **LAST UPDATED:** 2026-08-30T22:45Z, after fix 2's mutation pass closed 7 of 7 with no
+  survivors, which spends the last implementation obligation of the fix cycle. What is left before
+  the council STOP is the headless gate. The rest of this block is the state as it stood when the
+  live look failed, and it stands: **THE LIVE LOOK WAS TAKEN AND IT FAILS, ON TWO
   MEASURED DEFECTS, NEITHER OF WHICH IS IN THE MOUNT.** The operator ran the dev route, turned HEAT
   on, and sent a screenshot of GC at 5M over 27 and 28 August. The pane carries wide dark red
   vertical bands across much of its width and a bounded blue slab of book that does not follow
@@ -126,8 +129,8 @@
   dispatched Fable leg at `xhigh`. All three rulings are in DECIDED below and indexed in
   `tasks/operator-rulings.md`.
 - **DONE:**
-  - **FIX 2 IS GREEN** at `12fba0d9` (red alone), `3620e26e` (a second red, alone) and `08aae177`
-    (green). **Mutants not yet run.** `TEX_ROWS` is 4096, `viewportBaseFor` takes the union of the
+  - **FIX 2 IS DONE** at `12fba0d9` (red alone), `3620e26e` (a second red, alone) and `08aae177`
+    (green), **7 of 7 mutants killed, no survivors.** `TEX_ROWS` is 4096, `viewportBaseFor` takes the union of the
     bands the ring still draws and clamps so the newest column's band stays whole, and
     `carriesAnchor` keeps a `FLAG_NO_MID` column out of both the union and the re-derive while
     still writing it to the ring. 266 of 266 heatmap tests, typecheck rc=0, eslint rc=0,
@@ -141,6 +144,34 @@
       change, so they moved with it: `bkh2.ts:15`, `priceWindow.ts:5`, `mapColumn.test.ts:9` and
       `:17`, and the bench's strip comment. The two 2048s left in `uploadRange.test.ts` and
       `bkh2.test.ts:358` are MEASUREMENTS taken at that height and are not rewritten.
+    - **The mutation pass, applied one at a time against `08aae177`, each reverted, each killed.**
+
+      | mutant | the edit | killing arm | observed |
+      |---|---|---|---|
+      | F2-M1 | `const centred = unionLo;` (centring dropped) | `reDerive.test.ts:87` arm 6, and 6 more | 7 arms failed; arm 6 returned 34000 for 33464 |
+      | F2-M2 | `return centred;` (both clamps dropped) | `reDerive.test.ts:94` arm 7 and `:101` arm 8 | 11902 for 10000 in the falling-market arm |
+      | F2-M3 | the walk keeps anchorless slots (`if (slot === null)`) | `enginePriceWindow.test.ts:83` | `expected 2560 to be 1024` |
+      | F2-M4 | the `carriesAnchor` guard on the rebuild dropped | `enginePriceWindow.test.ts:83` | `expected NaN to be 1024` |
+      | F2-M5 | the walk misses the arriving column (`lastAbsIdx - 1`) | `enginePriceWindow.test.ts:50`, `:62`, `:83` | 3 arms, all NaN |
+      | F2-M6 | `hi: maxBase` (the `+ COLUMN_ROWS` dropped) | `enginePriceWindow.test.ts:50`, `:62`, `:83` | `expected 1536 to be 1024` |
+      | F2-M7 | `TEX_ROWS` back to 2048 | `reDerive.test.ts:43`, `regions.test.ts:161` and `:168` | 11 failures across 3 files |
+
+      Swapping min for max in the walk is recorded as equivalent by construction and was not
+      chased: the centring is midpoint-symmetric and the clamp reads only `newestBase`.
+    - ⚠️ **Three of the plan's predicted mutant values were wrong, and all three were wrong in the
+      safe direction, meaning the arm failed harder than predicted rather than passing.** F2-M3 and
+      F2-M4 came back exactly as written. **F2-M5** was predicted to give 560 on the two-column
+      arm; it gave NaN on three arms, because a stronger failure fires first, an empty union on the
+      very first single-column ingest. **F2-M6** was predicted to give 536 and gave 1536. The
+      prediction arithmetic in the plan is therefore not a reliable model of the engine path, only
+      of `viewportBaseFor` in isolation; the observed column above is the record.
+    - 🔑 **One coupling to put in front of the council rather than fix alone.** `anchorUnion()`
+      carries no empty guard, because the ring write at `HeatmapEngine.ts:310` precedes the rebuild
+      check at `:317`, so a rebuild can only be reached with at least the arriving anchored column
+      in the ring. That is sound today and adding a guard would weaken F2-M4's kill, which works
+      precisely through the poisoned non-finite base. The cost is that if the write ever moves
+      after the check, the failure is a **silent NaN viewport** rather than a throw. F2-M4 and
+      F2-M5 both demonstrate that shape.
   - **FIX 1 IS DONE** at `7f35d18f` (red alone) and `9b789b3d` (green), **4 of 4 mutants killed, no
     survivors.** SUSPECT and DIVERGED now reach the `unconfirmed` treatment, so a distrusted column
     uploads its book and the shader dims it; `scar` is left meaning a hole and nothing else. The
@@ -985,12 +1016,17 @@
   operator approved on 2026-08-30; the approved copy at `~/.claude/plans/moonlit-purring-bee.md` is
   machine-local and untracked, so it is not the reference a cold reader can rely on.
   **`BASE2` is `6410b8c6dd8292f97a0832b05560a50ca7bc4f8c`**, the sha the fix-cycle council ranges
-  from. **The single next action is fix 2's mutation pass**, F2-M1 to F2-M7 as written in the fix
-  cycle section, applied one at a time against `08aae177` and each reverted; run each with
-  `cd frontend; npx vitest run src/features/heatmap/engine`. The min/max swap in the union walk is
-  recorded as equivalent by construction rather than chased.
+  from. **The single next action is the headless gate**, which is fix 2's only pixel evidence and
+  the last gate owed before the STOP: start the dev server (`cd frontend; npm run dev`), then
+  `node frontend/scripts/headless-heatmap.mjs`. Its ladder was re-derived with `ROW_AT_BOTTOM`
+  1536, so every colour assertion in it should stand unchanged; **a failure there is a real defect
+  and never an expectation to update.**
+  **After it passes, STOP and ask the operator to raise the session to `max`.** Nothing may be
+  composed for the council at `high`, because a prompt written at `high` is spent the moment it
+  goes out.
   Order: this housekeeping commit (DONE, see the DONE block), then fix 1 red alone, green,
-  four mutants (DONE); then fix 2 red alone, green, seven mutants (green DONE); then
+  four mutants (DONE); then fix 2 red alone, green, seven mutants (DONE, 7 of 7, table in the DONE
+  block); then the headless gate; then
   **a hard STOP to ask for `max`**
   before the council is composed; the two council legs concurrently; adjudication and the fixes at
   `high`; one Fable `xhigh` fixes leg; the `Dnnn` row; a frontend-only deploy; and the live look
