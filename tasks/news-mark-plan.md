@@ -174,10 +174,21 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
   the surprise row, `awaiting print` for a release still due, and `no print recorded` (the plan's
   own wording) once it has aged out. Each is one string in `markerCardContent.ts` and one literal
   in its test, so a change is two edits and a re-run.
-  Phase 6 does not wait on it: dispatch `opus-phase-reviewer` over the whole Part A diff
-  (`33c7a489..7cfff080`), scope the six phases plus the plan file, write the report to
-  `docs/news-mark-phase-review.md` with the `!docs/news-mark-phase-review.md` negation in
-  `.gitignore` BEFORE acting on it, and log the dispatch here in the turn it happens.
+  **Phase 6 is DISPATCHED and running** (2026-08-31, and it did not wait on O1):
+  - **Agent:** `opus-phase-reviewer`, Opus 5 at xhigh, returning findings and not edits.
+  - **Report path:** `docs/news-mark-phase-review.md`. Its `.gitignore` negation is committed at
+    `2617086d`, ahead of the write, since `docs/` is ignored.
+  - **Revision under review:** `33c7a489..7cfff080`, restricted to `src tests frontend/src`
+    (43 files, 2,353 insertions). Findings cite lines against those revisions, so resolve one with
+    `git show <sha>:<path>` rather than by opening the working copy, which has moved.
+  - **Scope given:** six axes, ranked — the three-state machine and its 30 minute grace now read
+    from two places; `parseRelease` against real feed shapes; the future-event clamp's live-edge
+    test; the Phase 2 poll's fingerprint, window ends and session handling; `trace-to-request` as a
+    separate axis against the twelve DECIDED rulings; and the tests, naming the seven arms that
+    passed vacuously in a red state for re-checking now that the code exists. Part B, the deploy
+    and doc prose are out of scope.
+  - **Did it leave anything behind:** `ls docs/news-mark-phase-review.md`. An empty answer after
+    the agent is gone is a LOSS to raise, not a schedule item.
   The superseded NEXT: Phase 5 green. `markerCardContent.ts` replaces the placeholder `'news'` case
   with the real one (econ lead: name as label, `[country] · High`, `Actual X · Fc Y · Prev Z` for
   present-only fields, the surprise row, `fmtTs`; a due line when scheduled and `no print recorded`
