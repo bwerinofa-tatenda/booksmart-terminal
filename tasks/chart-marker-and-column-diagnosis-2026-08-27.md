@@ -126,6 +126,11 @@
   dispatched Fable leg at `xhigh`. All three rulings are in DECIDED below and indexed in
   `tasks/operator-rulings.md`.
 - **DONE:**
+  - **The fix cycle's housekeeping**, which is deliberately the first commit of the Opus session
+    rather than of the Fable one that planned it, per the 2026-08-30 ruling. It writes the
+    `tasks/operator-rulings.md` row for both 2026-08-30 rulings, pins `BASE2` in NEXT, and copies
+    the approved plan into this file as "The fix cycle, 2026-08-30" so it stops being an artifact
+    that exists only on one machine. No decision row: the `Dnnn` is allocated at the cycle's close.
   - Marker anchoring measured across all three products (items 1 and 3 below). No commit; this file is the artifact.
   - Resting-order column measured across all three products (item 2). No commit.
   - Volume-profile column root-caused to a client-side defect (item 4). No commit.
@@ -949,7 +954,19 @@
     field there needs the rev bumped; the `+RESTING` suffix is still composed at
     `overlays/keyLevels.ts:218` behind `labelResting` and is an operator call; and there is no
     `engine/keyLevels.ts`, the composition lives in `overlays/`.
-- **NEXT:** nothing on items 1 to 4; they are closed. **Item 5 is in progress**, plan at
+- **NEXT:** ⚠️ **THE CURRENT WORK IS THE FIX CYCLE, and its plan is the section
+  "The fix cycle, 2026-08-30" at the BOTTOM OF THIS FILE**, which is the tracked home for a plan the
+  operator approved on 2026-08-30; the approved copy at `~/.claude/plans/moonlit-purring-bee.md` is
+  machine-local and untracked, so it is not the reference a cold reader can rely on.
+  **`BASE2` is `6410b8c6dd8292f97a0832b05560a50ca7bc4f8c`**, the sha the fix-cycle council ranges
+  from. Order: this housekeeping commit (DONE, see the DONE block), then fix 1 red alone, green,
+  four mutants; then fix 2 red alone, green, seven mutants; then **a hard STOP to ask for `max`**
+  before the council is composed; the two council legs concurrently; adjudication and the fixes at
+  `high`; one Fable `xhigh` fixes leg; the `Dnnn` row; a frontend-only deploy; and the live look
+  RE-taken. **2a and DE-42 stay gated until that re-look passes**, which is the 2026-08-27 gate
+  unchanged rather than a new one.
+  Below is the state as it stood before this cycle opened. Nothing on items 1 to 4; they are
+  closed. **Item 5's part 1 is closed at D472**, plan at
   `~/.claude/plans/moonlit-purring-bee.md`, and its ORDER changed on 2026-08-28 after two further
   operator messages: the blank resting column is fixed first (done, D459 plus D461), then the
   per-category label toggles and the liquidity chips, and only then the heatmap mount. The chips no
@@ -2230,3 +2247,179 @@ escalate the close to `opus-reviewer` at max, which contradicts the 2026-08-28 r
 leg plus one fixes leg per section; and the sequencing consequence that the live look DE-42 and
 DE-43 both gate on must not be taken until F-a and F-b are closed, or it is a look at a broken
 surface and returns a wrong verdict on both rows.
+
+---
+
+# The fix cycle, 2026-08-30: the two defects the live look found
+
+⚠️ **This section is the TRACKED HOME of a plan the operator approved on 2026-08-30.** The plan
+itself is at `~/.claude/plans/moonlit-purring-bee.md`, which is machine-local and untracked, so it
+dies with the machine and is invisible to review; that is the same shape as the gate-report failure
+`AGENTS.md` line 17 exists to close, one level up. Written on Fable at max for an Opus 5 high
+implementer, per the 2026-08-30 ruling in `tasks/operator-rulings.md`. `BASE2` is
+`6410b8c6dd8292f97a0832b05560a50ca7bc4f8c`, the sha the council ranges from.
+
+**Order:** this housekeeping commit, then fix 1 red/green/mutants, then fix 2 red/green/mutants,
+then the hard STOP for `max` and the council, then the adjudicated fixes, one Fable `xhigh` fixes
+leg, the `Dnnn` row, the deploy, and the live look RE-taken. 2a starts only after that.
+
+## The verdict and the evidence under it
+
+Measured against the production store, GCZ6, 2026-08-27 05:55Z to 2026-08-28 17:30Z. The full
+figures are in the STATUS block above; what the fixes turn on:
+
+1. **Scar amplification.** `sampler.py:48` holds `FLAG_DIVERGED` in `_MONOTONE_FLAGS`, so the bit
+   ORs across every source of a coarse bucket: 1.8% of columns diverged at tier 0, **38.1% at tier
+   4**. `renderState.ts:43` maps `FLAG_SUSPECT | FLAG_DIVERGED` to `'scar'`, an opaque full-height
+   dark red. SUSPECT measured zero at every tier, so DIVERGED is the whole of it.
+2. **Texture span.** `TEX_ROWS` 2048 against a measured union of held bands of **2,568 ticks**, so
+   520 ticks (about 52 GC points) cannot be held at once and `mapColumnIntoScratch` clips them
+   silently (`count <= 0` yields 0 rows).
+3. **Found while planning the fixes, and folded into fix 2.** 14 tier-4 columns in that window
+   carry `FLAG_NO_MID` (0x80) with `mid_tick` 0, hence `base_tick` -512. `HeatmapEngine.ingest`
+   re-derives the viewport from ANY arriving column's base, so one header-only column re-centres
+   the texture at about -512 and blanks the pane until a later column walks it back out.
+
+**Why dim rather than hide, and why the server is not touched.** Diverged tier-0 columns carry
+essentially full books: average `level_count` 608 against 636 for clean ones, minimum 207, measured
+2026-08-30. DIVERGED means the reconstructed book disagreed with an independent BBO past a 100 ms
+dwell (`divergence.py`, ruled 2026-08-14), which is a distrust marker on a column that still HAS a
+book. The rollup's monotone OR is honest metadata, and `sampler.py:45-47` already draws exactly
+this line for the seed bits. How much the distrust matters visually is the display layer's call, so
+the fix is client-only.
+
+## Fix 1: a distrusted column dims instead of scarring
+
+**Files:** `frontend/src/features/heatmap/engine/renderState.ts` and its test, plus
+`engine/uploadRange.test.ts`.
+
+**Edit.** Replace `SCAR_FLAGS` with
+`UNCONFIRMED_FLAGS = FLAG_UNCONFIRMED | FLAG_SUSPECT | FLAG_DIVERGED`, so `columnTreatment` reads
+null to `'scar'`, UNSEEDED to `'empty'`, UNCONFIRMED_FLAGS to `'unconfirmed'`, else `'normal'`.
+`'scar'` then means a HOLE and nothing else. No shader change: the `'unconfirmed'` dim
+(`mix(GROUND, colour, 0.45)`) already exists and `carriesBook('unconfirmed')` is already true, so
+diverged books begin uploading, which is the point. SUSPECT rides along deliberately: it has **no
+set-site in `src/`** (the definition at `column.py:31` and the rollup OR at `sampler.py:48` are its
+only two mentions) and measured zero across five days, and its meaning is the same "present but
+distrusted".
+
+**Red first, committed alone.** `renderState.test.ts` arm 5 and arm 6's suspect half expect
+`'unconfirmed'` with `carriesBook` true. `uploadRange.test.ts` arm 5's FLAG_SUSPECT column expects
+rows PLACED and `metaAt` `[200, TREATMENT_CODE.unconfirmed]`. Controls that stay green untouched:
+`UNSEEDED|DIVERGED` to `'empty'`, and uploadRange arms 1 and 3, which are hole scars.
+
+**Mutants.** F1-M1 drop DIVERGED from the mask, killed by the diverged arm. F1-M2 move the UNSEEDED
+check below the mask, killed by the `UNSEEDED|DIVERGED` control. F1-M3 null slot to `'empty'`,
+killed by uploadRange arm 1. F1-M4 keep `.fill(0)` for `'unconfirmed'` in `uploadRange`, killed by
+the rewritten arm 5.
+
+## Fix 2: the texture holds the union
+
+**Why the three parts are one fix.** 4096 alone, centred on the newest base, reaches +2560 above
+that base against the measured need of +2568, so it still clips. The union-aware base closes that
+and stops centring wasting headroom in a trend. And the union is only sound if a NO_MID base of
+-512 can never enter it, which is the same predicate that stops a header-only column re-centring
+the viewport. **Rejected:** server-side 2:1 tick downsampling, which loses the row-equals-tick
+identity `priceWindow` is built on for a saving that 39 MB of GPU makes unnecessary; and a batch
+pre-pass to avoid mid-ingest rebuilds, since a monotone 3,000-tick trend costs about two.
+
+**Files:** `engine/reDerive.ts`, `engine/renderState.ts` (one exported predicate),
+`engine/HeatmapEngine.ts` (the ingest rebuild branch), their tests, `engine/enginePriceWindow.test.ts`,
+`frontend/scripts/heatFixture.mjs`, `frontend/scripts/headless-heatmap.mjs`.
+
+1. `reDerive.ts`: `TEX_ROWS` 4096, so `DRIFT_BUDGET` derives to 3072 and `needsReDerive` is
+   unchanged. `viewportBaseFor` grows two defaulted parameters, REPLACING its body rather than
+   gaining a sibling function:
+
+   ```ts
+   export function viewportBaseFor(
+     newestBase: number,
+     unionLo = newestBase,
+     unionHi = newestBase + COLUMN_ROWS,
+   ): number {
+     const centred = unionLo - Math.floor((TEX_ROWS - (unionHi - unionLo)) / 2);
+     return Math.min(newestBase, Math.max(centred, newestBase + COLUMN_ROWS - TEX_ROWS));
+   }
+   ```
+
+   The centring is midpoint-based, so it is symmetric in lo and hi, and the clamp guarantees the
+   newest-in-time column's whole band is held whatever the union spans: the low clamp binds in a
+   rising market, the high clamp in a falling one, which is reachable because `unionHi` is the max
+   over the RING rather than over the arriving column.
+2. `renderState.ts`: `carriesAnchor(flags)` is `(flags & (FLAG_UNSEEDED | FLAG_NO_MID)) === 0`.
+   `FLAG_NO_MID` is already exported at `bkh2.ts:31`. A DIVERGED column anchors, because its band
+   is real; an UNSEEDED or NO_MID one does not.
+3. `HeatmapEngine.ingest`, the rebuild branch. The ring write precedes the re-derive check, so the
+   arriving column is already in the ring and the union is non-empty whenever the guard passes.
+   The condition becomes `anchored && (viewportBaseTick === null || needsReDerive(...))`, so an
+   anchorless column is still ring-written and uploaded and simply never moves the viewport. On
+   rebuild, walk `[oldestDrawable(), lastAbsIdx]`, skip null slots and `!carriesAnchor(slot.flags)`,
+   and call `viewportBaseFor(arrivingBase, unionLo, maxBase + COLUMN_ROWS)` so the clamp anchors
+   the live edge rather than the highest price seen.
+4. Gate mirrors, pure re-derivations that leave **every downstream assertion literal unchanged**
+   because the pane is priced off `BASE_TICK` either way: `heatFixture.mjs:30` becomes
+   `BASE_TICK - 1536` with its derivation comment and the "half the texture height" comment at
+   `:13` corrected, and `headless-heatmap.mjs:414` `ROW_AT_BOTTOM` becomes 1536, which holds
+   `LO_PRICE` at `BASE_TICK * TICK` so the FRACS ladder stands. A headless-gate failure after this
+   is a real defect, never an expectation to update. VERIFY `bench-heatmap-rederive.mjs`'s local
+   2048: update it only if it sizes the drift walk that forces re-derives.
+5. `textureLimitOk` follows `TEX_ROWS` by construction, so it needs no edit. The consequence for
+   the row: devices whose `MAX_TEXTURE_SIZE` is in [2048, 4095] now refuse through the existing
+   constructor warn path. WebGL2's floor is 2048, desktop is at least 8192 and current mobile at
+   least 4096, so this is accepted rather than mitigated. Staging and GPU each go 19.66 to 39.3 MB.
+
+**Red first, with the arithmetic beside each literal.** `reDerive.test.ts`: `DRIFT_BUDGET` 3072;
+boundaries 3072 false and 3073 true; the reset-property arm 1536. New arms:
+`viewportBaseFor(36000, 34000, 37024)` is 33464 (span 3024, centred);
+`viewportBaseFor(40000, 30000, 41024)` is 36928 (span 11024 overflows, low clamp);
+`viewportBaseFor(10000, 9900, 18000)` is 10000 (centred 11902, high clamp);
+`viewportBaseFor(5000)` is 3464 (self union). `renderState.test.ts` gains four `carriesAnchor` arms:
+flags 0 true, UNSEEDED false, NO_MID false, DIVERGED true. `enginePriceWindow.test.ts` recomputes:
+one column at base 34000 gives viewport 32464 and `rowAtBottom` 1024 for the 33488 pane; a second at
+36000 rebuilds on union [34000, 37024] to 33464 and gives 24. Two new engine arms: a NO_MID column
+ingested FIRST then a normal one still reads the normal-only 1024, and a NO_MID column still lands
+in the ring (`columnCount` 2), since only the re-derive is skipped and never the write.
+
+**Mutants.** F2-M1 centring dropped, killed by the 33464 arm. F2-M2 both clamps dropped, killed by
+the falling-market arm. F2-M3 the walk keeps anchorless slots, killed by the arm that ingests a
+header-only column first, at 2560 against 1024. F2-M4 the `anchored` guard dropped, killed by that
+same arm through the
+poisoned-base path. F2-M5 the walk misses the arriving column, killed by the two-column arm at 560
+against 24. F2-M6 `unionHi` without `+ COLUMN_ROWS`, killed by the two-column arm at 536. F2-M7
+`TEX_ROWS` back to 2048, killed by the DRIFT_BUDGET arm. Recorded rather than chased: swapping min
+and max in the walk is equivalent by construction, because the centring is midpoint-symmetric and
+the clamp reads only `newestBase`.
+
+## The council, at the fix-set close and before the deploy
+
+The operator asked for its placement by name. It runs after both fixes are green, mutants reported,
+gates green and everything committed, and before anything ships. It is `opus-reviewer`, a two-leg
+council, rather than `opus-phase-reviewer`, on blast radius: this changes how distrusted data
+renders on the chart the operator trades from, and doubles GPU memory on the public dashboard.
+
+The 2026-08-28 review cycle applies unchanged. Reach the close at `high`; **STOP and ask for `max`
+before anything is composed**, because a prompt written at `high` is spent the moment it goes out;
+at `max` launch both legs concurrently and blind to each other, the Agent leg over `BASE2..HEAD` to
+`docs/heatmap-fixcycle-council-opus.md` and the Codex leg from PowerShell to
+`docs/heatmap-fixcycle-council-codex.md`; add both `!docs/` lines and commit each report BEFORE
+reading it for action; log the dispatch in STATUS in the same turn, with the report paths, BASE2,
+the scope and the `ls` that shows whether a leg left anything behind. Adjudicate in-report at `max`
+and plan the fixes there, implement at `high`, then one Fable `xhigh` fixes leg into
+`docs/heatmap-fixcycle-fixes-review.md`, then close.
+
+## Close, deploy, re-look
+
+The `Dnnn` row is allocated at the close, not at the start; re-grep the highest first, since peers
+allocate on the same counter. It carries the live-look FAIL with its tier table and union
+arithmetic, the book evidence, the design calls (dim not hide, the server rollup deliberately
+untouched, the clamp semantics, header-only columns never anchoring, SUSPECT riding along with its
+no-set-site grep), the `MAX_TEXTURE_SIZE` consequence, the rejected alternatives, and the D298 line
+that the operator went with recommendations which remain mine.
+
+The deploy is frontend-only, since no Python changes in this set, and runs through
+`scripts/deploy.ps1` and nothing else; a classifier refusal is retryable and the attempt count is
+recorded. Before the recreate half, run the `.env.prod` staged-change discriminator over the
+services that DECLARE `env_file` only. Then RE-take the live look with the existing checklist plus
+two verdict-specific checks: the red columns of 08-30 render as dimmed book rather than opaque
+scar and coarser tiers no longer grow red, and the book spans the full pane with no bounded slab.
+2a's gate is then the operator's call, exactly as it was before.

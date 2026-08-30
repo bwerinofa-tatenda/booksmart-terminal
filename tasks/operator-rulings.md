@@ -3099,3 +3099,49 @@ question into a code item with its anchor, arm and mutant, and the STATUS block.
 is **D473** (D472 had gone to the peer session's heatmap close between my allocating and my
 writing, which is the shared-counter race the allocator rule exists to shrink). The register is
 the index; the plan is the home.
+
+## 2026-08-30 - item 5: the live look FAILED, and the fix cycle it authorises
+
+Two rulings across two messages, and they are separate things.
+
+**Ruling 1, the fixes.** The live look was taken and it fails on two measured defects, put to the
+operator with the tier table, the union arithmetic, and two options each. The reply was *"I'll go
+with your recommendations"*, which ratifies both: **fix 1 dims a rolled-up DIVERGED column through
+the existing `unconfirmed` treatment instead of scarring it**, leaving the server's monotone
+rollup untouched as honest metadata; **fix 2 grows `TEX_ROWS` 2048 to 4096 and makes the viewport
+base union-aware**, against the rejected alternative of server-side tick downsampling. 2a stays
+gated on a RE-take of the live look after these ship, which is the same gate the 2026-08-27 ruling
+set, not a new one.
+
+⚠️ **Attribution, per D298: both stay MINE.** They were my recommendations and the operator
+ratified them. Record as *operator went with a decision I recommended*, never as the operator's
+choice, and that binds the decision row, the plan, and the commit bodies. What made it theirs to
+ratify at all is that it changes how distrusted data renders on the chart they trade from, which
+is a surface a human reads rather than a coding call.
+
+**Ruling 2, the model split, and the council.** Given as *"I have switched to fable at max effort
+for the planning, I want you to plan for implementation by opus 5 high effort(this should inform
+the detail you put in it), do not do house keeping on fable, we will do it after the plan. include
+in the plan where we put the review council"*. Three parts: the fix-cycle plan is written on Fable
+at max and is that session's only output; the implementation is Opus 5 at high, so the plan carries
+per-step literals, red arms and mutant sets rather than direction; **no housekeeping runs on
+Fable**, so this register row and the STATUS pin are deliberately the first Opus commit rather than
+being written in the turn the ruling was given. The operator asked for the council's placement by
+name, and it is at the **fix-set close, before the deploy**, as `opus-reviewer` (a two-leg council)
+rather than `opus-phase-reviewer`, on blast radius.
+
+🔑 **This is the third session in a row where the ruling and its housekeeping are deliberately
+split across models, and it is worth naming because it looks exactly like the failure this file
+exists to catch.** An empty destination is the alarm; a destination that is *scheduled* is not, and
+the only thing making the difference is that the schedule itself was written down here. The 08-28
+entry above is the counter-example that proves it matters: that session believed it was Opus,
+closed the housekeeping on Fable anyway, and three records said "closed on Opus" until the plan's
+own addendum corrected them.
+
+**Destination:** `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, whose STATUS block
+carries `BASE2` and the fix order, and whose "The fix cycle (2026-08-30)" section at the bottom is
+the tracked home for the whole plan. ⚠️ **The plan the operator approved lives at
+`~/.claude/plans/moonlit-purring-bee.md`, which is machine-local and untracked**, so it is not a
+destination this register can name; the section in the task file exists precisely so an approved
+plan is not an artifact that exists only in a session. The decision row is allocated at the close,
+not here.
