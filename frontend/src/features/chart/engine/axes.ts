@@ -197,6 +197,23 @@ export function axisTimeFormatter(): Intl.DateTimeFormat {
   });
 }
 
+/**
+ * Axis-clock HH:MM:SS formatter — the marker cards, which print seconds where the axis
+ * prints minutes.
+ *
+ * Here rather than beside the cards because this module owns `AXIS_TZ`, and a card
+ * carrying its own zone is how the two came to disagree in the first place.
+ */
+export function axisClockFormatter(): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: AXIS_TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+}
+
 /** Axis-calendar "18 Jul" formatter — the date half of the axis stamp. */
 export function axisDateFormatter(): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat('en-GB', {

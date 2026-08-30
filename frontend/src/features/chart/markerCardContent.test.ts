@@ -313,8 +313,9 @@ describe('markerCardContent - bias marks (L3 step 11)', () => {
    * BUILDING.
    */
   describe('a collapsed group', () => {
-    /** Derived from `Date`, not from `fmtTs`, for this file's stated reason. */
-    const clockAt = (ts: number) => new Date(ts * 1000).toTimeString().slice(0, 8);
+    /** Derived from the zone, not from the module under test, for the reason at the top
+     *  of this file. `Date` alone would follow the host and read the axis wrong. */
+    const clockAt = (ts: number) => harare.format(ts * 1000);
     const earlier = emission({ ts: TS - 600, code: 'BIAS-0', conviction: 0.58 });
 
     it('leads with the newest member, whole', () => {

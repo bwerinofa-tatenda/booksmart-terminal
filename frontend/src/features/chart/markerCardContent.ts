@@ -9,8 +9,22 @@
 import type { HoverHit, LevelClass, LqmCluster } from './engine/types';
 import type { BiasPinLive } from './overlays/data';
 import type { CardSpan, CardTone, MarkerCardContent } from './MarkerInfoCard';
-import { fmtDeltaFull, fmtPrice, fmtTs } from '../../products/format';
+import { fmtDeltaFull, fmtPrice } from '../../products/format';
+import { axisClockFormatter } from './engine/axes';
 import { reactionBadge } from '../structure/levelReactions';
+
+/**
+ * Every stamp on every card, in the AXIS timezone rather than the host's.
+ *
+ * A card sits over the ruler that dates it and the trader reads one against the other to
+ * place the mark, so the two must not answer differently for the same instant. Shared
+ * because eight sites each calling a formatter is how the conventions came apart.
+ */
+const CLOCK = axisClockFormatter();
+const cardTs = (epochSeconds: number | null | undefined): string =>
+  epochSeconds == null || !Number.isFinite(epochSeconds)
+    ? '—'
+    : CLOCK.format(epochSeconds * 1000);
 
 const at = (price: number, decimals: number): CardSpan[] => [{ text: `@ ${fmtPrice(price, decimals)}` }];
 
@@ -25,7 +39,7 @@ const tone = (bullish: boolean): CardTone => (bullish ? 'bull' : 'bear');
 const earlier = (o: BiasPinLive): CardSpan[] => {
   const long = o.side === 'B';
   return [
-    { text: `${fmtTs(o.ts)} ` },
+    { text: `${cardTs(o.ts)} ` },
     { text: long ? 'LONG' : 'SHORT', tone: tone(long) },
     ...(o.conviction === null ? [] : [{ text: ` ${o.conviction.toFixed(2)}` }]),
   ];
@@ -95,7 +109,7 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
       const m = hit.mark;
       const buy = m.side === 'B';
       const size = alertGrade(m.threshold) ? (buy ? 'LARGE BUY' : 'LARGE SELL') : buy ? 'BUY' : 'SELL';
-      return { accent: tone(buy), label: size, rows: [sized(m.volume, m.price, decimals)], time: fmtTs(m.ts) };
+      return { accent: tone(buy), label: size, rows: [sized(m.volume, m.price, decimals)], time: cardTs(m.ts) };
     }
     case 'absorption':
     case 'sweep': {
@@ -106,7 +120,7 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
         accent: tone(buy),
         label: `${kind} ${buy ? 'BUY' : 'SELL'}`,
         rows: [sized(m.volume, m.price, decimals)],
-        time: fmtTs(m.ts),
+        time: cardTs(m.ts),
       };
     }
     case 'signal': {
@@ -116,7 +130,7 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
         accent: tone(long),
         label: `SIGNAL ${long ? 'LONG' : 'SHORT'}`,
         rows: [at(m.price, decimals)],
-        time: fmtTs(m.ts),
+        time: cardTs(m.ts),
         // D75 draws an invalidated call at reduced alpha rather than erasing it. The card
         // keeps the direction: the trader opened this one deliberately.
         ...(m.invalidated ? { note: 'INVALIDATED' } : {}),
@@ -145,7 +159,7 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
           // the direction of travel. Each one is on the L2 list in full.
           ...group.slice(1).map(earlier),
         ],
-        time: group.length === 1 ? fmtTs(m.ts) : `${fmtTs(oldest.ts)} to ${fmtTs(m.ts)}`,
+        time: group.length === 1 ? cardTs(m.ts) : `${cardTs(oldest.ts)} to ${cardTs(m.ts)}`,
         // The gate travels with the value or not at all. The predicate has two limbs, so
         // 0.71 on its own cannot say whether this one fired.
         ...(m.conviction !== null && m.threshold !== null
@@ -167,7 +181,7 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
         accent: reactionTone(m.role, m.state),
         label: `${side}${badge.label}`,
         rows: [[...(lead ? [{ text: `${lead} ` }] : []), ...at(m.price, decimals)]],
-        time: fmtTs(m.ts),
+        time: cardTs(m.ts),
       };
     }
     case 'lqm': {
@@ -194,7 +208,7 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
         ],
         // Merged events span time, and how long the cluster took separates one burst from
         // a level worked for three minutes.
-        time: c.firstT === c.lastT ? fmtTs(c.lastT) : `${fmtTs(c.firstT)} to ${fmtTs(c.lastT)}`,
+        time: c.firstT === c.lastT ? cardTs(c.lastT) : `${cardTs(c.firstT)} to ${cardTs(c.lastT)}`,
       };
     }
     case 'level': {
@@ -223,7 +237,7 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
         accent: 'neutral',
         label: 'CONTRACT ROLL',
         rows: [[{ text: 'front month changed' }]],
-        time: fmtTs(hit.mark.t),
+        time: cardTs(hit.mark.t),
       };
     }
   }
