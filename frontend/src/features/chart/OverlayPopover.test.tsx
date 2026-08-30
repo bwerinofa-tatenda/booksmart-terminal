@@ -174,12 +174,28 @@ describe('OverlayPopover', () => {
     render(<OverlayPopover product="gc" />);
     fireEvent.click(screen.getByRole('button', { name: 'EVENT + SIGNAL PINS settings' }));
     // SIZE MODE is a Seg of buttons, so every checkbox here is a pin toggle.
-    expect(screen.getAllByRole('checkbox')).toHaveLength(5);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(6);
     // Bias is back, and only now: L3 step 10 gives it a reader in overlays/pins.ts,
-    // which is the whole basis on which deleting it was ratified.
-    for (const label of ['Absorption', 'Sweeps', 'Reactions', 'Signals', 'Bias']) {
+    // which is the whole basis on which deleting it was ratified. News joins on the
+    // same terms, and sits last because it is the only one drawn at a time rather
+    // than at a price.
+    for (const label of ['Absorption', 'Sweeps', 'Reactions', 'Signals', 'Bias', 'News']) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
+  });
+
+  it('the News toggle starts on and writes its own field', () => {
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'EVENT + SIGNAL PINS settings' }));
+    const news = screen.getByLabelText('News') as HTMLInputElement;
+    expect(news.checked).toBe(true);
+
+    fireEvent.click(news);
+    const gear = useOverlaySettingsStore.getState().get('gc').pinsGear as { news?: boolean; bias: boolean };
+    expect(gear.news).toBe(false);
+    expect(gear.bias).toBe(false); // the neighbouring toggle is untouched
+    const nq = useOverlaySettingsStore.getState().get('nq').pinsGear as { news?: boolean };
+    expect(nq.news).toBe(true); // per-product
   });
 });
 

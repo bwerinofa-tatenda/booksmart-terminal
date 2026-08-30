@@ -172,6 +172,32 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     expect(legacy.pinsGear.signals).toBe(false); // the rest of the stored gear is untouched
   });
 
+  it('fills news with TRUE on a gear that predates it, and still needs no rev bump', () => {
+    // The other direction from bias above, and the reason it is safe: the fill is
+    // per-key, so a default-ON key arrives on an old blob without re-basing anything
+    // beside it. News sits under the pins master, which is off by default, so the
+    // trader still opts in once rather than twice.
+    const legacy = withOverlayDefaults({
+      defaultsRev: OVERLAY_DEFAULTS_REV,
+      cob: false,
+      pinsGear: { absorption: true, sweeps: true, reactions: true, signals: false, bias: true, sizeMode: 'static' },
+    } as never);
+    const gear = legacy.pinsGear as typeof legacy.pinsGear & { news?: boolean };
+    expect(gear.news).toBe(true);
+    expect(legacy.cob).toBe(false);
+    expect(legacy.pinsGear.bias).toBe(true); // the rest of the stored gear is untouched
+  });
+
+  it('honors a stored news of false rather than re-filling it from the default', () => {
+    // The fill is a fill, not a re-base: a default-ON key whose stored value is OFF
+    // is the trader having turned it off, and it has to survive the next reload.
+    const stored = withOverlayDefaults({
+      defaultsRev: OVERLAY_DEFAULTS_REV,
+      pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: false, sizeMode: 'relative' },
+    } as never);
+    expect((stored.pinsGear as typeof stored.pinsGear & { news?: boolean }).news).toBe(false);
+  });
+
   it('keeps a stored lqm from rev 2 onward while still re-basing cob (per-flag re-base floor)', () => {
     // lqm was re-based once, at rev 2. A later bump is about cob, so it must not
     // silently switch off stack/pull markers the operator turned on.

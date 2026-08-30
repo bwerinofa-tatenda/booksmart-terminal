@@ -36,6 +36,15 @@ describe('contract enumerations match ws_contract.json', () => {
     expect(CONTRACT_EVENT_TYPES).toHaveLength(Object.keys(contract.events).length);
   });
 
+  // The set equality above says the two sides agree; this says what they agree ON.
+  // NEWS_STATE is an authoritative snapshot rather than an event, so both of its
+  // top-level keys are lists and neither is optional — an absent list is the empty
+  // one, so the chart never has to tell "no news" from "no field".
+  it('NEWS_STATE carries the two snapshot lists', () => {
+    expect(contract.events.NEWS_STATE).toEqual(['events', 'headlines']);
+    expect(CONTRACT_EVENT_TYPES as readonly string[]).toContain('NEWS_STATE');
+  });
+
   it('history domains equal the contract history keys', () => {
     expect(new Set(CONTRACT_HISTORY_DOMAINS)).toEqual(new Set(Object.keys(contract.history)));
     expect(CONTRACT_HISTORY_DOMAINS).toHaveLength(Object.keys(contract.history).length);

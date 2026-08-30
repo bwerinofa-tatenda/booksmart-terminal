@@ -66,6 +66,15 @@ describe('the active product topic set', () => {
     for (const topic of topicsForSection('chart')) expect(topics).toContain(topic);
   });
 
+  it('carries NEWS_STATE on the chart section and nowhere else', () => {
+    // A section topic rather than a base one. The snapshot is the whole 14-day
+    // window in one frame and only the chart's time axis draws it, so a route
+    // that cannot show a news mark must not ask the server to send it one.
+    expect(topicsForSection('chart') as readonly string[]).toContain('NEWS_STATE');
+    expect(BASE_TOPICS as readonly string[]).not.toContain('NEWS_STATE');
+    expect(topicsForSection('flow') as readonly string[]).not.toContain('NEWS_STATE');
+  });
+
   it('carries the base set with no section, and the column with it', () => {
     // The boot path. A direct load with no section in the URL takes this
     // branch, and it is a separate branch from the one above rather than the

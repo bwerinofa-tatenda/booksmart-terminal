@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveSignalPins, resolveVp } from './useOverlayData';
+import { applyNewsState, deriveSignalPins, resolveVp } from './useOverlayData';
 import { createOverlayData } from './overlays/data';
 import type { SignalCard } from '../../store/signals';
 import type { ChartController } from './ChartController';
@@ -246,5 +246,104 @@ describe('deriveSignalPins — an emission is a separate surface, not a signal',
     const out = deriveSignalPins([card({ entryPrice: null })]);
     expect(out.signals).toEqual([]);
     expect(out.bias).toEqual([]);
+  });
+});
+
+/**
+ * NEWS_STATE is an authoritative snapshot, so the handler REPLACES the news list
+ * rather than merging into it. That is the whole difference from every other
+ * overlay domain on this hook, all of which are rings with dedup: an econ event
+ * that leaves the 14-day window, or a headline the scraper supersedes, has to
+ * disappear from the chart on the next frame, and a merge cannot express that.
+ */
+describe('applyNewsState — the snapshot replaces, it does not accumulate', () => {
+  const econ = {
+    key: '2026-08-26|16:30|USD|core pce price index m/m',
+    name: 'Core PCE Price Index m/m',
+    country: 'USD',
+    ts: 1_787_000_000,
+    actual: '0.3%',
+    forecast: '0.1%',
+    previous: '0.2%',
+  };
+  const headline = { key: 'https://x/1', title: 'Fed holds', ts: 1_786_999_000 };
+
+  it('maps an econ row and a headline row onto one list', () => {
+    const data = createOverlayData();
+    applyNewsState(data, { events: [econ], headlines: [headline] });
+
+    expect(data.news).toEqual([
+      {
+        kind: 'econ',
+        key: econ.key,
+        name: 'Core PCE Price Index m/m',
+        country: 'USD',
+        ts: 1_787_000_000,
+        actual: '0.3%',
+        forecast: '0.1%',
+        previous: '0.2%',
+      },
+      {
+        kind: 'headline',
+        key: 'https://x/1',
+        name: 'Fed holds',
+        country: null,
+        ts: 1_786_999_000,
+        actual: null,
+        forecast: null,
+        previous: null,
+      },
+    ]);
+  });
+
+  it('drops the rows a later snapshot no longer carries', () => {
+    const data = createOverlayData();
+    applyNewsState(data, { events: [econ, { ...econ, key: 'stale', ts: 1_786_000_000 }], headlines: [headline] });
+    expect(data.news).toHaveLength(3);
+
+    applyNewsState(data, { events: [econ], headlines: [] });
+
+    expect(data.news.map((n) => n.key)).toEqual([econ.key]);
+  });
+
+  it('carries a released actual through on the SAME key, without duplicating the mark', () => {
+    // The common case rather than an edge one: an event is published scheduled and
+    // then republished with its print, under the natural key it already had.
+    const data = createOverlayData();
+    applyNewsState(data, { events: [{ ...econ, actual: null }], headlines: [] });
+    applyNewsState(data, { events: [econ], headlines: [] });
+
+    expect(data.news).toHaveLength(1);
+    expect(data.news[0].actual).toBe('0.3%');
+  });
+
+  it('skips a row with no key or no usable ts, and survives a missing list', () => {
+    const data = createOverlayData();
+    applyNewsState(data, {
+      events: [{ ...econ, key: '' }, { ...econ, key: 'no-ts', ts: null }],
+      headlines: 'not a list',
+    });
+    expect(data.news).toEqual([]);
+
+    applyNewsState(data, {});
+    expect(data.news).toEqual([]);
+  });
+
+  it('reads an absent econ field as absent rather than as an empty print', () => {
+    // `actual: null` is what drives the scheduled/no-print states downstream, so a
+    // field coerced to '' would render a release that never happened.
+    const data = createOverlayData();
+    applyNewsState(data, { events: [{ key: 'k', name: 'CPI', country: 'EUR', ts: 1 }], headlines: [] });
+
+    expect(data.news[0]).toEqual({
+      kind: 'econ',
+      key: 'k',
+      name: 'CPI',
+      country: 'EUR',
+      ts: 1,
+      actual: null,
+      forecast: null,
+      previous: null,
+    });
   });
 });
