@@ -1033,6 +1033,31 @@
   🔑 **The route is SANCTIONED rather than merely tolerated:** `deploy/Caddyfile:67-71` withholds HSTS
   on the local form specifically because pinning every localhost port to https would, in D470's own
   words, kill the Vite dev server on `:5173`.
+  ⚠️ **CORRECTION, 2026-08-30: the route as written above was one gate short, and the operator hit it
+  on the first try.** The login screen answered `Could not reach the server`, which is
+  `shell/authMessages.ts:15` for a `connection` LoginError, so the socket never opened. The cause is
+  neither the certificate nor the feed: `websocket/server.py:1183-1187` enforces an **Origin
+  allowlist** at the handshake and returns `403 Forbidden` before auth is reached.
+  `WS_AUTH_ALLOWED_ORIGINS` on `booksmart-booksmart-1` holds exactly one entry, matching neither
+  `5173` nor `http://localhost`, so a page served from the dev origin is refused by construction.
+  🔑 **What I had verified was the transport, the override precedence, and the login mechanism. I had
+  not verified the handshake gate, which is the property the recommendation actually turned on**, so
+  this is the D298 diligence half failing in the way D298 describes: checking the first item rather
+  than every item.
+  ✅ **FIXED at `aa47413a`, with nothing in production touched.** `frontend/vite.config.ts` gains a
+  dev-only `server.proxy` on `/ws` targeting `https://localhost` with `ws: true` and an explicit
+  `Origin` header, so the socket is same-origin to the page and reaches the server with an allowed
+  Origin. `secure: false` is required because Node does not read the Windows certificate store that
+  already trusts Caddy's internal CA. Point the app at the proxy with
+  `VITE_WS_URL=ws://localhost:5173/ws/gc` rather than at the edge directly.
+  🧪 **Before and after on the same path:** a direct GET answered **403 Forbidden**, through the proxy
+  it answers **426 Upgrade Required**, and a real `ClientWebSocket` offering the wire subprotocols
+  then reached `State=Open` with `booksmart-json-v1` negotiated, which is exactly the login-only
+  socket the LoginScreen opens. Typecheck and eslint are both clean on the change.
+  ⚖️ **REJECTED: adding the dev origin to `WS_AUTH_ALLOWED_ORIGINS`.** That is an `.env.prod` write,
+  and `.env.prod` is read only at container CREATE, so it needs a recreate, and that recreate is
+  precisely what arms `3f89faba config(gc): arm the bias-ledger emission breaker` off the live
+  `config/` mount. The proxy costs a dev-only config block and detonates nothing.
   ⚠️ **What I cannot do is the whole of the handover:** the LoginScreen needs the passphrase typed
   into it, and entering a credential into any field is prohibited outright, so the operator runs two
   lines and looks. `cd frontend`, then `$env:VITE_WS_URL = 'wss://<CADDY_DOMAIN>/ws/gc'; npm run
