@@ -11,6 +11,7 @@ import type { BiasPinLive } from './overlays/data';
 import type { CardSpan, CardTone, MarkerCardContent } from './MarkerInfoCard';
 import { fmtDeltaFull, fmtPrice } from '../../products/format';
 import { axisClockFormatter } from './engine/axes';
+import { newsStateAt } from './overlays/pins';
 import { reactionBadge } from '../structure/levelReactions';
 
 /**
@@ -44,6 +45,32 @@ const earlier = (o: BiasPinLive): CardSpan[] => {
     ...(o.conviction === null ? [] : [{ text: ` ${o.conviction.toFixed(2)}` }]),
   ];
 };
+
+/** One reading as the feed writes it: an optionally signed number and an optional unit. */
+const RELEASE = /^([+-]?\d+(?:\.\d+)?)(%|K|M|B|T)?$/;
+const decimalsOf = (n: string): number => (n.split('.')[1] ?? '').length;
+
+/**
+ * The surprise line, or null rather than a number that would be wrong.
+ *
+ * A suffix mismatch is the dangerous shape and the reason this fails closed: both sides
+ * parse, so subtracting 0.1% from 227K succeeds silently and prints a reading in no unit
+ * at all. The width comes from the wider of the two inputs because the feed's own
+ * decimals carry meaning, and because a raw subtraction prints binary floating point.
+ */
+export function parseRelease(actual: string | null, forecast: string | null): string | null {
+  if (actual === null || forecast === null) return null;
+  const a = RELEASE.exec(actual);
+  const f = RELEASE.exec(forecast);
+  if (a === null || f === null || (a[2] ?? '') !== (f[2] ?? '')) return null;
+  const dp = Math.max(decimalsOf(a[1]), decimalsOf(f[1]));
+  const diff = Number((Number(a[1]) - Number(f[1])).toFixed(dp));
+  if (diff === 0) return 'in line with fc';
+  // A move from 0.1% to 0.2% is a tenth of a POINT, not a tenth of a percent.
+  const unit = a[2] === '%' ? 'pp' : (a[2] ?? '');
+  const up = diff > 0;
+  return `${up ? 'above' : 'below'} fc ${up ? '+' : '-'}${Math.abs(diff).toFixed(dp)}${unit}`;
+}
 
 /**
  * Which of the two trade rings this print came from (D383).
@@ -168,13 +195,41 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
       };
     }
     case 'news': {
-      // Phase 4 of the news-mark plan draws the tablet; phase 5 owns this card, where the
-      // release rows, the surprise line and the state wording live. Until then the lead's
-      // own name and time are what the wire already carries, and printing them is the
-      // honest minimum: the alternative is a switch that throws on a mark the chart draws.
+      // The one card whose content depends on the clock as well as on the mark: a release
+      // still due and one that never printed are the same wire row half an hour apart, and
+      // the state is read from the same function the tablet draws itself from.
       const group = hit.mark;
       const m = group[0];
-      return { accent: 'neutral', label: m.name, rows: [], time: cardTs(m.ts) };
+      const rows: CardSpan[][] = [];
+      if (m.kind === 'headline') {
+        rows.push([{ text: 'FF breaking news' }]);
+      } else {
+        // Every event on this feed is high impact by construction (the scrape filters on
+        // it), so the row says so once and the currency is what varies.
+        rows.push([{ text: [m.country, 'High'].filter((s) => s !== null).join(' · ') }]);
+        const release = [
+          m.actual === null ? null : `Actual ${m.actual}`,
+          m.forecast === null ? null : `Fc ${m.forecast}`,
+          m.previous === null ? null : `Prev ${m.previous}`,
+        ]
+          .filter((s) => s !== null)
+          .join(' · ');
+        if (release !== '') rows.push([{ text: release }]);
+        const surprise = parseRelease(m.actual, m.forecast);
+        if (surprise !== null) rows.push([{ text: surprise }]);
+        const state = newsStateAt(m, Date.now() / 1000);
+        if (state === 'scheduled') rows.push([{ text: 'awaiting print' }]);
+        if (state === 'noprint') rows.push([{ text: 'no print recorded' }]);
+      }
+      // The tablet is one mark for the whole bar, so this card is where the rest of the
+      // bar exists at all. One line each, on the bias card's pattern.
+      if (group.length > 1) {
+        rows.push([{ text: `+${group.length - 1} more this bar` }]);
+        for (const o of group.slice(1)) rows.push([{ text: `${cardTs(o.ts)} ${o.name}` }]);
+      }
+      // Neutral and named by the release, per operator rulings 1 and 2: a release is
+      // context, so nothing on this card may read as a call.
+      return { accent: 'neutral', label: m.name, rows, time: cardTs(m.ts) };
     }
     case 'reaction': {
       // MH3b. `reactionBadge` is the one label map for this vocabulary and the STRUCT

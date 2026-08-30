@@ -772,8 +772,12 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
     at(TS + 1);
     const r = text(card(econ(), econ({ ts: TS + 60, name: 'PPI m/m' }), headline()));
     expect(r).toContain('+2 more this bar');
-    expect(r[r.length - 2]).toBe(`${clockAt(TS + 60)} PPI m/m`);
-    expect(r[r.length - 1]).toBe(`${CLOCK} Fed speaker crosses the wires`);
+    // The whole tail, not its last two lines: the lead is described by the rows ABOVE the
+    // count and naming it again here would read as a fourth release on the bar.
+    expect(r.slice(r.indexOf('+2 more this bar') + 1)).toEqual([
+      `${clockAt(TS + 60)} PPI m/m`,
+      `${CLOCK} Fed speaker crosses the wires`,
+    ]);
   });
 
   it('says nothing about a bar holding one release', () => {
