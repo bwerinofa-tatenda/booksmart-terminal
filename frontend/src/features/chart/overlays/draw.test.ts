@@ -633,8 +633,6 @@ describe('pins overlay (glyph map)', () => {
       conviction: 0.5,
       threshold: 0.6,
       levelPrice: 3408,
-      episodeType: 'RESOLVED_HOLD',
-      confirmingAt: 190,
       reasoning: 'short case 0.50, up from 0.41',
       ...over,
     });
@@ -1117,8 +1115,6 @@ describe('pins overlay (glyph map)', () => {
             conviction: 0.5,
             threshold: 0.6,
             levelPrice: 3408,
-            episodeType: 'RESOLVED_HOLD',
-            confirmingAt: 190,
             reasoning: 'short case',
           },
         ],
@@ -1985,8 +1981,6 @@ describe('hit index pushes (MH1b)', () => {
       conviction: 0.71,
       threshold: 0.6,
       levelPrice: 3408,
-      episodeType: 'RESOLVED_HOLD',
-      confirmingAt: 190,
       reasoning: 'short case 0.71, up from 0.58',
     };
 

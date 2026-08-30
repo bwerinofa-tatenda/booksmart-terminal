@@ -244,8 +244,6 @@ describe('markerCardContent - bias marks (L3 step 11)', () => {
     conviction: 0.71,
     threshold: 0.6,
     levelPrice: 3408.5,
-    episodeType: 'RESOLVED_HOLD',
-    confirmingAt: TS - 600,
     reasoning: NARRATIVE,
     ...over,
   });

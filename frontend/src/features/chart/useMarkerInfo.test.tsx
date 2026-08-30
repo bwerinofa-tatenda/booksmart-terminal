@@ -55,8 +55,6 @@ function biasHit(...members: Partial<BiasPinLive>[]): MarkHit {
     conviction: 0.71,
     threshold: 0.6,
     levelPrice: 3408.5,
-    episodeType: 'RESOLVED_HOLD',
-    confirmingAt: TS - 600,
     reasoning: '',
     ...over,
   });

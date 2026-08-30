@@ -224,8 +224,6 @@ describe('deriveSignalPins — an emission is a separate surface, not a signal',
       conviction: 0.71,
       threshold: 0.6,
       levelPrice: 3408,
-      episodeType: 'RESOLVED_HOLD',
-      confirmingAt: 1_779_999_400,
       reasoning: EMISSION_NARRATIVE,
     });
     // H7: `levelPrice` is its own field. Mapping it onto a pin price is the one edit

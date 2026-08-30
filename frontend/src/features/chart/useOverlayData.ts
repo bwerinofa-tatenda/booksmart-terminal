@@ -238,8 +238,6 @@ export function deriveSignalPins(cards: readonly SignalCard[]): {
         conviction: s.conviction,
         threshold: s.convictionThreshold,
         levelPrice: s.levelPrice,
-        episodeType: s.episodeType,
-        confirmingAt: s.confirmingAt,
         reasoning: s.biasReasoning,
       });
       continue;
@@ -505,8 +503,6 @@ export function useOverlayData(
             b.conviction,
             b.threshold,
             b.levelPrice,
-            b.episodeType,
-            b.confirmingAt,
             b.reasoning,
           ].join(':'),
         )
