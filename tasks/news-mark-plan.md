@@ -18,7 +18,7 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
 ## STATUS
 
 - **STATUS:** IN PROGRESS — operator released implementation 2026-08-30, Opus 5 at high.
-- **LAST UPDATED:** 2026-08-31, Phase 4 green committed.
+- **LAST UPDATED:** 2026-08-31, Phase 5 red committed.
 - **DONE:**
   - Diagnosis on disk: `docs/news-cloudflare-403-2026-08-30.md`.
   - Design artifact published and approved (URL above).
@@ -137,13 +137,26 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     anchor written with `\n` matches **zero** times in `pins.ts` and the mutant reads as unkillable
     when it was never applied. The pass detects the file's own endings before matching:
     `scratchpad/mutate_phase4.py`.
-- **NEXT:** Phase 5, the hover card. `markerCardContent.ts` replaces the placeholder `'news'` case
+  - **Phase 5 red committed: `bb1b212b`.** Two describes in `markerCardContent.test.ts` (the card,
+    12 arms; `parseRelease` directly, 4 arms) plus a `newsHit` factory and 2 hover-seam arms in
+    `useMarkerInfo.test.tsx`: **14 failed, 89 passed**. The split is 8 news arms against the Phase 4
+    placeholder's empty row list, 4 on `parseRelease is not a function`, and 2 on the hover seam
+    publishing `null` for anything that is not a bias capsule.
+    ⚠️ **Four news arms PASS in the red state** and are named in the commit body so they are not
+    read as coverage: the placeholder already sets the label, the neutral accent and the time, and
+    already carries no meter. Only the mutation pass at green can show they are load-bearing. This
+    is the same shape as Phase 4's three vacuous arms, with a different cause — there the pass drew
+    nothing, here the case exists and returns a stub.
+    `parseRelease` is tested **directly** rather than only through a card, because the fail-closed
+    shapes are what a card cannot reach: a suffix mismatch renders as an absent row either way, so
+    a card-level arm cannot tell a refusal from a formatting choice.
+- **NEXT:** Phase 5 green. `markerCardContent.ts` replaces the placeholder `'news'` case
   with the real one (econ lead: name as label, `[country] · High`, `Actual X · Fc Y · Prev Z` for
   present-only fields, the surprise row, `fmtTs`; a due line when scheduled and `no print recorded`
   when no-print; headline lead: title as label plus `FF breaking news`; group extras `+N more this
   bar` on the bias card's `earlier()` pattern), plus `parseRelease(actual, forecast)` failing
   closed on a suffix mismatch or an unparseable value such as `0.50|0.75`, and the `'news'` branch
-  in `useMarkerInfo.ts:59`. Red first, as its own commit.
+  in `useMarkerInfo.ts:59`. The red commit is in; this is the code that turns it green.
   ⚠️ **O1 blocks the CLOSE of this phase, not its start**: the surprise-row wording is the
   operator's, being text a human reads. Build behind the recommended arithmetic form
   (`above fc +0.1pp`) and put the wording to the operator before Phase 5 closes.
