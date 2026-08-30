@@ -7,7 +7,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { ChartEngine } from './ChartEngine';
+import { ChartEngine, PAD_B, PAD_T } from './ChartEngine';
 import { ChartController } from '../ChartController';
 import { computeYRange } from './axes';
 import { bands } from './bands';
@@ -20,8 +20,6 @@ const W = 800;
 const H = 400;
 /** The narrow-arm chrome, read from `bands()` so widening it moves the expectation. */
 const PLOT_W = bands(W, false).plotW;
-const PAD_T = 18;
-const PAD_B = 26;
 const TF = 60;
 const T0 = 1_704_067_200;
 

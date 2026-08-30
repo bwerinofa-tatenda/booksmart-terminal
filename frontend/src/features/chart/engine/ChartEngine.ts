@@ -54,7 +54,8 @@ import {
 
 /** Geometry constants (mockup — do NOT reconcile with the 128px DOM gutter div). */
 export const PAD_T = 18;
-export const PAD_B = 26;
+/** 29, not the mockup's 26: 26 is one row short of stacking the capsule and the chip (O3). */
+export const PAD_B = 29;
 
 /**
  * The crosshair time chip's row within the bottom axis band, as an offset from the band's
@@ -65,7 +66,7 @@ export const PAD_B = 26;
  * either file can see the other's arithmetic. `ChartEngine.test.ts` holds the two against
  * `PAD_B` so an overlap is a failing test rather than a rendering someone has to notice.
  */
-export const TIME_CHIP_ROW = { offset: 2, height: 15 } as const;
+export const TIME_CHIP_ROW = { offset: 14, height: 15 } as const;
 
 /**
  * The legibility floor one price row must keep (GD12,

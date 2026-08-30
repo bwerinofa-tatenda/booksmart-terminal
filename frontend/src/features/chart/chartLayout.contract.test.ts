@@ -38,7 +38,7 @@ describe('chart layout: the control bar clears the time axis', () => {
   it('#chartctl sits at or above the PAD_B band the engine draws the axis into', () => {
     const padB = readNumber(
       join(SRC, 'features', 'chart', 'engine', 'ChartEngine.ts'),
-      /^const PAD_B = (\d+(?:\.\d+)?);/m,
+      /^export const PAD_B = (\d+(?:\.\d+)?);/m,
       'PAD_B',
     );
     const bottom = readNumber(

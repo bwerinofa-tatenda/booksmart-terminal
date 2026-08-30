@@ -725,11 +725,12 @@ describe('ChartEngine — gutter culling + candles-fit', () => {
     engine.draw();
     const chip = gutter.querySelector<HTMLElement>('.lvl');
     if (!chip) throw new Error('missing chip');
-    // The pads are `ChartEngine.ts:48-49`, module-private and not worth exporting for one
-    // assertion; the arithmetic is the same `padT + (hi - px) / (hi - lo) * plotH` the
-    // engine's own price-to-pixel map runs.
+    // The arithmetic is the same `padT + (hi - px) / (hi - lo) * plotH` the engine's own
+    // price-to-pixel map runs. The pads were written out here while they were
+    // module-private; O3 exports them, so this reads them instead and a pad moving no
+    // longer moves this expectation out from under itself.
     const { hi, lo } = engine.debugState();
-    const natural = 18 + ((hi - 99.8) / (hi - lo)) * (400 - 18 - 26);
+    const natural = PAD_T + ((hi - 99.8) / (hi - lo)) * (400 - PAD_T - PAD_B);
     expect(parseFloat(chip.style.top)).toBeCloseTo(natural, 6);
     expect(gutter.querySelector('#lastpx')).toBeNull();
   });
