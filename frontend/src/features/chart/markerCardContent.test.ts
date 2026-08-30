@@ -7,7 +7,7 @@
  * timezone, including one where both are wrong.
  */
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { markerCardContent } from './markerCardContent';
 import type { CobLevel, HoverHit, LevelLine, LqmCluster, MarkHit } from './engine/types';
 import type {
@@ -40,9 +40,15 @@ const CLOCK = harare.format(TS * 1000);
 const TS_LATER = TS + 149;
 const CLOCK_LATER = harare.format(TS_LATER * 1000);
 
-const TZ_BEFORE = process.env.TZ;
-beforeAll(() => {
+// Hoisted ABOVE the imports, which is load-bearing rather than tidy. The card's shared
+// formatter is built once at module scope, so it captures whatever zone was ambient when
+// the import ran: set in a `beforeAll` this arrives too late, the formatter holds the
+// host zone, and dropping the explicit zone from it becomes undetectable. Measured as a
+// surviving mutant, F5-3, which this turns into a kill.
+const TZ_BEFORE = vi.hoisted(() => {
+  const before = process.env.TZ;
   process.env.TZ = 'America/New_York';
+  return before;
 });
 afterAll(() => {
   process.env.TZ = TZ_BEFORE;
