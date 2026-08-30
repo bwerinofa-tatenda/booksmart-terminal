@@ -7,13 +7,14 @@
  * timezone, including one where both are wrong.
  */
 
-import { afterAll, describe, expect, it, vi } from 'vitest';
-import { markerCardContent } from './markerCardContent';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { markerCardContent, parseRelease } from './markerCardContent';
 import type { CobLevel, HoverHit, LevelLine, LqmCluster, MarkHit } from './engine/types';
 import type {
   BiasPinLive,
   EventPinLive,
   LargeTradeLive,
+  NewsPinLive,
   ReactionPinLive,
   SignalPinLive,
 } from './overlays/data';
@@ -635,5 +636,184 @@ describe('markerCardContent - the price-anchored bands (MH7)', () => {
     expect(c.accent).toBe('neutral');
     expect(c.time).toBe(CLOCK);
     expect(rows(roll())).toEqual(['front month changed']);
+  });
+});
+
+/**
+ * The news card (news-mark plan A.0, phase 5).
+ *
+ * The one card whose content depends on the CLOCK as well as on the mark: a scheduled
+ * release and one that never printed are the same wire row half an hour apart, so
+ * `Date.now` is stubbed per arm rather than left ambient.
+ */
+describe('markerCardContent - news marks (news-mark plan A.0)', () => {
+  const GRACE_S = 30 * 60;
+  const clockAt = (ts: number) => harare.format(ts * 1000);
+
+  const at = (nowS: number) => vi.spyOn(Date, 'now').mockReturnValue(nowS * 1000);
+  afterEach(() => vi.restoreAllMocks());
+
+  const econ = (over: Partial<NewsPinLive> = {}): NewsPinLive => ({
+    ts: TS,
+    key: '2026-08-31|13:30|USD|Core CPI m/m',
+    kind: 'econ',
+    name: 'Core CPI m/m',
+    country: 'USD',
+    actual: '0.2%',
+    forecast: '0.1%',
+    previous: '0.1%',
+    ...over,
+  });
+
+  const headline = (over: Partial<NewsPinLive> = {}): NewsPinLive => ({
+    ts: TS,
+    key: 'https://ff/news/1',
+    kind: 'headline',
+    name: 'Fed speaker crosses the wires',
+    country: null,
+    actual: null,
+    forecast: null,
+    previous: null,
+    ...over,
+  });
+
+  const card = (...members: NewsPinLive[]): MarkHit => ({
+    ...GEOM,
+    kind: 'news',
+    mark: [members[0] ?? econ(), ...members.slice(1)],
+  });
+
+  it('labels an economic release by its own name and never by a direction', () => {
+    // The operator ruled out impact and direction colour on this mark (rulings 1 and 2),
+    // and the card is held to the same rule the tablet is: a release is context, so
+    // nothing here may read as a call.
+    at(TS + 1);
+    const c = markerCardContent(card(econ()), 1);
+    expect(c.label).toBe('Core CPI m/m');
+    expect(c.accent).toBe('neutral');
+    expect(c.time).toBe(CLOCK);
+    expect(c.meter).toBeUndefined();
+  });
+
+  it('names the currency and the impact on the first row', () => {
+    at(TS + 1);
+    expect(text(card(econ()))[0]).toBe('USD · High');
+    // Every event on this feed is high impact by construction, so a row saying so for a
+    // currency it does not have would be all label and no content.
+    expect(text(card(econ({ country: null })))[0]).toBe('High');
+  });
+
+  it('prints actual, forecast and previous, and skips the fields that are absent', () => {
+    at(TS + 1);
+    expect(text(card(econ()))[1]).toBe('Actual 0.2% · Fc 0.1% · Prev 0.1%');
+    expect(text(card(econ({ previous: null })))[1]).toBe('Actual 0.2% · Fc 0.1%');
+    expect(text(card(econ({ actual: null, previous: null })))[1]).toBe('Fc 0.1%');
+  });
+
+  it('drops the release row entirely when the feed carried none of the three', () => {
+    // Rather than an empty row with three separators, which reads as a formatting fault.
+    at(TS + 1);
+    expect(text(card(econ({ actual: null, forecast: null, previous: null })))).not.toContain('');
+  });
+
+  it('states the surprise against forecast, in both directions and when it is nil', () => {
+    at(TS + 1);
+    expect(text(card(econ()))[2]).toBe('above fc +0.1pp');
+    expect(text(card(econ({ actual: '0.0%' })))[2]).toBe('below fc -0.1pp');
+    expect(text(card(econ({ actual: '0.1%' })))[2]).toBe('in line with fc');
+  });
+
+  it('carries the suffix through for a count, and calls a percentage move pp', () => {
+    // A move from 0.1% to 0.2% is a tenth of a POINT and not a tenth of a percent, and
+    // the two differ by a factor the trader would have to catch by eye.
+    at(TS + 1);
+    expect(text(card(econ({ actual: '227K', forecast: '230K' })))[2]).toBe('below fc -3K');
+  });
+
+  it('omits the surprise row when the two cannot honestly be subtracted', () => {
+    // Fails closed on every shape the feed is known to carry that is not one number: a
+    // rate corridor, a unit change, and a field the scrape never filled.
+    at(TS + 1);
+    const rowsOf = (over: Partial<NewsPinLive>) => text(card(econ(over)));
+    expect(rowsOf({ actual: '0.50|0.75', forecast: '0.50' })).toHaveLength(2);
+    expect(rowsOf({ actual: '227K', forecast: '0.1%' })).toHaveLength(2);
+    expect(rowsOf({ forecast: null })).toHaveLength(2);
+  });
+
+  it('says the print is awaited while it is due, and never seen once it is not', () => {
+    // The two statements a trader acts on differently: one is a reason to wait and the
+    // other is a reason to stop waiting. The tablet draws them apart too.
+    at(TS + 1);
+    expect(text(card(econ({ actual: null })))).toContain('awaiting print');
+    at(TS + GRACE_S + 1);
+    expect(text(card(econ({ actual: null })))).toContain('no print recorded');
+  });
+
+  it('says neither once the actual has landed', () => {
+    at(TS + GRACE_S * 10);
+    const r = text(card(econ()));
+    expect(r).not.toContain('awaiting print');
+    expect(r).not.toContain('no print recorded');
+  });
+
+  it('prints a headline as its own title, with no release rows to fill', () => {
+    // A headline IS its own print, so it never ages into the state an econ row does.
+    at(TS + GRACE_S * 10);
+    const c = markerCardContent(card(headline()), 1);
+    expect(c.label).toBe('Fed speaker crosses the wires');
+    expect(c.accent).toBe('neutral');
+    expect(c.time).toBe(CLOCK);
+    expect(text(card(headline()))).toEqual(['FF breaking news']);
+  });
+
+  it('counts the rest of the bar and names them, one line each', () => {
+    // The tablet is one mark for the whole bar, so the card is where the other releases
+    // on it exist at all.
+    at(TS + 1);
+    const r = text(card(econ(), econ({ ts: TS + 60, name: 'PPI m/m' }), headline()));
+    expect(r).toContain('+2 more this bar');
+    expect(r[r.length - 2]).toBe(`${clockAt(TS + 60)} PPI m/m`);
+    expect(r[r.length - 1]).toBe(`${CLOCK} Fed speaker crosses the wires`);
+  });
+
+  it('says nothing about a bar holding one release', () => {
+    at(TS + 1);
+    expect(text(card(econ())).some((r) => r.includes('more this bar'))).toBe(false);
+  });
+});
+
+/**
+ * `parseRelease` (news-mark plan A.0). The surprise row's whole content, and the one
+ * place a card does arithmetic on wire text rather than printing it.
+ */
+describe('parseRelease', () => {
+  it('subtracts two readings that share a suffix', () => {
+    expect(parseRelease('0.2%', '0.1%')).toBe('above fc +0.1pp');
+    expect(parseRelease('227K', '230K')).toBe('below fc -3K');
+    expect(parseRelease('1.5', '1.2')).toBe('above fc +0.3');
+    expect(parseRelease('3.4M', '3.4M')).toBe('in line with fc');
+  });
+
+  it('keeps the decimals the feed itself used', () => {
+    // Rather than a fixed width. `0.2 - 0.1` is 0.30000000000000004 in binary floating
+    // point, so a raw subtraction prints seventeen digits of noise.
+    expect(parseRelease('0.20%', '0.10%')).toBe('above fc +0.10pp');
+    expect(parseRelease('1.25', '1.2')).toBe('above fc +0.05');
+  });
+
+  it('reads a signed reading as signed', () => {
+    expect(parseRelease('-0.1%', '0.1%')).toBe('below fc -0.2pp');
+    expect(parseRelease('0.1%', '-0.1%')).toBe('above fc +0.2pp');
+  });
+
+  it('returns nothing rather than a wrong number when the two do not compare', () => {
+    // Every one of these is a real shape on this feed. A suffix mismatch is the dangerous
+    // one, because both sides parse and the subtraction would silently succeed.
+    expect(parseRelease('227K', '0.1%')).toBeNull();
+    expect(parseRelease('0.50|0.75', '0.50')).toBeNull();
+    expect(parseRelease('< 0.1%', '0.1%')).toBeNull();
+    expect(parseRelease('', '0.1%')).toBeNull();
+    expect(parseRelease(null, '0.1%')).toBeNull();
+    expect(parseRelease('0.1%', null)).toBeNull();
   });
 });

@@ -16,7 +16,7 @@ import type { ChartController } from './ChartController';
 import type { Rect } from './cardPlacement';
 import type { MarkerInfoSink } from './engine/ChartEngine';
 import type { MarkHit } from './engine/types';
-import type { BiasPinLive, LargeTradeLive } from './overlays/data';
+import type { BiasPinLive, LargeTradeLive, NewsPinLive } from './overlays/data';
 import { getHoveredMark, setHoveredMark } from './hoveredMark';
 import { MarkerInfoCard } from './MarkerInfoCard';
 import { useMarkerInfo } from './useMarkerInfo';
@@ -62,6 +62,24 @@ function biasHit(...members: Partial<BiasPinLive>[]): MarkHit {
   });
   const [lead = {}, ...rest] = members;
   return { x: 100, y: 380, r: 6.5, kind: 'bias', mark: [one(lead), ...rest.map(one)] };
+}
+
+/** A news tablet hit. Same group shape as the bias one, keyed on the release's own
+ *  natural key rather than on a signal code. */
+function newsHit(...members: Partial<NewsPinLive>[]): MarkHit {
+  const one = (over: Partial<NewsPinLive>): NewsPinLive => ({
+    ts: TS,
+    key: 'NEWS-1',
+    kind: 'econ',
+    name: 'Core CPI m/m',
+    country: 'USD',
+    actual: '0.2%',
+    forecast: '0.1%',
+    previous: '0.1%',
+    ...over,
+  });
+  const [lead = {}, ...rest] = members;
+  return { x: 100, y: 380, r: 7.5, kind: 'news', mark: [one(lead), ...rest.map(one)] };
 }
 
 /* -- controller stub --------------------------------------------------------- */
@@ -326,6 +344,23 @@ describe('useMarkerInfo', () => {
       const c = mount();
 
       c.hover(biasHit({ code: 'NEW' }, { code: 'OLD' }));
+
+      expect(getHoveredMark()).toBe('NEW');
+    });
+
+    it('publishes a news tablet too, since it draws the same full-height rule', () => {
+      const c = mount();
+
+      c.hover(newsHit());
+
+      expect(getHoveredMark()).toBe('NEWS-1');
+      expect(c.redraws).toBe(1);
+    });
+
+    it('carries the news group LEAD, the release the card prints', () => {
+      const c = mount();
+
+      c.hover(newsHit({ key: 'NEW' }, { key: 'OLD' }));
 
       expect(getHoveredMark()).toBe('NEW');
     });
