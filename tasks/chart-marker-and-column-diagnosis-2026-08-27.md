@@ -6,7 +6,14 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-29, after **SET F SHIPPED** at 15 of 15 mutants over three red/green
+- **LAST UPDATED:** 2026-08-30, after **PART 1'S DECISION ROW LANDED AS D472**, which closes the
+  part 1 record: eight corrections the work forced on the approved plan rather than the six this
+  block used to promise, the right-edge and tier-ladder consequences, three rejected alternatives,
+  and the DECLINE of the fixes-review leg's recommendation to escalate this close to `opus-reviewer`.
+  **The live look is now the only thing part 1 owes**, and its first step is already ANSWERED: the
+  history store is on and current in production at 801, 801, and 800 columns per ten minutes for
+  GCZ6, ESU6, and NQU6, which supersedes D335's 2026-08-21 reading of `false` and means the look is
+  not blocked on an operator action after all. Before it, **SET F SHIPPED** at 15 of 15 mutants over three red/green
   pairs, which closes every accepted finding of the fixes review. Three refetch loops are shut: a
   coverage that could not satisfy its own request, a live drain that outran the window being drawn
   and blanked the pane a ring's width out, and a window wider than the ring, which no point fix
@@ -958,14 +965,44 @@
   `c01efa6d`, 15 of 15 mutants, one survivor on its first application, which closes the fixes review
   and with it the review cycle's step 7. The DONE bullet above carries each item, each mutant, and
   the arm that killed it.
-  🔑 **NEXT ACTION: part 1's `Dnnn` row**, then the live look. The row carries the plan's five
-  corrections plus the sixth from 1.5.3 (`facts.contract`), Set A's empty-reply defect and its
-  corrected A3 prescription, Set D's narrowing, F2's calibration record (F-f), and the right-edge and
-  tier-ladder consequences. Allocate immediately before the edit by re-grepping the highest `Dnnn` in
-  `docs/work-inventory.md`, since peers allocate from the same counter.
-  🔑 **The live look is the operator's gate and both DE-42 and DE-43 turn on it.** It could not be
-  taken before Set F, because F-a and F-b were both visible on the surface being looked at: a refetch
-  four times a second and a pane that blanks on a pan. It can be taken now.
+  ✅ **PART 1'S `Dnnn` ROW IS WRITTEN, as D472**, allocated by re-grepping `docs/work-inventory.md`
+  at the moment of the edit (D471 was still the highest) and committed path-scoped. It carries all
+  EIGHT corrections rather than the six this line used to name, since Set A's A3 prescription and Set
+  B's missing `publisher.py` are corrections to the plan too; the right-edge and tier-ladder
+  consequences; F2's refuted severity beside its accepted calibration error; the three rejected
+  alternatives; and the review-routing decision below. `vale_changed.py` 0 on changed lines.
+  🔑 **The escalation is DECLINED, and that call is recorded in D472 rather than left in a reply.**
+  The fixes-review leg recommended taking this close to `opus-reviewer` at `max`, which contradicts
+  the one-deep-leg ruling. That ruling is a recommendation of mine the operator took, so per D298
+  changing it is mine to argue: part 1 is frontend-only and behind a default-off setting, it has
+  already had two legs against the ruling's one, and the second is the one asking for a third. The
+  decisive argument is that none of Set F's three loops was reachable from the code at review time,
+  so the live look is the stronger remaining instrument. ⚠️ **"switched effort to max, continue" is
+  read as ratifying the decline, not as authorising the escalation**; a one-word correction reverses
+  it.
+  🔑 **NEXT ACTION: THE LIVE LOOK. It is the operator's gate and both DE-42 and DE-43 turn on it.**
+  It could not be taken before Set F, because F-a and F-b were both visible on the surface being
+  looked at: a refetch four times a second and a pane that blanks on a pan. It can be taken now.
+  Three steps, in order. ✅ **(1) IS DONE and the answer is YES: the history store is ON and current
+  in production**, measured 2026-08-30 17:10Z rather than inferred from a flag. `public.heatmap_columns`
+  over the last ten minutes holds **801 rows for GCZ6, 801 for ESU6, and 800 for NQU6**, which is one
+  column per 750 ms on all three and matches D419's verified cadence exactly. ⚠️ **This SUPERSEDES
+  D335, which read `HEATMAP_STORE_ENABLED` as `false` on all three products on 2026-08-21**; it was
+  turned on between then and D419's 08-26 deploy, and a session quoting that row would have concluded
+  the look was blocked on an operator action it is not blocked on. The env names are set on all three
+  containers (denominators 96, 95, and 97, so every probe read a real container), but the DB is the
+  better instrument here because it proves the MECHANISM rather than the configuration.
+  🔑 **Free confirmation of Set B in production, and it is worth reading before the look:** the newest
+  stamp is **1 to 2 seconds AHEAD of `now()`**, a negative lag, which is the bucket CLOSE convention
+  Set B found on both the store and the wire. A future-dated newest column is therefore correct here,
+  and anyone reading it as a clock fault will chase D419's already-fixed defect. **(2)** Deploy through
+  `scripts/deploy.ps1` only, never a bare `npm run build`; a classifier refusal is retryable and the
+  attempt count gets recorded. **(3)** Turn the setting on and look at the zooms actually traded,
+  against the five checks the plan names: a structural level's line and the heatmap row at its price
+  coincide at every zoom (y); the heatmap does not shift across the CME break or at the right edge
+  (x, the runs); the newest bucket moves with the book (live); a zoom in goes blocky to fine after
+  the 250 ms debounce (tier); and the chart's own frame rate is unchanged. The result goes in this
+  file, and proceeding to 2a is the operator's call.
   Below it is the record of the dispatch, which is history now.
   It was **Opus at `xhigh`**, ruled 2026-08-28, dispatched
   as `subagent_type: 'opus-phase-reviewer'` with no model override and no effort override, since that
