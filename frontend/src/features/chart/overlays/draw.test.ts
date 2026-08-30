@@ -1689,6 +1689,20 @@ describe('hit index pushes (MH1b)', () => {
       expect(groups([newer, older])[0].map((m) => m.code)).toEqual(['B', 'A']);
     });
 
+    it('leads the same member when two share a second, whichever order arrives', () => {
+      // Stamps land at one-second resolution, and the store's two entry paths tie
+      // OPPOSITELY: `upsertCreated` prepends while `mergeById` sorts a map ordered
+      // existing-then-incoming. `sort` is stable, so a ts-only comparator keeps whichever
+      // order it was handed. The lead decides the capsule side, its colour, the chevron,
+      // the conviction height, the tether target and the card headline, so the same two
+      // emissions can render bull live and bear after a reload.
+      const a = { ...biasMark, ts: 200, code: 'A' };
+      const b = { ...biasMark, ts: 200, code: 'B' };
+
+      expect(groups([a, b])[0].map((m) => m.code)).toEqual(['A', 'B']);
+      expect(groups([b, a])[0].map((m) => m.code)).toEqual(['A', 'B']);
+    });
+
     it('keeps two bars apart, and each entry holds only its own members', () => {
       const marks = [
         { ...biasMark, ts: 200, code: 'A' },
