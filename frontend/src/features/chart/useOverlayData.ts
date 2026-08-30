@@ -199,6 +199,19 @@ function sideBS(side: string): 'B' | 'S' {
 }
 
 /**
+ * The signal card's own three-way side resolution (`SignalBoard.tsx` `sideOf`), as the
+ * two sides a pin can draw plus null for the third.
+ *
+ * Null rather than a default because a bias mark has no neutral rendering: the capsule
+ * is a direction, so an unknown side has to not draw (F6).
+ */
+function biasSide(signalType: string): 'B' | 'S' | null {
+  if (signalType === 'LONG') return 'B';
+  if (signalType === 'SHORT') return 'S';
+  return null;
+}
+
+/**
  * Split a product's stored cards into the two chart surfaces they drive.
  *
  * Exported and pure so the routing is testable at the rule rather than through the
@@ -216,10 +229,12 @@ export function deriveSignalPins(cards: readonly SignalCard[]): {
     // Routed on the emission flag, never on a missing price: a pre-lifecycle AI
     // signal also lacks one and must stay a signal.
     if (s.episodeEmission) {
+      const side = biasSide(s.signalType);
+      if (side === null) continue;
       bias.push({
         ts: s.timestamp,
         code: s.signalId,
-        side: s.signalType === 'SHORT' ? 'S' : 'B',
+        side,
         conviction: s.conviction,
         threshold: s.convictionThreshold,
         levelPrice: s.levelPrice,
