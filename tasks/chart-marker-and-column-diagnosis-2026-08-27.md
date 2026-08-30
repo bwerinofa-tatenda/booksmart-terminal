@@ -126,6 +126,21 @@
   dispatched Fable leg at `xhigh`. All three rulings are in DECIDED below and indexed in
   `tasks/operator-rulings.md`.
 - **DONE:**
+  - **FIX 2 IS GREEN** at `12fba0d9` (red alone), `3620e26e` (a second red, alone) and `08aae177`
+    (green). **Mutants not yet run.** `TEX_ROWS` is 4096, `viewportBaseFor` takes the union of the
+    bands the ring still draws and clamps so the newest column's band stays whole, and
+    `carriesAnchor` keeps a `FLAG_NO_MID` column out of both the union and the re-derive while
+    still writing it to the ring. 266 of 266 heatmap tests, typecheck rc=0, eslint rc=0,
+    no-legacy-client rc=0.
+    - The second red is the one worth noticing, because the first commit missed it: growing
+      `TEX_ROWS` moves which dimension `textureLimitOk` binds on, from the ring's 2,400 to the
+      texture's 4,096, so a device reporting between the two stops being served. That is a
+      behaviour change and not a re-derived expectation, so it got its own arms, proved red by
+      putting `TEX_ROWS` back to 2048 for one run, and committed alone.
+    - Five prose statements elsewhere said 2048 as a shipped fact and were falsified by this
+      change, so they moved with it: `bkh2.ts:15`, `priceWindow.ts:5`, `mapColumn.test.ts:9` and
+      `:17`, and the bench's strip comment. The two 2048s left in `uploadRange.test.ts` and
+      `bkh2.test.ts:358` are MEASUREMENTS taken at that height and are not rewritten.
   - **FIX 1 IS DONE** at `7f35d18f` (red alone) and `9b789b3d` (green), **4 of 4 mutants killed, no
     survivors.** SUSPECT and DIVERGED now reach the `unconfirmed` treatment, so a distrusted column
     uploads its book and the shader dims it; `scar` is left meaning a hole and nothing else. The
@@ -970,8 +985,13 @@
   operator approved on 2026-08-30; the approved copy at `~/.claude/plans/moonlit-purring-bee.md` is
   machine-local and untracked, so it is not the reference a cold reader can rely on.
   **`BASE2` is `6410b8c6dd8292f97a0832b05560a50ca7bc4f8c`**, the sha the fix-cycle council ranges
-  from. Order: this housekeeping commit (DONE, see the DONE block), then fix 1 red alone, green,
-  four mutants; then fix 2 red alone, green, seven mutants; then **a hard STOP to ask for `max`**
+  from. **The single next action is fix 2's mutation pass**, F2-M1 to F2-M7 as written in the fix
+  cycle section, applied one at a time against `08aae177` and each reverted; run each with
+  `cd frontend; npx vitest run src/features/heatmap/engine`. The min/max swap in the union walk is
+  recorded as equivalent by construction rather than chased.
+  Order: this housekeeping commit (DONE, see the DONE block), then fix 1 red alone, green,
+  four mutants (DONE); then fix 2 red alone, green, seven mutants (green DONE); then
+  **a hard STOP to ask for `max`**
   before the council is composed; the two council legs concurrently; adjudication and the fixes at
   `high`; one Fable `xhigh` fixes leg; the `Dnnn` row; a frontend-only deploy; and the live look
   RE-taken. **2a and DE-42 stay gated until that re-look passes**, which is the 2026-08-27 gate
