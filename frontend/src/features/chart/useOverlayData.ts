@@ -400,6 +400,7 @@ export function useOverlayData(
       reactions: dataRef.current.reactions,
       signals: dataRef.current.signals,
       bias: dataRef.current.bias,
+      news: dataRef.current.news,
       gear: settingsRef.current.pinsGear,
     }));
     // D13's roll marker goes FIRST so it draws under the prints and the pins: it

@@ -167,6 +167,15 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
           : {}),
       };
     }
+    case 'news': {
+      // Phase 4 of the news-mark plan draws the tablet; phase 5 owns this card, where the
+      // release rows, the surprise line and the state wording live. Until then the lead's
+      // own name and time are what the wire already carries, and printing them is the
+      // honest minimum: the alternative is a switch that throws on a mark the chart draws.
+      const group = hit.mark;
+      const m = group[0];
+      return { accent: 'neutral', label: m.name, rows: [], time: cardTs(m.ts) };
+    }
     case 'reaction': {
       // MH3b. `reactionBadge` is the one label map for this vocabulary and the STRUCT
       // detail reads the same one; a second map here would drift from it. A non-terminal

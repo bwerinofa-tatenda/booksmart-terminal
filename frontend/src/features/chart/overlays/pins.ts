@@ -17,7 +17,15 @@
 
 import type { PinsGear, SizeMode } from '../../../store/overlaySettings';
 import type { DrawContext, Overlay } from '../engine/types';
-import type { BiasGroup, BiasPinLive, EventPinLive, ReactionPinLive, SignalPinLive } from './data';
+import type {
+  BiasGroup,
+  BiasPinLive,
+  EventPinLive,
+  NewsGroup,
+  NewsPinLive,
+  ReactionPinLive,
+  SignalPinLive,
+} from './data';
 import { relativeRadius, visibleIndexForTs } from './format';
 import { circumradius } from './hitIndex';
 import { getHoveredMark } from '../hoveredMark';
@@ -29,6 +37,8 @@ export interface PinsState {
   signals: readonly SignalPinLive[];
   /** Drawn in the bottom pad band at a time only, never at a price. */
   bias: readonly BiasPinLive[];
+  /** Also a time and never a price: a release is context, not a level. */
+  news: readonly NewsPinLive[];
   gear: PinsGear;
 }
 
@@ -56,17 +66,64 @@ const BIAS_TERMINUS = 9;
  *  color — only the opacity says "this call is dead". */
 const INVALID_ALPHA = 0.35;
 
+/** The news tablet, 11 x 15 in the same axis band as the bias capsule. Taller than wide,
+ *  where the capsule is wider than tall, so the two are separable at a glance. */
+const NEWS_W = 11;
+const NEWS_H = 15;
+/** How far the tablet rises above the band's top edge. Its bottom then aligns with the
+ *  capsule's, and the 2px that protrude into the plot are the pinned-to-the-axis cue. */
+const NEWS_RISE = 2;
+const NEWS_RADIUS = 2;
+const NEWS_GLYPH_PX = 9;
+/** The extended hover rule's alpha. Numerically `INVALID_ALPHA` and kept apart from it:
+ *  that one says a call is dead, this one keeps a rule over live candles from reading as
+ *  a level. The engine has one post-price pass (D22), so the rule cannot draw under them. */
+const NEWS_HOVER_RULE_ALPHA = 0.35;
+/** Minutes after an event before a missing actual renders as no-print. The scrape's own
+ *  retry gives up at 20, so anything shorter calls a print missing while the fetcher is
+ *  still working on it. */
+const NEWS_NOPRINT_GRACE_MIN = 30;
+
+export type NewsState = 'scheduled' | 'released' | 'noprint';
+
+/**
+ * What a tablet says about its lead: due, printed, or never seen.
+ *
+ * Derived per frame from one clock read rather than carried on the wire, because the
+ * middle state expires on its own and a snapshot would show a stale one until the next
+ * poll landed.
+ */
+export function newsStateAt(p: NewsPinLive, nowS: number): NewsState {
+  // A headline IS its own print; there is nothing outstanding for it to age out of.
+  if (p.kind === 'headline' || p.actual !== null) return 'released';
+  return nowS < p.ts + NEWS_NOPRINT_GRACE_MIN * 60 ? 'scheduled' : 'noprint';
+}
+
+/** The currency a release belongs to, and the alert glyph for a headline. A currency with
+ *  no entry draws no glyph rather than a nearest one: the bare tablet claims only that
+ *  something landed on this bar, which is true, and a wrong symbol claims more. */
+const NEWS_GLYPHS: Record<string, string> = { USD: '$', EUR: '€', GBP: '£', JPY: '¥' };
+
+function newsGlyph(p: NewsPinLive): string | null {
+  if (p.kind === 'headline') return '!';
+  if (p.country === null) return null;
+  return NEWS_GLYPHS[p.country] ?? null;
+}
+
 export function makePinsOverlay(getState: () => PinsState): Overlay {
   return {
     draw(dc) {
       if (!dc.ov.pins) return;
-      const { absorption, sweeps, reactions, signals, bias, gear } = getState();
+      const { absorption, sweeps, reactions, signals, bias, news, gear } = getState();
       if (gear.absorption) drawEventPins(dc, absorption, gear.sizeMode, 'absorption');
       if (gear.sweeps) drawEventPins(dc, sweeps, gear.sizeMode, 'sweep');
       if (gear.reactions) drawReactionPins(dc, reactions);
       if (gear.signals) drawSignalPins(dc, signals);
-      // Last, so it sits over the other pins. It is also the only one drawn outside
-      // the price field, so it competes with none of them for a pixel.
+      // The last two are the ones drawn outside the price field, so they compete with
+      // none of the pins above for a pixel. They do compete with each other, on any bar
+      // carrying both: bias is positional and actionable, news is context, so news goes
+      // under and bias draws over it.
+      if (gear.news) drawNewsPins(dc, news);
       if (gear.bias) drawBiasPins(dc, bias);
     },
   };
@@ -330,4 +387,148 @@ function drawBiasChevron(
   x.strokeStyle = stroke;
   x.lineWidth = 1.5;
   x.stroke();
+}
+
+/** The rounded rect, built from lines and arcs rather than `roundRect` for the same
+ *  reason `capsulePath` is: one path serves fill and stroke, and the corners are the
+ *  ones the `tablet` circumradius is derived from. */
+function tabletPath(x: CanvasRenderingContext2D, cx: number, top: number): void {
+  const l = cx - NEWS_W / 2;
+  const r = l + NEWS_W;
+  const b = top + NEWS_H;
+  const k = NEWS_RADIUS;
+  x.beginPath();
+  x.moveTo(l + k, top);
+  x.lineTo(r - k, top);
+  x.arc(r - k, top + k, k, -Math.PI / 2, 0);
+  x.lineTo(r, b - k);
+  x.arc(r - k, b - k, k, 0, Math.PI / 2);
+  x.lineTo(l + k, b);
+  x.arc(l + k, b - k, k, Math.PI / 2, Math.PI);
+  x.lineTo(l, top + k);
+  x.arc(l + k, top + k, k, Math.PI, -Math.PI / 2);
+  x.closePath();
+}
+
+/**
+ * The news mark: a tablet in the time-axis band carrying the lead release's currency.
+ *
+ * Drawn at a time and never at a price, like the bias capsule, and for a related reason:
+ * a release is context for what the book then does, not a level to trade off. It is
+ * never given the accent colour either, which is this palette's actionable.
+ */
+function drawNewsPins(dc: DrawContext, pins: readonly NewsPinLive[]): void {
+  const { ctx: x, vb, colors: C, H, padB, padT, i2x, mix, pushHit } = dc;
+  // One clock read per frame, so every mark in the pass agrees about the grace boundary.
+  const nowS = Date.now() / 1000;
+  const top = H - padB + BIAS_ROW.offset - NEWS_RISE;
+  const cy = top + NEWS_H / 2;
+  const hovered = getHoveredMark();
+  for (const [idx, group] of newsGroups(vb, pins, nowS)) {
+    const p = group[0];
+    const X = i2x(idx);
+    const state = newsStateAt(p, nowS);
+    // The LEAD's key, which is the row the card prints. Matching a member would raise a
+    // rule for a release the card says nothing about.
+    const isHovered = p.key === hovered;
+    // Saved and restored around the whole mark, so the shared pass gets alpha 1 back.
+    if (state === 'noprint') {
+      x.save();
+      x.globalAlpha = INVALID_ALPHA;
+    }
+    // First, so the tablet sits over its own root. The dash is saved and restored around
+    // or it would dot every overlay drawing after this pass.
+    x.save();
+    x.setLineDash(BIAS_DASH);
+    x.beginPath();
+    x.moveTo(X, top - 1);
+    x.lineTo(X, isHovered ? padT : top - 1 - BIAS_TETHER);
+    x.strokeStyle = isHovered ? mix(C.mid, NEWS_HOVER_RULE_ALPHA) : C.mid;
+    x.lineWidth = 1;
+    x.stroke();
+    x.restore();
+    // One path for both, because a second `tabletPath` would draw the corners twice and
+    // the outline is the same shape as the ground.
+    tabletPath(x, X, top);
+    x.fillStyle = state === 'released' ? C.mid : mix(C.mid, BIAS_GROUND_ALPHA);
+    x.fill();
+    x.strokeStyle = C.mid;
+    x.lineWidth = 1;
+    x.stroke();
+    const glyph = newsGlyph(p);
+    if (glyph !== null) {
+      // Knocked out of a solid tablet, drawn in the ink of a hollow one.
+      x.fillStyle = state === 'released' ? C.bg : C.mid;
+      x.font = `${NEWS_GLYPH_PX}px ui-monospace, monospace`;
+      x.textAlign = 'center';
+      // A third of the size below the centre, which is where an alphabetic baseline puts
+      // a cap-height glyph's middle. `textBaseline` is left alone: nothing else in this
+      // pass sets it, so changing it here would leak into every text drawn after.
+      x.fillText(glyph, X, cy + NEWS_GLYPH_PX / 3);
+    }
+    if (group.length > 1) {
+      // Outside the tablet, so it covers no glyph.
+      x.fillStyle = C.mid;
+      x.font = '8px ui-monospace, monospace';
+      x.textAlign = 'left';
+      x.fillText(`×${group.length}`, X + NEWS_W / 2 + 1, top + 4);
+    }
+    // Half-height and circumradius stated separately (D468): `placeCard` gaps the card off
+    // the drawn `r`, and the tablet's corners escape that by 1.8px.
+    pushHit?.({
+      x: X,
+      y: cy,
+      r: NEWS_H / 2,
+      hitR: circumradius('tablet', NEWS_H / 2),
+      kind: 'news',
+      mark: group,
+    });
+    if (state === 'noprint') x.restore();
+  }
+}
+
+/**
+ * Releases in view, gathered by bar and ordered so the lead is deterministic.
+ *
+ * Two things happen here that `biasGroups` has no equivalent of. The order is econ first,
+ * then EARLIEST, where bias is newest first: the tablet renders the lead, and on a bar
+ * holding a print and the headline about it the print is the news. And an event still in
+ * the future is clamped onto the live bar rather than culled, because the payload carries
+ * 24 hours ahead and the cull would drop exactly the mark a trader wants most.
+ */
+function newsGroups(
+  vb: DrawContext['vb'],
+  pins: readonly NewsPinLive[],
+  nowS: number,
+): Map<number, NewsGroup> {
+  const n = vb.length;
+  const spacing = n >= 2 ? vb[n - 1].time - vb[n - 2].time : 0;
+  // The rightmost bar is only the LIVE edge while the clock is inside its window. Once
+  // the view has scrolled back it is history, and pinning a future release to it would
+  // date that release to hours ago.
+  const live = n > 0 && spacing > 0 && nowS >= vb[n - 1].time && nowS < vb[n - 1].time + spacing;
+  const out = new Map<number, [NewsPinLive, ...NewsPinLive[]]>();
+  for (const p of pins) {
+    let idx = visibleIndexForTs(vb, p.ts);
+    if (idx < 0) {
+      if (!live || p.ts <= vb[n - 1].time) continue;
+      idx = n - 1;
+    }
+    const g = out.get(idx);
+    if (g === undefined) out.set(idx, [p]);
+    else g.push(p);
+  }
+  for (const g of out.values()) {
+    g.sort(
+      (a, b) =>
+        newsKindRank(a) - newsKindRank(b) ||
+        a.ts - b.ts ||
+        (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+    );
+  }
+  return out;
+}
+
+function newsKindRank(p: NewsPinLive): number {
+  return p.kind === 'econ' ? 0 : 1;
 }

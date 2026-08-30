@@ -13,6 +13,7 @@ import type {
   BiasGroup,
   EventPinLive,
   LargeTradeLive,
+  NewsGroup,
   ReactionPinLive,
   SignalPinLive,
   VpBin,
@@ -268,6 +269,9 @@ export type MarkHit = MarkGeom &
     // entry, a stop or a target for it, and a shared member would make that a runtime rule.
     // A GROUP rather than one mark, because emissions burst and the axis is bar-quantised.
     | { kind: 'bias'; mark: BiasGroup }
+    // A group for the same reason bias is one: releases cluster on the half hour and the
+    // axis is bar-quantised, so one bar can hold a print and the headline about it.
+    | { kind: 'news'; mark: NewsGroup }
     | { kind: 'lqm'; mark: LqmCluster }
   );
 

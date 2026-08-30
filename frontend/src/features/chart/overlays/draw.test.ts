@@ -2128,7 +2128,7 @@ describe('hit index pushes (MH1b)', () => {
       const [h] = drawn();
       expect(h.r).toBe(7.5);
       expect(h.hitR).toBeCloseTo(Math.hypot(5.5, 7.5), 10);
-      expect(hitRadius(h.hitR ?? h.r) * 2).toBeCloseTo(24.5946, 4);
+      expect(hitRadius(h.hitR ?? h.r) * 2).toBeCloseTo(24.6011, 4);
     });
 
     it('carries the group itself, so the card reads the rows and not a copy', () => {
