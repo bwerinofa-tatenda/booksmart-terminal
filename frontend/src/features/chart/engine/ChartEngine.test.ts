@@ -517,6 +517,27 @@ describe('ChartEngine — the price axis draws one row per ladder step', () => {
     expect(calls.some((c) => c.y === 304 && c.x >= b.axisX0 && c.x < b.axisX1)).toBe(true);
   });
 
+  it('prints the crosshair time chip on the row TIME_CHIP_ROW names', () => {
+    // O3. Without this the constant is decorative: the collision arm is arithmetic over
+    // two exported rows, so putting the old literal back at the draw site left every arm
+    // green while the chip drew over the capsule again. Measured as a surviving mutant.
+    const { engine, canvas, calls } = textRecordingEngine(1384, 820);
+    engine.setDecimals(1);
+    engine.setTickSize(0.1);
+    engine.setBars(axisBars());
+    engine.setCursorMode('cross');
+    stubRect(canvas, 1384, 820);
+    canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 400, clientY: 300 }));
+    engine.draw();
+    // The axis stamp behind it is centred in the band too, so `align` alone does not
+    // isolate the chip. The chip is bare HH:MM and the stamp carries the date, which is
+    // the distinction the draw site itself states.
+    const inBand = calls.filter((c) => c.y > 820 - PAD_B && /^\d{2}:\d{2}$/.test(c.t));
+    expect(inBand).toHaveLength(1);
+    expect(inBand[0].align).toBe('center');
+    expect(inBand[0].y).toBe(820 - PAD_B + TIME_CHIP_ROW.offset + 11);
+  });
+
   it('measures the crosshair row from the canvas top, not from the viewport', () => {
     // The arm above hovers on a canvas pinned at (0, 0), where the client y and the
     // canvas-relative y are the same number, so it reads identically against an engine
