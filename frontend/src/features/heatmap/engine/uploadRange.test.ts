@@ -241,16 +241,17 @@ describe('uploadRange', () => {
 
     const treatments = uploadRange(gl, ring, { first: BASE, last: BASE + 3 }, 20_000, store);
 
-    expect(treatments).toEqual(['normal', 'unconfirmed', 'scar', 'empty']);
-    // Only the two that carry a drawable book reach the texture with rows in
-    // them. The other two are cleared, because the batch sends them either way
-    // and a stale generation under a scar is a book waiting to be drawn.
+    expect(treatments).toEqual(['normal', 'unconfirmed', 'unconfirmed', 'empty']);
+    // A distrusted column still carries its book, so it reaches the texture
+    // with rows in it and the shader dims it. Only the unseeded one is
+    // cleared, because the batch sends it either way and a stale generation
+    // under an empty treatment is a book waiting to be drawn.
     expect(gl.uploads).toHaveLength(1);
     expect(slotRow(gl.uploads[0], 0)).toEqual(PLACED);
     expect(slotRow(gl.uploads[0], 1)).toEqual(PLACED);
-    expect(slotRow(gl.uploads[0], 2)).toEqual(EMPTY_ROW);
+    expect(slotRow(gl.uploads[0], 2)).toEqual(PLACED);
     expect(slotRow(gl.uploads[0], 3)).toEqual(EMPTY_ROW);
-    expect(metaAt(store.meta, 2)).toEqual([200, TREATMENT_CODE.scar]);
+    expect(metaAt(store.meta, 2)).toEqual([200, TREATMENT_CODE.unconfirmed]);
     expect(metaAt(store.meta, 3)).toEqual([200, TREATMENT_CODE.empty]);
   });
 

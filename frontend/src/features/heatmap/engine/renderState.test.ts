@@ -75,13 +75,16 @@ describe('columnTreatment', () => {
     expect(carriesBook(treatment)).toBe(false);
   });
 
-  it('arm 5 (beyond the plans three): SUSPECT and DIVERGED are scars too', () => {
-    // Step 3.3c requires both to render as scars and the plan's three arms
-    // reach neither, so without this they would be normal columns.
+  it('arm 5 (beyond the plans three): SUSPECT and DIVERGED dim, they do not scar', () => {
+    // These arrive on a column that still HAS a book: diverged tier-0 columns
+    // average 608 levels against 636 for clean ones. Scarring one paints an
+    // opaque band over real liquidity, and the rollup ORs the bit up the tier
+    // ladder, so 1.8% of columns at tier 0 becomes 38.1% at tier 4.
     for (const flag of [FLAG_SUSPECT, FLAG_DIVERGED]) {
       const treatment = columnTreatment(slotWith(flag));
-      expect(treatment).toBe('scar');
-      expect(carriesBook(treatment)).toBe(false);
+      expect(treatment).toBe('unconfirmed');
+      expect(treatment).not.toBe('scar');
+      expect(carriesBook(treatment)).toBe(true);
     }
   });
 
@@ -94,20 +97,19 @@ describe('columnTreatment', () => {
     expect(both).toBe('empty');
     expect(carriesBook(both)).toBe(false);
 
-    // A suspect column carries real rows, so it outranks a distinct treatment
-    // but not an absent book.
+    // Both bits now mean the same thing, so this pair collapses onto the one
+    // treatment rather than needing an order between them.
     const suspect = columnTreatment(slotWith(FLAG_SUSPECT | FLAG_UNCONFIRMED));
 
-    expect(suspect).toBe('scar');
-    expect(carriesBook(suspect)).toBe(false);
+    expect(suspect).toBe('unconfirmed');
+    expect(carriesBook(suspect)).toBe(true);
 
     // The pair the other two do not reach, and the one the order is actually
-    // about: a sampler that has not started whose book also diverged. Both
-    // draw no book, so the treatment is the only thing that separates them,
-    // and nothing to draw still beats distrusting rows that are not there.
+    // about: a sampler that has not started whose book also diverged. There is
+    // no book to dim, so the absent book still wins.
     const neither = columnTreatment(slotWith(FLAG_UNSEEDED | FLAG_DIVERGED));
 
     expect(neither).toBe('empty');
-    expect(neither).not.toBe('scar');
+    expect(neither).not.toBe('unconfirmed');
   });
 });
