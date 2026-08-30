@@ -126,6 +126,17 @@
   dispatched Fable leg at `xhigh`. All three rulings are in DECIDED below and indexed in
   `tasks/operator-rulings.md`.
 - **DONE:**
+  - **FIX 1 IS DONE** at `7f35d18f` (red alone) and `9b789b3d` (green), **4 of 4 mutants killed, no
+    survivors.** SUSPECT and DIVERGED now reach the `unconfirmed` treatment, so a distrusted column
+    uploads its book and the shader dims it; `scar` is left meaning a hole and nothing else. The
+    branch folded from three tests to two, since UNCONFIRMED and the two distrust bits now share an
+    arm. Mutants and the arm that killed each: **F1-M1** DIVERGED dropped from the mask, killed by
+    renderState arm 5 at `:85` returning `normal`; **F1-M2** the UNSEEDED check moved below the
+    mask, killed by arm 6's precedence control at `:97` returning `unconfirmed` for
+    `UNSEEDED|DIVERGED`; **F1-M3** a hole treated as `empty`, killed by three arms at once,
+    renderState `:69` and uploadRange `:158` and `:195`; **F1-M4** `uploadRange` clearing anything
+    that is not `normal`, killed by uploadRange arm 5 at `:251`, whose distrusted column came back
+    as zeros. Gates: 255 of 255 frontend heatmap tests, `npm run typecheck` rc=0, eslint rc=0.
   - **The fix cycle's housekeeping**, which is deliberately the first commit of the Opus session
     rather than of the Fable one that planned it, per the 2026-08-30 ruling. It writes the
     `tasks/operator-rulings.md` row for both 2026-08-30 rulings, pins `BASE2` in NEXT, and copies
