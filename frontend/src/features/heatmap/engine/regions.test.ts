@@ -145,20 +145,28 @@ describe('HeatmapEngine backwards guard', () => {
 });
 
 describe('textureLimitOk', () => {
-  // Set D item D4. The book texture is `TEX_ROWS` wide by `RING_CAPACITY` tall,
-  // so 2,400 is the dimension that binds, against WebGL2's guaranteed minimum
-  // of 2,048. A conforming device can therefore refuse the allocation, and the
-  // engine should say so once rather than allocate into a rejection.
+  // Set D item D4. The book texture is `TEX_ROWS` wide by `RING_CAPACITY` tall.
+  // The fix cycle of 2026-08-30 took TEX_ROWS to 4096, so the binding dimension
+  // moved off the ring's 2,400 and onto the texture, and a device reporting
+  // WebGL2's guaranteed minimum of 2,048 is now refused twice over. The engine
+  // says so once rather than allocate into a rejection.
   it('refuses the WebGL2 guaranteed minimum', () => {
     expect(textureLimitOk(2048)).toBe(false);
   });
 
   it('refuses one below the dimension that binds', () => {
-    expect(textureLimitOk(RING_CAPACITY - 1)).toBe(false);
+    expect(textureLimitOk(4095)).toBe(false);
+  });
+
+  it('refuses a device that holds the ring but not the texture', () => {
+    // The consequence the fix cycle accepted rather than hid. Desktop reports
+    // at least 8192 and current mobile at least 4096; parts reporting between
+    // 2,048 and 4,095 stop being served, and they are served a warning.
+    expect(textureLimitOk(RING_CAPACITY)).toBe(false);
   });
 
   it('accepts the dimension that binds', () => {
-    expect(textureLimitOk(RING_CAPACITY)).toBe(true);
+    expect(textureLimitOk(4096)).toBe(true);
   });
 
   it('accepts what a desktop context reports', () => {
