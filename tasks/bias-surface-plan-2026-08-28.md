@@ -49,7 +49,21 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-29T07:52Z, twenty-ninth write: the drop is COMMITTED at
+LAST UPDATED: 2026-08-30T17:03Z, thirtieth write: BOTH COUNCIL LEGS ARE
+              DISPATCHED AND RUNNING. The dispatch record is the first block
+              of NEXT, which is where a resume must look; nothing else in
+              this plan is owed behind it.
+              ⚠️ THE TWENTY-NINTH WRITE'S STAMP BELOW IS CORRECTED FROM
+              07:52Z TO 07:28Z. It was hand-derived from the write before it
+              rather than measured, which is the exact failure
+              tasks/lessons.md records for a hand-appended Z. The true value
+              is 90665be2's own committer stamp,
+              2026-08-29T09:28:56+02:00, read back with git rather than
+              recalled. Note also the DAY: the writes above ran on 08-29 and
+              the council opens on 08-30, so this plan spans two days and a
+              stamp that ignores the date reads as 23 minutes of drift when
+              it is really 33 hours.
+              2026-08-29T07:28Z, twenty-ninth write: the drop is COMMITTED at
               dcffbf66 and PUSHED, so the only thing left in this plan is the
               council. The twenty-eighth write, below, is what that commit
               carries and stands unchanged.
@@ -643,34 +657,65 @@ DONE:         THE L4 MUTATION PASS, 13 mutants, 12 killed and 1 equivalent.
               and no unresolved skill token in any boot log.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
-NEXT:         NO AGENT IS RUNNING, and none is owed until the L5 close.
-              ▶ THE MAX COUNCIL OVER L3 AND L4, and it is the LAST thing this
-              plan owes. Every layer that ships is built, committed and
-              mutation-gated; L5 is dropped, not deferred, so there is no code
-              step left anywhere in the plan.
-              ⚖️ THE EFFORT HANDBACK COMES FIRST, per §8.1 stage 2 and the
-              operator ruling of 2026-08-29. STOP before composing the
-              dispatch. Effort is raised so the prompt is good and so the
-              returned legs are judged by the raised setting, then dropped
-              back to high to implement whatever they find. The failure this
-              prevents is silent: effort is not a tool, so a step that wanted
-              the raised setting simply runs at the current one and returns a
-              normal-looking answer.
-              The council is NOT optional at this blast radius: two models
-              launched CONCURRENTLY so blindness is a property of the harness
-              rather than of either leg's good behaviour. Scope is L3 and L4
-              together, meaning routing, the gutter capsule, the hit-test and
-              group collapse, the card case, the tether, the terminus and the
-              hover seam, plus the delivery path L1 and L2 closed over.
-              Reports to docs/bias-surface-l4-review.md and
-              docs/bias-surface-l4-fix-review.md, each with its own `!docs/`
-              negation line since `docs/*` is ignored, and both written to
-              disk BEFORE any fix is applied.
-              ⚠️ CHECK EACH LEG'S DECLARED TOOLSET BEFORE DISPATCH. The last
-              two legs on this plan both ran with a dead Bash tool and neither
-              said so until the end of its report, which turns every mutation
-              claim into an analytic trace while the report still reads
-              normal.
+NEXT:         ⏳ TWO AGENTS ARE RUNNING. Dispatched 2026-08-30T17:00Z, both
+              concurrently, and this block is the only record that they were
+              launched at all.
+              LEG A, OPUS. `opus-reviewer`, no model override, so Opus 5 at
+              max from the definition's own frontmatter.
+                report:  docs/bias-surface-l4-review.md (tracked, negation
+                         committed with the skeleton at b4c08a4e)
+                reading: 3552048a. frontend/src/features/chart is
+                         BYTE-IDENTICAL between 3552048a and HEAD, measured
+                         before dispatch, so its citations resolve against
+                         the working copy as well as against
+                         `git show 3552048a:<path>`.
+                scope:   L3's eight commits 935a0a30 to bbfa10ec and L4's six
+                         96a5675c to 3552048a, 17 files and 1,742 diff lines.
+                         Heatmap and src/booksmart are the peer session's and
+                         were excluded by path.
+                left behind: ls docs/bias-surface-l4-review.md, then read its
+                         STATUS block, which the leg rewrites on every write.
+              LEG B, CODEX. gpt-5.6-sol at xhigh, launched from PowerShell.
+                report:  scratchpad/codex-leg-raw.txt via `-o`, streamed to
+                         codex-leg-stream.txt. The caller appends it VERBATIM
+                         to the tracked file before verifying one finding.
+                left behind: ls of those two scratchpad paths.
+              ⚠️ LEG B IS `codex exec`, NOT the companion wrapper the
+              reviewer definition names, and the swap is deliberate. The
+              companion spawns its child with shell:true and warns on its own
+              stderr that arguments are "not escaped, only concatenated"
+              (DEP0190). This brief is 12 KB of markdown carrying pipes,
+              backticks, quotes and angle brackets, so passing it positionally
+              would have been mangled or would have injected shell syntax.
+              `codex exec` takes the prompt on STDIN, which has no quoting
+              surface at all. Same model, same xhigh tier via
+              -c model_reasoning_effort="xhigh", so this is a transport change
+              and NOT the escalation past xhigh that the definition reserves
+              `codex exec` for. Flags are separate argv tokens, read-only
+              sandbox, no --write.
+              ⚠️ BASH IS DEAD IN THIS SESSION AND IN LEG A. Probed twice from
+              the main thread (`echo`, then `pwd && git rev-parse`), empty
+              both times; leg A probed it twice more and declared it dead in
+              its first line, which is what the dispatch asked for. So leg A
+              is a STATIC review through Read and Grep, its "Commands I could
+              not run" section is part of its deliverable, and the caller runs
+              them. This is the third and fourth leg on this plan to hit it;
+              the difference is that this time it is declared rather than
+              discovered at the end of the report.
+              🔑 The gates were therefore measured BY THE CALLER before
+              dispatch and handed to both legs: tsc -b exit 0, and vitest on
+              src/features/chart 45 files and 853 tests green.
+              ▶ WHEN BOTH LEGS RETURN: append the Codex raw output to the
+              tracked file BEFORE verifying anything, then verify every
+              finding from BOTH legs against the code, per §8.1 stage 3.
+              Stage 3's output is a fix LIST written into §8.2's shape, not an
+              edit. Then hand back for the drop to high before implementing.
+              ⚖️ The effort handback that opened this council is DONE. It
+              fired twice: once on the plan's own §8.1 stage 2, and once more
+              because the first switch was reported and then withdrawn as a
+              false alarm, so the brief was composed a second time at the real
+              max. The prompt is scratchpad/council-prompt.md and it is the
+              artifact that raise was for.
               ⚠️ AND N13 IS THE ONE THING TO HAND THE COUNCIL DIRECTLY: it
               survived as equivalent on an ordering in ChartEngine.ts that
               this plan's files do not own, so it is exactly the shape a
