@@ -102,20 +102,23 @@ LAST UPDATED: 2026-08-30T21:44Z, thirty-fourth write: §8.4 ITEM 2 IS
                  change is theirs and lands with their commit. Re-check
                  tsc after they land rather than treating it as a gate
                  failure of this work.
-              ▶ RUNNING RIGHT NOW, AND IT OWNS TWO TRACKED FILES.
-                 The L4 mutation set is re-running against the new spy,
-                 in the background, id bbvrhc5ly. It mutates
-                 pins.ts and draw.test.ts in place and reverts each
-                 mutant by BYTES, so nothing else may edit either file
-                 until it reports, and the F3+F4 commit waits on it.
-                 Driver scratchpad/mutate_vitest.py, spec
-                 scratchpad/mut_l4.json, 13 mutants, run from frontend/
-                 because the spec's paths are relative to it. Output at
-                 <scratchpad>/../tasks/bbvrhc5ly.output.
-                 IF IT DIED MID-MUTANT, `git diff -- frontend/src` shows
-                 it: the tree must be clean apart from the F3+F4 spy and
-                 arms, which are draw.test.ts only. pins.ts must have NO
-                 diff at all.
+              ✅ NOTHING OF MINE IS RUNNING IN THE BACKGROUND. Both
+                 re-runs are in and F3+F4 is committed at f3415cb6.
+                 L4 (bbvrhc5ly, 13 mutants) reproduces its original
+                 exactly: 12 killed, the survivor N13 the same one
+                 already recorded as equivalent at the L4 close. L3 draw
+                 (bgp3c8n9l, 5 mutants) is 5 of 5. So the richer spy
+                 unmasked no vacuous kill in either set, which is the
+                 answer §8.4 demanded before F3+F4 could land.
+              ⚠️ TWO OF THE FIVE L3 ANCHORS WERE STALE AND WERE REWRITTEN
+                 BEFORE LAUNCH, and this is the general cost of re-running
+                 an older set after a fix. L3-M8 and L3-M8b both anchored
+                 on the one-line `g.sort((a, b) => b.ts - a.ts);` that F2
+                 replaced with the two-key block, so both would have
+                 failed to apply. M8 is now the primary key reversed and
+                 M8b the whole block dropped. A driver that exits on a
+                 missing anchor is the only reason it was visible at all;
+                 one that skipped would have reported two silent passes.
               🔑 F1's record, since it left this block: red 6987647e,
               green 152b9b81, 3 mutants 3 killed. Its fix is CONDITIONAL
               (`if (getHoveredMark() === ownHover)`) because one module
@@ -801,12 +804,12 @@ NEXT:         ▶ STAGE 5 IS RUNNING. §8.4 items 1 to 8, red first, each with
               THE ORDER, and it is not §8.4's numbering:
                  1. F1 hover singleton      ✅ 6987647e red, 152b9b81 green
                  2. F2 sort tie-break       ✅ 7c506c3f red, 2d16f86c green
-                 3. F3 + F4 the canvas spy  ◀ APPLIED, GREEN, UNCOMMITTED
-                 4. re-run BOTH mutation sets, L3 and L4  ◀ L4 RUNNING
+                 3. F3 + F4 the canvas spy  ✅ f3415cb6
+                 4. re-run BOTH mutation sets, L3 and L4  ✅ 5/5 and 12/13
                  5. F5 timezone             ✅ 7208273f, 6410b8c6, f9a25b32
                  6. F6 fail-open side       ⛔ BLOCKED, peer holds the file
                  7. F7 dead fields          ⛔ BLOCKED, peer holds the file
-                 8. O3 grow the band        (PAD_B 26 to 29, chip to +14)
+                 8. O3 grow the band        ◀ NEXT (PAD_B 26 to 29, chip +14)
               ⚠️ THE ORDER HAS BEEN OVERTAKEN BY THE SHARED TREE. F5 was
               taken ahead of 6 and 7 because those two are blocked, and O3
               may have to come before them as well. O3 was scheduled last
