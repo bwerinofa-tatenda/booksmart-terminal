@@ -20,7 +20,7 @@ import { useOverlayFloorsStore } from '../../store/overlayFloors';
 import { useVpFallbackStore } from '../../store/vpFallback';
 import { OVERLAY_DEFAULTS, useOverlaySettingsStore, type VpLookback } from '../../store/overlaySettings';
 import { getSignalsFor, useSignalStore, type SignalCard } from '../../store/signals';
-import { finiteNumber, isArray, isObject } from '../../lib/guard';
+import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
 import { parseLadderBuckets, parsePriorDay } from '../../types/guards';
 import type {
   AbsorptionEvent,
@@ -30,6 +30,7 @@ import type {
   LevelReactionEvent,
   LiquidityKeyLevelEvent,
   LiquidityMarkerEvent,
+  NewsStateEvent,
   OptionsLadderEvent,
   SweepEvent,
   TradeEvent,
@@ -55,6 +56,7 @@ import {
   type ReactionPinLive,
   type SignalPinLive,
   type BiasPinLive,
+  type NewsPinLive,
   type VpBin,
   type VpLive,
 } from './overlays/data';
@@ -236,6 +238,64 @@ export function deriveSignalPins(cards: readonly SignalCard[]): {
     });
   }
   return { signals, bias };
+}
+
+/** Non-blank string or null — a blank `actual` is a print nobody recorded, not a print of "". */
+function filled(v: unknown): string | null {
+  const s = str(v);
+  return s !== null && s.length > 0 ? s : null;
+}
+
+/**
+ * Fold a NEWS_STATE snapshot into the overlay data, REPLACING the news list.
+ *
+ * The one overlay domain on this hook that is not a ring, because the wire is not an
+ * event stream: the server sends the whole window whenever its fingerprint moves. A
+ * merge would keep drawing an event that has left the window, and it would double a
+ * release, since a print arrives under the natural key the event was scheduled with.
+ *
+ * Exported for the reason `deriveSignalPins` above is: the rule is then testable at
+ * itself rather than through the hook.
+ */
+export function applyNewsState(data: OverlayLiveData, ev: { events?: unknown; headlines?: unknown }): void {
+  const out: NewsPinLive[] = [];
+  if (isArray(ev.events)) {
+    for (const raw of ev.events) {
+      if (!isObject(raw)) continue;
+      const key = filled(raw.key);
+      const ts = finiteNumber(raw.ts);
+      if (key === null || ts === null) continue;
+      out.push({
+        ts,
+        key,
+        kind: 'econ',
+        name: filled(raw.name) ?? key,
+        country: filled(raw.country),
+        actual: filled(raw.actual),
+        forecast: filled(raw.forecast),
+        previous: filled(raw.previous),
+      });
+    }
+  }
+  if (isArray(ev.headlines)) {
+    for (const raw of ev.headlines) {
+      if (!isObject(raw)) continue;
+      const key = filled(raw.key);
+      const ts = finiteNumber(raw.ts);
+      if (key === null || ts === null) continue;
+      out.push({
+        ts,
+        key,
+        kind: 'headline',
+        name: filled(raw.title) ?? key,
+        country: null,
+        actual: null,
+        forecast: null,
+        previous: null,
+      });
+    }
+  }
+  data.news = out;
 }
 
 export function useOverlayData(
@@ -536,6 +596,12 @@ export function useOverlayData(
           (a, b) => a.ts === b.ts && a.price === b.price && a.side === b.side,
         );
         if (inserted) recompose();
+      }),
+      ds.subscribe<NewsStateEvent>(product, 'NEWS_STATE', (ev) => {
+        // `redraw` and not `recompose`: news is drawn in the axis band and composes
+        // no level, so nothing about `setLevels` changes when the window moves.
+        applyNewsState(data, ev);
+        redraw();
       }),
       ds.subscribe<OptionsLadderEvent>(product, 'OPTIONS_LADDER', (ev) => {
         data.buckets = parseLadderBuckets(ev.buckets);

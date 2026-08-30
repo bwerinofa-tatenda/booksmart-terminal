@@ -101,6 +101,10 @@ export interface PinsGear {
   /** P7 bias marks, on the chart and in the signal list. One switch for both, so a trader
    *  can never be shown bias on one surface and not the other (§4.5). */
   bias: boolean;
+  /** News marks on the time axis. Default ON, unlike bias: it sits under the `pins`
+   *  master, which is off, so one flip shows news with everything else. News has no
+   *  list surface, so this switch governs the chart alone. */
+  news: boolean;
   sizeMode: SizeMode;
 }
 
@@ -162,7 +166,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 },
   gexGear: { dte: 'follow', showZeroGamma: true, labelWalls: true, labelZeroGamma: true },
   sessionsGear: { SYDNEY: true, ASIA: true, LONDON: true, NEW_YORK: true },
-  pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'relative' },
+  pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'relative' },
 };
 
 const DENSITIES: readonly LabelDensity[] = ['all', 'clustered', 'minimal'];
@@ -286,6 +290,7 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       // What delivers false to a gear persisted before this key is the `pn` spread above, not
       // this fallback, so no OVERLAY_DEFAULTS_REV bump is needed to ship it (D461).
       bias: bool(pn.bias, d.pinsGear.bias),
+      news: bool(pn.news, d.pinsGear.news),
       sizeMode: enumOf(pn.sizeMode, SIZE_MODES, d.pinsGear.sizeMode),
     },
   };

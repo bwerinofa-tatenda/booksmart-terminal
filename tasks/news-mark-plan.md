@@ -18,7 +18,7 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
 ## STATUS
 
 - **STATUS:** IN PROGRESS — operator released implementation 2026-08-30, Opus 5 at high.
-- **LAST UPDATED:** 2026-08-30, Phase 0 closed (seams verified, answers written into A.2).
+- **LAST UPDATED:** 2026-08-31, Phase 3 green committed.
 - **DONE:**
   - Diagnosis on disk: `docs/news-cloudflare-403-2026-08-30.md`.
   - Design artifact published and approved (URL above).
@@ -47,7 +47,7 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     order `desc`→`asc` (`..._orders_newest_first_and_caps`). Tree restored byte-identical.
     Verified: `7141 passed, 27 skipped`; `ruff --no-cache` clean.
   - **Phase 2 done.** Red `92d61615` (12 cases, `TypeError: unexpected keyword argument
-    'news_fetch'` plus the topic assertion), green `(this commit)`: `NEWS_STATE` in
+    'news_fetch'` plus the topic assertion), green `ba4e4217`: `NEWS_STATE` in
     `_LATEST_ONLY_TYPES` and `VALID_TOPICS`, the `news_fetch` constructor parameter,
     `_poll_news_once` / `_news_poll_loop` at 60 s wired into `start()` and `stop()`, and the
     `_news_window` closure in `main.py` over the Phase 1 readers.
@@ -63,13 +63,42 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     `actual` dropped from the tuple; headline keys reduced to a count; the `_LATEST_ONLY_TYPES`
     entry removed; the `VALID_TOPICS` entry removed. Tree restored byte-identical.
     Verified: `7153 passed, 27 skipped`; `ruff --no-cache` clean.
-- **NEXT:** Phase 3 red — frontend. Contract first, because `contract.test.ts` fails the moment
-  either side of the set equality moves alone: add `NEWS_STATE` to `frontend/contract/
-  ws_contract.json`, `CONTRACT_EVENT_TYPES` in `types/events.ts`, a `NewsStateEvent` interface,
-  the `WireEventMap` row, and a `buildEvent` fixture whose keys match the contract exactly. Then
-  `SECTION_TOPICS.chart` (DECIDED 13), the `NEWS_STATE` handler in `useOverlayData.ts` (wholesale
-  replace), `PinsGear.news` defaulting true, and the News row in `OverlayPopover.tsx`. Gate with
-  `cd frontend; npx tsc -b` and `npx vitest run` — **never `npm run build`**.
+  - **Phase 3 red committed: `f6a05c5a`.** Eleven failing cases in five files, each failing for
+    the stated reason: `applyNewsState is not a function` (5 cases), `contract.events.NEWS_STATE`
+    undefined, `NEWS_STATE` absent from the chart topic set, `pinsGear.news` undefined on both
+    settings arms, five pin checkboxes where six are asserted, and no `News` label in the popover.
+    The two settings arms are read through a widened local (`as ... & { news?: boolean }`) rather
+    than a bare property access, so the red commit is a **vitest** failure and not a `tsc` one —
+    the type gate then has something left to prove at green.
+  - **Phase 3 green.** All nine touchpoints landed: the contract entry, `CONTRACT_EVENT_TYPES` +
+    `NewsStateEvent` + the `WireEventMap` row, `buildNewsState`, `SECTION_TOPICS.chart`,
+    `NewsPinLive` / `NewsGroup` / `news` on `OverlayLiveData`, `applyNewsState` plus its
+    `ds.subscribe` handler, `PinsGear.news` defaulting **true** with no rev bump, and the
+    `<Check id="ping-nws">` row. `buildNewsState` is anchored on wall-clock like
+    `buildKillzoneUpdate` rather than on `MOCK_LIVE_BASE_S`, because the three render states
+    (scheduled, released, no-print) are all derived against `Date.now()`.
+    **6 mutants, 6 killed**: append instead of replace (2 tests); `filled` returning `''` rather
+    than null; the no-`ts` skip removed; a headline mapped as `kind: 'econ'`; `news: false` in
+    `OVERLAY_DEFAULTS` (2 tests); `'NEWS_STATE'` removed from `SECTION_TOPICS.chart`. Every
+    mutant restored and the file asserted byte-identical.
+    Verified: `npx tsc -b` clean; `npx vitest run` `2314 passed`, the single failure being the
+    peer session's live mutant in `pins.ts` (`if (onScreen)` -> `if (true)`), since restored by
+    them. Ruff and pytest are unchanged by a frontend-only phase and were green at `ba4e4217`.
+    ⚠️ **The four `news: true` gear literals in `overlays/draw.test.ts` were committed from a
+    HEAD-plus-my-lines blob staged with `git hash-object -w` + `git update-index`, NOT from the
+    working tree**, because that file also holds the peer session's uncommitted spy-context
+    rework (clip stack, `lineWidth` stack, `depth` getter). The working copy was never written,
+    so their diff is intact and their next path-scoped commit carries my four lines forward with
+    no conflict. `git commit --only -- <path>` would have swept their work in; it takes the
+    working tree and ignores partial staging, which is why the index route was the only one.
+- **NEXT:** Phase 4, the draw pass. `newsGroups` / `newsStateAt` / `drawNewsPins` plus the glyph
+  map in `overlays/pins.ts`, `'tablet'` in `hitIndex.ts`, `news` on `PinsState`, and the arms in
+  `overlays/draw.test.ts`. Constants: `NEWS_W` 11, `NEWS_H` 15, `NEWS_RISE` 2, `NEWS_RADIUS` 2,
+  `NEWS_GLYPH_PX` 9, `NEWS_HOVER_RULE_ALPHA` 0.35, `NEWS_NOPRINT_GRACE_MIN` 30; hit `r: 7.5`
+  giving `hitR` about 9.30; news draws BEFORE bias. Red first, as its own commit.
+  ⚠️ **`overlays/draw.test.ts` and `overlays/pins.ts` are both live under the peer session.**
+  Check `git diff --stat -- frontend/src/features/chart/overlays/` before starting and stage
+  through the index if either is still dirty.
 - **DECIDED:** see the DECIDED section at the bottom (operator rulings + ratified
   recommendations, with attribution per D298).
 - **OPEN:** see OPEN at the bottom (3 items; only O1 blocks a *late* phase, nothing blocks the

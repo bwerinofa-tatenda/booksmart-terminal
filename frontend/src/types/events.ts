@@ -52,6 +52,7 @@ export const CONTRACT_EVENT_TYPES = [
   'KILLZONE_UPDATE',
   'REGIME_TRANSITION',
   'EPISODE',
+  'NEWS_STATE',
 ] as const;
 
 export type ContractEventType = (typeof CONTRACT_EVENT_TYPES)[number];
@@ -525,6 +526,24 @@ export interface EpisodeEvent {
 }
 
 /**
+ * The news store's whole window in one frame, not an event.
+ *
+ * Both lists are authoritative and replace what the chart holds: a released print
+ * arrives under the natural key it was scheduled with, and a row that has left the
+ * window is expressed by its absence. Nested arrays cross the wire as `unknown`
+ * (§4.8 r2), parsed by `applyNewsState`.
+ *
+ * @public — flat wire payload; mirrored by WireEventMap (contract surface).
+ */
+export interface NewsStateEvent {
+  eventType: 'NEWS_STATE';
+  /** `[{key, name, country, ts, actual, forecast, previous}, ...]`, ascending. */
+  events: unknown;
+  /** `[{key, title, ts}, ...]`, newest first. */
+  headlines: unknown;
+}
+
+/**
  * Maps each contract event type to its flat wire payload.
  * @public — the contract-mirror mapped type; anchors the `*Event` interface
  * surface (each is referenced here) as intentional public contract API.
@@ -560,6 +579,7 @@ export interface WireEventMap {
   KILLZONE_UPDATE: KillzoneUpdateEvent;
   REGIME_TRANSITION: RegimeTransitionEvent;
   EPISODE: EpisodeEvent;
+  NEWS_STATE: NewsStateEvent;
 }
 
 /* -- consumed nested shapes (produced by the `types/guards.ts` guards) ----- */

@@ -161,6 +161,32 @@ export interface BiasPinLive {
  */
 export type BiasGroup = readonly [BiasPinLive, ...BiasPinLive[]];
 
+/**
+ * One news release on the time axis: a high-impact economic event or a breaking
+ * headline. Like a bias mark it is drawn at a time and never at a price, because
+ * a release is context and not a tradeable call.
+ *
+ * `actual` is null until the print lands, which is what separates the scheduled,
+ * released and no-print renderings, so an absent field must stay null rather than
+ * being coerced to a blank string.
+ */
+export interface NewsPinLive {
+  ts: number;
+  /** the store's natural key, and the dedup + hover identity. */
+  key: string;
+  kind: 'econ' | 'headline';
+  /** the event name, or the headline's title. */
+  name: string;
+  /** currency code (`USD`, `EUR`, `GBP`, `JPY`) — the glyph. Null for a headline. */
+  country: string | null;
+  actual: string | null;
+  forecast: string | null;
+  previous: string | null;
+}
+
+/** Every news release that lands on ONE bar, lead first (see `newsGroups`). */
+export type NewsGroup = readonly [NewsPinLive, ...NewsPinLive[]];
+
 const KEY_LEVEL_CAP = 48;
 const LIQ_SAMPLE_CAP = 200; // per-zone (ts, vol) ring — heatline + lifespan source
 const MARKER_CAP = 400;
@@ -204,6 +230,10 @@ export interface OverlayLiveData {
   reactions: ReactionPinLive[];
   signals: SignalPinLive[];
   bias: BiasPinLive[];
+  /** NOT a ring, and the only overlay domain here that is not. NEWS_STATE is an
+   *  authoritative snapshot, so `applyNewsState` replaces this list wholesale: a
+   *  row that has left the server's window has to leave the chart with it. */
+  news: NewsPinLive[];
 }
 
 export function createOverlayData(): OverlayLiveData {
@@ -226,6 +256,7 @@ export function createOverlayData(): OverlayLiveData {
     reactions: [],
     signals: [],
     bias: [],
+    news: [],
   };
 }
 
@@ -249,6 +280,7 @@ export function resetOverlayData(d: OverlayLiveData): void {
   d.reactions = [];
   d.signals = [];
   d.bias = [];
+  d.news = [];
 }
 
 /**

@@ -470,6 +470,7 @@ const pinsGear = (over: Partial<PinsGear> = {}): PinsGear => ({
   reactions: true,
   signals: true,
   bias: false,
+  news: true,
   sizeMode: 'static',
   ...over,
 });
@@ -1559,7 +1560,7 @@ describe('hit index pushes (MH1b)', () => {
       reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
       signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
       bias: [],
-      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
+      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'static' },
     })).draw(d);
     expect(hits.map((h) => h.kind)).toEqual(['absorption', 'sweep', 'reaction', 'signal']);
   });
@@ -1578,7 +1579,7 @@ describe('hit index pushes (MH1b)', () => {
       reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
       signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
       bias: [],
-      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
+      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'static' },
     })).draw(d);
     const by = Object.fromEntries(hits.map((h) => [h.kind, h.hitR]));
     // STATIC_PX is 8, so the square's corner and the arrow's base corner are both 8√2.
@@ -1603,7 +1604,7 @@ describe('hit index pushes (MH1b)', () => {
       reactions: [],
       signals: [{ ts: 250, price: 2653, dir: 'S', invalidated: true }],
       bias: [],
-      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
+      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'static' },
     })).draw(d);
     expect(hits).toHaveLength(1);
     expect(hits[0].kind).toBe('signal');

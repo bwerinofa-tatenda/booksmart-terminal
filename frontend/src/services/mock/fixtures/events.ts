@@ -1077,6 +1077,32 @@ function buildEpisode(product: ProductId, rng: Rng): Record<string, unknown> {
   };
 }
 
+/* -- NEWS_STATE (the news store's window) ---------------------------------- */
+
+/**
+ * Rows spanning every state the axis mark can render: a released print, one still
+ * scheduled, one that aged past the no-print grace, and a headline.
+ *
+ * Wall-clock anchored like KILLZONE_UPDATE rather than to `MOCK_LIVE_BASE_S`,
+ * because the three states are derived against `Date.now()` in the draw pass, and
+ * a fixed-era anchor would render all of them no-print for the rest of time.
+ */
+function buildNewsState(_product: ProductId, rng: Rng): Record<string, unknown> {
+  const nowS = Math.floor(Date.now() / 1000);
+  const name = pick(rng, ['CPI m/m', 'Non-Farm Employment Change', 'FOMC Statement'] as const);
+  return {
+    eventType: 'NEWS_STATE',
+    events: [
+      { key: `${nowS - 7200}|USD|${name}`, name, country: 'USD', ts: nowS - 7200, actual: '0.3%', forecast: '0.1%', previous: '0.2%' },
+      { key: `${nowS - 86400}|GBP|Retail Sales m/m`, name: 'Retail Sales m/m', country: 'GBP', ts: nowS - 86400, actual: null, forecast: '0.4%', previous: '-0.3%' },
+      { key: `${nowS + 5400}|EUR|Main Refinancing Rate`, name: 'Main Refinancing Rate', country: 'EUR', ts: nowS + 5400, actual: null, forecast: '2.15%', previous: '2.15%' },
+    ],
+    headlines: [
+      { key: `https://example.invalid/${nowS}`, title: 'Fed officials signal patience on further cuts', ts: nowS - 1800 },
+    ],
+  };
+}
+
 /* -- dispatch -------------------------------------------------------------- */
 
 export type EventBuilder = (product: ProductId, rng: Rng) => Record<string, unknown>;
@@ -1112,6 +1138,7 @@ export const EVENT_BUILDERS: Record<ContractEventType, EventBuilder> = {
   KILLZONE_UPDATE: buildKillzoneUpdate,
   REGIME_TRANSITION: buildRegimeTransition,
   EPISODE: buildEpisode,
+  NEWS_STATE: buildNewsState,
 };
 
 export function buildEvent(

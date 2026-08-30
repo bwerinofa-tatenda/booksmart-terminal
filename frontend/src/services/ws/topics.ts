@@ -39,6 +39,9 @@ const SECTION_TOPICS: Record<SectionId, readonly ContractEventType[]> = {
     'ABSORPTION',
     'SWEEP',
     'VOLUME_PROFILE',
+    // The whole news window arrives in one latest-only frame, and only the chart's
+    // time axis draws it, so it is a section topic rather than a base one.
+    'NEWS_STATE',
   ],
   flow: ['COB_SNAPSHOT', 'REGIME_UPDATE', 'SVI_ALERT', 'LIQUIDITY_MARKER', 'REGIME_TRANSITION'],
   orderflow: [

@@ -410,6 +410,14 @@ function renderGear(
             checked={s.pinsGear.bias}
             onChange={(v) => setGear(product, 'pinsGear', { bias: v })}
           />
+          {/* Last, because it is the only pin drawn at a TIME rather than at a price:
+              the news marks sit in the axis band, not in the chart body. */}
+          <Check
+            id="ping-nws"
+            label="News"
+            checked={s.pinsGear.news}
+            onChange={(v) => setGear(product, 'pinsGear', { news: v })}
+          />
           <GearLabel>SIZE MODE</GearLabel>
           <Seg
             ariaLabel="Pin size mode"
