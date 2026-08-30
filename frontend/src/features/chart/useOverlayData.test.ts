@@ -233,6 +233,22 @@ describe('deriveSignalPins — an emission is a separate surface, not a signal',
     expect(mark).not.toHaveProperty('price');
   });
 
+  it('drops an emission whose side is neither LONG nor SHORT', () => {
+    // F6. The card resolves three ways (`SignalBoard.tsx` sideOf) and the pin resolved
+    // two, so anything not exactly SHORT drew as a LONG bias rather than not drawing.
+    // Latent: production emits only LONG and SHORT, so nothing looks wrong today.
+    const out = deriveSignalPins([emission({ signalType: 'NEUTRAL' })]);
+    expect(out.bias).toEqual([]);
+    expect(out.signals).toEqual([]);
+  });
+
+  it('keeps a LONG emission on the long side', () => {
+    // The control for the arm above: the fix is "skip the unknown", not "skip the
+    // ones that are not SHORT", and only a positive side arm separates the two.
+    const [mark] = deriveSignalPins([emission({ signalType: 'LONG' })]).bias;
+    expect(mark.side).toBe('B');
+  });
+
   it('leaves an ordinary signal on the signal surface', () => {
     const out = deriveSignalPins([card()]);
     expect(out.bias).toEqual([]);
