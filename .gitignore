@@ -113,6 +113,7 @@ docs/*
 !docs/bias-surface-l2-review.md
 !docs/bias-surface-l2-fix-review.md
 !docs/bias-surface-l4-review.md
+!docs/bias-surface-l4-codex-leg.md
 !docs/bias-surface-l4-fix-review.md
 !docs/specialist-live-workflow-plan.md
 !docs/specialists/
@@ -316,3 +317,4 @@ docs/archive/*
 !docs/marker-hover-council-opus.md
 !docs/marker-hover-council-codex.md
 !docs/marker-hover-council-consolidated.md
+!docs/news-cloudflare-403-2026-08-30.md

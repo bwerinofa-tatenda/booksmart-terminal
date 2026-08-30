@@ -49,7 +49,43 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-30T17:03Z, thirtieth write: BOTH COUNCIL LEGS ARE
+LAST UPDATED: 2026-08-30T17:24Z, thirty-first write: LEG B HAS RETURNED
+              AND IS CAPTURED; LEG A IS STILL RUNNING. The Codex leg exited
+              0 and its raw output is on a tracked path at
+              docs/bias-surface-l4-codex-leg.md, in a file of its own
+              rather than appended to the gate report, because leg A owns
+              that report and rewrites it whole on every checkpoint. The
+              durability boundary the reviewer contract sets is therefore
+              discharged and verification could begin.
+              🔑 ITS BASH WORKED AND LEG A'S DID NOT, so the two legs are
+              not symmetric in what they could check. The executed half
+              landed on the leg with a shell, which is the single best
+              argument this council was worth running.
+              VERDICT fix-first, 11 raw to 4 verified and 7 refuted. All
+              four are now verified in the main thread at max, and the
+              table is §8.3. Three CONFIRMED against the code, one
+              RECLASSIFIED.
+              ⛔ THE RECLASSIFIED ONE IS A DEFECT IN MY OWN BRIEF, and it
+              is the finding to read first. Leg B was told N13 removed the
+              hit-null clear at useMarkerInfo.ts:44. The plan says the
+              armed-tool clear at :55, and THE PLAN IS RIGHT. Both lines
+              exist, they behave differently, and the brief misdescribed
+              which one the surviving mutant touched.
+              The plan's equivalence argument for :55 is re-verified by
+              tracing it rather than by re-reading the claim:
+              clearMarkerCard reaches clearMarkerInfo with markerShown
+              already true, so the :805 gate lets it through and the null
+              it publishes re-enters `show` and clears the tether by the
+              other path. Leg B's counter-mechanism is ALSO right, for the
+              line it was given: at :44 the flag is already false, so
+              nothing repairs the stale hover.
+              🔑 So the finding is not a production defect. It is an UNRUN
+              MUTANT: :44 was never mutated by the L4 pass and would
+              survive if it were. That is a test gap, and it is the second
+              time in this council that leg B found a real hole by
+              mutating a line the pass never covered. pins.ts:245 is the
+              first.
+              2026-08-30T17:03Z, thirtieth write: BOTH COUNCIL LEGS ARE
               DISPATCHED AND RUNNING. The dispatch record is the first block
               of NEXT, which is where a resume must look; nothing else in
               this plan is owed behind it.
@@ -657,9 +693,20 @@ DONE:         THE L4 MUTATION PASS, 13 mutants, 12 killed and 1 equivalent.
               and no unresolved skill token in any boot log.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
-NEXT:         ⏳ TWO AGENTS ARE RUNNING. Dispatched 2026-08-30T17:00Z, both
-              concurrently, and this block is the only record that they were
-              launched at all.
+NEXT:         ⏳ ONE AGENT IS STILL RUNNING, leg A. Dispatched
+              2026-08-30T17:00Z, both concurrently, and this block is the
+              only record that they were launched at all. Leg B returned at
+              17:20Z and its entry below is closed out.
+              ▶ WHAT IS OWED WHEN LEG A RETURNS, in order. Read its STATUS
+              block; merge its findings with §8.3, which already holds leg
+              B's four verified; attribute every row opus / codex / both;
+              adjudicate any disagreement explicitly rather than taking the
+              union; then hand back for the drop to high before a line of
+              fix code is written.
+              ⚠️ LEG A IS STATIC. Its Bash is dead, so anything it lists
+              under commands it could not run becomes MY work, and the
+              suite state it reasons from is the one I measured and handed
+              it rather than one it checked.
               LEG A, OPUS. `opus-reviewer`, no model override, so Opus 5 at
               max from the definition's own frontmatter.
                 report:  docs/bias-surface-l4-review.md (tracked, negation
@@ -675,11 +722,21 @@ NEXT:         ⏳ TWO AGENTS ARE RUNNING. Dispatched 2026-08-30T17:00Z, both
                          were excluded by path.
                 left behind: ls docs/bias-surface-l4-review.md, then read its
                          STATUS block, which the leg rewrites on every write.
-              LEG B, CODEX. gpt-5.6-sol at xhigh, launched from PowerShell.
-                report:  scratchpad/codex-leg-raw.txt via `-o`, streamed to
-                         codex-leg-stream.txt. The caller appends it VERBATIM
-                         to the tracked file before verifying one finding.
-                left behind: ls of those two scratchpad paths.
+              ✅ LEG B, CODEX. CLOSED, exit 0, returned 17:20Z.
+              gpt-5.6-sol at xhigh, launched from PowerShell.
+                report:  docs/bias-surface-l4-codex-leg.md, tracked, its
+                         negation committed alongside. Raw and verbatim,
+                         Vale fenced off around the capture because it is
+                         another program's output. The scratch originals
+                         are codex-leg-raw.txt and codex-leg-stream.txt and
+                         they still exist, so the tracked copy can be
+                         checked against them.
+                verdict: fix-first. 4 verified, 7 refuted. Verification in
+                         §8.3.
+                ⚠️ IT COULD NOT START VITEST. esbuild was denied access
+                         resolving frontend/vitest.config.ts, so it claims
+                         no test run and none should be read into it.
+                         Its git and echo probes did run.
               ⚠️ LEG B IS `codex exec`, NOT the companion wrapper the
               reviewer definition names, and the swap is deliberate. The
               companion spawns its child with shell:true and warns on its own
@@ -1897,6 +1954,90 @@ At L3 step 10 that arm changes four names to five rather than being deleted, and
 any other undrawn control being added to the group. **The restore is written into step 10 itself**,
 which is the whole basis on which deleting was ratified: the block returns in the commit that makes it
 true, not before.
+
+---
+
+## 8.3 The council, verified
+
+Stage 3 of §8.1 for the L3 and L4 close. **Leg B is verified and in the table; leg A was still
+running when this section was opened**, so a row appears here only once I have tried to refute it
+against the code myself. Leg B's raw output is `docs/bias-surface-l4-codex-leg.md` and the
+consolidated gate is `docs/bias-surface-l4-review.md`.
+
+The `who` column is the attribution §8.1 requires. **Leg A landed while this table was being
+written**, so the rows below are leg B's alone and nothing carries `both` yet; the merged table,
+the adjudications, and the cull are the next write. Two rows are already known to become `both`,
+because leg A found C1 and C5 independently, and one row is already known to change verdict,
+because leg A refuted my reading of C2.
+
+| # | who | claim | severity as filed | verdict after my check | what it costs |
+|---|---|---|---|---|---|
+| C1 | codex | `hoveredMark.ts:9` is module-global and the `useMarkerInfo` cleanup never clears it | blocker | **CONFIRMED** | a remount can draw an extended tether with no hover and no card |
+| C2 | codex | N13 is not equivalent for the line the brief named | blocker | **RECLASSIFIED**, see below | no production defect. One unrun mutant |
+| C3 | codex | every marker card time is host-local while the axis is `Africa/Harare` | major | **CONFIRMED, latent** | invisible on a UTC+2 host, wrong everywhere else |
+| C4 | codex | the canvas spy's save and restore omits `lineWidth` | minor | **CONFIRMED** | `pins.ts:245` is unpinned and unpinnable as the spy stands |
+| C5 | codex | `pins.ts:301` sorts on `ts` alone, with no secondary key | open question | **CONFIRMED, narrow** | tied stamps pick their lead by arrival order, which differs hydrate against live |
+
+**C1, how it was checked.** `hoveredMark.ts:9` holds `hovered` at module scope, and
+`useMarkerInfo.ts:89-93` removes the key listener, detaches the sink, and clears the card without
+ever calling `setHoveredMark(null)`. The draw pass reads `getHoveredMark()`, so the next mount of
+the same product renders the tether extended for a mark nobody is pointing at. One line in the
+cleanup fixes it; the arms it needs are hover, unmount, remount, and two live instances.
+
+**C2, and it is a defect in my brief rather than in the code.** The brief told leg B that N13
+removed the hit-null clear at `useMarkerInfo.ts:44`. The plan says the armed-tool clear at `:55`,
+and the plan is right. Both lines exist and they are not interchangeable:
+
+- **At `:55` the mutation IS equivalent**, and I re-derived it rather than re-reading the claim.
+  `clearMarkerCard` reaches `clearMarkerInfo` while `markerShown` is still true, because
+  `ChartEngine.ts:764` sets the flag before `:770` publishes. The `:805` gate therefore lets the
+  clear through, and the null it publishes re-enters `show` and clears the tether by the hit-null
+  path. The plan's citation stands.
+- **At `:44` leg B's mechanism is correct.** The flag is already false by the time `show(null)`
+  runs, so `clearMarkerInfo` returns at `:805` and nothing repairs the stale hover.
+
+⛔ **My first reading of that was wrong too, and the correction is leg A's.** I wrote here that `:44`
+was a line the pass never mutated and that a mutant there would therefore survive, leaving a test
+gap. It does not survive. `useMarkerInfo.test.tsx:333-341`, *"clears on the way out, so no tether
+stays extended"*, hovers a bias mark, drives the sink with `null`, and asserts both
+`getHoveredMark()` is null **and** that exactly two redraws were asked for. Removing `:44` fails both
+assertions, so the mutant is killed twice over. I read the arm before accepting the correction.
+
+**So C2 leaves no work in the code at all.** The plan is right, `:55` is equivalent, `:44` is
+pinned, and the only defect was in the brief I wrote. What it does leave is a lesson worth the row:
+leg B reasoned correctly from mechanism to a defect and never checked whether a test already covered
+the line, and I then repeated the same omission when I verified it. Mechanism alone is a hypothesis.
+The arm is the measurement.
+
+**C3, and the codebase already knew.** `format.ts:61`'s `fmtTs` follows the host timezone;
+`axes.ts:188` pins the chart axis to `Africa/Harare`. `SignalBoard.tsx:88` carries the comment
+*"bare `fmtTs` follows the host TZ"* and formats explicitly for that reason, so this exact trap was
+found once and fixed in one place. The marker cards never got it, and `markerCardContent.ts` uses
+bare `fmtTs` at `:28`, `:98`, `:109`, `:119`, `:148`, `:170`, `:197`, and `:226`.
+
+⚠️ **Only `:148` is mine.** The other seven are pre-existing and belong to marker kinds this plan
+never touched, so the fix is a scope call rather than a free one, and it is taken in §8.4 with its
+reasoning rather than here. Severity is latent: the operator's host is UTC+2, which IS
+`Africa/Harare`, so today the two agree and nothing is visibly wrong.
+
+**C4, and the spy tells on itself.** `draw.test.ts:59-70` pushes and pops `globalAlpha`, the dash,
+and `strokeStyle`, and `:67-68` explains why `strokeStyle` had to be added: *"a colour set inside a
+save and read after one looks right here and is gone on the canvas."* `lineWidth` is the same class
+and was missed, so `pins.ts:245` restating it after the restore is unpinned. `strokes` does not
+record a width either, so no arm could assert one even if the restore were modelled. Both halves
+have to change together.
+
+**C5.** `pins.ts:301` is `g.sort((a, b) => b.ts - a.ts)`. Array sort is stable, so equal stamps keep
+input order, which is the store's arrival order. A hydrate and a live tape can deliver two emissions
+sharing a second in either order, and the lead decides the capsule's conviction height, the card, and
+the tether's level. A secondary key is one line and makes it total.
+
+**What leg B refuted, and the one that matters.** M1 was refuted as a blocker: the parser keeps
+`entry_price` and `level_price` distinct, routing branches on `episodeEmission` before it reads
+`entryPrice`, and the fixture already carries a finite price. That is the refutation to weigh most
+carefully, because §6 M1 predicted that exact mutant as the false green **before any code existed**.
+A refutation is a finding and gets the same treatment, so it is re-checked against leg A rather than
+accepted on one leg's word.
 
 ---
 
