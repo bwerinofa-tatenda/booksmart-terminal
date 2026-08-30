@@ -32,7 +32,15 @@ export function needsReDerive(baseTick: number, viewportBaseTick: number): boole
 /**
  * The texture base a rebuild adopts, centred so the walk starts again with
  * equal room in both directions.
+ *
+ * @param newestBase the arriving column's base tick, whose band is held whole.
+ * @param unionLo lowest base tick the ring holds a drawable book for.
+ * @param unionHi one past the highest row the ring holds a drawable book for.
  */
-export function viewportBaseFor(baseTick: number): number {
-  return baseTick - DRIFT_BUDGET / 2;
+export function viewportBaseFor(
+  newestBase: number,
+  unionLo = newestBase,
+  unionHi = newestBase + COLUMN_ROWS,
+): number {
+  return Math.min(newestBase, Math.max(unionLo, unionHi)) - DRIFT_BUDGET / 2;
 }

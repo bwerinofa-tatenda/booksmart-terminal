@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Bkh2Header } from '../bkh2';
+import { FLAG_NO_MID, type Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
 import { HeatmapEngine } from './HeatmapEngine';
 import { COLUMN_ROWS, TEX_ROWS } from './reDerive';
@@ -20,10 +20,10 @@ const BASE_TS = 1_800_000_000_000;
 const TICK = 0.1;
 
 /** A column whose mid is `midTick`, so its base is `midTick - 512`. */
-function columnAt(ts: number, midTick: number): HeatmapHistoryColumn {
+function columnAt(ts: number, midTick: number, flags = 0): HeatmapHistoryColumn {
   const header: Bkh2Header = {
     version: 2,
-    flags: 0,
+    flags,
     symbol_id: 0,
     epoch_ms: ts,
     base_tick: midTick - 512,
@@ -48,30 +48,59 @@ describe('HeatmapEngine.priceView', () => {
   });
 
   it('resolves the pane against the viewport base, not the column base', () => {
-    // A column with mid 34,512 has base 34,000, and `viewportBaseFor` centres
-    // the texture half a drift budget below that, at 33,488. A pane opening at
-    // price 3348.8 therefore opens on row 0.
+    // A column with mid 34,512 has base 34,000, and one column is its own
+    // union, so `viewportBaseFor` centres the spare 3,072 rows evenly and
+    // returns 32,464. A pane opening at price 3348.8 opens on tick 33,488,
+    // which is row 33,488 - 32,464 = 1,024.
     const engine = new HeatmapEngine();
     engine.ingest([columnAt(BASE_TS, 34_512)]);
     engine.setPriceWindow({ loPrice: 3348.8, hiPrice: 3358.8, tickSize: TICK });
 
-    expect(engine.priceView).toEqual({ rowAtBottom: 0, rowSpan: 100 });
+    expect(engine.priceView).toEqual({ rowAtBottom: 1024, rowSpan: 100 });
   });
 
-  it('the base moves when a column walks out of the texture', () => {
+  it('the base moves to the union when a column walks out of the texture', () => {
     // The property that makes this a seam on the engine. Price walks far enough
     // to force a re-derive, the texture re-centres, and the SAME pane now maps
     // to different rows. A mount holding its own base would be stale here.
+    //
+    // The rebuild centres what the RING holds, not the arriving column alone:
+    // union [34,000, 37,024) spans 3,024, so the base is 34,000 - 536 = 33,464
+    // and the pane's tick 33,488 is row 24. Centring on the newest column would
+    // give 34,464 and drop the older band off the bottom.
     const engine = new HeatmapEngine();
     engine.ingest([columnAt(BASE_TS, 34_512)]);
     engine.setPriceWindow({ loPrice: 3348.8, hiPrice: 3358.8, tickSize: TICK });
     const before = engine.priceView.rowAtBottom;
 
-    // 2,000 ticks up, well past the 1,024-row drift budget.
+    // 2,000 ticks up. The offset from 32,464 is 3,536, past the 3,072 budget.
     engine.ingest([columnAt(BASE_TS + COLUMN_PERIOD_MS, 36_512)]);
 
-    expect(before).toBe(0);
-    expect(engine.priceView.rowAtBottom).toBe(-2000);
+    expect(before).toBe(1024);
+    expect(engine.priceView.rowAtBottom).toBe(24);
+  });
+
+  it('a header-only column never anchors the viewport', () => {
+    // Measured 2026-08-30: tier-4 GC columns carry FLAG_NO_MID with `mid_tick
+    // 0`, hence `base_tick` -512. Anchoring on that re-centres the texture
+    // roughly 34,000 ticks below the tape and blanks the pane. The viewport has
+    // to read as though only the second column had arrived.
+    const engine = new HeatmapEngine();
+    engine.ingest([columnAt(BASE_TS, 0, FLAG_NO_MID)]);
+    engine.ingest([columnAt(BASE_TS + COLUMN_PERIOD_MS, 34_512)]);
+    engine.setPriceWindow({ loPrice: 3348.8, hiPrice: 3358.8, tickSize: TICK });
+
+    expect(engine.priceView.rowAtBottom).toBe(1024);
+  });
+
+  it('a header-only column still lands in the ring', () => {
+    // Only the re-derive is skipped. The column is still a 50 ms grid slot that
+    // arrived, so dropping it would open a hole the walk paints as a scar.
+    const engine = new HeatmapEngine();
+    engine.ingest([columnAt(BASE_TS, 34_512)]);
+    engine.ingest([columnAt(BASE_TS + COLUMN_PERIOD_MS, 0, FLAG_NO_MID)]);
+
+    expect(engine.columnCount).toBe(2);
   });
 
   it('clearing the price window returns it to the default', () => {

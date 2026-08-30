@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   FLAG_DIVERGED,
+  FLAG_NO_MID,
   FLAG_SUSPECT,
   FLAG_UNCONFIRMED,
   FLAG_UNSEEDED,
 } from '../bkh2';
 import type { RingSlot } from './ring';
-import { carriesBook, columnTreatment } from './renderState';
+import { carriesAnchor, carriesBook, columnTreatment } from './renderState';
 
 /**
  * Step 3.3b of `docs/heatmap-poc-plan.md`: the four render states, told apart.
@@ -111,5 +112,28 @@ describe('columnTreatment', () => {
 
     expect(neither).toBe('empty');
     expect(neither).not.toBe('unconfirmed');
+  });
+});
+
+describe('carriesAnchor', () => {
+  it('arm 7: a plain column anchors the texture', () => {
+    expect(carriesAnchor(0)).toBe(true);
+  });
+
+  it('arm 8: UNSEEDED does not anchor', () => {
+    expect(carriesAnchor(FLAG_UNSEEDED)).toBe(false);
+  });
+
+  it('arm 9: NO_MID does not anchor', () => {
+    // Measured 2026-08-30: 14 tier-4 GC columns carry this bit with `mid_tick
+    // 0`, so their `base_tick` is -512. That is a header, not a price, and
+    // centring the texture on it blanks the pane.
+    expect(carriesAnchor(FLAG_NO_MID)).toBe(false);
+  });
+
+  it('arm 10: a distrusted column still anchors', () => {
+    // DIVERGED says the book disagreed with an independent BBO, not that the
+    // band is fictional, so the rows it covers are still rows to hold.
+    expect(carriesAnchor(FLAG_DIVERGED)).toBe(true);
   });
 });

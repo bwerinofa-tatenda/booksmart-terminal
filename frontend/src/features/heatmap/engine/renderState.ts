@@ -65,3 +65,16 @@ export function columnTreatment(slot: RingSlot | null): Treatment {
 export function carriesBook(treatment: Treatment): boolean {
   return treatment === 'normal' || treatment === 'unconfirmed';
 }
+
+/**
+ * Whether this column's `base_tick` may position the texture.
+ *
+ * A column with no mid carries `mid_tick 0`, hence `base_tick -512`, which is
+ * a header rather than a price. Distrust does not disqualify a band, so a
+ * DIVERGED column still anchors.
+ *
+ * @param flags the column header's flag word.
+ */
+export function carriesAnchor(flags: number): boolean {
+  return flags >= 0;
+}
