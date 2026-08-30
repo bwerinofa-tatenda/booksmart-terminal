@@ -34,13 +34,25 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     because it drops `natural_key` (the mark's identity) and rebuilds the calendar's own
     date-string shape, so the readers project their own dict; (c) adding `NEWS_STATE` to the
     frontend contract costs five touchpoints, not one, because `contract.test.ts` enforces set
-    equality in both directions plus exact mock-fixture keys. Phase 0 commit: this block.
-- **NEXT:** Phase 1 red — write `tests/test_news_store_readers.py` against the `bd_session`
-  fixture, covering window boundaries (inclusive start / exclusive end), kind separation,
-  headline cap and ordering, and payload shape including `natural_key`. Commit the failing test
-  **alone** (`git commit --only -- tests/test_news_store_readers.py tasks/news-mark-plan.md`),
-  showing it red for the stated reason, before writing the readers in
-  `src/booksmart/news/store.py`.
+    equality in both directions plus exact mock-fixture keys. Phase 0 commit: `33c7a489`.
+  - **Phase 1 done.** Red `1a08e7c0` (13 cases, module-level `ImportError` — the readers did not
+    exist), green `(this commit)`: `fetch_econ_events_between` / `fetch_headlines_between` plus
+    an `_epoch` helper in `src/booksmart/news/store.py`. Windows are **half-open `[start, end)`**
+    on both readers. Two shapes the calendar reader never had to handle got pinned: an econ row
+    with a null `event_time` is skipped, and a headline's window and axis position fall back to
+    `fetched_at` through a `func.coalesce`, since the scrape's `date` field is optional.
+    **4 mutants, 4 killed**, each by its intended test: end-boundary `<`→`<=`
+    (`..._start_inclusive_end_exclusive`); `forecast`/`previous` reads swapped
+    (`..._payload_shape...`); the coalesce dropped (`..._falls_back_to_fetched_at...`); headline
+    order `desc`→`asc` (`..._orders_newest_first_and_caps`). Tree restored byte-identical.
+    Verified: `7141 passed, 27 skipped`; `ruff --no-cache` clean.
+- **NEXT:** Phase 2 red — WS `NEWS_STATE`. Write the server tests first (first tick broadcasts
+  unconditionally; an identical second tick sends nothing, asserting exactly one send; a changed
+  `actual` re-broadcasts; a client connecting mid-window gets the snapshot off the latest-only
+  ring; `news_fetch=None` runs clean), commit them alone, then add `"NEWS_STATE"` to
+  `EVENT_TYPES` and `_LATEST_ONLY_TYPES`, the `news_fetch` constructor parameter, and
+  `_news_poll_loop` in `src/booksmart/websocket/server.py`, with the `main.py` closure over the
+  two readers built in Phase 1.
 - **DECIDED:** see the DECIDED section at the bottom (operator rulings + ratified
   recommendations, with attribution per D298).
 - **OPEN:** see OPEN at the bottom (3 items; only O1 blocks a *late* phase, nothing blocks the

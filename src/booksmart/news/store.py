@@ -26,7 +26,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as _pg_insert
 from sqlalchemy.dialects.sqlite import insert as _sqlite_insert
 from sqlalchemy.exc import IntegrityError
@@ -266,6 +266,94 @@ def _row_to_event(row: NewsItemModel, *, now: datetime) -> dict:
             et = et.replace(tzinfo=timezone.utc)
         event["minutes_until"] = int((et - now).total_seconds() / 60)
     return event
+
+
+def _epoch(dt: datetime) -> int:
+    """Epoch seconds, reading a naive stamp as UTC (the sqlite backend drops tzinfo)."""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return int(dt.timestamp())
+
+
+async def fetch_econ_events_between(start: datetime, end: datetime) -> list[dict]:
+    """Econ events with ``event_time`` in ``[start, end)``, shaped for ``NEWS_STATE``.
+
+    Half-open so two adjacent windows neither drop nor duplicate a boundary
+    event. Not :func:`_row_to_event`: that shape drops ``natural_key``, which is
+    the chart mark's identity.
+    """
+    if not bd_ready():
+        bd_degraded("fetch_econ_events_between")
+        return []
+    async with get_bd_session() as db:
+        rows = (
+            (
+                await db.execute(
+                    select(NewsItemModel)
+                    .where(
+                        NewsItemModel.kind == KIND_ECON_EVENT,
+                        NewsItemModel.event_time.isnot(None),
+                        NewsItemModel.event_time >= start,
+                        NewsItemModel.event_time < end,
+                    )
+                    .order_by(NewsItemModel.event_time.asc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+    return [
+        {
+            "key": r.natural_key,
+            "name": r.title,
+            "country": r.country,
+            "ts": _epoch(r.event_time),
+            "actual": r.actual,
+            "forecast": r.forecast,
+            "previous": r.previous,
+        }
+        for r in rows
+    ]
+
+
+async def fetch_headlines_between(
+    start: datetime, end: datetime, limit: int = 100
+) -> list[dict]:
+    """Headlines in ``[start, end)``, newest first, capped at ``limit``.
+
+    ``event_time`` is nullable for a headline (the scrape's ``date`` field is
+    optional), so both the window and the axis position fall back to
+    ``fetched_at`` rather than dropping the row.
+    """
+    if not bd_ready():
+        bd_degraded("fetch_headlines_between")
+        return []
+    stamp = func.coalesce(NewsItemModel.event_time, NewsItemModel.fetched_at)
+    async with get_bd_session() as db:
+        rows = (
+            (
+                await db.execute(
+                    select(NewsItemModel)
+                    .where(
+                        NewsItemModel.kind == KIND_HEADLINE,
+                        stamp >= start,
+                        stamp < end,
+                    )
+                    .order_by(stamp.desc())
+                    .limit(limit)
+                )
+            )
+            .scalars()
+            .all()
+        )
+    return [
+        {
+            "key": r.natural_key,
+            "title": r.title,
+            "ts": _epoch(r.event_time or r.fetched_at),
+        }
+        for r in rows
+    ]
 
 
 class NewsStoreReader:
