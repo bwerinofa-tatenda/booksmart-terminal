@@ -6,7 +6,44 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-30T17:19Z, after **THE LIVE LOOK'S DEPLOY WAS MEASURED AND IS BOTH
+- **LAST UPDATED:** 2026-08-30T21:22Z, after **THE LIVE LOOK WAS TAKEN AND IT FAILS, ON TWO
+  MEASURED DEFECTS, NEITHER OF WHICH IS IN THE MOUNT.** The operator ran the dev route, turned HEAT
+  on, and sent a screenshot of GC at 5M over 27 and 28 August. The pane carries wide dark red
+  vertical bands across much of its width and a bounded blue slab of book that does not follow
+  price. Both causes are measured against the production store rather than read off the picture.
+  **Defect 1, the red bands, is `FLAG_DIVERGED` amplified by the rollup.** `sampler.py:48` puts
+  SUSPECT and DIVERGED in `_MONOTONE_FLAGS`, so a tier ORs the flag across every source column it
+  covers, and `renderState.ts:43` renders either as a full height scar (`SCAR = vec3(0.34, 0.06,
+  0.12)`, which is the dark red). Over the window in the screenshot GCZ6 carries 1.8% diverged at
+  tier 0, then 4.0, 9.1, 19.6 and **38.1% at tier 4**, on 127,595 columns down to 499. So more than
+  a third of the coarse pane is scar by construction. The ratio is about 2.05x per tier against a
+  4x period, which says the divergence arrives in bursts rather than independently, and SUSPECT is
+  zero at every tier, so DIVERGED is the whole of it.
+  **This is also the answer to the operator's "the zooming is weird": zooming out selects a coarser
+  tier, which is strictly more red, and zooming in is strictly less. The zoom is not broken; it is
+  exposing the amplification.**
+  **Defect 2, the bounded slab, is the book texture being too short for the span.** `TEX_ROWS` is
+  2048 and a column's band is `COLUMN_ROWS` 1024 (`reDerive.ts:18-21`), so the texture holds 2048
+  ticks, which is 204.8 GC points. The 485 columns carrying a mid in that window run 4521.1 to
+  4675.5, a mid travel of 1544 ticks, and the union of their own bands is **2568 ticks**. That
+  overflows the texture by 520 ticks, so about 52 points of the visible history cannot be held at
+  any one moment and draws as empty GROUND. `DRIFT_BUDGET` is 1024, so the ingest re-derives at
+  least once across that travel and rebuilds the texture around whichever end it last re-centred
+  on.
+  🔑 **The consequence that changes what the operator decides next: part 2 removes the liquidity
+  zone lines on the ruling that the heatmap shows the same thing better, and as measured it does
+  not.** Removing them now deletes a working display in favour of one that is 38% scar at the
+  default zoom and cannot cover the pane. **The recommendation is to hold 2a until both defects are
+  fixed, and to fix them under item 5 rather than as separate work**, since the live look is the
+  gate that exists to catch exactly this. Neither defect is in the mount: the hook drives the
+  engine correctly, and the store is healthy at 499 columns for 499 buckets with 14 empty and every
+  band 1024.
+  ⚠️ **The operator's request for a browser test could not be run, for two independent reasons.**
+  The passphrase was pasted in chat and entering a credential into any field is prohibited outright,
+  so that half was declined and the value is written nowhere; it should be rotated. Separately the
+  Claude in Chrome extension reports `Browser extension is not connected`, so no tab could be driven
+  at all. Both are recorded here because the look is currently an operator action either way.
+  Before that, **THE LIVE LOOK'S DEPLOY WAS MEASURED AND IS BOTH
   BLOCKED AND UNNECESSARY.** A deploy would ship 18 backend commits that are not mine, three of
   which put the live emission path into production while the session owning that work has both
   council legs still running, and the restart it performs is exactly what arms the config those
