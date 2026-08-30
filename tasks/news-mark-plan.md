@@ -18,7 +18,7 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
 ## STATUS
 
 - **STATUS:** IN PROGRESS — operator released implementation 2026-08-30, Opus 5 at high.
-- **LAST UPDATED:** 2026-08-30, step 0 (planning artifacts committed).
+- **LAST UPDATED:** 2026-08-30, Phase 0 closed (seams verified, answers written into A.2).
 - **DONE:**
   - Diagnosis on disk: `docs/news-cloudflare-403-2026-08-30.md`.
   - Design artifact published and approved (URL above).
@@ -26,9 +26,21 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     file's DECIDED section).
   - `.gitignore:320` negation for the diagnosis doc — already in HEAD before step 0; the peer
     session's path-scoped commit swept it up, so step 0 committed three files, not four.
-  - Step 0 commit: **(sha below, filled on commit)**.
-- **NEXT:** Phase 0 (section A.2) — nine seam verifications, answers recorded back into this
-  block. No file edits in that phase; it is grep and read only.
+  - Step 0 commit: **`20476071`**.
+  - **Phase 0 complete.** All nine seams measured; answers replace the question list in A.2.
+    Three of them changed the plan rather than confirming it: (a) latest-only types already
+    replay on connect, so `_send_news_on_connect` is **deleted** from Phase 2 and the ring-seed
+    route is the whole mechanism; (b) `_row_to_event` is **not** reusable for the wire payload,
+    because it drops `natural_key` (the mark's identity) and rebuilds the calendar's own
+    date-string shape, so the readers project their own dict; (c) adding `NEWS_STATE` to the
+    frontend contract costs five touchpoints, not one, because `contract.test.ts` enforces set
+    equality in both directions plus exact mock-fixture keys. Phase 0 commit: this block.
+- **NEXT:** Phase 1 red — write `tests/test_news_store_readers.py` against the `bd_session`
+  fixture, covering window boundaries (inclusive start / exclusive end), kind separation,
+  headline cap and ordering, and payload shape including `natural_key`. Commit the failing test
+  **alone** (`git commit --only -- tests/test_news_store_readers.py tasks/news-mark-plan.md`),
+  showing it red for the stated reason, before writing the readers in
+  `src/booksmart/news/store.py`.
 - **DECIDED:** see the DECIDED section at the bottom (operator rulings + ratified
   recommendations, with attribution per D298).
 - **OPEN:** see OPEN at the bottom (3 items; only O1 blocks a *late* phase, nothing blocks the
@@ -183,7 +195,11 @@ any product instance answers identically whether its `features.news` is `broadca
 and a GC chart shows the same marks as NQ's.
 
 **Backend readers** — two module-level async functions in `src/booksmart/news/store.py` beside
-the existing reader machinery (reuse `_row_to_event` where it fits):
+the existing reader machinery. They project their own dict rather than reusing `_row_to_event`,
+which rebuilds the calendar's `event_date`/`event_time`/`minutes_until` shape and drops
+`natural_key` — the field that IS the mark's identity (Phase 0.5). `NewsStoreReader.get_today` is
+the query template; the `bd_ready()` / `bd_degraded(label)` / `async with get_bd_session()` guard
+idiom is copied exactly, so a degraded store yields `[]` rather than raising:
 
 ```python
 async def fetch_econ_events_between(start: datetime, end: datetime) -> list[dict]:
@@ -209,14 +225,12 @@ only (measured: 9 events for a full 4-currency week) — adding it later is addi
 
 **Server side** (`src/booksmart/websocket/server.py`):
 
-- `"NEWS_STATE"` into `EVENT_TYPES` and into the **latest-only** handling
-  (`_LATEST_ONLY_TYPES` / a `_HISTORY_TYPES` cap of 1 — Phase 0 verifies which mechanism gives
-  "ring holds exactly the newest snapshot"). The on-connect replay of the ring then delivers the
-  current snapshot to every new client with zero new on-connect code — the sequential-emit
-  comment near `_replay_buffer` (`server.py:951` area) covers ordering. If recon shows
-  latest-only types are excluded from connect-replay, fall back to an explicit
-  `_send_news_on_connect` sibling of `_send_holidays_on_connect` (`server.py:1122`) — same
-  gating shape.
+- `"NEWS_STATE"` into `EVENT_TYPES` and into `_LATEST_ONLY_TYPES`. **Verified in Phase 0.2:**
+  `_replay_buffer` walks the history buffers and then `_latest_events`, both topic-filtered, so
+  the ring delivers the current snapshot to every new client with **zero new on-connect code**.
+  No `_HISTORY_TYPES` entry (that would be a second, redundant mechanism), and no
+  `_send_news_on_connect` — that fallback was written against an unverified premise and Phase 0
+  removed it.
 - Constructor injection, matching the `calendar:` parameter precedent (`server.py:295`):
   `news_fetch: Callable[[], Awaitable[dict]] | None = None` — a zero-arg callable the server
   polls; `main.py` builds it as a closure over the two store readers with the window
@@ -252,31 +266,63 @@ only (measured: 9 events for a full 4-currency week) — adding it later is addi
 mark ages to `noprint` — visually announcing the feed defect. That is correct behaviour, not a
 bug to paper over. Recommendation: land B1 close behind Part A if Monday's measurement is green.
 
-### A.2 Phase 0 — verify the seams (cheap, before any edit)
+### A.2 Phase 0 — the seams, verified 2026-08-30 (DONE)
 
-Each is one grep/read; record answers in this STATUS block. Line numbers in this plan are hints —
-anchor on identifiers (AGENTS.md drift warning).
+Answers measured, not assumed. Anchor on the identifier, never on the line number.
 
-1. `ChartTokens.mid` → confirm the token source maps it to the ink-mid CSS var (grep the
-   ChartTokens construction site; `mid` exists at `engine/types.ts:68`).
-2. Latest-only WS types: how `_LATEST_ONLY_TYPES` interacts with the connect replay ring — does a
-   latest-only type replay its newest payload on connect? Decides ring-seed vs explicit
-   `_send_news_on_connect` (both shapes specified above).
-3. Frontend topic subscription: what the client sends the server for `_topics_allow`, and where
-   the WS message-type dispatch that reaches `useOverlayData` lives (grep
-   `MARKET_HOLIDAY\|ECONOMIC_CALENDAR\|topics` in `frontend/src`).
-4. What already publishes/consumes `ECONOMIC_CALENDAR` (`EVENT_TYPES:162`, history cap 50) — do
-   not duplicate an existing snapshot mechanism if one exists; the NEWS_STATE decision stands
-   unless recon finds an equivalent snapshot already broadcast.
-5. `news_items` columns for the readers (`store.py` model): confirm field names for
-   actual/forecast/previous/event_time/payload; confirm `_row_to_event(row, *, now)` reuse fits.
-6. `fmtTs` timezone convention (`products/format`) — the card copies it as-is.
-7. `pushHit` / `CIRCUMRADIUS` seam: whether draw code passes `hitR` explicitly or the shape map
-   computes it — wire `'tablet'` accordingly.
-8. Confirm no pre-price draw seam exists (D22): `drawNewsPins` joins the single post-price pass
-   like every overlay; nothing new is created.
-9. `bd_session` fixture (`tests/conftest.py`) creates every `booksmart_data` table — the store
-   reader tests build on it.
+1. **`C.mid` is ink-mid.** `engine/tokens.ts:32` reads `mid: tok('--ink-mid')`. Note the engine's
+   `ChartTokens` (`engine/types.ts:64`, keys `bg/line/ink/mid/low/bull/bear/acc/bg3/warn`) is a
+   **different interface** from `lib/colors.ts`'s (`inkMid`, `accent`) used by the micro-charts;
+   the overlay pass gets the engine one. `DrawContext` also carries `mix(colour, alpha)`, which is
+   how the bias ground alpha is applied — use it for the hollow fill rather than `globalAlpha`.
+2. **Latest-only types DO replay on connect.** `_replay_buffer` walks `_history_buffers` and then
+   `self._latest_events`, both topic-filtered. So `NEWS_STATE` in `_LATEST_ONLY_TYPES` gives the
+   connect snapshot for free; `_send_news_on_connect` is **not** needed and is dropped from the
+   plan. `_buffer_message` routes latest-only by `event_type` membership, so nothing else changes.
+3. **Topics.** The client sends `subscribe {topics}` (`ConnectionManager.replaceTopics`), composed
+   in `services/ws/topics.ts`: `BASE_TOPICS` plus `SECTION_TOPICS[section]`. News belongs to
+   `SECTION_TOPICS.chart`. The frontend dispatch seam is not a switch: it is
+   `ds.subscribe<T>(product, 'EVENT', cb)` entries in the `unsubs` array inside `useOverlayData`'s
+   per-product effect.
+4. ⚠️ **`ECONOMIC_CALENDAR` is declared everywhere and published NOWHERE, and that is a finding
+   rather than an alternative to reuse.** It has a contract entry, a `CONTRACT_EVENT_TYPES` member,
+   a frontend interface, an `EVENT_TYPES` member and a 50-deep replay ring — and
+   `grep -rn "CalendarEvent(" src scripts` returns **nothing**, so no publisher exists; its
+   serializer (`serializers.py:321-347`) hardcodes `actual/forecast/previous = None` with a
+   docstring saying the backend does not have them. Nothing on the frontend consumes it either
+   (three hits, all type declarations). **Pre-existing dead code: mentioned, not deleted** (§3).
+   `NEWS_STATE` still stands as a separate type, for three reasons the ring cannot meet: headlines
+   have no place in it, it carries no stable key to merge an `actual` update onto, and a 50-deep
+   per-event ring is empty after a restart where the chart needs the whole 14-day window on
+   connect.
+5. **`news_items` columns**: `kind, natural_key, title, source, event_time, impact, country,
+   forecast, previous, actual, fetched_at, payload`. `NewsStoreReader.get_today` is the query
+   template (kind + `event_time` window + `order_by`). `_row_to_event` is **not** reusable for the
+   wire payload: it reconstructs the calendar dict shape (`event_date`/`event_time` strings,
+   `minutes_until`) and drops `natural_key`, which is the mark's identity. New readers project
+   their own dict.
+6. **`fmtTs`** = `new Date(s * 1000).toLocaleTimeString('en-GB', { hour12: false })` — viewer-local
+   `HH:MM:SS`. Copied as-is.
+7. **Hit convention confirmed**: every push is
+   `pushHit?.({ x, y, r, hitR: circumradius(shape, r), kind, mark })`, and for the capsule `r` is
+   the **half-height** (`BIAS_H / 2`) with the shape map converting. So the tablet pushes
+   `r = NEWS_H / 2` and `circumradius('tablet', r)`, and the map entry is
+   `Math.hypot(NEWS_W / 2, NEWS_H / 2) / (NEWS_H / 2)`.
+8. **Single post-price pass confirmed** (pins.ts header, D22). `drawNewsPins` is a call inside
+   `makePinsOverlay`'s existing `draw`, before `drawBiasPins`. ⚠️ That reorders nothing but does
+   falsify one clause of the comment above the bias call, which says bias "is also the only one
+   drawn outside the price field" — my change creates the second one, so the clause is mine to
+   amend (§3).
+9. **`bd_session`** at `tests/conftest.py:37` creates every `booksmart_data` table on in-memory
+   SQLite. Phase 1 builds on it.
+
+**Contract cost, found at 3 and not in the original plan.** `NEWS_STATE` is a JSON broadcast with
+a declarable shape, so it goes in `contract/ws_contract.json` properly rather than being cast at
+the call site the way `HEAT_COLUMN` is (that one is cast because a binary BKH2 frame has no shape
+to declare). `services/mock/fixtures/contract.test.ts` enforces the set equality both ways, so the
+addition is: the contract `events` entry, `CONTRACT_EVENT_TYPES`, a `NewsStateEvent` interface, the
+`WireEventMap` row, and a mock fixture builder emitting **exactly** the contract's top-level keys.
+Nested arrays cross the seam as `unknown` (§4.8 r2) and are validated in the subscriber.
 
 ### A.3 Phases (each: red test committed first, then code; path-scoped `git commit --only`)
 
@@ -289,13 +335,16 @@ swap forecast/previous column reads — the shape test must fail.
 **Phase 2 — WS NEWS_STATE** (`server.py`, `main.py` wiring, server tests).
 Red: first tick broadcasts unconditionally; identical second tick broadcasts nothing (assert
 exactly one send); changed `actual` re-broadcasts; new client receives the snapshot on connect
-(ring or explicit push per Phase 0.2); `news_fetch=None` server runs clean.
+from the latest-only ring; `news_fetch=None` server runs clean.
 *Mutation checks:* remove the fingerprint gate → the unchanged-tick test fails; remove the
 first-tick unconditional → the connect/seed test fails; drop `actual` from the fingerprint tuple
 → the changed-actual test fails.
 
-**Phase 3 — frontend data + gear** (`overlays/data.ts`, message dispatch, `overlaySettings.ts`,
-`OverlayPopover.tsx`, their tests).
+**Phase 3 — frontend data + gear** (`types/events.ts`, `contract/ws_contract.json`,
+`services/mock/fixtures/events.ts`, `services/ws/topics.ts`, `overlays/data.ts`,
+`useOverlayData.ts`, `overlaySettings.ts`, `OverlayPopover.tsx`, their tests). The contract
+additions (DECIDED 14) land first, since `contract.test.ts` fails the moment either side of the
+set equality moves alone; `NEWS_STATE` goes into `SECTION_TOPICS.chart` (DECIDED 13).
 Red: NEWS_STATE handler replaces `news` wholesale (second snapshot removes vanished keys);
 `withOverlayDefaults` fills `news: true` for a stored blob without the key (no rev bump);
 popover renders the News row and toggles the store. Then implement. `npx tsc -b` gates the type
@@ -428,6 +477,8 @@ a recommendation the operator ratified is still mine)
 | 10 | Headlines are always `released`; grace applies to econ only | Mine |
 | 11 | No `OVERLAY_DEFAULTS_REV` bump — `withOverlayDefaults` gear spread fills the new key | Mine |
 | 12 | Plan written on Fable max; implementation on Opus high; no implementation or housekeeping in the planning turn | Operator ruling |
+| 13 | `NEWS_STATE` subscribes under `SECTION_TOPICS.chart`, not `BASE_TOPICS`. A section switch calls `replaceTopics`, and the server replays `_latest_events` on **connect only**, so a client arriving at `/chart` between two 60 s broadcasts would see nothing — except that the worker replays its own last frame per type to a late subscriber (`ConnectionManager` "Fix 5"), which is exactly the case this is. Chart-only keeps the payload off every other section | Mine (coding call) |
+| 14 | `NEWS_STATE` joins the frontend contract properly (`contract/ws_contract.json`, `CONTRACT_EVENT_TYPES`, `NewsStateEvent`, `WireEventMap`, mock fixture) rather than taking the `as ContractEventType` cast route. The two existing casts are principled exceptions — `HEAT_COLUMN` is a binary frame with no JSON shape to declare — and `NEWS_STATE` is an ordinary declarable payload, so casting it would only be avoiding the `contract.test.ts` gate | Mine (coding call) |
 
 ## OPEN
 
