@@ -38,6 +38,12 @@ const STATIC_PX = 8;
  *  seconds. Section 4.2 of the bias-surface plan. */
 const BIAS_W = 18;
 const BIAS_H = 13;
+/**
+ * The capsule's row within the bottom axis band: under the axis line, over the 3px ticks
+ * (F17). Exported for the collision arm in `ChartEngine.test.ts`, which is the only place
+ * this row and the crosshair chip's `TIME_CHIP_ROW` are visible at the same time.
+ */
+export const BIAS_ROW = { offset: 1, height: BIAS_H } as const;
 /** The unfilled part of the capsule, behind the conviction fill. */
 const BIAS_GROUND_ALPHA = 0.25;
 /** The tether at rest: 1px dotted, 18px, rising out of the band (section 4.2). It is the
@@ -213,7 +219,7 @@ function capsulePath(x: CanvasRenderingContext2D, cx: number, cy: number, r: num
 function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
   const { ctx: x, vb, colors: C, H, padB, hi, lo, i2x, px2y, mix, pushHit } = dc;
   const r = BIAS_H / 2;
-  const top = H - padB + 1; // under the axis line, over the 3px ticks (F17)
+  const top = H - padB + BIAS_ROW.offset;
   const cy = top + r;
   const hovered = getHoveredMark();
   for (const [idx, group] of biasGroups(vb, pins)) {

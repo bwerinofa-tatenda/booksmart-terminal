@@ -53,8 +53,19 @@ import {
 } from './types';
 
 /** Geometry constants (mockup — do NOT reconcile with the 128px DOM gutter div). */
-const PAD_T = 18;
-const PAD_B = 26;
+export const PAD_T = 18;
+export const PAD_B = 26;
+
+/**
+ * The crosshair time chip's row within the bottom axis band, as an offset from the band's
+ * top edge and a height.
+ *
+ * Named and exported because the band is shared: the bias capsule (`BIAS_ROW` in
+ * `overlays/pins.ts`) draws into the same strip from a different module, and nothing in
+ * either file can see the other's arithmetic. `ChartEngine.test.ts` holds the two against
+ * `PAD_B` so an overlap is a failing test rather than a rendering someone has to notice.
+ */
+export const TIME_CHIP_ROW = { offset: 2, height: 15 } as const;
 
 /**
  * The legibility floor one price row must keep (GD12,
@@ -1455,14 +1466,15 @@ export class ChartEngine {
       // column, so the date is one label away either side, and widening a 50px
       // box to 12 characters would hide two of them instead of one.
       const tt = axisTimeFormatter().format(new Date(vb[this.hoverI].time * 1000));
+      const chipTop = H - padB + TIME_CHIP_ROW.offset;
       x.fillStyle = C.bg3;
-      x.fillRect(X - 25, H - padB + 2, 50, 15);
+      x.fillRect(X - 25, chipTop, 50, TIME_CHIP_ROW.height);
       x.strokeStyle = C.line;
-      x.strokeRect(X - 25, H - padB + 2, 50, 15);
+      x.strokeRect(X - 25, chipTop, 50, TIME_CHIP_ROW.height);
       x.fillStyle = C.ink;
       x.font = `${FS - 0.5}px Consolas,monospace`;
       x.textAlign = 'center';
-      x.fillText(tt, X, H - padB + 13);
+      x.fillText(tt, X, chipTop + 11);
     }
 
     // ---- DOM gutter labels (collision push) ----

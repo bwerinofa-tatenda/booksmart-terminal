@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ChartEngine } from './ChartEngine';
+import { ChartEngine, PAD_B, PAD_T, TIME_CHIP_ROW } from './ChartEngine';
+import { BIAS_ROW } from '../overlays/pins';
 import { isMajorRow } from './axes';
 import { PROFILE_W, bands } from './bands';
 import { defaultOverlayFlags } from './types';
@@ -1556,8 +1557,6 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
    *  the expectation with it (G4). */
   const BAND_RIGHT = bands(W, true).plotW;
 
-  const PAD_T = 18;
-  const PAD_B = 26;
   const H = 400;
 
   /**
@@ -3004,6 +3003,30 @@ describe('ChartEngine — the move handler reads the canvas rect once', () => {
 });
 
 /**
+ * O3 - the bottom axis band is shared, and the two things inside it come from different
+ * files.
+ *
+ * `ChartEngine` draws the crosshair time chip into the band; `overlays/pins.ts` draws the
+ * bias capsule into the same strip and can see neither the chip nor `PAD_B`. Held as
+ * arithmetic rather than as a rendering because a render only exposes the overlap at the
+ * one hover column that collides, which is the column a reviewer is least likely to pick.
+ */
+describe('ChartEngine - the bottom band holds both rows (O3)', () => {
+  const rows = (r: { offset: number; height: number }) =>
+    Array.from({ length: r.height }, (_, i) => r.offset + i);
+
+  it('gives the capsule and the time chip disjoint rows inside the band', () => {
+    const capsule = rows(BIAS_ROW);
+    const chip = new Set(rows(TIME_CHIP_ROW));
+    expect(capsule.filter((y) => chip.has(y))).toEqual([]);
+    for (const y of [...capsule, ...chip]) {
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThan(PAD_B);
+    }
+  });
+});
+
+/**
  * MH6b, D453 - the plot rect a hover card is placed inside.
  *
  * `placeCard` clamps into this rect, so it is the only thing between a card and the
@@ -3011,9 +3034,6 @@ describe('ChartEngine — the move handler reads the canvas rect once', () => {
  * chrome are its own layout, and nothing outside it can see either.
  */
 describe('ChartEngine - the plot rect', () => {
-  const PAD_T = 18;
-  const PAD_B = 26;
-
   it('excludes the right-hand chrome and both pads', () => {
     const { engine } = makeEngine(800, 400);
 
