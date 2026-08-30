@@ -46,13 +46,30 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     (`..._payload_shape...`); the coalesce dropped (`..._falls_back_to_fetched_at...`); headline
     order `desc`→`asc` (`..._orders_newest_first_and_caps`). Tree restored byte-identical.
     Verified: `7141 passed, 27 skipped`; `ruff --no-cache` clean.
-- **NEXT:** Phase 2 red — WS `NEWS_STATE`. Write the server tests first (first tick broadcasts
-  unconditionally; an identical second tick sends nothing, asserting exactly one send; a changed
-  `actual` re-broadcasts; a client connecting mid-window gets the snapshot off the latest-only
-  ring; `news_fetch=None` runs clean), commit them alone, then add `"NEWS_STATE"` to
-  `EVENT_TYPES` and `_LATEST_ONLY_TYPES`, the `news_fetch` constructor parameter, and
-  `_news_poll_loop` in `src/booksmart/websocket/server.py`, with the `main.py` closure over the
-  two readers built in Phase 1.
+  - **Phase 2 done.** Red `92d61615` (12 cases, `TypeError: unexpected keyword argument
+    'news_fetch'` plus the topic assertion), green `(this commit)`: `NEWS_STATE` in
+    `_LATEST_ONLY_TYPES` and `VALID_TOPICS`, the `news_fetch` constructor parameter,
+    `_poll_news_once` / `_news_poll_loop` at 60 s wired into `start()` and `stop()`, and the
+    `_news_window` closure in `main.py` over the Phase 1 readers.
+    ⚠️ **The plan said "add NEWS_STATE to `EVENT_TYPES`" and that was wrong**: `EVENT_TYPES` is a
+    list of event-bus *classes*, not type names, and `NEWS_STATE` is not a bus event. The
+    registries that matter are `VALID_TOPICS` (an unknown topic rejects a client's whole
+    subscribe) and `_LATEST_ONLY_TYPES`. The plan's payload sample also used `"type"`; the wire
+    key is `"eventType"`, per `broadcast_payload`.
+    The first-tick-unconditional rule needed no special case: `_news_fingerprint` starts `None`,
+    which no real fingerprint can equal, the empty window included. Row order is deliberately
+    excluded from the fingerprint (keys are re-sorted client-side).
+    **6 mutants, 6 killed**: gate removed; fingerprint seeded so the first tick is conditional;
+    `actual` dropped from the tuple; headline keys reduced to a count; the `_LATEST_ONLY_TYPES`
+    entry removed; the `VALID_TOPICS` entry removed. Tree restored byte-identical.
+    Verified: `7153 passed, 27 skipped`; `ruff --no-cache` clean.
+- **NEXT:** Phase 3 red — frontend. Contract first, because `contract.test.ts` fails the moment
+  either side of the set equality moves alone: add `NEWS_STATE` to `frontend/contract/
+  ws_contract.json`, `CONTRACT_EVENT_TYPES` in `types/events.ts`, a `NewsStateEvent` interface,
+  the `WireEventMap` row, and a `buildEvent` fixture whose keys match the contract exactly. Then
+  `SECTION_TOPICS.chart` (DECIDED 13), the `NEWS_STATE` handler in `useOverlayData.ts` (wholesale
+  replace), `PinsGear.news` defaulting true, and the News row in `OverlayPopover.tsx`. Gate with
+  `cd frontend; npx tsc -b` and `npx vitest run` — **never `npm run build`**.
 - **DECIDED:** see the DECIDED section at the bottom (operator rulings + ratified
   recommendations, with attribution per D298).
 - **OPEN:** see OPEN at the bottom (3 items; only O1 blocks a *late* phase, nothing blocks the

@@ -15,7 +15,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Awaitable, Callable
 
 import msgpack
 import websockets
@@ -175,6 +175,7 @@ VALID_TOPICS = frozenset(
         "KILLZONE_UPDATE",
         "REGIME_TRANSITION",
         "EPISODE",
+        "NEWS_STATE",
         # Registered, but absent from ws_contract.json: a 4-byte-magic binary
         # frame is not a JSON contract event. Not cosmetic, since one unknown
         # topic rejects the whole subscribe and an unset client sees every stream.
@@ -232,6 +233,10 @@ class WebSocketServer:
 
     _HOT_EVENT_TYPES = frozenset({"TRADE", "PRICE_TICK", "DEPTH_SNAPSHOT"})
 
+    # The news store is written by the calendar's own daily/hourly schedule, so
+    # a minute is well inside the resolution anything downstream can use.
+    _NEWS_POLL_INTERVAL_S = 60.0
+
     # Event types where we keep only the latest value (state snapshots)
     _LATEST_ONLY_TYPES = frozenset(
         {
@@ -249,6 +254,10 @@ class WebSocketServer:
             "OPTIONS_LADDER",
             # P3-0: current session — latest-only (a session is always current).
             "KILLZONE_UPDATE",
+            # The whole news window in one frame, so the newest one is the only
+            # one worth replaying. Latest-only also gives the on-connect send
+            # for free through _replay_buffer.
+            "NEWS_STATE",
         }
     )
 
@@ -302,6 +311,7 @@ class WebSocketServer:
         large_trade_repo: "LargeTradeRepository | None" = None,
         history_api: "HistoryApi | None" = None,
         heatmap_repo: Any = None,
+        news_fetch: "Callable[[], Awaitable[dict]] | None" = None,
     ) -> None:
         """Initialize the WebSocket server.
 
@@ -315,6 +325,9 @@ class WebSocketServer:
             heatmap_repo: BKH2 column reader (A-D24). Absent, the heatmap action
                 answers an empty page rather than an error, so a client's paging
                 loop terminates instead of retrying the same window.
+            news_fetch: returns the current news window as
+                ``{"events": [...], "headlines": [...]}``. Absent, NEWS_STATE is
+                never polled and never broadcast.
         """
         from booksmart.config import load_ws_auth_config
 
@@ -325,6 +338,11 @@ class WebSocketServer:
         # security boundary, not the bind address.
         self._host = os.getenv("WS_HOST", self.HOST)
         self._calendar = calendar
+        self._news_fetch = news_fetch
+        self._news_task: asyncio.Task | None = None
+        # None until the first poll, which is what makes that poll unconditional:
+        # no real fingerprint can equal it, the empty window included.
+        self._news_fingerprint: str | None = None
         self._uoa_degraded = uoa_degraded
         self._options_feed_connected = options_feed_connected
         self._options_status = _build_options_status_payload(
@@ -485,6 +503,9 @@ class WebSocketServer:
             self._depth_task = asyncio.create_task(self._depth_broadcast_loop())
             logger.info("Depth snapshot streaming enabled (250ms interval)")
 
+        if self._news_fetch is not None:
+            self._news_task = asyncio.create_task(self._news_poll_loop())
+
     async def stop(self) -> None:
         """Stop the WebSocket server and unsubscribe from events."""
         # Flush before teardown. The write-side debounce may have skipped the
@@ -527,6 +548,14 @@ class WebSocketServer:
             except asyncio.CancelledError:
                 pass
             self._depth_task = None
+
+        if self._news_task is not None:
+            self._news_task.cancel()
+            try:
+                await self._news_task
+            except asyncio.CancelledError:
+                pass
+            self._news_task = None
 
         # Stop the server
         if self._server:
@@ -1118,6 +1147,45 @@ class WebSocketServer:
             logger.exception(
                 "Error broadcasting payload: %s", payload.get("eventType")
             )
+
+    async def _poll_news_once(self) -> None:
+        """Broadcast the news window when it has changed since the last poll.
+
+        The gate is what makes polling affordable: the store moves a handful of
+        times a week, so an unchanged tick must cost nothing on the wire. Row
+        order is excluded from the fingerprint because the marks are keyed and
+        re-sorted client-side, so a reorder is not a change.
+        """
+        if self._news_fetch is None:
+            return
+        snapshot = await self._news_fetch()
+        events = list(snapshot.get("events") or [])
+        headlines = list(snapshot.get("headlines") or [])
+        fingerprint = json.dumps(
+            {
+                "events": sorted(
+                    (str(e.get("key")), e.get("ts"), e.get("actual")) for e in events
+                ),
+                "headlines": sorted(str(h.get("key")) for h in headlines),
+            },
+            default=str,
+        )
+        if fingerprint == self._news_fingerprint:
+            return
+        self._news_fingerprint = fingerprint
+        await self.broadcast_payload(
+            {"eventType": "NEWS_STATE", "events": events, "headlines": headlines}
+        )
+
+    async def _news_poll_loop(self) -> None:
+        while True:
+            try:
+                await self._poll_news_once()
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("News snapshot poll failed")
+            await asyncio.sleep(self._NEWS_POLL_INTERVAL_S)
 
     async def _send_holidays_on_connect(self, websocket: WebSocketServerProtocol) -> None:
         """Send market holidays for the next 30 days as individual MARKET_HOLIDAY events."""
