@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   defaultOverlayFlags,
   type ChartTokens,
@@ -15,7 +15,7 @@ import { MAX_BAR, drawRestingBand } from '../engine/restingBand';
 import { makePinsOverlay } from './pins';
 import { hitRadius } from './hitIndex';
 import { setHoveredMark } from '../hoveredMark';
-import type { BiasPinLive } from './data';
+import type { BiasPinLive, NewsPinLive } from './data';
 import type { LargeTradesGear, PinsGear } from '../../../store/overlaySettings';
 
 const bar = (time: number): MinuteBar => ({
@@ -33,6 +33,8 @@ const bar = (time: number): MinuteBar => ({
 function spyCtx() {
   const arcs: number[] = [];
   const texts: string[] = [];
+  const textStyles: string[] = [];
+  const textAt: { x: number; y: number }[] = [];
   const moves: { x: number; y: number }[] = [];
   // alpha captured at each fill() — the only way to see the D75 invalidated dim.
   const fillAlphas: number[] = [];
@@ -123,8 +125,13 @@ function spyCtx() {
         width: (this as { lineWidth?: number }).lineWidth ?? 1,
       });
     },
-    fillText(t: string) {
+    fillText(t: string, x: number, y: number) {
       texts.push(t);
+      // The style a glyph was painted in, and where. `fillStyles` cannot answer for the
+      // first, because `fillText` is not `fill()`, and the news tablet knocks its glyph
+      // out in the background colour, which is a colour and not a shape.
+      textStyles.push((this as { fillStyle?: string }).fillStyle ?? '');
+      textAt.push({ x, y });
     },
     fillStyle: '',
     strokeStyle: '',
@@ -139,6 +146,8 @@ function spyCtx() {
     ctx: ctx as unknown as CanvasRenderingContext2D,
     arcs,
     texts,
+    textStyles,
+    textAt,
     moves,
     fillAlphas,
     fillStyles,
@@ -468,6 +477,7 @@ describe('largeTrades overlay (D10)', () => {
         reactions: [],
         signals: [],
         bias: [],
+        news: [],
         gear: pinsGear(),
       })).draw(ctx);
       const afterPins = s.arcs.length;
@@ -514,6 +524,7 @@ describe('pins overlay (glyph map)', () => {
       reactions: [],
       signals: [],
       bias: [],
+      news: [],
       gear: pinsGear(),
     })).draw(dc(s.ctx, { pins: false }));
     expect(s.rects).toBe(0);
@@ -528,6 +539,7 @@ describe('pins overlay (glyph map)', () => {
       reactions: [],
       signals: [{ ts: 250, price: 2651, dir: 'B', invalidated: false }],
       bias: [],
+      news: [],
       gear: pinsGear({ sweeps: false, reactions: false }),
     })).draw(dc(s.ctx, { pins: true }));
     expect(s.rects).toBe(1); // one absorption square
@@ -544,6 +556,7 @@ describe('pins overlay (glyph map)', () => {
       reactions: [],
       signals: [{ ts: 250, price: 2651, dir: 'B', invalidated: false }],
       bias: [],
+      news: [],
       gear: pinsGear(),
     })).draw(dc(buy.ctx, { pins: true }));
     expect(buy.moves[0].y).toBe(2651 - 8); // up-arrow apex ABOVE the price
@@ -555,6 +568,7 @@ describe('pins overlay (glyph map)', () => {
       reactions: [],
       signals: [{ ts: 250, price: 2651, dir: 'S', invalidated: false }],
       bias: [],
+      news: [],
       gear: pinsGear(),
     })).draw(dc(sell.ctx, { pins: true }));
     expect(sell.moves[0].y).toBe(2651 + 8); // down-arrow apex BELOW the price
@@ -570,6 +584,7 @@ describe('pins overlay (glyph map)', () => {
       reactions: [],
       signals: [{ ts: 250, price: 2651, dir: 'B' as const, invalidated }],
       bias: [],
+      news: [],
       gear: pinsGear(),
     });
 
@@ -595,6 +610,7 @@ describe('pins overlay (glyph map)', () => {
           { ts: 250, price: 2652, dir: 'S', invalidated: false },
         ],
         bias: [],
+        news: [],
         gear: pinsGear(),
       })).draw(dc(s.ctx, { pins: true }));
       expect(s.fillAlphas).toEqual([0.35, 1]); // dim is per-pin, not sticky
@@ -635,6 +651,7 @@ describe('pins overlay (glyph map)', () => {
         reactions: [],
         signals: [],
         bias: marks,
+        news: [],
         gear: pinsGear({ bias: true, ...gearOver }),
       })).draw(dc(s.ctx, { pins: true }));
       return s;
@@ -847,6 +864,287 @@ describe('pins overlay (glyph map)', () => {
         expect(tether(drawBias([mark()], { bias: false }))).toHaveLength(0);
         expect(tether(drawBias([mark({ ts: 9_999 })]))).toHaveLength(0);
       });
+    });
+  });
+
+  /**
+   * The news tablet (news-mark plan A.0). dc() puts H at 400 and padB at 26, so the
+   * bias band's top is 375 and the tablet rises 2px above it to 373; it is 11 x 15, so
+   * its centre is 380.5 and its bottom edge is 388, level with the capsule's.
+   *
+   * Bars sit at ts 100/200/300 with a spacing of 100, so ts 200 is index 1 at x 10 and
+   * the last bar's window runs to 400. `Date.now` is stubbed rather than faked with
+   * timers: the draw pass reads it once per frame and nothing here schedules.
+   */
+  describe('news marks (news-mark plan A.0)', () => {
+    /** Inside the last bar's window, so that bar IS the live edge. */
+    const NOW_S = 350;
+    const GRACE_S = 30 * 60;
+    const TOP = 373;
+    const CY = 380.5;
+
+    const at = (nowS: number) => vi.spyOn(Date, 'now').mockReturnValue(nowS * 1000);
+
+    beforeEach(() => {
+      setHoveredMark(null);
+      at(NOW_S);
+    });
+    afterEach(() => {
+      setHoveredMark(null);
+      vi.restoreAllMocks();
+    });
+
+    const econ = (over: Partial<NewsPinLive> = {}): NewsPinLive => ({
+      ts: 200,
+      key: '2026-08-31|13:30|USD|Core CPI m/m',
+      kind: 'econ',
+      name: 'Core CPI m/m',
+      country: 'USD',
+      actual: null,
+      forecast: '0.1%',
+      previous: '0.1%',
+      ...over,
+    });
+
+    const headline = (over: Partial<NewsPinLive> = {}): NewsPinLive => ({
+      ts: 200,
+      key: 'https://ff/news/1',
+      kind: 'headline',
+      name: 'Fed speaker crosses the wires',
+      country: null,
+      actual: null,
+      forecast: null,
+      previous: null,
+      ...over,
+    });
+
+    const drawNews = (pins: NewsPinLive[], gearOver: Partial<PinsGear> = {}, ov = { pins: true }) => {
+      const s = spyCtx();
+      makePinsOverlay(() => ({
+        absorption: [],
+        sweeps: [],
+        reactions: [],
+        signals: [],
+        bias: [],
+        news: pins,
+        gear: pinsGear(gearOver),
+      })).draw(dc(s.ctx, ov));
+      return s;
+    };
+
+    /** The tablet's own corners. Nothing else in this band arcs at 2. */
+    const corners = (s: ReturnType<typeof spyCtx>) => s.arcs.filter((r) => r === 2);
+    /** The dotted rise. The tablet outline is the only other stroke and carries no dash. */
+    const tether = (s: ReturnType<typeof spyCtx>) => s.strokes.filter((k) => k.dash.length > 0);
+
+    it('sits in the axis band at the bar, 11 by 15 and never at a price', () => {
+      // A release is context, so it has no price to be drawn at. The tablet is also the
+      // one mark here that protrudes into the plot, which is the pinned-to-the-axis cue.
+      const s = drawNews([econ()]);
+      expect(corners(s)).toHaveLength(4);
+      expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
+      expect(s.rects).toBe(0); // nothing clipped: the tablet has no meter
+    });
+
+    it('renders a released print solid, with the glyph knocked out in the ground', () => {
+      const s = drawNews([econ({ actual: '0.2%' })]);
+      expect(s.fillStyles).toEqual(['#999999']);
+      expect(s.texts).toEqual(['$']);
+      expect(s.textStyles).toEqual(['#000000']);
+    });
+
+    it('renders a scheduled event hollow, at full opacity', () => {
+      // Hollow says "nothing has printed"; full opacity says "and it still might".
+      const s = drawNews([econ()]);
+      expect(s.fillStyles).toEqual(['rgba(#999999,0.25)']);
+      expect(s.fillAlphas).toEqual([1]);
+      expect(s.textStyles).toEqual(['#999999']);
+    });
+
+    it('dims an event that aged out of its grace to no-print', () => {
+      // The honest rendering of a feed that never delivered: the event happened and we
+      // have no print for it. It is not the same statement as "not due yet".
+      at(200 + GRACE_S + 1);
+      const s = drawNews([econ()]);
+      expect(s.fillStyles).toEqual(['rgba(#999999,0.25)']);
+      expect(s.fillAlphas).toEqual([0.35]);
+      expect(s.alpha).toBe(1); // and the shared pass gets alpha 1 handed back
+    });
+
+    it('flips to no-print at the grace boundary and not a second early', () => {
+      // 30 minutes: the scrape's own retry gives up at 20, so anything shorter renders a
+      // no-print for an event the fetcher is still working on.
+      at(200 + GRACE_S - 1);
+      expect(drawNews([econ()]).fillAlphas).toEqual([1]);
+      at(200 + GRACE_S);
+      expect(drawNews([econ()]).fillAlphas).toEqual([0.35]);
+    });
+
+    it('draws a headline solid with the alert glyph, whatever its age', () => {
+      // A headline is its own print: there is nothing to wait for, so it never ages into
+      // the no-print state the econ marks use.
+      at(200 + GRACE_S * 10);
+      const s = drawNews([headline()]);
+      expect(s.fillStyles).toEqual(['#999999']);
+      expect(s.texts).toEqual(['!']);
+    });
+
+    it('carries one glyph per currency and never the accent colour', () => {
+      // Gold is this palette's actionable and news is context, the same rule the bias
+      // capsule is held to.
+      const glyphs = (['USD', 'EUR', 'GBP', 'JPY'] as const).map(
+        (country) => drawNews([econ({ country })]).texts[0],
+      );
+      expect(glyphs).toEqual(['$', '€', '£', '¥']);
+      const s = drawNews([econ({ actual: '0.2%' })]);
+      expect(s.fillStyles.some((f) => f.includes('#ffaa00'))).toBe(false);
+      expect(s.strokes.every((k) => !k.stroke.includes('#ffaa00'))).toBe(true);
+    });
+
+    it('draws no glyph for a currency it has no symbol for, and still draws the tablet', () => {
+      // A mark with no glyph still says "something landed on this bar", which is the
+      // whole of what the axis band claims. A wrong glyph would say more than that.
+      const s = drawNews([econ({ country: 'CHF' })]);
+      expect(corners(s)).toHaveLength(4);
+      expect(s.texts).toEqual([]);
+    });
+
+    it('honours its own gear key, the pins master, and the view cull', () => {
+      expect(corners(drawNews([econ()], { news: false }))).toHaveLength(0);
+      expect(corners(drawNews([econ()], {}, { pins: false }))).toHaveLength(0);
+      expect(corners(drawNews([econ({ ts: 50 })]))).toHaveLength(0);
+    });
+
+    it('draws ONE tablet for two releases on the same bar, badged with the count', () => {
+      // Two tablets at one x is one mark drawn twice, and the second hides the first
+      // while the hit index quietly holds both.
+      const s = drawNews([econ({ ts: 200, key: 'A' }), econ({ ts: 250, key: 'B' })]);
+      expect(corners(s)).toHaveLength(4);
+      expect(s.texts).toContain('×2');
+      const single = drawNews([econ()]);
+      expect(single.texts.some((t) => t.startsWith('×'))).toBe(false);
+    });
+
+    it('leads the group with the economic release, whichever order arrived', () => {
+      // The tablet renders the LEAD's state and glyph, so the order is the difference
+      // between a bar reading "CPI" and the same bar reading "a headline".
+      for (const pair of [
+        [headline({ ts: 200 }), econ({ ts: 250 })],
+        [econ({ ts: 250 }), headline({ ts: 200 })],
+      ]) {
+        expect(drawNews(pair).texts[0]).toBe('$');
+      }
+    });
+
+    it('leads on the earliest event when both are economic, then on the name', () => {
+      // A total order, because the two are drawn from one snapshot whose row order is
+      // the server's and not stable across a re-fetch.
+      const early = econ({ ts: 200, key: 'A', name: 'CPI', actual: '0.2%' });
+      const late = econ({ ts: 250, key: 'B', name: 'PPI' });
+      expect(drawNews([late, early]).fillStyles).toEqual(['#999999']); // early leads: released
+      const tie = econ({ ts: 200, key: 'C', name: 'AAA', actual: '0.2%' });
+      expect(drawNews([econ({ ts: 200, key: 'D', name: 'ZZZ' }), tie]).fillStyles).toEqual([
+        '#999999',
+      ]);
+    });
+
+    it('clamps an event still in the future onto the live bar, as scheduled', () => {
+      // The "CPI in 5 m" cue. The payload carries up to 24 hours ahead, which is past
+      // every bar on the chart, so the cull would drop exactly the mark a trader most
+      // wants to see.
+      const s = drawNews([econ({ ts: 100_000 })]);
+      expect(corners(s)).toHaveLength(4);
+      expect(s.moves).toContainEqual({ x: 20 - 11 / 2 + 2, y: TOP }); // the rightmost bar
+      expect(s.fillAlphas).toEqual([1]); // scheduled, not aged
+    });
+
+    it('does not clamp a future event onto a bar the view has scrolled back from', () => {
+      // The control, and the reason the clamp is not simply "beyond the last bar". Once
+      // the rightmost visible bar is history, pinning a future release to it would date
+      // the release to hours ago.
+      at(100_000);
+      expect(corners(drawNews([econ({ ts: 200_000 })]))).toHaveLength(0);
+    });
+
+    it('rises out of the band as a dotted stub when nothing is hovered', () => {
+      const t = tether(drawNews([econ()]));
+      expect(t).toHaveLength(1);
+      expect(t[0].from).toEqual({ x: 10, y: TOP - 1 });
+      expect(t[0].to).toEqual({ x: 10, y: TOP - 1 - 18 });
+      expect(t[0].stroke).toBe('#999999');
+      // Reset with it, or the tablet outline and every overlay after it is dotted too.
+      expect(drawNews([econ()]).strokes.some((k) => k.dash.length === 0)).toBe(true);
+    });
+
+    it('extends to a full-height rule at reduced weight when the group lead is hovered', () => {
+      // The engine has ONE post-price pass (D22), so the rule draws OVER the candles and
+      // the reduced alpha is what keeps it from reading as a level.
+      setHoveredMark('2026-08-31|13:30|USD|Core CPI m/m');
+      const t = tether(drawNews([econ()]));
+      expect(t).toHaveLength(1);
+      expect(t[0].to).toEqual({ x: 10, y: 18 }); // padT: the top of the plot
+      expect(t[0].stroke).toBe('rgba(#999999,0.35)');
+    });
+
+    it('extends the hovered mark only, and on the group LEAD key', () => {
+      // Hover identity is the LEAD's key, which is the row the card prints. Matching on a
+      // member would raise a rule the card says nothing about.
+      const three = () => [
+        econ({ ts: 200, key: 'A' }),
+        econ({ ts: 300, key: 'B' }),
+        econ({ ts: 310, key: 'C' }),
+      ];
+      setHoveredMark('B');
+      expect(tether(drawNews(three())).map((k) => k.to.y)).toEqual([TOP - 1 - 18, 18]);
+      setHoveredMark('C');
+      expect(tether(drawNews(three())).map((k) => k.to.y)).toEqual([TOP - 1 - 18, TOP - 1 - 18]);
+    });
+
+    it('draws under the bias capsule when both land on one bar', () => {
+      // Bias is positional and actionable; news is context. The tablet is 2px taller, so
+      // whichever draws last owns the overlap.
+      const s = spyCtx();
+      makePinsOverlay(() => ({
+        absorption: [],
+        sweeps: [],
+        reactions: [],
+        signals: [],
+        bias: [
+          {
+            ts: 200,
+            code: 'BIAS-1',
+            side: 'S',
+            conviction: 0.5,
+            threshold: 0.6,
+            levelPrice: 3408,
+            episodeType: 'RESOLVED_HOLD',
+            confirmingAt: 190,
+            reasoning: 'short case',
+          },
+        ],
+        news: [econ()],
+        gear: pinsGear({ bias: true }),
+      })).draw(dc(s.ctx, { pins: true }));
+      expect(s.arcs[0]).toBe(2); // the tablet's first corner
+      expect(s.arcs[s.arcs.length - 1]).toBe(6.5); // the capsule's last end
+    });
+
+    it('centres the glyph in the tablet, not in the bias band below it', () => {
+      // The number that looks right at a glance and is 7px low: the tablet rises above
+      // the band the capsule sits in, so a y borrowed from the capsule leaves the glyph
+      // hanging off the bottom edge.
+      const [g] = drawNews([econ()]).textAt;
+      expect(g.x).toBe(10);
+      expect(g.y).toBeGreaterThan(TOP);
+      expect(g.y).toBeLessThanOrEqual(TOP + 15);
+      expect(Math.abs(g.y - CY)).toBeLessThanOrEqual(15 / 2);
+    });
+
+    it('puts the count badge outside the tablet, so it covers no glyph', () => {
+      const badge = drawNews([econ({ key: 'A' }), econ({ ts: 250, key: 'B' })]);
+      const i = badge.texts.indexOf('×2');
+      expect(i).toBeGreaterThanOrEqual(0);
+      expect(badge.textAt[i].x).toBeGreaterThan(10 + 11 / 2);
     });
   });
 });
@@ -1619,6 +1917,7 @@ describe('hit index pushes (MH1b)', () => {
       reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
       signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
       bias: [],
+      news: [],
       gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'static' },
     })).draw(d);
     expect(hits.map((h) => h.kind)).toEqual(['absorption', 'sweep', 'reaction', 'signal']);
@@ -1638,6 +1937,7 @@ describe('hit index pushes (MH1b)', () => {
       reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
       signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
       bias: [],
+      news: [],
       gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'static' },
     })).draw(d);
     const by = Object.fromEntries(hits.map((h) => [h.kind, h.hitR]));
@@ -1663,6 +1963,7 @@ describe('hit index pushes (MH1b)', () => {
       reactions: [],
       signals: [{ ts: 250, price: 2653, dir: 'S', invalidated: true }],
       bias: [],
+      news: [],
       gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'static' },
     })).draw(d);
     expect(hits).toHaveLength(1);
@@ -1697,6 +1998,7 @@ describe('hit index pushes (MH1b)', () => {
         reactions: [],
         signals: [],
         bias: marks,
+        news: [],
         gear: pinsGear({ bias: true, ...gear }),
       })).draw(d);
       return hits;
@@ -1772,6 +2074,79 @@ describe('hit index pushes (MH1b)', () => {
       expect(hits).toHaveLength(2);
       expect(hits.map((h) => h.x).sort((a, b) => a - b)).toEqual([10, 20]);
       expect(groups(marks).every((g) => g.length === 1)).toBe(true);
+    });
+  });
+
+  /**
+   * The news tablet, 11 x 15 in the axis band. Section A.0 of the news-mark plan; the
+   * same geometry the draw arms above use, so the centre is 380.5 at x 10.
+   */
+  describe('news tablets', () => {
+    const newsMark: NewsPinLive = {
+      ts: 200,
+      key: '2026-08-31|13:30|USD|Core CPI m/m',
+      kind: 'econ',
+      name: 'Core CPI m/m',
+      country: 'USD',
+      actual: '0.2%',
+      forecast: '0.1%',
+      previous: '0.1%',
+    };
+
+    beforeEach(() => vi.spyOn(Date, 'now').mockReturnValue(350 * 1000));
+    afterEach(() => vi.restoreAllMocks());
+
+    const drawn = (pins: NewsPinLive[] = [newsMark], gear: Partial<PinsGear> = {}) => {
+      const { d, hits } = withHits({ pins: true });
+      makePinsOverlay(() => ({
+        absorption: [],
+        sweeps: [],
+        reactions: [],
+        signals: [],
+        bias: [],
+        news: pins,
+        gear: pinsGear(gear),
+      })).draw(d);
+      return hits;
+    };
+
+    /** Narrowed, because `MarkHit.mark` is a union and this member carries a group. */
+    const groups = (pins: NewsPinLive[] = [newsMark]) =>
+      drawn(pins).flatMap((h) => (h.kind === 'news' ? [h.mark] : []));
+
+    it('pushes one entry at the tablet, which is a time and never a price', () => {
+      const hits = drawn();
+      expect(hits).toHaveLength(1);
+      expect(hits[0].kind).toBe('news');
+      expect(hits[0].x).toBe(10);
+      expect(hits[0].y).toBe(380.5);
+    });
+
+    it('states the drawn half-height and the tablet circumradius separately', () => {
+      // D468. `placeCard` gaps off `r`, the picker slops outward from `hitR`, and an
+      // 11 x 15 rect's corners escape its half-height by 1.8px.
+      const [h] = drawn();
+      expect(h.r).toBe(7.5);
+      expect(h.hitR).toBeCloseTo(Math.hypot(5.5, 7.5), 10);
+      expect(hitRadius(h.hitR ?? h.r) * 2).toBeCloseTo(24.5946, 4);
+    });
+
+    it('carries the group itself, so the card reads the rows and not a copy', () => {
+      expect(groups()[0][0]).toBe(newsMark);
+    });
+
+    it('pushes NOTHING when the news gear is off', () => {
+      expect(drawn([newsMark], { news: false })).toHaveLength(0);
+    });
+
+    it('pushes ONE entry for a bar, carrying every member in the drawn order', () => {
+      // Two hits at one x means the picker returns whichever was pushed last, so the
+      // card silently describes a release the trader is not pointing at.
+      const lead = { ...newsMark, ts: 200, key: 'A' };
+      const other = { ...newsMark, ts: 250, key: 'B' };
+      const g = groups([other, lead]);
+      expect(g).toHaveLength(1);
+      expect(g[0].map((m) => m.key)).toEqual(['A', 'B']);
     });
   });
 
