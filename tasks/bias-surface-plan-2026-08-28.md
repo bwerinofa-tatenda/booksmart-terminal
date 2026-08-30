@@ -49,7 +49,37 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-30T17:33Z, thirty-second write: BOTH LEGS ARE IN
+LAST UPDATED: 2026-08-30T21:22Z, thirty-third write: ⛔ BOTH OPERATOR ITEMS
+              ARE ANSWERED IN ONE MESSAGE AND STAGE 5 IS UNBLOCKED.
+              "option 1 makes the most sense, ive switched to high,
+              continue". Registered in tasks/operator-rulings.md; the
+              substance is §8.4 item 8 and the row is D472.
+              1. §8.1 STAGE 4 IS DISCHARGED. Max dropped to high. Every
+                 §8.4 item is now implementable.
+              2. O3 RULED: OPTION 1. PAD_B goes 26 to 29 and the crosshair
+                 time chip moves to band offset +14, so the capsule holds
+                 +1..+13 and the chip takes +14..+28 and the rows are
+                 DISJOINT rather than layered. It stops being an operator
+                 item and becomes §8.4 item 8, a code item with an anchor,
+                 an arm and a mutant like the other seven. Row is D473;
+                 D472 went to the peer's heatmap close mid-allocation.
+              🔑 ATTRIBUTION, D298: OPTION 1 IS MINE. It was my
+              recommendation, put with the geometry measured from source
+              and rendered at 6x in the artifact "Axis Band Collision", and
+              the operator ratified it. Record it as operator went with a
+              decision I recommended, never as their choice. What made it
+              theirs to ratify is that it moves the bottom edge of EVERY
+              chart on every product whether or not a bias mark is on it.
+              ⚠️ THE ARTIFACT CORRECTED TWO OF MY OWN FILINGS while it was
+              being built, both in §8.4 item 8's rejected options. "Capsule
+              last" is CHEAPER than filed: the capsule is 18 px wide
+              against the chip's 50, so it takes the middle third of the
+              timestamp and not two whole characters. "Gate on the plot" is
+              WORSE than filed: it removes the chip at exactly the moment a
+              trader is reading the axis, so it is not a partial fix, it is
+              a trade against the chip's own purpose. Drawing a thing is a
+              measurement.
+              2026-08-30T17:33Z, thirty-second write: BOTH LEGS ARE IN
               AND §8.1 STAGE 3 IS COMPLETE. The merged table, the
               adjudications and the three measurements neither leg could
               take are in docs/bias-surface-l4-review.md; the fix list
@@ -723,20 +753,28 @@ DONE:         THE L4 MUTATION PASS, 13 mutants, 12 killed and 1 equivalent.
               and no unresolved skill token in any boot log.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
-NEXT:         ⛔ NOTHING RUNS. BOTH AGENTS ARE DONE AND THE NEXT MOVE IS
-              THE OPERATOR'S, on two separate things, and they are
-              independent of each other.
-              1. THE EFFORT HANDBACK, §8.1 stage 4. Drop max to high. Then
-                 stage 5 implements §8.4 items 1 to 7, red first, each with
-                 the arm and the mutant §8.4 names against it.
-              2. O3, the crosshair chip over the capsule. §8.4 item 8 has
-                 the geometry, the four options and why none of them is
-                 mine to pick. It does not block item 1: the other seven
-                 can be built before it is answered.
+NEXT:         ▶ STAGE 5 IS RUNNING. §8.4 items 1 to 8, red first, each with
+              the arm and the mutant §8.4 names against it. Both operator
+              items are answered, so nothing is waiting on anyone.
+              THE ORDER, and it is not §8.4's numbering:
+                 1. F1 hover singleton      (useMarkerInfo.ts cleanup)
+                 2. F2 sort tie-break       (pins.ts:301)
+                 3. F3 + F4 the canvas spy  (ONE commit pair, see below)
+                 4. re-run BOTH mutation sets, L3 and L4
+                 5. F5 timezone             (markerCardContent.ts, whole file)
+                 6. F6 fail-open side       (useOverlayData.ts:220)
+                 7. F7 dead fields          (BiasPinLive)
+                 8. O3 grow the band        (PAD_B 26 to 29, chip to +14)
+              O3 IS LAST ON PURPOSE. PAD_B is read by the plot floor at
+              ChartEngine.ts:1429, the price chip's gate at :1431, px2y and
+              y2px, and the gutter render, so it moves more of the frame
+              than any other item here and is the one most likely to make
+              an unrelated arm fail. Land the seven small ones on a green
+              suite first, so anything that breaks under O3 is O3's.
               ▶ THE COMMAND THAT SHOWS WHERE THIS STOPPED:
-                 git log --oneline -3 -- tasks/bias-surface-plan-2026-08-28.md
-                 and read §8.4. If §8.4 exists and no frontend/src commit
-                 cites it, the handback had not happened yet.
+                 git log --oneline -12 -- frontend/src/features/chart
+                 Each item lands as a red commit then a green one. The
+                 first subject with no matching green is where to resume.
               ▶ AFTER STAGE 5, unchanged from the protocol: dispatch the fix
                  review as opus-phase-reviewer with model 'fable', which
                  supplies xhigh from its own frontmatter, so do NOT pass an
@@ -2179,7 +2217,7 @@ both, so this is live dead weight rather than an unused optional.
 - 🔑 This is the "replace, do not accumulate" rule catching the L5 drop. §10.2 removed the consumer
   and the producer stayed.
 
-**8. O3, and it does NOT get implemented here. It goes to the operator.**
+**8. O3, the crosshair chip buries the capsule. ✅ RATIFIED 2026-08-30: option 1, grow the band.**
 The crosshair time chip paints over the bias capsule. `pins.ts:216` puts the capsule at
 `y = H - padB + 1` with `BIAS_H = 13`; `ChartEngine.ts:1459` draws an opaque `C.bg3`
 `fillRect(X - 25, H - padB + 2, 50, 15)` at `:1422`, **after** the overlays at `:1394`. That is 12 of
@@ -2187,11 +2225,24 @@ the capsule's 13 rows, and `cursor: 'cross'` is the default.
 - ⚠️ **Worse than leg A filed it, on two counts.** The time chip sits OUTSIDE the `hoverY` gate the
   price chip gets at `:1431`, so it paints whenever the pointer is anywhere in that column, including
   high in the price area with no intent to touch the mark. And the live conviction range is 0.33 to
-  0.46, so the fill is 4 to 6 pixels and sits entirely inside the covered rows.
-- ⛔ **The decision is the operator's**, because every option changes what a trader sees at the bottom
-  of every chart rather than only on bias marks: give the time chip the same `hoverY` gate the price
-  chip has; make it translucent; move it clear of the capsule's rows; or move the band. The mechanism
-  is measured and the geometry is exact, so the answer is one word and the implementation follows it.
+  0.46, so the fill is 4 to 6 pixels and sits entirely inside the covered rows, so the meter is the
+  part that is completely gone at every conviction the tape has produced.
+- **fix:** `PAD_B` 26 to 29 (`ChartEngine.ts:57`), and the chip's band offset 2 to 14
+  (`:1459` and `:1461`, with the text baseline at `:1465` following it). The capsule holds `+1..+13`
+  and the chip takes `+14..+28`, so the rows are disjoint and neither is layered over the other.
+- **arm:** the two rectangles do not intersect, asserted from the constants rather than from a
+  screenshot, plus an arm that the capsule's own rows are untouched by the chip's rect.
+- **mutant:** put `PAD_B` back to 26, or the offset back to 2; the intersection arm must fail.
+- ⚠️ **`PAD_B` is read by more than the chip.** It sets the plot floor at `:1429`, the price chip's
+  gate at `:1431`, `px2y`/`y2px`, and the gutter render. Grow it and every one of those moves by 3 px,
+  which is the whole reason this was the operator's call and not mine to take.
+- 🔑 **Attribution, D298: this stays MINE.** Option 1 was my recommendation, put with the geometry
+  measured from source and rendered at 6x in the artifact *Axis Band Collision*, and the operator
+  ratified it with *"option 1 makes the most sense"*. Recorded as **D473**. The three rejected options
+  each paid for the capsule out of something else on the same band: the axis label the chip exists to
+  mask, the chip's availability at the moment the axis is being read, or two characters of the
+  timestamp. What made it the operator's to ratify is that it moves the bottom edge of every chart on
+  every product whether or not a bias mark is present.
 
 **What is NOT on this list, and why.** M1 is equivalent on three independent arguments, the third
 being that no emission on the wire carries `entry_price` at all. N13 is equivalent as the plan states

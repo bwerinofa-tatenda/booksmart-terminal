@@ -2264,7 +2264,7 @@ Operator, choosing from three measured options: **"Option 1"**, which was *accep
 failed*. The other two were *change D17's texture geometry* and *move the staging off the main
 thread*.
 
-âš ï¸ **Attribution, per D298: this is a decision I recommended and the operator took, not a decision
+⚠️ **Attribution, per D298: this is a decision I recommended and the operator took, not a decision
 the operator authored.** Option 1 was presented first and marked Recommended. If it turns out
 wrong, it is mine.
 
@@ -2311,7 +2311,7 @@ distinguish is the **`-v` output**, which prints the matching pattern whether it
 negates, so a script reading any-output-as-ignored gets the answer backwards. Use `-q` and read
 the exit code.
 
-âš ï¸ **"max" did NOT bind, and saying so is the point of this entry.** The Agent tool exposes a
+⚠️ **"max" did NOT bind, and saying so is the point of this entry.** The Agent tool exposes a
 `model` override and **no per-dispatch effort knob**; effort comes from the agent definition's
 frontmatter, which is `effort: xhigh`. So the run is Fable 5 at xhigh. Making max bind would mean
 editing `.claude/agents/opus-phase-reviewer.md`, which changes every future dispatch for all three
@@ -3067,3 +3067,35 @@ opening *"ill go with the recommendations"* ratified, so it stays mine (D298 att
 ratified design package and my own coding calls, and whose OPEN list holds the one product-text
 item (surprise-row wording) that comes back to the operator. The register is the index; the plan
 is the home.
+
+## 2026-08-30 - O3 ruled: grow the axis band to 29 px, and the L4 effort handback
+
+Two rulings in one message, given as *"option 1 makes the most sense, ive switched to high,
+continue"*, and they are separate things that happen to share a sentence.
+
+**Ruling 1, O3.** The crosshair time chip paints over 12 of the bias capsule's 13 rows, and the
+chip is outside the `hoverY` gate its price-axis twin has, so it fires whenever the pointer
+shares the column at any height. Four options were put with the geometry measured from source
+and rendered at 6x in the artifact "Axis Band Collision". Option 1 ships: **`PAD_B` goes 26 to
+29 and the time chip moves to band offset +14**, so the two occupy disjoint rows rather than
+being layered. The three rejected options each paid for the capsule out of something else on
+the same band - the axis label the chip exists to mask, the chip's own availability at the
+moment the axis is being read, or two characters of the timestamp. The cost that ships is 3 px
+of plot height on every chart.
+
+⚠️ **Attribution, per D298: this stays MINE.** Option 1 was my recommendation and the operator
+ratified it. Record it as *operator went with a decision I recommended*, never as the operator's
+choice, and that binds the decision row, the plan, and the commit body. What made it the
+operator's call to ratify at all is that it changes the bottom edge of every chart on every
+product whether or not a bias mark is present, which is layout a human reads rather than a
+coding decision.
+
+**Ruling 2, the effort handback.** §8.1 stage 4 of the review protocol is discharged: max drops
+to high for the implementation of the §8.4 fix list. Stage 5 is unblocked and starts in the same
+turn this was written.
+
+**Destination:** `tasks/bias-surface-plan-2026-08-28.md`, §8.4 item 8, rewritten from an operator
+question into a code item with its anchor, arm and mutant, and the STATUS block. The decision row
+is **D473** (D472 had gone to the peer session's heatmap close between my allocating and my
+writing, which is the shared-counter race the allocator rule exists to shrink). The register is
+the index; the plan is the home.
