@@ -2,12 +2,12 @@
  * Which of the four render states a grid slot is in.
  *
  * The heatmap draws one column per 50 ms slot, and four different things can
- * be true of a slot. Three of them are not "the book, drawn": a sampler that
- * has not started has no book to draw, a column that never arrived is a gap in
- * the record, and a column the sampler distrusts is worse than useless because
- * it looks exactly like liquidity. Only the last of the four carries a book,
- * so the decision has to be made before the payload is staged rather than
- * after.
+ * be true of a slot. Two of them have no book at all: a sampler that has not
+ * started, and a column that never arrived, which are opposite meanings and so
+ * stay separate treatments. The other two both carry a book and differ only in
+ * whether the sampler trusts it, so the distrusted one is dimmed rather than
+ * hidden. The decision has to be made before the payload is staged rather than
+ * after, because it decides whether rows are staged at all.
  *
  * The treatment is returned rather than painted here. How a treatment reaches
  * the fragment shader is a GPU question and belongs with the shader; what a
@@ -39,8 +39,11 @@ export const TREATMENT_CODE: Record<Treatment, number> = {
   empty: 3,
 };
 
-/** Bits that mean the rows cannot be trusted as liquidity. */
-const SCAR_FLAGS = FLAG_SUSPECT | FLAG_DIVERGED;
+/** Bits that mean the rows are real but not to be trusted as liquidity.
+ * DIVERGED rides the monotone rollup up the tier ladder (`sampler.py`), so a
+ * scar here paints over most of a zoomed-out pane. See the fix cycle in
+ * `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`. */
+const UNCONFIRMED_FLAGS = FLAG_UNCONFIRMED | FLAG_SUSPECT | FLAG_DIVERGED;
 
 /**
  * How the slot should be drawn.
@@ -54,10 +57,7 @@ export function columnTreatment(slot: RingSlot | null): Treatment {
   if (slot.flags & FLAG_UNSEEDED) {
     return 'empty';
   }
-  if (slot.flags & SCAR_FLAGS) {
-    return 'scar';
-  }
-  return slot.flags & FLAG_UNCONFIRMED ? 'unconfirmed' : 'normal';
+  return slot.flags & UNCONFIRMED_FLAGS ? 'unconfirmed' : 'normal';
 }
 
 /** Whether the treatment is one the shader reads a book for. The other two
