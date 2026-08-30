@@ -49,8 +49,13 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-30T21:44Z, thirty-fourth write: §8.4 ITEM 2 IS
-              CLOSED. Two of the eight council items are now done and
+LAST UPDATED: 2026-08-31, thirty-ninth write: STAGE 5 IS CLOSED. All
+              eight §8.4 council items are done and mutation-gated. F6 at
+              67354332 red and a0ba6c69 green with 2 of 2 mutants killed,
+              F7 at 655d8fe2 with tsc -b as its gate. Next is the push,
+              then the fable fix review.
+              Earlier, 2026-08-30T21:44Z, thirty-fourth write: §8.4 ITEM 2
+              IS CLOSED. Two of the eight council items are now done and
               mutation-gated.
               1. F2 GREEN at 2d16f86c, after the red alone at 7c506c3f.
                  The comparator falls back to `code` when two members
@@ -817,19 +822,31 @@ NEXT:         ▶ STAGE 5 IS RUNNING. §8.4 items 1 to 8, red first, each with
                  3. F3 + F4 the canvas spy  ✅ f3415cb6
                  4. re-run BOTH mutation sets, L3 and L4  ✅ 5/5 and 12/13
                  5. F5 timezone             ✅ 7208273f, 6410b8c6, f9a25b32
-                 6. F6 fail-open side       ⛔ BLOCKED, peer holds the file
-                 7. F7 dead fields          ⛔ BLOCKED, peer holds the file
-                    Re-checked 2026-08-31 after their news-mark work landed
-                    and they are STILL blocked. The peer briefly released
-                    both files and has taken them again along with pins.ts,
-                    hitIndex.ts, types.ts and markerCardContent.ts. The
-                    check is `git status --porcelain -- frontend/src`;
-                    useOverlayData.ts clean is what unblocks F6, and
-                    overlays/data.ts clean is what unblocks F7.
+                 6. F6 fail-open side       ✅ 67354332 red, a0ba6c69 green,
+                                               mutation 2/2
+                 7. F7 dead fields          ✅ 655d8fe2, tsc -b clean
                  8. O3 grow the band        ✅ 51e1154d red, 6feff573 green,
                                                526a155e arm, mutation 4/4
-              ▶ SIX OF THE EIGHT ARE DONE. Only F6 and F7 are left, and both
-              are blocked on the peer, so stage 5 cannot close yet.
+              ▶ ALL EIGHT ARE DONE. Stage 5 is closed and the next action is
+              the push, then the fix review.
+              ✅ F6 AND F7 UNBLOCKED AND LANDED. The peer released every
+              file at 5ed9b6df, so `git status --porcelain -- frontend/src`
+              returned nothing and both items ran back to back. F6 resolves
+              the side the three ways SignalBoard.tsx `sideOf` does and
+              skips the pin on the third, because a capsule is a direction
+              and has no neutral rendering to fall back to. The ordinary
+              signal path at useOverlayData.ts keeps its own two-way
+              ternary: it predates this plan and §8.4 scoped only the bias
+              site. Two mutants, both killed - the fail-open ternary
+              restored, and the LONG mapping inverted, which is what makes
+              the positive control arm load-bearing rather than decorative.
+              F7 removed both fields from BiasPinLive, the producer, the
+              redraw key and six fixture sites, keeping the parse in
+              signalCard.ts because that is the wire contract.
+              ✅ BIAS_ROW IS LOAD-BEARING, checked rather than assumed
+              after TIME_CHIP_ROW turned out not to be. Offset 1 to 4 kills
+              13 arms across ChartEngine.test.ts and draw.test.ts. So the
+              O3 lesson is specific to the chip, not general to the pair.
               ⚠️ O3 BROKE FOUR MIRRORS, NOT THE TWO THIS BLOCK PREDICTED,
               and the two it did not predict are the ones to remember. The
               known pair (ChartEngine.test.ts :1560 and :3015) now import
