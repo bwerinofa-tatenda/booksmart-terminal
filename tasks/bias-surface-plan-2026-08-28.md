@@ -69,6 +69,53 @@ LAST UPDATED: 2026-08-30T21:44Z, thirty-fourth write: §8.4 ITEM 2 IS
                  the new secondary key did not make the ts ordering
                  vacuous. Restored by Edit, never `git checkout --`, and
                  `git diff --stat` is empty.
+              3. F5 IS CLOSED, OUT OF ORDER, because items 6 and 7 are
+                 BLOCKED on files the peer session is holding uncommitted.
+                 Red 7208273f, green 6410b8c6, harness f9a25b32.
+                 4 mutants, 4 killed, but only after the harness fix.
+                 ⚠️ THE RED WAS NINE ARMS, NOT TWO. The fixture derived
+                 its own expected stamp from LOCAL time, in two separate
+                 places, so the suite was host dependent in exactly the
+                 way the code was. The second place, `clockAt` inside the
+                 collapsed-group block, agreed with the code while the
+                 code was wrong, so it could only surface AFTER the fix.
+                 🔑 F5-3 SURVIVED ITS FIRST PASS and the survival was a
+                 HARNESS defect, not an equivalent mutant. Dropping
+                 `timeZone` from the shared formatter left all 64 green.
+                 The formatter is built once at module scope, so it
+                 captures the zone ambient at IMPORT, and a `beforeAll`
+                 stub arrives after that. It then held the host zone,
+                 which is UTC+2, which is the offset every arm asserts.
+                 `vi.hoisted` runs above the imports and kills it.
+              ⛔ F6 AND F7 ARE BLOCKED, AND NOT BY ANYTHING IN THE PLAN.
+                 Both live in useOverlayData.ts and overlays/data.ts, and
+                 BOTH are modified-uncommitted by the peer session's news
+                 work, along with OverlayPopover.tsx, overlaySettings.ts,
+                 types/events.ts, ws/topics.ts and mock/fixtures/events.ts.
+                 Editing a file another session is mid-change on is the
+                 one thing the shared-tree rule forbids outright. Wait for
+                 their commit; do not "help" by updating their call sites.
+              ⚠️ `npx tsc -b` IS RED AND IT IS NOT OURS. Four errors, all
+                 the required `PinsGear.news` key the peer added in that
+                 uncommitted overlaySettings.ts, three of them in
+                 draw.test.ts literals. Do NOT add `news:` to them: the
+                 change is theirs and lands with their commit. Re-check
+                 tsc after they land rather than treating it as a gate
+                 failure of this work.
+              ▶ RUNNING RIGHT NOW, AND IT OWNS TWO TRACKED FILES.
+                 The L4 mutation set is re-running against the new spy,
+                 in the background, id bbvrhc5ly. It mutates
+                 pins.ts and draw.test.ts in place and reverts each
+                 mutant by BYTES, so nothing else may edit either file
+                 until it reports, and the F3+F4 commit waits on it.
+                 Driver scratchpad/mutate_vitest.py, spec
+                 scratchpad/mut_l4.json, 13 mutants, run from frontend/
+                 because the spec's paths are relative to it. Output at
+                 <scratchpad>/../tasks/bbvrhc5ly.output.
+                 IF IT DIED MID-MUTANT, `git diff -- frontend/src` shows
+                 it: the tree must be clean apart from the F3+F4 spy and
+                 arms, which are draw.test.ts only. pins.ts must have NO
+                 diff at all.
               🔑 F1's record, since it left this block: red 6987647e,
               green 152b9b81, 3 mutants 3 killed. Its fix is CONDITIONAL
               (`if (getHoveredMark() === ownHover)`) because one module
@@ -754,12 +801,27 @@ NEXT:         ▶ STAGE 5 IS RUNNING. §8.4 items 1 to 8, red first, each with
               THE ORDER, and it is not §8.4's numbering:
                  1. F1 hover singleton      ✅ 6987647e red, 152b9b81 green
                  2. F2 sort tie-break       ✅ 7c506c3f red, 2d16f86c green
-                 3. F3 + F4 the canvas spy  ◀ RESUME HERE. ONE commit pair
-                 4. re-run BOTH mutation sets, L3 and L4
-                 5. F5 timezone             (markerCardContent.ts, whole file)
-                 6. F6 fail-open side       (useOverlayData.ts:220)
-                 7. F7 dead fields          (BiasPinLive)
+                 3. F3 + F4 the canvas spy  ◀ APPLIED, GREEN, UNCOMMITTED
+                 4. re-run BOTH mutation sets, L3 and L4  ◀ L4 RUNNING
+                 5. F5 timezone             ✅ 7208273f, 6410b8c6, f9a25b32
+                 6. F6 fail-open side       ⛔ BLOCKED, peer holds the file
+                 7. F7 dead fields          ⛔ BLOCKED, peer holds the file
                  8. O3 grow the band        (PAD_B 26 to 29, chip to +14)
+              ⚠️ THE ORDER HAS BEEN OVERTAKEN BY THE SHARED TREE. F5 was
+              taken ahead of 6 and 7 because those two are blocked, and O3
+              may have to come before them as well. O3 was scheduled last
+              so the seven small items would land on a green suite first;
+              that reason still holds and is now unreachable, so if O3 runs
+              next, treat any arm it breaks as O3's OR the peer's and
+              separate the two by `git stash`-free inspection of who owns
+              the file, never by assuming.
+              ⚠️ O3's LINE NUMBERS ARE STILL GOOD, verified 2026-08-31:
+              PAD_B at ChartEngine.ts:57, the time chip's rect at :1459
+              and :1461, its baseline at :1465, the plot floor at :1429 and
+              the price chip's hoverY gate at :1431. But ChartEngine.test.ts
+              MIRRORS the constant as its own `const PAD_B = 26` in TWO
+              places, :1560 and :3015, so growing the band silently breaks
+              those arms unless the mirrors go with it.
               O3 IS LAST ON PURPOSE. PAD_B is read by the plot floor at
               ChartEngine.ts:1429, the price chip's gate at :1431, px2y and
               y2px, and the gutter render, so it moves more of the frame
