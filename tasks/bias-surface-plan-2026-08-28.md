@@ -880,6 +880,36 @@ NEXT:         ▶ STAGE 5 IS RUNNING. §8.4 items 1 to 8, red first, each with
               and draws under it, so it needs none of the chip's. If that
               ever changes, extend the collision arm with a NEWS_ROW rather
               than re-deriving the band by hand.
+              ▶ THE STAGE 5 FIX REVIEW IS DISPATCHED AND RUNNING,
+                 2026-08-31, as opus-phase-reviewer on fable, no effort
+                 passed so its frontmatter supplies xhigh.
+                 report:   docs/bias-surface-l4-fix-review.md
+                 reviewing: 2a76d420, which is HEAD at dispatch, so its
+                            citations resolve with
+                            `git show 2a76d420:<path>` and NOT against
+                            the working copy once this moves again.
+                 scope:    the fourteen commits that implement §8.4
+                            items 1 to 8, named in the prompt oldest
+                            first. The peer's news-mark commits are
+                            interleaved in that range and are excluded
+                            explicitly.
+                 asked:    does each arm pin its fix the way O3's did
+                            not; is F6's scope call wrong; can F7's
+                            shortened redraw key suppress a redraw; and
+                            trace-to-request over §8.4.
+                 did it leave anything behind:
+                            ls docs/bias-surface-l4-fix-review.md
+                 ⚠️ IF THAT LS IS EMPTY the review is LOST, not
+                 pending. Re-dispatch fresh rather than resuming it.
+              ▶ THE PUSH GATE, run 2026-08-31 before the review closed.
+                 range a508a46f..2a76d420, 47 commits from three
+                 sessions, 52 files. Secret scan clear, zero .env paths.
+                 ruff --no-cache clean. Frontend 188 files and 2373
+                 tests green, tsc -b clean. The Python suite is running
+                 in the background as job bmfk5h7md; its only expected
+                 failures are the peer's committed NEWS_STATE red-first
+                 in tests/websocket/test_frontend_contract.py, and any
+                 OTHER failure blocks the push.
               ▶ THE COMMAND THAT SHOWS WHERE THIS STOPPED:
                  git log --oneline -12 -- frontend/src/features/chart
                  Each item lands as a red commit then a green one. The
