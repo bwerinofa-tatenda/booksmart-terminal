@@ -809,28 +809,50 @@ NEXT:         ▶ STAGE 5 IS RUNNING. §8.4 items 1 to 8, red first, each with
                  5. F5 timezone             ✅ 7208273f, 6410b8c6, f9a25b32
                  6. F6 fail-open side       ⛔ BLOCKED, peer holds the file
                  7. F7 dead fields          ⛔ BLOCKED, peer holds the file
-                 8. O3 grow the band        ◀ NEXT (PAD_B 26 to 29, chip +14)
-              ⚠️ THE ORDER HAS BEEN OVERTAKEN BY THE SHARED TREE. F5 was
-              taken ahead of 6 and 7 because those two are blocked, and O3
-              may have to come before them as well. O3 was scheduled last
-              so the seven small items would land on a green suite first;
-              that reason still holds and is now unreachable, so if O3 runs
-              next, treat any arm it breaks as O3's OR the peer's and
-              separate the two by `git stash`-free inspection of who owns
-              the file, never by assuming.
-              ⚠️ O3's LINE NUMBERS ARE STILL GOOD, verified 2026-08-31:
-              PAD_B at ChartEngine.ts:57, the time chip's rect at :1459
-              and :1461, its baseline at :1465, the plot floor at :1429 and
-              the price chip's hoverY gate at :1431. But ChartEngine.test.ts
-              MIRRORS the constant as its own `const PAD_B = 26` in TWO
-              places, :1560 and :3015, so growing the band silently breaks
-              those arms unless the mirrors go with it.
-              O3 IS LAST ON PURPOSE. PAD_B is read by the plot floor at
-              ChartEngine.ts:1429, the price chip's gate at :1431, px2y and
-              y2px, and the gutter render, so it moves more of the frame
-              than any other item here and is the one most likely to make
-              an unrelated arm fail. Land the seven small ones on a green
-              suite first, so anything that breaks under O3 is O3's.
+                    Re-checked 2026-08-31 after their news-mark work landed
+                    and they are STILL blocked. The peer briefly released
+                    both files and has taken them again along with pins.ts,
+                    hitIndex.ts, types.ts and markerCardContent.ts. The
+                    check is `git status --porcelain -- frontend/src`;
+                    useOverlayData.ts clean is what unblocks F6, and
+                    overlays/data.ts clean is what unblocks F7.
+                 8. O3 grow the band        ✅ 51e1154d red, 6feff573 green,
+                                               526a155e arm, mutation 4/4
+              ▶ SIX OF THE EIGHT ARE DONE. Only F6 and F7 are left, and both
+              are blocked on the peer, so stage 5 cannot close yet.
+              ⚠️ O3 BROKE FOUR MIRRORS, NOT THE TWO THIS BLOCK PREDICTED,
+              and the two it did not predict are the ones to remember. The
+              known pair (ChartEngine.test.ts :1560 and :3015) now import
+              PAD_B instead of mirroring it, and so does plotFrame.test.ts.
+              The third is chartLayout.contract.test.ts, which SCRAPES the
+              declaration out of the source with a regex anchored on
+              `^const PAD_B = `, so adding `export` broke it without
+              touching its subject; no grep for the number 26 finds that.
+              The fourth is src/test/fixtures/mockup-golden.json, whose
+              three gutter tops all move because the plot is 3 px shorter.
+              🔑 THE FIXTURE WAS RE-BASED UNDER A PREDICTION, NOT
+              REGENERATED. Each new value was predicted as the pure pad
+              projection 18 + (old - 18) * 773/776 BEFORE it was measured,
+              and all three landed within 0.004 px. That is the only thing
+              standing between a re-base and a laundered regression, so do
+              it that way if the pads ever move again.
+              🔑 AND THE MUTANT §8.4 NAMED IS NOT SUFFICIENT. "Restore
+              either value" is killed by an arm that is pure arithmetic over
+              two exported constants, which cannot see whether the RENDERER
+              reads them. A fifth mutant putting the old literal back at the
+              draw site, both constants left correct, SURVIVED all 149 arms.
+              526a155e adds an arm that renders a crosshair frame and reads
+              the chip's baseline back, and that kills it. Generalise it:
+              exporting a constant so a test can assert on it creates a
+              second thing to keep in step, and the arithmetic arm cannot
+              tell you the two agree.
+              ✅ THE PEER'S NEWS TABLET DOES NOT COLLIDE WITH O3, checked
+              rather than assumed once they landed it: NEWS_H is 15 with
+              NEWS_RISE 2, so the tablet spans band rows -2 to +12 and its
+              bottom aligns with the capsule's. It shares the capsule's rows
+              and draws under it, so it needs none of the chip's. If that
+              ever changes, extend the collision arm with a NEWS_ROW rather
+              than re-deriving the band by hand.
               ▶ THE COMMAND THAT SHOWS WHERE THIS STOPPED:
                  git log --oneline -12 -- frontend/src/features/chart
                  Each item lands as a red commit then a green one. The
