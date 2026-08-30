@@ -297,8 +297,12 @@ function biasGroups(
     else g.push(p);
   }
   // Sorted, not assumed: the store's order is arrival order, and a hydrate can deliver an
-  // older emission after a newer one.
-  for (const g of out.values()) g.sort((a, b) => b.ts - a.ts);
+  // older emission after a newer one. `code` breaks the same-second tie, because sort is
+  // stable and the store's two entry paths tie oppositely, so ts alone is not a total
+  // order and the lead would change on a reload.
+  for (const g of out.values()) {
+    g.sort((a, b) => b.ts - a.ts || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+  }
   return out;
 }
 
