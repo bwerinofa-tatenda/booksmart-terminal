@@ -6,14 +6,23 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-30, after **PART 1'S DECISION ROW LANDED AS D472**, which closes the
+- **LAST UPDATED:** 2026-08-30T17:19Z, after **THE LIVE LOOK'S DEPLOY WAS MEASURED AND IS BOTH
+  BLOCKED AND UNNECESSARY.** A deploy would ship 18 backend commits that are not mine, three of
+  which put the live emission path into production while the session owning that work has both
+  council legs still running, and the restart it performs is exactly what arms the config those
+  commits have already placed on the live mount. The look needs none of it: the Vite dev server
+  serves the same frontend straight from the tree with no build and no container touch, and
+  `VITE_WS_URL` points it at the production socket. What is left is the passphrase, which I am
+  prohibited from entering, so the look is an operator action of two lines. The measurement, the
+  route, and the commands are in the NEXT block.
+  Before that, **PART 1'S DECISION ROW LANDED AS D472**, which closes the
   part 1 record: eight corrections the work forced on the approved plan rather than the six this
   block used to promise, the right-edge and tier-ladder consequences, three rejected alternatives,
   and the DECLINE of the fixes-review leg's recommendation to escalate this close to `opus-reviewer`.
   **The live look is now the only thing part 1 owes**, and its first step is already ANSWERED: the
   history store is on and current in production at 801, 801, and 800 columns per ten minutes for
-  GCZ6, ESU6, and NQU6, which supersedes D335's 2026-08-21 reading of `false` and means the look is
-  not blocked on an operator action after all. Before it, **SET F SHIPPED** at 15 of 15 mutants over three red/green
+  GCZ6, ESU6, and NQU6, which supersedes D335's 2026-08-21 reading of `false` and means step 1 is
+  not blocked on the operator action that row implied. Before it, **SET F SHIPPED** at 15 of 15 mutants over three red/green
   pairs, which closes every accepted finding of the fixes review. Three refetch loops are shut: a
   coverage that could not satisfy its own request, a live drain that outran the window being drawn
   and blanked the pane a ring's width out, and a window wider than the ring, which no point fix
@@ -995,9 +1004,44 @@
   🔑 **Free confirmation of Set B in production, and it is worth reading before the look:** the newest
   stamp is **1 to 2 seconds AHEAD of `now()`**, a negative lag, which is the bucket CLOSE convention
   Set B found on both the store and the wire. A future-dated newest column is therefore correct here,
-  and anyone reading it as a clock fault will chase D419's already-fixed defect. **(2)** Deploy through
-  `scripts/deploy.ps1` only, never a bare `npm run build`; a classifier refusal is retryable and the
-  attempt count gets recorded. **(3)** Turn the setting on and look at the zooms actually traded,
+  and anyone reading it as a clock fault will chase D419's already-fixed defect.
+  ⛔ **(2) IS BLOCKED, AND THE FINDING IS THAT IT IS ALSO UNNECESSARY. Measured 2026-08-30 against
+  `aeaac3b6`: a deploy right now would ship 18 backend commits that are not mine, and three of them
+  put the live emission path into production.** The running image is `2026-08-27T22:24:48Z`, and
+  `git log --since=<image> -- <paths derived from the Dockerfile>` returns 18. Among them are
+  `8b21ba2c feat(bias): send an emission to the board and to Telegram` (`main.py` plus
+  `signals/episode_emission.py`), `ec9481f5 config(episodes): arm emission on es and nq`, and
+  `3f89faba config(gc): arm the bias-ledger emission breaker`. The two config commits are already on
+  the live `config/` bind mount and are cached in the running processes, and
+  `tasks/bias-surface-plan-2026-08-28.md:1950` records that arming is **a restart rather than a
+  recreate**, so a deploy is precisely what detonates them. That same plan says at `:788` that
+  *nothing here is deployed*, and at `:790` that if L1 plus L2 *is deployed on its own, the escalation
+  comes due immediately*; its two council legs were dispatched and are still running as of its own
+  `17f2ef09`. So a deploy taken for a frontend-only look would arm episode emission on all three
+  products and ship another session's Telegram delivery code ahead of the review gating it. That is
+  the live emission path and it is another session's work, so it is bin 2: recorded, not taken.
+  ✅ **THE LOOK DOES NOT NEED A DEPLOY, and the alternative is verified rather than proposed.** Serve
+  the frontend from the Vite dev server, which builds nothing, writes no `dist`, and touches no
+  container: `frontend/package.json`'s `dev` script is bare `vite`, and `node_modules` is present.
+  Point it at the production socket with `VITE_WS_URL`, which `ConnectionManager.ts:244-248` honours
+  ahead of both the `DEV` default of `ws://localhost:8765` (unreachable, because the WS port is
+  unpublished by design) and the production form. Caddy's CSP pins `connect-src` to its own origin,
+  but Caddy serves that header for Caddy's origin and it does not constrain a page served from
+  `:5173`. Login works from there because it rides the same socket: `services/auth/login.ts:35` opens
+  a login-only WebSocket to that URL, sends the passphrase once, and keeps only the server-issued
+  token.
+  🔑 **The route is SANCTIONED rather than merely tolerated:** `deploy/Caddyfile:67-71` withholds HSTS
+  on the local form specifically because pinning every localhost port to https would, in D470's own
+  words, kill the Vite dev server on `:5173`.
+  ⚠️ **What I cannot do is the whole of the handover:** the LoginScreen needs the passphrase typed
+  into it, and entering a credential into any field is prohibited outright, so the operator runs two
+  lines and looks. `cd frontend`, then `$env:VITE_WS_URL = 'wss://<CADDY_DOMAIN>/ws/gc'; npm run
+  dev`, then log in at `http://localhost:5173` and turn `HEAT` on in the chart toolbar.
+  `VITE_USE_MOCK=true` is not a substitute: it bypasses login but wires no heat frames
+  (`HeatmapDevPage.tsx:32`), so it would show an empty pane and prove nothing. The deploy is still
+  owed eventually, and the cheapest time to take it is the peer's own, once their council closes and
+  they ship the emission path deliberately.
+  **(3)** Turn the setting on and look at the zooms actually traded,
   against the five checks the plan names: a structural level's line and the heatmap row at its price
   coincide at every zoom (y); the heatmap does not shift across the CME break or at the right edge
   (x, the runs); the newest bucket moves with the book (live); a zoom in goes blocky to fine after
