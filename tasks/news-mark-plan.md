@@ -36,7 +36,7 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     frontend contract costs five touchpoints, not one, because `contract.test.ts` enforces set
     equality in both directions plus exact mock-fixture keys. Phase 0 commit: `33c7a489`.
   - **Phase 1 done.** Red `1a08e7c0` (13 cases, module-level `ImportError` — the readers did not
-    exist), green `(this commit)`: `fetch_econ_events_between` / `fetch_headlines_between` plus
+    exist), green `acc3ef53`: `fetch_econ_events_between` / `fetch_headlines_between` plus
     an `_epoch` helper in `src/booksmart/news/store.py`. Windows are **half-open `[start, end)`**
     on both readers. Two shapes the calendar reader never had to handle got pinned: an econ row
     with a null `event_time` is skipped, and a headline's window and axis position fall back to
