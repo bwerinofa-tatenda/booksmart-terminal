@@ -7,7 +7,7 @@
  * timezone, including one where both are wrong.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { markerCardContent } from './markerCardContent';
 import type { CobLevel, HoverHit, LevelLine, LqmCluster, MarkHit } from './engine/types';
 import type {
@@ -18,12 +18,36 @@ import type {
   SignalPinLive,
 } from './overlays/data';
 
+/**
+ * F5. The card clock is the AXIS clock, and these stamps say so independently of the
+ * module under test: the zone is written out here rather than read back from it.
+ *
+ * The host this runs on is UTC+2, which is Africa/Harare's offset, so a card following
+ * the host agrees with the axis here and disagrees for every other viewer. The stub
+ * below is what makes that difference visible, and `HOST_CLOCK` is the control that the
+ * stub took effect.
+ */
 const TS = 1_700_000_913;
-/** Local `HH:MM:SS` for `TS`, derived independently of the module under test. */
-const CLOCK = new Date(TS * 1000).toTimeString().slice(0, 8);
+const harare = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Africa/Harare',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+const CLOCK = harare.format(TS * 1000);
 /** A cluster spans time, so MH4 needs a second stamp and its own clock. */
 const TS_LATER = TS + 149;
-const CLOCK_LATER = new Date(TS_LATER * 1000).toTimeString().slice(0, 8);
+const CLOCK_LATER = harare.format(TS_LATER * 1000);
+
+const TZ_BEFORE = process.env.TZ;
+beforeAll(() => {
+  process.env.TZ = 'America/New_York';
+});
+afterAll(() => {
+  process.env.TZ = TZ_BEFORE;
+});
+const HOST_CLOCK = () => new Date(TS * 1000).toTimeString().slice(0, 8);
 
 /** Geometry is MH1's and the card never reads it; one constant keeps it out of the way. */
 const GEOM = { x: 100, y: 200, r: 8 };
@@ -82,6 +106,24 @@ function cluster(over: Partial<LqmCluster> = {}): MarkHit {
 
 /** The card's rows flattened to plain strings; tone is asserted separately where it matters. */
 const text = (h: MarkHit, decimals = 1) => markerCardContent(h, decimals).rows.map((r) => r.map((s) => s.text).join(''));
+
+describe('markerCardContent - the card clock is the axis clock (F5)', () => {
+  it('reads the stamp in the axis timezone, on every kind of card', () => {
+    // A card sits directly over the ruler that dates it. Two clock conventions in one
+    // frame is not a formatting detail: the trader reads the card's time against the
+    // axis to place the mark, and a two-hour disagreement places it on the wrong bar.
+    expect(HOST_CLOCK()).not.toBe(CLOCK); // the stub took effect, so this can fail
+    for (const hit of [largeTrade(), eventPin('absorption'), signal(), reaction()]) {
+      expect(markerCardContent(hit, 1).time).toBe(CLOCK);
+    }
+  });
+
+  it('spans two stamps in the same zone, so a range cannot mix conventions', () => {
+    expect(markerCardContent(cluster({ lastT: TS_LATER }), 1).time).toBe(
+      `${CLOCK} to ${CLOCK_LATER}`,
+    );
+  });
+});
 
 describe('markerCardContent - large trades and the tape', () => {
   it('labels an alert-grade buy LARGE BUY', () => {
