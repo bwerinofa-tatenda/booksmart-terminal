@@ -49,7 +49,37 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-30T17:24Z, thirty-first write: LEG B HAS RETURNED
+LAST UPDATED: 2026-08-30T17:33Z, thirty-second write: BOTH LEGS ARE IN
+              AND §8.1 STAGE 3 IS COMPLETE. The merged table, the
+              adjudications and the three measurements neither leg could
+              take are in docs/bias-surface-l4-review.md; the fix list
+              stage 5 executes is §8.4.
+              ⛔ STOP. THE EFFORT HANDBACK IS DUE AND NOTHING IS
+              IMPLEMENTED UNTIL IT HAPPENS. §8.1 stage 4 puts the drop to
+              high here, and the operator ruled on 2026-08-29 that I pause
+              rather than assume it.
+              RESULT: 32 raw findings across both legs, 7 to fix, 1 for the
+              operator, 1 correction to this plan's own record. TWO were
+              reached by BOTH legs independently, F1 and F2, and those are
+              the two held with most confidence.
+              🔑 M1 IS CLEARED THREE WAYS AND THE THIRD IS THE TAPE. §6
+              predicted M1 as this plan's likely false green before any
+              code existed, so a survivor there was the most suspicious
+              line in the record. Both legs refuted it by reading, and a
+              query neither could run closes it: all six emissions that
+              have ever existed carry level_price and NO entry_price key at
+              all, so the field the mutant would corrupt is absent from the
+              wire.
+              ⚠️ ONE ITEM LEAVES THIS DESK. O3, the crosshair time chip
+              paints over the bias capsule, 12 of its 13 rows, opaque,
+              drawn after the overlays, with cross as the default cursor.
+              It is worse than leg A filed it: the chip has no hoverY gate,
+              so it fires anywhere in the column, and the measured live
+              conviction of 0.33 to 0.46 puts the whole 4 to 6 pixel fill
+              inside the covered rows. Every fix changes what a trader sees
+              at the bottom of EVERY chart, so it is a product call and it
+              is not mine.
+              2026-08-30T17:24Z, thirty-first write: LEG B HAS RETURNED
               AND IS CAPTURED; LEG A IS STILL RUNNING. The Codex leg exited
               0 and its raw output is on a tracked path at
               docs/bias-surface-l4-codex-leg.md, in a file of its own
@@ -693,20 +723,38 @@ DONE:         THE L4 MUTATION PASS, 13 mutants, 12 killed and 1 equivalent.
               and no unresolved skill token in any boot log.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
-NEXT:         ⏳ ONE AGENT IS STILL RUNNING, leg A. Dispatched
-              2026-08-30T17:00Z, both concurrently, and this block is the
-              only record that they were launched at all. Leg B returned at
-              17:20Z and its entry below is closed out.
-              ▶ WHAT IS OWED WHEN LEG A RETURNS, in order. Read its STATUS
-              block; merge its findings with §8.3, which already holds leg
-              B's four verified; attribute every row opus / codex / both;
-              adjudicate any disagreement explicitly rather than taking the
-              union; then hand back for the drop to high before a line of
-              fix code is written.
-              ⚠️ LEG A IS STATIC. Its Bash is dead, so anything it lists
-              under commands it could not run becomes MY work, and the
-              suite state it reasons from is the one I measured and handed
-              it rather than one it checked.
+NEXT:         ⛔ NOTHING RUNS. BOTH AGENTS ARE DONE AND THE NEXT MOVE IS
+              THE OPERATOR'S, on two separate things, and they are
+              independent of each other.
+              1. THE EFFORT HANDBACK, §8.1 stage 4. Drop max to high. Then
+                 stage 5 implements §8.4 items 1 to 7, red first, each with
+                 the arm and the mutant §8.4 names against it.
+              2. O3, the crosshair chip over the capsule. §8.4 item 8 has
+                 the geometry, the four options and why none of them is
+                 mine to pick. It does not block item 1: the other seven
+                 can be built before it is answered.
+              ▶ THE COMMAND THAT SHOWS WHERE THIS STOPPED:
+                 git log --oneline -3 -- tasks/bias-surface-plan-2026-08-28.md
+                 and read §8.4. If §8.4 exists and no frontend/src commit
+                 cites it, the handback had not happened yet.
+              ▶ AFTER STAGE 5, unchanged from the protocol: dispatch the fix
+                 review as opus-phase-reviewer with model 'fable', which
+                 supplies xhigh from its own frontmatter, so do NOT pass an
+                 effort. Report docs/bias-surface-l4-fix-review.md, negation
+                 already committed. Then stage 6 at Opus high for anything
+                 it finds.
+              ⚠️ F3 AND F4 ARE ONE COMMIT AND THEY RE-OPEN THE MUTATION
+              RECORD. Both change the canvas spy. A spy that models more can
+              change which EARLIER mutants were being killed vacuously, so
+              re-run BOTH the L3 and the L4 sets after that commit rather
+              than trusting the 14-of-15 and 12-of-13 already recorded.
+              ⚠️ THREE COMMITS ARE UNPUSHED: b4c08a4e, 17f2ef09 and
+              45cb3f09. Held deliberately while the report was half
+              written. It is whole now, so they can go with the next push.
+              ✅ THE THREE MEASUREMENTS NEITHER LEG COULD RUN ARE DONE and
+              are in the review doc: the entry_price query that closes M1,
+              the same-second tie count that sizes F2 at zero occurrences
+              in 387 signals, and the conviction range that sizes O3.
               LEG A, OPUS. `opus-reviewer`, no model override, so Opus 5 at
               max from the definition's own frontmatter.
                 report:  docs/bias-surface-l4-review.md (tracked, negation
@@ -1964,11 +2012,12 @@ running when this section was opened**, so a row appears here only once I have t
 against the code myself. Leg B's raw output is `docs/bias-surface-l4-codex-leg.md` and the
 consolidated gate is `docs/bias-surface-l4-review.md`.
 
-The `who` column is the attribution §8.1 requires. **Leg A landed while this table was being
-written**, so the rows below are leg B's alone and nothing carries `both` yet; the merged table,
-the adjudications, and the cull are the next write. Two rows are already known to become `both`,
-because leg A found C1 and C5 independently, and one row is already known to change verdict,
-because leg A refuted my reading of C2.
+⚠️ **This section is leg B's verification alone and it is SUPERSEDED as a work list.** Leg A landed
+while it was being written, so nothing here carries the `both` attribution and one row changed
+verdict afterwards. **The merged table is in `docs/bias-surface-l4-review.md` and the fix list stage
+5 executes is §8.4.** It is kept rather than rewritten because the order the verdicts arrived in is
+the point: C1 and C5 were later found independently by leg A, which is what makes them the two
+findings held with most confidence, and C2 took three wrong readings before an arm settled it.
 
 | # | who | claim | severity as filed | verdict after my check | what it costs |
 |---|---|---|---|---|---|
@@ -2038,6 +2087,116 @@ the tether's level. A secondary key is one line and makes it total.
 carefully, because §6 M1 predicted that exact mutant as the false green **before any code existed**.
 A refutation is a finding and gets the same treatment, so it is re-checked against leg A rather than
 accepted on one leg's word.
+
+---
+
+## 8.4 Stage 3 output: the council fix list
+
+The merged table, the adjudications, and the three measurements neither leg could take are in
+`docs/bias-surface-l4-review.md` under *Caller verification and consolidated findings*. This section
+is only what stage 5 executes, in §8.2's shape: an anchor, the arm that pins it, and the mutant that
+proves the arm. **Nothing here is written yet, and nothing is written until the effort handback.**
+
+Seven code items and one that leaves this desk. Ordered by consequence, not by leg.
+
+**1. F1, the hover singleton outlives the chart. Both legs, independently.**
+`useMarkerInfo.ts:89-93` removes the key listener, detaches the sink, and clears the card, but never
+calls `setHoveredMark(null)`, and `hovered` is module scope at `hoveredMark.ts:9`. A remount of the
+same product paints an extended tether and its terminus at a price with no pointer on it and no card.
+The test file's own `afterEach` resets the singleton, which is the tell that it is global state.
+- **fix:** `setHoveredMark(null)` in the cleanup.
+- **arm:** hover an emission, unmount, remount, assert `getHoveredMark()` is null and that no tether
+  is drawn. A second arm with two live instances.
+- **mutant:** delete the new line; the remount arm must fail.
+
+**2. F2, the group lead is not a total order. Both legs, independently.**
+`pins.ts:301` is `g.sort((a, b) => b.ts - a.ts)`. Stamps land at one-second resolution
+(`signalCard.ts:21`), and the store's two entry paths tie oppositely: `upsertCreated` prepends
+(`signals.ts:160`) while `mergeById` sorts a map whose order is existing-then-incoming
+(`signals.ts:134`). The lead decides the capsule side, colour, chevron, conviction height, the tether
+target, and the card headline, so the same data can render bull live and bear after a reload.
+- **fix:** a secondary key on `code`, making the order total.
+- **arm:** two emissions sharing a timestamp, fed in both input orders, same lead both times.
+- **mutant:** drop the tie-break; the arm must fail in exactly one of the two orders.
+- ⚠️ **latent, and measured so.** Zero same-second ties across all 387 signals, and the six emissions
+  that exist are all distinct seconds. Grouping itself IS observed: two NQ emissions 110 seconds
+  apart share one 5M bar. Fixed because it is one line, not because it has fired.
+
+**3. F3, the conviction clip's `restore()` cannot be falsified. Leg A.**
+`pins.ts:265` closes the `save()`/`clip()` at `:258-261`. `draw.test.ts:93` is `clip() {}` with no
+stack, so deleting `:265` changes nothing any arm records, while on a real canvas it would leave the
+clip active for the whole remainder of the frame. No mutant in either pass targeted it.
+- **fix:** the spy models a clip region, or at minimum a save/restore depth that an arm can assert
+  returns to zero.
+- **arm:** two marks in view; the second capsule and everything after it still draw.
+- **mutant:** delete `pins.ts:265`; the new arm must fail.
+
+**4. F4, the spy's save and restore omits `lineWidth`. Leg B.**
+`draw.test.ts:59-70` stacks `globalAlpha`, the dash, and `strokeStyle`, and `:67-68` records why
+`strokeStyle` had to be added. `lineWidth` is the same class and was missed, so `pins.ts:245`
+restating the width after the restore is unpinned. `strokes` does not record a width either, so no
+arm could assert one even with the stack fixed.
+- **fix:** both halves. Stack `lineWidth` across save and restore, and record it on each stroke.
+- **arm:** begin at a non-1 width, draw a tether, assert the terminus stroke is 1.
+- **mutant:** delete `pins.ts:245`; the arm must fail.
+- 🔑 F3 and F4 are ONE finding about the spy found from two sides, and each leg found only its own.
+  Do them in one commit and re-run **both** L3 and L4 mutation sets afterwards, because a spy that
+  models more can change which older mutants were being killed vacuously.
+
+**5. F5, the card's clock disagrees with the axis above it. Leg B, with an executed control.**
+`markerCardContent.ts` formats every card time with bare `fmtTs`, which follows the host timezone
+(`format.ts:61`), while the chart axis is pinned to `Africa/Harare` (`axes.ts:188`). Leg B measured
+`09:14:30` against `11:14:30` for one instant under `TZ=UTC`. `SignalBoard.tsx:88` already carries
+the comment *"bare `fmtTs` follows the host TZ"* and formats explicitly for exactly this reason, so
+the trap was found once and fixed in one place and the marker cards never got it.
+- ⚠️ **SCOPE CALL, and I am taking it rather than asking.** Only `:148` is L3's. The other seven
+  sites belong to marker kinds this plan never touched. Fixing one leaves the bias card disagreeing
+  with the other cards on the same chart, which is a worse state than the one it replaces, so the
+  fix is the whole file behind one shared formatter. That is one file, one import, and eight
+  mechanical call sites, and it is the "replace, do not accumulate" reading: two clock conventions in
+  one file is the accumulation.
+- **arm:** render a card under a non-Harare process timezone and assert the card time equals the axis
+  time for the same instant.
+- **mutant:** put one site back to bare `fmtTs`; the arm must fail.
+- **latent:** the operator's host is UTC+2, which IS `Africa/Harare`, so today the two agree and
+  nothing is visibly wrong. It fires for any other viewer.
+
+**6. F6, the side defaults open. Leg A.**
+`useOverlayData.ts:220` is `s.signalType === 'SHORT' ? 'S' : 'B'`, so anything that is not exactly
+`SHORT` renders as a long bias, where `SignalBoard.tsx:60-63` resolves three ways. Latent: production
+carries only `LONG` and `SHORT`.
+- **fix:** match the board's three-way resolution and skip the pin when the side is unknown.
+- **arm:** a card with an unrecognised `signalType` produces no bias pin.
+- **mutant:** restore the fail-open ternary; the arm must fail.
+
+**7. F7, two fields are carried and rendered nowhere. Leg A.**
+`episodeType` and `confirmingAt` are parsed, put on `BiasPinLive` (`useOverlayData.ts:224-225`), and
+read by nothing, and the comment justifying them cites L5, which is dropped. Production populates
+both, so this is live dead weight rather than an unused optional.
+- **fix:** remove both from `BiasPinLive` and the comment with them. Keep the parse in
+  `signalCard.ts`, which is the wire contract and is not L5's.
+- **arm:** none needed; the type change is the gate and `tsc -b` is the check.
+- 🔑 This is the "replace, do not accumulate" rule catching the L5 drop. §10.2 removed the consumer
+  and the producer stayed.
+
+**8. O3, and it does NOT get implemented here. It goes to the operator.**
+The crosshair time chip paints over the bias capsule. `pins.ts:216` puts the capsule at
+`y = H - padB + 1` with `BIAS_H = 13`; `ChartEngine.ts:1459` draws an opaque `C.bg3`
+`fillRect(X - 25, H - padB + 2, 50, 15)` at `:1422`, **after** the overlays at `:1394`. That is 12 of
+the capsule's 13 rows, and `cursor: 'cross'` is the default.
+- ⚠️ **Worse than leg A filed it, on two counts.** The time chip sits OUTSIDE the `hoverY` gate the
+  price chip gets at `:1431`, so it paints whenever the pointer is anywhere in that column, including
+  high in the price area with no intent to touch the mark. And the live conviction range is 0.33 to
+  0.46, so the fill is 4 to 6 pixels and sits entirely inside the covered rows.
+- ⛔ **The decision is the operator's**, because every option changes what a trader sees at the bottom
+  of every chart rather than only on bias marks: give the time chip the same `hoverY` gate the price
+  chip has; make it translucent; move it clear of the capsule's rows; or move the band. The mechanism
+  is measured and the geometry is exact, so the answer is one word and the implementation follows it.
+
+**What is NOT on this list, and why.** M1 is equivalent on three independent arguments, the third
+being that no emission on the wire carries `entry_price` at all. N13 is equivalent as the plan states
+it, and the brief that said otherwise was mine and is corrected in §8.3. Leg B's seven other
+refutations were re-checked and stand.
 
 ---
 

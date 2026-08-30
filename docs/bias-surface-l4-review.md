@@ -545,4 +545,133 @@ fix-first
 
 ## Caller verification and consolidated findings
 
-_pending_
+Stage 3 of §8.1, run in the main thread at max. **Every row below was re-derived against the code
+before it was accepted, including the refutations**, and several changed verdict on the way. Where a
+leg's reasoning was sound but its conclusion wrong, that is said rather than smoothed over.
+
+### What the two legs did to each other
+
+They were dispatched concurrently and neither saw the other, which is what makes the overlap worth
+something. Raw totals were 21 from leg A and 11 from leg B; the merged, verified list is **7 to fix,
+1 for the operator, and 1 correction to this plan's own record**.
+
+**Two findings were reached independently by both legs**, and those are the two I hold with most
+confidence: the `hoveredMark` singleton surviving teardown, and `pins.ts:301` not being a total
+order. Neither leg could see the other's report.
+
+**They also converged on refuting M1**, which is the single most important result in the council,
+because §6 M1 predicted that mutant as the plan's likely false green **before any code was written**.
+A survivor there was the most suspicious line in the whole record. Leg A cleared it by showing all
+three `entryPrice` readers are guarded; leg B cleared it by showing the parser keeps `entry_price`
+and `level_price` distinct and that routing branches on `episodeEmission` first. I then cleared it a
+third way, which neither leg had available, and that is below.
+
+**Each leg found a real hole the other missed, and both holes are the same shape:** a line no mutant
+in either pass ever targeted, protected by a test spy that cannot model the property in question.
+Leg B found `lineWidth`; leg A found the clip `restore()`. Read together they are one finding about
+the spy, not two about the code.
+
+### The third refutation of M1, which came from the tape
+
+Neither leg could run a query. I could, and it settles M1 in a way no amount of reading can:
+
+```
+select id, payload ? 'entry_price' as has_entry, payload ? 'level_price' as has_level
+  from booksmart_data.signals where (payload->>'episode_emission')::text='true';
+```
+
+**All six emissions that have ever existed carry `level_price` and no `entry_price` key at all.**
+The mutation M1 describes, making the parser set `entryPrice = levelPrice` for an emission, cannot
+produce the routing confusion the plan feared, because the field it would have to corrupt is absent
+from the wire. M1 is equivalent on three independent arguments and the matter is closed.
+
+The same query sizes two other things and is worth recording for that alone. There are **six
+emissions in the entire database**, all on 2026-08-28 between 14:09Z and 15:31Z, three GC, three
+NQ, and none for ES. Their conviction runs **0.3285 to 0.4588** against thresholds of 0.32 to 0.36.
+
+### The merged table
+
+`who` is the attribution §8.1 requires. `both` means the two legs reached it independently.
+
+| id | who | finding | filed as | verdict | action |
+|---|---|---|---|---|---|
+| F1 | **both** | `useMarkerInfo.ts:89-93` cleanup never clears the `hoveredMark` singleton | blocker / major | **CONFIRMED** | fix + arms |
+| F2 | **both** | `pins.ts:301` sorts on `ts` alone, so group lead is not a total order | open question / major | **CONFIRMED**, latent | fix + arms |
+| F3 | opus | `pins.ts:265`'s clip `restore()` is unfalsifiable: the spy's `clip()` is a no-op | major, test gap | **CONFIRMED** | spy + arm + mutant |
+| F4 | codex | the spy's save and restore omits `lineWidth`, so `pins.ts:245` is unpinned | minor | **CONFIRMED** | spy + arm + mutant |
+| F5 | codex | every marker card time is host-local while the chart axis is `Africa/Harare` | major | **CONFIRMED**, latent | fix, scope call |
+| F6 | opus | `useOverlayData.ts:220` fails open to `'B'` where `sideOf` is three-way | minor | **CONFIRMED**, latent | fix + arm |
+| F7 | opus | `episodeType` and `confirmingAt` are carried and rendered nowhere | minor | **CONFIRMED** | remove or re-justify |
+| O3 | opus | the crosshair time chip paints over the bias capsule | major | **CONFIRMED**, and worse than filed | **OPERATOR** |
+| X1 | codex | N13 is not equivalent | blocker | **REFUTED**, and the record corrected | none in code |
+
+### O3, which is the one that leaves this desk
+
+Verified by arithmetic rather than by agreement:
+
+- the capsule occupies `y` from `H - padB + 1` to `H - padB + 14` (`pins.ts:216`, `BIAS_H = 13`)
+- the time chip is an **opaque** `C.bg3` `fillRect(X - 25, H - padB + 2, 50, 15)` (`ChartEngine.ts:1459`)
+- the chip is drawn at `:1422`, **after** the overlays at `:1394`, so it wins
+- `cursor: 'cross'` is the **default** (`chartSettings.ts:32`), as is `markerInfo: true`
+
+That covers 12 of the capsule's 13 rows. **Two things make it worse than leg A filed it.** The chip
+sits outside the `hoverY` gate that gets applied to the price chip at `:1431`, so it paints whenever
+the pointer is anywhere in that column, including high up in the price area with no intent to touch
+the mark at all. And the live conviction range measured above, 0.33 to 0.46, means the fill is **4 to
+6 pixels**, entirely inside the covered rows. So the conviction encoding is not merely obscured on
+hover, it is unreadable whenever the pointer shares the capsule's column.
+
+**This is a product decision about the axis band and it is not mine to take.** The fix is not obvious
+in one direction: the chip could gain the same `hoverY` gate the price chip has, or become
+translucent, or move off the capsule's rows, or the band could move. Each changes what a trader sees
+at the bottom of every chart, not only on bias marks. It goes back to the operator with those
+options and stays *finished but unapplied* in the sense §9 of AGENTS.md means: the mechanism is
+measured, the geometry is exact, and the decision is one word.
+
+### X1, and what it cost
+
+Leg B filed N13 as a blocker. The chain is worth writing down because three separate readings were
+wrong before the arm settled it.
+
+1. **My brief was wrong.** It told the council N13 removed the hit-null clear at
+   `useMarkerInfo.ts:44`. The plan says the armed-tool clear at `:55`. Both lines exist, they behave
+   differently, and the plan is the correct record. Leg A caught this independently and said only the
+   plan is right.
+2. **Leg B's mechanism was correct for the line it was given.** At `:44` the flag is already false
+   when `show(null)` runs, so `clearMarkerInfo` returns at `:805` and nothing repairs the hover.
+3. **My first correction was also wrong.** I concluded `:44` was an unmutated line that would
+   therefore survive, and filed it as a test gap.
+4. **The arm settles it.** `useMarkerInfo.test.tsx:333-341` hovers a bias mark, drives the sink with
+   `null`, and asserts both that `getHoveredMark()` is null and that exactly two redraws were
+   requested. Removing `:44` fails both. The mutant is killed twice.
+
+**The lesson, and it is the one to carry:** leg B reasoned correctly from mechanism to a defect and
+never checked whether a test already covered the line, and I repeated the same omission when I
+verified it. A mechanism is a hypothesis. The arm is the measurement.
+
+The plan's equivalence claim for `:55` stands, re-derived rather than re-read: `clearMarkerCard`
+reaches `clearMarkerInfo` while `markerShown` is still true, because `ChartEngine.ts:764` sets the
+flag before `:770` publishes, so the `:805` gate lets the clear through and the null it publishes
+re-enters `show` and clears the tether by the hit-null path.
+
+### What I ran that neither leg could
+
+Both legs were handed the gate results rather than measuring them, and neither could start Vitest.
+These are mine, from PowerShell:
+
+| command | result |
+|---|---|
+| the `entry_price` / `level_price` query above | 6 emissions, none carrying `entry_price` |
+| same-second tie count over `booksmart_data.signals` | **0** rows in tied groups, across 387 signals |
+| the six emissions' timestamps | all distinct seconds; two NQ 110s apart share a 5M bar |
+| the emission payload fields | `conviction` is a real 0..1 float, not the `LOW` tier |
+
+**The tie count is what sizes F2.** Grouping is real and observed, because the two NQ emissions at
+14:14:31Z and 14:16:21Z land on one 5M bar. An exact-second tie has never happened. So F2 is a real
+determinism gap with a one-line fix and no evidence of ever having fired, which is why it is filed as
+latent rather than urgent, and fixed anyway because the fix is one line.
+
+One thing I checked and cleared, so it does not come back: every emission carries `confidence = LOW`,
+a tier string, which would be `NaN` through the capsule's fill arithmetic. It never reaches it.
+`conviction` is a separate payload key parsed with `finiteNumber` (`signalCard.ts:78`), and the six
+live values are 0.3285 to 0.4588. No finding.
