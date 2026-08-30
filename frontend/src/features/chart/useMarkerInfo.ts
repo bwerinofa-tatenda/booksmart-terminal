@@ -14,7 +14,7 @@ import { useChartToolsStore } from '../../store/chartTools';
 import type { ChartController } from './ChartController';
 import { placeCard } from './cardPlacement';
 import type { HoverHit } from './engine/types';
-import { setHoveredMark } from './hoveredMark';
+import { getHoveredMark, setHoveredMark } from './hoveredMark';
 import { markerCardContent } from './markerCardContent';
 import { writeMarkerCard } from './MarkerInfoCard';
 
@@ -35,7 +35,12 @@ export function useMarkerInfo(
     // is asked for here. `setHoveredMark` reports whether the value MOVED and the request
     // hangs off that: a draw re-resolves the card it is showing, so an unconditional
     // request is hover to redraw to resolve to here again, without end.
+    // Tracked so the cleanup can tell its own hover from a sibling chart's: the ref is
+    // module state shared by every instance, so an unconditional clear on teardown wipes
+    // a hover a live chart still owns.
+    let ownHover: string | null = null;
     const hover = (code: string | null): void => {
+      ownHover = code;
       if (setHoveredMark(code)) controller.invalidate();
     };
 
@@ -90,6 +95,10 @@ export function useMarkerInfo(
       window.removeEventListener('keydown', onKey);
       controller.setMarkerInfoSink(null);
       writeMarkerCard(host, null, null);
+      // The hover outlives this effect, so a remount inherits a tether with no pointer
+      // behind it. No `invalidate` with it: this controller is going away, and a sibling
+      // reads the ref on its next frame anyway.
+      if (getHoveredMark() === ownHover) setHoveredMark(null);
     };
   }, [controller, hostRef, decimals]);
 }
