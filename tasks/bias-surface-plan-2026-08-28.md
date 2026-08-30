@@ -102,7 +102,17 @@ LAST UPDATED: 2026-08-30T21:44Z, thirty-fourth write: §8.4 ITEM 2 IS
                  change is theirs and lands with their commit. Re-check
                  tsc after they land rather than treating it as a gate
                  failure of this work.
-              ✅ NOTHING OF MINE IS RUNNING IN THE BACKGROUND. Both
+              ▶ RUNNING: the Python suite, id b4ihpaz9j, output at
+                 <scratchpad>/../tasks/b4ihpaz9j.output. It is a PUSH gate
+                 and not this task's own work: the 33-commit unpushed
+                 range carries three sessions' commits, the peers' among
+                 them touching src/booksmart and tests, so main is not
+                 pushed until it is green. Ruff is already clean and the
+                 secret scan over the pinned range a508a46f..b9c32782 is
+                 clear, its one hit a dummy fixture in
+                 tests/websocket/test_news_state.py. Re-run rather than
+                 resume it: PYTHONPATH=src python -m pytest tests -q.
+              ✅ NOTHING ELSE OF MINE IS RUNNING. Both
                  re-runs are in and F3+F4 is committed at f3415cb6.
                  L4 (bbvrhc5ly, 13 mutants) reproduces its original
                  exactly: 12 killed, the survivor N13 the same one
