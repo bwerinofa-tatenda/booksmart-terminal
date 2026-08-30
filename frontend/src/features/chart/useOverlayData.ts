@@ -246,6 +246,9 @@ export function deriveSignalPins(cards: readonly SignalCard[]): {
     signals.push({
       ts: s.timestamp,
       price: s.entryPrice,
+      // Still two-way where the bias push above is three-way, and the asymmetry is
+      // recorded rather than resolved: dropping a signal pin removes a call a trader
+      // may hold. D474 carries the argument and the follow-up.
       dir: s.signalType === 'SHORT' ? 'S' : 'B',
       invalidated: s.status === 'INVALIDATED',
     });
@@ -491,9 +494,9 @@ export function useOverlayData(
     const syncSignals = () => {
       const { signals: pins, bias } = deriveSignalPins(getSignalsFor(product));
       const key = pins.map((p) => `${p.ts}:${p.price}:${p.dir}:${p.invalidated ? 1 : 0}`).join('|');
-      // Every field, where the pin key above names four. A pin draws exactly those four
-      // and always will; a bias mark's drawn surface grows across L3 to L5, so a key
-      // naming today's fields is one that goes stale under the next layer.
+      // Every field on `BiasPinLive`, where the pin key above names four. The invariant
+      // is the whole interface and not today's drawn surface, because the capsule, the
+      // tether and the marker card each read a different subset of it.
       const bKey = bias
         .map((b) =>
           [
