@@ -1038,7 +1038,12 @@
   lines and looks. `cd frontend`, then `$env:VITE_WS_URL = 'wss://<CADDY_DOMAIN>/ws/gc'; npm run
   dev`, then log in at `http://localhost:5173` and turn `HEAT` on in the chart toolbar.
   `VITE_USE_MOCK=true` is not a substitute: it bypasses login but wires no heat frames
-  (`HeatmapDevPage.tsx:32`), so it would show an empty pane and prove nothing. The deploy is still
+  (`HeatmapDevPage.tsx:32`), so it would show an empty pane and prove nothing.
+  ⚠️ **One trap in that route, and it is silent: the override pins ONE product for the whole UI.**
+  `resolveWsUrl(product)` returns `VITE_WS_URL` before it ever reads `product.wsPath`
+  (`ConnectionManager.ts:245-246`), so switching to ES or NQ in the shell still connects to
+  `/ws/gc` and draws GC data under an ES label. Stay on GC for the look, or restart the dev server
+  with the path changed. The deploy is still
   owed eventually, and the cheapest time to take it is the peer's own, once their council closes and
   they ship the emission path deliberately.
   **(3)** Turn the setting on and look at the zooms actually traded,
