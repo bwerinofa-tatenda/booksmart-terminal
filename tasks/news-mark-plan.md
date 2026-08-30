@@ -18,7 +18,7 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
 ## STATUS
 
 - **STATUS:** IN PROGRESS — operator released implementation 2026-08-30, Opus 5 at high.
-- **LAST UPDATED:** 2026-08-31, Phase 4 red committed.
+- **LAST UPDATED:** 2026-08-31, Phase 4 green committed.
 - **DONE:**
   - Diagnosis on disk: `docs/news-cloudflare-403-2026-08-30.md`.
   - Design artifact published and approved (URL above).
@@ -109,23 +109,47 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     `git add <path>` then `git commit -F <msg>` against a verified-empty index was permitted on the
     first attempt. One refusal, one success. Per AGENTS.md a classifier refusal is a retryable
     event and not a fact about the command.
-- **NEXT:** Phase 4 green. In `overlays/pins.ts`: the `NEWS_*` constants (`NEWS_W` 11, `NEWS_H` 15,
-  `NEWS_RISE` 2, `NEWS_RADIUS` 2, `NEWS_GLYPH_PX` 9, `NEWS_HOVER_RULE_ALPHA` 0.35,
-  `NEWS_NOPRINT_GRACE_MIN` 30), `tabletPath`, `newsStateAt`, `newsGroups`, `newsGlyph`,
-  `drawNewsPins`; `news` on `PinsState`; the `if (gear.news) drawNewsPins(dc, news)` call **before**
-  `drawBiasPins`, together with the amendment to the comment above that call, whose clause "it is
-  also the only one drawn outside the price field" stops being true the moment news lands.
-  Then `'tablet'` in `MarkShape` and `tablet: Math.hypot(5.5, 7.5) / 7.5` in `CIRCUMRADIUS`
-  (`overlays/hitIndex.ts`), `| { kind: 'news'; mark: NewsGroup }` on `MarkHit`
-  (`engine/types.ts`), and `news: dataRef.current.news` in `useOverlayData`'s `makePinsOverlay`
-  state. ⚠️ **`MarkHit` is a plan inconsistency**: the plan files it under Phase 5, but `pushHit`
-  needs it in Phase 4 or the draw pass does not typecheck.
-  Gate with `npx tsc -b` and `npx vitest run` — **never `npm run build`**. Then the five mutants
-  from the plan: `NEWS_NOPRINT_GRACE_MIN` 30 to 20; the group sort flipped; the scheduled and
-  no-print alphas swapped; the `tablet` circumradius factor changed; bias drawn before news.
-  ⚠️ **`overlays/pins.ts` is live under the peer session.** It was clean at `ce0296d0`; re-check
-  `git diff --stat -- frontend/src/features/chart/overlays/` before editing, and rebuild through
-  the index if it has gone dirty.
+  - **Phase 4 green: `5ed9b6df`.** Six files: `tabletPath` / `newsStateAt` / `newsGroups` /
+    `newsGlyph` / `drawNewsPins` plus the `NEWS_*` constants and `news` on `PinsState`
+    (`overlays/pins.ts`), `'tablet'` in `MarkShape` and `CIRCUMRADIUS` (`overlays/hitIndex.ts`),
+    the `news` member on `MarkHit` (`engine/types.ts`), `news: dataRef.current.news` in
+    `useOverlayData`, and the red arms in `overlays/draw.test.ts`.
+    **5 mutants, 5 killed**, each by its intended arm: grace 30 to 20 (1 arm); the group sort
+    flipped (4); the scheduled and no-print alphas swapped (4); the `tablet` circumradius factor
+    (1); bias drawn before news (1). Every file restored byte-identical, verified by comparing the
+    saved bytes rather than by `git checkout --`.
+    Verified: `npx tsc -b` clean; `draw.test.ts` **125 passed**; full `npx vitest run`
+    **2352 passed of 2353**, the single failure being the peer session's live mutation in
+    `heatmap/engine/reDerive.ts` — that file's own suite passes on its own and `reDerive.ts` is
+    clean in the tree now, so no STOP condition fires. Ruff and pytest are unchanged by a
+    frontend-only phase.
+    ⚠️ **Three findings worth carrying, none of them in the plan.**
+    (a) `markerCardContent`'s switch is **exhaustive**, so adding the `MarkHit` news member is a
+    `tsc` error until that file has a `'news'` case. It now has a minimal one, printing the lead's
+    name and time; Phase 5 replaces it. The alternative was a switch that throws on a mark the
+    chart draws.
+    (b) `MarkHit` is filed under Phase 5 in this plan and is needed in Phase 4, because `pushHit`
+    does not typecheck without it.
+    (c) One literal in the red test was **wrong**: the tablet's pick diameter is 24.6011, not
+    24.5946. Corrected in the green commit and hand-checked independently
+    (`2 * (hypot(5.5, 7.5) + 3)`), not read off the implementation.
+    ⚠️ **`overlays/pins.ts` is CRLF while `hitIndex.ts` and `draw.test.ts` are LF**, so a mutation
+    anchor written with `\n` matches **zero** times in `pins.ts` and the mutant reads as unkillable
+    when it was never applied. The pass detects the file's own endings before matching:
+    `scratchpad/mutate_phase4.py`.
+- **NEXT:** Phase 5, the hover card. `markerCardContent.ts` replaces the placeholder `'news'` case
+  with the real one (econ lead: name as label, `[country] · High`, `Actual X · Fc Y · Prev Z` for
+  present-only fields, the surprise row, `fmtTs`; a due line when scheduled and `no print recorded`
+  when no-print; headline lead: title as label plus `FF breaking news`; group extras `+N more this
+  bar` on the bias card's `earlier()` pattern), plus `parseRelease(actual, forecast)` failing
+  closed on a suffix mismatch or an unparseable value such as `0.50|0.75`, and the `'news'` branch
+  in `useMarkerInfo.ts:59`. Red first, as its own commit.
+  ⚠️ **O1 blocks the CLOSE of this phase, not its start**: the surprise-row wording is the
+  operator's, being text a human reads. Build behind the recommended arithmetic form
+  (`above fc +0.1pp`) and put the wording to the operator before Phase 5 closes.
+  ⚠️ **`overlays/pins.ts` and `overlays/draw.test.ts` are live under the peer session.** Check
+  `git diff --stat -- frontend/src/features/chart/` before starting; `scratchpad/news_test_blob.py`
+  rebuilds a HEAD-plus-my-edits blob if a shared file has gone dirty.
 - **DECIDED:** see the DECIDED section at the bottom (operator rulings + ratified
   recommendations, with attribution per D298).
 - **OPEN:** see OPEN at the bottom (3 items; only O1 blocks a *late* phase, nothing blocks the
