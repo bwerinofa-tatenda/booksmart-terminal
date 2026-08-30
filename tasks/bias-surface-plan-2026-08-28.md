@@ -49,11 +49,17 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-31, thirty-ninth write: STAGE 5 IS CLOSED. All
-              eight §8.4 council items are done and mutation-gated. F6 at
-              67354332 red and a0ba6c69 green with 2 of 2 mutants killed,
-              F7 at 655d8fe2 with tsc -b as its gate. Next is the push,
-              then the fable fix review.
+LAST UPDATED: 2026-08-31, fortieth write: STAGE 5 IS CLOSED AND ITS
+              REVIEW SAYS SHIP. All eight §8.4 items done and
+              mutation-gated; the fable leg returned 2 minor findings and
+              both are taken at 5d93cb75, with D474 and DE-44. Report
+              tracked at a7c000ab. The ONLY thing left on this plan is
+              the max council over L3 and L4 together, which carries the
+              §8.1 effort handback, so PAUSE FOR THE OPERATOR before it.
+              Earlier, 2026-08-31, thirty-ninth write: STAGE 5 IS CLOSED.
+              All eight §8.4 council items are done and mutation-gated.
+              F6 at 67354332 red and a0ba6c69 green with 2 of 2 mutants
+              killed, F7 at 655d8fe2 with tsc -b as its gate.
               Earlier, 2026-08-30T21:44Z, thirty-fourth write: §8.4 ITEM 2
               IS CLOSED. Two of the eight council items are now done and
               mutation-gated.
@@ -880,9 +886,35 @@ NEXT:         ▶ STAGE 5 IS RUNNING. §8.4 items 1 to 8, red first, each with
               and draws under it, so it needs none of the chip's. If that
               ever changes, extend the collision arm with a NEWS_ROW rather
               than re-deriving the band by hand.
-              ▶ THE STAGE 5 FIX REVIEW IS DISPATCHED AND RUNNING,
-                 2026-08-31, as opus-phase-reviewer on fable, no effort
-                 passed so its frontmatter supplies xhigh.
+              ✅ THE STAGE 5 FIX REVIEW IS BACK AND ITS VERDICT IS SHIP.
+                 Report committed at a7c000ab BEFORE anything was acted
+                 on. 7 raw findings culled to 2 minor, 4 refuted, 1 open.
+                 BOTH MINORS TAKEN at 5d93cb75, with D474 and DE-44.
+                 - the redraw key's comment promised a surface growing
+                   into L5, which D471 dropped; it now names the whole
+                   interface, which is the invariant it actually holds.
+                 - the signal pin's two-way fail-open STAYS and is now
+                   MARKED. The reviewer argued the surface left open is
+                   the HIGHER risk one, since a signal pin draws at a
+                   price and reads as a tradeable call, and it is right.
+                   The fix it implies still loses: skipping an unknown
+                   side there REMOVES a pin a trader may hold a position
+                   against, and §8.4 is a closed list the operator
+                   ratified, so widening it after the review had run
+                   would ship the widened part ungated. D474 carries the
+                   argument; DE-44 carries what is owed, which is one
+                   resolver with the fail-open as a named default.
+                 ⚠️ ITS KILL CLAIMS ARE ANALYTIC, NOT RUN. The Bash tool
+                 was dead for the whole leg, probed three times, so it
+                 executed no vitest, no tsc, no mutation and no git.
+                 The mechanical close is the caller's and IS RUN: tsc -b
+                 clean, vitest 188 files and 2373 tests green.
+                 ⚠️ ONE ITEM LEFT OPEN BY IT, deliberately not chased:
+                 pins.ts:332, the capsule outline width, has no arm it
+                 could find. Not a §8.4 claim; it needs a mutation run
+                 to settle and belongs to whoever next opens that file.
+                 ▶ THE DISPATCH AS LOGGED WHEN IT WAS RUNNING, kept
+                 because the resume facts outlive the run:
                  report:   docs/bias-surface-l4-fix-review.md
                  reviewing: 2a76d420, which is HEAD at dispatch, so its
                             citations resolve with
@@ -906,10 +938,18 @@ NEXT:         ▶ STAGE 5 IS RUNNING. §8.4 items 1 to 8, red first, each with
                  sessions, 52 files. Secret scan clear, zero .env paths.
                  ruff --no-cache clean. Frontend 188 files and 2373
                  tests green, tsc -b clean. The Python suite is running
-                 in the background as job bmfk5h7md; its only expected
-                 failures are the peer's committed NEWS_STATE red-first
-                 in tests/websocket/test_frontend_contract.py, and any
-                 OTHER failure blocks the push.
+                 suite came back 2 FAILED, 7089 PASSED, 1 skipped, and
+                 both failures are the peer's committed NEWS_STATE
+                 red-first in tests/websocket/test_frontend_contract.py.
+                 Attributed with git log on frontend/contract/
+                 ws_contract.json rather than assumed; this task touched
+                 no Python at all. Identical to the previous window's
+                 full run, so nothing moved.
+                 ⚠️ THE FIRST RUN USED -x AND THAT WAS A MISTAKE worth
+                 not repeating: it stopped at the first NEWS_STATE
+                 failure with ~370 tests unrun, which cannot answer
+                 whether anything ELSE is red. A push gate needs the
+                 WHOLE failure list, so the run was repeated without it.
               ▶ THE COMMAND THAT SHOWS WHERE THIS STOPPED:
                  git log --oneline -12 -- frontend/src/features/chart
                  Each item lands as a red commit then a green one. The
