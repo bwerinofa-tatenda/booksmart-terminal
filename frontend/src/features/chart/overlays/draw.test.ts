@@ -42,15 +42,29 @@ function spyCtx() {
   // The clip rect's own numbers, which is the only place the conviction a capsule was
   // drawn AT survives: the height IS the score. `rects` stays a count for the arms that
   // only ask whether one was drawn.
-  const rectArgs: { x: number; y: number; w: number; h: number }[] = [];
+  type Rect = { x: number; y: number; w: number; h: number };
+  const rectArgs: Rect[] = [];
   let rects = 0;
+  // F3. The clip a fill was subject to, and the save depth. `clip() {}` with no stack
+  // made every `restore()` closing one unfalsifiable: deleting it changed nothing
+  // recorded here while on a real canvas the clip stays live for the rest of the frame.
+  // Modelled as replacement rather than intersection, which is enough to see a leak and
+  // less than a real context does.
+  // budget: F3, and the model is only honest if the departure from the real thing is stated.
+  const fillClips: (Rect | null)[] = [];
+  const clipStack: (Rect | null)[] = [];
+  let clipRect: Rect | null = null;
+  let depth = 0;
   // L4. A stroked path with its own segment and dash, which is what separates the tether
   // from the capsule outline drawn at the same x. The dash rides save/restore the way a
   // real context does, so an arm can pin that the tether does not dot everything after it.
   type Pt = { x: number; y: number };
-  const strokes: { dash: number[]; from: Pt; to: Pt; stroke: string }[] = [];
+  const strokes: { dash: number[]; from: Pt; to: Pt; stroke: string; width: number }[] = [];
   const dashStack: number[][] = [];
   const strokeStack: string[] = [];
+  // F4. Same class as `strokeStyle` above and missed with it, which left the width
+  // restated after a restore unpinned: nothing stacked it and no stroke recorded it.
+  const widthStack: number[] = [];
   let dash: number[] = [];
   let from: Pt = { x: NaN, y: NaN };
   let to: Pt = { x: NaN, y: NaN };
@@ -60,6 +74,9 @@ function spyCtx() {
       alphaStack.push((this as { globalAlpha?: number }).globalAlpha ?? 1);
       dashStack.push(dash);
       strokeStack.push((this as { strokeStyle?: string }).strokeStyle ?? '');
+      widthStack.push((this as { lineWidth?: number }).lineWidth ?? 1);
+      clipStack.push(clipRect);
+      depth += 1;
     },
     restore() {
       (this as { globalAlpha: number }).globalAlpha = alphaStack.pop() ?? 1;
@@ -67,6 +84,9 @@ function spyCtx() {
       // Restored like the real thing, or a colour set inside a save and read after one
       // looks right here and is gone on the canvas.
       (this as { strokeStyle: string }).strokeStyle = strokeStack.pop() ?? '';
+      (this as { lineWidth: number }).lineWidth = widthStack.pop() ?? 1;
+      clipRect = clipStack.pop() ?? null;
+      depth -= 1;
     },
     arc(_x: number, _y: number, r: number) {
       arcs.push(r);
@@ -89,14 +109,18 @@ function spyCtx() {
     fill() {
       fillAlphas.push((this as { globalAlpha?: number }).globalAlpha ?? 1);
       fillStyles.push((this as { fillStyle?: string }).fillStyle ?? '');
+      fillClips.push(clipRect);
     },
-    clip() {},
+    clip() {
+      clipRect = rectArgs[rectArgs.length - 1] ?? null;
+    },
     stroke() {
       strokes.push({
         dash: [...dash],
         from,
         to,
         stroke: (this as { strokeStyle?: string }).strokeStyle ?? '',
+        width: (this as { lineWidth?: number }).lineWidth ?? 1,
       });
     },
     fillText(t: string) {
@@ -104,7 +128,9 @@ function spyCtx() {
     },
     fillStyle: '',
     strokeStyle: '',
-    lineWidth: 0,
+    // 1, which is the real context's default. 0 would let a width the code restates
+    // after a restore go unnoticed, because the restored value would differ from 1 too.
+    lineWidth: 1,
     globalAlpha: 1,
     font: '',
     textAlign: '',
@@ -118,8 +144,12 @@ function spyCtx() {
     fillStyles,
     rectArgs,
     strokes,
+    fillClips,
     get alpha() {
       return ctx.globalAlpha;
+    },
+    get depth() {
+      return depth;
     },
     get rects() {
       return rects;
@@ -593,8 +623,12 @@ describe('pins overlay (glyph map)', () => {
       ...over,
     });
 
-    const drawBias = (marks: BiasPinLive[], gearOver: Partial<PinsGear> = {}) => {
+    // `lineWidth` is a parameter because the overlay runs mid-frame: the pass before it
+    // leaves a width set, and an arm that always starts at 1 cannot see a width the code
+    // relies on inheriting.
+    const drawBias = (marks: BiasPinLive[], gearOver: Partial<PinsGear> = {}, lineWidth = 1) => {
       const s = spyCtx();
+      (s.ctx as unknown as { lineWidth: number }).lineWidth = lineWidth;
       makePinsOverlay(() => ({
         absorption: [],
         sweeps: [],
@@ -649,6 +683,17 @@ describe('pins overlay (glyph map)', () => {
       const empty = drawBias([mark({ conviction: null })]);
       expect(empty.arcs.length).toBeGreaterThan(0); // still drawn
       expect(empty.rects).toBe(0); // but nothing filled
+    });
+
+    it('leaves no clip behind, so the NEXT mark draws whole rather than through it', () => {
+      // The conviction fill is clipped to a rect the height of the score, and that rect
+      // is one mark's own. Left live it would crop everything drawn after it to a 18 by
+      // 6 window in the band, which on this chart is most of the frame.
+      const s = drawBias([mark({ ts: 200, code: 'A' }), mark({ ts: 300, code: 'B' })]);
+      expect(s.depth).toBe(0);
+      // Ground, conviction, ground, conviction. Only the two conviction fills are inside
+      // a clip, and the second ground fill is the one a leak would catch.
+      expect(s.fillClips.map((c) => c !== null)).toEqual([false, true, false, true]);
     });
 
     it('honours its own gear key and culls a mark outside the view', () => {
@@ -781,6 +826,20 @@ describe('pins overlay (glyph map)', () => {
         expect(ticks(drawBias([mark({ levelPrice: 3408 })]))).toHaveLength(0);
         setHoveredMark(null);
         expect(ticks(drawBias([mark({ levelPrice: 2800 })]))).toHaveLength(0);
+      });
+
+      it('draws both strokes at width 1, whatever width the frame arrived at', () => {
+        // The save around the dashed run carries the width off with the dash, so the
+        // terminus inherits whatever the pass before this one left set unless the width
+        // is restated after the restore. A 4px tick is a different mark.
+        setHoveredMark('BIAS-1');
+        const s = drawBias([mark({ levelPrice: 2800 })], {}, 4);
+        const tick = s.strokes.filter(
+          (k) => k.dash.length === 0 && k.from.y === k.to.y && k.to.y === 2800,
+        );
+        expect(tick).toHaveLength(1);
+        expect(tick[0].width).toBe(1);
+        expect(tether(s)[0].width).toBe(1);
       });
 
       it('is culled with its mark, so gear off leaves no line behind', () => {
