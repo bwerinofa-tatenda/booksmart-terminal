@@ -6,9 +6,11 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-30T22:45Z, after fix 2's mutation pass closed 7 of 7 with no
-  survivors, which spends the last implementation obligation of the fix cycle. What is left before
-  the council STOP is the headless gate. The rest of this block is the state as it stood when the
+- **LAST UPDATED:** 2026-08-30T22:58Z. **The fix cycle's implementation is COMPLETE and every gate
+  it owed is green**: fix 1 at 4 of 4 mutants, fix 2 at 7 of 7, the full frontend suite, typecheck,
+  eslint, no-legacy-client, and the headless GPU gate at 46 of 46. The session is now AT THE HARD
+  STOP and is waiting on a raise to `max` before the council is composed. The rest of this block
+  is the state as it stood when the
   live look failed, and it stands: **THE LIVE LOOK WAS TAKEN AND IT FAILS, ON TWO
   MEASURED DEFECTS, NEITHER OF WHICH IS IN THE MOUNT.** The operator ran the dev route, turned HEAT
   on, and sent a screenshot of GC at 5M over 27 and 28 August. The pane carries wide dark red
@@ -165,6 +167,20 @@
       very first single-column ingest. **F2-M6** was predicted to give 536 and gave 1536. The
       prediction arithmetic in the plan is therefore not a reliable model of the engine path, only
       of `viewportBaseFor` in isolation; the observed column above is the record.
+    - ✅ **The headless GPU gate is GREEN on the 4096 texture, 46 of 46 assertions, exit 0**, which
+      is fix 2's only pixel evidence and the last gate the cycle owed. **Every colour assertion in
+      it stood unchanged**, which is exactly what moving `ROW_AT_BOTTOM` to 1536 was supposed to
+      buy: the pane still starts at `BASE_TICK * TICK`, so the FRACS ladder, the scar arm, the
+      two-region arms and the cleared-engine arm all read the same pixels they read at 2048.
+      Shot in `frontend/.artifacts/p3-heatmap-dev.png`.
+    - ⚠️ **The FIRST run of that gate came back with 17 failed assertions, and it was NOT a red.**
+      `gl.getError()` returned **37442**, which is `CONTEXT_LOST_WEBGL`, and every pixel arm read
+      `0,0,0` because there was no context to read from. The re-run passed untouched. Two things
+      make this worth writing down rather than shrugging off, and both will recur at the re-look:
+      the failure presents as a broad, plausible red across arms that have nothing to do with each
+      other, and **the two "nothing is drawn" arms PASSED on that run, vacuously** (`nothing is
+      drawn between the regions`, `a cleared engine leaves no pixel drawn`), so a lost-context run
+      can never be used as evidence in either direction. Re-run before reading anything into it.
     - 🔑 **One coupling to put in front of the council rather than fix alone.** `anchorUnion()`
       carries no empty guard, because the ring write at `HeatmapEngine.ts:310` precedes the rebuild
       check at `:317`, so a rebuild can only be reached with at least the arriving anchored column
@@ -1016,17 +1032,22 @@
   operator approved on 2026-08-30; the approved copy at `~/.claude/plans/moonlit-purring-bee.md` is
   machine-local and untracked, so it is not the reference a cold reader can rely on.
   **`BASE2` is `6410b8c6dd8292f97a0832b05560a50ca7bc4f8c`**, the sha the fix-cycle council ranges
-  from. **The single next action is the headless gate**, which is fix 2's only pixel evidence and
-  the last gate owed before the STOP: start the dev server (`cd frontend; npm run dev`), then
-  `node frontend/scripts/headless-heatmap.mjs`. Its ladder was re-derived with `ROW_AT_BOTTOM`
-  1536, so every colour assertion in it should stand unchanged; **a failure there is a real defect
-  and never an expectation to update.**
-  **After it passes, STOP and ask the operator to raise the session to `max`.** Nothing may be
-  composed for the council at `high`, because a prompt written at `high` is spent the moment it
-  goes out.
+  from. **Both fixes are DONE and every gate the cycle owed is green, so the single next action is
+  the hard STOP: ask the operator to raise the session to `max`.** Nothing may be composed for the
+  council at `high`, because a prompt written at `high` is spent the moment it goes out.
+  **What the raise buys, so the ask is concrete:** at `max`, both council legs are composed and
+  launched concurrently, blind to each other. The Agent `opus-reviewer` leg runs over `BASE2..HEAD` into
+  `docs/heatmap-fixcycle-council-opus.md` and the Codex leg from PowerShell,
+  `cmd /c "codex exec review --base 6410b8c6 -c model_reasoning_effort=xhigh < NUL >
+  docs\heatmap-fixcycle-council-codex.md 2>&1"`; add both `!docs/` lines to `.gitignore`; commit
+  each report BEFORE reading it for action; log the dispatch here the same turn.
+  **Two things go into the council prompt that it would not otherwise see:** the `anchorUnion()`
+  empty-guard coupling in the DONE block above, and the three plan-vs-observed mutant
+  discrepancies, which say the plan's arithmetic models `viewportBaseFor` alone rather than the
+  engine path around it.
   Order: this housekeeping commit (DONE, see the DONE block), then fix 1 red alone, green,
   four mutants (DONE); then fix 2 red alone, green, seven mutants (DONE, 7 of 7, table in the DONE
-  block); then the headless gate; then
+  block); then the headless gate (DONE, 46 of 46, exit 0); then
   **a hard STOP to ask for `max`**
   before the council is composed; the two council legs concurrently; adjudication and the fixes at
   `high`; one Fable `xhigh` fixes leg; the `Dnnn` row; a frontend-only deploy; and the live look
