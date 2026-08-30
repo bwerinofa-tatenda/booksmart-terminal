@@ -70,7 +70,7 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     The two settings arms are read through a widened local (`as ... & { news?: boolean }`) rather
     than a bare property access, so the red commit is a **vitest** failure and not a `tsc` one —
     the type gate then has something left to prove at green.
-  - **Phase 3 green.** All nine touchpoints landed: the contract entry, `CONTRACT_EVENT_TYPES` +
+  - **Phase 3 green: `518f936d`.** All nine touchpoints landed: the contract entry, `CONTRACT_EVENT_TYPES` +
     `NewsStateEvent` + the `WireEventMap` row, `buildNewsState`, `SECTION_TOPICS.chart`,
     `NewsPinLive` / `NewsGroup` / `news` on `OverlayLiveData`, `applyNewsState` plus its
     `ds.subscribe` handler, `PinsGear.news` defaulting **true** with no rev bump, and the
