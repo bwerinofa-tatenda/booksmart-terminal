@@ -49,36 +49,31 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-30T21:22Z, thirty-third write: ⛔ BOTH OPERATOR ITEMS
-              ARE ANSWERED IN ONE MESSAGE AND STAGE 5 IS UNBLOCKED.
-              "option 1 makes the most sense, ive switched to high,
-              continue". Registered in tasks/operator-rulings.md; the
-              substance is §8.4 item 8 and the row is D472.
-              1. §8.1 STAGE 4 IS DISCHARGED. Max dropped to high. Every
-                 §8.4 item is now implementable.
-              2. O3 RULED: OPTION 1. PAD_B goes 26 to 29 and the crosshair
-                 time chip moves to band offset +14, so the capsule holds
-                 +1..+13 and the chip takes +14..+28 and the rows are
-                 DISJOINT rather than layered. It stops being an operator
-                 item and becomes §8.4 item 8, a code item with an anchor,
-                 an arm and a mutant like the other seven. Row is D473;
-                 D472 went to the peer's heatmap close mid-allocation.
-              🔑 ATTRIBUTION, D298: OPTION 1 IS MINE. It was my
-              recommendation, put with the geometry measured from source
-              and rendered at 6x in the artifact "Axis Band Collision", and
-              the operator ratified it. Record it as operator went with a
-              decision I recommended, never as their choice. What made it
-              theirs to ratify is that it moves the bottom edge of EVERY
-              chart on every product whether or not a bias mark is on it.
-              ⚠️ THE ARTIFACT CORRECTED TWO OF MY OWN FILINGS while it was
-              being built, both in §8.4 item 8's rejected options. "Capsule
-              last" is CHEAPER than filed: the capsule is 18 px wide
-              against the chip's 50, so it takes the middle third of the
-              timestamp and not two whole characters. "Gate on the plot" is
-              WORSE than filed: it removes the chip at exactly the moment a
-              trader is reading the axis, so it is not a partial fix, it is
-              a trade against the chip's own purpose. Drawing a thing is a
-              measurement.
+LAST UPDATED: 2026-08-30T21:44Z, thirty-fourth write: §8.4 ITEM 2 IS
+              CLOSED. Two of the eight council items are now done and
+              mutation-gated.
+              1. F2 GREEN at 2d16f86c, after the red alone at 7c506c3f.
+                 The comparator falls back to `code` when two members
+                 share a second. Compared with the plain relational
+                 operators and NOT localeCompare, which reads the
+                 runtime's default locale and would make the order
+                 environment dependent, which is the property being
+                 fixed.
+              2. F2 MUTATION PASS: 3 mutants, 3 killed, and the DIRECTION
+                 is pinned rather than the mere presence of a tie-break.
+                 M1 drop the tie-break, fails at draw.test.ts:1703 and
+                 PASSES :1702, which is §8.4's "exactly one of the two
+                 orders" met literally. M2 invert the tie-break, fails at
+                 :1702 instead, the other line. M3 reverse the PRIMARY
+                 key, killed by THREE older arms, which is the check that
+                 the new secondary key did not make the ts ordering
+                 vacuous. Restored by Edit, never `git checkout --`, and
+                 `git diff --stat` is empty.
+              🔑 F1's record, since it left this block: red 6987647e,
+              green 152b9b81, 3 mutants 3 killed. Its fix is CONDITIONAL
+              (`if (getHoveredMark() === ownHover)`) because one module
+              ref serves every chart instance, and M2 there proved it:
+              an unconditional clear wipes a live sibling's hover.
               2026-08-30T17:33Z, thirty-second write: BOTH LEGS ARE IN
               AND §8.1 STAGE 3 IS COMPLETE. The merged table, the
               adjudications and the three measurements neither leg could
@@ -757,9 +752,9 @@ NEXT:         ▶ STAGE 5 IS RUNNING. §8.4 items 1 to 8, red first, each with
               the arm and the mutant §8.4 names against it. Both operator
               items are answered, so nothing is waiting on anyone.
               THE ORDER, and it is not §8.4's numbering:
-                 1. F1 hover singleton      (useMarkerInfo.ts cleanup)
-                 2. F2 sort tie-break       (pins.ts:301)
-                 3. F3 + F4 the canvas spy  (ONE commit pair, see below)
+                 1. F1 hover singleton      ✅ 6987647e red, 152b9b81 green
+                 2. F2 sort tie-break       ✅ 7c506c3f red, 2d16f86c green
+                 3. F3 + F4 the canvas spy  ◀ RESUME HERE. ONE commit pair
                  4. re-run BOTH mutation sets, L3 and L4
                  5. F5 timezone             (markerCardContent.ts, whole file)
                  6. F6 fail-open side       (useOverlayData.ts:220)
@@ -786,9 +781,11 @@ NEXT:         ▶ STAGE 5 IS RUNNING. §8.4 items 1 to 8, red first, each with
               change which EARLIER mutants were being killed vacuously, so
               re-run BOTH the L3 and the L4 sets after that commit rather
               than trusting the 14-of-15 and 12-of-13 already recorded.
-              ⚠️ THREE COMMITS ARE UNPUSHED: b4c08a4e, 17f2ef09 and
-              45cb3f09. Held deliberately while the report was half
-              written. It is whole now, so they can go with the next push.
+              ⚠️ READ THE RANGE, DO NOT TRUST A LIST OF SHAS HERE. The
+              three this line used to name are pushed. `origin/main` moves
+              under a hold and the peer commits into the same range, so
+              `git log --oneline origin/main..HEAD` is the only honest
+              answer and two of what it returns are the peer's news work.
               ✅ THE THREE MEASUREMENTS NEITHER LEG COULD RUN ARE DONE and
               are in the review doc: the entry_price query that closes M1,
               the same-second tie count that sizes F2 at zero occurrences
