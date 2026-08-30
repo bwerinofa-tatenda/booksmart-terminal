@@ -3044,3 +3044,26 @@ already written down and is free: **when a leg REFUTES something on a grep, read
 
 **Destination:** here, and `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, whose STATUS
 block carries step 6's dispatch line.
+
+## 2026-08-30 - news mark design ruled, plan on Fable, implementation on Opus high
+
+Five rulings in one message, closing the news-mark design round (artifact "The News Mark") and
+setting the execution split. The operator's words, near-verbatim: (1) *"no need for colour on the
+news items, I can see their impact on the chart"*; (2) *"the color for news events can be neutral
+for now, for all events"* (no severity scale while everything stored is high-impact); (3) the
+card meter: *"Omit for now"*; (4) marks are *"the high impact events and breaking news that
+affect our assets(gc, es, nq) - if im not mistaken its just USD"*; (5) *"I am now switching to
+fable at max effort for you to write the plan only, do not continue to implementation after the
+plan and do not do house keeping on fable ... we will be implementing at opus high effort - this
+should inform the level of detail in your plan"*.
+
+⚠️ **Ruling 4's second half is mistaken and is corrected, not followed.** S41 has the feed
+storing USD, EUR, GBP and JPY high-impact events, ruled to move gold and the index futures with
+the same weight, and `booksmart_data.news_items` holds exactly that set. The scope that ships is
+all four currencies behind one `News` gear toggle - my recommendation, which the operator's
+opening *"ill go with the recommendations"* ratified, so it stays mine (D298 attribution).
+
+**Destination:** `tasks/news-mark-plan.md`, whose DECIDED table carries all five rows plus the
+ratified design package and my own coding calls, and whose OPEN list holds the one product-text
+item (surprise-row wording) that comes back to the operator. The register is the index; the plan
+is the home.
