@@ -363,5 +363,33 @@ describe('useMarkerInfo', () => {
       // left reaching for a level the trader can no longer read is the same defect.
       expect(getHoveredMark()).toBeNull();
     });
+
+    it('clears the hover on unmount, so a remount does not inherit it', () => {
+      const c = mount();
+      c.hover(biasHit());
+
+      c.view.unmount();
+
+      // The hover is MODULE state, so it survives the effect that set it. A remount of
+      // the same product would otherwise draw a tether and its terminus at a price with
+      // no pointer anywhere near it and no card to explain it. This file's own afterEach
+      // resets the singleton, which is the tell that it is global.
+      expect(getHoveredMark()).toBeNull();
+    });
+
+    it('leaves a SIBLING chart holding the hover alone on unmount', () => {
+      const a = mount();
+      const b = mount();
+      a.hover(biasHit());
+      b.hover(biasHit({ code: 'BIAS-2' }));
+
+      a.view.unmount();
+
+      // Pins the SHAPE of the fix rather than the defect, and passes before it: one
+      // module ref serves every instance, so a teardown that clears unconditionally
+      // would wipe a hover a live chart still owns.
+      expect(getHoveredMark()).toBe('BIAS-2');
+      b.view.unmount();
+    });
   });
 });
