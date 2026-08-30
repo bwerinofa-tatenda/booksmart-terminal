@@ -18,7 +18,7 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
 ## STATUS
 
 - **STATUS:** IN PROGRESS — operator released implementation 2026-08-30, Opus 5 at high.
-- **LAST UPDATED:** 2026-08-31, Phase 5 red committed.
+- **LAST UPDATED:** 2026-08-31, Phase 5 green committed; O1 with the operator.
 - **DONE:**
   - Diagnosis on disk: `docs/news-cloudflare-403-2026-08-30.md`.
   - Design artifact published and approved (URL above).
@@ -150,7 +150,35 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     `parseRelease` is tested **directly** rather than only through a card, because the fail-closed
     shapes are what a card cannot reach: a suffix mismatch renders as an absent row either way, so
     a card-level arm cannot tell a refusal from a formatting choice.
-- **NEXT:** Phase 5 green. `markerCardContent.ts` replaces the placeholder `'news'` case
+  - **Phase 5 green: `7cfff080`.** Three files: `parseRelease` and the real `'news'` case in
+    `markerCardContent.ts`, the strengthened group arm in its test, and the news branch in
+    `useMarkerInfo.ts`. `newsStateAt` is imported from `overlays/pins` rather than restated, so the
+    card and the tablet cannot disagree about which of three states a row is in; there is no cycle,
+    since `pins.ts` imports nothing from `markerCardContent.ts`.
+    **7 mutants, 6 killed on the first pass and the 7th after an arm was strengthened.** Killed:
+    the suffix guard removed (2 arms); decimals from the narrower input (1); the nil case made
+    unreachable (2); a percentage move printed as `%` rather than `pp` (4); the two state rows
+    swapped (1); the hover seam publishing the group's LAST member (1).
+    ⚠️ **The survivor is the finding: repeating the lead in its own extras list changed nothing**,
+    because the group arm read only the last two lines and the `+N` count above them, and both stay
+    correct when a third line is inserted between them. The arm now reads the whole tail as one
+    list. A tail assertion that indexes from the END cannot see an insertion at its head, and this
+    card composes exactly that shape.
+    Verified: `npx tsc -b` clean and the two files **103 passed**, both re-run after the
+    strengthened arm; full `npx vitest run` **2371 passed** across 188 files with no peer mutation
+    live, measured before that arm was rewritten (it changed assertions inside one existing test
+    and added none). Ruff and pytest are unchanged by a frontend-only phase.
+- **NEXT:** **O1 is now with the operator and is the only thing between Phase 5 and Phase 6.** The
+  card ships behind the recommended arithmetic form and two wordings of mine that need the same
+  sign-off, being text a human reads: `above fc +0.1pp` / `below fc -0.1pp` / `in line with fc` for
+  the surprise row, `awaiting print` for a release still due, and `no print recorded` (the plan's
+  own wording) once it has aged out. Each is one string in `markerCardContent.ts` and one literal
+  in its test, so a change is two edits and a re-run.
+  Phase 6 does not wait on it: dispatch `opus-phase-reviewer` over the whole Part A diff
+  (`33c7a489..7cfff080`), scope the six phases plus the plan file, write the report to
+  `docs/news-mark-phase-review.md` with the `!docs/news-mark-phase-review.md` negation in
+  `.gitignore` BEFORE acting on it, and log the dispatch here in the turn it happens.
+  The superseded NEXT: Phase 5 green. `markerCardContent.ts` replaces the placeholder `'news'` case
   with the real one (econ lead: name as label, `[country] · High`, `Actual X · Fc Y · Prev Z` for
   present-only fields, the surprise row, `fmtTs`; a due line when scheduled and `no print recorded`
   when no-print; headline lead: title as label plus `FF breaking news`; group extras `+N more this
