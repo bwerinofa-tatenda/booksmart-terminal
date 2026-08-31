@@ -2185,7 +2185,9 @@ describe('hit index pushes (MH1b)', () => {
       expect(hits).toHaveLength(1);
       expect(hits[0].kind).toBe('news');
       expect(hits[0].x).toBe(10);
-      expect(hits[0].y).toBe(380.5);
+      // The band's shared hit centre, not the tablet's own 380.5: the two have to agree
+      // to a pixel or the overlap resolves on distance instead of on paint order (G1).
+      expect(hits[0].y).toBe(381.5);
     });
 
     it('states the drawn half-height and the tablet circumradius separately', () => {

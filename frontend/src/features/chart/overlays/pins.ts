@@ -54,6 +54,17 @@ const BIAS_H = 13;
  * this row and the crosshair chip's `TIME_CHIP_ROW` are visible at the same time.
  */
 export const BIAS_ROW = { offset: 1, height: BIAS_H } as const;
+/**
+ * The hit centre EVERY mark in the band pushes, whatever its own drawn centre.
+ *
+ * `pickHit` takes the nearest covering centre and only breaks an exact tie on paint
+ * order, so two centres a pixel apart hand the upper rows of the top mark to the one
+ * underneath it. Identical centres put the whole overlap on the tie, which is the draw
+ * order this file already states: news under, bias over (G1).
+ */
+function bandHitY(H: number, padB: number): number {
+  return H - padB + BIAS_ROW.offset + BIAS_H / 2;
+}
 /** The unfilled part of the capsule, behind the conviction fill. */
 const BIAS_GROUND_ALPHA = 0.25;
 /** The tether at rest: 1px dotted, 18px, rising out of the band (section 4.2). It is the
@@ -335,7 +346,14 @@ function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
     // `r` is the half-height and the circumradius reaches the flat end's far corner, so
     // the two differ here more than on any other mark: the capsule is the only one wider
     // than it is tall. D468 keeps them apart because `placeCard` reads `r`.
-    pushHit?.({ x: X, y: cy, r, hitR: circumradius('capsule', r), kind: 'bias', mark: group });
+    pushHit?.({
+      x: X,
+      y: bandHitY(H, padB),
+      r,
+      hitR: circumradius('capsule', r),
+      kind: 'bias',
+      mark: group,
+    });
   }
 }
 
@@ -499,7 +517,7 @@ function drawNewsPins(dc: DrawContext, pins: readonly NewsPinLive[]): void {
     // the drawn `r`, and the tablet's corners escape that by 1.8px.
     pushHit?.({
       x: X,
-      y: cy,
+      y: bandHitY(H, padB),
       r: NEWS_H / 2,
       hitR: circumradius('tablet', NEWS_H / 2),
       kind: 'news',
