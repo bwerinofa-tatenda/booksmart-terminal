@@ -3194,3 +3194,27 @@ session is committing into.
 `NEXT`, which carries the exact relaunch invocation, the report path, the commit the leg reads,
 and the scope it was given. The lesson is `tasks/lessons.md`, dated today. The fix-set decision row
 is still allocated at the close, not here.
+
+---
+
+## 2026-08-31 — the news card's surprise row: wording, then colour
+
+Two rulings on the same row of the chart's news card, given a few messages apart.
+
+**The wording (closing O1).** The row reads **`beat fc by 0.1pp`**, **`missed fc by 0.1pp`**,
+**`in line with fc`**, and **`missed fc by 3K`** for a non-percentage series. The state rows stay
+`awaiting print` and `no print recorded`. Attribution per D298: the state rows ratify my
+recommendation, the surprise row **rejects** it, since I had recommended the arithmetic
+`above fc +0.1pp` on the grounds that beat/miss inverts on a bad-is-up series.
+
+**The colour.** "I want 'missed' or 'beat' to be the down ot up colors respectfully, for example
+red for missed and green for beat. when news is released". So the span is toned `bull` for a beat
+and `bear` for a miss, with no tone on `in line with fc`.
+
+**Why this does not reopen the two earlier rulings that banned colour here.** Ruling 1 of
+2026-08-30 was no impact or direction colour on the news items themselves, and ruling 2 was a
+neutral mark for every event. Both govern the MARK on the time axis. This one governs a single
+span inside the hover card. The card's own `accent` stays `neutral` and the tablet stays `C.mid`.
+
+**Destination:** `tasks/news-mark-plan.md`, DECIDED rows 15 and 16, with the cost of the beat/miss
+framing recorded under the table so it is not re-opened later as a defect.

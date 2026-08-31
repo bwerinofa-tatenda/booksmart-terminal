@@ -18,7 +18,7 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
 ## STATUS
 
 - **STATUS:** IN PROGRESS — operator released implementation 2026-08-30, Opus 5 at high.
-- **LAST UPDATED:** 2026-08-31, Phase 5 green committed; O1 with the operator.
+- **LAST UPDATED:** 2026-08-31, Phase 6 report in hand; F1, F3, F6, F8 and F9 fixed and committed.
 - **DONE:**
   - Diagnosis on disk: `docs/news-cloudflare-403-2026-08-30.md`.
   - Design artifact published and approved (URL above).
@@ -168,7 +168,48 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     strengthened arm; full `npx vitest run` **2371 passed** across 188 files with no peer mutation
     live, measured before that arm was rewritten (it changed assertions inside one existing test
     and added none). Ruff and pytest are unchanged by a frontend-only phase.
-- **NEXT:** **O1 is now with the operator and is the only thing between Phase 5 and Phase 6.** The
+  - **Phase 6 report delivered and on disk: `docs/news-mark-phase-review.md`, committed
+    `f730d0d1` (402 lines).** Verdict **NEEDS-FIXES**: 20 raw findings, 9 verified, 11 refuted.
+    ⚠️ **The blocker was one my own STATUS text had denied three times.** F1: `NEWS_STATE` joined
+    `frontend/contract/ws_contract.json` in Phase 3 with no backend fixture behind it, so
+    `tests/websocket/test_frontend_contract.py` has been **red since `518f936d`** on two arms. The
+    three Phase 3/4/5 closes each wrote "ruff and pytest are unchanged by a frontend-only phase",
+    which is false for **any** phase touching `frontend/contract/`, because that directory is read
+    by a Python test. The lesson is the general one: "frontend-only" is a claim about which suites
+    can go red, and it needs the run rather than the file list.
+  - **F1 fixed: `253f7d1b`** (fixture) over the builder committed in `20f29bed`.
+    `_build_news_state_payload` is extracted to module level in `websocket/server.py` and the
+    contract fixture is built **through it**, so the wire keys are pinned backend-side by the same
+    function the poller broadcasts; a hand-written fixture drifts from its producer silently, which
+    is the failure that suite exists to catch. F3 went with it: `_snapshot()` in
+    `tests/websocket/test_news_state.py` now carries **two** events, without which the reorder arm
+    was the identity and asserted only what the identical-poll arm already did.
+  - **F6, F8 and F9 fixed. Red `d754e1ac`, green `20f29bed`.**
+    F8: the fingerprint read key, ts and `actual` only, so a `forecast` or `previous` revised by
+    the scrape never reached an open chart. Both columns join it.
+    F9: `_news_window` moves out of the `main.py` closure into a named
+    `news_window_snapshot()` in `news/store.py` returning **`dict | None`**, `None` meaning the
+    store could not be read. The poller holds that snapshot rather than broadcasting it: an empty
+    layer on screen is indistinguishable from "no events today", and this repo has had multi-hour
+    store outages with every other signal green.
+    F6: the window ends and the poll loop are now driven by tests. Every other arm called
+    `_poll_news_once` directly, leaving the `create_task`, the repeat, the cancel and the dropped
+    handle pinned by nothing.
+    **9 mutants, 9 killed:** both window edges (14d back, +24h ahead), the headline cutoff taking
+    the lookahead, the degraded return made an empty window, each of the two fingerprint columns,
+    the `None` guard removed, `start()` never creating the task, and `stop()` leaving the handle
+    set. Restore was byte-compared, not `git checkout --`; the pass detects each file's own line
+    endings, since `server.py` is CRLF and `store.py` LF (`scratchpad/mutate_news_py.py`).
+    Verified: **`7161 passed, 27 skipped`**; `ruff --no-cache` `All checks passed!`.
+- **NEXT:** **The operator's colour ruling is the next edit, together with O1's wording**, both in
+  `markerCardContent.ts` and both text a human reads. Red first, one commit for the arms and one
+  for the code, then re-run the seven-mutant Phase 5 pass plus a new mutant swapping the two tones.
+  Then the four frontend findings, in this order: **F2** (a multi-member label arm, killing a
+  `group[group.length - 1]` mutant), **F4+F5** (`lastTs` onto `DrawContext` so `newsGroups`' live
+  test is `vb[n - 1].time === lastTs` rather than a wall-clock window), **F7** (stroke the hover
+  rule outside the `INVALID_ALPHA` dimmed region, so it lands at 0.35 and not 0.1225). Then the
+  full verification set, then Phase 7.
+  The superseded NEXT: **O1 was with the operator and is now answered** — see DECIDED. The
   card ships behind the recommended arithmetic form and two wordings of mine that need the same
   sign-off, being text a human reads: `above fc +0.1pp` / `below fc -0.1pp` / `in line with fc` for
   the surprise row, `awaiting print` for a release still due, and `no print recorded` (the plan's
@@ -640,13 +681,18 @@ a recommendation the operator ratified is still mine)
 | 12 | Plan written on Fable max; implementation on Opus high; no implementation or housekeeping in the planning turn | Operator ruling |
 | 13 | `NEWS_STATE` subscribes under `SECTION_TOPICS.chart`, not `BASE_TOPICS`. A section switch calls `replaceTopics`, and the server replays `_latest_events` on **connect only**, so a client arriving at `/chart` between two 60 s broadcasts would see nothing — except that the worker replays its own last frame per type to a late subscriber (`ConnectionManager` "Fix 5"), which is exactly the case this is. Chart-only keeps the payload off every other section | Mine (coding call) |
 | 14 | `NEWS_STATE` joins the frontend contract properly (`contract/ws_contract.json`, `CONTRACT_EVENT_TYPES`, `NewsStateEvent`, `WireEventMap`, mock fixture) rather than taking the `as ContractEventType` cast route. The two existing casts are principled exceptions — `HEAT_COLUMN` is a binary frame with no JSON shape to declare — and `NEWS_STATE` is an ordinary declarable payload, so casting it would only be avoiding the `contract.test.ts` gate | Mine (coding call) |
+| 15 | Surprise-row wording is **`beat fc by 0.1pp` / `missed fc by 0.1pp` / `in line with fc` / `missed fc by 3K`**, closing O1. State rows stay `awaiting print` and `no print recorded` | Operator ruling. The state rows ratify my recommendation; the surprise row **rejects** it, since I recommended the arithmetic `above fc +0.1pp` |
+| 16 | The surprise row is **toned**: `bull` (green) for a beat, `bear` (red) for a miss, no tone for `in line with fc`. The card's own `accent` stays `neutral` and the axis mark stays uncoloured, so this does not reopen 1 or 2 — those govern the MARK's impact/direction colour, this is one span inside the card | Operator ruling, 2026-08-31: "I want 'missed' or 'beat' to be the down ot up colors respectfully, for example red for missed and green for beat. when news is released" |
+
+⚠️ **The known cost of 15 and 16, stated once and not re-raised.** "Beat" and "missed" are
+arithmetic: they say the print came in above or below the forecast, and nothing more. On a
+bad-is-up series (unemployment, initial claims) a green "beat" is bad news, and the colour makes
+that reading louder than the word did. This was the substance of my O1 recommendation, the operator
+chose the beat/miss form anyway and then asked for the colour on top of it, so it is settled and
+built as asked. Recorded here so a later session finds the tradeoff already weighed rather than
+re-opening it as a defect.
 
 ## OPEN
-
-- **O1 — surprise-row wording** (product text a human reads → operator). Recommendation:
-  arithmetic form `above fc +0.1pp` / `below fc −0.1pp` / `at fc` — "beat/miss" inverts on
-  bad-is-up series (unemployment, claims). Also covers the scheduled due-line copy. Needed
-  before Phase 5 closes; the parser and row plumbing build behind it regardless.
 - **O2 — headline source under Branch A** (B3): `curl_cffi` for headlines alone, drop the
   digest, or another source. Blocks nothing in Part A.
 - **O3 — sequencing** is the operator's call; recommendation in Part B (A now, B0 Monday,
