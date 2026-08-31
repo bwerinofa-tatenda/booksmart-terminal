@@ -518,19 +518,19 @@ def test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar(product):
     )
 
 
-def test_es_5m_bar_is_the_documented_uncalibrated_exemption():
-    """ES is deliberately NOT ratified. Its bar is still window-scaled and still
-    unreachable (threshold 4000 vs 2026 highest observed), but no replacement is
-    settable: the replay predicted 0 ES fires where production recorded 2, so ES's
-    persisted tick data is incomplete (~68-74 % feed uptime, #68) and any percentile
-    drawn from it is drawn from a hole. Holding a known-wrong value beats inventing
-    a number — but the exemption must not go quiet, so it is pinned here.
+def test_es_5m_bar_is_parked_on_the_operator_not_unmeasurable():
+    """ES's 5 m bar is still window-scaled and unreachable, but the REASON changed.
+
+    This test used to say no replacement was settable, because ES's stored ticks were
+    too holed to draw a percentile from. That premise is refuted: 1500 is measured,
+    and it is parked on the operator only because lowering it makes the system more
+    active on ES — the same grounds that parked D289's ES move rungs (D475).
     """
     lt = _runtime_large_trades("ES")
     window_ratio = lt.followthrough_5m_window_seconds / lt.followthrough_1m_window_seconds
 
     assert lt.followthrough_5m_threshold == window_ratio * lt.followthrough_1m_threshold, (
-        "ES's 5 m bar is no longer window-scaled. If ES has been recalibrated against "
-        "complete tick data (#68), that is the goal — DELETE this test and add 'ES' to "
-        "the parametrize list of test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar."
+        "ES's 5 m bar is no longer window-scaled. If the parked 1500 has been ratified, "
+        "that is the goal — DELETE this test and add 'ES' to the parametrize list of "
+        "test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar (D475)."
     )
