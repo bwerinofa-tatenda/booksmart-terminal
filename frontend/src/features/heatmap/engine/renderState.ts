@@ -78,9 +78,14 @@ export function carriesBook(treatment: Treatment): boolean {
  *
  * The same bits as the empty treatment, and deliberately the same constant: a
  * column with no band to draw has no band to position the texture with either.
- * A column with no mid carries `mid_tick 0` and `base_tick 0` (`column.py`
- * packs the literal), which is a header rather than a price. Distrust does not
- * disqualify a band, so a DIVERGED column still anchors.
+ * The two bits reach that conclusion by different routes, which is why both
+ * are named rather than one standing for the pair. A column with no mid packs
+ * the literal `base_tick 0` (`column.py`, `encode_column`), so its base is a
+ * header field and anchoring on it moves the texture 34,000 ticks off the
+ * tape. An unseeded column's base IS a price and it keeps its levels
+ * (`sampler.py`, A-D19), but the client draws it empty, so letting it widen
+ * the union would spend headroom on rows the shader never reads. Distrust is
+ * neither: a DIVERGED column is drawn, dimmed, and still anchors.
  *
  * @param flags the column header's flag word.
  */
