@@ -28,16 +28,16 @@ import { RING_CAPACITY } from './ring';
 
 const PERIOD = 100;
 
-function columnAt(ts: number): HeatmapHistoryColumn {
+function columnAt(ts: number, baseTick = 20_000): HeatmapHistoryColumn {
   const header: Bkh2Header = {
     version: 2,
     flags: 0,
     symbol_id: 0,
     epoch_ms: ts,
-    base_tick: 20_000,
+    base_tick: baseTick,
     row_count: COLUMN_ROWS,
     scale_ref: 200,
-    mid_tick: 20_512,
+    mid_tick: baseTick + 512,
     level_count: 0,
     dropped: 0,
     tier: 0,
@@ -46,11 +46,15 @@ function columnAt(ts: number): HeatmapHistoryColumn {
   return { ts, header, dense: new Uint16Array(COLUMN_ROWS * 2).fill(7) };
 }
 
-/** An engine on a 100 ms grid holding a column at each of `stamps`. */
+/** An engine on a 100 ms grid holding a column at each of `stamps`.
+ *
+ * The arrow is load-bearing: `map(columnAt)` passes the array index as the
+ * second argument, which since `columnAt` gained a base tick would make every
+ * fixture column sit at base 0, 1, 2 and pass these arms for the wrong reason. */
 function engineWith(...stamps: number[]): HeatmapEngine {
   const engine = new HeatmapEngine();
   engine.setColumnPeriod(PERIOD);
-  engine.ingest(stamps.map(columnAt));
+  engine.ingest(stamps.map((ts) => columnAt(ts)));
   return engine;
 }
 
@@ -78,6 +82,24 @@ describe('HeatmapEngine.clear', () => {
     engine.ingest([columnAt(1100)]);
     expect(engine.columnCount).toBe(1);
     expect(engine.tsAt(0)).toBe(1100);
+  });
+
+  it('drops the viewport base, so the next page centres on its own prices', () => {
+    // The council's Opus N3. A clear that leaves the base set lets the next
+    // page land inside the stale 3,072-tick band and never re-derive, so the
+    // texture stays centred on the prices of the page before it. Base 21,000
+    // is 1,000 above the old 20,000, which is well inside that band, so
+    // nothing in `needsReDerive` fires and only the null can force the walk.
+    //
+    // Cleared, the arriving column is its own union: 21,000 - 1,536 = 19,464,
+    // so a pane opening at tick 20,000 is row 536. Holding the stale base
+    // 18,464 the same pane reads row 1,536.
+    const engine = engineWith(1000, 1100);
+    engine.clear();
+    engine.ingest([columnAt(1200, 21_000)]);
+    engine.setPriceWindow({ loPrice: 20_000, hiPrice: 20_010, tickSize: 1 });
+
+    expect(engine.priceView.rowAtBottom).toBe(536);
   });
 
   it('is what setColumnPeriod clears through', () => {
