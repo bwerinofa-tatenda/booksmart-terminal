@@ -35,12 +35,14 @@ const CIRCUMRADIUS: Record<MarkShape, number> = {
   // Pole ends at (0, +/-r), pennant tip at (r, r/2), and the tip is the farther of the two.
   flag: Math.sqrt(1.25),
   // The one ASPECT-dependent entry. Every other multiple is shape-intrinsic and holds at
-  // any size; this one is 18 x 13 divided by its half-height, so re-proportioning the
-  // capsule silently invalidates it and nothing else would catch that.
+  // any size; this one is 18 x 13 divided by its half-height. It cannot import those two
+  // numbers, because `pins.ts` imports THIS file, so the contract arm in `draw.test.ts`
+  // is what stops a re-proportioned capsule invalidating it silently.
+  // budget: the number is arbitrary without the aspect, and unsafe without the arm.
   capsule: Math.hypot(9, 6.5) / 6.5,
-  // The second aspect-dependent entry, 11 x 15 over its half-height. It is the one mark
-  // TALLER than it is wide, so the half-height is the larger of the two half-axes and the
-  // corner escapes it by only 1.8px.
+  // The second aspect-dependent entry, 11 x 15 over its half-height, held by the same
+  // arm. It is the one mark TALLER than it is wide, so the half-height is the larger of
+  // the two half-axes and the corner escapes it by only 1.8px.
   tablet: Math.hypot(5.5, 7.5) / 7.5,
 };
 

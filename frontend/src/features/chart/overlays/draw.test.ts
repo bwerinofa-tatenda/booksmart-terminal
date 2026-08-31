@@ -12,11 +12,30 @@ import { drawLevelLines } from '../engine/levelsOverlay';
 import { drawProfileBand, drawProfileTags } from '../engine/profileBand';
 import type { BandEntry, GutterItem, LevelLine, LevelsData, MarkHit } from '../engine/types';
 import { MAX_BAR, drawRestingBand } from '../engine/restingBand';
-import { makePinsOverlay } from './pins';
-import { hitRadius, pickHit } from './hitIndex';
+import { BIAS_H, BIAS_W, NEWS_H, NEWS_W, makePinsOverlay } from './pins';
+import { circumradius, hitRadius, pickHit } from './hitIndex';
 import { setHoveredMark } from '../hoveredMark';
 import type { BiasPinLive, NewsPinLive } from './data';
 import type { LargeTradesGear, PinsGear } from '../../../store/overlaySettings';
+
+/**
+ * Council minor 9. `hitIndex.ts` states the capsule's and the tablet's circumradius as a
+ * ratio built from their pixel dimensions, and it cannot import those: `pins.ts` imports
+ * IT, and the file is deliberately generic over the wire types. So the same four numbers
+ * are written down twice, and re-proportioning a mark leaves the picker covering the
+ * shape it used to be, which is a hit area that no longer matches any drawn pixel.
+ */
+describe('the band marks and the hit index agree on their proportions', () => {
+  // The half-height is what every push passes as `r`, so the circumradius has to reach
+  // the far corner from there: half a width across and half a height up.
+  it('reaches the capsule corner from the half-height it is pushed at', () => {
+    expect(circumradius('capsule', BIAS_H / 2)).toBeCloseTo(Math.hypot(BIAS_W / 2, BIAS_H / 2), 12);
+  });
+
+  it('reaches the tablet corner from the half-height it is pushed at', () => {
+    expect(circumradius('tablet', NEWS_H / 2)).toBeCloseTo(Math.hypot(NEWS_W / 2, NEWS_H / 2), 12);
+  });
+});
 
 const bar = (time: number): MinuteBar => ({
   time,

@@ -46,8 +46,8 @@ const STATIC_PX = 8;
 /** The bias capsule, 18 x 13 and FIXED: on a chart where every other mark is sized by
  *  volume, the one that never moves reads as a different kind of object within
  *  seconds. Section 4.2 of the bias-surface plan. */
-const BIAS_W = 18;
-const BIAS_H = 13;
+export const BIAS_W = 18;
+export const BIAS_H = 13;
 /**
  * The capsule's row within the bottom axis band: under the axis line, over the 3px ticks
  * (F17). Exported for the collision arm in `ChartEngine.test.ts`, which is the only place
@@ -85,8 +85,8 @@ const INVALID_ALPHA = 0.35;
 
 /** The news tablet, 11 x 15 in the same axis band as the bias capsule. Taller than wide,
  *  where the capsule is wider than tall, so the two are separable at a glance. */
-const NEWS_W = 11;
-const NEWS_H = 15;
+export const NEWS_W = 11;
+export const NEWS_H = 15;
 /** How far the tablet rises above the band's top edge. Its bottom then aligns with the
  *  capsule's, and the 2px that protrude into the plot are the pinned-to-the-axis cue. */
 const NEWS_RISE = 2;
