@@ -249,6 +249,22 @@ describe('deriveSignalPins — an emission is a separate surface, not a signal',
     expect(out.signals).toEqual([{ ts: 1_780_000_000, price: 2650, dir: 'B', invalidated: false }]);
   });
 
+  it('drops an ordinary signal whose side is neither LONG nor SHORT', () => {
+    // G2, and this ternary is the last fail-open on the surface. `signalType` is the raw
+    // wire string and `signalCard.ts` misses to '', so a payload without the field drew a
+    // LONG arrow at a real entry price: a direction the producer never gave. The triangle
+    // IS the direction and has no neutral form, which is F6's reason for the capsule.
+    expect(deriveSignalPins([card({ signalType: 'NEUTRAL' })]).signals).toEqual([]);
+    expect(deriveSignalPins([card({ signalType: '' })]).signals).toEqual([]);
+  });
+
+  it('keeps a SHORT signal on the short side', () => {
+    // The control for the arm above: the fix is "skip the unknown", not "skip whatever
+    // is not LONG", and only a positive short arm separates the two.
+    const [pin] = deriveSignalPins([card({ signalType: 'SHORT' })]).signals;
+    expect(pin.dir).toBe('S');
+  });
+
   it('drops a priceless NON-emission from both surfaces', () => {
     // The control that pins the routing key. A pre-lifecycle AI signal also lacks a
     // price, so an implementation routing on `entryPrice === null` would turn one into
