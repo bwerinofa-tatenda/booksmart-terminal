@@ -152,7 +152,9 @@ The buy/sell "programs" detector was retired from the project — no calibration
 | threshold_contracts | 20 | **percentile-of-tape** | GC 20 = **p99.75 of prints, 5.3% of volume**. ES print CDF unknown (public gap). Notional-parity says 22; deep-book tape lore says 100–200 | **100** (band 50–150) | **L→soak day 1** |
 | recent_alert_limit | 10 | keep | UI count | 10 | H |
 | followthrough_1m_threshold | 100 (≈1.1× avg 1-min vol ≈ p99 \|delta\|₁ₘ) | RTH-rate | ES avg 1-min ≈ 707 × 1.1 | **800** | M |
-| followthrough_5m_threshold | 500 (≈1.1× avg 5-min vol) | RTH-rate | ES avg 5-min ≈ 3,533 × 1.1 | **4000** | M |
+| followthrough_5m_threshold | 500 (≈1.1× avg 5-min vol) | RTH-rate | ES avg 5-min ≈ 3,533 × 1.1 | ~~**4000**~~ → **1500** | M |
+
+🔴 **CORRECTED 2026-08-31 (D475): the ES 5 m seed of 4000 is superseded by 1500, and the derivation in the row above is the root cause rather than an incidental detail.** It reads `1.1x avg 5-min VOLUME`, but the 5 m stage gates signed NET volume, in which opposing flow cancels. Net grows sub-linearly in window length (ES measured 1.17x from 60 s to 300 s), so a bar scaled off total volume is scaled off the wrong quantity, and 4000 came out at exactly 5x the 1 m bar. That made the stage unreachable rather than selective: it fired **once in ten days** against the 1 m stage's 67. GC and NQ had the same defect and were corrected by D130 and D132; ES was held back because its stored ticks were believed too holed to draw a replacement from, a premise refuted in D475 by a recall floor of 1.0083 across all 68 ground-truth windows and measured daily coverage of 84.9 to 99.0 per cent. **1500 is anchored on the 1m:5m FIRE RATIO (0.68, inside GC and NQ's 0.58 to 0.70), not on average volume.** Shipped in `fef9060c`.
 | followthrough windows | 60 / 300 s | keep | time | unchanged | H |
 
 *Lock rule (the user-stated method, exactly):* ~~threshold := ES print-size **p99.75**, cross-checked so prints ≥ threshold carry ~5% of volume and alerts/day land in **12–50** (GC=25, avg alert 39 = 2× threshold — expect ES avg alert ≈ 200).~~
@@ -467,7 +469,7 @@ large_trades:
   threshold_contracts: 100       # [p99.75-of-prints rule; GC 20=p99.75 @5.3% vol; L band 50-150 -> soak day 1]
   recent_alert_limit: 10
   followthrough_1m_threshold: 800    # [1.1x avg 1-min vol; GC 100; M]
-  followthrough_5m_threshold: 4000   # [1.1x avg 5-min vol; GC 500; M]
+  followthrough_5m_threshold: 4000   # [1.1x avg 5-min vol; GC 500; M]   <-- STALE since 2026-08-31: shipped value is 1500 (D475), and GC is 250 not 500 (D132)
   followthrough_1m_window_seconds: 60.0
   followthrough_5m_window_seconds: 300.0
 
