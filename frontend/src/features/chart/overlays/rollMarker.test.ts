@@ -109,6 +109,7 @@ function dc(
     vb,
     vo: 0,
     lastPx: 2500,
+    lastTs: vb.length > 0 ? vb[vb.length - 1].time : 0,
     colors: {
       bg: '#000000',
       line: '#111111',

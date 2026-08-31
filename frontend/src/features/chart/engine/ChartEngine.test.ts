@@ -1429,7 +1429,7 @@ describe('ChartEngine — seeded draw gate (P3 giant-candle suppression)', () =>
  * compute them itself — `hi`/`lo`/`padT`/`padB`/`slots` are draw-locals.
  */
 describe('ChartEngine — DrawContext inverses', () => {
-  function captureDc() {
+  function captureDc(view: { off: number; cnt: number } = { off: 0, cnt: 10 }) {
     const { engine } = makeEngine(800, 400);
     let seen: import('./types').DrawContext | null = null;
     engine.registerOverlay({ draw: (dc) => { seen = dc; } });
@@ -1439,11 +1439,18 @@ describe('ChartEngine — DrawContext inverses', () => {
         open: 100, high: 110, low: 90, close: 100, volume: 1, bidVolume: 0, askVolume: 0,
       })),
     );
-    engine.setView({ off: 0, cnt: 10 });
+    engine.setView(view);
     engine.draw();
     if (!seen) throw new Error('overlay never drew');
     return seen as import('./types').DrawContext;
   }
+
+  it('publishes lastPx and lastTs off the WHOLE buffer, not the scrolled-back view', () => {
+    const dc = captureDc({ off: 0, cnt: 4 });
+    expect(dc.vb[dc.vb.length - 1].time).toBe(1_704_067_200 + 3 * 300);
+    expect(dc.lastTs).toBe(1_704_067_200 + 9 * 300);
+    expect(dc.lastPx).toBe(100);
+  });
 
   it('y2px is the exact inverse of px2y', () => {
     const dc = captureDc();

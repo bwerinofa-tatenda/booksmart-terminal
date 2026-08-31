@@ -81,6 +81,7 @@ function makeDc(vb: MinuteBar[]): DrawContext {
     vb,
     vo: 0,
     lastPx: vb.length > 0 ? vb[vb.length - 1].close : 0,
+    lastTs: vb.length > 0 ? vb[vb.length - 1].time : 0,
     colors: {
       bg: '#000',
       line: '#111',

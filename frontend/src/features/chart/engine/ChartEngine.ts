@@ -1287,6 +1287,7 @@ export class ChartEngine {
       vb,
       vo,
       lastPx: bars[n - 1].close,
+      lastTs: bars[n - 1].time,
       colors: C,
       decimals: this.decimals,
       levels: this.levels,

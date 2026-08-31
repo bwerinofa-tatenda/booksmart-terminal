@@ -190,6 +190,7 @@ function dc(
     vb: [bar(100), bar(200), bar(300)],
     vo: 0,
     lastPx: 2500,
+    lastTs: 300,
     colors: {
       bg: '#000000',
       line: '#111111',

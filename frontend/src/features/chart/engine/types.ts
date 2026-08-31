@@ -340,6 +340,11 @@ export interface DrawContext {
    *  scrolled back. The resting band splits its colours on it, and the last-price line
    *  draws at it. */
   lastPx: number;
+  /** The newest bar's time in the WHOLE buffer, the `lastPx` sibling. `vb[n-1].time ===
+   *  lastTs` is what "the view is at the live edge" means, and it is the only form of that
+   *  question immune to the tape pausing: a clock test also answers false on the CME
+   *  break, on a weekend, and after any missed print. */
+  lastTs: number;
   /** first visible bar index in the full buffer (mockup `vo`). */
   vo: number;
   colors: ChartTokens;

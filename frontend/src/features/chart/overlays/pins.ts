@@ -418,13 +418,13 @@ function tabletPath(x: CanvasRenderingContext2D, cx: number, top: number): void 
  * never given the accent colour either, which is this palette's actionable.
  */
 function drawNewsPins(dc: DrawContext, pins: readonly NewsPinLive[]): void {
-  const { ctx: x, vb, colors: C, H, padB, padT, i2x, mix, pushHit } = dc;
+  const { ctx: x, vb, colors: C, H, padB, padT, i2x, mix, pushHit, lastTs } = dc;
   // One clock read per frame, so every mark in the pass agrees about the grace boundary.
   const nowS = Date.now() / 1000;
   const top = H - padB + BIAS_ROW.offset - NEWS_RISE;
   const cy = top + NEWS_H / 2;
   const hovered = getHoveredMark();
-  for (const [idx, group] of newsGroups(vb, pins, nowS)) {
+  for (const [idx, group] of newsGroups(vb, pins, lastTs)) {
     const p = group[0];
     const X = i2x(idx);
     const state = newsStateAt(p, nowS);
@@ -499,21 +499,23 @@ function drawNewsPins(dc: DrawContext, pins: readonly NewsPinLive[]): void {
 function newsGroups(
   vb: DrawContext['vb'],
   pins: readonly NewsPinLive[],
-  nowS: number,
+  lastTs: number,
 ): Map<number, NewsGroup> {
   const n = vb.length;
-  const spacing = n >= 2 ? vb[n - 1].time - vb[n - 2].time : 0;
-  // The rightmost bar is only the LIVE edge while the clock is inside its window. Once
-  // the view has scrolled back it is history, and pinning a future release to it would
-  // date that release to hours ago.
-  const live = n > 0 && spacing > 0 && nowS >= vb[n - 1].time && nowS < vb[n - 1].time + spacing;
+  // The rightmost bar is only the LIVE edge while it is also the newest bar in the buffer.
+  // Once the view has scrolled back it is history, and pinning a future release to it would
+  // date that release to hours ago. Asked of the VIEW and not of the clock: a clock test
+  // also answers no whenever the tape paused, which drops every scheduled mark.
+  const live = n > 0 && vb[n - 1].time === lastTs;
   const out = new Map<number, [NewsPinLive, ...NewsPinLive[]]>();
   for (const p of pins) {
     let idx = visibleIndexForTs(vb, p.ts);
-    if (idx < 0) {
-      if (!live || p.ts <= vb[n - 1].time) continue;
+    // Asked ahead of the index rather than only on a cull, because a one-bar buffer has no
+    // spacing to cull with and would otherwise swallow a release a day out onto that bar.
+    if (n > 0 && p.ts > vb[n - 1].time) {
+      if (!live) continue;
       idx = n - 1;
-    }
+    } else if (idx < 0) continue;
     const g = out.get(idx);
     if (g === undefined) out.set(idx, [p]);
     else g.push(p);
