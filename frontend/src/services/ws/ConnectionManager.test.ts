@@ -156,6 +156,20 @@ describe('ManagedConnection latest-frame cache (Fix 5 — late-subscriber replay
     }
   });
 
+  it('replays the cached latest NEWS_STATE to a subscriber that arrived AFTER it', () => {
+    // The news mark's DECIDED 13 rests on exactly this replay: NEWS_STATE broadcasts on a
+    // 60 s poll AND only when its fingerprint moves, so a client reaching /chart between two
+    // changes has no second chance for as long as the window holds still.
+    const fake = makeFakeWorker();
+    const conn = new ManagedConnection('ws://x', undefined, { workerFactory: () => fake.handle });
+    const frame = { eventType: 'NEWS_STATE', events: [{ key: 'usd-cpi', ts: 1 }], headlines: [] };
+    fake.drive({ type: 'event', event: frame });
+    const cb = vi.fn();
+    conn.subscribe('NEWS_STATE', cb);
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb).toHaveBeenCalledWith(frame);
+  });
+
   it('does NOT replay a high-rate / non-latest-only stream (TRADE) to a late subscriber', () => {
     const fake = makeFakeWorker();
     const conn = new ManagedConnection('ws://x', undefined, { workerFactory: () => fake.handle });
