@@ -24,13 +24,10 @@ Source items, in the plans that raised them:
 ## STATUS
 
 ```
-STATUS:       PHASE REVIEW RETURNED, FIX-FIRST. All three items are built,
-              gated, committed and pushed. The review landed five findings
-              and four refutations; both majors are verified and taken, and
-              the fix plan is §7. PAUSED for the effort change to opus
-              high, which the §8.1 protocol puts before implementation.
-LAST UPDATED: 2026-08-31, sixth write, in the turn the review returned and
-              its two majors were verified. STEPS A, B AND C ARE GREEN.
+STATUS:       FIXES IN PROGRESS at opus high. Both majors are CLOSED. F3
+              and F4 came back taken, on my recommendations, so nothing is
+              waiting on the operator. Remaining: F4, F5, F3's record.
+LAST UPDATED: 2026-08-31, seventh write, after F2's arm landed.
 DONE:         STEP A (news clustering), red at 3ec6b4f6 and 34bdbe08,
               green at 7c00462a. Mutation 6 of 6 killed, five of the six
               by exactly one arm each.
@@ -48,14 +45,29 @@ DONE:         STEP A (news clustering), red at 3ec6b4f6 and 34bdbe08,
               GATES: whole frontend suite 2433 passed across 188 files;
               npx tsc -b clean; Vale 0 on changed lines. No tape learning
               arose, so docs/market-dynamics-ledger.md is untouched.
+FIXES:        F1 CLOSED. Red 58c251ef (four arms), green d28f6f55.
+              samePublished now compares the covered release through the
+              sameMark already there, widened by `undefined`; hitUnder
+              narrows to the bias member rather than widening HoverHit.
+              Mutation 3 of 3 killed, ONE by exactly one arm (comparing
+              `under` by reference dies on the control alone). The control
+              earned itself twice: it also caught a defect in my own
+              fixture, which rebuilt the emission object per frame and so
+              republished on `mark`, making the other three arms pass for
+              a reason unrelated to the defect.
+              F2 CLOSED at 94aec92f, test only, the code was right. The
+              mutant survived 243 tests before the arm and dies alone
+              after it.
 NEXT:         NO AGENT IS RUNNING. The review landed and is TRACKED at
               docs/band-collision-phase-review-2026-08-31.md, committed at
               490a3360, so the gate survives an interruption from here on.
-              PAUSED ON THE OPERATOR for the effort change to opus high.
-              On resume at high, work §7 in order: F1 red, F1 green, F2
-              arm, F5 red, F5 green. Each is red-then-green, path-scoped,
-              with this block updated in the same turn. Then launch the
-              fixes reviewer as FABLE at xhigh, per §8.1.
+              Work the rest of §7 in order: F4 (the surprise span on a
+              covered release), F5 red and green (clip the covered body to
+              the lip), then F3's record in D482. Each is red-then-green,
+              path-scoped, with this block updated in the same turn. Then
+              the whole frontend suite, npx tsc -b and vale_changed, and
+              THEN launch the fixes reviewer as FABLE at xhigh per §8.1,
+              logging that dispatch here with its four facts.
               ⚠️ THE TWO VERIFICATIONS ARE DONE AND MUST NOT BE REPEATED.
               The reviewer ran with a DEAD Bash and every one of its claims
               is analytic, so both majors were re-checked here:
@@ -90,15 +102,13 @@ DECIDED:      D-1 the neutral chart glyph is NOT built (§1).
               assert a hit count the fix changes and splitting them out
               would have left the tree red at a commit. Only the record
               half stayed separate.
-OPEN:         ⚠️ TWO OPERATOR DECISIONS, both routed because their product
-              is what a trader reads rather than a coding call: F3 (what a
-              covered tablet should do when markerInfo is OFF, so no card
-              exists to reach it) and F4 (whether a covered release keeps
-              its surprise span on the capsule's card). Both are scoped in
-              §7 as finished-but-unapplied, so each is one word. Neither
-              blocks F1, F2 or F5.
-              The lip height (5px) still wants eyes on a 1x display; the
+OPEN:         The lip height (5px) still wants eyes on a 1x display; the
               review could not settle it either and agrees it belongs here.
+              ⚠️ F3 and F4 came back on 2026-08-31 with the operator going
+              with the recommendations in §7. Per D298 both calls stay
+              MINE: F3 leaves the covered tablet as it is and records the
+              markerInfo dependency in D482, F4 appends the surprise span
+              alone. Ratifying is not authoring.
               ⚠️ One observation, not a defect of this work: a full-suite
               run mid-session returned one failure in
               frontend/src/features/heatmap/heatmapDevRoute.test.tsx,
