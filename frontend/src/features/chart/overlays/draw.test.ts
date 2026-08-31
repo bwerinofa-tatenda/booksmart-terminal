@@ -2500,11 +2500,12 @@ describe('hit index pushes (MH1b)', () => {
     };
 
     it('resolves to the capsule down the whole overlap, not to the tablet under it', () => {
-      // 375 is the capsule's top edge, 388 its bottom, 381.5 its centre. Two centres 1px
-      // apart make the upper half of a mark that is fully covered win on distance, so the
-      // card names a release the trader cannot see.
+      // 375 is the capsule's top edge, 388 its bottom, 381.5 its centre. D481 answered
+      // this by handing the tablet the capsule's centre, so the pair tied and paint order
+      // broke the tie; D482 has the covered tablet push nothing at all, which is why the
+      // count is 1. The outcome the arm pins is the same one and is now structural.
       const hits = both();
-      expect(hits).toHaveLength(2);
+      expect(hits).toHaveLength(1);
       for (const y of [375, 378, 381, 385]) {
         expect(pickHit(hits, 10, y)?.kind).toBe('bias');
       }
@@ -2549,7 +2550,7 @@ describe('hit index pushes (MH1b)', () => {
       // covered to the pixel and still holds the nearer centre, so the right half of a
       // capsule the trader can see opened the card of a release they cannot.
       const hits = atSlot(1.4, 300);
-      expect(hits).toHaveLength(2);
+      expect(hits).toHaveLength(1);
       // The capsule spans 1.4 +/- 9 and the tablet 2.8 +/- 5.5, so no part of the tablet is
       // visible. Read at the tablet's own centre, which is where the old rule was worst.
       expect(pickHit(hits, 2.8, 381.5)?.kind).toBe('bias');

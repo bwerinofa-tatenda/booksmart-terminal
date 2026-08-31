@@ -189,6 +189,15 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
           // is a card taller than the chart, and what the older readings are here for is
           // the direction of travel. Each one is on the L2 list in full.
           ...group.slice(1).map(earlier),
+          // D482. The capsule covers this bar's tablet whole, so it draws no glyph and
+          // pushes no entry: these lines are the only place the release is legible. Last,
+          // because a release is context for the reading above and not the reading itself.
+          ...(hit.under === undefined
+            ? []
+            : [
+                [{ text: 'release this bar' }],
+                ...hit.under.map((o) => [{ text: `${cardTs(o.ts)} ${o.name}` }]),
+              ]),
         ],
         time: group.length === 1 ? cardTs(m.ts) : `${cardTs(oldest.ts)} to ${cardTs(m.ts)}`,
         // The gate travels with the value or not at all. The predicate has two limbs, so

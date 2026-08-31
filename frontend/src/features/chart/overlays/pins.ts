@@ -90,6 +90,10 @@ export const NEWS_H = 15;
 /** How far the tablet rises above the band's top edge. Its bottom then aligns with the
  *  capsule's, and the 2px that protrude into the plot are the pinned-to-the-axis cue. */
 const NEWS_RISE = 2;
+/** The rise a COVERED tablet takes instead, which is the whole of what it keeps. The band
+ *  has no spare row (D473 took 14 to 28 for the time chip), so a capsule over a tablet
+ *  leaves only the strip above the capsule's own top edge at offset 1. D482. */
+const NEWS_LIP = 5;
 /** How near a tablet's anchor comes to a capsule's before the capsule covers it whole:
  *  half the difference in their widths, since both are centred on their own anchor. */
 const NEWS_COVERED_PX = (BIAS_W - NEWS_W) / 2;
@@ -146,11 +150,16 @@ export function makePinsOverlay(getState: () => PinsState): Overlay {
       // none of the pins above for a pixel. They do compete with each other, on any bar
       // carrying both: bias is positional and actionable, news is context, so news goes
       // under and bias draws over it.
-      // Clustered before either one draws, because news needs the capsule anchors to hand
-      // a covered tablet the centre it hides under, and bias draws at those same anchors.
+      // Both sides are clustered before either one draws, and the pairing is resolved
+      // once from the two results: the news pass reads it to know which tablet keeps only
+      // a lip, and the bias pass reads it to carry that tablet's release. Neither pass can
+      // see the other's clustering, so neither can work it out alone. D482.
       const capsules = gear.bias ? biasGroups(dc.vb, dc.i2x, bias) : null;
-      if (gear.news) drawNewsPins(dc, news, capsules);
-      if (capsules !== null) drawBiasPins(dc, capsules);
+      const tablets = gear.news ? newsGroups(dc.vb, dc.i2x, news, dc.lastTs) : null;
+      const covered =
+        capsules === null || tablets === null ? null : coveredGroups(dc.i2x, capsules, tablets);
+      if (tablets !== null) drawNewsPins(dc, tablets, new Set(covered?.values() ?? []));
+      if (capsules !== null) drawBiasPins(dc, capsules, covered);
     },
   };
 }
@@ -299,7 +308,11 @@ function capsulePath(x: CanvasRenderingContext2D, cx: number, cy: number, r: num
  * colour either: gold is this palette's actionable, and withholding it is the single
  * reason a bias mark cannot be misread as a trade.
  */
-function drawBiasPins(dc: DrawContext, capsules: Map<number, BiasGroup>): void {
+function drawBiasPins(
+  dc: DrawContext,
+  capsules: Map<number, BiasGroup>,
+  covered: Map<number, NewsGroup> | null,
+): void {
   const { ctx: x, colors: C, H, padB, hi, lo, i2x, px2y, mix, pushHit } = dc;
   const r = BIAS_H / 2;
   const top = H - padB + BIAS_ROW.offset;
@@ -361,6 +374,7 @@ function drawBiasPins(dc: DrawContext, capsules: Map<number, BiasGroup>): void {
     // `r` is the half-height and the circumradius reaches the flat end's far corner, so
     // the two differ here more than on any other mark: the capsule is the only one wider
     // than it is tall. D468 keeps them apart because `placeCard` reads `r`.
+    const under = covered?.get(idx);
     pushHit?.({
       x: X,
       y: bandHitY(H, padB),
@@ -368,6 +382,9 @@ function drawBiasPins(dc: DrawContext, capsules: Map<number, BiasGroup>): void {
       hitR: circumradius('capsule', r),
       kind: 'bias',
       mark: group,
+      // A tablet this capsule covers pushes no entry of its own, so the card reached
+      // from here is the only place that release is legible at all.
+      ...(under === undefined ? {} : { under }),
     });
   }
 }
@@ -487,36 +504,42 @@ function tabletPath(x: CanvasRenderingContext2D, cx: number, top: number): void 
  */
 function drawNewsPins(
   dc: DrawContext,
-  pins: readonly NewsPinLive[],
-  capsules: Map<number, BiasGroup> | null,
+  tablets: Map<number, NewsGroup>,
+  covered: ReadonlySet<NewsGroup>,
 ): void {
-  const { ctx: x, vb, colors: C, H, padB, padT, i2x, mix, pushHit, lastTs } = dc;
+  const { ctx: x, colors: C, H, padB, padT, i2x, mix, pushHit } = dc;
   // One clock read per frame, so every mark in the pass agrees about the grace boundary.
   const nowS = Date.now() / 1000;
-  const top = H - padB + BIAS_ROW.offset - NEWS_RISE;
-  const cy = top + NEWS_H / 2;
   const hovered = getHoveredMark();
-  for (const [idx, group] of newsGroups(vb, i2x, pins, lastTs)) {
+  for (const [idx, group] of tablets) {
     const p = group[0];
     const X = i2x(idx);
+    // A capsule over this tablet takes the band from it: the tablet keeps a lip and gives
+    // up its glyph, its badge, its root and its hit entry, and the release rides on the
+    // capsule instead. Per-mark rather than per-pass, so the rise moves with it. D482.
+    const hidden = covered.has(group);
+    const top = H - padB + BIAS_ROW.offset - (hidden ? NEWS_LIP : NEWS_RISE);
+    const cy = top + NEWS_H / 2;
     const state = newsStateAt(p, nowS);
     // The LEAD's key, which is the row the card prints. Matching a member would raise a
     // rule for a release the card says nothing about.
     const isHovered = p.key === hovered;
     // First, so the tablet sits over its own root. The dash is saved and restored around
     // or it would dot every overlay drawing after this pass.
-    x.save();
-    x.setLineDash(BIAS_DASH);
-    // The rule is an interaction affordance rather than part of the mark, so DECIDED 6's
-    // alpha stands whatever the state. The stub IS the root, so it dims with the tablet.
-    if (state === 'noprint' && !isHovered) x.globalAlpha = INVALID_ALPHA;
-    x.beginPath();
-    x.moveTo(X, top - 1);
-    x.lineTo(X, isHovered ? padT : top - 1 - BIAS_TETHER);
-    x.strokeStyle = isHovered ? mix(C.mid, NEWS_HOVER_RULE_ALPHA) : C.mid;
-    x.lineWidth = 1;
-    x.stroke();
-    x.restore();
+    if (!hidden) {
+      x.save();
+      x.setLineDash(BIAS_DASH);
+      // The rule is an interaction affordance rather than part of the mark, so DECIDED 6's
+      // alpha stands whatever the state. The stub IS the root, so it dims with the tablet.
+      if (state === 'noprint' && !isHovered) x.globalAlpha = INVALID_ALPHA;
+      x.beginPath();
+      x.moveTo(X, top - 1);
+      x.lineTo(X, isHovered ? padT : top - 1 - BIAS_TETHER);
+      x.strokeStyle = isHovered ? mix(C.mid, NEWS_HOVER_RULE_ALPHA) : C.mid;
+      x.lineWidth = 1;
+      x.stroke();
+      x.restore();
+    }
     // Saved and restored around the rest of the mark, so the shared pass gets alpha 1 back.
     if (state === 'noprint') {
       x.save();
@@ -530,60 +553,66 @@ function drawNewsPins(
     x.strokeStyle = C.mid;
     x.lineWidth = 1;
     x.stroke();
-    const glyph = newsGlyph(p);
-    if (glyph !== null) {
-      // Knocked out of a solid tablet, drawn in the ink of a hollow one.
-      x.fillStyle = state === 'released' ? C.bg : C.mid;
-      x.font = `${NEWS_GLYPH_PX}px ui-monospace, monospace`;
-      x.textAlign = 'center';
-      // A third of the size below the centre, which is where an alphabetic baseline puts
-      // a cap-height glyph's middle. `textBaseline` is left alone: nothing else in this
-      // pass sets it, so changing it here would leak into every text drawn after.
-      x.fillText(glyph, X, cy + NEWS_GLYPH_PX / 3);
+    // Everything below the lip is the capsule's when one covers this tablet, so a covered
+    // tablet draws no glyph and no badge, and pushes nothing the picker could return.
+    if (!hidden) {
+      const glyph = newsGlyph(p);
+      if (glyph !== null) {
+        // Knocked out of a solid tablet, drawn in the ink of a hollow one.
+        x.fillStyle = state === 'released' ? C.bg : C.mid;
+        x.font = `${NEWS_GLYPH_PX}px ui-monospace, monospace`;
+        x.textAlign = 'center';
+        // A third of the size below the centre, which is where an alphabetic baseline puts
+        // a cap-height glyph's middle. `textBaseline` is left alone: nothing else in this
+        // pass sets it, so changing it here would leak into every text drawn after.
+        x.fillText(glyph, X, cy + NEWS_GLYPH_PX / 3);
+      }
+      if (group.length > 1) {
+        // Outside the tablet, so it covers no glyph.
+        x.fillStyle = C.mid;
+        x.font = '8px ui-monospace, monospace';
+        x.textAlign = 'left';
+        x.fillText(`×${group.length}`, X + NEWS_W / 2 + 1, top + 4);
+      }
+      // Half-height and circumradius stated separately (D468): `placeCard` gaps the card
+      // off the drawn `r`, and the tablet's corners escape that by 1.8px.
+      pushHit?.({
+        x: X,
+        y: bandHitY(H, padB),
+        r: NEWS_H / 2,
+        hitR: circumradius('tablet', NEWS_H / 2),
+        kind: 'news',
+        mark: group,
+      });
     }
-    if (group.length > 1) {
-      // Outside the tablet, so it covers no glyph.
-      x.fillStyle = C.mid;
-      x.font = '8px ui-monospace, monospace';
-      x.textAlign = 'left';
-      x.fillText(`×${group.length}`, X + NEWS_W / 2 + 1, top + 4);
-    }
-    // Half-height and circumradius stated separately (D468): `placeCard` gaps the card off
-    // the drawn `r`, and the tablet's corners escape that by 1.8px.
-    pushHit?.({
-      x: coveredHitX(X, i2x, capsules),
-      y: bandHitY(H, padB),
-      r: NEWS_H / 2,
-      hitR: circumradius('tablet', NEWS_H / 2),
-      kind: 'news',
-      mark: group,
-    });
     if (state === 'noprint') x.restore();
   }
 }
 
 /**
- * The hit centre a tablet pushes: a capsule's, where one covers it whole, or its own.
+ * Which capsule covers which tablet whole, keyed by the capsule's bar.
  *
- * `bandHitY` put the same-bar overlap on the exact-tie rule, and one bar over is the same
- * wrong outcome rather than a milder one: at the 1M range a slot is about 1.4px, so a
- * neighbouring tablet is covered whole while its own centre is still the nearer one, and
- * `pickHit` then hands half of a visible capsule to a release nobody can see. Sharing the
- * centre puts that case on the tie as well, which paint order resolves the way the pixels
- * already read. Partial cover keeps its own centre: the tablet is visible there.
+ * One tablet per capsule and one capsule per tablet, which is a property of the two
+ * clusterings rather than an assumption about the data: capsule anchors end up a capsule
+ * apart and tablet anchors a tablet apart, while cover reaches `NEWS_COVERED_PX`, less
+ * than half of either. So the release a capsule carries is a group and never a list.
  */
-function coveredHitX(
-  X: number,
+function coveredGroups(
   i2x: DrawContext['i2x'],
-  capsules: Map<number, BiasGroup> | null,
-): number {
-  if (capsules === null) return X;
-  // At most one can match, because the cluster rule leaves the anchors a capsule apart.
-  for (const idx of capsules.keys()) {
-    const cx = i2x(idx);
-    if (Math.abs(cx - X) <= NEWS_COVERED_PX) return cx;
+  capsules: Map<number, BiasGroup>,
+  tablets: Map<number, NewsGroup>,
+): Map<number, NewsGroup> {
+  const out = new Map<number, NewsGroup>();
+  for (const ci of capsules.keys()) {
+    const cx = i2x(ci);
+    for (const [ni, g] of tablets) {
+      if (Math.abs(i2x(ni) - cx) <= NEWS_COVERED_PX) {
+        out.set(ci, g);
+        break;
+      }
+    }
   }
-  return X;
+  return out;
 }
 
 /**
