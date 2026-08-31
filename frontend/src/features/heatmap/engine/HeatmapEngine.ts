@@ -239,7 +239,7 @@ export class HeatmapEngine {
 
   private readonly gl: WebGL2RenderingContext | null;
   private readonly ring: ColumnRing;
-  private readonly staging: ColumnStaging;
+  private readonly staging: ColumnStaging | null;
 
   private program: WebGLProgram | null = null;
   private book: WebGLTexture | null = null;
@@ -264,10 +264,6 @@ export class HeatmapEngine {
   constructor(canvas: HTMLCanvasElement = document.createElement('canvas')) {
     this.canvas = canvas;
     this.ring = new ColumnRing({ capacity: RING_CAPACITY, rowCount: COLUMN_ROWS });
-    this.staging = {
-      meta: new Uint16Array(RING_CAPACITY * 2),
-      book: new Uint16Array(RING_CAPACITY * TEX_ROWS * 2),
-    };
 
     const gl = canvas.getContext('webgl2', { antialias: false, depth: false });
     const limit = gl === null ? 0 : Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
@@ -284,6 +280,13 @@ export class HeatmapEngine {
         needed: Math.max(RING_CAPACITY, TEX_ROWS),
       });
     }
+    // 39.3 MB, and `upload` is its only reader, so a refused context makes
+    // every byte of it dead. jsdom is the case that bites: a suite holding a
+    // dozen engines allocated half a gigabyte it could never upload.
+    this.staging = this.gl === null ? null : {
+      meta: new Uint16Array(RING_CAPACITY * 2),
+      book: new Uint16Array(RING_CAPACITY * TEX_ROWS * 2),
+    };
     if (this.gl !== null) {
       this.initGl(this.gl);
     }
@@ -669,11 +672,14 @@ export class HeatmapEngine {
    * `uploadRange` writes through whatever is bound. */
   private upload(first: number, last: number): void {
     const gl = this.gl;
-    if (gl === null) {
+    const staging = this.staging;
+    // The two are allocated together, so the second half is unreachable; it is
+    // what lets the rest of the body read `staging` without a narrowing cast.
+    if (gl === null || staging === null) {
       return;
     }
     gl.bindTexture(gl.TEXTURE_2D, this.book);
-    uploadRange(gl, this.ring, { first, last }, this.viewportBaseTick ?? 0, this.staging);
+    uploadRange(gl, this.ring, { first, last }, this.viewportBaseTick ?? 0, staging);
 
     gl.bindTexture(gl.TEXTURE_2D, this.metaTexture);
     const firstSlot = first % RING_CAPACITY;
@@ -683,13 +689,13 @@ export class HeatmapEngine {
     if (firstSlot + span > RING_CAPACITY) {
       gl.texSubImage2D(
         gl.TEXTURE_2D, 0, 0, 0, RING_CAPACITY, 1,
-        gl.RG_INTEGER, gl.UNSIGNED_SHORT, this.staging.meta,
+        gl.RG_INTEGER, gl.UNSIGNED_SHORT, staging.meta,
       );
       return;
     }
     gl.texSubImage2D(
       gl.TEXTURE_2D, 0, firstSlot, 0, span, 1, gl.RG_INTEGER, gl.UNSIGNED_SHORT,
-      this.staging.meta.subarray(firstSlot * 2, (firstSlot + span) * 2),
+      staging.meta.subarray(firstSlot * 2, (firstSlot + span) * 2),
     );
   }
 }
