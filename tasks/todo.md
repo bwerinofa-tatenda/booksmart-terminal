@@ -126,7 +126,11 @@ restart.
   CONTINUATION where it previously returned `DEFER(broken_without_followthrough)`, and
   the `LARGE_TRADE_FT` path into `FLOW_ABSORPTION` is no longer dark on ES.
 - **Validation, which cannot run until ES has traded a full day on 1500.** See NEXT.
-  This is the only item left and it is a wait, not a blocker.
+  This is the only item left and it is a wait, not a blocker. **It is recorded as
+  `DE-45` in `docs/work-inventory.md`'s DEFERRED EVALUATIONS table** (`82b51638`),
+  which is its durable home, so it survives this task file being closed: the row
+  carries the prediction, both miss directions, the two pre-measured fallbacks
+  (1250 and 1600) and the one query that closes it. Runnable on 2026-09-01 or later.
 
 #### Phase 1 (`diagnose` gate): commands run, output pasted
 
