@@ -49,7 +49,75 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-31, fortieth write: STAGE 5 IS CLOSED AND ITS
+LAST UPDATED: 2026-08-31, forty-first write: THE MAX COUNCIL IS
+              DISPATCHED, both legs, concurrently, against 147573f6. It
+              is the last thing this plan owes.
+              🚀 THE FOUR FACTS A RESUME CANNOT RE-DERIVE:
+              REPORT PATHS docs/bias-surface-gate-1-opus.md (leg A) and
+              docs/bias-surface-gate-1-codex.md (leg B), both un-ignored
+              in .gitignore BEFORE dispatch. The consolidation goes to
+              docs/bias-surface-gate-1.md.
+              COMMIT THE AGENTS READ: 147573f6, which is also HEAD and
+              origin/main, so a citation resolves with
+              `git show 147573f6:<path>` and never against the working
+              copy, which will have moved.
+              SCOPE: an EXPLICIT 29-SHA LIST, not a range, because the
+              peer session's news-tablet commits interleave with mine in
+              the same two directories. `git log 935a0a30^..147573f6 --
+              frontend/src/features/chart frontend/src/features/intel`
+              returns 35, of which six are theirs (7cfff080, bb1b212b,
+              5ed9b6df, ce0296d0, 518f936d, f6a05c5a) and are named in
+              the brief as out of scope.
+              THE ONE COMMAND that shows whether they left anything
+              behind: `ls docs/bias-surface-gate-1-*.md`.
+              The shared brief is scratchpad/gate1-prompt.md and BOTH
+              legs got it verbatim, which is what makes the blindness a
+              property of the harness rather than an instruction either
+              leg has to keep.
+              ⚠️ LEG B RUNS AT max, NOT the xhigh that
+              .claude/agents/opus-reviewer.md:72 still specifies, and
+              the operator asked for the check that found it. MEASURED
+              this turn, as a control first: `-c
+              model_reasoning_effort=bogus` is refused by the API, which
+              enumerates its own scale in the refusal as none, minimal,
+              low, medium, high, xhigh and max. So max is the ceiling
+              and xhigh sat one tier below it.
+              ⛔ AND `ultra` IS NOT IN THAT ENUM, which refutes the
+              memory codex-review-effort-routing, whose foot has claimed
+              since 2026-07-20 that the order runs xhigh, max, ultra and
+              that ultra was smoke-verified live. An ultra run does not
+              error, so it cannot be trusted either way: a value outside
+              the server's own enum that still returns 200 is exactly
+              the silent-default shape that same memory's companion-CLI
+              gotcha warns about. max is the highest effort with
+              evidence behind it, so max is what leg B got.
+              ⚠️ LEG B IS READ-ONLY and cannot write, per the reviewer
+              rule that a review leg never gets --write, so its file is
+              the caller's capture of its stdout. If that capture comes
+              back empty or truncated the leg is LOST rather than
+              resumable: RE-DISPATCH, do not resume.
+              🔁 AND THAT RULE FIRED ON ITSELF INSIDE THE SAME TURN:
+              LEG B'S FIRST DISPATCH DIED AND IT IS RE-DISPATCHED. Exit
+              2, `unexpected argument`, capture 0 bytes. TWO defects,
+              both in the CALLER and neither in codex. The brief went as
+              a positional argument, so PowerShell's native-argument
+              encoder broke it at the first embedded double quote; and
+              `Get-Content -Raw` with no -Encoding read the UTF-8 brief
+              as cp1252, which is the same charmap trap AGENTS.md
+              already records on the Python side.
+              🔑 THE ROUTE THAT WORKS, measured rather than reasoned:
+              pipe the prompt into `codex exec ... -`, trailing dash,
+              which the help text documents as reading instructions from
+              stdin. Probed with a string carrying both an apostrophe
+              and double quotes; both survived.
+              ⚠️ SO LEG B READS scratchpad/gate1-prompt-codex.txt, an
+              ASCII transliteration, because PowerShell encodes a pipe
+              to a native exe in the OEM codepage and the section signs
+              and stop glyphs would mangle a second time. It differs
+              from leg A's copy in GLYPHS ONLY, and that is worth
+              stating rather than glossing: the two legs did NOT get
+              byte-identical text, only semantically identical text.
+              Earlier, 2026-08-31, fortieth write: STAGE 5 IS CLOSED AND ITS
               REVIEW SAYS SHIP. All eight §8.4 items done and
               mutation-gated; the fable leg returned 2 minor findings and
               both are taken at 5d93cb75, with D474 and DE-44. Report
