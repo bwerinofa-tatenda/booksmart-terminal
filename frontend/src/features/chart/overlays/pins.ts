@@ -431,15 +431,13 @@ function drawNewsPins(dc: DrawContext, pins: readonly NewsPinLive[]): void {
     // The LEAD's key, which is the row the card prints. Matching a member would raise a
     // rule for a release the card says nothing about.
     const isHovered = p.key === hovered;
-    // Saved and restored around the whole mark, so the shared pass gets alpha 1 back.
-    if (state === 'noprint') {
-      x.save();
-      x.globalAlpha = INVALID_ALPHA;
-    }
     // First, so the tablet sits over its own root. The dash is saved and restored around
     // or it would dot every overlay drawing after this pass.
     x.save();
     x.setLineDash(BIAS_DASH);
+    // The rule is an interaction affordance rather than part of the mark, so DECIDED 6's
+    // alpha stands whatever the state. The stub IS the root, so it dims with the tablet.
+    if (state === 'noprint' && !isHovered) x.globalAlpha = INVALID_ALPHA;
     x.beginPath();
     x.moveTo(X, top - 1);
     x.lineTo(X, isHovered ? padT : top - 1 - BIAS_TETHER);
@@ -447,6 +445,11 @@ function drawNewsPins(dc: DrawContext, pins: readonly NewsPinLive[]): void {
     x.lineWidth = 1;
     x.stroke();
     x.restore();
+    // Saved and restored around the rest of the mark, so the shared pass gets alpha 1 back.
+    if (state === 'noprint') {
+      x.save();
+      x.globalAlpha = INVALID_ALPHA;
+    }
     // One path for both, because a second `tabletPath` would draw the corners twice and
     // the outline is the same shape as the ground.
     tabletPath(x, X, top);

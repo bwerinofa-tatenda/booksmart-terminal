@@ -1110,6 +1110,7 @@ describe('pins overlay (glyph map)', () => {
       expect(t[0].from).toEqual({ x: 10, y: TOP - 1 });
       expect(t[0].to).toEqual({ x: 10, y: TOP - 1 - 18 });
       expect(t[0].stroke).toBe('#999999');
+      expect(t[0].alpha).toBe(1); // the dim belongs to no-print, not to every stub
       // Reset with it, or the tablet outline and every overlay after it is dotted too.
       expect(drawNews([econ()]).strokes.some((k) => k.dash.length === 0)).toBe(true);
     });
