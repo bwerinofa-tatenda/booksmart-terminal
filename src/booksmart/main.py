@@ -3413,6 +3413,7 @@ async def main() -> None:
         large_trades_thread_id=delivery_threads["large_trades"],
         absorption_thread_id=delivery_threads["absorption"],
         monitoring_thread_id=delivery_threads["monitoring"],
+        monitoring_critical_thread_id=delivery_threads["monitoring_critical"],
         uoa_thread_id=delivery_threads["uoa"],
         briefs_thread_id=delivery_threads["briefs"],
         news_thread_id=delivery_threads["news"],

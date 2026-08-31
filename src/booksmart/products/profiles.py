@@ -43,7 +43,7 @@ PROFILES_DIR = PROJECT_ROOT / "config" / "profiles"
 
 PROFILE_ENV_VAR = "BOOKSMART_PROFILE"
 
-# The 15 canonical delivery categories (the GC parity threads, buysell dropped)
+# The 16 canonical delivery categories (the GC parity threads, buysell dropped)
 # and their ``TELEGRAM_*`` env override name(s). Name order = precedence
 # (canonical first, then legacy alias), matching ``config.TelegramConfig``
 # ``AliasChoices``.
@@ -63,12 +63,13 @@ _CATEGORY_ENV: dict[str, tuple[str, ...]] = {
     "large_trades": ("TELEGRAM_LARGE_TRADES_THREAD_ID",),
     "absorption": ("TELEGRAM_ABSORPTION_THREAD_ID",),
     "monitoring": ("TELEGRAM_MONITORING_THREAD_ID",),
+    "monitoring_critical": ("TELEGRAM_MONITORING_CRITICAL_THREAD_ID",),
     "uoa": ("TELEGRAM_UOA_THREAD_ID",),
     "briefs": ("TELEGRAM_BRIEFS_THREAD_ID",),
     "news": ("TELEGRAM_NEWS_THREAD_ID",),
 }
 
-# Ordered tuple of the 15 delivery category names.
+# Ordered tuple of the 16 delivery category names.
 DELIVERY_CATEGORIES: tuple[str, ...] = tuple(_CATEGORY_ENV)
 
 _NEWS_MODES = ("broadcast", "fetch", "off")

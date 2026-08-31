@@ -65,6 +65,7 @@ class BookSmartBot:
         large_trades_thread_id: int | None = 1039,
         absorption_thread_id: int | None = 1050,
         monitoring_thread_id: int | None = 1,
+        monitoring_critical_thread_id: int | None = None,
         uoa_thread_id: int | None = 2,
         briefs_thread_id: int | None = 3,
         news_thread_id: int | None = 2353,
@@ -94,6 +95,7 @@ class BookSmartBot:
         self.large_trades_thread_id = large_trades_thread_id
         self.absorption_thread_id = absorption_thread_id
         self.monitoring_thread_id = monitoring_thread_id
+        self.monitoring_critical_thread_id = monitoring_critical_thread_id
         self.uoa_thread_id = uoa_thread_id
         self.briefs_thread_id = briefs_thread_id
         self.news_thread_id = news_thread_id
@@ -674,7 +676,15 @@ class BookSmartBot:
     async def broadcast_news(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.news_thread_id, text)
 
-    async def broadcast_monitoring(self, text: str | TelegramMessage) -> None:
+    async def broadcast_monitoring(
+        self, text: str | TelegramMessage, *, severity: str | None = None
+    ) -> None:
+        # Criticals get their own topic when one is configured; everything else,
+        # heartbeats included, stays in the monitoring topic. An unconfigured
+        # topic falls back rather than suppressing the page.
+        if severity == "CRITICAL" and self.monitoring_critical_thread_id:
+            await self._send_to_topic(self.monitoring_critical_thread_id, text)
+            return
         await self._send_to_topic(self.monitoring_thread_id, text)
 
     async def broadcast_to_all_threads(self, text: str | TelegramMessage) -> None:

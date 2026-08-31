@@ -42,6 +42,15 @@ def _market_open(now: datetime | None = None) -> bool:
     """Market-hours gate — delegates to the ACTIVE product spec (no GC pin)."""
     return get_active_product().market_hours.is_open(now)
 
+
+def _active_product_id() -> str | None:
+    # get_active_product raises with no registered provider (unit tests, early
+    # boot); an untagged alert beats a crashed monitoring cycle.
+    try:
+        return get_active_product().product_id
+    except Exception:
+        return None
+
 # ── Threshold definitions ────────────────────────────────────────────────────
 
 # Shared with the signal loop's emission gate (``main._record_stale_feed_skip``)
@@ -155,6 +164,22 @@ _THRESHOLDS: list[dict] = [
             "up. Check its CPU and the option-chain subscriptions."
         ),
         "sustain": 0,
+    },
+    {
+        # WARNING tier under the CRITICAL above: over 60s sustained 120s, and
+        # silent past the ceiling where that rule owns the page. Calibration:
+        # tasks/monitoring-criticals-2026-08-31.md section 3.
+        "id": "bridge.feed_age_seconds.warning",
+        "key": "bridge.feed_age_seconds",
+        "op": "gt",
+        "value": 60,
+        "ceiling": 180,
+        "severity": "WARNING",
+        "sustain": 120,
+        "template": (
+            "Feed running {value:.0f}s late and holding. Ticks still arrive; "
+            "prices are going stale. Under the 180s critical line."
+        ),
     },
     {
         # The only rule that watches the data itself: feed.connected and
@@ -380,6 +405,7 @@ class MonitoringService:
         self._alert_state: dict[str, datetime] = {}  # key → first-seen UTC
         self._alert_cooldown: dict[str, datetime] = {}  # key → last-fired UTC
         self._last_threshold_values: dict[str, float] = {}
+        self._last_options_status_message: str | None = None
 
         # True once the options feed has reported connected at least once this
         # service lifetime, so a feed that has never come up (cold open, Sunday
@@ -542,6 +568,7 @@ class MonitoringService:
             # started before a session break would fire on the first cycle after.
             self._alert_state.pop("feed.last_tick_age_seconds", None)
             self._alert_state.pop("bridge.feed_age_seconds", None)
+            self._alert_state.pop("bridge.feed_age_seconds.warning", None)
         await self._evaluate_thresholds(threshold_snapshot, now)
 
         # 4. Heartbeat to Telegram (every 5 min, market hours only)
@@ -718,9 +745,10 @@ class MonitoringService:
         ):
             return
         try:
-            connected, _message = self._options_feed.current_options_status()
+            connected, message = self._options_feed.current_options_status()
             if connected:
                 self._options_seen_connected = True
+            self._last_options_status_message = None if connected else (message or None)
             self._registry.set_gauge("options.connected", 1.0 if connected else 0.0)
         except Exception:
             pass  # Don't let options metric collection crash the cycle
@@ -1080,12 +1108,16 @@ class MonitoringService:
     async def _evaluate_thresholds(self, snapshot: dict[str, float], now: datetime) -> None:
         for rule in self._thresholds:
             key: str = rule["key"]
+            # Alert state is keyed by RULE, not by metric: two rules share
+            # bridge.feed_age_seconds, and one shared clock lets either clear
+            # the other's sustain and gag the other's cooldown.
+            state_key: str = rule.get("id", key)
 
             # The options feed cannot alert until it has been up at least once
             # this lifetime — a cold open / Sunday reopen otherwise looks like a
             # sustained outage from the first cycle.
             if key == "options.connected" and not self._options_seen_connected:
-                self._alert_state.pop(key, None)
+                self._alert_state.pop(state_key, None)
                 continue
 
             value = snapshot.get(key)
@@ -1105,38 +1137,42 @@ class MonitoringService:
                     or (op == "eq" and value == rule["value"])
                 )
 
+            ceiling = rule.get("ceiling")
+            if violated and ceiling is not None and value > ceiling:
+                violated = False
+
             if violated:
-                if key not in self._alert_state:
-                    self._alert_state[key] = now
+                if state_key not in self._alert_state:
+                    self._alert_state[state_key] = now
                     continue
 
-                elapsed = (now - self._alert_state[key]).total_seconds()
+                elapsed = (now - self._alert_state[state_key]).total_seconds()
                 if elapsed < rule.get("sustain", _SUSTAINED_SECONDS):
                     continue
 
                 # Check cooldown
-                last_fired = self._alert_cooldown.get(key)
+                last_fired = self._alert_cooldown.get(state_key)
                 if last_fired and (now - last_fired).total_seconds() < _COOLDOWN_SECONDS:
                     continue
 
                 # Fire alert
                 severity = rule["severity"]
                 message = rule["template"].format(value=value)
-                await self._bot.broadcast_monitoring(
-                    format_monitoring_alert(severity, message)
-                )
+                if key == "options.connected" and self._last_options_status_message:
+                    message = f"{message}: {self._last_options_status_message}"
+                await self._send_monitoring_alert(severity, message)
                 logger.warning(
                     "monitoring.alert_fired",
-                    key=key,
+                    key=state_key,
                     severity=severity,
                     message=message,
                 )
 
-                del self._alert_state[key]
-                self._alert_cooldown[key] = now
+                del self._alert_state[state_key]
+                self._alert_cooldown[state_key] = now
             else:
                 # Condition cleared — reset tracking
-                self._alert_state.pop(key, None)
+                self._alert_state.pop(state_key, None)
 
     # ── Incident alerting (called from critical reset/reconnect paths) ────
 
@@ -1162,9 +1198,15 @@ class MonitoringService:
         except Exception:
             logger.exception("monitoring.alert_schedule_failed")
 
+    async def _send_monitoring_alert(self, severity: str, text: str) -> None:
+        rendered = format_monitoring_alert(
+            severity, text, instrument=_active_product_id()
+        )
+        await self._bot.broadcast_monitoring(rendered, severity=severity)
+
     async def _deliver_alert(self, text: str, *, severity: str) -> None:
         try:
-            await self._bot.broadcast_monitoring(format_monitoring_alert(severity, text))
+            await self._send_monitoring_alert(severity, text)
         except Exception:
             logger.exception("monitoring.alert_send_failed")
 

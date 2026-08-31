@@ -1418,16 +1418,23 @@ def format_monitoring_stopped(now: datetime) -> TelegramMessage:
     )
 
 
-def format_monitoring_alert(severity: str, alert_message: str) -> TelegramMessage:
+def format_monitoring_alert(
+    severity: str, alert_message: str, *, instrument: str | None = None
+) -> TelegramMessage:
     upper = str(severity).upper()
     # Severity glyph, so a CRITICAL is distinguishable from an INFO in the
     # notification preview without reading the word. An unrecognised severity
     # falls back to the warning glyph rather than the calm one: an alert nobody
     # anticipated should not look quieter than one that was.
     glyph = {"INFO": "ℹ️", "WARNING": "⚠️", "CRITICAL": "⛔"}.get(upper, "⚠️")
+    # The critical topic merges all three products, so an untagged alert
+    # cannot say which container is in trouble.
+    header = f"MONITORING ALERT - {upper}"
+    if instrument:
+        header = f"{instrument} {header}"
     return _html_message(
         [
-            f"{glyph} " + bold(f"MONITORING ALERT - {upper}"),
+            f"{glyph} " + bold(header),
             preformatted(alert_message),
         ]
     )
