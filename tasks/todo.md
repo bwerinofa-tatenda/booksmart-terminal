@@ -11,6 +11,120 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### Iceberg residue + ES 5m follow-through calibration (IR1, EF1-EF6), opened 2026-08-31
+
+**STATUS:** IR1 DONE. EF1-EF4 and EF6 DONE. **EF5 is the only thing left and it is
+PARKED on the operator**, awaiting one word on a single number. Recorded as **D475**.
+
+**LAST UPDATED:** 2026-08-31, after the D475 commit.
+
+**DONE:**
+- IR1a/b/c. `src/booksmart/indicators/iceberg/` deleted (33 files, all `__pycache__`,
+  all `!!` ignored, zero tracked, zero `.py`). Suite green after: **7,161 passed,
+  27 skipped, exit 0**. `ruff --no-cache` clean. `booksmart.indicators` re-imported
+  to prove no consumer resolved through it. `AGENTS.md` corrected to **seven**
+  indicator subdirectories, pointing at `refill.py` (D358) as the descendant.
+- EF1. ES daily live-tick coverage measured: **84.9-99.0%** on full weekdays
+  (08-24..08-28: 99.0 / 97.0 / 90.3 / 98.8 / 84.9), against the ~68-74% #68 claims.
+- EF2. Replay harness drives the **real** `LargeTradeTracker`. Recall floor across
+  all 68 ground-truth ES windows **1.0083** (never under-reports); reproduces
+  **66 of 67** ES 1m fires and **1 of 1** 5m fires. Method control: the earlier
+  SQL-only p99 was REJECTED (it opened a window at every alert, ~272/day vs D130's
+  ~35/day, so it drew from a different population).
+- EF3. **1500**, triangulated three ways: fire ratio 0.68 (GC/NQ band 0.58-0.70);
+  approximately p94 of the replayed 5m distribution (NQ's shipped 550 sits at p94.2);
+  bar ratio 1.875 (between NQ 1.83 and GC 2.5). Bound `800 < 1500 < 4000` holds.
+  GC positive control reproduces its shipped value at ratio **0.58**, in band.
+- EF4 (red captured, not committed red; see DECIDED). Extending the parametrize
+  list to `['GC','NQ','ES']` with the config unchanged fails **exactly one arm**,
+  ES on the upper bound (`800 < 4000 < 4000`); at 1500 all three pass.
+- EF6. **D475** written to `docs/work-inventory.md`. Exemption test renamed to
+  `test_es_5m_bar_is_parked_on_the_operator_not_unmeasurable` and its refuted
+  docstring replaced; the assertion is unchanged.
+
+**NEXT:** nothing is runnable without the operator. **On ratification of 1500**, in
+this order: (1) delete `test_es_5m_bar_is_parked_on_the_operator_not_unmeasurable`
+and add `'ES'` to the parametrize list of
+`test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar`, commit RED alone;
+(2) change the one line `followthrough_5m_threshold: 4000` to `1500` in
+`config/templates/es-draft.yaml`, commit green — **live bind mount, so that Edit is
+inside all three running product containers the instant it returns**; (3) mutation
+pass. On a decline, delete nothing: the renamed test already pins the parked state.
+
+**DECIDED:**
+- IR1 was safe: fully ignored, nothing tracked, no `.py`. No STOP condition applied.
+- The ES threshold is NOT settable from one window. n=1 is a natural experiment.
+- The calibration anchors on the **1m:5m fire RATIO**, not on a p99. The replay
+  over-predicts absolute counts (GC 1.41x, NQ 2.14x, ES 1.81x) because it never
+  restarts, but the ratio is stable across that bias (GC replay 0.58 vs actual 0.57).
+  ES's 5m p99 of 2945 would fire 8 times in 8 days, ratio 0.14, far out of band.
+- **EF5 is NOT mine to apply, and the open item below is CLOSED on a precedent
+  rather than on my reading.** `docs/es-calibration-plan.md:393` records an ES
+  threshold lowering "MEASURED 2026-08-20 under D118's taper, and NOT applied
+  (D289, operator decision, because lowering these rungs makes the system more
+  active)". Same product, same class of change, same grounds. AGENTS.md item 6
+  excepts the more-active flag from the autonomous-fix ruling.
+- **No red commit.** Red before green is binding, but the green half is
+  operator-gated, so a red commit would leave the suite red indefinitely on a tree
+  two sessions share. The red is captured in D475 instead and is step 1 of the apply.
+- The exemption test's stated reason was rewritten rather than left standing. A green
+  test asserting a true fact for a refuted reason makes the next reader re-derive it.
+
+**OPEN:**
+- ~~Whether the ES 5m value is mine to apply.~~ **CLOSED, it is not.** See DECIDED.
+- **The one thing owed by the operator: ratify or decline `1500` for ES's
+  `followthrough_5m_threshold`.** Predicted effect: ES's 5m stage goes from about
+  **0.125 fires/day to about 2.6/day**, matching GC's current 5m rate. Until then
+  every ES large-trade break resolves on the 1m stage alone, so
+  `classify_large_trades` returns `DEFER(broken_without_followthrough)` where a 5m
+  confirmation would say CONTINUATION, and the `LARGE_TRADE_FT` path into
+  `FLOW_ABSORPTION` stays effectively dark on ES.
+
+#### Phase 1 (`diagnose` gate): commands run, output pasted
+
+| Measurement | Result |
+|---|---|
+| FT fires by instrument and stage | ESU6 1m **67**, ESU6 5m **1**; GCZ6 1m 69 / 5m 38; NQU6 1m 65 / 5m 42 |
+| The single ES 5m fire | 2026-08-25 19:58:17.886592Z, ESU6 SELL, net **4001** vs threshold **4000**, volume_total 17366, opposite 13365, 8221 contributing |
+| Replay of that one window from `public.trades` | BUY 6711 prints / **13365** vol; SELL 8243 prints / **17426** vol |
+
+**What Phase 1 establishes.** The stored ES tape reproduces the tracker's own
+figures for that window: the opposite (BUY) total matches **exactly**
+(13365 = 13365) and the same-side (SELL) total is **+60 contracts / +22 prints**
+above the tracker's 17366, which is a boundary-inclusion artifact (the query is
+inclusive of `triggered_at`; the tracker snapshots at the firing trade). It
+over-reads by 0.34%. It does not under-read.
+
+That contradicts the premise that was pinned in the ES exemption test (then named
+`test_es_5m_bar_is_the_documented_uncalibrated_exemption`), which held ES at 4000
+because "ES's persisted tick data is incomplete (~68-74% feed uptime, #68) and any
+percentile drawn from it is drawn from a hole". It also refutes D130's "unreachable
+(max seen 2026)": ES has since reached 4001.
+
+**One window is not the control**, so this does not yet license a value. Phases 2
+and 3 supplied the control; the figures are in DONE above and in D475.
+
+#### IR1: delete the orphan iceberg residue
+- [x] IR1a Confirm no tracked file imports or references the deleted suite as code
+- [x] IR1b Delete `src/booksmart/indicators/iceberg/`
+- [x] IR1c Gate: `PYTHONPATH=src python -m pytest tests -q` and `ruff --no-cache`
+- [x] IR1d Correct `AGENTS.md` from eight indicator subdirectories to seven
+
+#### ES 5m follow-through calibration
+- [x] EF1 Measure ES live tick coverage per day (tests #68's uptime premise directly)
+- [x] EF2 Replay harness through the real `LargeTradeTracker`; control = predicted
+      1m fires vs the recorded 67
+- [x] EF3 If the control passes, derive the value by fire rate; if it fails, STOP and
+      report the hold as still correct. It passed; **1500**.
+- [x] EF4 Red captured (not committed red, see DECIDED): the parametrize list extended
+      to `['GC','NQ','ES']` fails exactly one arm, ES on the upper bound.
+- [ ] EF5 **PARKED ON THE OPERATOR.** Apply `1500` to `config/templates/es-draft.yaml`
+      (the ONLY ES template; `es-default.yaml` was deleted by D246, and
+      `tests/test_svi.py` pins the template count at exactly three). Live-mount
+      ordering check first. Not mine: it makes the system more active on ES.
+- [x] EF6 Gates green; **D475** written. Mutation pass rides with EF5, since there is
+      no new guard to mutate until the value moves.
+
 ### Marker info on hover (MH1-MH9 plus MH3b), sprint opened 2026-08-27
 
 **STATUS:** phase-review findings ALL CLOSED and mutation-clean, both ratified
