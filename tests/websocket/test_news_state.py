@@ -30,6 +30,9 @@ def _server(news_fetch=None) -> WebSocketServer:
 
 
 def _snapshot(actual=None, *, headline_key="headline|https://x/1"):
+    # TWO events, which is load-bearing rather than generous: the reorder arm below
+    # reverses this list, and reversing a one-element list is the identity, so with
+    # one event that arm asserts what the identical-poll arm already does.
     return {
         "events": [
             {
@@ -40,7 +43,16 @@ def _snapshot(actual=None, *, headline_key="headline|https://x/1"):
                 "actual": actual,
                 "forecast": "0.1%",
                 "previous": "0.2%",
-            }
+            },
+            {
+                "key": "2026-08-26|16:30|USD|ism manufacturing pmi",
+                "name": "ISM Manufacturing PMI",
+                "country": "USD",
+                "ts": 1_787_000_600,
+                "actual": None,
+                "forecast": "48.5",
+                "previous": "48.0",
+            },
         ],
         "headlines": [{"key": headline_key, "title": "Fed holds", "ts": 1_786_999_000}],
     }
@@ -152,6 +164,54 @@ async def test_a_reordered_snapshot_does_not_rebroadcast() -> None:
     assert len(sent) == 1
 
 
+async def test_a_revised_forecast_or_previous_rebroadcasts() -> None:
+    # A revision is routine on this calendar and the scrape updates the column, so a
+    # fingerprint reading only the actual leaves an open chart on a superseded number
+    # for as long as the tab stays open.
+    revisions = [("0.1%", "0.2%"), ("0.3%", "0.2%"), ("0.3%", "0.4%")]
+
+    async def fetch() -> dict:
+        forecast, previous = revisions.pop(0)
+        snap = _snapshot()
+        snap["events"][0]["forecast"] = forecast
+        snap["events"][0]["previous"] = previous
+        return snap
+
+    server = _server(news_fetch=fetch)
+    sent = _spy(server)
+
+    await server._poll_news_once()
+    await server._poll_news_once()
+    await server._poll_news_once()
+
+    assert [(p["events"][0]["forecast"], p["events"][0]["previous"]) for p in sent] == [
+        ("0.1%", "0.2%"),
+        ("0.3%", "0.2%"),
+        ("0.3%", "0.4%"),
+    ]
+
+
+async def test_a_degraded_read_holds_the_last_good_snapshot() -> None:
+    # None is "I could not read the store", not an empty window. On screen a wiped
+    # layer is indistinguishable from "no events today", and this repo has had
+    # multi-hour store outages with every other signal green.
+    results = [_snapshot(), None, _snapshot()]
+
+    async def fetch():
+        return results.pop(0)
+
+    server = _server(news_fetch=fetch)
+    sent = _spy(server)
+
+    await server._poll_news_once()
+    await server._poll_news_once()
+    # The third is the one that matters: an identical snapshot must still be gated,
+    # which it can only be if the degraded tick left the fingerprint alone.
+    await server._poll_news_once()
+
+    assert len(sent) == 1
+
+
 async def test_poll_is_inert_without_a_fetcher() -> None:
     server = _server(news_fetch=None)
     sent = _spy(server)
@@ -159,6 +219,48 @@ async def test_poll_is_inert_without_a_fetcher() -> None:
     await server._poll_news_once()
 
     assert sent == []
+
+
+# -- the loop that turns the method into a feature ----------------------------
+
+
+async def test_start_runs_the_poll_loop_and_stop_cancels_it() -> None:
+    # Every other arm calls _poll_news_once directly, so the create_task, the repeat,
+    # the cancel and the dropped handle are pinned by nothing. Dropping the
+    # create_task kills the layer silently: the client degrades to empty by design.
+    second_poll = asyncio.Event()
+    calls = 0
+
+    async def fetch() -> dict:
+        nonlocal calls
+        calls += 1
+        if calls >= 2:
+            second_poll.set()
+        return _snapshot(actual=f"{calls}%")
+
+    server = _server(news_fetch=fetch)
+    server._NEWS_POLL_INTERVAL_S = 0.01
+    sent = _spy(server)
+
+    await server.start()
+    try:
+        await asyncio.wait_for(second_poll.wait(), timeout=5)
+    finally:
+        await server.stop()
+
+    assert calls >= 2
+    assert [p["eventType"] for p in sent][:2] == ["NEWS_STATE", "NEWS_STATE"]
+    assert server._news_task is None
+
+
+async def test_start_leaves_the_loop_unstarted_without_a_fetcher() -> None:
+    server = _server(news_fetch=None)
+
+    await server.start()
+    try:
+        assert server._news_task is None
+    finally:
+        await server.stop()
 
 
 # -- replay class and topic registration --------------------------------------
