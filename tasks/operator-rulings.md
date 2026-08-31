@@ -3218,3 +3218,29 @@ span inside the hover card. The card's own `accent` stays `neutral` and the tabl
 
 **Destination:** `tasks/news-mark-plan.md`, DECIDED rows 15 and 16, with the cost of the beat/miss
 framing recorded under the table so it is not re-opened later as a defect.
+
+## 2026-08-31 - releasing the parked 5m follow-through bar at 1500
+
+ES's `followthrough_5m_threshold` moves from 4000 to 1500. It had been parked because lowering it
+makes the system more active on ES, which `AGENTS.md` excepts from the autonomous-fix ruling and
+which `docs/es-calibration-plan.md:393` had already parked once for this same product and class
+(D289).
+
+**Attribution, per D298.** This is a **ratification of a recommendation of mine, not an authoring**.
+The number, the method that produced it, and the decision to park it rather than apply it are all
+mine. Ratifying is not reviewing either: the operator is agreeing to reasoning I claimed to have
+already done. It must never be written or described back as *the operator decided*.
+
+⚠️ **How the ruling was given, recorded plainly because it was an INTERPRETATION rather than a
+sentence.** The operator did not say "1500" or "approved". They asked for the implementation plan
+and to stop there, told me the implementer would be Opus 5 at high effort, then switched the session
+to high and said **"switched to high effort, continue"**. The plan they were continuing is titled
+*Apply D475: ES `followthrough_5m_threshold` 4000 to 1500* and its first section is the ruling gate,
+so continuing past that gate at the named implementer's effort is the release. The precedent for
+reading this exact phrasing is D472, where "switched effort to max, continue" was read as ratifying
+a decline and recorded the same way. **Recorded like this so that one word reverses it**: if the
+release was not intended, say so and the revert is `git revert` on the config commit.
+
+**Destination:** `tasks/apply-d475-es-5m-2026-08-31.md`, which is the plan and the progress log; the
+substance and the outcome in **D475**'s row in `docs/work-inventory.md`; the value itself at
+`config/templates/es-draft.yaml:48`.
