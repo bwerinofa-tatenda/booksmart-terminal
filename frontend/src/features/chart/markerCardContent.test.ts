@@ -339,15 +339,47 @@ describe('markerCardContent - bias marks (L3 step 11)', () => {
     it('prints the release, which nothing else on the screen names', () => {
       expect(text(covered(release())).slice(-2)).toEqual([
         'release this bar',
-        `${CLOCK_LATER} Core CPI m/m`,
+        `${CLOCK_LATER} Core CPI m/m · beat fc by 0.1pp`,
       ]);
     });
 
     it('prints every covered release, one line each on the news card pattern', () => {
       expect(text(covered(release(), release({ name: 'Unemployment Claims' }))).slice(-3)).toEqual([
         'release this bar',
+        `${CLOCK_LATER} Core CPI m/m · beat fc by 0.1pp`,
+        `${CLOCK_LATER} Unemployment Claims · beat fc by 0.1pp`,
+      ]);
+    });
+
+    /**
+     * F4 of the phase review. Cover is decided by pixel distance and so by the zoom, so
+     * one wheel notch decides whether the trader reads this release on its own tablet or
+     * on the capsule over it. The surprise is the one number that says whether the print
+     * mattered, so it travels; the rest of the news card does not, or the release section
+     * grows longer than the emission it is context for.
+     */
+    it('carries the surprise, which is the half of the print a trader acts on', () => {
+      expect(text(covered(release({ actual: '227K', forecast: '230K' }))).slice(-1)).toEqual([
+        `${CLOCK_LATER} Core CPI m/m · missed fc by 3K`,
+      ]);
+    });
+
+    it('colours the surprise alone, so the release name stays neutral context', () => {
+      // The tone is the whole reason this is two spans and not one string. A bias card
+      // must not read like a call, so the beat is coloured and the name it hangs off is
+      // not, which is the same split the news card draws.
+      expect(tones(covered(release())).at(-1)).toEqual([null, 'bull']);
+    });
+
+    it('drops the surprise when the two cannot honestly be subtracted', () => {
+      // Fails closed through the same `parseRelease` the news card uses, so a unit
+      // mismatch cannot print a reading in no unit at all. One implementation, so the
+      // two cards cannot disagree about the same release.
+      expect(text(covered(release({ actual: '227K', forecast: '0.1%' }))).slice(-1)).toEqual([
         `${CLOCK_LATER} Core CPI m/m`,
-        `${CLOCK_LATER} Unemployment Claims`,
+      ]);
+      expect(text(covered(release({ forecast: null }))).slice(-1)).toEqual([
+        `${CLOCK_LATER} Core CPI m/m`,
       ]);
     });
 
