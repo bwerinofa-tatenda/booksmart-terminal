@@ -299,6 +299,11 @@ export class HeatmapEngine {
     if (this.disposed) {
       return;
     }
+    // An ingest is positioned once, up front, off the union of what it carries
+    // and what the ring holds. Asking per column whether the arriving band fits
+    // makes a trending page restage on headroom each restage has just spent.
+    let restage = this.position(columns);
+
     for (const column of columns) {
       const absIdx = absIdxOfClose(column.ts, this.periodMs);
       // A late column must never reach `ring.write`, whose backwards branch
@@ -315,14 +320,12 @@ export class HeatmapEngine {
       }
       this.lastAbsIdx = absIdx;
 
-      // A column with no mid carries a header base rather than a price, so it
-      // is drawn like any other and never allowed to position the texture.
-      const base = column.header.base_tick;
-      const rebuild = carriesAnchor(column.header.flags)
-        && (this.viewportBaseTick === null || needsReDerive(base, this.viewportBaseTick));
+      // A moved base invalidates every column already staged, so the restage
+      // rides on the first of the batch that lands rather than on the first
+      // that was offered.
+      const rebuild = restage;
+      restage = false;
       if (rebuild) {
-        const union = this.anchorUnion();
-        this.viewportBaseTick = viewportBaseFor(base, union.lo, union.hi);
         this.rebuildCount += 1;
       }
       const range = dirtyRange({
@@ -333,6 +336,59 @@ export class HeatmapEngine {
       });
       this.upload(range.first, range.last);
     }
+  }
+
+  /**
+   * Re-derive once for a whole ingest, and say whether the base moved.
+   *
+   * The union spans the arriving anchoring columns together with the bands the
+   * ring already holds, and the live edge is the last anchoring column, which
+   * is the newest because `ingest` takes them ascending. A column with no mid
+   * carries a header base rather than a price, so it is drawn like any other
+   * and never allowed to position the texture.
+   *
+   * Columns the loop will drop as backwards are filtered out here too, so a
+   * band that never reaches the ring cannot widen the union.
+   */
+  private position(columns: readonly HeatmapHistoryColumn[]): boolean {
+    let lo = Infinity;
+    let maxBase = -Infinity;
+    let newestBase: number | null = null;
+
+    for (const column of columns) {
+      if (!carriesAnchor(column.header.flags)) {
+        continue;
+      }
+      if (this.lastAbsIdx !== null
+        && absIdxOfClose(column.ts, this.periodMs) < this.lastAbsIdx) {
+        continue;
+      }
+      newestBase = column.header.base_tick;
+      lo = Math.min(lo, newestBase);
+      maxBase = Math.max(maxBase, newestBase);
+    }
+    if (newestBase === null) {
+      return false;
+    }
+    // The ring walk is the expensive half and the live drain is a batch too,
+    // so it is paid only when an arriving band cannot sit where the texture
+    // already is. The two extremes cover every band between them.
+    const current = this.viewportBaseTick;
+    if (current !== null && !needsReDerive(lo, current) && !needsReDerive(maxBase, current)) {
+      return false;
+    }
+    if (this.lastAbsIdx !== null) {
+      const held = this.anchorUnion();
+      lo = Math.min(lo, held.lo);
+      maxBase = Math.max(maxBase, held.hi - COLUMN_ROWS);
+    }
+    const next = viewportBaseFor(newestBase, lo, maxBase + COLUMN_ROWS);
+    // Walking is not the same as moving. A band that cannot sit where the
+    // texture is can still re-derive to the base it already had, and nothing
+    // staged is invalidated when it does.
+    const moved = next !== this.viewportBaseTick;
+    this.viewportBaseTick = next;
+    return moved;
   }
 
   /**

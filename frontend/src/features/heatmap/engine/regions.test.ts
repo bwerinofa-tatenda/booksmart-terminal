@@ -78,6 +78,74 @@ describe('HeatmapEngine.ingest, positioning a whole batch', () => {
     expect(engine.rebuilds).toBe(1);
   });
 
+  it('leaves the texture alone for a page that already fits', () => {
+    // The live drain is a batch as well, two to four columns twenty times a
+    // second, so a pre-pass that re-derives unconditionally would both restage
+    // and walk the whole ring on every frame. The first page centres on
+    // 20,100 - 1,586 = 18,514; the second sits 1,686 and 1,786 above that,
+    // inside the band, so neither the walk nor the restage is owed.
+    const engine = new HeatmapEngine();
+    engine.setColumnPeriod(PERIOD);
+    engine.ingest([columnAt(1000, 20_000), columnAt(1100, 20_100)]);
+    expect(engine.rebuilds).toBe(1);
+
+    engine.ingest([columnAt(1200, 20_200), columnAt(1300, 20_300)]);
+
+    expect(engine.rebuilds).toBe(1);
+  });
+
+  it('holds the bands the ring already carries', () => {
+    // The batch's own union is not the whole union. The second page is 3,486
+    // above the base, so it does re-derive, and the bands at 20,000 have to
+    // survive it: union [20,000, 23,124) is 3,124 wide, the newest column
+    // takes the 2,304 cap, and the base is 22,100 - 2,304 = 19,796, which
+    // puts tick 20,000 at row 204. Off the page's own union alone the base
+    // would be 20,514 and the same tick would fall 514 rows below the texture.
+    const engine = new HeatmapEngine();
+    engine.setColumnPeriod(PERIOD);
+    engine.ingest([columnAt(1000, 20_000), columnAt(1100, 20_100)]);
+    engine.ingest([columnAt(1200, 22_000), columnAt(1300, 22_100)]);
+    engine.setPriceWindow({ loPrice: 20_000, hiPrice: 20_010, tickSize: 1 });
+
+    expect(engine.priceView.rowAtBottom).toBe(204);
+  });
+
+  it('does not widen the union with a column it is about to drop', () => {
+    // A backwards column never reaches the ring, so its band must not reach
+    // the union either. Counted in, base 5,000 drags the union to 16,324 wide
+    // and forces a restage the page does not need.
+    const engine = new HeatmapEngine();
+    engine.setColumnPeriod(PERIOD);
+    engine.ingest([columnAt(1000, 20_000), columnAt(1100, 20_100)]);
+    engine.ingest([columnAt(500, 5_000), columnAt(1200, 20_200), columnAt(1300, 20_300)]);
+
+    expect(engine.rebuilds).toBe(1);
+    expect(engine.droppedBackwards).toBe(1);
+  });
+
+  it('does not restage when the walk lands where the texture already was', () => {
+    // Forcing the walk is not the same as moving the base. With the newest
+    // column already at the 2,304 cap, a band arriving below the base widens
+    // the union downward only, and the cap gives back the same answer. Nothing
+    // staged is invalidated, so nothing is owed a restage.
+    const engine = new HeatmapEngine();
+    engine.setColumnPeriod(PERIOD);
+    engine.ingest([
+      columnAt(1000, 20_000),
+      columnAt(1100, 21_500),
+      columnAt(1200, 23_000),
+      columnAt(1300, 24_500),
+    ]);
+    expect(engine.rebuilds).toBe(1);
+
+    // 21,000 is 1,196 below the base 22,196, so it cannot sit where the
+    // texture is and the pre-pass has to walk. What it finds is the union it
+    // already had, [20,000, 25,524), and 24,500 - 2,304 is 22,196 again.
+    engine.ingest([columnAt(1400, 21_000), columnAt(1500, 24_500)]);
+
+    expect(engine.rebuilds).toBe(1);
+  });
+
   it('lands on the base the whole page asks for', () => {
     // The control on the arm above, and the reason one restage is enough. The
     // page's union is [20,000, 25,524), which is 5,524 wide and cannot fit, so

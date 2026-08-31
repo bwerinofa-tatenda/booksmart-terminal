@@ -109,6 +109,24 @@ describe('HeatmapEngine.priceView', () => {
     expect(engine.priceView.rowAtBottom).toBe(1024);
   });
 
+  it('a header-only column never anchors a batch it arrives in', () => {
+    // The arm above ingests the two columns separately, so the ring walk is
+    // what excludes the header-only one. A live drain hands over two to four
+    // columns at once, and a header-only one landing LAST in that batch is the
+    // case only the pre-pass filter can catch: it would otherwise be the
+    // newest base, anchoring the texture on a header field.
+    const engine = new HeatmapEngine();
+    engine.ingest([
+      columnAt(BASE_TS, 34_512),
+      columnAt(BASE_TS + COLUMN_PERIOD_MS, 0, FLAG_NO_MID),
+    ]);
+    engine.setPriceWindow({ loPrice: 3348.8, hiPrice: 3358.8, tickSize: TICK });
+
+    // The same 1,024 the single normal column resolves to above: the batch has
+    // to read as though only that column had arrived.
+    expect(engine.priceView.rowAtBottom).toBe(1024);
+  });
+
   it('a header-only column still lands in the ring', () => {
     // Only the re-derive is skipped. The column is still a 50 ms grid slot that
     // arrived, so dropping it would open a hole the walk paints as a scar.
