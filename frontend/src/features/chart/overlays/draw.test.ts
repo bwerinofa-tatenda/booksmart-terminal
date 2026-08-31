@@ -682,6 +682,16 @@ describe('pins overlay (glyph map)', () => {
       expect(outline.every((m) => m.y >= 375)).toBe(true);
     });
 
+    it('strokes at 1 whatever width the pass before it left behind', () => {
+      // Council minor 6. Every stroke here sets its own width and none of them was
+      // pinned, so an outline that started inheriting would be a hairline on some frames
+      // and a 1.5 rim on others, decided by which marks happened to draw first.
+      // The chevron is the exception and is meant to be heavier: it is 3.5px wide against
+      // an 18px capsule, so at a hairline it reads as a smudge rather than as a direction.
+      const s = drawBias([mark()], {}, 1.5);
+      expect(s.strokes.map((k) => k.width)).toEqual([1, 1, 1.5]); // tether, outline, chevron
+    });
+
     it('is 18 by 13 and never scales, whatever the conviction', () => {
       // The tell that makes it read as a different kind of object within seconds.
       // Every other mark on this chart is volume-sized; this one is not sized at all.
