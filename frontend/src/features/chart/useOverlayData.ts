@@ -100,7 +100,7 @@ declare global {
       reactionsNewest: ReactionPinLive | null;
       /** L3 - the emission marks, whole rather than counted. Every field is optional on
        *  the wire, so a count cannot tell a mark built from a card from one that landed
-       *  on eight blanks. Small by construction: a handful of emissions a session. */
+       *  on blanks throughout. Small by construction: a handful a session. */
       bias: BiasPinLive[];
       /** The naked-level shading map, which the LEVEL_REACTION handler writes BEFORE it
        *  pushes a pin. It needs its own seam because the two move independently: a

@@ -150,10 +150,12 @@ export interface BiasPinLive {
 }
 
 /**
- * Every emission that lands on ONE bar, newest first.
+ * Every emission that draws as ONE capsule, newest first.
  *
  * The x axis is bar-quantised, so two emissions minutes apart share a pixel column at a
- * wide zoom; the session cap is 3 and a burst of two inside a minute is ordinary. A
+ * wide zoom; the session cap is 3 and a burst of two inside a minute is ordinary. Since
+ * G4 the group is a screen-space cluster rather than a bar, because a slot narrower than
+ * the capsule puts neighbouring bars under one mark as surely as one bar does. A
  * non-empty tuple rather than an array, so `[0]` — the one the capsule is drawn from and
  * the one the card leads with — is a type and not a comment.
  */

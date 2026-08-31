@@ -213,11 +213,14 @@
 
    `bottom` is 36px because that is where the live button it replaces sat, and that
    value is load-bearing rather than inherited taste: the engine reserves the bottom
-   `PAD_B = 26` px of the canvas for the time axis (`ChartEngine.ts:48`), drawing the
-   axis line at `H - 26` and the time stamps on a baseline of `H - 8`. This bar is
-   22px tall over an opaque `--bg2`, so at `bottom: 10px` it covered the axis line
-   and clipped the centre stamps. 36px clears the band with 10px to spare, at the
-   cost of a permanent 22px strip over the plot, which R2 makes unavoidable wherever
+   `PAD_B` px of the canvas for the time axis (`ChartEngine.ts`, `export const PAD_B`),
+   drawing the axis line at `H - PAD_B` and the time stamps 8px above the bottom. This
+   bar is 22px tall over an opaque `--bg2`, so at `bottom: 10px` it covered the axis
+   line and clipped the centre stamps. 36px clears the band. Stated as a relationship
+   and not as the two numbers it used to carry, which went stale the moment O3 grew
+   `PAD_B` from 26 to 29; `chartLayout.contract.test.ts` reads both from source and
+   asserts the clearance, so that is where the arithmetic lives. The cost is a
+   permanent 22px strip over the plot, which R2 makes unavoidable wherever
    the bar goes. `headless-uiscale.mjs` measures the clearance in a real browser.
 
    `left` is offset for the same class of reason. This element is positioned inside
