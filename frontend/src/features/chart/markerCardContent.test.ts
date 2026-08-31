@@ -113,6 +113,7 @@ function cluster(over: Partial<LqmCluster> = {}): MarkHit {
 
 /** The card's rows flattened to plain strings; tone is asserted separately where it matters. */
 const text = (h: MarkHit, decimals = 1) => markerCardContent(h, decimals).rows.map((r) => r.map((s) => s.text).join(''));
+const tones = (h: MarkHit) => markerCardContent(h, 1).rows.map((r) => r.map((s) => s.tone ?? null));
 
 describe('markerCardContent - the card clock is the axis clock (F5)', () => {
   it('reads the stamp in the axis timezone, on every kind of card', () => {
@@ -716,16 +717,32 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
 
   it('states the surprise against forecast, in both directions and when it is nil', () => {
     at(TS + 1);
-    expect(text(card(econ()))[2]).toBe('above fc +0.1pp');
-    expect(text(card(econ({ actual: '0.0%' })))[2]).toBe('below fc -0.1pp');
+    expect(text(card(econ()))[2]).toBe('beat fc by 0.1pp');
+    expect(text(card(econ({ actual: '0.0%' })))[2]).toBe('missed fc by 0.1pp');
     expect(text(card(econ({ actual: '0.1%' })))[2]).toBe('in line with fc');
+  });
+
+  it('tones the surprise green for a beat, red for a miss, and not at all in line', () => {
+    // Operator ruling 2026-08-31, DECIDED 16. The tone is on this span alone: the card's
+    // accent and the axis mark both stay neutral, so rulings 1 and 2 are untouched.
+    at(TS + 1);
+    expect(tones(card(econ()))[2]).toEqual(['bull']);
+    expect(tones(card(econ({ actual: '0.0%' })))[2]).toEqual(['bear']);
+    expect(tones(card(econ({ actual: '0.1%' })))[2]).toEqual([null]);
+  });
+
+  it('leaves every other row of the card untoned', () => {
+    // A card that tones two rows says the tone belongs to the release rather than to the
+    // surprise, which is the reading the operator's rulings 1 and 2 rule out.
+    at(TS + 1);
+    expect(tones(card(econ())).filter((r) => r.some((t) => t !== null))).toHaveLength(1);
   });
 
   it('carries the suffix through for a count, and calls a percentage move pp', () => {
     // A move from 0.1% to 0.2% is a tenth of a POINT and not a tenth of a percent, and
     // the two differ by a factor the trader would have to catch by eye.
     at(TS + 1);
-    expect(text(card(econ({ actual: '227K', forecast: '230K' })))[2]).toBe('below fc -3K');
+    expect(text(card(econ({ actual: '227K', forecast: '230K' })))[2]).toBe('missed fc by 3K');
   });
 
   it('omits the surprise row when the two cannot honestly be subtracted', () => {
@@ -790,22 +807,22 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
  */
 describe('parseRelease', () => {
   it('subtracts two readings that share a suffix', () => {
-    expect(parseRelease('0.2%', '0.1%')).toBe('above fc +0.1pp');
-    expect(parseRelease('227K', '230K')).toBe('below fc -3K');
-    expect(parseRelease('1.5', '1.2')).toBe('above fc +0.3');
-    expect(parseRelease('3.4M', '3.4M')).toBe('in line with fc');
+    expect(parseRelease('0.2%', '0.1%')).toEqual({ text: 'beat fc by 0.1pp', tone: 'bull' });
+    expect(parseRelease('227K', '230K')).toEqual({ text: 'missed fc by 3K', tone: 'bear' });
+    expect(parseRelease('1.5', '1.2')).toEqual({ text: 'beat fc by 0.3', tone: 'bull' });
+    expect(parseRelease('3.4M', '3.4M')).toEqual({ text: 'in line with fc' });
   });
 
   it('keeps the decimals the feed itself used', () => {
     // Rather than a fixed width. `0.2 - 0.1` is 0.30000000000000004 in binary floating
     // point, so a raw subtraction prints seventeen digits of noise.
-    expect(parseRelease('0.20%', '0.10%')).toBe('above fc +0.10pp');
-    expect(parseRelease('1.25', '1.2')).toBe('above fc +0.05');
+    expect(parseRelease('0.20%', '0.10%')?.text).toBe('beat fc by 0.10pp');
+    expect(parseRelease('1.25', '1.2')?.text).toBe('beat fc by 0.05');
   });
 
   it('reads a signed reading as signed', () => {
-    expect(parseRelease('-0.1%', '0.1%')).toBe('below fc -0.2pp');
-    expect(parseRelease('0.1%', '-0.1%')).toBe('above fc +0.2pp');
+    expect(parseRelease('-0.1%', '0.1%')).toEqual({ text: 'missed fc by 0.2pp', tone: 'bear' });
+    expect(parseRelease('0.1%', '-0.1%')).toEqual({ text: 'beat fc by 0.2pp', tone: 'bull' });
   });
 
   it('returns nothing rather than a wrong number when the two do not compare', () => {
