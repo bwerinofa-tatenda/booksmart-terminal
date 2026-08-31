@@ -201,10 +201,20 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     set. Restore was byte-compared, not `git checkout --`; the pass detects each file's own line
     endings, since `server.py` is CRLF and `store.py` LF (`scratchpad/mutate_news_py.py`).
     Verified: **`7161 passed, 27 skipped`**; `ruff --no-cache` `All checks passed!`.
-- **NEXT:** **The operator's colour ruling is the next edit, together with O1's wording**, both in
-  `markerCardContent.ts` and both text a human reads. Red first, one commit for the arms and one
-  for the code, then re-run the seven-mutant Phase 5 pass plus a new mutant swapping the two tones.
-  Then the four frontend findings, in this order: **F2** (a multi-member label arm, killing a
+  - **DECIDED 15 and 16 built. Red `7d927ad1`, green `947ed884`.** `parseRelease` returns a
+    `CardSpan` rather than a string, so the surprise row carries its own tone: `bull` for a beat,
+    `bear` for a miss, none for a print in line with forecast. **No renderer change was needed** —
+    `MarkerInfoCard.tsx:101` already stamps a span's tone onto `data-tone` and `chart.css:472-477`
+    already colours it, which is the path the bias card's per-member LONG/SHORT spans take. The
+    seven red arms were four on the wording, one on the tone being absent, one on the whole card
+    carrying no toned row, and the `parseRelease` arms on a bare string where a span is asserted;
+    `tsc` was red too, since the decimals arm reads `.text` off the return.
+    **11 mutants, 11 killed, each by its intended arm** (`scratchpad/mutate_tone.py`): the seven
+    from the Phase 5 pass re-run against the new wording, plus the two tones swapped, the two words
+    swapped, a tone added to the in-line row, and a tone added to the release row above it. That
+    last one is what pins "the tone belongs to the surprise, not to the release".
+    Verified: `npx tsc -b` clean; the two files **105 passed**.
+- **NEXT:** The three remaining frontend findings, in this order: **F2** (a multi-member label arm, killing a
   `group[group.length - 1]` mutant), **F4+F5** (`lastTs` onto `DrawContext` so `newsGroups`' live
   test is `vb[n - 1].time === lastTs` rather than a wall-clock window), **F7** (stroke the hover
   rule outside the `INVALID_ALPHA` dimmed region, so it lands at 0.35 and not 0.1225). Then the
