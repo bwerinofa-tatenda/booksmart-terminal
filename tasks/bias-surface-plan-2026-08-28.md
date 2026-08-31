@@ -146,10 +146,10 @@ LAST UPDATED: 2026-08-31, forty-fourth write: §8.1 STAGE 4 IS COMPLETE.
               files, so this is the granularity, not an oversight.
               ✅ THE EFFORT WAS RAISED, 2026-08-31: model fable, effort
               xhigh, operator said "go".
-              NEXT: ▶ §8.1 STAGE 5 IS RUNNING. The fixes reviewer is
-              DISPATCHED as fable at xhigh (opus-phase-reviewer definition
-              carrying the model override), in the background. The four
-              facts a resume cannot re-derive:
+              ✅ §8.1 STAGE 5 RAN AND IS BACK, same day. The fixes
+              reviewer was DISPATCHED as fable at xhigh (opus-phase-
+              reviewer definition carrying the model override). The four
+              facts the dispatch recorded:
               - report path: docs/bias-surface-fixes-review.md, negation
                 added to .gitignore in the commit carrying this line.
               - commit under review: 5d9a3c5d. Findings cite lines against
@@ -163,12 +163,65 @@ LAST UPDATED: 2026-08-31, forty-fourth write: §8.1 STAGE 4 IS COMPLETE.
                 as another session's task.
               - did it leave anything behind:
                 ls docs/bias-surface-fixes-review.md
-              WHEN THE REPORT LANDS: this session (fable, xhigh)
-              adjudicates it, then per the §8.1 ruling opus at high
-              implements any fixes it earns, which is the next effort
-              change and therefore the next operator pause. The report
-              file is the reviewer's until it returns; nothing else
-              touches it.
+              ✅ THE REPORT LANDED AND IS ADJUDICATED at xhigh,
+              2026-08-31, committed at d639ac09. Ten of ten scope items
+              CLOSE. Nine raw candidates culled to 2 verified, 6 refuted,
+              1 routed. ⚠️ The leg's Bash tool was DEAD throughout (echo
+              probe empty, redirect probe created no file), so the whole
+              review is analytic and its TOOLS block says so; the
+              mechanical gates it could not run exist first hand in this
+              session's record (suite 936, all mutants killed), so it was
+              not re-dispatched for them.
+              ✅ FINDING 2 (minor) IS FIXED: D479's minor-10 clause
+              shipped transposed and is corrected in place with the
+              original kept beside it. The correction rode the peer's
+              4196508d to git, whole-file granularity in the opposite
+              direction to the ride ad30ee73 gave their rows.
+              🔑 FINDING 1 (major) IS CONFIRMED, independently re-derived
+              here rather than taken from the leg: the G1 inversion
+              survives on ADJACENT bars, because bandHitY equalises the
+              two band centres in y only. At the 1M range a slot is about
+              1.4px, a tablet one bar over is covered except its 2px
+              rise, its centre sits 1.4px from the capsule's, and
+              pickHit's nearest-covering-centre rule hands roughly the
+              tablet-side half of a visible capsule's clicks to a mark
+              the trader cannot see. Jointly incomplete F-G1+F-G4, not a
+              regression.
+DECIDED:      stage 6 TAKES THE CODING FIX NOW rather than sequencing it
+              behind the §10.5 ruling. Mine, a coding call: §10.5 has no
+              ruling date, the inversion is live at the common zoom, and
+              all three §10.5 shapes sit on top of this fix without
+              conflict. FIX SHAPE, scoped at xhigh for the opus-high
+              implementer: cross-kind band collision under the already-
+              ruled paint-order principle. A news tablet whose anchor
+              sits within full-cover distance of a PUSHED capsule centre
+              (the F-G4 cluster anchor, not the raw bar) pushes its hit
+              entry AT that capsule centre, so the overlap becomes the
+              exact tie the same-bar fix already resolves by paint
+              order: bias over, news under. Full-cover distance is
+              (BIAS_W - NEWS_W) / 2 = 3.5px. Partial overlap, 3.5 to
+              14.5px, deliberately stays nearest-centre: the tablet is
+              substantially visible there, and the covered-sliver cost at
+              full cover is the same recorded G1b cost the same-bar rule
+              already carries (§10.5 still owns visibility). Arms: RED
+              adjacent-bar arm, capsule wins its whole span; a separation
+              control near 20px keeping two live centres; the same-bar
+              arms staying green untouched. Files: overlays/pins.ts (the
+              news push site) and overlays/draw.test.ts. The fix commit
+              allocates the Dnnn row and carries this sequencing call in
+              it.
+              ROUTED, not implemented from this plan: the news-side G4
+              analogue (newsGroups groups by bar only, so adjacent-bar
+              tablets overdraw and the xN badge undercounts) belongs to
+              the news-mark session, D476 to D478; it is next-step 3 of
+              the committed report and is surfaced to the operator in the
+              close message.
+              NEXT: ⛔ OPERATOR PAUSE, the §8.1 effort change: switch to
+              OPUS AT HIGH to implement the stage 6 fix scoped in DECIDED
+              above, red first, mutated, path-scoped. After it lands and
+              its row is allocated, the plan is closable; §10 items 4 and
+              5 stay open as operator design calls and do not block the
+              close.
 
 LAST UPDATED: 2026-08-31, forty-third write: §8.1 STAGE 4 IS UNDER WAY
               AT HIGH. Three of the five council fixes are landed, each
