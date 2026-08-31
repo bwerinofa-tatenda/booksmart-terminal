@@ -1262,7 +1262,30 @@
   throwaway `docs/zzz-probe-review.md` and see it come back `??` from `git status --porcelain`.
   The leg was also told not to run the suites: the gates are already green and re-running `npx
   vitest run` inside a review costs minutes and proves nothing new.
-  After that leg: the fix-set `Dnnn` row, the frontend-only deploy, and the live look RE-taken.
+  After that leg: the fix-set `Dnnn` row, the deploy, and the live look RE-taken.
+
+  🛑 **THE "FRONTEND-ONLY DEPLOY" THE PLAN NAMES DOES NOT EXIST, measured 2026-08-31T09:04Z, and
+  this is an OPERATOR DECISION rather than a coding one.** `scripts/deploy.ps1` takes exactly three
+  switches, `-Rollback`, `-Force` and `-SkipAIRoutePreflight` (`:1`); there is no frontend-only
+  path, and the script builds the image and recreates the services as one ordered act that
+  `AGENTS.md` forbids taking apart. So a deploy run for my frontend fix set would also ship
+  **23 backend commits, every one of them the PEER's**, measured against the running image of
+  `2026-08-27T22:24:48Z` over the derived `COPY`/`ADD` path list.
+  ⚠️ **Four of the 23 arm or widen EMISSION, which is the class this repo puts a standing flag on**:
+  `8b21ba2c feat(bias): send an emission to the board and to Telegram`, `ec9481f5 config(episodes):
+  arm emission on es and nq`, `3f89faba config(gc): arm the bias-ledger emission breaker`, and
+  `ba4e4217 feat(ws): broadcast the news window as a NEWS_STATE snapshot`. Shipping another
+  session's un-deployed live-path work as a side effect of a chart-rendering fix is not a call this
+  task gets to take.
+  ✅ What is NOT a problem, so it does not need re-checking: **no alembic migration is among the 23**
+  (`git log --since=<image> --name-only -- alembic` matches no `alembic/versions` path), so no
+  schema change would ride along; and **nothing is staged in `.env.prod`** - it was last written
+  `2026-08-20T12:09:59Z` and all five services that DECLARE `env_file` (`booksmart`, `booksmart-es`,
+  `booksmart-nq`, `watchdog`, `rithmic-bridge`) were created `2026-08-27T22:25Z`, so each already
+  booted on the file as it stands. Running that discriminator over the declaring services only is
+  what keeps `timescaledb` (created 08-14) and `nats` (08-12) from crying wolf.
+  ✅ **The live-look precondition is already met**: `HEATMAP_STORE_ENABLED` is bound and true in
+  `booksmart-booksmart-1`, read as two booleans rather than by printing the environment.
   ⚠️ **C3's gate run is the ONLY real-GPU evidence in this set and it is not part of any suite**, so
   a resume that runs `npx vitest run` and calls the set verified has not verified fix 1 at all.
   `node frontend/scripts/headless-heatmap.mjs` spawns its own dev server and takes about a minute;
