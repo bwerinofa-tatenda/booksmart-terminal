@@ -3452,3 +3452,37 @@ diagnosis and the post-restart verification command);
 `AGENTS.md` blocked-probes section (the fifth member of that class, a tool that silently no-ops);
 `docs/work-inventory.md` **D482** and `tasks/band-collision-plan-2026-08-31.md` §10.5 (the lip,
 which owns that surface).
+
+## 2026-09-01 - phase 4 routing: `fable` plans at `max`, `opus` implements at `high`
+
+Verbatim: **"for this: `wiggly-inventing-corbato.md`, i am now switching to fable at max effort
+to plan(remember implementation is at high effort from opus - this information is to inform
+your aproach to planning) then implementation will be done at high. the rest of the effort
+routing will be the same as workflow effort routing we already have"**.
+
+**What it settles.** Four things, and they compose with the two rulings above rather than
+amending either.
+
+1. **P4, the bias ledger, is the next work, and the Fable job is the plan itself.** The
+   operator's follow-up, verbatim: **"when I said switching to fable max to plan I meant
+   update the current plan or create another one, also is that plan in our project files?"**
+   The draft lives at `~/.claude/plans/wiggly-inventing-corbato.md`, machine-local and
+   untracked, so it is NOT in the project files; that answers the question and settles the
+   form, on a recommendation that is mine under D298: the Fable pass creates the tracked
+   plan under `tasks/`, seeded from the draft, because a plan the implementer and both
+   reviewers must read, and whose STATUS block gets committed with the steps it describes,
+   cannot live outside the repo. The draft is input, not the record.
+2. **Planning runs at Fable max.** Under the 2026-08-31 ruling above, the max session writes
+   the plan with the code folded in, and it touches no `src/` and writes no tests: the moment
+   it would, it is implementing at Fable max, which is forbidden.
+3. **Implementation runs at Opus high, and the operator says this is to inform the
+   planning.** So the plan is written for a `high`-effort implementer: decisions locked, code
+   written out rather than described, nothing left open that needs `max` judgment to close.
+   And per the 2026-09-01 ruling above, the plan names its effort boundary in its opening, so
+   any `xhigh` pause is visible before it arrives rather than mid-edit.
+4. **Everything else keeps the standing workflow routing**, the 2026-08-28 review protocol:
+   `opus-phase-reviewer` at xhigh for the phase review, the fixes reviewer at Fable xhigh,
+   Opus at high for further fixes, with the session pausing for each operator effort switch.
+
+**Destination:** the tracked P4 plan the Fable pass writes under `tasks/`, which cites this
+entry and carries the effort boundary in its opening; this row (the routing).
