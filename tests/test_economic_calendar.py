@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, timedelta, timezone
 from textwrap import dedent
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -1674,3 +1675,79 @@ class TestActualChecksAreBroadcasterOnly:
         assert cal._pending_checks == {}, "no actual checks on a non-broadcaster"
         # One fetch for the refresh itself, and no follow-up actuals fetches.
         assert client.get.await_count == 1
+
+
+class TestForexFactoryAccess:
+    """The Cloudflare 403 and what the log says when a fetch is refused."""
+
+    # The floor is measured, not guessed: 2026-08-31 from inside the container,
+    # three requests per version on both blocked URLs, 403 at Chrome/131 and 200
+    # at Chrome/134. Part B, B0 probe 2 of tasks/news-mark-plan.md.
+    FF_CHROME_FLOOR = 134
+
+    def test_the_user_agent_claims_a_chrome_new_enough_to_be_served(self):
+        major = int(
+            re.search(r"Chrome/(\d+)\.", EconomicCalendar._USER_AGENT).group(1)
+        )
+        assert major >= self.FF_CHROME_FLOOR, (
+            f"Chrome/{major} is below the measured Cloudflare floor of "
+            f"{self.FF_CHROME_FLOOR}; www.forexfactory.com answers 403"
+        )
+
+    async def test_a_refused_event_page_logs_the_status_it_got(self, caplog):
+        cal = EconomicCalendar()
+        resp = MagicMock()
+        resp.status_code = 403
+        resp.text = ""
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=resp)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("httpx.AsyncClient") as cls:
+            cls.return_value = client
+            with caplog.at_level("WARNING"):
+                out = await cal._scrape_event_page(
+                    "https://www.forexfactory.com/calendar/253-us-ism-services-pmi"
+                )
+
+        assert out is None
+        assert "403" in caplog.text
+        assert "www.forexfactory.com" in caplog.text
+
+    async def test_the_give_up_line_names_the_failure_not_a_postponement(self, caplog):
+        cal = EconomicCalendar()
+        cal._events.append(
+            {
+                "event_date": "2026-04-06",
+                "event_time": "18:00",
+                "event_name": "ISM Services PMI",
+                "country": "USD",
+                "impact": 3,
+                "forecast": "54.8",
+                "previous": "56.1",
+                "actual": None,
+                "url": "https://www.forexfactory.com/calendar/253-us-ism-services-pmi",
+            }
+        )
+        event_key = cal._event_key(cal._events[0])
+        cal._pending_checks[event_key] = datetime.now(timezone.utc) - timedelta(minutes=25)
+
+        resp = MagicMock()
+        resp.status_code = 403
+        resp.text = ""
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=resp)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("httpx.AsyncClient") as cls:
+            cls.return_value = client
+            with caplog.at_level("WARNING"):
+                await cal._check_single_actual(event_key, attempt=5)
+
+        assert event_key not in cal._pending_checks
+        assert "403" in caplog.text, "the give-up line must carry the last failure"
+        assert "release likely postponed" not in caplog.text, (
+            "a 403 is not evidence of a postponement"
+        )
