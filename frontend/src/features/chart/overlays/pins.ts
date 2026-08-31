@@ -360,13 +360,32 @@ function biasGroups(
     else g.push(p);
   }
   // Sorted, not assumed: the store's order is arrival order, and a hydrate can deliver an
-  // older emission after a newer one. `code` breaks the same-second tie, because sort is
-  // stable and the store's two entry paths tie oppositely, so ts alone is not a total
-  // order and the lead would change on a reload.
+  // older emission after a newer one. The same-second tie breaks on the code's trailing
+  // sequence, descending, so the tie agrees with `b.ts - a.ts` instead of opposing it (G3).
   for (const g of out.values()) {
-    g.sort((a, b) => b.ts - a.ts || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+    g.sort((a, b) => b.ts - a.ts || compareCodesNewestFirst(a.code, b.code));
   }
   return out;
+}
+
+/** The trailing digit run in an emission code, or null when it ends in none. */
+function trailingSeq(code: string): number | null {
+  const m = /(\d+)$/.exec(code);
+  return m === null ? null : Number(m[1]);
+}
+
+/**
+ * Emission codes newest first.
+ *
+ * `build_signal_code` appends `issued + 1`, so the trailing digits rise with issue order
+ * and a lexicographic compare would put NY10 ahead of NY2. Falls back to the whole code,
+ * still descending, so the order stays total when the digits match or are absent.
+ */
+function compareCodesNewestFirst(a: string, b: string): number {
+  const sa = trailingSeq(a);
+  const sb = trailingSeq(b);
+  if (sa !== null && sb !== null && sa !== sb) return sb - sa;
+  return a < b ? 1 : a > b ? -1 : 0;
 }
 
 /** Up for a long case, down for a short one. Stroked in the background colour so it
