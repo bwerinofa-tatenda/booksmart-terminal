@@ -24,10 +24,10 @@ Source items, in the plans that raised them:
 ## STATUS
 
 ```
-STATUS:       FIXES IN PROGRESS at opus high. Both majors are CLOSED. F3
-              and F4 came back taken, on my recommendations, so nothing is
-              waiting on the operator. Remaining: F4, F5, F3's record.
-LAST UPDATED: 2026-08-31, seventh write, after F2's arm landed.
+STATUS:       ALL FIVE FINDINGS CLOSED at opus high. Nothing is waiting
+              on the operator. Remaining before the phase closes: the
+              gates, then the fixes reviewer as FABLE at xhigh per §8.1.
+LAST UPDATED: 2026-08-31, eighth write, after F5 and F3's record landed.
 DONE:         STEP A (news clustering), red at 3ec6b4f6 and 34bdbe08,
               green at 7c00462a. Mutation 6 of 6 killed, five of the six
               by exactly one arm each.
@@ -58,16 +58,31 @@ FIXES:        F1 CLOSED. Red 58c251ef (four arms), green d28f6f55.
               F2 CLOSED at 94aec92f, test only, the code was right. The
               mutant survived 243 tests before the arm and dies alone
               after it.
+              F4 CLOSED. Red 64a96e25 (five arms, two of them existing
+              lines retargeted), green 969f22fc. A covered release prints
+              its surprise beside its name, through the same parseRelease
+              the news card uses, as two spans so the tone sits on the
+              reading and not on the name. Mutation 3 of 3 killed, TWO by
+              exactly one arm each.
+              F5 CLOSED. Red 381b6c36 (two arms plus a control that is
+              green on both sides), green fa05bd61. The covered tablet's
+              fill and outline are clipped to the lip in one save, so it
+              ends where the capsule begins instead of running its full
+              height behind a 25% ground. Mutation 4 of 4 killed; the
+              restore-before-the-stroke mutant dies on the outline arm
+              ALONE, which is why the fill and the stroke are two arms.
+              The spy gained strokeClips beside fillClips, since it
+              recorded the clip a FILL was subject to and not a stroke's.
+              F3 CLOSED as a record, no code. D482's reasoning cell now
+              states the markerInfo dependency, and its what-would-make-me
+              -wrong cell carries the toggle-usage trigger.
 NEXT:         NO AGENT IS RUNNING. The review landed and is TRACKED at
               docs/band-collision-phase-review-2026-08-31.md, committed at
               490a3360, so the gate survives an interruption from here on.
-              Work the rest of §7 in order: F4 (the surprise span on a
-              covered release), F5 red and green (clip the covered body to
-              the lip), then F3's record in D482. Each is red-then-green,
-              path-scoped, with this block updated in the same turn. Then
-              the whole frontend suite, npx tsc -b and vale_changed, and
-              THEN launch the fixes reviewer as FABLE at xhigh per §8.1,
-              logging that dispatch here with its four facts.
+              Run the gates: the whole frontend suite, npx tsc -b and
+              python scripts/vale_changed.py. THEN launch the fixes
+              reviewer as FABLE at xhigh per §8.1, logging that dispatch
+              here with its four facts in the turn it happens.
               ⚠️ THE TWO VERIFICATIONS ARE DONE AND MUST NOT BE REPEATED.
               The reviewer ran with a DEAD Bash and every one of its claims
               is analytic, so both majors were re-checked here:
@@ -105,10 +120,10 @@ DECIDED:      D-1 the neutral chart glyph is NOT built (§1).
 OPEN:         The lip height (5px) still wants eyes on a 1x display; the
               review could not settle it either and agrees it belongs here.
               ⚠️ F3 and F4 came back on 2026-08-31 with the operator going
-              with the recommendations in §7. Per D298 both calls stay
-              MINE: F3 leaves the covered tablet as it is and records the
-              markerInfo dependency in D482, F4 appends the surprise span
-              alone. Ratifying is not authoring.
+              with the recommendations in §7, and BOTH ARE NOW APPLIED.
+              Per D298 both calls stay MINE: F3 leaves the covered tablet
+              as it is and records the markerInfo dependency in D482, F4
+              appends the surprise span alone. Ratifying is not authoring.
               ⚠️ One observation, not a defect of this work: a full-suite
               run mid-session returned one failure in
               frontend/src/features/heatmap/heatmapDevRoute.test.tsx,
