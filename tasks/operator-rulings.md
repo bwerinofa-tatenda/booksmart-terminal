@@ -3366,3 +3366,30 @@ date.
 **Destination:** `tasks/monitoring-criticals-2026-08-31.md` (the folded plan, code included);
 `tasks/lessons.md` 2026-08-31 (the pattern); memory `no-fable-at-implementation` (the boundary
 tell, so recall flags it).
+
+## 2026-08-31 - the critical destination is topic 24088; the strike trim is ratified
+
+Verbatim: **"heres the chat: https://t.me/c/4419477368/24088, all bots inside. q2, ok understood -
+ill go with your recommendation. I'll send the email tomorrow. still on fable 5 max"**.
+
+**What it settles, in four parts.**
+
+1. **The critical-events destination is a forum TOPIC, not a separate chat.** The link's
+   `4419477368` is the one supergroup's internal id (`-1004419477368`), so the destination is
+   thread 24088 of the existing group. The chat-id routing design that was locked in the
+   monitoring plan (and pinned by three red bot tests in `a4663b2e`) is superseded by a
+   thread-routing design, which is simpler: no `_send_to_topic` change at all, one new
+   `monitoring_critical` delivery category, and the re-point of those three tests is the
+   implementer's first, still-red commit.
+2. **Q2 (the option-subscription strike trim) is ratified.** Per D298 the recommendation stays
+   mine: recorded as *operator went with a decision I recommended*, planned at
+   `tasks/options-strike-trim-2026-08-31.md`, not implemented (see part 4).
+3. **The Rithmic email is the operator's action, expected 2026-09-01** ("tomorrow"; draft at
+   `tasks/feed-dark-2026-08-20.md:784`).
+4. **"still on fable 5 max"** keeps the same-day ruling above in force: this session plans and
+   records; all code is folded into the plan files for the Opus 5 `high` implementers, and the
+   operator gates each dispatch.
+
+**Destination:** `tasks/monitoring-criticals-2026-08-31.md` (amended to the topic design, with
+the strict-parser deploy ordering in its section 9); `tasks/options-strike-trim-2026-08-31.md`
+(the ratified trim, planned).
