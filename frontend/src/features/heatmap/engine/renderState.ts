@@ -1,13 +1,14 @@
 /**
  * Which of the four render states a grid slot is in.
  *
- * The heatmap draws one column per 50 ms slot, and four different things can
- * be true of a slot. Two of them have no book at all: a sampler that has not
- * started, and a column that never arrived, which are opposite meanings and so
- * stay separate treatments. The other two both carry a book and differ only in
- * whether the sampler trusts it, so the distrusted one is dimmed rather than
- * hidden. The decision has to be made before the payload is staged rather than
- * after, because it decides whether rows are staged at all.
+ * The heatmap draws one column per 50 ms slot, and four treatments cover what
+ * can be true of one. Two carry no book: a column that never arrived is a
+ * scar, and a column with no band to draw is empty, which is either a sampler
+ * that has not started or a book with no mid. Those two stay apart because a
+ * dropped column and a quiet one mean opposite things. The other two carry a
+ * book and differ only in whether the sampler trusts it, so the distrusted one
+ * is dimmed rather than hidden. The decision is made before the payload is
+ * staged, because it decides whether rows are staged at all.
  *
  * The treatment is returned rather than painted here. How a treatment reaches
  * the fragment shader is a GPU question and belongs with the shader; what a
@@ -46,6 +47,11 @@ export const TREATMENT_CODE: Record<Treatment, number> = {
  * `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`. */
 const UNCONFIRMED_FLAGS = FLAG_UNCONFIRMED | FLAG_SUSPECT | FLAG_DIVERGED;
 
+/** Bits that mean the column carries no price band: the sampler had not
+ * started, or the book had no mid, in which case the payload is zeros the
+ * shader would otherwise paint as an empty book. */
+const NO_BAND_FLAGS = FLAG_UNSEEDED | FLAG_NO_MID;
+
 /**
  * How the slot should be drawn.
  *
@@ -55,7 +61,7 @@ export function columnTreatment(slot: RingSlot | null): Treatment {
   if (slot === null) {
     return 'scar';
   }
-  if (slot.flags & FLAG_UNSEEDED) {
+  if (slot.flags & NO_BAND_FLAGS) {
     return 'empty';
   }
   return slot.flags & UNCONFIRMED_FLAGS ? 'unconfirmed' : 'normal';
@@ -70,6 +76,8 @@ export function carriesBook(treatment: Treatment): boolean {
 /**
  * Whether this column's `base_tick` may position the texture.
  *
+ * The same bits as the empty treatment, and deliberately the same constant: a
+ * column with no band to draw has no band to position the texture with either.
  * A column with no mid carries `mid_tick 0` and `base_tick 0` (`column.py`
  * packs the literal), which is a header rather than a price. Distrust does not
  * disqualify a band, so a DIVERGED column still anchors.
@@ -77,5 +85,5 @@ export function carriesBook(treatment: Treatment): boolean {
  * @param flags the column header's flag word.
  */
 export function carriesAnchor(flags: number): boolean {
-  return (flags & (FLAG_UNSEEDED | FLAG_NO_MID)) === 0;
+  return (flags & NO_BAND_FLAGS) === 0;
 }
