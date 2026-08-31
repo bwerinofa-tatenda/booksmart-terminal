@@ -50,7 +50,7 @@ from booksmart.core.models import (
 from booksmart.websocket import serializers as S
 from booksmart.websocket.hello import build_hello
 from booksmart.websocket.history_api import DOMAINS
-from booksmart.websocket.server import _build_options_status_payload
+from booksmart.websocket.server import _build_news_state_payload, _build_options_status_payload
 
 TS = datetime(2026, 6, 20, 12, 0, 0, tzinfo=timezone.utc)
 
@@ -120,6 +120,22 @@ def _serializer_event_payloads() -> dict[str, dict]:
         "KILLZONE_UPDATE": S.serialize(E.make_killzone_update()),
         "REGIME_TRANSITION": S.serialize(E.make_regime_transition()),
         "EPISODE": S.serialize(E.make_episode()),
+        # Built by the poll rather than by a serializer, so the builder is what this
+        # calls. The rows are the shape `news/store.py`'s two readers project.
+        "NEWS_STATE": _build_news_state_payload(
+            [
+                {
+                    "key": "2026-06-20|12:00|USD|Core CPI m/m",
+                    "name": "Core CPI m/m",
+                    "country": "USD",
+                    "ts": TS.timestamp(),
+                    "actual": "0.2%",
+                    "forecast": "0.1%",
+                    "previous": "0.1%",
+                }
+            ],
+            [{"key": "https://ff/news/1", "title": "Fed speaker crosses the wires", "ts": TS.timestamp()}],
+        ),
     }
 
 
