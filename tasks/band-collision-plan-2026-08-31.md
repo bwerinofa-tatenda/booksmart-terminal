@@ -24,35 +24,46 @@ Source items, in the plans that raised them:
 ## STATUS
 
 ```
-STATUS:       PLANNED, NOT STARTED. Written at max, to be implemented at
-              opus high. No code is written and nothing is in flight.
-LAST UPDATED: 2026-08-31, third write. STEP A IS GREEN.
-DONE:         STEP A (news clustering) IS COMPLETE. Red at 3ec6b4f6 (five
-              arms, four failing) and at 34bdbe08 (a sixth arm, six
-              failing), green in the commit carrying this line. Mutation
-              6 of 6 killed, and FIVE of the six by exactly one arm each,
-              so no arm in the set is decorative. Whole frontend suite
-              2421 passed across 188 files; npx tsc -b clean.
-              The record half of step C is committed at 046de7af:
-              this plan, D482 in docs/work-inventory.md, the delegation in
-              tasks/operator-rulings.md with this file as its destination,
-              the §10.4 and §10.5 closes in the bias-surface plan, and the
-              pointer in tasks/news-mark-plan.md §A.1. Vale clean, 0 on
-              changed lines. What is settled is the design, plus the four
-              measurements under "What was measured" that settle it.
-NEXT:         Step B1, the red arms for the covered tablet yielding the
-              band. Four arms plus two controls, listed under section 4.
-              A landing first was load-bearing and is now banked: tablet
-              anchors are at least 11px apart, so at most one tablet can
-              sit within 3.5px of a capsule and `under` stays one field.
-              No agent is dispatched and no job is running: nothing is in
-              flight outside this tree.
-              ⚠️ ONE THING STEP A CHANGED THAT B MUST NOT RE-DERIVE: the
-              test harness slot is 10px, which is UNDER the 11px cluster
-              distance, so any two news pins on adjacent bars now merge by
-              default. That is what respaced the hover-identity arm from
-              bars 1 and 2 to bars 0 and 2. A B arm wanting two separate
-              tablets must space them two bars apart or override i2x.
+STATUS:       CODE COMPLETE. All three items are built, gated and
+              committed. What is left is the phase review, which needs an
+              effort change and is therefore an operator pause.
+LAST UPDATED: 2026-08-31, fourth write. STEPS A, B AND C ARE GREEN.
+DONE:         STEP A (news clustering), red at 3ec6b4f6 and 34bdbe08,
+              green at 7c00462a. Mutation 6 of 6 killed, five of the six
+              by exactly one arm each.
+              STEP B (the covered tablet yields the band), red at
+              459c6b05 (eight arms, six failing, two controls green),
+              green at df8794d4. Mutation 11 of 11 killed, SIX of the
+              eleven by exactly one arm each. The three sub-behaviours
+              behind the one `!hidden` guard were isolated with a
+              temporary scaffold (outer `if (true)` plus a per-statement
+              guard) so no arm in the set rides on another.
+              STEP C, the record: 046de7af carries this plan, D482, the
+              delegation entry in tasks/operator-rulings.md, the §10.4 and
+              §10.5 closes and the news-mark-plan pointer; the D481
+              superseded-by pointer is in the commit carrying this line.
+              GATES: whole frontend suite 2433 passed across 188 files;
+              npx tsc -b clean; Vale 0 on changed lines. No tape learning
+              arose, so docs/market-dynamics-ledger.md is untouched.
+NEXT:         PAUSE FOR THE OPERATOR. The phase review is next and the
+              §8.1 protocol puts it at xhigh, which this session cannot
+              set. Dispatch AFTER the effort change:
+                agent:  opus-phase-reviewer, xhigh
+                commit: df8794d4
+                scope:  the two clusterings and their interaction, the
+                        cover pairing, the covered tablet's suppressed
+                        draw and hit, and the D481 supersession
+                report: docs/band-collision-phase-review-2026-08-31.md
+                        plus its !docs/ negation in .gitignore
+                check:  ls docs/band-collision-phase-review-2026-08-31.md
+              Nothing is dispatched and no job is running. Everything in
+              DONE is committed, so an interruption here loses nothing.
+              ⚠️ TWO THINGS A RESUME MUST NOT RE-DERIVE. The test harness
+              slot is 10px, UNDER the 11px cluster distance, so any two
+              news pins on adjacent bars merge by default and an arm
+              wanting two tablets must space them two bars apart or
+              override i2x. And the covered tablet's top is TOP - 3 in
+              that harness, because the lip is 5 against a rise of 2.
 DECIDED:      D-1 the neutral chart glyph is NOT built (§1).
               D-2 a fully covered tablet YIELDS the band and keeps a lip,
               rather than lifting out of the band or merging into a new
@@ -60,9 +71,22 @@ DECIDED:      D-1 the neutral chart glyph is NOT built (§1).
               `coveredHitX`.
               D-3 `newsGroups` clusters in screen space, mirroring
               `biasGroups` as its own spec already says it does (§3).
+              D-4 step B3's arm retargeting was folded INTO the green
+              commit rather than following it, because two of D481's arms
+              assert a hit count the fix changes and splitting them out
+              would have left the tree red at a commit. Only the record
+              half stayed separate.
 OPEN:         Nothing blocking. The lip height (5px) and the card wording
-              are the two numbers most worth a second look on screen, and
-              both are one-line changes after the mechanism lands.
+              are the two things most worth a second look on screen, and
+              both are one-line changes now the mechanism is in.
+              ⚠️ One observation, not a defect of this work: a full-suite
+              run mid-session returned one failure in
+              frontend/src/features/heatmap/heatmapDevRoute.test.tsx,
+              which passed alone and passed on the immediate re-run. The
+              peer session reverted its heatmap working-tree edits during
+              that run, so vitest read a tree that changed under it. Worth
+              knowing before anyone treats a lone heatmap failure here as
+              a regression.
 ```
 
 ---
