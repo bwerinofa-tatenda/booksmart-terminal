@@ -190,13 +190,25 @@ describe('HeatmapEngine.priceView', () => {
     expect(engine.priceView.rowAtBottom).toBe(1024);
   });
 
-  it('a header-only column still lands in the ring', () => {
-    // Only the re-derive is skipped. The column is still a 50 ms grid slot that
-    // arrived, so dropping it would open a hole the walk paints as a scar.
+  it('a header-only column lands in the ring without moving the viewport', () => {
+    // The arrival order the tape actually produced, and the one the two arms
+    // above miss: the viewport is already valid and the header-only column
+    // lands BEHIND it. That path never reaches the `viewportBaseTick === null`
+    // branch, so the anchor filter is the only thing standing in front of it,
+    // and what it holds off is the base walking onto a header field: -768,
+    // which puts the pane's tick 33,488 at row 34,256 rather than 1,024.
+    //
+    // The column itself still lands. Only the re-derive is skipped, because it
+    // is a 50 ms slot that arrived and a hole is drawn as a scar.
     const engine = new HeatmapEngine();
     engine.ingest([columnAt(BASE_TS, 34_512)]);
+    engine.setPriceWindow({ loPrice: 3348.8, hiPrice: 3358.8, tickSize: TICK });
+    const before = engine.priceView.rowAtBottom;
+
     engine.ingest([columnAt(BASE_TS + COLUMN_PERIOD_MS, 0, FLAG_NO_MID)]);
 
+    expect(before).toBe(1024);
+    expect(engine.priceView.rowAtBottom).toBe(1024);
     expect(engine.columnCount).toBe(2);
   });
 

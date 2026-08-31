@@ -6,7 +6,53 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T08:47Z, from `[DateTime]::UtcNow`. **C4 IS IN, at `1ea32c60`, two
+- **LAST UPDATED:** 2026-08-31T08:52Z, from `[DateTime]::UtcNow`. **C7 IS IN, and it closes the fix
+  set: Opus N4 to N6 and both Codex minors.** One of the five needed no code at all, three are
+  comment, docstring and memory, and one is a strengthened arm.
+  🔑 **N4 is the one worth reading, because the comment it replaced was wrong in every figure while
+  the assertion under it was right all along.** It claimed a re-derive re-places the ring "against a
+  base 600 ticks higher"; the jump is 3,200 and the base moves 18,476 to 21,195, because the
+  arriving 23,499 widens the union to 4,518 rows and pushes it past the texture. Every band the ring
+  holds then falls 896 to 1,190 rows BELOW the texture and the arriving column's own levels sit at
+  rows 2,752 to 2,879, so mid height comes back ground for **all 2,504 px**. That figure is
+  measured, not derived: the check prints its detail only on failure, so the threshold was flipped
+  to `1.1` for one run and reverted. What keeps it a discriminator is the arithmetic on the other
+  branch, and that is now in the comment: a one-column upload leaves the other 2,399 columns at
+  18,476, where bases 20,005 to 20,076 lay their level strip across row 2,048, which is 576 columns
+  and 76% ground, below the 90% the check wants.
+  🔑 **N5's mutant is what makes "no unit arm" an honest answer rather than a lazy one.** The 39.3 MB
+  of staging is now allocated only when the context survived `textureLimitOk`, with one clause added
+  to `upload()`. Inverting that condition, so a real context gets no staging, fails the headless gate
+  at 12 assertions headed by `the canvas is a book, not a blank field - 1 distinct colours across
+  2504px`, and leaves **all 279 jsdom arms green**. Under jsdom every engine has `gl === null`, so
+  the property is not observable through the public API, and the right answer is to say so rather
+  than to add an API that would make it observable.
+  ⚠️ **N6's first draft was WRONG, and reading `sampler.py` is what caught it rather than any test.**
+  I wrote that an unseeded column "has no book at all". `sampler.py:173-176` says the opposite in as
+  many words, that UNSEEDED **keeps its levels**, and `column.py:118` computes its `base_tick` from a
+  real mid. So the asymmetry the clause exists to state is the other way round: NO_MID's base is a
+  header literal and anchoring on it is a WRONG price, while UNSEEDED's base is a RIGHT price that
+  the client draws empty, so letting it widen the union spends headroom on rows the shader never
+  reads. Same constant, two different arguments, which is exactly what N6 asked for.
+  🔑 **Codex m1 is confirmed, and the second of its two mutants is the measurement of the gap.**
+  The ring arm now captures `priceView` before the header-only column arrives and asserts it
+  unchanged. Codex's own derived mutant, the anchor filter applied only while `viewportBaseTick ===
+  null`, is killed by the NEW arm ALONE at 34,256 against 1,024, with both pre-existing header-only
+  arms green. Removing the filter outright kills the new arm and the batch arm, and **`a header-only
+  column never anchors the viewport` SURVIVES it**, because `anchorUnion` carries its own filter that
+  rescues the NO_MID-first order. That is the gap Codex named: the arrival order the tape produced is
+  viewport-already-valid, and nothing covered it.
+  **Codex m2 needed no code: C4 had already closed it, and the mutant proves that rather than
+  asserting it.** Anchoring on `maxBase` instead of the newest base is killed by both C4 arms, at
+  -3,696 against 768 in the falling one and 232 against 1,500 in the wide-union one, with every
+  pre-existing arm green, because in all of those the newest base IS the max.
+  Gates: typecheck rc=0, 2,410 frontend tests in 188 files, 279 heatmap, the headless GPU gate at
+  48 of 48 including C3's dim at 0.435, no-legacy-client clean, eslint clean over `heatmap` and the
+  bench. The two `MarkerInfoCard` eslint errors are the peer's and are COMMITTED at `894d6b13` and
+  `4a3dfdd2`, not working-tree.
+  **Still to come: the Fable `xhigh` fixes-leg, the fix-set `Dnnn` row, the frontend-only deploy,
+  the live look RE-taken, then 2a.**
+  Earlier, 2026-08-31T08:47Z. **C4 IS IN, at `1ea32c60`, two
   arms, and the interesting result is what it measured about the arms that were already there.**
   Every existing arm drove a union that FITS, so the centring was only ever dividing a positive
   spare. Past 4,096 the spare goes negative and the arithmetic INVERTS: a wider union pushes the
@@ -1173,15 +1219,18 @@
   ✅ **BOTH LEGS HAVE LANDED, BOTH REPORTS ARE COMMITTED UNREAD, AND BOTH ARE ADJUDICATED. NOTHING
   IS RUNNING.** Opus REJECT at `d7f03a28`; Codex no-blocker at `436a22e6`; the adjudication is in
   each report's own tail.
-  🔑 **THE SINGLE NEXT ACTION IS C7, which is the last piece of the fix set: Opus N4 to N6 plus the
-  two Codex minors.** Their text is in the adjudication tails of
-  `docs/heatmap-fixcycle-council-opus.md` and `docs/heatmap-fixcycle-council-codex.md`. **N5 is
-  already confirmed by reading: `HeatmapEngine.ts` allocates 39.3 MB of staging BEFORE the
-  `textureLimitOk` check, and `upload()` returns early when `gl === null`, so making the staging
-  lazy is safe.**
-  C5, C6, C2, C1a, C1b, C1c, C3 and C4 are already in; see LAST UPDATED for their shas and mutants.
-  After C7: one Fable `xhigh` fixes-leg into `docs/heatmap-fixcycle-fixes-review.md` (its `!docs/`
-  line first), the fix-set `Dnnn` row, the frontend-only deploy, and the live look RE-taken.
+  ✅ **THE FIX SET IS COMPLETE. C1a, C1b, C1c, C2, C3, C4, C5, C6 and C7 are all in**; see LAST
+  UPDATED for each one's shas, mutants and the results that moved a design call.
+  🔑 **THE SINGLE NEXT ACTION IS THE FABLE `xhigh` FIXES-LEG**, which the 2026-08-28 cycle ruling
+  puts at step 6 and which is the one Agent call this work is authorised to make. Its report path is
+  `docs/heatmap-fixcycle-fixes-review.md` and **the `!docs/heatmap-fixcycle-fixes-review.md` line
+  goes into `.gitignore` FIRST**, because `docs/` is ignored and a report that is not un-ignored is
+  written to nowhere a cold reader can find. Range: `BASE2..HEAD`. Scope: the fix set only, not the
+  mount. Commit the report BEFORE reading it for action, and log the dispatch in this block the same
+  turn with the four facts a resume cannot re-derive: the report path, the commit the leg is reading,
+  the scope it was given, and `ls docs/heatmap-fixcycle-fixes-review.md` as the one command that says
+  whether it left anything behind.
+  After that leg: the fix-set `Dnnn` row, the frontend-only deploy, and the live look RE-taken.
   ⚠️ **C3's gate run is the ONLY real-GPU evidence in this set and it is not part of any suite**, so
   a resume that runs `npx vitest run` and calls the set verified has not verified fix 1 at all.
   `node frontend/scripts/headless-heatmap.mjs` spawns its own dev server and takes about a minute;
@@ -1198,12 +1247,14 @@
   residual that the hysteresis self-corrects. Record this in the fixes report and the `Dnnn` row.
   After the fixes: one Fable `xhigh` fixes-leg into
   `docs/heatmap-fixcycle-fixes-review.md` (its `!docs/` line first), the fix-set `Dnnn` row, the
-  frontend-only deploy, and the live look RE-taken. **The `Dnnn` row now owes five things it did
+  frontend-only deploy, and the live look RE-taken. **The `Dnnn` row now owes six things it did
   not before**: that the council's convergent finding was reached by two blind legs by different
   methods, that Codex M2 refuted a rejection rationale that was mine, the N1 correction that a
-  NO_MID column packs `base_tick` 0 rather than -512, the C1b design change above, and the C1c
+  NO_MID column packs `base_tick` 0 rather than -512, the C1b design change above, the C1c
   collapse of the two positioners into one, which is a deletion the adjudication did not plan and
-  which a surviving mutant is what justified.
+  which a surviving mutant is what justified, and the C7 correction that an UNSEEDED column KEEPS
+  its levels and its base is a real price, so the two `carriesAnchor` bits are excluded for two
+  different reasons rather than one.
   ⚠️ **The line below is the DISPATCH RECORD as it stood while the legs ran. It is kept because it
   is the shape a cold reader needs the next time a leg is running, not because anything is
   running now.**
