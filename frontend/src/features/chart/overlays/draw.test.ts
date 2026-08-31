@@ -2286,11 +2286,13 @@ describe('hit index pushes (MH1b)', () => {
   });
 
   /**
-   * Both band marks on ONE bar. The tablet draws first and the capsule over it, so the
-   * only mark a trader can see across the shared rows is the capsule, and the picker has
-   * to return what the paint shows.
+   * Both band marks near enough to cover each other. The tablet draws first and the capsule
+   * over it, so the only mark a trader can see across the covered rows is the capsule, and
+   * the picker has to return what the paint shows. The marks are a fixed pixel size and the
+   * bars are not, so "near enough" is a screen distance and one bar over is inside it at any
+   * range a trader actually reads a burst at.
    */
-  describe('a bar carrying both a tablet and a capsule', () => {
+  describe('a tablet and a capsule close enough to cover each other', () => {
     const news: NewsPinLive = {
       ts: 200,
       key: '2026-08-31|13:30|USD|Core CPI m/m',
@@ -2354,6 +2356,61 @@ describe('hit index pushes (MH1b)', () => {
       })).draw(d);
       expect(pickHit(hits, 20, 380)?.kind).toBe('news');
       expect(pickHit(hits, 10, 380)?.kind).toBe('bias');
+    });
+
+    /** The same pair with the slot width chosen, which is the thing that decides whether
+     *  the capsule covers the tablet: bar 1 carries the bias, bar 2 the release. */
+    const atSlot = (px: number) => {
+      const { d, hits } = withHits({ pins: true });
+      makePinsOverlay(() => ({
+        absorption: [],
+        sweeps: [],
+        reactions: [],
+        signals: [],
+        bias: [bias],
+        news: [{ ...news, ts: 300 }],
+        gear: pinsGear({ bias: true }),
+      })).draw({ ...d, i2x: (i: number) => i * px });
+      return hits;
+    };
+
+    it('resolves to the capsule one bar over, where it still covers the tablet whole', () => {
+      // Stage 6. `bandHitY` equalised the two centres in Y ALONE, so the fix held only for
+      // marks sharing a bar. At the 1M range a slot is about 1.4px: the tablet next door is
+      // covered to the pixel and still holds the nearer centre, so the right half of a
+      // capsule the trader can see opened the card of a release they cannot.
+      const hits = atSlot(1.4);
+      expect(hits).toHaveLength(2);
+      // The capsule spans 1.4 +/- 9 and the tablet 2.8 +/- 5.5, so no part of the tablet is
+      // visible. Read at the tablet's own centre, which is where the old rule was worst.
+      expect(pickHit(hits, 2.8, 381.5)?.kind).toBe('bias');
+      expect(pickHit(hits, 4, 381.5)?.kind).toBe('bias');
+    });
+
+    it('leaves a PARTLY covered tablet on its own centre, so the rule is cover not overlap', () => {
+      // The control that separates the fix from the obvious over-reach. 5px apart, the
+      // capsule reaches 14 and the tablet 15.5, so a sliver of it is visible and it is a
+      // mark in its own right. Snapping on any overlap at all would take this arm.
+      expect(pickHit(atSlot(5), 15, 381.5)?.kind).toBe('news');
+    });
+
+    it('leaves the tablet alone when the capsule is not drawn at all', () => {
+      // The other control. A centre is only worth hiding under if something is painted
+      // there, so the rule has to read the DRAWN capsules and not the wire rows: with the
+      // gear off there is one mark in the band and it answers wherever it is pointed.
+      const { d, hits } = withHits({ pins: true });
+      makePinsOverlay(() => ({
+        absorption: [],
+        sweeps: [],
+        reactions: [],
+        signals: [],
+        bias: [bias],
+        news: [{ ...news, ts: 300 }],
+        gear: pinsGear({ bias: false }),
+      })).draw({ ...d, i2x: (i: number) => i * 1.4 });
+      expect(hits).toHaveLength(1);
+      expect(hits[0].kind).toBe('news');
+      expect(hits[0].x).toBe(2.8);
     });
   });
 
