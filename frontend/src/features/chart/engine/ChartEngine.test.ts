@@ -2605,6 +2605,43 @@ describe('ChartEngine — the marker info hover sink', () => {
     expect(h.last()).toBeNull();
   });
 
+  it('holds the card still while a producer rebuilds the group around it', () => {
+    // Council minor 8. Both band marks push `mark: group`, and both group functions build
+    // a fresh array every draw around members the store replaces only on a real change.
+    // Compared by reference, that is a new answer on every frame the pointer rests on a
+    // capsule, so the sink rewrites the card's DOM for as long as the trader reads it.
+    // budget: the defect is three facts apart and none of them is at this line.
+    const member = { ts: 100, code: 'EP280826NY1', side: 'S' as const, conviction: 0.71,
+      threshold: 0.6, levelPrice: 3408, reasoning: 'short case 0.71, up from 0.58' };
+    const group = (): MarkHit => ({ x: 200, y: 150, r: 8, kind: 'bias', mark: [member] });
+    const h = hoverEngine();
+    h.push([group()]);
+    h.engine.draw();
+    h.move(200, 150);
+    h.frame();
+    expect(h.seen).toHaveLength(1); // premise: the card went up
+    h.push([group()]); // the next draw's array, same emission inside it
+    h.engine.draw();
+    expect(h.seen).toHaveLength(1);
+  });
+
+  it('still republishes when the group gains a member', () => {
+    // The control for the arm above: the fix is "the same rows are the same answer", not
+    // "an array is always the same answer", and only a changed group separates the two.
+    const a = { ts: 100, code: 'EP280826NY1', side: 'S' as const, conviction: 0.71,
+      threshold: 0.6, levelPrice: 3408, reasoning: 'short case 0.71' };
+    const b = { ...a, ts: 160, code: 'EP280826NY2', conviction: 0.74 };
+    const h = hoverEngine();
+    h.push([{ x: 200, y: 150, r: 8, kind: 'bias', mark: [a] }]);
+    h.engine.draw();
+    h.move(200, 150);
+    h.frame();
+    h.push([{ x: 200, y: 150, r: 8, kind: 'bias', mark: [b, a] }]);
+    h.engine.draw();
+    expect(h.seen).toHaveLength(2);
+    expect(h.last()?.mark).toEqual([b, a]);
+  });
+
   // The booking and the frame are different moments. Between them the toggle can go off,
   // and the queued resolve has to notice - which is only true if the gate is read at the
   // frame as well as at the booking.
