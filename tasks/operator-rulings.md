@@ -3145,3 +3145,52 @@ the tracked home for the whole plan. ⚠️ **The plan the operator approved liv
 destination this register can name; the section in the task file exists precisely so an approved
 plan is not an artifact that exists only in a session. The decision row is allocated at the close,
 not here.
+
+## 2026-08-31 - hold the Codex leg, and run it at the real ceiling
+
+Two messages, one subject. The first was **"hold the codex leg"**, given while the Codex half of
+the fix-cycle council was mid-run. The second was **"I want you to check if you cant get codex at
+max effort, xhigh may be low. it should be called ultra effort or max effort"**.
+
+**The operator was right and the approved plan was wrong.** That plan named `xhigh` for the Codex
+leg. The scale codex-cli 0.144.1 offers for `gpt-5.6-sol` runs low, medium, high, xhigh, max,
+ultra, so `xhigh` sat two rungs below the top on the one review leg whose entire purpose is depth.
+The leg was held, killed, and relaunched at **ultra**.
+
+**Measured 2026-08-31, and it took two instruments rather than one:**
+
+| instrument | what it says |
+|---|---|
+| `~/.codex/models_cache.json`, fetched from the API at 04:40:54Z with an `etag` | `gpt-5.6-sol` supports low, medium, high, xhigh, max, ultra; ultra is described as "Maximum reasoning with automatic task delegation" |
+| `codex exec --model gpt-5.6-sol -c model_reasoning_effort=ultra --sandbox read-only` | exit 0, session header echoing `reasoning effort: ultra` |
+| the control, the same command with `=bogus` | `400 invalid_enum_value`, `Supported values are: 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', and 'max'` |
+
+⚠️ **The control's enumeration is the base `ReasoningEffortParam`, NOT the model's capability
+list, and reading it as the latter nearly downgraded this leg from ultra back to max within the
+hour.** The two objects disagree because ultra is implemented around that param rather than as one
+of its values. The wire payload was not measured; nothing observed puts ultra below max. The
+memory file that had briefly carried the wrong version is corrected, and the trap is in
+`tasks/lessons.md` under today's date.
+
+⚠️ **The `xhigh` error is MINE, and calling it a plan defect would be wrong.** The memory
+`codex-review-effort-routing.md` has carried, since an operator correction of 2026-07-20, the
+sentence *never map the operator's ask down to xhigh*. I read the approved plan's `xhigh` and
+shipped it anyway. An approved plan does not overrule a measured correction already on disk; it
+inherits it.
+
+**Nothing was lost to the hold.** The held capture never reached a report: its tail shows it still
+reading `priceWindow.ts`, and its only `BLOCKER` hits were my own prompt text echoed back. Note
+that `TaskStop` killed the wrapper and not the child, so a codex process survived it and needed an
+explicit `Stop-Process`; the five older codex processes on this host belong to other sessions and
+were left alone.
+
+**Two further corrections went in with the relaunch. Both are coding calls, so both are mine.**
+`--model gpt-5.6-sol` is now explicit, because bare `gpt-5.6` is 400-blocked on this account tier.
+And **`--sandbox read-only` replaces Codex's default `workspace-write`**, which is what the first
+two launches ran under: a review leg has no business holding a write handle on a tree a peer
+session is committing into.
+
+**Destination:** the dispatch block in `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`'s
+`NEXT`, which carries the exact relaunch invocation, the report path, the commit the leg reads,
+and the scope it was given. The lesson is `tasks/lessons.md`, dated today. The fix-set decision row
+is still allocated at the close, not here.

@@ -6,7 +6,7 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T04:30Z. **The fix cycle's implementation is COMPLETE, every gate it
+- **LAST UPDATED:** 2026-08-31T04:50Z. **The fix cycle's implementation is COMPLETE, every gate it
   owed is green, and BOTH COUNCIL LEGS ARE DISPATCHED AND RUNNING.** Fix 1 at 4 of 4 mutants, fix 2
   at 7 of 7, the full frontend suite, typecheck, eslint, no-legacy-client, and the headless GPU
   gate at 46 of 46. The hard stop was taken and the operator raised the session to `max`. The
@@ -1039,9 +1039,30 @@
 
   | | Opus leg | Codex leg |
   |---|---|---|
-  | how | Agent, `opus-reviewer`, Opus 5 at max | background PowerShell, `codex exec -c model_reasoning_effort=xhigh -` |
+  | how | Agent, `opus-reviewer`, Opus 5 at max | background PowerShell, `codex exec --model gpt-5.6-sol -c model_reasoning_effort=ultra --sandbox read-only -` |
   | report | `docs/heatmap-fixcycle-council-opus.md`, written by the agent | `docs/heatmap-fixcycle-council-codex.md`, a CAPTURE of the leg's own output stream |
   | reads | code range `6410b8c6..08aae177`, tree at `39d2e945` | the same, obtained by the leg running `git diff` itself |
+
+  ⚠️ **The Codex leg went out at `xhigh`, was HELD by the operator mid-run, and was relaunched at
+  `ultra`. `xhigh` IS NOT THE CODEX CEILING and the approved plan was wrong to name it.** On this
+  host at codex-cli **0.144.1**, `~/.codex/models_cache.json` (fetched from the API, stamped
+  `fetched_at` with an `etag`) lists `gpt-5.6-sol`'s `supported_reasoning_levels` as low, medium,
+  high, xhigh, max, ultra, with ultra described as "Maximum reasoning with automatic task
+  delegation"; the run header echoes `reasoning effort: ultra` and the call returns exit 0. This
+  was already recorded in the memory `codex-review-effort-routing`, whose closing line is *never
+  again map the operator's "ultra" down to xhigh*, and the plan reproduced the same error anyway.
+  ⚠️ **Do NOT settle this question with an invalid-value control alone. It answers a different
+  question and it nearly cost a second tier here.** Sending `-c model_reasoning_effort=bogus`
+  returns `400 invalid_enum_value` listing supported values that stop at `max`, which reads as
+  proof that ultra is fake; that enumeration belongs to the base `ReasoningEffortParam` and not to
+  the model's capability list, and the two are different objects. The model catalogue above is the
+  one that answers it. Full record in `tasks/lessons.md` under 2026-08-31.
+  **Nothing was lost to the hold**: the held capture never reached a report, its tail shows it
+  still reading `priceWindow.ts`, and its only `BLOCKER` hits were my own prompt text echoed back.
+  Two other corrections went in with the relaunch: `--model gpt-5.6-sol` is now explicit, because a
+  bare `gpt-5.6` is 400-blocked on this account tier; and **`--sandbox read-only` replaces the
+  default `workspace-write`**, which a review leg has no business holding at all and which is worse
+  than untidy here, because a peer session is committing into this same working tree.
 
   **Scope given to both, identically and strictly:** the 15 files of
   `frontend/src/features/heatmap` and `frontend/scripts` that the five commits `7f35d18f`,
