@@ -2106,18 +2106,29 @@ describe('hit index pushes (MH1b)', () => {
       expect(groups([newer, older])[0].map((m) => m.code)).toEqual(['B', 'A']);
     });
 
-    it('leads the same member when two share a second, whichever order arrives', () => {
-      // Stamps land at one-second resolution, and the store's two entry paths tie
-      // OPPOSITELY: `upsertCreated` prepends while `mergeById` sorts a map ordered
-      // existing-then-incoming. `sort` is stable, so a ts-only comparator keeps whichever
-      // order it was handed. The lead decides the capsule side, its colour, the chevron,
-      // the conviction height, the tether target and the card headline, so the same two
-      // emissions can render bull live and bear after a reload.
-      const a = { ...biasMark, ts: 200, code: 'A' };
-      const b = { ...biasMark, ts: 200, code: 'B' };
+    it('leads the LATER emission when two share a second, whichever order arrives', () => {
+      // The producer appends `issued + 1` (`build_signal_code`), so the higher trailing
+      // sequence is the later emission, and the lead decides side, colour, conviction,
+      // the tether target and the card headline.
+      const first = { ...biasMark, ts: 200, code: 'EP280826NY1' };
+      const second = { ...biasMark, ts: 200, code: 'EP280826NY2' };
+      const lead = ['EP280826NY2', 'EP280826NY1'];
 
-      expect(groups([a, b])[0].map((m) => m.code)).toEqual(['A', 'B']);
-      expect(groups([b, a])[0].map((m) => m.code)).toEqual(['A', 'B']);
+      expect(groups([first, second])[0].map((m) => m.code)).toEqual(lead);
+      expect(groups([second, first])[0].map((m) => m.code)).toEqual(lead);
+    });
+
+    it('compares the sequence numerically, so a session past nine still orders', () => {
+      // Green before the fix too, by luck: ascending lexicographic already puts NY10
+      // first. This arm separates a NUMERIC compare from a flipped lexicographic one,
+      // which is the mutation this fix invites, and it goes red under that.
+      const second = { ...biasMark, ts: 200, code: 'EP280826NY2' };
+      const tenth = { ...biasMark, ts: 200, code: 'EP280826NY10' };
+
+      expect(groups([second, tenth])[0].map((m) => m.code)).toEqual([
+        'EP280826NY10',
+        'EP280826NY2',
+      ]);
     });
 
     it('keeps two bars apart, and each entry holds only its own members', () => {
