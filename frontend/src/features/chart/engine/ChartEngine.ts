@@ -117,10 +117,17 @@ type VisibleRangeListener = (r: VisibleRange) => void;
  * every frame around members that are themselves stable, so one level of element
  * identity is the whole of the difference, and it is the level the groups are built at.
  */
-function sameMark(a: HoverHit['mark'], b: HoverHit['mark']): boolean {
+function sameMark(a: HoverHit['mark'] | undefined, b: HoverHit['mark'] | undefined): boolean {
   if (a === b) return true;
   if (!Array.isArray(a) || !Array.isArray(b)) return false;
   return a.length === b.length && a.every((m, i) => m === b[i]);
+}
+
+/** The release a hit carries UNDER its own mark, which only a bias capsule can have
+ *  (D482): the tablet it covers pushes no entry, so this is the card's only route to
+ *  that print, and a change to it is a change of answer like any other. */
+function hitUnder(h: HoverHit): HoverHit['mark'] | undefined {
+  return h.kind === 'bias' ? h.under : undefined;
 }
 
 export interface Affordances {
@@ -802,7 +809,8 @@ export class ChartEngine {
     const p = this.markerLast;
     if (p === undefined) return false;
     if (p === null || h === null) return p === h;
-    return p.x === h.x && p.y === h.y && p.kind === h.kind && sameMark(p.mark, h.mark);
+    return p.x === h.x && p.y === h.y && p.kind === h.kind && sameMark(p.mark, h.mark)
+      && sameMark(hitUnder(p), hitUnder(h));
   }
 
   /** Take the card down from outside the engine. A product switch is the sixth moment
