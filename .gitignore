@@ -115,6 +115,9 @@ docs/*
 !docs/bias-surface-l4-review.md
 !docs/bias-surface-l4-codex-leg.md
 !docs/bias-surface-l4-fix-review.md
+!docs/bias-surface-gate-1-opus.md
+!docs/bias-surface-gate-1-codex.md
+!docs/bias-surface-gate-1.md
 !docs/specialist-live-workflow-plan.md
 !docs/specialists/
 !docs/product-config-model-design.md
