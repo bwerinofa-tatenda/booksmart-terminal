@@ -6,7 +6,7 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T04:50Z. **The fix cycle's implementation is COMPLETE, every gate it
+- **LAST UPDATED:** 2026-08-31T04:56Z. **The fix cycle's implementation is COMPLETE, every gate it
   owed is green, and BOTH COUNCIL LEGS ARE DISPATCHED AND RUNNING.** Fix 1 at 4 of 4 mutants, fix 2
   at 7 of 7, the full frontend suite, typecheck, eslint, no-legacy-client, and the headless GPU
   gate at 46 of 46. The hard stop was taken and the operator raised the session to `max`. The
@@ -1063,6 +1063,18 @@
   bare `gpt-5.6` is 400-blocked on this account tier; and **`--sandbox read-only` replaces the
   default `workspace-write`**, which a review leg has no business holding at all and which is worse
   than untidy here, because a peer session is committing into this same working tree.
+
+  ⚠️ **A dispatch line goes stale the moment it is written, so the LIVENESS of each leg is re-logged
+  rather than assumed. Checked 2026-08-31T04:55Z: both legs alive and both actively writing.** Opus
+  32,221 bytes, last written 04:54:37Z, having sat at 1,296 bytes since 04:30Z while it read; Codex
+  729,637 bytes, last written 04:54:50Z. **A static report is not evidence of a dead leg here, and
+  that is the trap this line exists to close**: the Opus agent reads for its whole run and writes
+  the report at the end, so its file is 1,296 bytes of header for as long as it works, while the
+  Codex leg's file is a capture of a live output stream and grows continuously. The two therefore
+  need different liveness tests, and only the second can be read off the size at all. `Get-Process
+  codex` shows three processes started 06:33 to 06:36 local, consistent with ultra's automatic task
+  delegation; **the five older ones, dated 08-15, 08-24 twice and 08-25 twice, are orphans belonging
+  to other sessions and must not be killed.**
 
   **Scope given to both, identically and strictly:** the 15 files of
   `frontend/src/features/heatmap` and `frontend/scripts` that the five commits `7f35d18f`,
