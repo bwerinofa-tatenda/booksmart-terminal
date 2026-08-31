@@ -76,13 +76,33 @@ FIXES:        F1 CLOSED. Red 58c251ef (four arms), green d28f6f55.
               F3 CLOSED as a record, no code. D482's reasoning cell now
               states the markerInfo dependency, and its what-would-make-me
               -wrong cell carries the toggle-usage trigger.
-NEXT:         NO AGENT IS RUNNING. The review landed and is TRACKED at
-              docs/band-collision-phase-review-2026-08-31.md, committed at
-              490a3360, so the gate survives an interruption from here on.
-              Run the gates: the whole frontend suite, npx tsc -b and
-              python scripts/vale_changed.py. THEN launch the fixes
-              reviewer as FABLE at xhigh per §8.1, logging that dispatch
-              here with its four facts in the turn it happens.
+NEXT:         ⚠️ AN AGENT IS RUNNING, dispatched in the turn that wrote
+              this line. It is the §8.1 FIXES REVIEWER: opus-phase-reviewer
+              with the model overridden to FABLE, whose definition carries
+              xhigh, per the operator ruling of 2026-08-28.
+                REPORT PATH  docs/band-collision-fixes-review-2026-08-31.md
+                             (un-ignored in the same commit as this line,
+                             because docs/* is ignored)
+                COMMIT READ  f8989679. Its findings cite lines against THAT
+                             revision, so resolve a citation with
+                             `git show f8989679:<path>` and not by opening
+                             the working copy, which may have moved.
+                SCOPE        the five fixes for the phase review's F1 to
+                             F5 and nothing else: 58c251ef, d28f6f55,
+                             94aec92f, 64a96e25, 969f22fc, 381b6c36,
+                             fa05bd61, and F3's record at f8989679. Steps
+                             A, B and C are ALREADY REVIEWED and are out
+                             of scope.
+                DID IT LAND  ls docs/band-collision-fixes-review-2026-08-31.md
+                             An absent file with the agent gone is a LOST
+                             GATE and is an incident to raise, not a task
+                             to reschedule.
+              THEN: adjudicate in the report's own tail, and any further
+              fixes are implemented by opus at high, red-then-green, per
+              the same ruling. THEN the phase close-out record in D482.
+              GATES ALREADY GREEN at f8989679 and not to be re-run before
+              the report lands: frontend suite 2444 passed across 188
+              files, npx tsc -b clean, vale_changed 0 on changed lines.
               ⚠️ THE TWO VERIFICATIONS ARE DONE AND MUST NOT BE REPEATED.
               The reviewer ran with a DEAD Bash and every one of its claims
               is analytic, so both majors were re-checked here:

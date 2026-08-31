@@ -104,6 +104,7 @@ docs/*
 !docs/epigraph-library.md
 !docs/market-dynamics-ledger.md
 !docs/band-collision-phase-review-2026-08-31.md
+!docs/band-collision-fixes-review-2026-08-31.md
 !docs/ledger-backfill-candidates-inventory-2026-08-14.md
 !docs/ledger-backfill-candidates-sprints-2026-08-14.md
 !docs/t24-t5-diagnosis-2026-08-14.md
