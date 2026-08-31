@@ -6171,6 +6171,46 @@ Related: [[surviving-mutant-may-be-a-harness-defect]], [[feedback-use-the-existi
 
 ---
 
+## 2026-08-31 - giving a fixture factory a default parameter rewrites every fixture that calls it point-free
+
+**What happened.** `regions.test.ts` builds its columns with `columnAt(ts)` and its engines with
+`stamps.map(columnAt)`. C1b needed a column at a different price, so `columnAt` gained a second
+parameter, `baseTick = 20_000`. `Array.prototype.map` passes three arguments, so from that edit on
+`map(columnAt)` was calling `columnAt(ts, 0)`, `columnAt(ts, 1)`, and every fixture column in the
+file sat at base 0, 1, 2 instead of 20,000.
+
+**Why it is worth an entry rather than a shrug.** Nothing catches it.
+
+- **`npm run typecheck` passes.** The index is a `number` and the parameter is a `number`, so the
+  call is well typed. This is the whole reason the trap survives in a TypeScript codebase: the
+  types agree and the values are nonsense.
+- **The suite stayed green.** Twenty existing arms in the file assert counts, timestamps, spies and
+  drop counters, none of which reads a base tick, so moving every base from 20,000 to 0 changed no
+  assertion anybody had written.
+- **The new arm passed too, on the wrong mechanism.** With bases 0 and 1 the stale viewport sits at
+  -1,536, an arriving base of 21,000 is 22,536 away, that IS outside the drift band, so the rebuild
+  fired for a reason unrelated to the clear and the arm returned exactly the 536 it was written to
+  demand. Under the intended fixture the same arm reads 1,536 and is red.
+
+**What caught it, and it is the only thing that would have.** I had written the arithmetic out
+before running: *this must fail, expected 1536 to be 536*. It passed. **A prediction of red that
+comes back green is a harness result, not a code result**, and it has to be chased before the fix is
+written, because the alternative is a green fix validated by an arm that was never measuring the
+fix. That is [[positive-control-can-be-the-defect]] and the GPU-context entry above, arriving by a
+third route: state the expected failure text before the run, and treat a mismatch as an instrument
+fault until proven otherwise.
+
+**The mechanical rule.** A fixture factory used point-free never grows a parameter. Either spell out
+the arrow at every call site (`stamps.map((ts) => columnAt(ts))`), which is what shipped, or add the
+new argument as a required first parameter so the compiler finds every caller. The same shape bites
+`forEach`, `filter`, `flatMap` and `Promise.all(xs.map(f))`, and the classic instance of it is
+`['1','2','3'].map(parseInt)` returning `[1, NaN, NaN]`.
+
+Related: [[positive-control-can-be-the-defect]], [[feedback-tests-that-pin-the-defect]],
+[[surviving-mutant-may-be-a-harness-defect]], [[contained-seam-is-a-test-blindfold]].
+
+---
+
 ## 2026-08-26. A number that fits twice is not a law, and the tell was the free term I added to make it fit
 
 **Operator ruling, and it is about the CLASS rather than the instance:** *"you claimed something
