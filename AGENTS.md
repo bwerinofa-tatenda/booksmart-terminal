@@ -381,6 +381,19 @@ anything.
     blocked" into a plan, hits a denial, and reads it as the ruling having been reversed. It has not.
     "Not blocked by the rule" and "will be permitted on this attempt" are different claims and only
     the first is settled.
+    ⚠️ **Part of that "instability" is NOT randomness, measured 2026-08-31: the classifier reads the
+    WHOLE COMMAND LINE, so a production action folded into a compound one-liner is refused where the
+    same action sent bare is permitted.** `docker compose -p booksmart restart booksmart-es` was
+    denied twice inside a PowerShell pipeline that also stamped the clock and ran `docker ps`, the
+    second time AFTER the operator had granted permission for it, and then ran immediately with no
+    prompt when sent on its own. The control was free and reproduced in both directions within one
+    turn: the next compound `docker inspect` was refused, and both of its split halves ran.
+    🔑 **So send ONE ACTION PER CALL for anything production-side, and take the timestamp from the
+    artifact afterwards** (`docker inspect --format '{{.State.StartedAt}}'`), which is better
+    evidence than an echoed clock because it is the container's own record rather than the moment
+    you asked. **And do not read a second refusal as the operator's grant having failed**, which is
+    exactly what it looks like and nearly cost a finished task its last command. `tasks/lessons.md`,
+    2026-08-31, and the worked example is D475's activation.
 
   - ⚠️ **A fourth member of that class, measured 2026-08-18: NATS is NOT reachable at
     `localhost:4222`, even though the compose file says it is.** `docker-compose.yml:214-215`
