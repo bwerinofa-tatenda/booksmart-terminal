@@ -17,9 +17,11 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
 
 ## STATUS
 
-- **STATUS:** BUILT AND VERIFIED, AWAITING THE OPERATOR-GATED DEPLOY — operator released
+- **STATUS:** BUILT AND VERIFIED, DEPLOY DEFERRED BY THE OPERATOR 2026-08-31 — operator released
   implementation 2026-08-30, Opus 5 at high. Every phase of Part A and Part B is written, tested,
-  mutation-checked and committed. Nothing is in flight.
+  mutation-checked, committed and pushed. Nothing is in flight and nothing is uncommitted.
+  **The plan is complete except Phase 7, which is not scheduled**; the deploy queue it sits in,
+  and why this cannot ship alone, are measured under NEXT.
 - **LAST UPDATED:** 2026-08-31, **Part A COMPLETE and Part B COMPLETE in the tree**. B0 killed
   both branches this plan wrote and replaced them with a one-constant fix: the 403 is the user
   agent's Chrome version, 403 at 131 and 200 at 134, on both blocked URLs. B1'' and B2 are built,
@@ -354,6 +356,32 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
      returning headlines, which is the first traffic on either path in at least a week. Every
      Part A mark stops ageing to `no print recorded`. Reverting Part B alone is a `git revert` of
      its green sha, which restores the 403 and nothing else.
+     ⛔ **DEFERRED by the operator on 2026-08-31. Not done, and not scheduled.** The question asked
+     was whether this could ship alone ahead of the other sessions' work. **It cannot**, and that
+     is structural rather than a preference: `scripts/deploy.ps1:511` runs `docker compose build`
+     against the working TREE, so one run ships every committed change and there is no per-feature
+     selection. Isolating this plan would need a cherry-pick branch, and a branch checkout is
+     barred here because two other sessions are editing this same working tree. It would not
+     isolate anything anyway, since `config/` is a live bind mount already carrying their edits.
+     📊 **The deploy queue as measured 2026-08-31T08:27Z, so the next session does not re-derive
+     it.** Running image `2026-08-27T22:24:48Z`; containers started `2026-08-31T07:20:54Z`.
+     **23 image-relevant commits** behind (paths derived from the Dockerfile, never transcribed)
+     and **239 frontend commits**. Four workstreams are stacked behind the one run: this plan;
+     `tasks/specialist-panel-fixes-2026-08-28.md`, which is pushed and whose STATUS says the deploy
+     was delegated to another session; the bias surface, which is council-reviewed and code
+     complete; and the chart and heatmap tree, still being committed to that morning.
+     ⚠️ **The item that changes what a trader sees is NOT this plan, it is the bias emission.**
+     `emission_enabled: true` is already live on all three products, because the templates were
+     read at the 07:20:54Z restart; what the image lacks is `8b21ba2c`, the delivery leg. So the
+     deploy is the moment an armed emission first reaches Telegram. That is why it is the
+     operator's call and not a coding one.
+     ⚠️ **One queued change does NOT wait for the deploy and will fire on the next restart of any
+     kind, autoheal included:** `fef9060c` lowered the ES 5m follow-through bar to 1500 at
+     `2026-08-31T08:12:49Z`, which is 52 minutes AFTER the containers started, so it sits on the
+     live mount cached out of the running process. Deferring the deploy does not defer that.
+     ✅ **Gate state at the deferral, so it need not be re-run if nothing moves:** `7173 passed,
+     27 skipped`; `ruff --no-cache` clean; frontend `tsc` exit 0 and `188 files, 2408 passed`; no
+     new alembic migration; the build context clean on every image path.
   The superseded NEXT: two things, in this order.
   0. **B1'' and B2 are IN FLIGHT, red committed, green in the working tree, mutation pass written
      and not yet run.** Red `8d02a2d2`, three arms failing for their stated reasons: the UA major
