@@ -205,10 +205,11 @@ function sideBS(side: string): 'B' | 'S' {
  * The signal card's own three-way side resolution (`SignalBoard.tsx` `sideOf`), as the
  * two sides a pin can draw plus null for the third.
  *
- * Null rather than a default because a bias mark has no neutral rendering: the capsule
- * is a direction, so an unknown side has to not draw (F6).
+ * Null rather than a default because neither chart mark has a neutral rendering: the
+ * capsule and the triangle both ARE the direction, so an unknown side has to not draw
+ * (F6, and G2 for the signal pin, which resolved two ways in this same loop).
  */
-function biasSide(signalType: string): 'B' | 'S' | null {
+function pinSide(signalType: string): 'B' | 'S' | null {
   if (signalType === 'LONG') return 'B';
   if (signalType === 'SHORT') return 'S';
   return null;
@@ -229,11 +230,11 @@ export function deriveSignalPins(cards: readonly SignalCard[]): {
   const bias: BiasPinLive[] = [];
   for (const s of cards) {
     if (s.timestamp === null) continue;
+    const side = pinSide(s.signalType);
+    if (side === null) continue;
     // Routed on the emission flag, never on a missing price: a pre-lifecycle AI
     // signal also lacks one and must stay a signal.
     if (s.episodeEmission) {
-      const side = biasSide(s.signalType);
-      if (side === null) continue;
       bias.push({
         ts: s.timestamp,
         code: s.signalId,
@@ -249,10 +250,7 @@ export function deriveSignalPins(cards: readonly SignalCard[]): {
     signals.push({
       ts: s.timestamp,
       price: s.entryPrice,
-      // Still two-way where the bias push above is three-way, and the asymmetry is
-      // recorded rather than resolved: dropping a signal pin removes a call a trader
-      // may hold. D474 carries the argument and the follow-up.
-      dir: s.signalType === 'SHORT' ? 'S' : 'B',
+      dir: side,
       invalidated: s.status === 'INVALIDATED',
     });
   }
