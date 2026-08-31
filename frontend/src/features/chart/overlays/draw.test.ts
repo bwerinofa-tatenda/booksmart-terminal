@@ -2131,15 +2131,48 @@ describe('hit index pushes (MH1b)', () => {
       ]);
     });
 
-    it('keeps two bars apart, and each entry holds only its own members', () => {
+    it('keeps two bars apart once the capsules clear each other', () => {
+      // 20px between bars 0 and 2, against an 18px capsule, so nothing overlaps and each
+      // entry holds only its own members. Was ts 200/300 before G4, which is 10px and
+      // overlaps by 8: the old spacing asserted separation the screen does not have.
       const marks = [
-        { ...biasMark, ts: 200, code: 'A' },
+        { ...biasMark, ts: 100, code: 'A' },
         { ...biasMark, ts: 300, code: 'B' },
       ];
       const hits = drawn(marks);
       expect(hits).toHaveLength(2);
-      expect(hits.map((h) => h.x).sort((a, b) => a - b)).toEqual([10, 20]);
+      expect(hits.map((h) => h.x)).toEqual([0, 20]);
       expect(groups(marks).every((g) => g.length === 1)).toBe(true);
+    });
+
+    it('merges emissions whose capsules OVERLAP, not merely emissions on one bar', () => {
+      // Bar-quantised grouping only sees an exact-bar collision. Neighbouring bars are
+      // 10px apart here and 18px capsules cover each other by 8, and at the 1M range a
+      // slot is about 1.4px, so a burst is one column hiding several invisible marks and
+      // several hit entries the picker cannot tell apart.
+      const marks = [
+        { ...biasMark, ts: 200, code: 'EP280826NY1' },
+        { ...biasMark, ts: 300, code: 'EP280826NY2' },
+      ];
+      const hits = drawn(marks);
+      expect(hits).toHaveLength(1);
+      expect(hits[0].x).toBe(10); // the leftmost bar of the cluster, which anchors it
+      expect(groups(marks)[0].map((m) => m.code)).toEqual(['EP280826NY2', 'EP280826NY1']);
+    });
+
+    it('bounds a cluster at one capsule, so a dense run does not chain into a smear', () => {
+      // Every distance is measured from the ANCHOR. Neighbour-to-neighbour would merge
+      // bars 0, 1 and 2 into a single mark 20px wide and keep going for as long as the
+      // run does; from the anchor, bar 2 clears bar 0 and starts its own.
+      const marks = [
+        { ...biasMark, ts: 100, code: 'A' },
+        { ...biasMark, ts: 200, code: 'B' },
+        { ...biasMark, ts: 300, code: 'C' },
+      ];
+      const hits = drawn(marks);
+      expect(hits).toHaveLength(2);
+      expect(hits.map((h) => h.x)).toEqual([0, 20]);
+      expect(groups(marks).map((g) => g.map((m) => m.code))).toEqual([['B', 'A'], ['C']]);
     });
   });
 
