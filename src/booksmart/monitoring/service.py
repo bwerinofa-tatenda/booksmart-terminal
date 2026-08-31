@@ -167,8 +167,8 @@ _THRESHOLDS: list[dict] = [
     },
     {
         # WARNING tier under the CRITICAL above: over 60s sustained 120s, and
-        # silent past the ceiling where that rule owns the page. Calibration:
-        # tasks/monitoring-criticals-2026-08-31.md section 3.
+        # silent past the ceiling where that rule owns the page. Calibration
+        # and the per-rule state keying it needs: D485.
         "id": "bridge.feed_age_seconds.warning",
         "key": "bridge.feed_age_seconds",
         "op": "gt",

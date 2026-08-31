@@ -18,20 +18,31 @@ change. Watch it; do not escalate for it.
 
 ## STATUS
 
-- **STATUS:** red phase committed and pushed; green phase PLANNED, not started, not dispatched.
-- **LAST UPDATED:** 2026-08-31, after the operator provided the destination
-  (`t.me/c/4419477368/24088`) and confirmed the topic is what "chat" meant all along. The
-  separate-chat reading was mine; the routing design is amended below.
+- **STATUS:** COMPLETE in the tree. §5 green, §6 gates pass, §7 ten of ten mutants killed, §8
+  closed. NOT DEPLOYED, and the profile YAML is not written (§9; both are the operator's and
+  the peer session's, in that order).
+- **LAST UPDATED:** 2026-09-01, at the close. Implemented at Opus 5 `high` per the operator
+  instruction of the same day; no `xhigh` pause was needed, as the effort checkpoint above
+  predicted.
 - **DONE:**
   - `6fa71714` - `tasks/feed-latency-2026-08-31.md`, the feed-delay investigation (closed).
-  - `a4663b2e` - 19 tests across 4 files, committed alone (red-before-green). The suite is
-    RED BY DESIGN from this commit until §5 lands. Measured 2026-09-01: **16 fail, 3 pass
-    vacuously** (§4). Peer session: these reds are this plan's, not yours.
-  - this file - the folded green design plus the options-feed-down investigation record.
-- **NEXT:** dispatch the implementer. NOT dispatched - the operator gates the spend. When
-  dispatched: Opus 5, effort `high`, scope = §5-§8 of this file at the commit that landed it,
-  report path `tasks/monitoring-criticals-impl-report.md`; `ls` that path to see whether a
-  dead agent left anything behind.
+  - `a4663b2e` - 19 tests across 4 files, committed alone (red-before-green). Measured
+    2026-09-01: **16 fail, 3 pass vacuously** (§4), corrected in this file at `cb59b34c`.
+  - `e64e849a` - the record corrected: "chat" always meant the topic, and the separate-chat
+    reading was mine rather than a change of requirement.
+  - `90d20640` - the three bot arms re-pointed at the topic design, committed STILL RED.
+  - `f9344157` - green: all of §5. Full suite **7,196 passed, 27 skipped in 586.69s**;
+    `ruff check --no-cache src scripts tests` clean.
+  - `90dc7ff6` - **D485** (WARNING tier plus per-rule alert state) and **D486** (critical-topic
+    routing, product tag, options reason) allocated in `docs/work-inventory.md`.
+  - `tasks/monitoring-criticals-impl-report.md` - the implementer report: gates, the mutation
+    table, the two record corrections, and what is owed to whom.
+- **NEXT:** nothing in this plan. The two remaining items are §9 and neither is the
+  implementer's: the rebuild and recreate (peer session, D480, off-RTH, `.env.prod`
+  staged-deploy check first), then `monitoring_critical: 24088` into
+  `config/profiles/{gc,es-draft,nq-draft}.yaml` STRICTLY AFTER that image is live. Until both
+  land, CRITICALs flow to the monitoring topic through the fallback, which is the designed ship
+  state.
 - **DECIDED:** (all mine, ratified where noted; per D298 they stay mine)
   1. WARNING tier on `bridge.feed_age_seconds`: floor 60s exclusive, sustain 120s, silent
      above the 180s CRITICAL line (operator approved the tier; the numbers are mine, §3).
@@ -185,8 +196,7 @@ whose template starts "FEED LAGGING", near :144-158):
 },
 ```
 
-(After the D-row is allocated in §8, replace the section pointer in that comment with the
-Dnnn.)
+(DONE at the close: the shipped comment cites **D485** in place of the section pointer.)
 
 **(b) Per-rule state.** In `_evaluate_thresholds` (:1080-1139), resolve once per rule:
 
@@ -332,7 +342,10 @@ tests` must print nothing between mutants.
 5. The market-closed warning pop removed (kills `test_market_close_clears_the_warning_clock`).
 6. `broadcast_monitoring` routing condition inverted or removed (kills the three bot tests).
 7. The options reason append removed (kills `test_options_down_alert_carries_the_reason`).
-8. The instrument tag removed (kills the formatter and header tests).
+8. The instrument tag removed (kills the formatter and header tests). ⚠️ **SPLIT AT RUN TIME
+   into 8a and 8b, because the tag crosses two files and either half alone certifies half a
+   guard**: 8a drops it at the service call site (kills the header test only), 8b drops the
+   header branch inside the formatter (kills the formatter test only).
 9. The fallback removed, i.e. CRITICAL with no topic configured sends nowhere (kills the
    re-pointed fallback test).
 
