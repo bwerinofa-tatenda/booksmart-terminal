@@ -694,6 +694,15 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
     expect(c.meter).toBeUndefined();
   });
 
+  it('describes the group LEAD, the member the tablet and the tether key on', () => {
+    // newsGroups sorts econ ahead of headline, so a bar carrying the CPI print and the FF
+    // story about it leads on the print. A card titled by any other member would name the
+    // story while the hovered tablet's own rule points at the print.
+    at(TS + 1);
+    expect(markerCardContent(card(econ(), headline()), 1).label).toBe('Core CPI m/m');
+    expect(text(card(econ(), headline()))[0]).toBe('USD · High');
+  });
+
   it('names the currency and the impact on the first row', () => {
     at(TS + 1);
     expect(text(card(econ()))[0]).toBe('USD · High');

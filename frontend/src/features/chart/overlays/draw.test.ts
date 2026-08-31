@@ -170,6 +170,7 @@ function dc(
   ctx: CanvasRenderingContext2D,
   ov: Partial<OverlayFlags>,
   colorOverrides: Partial<ChartTokens> = {},
+  over: Partial<DrawContext> = {},
 ): DrawContext {
   return {
     ctx,
@@ -209,6 +210,7 @@ function dc(
     fmt: (v) => String(v),
     pushGutter: () => {},
     pushHit: () => {},
+    ...over,
   };
 }
 
@@ -916,7 +918,12 @@ describe('pins overlay (glyph map)', () => {
       ...over,
     });
 
-    const drawNews = (pins: NewsPinLive[], gearOver: Partial<PinsGear> = {}, ov = { pins: true }) => {
+    const drawNews = (
+      pins: NewsPinLive[],
+      gearOver: Partial<PinsGear> = {},
+      ov = { pins: true },
+      over: Partial<DrawContext> = {},
+    ) => {
       const s = spyCtx();
       makePinsOverlay(() => ({
         absorption: [],
@@ -926,7 +933,7 @@ describe('pins overlay (glyph map)', () => {
         bias: [],
         news: pins,
         gear: pinsGear(gearOver),
-      })).draw(dc(s.ctx, ov));
+      })).draw(dc(s.ctx, ov, {}, over));
       return s;
     };
 
@@ -1059,9 +1066,31 @@ describe('pins overlay (glyph map)', () => {
     it('does not clamp a future event onto a bar the view has scrolled back from', () => {
       // The control, and the reason the clamp is not simply "beyond the last bar". Once
       // the rightmost visible bar is history, pinning a future release to it would date
-      // the release to hours ago.
-      at(100_000);
-      expect(corners(drawNews([econ({ ts: 200_000 })]))).toHaveLength(0);
+      // the release to hours ago. Scrolled back means the buffer holds a NEWER bar than
+      // the view's last one, which is what lastTs carries.
+      expect(corners(drawNews([econ({ ts: 100_000 })], {}, { pins: true }, { lastTs: 400 })))
+        .toHaveLength(0);
+    });
+
+    it('still clamps when the tape has paused, because the view has not moved', () => {
+      // The live edge is a VIEW question, not a clock one. Asking whether now falls inside
+      // the last bar's own minute also answers false whenever no trade printed in that
+      // minute, which on this tape is the daily CME break, every weekend, and any missed
+      // print: the scheduled marks would vanish while the released ones stayed.
+      at(NOW_S + 10_000);
+      expect(corners(drawNews([econ({ ts: 100_000 })]))).toHaveLength(4);
+    });
+
+    it('clamps onto a one-bar buffer only when that bar is the newest', () => {
+      // A cold start, before the second bar exists. Spacing is 0 there, so a spacing-based
+      // live test cannot run at all and visibleIndexForTs returns the last bar regardless.
+      const one = [bar(100)];
+      expect(
+        corners(drawNews([econ({ ts: 100_000 })], {}, { pins: true }, { vb: one, lastTs: 100 })),
+      ).toHaveLength(4);
+      expect(
+        corners(drawNews([econ({ ts: 100_000 })], {}, { pins: true }, { vb: one, lastTs: 200 })),
+      ).toHaveLength(0);
     });
 
     it('rises out of the band as a dotted stub when nothing is hovered', () => {
