@@ -359,3 +359,65 @@ def test_get_cob_context_book_without_depth_is_safe() -> None:
     hm = _heatmap()
     hm._order_book = _book_with_bbo(bid=4495.0, ask=4497.0)
     assert hm.get_cob_context() == {"mid": None, "blocks": []}
+
+
+# ── Display path vs locked signal floor ──────────────────────────────────────
+
+# Six levels under a 300 floor and seven above it, inside the 100 block window
+# of mid 4496.0: enough to straddle the floor and to make the cap of 5 bind.
+_SMALL_PRICES = {4490.0, 4489.0, 4488.0, 4500.0, 4501.0, 4502.0}
+_DISPLAY_BOOK_BIDS = [
+    (4490.0, 40),
+    (4489.0, 40),
+    (4488.0, 40),
+    (4487.0, 500),
+    (4486.0, 600),
+    (4485.0, 700),
+]
+_DISPLAY_BOOK_ASKS = [
+    (4500.0, 40),
+    (4501.0, 40),
+    (4502.0, 40),
+    (4503.0, 800),
+    (4504.0, 900),
+    (4505.0, 1000),
+    (4506.0, 1100),
+]
+
+
+def _heatmap_with_floor_300() -> LiquidityHeatmap:
+    hm = LiquidityHeatmap(
+        EventBus(),
+        HeatmapConfig(),
+        instrument="ESM6",
+        cob_config=CobConfig(block_min_size=300, block_window_dollars=100.0),
+    )
+    book = _book_with_bbo(bid=4495.0, ask=4497.0)
+    book.replace_mbp_levels(_DISPLAY_BOOK_BIDS, _DISPLAY_BOOK_ASKS, update_type=7)
+    hm._order_book = book
+    return hm
+
+
+def test_display_snapshot_keeps_blocks_under_the_configured_floor() -> None:
+    snapshot = _heatmap_with_floor_300().get_cob_snapshot()
+    assert snapshot is not None
+    assert _SMALL_PRICES <= {block.price for block in snapshot.blocks}
+
+
+def test_display_snapshot_is_not_truncated_to_five() -> None:
+    snapshot = _heatmap_with_floor_300().get_cob_snapshot()
+    assert snapshot is not None
+    assert len(snapshot.blocks) == len(_DISPLAY_BOOK_BIDS) + len(_DISPLAY_BOOK_ASKS)
+
+
+def test_display_snapshot_publishes_a_floor_of_one() -> None:
+    snapshot = _heatmap_with_floor_300().get_cob_snapshot()
+    assert snapshot is not None
+    assert snapshot.block_min_size == 1
+
+
+def test_cob_context_keeps_the_locked_floor_and_cap() -> None:
+    blocks = _heatmap_with_floor_300().get_cob_context()["blocks"]
+    assert len(blocks) == 5
+    assert all(b["size"] >= 300 for b in blocks)
+    assert not _SMALL_PRICES & {b["price"] for b in blocks}
