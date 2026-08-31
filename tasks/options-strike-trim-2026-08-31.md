@@ -8,6 +8,16 @@ the implementer is **Opus 5 at `high`**, dispatched separately from the monitori
 implementer. Stop-on-gap: a contradiction between this plan and the tree is surfaced, not
 filled with judgment.
 
+⚠️ **Effort: this plan CONTAINS an `xhigh` boundary, and the implementer stops at it.**
+Operator instruction 2026-09-01: pause and hand back for an effort change rather than pushing
+through. At `high`: section 4's measurements, section 8's test authoring, the command plumbing
+in `CommandListener.cs`, and the bits change in `_chain_subscribe_command`. **STOP before
+section 3 items 2 and 3** - the bridge per-symbol subscription registry with its
+replay-on-restart, and the Python subscription-state work (drift diff, restart replay, roll
+clear). That is the async-ordering and replay-discipline surface the escalation rule names,
+four paths have to stay consistent about which symbols are subscribed, and getting it wrong
+drops GC option quotes silently rather than failing loudly.
+
 ## STATUS
 
 - **STATUS:** plan written; NOT dispatched. Step 0 verifications are the implementer's.

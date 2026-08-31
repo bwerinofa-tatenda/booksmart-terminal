@@ -3400,6 +3400,31 @@ meant this topic, and the superseded separate-chat design was my reading of the 
 operator change of destination. The plan records it that way (its STATUS line, DECIDED item 3,
 and section 1).
 
+## 2026-09-01 - implementation runs at `high`; STOP and hand back before `xhigh` work
+
+Verbatim: **"ok ill change effort to high now, when the work that needs xhigh comes pause and
+ill change the effort again"**.
+
+**What it settles.** The session switches to Opus 5 and implementation proceeds here at `high`,
+which is the standing routing tier. The `xhigh` escalation is no longer something the
+implementer applies to itself: when work reaches a surface the escalation rule names (the live
+trading or emission path, a schema migration, concurrency and async ordering, an irreversible
+data operation), the implementer **stops and hands back**, and the operator changes the effort.
+So an escalation is now an operator checkpoint rather than a self-service one, and pushing
+through a surface that needs `xhigh` at `high` is a breach in the same class as implementing at
+Fable max.
+
+**What it requires of the plans, and this is the half that makes it workable.** A pause the
+operator cannot see coming is a pause that arrives mid-edit, so each plan names its effort
+boundary in advance. Done for both live plans: `tasks/monitoring-criticals-2026-08-31.md` runs
+at `high` end to end with **no pause expected** (nothing in it meets the bar; the one edit to
+watch, the per-rule state keying, is named and pinned), and
+`tasks/options-strike-trim-2026-08-31.md` **carries a boundary**, at the bridge per-symbol
+subscription registry and the Python subscription-state work of its section 3 items 2 and 3.
+Any future plan states its boundary the same way, in its opening.
+
+**Destination:** the opening of both plan files (the checkpoint text); this row (the protocol).
+
 ## 2026-08-31 - the reviewer instrument gap is fixed, and the 5 px lip is ratified
 
 Verbatim, on the structural item I raised about two review legs running with no instrument:

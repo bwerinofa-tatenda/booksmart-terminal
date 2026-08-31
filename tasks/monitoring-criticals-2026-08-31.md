@@ -7,6 +7,15 @@ standing routing. Every design decision is locked; the implementer executes §5,
 and closes §8. Stop-on-gap: a contradiction between this plan and the tree is surfaced, not
 filled with judgment.
 
+**Effort: `high` end to end, and no pause is expected in this plan.** Operator instruction
+2026-09-01 is to STOP and hand back for an effort change whenever work meets the `xhigh`
+escalation bar. Nothing here does: no trading-emission path, no schema migration, no
+concurrency or ordering discipline, no irreversible data operation. The single edit that could
+silently break an existing CRITICAL is §5.1(b), the per-rule state keying, because it rewrites
+the state lookup every rule shares; it is pinned by mutation 4 and by the two coexistence tests,
+and it is a lookup change inside one already-serialised evaluation loop, not a concurrency
+change. Watch it; do not escalate for it.
+
 ## STATUS
 
 - **STATUS:** red phase committed and pushed; green phase PLANNED, not started, not dispatched.
