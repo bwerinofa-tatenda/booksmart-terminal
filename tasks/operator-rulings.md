@@ -3486,3 +3486,16 @@ amending either.
 
 **Destination:** the tracked P4 plan the Fable pass writes under `tasks/`, which cites this
 entry and carries the effort boundary in its opening; this row (the routing).
+
+⚠️ **Premise correction, measured in the turn the Fable pass started: the work this ruling
+routes was ALREADY COMPLETE when the ruling was given, so the destination above is void.**
+The draft is the stale plan-mode artifact of the P4 that was executed on 2026-08-25/26: the
+P4 PROGRESS block in `tasks/signal-redesign-implementation-plan-2026-08-22.md` closes it at
+`c4056832` with both mutation passes and D415-D417, and the sprint then moved well past it,
+with P5 and P6 closed, P7 built and GC armed on 2026-08-27 (P7.4a), and the council minors
+closed and pushed at `cbae7b2f`. Three instruments, run today: `git log` resolves
+`c4056832`; the last six commits touching `episodes/ledger.py` are all post-P4 (the P7.4a
+breaker moves, D454, D457); `tests/episodes` returns 364 passed. The routing halves of the
+ruling (`fable` plans at `max`, `opus` implements at `high`, the standing review protocol)
+are unaffected as protocol; what they apply to next went back to the operator in the same
+turn.
