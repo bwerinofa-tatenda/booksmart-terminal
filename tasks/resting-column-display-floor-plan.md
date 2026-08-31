@@ -1,15 +1,22 @@
 # Resting column: decouple the display floor from the locked signal floor
 
 ```
-STATUS: PLANNED — awaiting implementation (Opus 5, high effort)
-LAST UPDATED: 2026-08-31 (planning session, Fable max)
+STATUS: IMPLEMENTED, verified, NOT deployed
+LAST UPDATED: 2026-08-31 (implementation session, Opus 5 high)
 DONE:
-  - Investigation of the empty-column symptom (this session; findings in the
-    operator conversation and summarized under "Mechanism today" below)
-  - This plan written and committed
-NEXT: implement per "Edits" + "Tests" below, red commit first. Start at T1.
-DECIDED: see "Locked decisions". Do not re-argue them; they were taken at plan
-  time against the code as read at HEAD 459c6b05.
+  - Plan written and committed              dc902095
+  - Red: four arms, three failing           aebc31f1
+  - D483 row allocated and committed        39501753
+  - Green: the three edits                  95e23ff1
+  - Mutations M1-M4, all four killed, tree restored byte-identical
+  - Gates: full suite 7,177 passed / 27 skipped; ruff --no-cache clean
+NEXT: nothing in this tree. It ships on the next `scripts/deploy.ps1` run,
+  which is the operator's to start, alongside the undeployed frontend fixes
+  D459 / D461 / D463 for the same symptom. Post-deploy check: one
+  COB_SNAPSHOT frame per product carrying `block_min_size == 1` and more
+  than five blocks on an active book.
+DECIDED: see "Locked decisions". All held on contact with the code; nothing
+  in the plan was refuted during implementation.
 OPEN: none.
 ```
 
