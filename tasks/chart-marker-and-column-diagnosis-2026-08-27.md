@@ -6,7 +6,22 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T05:55Z, from `[DateTime]::UtcNow`. ⚠️ **That is EARLIER than the
+- **LAST UPDATED:** 2026-08-31T06:07Z, from `[DateTime]::UtcNow`. **C1a IS IN, at three commits:**
+  `0abb6c32` the `reDerive` red, `36a22730` the engine arm red (it moved too, and it is committed
+  alone so the red is in git for it as well), `a626483d` the green. Four mutants applied, killed
+  and reverted: dropping the floor from the lower bound fails arms 8 and 10, from the upper bound
+  arms 6, 7, 10 and the engine arm; dropping the centring fails arms 4, 6, 9 and three engine
+  arms; a floor of half the budget fails arms 6, 7, 8 and the engine arm. 268 heatmap tests green.
+  ⚠️ **Two things about C1a differ from what the adjudication says it would do, and both are mine
+  to record.** The clamp is on the OFFSET rather than on the base, because with a floor in place
+  the old outer clamp is unreachable (an offset inside `[768, 2304]` is inside `[0, 3072]` by
+  construction), so leaving it would have been accumulating a dead path against the design rules.
+  And the engine arm `the base moves to the union when a column walks out of the texture` now
+  reads `rowAtBottom -208` where it read 24: the fixture pane sits entirely below `unionLo`, so no
+  book exists there at either base, and `HeatmapEngine.ts:101` paints a row outside the texture as
+  unseeded. The arm gained a second pane at the oldest band's own base tick, reading row 304,
+  which is the assertion that actually pins the union on the texture.
+  Earlier, 2026-08-31T05:55Z. ⚠️ **That is EARLIER than the
   06:20Z stamped on the entry below it, and the log has not run backwards: 06:20 was the host's
   LOCAL time written with a `Z`, which is the failure the memory `host-clock-is-utc-plus-two`
   exists for.** The host is UTC+2. Every stamp from here is `[DateTime]::UtcNow`.
@@ -19,7 +34,7 @@
   `7f0204dd` and green at `dbaef3f5`, which is Codex M3, a column with no mid drawing as an empty
   book rather than as a book with nothing in it. C2 also collapses `carriesAnchor` onto the same
   constant the empty treatment reads, because "no band to draw" and "no band to anchor on" are one
-  fact; both its mutants were killed and reverted. **Still to come, in order: C1a, C1b, C1c, then
+  fact; both its mutants were killed and reverted. **Still to come, in order: C1b, C1c, then
   C3, C4 and C7.**
   Before that, 2026-08-31T06:20Z LOCAL: **BOTH COUNCIL LEGS HAVE LANDED, both reports are committed
   unread, and both are now ADJUDICATED at `max`. The verdict is that the fix set needs rework
@@ -1085,20 +1100,28 @@
   ✅ **BOTH LEGS HAVE LANDED, BOTH REPORTS ARE COMMITTED UNREAD, AND BOTH ARE ADJUDICATED. NOTHING
   IS RUNNING.** Opus REJECT at `d7f03a28`; Codex no-blocker at `436a22e6`; the adjudication is in
   each report's own tail.
-  🔑 **THE SINGLE NEXT ACTION IS C1a, RED FIRST: change `reDerive.test.ts` arms 6, 7 and 8 to
-  33696, 37696 and 9232, watch them fail on the value, commit the red alone, then add
-  `MIN_HEADROOM = DRIFT_BUDGET / 4` to `reDerive.ts` and clamp the OFFSET into
-  `[MIN_HEADROOM, DRIFT_BUDGET - MIN_HEADROOM]` instead of clamping the base.** C5, C6 and C2 are
-  already in; see LAST UPDATED for their shas. The three moving arms are the two Opus M2 found
-  asserting zero headroom (7 and 8) plus arm 6, which had 536; arms 4 and 9 do not move, because a
-  self-union already sits at offset 1536 and the clamp is inside it. The rest of the arithmetic,
-  including why the union-holding guarantee survives, is in the Opus report's adjudication and does
-  not need re-deriving. After the fixes: one Fable `xhigh` fixes-leg into
+  🔑 **THE SINGLE NEXT ACTION IS C1b, RED FIRST: `clear()` must null `viewportBaseTick`, which is
+  Opus N3, one line in `HeatmapEngine.ts`.** The red arm goes in `regions.test.ts` beside the
+  existing `clear empties the engine` arm: ingest at one base, `clear()`, ingest at a base far
+  enough away that a stale viewport would still hold it, and assert `priceView.rowAtBottom` is the
+  self-union value for the SECOND base rather than a row measured off the first. C5, C6, C2 and
+  C1a are already in; see LAST UPDATED for their shas.
+  ⚠️ **C1b DROPS the union cache the adjudication planned for Codex M1, and this is a design change
+  of mine that the report does not yet carry.** The reason it is safe: `needsReDerive`'s two
+  branches already guarantee the whole union is held whenever it fits, at any staleness, because
+  `offset < 0` forces `v <= unionLo` and `offset > 3072` forces `unionHi <= v + 4096`. M1's clip is
+  created by the CLAMP when the union does not fit and then never revisited once it fits again,
+  and under C1a that window narrows from `W <= 4096` to `W <= 3328`. Against that residual the
+  cache costs an extra `ring.read` per column, a new invalidation rule that is a known high-risk
+  mutation target, and an O(ring) walk of 2,400 reads per column at 20 Hz live. **C1c's batch
+  pre-pass closes M1 on the batch path by construction**, which leaves only a small live-path
+  residual that the hysteresis self-corrects. Record this in the fixes report and the `Dnnn` row.
+  After the fixes: one Fable `xhigh` fixes-leg into
   `docs/heatmap-fixcycle-fixes-review.md` (its `!docs/` line first), the fix-set `Dnnn` row, the
-  frontend-only deploy, and the live look RE-taken. **The `Dnnn` row now owes three things it did
+  frontend-only deploy, and the live look RE-taken. **The `Dnnn` row now owes four things it did
   not before**: that the council's convergent finding was reached by two blind legs by different
-  methods, that Codex M2 refuted a rejection rationale that was mine, and the N1 correction that a
-  NO_MID column packs `base_tick` 0 rather than -512.
+  methods, that Codex M2 refuted a rejection rationale that was mine, the N1 correction that a
+  NO_MID column packs `base_tick` 0 rather than -512, and the C1b design change above.
   ⚠️ **The line below is the DISPATCH RECORD as it stood while the legs ran. It is kept because it
   is the shape a cold reader needs the next time a leg is running, not because anything is
   running now.**
