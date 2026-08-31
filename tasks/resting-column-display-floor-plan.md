@@ -94,10 +94,21 @@ So the floor is removed **only at the display call site**, never in
    which is the intended end state. No frontend change needed for this.
 4. **`_DISPLAY_MAX_BLOCKS = 120`**, mirroring `_COB_MAX_BINS = 120`
    (`serializers.py:788`): a pathology guard, not a selection. The
-   `block_window_dollars` filter (GC 100 / ES 80 / NQ 600 price units, all
-   generous against daily ranges) stays and is what actually bounds the wire.
-   The size-descending sort is kept: at 120 the truncation should never bind
-   on an MBP book, so redesigning the selection order for it is speculative.
+   `block_window_dollars` filter (GC 100 / ES 80 / NQ 600 price units) stays
+   and bounds the wire alongside it.
+   ⚠️ **The reason given here for keeping the size-descending sort was
+   "at 120 the truncation should never bind on an MBP book, so redesigning
+   the selection order for it is speculative". That was asserted from no
+   measurement and is REFUTED, 2026-08-31, before deployment.**
+   `public.heatmap_columns.level_count` over three days reads p90 716 to 946
+   and max 1,372 across all three products, on a `depth_levels` of 3000, so
+   this is a full MBO book and the cap binds hard on every product. The
+   truncation is real, it keeps the largest blocks anywhere in the window,
+   and the client then clips to the visible range, so the structural
+   emptiness is reduced 24-fold rather than removed. **Selection order is
+   now an open UI design question for the operator** (nearest-to-mid, or a
+   cap above the observed max). It does not affect the floor removal, which
+   is the dominant half of this change. Recorded in D483.
 5. **`heatmap.get_cob_snapshot()` builds with
    `display_cob_config(self._cob_config)`.** One-line change at
    `heatmap.py:512` plus a docstring sentence. `get_cob_context`
