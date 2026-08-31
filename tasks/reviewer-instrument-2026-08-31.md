@@ -3,12 +3,15 @@
 ## STATUS
 
 ```
-STATUS:       EDITS COMPLETE at opus xhigh, gates and commit outstanding.
-              Operator said "implement the fixes" on the four-item
-              recommendation given the same day.
-LAST UPDATED: 2026-08-31, second write, after every edit was applied and
-              before the gates were run.
-DONE:         Uncommitted in the working tree, all eight files:
+STATUS:       COMPLETE IN THE REPO, UNVERIFIABLE FROM THIS SESSION.
+              Committed at 6a2c762a, ten files. Operator said "implement
+              the fixes" on the four-item recommendation given the same
+              day. The one thing outstanding is not work: it is the
+              post-restart dispatch under VERIFICATION below, which this
+              session cannot run because the file watcher will not see
+              .claude/agents/ until a session starts after the change.
+LAST UPDATED: 2026-08-31, third write, after the commit.
+DONE:         All in 6a2c762a:
               - PowerShell added to the tools: line of all five
                 Bash-carrying agents.
               - Preflight ported to opus-reviewer, manual-doctrine-
@@ -21,9 +24,25 @@ DONE:         Uncommitted in the working tree, all eight files:
               - AGENTS.md: fifth member of the blocked-probes class.
               - D484 allocated and written.
               - Lip ruling registered and the plan's OPEN cleared.
-NEXT:         One command: python scripts/vale_changed.py. Then commit
-              path-scoped with -F from a scratchpad message, then push.
-              There is no test seam, see VERIFICATION below.
+NEXT:         For the FIRST SESSION AFTER A RESTART, and for nobody
+              else: run the dispatch in VERIFICATION below and read the
+              TOOLS: line of the report it writes. That is the only
+              check that can tell a landed fix from a wrong tool name,
+              because a token the harness does not recognise is most
+              likely IGNORED rather than refused, which fails open and
+              leaves the agent exactly as it is today.
+GATES:        python scripts/vale_changed.py returns 0 on changed lines,
+              794 pre-existing suppressed across 5 files. Two runs were
+              needed: the first flagged Google.OxfordComma on a line of
+              mine in operator-rulings.md, which was rewritten.
+              ⚠️ The five agent files CANNOT be linted and that is not a
+              new fault. Each returns E201:yaml because its unquoted
+              description: carries a colon and a space, recorded in
+              docs/style-guide.md as measured and deliberately not
+              fixed. Their prose is held on reading alone. Vale exits 2
+              on the first such file, so the gate was re-run over the
+              non-agent paths to get a real verdict rather than a halt.
+              No pytest and no ruff: this commit contains no Python.
 DECIDED:      D-1 The descriptions are NOT quoted, even though five of
               them are invalid YAML and I am editing four of those files.
               docs/style-guide.md records that as measured and
