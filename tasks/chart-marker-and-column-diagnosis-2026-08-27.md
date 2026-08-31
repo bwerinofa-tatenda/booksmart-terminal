@@ -6,7 +6,22 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T08:52Z, from `[DateTime]::UtcNow`. **C7 IS IN, and it closes the fix
+- **LAST UPDATED:** 2026-08-31T09:01Z, from `[DateTime]::UtcNow`. **C7 IS COMMITTED IN FOUR PIECES
+  AND THE FABLE FIXES-LEG IS DISPATCHED AND RUNNING.** The four: `8cbaed4e` the bench premise,
+  `78fb9516` the anchor docstring, `c4a38a3c` the lazy staging, `e4abd0de` the strengthened ring arm
+  plus this block. Four rather than one because each carries a different subject and a commit whose
+  subject needs an "and" is two commits; no red-before-green split is owed anywhere in C7, since the
+  only behaviour-adjacent change is itself a test.
+  🔑 **The dispatch is logged in NEXT with the four facts, and the one worth reading here is that
+  the SCOPE IS NOT THE RANGE.** `BASE2..HEAD` has grown to 136 commits and **114 of them are the
+  peer's**, so a leg handed the bare range would have spent itself on marker, news and bias-surface
+  work. It was given the 15 files and the 22 shas instead.
+  ✅ **The `.gitignore` step the plan put first was not owed**: line 157 `!docs/*-review.md` already
+  covers the report path. ⚠️ **`git check-ignore -v` cannot settle that** - it exits 0 and prints
+  the matching line even when the match is a negation, so it reports "ignored" for a file that is
+  not. A throwaway `docs/zzz-probe-review.md` coming back `??` from `git status` is the decisive
+  probe, and it is the one that answered it.
+  Earlier, 2026-08-31T08:52Z. **C7 IS IN, and it closes the fix
   set: Opus N4 to N6 and both Codex minors.** One of the five needed no code at all, three are
   comment, docstring and memory, and one is a strengthened arm.
   🔑 **N4 is the one worth reading, because the comment it replaced was wrong in every figure while
@@ -1221,15 +1236,32 @@
   each report's own tail.
   ✅ **THE FIX SET IS COMPLETE. C1a, C1b, C1c, C2, C3, C4, C5, C6 and C7 are all in**; see LAST
   UPDATED for each one's shas, mutants and the results that moved a design call.
-  🔑 **THE SINGLE NEXT ACTION IS THE FABLE `xhigh` FIXES-LEG**, which the 2026-08-28 cycle ruling
-  puts at step 6 and which is the one Agent call this work is authorised to make. Its report path is
-  `docs/heatmap-fixcycle-fixes-review.md` and **the `!docs/heatmap-fixcycle-fixes-review.md` line
-  goes into `.gitignore` FIRST**, because `docs/` is ignored and a report that is not un-ignored is
-  written to nowhere a cold reader can find. Range: `BASE2..HEAD`. Scope: the fix set only, not the
-  mount. Commit the report BEFORE reading it for action, and log the dispatch in this block the same
-  turn with the four facts a resume cannot re-derive: the report path, the commit the leg is reading,
-  the scope it was given, and `ls docs/heatmap-fixcycle-fixes-review.md` as the one command that says
-  whether it left anything behind.
+  ⏳ **THE FABLE `xhigh` FIXES-LEG IS RUNNING RIGHT NOW, dispatched 2026-08-31T09:01Z**, which the
+  2026-08-28 cycle ruling puts at step 6 and which is the one Agent call this work is authorised to
+  make. The four facts a resume cannot re-derive:
+
+  | | the fixes leg |
+  |---|---|
+  | how | Agent, `opus-phase-reviewer` (that definition's `effort: xhigh`), **`model: fable`** overriding its frontmatter |
+  | report | `docs/heatmap-fixcycle-fixes-review.md`, written by the agent |
+  | reads | tree at **`e4abd0de`**, diffed from `BASE2` `6410b8c6` |
+  | scope | **by PATH, not by range.** The 15 heatmap files and the 22 commits below; NOT the mount, NOT the server sampler, NOT the peer's work |
+  | residue | `ls docs/heatmap-fixcycle-fixes-review.md` |
+
+  ⚠️ **The range is NOT the scope, and telling the leg otherwise would have wasted it.**
+  `6410b8c6..HEAD` is **136 commits, of which 114 are the peer's** (markers, news, bias surfaces).
+  The fix set is 22: `7f0204dd dbaef3f5 ecf01096 26fa1f56 357bf0a5 837cc20a 0abb6c32 36a22730
+  a626483d 7f35d18f 9b789b3d 12fba0d9 3620e26e 08aae177 e86bf650 58a0c3b3 58860440 1ea32c60
+  8cbaed4e 78fb9516 c4a38a3c e4abd0de`, over 15 files under `frontend/src/features/heatmap` plus
+  `bench-heatmap-rederive.mjs`, `headless-heatmap.mjs` and `heatFixture.mjs`. The leg was given the
+  file list verbatim and told a finding against a peer file is out of scope.
+  ✅ **NO `.gitignore` EDIT WAS OWED, and the instruction above to make one first was wrong.** Line
+  157 is already `!docs/*-review.md`, which covers this path. ⚠️ **`git check-ignore -v` is the
+  WRONG instrument for settling that: it exits 0 and prints the matching line even when the match is
+  a NEGATION**, so it reads as "ignored" for a file that is not. The decisive probe is to write a
+  throwaway `docs/zzz-probe-review.md` and see it come back `??` from `git status --porcelain`.
+  The leg was also told not to run the suites: the gates are already green and re-running `npx
+  vitest run` inside a review costs minutes and proves nothing new.
   After that leg: the fix-set `Dnnn` row, the frontend-only deploy, and the live look RE-taken.
   ⚠️ **C3's gate run is the ONLY real-GPU evidence in this set and it is not part of any suite**, so
   a resume that runs `npx vitest run` and calls the set verified has not verified fix 1 at all.
