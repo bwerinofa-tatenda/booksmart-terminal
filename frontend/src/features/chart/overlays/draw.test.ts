@@ -2578,6 +2578,17 @@ describe('hit index pushes (MH1b)', () => {
       expect(pickHit(atSlot(1.4, 100), 0, 381.5)?.kind).toBe('bias');
     });
 
+    it('hands a release one bar over to the capsule, not just the one sharing its bar', () => {
+      // F2 of the phase review. Cover is keyed by the CAPSULE's bar, because that is the
+      // entry the release has to ride out on; keying it by the tablet's leaves the tablet
+      // hidden and the capsule empty, so a cross-bar release is invisible AND absent from
+      // the card, which is the state before D482 with 3px more lip.
+      // budget: the arm exists because the count-and-kind arms above cannot see this.
+      const hit = atSlot(1.4, 300)[0];
+      if (hit.kind !== 'bias') throw new Error(`expected a bias hit, got ${hit.kind}`);
+      expect(hit.under?.map((o) => o.key)).toEqual([news.key]);
+    });
+
     it('leaves the tablet alone when the capsule is not drawn at all', () => {
       // The other control. A centre is only worth hiding under if something is painted
       // there, so the rule has to read the DRAWN capsules and not the wire rows: with the
