@@ -55,8 +55,6 @@ export interface SignalCard {
   // mark back into a tradeable signal. The rest is an emission's whole geometry - it has no
   // entry, no targets and no stop, and never grows any.
   episodeEmission: boolean;
-  episodeType: string | null;
-  confirmingAt: number | null; // epoch seconds; the join key into pattern_episodes
   levelPrice: number | null;
   conviction: number | null;
   convictionThreshold: number | null;
