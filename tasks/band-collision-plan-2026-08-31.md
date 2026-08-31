@@ -26,13 +26,21 @@ Source items, in the plans that raised them:
 ```
 STATUS:       PLANNED, NOT STARTED. Written at max, to be implemented at
               opus high. No code is written and nothing is in flight.
-LAST UPDATED: 2026-08-31, first write.
-DONE:         Nothing implemented. What is settled is the design, and the
-              four measurements under "What was measured" that settle it.
+LAST UPDATED: 2026-08-31, second write, adding the record sha.
+DONE:         No CODE. The record half of step C is committed at 046de7af:
+              this plan, D482 in docs/work-inventory.md, the delegation in
+              tasks/operator-rulings.md with this file as its destination,
+              the §10.4 and §10.5 closes in the bias-surface plan, and the
+              pointer in tasks/news-mark-plan.md §A.1. Vale clean, 0 on
+              changed lines. What is settled is the design, plus the four
+              measurements under "What was measured" that settle it.
 NEXT:         OPERATOR PAUSE for the effort change to opus at high, then
               step A1. The steps are strictly ordered: A before B, because
               B's cover test reads the anchors A moves, and because A is
               what guarantees B's at-most-one-tablet-per-capsule property.
+              No agent is dispatched and no job is running: nothing is in
+              flight outside this tree, so an interruption here loses only
+              the pause itself.
 DECIDED:      D-1 the neutral chart glyph is NOT built (§1).
               D-2 a fully covered tablet YIELDS the band and keeps a lip,
               rather than lifting out of the band or merging into a new
