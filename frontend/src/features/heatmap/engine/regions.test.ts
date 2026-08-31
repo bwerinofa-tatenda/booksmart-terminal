@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
 import { HeatmapEngine, textureLimitOk } from './HeatmapEngine';
-import { COLUMN_ROWS } from './reDerive';
+import { COLUMN_ROWS, TEX_ROWS } from './reDerive';
 import { RING_CAPACITY } from './ring';
 
 /**
@@ -100,6 +100,19 @@ describe('HeatmapEngine.clear', () => {
     engine.setPriceWindow({ loPrice: 20_000, hiPrice: 20_010, tickSize: 1 });
 
     expect(engine.priceView.rowAtBottom).toBe(536);
+  });
+
+  it('leaves no base for a price window to resolve against', () => {
+    // The discriminator between nulling the base and zeroing it. Zero still
+    // re-derives on the arm above, because 21,000 is outside the drift band
+    // from zero as well, but a cleared engine holding nothing would answer a
+    // price window with a row measured off tick zero rather than with the
+    // whole-texture default it owes.
+    const engine = engineWith(1000, 1100);
+    engine.setPriceWindow({ loPrice: 20_000, hiPrice: 20_010, tickSize: 1 });
+    engine.clear();
+
+    expect(engine.priceView).toEqual({ rowAtBottom: 0, rowSpan: TEX_ROWS });
   });
 
   it('is what setColumnPeriod clears through', () => {

@@ -395,6 +395,10 @@ export class HeatmapEngine {
     this.ring.rebase(this.periodMs);
     this.firstAbsIdx = null;
     this.lastAbsIdx = null;
+    // The base has to go with the columns it was derived from. Left set, a page
+    // whose prices happen to fall inside the old drift band never re-derives,
+    // and the texture stays centred on the page before it.
+    this.viewportBaseTick = null;
   }
 
   /** The grid period columns are placed on, in milliseconds. */
