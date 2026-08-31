@@ -6,7 +6,28 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T08:12Z, from `[DateTime]::UtcNow`. **C1b AND C1c ARE BOTH IN.**
+- **LAST UPDATED:** 2026-08-31T08:25Z, from `[DateTime]::UtcNow`. **C3 IS IN, at `58860440`, and it
+  is the only piece of this fix set with evidence from a real GPU.** The gate's fixture now packs a
+  header flag byte and its stream carries a 120-slot `FLAG_DIVERGED` run at slot 1,700, far enough
+  from the injected gap that no pixel is near both. The arm reads the dim as a RATIO: mean distance
+  from GROUND across the flagged run against an equally wide clean run just past it, because the
+  fixture varies size by column and no two columns share a pixel value to compare directly. A
+  correct shader reads **0.435**.
+  🔑 **Two mutants, and the second is the one that justifies the arm existing at all.** Restoring
+  the 08-30 defect (`FLAG_DIVERGED` back to `'scar'`) is killed twice over, at ratio 0.326 and by
+  the PRE-EXISTING `nothing outside the gap is a scar` check, which had never had a flagged column
+  to look at before this commit. Mutating the shader's `mix(GROUND, colour, 0.45)` to `1.0` leaves
+  that pre-existing check GREEN and kills the new arm alone, at 0.966. So the new arm is
+  load-bearing rather than a restatement of what was already gated, and the two mutants separate
+  the two properties cleanly: one says a distrusted column is not a scar, the other says it is not
+  drawn in full.
+  ⚠️ **A single arm here would have been ambiguous, which is why it is a ratio and not a colour.**
+  0.966 rather than 1.000 under the second mutant measures how far the two runs differ in the sizes
+  they sweep, at 3.4%; that is exactly why a correct shader reads 0.435 and not 0.45
+  (0.45 x 0.966 = 0.4347), and it is what sizes the +/- 0.12 tolerance. Recorded in the arm's own
+  comment so nobody later "corrects" 0.435 to 0.45.
+  **Still to come, in order: C4, C7.**
+  Earlier, 2026-08-31T08:12Z. **C1b AND C1c ARE BOTH IN.**
   C1b at `357bf0a5` red and `837cc20a` green: `clear()` nulls `viewportBaseTick`, which is Opus N3.
   Its predicted survivor was pre-empted rather than discovered, by writing the discriminating arm
   before the mutants ran: `= 0` rather than `= null` is killed only by the second arm, which asserts
@@ -1131,19 +1152,23 @@
   ✅ **BOTH LEGS HAVE LANDED, BOTH REPORTS ARE COMMITTED UNREAD, AND BOTH ARE ADJUDICATED. NOTHING
   IS RUNNING.** Opus REJECT at `d7f03a28`; Codex no-blocker at `436a22e6`; the adjudication is in
   each report's own tail.
-  🔑 **THE SINGLE NEXT ACTION IS C3, RED FIRST: the headless gate cannot currently tell a flagged
-  column from an unflagged one.** Its fixture carries no flagged column at all, and the check it
-  does run, `distinct >= 8`, cannot express the property that matters, because a dimmed book and a
-  full one both contribute distinct values. The arm is a comparison of the SAME ROW across a
-  flagged and an unflagged column, by distance to GROUND: the flagged one must be nearer. Files:
-  `frontend/scripts/heatFixture.mjs` gains the flagged column, `frontend/scripts/headless-heatmap.mjs`
-  gains the assertion. This is the one piece of the set that runs on a real GPU rather than under
-  jsdom, so it is the only evidence fix 1 renders as intended; run it with the dev server up.
-  Then C4, an engine arm driving a union WIDER than the texture with the headroom stated in the
-  comments, and C7, which is Opus N4 to N6 plus the two Codex minors. **N5 is already confirmed by
+  🔑 **THE SINGLE NEXT ACTION IS C4: an engine arm driving a union WIDER than the texture, with the
+  headroom stated in the comments.** The existing arms all drive a union that fits, so the clamp's
+  behaviour past `TEX_ROWS` is asserted nowhere: at a union of 4,096 or more the centring is
+  unreachable and only the offset floor decides where the live edge sits, which is the case the
+  measured 2,568-tick union was heading toward and the one C1a exists for. The arm goes in
+  `frontend/src/features/heatmap/engine/enginePriceWindow.test.ts`, whose harness already ingests
+  through the real engine under jsdom, and it states the arithmetic in comments the way that file
+  and `reDerive.test.ts` already do. Run it against the headroom the offset clamp guarantees rather
+  than against whatever the code returns, which is the whole point of the arm.
+  Then C7, which is Opus N4 to N6 plus the two Codex minors. **N5 is already confirmed by
   reading: `HeatmapEngine.ts` allocates 39.3 MB of staging BEFORE the `textureLimitOk` check, and
   `upload()` returns early when `gl === null`, so making the staging lazy is safe.**
-  C5, C6, C2, C1a, C1b and C1c are already in; see LAST UPDATED for their shas and mutants.
+  C5, C6, C2, C1a, C1b, C1c and C3 are already in; see LAST UPDATED for their shas and mutants.
+  ⚠️ **C3's gate run is the ONLY real-GPU evidence in this set and it is not part of any suite**, so
+  a resume that runs `npx vitest run` and calls the set verified has not verified fix 1 at all.
+  `node frontend/scripts/headless-heatmap.mjs` spawns its own dev server and takes about a minute;
+  it must be re-run after any shader or `renderState` change.
   ⚠️ **C1b DROPS the union cache the adjudication planned for Codex M1, and this is a design change
   of mine that the report does not yet carry.** The reason it is safe: `needsReDerive`'s two
   branches already guarantee the whole union is held whenever it fits, at any staleness, because
