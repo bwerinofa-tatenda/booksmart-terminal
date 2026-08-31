@@ -1754,6 +1754,17 @@ def test_format_monitoring_alert_puts_severity_in_the_header():
     assert "Rithmic bridge unreachable" in text
 
 
+def test_format_monitoring_alert_names_the_product_when_given():
+    """Three products share one wording; the critical chat merges all three,
+    so an untagged alert cannot say which container is in trouble."""
+    from booksmart.telegram.formatters import format_monitoring_alert
+
+    text = _message_text(
+        format_monitoring_alert("critical", "Options feed down", instrument="GC")
+    )
+    assert "<b>GC MONITORING ALERT - CRITICAL</b>" in text
+
+
 def test_format_monitoring_heartbeat_omits_bridge_rows_when_absent():
     """Bridge rows are conditional — a feed with no bridge metrics shows neither.
 

@@ -886,6 +886,69 @@ class TestMonitoringService:
         assert not any("Options feed down" in m for m in msgs)
         assert "options.connected" not in svc._alert_state
 
+    @pytest.mark.asyncio
+    async def test_options_down_alert_carries_the_reason(self):
+        """The status message says WHY (2026-08-28: a stale cached chain);
+        'Options feed down' alone sent the operator hunting the wrong feed."""
+        reason = "Serving cached options chain, 0.2 days old"
+        options_feed = MagicMock()
+        options_feed.current_options_status = MagicMock(
+            side_effect=[(True, ""), (False, reason), (False, reason)]
+        )
+        svc, bot, _ = self._make_service(options_feed=options_feed)
+
+        t0 = datetime(2026, 4, 6, 12, 0, tzinfo=timezone.utc)
+
+        with self._patch_db(market_open=True):
+            with patch("booksmart.monitoring.service.datetime") as mock_dt:
+                for offset in (0, 30, 331):
+                    mock_dt.now.return_value = t0 + timedelta(seconds=offset)
+                    await svc._collect_cycle()
+
+        msgs = [c[0][0].text for c in bot.broadcast_monitoring.call_args_list]
+        opt_alerts = [m for m in msgs if "Options feed down" in m]
+        assert len(opt_alerts) == 1
+        assert reason in opt_alerts[0]
+
+    @pytest.mark.asyncio
+    async def test_alert_header_names_the_active_product(self):
+        """Three containers share one alert wording; the header says whose."""
+        options_feed = MagicMock()
+        options_feed.current_options_status = MagicMock(
+            side_effect=[(True, ""), (False, "down"), (False, "down")]
+        )
+        svc, bot, _ = self._make_service(options_feed=options_feed)
+
+        t0 = datetime(2026, 4, 6, 12, 0, tzinfo=timezone.utc)
+
+        with self._patch_db(market_open=True):
+            with (
+                patch(
+                    "booksmart.monitoring.service.get_active_product",
+                    return_value=MagicMock(product_id="GC"),
+                ),
+                patch("booksmart.monitoring.service.datetime") as mock_dt,
+            ):
+                for offset in (0, 30, 331):
+                    mock_dt.now.return_value = t0 + timedelta(seconds=offset)
+                    await svc._collect_cycle()
+
+        msgs = [c[0][0].text for c in bot.broadcast_monitoring.call_args_list]
+        opt_alerts = [m for m in msgs if "Options feed down" in m]
+        assert len(opt_alerts) == 1
+        assert "GC MONITORING ALERT" in opt_alerts[0]
+
+    @pytest.mark.asyncio
+    async def test_deliver_alert_routes_severity_to_the_bot(self):
+        """The incident path (reconnect storms, resets) must route CRITICALs
+        to the critical chat exactly like the threshold path."""
+        svc, bot, _ = self._make_service()
+
+        await svc._deliver_alert("Feed reconnect rate high", severity="CRITICAL")
+
+        assert bot.broadcast_monitoring.await_count == 1
+        assert bot.broadcast_monitoring.await_args.kwargs.get("severity") == "CRITICAL"
+
     # ── Event-loop lag probe ──────────────────────────────────────────────
 
     @pytest.mark.asyncio

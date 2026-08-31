@@ -467,3 +467,55 @@ async def test_live_mode_delivers_signals_unchanged():
 
     bot._bot.send_message.assert_awaited_once()
     assert bot._bot.send_message.await_args.kwargs["message_thread_id"] == 7
+
+
+def _monitoring_bot(**kwargs):
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        monitoring_thread_id=7,
+        mode="live",
+        **kwargs,
+    )
+    bot._bot = AsyncMock()
+    return bot
+
+
+@pytest.mark.asyncio
+async def test_broadcast_monitoring_critical_routes_to_the_critical_chat():
+    """Operator ruling 2026-08-31: CRITICALs get their own chat, so they are
+    not buried under heartbeats and warnings in the monitoring topic."""
+    bot = _monitoring_bot(monitoring_critical_chat_id="-1009999999999")
+
+    await bot.broadcast_monitoring("Options feed down", severity="CRITICAL")
+
+    bot._bot.send_message.assert_awaited_once()
+    kwargs = bot._bot.send_message.await_args.kwargs
+    assert kwargs["chat_id"] == "-1009999999999"
+    assert "message_thread_id" not in kwargs
+
+
+@pytest.mark.asyncio
+async def test_broadcast_monitoring_warning_stays_in_the_monitoring_thread():
+    bot = _monitoring_bot(monitoring_critical_chat_id="-1009999999999")
+
+    await bot.broadcast_monitoring("Event-loop lag sustained: 2500ms", severity="WARNING")
+
+    bot._bot.send_message.assert_awaited_once()
+    kwargs = bot._bot.send_message.await_args.kwargs
+    assert kwargs["chat_id"] == "-1003872663727"
+    assert kwargs["message_thread_id"] == 7
+
+
+@pytest.mark.asyncio
+async def test_broadcast_monitoring_critical_falls_back_without_a_chat():
+    """Every current profile leaves monitoring_chat_id unset; a CRITICAL must
+    land in the monitoring thread then, never be suppressed."""
+    bot = _monitoring_bot()
+
+    await bot.broadcast_monitoring("Feed disconnected", severity="CRITICAL")
+
+    bot._bot.send_message.assert_awaited_once()
+    kwargs = bot._bot.send_message.await_args.kwargs
+    assert kwargs["chat_id"] == "-1003872663727"
+    assert kwargs["message_thread_id"] == 7
