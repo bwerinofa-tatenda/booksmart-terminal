@@ -42,14 +42,12 @@ PARKED on the operator**, awaiting one word on a single number. Recorded as **D4
   `test_es_5m_bar_is_parked_on_the_operator_not_unmeasurable` and its refuted
   docstring replaced; the assertion is unchanged.
 
-**NEXT:** nothing is runnable without the operator. **On ratification of 1500**, in
-this order: (1) delete `test_es_5m_bar_is_parked_on_the_operator_not_unmeasurable`
-and add `'ES'` to the parametrize list of
-`test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar`, commit RED alone;
-(2) change the one line `followthrough_5m_threshold: 4000` to `1500` in
-`config/templates/es-draft.yaml`, commit green — **live bind mount, so that Edit is
-inside all three running product containers the instant it returns**; (3) mutation
-pass. On a decline, delete nothing: the renamed test already pins the parked state.
+**NEXT:** nothing is runnable without the operator. The apply is fully specified in
+**`tasks/apply-d475-es-5m-2026-08-31.md`**: ruling, three commits, a five-mutant pass
+with one expected equivalent survivor, the worktree isolation that keeps the mutants
+out of the live bind mount, activation, and the rollback trigger. On a decline, delete
+nothing: the renamed test already pins the parked state and that file closes with a
+one-line note.
 
 **DECIDED:**
 - IR1 was safe: fully ignored, nothing tracked, no `.py`. No STOP condition applied.
@@ -122,6 +120,7 @@ and 3 supplied the control; the figures are in DONE above and in D475.
       (the ONLY ES template; `es-default.yaml` was deleted by D246, and
       `tests/test_svi.py` pins the template count at exactly three). Live-mount
       ordering check first. Not mine: it makes the system more active on ES.
+      **Planned in full: `tasks/apply-d475-es-5m-2026-08-31.md`.**
 - [x] EF6 Gates green; **D475** written. Mutation pass rides with EF5, since there is
       no new guard to mutate until the value moves.
 
