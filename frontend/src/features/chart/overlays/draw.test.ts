@@ -717,7 +717,9 @@ describe('pins overlay (glyph map)', () => {
       // The conviction fill is clipped to a rect the height of the score, and that rect
       // is one mark's own. Left live it would crop everything drawn after it to a 18 by
       // 6 window in the band, which on this chart is most of the frame.
-      const s = drawBias([mark({ ts: 200, code: 'A' }), mark({ ts: 300, code: 'B' })]);
+      // Bars 0 and 2, which is 20px against an 18px capsule. Adjacent bars are 10px and
+      // now cluster into one mark (G4), which would leave this arm with one fill to read.
+      const s = drawBias([mark({ ts: 100, code: 'A' }), mark({ ts: 300, code: 'B' })]);
       expect(s.depth).toBe(0);
       // Ground, conviction, ground, conviction. Only the two conviction fills are inside
       // a clip, and the second ground fill is the one a leak would catch.
@@ -759,9 +761,11 @@ describe('pins overlay (glyph map)', () => {
       }
     });
 
-    it('still draws one capsule per bar when the bars differ', () => {
-      // The control. A rule that collapses everything is not a clustering rule.
-      const s = drawBias([mark({ ts: 200, code: 'A' }), mark({ ts: 300, code: 'B' })]);
+    it('still draws one capsule each once the two clear on screen', () => {
+      // The control. A rule that collapses everything is not a clustering rule. Bars 0
+      // and 2, because G4 made the test overlap rather than bar identity and adjacent
+      // bars overlap by 8px here.
+      const s = drawBias([mark({ ts: 100, code: 'A' }), mark({ ts: 300, code: 'B' })]);
       expect(s.rects).toBe(2);
       expect(s.moves.filter((m) => m.y === 375).map((m) => m.x)).toContain(20 - 2.5);
     });
@@ -813,8 +817,9 @@ describe('pins overlay (glyph map)', () => {
 
       it('extends the hovered mark only, and leaves its neighbours as stubs', () => {
         setHoveredMark('BIAS-2');
+        // Bars 0 and 2. Neighbours are one cluster since G4, and a cluster has one tether.
         const s = drawBias([
-          mark({ ts: 200, code: 'BIAS-1', levelPrice: 2800 }),
+          mark({ ts: 100, code: 'BIAS-1', levelPrice: 2800 }),
           mark({ ts: 300, code: 'BIAS-2', levelPrice: 2700 }),
         ]);
         expect(tether(s).map((k) => k.to.y)).toEqual([STUB, 2700]);

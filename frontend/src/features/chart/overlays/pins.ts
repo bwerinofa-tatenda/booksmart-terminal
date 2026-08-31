@@ -65,6 +65,12 @@ export const BIAS_ROW = { offset: 1, height: BIAS_H } as const;
 function bandHitY(H: number, padB: number): number {
   return H - padB + BIAS_ROW.offset + BIAS_H / 2;
 }
+/**
+ * How near two capsules may sit before they are one mark. The capsule's own width, so
+ * the test is exactly whether they overlap. Slot spacing is not fixed the way the mark
+ * is: at the 1M range it is about 1.4px, and a bar index cannot see that (G4).
+ */
+const BIAS_CLUSTER_PX = BIAS_W;
 /** The unfilled part of the capsule, behind the conviction fill. */
 const BIAS_GROUND_ALPHA = 0.25;
 /** The tether at rest: 1px dotted, 18px, rising out of the band (section 4.2). It is the
@@ -290,7 +296,7 @@ function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
   const top = H - padB + BIAS_ROW.offset;
   const cy = top + r;
   const hovered = getHoveredMark();
-  for (const [idx, group] of biasGroups(vb, pins)) {
+  for (const [idx, group] of biasGroups(vb, i2x, pins)) {
     const p = group[0];
     const X = i2x(idx);
     const col = p.side === 'B' ? C.bull : C.bear;
@@ -358,7 +364,7 @@ function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
 }
 
 /**
- * Emissions in view, gathered by the bar they land on and ordered newest first.
+ * Emissions in view, gathered by where they DRAW and ordered newest first.
  *
  * The collapse rule for L3 step 12, and it has no precedent in this file: nothing else
  * here clusters. It has to exist because the x axis is bar-quantised, so a burst that a
@@ -367,15 +373,31 @@ function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
  */
 function biasGroups(
   vb: DrawContext['vb'],
+  i2x: DrawContext['i2x'],
   pins: readonly BiasPinLive[],
 ): Map<number, BiasGroup> {
-  const out = new Map<number, [BiasPinLive, ...BiasPinLive[]]>();
+  const byBar = new Map<number, [BiasPinLive, ...BiasPinLive[]]>();
   for (const p of pins) {
     const idx = visibleIndexForTs(vb, p.ts);
     if (idx < 0) continue;
-    const g = out.get(idx);
-    if (g === undefined) out.set(idx, [p]);
+    const g = byBar.get(idx);
+    if (g === undefined) byBar.set(idx, [p]);
     else g.push(p);
+  }
+  // Then merged in screen space, because a bar index only ever catches an EXACT collision
+  // and the capsule is 18px wide against a slot that is not. Measured from the anchor and
+  // not from the previous member, which chains for as long as a dense run does; the
+  // anchors are then a capsule apart by construction, and each keeps its own leftmost bar.
+  // budget: the rule is three decisions and every one of them reads as arbitrary alone.
+  const out = new Map<number, [BiasPinLive, ...BiasPinLive[]]>();
+  let anchor = 0;
+  let cluster: [BiasPinLive, ...BiasPinLive[]] | null = null;
+  for (const [idx, g] of [...byBar].sort((a, b) => a[0] - b[0])) {
+    if (cluster === null || i2x(idx) - i2x(anchor) >= BIAS_CLUSTER_PX) {
+      anchor = idx;
+      cluster = g;
+      out.set(idx, g);
+    } else cluster.push(...g);
   }
   // Sorted, not assumed: the store's order is arrival order, and a hydrate can deliver an
   // older emission after a newer one. The same-second tie breaks on the code's trailing
