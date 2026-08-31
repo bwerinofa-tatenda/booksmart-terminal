@@ -34,6 +34,10 @@ export const LATEST_ONLY_EVENT_TYPES: readonly ContractEventType[] = [
   'COB_SNAPSHOT', // order-book snapshot (replace — flow COB + chart/structure overlays)
   'DELTA', // per-TF cumulative-delta snapshot (replace — flow Δ table + session CVD)
   'SVI', // signed-volume-imbalance snapshot (replace — flow SVI regime)
+  // The whole news window in one frame, and the only member whose producer is BOTH
+  // periodic and change-gated: a 60 s poll that broadcasts only when its fingerprint
+  // moves, so a client with no replay waits out the window rather than one cycle.
+  'NEWS_STATE',
 ];
 
 const LATEST_ONLY_TOPICS: ReadonlySet<ContractEventType> = new Set(LATEST_ONLY_EVENT_TYPES);
