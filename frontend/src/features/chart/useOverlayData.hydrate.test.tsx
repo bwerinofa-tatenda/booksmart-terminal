@@ -1446,3 +1446,24 @@ describe('overlay hydrate — the raw tape below the alert gate (D383)', () => {
     await waitFor(() => expect(probe()?.trades).toBe(0));
   });
 });
+
+// The probe enumerates OverlayLiveData for the headless gate, so a field that reaches the
+// draw pass and not the probe is invisible to it. `news` joined the struct with the axis
+// mark; this is what keeps the two in step.
+describe('overlay live - the news snapshot reaches the DEV probe', () => {
+  it('counts both kinds of news row', () => {
+    const { ds, emit } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    act(() => {
+      emit('gc', 'NEWS_STATE', {
+        eventType: 'NEWS_STATE',
+        events: [{ key: 'usd-cpi-2024-01-01', ts: T0, name: 'CPI m/m', country: 'USD' }],
+        headlines: [{ key: 'hl-1', ts: T0 + 60, title: 'Tape headline' }],
+      });
+    });
+
+    expect(probe()?.news).toBe(2);
+  });
+});
