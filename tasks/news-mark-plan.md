@@ -18,10 +18,11 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
 ## STATUS
 
 - **STATUS:** IN PROGRESS — operator released implementation 2026-08-30, Opus 5 at high.
-- **LAST UPDATED:** 2026-08-31, **Part A COMPLETE**: all seven completion boxes checked. The last
-  one, the manual dev-chart check, found two defects and both are fixed red-first (`0943ebfb`,
-  `a51800c8`); D476 is amended to carry the second, which was shipped behaviour. Only the
-  operator-gated deploy is outstanding on Part A, and Part B's B0 is due today.
+- **LAST UPDATED:** 2026-08-31, **Part A COMPLETE** (all seven boxes) and **Part B's B0 RUN**. B0
+  killed both branches this plan wrote and replaced them with a one-constant fix: the 403 is the
+  user agent's Chrome version, 403 at 131 and 200 at 134, on both blocked URLs. B1'' is the repair,
+  B1 and B1' are ruled out, and O2 dissolves. Outstanding: implement B1'' plus B2, then the one
+  operator-gated deploy that ships Part A and Part B together.
 - **DONE:**
   - Diagnosis on disk: `docs/news-cloudflare-403-2026-08-30.md`.
   - Design artifact published and approved (URL above).
@@ -295,6 +296,14 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     worker had never been told to cache. Both read as settled because I wrote them.
     Verified after: `188 files, 2,384 passed`.
 - **NEXT:** two things, in this order.
+  0. **B1'' then B2, red-first, and they are MINE to build** — B0 answered the only two questions
+     that were gating them, and both remaining choices are coding calls rather than text a human
+     reads. B1'' is `_USER_AGENT` at `calendar.py:41-44`; B2 is the swallowed status at `:816-817`
+     and the misattributing `Actual check timed out ... release likely postponed` at `:638-641`.
+     The test cannot assert a live 200, so it asserts the parsed Chrome major against a floor; the
+     mutant is the constant reverted to 124. Do B2 in the same sprint and not later: the fix is a
+     version floor that rots, and the log line is the only thing that will make the next
+     recurrence a grep rather than another silent fortnight.
   1. **Phase 7, the deploy, and it is the ONE thing handed back rather than done.** A.3 labels it
      operator-gated and nothing changed that, so Part A is *finished but unapplied*: the decision is
      one word. It is a single `scripts/deploy.ps1` run, which ships the backend image and the
@@ -697,35 +706,92 @@ Root cause on disk: `docs/news-cloudflare-403-2026-08-30.md`. `www.forexfactory.
 HTML paths (`_scrape_event_page` actuals, `fetch_breaking_news` headlines) from the production
 container; the XML host `nfs.faireconomy.media` is unaffected.
 
-**B0 — Monday measurement (~10 min, before any fix).** Two probes, outputs pasted into this file.
+**B0 — Monday measurement. RUN 2026-08-31 05:55-06:15Z. Both probes answered, and the answer is
+neither branch this plan wrote.**
 ⚠️ **This line read "Monday (2026-09-01)" and the date was WRONG**: 2026-09-01 is a Tuesday, and
 the Monday this plan meant when it was written on Sunday 2026-08-30 is **2026-08-31**. Anyone
 reading the date rather than the weekday would have parked a ten-minute probe for a full extra day.
 
-1. **Does the weekly XML carry `<actual>` for already-released events mid-week?** Fetch
-   `FF_XML_URL` after Monday's first releases and dump the raw child nodes of a released event.
-   The current parser stores `"actual": None` unconditionally (reads no actual node), and D46
-   retired the pre-scrape XML re-fetch as "unconditionally dead… do not re-add without a parser
-   change in that method first" — that parser change is exactly Branch A's hook, so the node's
-   presence decides everything.
-2. **Does TLS-fingerprint impersonation clear the 403?** From inside the container, one
-   `curl_cffi` (`impersonate="chrome"`) GET against a calendar event page and `/news`.
-   Distinguishes fingerprint-blocking (Branch B viable) from IP-blocking (it is not).
+**Probe 1 — does the weekly XML carry `<actual>`? NO, and not as an empty node either: the element
+does not exist in the schema. Branch A is dead.** `GET https://nfs.faireconomy.media/ff_calendar_thisweek.xml`
+returned HTTP 200, 39,216 B, 112 events. The union of child tags over all 112 is exactly
+`title, country, date, time, impact, forecast, previous, url`. Events with a non-empty `<actual>`:
+**0**. Nine of the 112 had already released at fetch time and carry the same eight tags and no
+more.
+🔑 **Three things make this conclusive rather than a timing artifact, and each was measured because
+one alone would not settle it.** (a) The file is regenerated continuously - `last-modified: Mon, 31
+Aug 2026 05:42:18 GMT` under `Cache-Control: max-age=60`, which is **12 minutes after** the 05:30Z
+prints it does not carry. (b) The feed's JSON serialization,
+`ff_calendar_thisweek.json`, has an even smaller contract - `country, date, forecast, impact,
+previous, title`, no `url`, no `time`, and again no `actual`. Two independent serializations
+agreeing on an absent field is a schema, not a lag. (c) The schema **does** emit `forecast` as an
+empty string where an event has no forecast, so absence-versus-empty is a distinction this feed
+draws, and it omits `actual` for all 112 including the released ones.
+⚠️ `ff_calendar_lastweek.xml` and `ff_calendar_nextweek.xml` both **404**, so the obvious control -
+a week of long-settled events - is not available from this host and (a) to (c) stand in for it.
 
-**B1 — Branch A (XML carries actuals; strongly preferred: no new dependency, one host, no
-scraping).** Red-first against a captured XML fixture with a populated actual node:
-- Parser change in `_fetch_ff_xml` to read actual (and revision, if the node carries it) —
-  satisfying D46's clause.
-- `_check_single_actual` re-fetches the XML (existing S27 retry semantics) and reads the event's
-  actual instead of scraping; retry/give-up cadence (60 s / 5 min / 20 min) unchanged.
-- **Delete `_scrape_event_page`** in the same change — superseded path, replace-don't-accumulate;
-  nothing else calls it.
-- *Mutation check:* parser reading the forecast node into `actual` → a field-discrimination test
-  fails.
+**Probe 2 — is the 403 a TLS fingerprint? NO. It is the USER-AGENT'S CHROME VERSION, and the whole
+repair is one constant.** Run from inside the container network against the running app image,
+three requests per cell, both blocked URLs:
 
-**B1′ — Branch B (XML lacks actuals, fingerprint-block confirmed).** `curl_cffi` replaces httpx
-for the event-page fetch only. New dependency ⇒ `pyproject.toml` + image rebuild (planned, not
-discovered at deploy). Keep the scrape parse minimal and delete nothing that still runs.
+| UA `Chrome/<n>.0.0.0` | `/calendar/252-us-ism-manufacturing-pmi` | `/news` |
+| --- | --- | --- |
+| **124 (what ships today)** | 403, 403, 403 | 403, 403, 403 |
+| 128 | 403, 403, 403 | 403, 403, 403 |
+| 131 | 403, 403, 403 | 403, 403, 403 |
+| **134** | **200, 200, 200** | **200, 200, 200** |
+| 137 | 200, 200, 200 | 200, 200, 200 |
+| 139 | 200, 200, 200 | 200, 200, 200 |
+
+Eighteen requests, no flakes, a sharp floor between 131 and 134. Header work does nothing on its
+own: `UA 124 + Accept + Accept-Language` is **403** and `UA 139` alone is **200**, so `Accept` and
+`Accept-Language` are neither necessary nor sufficient and no header but `User-Agent` is in play.
+`curl_cffi` `impersonate="chrome"` also returns 200 (99,984 B), byte-for-byte the same length as
+plain `httpx` with the bumped UA, so **it buys nothing here and B1' does not need to exist**.
+🔑 **Both blocked call sites read the SAME constant** - `_scrape_event_page` at
+`calendar.py:813` and `fetch_breaking_news` at `:1280` both build `{"User-Agent": self._USER_AGENT}`
+- so one edit at `calendar.py:41-44` reopens actuals AND headlines together.
+⚠️ **THE HOST GAVE THE WRONG ANSWER AND IT WAS CONVINCING. Measure a network-fingerprint question
+from where the code RUNS.** On this Windows host, `httpx` with a full Chrome header set returned
+**403** while `curl` with the identical headers returned **200**, which reads as a clean
+fingerprint result and would have sent Part B straight into `curl_cffi`. The same `httpx` call from
+inside the Linux container returns **200**. The egress IP is shared, so the difference is the TLS
+stack the two Pythons are built against, and the container's is the only one that matters.
+⚠️ **A `pip install curl_cffi` on the host cannot answer this either**: it installs and then dies
+on `ImportError: DLL load failed while importing _wrapper`, so a host-side "curl_cffi is not
+viable" would also have been false.
+📊 **Scrape parity checked while a real body was in hand, because the 403 could have been masking a
+second defect: it was not.** The saved page runs through `_scrape_event_page`'s selector chain and
+yields `actual = '55.6'` on the third fallback, `[class*='actual'] span`. The first two
+(`.calendar__actual span`, `.calendar__actual`) miss, and `forecast`/`previous` come back `None`,
+which costs nothing because the caller only overwrites those when truthy and the XML already
+supplies them.
+⚠️ **One hazard the parity check surfaced and B1'' must resolve rather than inherit: `55.6` is the
+PREVIOUS release's print**, since the event page carries the historical series and this month's ISM
+has not run. Whether an unreleased event's page yields an empty first match (in which case
+`if text:` keeps `result["actual"]` as `None` and the method correctly returns `None`) or yields
+the prior month's number is not yet measured, and it decides whether a 60 s retry can record a
+stale actual as this release's.
+
+**B1 — Branch A. DEAD, ruled out by probe 1.** The XML has no `actual` element in either
+serialization, so there is nothing for a `_fetch_ff_xml` parser change to read and D46's clause
+stays satisfied by leaving the re-fetch retired.
+
+**B1' — Branch B (`curl_cffi`). UNNECESSARY, ruled out by probe 2.** It works, and so does the
+dependency-free path that returns the identical body. Adding a compiled dependency and an image
+rebuild to buy nothing fails the "lean on the dependencies already here" principle.
+
+**B1'' — the actual repair, and it replaces both branches: bump `_USER_AGENT` past the floor.**
+- One constant at `calendar.py:41-44`, `Chrome/124.0.0.0` to a current version. Both blocked call
+  sites read it, so actuals and headlines reopen in the same edit.
+- ⚠️ **This is a FLOOR, so it rots by construction and must not ship as a bare constant bump.**
+  Cloudflare's threshold moved past 124 at some point nobody can date, and it will move past
+  whatever is pinned here. That makes B2 load-bearing rather than tidy-up: with the status code in
+  the log, the next recurrence is one grep, and without it the failure is again a silent
+  `return None` that took a Telegram thread going quiet to notice.
+- *Mutation check:* revert the constant to `Chrome/124.0.0.0` and the new test must fail. The test
+  cannot hit the network, so it asserts on the parsed major version against a floor, not on a
+  live 200.
 
 **B2 — unconditional log fix (either branch).** `_scrape_event_page` (or its successor) stops
 swallowing the status (`return None` at `!= 200` logs nothing today), and the
@@ -733,13 +799,16 @@ swallowing the status (`return None` at `!= 200` logs nothing today), and the
 it names the last failure (`HTTP 403 from host X`) instead. This is the misattribution trap the
 diagnosis documents; a red test pins the log event key/fields.
 
-**B3 — headlines.** If B1′ brought `curl_cffi`, `fetch_breaking_news` rides it and the digest
-revives. Under Branch A there is no working headline path — that is OPEN O2 (operator: add
-`curl_cffi` for headlines alone, drop the digest, or a different source). Headline chart marks
-(Part A) light up whenever this lands; they are structurally complete either way.
+**B3 — headlines. RESOLVED BY B0, and O2 dissolves with it.** The question O2 put to the operator
+was which of three bad options to take because Branch A left no working headline path: add
+`curl_cffi` for headlines alone, drop the digest, or find another source. Probe 2 removes the
+premise. `fetch_breaking_news` reads the same `_USER_AGENT` as the scrape (`calendar.py:1280`
+against `:813`) and `/news` clears at exactly the same version floor, 403 at 131 and 200 at 134,
+so B1'' reopens headlines with no extra work and no decision to make. Headline chart marks from
+Part A light up when it deploys.
 
-**Sequencing recommendation (mine):** Part A now; B0 Monday regardless; B1 immediately after if
-green. Independent code paths — no ordering constraint between A and B.
+**Sequencing recommendation (mine):** Part A now; B0 Monday regardless; B1'' immediately after.
+Independent code paths — no ordering constraint between A and B, and both ship on the one deploy.
 
 ---
 
