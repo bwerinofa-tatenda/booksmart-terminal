@@ -73,6 +73,9 @@ function spyCtx() {
   // less than a real context does.
   // budget: F3, and the model is only honest if the departure from the real thing is stated.
   const fillClips: (Rect | null)[] = [];
+  // F5. The same record for the outline, because a clip that catches only the fill leaves
+  // a full-height 1px outline standing where the shape was meant to end.
+  const strokeClips: (Rect | null)[] = [];
   const clipStack: (Rect | null)[] = [];
   let clipRect: Rect | null = null;
   let depth = 0;
@@ -145,6 +148,7 @@ function spyCtx() {
       clipRect = rectArgs[rectArgs.length - 1] ?? null;
     },
     stroke() {
+      strokeClips.push(clipRect);
       strokes.push({
         dash: [...dash],
         from,
@@ -183,6 +187,7 @@ function spyCtx() {
     rectArgs,
     strokes,
     fillClips,
+    strokeClips,
     get alpha() {
       return ctx.globalAlpha;
     },
@@ -1352,6 +1357,35 @@ describe('pins overlay (glyph map)', () => {
         expect(corners(s)).toHaveLength(4);
         expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP - 3 });
         expect(s.moves).not.toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
+      });
+
+      // The lip as a clip: x is the tablet plus its 1px outline, and the bottom edge is
+      // the capsule's top edge, so the 10px the capsule takes is cut rather than painted.
+      const LIP = { x: 10 - 11 / 2 - 1, y: TOP - 3 - 1, w: 11 + 2, h: 5 + 1 };
+
+      it('clips its body to the lip, so nothing of it paints under the capsule', () => {
+        // F5. `hidden` gated the root, the glyph, the badge and the hit entry, and not the
+        // body, so a covered tablet still filled and outlined its whole 15px behind a
+        // capsule whose ground is 25% alpha. Clipped rather than shortened: a shorter path
+        // would round the bottom corners and put a curve where the capsule's edge cuts a
+        // straight line.
+        const { s } = both([econ()]);
+        expect(s.fillClips[0]).toEqual(LIP);
+        expect(LIP.y + LIP.h).toBe(TOP + 2); // the capsule's top edge, band offset 1
+      });
+
+      it('clips the outline with the body, or a full-height box survives the cut', () => {
+        // The outline is the half that shows. The ground under it is 25% alpha, so a fill
+        // that stops at the lip and a stroke that does not leaves a 1px mid rectangle
+        // drawn around the capsule, which reads as a border the capsule does not have.
+        const { s } = both([econ()]);
+        expect(s.strokeClips[0]).toEqual(LIP);
+      });
+
+      it('leaves an uncovered tablet unclipped, so the lip is the capsule doing it', () => {
+        const s = drawNews([econ()]);
+        expect(s.fillClips).toEqual([null]);
+        expect(new Set(s.strokeClips)).toEqual(new Set([null]));
       });
 
       it('drops the glyph, which is the half of the tablet the capsule eats', () => {
