@@ -11,9 +11,11 @@
   fix cycle, and this session runs no deploy for item 5. Recorded in `tasks/operator-rulings.md` in
   the turn it was given, with the destination named there; `NEXT` below carries the check that says
   whether the peer's deploy has landed, which is the frontend bundle rather than the backend image.
-  ⏳ **D480's blast-radius cell still says the deploy is an open decision and could not be corrected
-  in this turn**, because `docs/work-inventory.md` is dirty with the peer's `DE-45` row; the retry
-  is written into `NEXT`.
+  ✅ **D480's blast-radius cell now carries the ruling as well, at `cb6c937f`.** It was held for
+  eleven minutes because `docs/work-inventory.md` was dirty with the peer's `DE-45` row; the debt
+  was written into `NEXT` first and cleared by polling `git status` rather than by editing through
+  the protocol. **Nothing in this task is now open except the peer's deploy and the re-look after
+  it.**
   Earlier, 2026-08-31T09:35Z. **THE FIX-SET DECISION ROW IS
   WRITTEN AND THE FIX CYCLE IS COMPLETE TO ITS LAST COMMITTABLE STEP. THE ONLY THING LEFT IS THE
   DEPLOY, WHICH IS THE OPERATOR'S CALL.** The row is **D480** at `b084b359`, and it carries the
@@ -1336,13 +1338,13 @@
   `(Get-Item frontend/dist/index.html).LastWriteTimeUtc` against
   `docker inspect booksmart-caddy-1 --format '{{.Created}}'`; both having moved is the deploy having
   landed.
-  ⏳ **ONE EDIT IS OWED AND IS HELD BY THE PEER-FILE PROTOCOL.** D480's blast-radius cell still
-  reads as though the deploy were an open operator decision, and `docs/work-inventory.md` was DIRTY
-  with the peer's uncommitted `DE-45` row when the ruling came in, at 2026-08-31T09:44Z; editing it
-  would carry their row into my `--only` commit. Retry `git status --porcelain --
-  docs/work-inventory.md` and, when it prints nothing, append the ruling to that cell. **The ruling
-  itself is already durable in `tasks/operator-rulings.md`, so this is the completeness of a
-  decision row rather than a loss.**
+  ✅ **D480's blast-radius cell now carries the ruling too, at `cb6c937f`.** It was held for eleven
+  minutes by the peer-file protocol, because `docs/work-inventory.md` was dirty with the peer's
+  uncommitted `DE-45` row when the ruling came in and a `--only` commit would have carried it. The
+  hold was written into this block first and then cleared by polling `git status --porcelain` until
+  it printed nothing, which is the shape any peer-blocked edit should take: record the debt, then
+  wait, never edit through it. The blocker text stays in the cell beside the answer, because it is
+  the reason the question reached the operator rather than being taken as a step.
   After the deploy lands: the live look RE-taken, with the checklist in the plan's own live-look
   section plus the two verdict-specific checks - red columns render as dimmed book rather than as
   opaque scar and coarser tiers no longer grow red, and the book spans the full pane with no
