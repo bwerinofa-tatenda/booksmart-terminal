@@ -33,9 +33,13 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               2026-08-31. F-G1 to F-G5 each red-first and each mutated;
               minors 6 to 11 closed on top, three of them real defects
               rather than the comment fixes the table read as.
-              ⛔ SO THE PLAN IS STILL NOT CLOSED. What is owed is the §8.1
-              stage 5 handback, which needs an EFFORT CHANGE and is
-              therefore an operator pause, then the §10 items below.
+              ✅ THE PLAN IS CLOSED, 2026-08-31. The §8.1 protocol ran to
+              stage 6 and the one major it found is fixed, red first in two
+              commits and mutated at 8 of 8, with D481 carrying the
+              derivation and the sequencing call. Every layer this plan
+              ships is built, reviewed twice and gated. What stays open is
+              §10 items 4 and 5, both operator design calls on what is
+              DRAWN, and neither gates the close.
               §13 DRIFT AUDIT DONE, and it is the reason L3 did not start on
               2026-08-29. §12 was written at max against d2312a66; 47 commits
               have touched the chart and intel trees since, and FOUR L3/L4
@@ -65,6 +69,57 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
+LAST UPDATED: 2026-08-31, forty-fifth write: STAGE 6 IS LANDED AND THE
+              PLAN IS CLOSED. The operator raised effort to high and said
+              "effort now at high, continue", which is the §8.1 stage 6
+              handback; the fix was implemented in this session rather
+              than dispatched, because the DECIDED block above had already
+              scoped it at xhigh and there was nothing left for an
+              implementer to decide.
+              RED IN TWO COMMITS, and the second is the part worth
+              carrying. 969f437f holds the adjacent-bar arm at a 1.4px
+              slot plus two controls that pass against the unfixed code.
+              Mutating the fix BEFORE committing it then showed two live
+              mutants those four arms could not reach, so c1471fb6 adds
+              the boundary arm, at exactly 3.5px where the two edges meet,
+              and a mirror arm putting the release on the bar BEFORE the
+              bias. Cover is a distance: a rule written on the signed gap
+              takes one side and leaves the other with every arm in the
+              first commit still green.
+              GREEN at 7f0edf3d with the D481 row in the same commit.
+              coveredHitX hands a fully covered tablet the capsule's
+              centre, which turns the overlap into the exact tie paint
+              order already resolves. The single biasGroups call is
+              hoisted into makePinsOverlay.draw and the map passed to both
+              passes, because the capsule anchors did not exist yet where
+              the news push needed them; that also drops a duplicated per
+              frame grouping. Passing the map rather than the gear flag is
+              what makes the snap unable to target a capsule nobody drew.
+              MUTATION 8 OF 8, each applied and reverted singly, and three
+              of the eight are killed by exactly one arm each: `<=` to `<`
+              by the boundary arm, the one-directional gap by the mirror
+              arm, and the widened threshold by the partial-cover control.
+              The rest: Math.abs dropped, the null guard removed (29 arms
+              fail on the deref), the snap returning X, null passed at the
+              call site, and the two band passes swapped, which flips the
+              tie and takes the pre-existing same-bar arm with it. The
+              restore was confirmed byte-identical by SHA-256 against the
+              pre-mutation copy rather than by eye.
+              GATES: npx vitest run src/features/chart/ 941 passed across
+              45 files, and npx tsc -b CLEAN. The exit 2 the forty-fourth
+              write recorded was the peer's uncommitted HeatmapEngine.ts
+              and is gone from this tree.
+              ⚠️ MY D NUMBER MOVED AGAIN while the work ran: the peer took
+              D480, so this is D481. Re-measured against the allocator
+              immediately before the Edit, not carried from the last
+              reading.
+              NEXT: nothing in this plan. §10 item 4 (a neutral chart
+              glyph for the unknown side) and §10 item 5 (the band's
+              visibility design, which owns the covered-sliver cost this
+              fix inherits) are operator design calls and are surfaced in
+              the close message. The news-side G4 analogue stays ROUTED to
+              the news-mark session, D476 to D478.
+
 LAST UPDATED: 2026-08-31, forty-fourth write: §8.1 STAGE 4 IS COMPLETE.
               F-G4, F-G2 and every council minor are landed on top of the
               forty-third write's three.
