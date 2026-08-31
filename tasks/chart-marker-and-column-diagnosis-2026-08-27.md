@@ -8,7 +8,7 @@
   required.
 - **LAST UPDATED:** 2026-08-31T09:26Z, from `[DateTime]::UtcNow`. **THE FABLE FIXES-LEG HAS LANDED,
   ITS REPORT IS COMMITTED UNREAD AT `8b09cc13`, IT IS ADJUDICATED, AND BOTH MINORS ARE CLOSED.**
-  Verdict **APPROVE WITH MINORS**, 10 raw findings culled to 2, no blocker and no major. It read
+  Verdict **APPROVE WITH MINORS**, 10 raw findings culled to 2, no blocker, and no major. It read
   analytically start to finish: **Bash was dead for the whole leg**, so it ran nothing and re-derived
   every literal by hand instead.
   🔑 **F1 ACCEPTED, and it was worse than the leg scored it, because the same defect had a SECOND
