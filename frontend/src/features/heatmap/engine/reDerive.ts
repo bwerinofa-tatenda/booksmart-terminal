@@ -37,12 +37,13 @@ export function needsReDerive(baseTick: number, viewportBaseTick: number): boole
 
 /**
  * The texture base a rebuild adopts: the union of the bands the ring can still
- * draw, centred, then clamped so the newest column's own band stays whole.
+ * draw, centred, then held off both texture edges.
  *
- * The clamp is what makes the union safe to follow. A union wider than the
- * texture has to lose something, and the thing to lose is the far end of the
- * history rather than the live edge, so the low clamp binds in a rising market
- * and the high clamp in a falling one.
+ * The offset is what every guarantee here is about, so all of them are made on
+ * it. Inside `[MIN_HEADROOM, DRIFT_BUDGET - MIN_HEADROOM]` the newest column
+ * is whole and has room to walk in both directions; outside it the column
+ * renders but the next tick rebuilds 39.3 MB. A union wider than what is left
+ * loses its far end rather than the live edge.
  *
  * @param newestBase the arriving column's base tick, whose band is held whole.
  * @param unionLo lowest base tick the ring holds a drawable book for.
@@ -54,5 +55,9 @@ export function viewportBaseFor(
   unionHi = newestBase + COLUMN_ROWS,
 ): number {
   const centred = unionLo - Math.floor((TEX_ROWS - (unionHi - unionLo)) / 2);
-  return Math.min(newestBase, Math.max(centred, newestBase + COLUMN_ROWS - TEX_ROWS));
+  const offset = Math.min(
+    Math.max(newestBase - centred, MIN_HEADROOM),
+    DRIFT_BUDGET - MIN_HEADROOM,
+  );
+  return newestBase - offset;
 }
