@@ -109,6 +109,20 @@ type OhlcSink = (bar: MinuteBar | null) => void;
 export type MarkerInfoSink = (hit: HoverHit | null) => void;
 type VisibleRangeListener = (r: VisibleRange) => void;
 
+/**
+ * Whether two published payloads carry the same rows.
+ *
+ * By reference, which is what a producer holding its rows across draws gives. The two
+ * band marks are the exception: their payload is a GROUP the draw function rebuilds
+ * every frame around members that are themselves stable, so one level of element
+ * identity is the whole of the difference, and it is the level the groups are built at.
+ */
+function sameMark(a: HoverHit['mark'], b: HoverHit['mark']): boolean {
+  if (a === b) return true;
+  if (!Array.isArray(a) || !Array.isArray(b)) return false;
+  return a.length === b.length && a.every((m, i) => m === b[i]);
+}
+
 export interface Affordances {
   jumpLiveEl?: HTMLElement | null;
   histPillEl?: HTMLElement | null;
@@ -788,9 +802,7 @@ export class ChartEngine {
     const p = this.markerLast;
     if (p === undefined) return false;
     if (p === null || h === null) return p === h;
-    // `mark` by reference: a producer that rebuilds its rows each draw republishes,
-    // which is one redundant write rather than a stale card.
-    return p.x === h.x && p.y === h.y && p.kind === h.kind && p.mark === h.mark;
+    return p.x === h.x && p.y === h.y && p.kind === h.kind && sameMark(p.mark, h.mark);
   }
 
   /** Take the card down from outside the engine. A product switch is the sixth moment

@@ -2625,21 +2625,53 @@ describe('ChartEngine — the marker info hover sink', () => {
     expect(h.seen).toHaveLength(1);
   });
 
-  it('still republishes when the group gains a member', () => {
+  it('still republishes when the group changes, at the same length or a longer one', () => {
     // The control for the arm above: the fix is "the same rows are the same answer", not
-    // "an array is always the same answer", and only a changed group separates the two.
+    // "an array is always the same answer". The same-LENGTH leg is the load-bearing half,
+    // because a burst that stays one emission long while that emission's conviction is
+    // restated is the ordinary case, and a length check alone reads it as unchanged.
     const a = { ts: 100, code: 'EP280826NY1', side: 'S' as const, conviction: 0.71,
       threshold: 0.6, levelPrice: 3408, reasoning: 'short case 0.71' };
-    const b = { ...a, ts: 160, code: 'EP280826NY2', conviction: 0.74 };
+    const restated = { ...a, conviction: 0.74, reasoning: 'short case 0.74' };
+    const later = { ...a, ts: 160, code: 'EP280826NY2' };
+    const at = (mark: readonly typeof a[]): MarkHit =>
+      ({ x: 200, y: 150, r: 8, kind: 'bias', mark: mark as [typeof a, ...typeof a[]] });
     const h = hoverEngine();
-    h.push([{ x: 200, y: 150, r: 8, kind: 'bias', mark: [a] }]);
+    h.push([at([a])]);
     h.engine.draw();
     h.move(200, 150);
     h.frame();
-    h.push([{ x: 200, y: 150, r: 8, kind: 'bias', mark: [b, a] }]);
+    h.push([at([restated])]); // one emission still, carrying a new reading
     h.engine.draw();
     expect(h.seen).toHaveLength(2);
-    expect(h.last()?.mark).toEqual([b, a]);
+    h.push([at([later, restated])]); // and a second emission joins it
+    h.engine.draw();
+    expect(h.seen).toHaveLength(3);
+    expect(h.last()?.mark).toEqual([later, restated]);
+    // Appended at the END, which is what a hydrate delivering an emission OLDER than the
+    // ones already shown produces against a newest-first group. Its own leg because the
+    // published rows are then a prefix of the new ones, and every member-wise comparison
+    // reads that as unchanged unless the lengths are compared too.
+    const older = { ...a, ts: 40, code: 'EP280826NY0' };
+    h.push([at([later, restated, older])]);
+    h.engine.draw();
+    expect(h.seen).toHaveLength(4);
+  });
+
+  it('republishes a single-row mark that is replaced under a still pointer', () => {
+    // The other half of the control. The two band groups are the only payload that is an
+    // array, so a comparison that gives up on anything else and calls it unchanged holds
+    // a stale card on every other mark, and a trade printing at the same pixel as the one
+    // before it is the ordinary way that happens.
+    const other = { ...ltMark, tradeId: 'b', volume: 90 };
+    const h = hoverEngine();
+    h.move(200, 150);
+    h.frame();
+    expect(h.last()?.mark).toBe(ltMark); // premise: the first row is the one on the card
+    h.push([{ x: 200, y: 150, r: 8, kind: 'largeTrade', mark: other }]);
+    h.engine.draw();
+    expect(h.seen).toHaveLength(2);
+    expect(h.last()?.mark).toBe(other);
   });
 
   // The booking and the frame are different moments. Between them the toggle can go off,
