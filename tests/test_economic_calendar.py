@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from textwrap import dedent
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
+from bs4 import BeautifulSoup
 
 from booksmart.news.calendar import EconomicCalendar
 
@@ -1842,3 +1844,115 @@ class TestForexFactoryAccess:
         line = self._give_up_line(caplog)
         assert "no actual published yet" in line
         assert "None" not in line, "a missing failure is not a failure named None"
+
+
+class TestEventPageHistoryRow:
+    """The scrape must read the row FF published for THIS release.
+
+    The page carries a dated history table, newest first, so row one is the
+    PREVIOUS release until the print lands. Reading it unconditionally is what
+    made every actual a month stale. Measured 2026-08-31; see D478.
+    """
+
+    FIXTURES = Path(__file__).parent / "fixtures"
+    URL = "https://www.forexfactory.com/calendar/253-us-ism-services-pmi"
+
+    def _page(self, name: str) -> str:
+        return (self.FIXTURES / name).read_text(encoding="utf-8")
+
+    def _client(self, html: str):
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.text = html
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=resp)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+        return client
+
+    async def _scrape(self, html: str, ff_date):
+        cal = EconomicCalendar()
+        with patch("httpx.AsyncClient") as cls:
+            cls.return_value = self._client(html)
+            return await cal._scrape_event_page(self.URL, ff_date)
+
+    async def test_it_reads_the_row_whose_date_matches_the_release(self):
+        out = await self._scrape(
+            self._page("ff_event_released.html"), date(2026, 8, 5)
+        )
+        assert out == {"actual": "54.1", "forecast": "54.5", "previous": "54.0"}
+
+    async def test_an_older_release_is_found_by_its_own_date(self):
+        out = await self._scrape(
+            self._page("ff_event_released.html"), date(2026, 6, 3)
+        )
+        assert out == {"actual": "54.5", "forecast": "53.7", "previous": "53.6"}
+
+    async def test_an_unreleased_event_does_not_inherit_the_previous_print(self):
+        html = self._page("ff_event_unreleased.html")
+        assert "0.9%" in html, "fixture must still carry the previous print"
+        out = await self._scrape(html, date(2026, 8, 31))
+        assert out is None, "the Jul 28 row is not this release"
+
+    async def test_a_matching_row_whose_actual_is_still_empty_yields_nothing(self):
+        html = self._page("ff_event_released.html")
+        assert html.count("54.1") == 1
+        blanked = html.replace("54.1", "")
+
+        soup = BeautifulSoup(blanked, "lxml")
+        row = EconomicCalendar._history_row_for(soup, date(2026, 8, 5))
+        assert row is not None, "the row for this release exists"
+        assert not row.get("actual"), "its actual cell is empty"
+
+        out = await self._scrape(blanked, date(2026, 8, 5))
+        assert out is None
+
+    async def test_the_forecast_is_read_by_class_and_not_by_position(self):
+        html = self._page("ff_event_released.html")
+        blanked = html.replace("54.1", "")
+        row = EconomicCalendar._history_row_for(
+            BeautifulSoup(blanked, "lxml"), date(2026, 8, 5)
+        )
+        assert row.get("forecast") == "54.5", (
+            "with the actual cell empty, positional parsing reads the forecast "
+            "as the actual and the previous as the forecast"
+        )
+        assert row.get("previous") == "54.0"
+
+
+class TestActualCheckUsesTheFFDay:
+    """The history row is dated in FF's Eastern day, not the stored UTC day."""
+
+    async def test_a_late_eastern_release_is_matched_on_its_eastern_date(self):
+        cal = EconomicCalendar()
+        cal._events.append(
+            {
+                # 00:30Z on Sep 1 is 20:30 ET on Aug 31, and FF dates the row
+                # by the Eastern day, so Aug 31 is what must be looked up.
+                "event_date": "2026-09-01",
+                "event_time": "00:30",
+                "event_name": "Late Evening Print",
+                "country": "USD",
+                "impact": 3,
+                "forecast": "1.0",
+                "previous": "0.9",
+                "actual": None,
+                "url": "https://www.forexfactory.com/calendar/1-late",
+            }
+        )
+        event_key = cal._event_key(cal._events[0])
+        # Past the 20-minute window, so the call gives up instead of leaving a
+        # 60-second retry task pending at the end of the test.
+        cal._pending_checks[event_key] = datetime.now(timezone.utc) - timedelta(
+            minutes=25
+        )
+
+        with patch.object(
+            cal, "_scrape_event_page", new_callable=AsyncMock, return_value=None
+        ) as scrape:
+            await cal._check_single_actual(event_key, attempt=5)
+
+        assert scrape.await_count == 1
+        assert scrape.await_args.args[1] == date(2026, 8, 31), (
+            "the UTC date 2026-09-01 would match no row on the FF page"
+        )
