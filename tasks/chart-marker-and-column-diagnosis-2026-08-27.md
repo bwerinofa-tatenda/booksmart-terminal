@@ -6,7 +6,28 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T08:25Z, from `[DateTime]::UtcNow`. **C3 IS IN, at `58860440`, and it
+- **LAST UPDATED:** 2026-08-31T08:47Z, from `[DateTime]::UtcNow`. **C4 IS IN, at `1ea32c60`, two
+  arms, and the interesting result is what it measured about the arms that were already there.**
+  Every existing arm drove a union that FITS, so the centring was only ever dividing a positive
+  spare. Past 4,096 the spare goes negative and the arithmetic INVERTS: a wider union pushes the
+  base UP toward the union's middle, costing the newest column room below and buying it room above.
+  That is the direction the measured 2,568-tick GC union was heading in, and it was asserted
+  nowhere. One arm per clamp state, because the two say different things. A union of 5,096 with the
+  newest column 2,000 above its bottom leaves the offset at 1,500, inside `[768, 2304]`, so NEITHER
+  clamp binds and the centring itself is what the arm reads; both far ends are clipped (rows -500
+  and 4,596) while the live edge is whole with 1,500 rows below and 1,572 above. A fall onto the
+  BOTTOM of a 7,024 union wants an offset of -1,464, meaning a live edge hanging off the texture,
+  and the floor refuses it at exactly 768.
+  🔑 **Three mutants, and the third is a CONTROL that was worth running rather than reasoning
+  about.** Clamping the spare at zero (`Math.max(0, TEX_ROWS - W)`, the harmless-looking defensive
+  edit) is killed by the first new arm ALONE, at 2,000 against 1,500, with all ten `reDerive.test.ts`
+  arms staying green: that is the measurement of how far the wide-union path was unpinned, and it is
+  Opus M2's finding confirmed from the other side. Dropping the floor to 0 is killed by the second
+  new arm plus reDerive arms 8 and 10. Widening the upper clamp to the full budget is killed by SIX
+  pre-existing arms and by neither new one, so C4 correctly adds nothing there and no arm was
+  invented for it. Predicted every value before running; all three matched.
+  **Still to come: C7, then the Fable fixes-leg, the `Dnnn` row, the deploy and the re-look.**
+  Earlier, 2026-08-31T08:25Z. **C3 IS IN, at `58860440`, and it
   is the only piece of this fix set with evidence from a real GPU.** The gate's fixture now packs a
   header flag byte and its stream carries a 120-slot `FLAG_DIVERGED` run at slot 1,700, far enough
   from the injected gap that no pixel is near both. The arm reads the dim as a RATIO: mean distance
@@ -1152,19 +1173,15 @@
   ✅ **BOTH LEGS HAVE LANDED, BOTH REPORTS ARE COMMITTED UNREAD, AND BOTH ARE ADJUDICATED. NOTHING
   IS RUNNING.** Opus REJECT at `d7f03a28`; Codex no-blocker at `436a22e6`; the adjudication is in
   each report's own tail.
-  🔑 **THE SINGLE NEXT ACTION IS C4: an engine arm driving a union WIDER than the texture, with the
-  headroom stated in the comments.** The existing arms all drive a union that fits, so the clamp's
-  behaviour past `TEX_ROWS` is asserted nowhere: at a union of 4,096 or more the centring is
-  unreachable and only the offset floor decides where the live edge sits, which is the case the
-  measured 2,568-tick union was heading toward and the one C1a exists for. The arm goes in
-  `frontend/src/features/heatmap/engine/enginePriceWindow.test.ts`, whose harness already ingests
-  through the real engine under jsdom, and it states the arithmetic in comments the way that file
-  and `reDerive.test.ts` already do. Run it against the headroom the offset clamp guarantees rather
-  than against whatever the code returns, which is the whole point of the arm.
-  Then C7, which is Opus N4 to N6 plus the two Codex minors. **N5 is already confirmed by
-  reading: `HeatmapEngine.ts` allocates 39.3 MB of staging BEFORE the `textureLimitOk` check, and
-  `upload()` returns early when `gl === null`, so making the staging lazy is safe.**
-  C5, C6, C2, C1a, C1b, C1c and C3 are already in; see LAST UPDATED for their shas and mutants.
+  🔑 **THE SINGLE NEXT ACTION IS C7, which is the last piece of the fix set: Opus N4 to N6 plus the
+  two Codex minors.** Their text is in the adjudication tails of
+  `docs/heatmap-fixcycle-council-opus.md` and `docs/heatmap-fixcycle-council-codex.md`. **N5 is
+  already confirmed by reading: `HeatmapEngine.ts` allocates 39.3 MB of staging BEFORE the
+  `textureLimitOk` check, and `upload()` returns early when `gl === null`, so making the staging
+  lazy is safe.**
+  C5, C6, C2, C1a, C1b, C1c, C3 and C4 are already in; see LAST UPDATED for their shas and mutants.
+  After C7: one Fable `xhigh` fixes-leg into `docs/heatmap-fixcycle-fixes-review.md` (its `!docs/`
+  line first), the fix-set `Dnnn` row, the frontend-only deploy, and the live look RE-taken.
   ⚠️ **C3's gate run is the ONLY real-GPU evidence in this set and it is not part of any suite**, so
   a resume that runs `npx vitest run` and calls the set verified has not verified fix 1 at all.
   `node frontend/scripts/headless-heatmap.mjs` spawns its own dev server and takes about a minute;
