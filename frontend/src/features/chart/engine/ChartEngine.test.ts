@@ -15,6 +15,7 @@ import type {
   OverlayFlags,
   PointerClient,
 } from './types';
+import type { NewsGroup, NewsPinLive } from '../overlays/data';
 import type { SessionSpec } from '../../../types/hello';
 import type { RafLike } from './scheduler';
 import golden from '../../../test/fixtures/mockup-golden.json';
@@ -2672,6 +2673,85 @@ describe('ChartEngine — the marker info hover sink', () => {
     h.engine.draw();
     expect(h.seen).toHaveLength(2);
     expect(h.last()?.mark).toBe(other);
+  });
+
+  // D482 hands a covered tablet's hit to the capsule over it, so the tablet pushes nothing
+  // and `under` is the ONLY route to that release. A release landing or leaving while the
+  // card is up changes nothing else about the hit, so an equality blind to `under` holds a
+  // card that contradicts the screen, and the release is legible in neither place.
+  describe('a release the capsule covers (F1, band-collision phase review)', () => {
+    const emission = { ts: 100, code: 'EP280826NY1', side: 'S' as const, conviction: 0.71,
+      threshold: 0.6, levelPrice: 3408, reasoning: 'short case 0.71' };
+    const cpi: NewsPinLive = { ts: 100, key: 'k-cpi', kind: 'econ', name: 'Core CPI m/m',
+      country: 'USD', actual: '0.2%', forecast: '0.1%', previous: '0.1%' };
+    const claims: NewsPinLive = { ...cpi, key: 'k-claims', name: 'Unemployment Claims' };
+    /** The capsule as the pins overlay pushes it: a fresh array every draw around the
+     *  SAME member, which is what the producers do and what leaves `under` as the only
+     *  thing that differs between two frames here. */
+    const capsule = (...under: NewsPinLive[]): MarkHit => ({
+      x: 200, y: 150, r: 8, kind: 'bias', mark: [emission],
+      ...(under.length === 0 ? {} : { under: [...under] as unknown as NewsGroup }),
+    });
+    const keys = (h: HoverHit | null | undefined) =>
+      h?.kind === 'bias' ? h.under?.map((o) => o.key) : 'not a bias hit';
+
+    /** Card up on a capsule that covers nothing yet. */
+    function held() {
+      const h = hoverEngine();
+      h.push([capsule()]);
+      h.engine.draw();
+      h.move(200, 150);
+      h.frame();
+      expect(h.seen).toHaveLength(1); // premise: the card is up and carries no release
+      return h;
+    }
+
+    it('republishes when a release appears under the capsule already on the card', () => {
+      const h = held();
+      h.push([capsule(cpi)]);
+      h.engine.draw();
+      expect(h.seen).toHaveLength(2);
+      expect(keys(h.last())).toEqual(['k-cpi']);
+    });
+
+    it('republishes when the release leaves, so the card stops claiming one', () => {
+      // The other direction, and its own leg: the news list is a wholesale snapshot rather
+      // than a ring, so a row going out of window drops with no other change to the hit.
+      const h = hoverEngine();
+      h.push([capsule(cpi)]);
+      h.engine.draw();
+      h.move(200, 150);
+      h.frame();
+      h.push([capsule()]);
+      h.engine.draw();
+      expect(h.seen).toHaveLength(2);
+      expect(keys(h.last())).toBeUndefined();
+    });
+
+    it('republishes when one release replaces another of the same length', () => {
+      // The load-bearing leg: a length check alone reads a swap as unchanged, and one
+      // release giving way to another on the same bar is the ordinary way that happens.
+      const h = held();
+      h.push([capsule(cpi)]);
+      h.engine.draw();
+      h.push([capsule(claims)]);
+      h.engine.draw();
+      expect(h.seen).toHaveLength(3);
+      expect(keys(h.last())).toEqual(['k-claims']);
+    });
+
+    it('holds the card still when the same release is rebuilt around the capsule', () => {
+      // The control. `coveredGroups` builds a fresh array every draw, so comparing it by
+      // reference republishes on every frame the pointer rests there, which is the defect
+      // the arm above this describe already fixed once for `mark`.
+      const h = held();
+      h.push([capsule(cpi)]);
+      h.engine.draw();
+      expect(h.seen).toHaveLength(2);
+      h.push([capsule(cpi)]); // a new array, the same release inside it
+      h.engine.draw();
+      expect(h.seen).toHaveLength(2);
+    });
   });
 
   // The booking and the frame are different moments. Between them the toggle can go off,
