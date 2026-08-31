@@ -477,7 +477,7 @@ def _runtime_large_trades(product: str):
     return section
 
 
-@pytest.mark.parametrize("product", ["GC", "NQ"])
+@pytest.mark.parametrize("product", ["GC", "NQ", "ES"])
 def test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar(product):
     """The 5 m stage gates ``net_volume`` (``tracker.py:36-37``) — signed, so opposing
     flow CANCELS and it grows SUB-linearly in window length: measured growth of max
@@ -515,22 +515,4 @@ def test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar(product):
         f"({one_m}), i.e. scaled by window length. Net volume cannot grow that fast, so "
         "the stage becomes unreachable — and an unreachable stage is a false negative "
         "every single time, not a quiet one (D130)."
-    )
-
-
-def test_es_5m_bar_is_parked_on_the_operator_not_unmeasurable():
-    """ES's 5 m bar is still window-scaled and unreachable, but the REASON changed.
-
-    This test used to say no replacement was settable, because ES's stored ticks were
-    too holed to draw a percentile from. That premise is refuted: 1500 is measured,
-    and it is parked on the operator only because lowering it makes the system more
-    active on ES — the same grounds that parked D289's ES move rungs (D475).
-    """
-    lt = _runtime_large_trades("ES")
-    window_ratio = lt.followthrough_5m_window_seconds / lt.followthrough_1m_window_seconds
-
-    assert lt.followthrough_5m_threshold == window_ratio * lt.followthrough_1m_threshold, (
-        "ES's 5 m bar is no longer window-scaled. If the parked 1500 has been ratified, "
-        "that is the goal — DELETE this test and add 'ES' to the parametrize list of "
-        "test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar (D475)."
     )
