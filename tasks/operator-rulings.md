@@ -3393,3 +3393,9 @@ ill go with your recommendation. I'll send the email tomorrow. still on fable 5 
 **Destination:** `tasks/monitoring-criticals-2026-08-31.md` (amended to the topic design, with
 the strict-parser deploy ordering in its section 9); `tasks/options-strike-trim-2026-08-31.md`
 (the ratified trim, planned).
+
+**Addendum, same day.** Verbatim: **"the topic is what i meant when i said chat, make that
+update in the plan"**. So the requirement never moved: "chat" in the operator's messages always
+meant this topic, and the superseded separate-chat design was my reading of the word, not an
+operator change of destination. The plan records it that way (its STATUS line, DECIDED item 3,
+and section 1).

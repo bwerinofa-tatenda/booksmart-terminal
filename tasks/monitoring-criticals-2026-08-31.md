@@ -10,8 +10,9 @@ filled with judgment.
 ## STATUS
 
 - **STATUS:** red phase committed and pushed; green phase PLANNED, not started, not dispatched.
-- **LAST UPDATED:** 2026-08-31, after the operator provided the destination: it is a TOPIC
-  (`t.me/c/4419477368/24088`), not a separate chat, and the routing design is amended below.
+- **LAST UPDATED:** 2026-08-31, after the operator provided the destination
+  (`t.me/c/4419477368/24088`) and confirmed the topic is what "chat" meant all along. The
+  separate-chat reading was mine; the routing design is amended below.
 - **DONE:**
   - `6fa71714` - `tasks/feed-latency-2026-08-31.md`, the feed-delay investigation (closed).
   - `a4663b2e` - 19 red tests across 4 files, committed alone (red-before-green). The suite
@@ -29,9 +30,11 @@ filled with judgment.
   3. CRITICALs route to the critical-events TOPIC, thread 24088 of the one supergroup, via a
      new `monitoring_critical` delivery category; mandatory fallback to the monitoring thread
      when unset. AMENDED 2026-08-31: the operator's link `t.me/c/4419477368/24088` carries the
-     existing supergroup's internal id, so this is a forum topic, not a new chat. The chat-id
-     design (`monitoring_chat_id` consumption, `_send_to_topic` chat routing) is superseded,
-     and the three red bot tests that pinned it get re-pointed first (section 4).
+     existing supergroup's internal id - a forum topic - and the operator confirmed the topic
+     is what "chat" meant from the start. The requirement never moved; the separate-chat
+     design (`monitoring_chat_id` consumption, `_send_to_topic` chat routing) was MY reading
+     of the word, is superseded, and the three red bot tests that pinned it get re-pointed
+     first (section 4).
   4. The options-down alert carries its reason; every monitoring alert carries the product tag.
   5. D-rows are allocated AT CLOSE by the implementer (§8), not pre-allocated here.
   6. Deploys ship from the peer session (D480); nothing here recreates a container.
@@ -46,8 +49,9 @@ filled with judgment.
 ## 1. What this closes
 
 Operator message 2026-08-31: lever 4 approved (a WARNING tier under the 180s feed-age
-CRITICAL, because the 81s episode that day paged nothing and was caught by eye); a new
-critical-events-only Telegram chat, because the monitoring channel is cluttered; and the
+CRITICAL, because the 81s episode that day paged nothing and was caught by eye); a
+critical-events-only Telegram destination, because the monitoring channel is cluttered (the
+operator wrote "chat", and later confirmed it means the topic below); and the
 "Options feed down" CRITICAL investigated - which feed, why, and the message should say which.
 Alert delivery itself was confirmed working by the operator ("the critical alerts came
 through so no bug there").
@@ -55,8 +59,10 @@ through so no bug there").
 Operator message later the same day: the destination exists, link
 `t.me/c/4419477368/24088`, all three bots added. `4419477368` is the existing supergroup's
 internal id (`-1004419477368`), so that link is thread 24088 of the same group - a forum
-TOPIC, not a separate chat - and the routing design below is amended to thread routing,
-which is simpler (no `_send_to_topic` change at all).
+topic. The operator then confirmed the topic is what "chat" meant from the start, so the
+requirement never changed; the separate-chat design was my reading of the word. The routing
+design below is amended to thread routing, which is simpler (no `_send_to_topic` change at
+all).
 
 ## 2. Options-feed-down: root cause (investigation record)
 
