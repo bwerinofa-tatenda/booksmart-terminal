@@ -142,8 +142,15 @@ DECIDED:      D-1 the neutral chart glyph is NOT built (§1).
               assert a hit count the fix changes and splitting them out
               would have left the tree red at a commit. Only the record
               half stayed separate.
-OPEN:         The lip height (5px) still wants eyes on a 1x display; the
-              review could not settle it either and agrees it belongs here.
+OPEN:         Nothing blocking. The lip height is RULED, 2026-08-31:
+              "for the open and unchanged ill go with your recommendation".
+              NEWS_LIP stays at 5 and is settled on the live look item 5
+              is already waiting for; if it reads thin there, go to 6 and
+              not 7. Per D298 that call stays MINE. It is not a code
+              change and no arm moves, because the number a trader
+              notices at 1x is not measurable from here; the state to
+              watch is `noprint` at 0.35 alpha, where it fades first.
+              Registered in tasks/operator-rulings.md; substance in D482.
               ⚠️ F3 and F4 came back on 2026-08-31 with the operator going
               with the recommendations in §7, and BOTH ARE NOW APPLIED.
               Per D298 both calls stay MINE: F3 leaves the covered tablet

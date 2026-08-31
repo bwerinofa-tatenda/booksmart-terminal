@@ -3399,3 +3399,31 @@ update in the plan"**. So the requirement never moved: "chat" in the operator's 
 meant this topic, and the superseded separate-chat design was my reading of the word, not an
 operator change of destination. The plan records it that way (its STATUS line, DECIDED item 3,
 and section 1).
+
+## 2026-08-31 - the reviewer instrument gap is fixed, and the 5 px lip is ratified
+
+Verbatim, on the structural item I raised about two review legs running with no instrument:
+**"how can we fix this? for the open and unchanged ill go with your recommendation. just answer
+for now we will implement after"**. Then, after `/effort` to xhigh: **"implement the fixes"**.
+
+**Two rulings in one message, and they are unrelated to each other.**
+
+1. **The instrument gap gets fixed: the answer first, then the implementation.** The answer-only hold
+   was lifted by the second message. The diagnosis found the `Bash` tool was accepting every call
+   and executing nothing, so the fix is `PowerShell` in all five Bash-carrying agent definitions
+   plus the toolset preflight in all five rather than one. Per D298 the recommendation stays
+   **mine**: record as *operator went with a decision I recommended*, never as their choice.
+2. **"the open and unchanged" is the 5 px news lip**, the one item the band-collision phase closed
+   with an operator decision still outstanding. The recommendation the operator took is: **leave
+   `NEWS_LIP` at 5 and settle it on the live look that item 5 is already waiting for; if it reads
+   thin there, go to 6 rather than 7.** Also mine under D298. The reason it is worth 5 rather than
+   a safer 6 today is that the lip is a *presence* cue and not a readable mark, so the number is
+   decided by whether a trader notices it at 1x on their own display, which no measurement here can
+   answer. **The state to watch is `noprint` at 0.35 alpha, which is where it disappears first.**
+
+**Destination:** `docs/work-inventory.md` **D484** (the instrument fix, with the three-probe
+diagnosis and the post-restart verification command);
+`tasks/reviewer-instrument-2026-08-31.md` (the task spec and its STATUS block);
+`AGENTS.md` blocked-probes section (the fifth member of that class, a tool that silently no-ops);
+`docs/work-inventory.md` **D482** and `tasks/band-collision-plan-2026-08-31.md` §10.5 (the lip,
+which owns that surface).

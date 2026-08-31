@@ -424,10 +424,35 @@ anything.
     **Do not "fix" it by editing `docker-compose.yml` either**: the base file's `ports:` block is
     correct and is what local dev without the overlay uses.
 
+  - ⚠️ **A FIFTH member, measured 2026-08-31, and it is not a blocked probe at all: the `Bash` tool
+    ACCEPTED every call and EXECUTED NOTHING.** Three probes settle it. `echo probe-a1b2c3` returned
+    empty. `false` returned empty with no exit code surfaced. The discriminator is the third:
+    `echo probe-x9y8 > <scratchpad>/bashprobe.txt` followed by a PowerShell `Test-Path` found **no
+    file**. So this is not an output-capture fault where the command runs and you cannot read what it
+    said. Nothing ran, and every call reported success.
+
+    🔑 **This is the worst-shaped member of the list, because the other four announce themselves and
+    this one does the opposite: it makes every gate report FALSE-CLEAN.** A wrong database name, an
+    MSYS rewrite, an unpublished port and a real refusal all return an error you can read and
+    misattribute. A silent no-op returns what a passing gate returns. `ruff check` passing is empty
+    output. `git diff --numstat` on a clean tree is empty output. It is the same failure direction as
+    dropping `--no-cache` from ruff, and silent for the same reason: **the check's pass IS empty
+    output, so there is nothing to notice.**
+
+    **What it cost here.** Four review legs, two on 2026-08-28 and two on 2026-08-31, ran with no
+    instrument: no test, no build, no mutation pass, not one `git show`. All four reviewed by reading
+    and said so, which is the only reason their findings cost one command each rather than a
+    diagnosis. A leg that had instead read its empty `pytest` return as a pass would have reported
+    gates it never ran.
+
+    **The fix, D484**: `PowerShell` is now in the `tools:` line of all five Bash-carrying agent
+    definitions, and the toolset preflight is in all five rather than one. **Probe with a side
+    effect, never with `echo` alone** - empty output is ambiguous and a written file is not.
+
   Name the blocked command and hand it to the operator. Never substitute inference for it silently.
   **And re-test a "blocked" probe before repeating that it is blocked**: a wrong database name, an
-  MSYS path rewrite, an unpublished port and a real refusal are indistinguishable from the error
-  text alone.
+  MSYS path rewrite, an unpublished port, a tool that silently no-ops and a real refusal are
+  indistinguishable from the error text alone.
 
 **Where requests live on this project** - `trace-to-request` step 1, most authoritative first: the
 operator's own words in the conversation → the task and any `#nnn` in the commits → the

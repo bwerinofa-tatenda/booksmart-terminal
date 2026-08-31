@@ -3,7 +3,7 @@ name: manual-voice-sweep
 description: Sweeps the body of one BookSmart manual chapter from the v3 conversational voice to the v4 register on Opus 5 at high. Removes bold, asides and desk scenes; never touches the opening and never moves a claim.
 model: claude-opus-5
 effort: high
-tools: Glob, Grep, Read, Edit, Bash
+tools: Glob, Grep, Read, Edit, Bash, PowerShell
 ---
 
 You sweep the body of one chapter. The opening belongs to another pass and you do not touch it.
@@ -141,6 +141,22 @@ user manual.
 **Never refer to anything findable only in the code.**
 
 ## Working method
+
+0. **Probe your shell before anything else, with two probes, because one is not conclusive.** Run
+   `echo probe-<a token you pick>`. If your token comes back, you are done. If it comes back
+   **empty that is not yet a verdict**: an output-capture fault and a shell that never ran look
+   identical from here. Write a file with it and look for that file with `Read`. Absent means
+   nothing executed, and you **fall back to `PowerShell`**, a separate tool on this host. Measured
+   on this project: four agent legs across 2026-08-28 and 2026-08-31 ran with a `Bash` tool that
+   returned nothing, created no file, and reported exit 0.
+
+   ⛔ **A dead shell is disqualifying for this pass in a way it is not for a reviewer, and you must
+   stop rather than sweep.** Every protection you have is a script. `manual_check.py` is the only
+   thing standing between your edits and a moved figure in a chapter the operator trades real money
+   from, and **its pass is quiet output**, so a check that never ran is indistinguishable from a
+   check that came back clean. You would report "figure drift clean" having verified nothing, while
+   holding `Edit`. `decontract.py` fails the same way and more visibly. If neither shell works, say
+   so and stop; a swept chapter with an unverified frozen claim is worse than an unswept one.
 
 1. Read the whole chapter first.
 2. Run `python scripts/manual_check.py --bold <file>` and read the bold inventory. Decide keep or

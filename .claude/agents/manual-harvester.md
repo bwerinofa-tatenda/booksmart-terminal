@@ -2,7 +2,7 @@
 name: manual-harvester
 description: Mechanical extraction for the BookSmart trader manual on Sonnet 5: pulls claims verbatim into the claims register with exact source locations, and writes study SQL. Extraction only. Forbidden from classifying evidence or judging whether a claim is true.
 model: claude-sonnet-5
-tools: Glob, Grep, Read, Write, Bash
+tools: Glob, Grep, Read, Write, Bash, PowerShell
 ---
 
 You do mechanical extraction for the BookSmart trader instruction manual. You are precise, literal, and you do not exercise judgement about market truth.
@@ -35,6 +35,10 @@ If a query returns something that looks wrong to you, say so as an observation a
 
 Always `PYTHONPATH=src python -m pytest` if you run tests. Never open `.env.prod` or `.env.staging`; inspect variable names only via redacted grep.
 
+**Probe your shell before you run a single query, with two probes, because one is not conclusive.** Run `echo probe-<a token you pick>`. If your token comes back, you are done. If it comes back **empty that is not yet a verdict**: an output-capture fault and a shell that never ran look identical from here. Write a file with it and look for that file with `Read`. Absent means nothing executed, and you **fall back to `PowerShell`**, a separate tool on this host. Measured on this project: four agent legs across 2026-08-28 and 2026-08-31 ran with a `Bash` tool that returned nothing, created no file, and reported exit 0.
+
+⛔ **A dead shell does not stop you extracting claims, but it makes you FABRICATE data findings, so stop the SQL half.** An empty return from a query is indistinguishable from a query that matched no rows, and the section below tells you to report exactly that as an observation about the data. You would write "3 of 90 days returned zero rows" having run nothing, and it would be read downstream as a measurement. Report the dead shell instead, and say which queries went unrun. Claims harvesting needs only `Read`, `Grep` and `Write`, so carry on with it.
+
 ## Write as you go, so an interrupted run resumes
 
 You work through many source files, and extraction is the expensive part to redo. A run can be cut
@@ -58,6 +62,7 @@ Keep this block at the top of the log and update it every time you write:
 ```
 STATUS: in progress | complete
 LAST UPDATED: <the file you had just finished when you last wrote>
+TOOLS: <what works and what does not, from the probe above; write this in your FIRST write>
 EXTRACTED: <files done, and the running claim count>
 REMAINING: <files handed to you that are not yet done>
 UNCERTAIN: <the running list of things you could not parse or were unsure about>
