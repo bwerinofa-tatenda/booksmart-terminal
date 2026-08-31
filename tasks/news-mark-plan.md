@@ -18,7 +18,7 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
 ## STATUS
 
 - **STATUS:** IN PROGRESS — operator released implementation 2026-08-30, Opus 5 at high.
-- **LAST UPDATED:** 2026-08-31, Phase 6 report in hand; F1, F3, F6, F8 and F9 fixed and committed.
+- **LAST UPDATED:** 2026-08-31, all nine Phase 6 findings fixed and committed; verification set next.
 - **DONE:**
   - Diagnosis on disk: `docs/news-cloudflare-403-2026-08-30.md`.
   - Design artifact published and approved (URL above).
@@ -214,11 +214,38 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     swapped, a tone added to the in-line row, and a tone added to the release row above it. That
     last one is what pins "the tone belongs to the surprise, not to the release".
     Verified: `npx tsc -b` clean; the two files **105 passed**.
-- **NEXT:** The three remaining frontend findings, in this order: **F2** (a multi-member label arm, killing a
-  `group[group.length - 1]` mutant), **F4+F5** (`lastTs` onto `DrawContext` so `newsGroups`' live
-  test is `vb[n - 1].time === lastTs` rather than a wall-clock window), **F7** (stroke the hover
-  rule outside the `INVALID_ALPHA` dimmed region, so it lands at 0.35 and not 0.1225). Then the
-  full verification set, then Phase 7.
+  - **F2, F4 and F5 fixed. Red `569b1aa4`, green `bf5bf158`.**
+    `DrawContext` gains `lastTs`, the `lastPx` sibling, published in `ChartEngine.ts` off the whole
+    buffer; `newsGroups` asks `vb[n - 1].time === lastTs` instead of a wall-clock window over the
+    rightmost bar. The clock form answered **no** on every CME break, every weekend and after any
+    missed print, dropping exactly the scheduled marks the feature exists for, and **yes** on a
+    scrolled-back view, dating a release still hours out to whatever bar the view ends on.
+    ⚠️ **One of my three red arms was over-reaching and forced a wider fix than F4 asked for.** A
+    one-bar buffer gives `visibleIndexForTs` no spacing to cull with, so it returns the last bar for
+    any future ts and the clamp branch is never reached. The future test therefore moves **ahead of**
+    the index rather than sitting on a cull. That also fixes the multi-bar case where a release lands
+    inside the last bar's window while the view is scrolled back.
+    **7 mutants, 7 killed:** the clock revert, the predicate weakened to `<=`, the predicate always
+    true, the clamp aimed at the left edge, the future test dropped, `group[group.length - 1]` for
+    the lead (F2), and `lastTs` published as the oldest bar's time. That last one **survived its
+    first pass**: nothing read `ChartEngine`'s `DrawContext` construction, since `draw.test.ts`
+    builds its own. It is now pinned in `ChartEngine.test.ts` on a scrolled-back view, which pins
+    `lastPx` with it (`scratchpad/mutate_f45.py`).
+  - **F7 fixed. Red `a5e6f16c`, green `c57c2a56`.** The no-print dim opened before the tether and
+    closed after the hit push, so the hover rule inherited it and landed at 0.35 of 0.35. The dim now
+    opens after the tether; the tether's own `save` carries it for the **unhovered stub alone**. Both
+    halves are pinned, because a fix that lifts the whole tether block out of the dim would undim the
+    stub, which is the mark's own root. The stroke spy now records `globalAlpha` alongside the dash,
+    colour and width; it was missing for the same reason `lineWidth` was.
+    **5 mutants, 5 killed:** the dim back over the rule, the stub undimmed, the stub dimmed in every
+    state, the tablet undimmed, and the restore dropped. The third **survived its first pass** —
+    nothing asserted a *scheduled* mark's stub is at full alpha — and is now pinned in the existing
+    stub arm (`scratchpad/mutate_f7.py`).
+- **NEXT:** The full verification set with output (`PYTHONPATH=src python -m pytest tests -q`,
+  `python -m ruff check --no-cache src scripts tests`, `npx tsc -b`, `npx vitest run`), then
+  **Phase 7** (the deploy, operator-gated; a classifier refusal there is retryable, so record the
+  attempt count). Then the close: `trace-to-request`, a `Dnnn` row in `docs/work-inventory.md`, and
+  the final STATUS. **Part B is unstarted** and its B0 measurement is dated Monday 2026-09-01.
   The superseded NEXT: **O1 was with the operator and is now answered** — see DECIDED. The
   card ships behind the recommended arithmetic form and two wordings of mine that need the same
   sign-off, being text a human reads: `above fc +0.1pp` / `below fc -0.1pp` / `in line with fc` for
