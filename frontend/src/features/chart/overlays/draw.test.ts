@@ -13,7 +13,7 @@ import { drawProfileBand, drawProfileTags } from '../engine/profileBand';
 import type { BandEntry, GutterItem, LevelLine, LevelsData, MarkHit } from '../engine/types';
 import { MAX_BAR, drawRestingBand } from '../engine/restingBand';
 import { makePinsOverlay } from './pins';
-import { hitRadius } from './hitIndex';
+import { hitRadius, pickHit } from './hitIndex';
 import { setHoveredMark } from '../hoveredMark';
 import type { BiasPinLive, NewsPinLive } from './data';
 import type { LargeTradesGear, PinsGear } from '../../../store/overlaySettings';
@@ -2213,6 +2213,78 @@ describe('hit index pushes (MH1b)', () => {
       const g = groups([other, lead]);
       expect(g).toHaveLength(1);
       expect(g[0].map((m) => m.key)).toEqual(['A', 'B']);
+    });
+  });
+
+  /**
+   * Both band marks on ONE bar. The tablet draws first and the capsule over it, so the
+   * only mark a trader can see across the shared rows is the capsule, and the picker has
+   * to return what the paint shows.
+   */
+  describe('a bar carrying both a tablet and a capsule', () => {
+    const news: NewsPinLive = {
+      ts: 200,
+      key: '2026-08-31|13:30|USD|Core CPI m/m',
+      kind: 'econ',
+      name: 'Core CPI m/m',
+      country: 'USD',
+      actual: '0.2%',
+      forecast: '0.1%',
+      previous: '0.1%',
+    };
+    const bias: BiasPinLive = {
+      ts: 200,
+      code: 'BIAS-1',
+      side: 'S',
+      conviction: 0.71,
+      threshold: 0.6,
+      levelPrice: 3408,
+      reasoning: 'short case 0.71, up from 0.58',
+    };
+
+    beforeEach(() => vi.spyOn(Date, 'now').mockReturnValue(350 * 1000));
+    afterEach(() => vi.restoreAllMocks());
+
+    const both = () => {
+      const { d, hits } = withHits({ pins: true });
+      makePinsOverlay(() => ({
+        absorption: [],
+        sweeps: [],
+        reactions: [],
+        signals: [],
+        bias: [bias],
+        news: [news],
+        gear: pinsGear({ bias: true }),
+      })).draw(d);
+      return hits;
+    };
+
+    it('resolves to the capsule down the whole overlap, not to the tablet under it', () => {
+      // 375 is the capsule's top edge, 388 its bottom, 381.5 its centre. Two centres 1px
+      // apart make the upper half of a mark that is fully covered win on distance, so the
+      // card names a release the trader cannot see.
+      const hits = both();
+      expect(hits).toHaveLength(2);
+      for (const y of [375, 378, 381, 385]) {
+        expect(pickHit(hits, 10, y)?.kind).toBe('bias');
+      }
+    });
+
+    it('still returns the tablet on a bar the capsule does not share', () => {
+      // The control. Suppressing news whenever bias exists would pass the arm above and
+      // is the wrong fix; the tablet stays reachable wherever it is the only mark.
+      const { d, hits } = withHits({ pins: true });
+      makePinsOverlay(() => ({
+        absorption: [],
+        sweeps: [],
+        reactions: [],
+        signals: [],
+        bias: [bias],
+        news: [{ ...news, ts: 300 }],
+        gear: pinsGear({ bias: true }),
+      })).draw(d);
+      expect(pickHit(hits, 20, 380)?.kind).toBe('news');
+      expect(pickHit(hits, 10, 380)?.kind).toBe('bias');
     });
   });
 
