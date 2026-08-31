@@ -1382,6 +1382,18 @@ describe('pins overlay (glyph map)', () => {
         expect(s.strokeClips[0]).toEqual(LIP);
       });
 
+      it('gives the clip back, or every mark drawn after it is cropped to the lip', () => {
+        // The arm the F5 set was missing, found by the fixes review and confirmed by the
+        // mutant it predicted: deleting the restore survived all 397 arms, because the two
+        // above read index 0 and the control never takes the branch. Nothing wraps the
+        // overlay loop (`ChartEngine.ts:1427`), so a leaked clip crops the capsule drawn
+        // straight after, the flash ring, and the rest of the frame to 13 by 6 pixels.
+        const { s } = both([econ()]);
+        expect(s.depth).toBe(0);
+        // The capsule's ground, drawn after this pass and owing the tablet nothing.
+        expect(s.fillClips[1]).toBeNull();
+      });
+
       it('leaves an uncovered tablet unclipped, so the lip is the capsule doing it', () => {
         const s = drawNews([econ()]);
         expect(s.fillClips).toEqual([null]);
