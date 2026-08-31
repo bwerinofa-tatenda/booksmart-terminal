@@ -45,7 +45,7 @@ large_trades:
   threshold_contracts: 25        # [notional parity w/ GC 20 = $8.10M and NQ 15 = $8.24M; 25 = $9.21M; was 100 = $36.86M -> 0.81 alerts/h vs NQ 8.42; D162/#143]
   recent_alert_limit: 10
   followthrough_1m_threshold: 800    # [1.1x avg 1-min vol; GC 100; M]
-  followthrough_5m_threshold: 4000   # [HELD, not ratified: unreachable (max seen 2026) but ES ticks are incomplete, so no value is settable — #68; D130]
+  followthrough_5m_threshold: 1500   # [fire-ratio 0.68 vs the 1m stage, GC/NQ band 0.58-0.70; was 4000, unreachable; D130, D475]
   followthrough_1m_window_seconds: 60.0
   followthrough_5m_window_seconds: 300.0
 

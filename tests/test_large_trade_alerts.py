@@ -496,9 +496,11 @@ def test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar(product):
     Deliberately NOT tighter. The 1 m bar is not a percentile of its own distribution,
     it is a value that empirically fires ~10x/10 d, so the 5m:1m ratio cannot validate
     the calibration and any tighter bound here would be a number invented to fit. The
-    calibration is a FIRE RATE: the shipped 250 / 550 are the measured p99s of the
-    alert-anchored 300 s distribution (~10 fires/10 d, matching the 1 m stage). The
-    absolute GC value is pinned by ``tests/fixtures/golden_config_gc.json``.
+    calibration is a FIRE RATE: GC 250 and NQ 550 are the measured p99s of the
+    alert-anchored 300 s distribution (~10 fires/10 d, matching the 1 m stage), and
+    ES 1500 is the value whose replayed 5 m fire count is 0.68 of its own 1 m stage,
+    inside GC and NQ's 0.58-0.70 band (D475). The absolute GC value is pinned by
+    ``tests/fixtures/golden_config_gc.json``.
     """
     lt = _runtime_large_trades(product)
     one_m, five_m = lt.followthrough_1m_threshold, lt.followthrough_5m_threshold
