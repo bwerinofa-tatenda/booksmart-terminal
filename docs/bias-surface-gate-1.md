@@ -162,16 +162,21 @@ wire validation is wanted, validate at the boundary without storing an unread fi
 ### 6 to 11. Opus minors, carried unverified [opus] [minor]
 
 Recorded here so they are not lost, none of them independently confirmed by the Codex leg and
-none of them mechanically checked:
+none of them mechanically checked at the time this was written.
 
-| site | finding |
-|---|---|
-| `pins.ts:332` | capsule outline width is unpinned by any arm |
-| `pins.ts:387-389` | `lineWidth` leaks out of the pass into the crosshair |
-| `ChartEngine.ts:787-794` | the marker card's DOM is rebuilt every frame |
-| `hitIndex.ts:40` | geometry constants duplicated from `pins.ts` |
-| `useOverlayData.ts:101-103` | comment still says "eight blanks", stale |
-| `chart.css:214-221` | comment still describes the O3 padding, stale |
+✅ **All six are now closed, 2026-08-31, each verified against the code before it was acted on.**
+Three were real defects rather than the tidying the table reads as, and the two the table called
+stale were stale in a way that made the finding itself wrong: the count was seven and not eight,
+and the padding is 29 at a different line rather than 26 at the cited one.
+
+| site | finding | outcome |
+|---|---|---|
+| `pins.ts:332` | capsule outline width is unpinned by any arm | CONFIRMED as a coverage gap, not a defect: the code already sets its own width at all three stroke sites. Arm added, 3 mutants. `4408404b` |
+| `pins.ts:387-389` | `lineWidth` leaks out of the pass into the crosshair | CONFIRMED as a real defect, at the READING end: the crosshair sets no width, so it drew at 1 or 1.5 by what was in view. `891da53f` red, `2de54a33` green, 3 mutants |
+| `ChartEngine.ts:787-794` | the marker card's DOM is rebuilt every frame | CONFIRMED and the largest of the six. Both band marks push a group their draw function rebuilds each frame, so the reference test never matched under a resting pointer. `aeb10d3a` red, `21bc4cfb` green, 4 mutants, two of which bought a stronger control |
+| `hitIndex.ts:40` | geometry constants duplicated from `pins.ts` | CONFIRMED, and left duplicated on purpose: the index cannot import them without a cycle. Contract arms make the drift loud instead. `746f6b19`, 3 mutants |
+| `useOverlayData.ts:101-103` | comment still says "eight blanks", stale | CONFIRMED stale, and the count is seven. `a572890f` |
+| `chart.css:214-221` | comment still describes the O3 padding, stale | CONFIRMED stale in both halves: 29 rather than 26, and at `:58` rather than `:48`. Restated as a relationship pointing at the contract test, so a fresh number cannot go stale the same way. `a572890f` |
 
 ## Adjudication
 

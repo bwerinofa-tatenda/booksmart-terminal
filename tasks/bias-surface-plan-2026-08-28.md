@@ -29,8 +29,13 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               residue on SignalCard (codex, minor). Both L3/L4 equivalence
               claims survive a second model's reading. Fix list, evidence and
               adjudication: docs/bias-surface-gate-1.md.
-              ⛔ SO THE PLAN IS NOT CLOSED. What is owed is the §8.1 stage 4
-              handback and then F-G1 to F-G5.
+              ✅ ALL FIVE COUNCIL FIXES AND ALL SIX MINORS ARE LANDED,
+              2026-08-31. F-G1 to F-G5 each red-first and each mutated;
+              minors 6 to 11 closed on top, three of them real defects
+              rather than the comment fixes the table read as.
+              ⛔ SO THE PLAN IS STILL NOT CLOSED. What is owed is the §8.1
+              stage 5 handback, which needs an EFFORT CHANGE and is
+              therefore an operator pause, then the §10 items below.
               §13 DRIFT AUDIT DONE, and it is the reason L3 did not start on
               2026-08-29. §12 was written at max against d2312a66; 47 commits
               have touched the chart and intel trees since, and FOUR L3/L4
@@ -60,6 +65,81 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
+LAST UPDATED: 2026-08-31, forty-fourth write: §8.1 STAGE 4 IS COMPLETE.
+              F-G4, F-G2 and every council minor are landed on top of the
+              forty-third write's three.
+              F-G4 at 2cd0405b red, 9bdb2811 green: `biasGroups` gathered
+              by bar index, which catches only an EXACT collision, while
+              the capsule is 18px wide against a slot that is about 1.4px
+              at the 1M range. Grouping is now a screen-space cluster
+              measured from the ANCHOR, so a dense run cannot chain into a
+              smear, and each cluster keeps its leftmost bar. 3 mutants,
+              all killed, and M3 was predicted exactly: measuring from the
+              previous member instead of the anchor takes the chaining arm
+              and nothing else.
+              F-G2 at d5089bbd red, 08c861cf green: `pinSide` is hoisted
+              above the routing branch and both surfaces resolve through
+              it, so the D474 fail-open is closed and the asymmetry that
+              produced it cannot recur. 3 mutants, all killed.
+              ⚠️ THE FIX LIST SAID THE UNKNOWN SIDE SHOULD DRAW NEUTRAL AND
+              I MADE IT SKIP. F6 already ruled that way for the capsule one
+              stage earlier, the triangle IS the direction, and inventing a
+              neutral chart glyph is a design call the operator owns. It is
+              logged in §10.4 rather than taken here.
+              MINORS 10 and 11 plus one self-inflicted stale docstring at
+              a572890f. Both verified stale by measurement before acting,
+              not taken on the council's word: `BiasPinLive` has seven
+              fields and not eight, and `PAD_B` is 29 at ChartEngine.ts:58
+              and not 26 at :48. chart.css now states the relationship and
+              points at the contract test, because a fresh hardcoded number
+              is what went stale the first time.
+              MINOR 7 at 891da53f red, 2de54a33 green, and it was a REAL
+              defect. The crosshair set a colour and a dash and no width,
+              so it took whatever the pass before it left; registered
+              overlays draw earlier in the same frame and pins.ts leaves 1
+              or 1.5 behind unrestored, so one hairline drew at two
+              thicknesses depending on which marks were in view. 3 mutants
+              killed. The recording engine now stamps each segment with the
+              width its stroke committed.
+              MINOR 6 at 4408404b, pure coverage so no red half, load
+              bearing by 3 mutants: the tether, the outline and the
+              chevron each fail the arm when their width is dropped. The
+              chevron's 1.5 is deliberate and is now stated rather than
+              looking like a leak.
+              MINOR 8 at aeb10d3a red, 21bc4cfb green, and it was REAL and
+              the largest of the four. The publish guard compared the card
+              payload by reference, which is right for every mark whose
+              producer holds its row and wrong for the only two that do
+              not: both band marks push a GROUP that their draw function
+              rebuilds every frame, so the card's DOM was rewritten under a
+              resting pointer for as long as a trader read it. `sameMark`
+              keeps the reference test and adds one level of element
+              identity behind it.
+              🔑 TWO OF ITS FOUR MUTANTS SURVIVED THEIR FIRST PASS, and
+              both survivals were the control being too weak rather than
+              the fix being wrong. Dropping the element comparison needed a
+              group that changes at the SAME length, which is an emission's
+              conviction being restated; dropping the length check needed
+              one that grows at the END, which is a hydrate delivering an
+              emission older than the ones already shown. Both cases were
+              added and the whole set was re-run afterwards, because a new
+              leg can revive an older mutant.
+              MINOR 9 at 746f6b19, pure coverage, 3 mutants killed. Two
+              circumradius entries are aspect ratios built from the
+              capsule's and the tablet's pixel dimensions, which the index
+              cannot import because pins.ts imports IT. The four numbers
+              stay written down twice and the arms make the drift loud,
+              rather than inverting a module boundary that is deliberate.
+              ⚠️ `npx tsc -b` is EXIT 2 on this tree and none of it is
+              mine: two errors in the peer's uncommitted
+              heatmap/engine/HeatmapEngine.ts. Nothing under
+              features/chart reports. STOP condition observed.
+              NEXT: §8.1 STAGE 5, WHICH IS AN OPERATOR PAUSE. It needs the
+              effort raised so the fixes reviewer runs as fable at xhigh;
+              opus at high implements anything it lands. Before that
+              handback: the §10 operator items are written, the Dnnn rows
+              are allocated, and the branch is pushed.
+
 LAST UPDATED: 2026-08-31, forty-third write: §8.1 STAGE 4 IS UNDER WAY
               AT HIGH. Three of the five council fixes are landed, each
               red-first and each mutated.
@@ -2661,6 +2741,41 @@ hardcode in `to_signal`, which is a backend question and not this surface's.
    §4.3 item 2 is dropped under §6 M2.
 3. **Whether to stop after L2** and look at the row on screen before L3 starts.
    Recommended.
+4. **Is there a neutral chart glyph, and if so what does it look like?** Raised
+   2026-08-31 out of F-G2. `pinSide` now returns null for a `signalType` that is
+   neither `LONG` nor `SHORT`, and a null side draws nothing at all. The council's
+   fix list said to draw neutral instead, and I did not, for a reason that is a
+   coding call: F6 had already ruled the same way for the capsule one stage
+   earlier, on the ground that *a capsule is a direction and has no neutral
+   rendering to fall back to*, and the signal triangle is the same shape of
+   object. What is NOT a coding call is whether the chart should acquire such a
+   glyph, because that is a mark a trader reads and therefore yours.
+   **What it costs as shipped:** a card whose side does not parse is invisible on
+   the chart. It is still on the signal list, so nothing is lost silently, and
+   `signalCard.ts` misses to `''`, so a payload that omits the field entirely
+   lands here rather than drawing a LONG arrow at a real entry price, which is
+   what it used to do.
+   **What a fix would need from you:** a shape that is legibly not a direction,
+   at 13px, in the same band as a capsule and a tablet, in both themes. My
+   recommendation is to leave it undrawn: the frequency is a defect rate rather
+   than a market state, and a mark for it teaches a trader to read a fourth glyph
+   that should never appear.
+5. **The news tablet is effectively invisible on a bar it shares with a capsule.**
+   Raised 2026-08-31, and it is the half of G1 that I could not take. G1a, the
+   hit centres, was a coding call and is fixed: both band marks now push the same
+   centre, so the overlap resolves on paint order and the picker returns the
+   capsule, which is what the screen shows. G1b is what the screen showing that
+   MEANS. The tablet draws first and the capsule draws over it, and the capsule
+   is 18x13 against the tablet's 11x15 in the same band, so all that survives is
+   the 2px rise above the band's top edge. The glyph is fully covered.
+   **So on a bar carrying both, a trader cannot see that a release happened.**
+   Half-hour releases and emission bursts genuinely coincide; that is not a rare
+   pixel case.
+   **The three shapes a fix takes, and each is a design call:** offset the two
+   horizontally within the bar, stack them vertically at the cost of a taller
+   band, or merge them into one mark whose card carries both. I have no
+   recommendation, because all three trade something a trader sees for something
+   else a trader sees, and none of them is cheaper than the others in code.
 
 ---
 
