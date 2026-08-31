@@ -6,7 +6,22 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T06:20Z. **BOTH COUNCIL LEGS HAVE LANDED, both reports are committed
+- **LAST UPDATED:** 2026-08-31T05:55Z, from `[DateTime]::UtcNow`. ⚠️ **That is EARLIER than the
+  06:20Z stamped on the entry below it, and the log has not run backwards: 06:20 was the host's
+  LOCAL time written with a `Z`, which is the failure the memory `host-clock-is-utc-plus-two`
+  exists for.** The host is UTC+2. Every stamp from here is `[DateTime]::UtcNow`.
+  **THE FIX SET IS IN IMPLEMENTATION at `xhigh`, which the operator set after I recommended it
+  (D298: the recommendation stays mine).** Four commits so far, all gate-green:
+  `ecf01096` packs the NO_MID `base_tick` as the sampler does, in the engine fixture and in
+  `renderState`'s docstring, which is C5 and the N1 correction; `26fa1f56` corrects
+  `textureLimitOk`'s docstring, which said the texture is 4,096 wide by 2,400 tall and that 2,400
+  binds, and both halves inverted when the rows went to 4,096, which is C6; then C2 red at
+  `7f0204dd` and green at `dbaef3f5`, which is Codex M3, a column with no mid drawing as an empty
+  book rather than as a book with nothing in it. C2 also collapses `carriesAnchor` onto the same
+  constant the empty treatment reads, because "no band to draw" and "no band to anchor on" are one
+  fact; both its mutants were killed and reverted. **Still to come, in order: C1a, C1b, C1c, then
+  C3, C4 and C7.**
+  Before that, 2026-08-31T06:20Z LOCAL: **BOTH COUNCIL LEGS HAVE LANDED, both reports are committed
   unread, and both are now ADJUDICATED at `max`. The verdict is that the fix set needs rework
   before it ships.** Opus leg: REJECT, one blocker, three majors, six minors, report
   `docs/heatmap-fixcycle-council-opus.md` at **`d7f03a28`**. Codex leg: no blocker, three majors,
@@ -1069,12 +1084,16 @@
 
   ✅ **BOTH LEGS HAVE LANDED, BOTH REPORTS ARE COMMITTED UNREAD, AND BOTH ARE ADJUDICATED. NOTHING
   IS RUNNING.** Opus REJECT at `d7f03a28`; Codex no-blocker at `436a22e6`; the adjudication is in
-  each report's own tail. **The single next action is to implement the fix set C1 to C7 at `high`,
-  red first for C1, C2 and the trigger change**, which means asking the operator to drop the effort
-  from `max`, since a session cannot lower its own. C1 is the root change and closes Opus B1,
-  Codex M1, Codex M2 and Opus N3 together; the arithmetic that fixes its shape, including the
-  check against all four existing `reDerive.test.ts` arms, is in the Opus report's adjudication and
-  does not need re-deriving. After the fixes: one Fable `xhigh` fixes-leg into
+  each report's own tail.
+  🔑 **THE SINGLE NEXT ACTION IS C1a, RED FIRST: change `reDerive.test.ts` arms 6, 7 and 8 to
+  33696, 37696 and 9232, watch them fail on the value, commit the red alone, then add
+  `MIN_HEADROOM = DRIFT_BUDGET / 4` to `reDerive.ts` and clamp the OFFSET into
+  `[MIN_HEADROOM, DRIFT_BUDGET - MIN_HEADROOM]` instead of clamping the base.** C5, C6 and C2 are
+  already in; see LAST UPDATED for their shas. The three moving arms are the two Opus M2 found
+  asserting zero headroom (7 and 8) plus arm 6, which had 536; arms 4 and 9 do not move, because a
+  self-union already sits at offset 1536 and the clamp is inside it. The rest of the arithmetic,
+  including why the union-holding guarantee survives, is in the Opus report's adjudication and does
+  not need re-deriving. After the fixes: one Fable `xhigh` fixes-leg into
   `docs/heatmap-fixcycle-fixes-review.md` (its `!docs/` line first), the fix-set `Dnnn` row, the
   frontend-only deploy, and the live look RE-taken. **The `Dnnn` row now owes three things it did
   not before**: that the council's convergent finding was reached by two blind legs by different
