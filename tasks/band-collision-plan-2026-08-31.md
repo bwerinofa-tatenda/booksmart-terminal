@@ -24,10 +24,11 @@ Source items, in the plans that raised them:
 ## STATUS
 
 ```
-STATUS:       ALL FIVE FINDINGS CLOSED at opus high. Nothing is waiting
-              on the operator. Remaining before the phase closes: the
-              gates, then the fixes reviewer as FABLE at xhigh per §8.1.
-LAST UPDATED: 2026-08-31, eighth write, after F5 and F3's record landed.
+STATUS:       PHASE COMPLETE pending the close-out record. All five
+              findings closed, the fixes review returned APPROVE WITH
+              MINORS and its one minor is closed too. Nothing is waiting
+              on the operator.
+LAST UPDATED: 2026-08-31, ninth write, after the fixes review adjudicated.
 DONE:         STEP A (news clustering), red at 3ec6b4f6 and 34bdbe08,
               green at 7c00462a. Mutation 6 of 6 killed, five of the six
               by exactly one arm each.
@@ -76,33 +77,37 @@ FIXES:        F1 CLOSED. Red 58c251ef (four arms), green d28f6f55.
               F3 CLOSED as a record, no code. D482's reasoning cell now
               states the markerInfo dependency, and its what-would-make-me
               -wrong cell carries the toggle-usage trigger.
-NEXT:         ⚠️ AN AGENT IS RUNNING, dispatched in the turn that wrote
-              this line. It is the §8.1 FIXES REVIEWER: opus-phase-reviewer
-              with the model overridden to FABLE, whose definition carries
-              xhigh, per the operator ruling of 2026-08-28.
-                REPORT PATH  docs/band-collision-fixes-review-2026-08-31.md
-                             (un-ignored in the same commit as this line,
-                             because docs/* is ignored)
-                COMMIT READ  f8989679. Its findings cite lines against THAT
-                             revision, so resolve a citation with
-                             `git show f8989679:<path>` and not by opening
-                             the working copy, which may have moved.
-                SCOPE        the five fixes for the phase review's F1 to
-                             F5 and nothing else: 58c251ef, d28f6f55,
-                             94aec92f, 64a96e25, 969f22fc, 381b6c36,
-                             fa05bd61, and F3's record at f8989679. Steps
-                             A, B and C are ALREADY REVIEWED and are out
-                             of scope.
-                DID IT LAND  ls docs/band-collision-fixes-review-2026-08-31.md
-                             An absent file with the agent gone is a LOST
-                             GATE and is an incident to raise, not a task
-                             to reschedule.
-              THEN: adjudicate in the report's own tail, and any further
-              fixes are implemented by opus at high, red-then-green, per
-              the same ruling. THEN the phase close-out record in D482.
-              GATES ALREADY GREEN at f8989679 and not to be re-run before
-              the report lands: frontend suite 2444 passed across 188
-              files, npx tsc -b clean, vale_changed 0 on changed lines.
+REVIEW:       FIXES LEG, Fable at xhigh, report deb9338b, verdict APPROVE
+              WITH MINORS. 10 raw findings culled to 1, no blocker, no
+              major. It had NO SHELL AT ALL, so every claim is analytic;
+              it reported that rather than asserting past it, which is
+              why its one finding cost one command.
+              R-1 ACCEPTED and CLOSED at ff3e62a7, test only. Deleting
+              `if (hidden) x.restore()` SURVIVED all 397 arms; the new arm
+              kills it alone. Its consequence was checked here and holds:
+              ChartEngine.ts:1427 wraps the overlay loop in nothing, so a
+              leaked clip crops the capsule, the flash ring and the rest
+              of the frame to 13 by 6 px.
+              ⚠️ SECOND TIME IN THIS PHASE a mutant outlived arms that each
+              looked sufficient, F2 being the first, and both for the same
+              reason: the arms read ONE INDEX of a recorded sequence, so
+              they measured the value under test and never the state the
+              pass left behind. Assert the balance, not only the entry.
+              ⚠️ STRUCTURAL, RAISED NOT SCHEDULED: two review legs in a row
+              ran on this host with Bash returning empty output, and the
+              second had no shell at all because PowerShell is not in
+              opus-phase-reviewer's tool list. That is a gap in the agent
+              definition rather than a flake.
+NEXT:         NO AGENT IS RUNNING. The fixes review LANDED and is TRACKED
+              at docs/band-collision-fixes-review-2026-08-31.md, committed
+              at deb9338b, adjudicated in its own tail. It read f8989679,
+              so resolve any citation in it with `git show f8989679:<path>`
+              and not against the working copy.
+              Remaining: the phase close-out record in D482, then push.
+              GATES GREEN at f8989679 and NOT to be re-run: frontend suite
+              2444 passed across 188 files, npx tsc -b clean, vale_changed
+              0 on changed lines. The chart suite was re-run after R-1's
+              arm at 971 passed across 45 files, tsc clean.
               ⚠️ THE TWO VERIFICATIONS ARE DONE AND MUST NOT BE REPEATED.
               The reviewer ran with a DEAD Bash and every one of its claims
               is analytic, so both majors were re-checked here:

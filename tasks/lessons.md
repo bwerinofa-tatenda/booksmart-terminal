@@ -7804,3 +7804,52 @@ date.
 
 Related: [[no-fable-at-implementation]], [[feedback-autonomy-decide-and-record]],
 [[feedback-answers-before-work]].
+
+---
+
+## 2026-08-31 - An arm that reads one index of a recorded sequence is blind to what the pass leaves behind
+
+**Twice in one phase, on the same defect shape, and neither time did the arm set look thin.** Found
+by review both times, not by the mutation pass that was supposed to catch it.
+
+**Case 1, F2 of the band-collision phase review.** `coveredGroups` keys its result by the capsule's
+bar. Mutating `out.set(ci, g)` to `out.set(ni, g)` **survived 243 arms**. Step B's own pass had
+killed 11 of 11 and this line was still bare, because every arm asserting `under` put the capsule
+and the tablet on the *same* bar, where `ci === ni` and the mutant is a no-op on the data.
+
+**Case 2, R-1 of the fixes review.** F5 clips a covered news tablet to its lip with
+`save`, `rect`, `clip`, then `restore`. Deleting the `restore` **survived 397 arms**. Four mutants had
+been applied and killed, including one that moved the restore earlier so only the fill was clipped.
+The arms read `fillClips[0]` and `strokeClips[0]`, which are the *clipped tablet* whether or not
+the clip is ever given back, and the uncovered control never enters the branch at all. Nothing wraps
+the overlay loop (`ChartEngine.ts:1427`), so the leak crops the capsule drawn immediately after, the
+flash ring, and the rest of the frame to 13 by 6 px.
+
+**The shape both share:** the arm reads **the value under test**, at the index where the behaviour
+is visible, and never the **state the pass left behind**. A recorded sequence invites this, because
+indexing into it feels like precision. It is the opposite: index 0 is the one entry the fix is
+guaranteed to get right.
+
+🔑 **The rule: assert the balance as well as the entry.** Concretely: in any stack-shaped
+pass, an arm on `depth === 0` and on the *next* consumer's state costs one line and
+catches every unbalanced `save`, `clip`, `setLineDash` and `globalAlpha` at once. More generally,
+**vary the axis the arm is blind on** - which is F2's own lesson, recorded in its commit as *where
+a value is used as a map key, vary the key*, stated one level up.
+
+**Why the mutation pass missed it both times, and this is the part that generalises past canvas
+code.** Mutation testing proves a guard is load-bearing *for the mutants you thought of*, and the
+mutants you think of are the ones the arms already suggest. Both survivors were the mutant nobody
+wrote, because both arms had trained the imagination onto the value rather than the state. So a
+green mutation score is not evidence that the arm set covers the behaviour; it is evidence that it
+covers the mutants derived from itself.
+
+**What actually caught them was review, and both reviewing legs had no working shell**, so both
+findings arrived as predictions rather than measurements. Each was then confirmed here in one
+command. That is the cheap direction and it only works because both legs labelled themselves
+analytic and named the command worth running instead of asserting past their own blindness.
+
+Full record: `docs/band-collision-fixes-review-2026-08-31.md` and its adjudication tail, D482.
+
+Related: [[feedback-tests-that-pin-the-defect]], [[surviving-mutant-may-be-a-harness-defect]],
+[[new-guard-unpins-the-old-guard]], [[a-statistic-asserted-only-at-saturation]],
+[[feedback-no-claim-without-a-command]].

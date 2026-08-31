@@ -249,3 +249,48 @@ is analytic:
 - The red/green commit split (each red committed alone) for 58c251ef, 64a96e25,
   381b6c36, and the per-commit file lists in the dispatch's table.
 - Vale on changed prose.
+
+---
+
+## Adjudication, 2026-08-31, by the implementing session
+
+**R-1 ACCEPTED, MEASURED, and CLOSED at `ff3e62a7`. The prediction was exactly right.**
+
+The leg predicted its own mutant would survive and could not run it. It was run here:
+deleting `if (hidden) x.restore()` from `drawNewsPins` **survived all 397 arms** across
+`draw.test.ts`, `markerCardContent.test.ts` and `ChartEngine.test.ts`. Reverted, the arm
+added, the mutant re-applied, and it is then **killed by that arm alone**, 1 of 161 in
+`draw.test.ts`. `pins.ts` is byte-identical to `fa05bd61`; `git diff --numstat --
+frontend/src` shows the test file and nothing else.
+
+The consequence claim was checked rather than taken: `ChartEngine.ts:1427` is
+`for (const o of this.overlays) o.draw(dc);` with no `save`/`restore` around it, and the
+flash ring at `:1430` draws after it. So a leaked clip really does crop the capsule drawn
+immediately after, the flash ring, and the rest of the frame.
+
+**What this cost, and it is the lesson rather than the finding.** This is the second time
+in one phase that a mutant outlived a set of arms each of which looked sufficient, F2
+being the first. Both times the arms read **one index of a recorded sequence**, so they
+measured the value under test and never the state the pass left behind. F2's arms asserted
+`under` only where the capsule and the tablet shared a bar; F5's asserted `fillClips[0]`
+and `strokeClips[0]`, which are the clipped tablet whether or not the clip is ever given
+back. 🔑 **Assert the balance, not only the entry.** The generalisation of F2's own lesson,
+recorded in its commit as *vary the key where a value is used as a map key*, is the same
+shape: vary the axis the arm is blind on.
+
+**The leg's blindness was reported rather than asserted past, which is why R-1 cost one
+command instead of a diagnosis.** It labelled every claim ANALYTIC, named the one command
+worth running, and stated its prediction. That is the correct behaviour for a gate with no
+instrument, and it is what made the finding actionable. ⚠️ **Two review legs in a row now
+have run on this host with a dead `Bash` and no `PowerShell` tool.** The second leg had no
+shell at all rather than a broken one, since `PowerShell` is not in `opus-phase-reviewer`'s
+function list. That is a structural gap in the reviewer definition, not a flake, and it is
+raised as such rather than carried as a schedule item.
+
+**Refutations 1 to 9 accepted**, and refutation 7 is worth keeping visible: the phase
+review's `pins.ts:610` citation for F2 is now `:620` in the working tree because the F5
+clip block added lines above it. Same function, same line of code. That is exactly the
+drift the citation rule exists for, and it resolves with `git show 490a3360:<path>`.
+
+**Nothing else in the report requires a change.** No blocker, no major, and the one minor
+is closed, so the verdict stands as APPROVE WITH MINORS with the minor discharged.
