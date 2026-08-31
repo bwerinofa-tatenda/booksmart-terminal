@@ -1436,6 +1436,9 @@ export class ChartEngine {
     if (this.cursorMode === 'cross' && this.hoverI >= 0 && this.hoverI < vn) {
       const X = i2x(this.hoverI);
       x.strokeStyle = mix(C.mid, 0.5);
+      // Set, not inherited: the registered overlays draw earlier in this same pass and
+      // leave their own width behind, so the hairline thickened whenever a pin was drawn.
+      x.lineWidth = 1;
       x.setLineDash([3, 3]);
       x.beginPath();
       x.moveTo(X, 0);
