@@ -1,4 +1,4 @@
-# Monitoring criticals - WARNING tier, alert fidelity, critical-events chat
+# Monitoring criticals - WARNING tier, alert fidelity, critical-events topic
 
 Plan and investigation record, 2026-08-31. The implementation below is FOLDED INTO THIS PLAN
 by operator ruling of the same day (no implementation at Fable max; see
@@ -10,7 +10,8 @@ filled with judgment.
 ## STATUS
 
 - **STATUS:** red phase committed and pushed; green phase PLANNED, not started, not dispatched.
-- **LAST UPDATED:** 2026-08-31, at the fold.
+- **LAST UPDATED:** 2026-08-31, after the operator provided the destination: it is a TOPIC
+  (`t.me/c/4419477368/24088`), not a separate chat, and the routing design is amended below.
 - **DONE:**
   - `6fa71714` - `tasks/feed-latency-2026-08-31.md`, the feed-delay investigation (closed).
   - `a4663b2e` - 19 red tests across 4 files, committed alone (red-before-green). The suite
@@ -25,16 +26,22 @@ filled with judgment.
   1. WARNING tier on `bridge.feed_age_seconds`: floor 60s exclusive, sustain 120s, silent
      above the 180s CRITICAL line (operator approved the tier; the numbers are mine, §3).
   2. Per-rule alert state via an optional `"id"` on a rule; existing rules unchanged.
-  3. CRITICALs route to a dedicated Telegram chat via the profile `delivery.monitoring_chat_id`,
-     with mandatory fallback to the monitoring thread when unset (operator asked for the chat;
-     the routing semantics are mine).
+  3. CRITICALs route to the critical-events TOPIC, thread 24088 of the one supergroup, via a
+     new `monitoring_critical` delivery category; mandatory fallback to the monitoring thread
+     when unset. AMENDED 2026-08-31: the operator's link `t.me/c/4419477368/24088` carries the
+     existing supergroup's internal id, so this is a forum topic, not a new chat. The chat-id
+     design (`monitoring_chat_id` consumption, `_send_to_topic` chat routing) is superseded,
+     and the three red bot tests that pinned it get re-pointed first (section 4).
   4. The options-down alert carries its reason; every monitoring alert carries the product tag.
   5. D-rows are allocated AT CLOSE by the implementer (§8), not pre-allocated here.
   6. Deploys ship from the peer session (D480); nothing here recreates a container.
+  7. The option-subscription trim (§2.3) is ratified and has its own plan,
+     `tasks/options-strike-trim-2026-08-31.md`. Separate implementer dispatch; not this scope.
 - **OPEN:**
-  - Operator: create the critical-events Telegram chat, add the three bots, provide the chat id.
-  - Operator: the Rithmic email (draft at `tasks/feed-dark-2026-08-20.md:784`).
-  - Operator: the option-subscription scope trim (§2.3) - recorded, not scoped.
+  - Operator: the Rithmic email (draft at `tasks/feed-dark-2026-08-20.md:784`; operator said
+    on 2026-08-31 they will send it the next day, so 2026-09-01).
+  - The topic id goes into the profile YAMLs only AFTER the rebuilt image is live (section 9;
+    the strict parser makes the other order a crash loop).
 
 ## 1. What this closes
 
@@ -44,6 +51,12 @@ critical-events-only Telegram chat, because the monitoring channel is cluttered;
 "Options feed down" CRITICAL investigated - which feed, why, and the message should say which.
 Alert delivery itself was confirmed working by the operator ("the critical alerts came
 through so no bug there").
+
+Operator message later the same day: the destination exists, link
+`t.me/c/4419477368/24088`, all three bots added. `4419477368` is the existing supergroup's
+internal id (`-1004419477368`), so that link is thread 24088 of the same group - a forum
+TOPIC, not a separate chat - and the routing design below is amended to thread routing,
+which is simpler (no `_send_to_topic` change at all).
 
 ## 2. Options-feed-down: root cause (investigation record)
 
@@ -80,7 +93,8 @@ roots, ~73% of all feed messages, while Python tracks 1,280 strikes (the ±$200 
 filter, so roughly 1,400 streamed strikes are paid for and discarded on arrival. Subscribing by
 strike range would cut about half the options load with zero analytics loss (the analysts and
 GEX consume the monthly and week-1 quotes inside the band; UOA reads trades, unaffected).
-Bridge-side change, operator decision, NOT part of this plan.
+Ratified by the operator on 2026-08-31 ("ill go with your recommendation") and planned at
+`tasks/options-strike-trim-2026-08-31.md`. Still NOT part of this plan's implementer scope.
 
 ## 3. The WARNING calibration (locked)
 
@@ -101,9 +115,15 @@ sustain 120, ceiling 180 (above the line the CRITICAL owns the page; one episode
   the active product; `_deliver_alert` passes `severity` to the bot.
 - `tests/test_telegram_formatters.py` - `format_monitoring_alert(..., instrument="GC")`
   renders `<b>GC MONITORING ALERT - CRITICAL</b>`.
-- `tests/test_telegram_bot.py` - CRITICAL routes to `monitoring_critical_chat_id` with no
-  `message_thread_id`; WARNING stays in the monitoring thread; no chat configured falls back
-  to the monitoring thread.
+- `tests/test_telegram_bot.py` - three tests, committed against the superseded CHAT design
+  (`monitoring_critical_chat_id`, asserting no `message_thread_id`). **The implementer's
+  first commit, still red, re-points them at the topic design:** ctor kwarg becomes
+  `monitoring_critical_thread_id=24088`; the CRITICAL test asserts the send lands on the
+  group chat with kwargs `message_thread_id == 24088`; the WARNING-stays-put and
+  nothing-configured-falls-back tests keep their meaning under the renamed kwarg. Same
+  commit fixes the one-word docstring in
+  `tests/integration/test_monitoring_feed_age_warning.py` ("critical chat" becomes "critical
+  topic"). Red-before-green is preserved: the re-pointed tests still fail until 5.3 lands.
 
 Wording constraints the templates must satisfy (test filters): the WARNING template must
 contain "late" and must NOT contain "behind the market" or "FEED STALE" (the CRITICAL filters
@@ -217,17 +237,16 @@ unchanged. Glyphs untouched (they are product output and pinned by tests).
 
 ### 5.3 `src/booksmart/telegram/bot.py`
 
-- Ctor (:51): new param `monitoring_critical_chat_id: str | None = None`, stored.
-- `_send_to_topic` (:303-388): keyword-only `chat_id: str | None = None`;
-  `target_chat = chat_id or self.group_id`, used at the suppression guard (:333), the
-  `send_message` kwargs (:349), and the rate-limiter acquire (:358). The existing
-  `thread_id != 1` gate is what keeps a chat send free of `message_thread_id`.
+- Ctor (:51): new param `monitoring_critical_thread_id: int | None = None`, stored.
+- `_send_to_topic` is UNTOUCHED. The topic lives in the same supergroup, so the existing
+  thread routing already does everything; the chat-id parameter the original red tests
+  pinned is dropped with them.
 - `broadcast_monitoring` (:677-678) becomes:
 
 ```python
 async def broadcast_monitoring(self, text: str, *, severity: str | None = None) -> None:
-    if severity == "CRITICAL" and self.monitoring_critical_chat_id:
-        await self._send_to_topic(1, text, chat_id=self.monitoring_critical_chat_id)
+    if severity == "CRITICAL" and self.monitoring_critical_thread_id:
+        await self._send_to_topic(self.monitoring_critical_thread_id, text)
         return
     await self._send_to_topic(self.monitoring_thread_id, text)
 ```
@@ -237,14 +256,27 @@ Heartbeats call it with no severity and stay in the monitoring thread by constru
 ### 5.4 `src/booksmart/main.py`
 
 The `BookSmartBot(...)` construction (anchor `group_id=instance.delivery.chat_id`,
-~:3394-3426): add `monitoring_critical_chat_id=instance.delivery.monitoring_chat_id,`.
+~:3394-3426): add `monitoring_critical_thread_id=delivery_threads["monitoring_critical"],`
+next to the existing `monitoring_thread_id=delivery_threads["monitoring"]` kwarg (:3415).
+`resolve_delivery_threads` iterates `DELIVERY_CATEGORIES` (profiles.py:389), so the key
+exists the moment 5.5 registers the category, and is `None` until a profile whitelists it.
 
 ### 5.5 `src/booksmart/products/profiles.py`
 
-`DeliveryConfig` (:91-104): update the docstring only - `monitoring_chat_id` is now the
-critical-events chat consumed by the bot, no longer "parsed for forward-compat". The parse in
-`_parse_delivery` already exists; no profile YAML sets the key yet, so the fallback path is
-what ships live until the operator provides the chat id.
+Add the 16th delivery category to `_CATEGORY_ENV` (:46-71), next to `"monitoring"`:
+
+```python
+"monitoring_critical": ("TELEGRAM_MONITORING_CRITICAL_THREAD_ID",),
+```
+
+That is the whole change here. `DELIVERY_CATEGORIES` is `tuple(_CATEGORY_ENV)` (:72) and
+`resolve_delivery_threads` iterates it (:389), so the key appears in every resolved map,
+`None` until a profile whitelists it - which is the fallback ship state. No test pins the
+category count (`tests/test_session_profile.py:229` asserts set-equality against the same
+tuple), so nothing breaks; update the `:46` comment ("The 15 canonical delivery
+categories...") and the AGENTS.md sentence "defines 15 delivery categories" in the same
+commit. `monitoring_chat_id` stays exactly as it is today: parsed, unconsumed,
+forward-compat.
 
 ## 6. Gates
 
@@ -274,17 +306,17 @@ tests` must print nothing between mutants.
 6. `broadcast_monitoring` routing condition inverted or removed (kills the three bot tests).
 7. The options reason append removed (kills `test_options_down_alert_carries_the_reason`).
 8. The instrument tag removed (kills the formatter and header tests).
-9. The chat fallback removed, i.e. critical with no chat sends nowhere (kills
-   `test_broadcast_monitoring_critical_falls_back_without_a_chat`).
+9. The fallback removed, i.e. CRITICAL with no topic configured sends nowhere (kills the
+   re-pointed fallback test).
 
 ## 8. Close
 
 1. Allocate the next two `Dnnn` in `docs/work-inventory.md` (grep the highest `**Dnnn**`;
    D483 as of 2026-08-31; commit the append path-scoped immediately). Row A: the WARNING tier
    plus per-rule alert state (§3 calibration, the 83.6s spike, the unpaged 81s episode).
-   Row B: the critical-chat routing semantics (CRITICALs to `monitoring_chat_id`, mandatory
-   fallback, heartbeats and WARNINGs stay put). Both recorded per D298 as *operator went with
-   a decision I recommended*.
+   Row B: the critical-topic routing (CRITICALs to thread 24088 via the new
+   `monitoring_critical` delivery category, mandatory fallback, heartbeats and WARNINGs stay
+   put). Both recorded per D298 as *operator went with a decision I recommended*.
 2. Update this STATUS block as work lands (every state-changing step, not at the end), commit
    with the step.
 3. Write `tasks/monitoring-criticals-impl-report.md` (gates output, mutation tally, anything
@@ -294,11 +326,16 @@ tests` must print nothing between mutants.
 
 - Code half: image rebuild + recreate, off-RTH; deploys ship from the peer session (D480).
   Before any recreate, the `.env.prod` staged-deploy check (D340/D305).
-- Chat half: operator creates the critical-events group chat, adds the three bots, provides
-  the id; then `delivery.monitoring_chat_id: "<id>"` in
-  `config/profiles/{gc,es-draft,nq-draft}.yaml`. That directory is a LIVE BIND MOUNT: the
-  edit is inside the running containers instantly, read once and cached, so it takes effect
-  per-process on the next start. Until both halves land, CRITICALs keep flowing to the
-  monitoring thread (the fallback).
+- Topic half: DONE by the operator on 2026-08-31 (topic 24088 created, all three bots in).
+  What remains is the YAML: `monitoring_critical: 24088` under `delivery.threads` in
+  `config/profiles/{gc,es-draft,nq-draft}.yaml`.
+  **THE ORDER IS LOAD-BEARING: that YAML edit lands strictly AFTER the rebuilt image is
+  live.** `_parse_delivery` is STRICT (profiles.py:247-251): an unknown thread category
+  raises `ValueError` at profile load. `config/` is a live bind mount and a watchdog
+  restarts processes, so writing the key while the deployed image predates 5.5 crash-loops
+  all three products on their next process start - the same shape as the 2026-08-14
+  `{{svi_gate}}` incident. After the image is live, the edit is read on each process's next
+  start (read once and cached, per the mount rules). Until both halves land, CRITICALs keep
+  flowing to the monitoring thread (the fallback).
 - A classifier refusal on any of this is a retryable event; count attempts, report the count,
   build no theory.
