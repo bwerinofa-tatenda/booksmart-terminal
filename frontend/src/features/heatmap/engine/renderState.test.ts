@@ -113,6 +113,27 @@ describe('columnTreatment', () => {
     expect(neither).toBe('empty');
     expect(neither).not.toBe('unconfirmed');
   });
+
+  it('arm 11: NO_MID has no book to draw, so it is empty and not normal', () => {
+    // Numbered after the anchor arms because it was added later; the numbers
+    // are labels, and renumbering them would move every citation.
+    //
+    // Measured 2026-08-30: 14 tier-4 GC columns carry this bit. The payload is
+    // zeros, which the shader draws as GROUND, so the pane says "book present,
+    // nothing resting" where the tape said "no mid". UNSEEDED already has the
+    // honest reading of that, and this is the same absence.
+    const treatment = columnTreatment(slotWith(FLAG_NO_MID));
+
+    expect(treatment).toBe('empty');
+    expect(treatment).not.toBe('normal');
+    expect(carriesBook(treatment)).toBe(false);
+
+    // No book beats distrust, the same way it does for UNSEEDED in arm 6.
+    const distrusted = columnTreatment(slotWith(FLAG_NO_MID | FLAG_DIVERGED));
+
+    expect(distrusted).toBe('empty');
+    expect(distrusted).not.toBe('unconfirmed');
+  });
 });
 
 describe('carriesAnchor', () => {
@@ -126,8 +147,8 @@ describe('carriesAnchor', () => {
 
   it('arm 9: NO_MID does not anchor', () => {
     // Measured 2026-08-30: 14 tier-4 GC columns carry this bit with `mid_tick
-    // 0`, so their `base_tick` is -512. That is a header, not a price, and
-    // centring the texture on it blanks the pane.
+    // 0`, so their `base_tick` is the packed literal 0. That is a header, not a
+    // price, and centring the texture on it blanks the pane.
     expect(carriesAnchor(FLAG_NO_MID)).toBe(false);
   });
 
