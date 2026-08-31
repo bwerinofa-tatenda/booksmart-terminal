@@ -72,8 +72,10 @@ describe('HeatmapEngine.priceView', () => {
     // to different rows. A mount holding its own base would be stale here.
     //
     // The rebuild centres what the RING holds, not the arriving column alone:
-    // union [34,000, 37,024) spans 3,024, so the base is 34,000 - 536 = 33,464
-    // and the pane's tick 33,488 is row 24. Centring on the newest column would
+    // union [34,000, 37,024) spans 3,024, so the centring wants 34,000 - 536 =
+    // 33,464. That is an offset of 2,536 from the newest base, past the 2,304
+    // the headroom floor allows, so the base is 36,000 - 2,304 = 33,696 and the
+    // pane's tick 33,488 is row -208. Centring on the newest column alone would
     // give 34,464 and drop the older band off the bottom.
     const engine = new HeatmapEngine();
     engine.ingest([columnAt(BASE_TS, 34_512)]);
@@ -84,7 +86,14 @@ describe('HeatmapEngine.priceView', () => {
     engine.ingest([columnAt(BASE_TS + COLUMN_PERIOD_MS, 36_512)]);
 
     expect(before).toBe(1024);
-    expect(engine.priceView.rowAtBottom).toBe(24);
+    expect(engine.priceView.rowAtBottom).toBe(-208);
+
+    // A negative row is a pane below everything the ring holds, and the shader
+    // paints those rows unseeded. The union itself is on the texture: a pane
+    // opening at the oldest band's own base tick 34,000 is row 304.
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+
+    expect(engine.priceView.rowAtBottom).toBe(304);
   });
 
   it('a header-only column never anchors the viewport', () => {
