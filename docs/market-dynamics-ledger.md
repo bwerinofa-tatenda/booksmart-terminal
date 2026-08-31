@@ -5420,3 +5420,26 @@ way GC's and NQ's are not.
 Acted on in **D464**, which sets `conviction_threshold` per product at each product's own p99.
 Neighbouring entries: 8.26 and 8.26a measure the same window from the emission side; 8.23 is why
 none of these may be turned into a rate claim.
+
+### 8.28 GC's live option chain is 11 expiration roots, and the weeklies together match the monthly
+
+**Measured**, 2026-08-31 14:1xZ, on the NATS wire during the US morning (gold in a strong rally):
+a 12-second subject census of `rithmic.options.bbo.>` saw **2,444 distinct GC strikes quoting
+across 11 expiration roots**. The monthly **OGV6 alone is 782 strikes and ~30% of ALL feed
+messages**; the five week-1 roots (`OG1U6`, `G1RU6`, `G1WU6`, `G1TU6`, `G5MQ6`, ~254-319 strikes
+each) sum to ~35%; week-2 roots ~8%. Bridge discovery that morning merged 7,012 candidate
+contracts and subscribed 1,440 after filtering.
+
+🔑 **Quote traffic outnumbers option TRADE traffic by roughly three orders of magnitude**: option
+trades ran ~4/s across the whole complex while option quotes ran ~9,000/s at the open sample. Any
+options-flow doctrine built on "activity" must say which of the two it means, because the chain is
+never quiet in quote terms even when nothing trades.
+
+**Mechanism** for why this matters to delivery rather than only to doctrine: the quote load is
+~73% of total feed volume, and when total demand crosses the delivery path's throughput ceiling
+the whole tape queues upstream and runs late (the 08-31 backlog, peak ~81 s; last week's peaks
+1,440-2,791 s). The infrastructure half lives in `tasks/feed-latency-2026-08-31.md`.
+
+**Not measured and it matters:** how chain breadth moves with the rally (whether 11 quoting roots
+is the rally's signature or gold's new normal), and what fraction of the quoting strikes GC's
+greeks/GEX analytics actually consume.
