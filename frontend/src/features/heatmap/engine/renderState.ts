@@ -70,9 +70,9 @@ export function carriesBook(treatment: Treatment): boolean {
 /**
  * Whether this column's `base_tick` may position the texture.
  *
- * A column with no mid carries `mid_tick 0`, hence `base_tick -512`, which is
- * a header rather than a price. Distrust does not disqualify a band, so a
- * DIVERGED column still anchors.
+ * A column with no mid carries `mid_tick 0` and `base_tick 0` (`column.py`
+ * packs the literal), which is a header rather than a price. Distrust does not
+ * disqualify a band, so a DIVERGED column still anchors.
  *
  * @param flags the column header's flag word.
  */

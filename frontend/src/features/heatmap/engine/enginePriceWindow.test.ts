@@ -19,14 +19,21 @@ import { COLUMN_PERIOD_MS } from './ring';
 const BASE_TS = 1_800_000_000_000;
 const TICK = 0.1;
 
-/** A column whose mid is `midTick`, so its base is `midTick - 512`. */
+/**
+ * A column whose mid is `midTick`, so its base is `midTick - 512`.
+ *
+ * A column with no mid packs the literal `base_tick 0` rather than a computed
+ * one (`column.py:114-115` returns before `:118`), so the fixture packs it the
+ * same way: a NO_MID base is a header field, not a price minus half a band.
+ */
 function columnAt(ts: number, midTick: number, flags = 0): HeatmapHistoryColumn {
+  const noMid = (flags & FLAG_NO_MID) !== 0;
   const header: Bkh2Header = {
     version: 2,
     flags,
     symbol_id: 0,
     epoch_ms: ts,
-    base_tick: midTick - 512,
+    base_tick: noMid ? 0 : midTick - 512,
     row_count: COLUMN_ROWS,
     scale_ref: 200,
     mid_tick: midTick,
@@ -82,9 +89,9 @@ describe('HeatmapEngine.priceView', () => {
 
   it('a header-only column never anchors the viewport', () => {
     // Measured 2026-08-30: tier-4 GC columns carry FLAG_NO_MID with `mid_tick
-    // 0`, hence `base_tick` -512. Anchoring on that re-centres the texture
-    // roughly 34,000 ticks below the tape and blanks the pane. The viewport has
-    // to read as though only the second column had arrived.
+    // 0` and `base_tick 0`. Anchoring on that re-centres the texture roughly
+    // 34,000 ticks below the tape and blanks the pane. The viewport has to read
+    // as though only the second column had arrived.
     const engine = new HeatmapEngine();
     engine.ingest([columnAt(BASE_TS, 0, FLAG_NO_MID)]);
     engine.ingest([columnAt(BASE_TS + COLUMN_PERIOD_MS, 34_512)]);

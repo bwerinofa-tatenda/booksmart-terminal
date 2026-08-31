@@ -2467,9 +2467,13 @@ figures are in the STATUS block above; what the fixes turn on:
    520 ticks (about 52 GC points) cannot be held at once and `mapColumnIntoScratch` clips them
    silently (`count <= 0` yields 0 rows).
 3. **Found while planning the fixes, and folded into fix 2.** 14 tier-4 columns in that window
-   carry `FLAG_NO_MID` (0x80) with `mid_tick` 0, hence `base_tick` -512. `HeatmapEngine.ingest`
+   carry `FLAG_NO_MID` (0x80) with `mid_tick` 0, hence `base_tick` **0**. `HeatmapEngine.ingest`
    re-derives the viewport from ANY arriving column's base, so one header-only column re-centres
-   the texture at about -512 and blanks the pane until a later column walks it back out.
+   the texture roughly 34,000 ticks below the tape and blanks the pane until a later column walks
+   it back out. ⚠️ **This paragraph read `base_tick` -512 until the council adjudication, and so
+   did `renderState.ts`, the engine fixture and the plan; `column.py:114-115` packs the literal 0
+   on the NO_MID branch and never reaches the `mid_tick - ROW_COUNT // 2` line at `:118`.** The
+   defect and its fix are unchanged, because the guard turns on the FLAG and not on the value.
 
 **Why dim rather than hide, and why the server is not touched.** Diverged tier-0 columns carry
 essentially full books: average `level_count` 608 against 636 for clean ones, minimum 207, measured
