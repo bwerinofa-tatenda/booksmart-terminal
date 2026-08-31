@@ -26,21 +26,33 @@ Source items, in the plans that raised them:
 ```
 STATUS:       PLANNED, NOT STARTED. Written at max, to be implemented at
               opus high. No code is written and nothing is in flight.
-LAST UPDATED: 2026-08-31, second write, adding the record sha.
-DONE:         No CODE. The record half of step C is committed at 046de7af:
+LAST UPDATED: 2026-08-31, third write. STEP A IS GREEN.
+DONE:         STEP A (news clustering) IS COMPLETE. Red at 3ec6b4f6 (five
+              arms, four failing) and at 34bdbe08 (a sixth arm, six
+              failing), green in the commit carrying this line. Mutation
+              6 of 6 killed, and FIVE of the six by exactly one arm each,
+              so no arm in the set is decorative. Whole frontend suite
+              2421 passed across 188 files; npx tsc -b clean.
+              The record half of step C is committed at 046de7af:
               this plan, D482 in docs/work-inventory.md, the delegation in
               tasks/operator-rulings.md with this file as its destination,
               the §10.4 and §10.5 closes in the bias-surface plan, and the
               pointer in tasks/news-mark-plan.md §A.1. Vale clean, 0 on
               changed lines. What is settled is the design, plus the four
               measurements under "What was measured" that settle it.
-NEXT:         OPERATOR PAUSE for the effort change to opus at high, then
-              step A1. The steps are strictly ordered: A before B, because
-              B's cover test reads the anchors A moves, and because A is
-              what guarantees B's at-most-one-tablet-per-capsule property.
+NEXT:         Step B1, the red arms for the covered tablet yielding the
+              band. Four arms plus two controls, listed under section 4.
+              A landing first was load-bearing and is now banked: tablet
+              anchors are at least 11px apart, so at most one tablet can
+              sit within 3.5px of a capsule and `under` stays one field.
               No agent is dispatched and no job is running: nothing is in
-              flight outside this tree, so an interruption here loses only
-              the pause itself.
+              flight outside this tree.
+              ⚠️ ONE THING STEP A CHANGED THAT B MUST NOT RE-DERIVE: the
+              test harness slot is 10px, which is UNDER the 11px cluster
+              distance, so any two news pins on adjacent bars now merge by
+              default. That is what respaced the hover-identity arm from
+              bars 1 and 2 to bars 0 and 2. A B arm wanting two separate
+              tablets must space them two bars apart or override i2x.
 DECIDED:      D-1 the neutral chart glyph is NOT built (§1).
               D-2 a fully covered tablet YIELDS the band and keeps a lip,
               rather than lifting out of the band or merging into a new

@@ -93,6 +93,9 @@ const NEWS_RISE = 2;
 /** How near a tablet's anchor comes to a capsule's before the capsule covers it whole:
  *  half the difference in their widths, since both are centred on their own anchor. */
 const NEWS_COVERED_PX = (BIAS_W - NEWS_W) / 2;
+/** How near two tablets may sit before they are one mark. `BIAS_CLUSTER_PX` on the news
+ *  mark's own width, so the test is again exactly whether they overlap. */
+const NEWS_CLUSTER_PX = NEWS_W;
 const NEWS_RADIUS = 2;
 const NEWS_GLYPH_PX = 9;
 /** The extended hover rule's alpha. Numerically `INVALID_ALPHA` and kept apart from it:
@@ -493,7 +496,7 @@ function drawNewsPins(
   const top = H - padB + BIAS_ROW.offset - NEWS_RISE;
   const cy = top + NEWS_H / 2;
   const hovered = getHoveredMark();
-  for (const [idx, group] of newsGroups(vb, pins, lastTs)) {
+  for (const [idx, group] of newsGroups(vb, i2x, pins, lastTs)) {
     const p = group[0];
     const X = i2x(idx);
     const state = newsStateAt(p, nowS);
@@ -584,7 +587,7 @@ function coveredHitX(
 }
 
 /**
- * Releases in view, gathered by bar and ordered so the lead is deterministic.
+ * Releases in view, gathered by where they DRAW and ordered so the lead is deterministic.
  *
  * Two things happen here that `biasGroups` has no equivalent of. The order is econ first,
  * then EARLIEST, where bias is newest first: the tablet renders the lead, and on a bar
@@ -594,6 +597,7 @@ function coveredHitX(
  */
 function newsGroups(
   vb: DrawContext['vb'],
+  i2x: DrawContext['i2x'],
   pins: readonly NewsPinLive[],
   lastTs: number,
 ): Map<number, NewsGroup> {
@@ -603,7 +607,7 @@ function newsGroups(
   // date that release to hours ago. Asked of the VIEW and not of the clock: a clock test
   // also answers no whenever the tape paused, which drops every scheduled mark.
   const live = n > 0 && vb[n - 1].time === lastTs;
-  const out = new Map<number, [NewsPinLive, ...NewsPinLive[]]>();
+  const byBar = new Map<number, [NewsPinLive, ...NewsPinLive[]]>();
   for (const p of pins) {
     let idx = visibleIndexForTs(vb, p.ts);
     // Asked ahead of the index rather than only on a cull, because a one-bar buffer has no
@@ -612,10 +616,25 @@ function newsGroups(
       if (!live) continue;
       idx = n - 1;
     } else if (idx < 0) continue;
-    const g = out.get(idx);
-    if (g === undefined) out.set(idx, [p]);
+    const g = byBar.get(idx);
+    if (g === undefined) byBar.set(idx, [p]);
     else g.push(p);
   }
+  // Then merged in screen space on `biasGroups`' rule, measured from the anchor and not
+  // from the previous member. After the clamp, so a scheduled release joins the cluster on
+  // the live bar rather than one keyed to a time no bar carries.
+  const out = new Map<number, [NewsPinLive, ...NewsPinLive[]]>();
+  let anchor = 0;
+  let cluster: [NewsPinLive, ...NewsPinLive[]] | null = null;
+  for (const [idx, g] of [...byBar].sort((a, b) => a[0] - b[0])) {
+    if (cluster === null || i2x(idx) - i2x(anchor) >= NEWS_CLUSTER_PX) {
+      anchor = idx;
+      cluster = g;
+      out.set(idx, g);
+    } else cluster.push(...g);
+  }
+  // Sorted after the merge, not before: a cluster crossing bars arrives in bar order, and
+  // the lead is what the tablet renders.
   for (const g of out.values()) {
     g.sort(
       (a, b) =>
