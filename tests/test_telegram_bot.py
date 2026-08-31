@@ -482,22 +482,23 @@ def _monitoring_bot(**kwargs):
 
 
 @pytest.mark.asyncio
-async def test_broadcast_monitoring_critical_routes_to_the_critical_chat():
-    """Operator ruling 2026-08-31: CRITICALs get their own chat, so they are
-    not buried under heartbeats and warnings in the monitoring topic."""
-    bot = _monitoring_bot(monitoring_critical_chat_id="-1009999999999")
+async def test_broadcast_monitoring_critical_routes_to_the_critical_topic():
+    """Operator 2026-08-31: CRITICALs get their own topic, so they are not
+    buried under heartbeats and warnings in the monitoring one. 24088 is the
+    live topic id."""
+    bot = _monitoring_bot(monitoring_critical_thread_id=24088)
 
     await bot.broadcast_monitoring("Options feed down", severity="CRITICAL")
 
     bot._bot.send_message.assert_awaited_once()
     kwargs = bot._bot.send_message.await_args.kwargs
-    assert kwargs["chat_id"] == "-1009999999999"
-    assert "message_thread_id" not in kwargs
+    assert kwargs["chat_id"] == "-1003872663727"
+    assert kwargs["message_thread_id"] == 24088
 
 
 @pytest.mark.asyncio
 async def test_broadcast_monitoring_warning_stays_in_the_monitoring_thread():
-    bot = _monitoring_bot(monitoring_critical_chat_id="-1009999999999")
+    bot = _monitoring_bot(monitoring_critical_thread_id=24088)
 
     await bot.broadcast_monitoring("Event-loop lag sustained: 2500ms", severity="WARNING")
 
@@ -508,9 +509,9 @@ async def test_broadcast_monitoring_warning_stays_in_the_monitoring_thread():
 
 
 @pytest.mark.asyncio
-async def test_broadcast_monitoring_critical_falls_back_without_a_chat():
-    """Every current profile leaves monitoring_chat_id unset; a CRITICAL must
-    land in the monitoring thread then, never be suppressed."""
+async def test_broadcast_monitoring_critical_falls_back_without_a_topic():
+    """No profile whitelists monitoring_critical until the code is deployed, so
+    a CRITICAL must land in the monitoring thread then, never be suppressed."""
     bot = _monitoring_bot()
 
     await bot.broadcast_monitoring("Feed disconnected", severity="CRITICAL")

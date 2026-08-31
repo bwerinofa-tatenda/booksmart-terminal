@@ -169,7 +169,7 @@ class TestTheUnpagedEpisode:
 
     @pytest.mark.asyncio
     async def test_the_warning_is_routed_with_its_severity(self):
-        """The bot routes CRITICALs to the critical chat off this kwarg, so a
+        """The bot routes CRITICALs to the critical topic off this kwarg, so a
         WARNING mislabeled CRITICAL would page the wrong channel."""
         svc, bot, _ = _make_service(_make_feed(_UNPAGED_EPISODE_AGE_S))
 
