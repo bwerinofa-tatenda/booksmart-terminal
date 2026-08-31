@@ -381,19 +381,23 @@ anything.
     blocked" into a plan, hits a denial, and reads it as the ruling having been reversed. It has not.
     "Not blocked by the rule" and "will be permitted on this attempt" are different claims and only
     the first is settled.
-    ⚠️ **Part of that "instability" is NOT randomness, measured 2026-08-31: the classifier reads the
-    WHOLE COMMAND LINE, so a production action folded into a compound one-liner is refused where the
-    same action sent bare is permitted.** `docker compose -p booksmart restart booksmart-es` was
-    denied twice inside a PowerShell pipeline that also stamped the clock and ran `docker ps`, the
-    second time AFTER the operator had granted permission for it, and then ran immediately with no
-    prompt when sent on its own. The control was free and reproduced in both directions within one
-    turn: the next compound `docker inspect` was refused, and both of its split halves ran.
-    🔑 **So send ONE ACTION PER CALL for anything production-side, and take the timestamp from the
-    artifact afterwards** (`docker inspect --format '{{.State.StartedAt}}'`), which is better
-    evidence than an echoed clock because it is the container's own record rather than the moment
-    you asked. **And do not read a second refusal as the operator's grant having failed**, which is
-    exactly what it looks like and nearly cost a finished task its last command. `tasks/lessons.md`,
-    2026-08-31, and the worked example is D475's activation.
+    ⚠️ **Re-measured 2026-08-31 across ten calls, and the instability is DEEPER than "retry once":
+    the SAME command, byte for byte, was refused and then permitted with nothing changed in
+    between.** A bare `git push origin main` was denied, and the identical bare `git push origin
+    main` ran on the next attempt. Earlier the same turn, `docker compose -p booksmart restart
+    booksmart-es` was denied twice inside a compound PowerShell line, the second time AFTER the
+    operator had explicitly granted permission for it, and ran immediately when sent bare.
+    🔑 **Do not build a theory of WHICH commands are refused. I did, and it was refuted inside five
+    minutes.** From the restart plus a compound `docker inspect` that was also refused while both of
+    its split halves ran, I concluded that the classifier reads the whole command line and wrote
+    "one action per call" into this file as a measured finding. The very next call refuted it: a
+    compound `commit && push && log` had already succeeded once and a bare single-action `push` was
+    then denied. Two observations agreeing is not a mechanism, and this bullet ALREADY said to treat
+    a refusal as retryable, which was the correct and sufficient response. **Retry, count the
+    attempts, report the count, and do not explain the pattern.**
+    ⚠️ **And do not read a refusal that follows an operator grant as the grant having failed.** It
+    looks exactly like that, and it nearly cost a finished task its last command. `tasks/lessons.md`,
+    2026-08-31; the worked example is D475's activation.
 
   - ⚠️ **A fourth member of that class, measured 2026-08-18: NATS is NOT reachable at
     `localhost:4222`, even though the compose file says it is.** `docker-compose.yml:214-215`
