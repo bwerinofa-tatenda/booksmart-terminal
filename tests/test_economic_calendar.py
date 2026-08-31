@@ -592,7 +592,9 @@ class TestActualCheckRetry:
             await calendar._check_single_actual(event_key, attempt=1)
 
         xml.assert_not_awaited()
-        scrape.assert_awaited_once_with(calendar._events[0]["url"])
+        scrape.assert_awaited_once_with(
+            calendar._events[0]["url"], date(2026, 4, 6)
+        )
         assert calendar._events[0]["actual"] == "55.2"
 
     async def test_a_check_that_finds_nothing_still_makes_exactly_one_request(self, calendar):
@@ -1710,7 +1712,8 @@ class TestForexFactoryAccess:
             cls.return_value = client
             with caplog.at_level("WARNING"):
                 out = await cal._scrape_event_page(
-                    "https://www.forexfactory.com/calendar/253-us-ism-services-pmi"
+                    "https://www.forexfactory.com/calendar/253-us-ism-services-pmi",
+                    date(2026, 8, 5),
                 )
 
         assert out is None

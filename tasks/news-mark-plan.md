@@ -17,12 +17,21 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS — operator released implementation 2026-08-30, Opus 5 at high.
-- **LAST UPDATED:** 2026-08-31, **Part A COMPLETE** (all seven boxes) and **Part B's B0 RUN**. B0
-  killed both branches this plan wrote and replaced them with a one-constant fix: the 403 is the
-  user agent's Chrome version, 403 at 131 and 200 at 134, on both blocked URLs. B1'' is the repair,
-  B1 and B1' are ruled out, and O2 dissolves. Outstanding: implement B1'' plus B2, then the one
-  operator-gated deploy that ships Part A and Part B together.
+- **STATUS:** BUILT AND VERIFIED, AWAITING THE OPERATOR-GATED DEPLOY — operator released
+  implementation 2026-08-30, Opus 5 at high. Every phase of Part A and Part B is written, tested,
+  mutation-checked and committed. Nothing is in flight.
+- **LAST UPDATED:** 2026-08-31, **Part A COMPLETE and Part B COMPLETE in the tree**. B0 killed
+  both branches this plan wrote and replaced them with a one-constant fix: the 403 is the user
+  agent's Chrome version, 403 at 131 and 200 at 134, on both blocked URLs. B1'' and B2 are built,
+  red-first, mutation-checked and green. **Everything in this plan is now written and verified;
+  the single outstanding item is the operator-gated deploy**, which ships Part A and Part B on one
+  `scripts/deploy.ps1` run.
+  ⚠️ **B1'' then unmasked a shipped defect and it was a deploy BLOCKER, not a tail: the scrape
+  read row one of the event page's dated history table, which is the PREVIOUS release until the
+  print lands.** With the 403 gone, `_check_single_actual` would have recorded a month-old number
+  on its first 60 s retry, and Part A would have painted that number red or green as a beat or a
+  miss. Fixed, red-first, under **D478**; the actual is now matched on the release's own FF
+  Eastern day and the page yields nothing until FF publishes that row.
 - **DONE:**
   - Diagnosis on disk: `docs/news-cloudflare-403-2026-08-30.md`.
   - Design artifact published and approved (URL above).
@@ -295,8 +304,69 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     a Python suite red; this is "the worker replays its own last frame" asserted about a type the
     worker had never been told to cache. Both read as settled because I wrote them.
     Verified after: `188 files, 2,384 passed`.
-- **NEXT:** two things, in this order.
-  0. **B1'' then B2, red-first, and they are MINE to build** — B0 answered the only two questions
+  - **Part B done: B1'' and B2, the whole 403 repair.** Red `8d02a2d2` (three arms: the UA major
+    against the measured floor of 134, a 403 logging nothing, and the give-up line carrying no
+    status while still asserting a postponement), green in `src/booksmart/news/calendar.py` at
+    three sites plus `self._last_scrape_failure` on the constructor. **D477** carries the
+    measurement, both rejected branches and the removal trigger.
+    **9 mutants, 8 kill and 1 positive control.** The first pass left THREE survivors where two
+    were predicted, and the unpredicted one is the lesson: dropping the HOST from the failure
+    string survived, because the refusal log line passes `url` as its own argument, so the host
+    still reached `caplog.text` by a route the give-up line does not have. A `caplog.text`
+    assertion is a substring search over every record the block emitted, so an arm aimed at one
+    line can be satisfied by another; `_give_up_line` now selects the record first. Second red
+    `1a0573e2` (three more arms, each failing against HEAD for its own reason), then all eight
+    killed and the control survived. Tree restored byte-identical both passes.
+    Verified: `7167 passed, 27 skipped`; `ruff --no-cache` clean.
+  - **B0's open hazard MEASURED and the answer was the bad one: `D478`.** B0 left it undecided
+    whether an unreleased event's page yields an empty match or the prior month's number
+    (see the B0 section below, now marked RESOLVED). It yields the prior month's number, and worse
+    than that, so does a *released* event's page: the chain's only live selector,
+    `[class*='actual'] span`, matches `td.calendarhistory__row--actual` in the page's history
+    table, which is newest-first and one row behind until the print lands.
+    `.calendar__actual`, `.calendar__forecast` and `.calendar__previous` match **zero** elements on
+    an FF event page, so the current release was never read at any point.
+    📊 Measured in-container on live pages: 6 of 6 already-released events carried a row whose
+    date label equalled the feed's own `date` field, and 5 of 5 not-yet-released events had no row
+    for their date. The match is on FF's **Eastern** day, not the stored UTC one, since a print
+    after 20:00 ET falls on the next UTC date and would match no row.
+    Cells are read by **class, not position**: German Prelim CPI's row that day was three cells,
+    not four, because its actual had not printed, and positional parsing reads its forecast as the
+    actual. Red `76f76fca` (six arms plus two real-markup fixtures, red for three distinct
+    reasons), then `_FF_HISTORY_DATE`, `_history_row_for`, the `_scrape_event_page` body and four
+    lines of its caller. **7 mutants, 6 killed and 1 equivalent positive control**, all as
+    predicted. Tree restored byte-identical.
+    ⚠️ **The lesson is about the hazard note, not the parser: B0 recorded this as measurable only
+    in a live window and it was measurable in ten minutes** against a scheduled-but-unreleased
+    event. A hazard written down as unmeasurable is worth one attempt at measuring first.
+- **NEXT:** one thing, and it is the only thing left in this plan.
+  0. **Phase 7, the deploy. It is the ONE thing handed back rather than done, and it now ships
+     Part A and Part B together.** A.3 labels it operator-gated and nothing changed that, so both
+     parts are *finished but unapplied*: the decision is one word. It is a single
+     `scripts/deploy.ps1` run, which ships the backend image and the frontend `dist.next` swap
+     together; the frontend cannot go first, because with the poller absent the client subscribes
+     to a topic nothing broadcasts and the layer is simply empty. Part B rides the same image and
+     carries no ordering constraint against Part A. Nothing here touches `config/`, `skills/` or
+     `.env.prod`, so no live-mount ordering check applies. A classifier refusal is retryable and
+     not a fact about the command; record the attempt count.
+     ⚠️ **What the deploy turns ON, so watch the first release window:**
+     `_check_single_actual` starts recording actuals again and `fetch_breaking_news` starts
+     returning headlines, which is the first traffic on either path in at least a week. Every
+     Part A mark stops ageing to `no print recorded`. Reverting Part B alone is a `git revert` of
+     its green sha, which restores the 403 and nothing else.
+  The superseded NEXT: two things, in this order.
+  0. **B1'' and B2 are IN FLIGHT, red committed, green in the working tree, mutation pass written
+     and not yet run.** Red `8d02a2d2`, three arms failing for their stated reasons: the UA major
+     against the measured floor of 134, a 403 logging nothing, and the give-up line carrying no
+     status. The green edit is three sites in `src/booksmart/news/calendar.py` - the constant at
+     `:41-46`, the non-200 branch in `_scrape_event_page`, and the give-up `logger.warning` - plus
+     `self._last_scrape_failure` on the constructor. **D477 is allocated and appended.** The
+     resume command is `python <scratchpad>/mutate_b1.py`, nine mutants with all anchors
+     dry-checked as unique, one of them a positive control that must SURVIVE (UA exactly on the
+     floor). ⚠️ **Two of the nine are expected to survive as genuine gaps and to earn an arm**: the
+     per-call reset of `_last_scrape_failure` (M7) and the `or "no actual published yet"` fallback
+     (M9). Nothing asserts either today. Do not report a clean pass without them.
+     The superseded NEXT: **B1'' then B2, red-first, and they are MINE to build** — B0 answered the only two questions
      that were gating them, and both remaining choices are coding calls rather than text a human
      reads. B1'' is `_USER_AGENT` at `calendar.py:41-44`; B2 is the swallowed status at `:816-817`
      and the misattributing `Actual check timed out ... release likely postponed` at `:638-641`.
@@ -772,6 +842,14 @@ has not run. Whether an unreleased event's page yields an empty first match (in 
 `if text:` keeps `result["actual"]` as `None` and the method correctly returns `None`) or yields
 the prior month's number is not yet measured, and it decides whether a 60 s retry can record a
 stale actual as this release's.
+✅ **RESOLVED, and the answer is the bad one. Measured 2026-08-31, fixed under D478** — see the
+STATUS DONE entry above. It yields the prior month's number, because the third fallback matches the
+history table and that table is newest-first; the first two selectors match nothing on any event
+page, released or not, so the current release was never read. The scrape now matches the history
+row carrying the release's own FF Eastern date and returns `None` until FF publishes it.
+⚠️ **The sentence "not yet measured" was the defect in this note.** It reads as *blocked on a live
+window* and it was not: a scheduled-but-unreleased event answers it in ten minutes, on any weekday,
+which is how it was finally answered.
 
 **B1 — Branch A. DEAD, ruled out by probe 1.** The XML has no `actual` element in either
 serialization, so there is nothing for a `_fetch_ff_xml` parser change to read and D46's clause

@@ -38,10 +38,14 @@ class EconomicCalendar:
     FF_NEWS_URL = "https://www.forexfactory.com/news"
     _ET = ZoneInfo("America/New_York")
     _IMPACT_MAP = {"High": 3, "Medium": 2, "Low": 1, "Holiday": 0}
+    # Cloudflare refuses www.forexfactory.com below Chrome/134; the version is a
+    # rotting FLOOR, so a returning 403 means bump this first. Measured: D477.
     _USER_AGENT = (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36"
     )
+    # As FF prints it in the event page's history table: "Aug 5, 2026".
+    _FF_HISTORY_DATE = "%b %d, %Y"
     _NEWS_SECTION_PRIORITY = {"breaking": 0, "latest": 1}
     _NEWS_MAX_CANDIDATES = 24
     _NEWS_MAX_ITEMS = 12
@@ -197,6 +201,7 @@ class EconomicCalendar:
         self._holidays: list[dict] = []
         self._breaking_news: list[dict] = []
         self._pending_checks: dict[tuple[str, str, str, str], datetime] = {}
+        self._last_scrape_failure: str | None = None
         self._check_tasks: set[asyncio.Task] = set()
         self._state_file = Path(state_file) if state_file else None
         self._weekly_posted_weeks: set[str] = set()
@@ -581,13 +586,19 @@ class EconomicCalendar:
         latest = None
 
         event_url = None
+        ff_date = None
         for ev in self._events:
             if self._event_key(ev) == event_key:
                 event_url = ev.get("url")
+                event_dt = self._parse_event_time(ev)
+                # FF dates the history row by its own Eastern day, so the stored
+                # UTC date matches no row for anything printed after 20:00 ET.
+                if event_dt is not None:
+                    ff_date = event_dt.astimezone(self._ET).date()
                 break
-        if event_url:
+        if event_url and ff_date:
             try:
-                scraped = await self._scrape_event_page(event_url)
+                scraped = await self._scrape_event_page(event_url, ff_date)
                 if scraped:
                     actual = scraped.get("actual")
                     latest = scraped
@@ -635,9 +646,12 @@ class EconomicCalendar:
 
         max_wait_seconds = 20 * 60
         if elapsed > max_wait_seconds:
+            # Names what actually failed. It used to assert "release likely
+            # postponed", which a refused fetch is no evidence for (D477).
             logger.warning(
-                "Actual check timed out for %s — release likely postponed",
+                "Actual check timed out for %s: %s",
                 event_key,
+                self._last_scrape_failure or "no actual published yet",
             )
             self._pending_checks.pop(event_key, None)
             return
@@ -802,11 +816,54 @@ class EconomicCalendar:
         et_dt = datetime.combine(event_date, time(hour, minute), tzinfo=cls._ET)
         return et_dt.astimezone(timezone.utc)
 
-    async def _scrape_event_page(self, url: str) -> dict | None:
-        """Scrape an individual FF event page for actual/forecast/previous.
+    @classmethod
+    def _history_row_for(cls, soup, ff_date) -> dict | None:
+        """The event page's history row for one release, matched on its date.
 
-        Returns a dict with 'actual', 'forecast', 'previous' keys, or None.
+        The table is newest-first and every row is dated, so row one is the
+        PREVIOUS release until the print lands. Cells are read by class, never
+        by position: a row with no forecast has three cells, not four (D478).
+
+        Args:
+            soup: the parsed event page.
+            ff_date: the release's date in FF's Eastern day.
+
+        Returns:
+            A dict of the row's ``history``/``actual``/``forecast``/``previous``
+            cells, or None when FF has published no row for that date.
         """
+        for tr in soup.select("table.calendarhistory tr"):
+            cells: dict[str, str | None] = {}
+            for cell in tr.find_all(["th", "td"]):
+                classes = cell.get("class") or []
+                for field in ("history", "actual", "forecast", "previous"):
+                    if f"calendarhistory__row--{field}" in classes:
+                        cells[field] = cell.get_text(strip=True) or None
+            stamp = cells.get("history")
+            if not stamp:
+                continue
+            try:
+                row_date = datetime.strptime(stamp, cls._FF_HISTORY_DATE).date()
+            except ValueError:
+                continue
+            if row_date == ff_date:
+                return cells
+        return None
+
+    async def _scrape_event_page(self, url: str, ff_date) -> dict | None:
+        """Scrape one FF event page for the release dated ``ff_date``.
+
+        Args:
+            url: the event page.
+            ff_date: the release's date in FF's Eastern day, which is what the
+                history table is keyed on.
+
+        Returns:
+            A dict with 'actual', 'forecast' and 'previous', or None when the
+            fetch was refused, FF has published no row for that date, or the
+            row is there with its actual cell still empty.
+        """
+        self._last_scrape_failure = None
         try:
             from bs4 import BeautifulSoup
 
@@ -814,33 +871,22 @@ class EconomicCalendar:
             async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
                 resp = await client.get(url, headers=headers)
                 if resp.status_code != 200:
+                    self._last_scrape_failure = (
+                        f"HTTP {resp.status_code} from {httpx.URL(url).host}"
+                    )
+                    logger.warning(
+                        "Event page refused: %s (%s)", self._last_scrape_failure, url
+                    )
                     return None
 
-            soup = BeautifulSoup(resp.text, "lxml")
-            result: dict[str, str | None] = {
-                "actual": None,
-                "forecast": None,
-                "previous": None,
+            row = self._history_row_for(BeautifulSoup(resp.text, "lxml"), ff_date)
+            if row is None or not row.get("actual"):
+                return None
+            return {
+                "actual": row.get("actual"),
+                "forecast": row.get("forecast"),
+                "previous": row.get("previous"),
             }
-
-            # FF event pages have spans with class "calendar__actual",
-            # "calendar__forecast", "calendar__previous" or similar
-            # data attributes. Try multiple selectors.
-            for field in ("actual", "forecast", "previous"):
-                el = (
-                    soup.select_one(f".calendar__{field} span")
-                    or soup.select_one(f".calendar__{field}")
-                    or soup.select_one(f"[class*='{field}'] span")
-                    or soup.select_one(f"td.calendar__{field}")
-                )
-                if el:
-                    text = el.get_text(strip=True)
-                    if text:
-                        result[field] = text
-
-            if result["actual"]:
-                return result
-            return None
         except Exception:
             logger.debug("Event page scrape failed: %s", url)
             return None
