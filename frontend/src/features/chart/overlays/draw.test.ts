@@ -1085,6 +1085,19 @@ describe('pins overlay (glyph map)', () => {
       expect(tether(s).map((k) => k.from.x)).toEqual([10]); // the cluster's leftmost bar
     });
 
+    it('carries every member of a merged bar, not only the one leading it', () => {
+      // This step's own defect one level in. A merge that takes the right bar's lead and
+      // drops its tail undercounts the badge and loses a release off the card, which is
+      // the thing bar-index grouping was doing across bars in the first place.
+      const s = drawNews([
+        econ({ ts: 200, key: 'A' }),
+        econ({ ts: 300, key: 'B' }),
+        econ({ ts: 300, key: 'C', name: 'Unemployment Claims' }),
+      ]);
+      expect(corners(s)).toHaveLength(4);
+      expect(s.texts).toContain('×3');
+    });
+
     it('keeps two bars apart once the tablets clear each other', () => {
       const s = drawNews([econ({ ts: 100, key: 'A' }), econ({ ts: 300, key: 'B' })]);
       expect(corners(s)).toHaveLength(8);
@@ -1233,8 +1246,10 @@ describe('pins overlay (glyph map)', () => {
     it('extends the hovered mark only, and on the group LEAD key', () => {
       // Hover identity is the LEAD's key, which is the row the card prints. Matching on a
       // member would raise a rule the card says nothing about.
+      // 20px between bars 0 and 2, against an 11px tablet. Was ts 200/300, which is 10px
+      // and overlaps by 1, so the old spacing asserted two marks the screen now merges.
       const three = () => [
-        econ({ ts: 200, key: 'A' }),
+        econ({ ts: 100, key: 'A' }),
         econ({ ts: 300, key: 'B' }),
         econ({ ts: 310, key: 'C' }),
       ];
