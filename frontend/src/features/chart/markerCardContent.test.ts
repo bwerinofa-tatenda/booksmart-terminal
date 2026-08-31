@@ -313,6 +313,56 @@ describe('markerCardContent - bias marks (L3 step 11)', () => {
   });
 
   /**
+   * D482. A tablet this capsule covers whole draws no glyph and pushes no hit entry, so
+   * this card is the only place that release exists at all.
+   */
+  describe('a release the capsule covers', () => {
+    const release = (over: Partial<NewsPinLive> = {}): NewsPinLive => ({
+      ts: TS_LATER,
+      key: '2026-08-31|13:30|USD|Core CPI m/m',
+      kind: 'econ',
+      name: 'Core CPI m/m',
+      country: 'USD',
+      actual: '0.2%',
+      forecast: '0.1%',
+      previous: '0.1%',
+      ...over,
+    });
+
+    const covered = (...under: NewsPinLive[]): MarkHit => ({
+      ...GEOM,
+      kind: 'bias',
+      mark: [emission()],
+      under: under as [NewsPinLive, ...NewsPinLive[]],
+    });
+
+    it('prints the release, which nothing else on the screen names', () => {
+      expect(text(covered(release())).slice(-2)).toEqual([
+        'release this bar',
+        `${CLOCK_LATER} Core CPI m/m`,
+      ]);
+    });
+
+    it('prints every covered release, one line each on the news card pattern', () => {
+      expect(text(covered(release(), release({ name: 'Unemployment Claims' }))).slice(-3)).toEqual([
+        'release this bar',
+        `${CLOCK_LATER} Core CPI m/m`,
+        `${CLOCK_LATER} Unemployment Claims`,
+      ]);
+    });
+
+    it('keeps the emission reading first, so the release is context and not the lead', () => {
+      // The bias card is the one card that must not read like a trade, and a release
+      // above the level would make the release look like the reason to act on it.
+      expect(text(covered(release()))[0]).toBe('@ 3408.5');
+    });
+
+    it('says nothing about releases on a bar that covers none', () => {
+      expect(text(bias())).not.toContain('release this bar');
+    });
+  });
+
+  /**
    * L3 step 12. The card is the only place a collapsed group is legible: the capsule
    * shows the latest score and nothing else, so a burst of three would otherwise read as
    * one emission and the two the trader cannot see are the ones that show the case

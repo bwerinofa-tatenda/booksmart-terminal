@@ -1303,6 +1303,109 @@ describe('pins overlay (glyph map)', () => {
       expect(i).toBeGreaterThanOrEqual(0);
       expect(badge.textAt[i].x).toBeGreaterThan(10 + 11 / 2);
     });
+
+    /**
+     * A tablet a capsule covers whole gives up the band. D482, superseding D481.
+     *
+     * The band is full: the capsule holds offsets 1 to 13 and the time chip 14 to 28, so
+     * there is no row left to move a covered tablet into. D481 shared the capsule's hit
+     * centre, which made the picker consistent and left the mark itself invisible. This
+     * keeps a lip, drops everything the capsule eats, and moves the release onto the
+     * capsule's own entry and card.
+     */
+    describe('a tablet the capsule covers whole (D482)', () => {
+      const bias = (over: Partial<BiasPinLive> = {}): BiasPinLive => ({
+        ts: 200,
+        code: 'BIAS-1',
+        side: 'S',
+        conviction: 0.5,
+        threshold: 0.6,
+        levelPrice: 3408,
+        reasoning: 'short case',
+        ...over,
+      });
+
+      const both = (
+        newsPins: NewsPinLive[],
+        biasPins: BiasPinLive[] = [bias()],
+        gearOver: Partial<PinsGear> = { bias: true },
+      ) => {
+        const s = spyCtx();
+        const hits: MarkHit[] = [];
+        makePinsOverlay(() => ({
+          absorption: [],
+          sweeps: [],
+          reactions: [],
+          signals: [],
+          bias: biasPins,
+          news: newsPins,
+          gear: pinsGear(gearOver),
+        })).draw({ ...dc(s.ctx, { pins: true }), pushHit: (h: MarkHit) => hits.push(h) });
+        return { s, hits };
+      };
+
+      it('keeps a 5px lip above the capsule and gives up the rest of the band', () => {
+        // The capsule's top edge is band offset 1, so a rise of 5 leaves 5px of tablet
+        // clear of it. At the rise of 2 an uncovered tablet uses, 2px clear a filled
+        // capsule, and 2px is not a mark a trader finds.
+        const { s } = both([econ()]);
+        expect(corners(s)).toHaveLength(4);
+        expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP - 3 });
+        expect(s.moves).not.toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
+      });
+
+      it('drops the glyph, which is the half of the tablet the capsule eats', () => {
+        expect(both([econ()]).s.texts).not.toContain('$');
+        // The control is the same release with no capsule over it.
+        expect(drawNews([econ()]).texts).toContain('$');
+      });
+
+      it('drops its own rise, leaving the capsule the only dotted root on the bar', () => {
+        // 374 is the band's top edge less one, where the capsule's root starts. A covered
+        // tablet's would start at 369, and two roots on one x read as one broken line.
+        const { s } = both([econ()]);
+        expect(tether(s).map((k) => k.from.y)).toEqual([374]);
+      });
+
+      it('drops the count badge, which would float beside a mark it cannot name', () => {
+        const { s } = both([econ({ key: 'A' }), econ({ key: 'B', name: 'Unemployment' })]);
+        expect(s.texts.some((t) => t.startsWith('×'))).toBe(false);
+      });
+
+      it('pushes no entry, so a covered bar carries exactly one and G1 cannot arise', () => {
+        const { hits } = both([econ()]);
+        expect(hits).toHaveLength(1);
+        expect(hits[0].kind).toBe('bias');
+      });
+
+      it('hands the release to the capsule entry, so the card can still print it', () => {
+        const { hits } = both([econ({ key: 'A' }), econ({ key: 'B', name: 'Unemployment' })]);
+        const h = hits[0];
+        if (h.kind !== 'bias') throw new Error(`expected bias, got ${h.kind}`);
+        expect(h.under?.map((o) => o.key)).toEqual(['A', 'B']);
+      });
+
+      it('leaves a tablet the capsule only clips, which is still a mark on screen', () => {
+        // The control that stops the fix becoming "suppress news wherever bias exists".
+        // One bar over is 10px against a 3.5px cover, so the capsule overlaps this tablet
+        // and hides neither its glyph nor its centre.
+        const { s, hits } = both([econ({ ts: 300 })]);
+        expect(s.moves).toContainEqual({ x: 20 - 11 / 2 + 2, y: TOP });
+        expect(s.texts).toContain('$');
+        expect(tether(s).map((k) => k.from.y)).toEqual([TOP - 1, 374]);
+        expect(hits).toHaveLength(2);
+      });
+
+      it('leaves the tablet whole when the bias gear is off, capsule or not', () => {
+        // The second control. Cover is a property of what is DRAWN, and a gated-off
+        // capsule draws nothing, so the bar the trader sees carries the tablet alone.
+        const { s, hits } = both([econ()], [bias()], { bias: false });
+        expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
+        expect(s.texts).toContain('$');
+        expect(hits).toHaveLength(1);
+        expect(hits[0].kind).toBe('news');
+      });
+    });
   });
 });
 
