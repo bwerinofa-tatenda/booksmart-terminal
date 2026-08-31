@@ -24,10 +24,11 @@ Source items, in the plans that raised them:
 ## STATUS
 
 ```
-STATUS:       CODE COMPLETE. All three items are built, gated and
-              committed. What is left is the phase review, which needs an
-              effort change and is therefore an operator pause.
-LAST UPDATED: 2026-08-31, fourth write. STEPS A, B AND C ARE GREEN.
+STATUS:       CODE COMPLETE, PHASE REVIEW IN FLIGHT. All three items are
+              built, gated, committed and pushed. An opus-phase-reviewer
+              is running at xhigh against df8794d4; see NEXT.
+LAST UPDATED: 2026-08-31, fifth write, in the turn the review was
+              dispatched. STEPS A, B AND C ARE GREEN.
 DONE:         STEP A (news clustering), red at 3ec6b4f6 and 34bdbe08,
               green at 7c00462a. Mutation 6 of 6 killed, five of the six
               by exactly one arm each.
@@ -45,19 +46,32 @@ DONE:         STEP A (news clustering), red at 3ec6b4f6 and 34bdbe08,
               GATES: whole frontend suite 2433 passed across 188 files;
               npx tsc -b clean; Vale 0 on changed lines. No tape learning
               arose, so docs/market-dynamics-ledger.md is untouched.
-NEXT:         PAUSE FOR THE OPERATOR. The phase review is next and the
-              §8.1 protocol puts it at xhigh, which this session cannot
-              set. Dispatch AFTER the effort change:
+NEXT:         ⚠️ AN AGENT IS RUNNING. The operator set effort to xhigh and
+              the phase review was DISPATCHED on 2026-08-31. It is the one
+              piece of state here that lives outside this tree, so a
+              resume cannot rebuild it and these five facts are what it
+              needs:
                 agent:  opus-phase-reviewer, xhigh
-                commit: df8794d4
+                commit: df8794d4 (cite findings against THAT revision:
+                        git show df8794d4:<path>, not the working copy,
+                        which has moved to b0508229)
                 scope:  the two clusterings and their interaction, the
-                        cover pairing, the covered tablet's suppressed
-                        draw and hit, and the D481 supersession
-                report: docs/band-collision-phase-review-2026-08-31.md
-                        plus its !docs/ negation in .gitignore
+                        cover pairing and its at-most-one claim, the
+                        covered tablet's suppressed draw and hit, `under`
+                        on MarkHit, the mutation set, and the design call
+                        itself
+                report: docs/band-collision-phase-review-2026-08-31.md,
+                        un-ignored by a !docs/ line in .gitignore in the
+                        commit carrying this block
                 check:  ls docs/band-collision-phase-review-2026-08-31.md
-              Nothing is dispatched and no job is running. Everything in
-              DONE is committed, so an interruption here loses nothing.
+                        An empty result after the agent is gone is a LOST
+                        GATE and an incident to raise, not a schedule
+                        item to carry.
+              AFTER the report lands: read it, decide which findings are
+              taken, and per the §8.1 protocol implement fixes at opus
+              high, which is another operator effort change.
+              Everything in DONE is committed and pushed through
+              b0508229, so an interruption loses only the running agent.
               ⚠️ TWO THINGS A RESUME MUST NOT RE-DERIVE. The test harness
               slot is 10px, UNDER the 11px cluster distance, so any two
               news pins on adjacent bars merge by default and an arm
