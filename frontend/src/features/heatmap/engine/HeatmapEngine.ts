@@ -254,6 +254,7 @@ export class HeatmapEngine {
   private lastAbsIdx: number | null = null;
   private periodMs = COLUMN_PERIOD_MS;
   private droppedBackwardsCount = 0;
+  private rebuildCount = 0;
   private warnedRegionCap = false;
   private disposed = false;
 
@@ -322,6 +323,7 @@ export class HeatmapEngine {
       if (rebuild) {
         const union = this.anchorUnion();
         this.viewportBaseTick = viewportBaseFor(base, union.lo, union.hi);
+        this.rebuildCount += 1;
       }
       const range = dirtyRange({
         arriving: absIdx,
@@ -383,6 +385,12 @@ export class HeatmapEngine {
   /** Columns skipped for arriving behind the newest, since construction. */
   get droppedBackwards(): number {
     return this.droppedBackwardsCount;
+  }
+
+  /** Full texture restages since construction, which one ingest call should
+   * cost at most once however many columns it carries. */
+  get rebuilds(): number {
+    return this.rebuildCount;
   }
 
   /**

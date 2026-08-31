@@ -58,6 +58,46 @@ function engineWith(...stamps: number[]): HeatmapEngine {
   return engine;
 }
 
+describe('HeatmapEngine.ingest, positioning a whole batch', () => {
+  it('restages once for a page that trends, not once per departure', () => {
+    // The council's Codex M2, measured on the live engine path: a history page
+    // rebuilds repeatedly because each rebuild spends part of the headroom the
+    // next column then leaves again. These four columns walk 1,500 ticks a
+    // step, which through the per-column trigger is three restages: one for
+    // the first column, then 23,000 leaving the band centred on 20,000, then
+    // 24,500 leaving the band that restage produced.
+    const engine = new HeatmapEngine();
+    engine.setColumnPeriod(PERIOD);
+    engine.ingest([
+      columnAt(1000, 20_000),
+      columnAt(1100, 21_500),
+      columnAt(1200, 23_000),
+      columnAt(1300, 24_500),
+    ]);
+
+    expect(engine.rebuilds).toBe(1);
+  });
+
+  it('lands on the base the whole page asks for', () => {
+    // The control on the arm above, and the reason one restage is enough. The
+    // page's union is [20,000, 25,524), which is 5,524 wide and cannot fit, so
+    // the newest column takes the 2,304 cap and the base is 24,500 - 2,304 =
+    // 22,196. That is also where the per-column walk ends up, after paying for
+    // three restages to get there.
+    const engine = new HeatmapEngine();
+    engine.setColumnPeriod(PERIOD);
+    engine.ingest([
+      columnAt(1000, 20_000),
+      columnAt(1100, 21_500),
+      columnAt(1200, 23_000),
+      columnAt(1300, 24_500),
+    ]);
+    engine.setPriceWindow({ loPrice: 24_500, hiPrice: 24_510, tickSize: 1 });
+
+    expect(engine.priceView.rowAtBottom).toBe(2304);
+  });
+});
+
 describe('HeatmapEngine.clear', () => {
   it('empties the engine', () => {
     const engine = engineWith(1000, 1100, 1200);
