@@ -15,9 +15,9 @@ filled with judgment.
   separate-chat reading was mine; the routing design is amended below.
 - **DONE:**
   - `6fa71714` - `tasks/feed-latency-2026-08-31.md`, the feed-delay investigation (closed).
-  - `a4663b2e` - 19 red tests across 4 files, committed alone (red-before-green). The suite
-    is RED BY DESIGN from this commit until §5 lands: 19 failures, all in the four files named
-    in §4. Peer session: these reds are this plan's, not yours.
+  - `a4663b2e` - 19 tests across 4 files, committed alone (red-before-green). The suite is
+    RED BY DESIGN from this commit until §5 lands. Measured 2026-09-01: **16 fail, 3 pass
+    vacuously** (§4). Peer session: these reds are this plan's, not yours.
   - this file - the folded green design plus the options-feed-down investigation record.
 - **NEXT:** dispatch the implementer. NOT dispatched - the operator gates the spend. When
   dispatched: Opus 5, effort `high`, scope = §5-§8 of this file at the commit that landed it,
@@ -112,7 +112,18 @@ sustain 120, ceiling 180 (above the line the CRITICAL owns the page; one episode
 
 ## 4. The red state (committed, `a4663b2e`)
 
-19 failing tests, each red for its stated missing behaviour:
+19 tests. **16 fail today and 3 pass, measured 2026-09-01** (`PYTHONPATH=src python -m pytest`
+over the four files: 16 failed, 212 passed).
+
+⚠️ **The 3 that pass are the no-false-fire arms and they pass VACUOUSLY**, because no WARNING
+rule exists yet, so nothing can fire wrongly:
+`test_a_transient_spike_stays_silent`, `test_the_floor_is_exclusive`, and
+`test_the_status_cadence_baseline_stays_silent` (all in
+`tests/integration/test_monitoring_feed_age_warning.py`). They carry no evidence until §5
+lands and become load-bearing only then; mutation 2 in §7 is what proves they are killable
+rather than decorative. Do not read their green as coverage before the rule exists.
+
+The 16 red ones, each red for its stated missing behaviour:
 
 - `tests/integration/test_monitoring_feed_age_warning.py` (new) - the tier itself, the unpaged
   episode, no-false-fire, and the two-rules-one-key coexistence (per-rule sustain clock and
@@ -291,7 +302,8 @@ PYTHONPATH=src python -m pytest tests -q
 python -m ruff check --no-cache src scripts tests
 ```
 
-Expect the 19 reds to go green and nothing else to move. The editable install points at the
+Expect the 16 reds to go green, the 3 vacuous passes to stay green for a real reason now,
+and nothing else to move. The editable install points at the
 sibling repo, so the `PYTHONPATH=src` is load-bearing. One green commit for all of §5,
 path-scoped (`git commit --only -m ... -- <paths>`, `-m` BEFORE `--`); the peer session
 shares this tree and currently holds an uncommitted `frontend/src/features/chart/engine/
