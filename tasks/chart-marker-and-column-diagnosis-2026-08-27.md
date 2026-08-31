@@ -6,7 +6,38 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T06:07Z, from `[DateTime]::UtcNow`. **C1a IS IN, at three commits:**
+- **LAST UPDATED:** 2026-08-31T08:12Z, from `[DateTime]::UtcNow`. **C1b AND C1c ARE BOTH IN.**
+  C1b at `357bf0a5` red and `837cc20a` green: `clear()` nulls `viewportBaseTick`, which is Opus N3.
+  Its predicted survivor was pre-empted rather than discovered, by writing the discriminating arm
+  before the mutants ran: `= 0` rather than `= null` is killed only by the second arm, which asserts
+  a price window resolves against NOTHING after a clear.
+  C1c at `e86bf650` red and `58a0c3b3` green, which is the council's convergent defect and the
+  largest change in the set. An ingest is now positioned ONCE, up front, off the union of the bands
+  it carries and the bands the ring already holds, so the trending page that cost three restages
+  costs one. The ring walk is guarded on whether the arriving extremes still fit, because the live
+  drain of two to four columns is itself a batch and would otherwise pay a 2,400-slot ring read at
+  20 Hz. That guard is not a refinement: I wrote it only because the `leaves the texture alone for
+  a page that already fits` arm went red at 2 against 1 on my own first version.
+  🔑 **C1c ALSO DELETES A POSITIONER, and that is a design call of mine beyond what the
+  adjudication planned.** The seventh mutant, routing single-column ingests through the batch path,
+  SURVIVED all 276 heatmap arms. That is the measurement that says the two positioners agree on
+  their whole overlap, so `positionForColumn` is deleted and `position` serves every ingest, rather
+  than recording an equivalent mutant and keeping two paths that provably do the same thing.
+  ⚠️ **The collapse UNPINNED a guard, which is the reason the whole set was re-run against the new
+  body rather than trusted from the run before it.** With one positioner gone, the `carriesAnchor`
+  filter survived: the two header-only arms ingest their NO_MID column in a SEPARATE call, where
+  `anchorUnion`'s own skip excludes it anyway. The filter only bites when a header-only column
+  arrives in the SAME batch and lands last, which is the live drain's shape, and it would then be
+  the newest base and anchor the texture on a header field. New arm `a header-only column never
+  anchors a batch it arrives in`, red at `rowAtBottom` 34,256 against 1,024.
+  **Seven mutants, all killed after that.** M1 the restage reset removed, 4 arms; M2 the moved check
+  forced true, 1 arm; M3 the anchor taken as `lo`, 3 arms; M4 the ring-union block dropped, 2 arms;
+  M5 the backwards filter dropped, 1 arm; M6 the fits-guard dropped, 2 arms; M7 the anchor filter
+  dropped, 1 arm, the new one. Gates: typecheck clean, 2,408 frontend tests in 188 files,
+  no-legacy-client clean, eslint clean over `heatmap`, `store` and `app`. The two eslint errors in
+  `features/chart/MarkerInfoCard*` are the peer's and are committed, not working-tree.
+  **Still to come, in order: C3, C4, C7.**
+  Earlier, 2026-08-31T06:07Z. **C1a IS IN, at three commits:**
   `0abb6c32` the `reDerive` red, `36a22730` the engine arm red (it moved too, and it is committed
   alone so the red is in git for it as well), `a626483d` the green. Four mutants applied, killed
   and reverted: dropping the floor from the lower bound fails arms 8 and 10, from the upper bound
@@ -1100,12 +1131,19 @@
   ✅ **BOTH LEGS HAVE LANDED, BOTH REPORTS ARE COMMITTED UNREAD, AND BOTH ARE ADJUDICATED. NOTHING
   IS RUNNING.** Opus REJECT at `d7f03a28`; Codex no-blocker at `436a22e6`; the adjudication is in
   each report's own tail.
-  🔑 **THE SINGLE NEXT ACTION IS C1b, RED FIRST: `clear()` must null `viewportBaseTick`, which is
-  Opus N3, one line in `HeatmapEngine.ts`.** The red arm goes in `regions.test.ts` beside the
-  existing `clear empties the engine` arm: ingest at one base, `clear()`, ingest at a base far
-  enough away that a stale viewport would still hold it, and assert `priceView.rowAtBottom` is the
-  self-union value for the SECOND base rather than a row measured off the first. C5, C6, C2 and
-  C1a are already in; see LAST UPDATED for their shas.
+  🔑 **THE SINGLE NEXT ACTION IS C3, RED FIRST: the headless gate cannot currently tell a flagged
+  column from an unflagged one.** Its fixture carries no flagged column at all, and the check it
+  does run, `distinct >= 8`, cannot express the property that matters, because a dimmed book and a
+  full one both contribute distinct values. The arm is a comparison of the SAME ROW across a
+  flagged and an unflagged column, by distance to GROUND: the flagged one must be nearer. Files:
+  `frontend/scripts/heatFixture.mjs` gains the flagged column, `frontend/scripts/headless-heatmap.mjs`
+  gains the assertion. This is the one piece of the set that runs on a real GPU rather than under
+  jsdom, so it is the only evidence fix 1 renders as intended; run it with the dev server up.
+  Then C4, an engine arm driving a union WIDER than the texture with the headroom stated in the
+  comments, and C7, which is Opus N4 to N6 plus the two Codex minors. **N5 is already confirmed by
+  reading: `HeatmapEngine.ts` allocates 39.3 MB of staging BEFORE the `textureLimitOk` check, and
+  `upload()` returns early when `gl === null`, so making the staging lazy is safe.**
+  C5, C6, C2, C1a, C1b and C1c are already in; see LAST UPDATED for their shas and mutants.
   ⚠️ **C1b DROPS the union cache the adjudication planned for Codex M1, and this is a design change
   of mine that the report does not yet carry.** The reason it is safe: `needsReDerive`'s two
   branches already guarantee the whole union is held whenever it fits, at any staleness, because
@@ -1118,10 +1156,12 @@
   residual that the hysteresis self-corrects. Record this in the fixes report and the `Dnnn` row.
   After the fixes: one Fable `xhigh` fixes-leg into
   `docs/heatmap-fixcycle-fixes-review.md` (its `!docs/` line first), the fix-set `Dnnn` row, the
-  frontend-only deploy, and the live look RE-taken. **The `Dnnn` row now owes four things it did
+  frontend-only deploy, and the live look RE-taken. **The `Dnnn` row now owes five things it did
   not before**: that the council's convergent finding was reached by two blind legs by different
   methods, that Codex M2 refuted a rejection rationale that was mine, the N1 correction that a
-  NO_MID column packs `base_tick` 0 rather than -512, and the C1b design change above.
+  NO_MID column packs `base_tick` 0 rather than -512, the C1b design change above, and the C1c
+  collapse of the two positioners into one, which is a deletion the adjudication did not plan and
+  which a surviving mutant is what justified.
   ⚠️ **The line below is the DISPATCH RECORD as it stood while the legs ran. It is kept because it
   is the shape a cold reader needs the next time a leg is running, not because anything is
   running now.**
