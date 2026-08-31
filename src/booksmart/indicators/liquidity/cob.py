@@ -7,7 +7,7 @@ no persistence) so the Telegram liquidity post reflects the live book.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import floor
 
 from ...feeds.rithmic.order_book import OrderBook
@@ -51,6 +51,19 @@ def cob_config_from_template(cob) -> "CobConfig | None":
         if getattr(cob, name, None) is not None
     }
     return CobConfig(**kwargs)
+
+
+_DISPLAY_MAX_BLOCKS = 120
+
+
+def display_cob_config(config: CobConfig) -> CobConfig:
+    """Return ``config`` with the block floor and cap opened for display.
+
+    The chart's resting column shows the whole in-window book and filters it
+    client-side, so the size floor here is the product's signal floor and must
+    not gate what is drawn. The cap guards a pathological book only (D483).
+    """
+    return replace(config, block_min_size=1, max_blocks=_DISPLAY_MAX_BLOCKS)
 
 
 @dataclass
