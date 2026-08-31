@@ -1075,6 +1075,57 @@ describe('pins overlay (glyph map)', () => {
       expect(single.texts.some((t) => t.startsWith('×'))).toBe(false);
     });
 
+    it('merges tablets that OVERLAP, not merely releases on one bar', () => {
+      // The same defect G4 found on the bias side, on the mark the news plan's own A.1
+      // says mirrors it. Neighbouring bars are 10px apart here against an 11px tablet, so
+      // two tablets draw one over the other while the badge counts one of them.
+      const s = drawNews([econ({ ts: 200, key: 'A' }), econ({ ts: 300, key: 'B' })]);
+      expect(corners(s)).toHaveLength(4);
+      expect(s.texts).toContain('×2');
+      expect(tether(s).map((k) => k.from.x)).toEqual([10]); // the cluster's leftmost bar
+    });
+
+    it('keeps two bars apart once the tablets clear each other', () => {
+      const s = drawNews([econ({ ts: 100, key: 'A' }), econ({ ts: 300, key: 'B' })]);
+      expect(corners(s)).toHaveLength(8);
+      expect(tether(s).map((k) => k.from.x)).toEqual([0, 20]);
+      expect(s.texts.some((t) => t.startsWith('×'))).toBe(false);
+    });
+
+    it('bounds a cluster at one tablet, so a dense run does not chain into a smear', () => {
+      // Every distance is measured from the ANCHOR. Neighbour-to-neighbour would merge all
+      // three into one mark 20px wide and keep going for as long as the run does.
+      const s = drawNews([
+        econ({ ts: 100, key: 'A' }),
+        econ({ ts: 200, key: 'B' }),
+        econ({ ts: 300, key: 'C' }),
+      ]);
+      expect(corners(s)).toHaveLength(8);
+      expect(tether(s).map((k) => k.from.x)).toEqual([0, 20]);
+    });
+
+    it('separates to the pixel, at exactly one tablet width and not one tablet height', () => {
+      // 11 and not 15: the two constants sit next to each other and only a slot between
+      // them tells the right one from the wrong one.
+      const at11 = drawNews([econ({ ts: 200 }), econ({ ts: 300 })], {}, { pins: true }, {
+        i2x: (i: number) => i * 11,
+      });
+      expect(corners(at11)).toHaveLength(8);
+      const under = drawNews([econ({ ts: 200 }), econ({ ts: 300 })], {}, { pins: true }, {
+        i2x: (i: number) => i * 10.9,
+      });
+      expect(corners(under)).toHaveLength(4);
+    });
+
+    it('re-leads a merged group, so the lead is the sort and not the leftmost bar', () => {
+      // The merge appends the right bar's members onto the anchor's, so a group crossing
+      // bars arrives in bar order. The tablet renders the LEAD, which is what makes this
+      // bar read "CPI" rather than "a headline".
+      const s = drawNews([headline({ ts: 200 }), econ({ ts: 300 })]);
+      expect(corners(s)).toHaveLength(4);
+      expect(s.texts[0]).toBe('$');
+    });
+
     it('leads the group with the economic release, whichever order arrived', () => {
       // The tablet renders the LEAD's state and glyph, so the order is the difference
       // between a bar reading "CPI" and the same bar reading "a headline".
