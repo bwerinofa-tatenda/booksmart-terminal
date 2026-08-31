@@ -18,8 +18,10 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
 ## STATUS
 
 - **STATUS:** IN PROGRESS — operator released implementation 2026-08-30, Opus 5 at high.
-- **LAST UPDATED:** 2026-08-31, Part A CLOSED: gates green, `trace-to-request` run and recorded,
-  **D476** allocated. Only the operator-gated deploy is outstanding on Part A.
+- **LAST UPDATED:** 2026-08-31, **Part A COMPLETE**: all seven completion boxes checked. The last
+  one, the manual dev-chart check, found two defects and both are fixed red-first (`0943ebfb`,
+  `a51800c8`); D476 is amended to carry the second, which was shipped behaviour. Only the
+  operator-gated deploy is outstanding on Part A, and Part B's B0 is due today.
 - **DONE:**
   - Diagnosis on disk: `docs/news-cloudflare-403-2026-08-30.md`.
   - Design artifact published and approved (URL above).
@@ -252,6 +254,46 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
   - **B0's date was WRONG in Part B and is corrected: 2026-09-01 is a Tuesday**, so the Monday this
     plan meant is 2026-08-31, which is today. A ten-minute probe was parked a day too long by a
     date nobody checked against its own weekday.
+  - **Manual dev-chart check DONE, and it was worth running: the last unchecked box found two
+    defects, one of them shipped behaviour.** Vite in mock mode on `:5177`, `VITE_USE_MOCK=true`,
+    `/gc/chart`. All three legs pass, screenshots taken:
+    - Marks render in the axis band. Three of the four mock rows draw on a 5M view: the released
+      USD econ (`$`), the headline (`!`), and the EUR scheduled release (`€`) clamped onto the live
+      bar. The fourth is 24 h back and outside the visible window, which is the cull working.
+    - Hover shows the card and the full-height dotted rule. The released card reads
+      `NON-FARM EMPLOYMENT CHANGE / USD · High / Actual 0.3% · Fc 0.1% · Prev 0.2% / beat fc by
+      0.2pp / 05:47:54`, with the surprise row **green**. The scheduled card reads
+      `MAIN REFINANCING RATE / EUR · High / Fc 2.15% · Prev 2.15% / awaiting print / 09:17:54`.
+      The headline card carries no state row, per DECIDED 10.
+    - The News switch in the pins gear hides all three and restores them.
+    ⚠️ **Nothing drew on the first run, and the cause was NOT a defect: `ov.pins`, the OVERLAYS
+    master, defaults to `false`** (`overlaySettings.ts:161`), which the `pinsGear.news` comment at
+    `:104-106` says outright. `news` defaulting **true** under a master defaulting **off** is
+    DECIDED and correct; one flip shows news with everything else. Read the master before reading
+    the gear, or an off-by-design surface looks like a dark one.
+  - **Defect 1 fixed: the DEV probe did not report the news snapshot. Red `ad228b7c`, green
+    `0943ebfb`.** `window.__overlayProbe` enumerates `OverlayLiveData` for the cold-open headless
+    gate and had no `news` field, so the gate could not see whether a snapshot had landed. It is
+    counted rather than carried whole, because `applyNewsState` replaces the list wholesale on
+    every poll. ⚠️ **The shape is declared TWICE** — the `declare global` block at
+    `useOverlayData.ts:73-119` and the object literal at `:885-903` — so a field added to one alone
+    fails `tsc` with TS2339. That is exactly what happened.
+  - **Defect 2 fixed, and this one was SHIPPED behaviour: `NEWS_STATE` was missing from the
+    CLIENT's latest-only allowlist. Red `b27babb6`, green `a51800c8`.** Phase 2 added it to the
+    server's `_LATEST_ONLY_TYPES` and nothing added it to
+    `frontend/src/services/ws/latestFrameCache.ts`, which is a separate hand-maintained list whose
+    own docstring calls membership a judgement call. It gates `ConnectionManager`'s Fix 5
+    late-subscriber replay, `MockDataSource.latestFrames` and `MockOrchestrator.replay()`.
+    **DECIDED 13 justified subscribing under `SECTION_TOPICS.chart` on precisely that replay**, so
+    the ruling rested on a mechanism that was never wired. The cost was not one poll cycle: the
+    broadcast is 60 s **and** fingerprint-gated, so a client reaching `/chart` between two window
+    changes showed an empty news layer for as long as the window held still — hours, overnight,
+    a weekend. The probe read `news: 0` before the fix and `news: 4` after.
+    ⚠️ **Same shape as F1, and that is the lesson worth carrying: a claim in my own DECIDED text
+    that the code did not support.** F1 was "frontend-only" asserted about a change that could turn
+    a Python suite red; this is "the worker replays its own last frame" asserted about a type the
+    worker had never been told to cache. Both read as settled because I wrote them.
+    Verified after: `188 files, 2,384 passed`.
 - **NEXT:** two things, in this order.
   1. **Phase 7, the deploy, and it is the ONE thing handed back rather than done.** A.3 labels it
      operator-gated and nothing changed that, so Part A is *finished but unapplied*: the decision is
@@ -327,8 +369,9 @@ Part A is complete when every box below is checked with output shown:
       `docs/news-mark-phase-review.md` **before** acting on it, with a `!docs/…` line in
       `.gitignore`. (Phase reviewer, not the council: chart UI + one WS message type is routine
       blast radius.) **`f730d0d1`, NEEDS-FIXES, 9 verified findings, all fixed.**
-- [ ] Manual check on the dev chart (`cd frontend; npm run dev`): marks render in the axis band,
-      hover shows card + full-height rule, News toggle in the pins gear hides them.
+- [x] Manual check on the dev chart (`cd frontend; npm run dev`): marks render in the axis band,
+      hover shows card + full-height rule, News toggle in the pins gear hides them. **All three
+      legs pass; it found two real defects on the way, both fixed. See DONE.**
 - [x] Close: `trace-to-request` pass; `Dnnn` row(s) allocated in `docs/work-inventory.md` (next
       free number, allocated immediately before the edit); this STATUS block final. **Trace in its
       own section below; `D476`.**
