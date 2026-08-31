@@ -6211,6 +6211,42 @@ Related: [[positive-control-can-be-the-defect]], [[feedback-tests-that-pin-the-d
 
 ---
 
+## 2026-08-31 - deleting a redundant code path unpins the guards in the path that survives
+
+**What happened.** `HeatmapEngine.ingest` had two positioners: `positionForBatch` for a
+multi-column ingest and `positionForColumn` for a single one. The seventh mutant of the set routed
+single-column ingests through the batch path as well, and it SURVIVED all 276 heatmap arms. That
+survival is a measurement rather than a nuisance: it says the two paths agree on their whole
+overlap, so the right response was to delete `positionForColumn` rather than record an equivalent
+mutant and keep two functions that provably do the same thing.
+
+**Then the collapse unpinned a guard that had been pinned before it.** With one positioner gone,
+re-running the set showed the `carriesAnchor` filter surviving. The two arms written for that
+filter ingest their header-only column in a SEPARATE call, where a later ring walk excludes it on
+its own, so they never depended on the filter at all; under the old shape a different code path
+happened to cover the gap. The filter only bites when a header-only column arrives in the same
+batch and lands last, which is exactly the live drain's shape and the case that anchors the whole
+texture on a header field.
+
+**The rule, and it is the counterintuitive half.** [[new-guard-unpins-the-old-guard]] says a guard
+added IN FRONT of an existing one can revive its mutant. This is the same failure from the opposite
+direction: **removing a path can revive a mutant in the path that remains**, because a mutation
+score is a property of the code as it stood, never of the guard as an idea. So a refactor that
+touches no behaviour still invalidates every kill measured against the old body, and the set is
+re-run in full afterwards, not carried over.
+
+**Why it is worth the re-run rather than reasoning about which mutants could have moved.** The two
+kills that changed here moved in OPPOSITE directions and neither was predictable from the diff: M3
+went from two killing arms to three, because single-column ingests now reach the shared path, while
+the anchor filter went from killed to surviving. A refactor advertised as behaviour-preserving is
+precisely the one where the intuition that nothing moved is strongest, and that intuition is what
+the re-run is for.
+
+Related: [[new-guard-unpins-the-old-guard]], [[equivalent-mutant-is-a-prompt-not-a-pass]],
+[[cache-next-to-a-guard-is-a-guard]], [[feedback-tests-that-pin-the-defect]].
+
+---
+
 ## 2026-08-26. A number that fits twice is not a law, and the tell was the free term I added to make it fit
 
 **Operator ruling, and it is about the CLASS rather than the instance:** *"you claimed something
