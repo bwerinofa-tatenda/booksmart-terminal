@@ -192,11 +192,19 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
           // D482. The capsule covers this bar's tablet whole, so it draws no glyph and
           // pushes no entry: these lines are the only place the release is legible. Last,
           // because a release is context for the reading above and not the reading itself.
+          // The surprise rides along because cover is set by the zoom, so without it one
+          // wheel notch silently drops the number that says whether the print mattered.
           ...(hit.under === undefined
             ? []
             : [
                 [{ text: 'release this bar' }],
-                ...hit.under.map((o) => [{ text: `${cardTs(o.ts)} ${o.name}` }]),
+                ...hit.under.map((o) => {
+                  const name = `${cardTs(o.ts)} ${o.name}`;
+                  const surprise = parseRelease(o.actual, o.forecast);
+                  return surprise === null
+                    ? [{ text: name }]
+                    : [{ text: `${name} · ` }, surprise];
+                }),
               ]),
         ],
         time: group.length === 1 ? cardTs(m.ts) : `${cardTs(oldest.ts)} to ${cardTs(m.ts)}`,
