@@ -552,7 +552,16 @@ A **future** `ts` (payload carries up to +24 h) clamps to the **live (rightmost)
 `scheduled` — that is the "CPI in 5 m" cue at the right edge. Past events sit on their own bar.
 
 **Clustering** (unified, mirrors `biasGroups`): all news pins on one visible bar form one
-`NewsGroup`; one tablet renders per group. Deterministic lead order: econ before headline, then
+`NewsGroup`; one tablet renders per group.
+⚠️ **This stopped being true of `biasGroups` on 2026-08-31 and is being brought back into line
+elsewhere. Do not implement the bar-index form from this paragraph.** The bias-surface plan's
+council found (G4) that a bar index catches only an exact collision, while a mark is a fixed pixel
+width and a slot is not, so F-G4 moved `biasGroups` onto a screen-space merge measured from the
+cluster anchor. `newsGroups` was left on bar indices, which is why two releases on adjacent bars
+draw two tablets on top of each other while the `×N` badge counts one of them. Bringing it across
+at `NEWS_W` executes this paragraph rather than overruling it; it is item A of
+`tasks/band-collision-plan-2026-08-31.md`, taken there rather than here because this plan is built
+and verified with nothing in flight. Record: **D482**. Deterministic lead order: econ before headline, then
 earliest `ts`, then `name` lexicographic. The tablet renders the **lead's** state and glyph; a
 group of >1 gets a small `×N` count badge at the tablet's top-right (8 px monospace, the
 `largeTrades.ts` text precedent).

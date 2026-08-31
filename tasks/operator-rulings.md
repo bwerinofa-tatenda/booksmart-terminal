@@ -3276,3 +3276,40 @@ landed.
 **Destination:** the `NEXT` block of `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, which
 carries the check above and the re-look that follows it, and **D480**'s blast-radius cell in
 `docs/work-inventory.md`, where the blocker this closes is recorded.
+
+---
+
+## 2026-08-31 - the two band design calls come back to me, and the build waits for opus
+
+Verbatim, sent immediately after `/effort` raised this session to max: **"I'll go with your
+recommendations for these items, I want you to plan for their implementation, pause before we
+switch to opus at high effort for the work"**.
+
+"These items" are the three the bias-surface plan surfaced at its close: §10.4, whether a bias mark
+whose side is neither LONG nor SHORT gets a neutral chart glyph; §10.5, that a news tablet is
+invisible and now unreachable on a bar it shares with a bias capsule; and the news-side analogue of
+F-G4, that `newsGroups` still clusters by bar index so adjacent-bar tablets overdraw and the badge
+undercounts.
+
+**What it settles, and there are two separate things.** The first is the design: the two calls that
+were routed out as the operator's are delegated back, so the answers in the plan are the ones that
+ship. The second is the workflow, and it repeats the shape ruled on 2026-08-28: plan here at max,
+hand back for the effort change, implement on Opus at high. Nothing is implemented in this session.
+
+**Attribution, per D298. All three calls are MINE and the message is a ratification.** Record them
+as *operator went with a decision I recommended*, never as their choice: the operator is agreeing to
+reasoning I claimed to have already done, and agreeing is not reviewing. The diligence that has to
+carry them therefore sits in the plan file rather than in this message, which is why the plan opens
+with the four measurements and not with the design. Two of those measurements are what make the
+calls decidable at all: every signal row this system has stored is directional, 390 of 390, which
+is why §10.4 ships no glyph; and the axis band has no spare row below the capsule after D473 took
+rows 14 to 28 for the time chip, which is why §10.5 cannot be solved by moving either mark down.
+
+⚠️ **One consequence a resume must not miss: the §10.5 answer retires a shipped fix.** D481's hit
+snap is superseded by a covered tablet that pushes no hit entry at all, so `coveredHitX` becomes
+dead code my own change created and goes in the same commit. F-G1's same-bar arms survive but need
+honest retargeting, because they will pass for a new reason.
+
+**Destination:** `tasks/band-collision-plan-2026-08-31.md`, which owns the surface and carries the
+design, the rejected shapes, the ordered steps and the mutants, and **D482** in
+`docs/work-inventory.md` for the three calls themselves.

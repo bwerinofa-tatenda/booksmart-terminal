@@ -40,6 +40,17 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               ships is built, reviewed twice and gated. What stays open is
               §10 items 4 and 5, both operator design calls on what is
               DRAWN, and neither gates the close.
+              ✅ §10 ITEMS 4 AND 5 ARE BOTH ANSWERED, 2026-08-31, AND THIS
+              PLAN IS DONE. The operator delegated both rather than ruling,
+              so per D298 both answers are MINE. Item 4 ships no glyph and
+              no code. Item 5 has the covered tablet YIELD the band with a
+              5px lip, which supersedes D481's hit snap and retires
+              coveredHitX. ⚠️ THE WORK ITSELF IS NOT IN THIS FILE. It has
+              its own plan at tasks/band-collision-plan-2026-08-31.md,
+              which also takes the news-side analogue of G4 that this plan
+              had routed to the news-mark session, and it is PLANNED, NOT
+              STARTED, waiting on an effort change to Opus at high. Record:
+              D482.
               §13 DRIFT AUDIT DONE, and it is the reason L3 did not start on
               2026-08-29. §12 was written at max against d2312a66; 47 commits
               have touched the chart and intel trees since, and FOUR L3/L4
@@ -2879,7 +2890,17 @@ hardcode in `to_signal`, which is a backend question and not this surface's.
    §4.3 item 2 is dropped under §6 M2.
 3. **Whether to stop after L2** and look at the row on screen before L3 starts.
    Recommended.
-4. **Is there a neutral chart glyph, and if so what does it look like?** Raised
+4. ✅ **ANSWERED 2026-08-31: no neutral chart glyph is built, and the answer is
+   MINE.** The operator delegated this rather than ruling on it, with *"I'll go
+   with your recommendations for these items"*, so per D298 it is a ratification
+   of my recommendation below and not their call. What settled it was a
+   measurement the item could not make: **390 of 390 stored signal rows are LONG
+   or SHORT**, emission rows included, so the null branch guards a malformed
+   payload rather than a market state. **D482** and
+   `tasks/band-collision-plan-2026-08-31.md` §1 carry it. No code: the behaviour
+   is already pinned at `useOverlayData.test.ts:230` and `:252`. The item as
+   raised follows.
+   **Is there a neutral chart glyph, and if so what does it look like?** Raised
    2026-08-31 out of F-G2. `pinSide` now returns null for a `signalType` that is
    neither `LONG` nor `SHORT`, and a null side draws nothing at all. The council's
    fix list said to draw neutral instead, and I did not, for a reason that is a
@@ -2898,7 +2919,21 @@ hardcode in `to_signal`, which is a backend question and not this surface's.
    recommendation is to leave it undrawn: the frequency is a defect rate rather
    than a market state, and a mark for it teaches a trader to read a fourth glyph
    that should never appear.
-5. **The news tablet is effectively invisible on a bar it shares with a capsule.**
+5. ✅ **ANSWERED 2026-08-31: a fully covered tablet YIELDS the band, keeping a
+   5px lip, and the answer is MINE.** Delegated on the same message as item 4, so
+   per D298 it is a ratification of a recommendation and not the operator's call.
+   ⚠️ **Note that the item below says "I have no recommendation", so the
+   recommendation was formed AFTER it, on one measurement: the band has no spare
+   row under the capsule, because `PAD_B` is 29 and D473 gave rows 14 to 28 to
+   the time chip.** That kills the vertical shape outright and forces the fork
+   between putting a mark in the price field and giving up the tablet's glyph.
+   Yielding's worst case is today's behaviour; lifting's worst case is a new
+   false claim. A **fourth** shape not listed below, lifting the tablet clear,
+   was the strongest rejected option. **D482** and
+   `tasks/band-collision-plan-2026-08-31.md` §2 carry the design, all four
+   rejected shapes, and the steps. It supersedes D481's hit snap. The item as
+   raised follows.
+   **The news tablet is effectively invisible on a bar it shares with a capsule.**
    Raised 2026-08-31, and it is the half of G1 that I could not take. G1a, the
    hit centres, was a coding call and is fixed: both band marks now push the same
    centre, so the overlap resolves on paint order and the picker returns the
