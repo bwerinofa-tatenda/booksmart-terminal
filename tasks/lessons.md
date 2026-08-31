@@ -7558,3 +7558,65 @@ is one only the operator can catch, which is why it ran for a whole session.
 
 Related: [[feedback-no-claim-without-a-command]], [[feedback-recommendations-stay-mine]],
 [[no-fable-at-implementation]], [[feedback-log-progress-for-resume]].
+
+## 2026-08-31. An approved plan does not overrule a measurement already on disk, and an error's enum is not a capability list
+
+Two errors inside one hour, on the same question, pointing in opposite directions.
+
+**First, I sent the council's Codex leg out at `xhigh` because the approved plan said `xhigh`.**
+The memory `codex-review-effort-routing.md` has carried since 2026-07-20, from an operator
+correction, the sentence *never map the operator's ask down to xhigh*, and it names the values
+above it. That memory was in my context. I read the plan's line and executed it. The operator
+caught it: **"I want you to check if you cant get codex at max effort, xhigh may be low."**
+
+🔑 **The mechanism, and it is the half that generalises: a plan is a snapshot of what was known
+when it was written, and the approval ritual makes it feel like it outranks everything downstream.
+It does not.** Approval covers the DESIGN calls the operator ratified. It certifies nothing about
+the plan's incidental invocation details, which nobody reviewed and about which the plan's author
+had no better information than I did. Where a plan's mechanical detail contradicts a measurement
+on disk, the measurement wins and the plan is corrected in the same turn. Two of this plan's Codex
+invocation details were wrong and both surfaced only at dispatch: this one, and
+`codex exec review --base` refusing to accept a custom prompt alongside a range.
+
+**Second, and it is the more interesting one: an hour later I nearly downgraded the same leg from
+`ultra` back to `max`, on a control that was correctly run and wrongly read.** Sending
+`-c model_reasoning_effort=bogus` returns `400 invalid_enum_value` listing
+`'none', 'minimal', 'low', 'medium', 'high', 'xhigh', and 'max'`. Ultra is absent, so ultra is not
+a tier, so the leg is running on a value the API ignores. That conclusion was drawn and written
+into a memory file. It is wrong. `~/.codex/models_cache.json`, which the CLI **fetches from the
+API** and stamps with `fetched_at` and an `etag`, lists ultra among this model's
+`supported_reasoning_levels` with a description of its own, "Maximum reasoning with automatic task
+delegation".
+
+🔑 **An error message enumerates the values ITS validator governs, and that is not the same set as
+the capability the product sells.** The two disagree here because ultra is implemented around the
+base effort param rather than as one of its values. A refusal is excellent evidence about the
+validator and poor evidence about the feature.
+
+**The tell was free and I nearly walked past it: the ultra run WORKED.** It returned 200 and
+completed at exit 0. So I held one observation saying the value is invalid and one saying it
+functions, and the reflex was to explain the working run away as a silent fallback rather than to
+go find the third instrument. **When two observations conflict, the resolution is a third
+measurement, never a story that subordinates one of them.** The story was even plausible, which is
+what made it dangerous: silent fallback is a real failure mode, it is one this file has recorded
+before, and it would have cost a tier on a review leg that was already mid-run.
+
+Note the symmetry, because it is what makes these one lesson rather than two: the first error
+trusted a document over a measurement, and the second trusted a measurement of the wrong object
+over the document that actually answered the question. Neither "always prefer the measurement" nor
+"follow the approved plan" would have prevented both. Identifying which object answers the
+question is the step that does.
+
+**How to apply.** Before dispatching anything whose effort, model, or sandbox is named by a plan,
+check those three against the tool's own current capability list rather than against the plan. For
+Codex that list is `~/.codex/models_cache.json`, it is per model, and it refreshes from the API.
+When a plan's mechanical detail is corrected at dispatch, write the correction where the next
+reader of the plan will hit it and not only in the reply.
+
+**Cost this time: none, which is why it is worth writing down.** The hold caught the first error
+before the leg had produced a report, and the second error was caught before it was acted on. Both
+were free, and neither would have been free one turn later.
+
+Related: [[feedback-no-claim-without-a-command]], [[codex-review-effort-routing]],
+[[feedback-use-the-existing-instrument]], [[grep-the-register-for-the-test-name]],
+[[feedback-recommendations-stay-mine]].
