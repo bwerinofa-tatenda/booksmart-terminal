@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRIFT_BUDGET, needsReDerive, viewportBaseFor } from './reDerive';
+import { DRIFT_BUDGET, MIN_HEADROOM, needsReDerive, viewportBaseFor } from './reDerive';
 
 /**
  * Step 3.3a of `docs/heatmap-poc-plan.md`: D17's re-derive trigger, as a pure
@@ -29,6 +29,11 @@ import { DRIFT_BUDGET, needsReDerive, viewportBaseFor } from './reDerive';
  * arithmetic that produced its literal. The union parameters exist because the
  * texture has to hold every band the ring can still draw, not only the newest
  * one: the measured union over a day of GC tier-4 columns is 2,568 ticks.
+ *
+ * Holding the union is not the whole of it, which is what the council found.
+ * A base that holds every band and leaves the newest column against an edge
+ * rebuilds on the next tick in that direction, so arms 6 to 8 assert the
+ * headroom floor and arm 10 asserts it as a property over a sweep of unions.
  */
 
 const VIEWPORT_BASE = 19_488;
@@ -84,30 +89,64 @@ describe('needsReDerive', () => {
 });
 
 describe('viewportBaseFor', () => {
-  it('arm 6: centres the union when it fits', () => {
+  it('arm 6: centres the union when it fits, down to the headroom floor', () => {
     // Union spans 37024 - 34000 = 3024 rows inside a 4096-row texture, so
-    // 1072 rows are spare and half of them go below: 34000 - 536 = 33464.
-    // Neither clamp binds: the low bound is 36000 + 1024 - 4096 = 32928.
-    expect(viewportBaseFor(36000, 34000, 37024)).toBe(33464);
+    // 1072 rows are spare and half of them would go below: 34000 - 536 =
+    // 33464, an offset of 2536. That is past the floor, which caps the offset
+    // at 3072 - 768 = 2304, so the base is 36000 - 2304 = 33696.
+    //
+    // The whole union is still held. The texture runs [33696, 37792), which
+    // covers 34000 up to 37024 with 768 rows left above the newest band.
+    expect(viewportBaseFor(36000, 34000, 37024)).toBe(33696);
   });
 
-  it('arm 7: clamps low so the newest band stays whole', () => {
-    // Union spans 11024 rows and cannot fit, so the centring goes negative and
-    // returns 30000 + 3464 = 33464, which would clip the newest column's top.
-    // The low clamp keeps that column whole: 40000 + 1024 - 4096 = 36928.
-    expect(viewportBaseFor(40000, 30000, 41024)).toBe(36928);
+  it('arm 7: keeps the newest column room to rise when the union cannot fit', () => {
+    // Union spans 11024 rows, so the centring goes negative and returns
+    // 30000 + 3464 = 33464, an offset of 6536. Capped at 2304, the base is
+    // 40000 - 2304 = 37696 and the newest band ends 768 rows below the top.
+    //
+    // This arm asserted 36928 until the council: offset exactly 3072, the
+    // newest column flush against the texture edge, so the very next tick
+    // upwards rebuilt 39.3 MB. A union wider than the texture has to lose
+    // something and the docstring already said it should be the far end of
+    // the history, but the code spent the last row on history instead.
+    expect(viewportBaseFor(40000, 30000, 41024)).toBe(37696);
   });
 
-  it('arm 8: clamps high in a falling market', () => {
-    // The ring still holds bands far above the newest column, so the centred
-    // base 9900 + 2002 = 11902 sits above the newest base and would clip it
-    // from below. The high clamp is the newest base itself.
-    expect(viewportBaseFor(10000, 9900, 18000)).toBe(10000);
+  it('arm 8: keeps it room to fall when the ring holds bands above it', () => {
+    // The centred base 9900 + 2002 = 11902 sits above the newest base, which
+    // would clip it from below, so the offset floors at MIN_HEADROOM and the
+    // base is 10000 - 768 = 9232.
+    //
+    // This arm asserted the newest base itself, offset 0, which is the same
+    // zero-headroom state as arm 7 pointing the other way: one tick down
+    // rebuilt.
+    expect(viewportBaseFor(10000, 9900, 18000)).toBe(9232);
+    // The one line tying the exported floor to the literal, as arm 2 does for
+    // DRIFT_BUDGET.
+    expect(MIN_HEADROOM).toBe(768);
   });
 
   it('arm 9: the defaults are a self union', () => {
     // One column, so the union is its own band and the spare 3072 rows split
-    // evenly: 5000 - 1536 = 3464.
+    // evenly: 5000 - 1536 = 3464. The offset is 1536, inside [768, 2304], so
+    // the floor does not touch the symmetric case it exists to protect.
     expect(viewportBaseFor(5000)).toBe(3464);
+  });
+
+  it('arm 10: the newest column keeps room on both sides of any union', () => {
+    // The property arms 6 to 8 are three instances of, stated once. The
+    // shipped code guaranteed only that the newest band was WHOLE, which at
+    // the extremes it satisfied by pinning that band against an edge, so
+    // every subsequent tick in the direction of the edge rebuilt. What the
+    // texture is for is the walk, and a walk needs room at both ends.
+    const newest = 40_000;
+    for (const lo of [39_000, 38_000, 36_000, 30_000, 10_000]) {
+      for (const hi of [41_024, 45_000, 60_000]) {
+        const offset = newest - viewportBaseFor(newest, lo, hi);
+        expect(offset).toBeGreaterThanOrEqual(768);
+        expect(offset).toBeLessThanOrEqual(3072 - 768);
+      }
+    }
   });
 });

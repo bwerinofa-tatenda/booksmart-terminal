@@ -24,6 +24,11 @@ export const COLUMN_ROWS = 1024;
 /** How far the newest `base_tick` may walk from the texture base, in ticks. */
 export const DRIFT_BUDGET = TEX_ROWS - COLUMN_ROWS;
 
+/** Ticks of walking room the newest column keeps at each end of the texture.
+ * A quarter of the budget is 768 ticks, which is 76.8 GC points, about half
+ * the whole mid travel of the 36 hours the fix cycle measured. */
+export const MIN_HEADROOM = DRIFT_BUDGET / 4;
+
 /** Whether `baseTick` has left the band the texture can hold whole. */
 export function needsReDerive(baseTick: number, viewportBaseTick: number): boolean {
   const offset = baseTick - viewportBaseTick;
