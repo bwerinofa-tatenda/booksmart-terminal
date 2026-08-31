@@ -24,11 +24,14 @@ Source items, in the plans that raised them:
 ## STATUS
 
 ```
-STATUS:       PHASE COMPLETE pending the close-out record. All five
-              findings closed, the fixes review returned APPROVE WITH
-              MINORS and its one minor is closed too. Nothing is waiting
-              on the operator.
-LAST UPDATED: 2026-08-31, ninth write, after the fixes review adjudicated.
+STATUS:       PHASE CLOSED AND PUSHED. All five findings closed, the
+              fixes review returned APPROVE WITH MINORS and its one
+              minor is closed too, the close-out record landed in D482
+              at 7b36ab5f, and the lip is ruled. Nothing is waiting on
+              the operator and nothing is left to do in this plan.
+LAST UPDATED: 2026-08-31, tenth write, after the close-out and the lip
+              ruling, correcting a ninth-write STATUS that still read
+              "pending the close-out record" after that record shipped.
 DONE:         STEP A (news clustering), red at 3ec6b4f6 and 34bdbe08,
               green at 7c00462a. Mutation 6 of 6 killed, five of the six
               by exactly one arm each.
@@ -103,7 +106,8 @@ NEXT:         NO AGENT IS RUNNING. The fixes review LANDED and is TRACKED
               at deb9338b, adjudicated in its own tail. It read f8989679,
               so resolve any citation in it with `git show f8989679:<path>`
               and not against the working copy.
-              Remaining: the phase close-out record in D482, then push.
+              Remaining: NOTHING. The close-out record landed in D482 at
+              7b36ab5f and everything through 909a9ffd is pushed.
               GATES GREEN at f8989679 and NOT to be re-run: frontend suite
               2444 passed across 188 files, npx tsc -b clean, vale_changed
               0 on changed lines. The chart suite was re-run after R-1's
