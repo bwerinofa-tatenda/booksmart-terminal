@@ -6,8 +6,32 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T09:01Z, from `[DateTime]::UtcNow`. **C7 IS COMMITTED IN FOUR PIECES
-  AND THE FABLE FIXES-LEG IS DISPATCHED AND RUNNING.** The four: `8cbaed4e` the bench premise,
+- **LAST UPDATED:** 2026-08-31T09:26Z, from `[DateTime]::UtcNow`. **THE FABLE FIXES-LEG HAS LANDED,
+  ITS REPORT IS COMMITTED UNREAD AT `8b09cc13`, IT IS ADJUDICATED, AND BOTH MINORS ARE CLOSED.**
+  Verdict **APPROVE WITH MINORS**, 10 raw findings culled to 2, no blocker and no major. It read
+  analytically start to finish: **Bash was dead for the whole leg**, so it ran nothing and re-derived
+  every literal by hand instead.
+  🔑 **F1 ACCEPTED, and it was worse than the leg scored it, because the same defect had a SECOND
+  instance in the production file that the leg never reached.** The bench's control docstring
+  described the pre-D440 upload in the present tense and named `renderState.ts`, which holds no GL
+  code. Chasing the third of its three claims is what turned up the other one: **a column really is
+  a texture ROW now.** `integerTexture(gl, width, height)` is called as `integerTexture(gl, TEX_ROWS,
+  RING_CAPACITY)`, so the book is **4,096 wide by 2,400 tall**, and `uploadRange.ts:133` uploads it
+  at `x=0, y=firstSlot, w=texRows, h=span` under a header that says so outright and carries the
+  measurement that bought it, 48.20 ms as 2,400 one-pixel calls against 15.20 ms as one. So
+  `textureLimitOk`'s docstring, reading "the texture is `RING_CAPACITY` wide by `TEX_ROWS` tall", was
+  **exactly backwards**. ⚠️ **No behaviour follows from it only because the predicate is
+  `>= Math.max(RING_CAPACITY, TEX_ROWS)` and a max cannot tell the two dimensions apart. That is
+  luck, not design.** Both fixed at `dcd9f86e`; comment-only, so nothing is owed red-first.
+  ✅ **F2 REFUTED, on the one command the leg could not run.** It reported `HeatmapEngine.ts` and
+  `regions.test.ts` as carrying uncommitted edits; `git status --porcelain -- frontend/src/features/
+  heatmap frontend/scripts` returns nothing, and both were committed before the dispatch
+  (`c4a38a3c` and `58a0c3b3`). **The leg reported a blind spot rather than asserting past it, which
+  is the right behaviour and is why it cost one command instead of a diagnosis.**
+  Re-gated after the two docstring fixes: typecheck rc=0, heatmap 279 in 26 files, the bench parses,
+  Vale 0 on changed lines.
+  Earlier, 2026-08-31T09:01Z. **C7 IS COMMITTED IN FOUR PIECES
+  AND THE FABLE FIXES-LEG WAS DISPATCHED.** The four: `8cbaed4e` the bench premise,
   `78fb9516` the anchor docstring, `c4a38a3c` the lazy staging, `e4abd0de` the strengthened ring arm
   plus this block. Four rather than one because each carries a different subject and a commit whose
   subject needs an "and" is two commits; no red-before-green split is owed anywhere in C7, since the

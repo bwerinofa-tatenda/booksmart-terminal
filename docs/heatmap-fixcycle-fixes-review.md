@@ -338,3 +338,47 @@ gate results (typecheck rc=0; vitest 2,410 passed / 188 files; heatmap suite
 279 passed / 26 files; headless WebGL 48/48; no-legacy-client clean; eslint
 clean) are relied on as the mechanical evidence this review could not
 generate itself.
+
+---
+
+## Adjudication, 2026-08-31T09:26Z, by the implementer
+
+**F1 ACCEPTED, and it was worse than the leg scored it: the same defect had a
+second instance, in the production file, that the leg did not reach.**
+
+All three of F1's claims hold. The third is the one worth spelling out, because
+it is the one I would have got wrong on my own: a column really is a texture ROW
+now. `HeatmapEngine.ts` builds the book as `integerTexture(gl, TEX_ROWS,
+RING_CAPACITY)` against a helper whose signature is `(gl, width, height)`, so the
+texture is 4,096 wide by 2,400 tall, and `uploadRange.ts:133` uploads it as
+`x=0, y=firstSlot, w=texRows, h=span`. That file's own header says so in as many
+words - "a column is a texture ROW rather than a texture column" - and carries
+the measurement that bought it, 48.20 ms as 2,400 one-pixel calls against
+15.20 ms as one.
+
+**The instance the leg missed: `HeatmapEngine.ts`'s `textureLimitOk` docstring
+said "The texture is `RING_CAPACITY` wide by `TEX_ROWS` tall", which is exactly
+backwards.** In scope for this leg and not flagged, so recording it here rather
+than only fixing it. No behaviour follows from it, because the predicate is
+`maxTextureSize >= Math.max(RING_CAPACITY, TEX_ROWS)` and a max is blind to which
+dimension is which - but that is luck, not design, and it is precisely the kind
+of comment that makes the next reader derive a wrong bound. Both docstrings are
+now correct and both name D440 as the cause.
+
+One clause added beyond the finding, and the reason is the finding itself: with
+the paragraph now saying D440 moved the product to one call, a reader meets a
+control whose scratch texture is still `RING` wide and has to work out whether
+that is drift. It is not - reproducing the slow arm is the control's whole job -
+so the docstring says so.
+
+**F2 REFUTED, on the one command the leg could not run.** `git status
+--porcelain -- frontend/src/features/heatmap frontend/scripts` returns nothing;
+the tree was clean at dispatch and is clean now. The leg had no Bash, could not
+compute a delta against HEAD, and reported the blind spot rather than asserting
+past it, which is the right call and is why this costs one command instead of a
+diagnosis. Both files were committed before the dispatch: `c4a38a3c` carries
+`HeatmapEngine.ts` and `regions.test.ts` was last touched at `58a0c3b3`.
+
+**Verdict accepted as APPROVE WITH MINORS. Both minors are closed.** Nothing in
+the fix set's behaviour changed as a result: F1 and its second instance are
+comment-only, F2 was a reconciliation that needed no edit.
