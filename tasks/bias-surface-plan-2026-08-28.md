@@ -144,13 +144,31 @@ LAST UPDATED: 2026-08-31, forty-fourth write: §8.1 STAGE 4 IS COMPLETE.
               complete in this shared tree at the moment of the commit and
               both named in the message. A path-scoped commit takes whole
               files, so this is the granularity, not an oversight.
-              NEXT: §8.1 STAGE 5, WHICH IS AN OPERATOR PAUSE AND IS THE
-              ONLY THING LEFT BEFORE THE §10 ITEMS. It needs the effort
-              raised so the fixes reviewer runs as fable at xhigh; opus at
-              high implements anything it lands. The reviewer's scope is
-              the eleven fix commits of stages 4 and 5, the report goes to
-              docs/bias-surface-fixes-review.md with its !docs/ negation,
-              and the commit it reads is 5fac95c1. Nothing else is owed.
+              ✅ THE EFFORT WAS RAISED, 2026-08-31: model fable, effort
+              xhigh, operator said "go".
+              NEXT: ▶ §8.1 STAGE 5 IS RUNNING. The fixes reviewer is
+              DISPATCHED as fable at xhigh (opus-phase-reviewer definition
+              carrying the model override), in the background. The four
+              facts a resume cannot re-derive:
+              - report path: docs/bias-surface-fixes-review.md, negation
+                added to .gitignore in the commit carrying this line.
+              - commit under review: 5d9a3c5d. Findings cite lines against
+                it, so resolve a citation with
+                git show 5d9a3c5d:<path>, not the working copy.
+              - scope: the sixteen stage-4 commits, F-G5 6cab7afc, F-G3
+                6817400d/0a3df830, F-G1 14e2c445/904e1063, F-G4
+                2cd0405b/9bdb2811, F-G2 d5089bbd/08c861cf, minors
+                a572890f, 891da53f/2de54a33, 4408404b, aeb10d3a/21bc4cfb,
+                746f6b19. The interleaved news-mark commits are excluded
+                as another session's task.
+              - did it leave anything behind:
+                ls docs/bias-surface-fixes-review.md
+              WHEN THE REPORT LANDS: this session (fable, xhigh)
+              adjudicates it, then per the §8.1 ruling opus at high
+              implements any fixes it earns, which is the next effort
+              change and therefore the next operator pause. The report
+              file is the reviewer's until it returns; nothing else
+              touches it.
 
 LAST UPDATED: 2026-08-31, forty-third write: §8.1 STAGE 4 IS UNDER WAY
               AT HIGH. Three of the five council fixes are landed, each
