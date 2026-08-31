@@ -51,25 +51,29 @@ const RELEASE = /^([+-]?\d+(?:\.\d+)?)(%|K|M|B|T)?$/;
 const decimalsOf = (n: string): number => (n.split('.')[1] ?? '').length;
 
 /**
- * The surprise line, or null rather than a number that would be wrong.
+ * The surprise span, or null rather than a number that would be wrong.
  *
  * A suffix mismatch is the dangerous shape and the reason this fails closed: both sides
  * parse, so subtracting 0.1% from 227K succeeds silently and prints a reading in no unit
  * at all. The width comes from the wider of the two inputs because the feed's own
  * decimals carry meaning, and because a raw subtraction prints binary floating point.
+ * Wording and tone are operator rulings, DECIDED 15 and 16 of the news-mark plan.
  */
-export function parseRelease(actual: string | null, forecast: string | null): string | null {
+export function parseRelease(actual: string | null, forecast: string | null): CardSpan | null {
   if (actual === null || forecast === null) return null;
   const a = RELEASE.exec(actual);
   const f = RELEASE.exec(forecast);
   if (a === null || f === null || (a[2] ?? '') !== (f[2] ?? '')) return null;
   const dp = Math.max(decimalsOf(a[1]), decimalsOf(f[1]));
   const diff = Number((Number(a[1]) - Number(f[1])).toFixed(dp));
-  if (diff === 0) return 'in line with fc';
+  if (diff === 0) return { text: 'in line with fc' };
   // A move from 0.1% to 0.2% is a tenth of a POINT, not a tenth of a percent.
   const unit = a[2] === '%' ? 'pp' : (a[2] ?? '');
   const up = diff > 0;
-  return `${up ? 'above' : 'below'} fc ${up ? '+' : '-'}${Math.abs(diff).toFixed(dp)}${unit}`;
+  return {
+    text: `${up ? 'beat' : 'missed'} fc by ${Math.abs(diff).toFixed(dp)}${unit}`,
+    tone: tone(up),
+  };
 }
 
 /**
@@ -216,7 +220,7 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
           .join(' · ');
         if (release !== '') rows.push([{ text: release }]);
         const surprise = parseRelease(m.actual, m.forecast);
-        if (surprise !== null) rows.push([{ text: surprise }]);
+        if (surprise !== null) rows.push([surprise]);
         const state = newsStateAt(m, Date.now() / 1000);
         if (state === 'scheduled') rows.push([{ text: 'awaiting print' }]);
         if (state === 'noprint') rows.push([{ text: 'no print recorded' }]);
