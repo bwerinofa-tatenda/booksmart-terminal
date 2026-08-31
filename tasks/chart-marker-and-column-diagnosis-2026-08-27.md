@@ -6,7 +6,24 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T09:26Z, from `[DateTime]::UtcNow`. **THE FABLE FIXES-LEG HAS LANDED,
+- **LAST UPDATED:** 2026-08-31T09:35Z, from `[DateTime]::UtcNow`. **THE FIX-SET DECISION ROW IS
+  WRITTEN AND THE FIX CYCLE IS COMPLETE TO ITS LAST COMMITTABLE STEP. THE ONLY THING LEFT IS THE
+  DEPLOY, WHICH IS THE OPERATOR'S CALL.** The row is **D480** at `b084b359`, and it carries the
+  live-look FAIL with the tier table and the union arithmetic, the book evidence, every design call
+  (dim rather than hide, the server rollup deliberately untouched, the union-aware clamp semantics,
+  header-only columns never anchoring, SUSPECT riding along on its no-set-site grep), the
+  `MAX_TEXTURE_SIZE` and 19.66-to-39.3 MB consequences, the rejected alternatives, and the D298 line.
+  🔑 **Seven things went into it that did not exist when the cycle started**, and they are the value
+  the review steps bought: the council's convergent defect reached by two blind legs by different
+  methods; Codex M2 refuting a rejection rationale that was mine; the N1 correction that a NO_MID
+  column packs `base_tick` 0 rather than -512; C1b dropping the union cache the adjudication
+  planned; C1c collapsing two positioners into one, a deletion justified by a surviving mutant
+  rather than by taste; the C7 correction that an UNSEEDED column KEEPS its levels, so the two
+  `carriesAnchor` bits are excluded for two different reasons; and the fixes-leg's F1 with the
+  second instance it missed. ⚠️ **D479 was the highest allocated rather than the D473 the plan
+  predicted**, because the peer took D474 to D479 overnight. `fc529367` then updates DE-42 and
+  DE-43, whose gate cells both still read as though the live look were ahead of them.
+  Earlier, 2026-08-31T09:26Z. **THE FABLE FIXES-LEG HAS LANDED,
   ITS REPORT IS COMMITTED UNREAD AT `8b09cc13`, IT IS ADJUDICATED, AND BOTH MINORS ARE CLOSED.**
   Verdict **APPROVE WITH MINORS**, 10 raw findings culled to 2, no blocker, and no major. It read
   analytically start to finish: **Bash was dead for the whole leg**, so it ran nothing and re-derived
@@ -1260,7 +1277,9 @@
   each report's own tail.
   ✅ **THE FIX SET IS COMPLETE. C1a, C1b, C1c, C2, C3, C4, C5, C6 and C7 are all in**; see LAST
   UPDATED for each one's shas, mutants and the results that moved a design call.
-  ⏳ **THE FABLE `xhigh` FIXES-LEG IS RUNNING RIGHT NOW, dispatched 2026-08-31T09:01Z**, which the
+  ✅ **THE FABLE `xhigh` FIXES-LEG HAS LANDED AND NOTHING IS RUNNING.** Its report is committed
+  unread at `8b09cc13` and both minors are closed, F1 at `dcd9f86e` and the adjudication at
+  `f09af86e`. Dispatched 2026-08-31T09:01Z, which the
   2026-08-28 cycle ruling puts at step 6 and which is the one Agent call this work is authorised to
   make. The four facts a resume cannot re-derive:
 
@@ -1286,7 +1305,27 @@
   throwaway `docs/zzz-probe-review.md` and see it come back `??` from `git status --porcelain`.
   The leg was also told not to run the suites: the gates are already green and re-running `npx
   vitest run` inside a review costs minutes and proves nothing new.
-  After that leg: the fix-set `Dnnn` row, the deploy, and the live look RE-taken.
+  ✅ **THE FIX-SET ROW IS WRITTEN: it is D480, at `b084b359`.** ⚠️ **D479 was the highest allocated,
+  not the D473 both the plan and this block predicted**, because the peer took D474 to D479
+  overnight; re-grepping immediately before the edit is the only reason that was caught, and it is
+  why the rule says to allocate at the moment of the write rather than at the start of the task.
+  `fc529367` then closes the half the row itself could not carry: **DE-42 and DE-43 both name the
+  live look as their gate and both cells still read as though it were ahead of them**, so a cold
+  reader would have taken the 08-30 look as having cleared them. DE-43 is the worse of the two,
+  because its question is whether the weekend seam is too coarse and a pane that is 38% scar and
+  cannot span its own price range answers nothing about that.
+
+  🛑 **THE NEXT ACTION IS THE OPERATOR'S RATHER THAN MINE, AND IT IS WHETHER TO DEPLOY.** Everything
+  the fix cycle owed is done, gate-green and committed; the deploy is the only step between here and
+  the re-look, and it is blocked by the finding immediately below, which is that no frontend-only
+  deploy exists on this repo. Two ways forward and both are the operator's to pick: run
+  `scripts/deploy.ps1` and ship the peer's 23 backend commits along with the fix set, or hold until
+  the peer is ready to deploy their own work and ride along with it. **A resume must NOT run the
+  deploy to unblock itself.**
+  After the deploy: the live look RE-taken, with the checklist in the plan's own live-look section
+  plus the two verdict-specific checks - red columns render as dimmed book rather than as opaque
+  scar and coarser tiers no longer grow red, and the book spans the full pane with no bounded slab.
+  Then 2a and DE-42.
 
   🛑 **THE "FRONTEND-ONLY DEPLOY" THE PLAN NAMES DOES NOT EXIST, measured 2026-08-31T09:04Z, and
   this is an OPERATOR DECISION rather than a coding one.** `scripts/deploy.ps1` takes exactly three
