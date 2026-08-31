@@ -1751,3 +1751,94 @@ class TestForexFactoryAccess:
         assert "release likely postponed" not in caplog.text, (
             "a 403 is not evidence of a postponement"
         )
+
+    @staticmethod
+    def _pending_ism(cal) -> tuple[str, str, str, str]:
+        """Queue an ISM event whose 20-minute give-up window has already run out."""
+        cal._events.append(
+            {
+                "event_date": "2026-04-06",
+                "event_time": "18:00",
+                "event_name": "ISM Services PMI",
+                "country": "USD",
+                "impact": 3,
+                "forecast": "54.8",
+                "previous": "56.1",
+                "actual": None,
+                "url": "https://www.forexfactory.com/calendar/253-us-ism-services-pmi",
+            }
+        )
+        event_key = cal._event_key(cal._events[0])
+        cal._pending_checks[event_key] = datetime.now(timezone.utc) - timedelta(
+            minutes=25
+        )
+        return event_key
+
+    @staticmethod
+    def _client_returning(status: int, text: str):
+        """An httpx.AsyncClient stand-in whose single GET answers with status."""
+        resp = MagicMock()
+        resp.status_code = status
+        resp.text = text
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=resp)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+        return client
+
+    @staticmethod
+    def _give_up_line(caplog) -> str:
+        lines = [
+            r.getMessage()
+            for r in caplog.records
+            if "Actual check timed out" in r.getMessage()
+        ]
+        assert lines, "the give-up line must be logged"
+        return lines[0]
+
+    async def test_the_give_up_line_names_the_host_that_refused(self, caplog):
+        cal = EconomicCalendar()
+        event_key = self._pending_ism(cal)
+        client = self._client_returning(403, "")
+
+        with patch("httpx.AsyncClient") as cls:
+            cls.return_value = client
+            with caplog.at_level("WARNING"):
+                await cal._check_single_actual(event_key, attempt=5)
+
+        assert "www.forexfactory.com" in self._give_up_line(caplog), (
+            "the refusal line carries the url as a separate argument, so only "
+            "the give-up line proves the host reached the failure string"
+        )
+
+    async def test_a_refusal_on_one_event_is_not_reported_against_the_next(
+        self, caplog
+    ):
+        cal = EconomicCalendar()
+        event_key = self._pending_ism(cal)
+        cal._last_scrape_failure = "HTTP 403 from www.forexfactory.com"
+        client = self._client_returning(200, "<html><body></body></html>")
+
+        with patch("httpx.AsyncClient") as cls:
+            cls.return_value = client
+            with caplog.at_level("WARNING"):
+                await cal._check_single_actual(event_key, attempt=5)
+
+        assert cal._last_scrape_failure is None
+        assert "403" not in caplog.text, (
+            "this event's page was served; the 403 belongs to an earlier event"
+        )
+
+    async def test_a_genuine_no_print_says_so_rather_than_logging_none(self, caplog):
+        cal = EconomicCalendar()
+        event_key = self._pending_ism(cal)
+        client = self._client_returning(200, "<html><body></body></html>")
+
+        with patch("httpx.AsyncClient") as cls:
+            cls.return_value = client
+            with caplog.at_level("WARNING"):
+                await cal._check_single_actual(event_key, attempt=5)
+
+        line = self._give_up_line(caplog)
+        assert "no actual published yet" in line
+        assert "None" not in line, "a missing failure is not a failure named None"
