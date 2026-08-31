@@ -115,6 +115,9 @@ declare global {
        *  belonging to another session — the two need separate seams for that reason. */
       vpBinWidth: number | null;
       cobBlocks: number;
+      /** The news snapshot, counted rather than whole: `applyNewsState` replaces the list
+       *  wholesale on every poll, so the count is what shows a snapshot landed. */
+      news: number;
     };
   }
 }
@@ -899,6 +902,7 @@ export function useOverlayData(
         vpBins: dataRef.current.vp?.bins ?? [],
         vpBinWidth: dataRef.current.vpBinWidth,
         cobBlocks: dataRef.current.cobBlocks.length,
+        news: dataRef.current.news.length,
       });
     }
 
