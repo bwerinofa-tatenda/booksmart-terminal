@@ -96,6 +96,69 @@ describe('HeatmapEngine.priceView', () => {
     expect(engine.priceView.rowAtBottom).toBe(304);
   });
 
+  it('a union wider than the texture keeps the live edge and loses both far ends', () => {
+    // Every other arm here drives a union that FITS, so the centring is always
+    // dividing a positive spare. Past 4,096 the spare goes negative and the
+    // arithmetic inverts: a wider union pushes the base UP, toward the union's
+    // middle, which costs the newest column room below and buys it room above.
+    // Nothing pinned that, and it is the direction the measured 2,568-tick GC
+    // union was heading in.
+    //
+    // Bases 34,000 and 38,072 with the newest at 36,000, so the union is
+    // [34,000, 39,096) and spans 5,096. The spare is 4,096 - 5,096 = -1,000, so
+    // the centring wants 34,000 + 500 = 34,500 and the offset is 1,500. That is
+    // inside [768, 2,304], so NEITHER clamp binds and this arm reads the
+    // centring itself: the base is 36,000 - 1,500 = 34,500.
+    const engine = new HeatmapEngine();
+    engine.ingest([
+      columnAt(BASE_TS, 34_512),
+      columnAt(BASE_TS + COLUMN_PERIOD_MS, 38_584),
+      columnAt(BASE_TS + 2 * COLUMN_PERIOD_MS, 36_512),
+    ]);
+
+    engine.setPriceWindow({ loPrice: 3600, hiPrice: 3610, tickSize: TICK });
+    expect(engine.priceView.rowAtBottom).toBe(1500);
+
+    // The whole point of the clamp: the newest band is held ENTIRE, at rows
+    // [1,500, 2,524), with 1,500 rows of room below it and 4,096 - 2,524 =
+    // 1,572 above. Both are past the 768 floor, which is what says the texture
+    // is placed rather than merely not crashing.
+    engine.setPriceWindow({ loPrice: 3702.4, hiPrice: 3712.4, tickSize: TICK });
+    expect(engine.priceView.rowAtBottom).toBe(2524);
+
+    // And what a union this wide gives up. Its bottom is 500 rows below the
+    // texture and its top 500 above it, so both far ends are clipped while the
+    // live edge is whole. Losing the far end is the documented trade; losing
+    // the live edge would be the defect.
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+    expect(engine.priceView.rowAtBottom).toBe(-500);
+    engine.setPriceWindow({ loPrice: 3909.6, hiPrice: 3919.6, tickSize: TICK });
+    expect(engine.priceView.rowAtBottom).toBe(4596);
+  });
+
+  it('a falling market on a wide union keeps exactly the headroom floor', () => {
+    // The other half, and the one the floor exists for. Price opens at base
+    // 40,000 and falls to 34,000, so the union is [34,000, 41,024), spans
+    // 7,024, and the newest column is at its BOTTOM. The centring wants
+    // 34,000 + 1,464 = 35,464, which is ABOVE the newest base: an offset of
+    // -1,464, meaning the live edge would hang off the bottom of the texture
+    // and be clipped. The floor is what refuses that.
+    const engine = new HeatmapEngine();
+    engine.ingest([
+      columnAt(BASE_TS, 40_512),
+      columnAt(BASE_TS + COLUMN_PERIOD_MS, 34_512),
+    ]);
+
+    // Clamped to 768, so the base is 34,000 - 768 = 33,232 and the newest band
+    // sits at rows [768, 1,792). The 768 is exact, not approximate: it is the
+    // floor binding, and it is the room the next tick down has before this
+    // costs another 39.3 MB rebuild.
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+    expect(engine.priceView.rowAtBottom).toBe(768);
+    engine.setPriceWindow({ loPrice: 3502.4, hiPrice: 3512.4, tickSize: TICK });
+    expect(engine.priceView.rowAtBottom).toBe(1792);
+  });
+
   it('a header-only column never anchors the viewport', () => {
     // Measured 2026-08-30: tier-4 GC columns carry FLAG_NO_MID with `mid_tick
     // 0` and `base_tick 0`. Anchoring on that re-centres the texture roughly
