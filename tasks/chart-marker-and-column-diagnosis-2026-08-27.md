@@ -6,11 +6,12 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-30T22:58Z. **The fix cycle's implementation is COMPLETE and every gate
-  it owed is green**: fix 1 at 4 of 4 mutants, fix 2 at 7 of 7, the full frontend suite, typecheck,
-  eslint, no-legacy-client, and the headless GPU gate at 46 of 46. The session is now AT THE HARD
-  STOP and is waiting on a raise to `max` before the council is composed. The rest of this block
-  is the state as it stood when the
+- **LAST UPDATED:** 2026-08-31T04:30Z. **The fix cycle's implementation is COMPLETE, every gate it
+  owed is green, and BOTH COUNCIL LEGS ARE DISPATCHED AND RUNNING.** Fix 1 at 4 of 4 mutants, fix 2
+  at 7 of 7, the full frontend suite, typecheck, eslint, no-legacy-client, and the headless GPU
+  gate at 46 of 46. The hard stop was taken and the operator raised the session to `max`. The
+  dispatch record, which is the part an interruption cannot rebuild, is in NEXT below. The rest of
+  this block is the state as it stood when the
   live look failed, and it stands: **THE LIVE LOOK WAS TAKEN AND IT FAILS, ON TWO
   MEASURED DEFECTS, NEITHER OF WHICH IS IN THE MOUNT.** The operator ran the dev route, turned HEAT
   on, and sent a screenshot of GC at 5M over 27 and 28 August. The pane carries wide dark red
@@ -1032,19 +1033,41 @@
   operator approved on 2026-08-30; the approved copy at `~/.claude/plans/moonlit-purring-bee.md` is
   machine-local and untracked, so it is not the reference a cold reader can rely on.
   **`BASE2` is `6410b8c6dd8292f97a0832b05560a50ca7bc4f8c`**, the sha the fix-cycle council ranges
-  from. **Both fixes are DONE and every gate the cycle owed is green, so the single next action is
-  the hard STOP: ask the operator to raise the session to `max`.** Nothing may be composed for the
-  council at `high`, because a prompt written at `high` is spent the moment it goes out.
-  **What the raise buys, so the ask is concrete:** at `max`, both council legs are composed and
-  launched concurrently, blind to each other. The Agent `opus-reviewer` leg runs over `BASE2..HEAD` into
-  `docs/heatmap-fixcycle-council-opus.md` and the Codex leg from PowerShell,
-  `cmd /c "codex exec review --base 6410b8c6 -c model_reasoning_effort=xhigh < NUL >
-  docs\heatmap-fixcycle-council-codex.md 2>&1"`; add both `!docs/` lines to `.gitignore`; commit
-  each report BEFORE reading it for action; log the dispatch here the same turn.
-  **Two things go into the council prompt that it would not otherwise see:** the `anchorUnion()`
+  from. ✅ **THE HARD STOP WAS TAKEN AND THE OPERATOR RAISED THE SESSION TO `max` ON 2026-08-31.**
+  🔴 **BOTH COUNCIL LEGS ARE DISPATCHED AND RUNNING AS OF 2026-08-31T04:30Z. A running agent is the
+  one kind of state an interruption cannot rebuild, so this is the record a cold reader needs.**
+
+  | | Opus leg | Codex leg |
+  |---|---|---|
+  | how | Agent, `opus-reviewer`, Opus 5 at max | background PowerShell, `codex exec -c model_reasoning_effort=xhigh -` |
+  | report | `docs/heatmap-fixcycle-council-opus.md`, written by the agent | `docs/heatmap-fixcycle-council-codex.md`, a CAPTURE of the leg's own output stream |
+  | reads | code range `6410b8c6..08aae177`, tree at `39d2e945` | the same, obtained by the leg running `git diff` itself |
+
+  **Scope given to both, identically and strictly:** the 15 files of
+  `frontend/src/features/heatmap` and `frontend/scripts` that the five commits `7f35d18f`,
+  `9b789b3d`, `12fba0d9`, `3620e26e` and `08aae177` touch, +270/-117. Everything else in the range
+  is the peer session's and is explicitly out of scope, so **a finding against `features/chart/`,
+  `services/`, `store/`, `types/` or `contract/` is not mine to fix** and is dropped at
+  adjudication rather than actioned.
+  **The prompt is on disk** at the session scratchpad as `codex-council-prompt.txt`, so a resume
+  can re-dispatch identically rather than re-composing at the wrong effort.
+  **The one command that shows whether a leg left anything behind:**
+  `ls docs/heatmap-fixcycle-council-*.md`. The `.gitignore` negations landed FIRST, at `39d2e945`,
+  precisely so a leg that dies mid-answer leaves a visible half-written report.
+  **Two things went into both prompts that neither leg would otherwise see:** the `anchorUnion()`
   empty-guard coupling in the DONE block above, and the three plan-vs-observed mutant
   discrepancies, which say the plan's arithmetic models `viewportBaseFor` alone rather than the
-  engine path around it.
+  engine path around it, so the engine path is where both legs are told to look hardest.
+  ⚠️ **The Codex invocation in the approved plan DOES NOT WORK on this build and was corrected at
+  dispatch.** `codex exec review --base <sha> -c ... "<prompt>"` is refused with `the argument
+  '--base <BRANCH>' cannot be used with '[PROMPT]'`, so the review subcommand can take a range or
+  custom instructions but never both. Dropping the prompt would have sent the leg out blind to the
+  scope and to the whole evidence base, and it would have spent its budget on the peer's
+  concurrent work, so the leg runs as plain `codex exec` with the range named inside the prompt
+  instead. **Do not restore the plan's form.**
+  **After both land:** commit each report unread, then adjudicate both at `max` in the reports
+  themselves, plan the fixes there, implement at `high`, one Fable `xhigh` fixes leg, the `Dnnn`
+  row, the frontend-only deploy, and the live look re-taken.
   Order: this housekeeping commit (DONE, see the DONE block), then fix 1 red alone, green,
   four mutants (DONE); then fix 2 red alone, green, seven mutants (DONE, 7 of 7, table in the DONE
   block); then the headless gate (DONE, 46 of 46, exit 0); then
