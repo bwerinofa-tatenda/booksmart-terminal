@@ -3313,3 +3313,31 @@ honest retargeting, because they will pass for a new reason.
 **Destination:** `tasks/band-collision-plan-2026-08-31.md`, which owns the surface and carries the
 design, the rejected shapes, the ordered steps and the mutants, and **D482** in
 `docs/work-inventory.md` for the three calls themselves.
+
+## 2026-08-31 - item 5's session is closed on purpose, with two named reopen triggers
+
+Verbatim: **"looks like work in this session is done, I will close it now and reopen it if the
+heatmap is still buggy or when we need to extend it to the other products"**.
+
+**What it settles.** The heatmap fix set is finished as far as this session can take it and the
+session ends here rather than idling until the peer deploys. Two triggers reopen it, and there is no
+third: **the heatmap still misbehaving once the peer's deploy carries the fix set**, or **extending
+the mount to ES and NQ**.
+
+🔑 **The thing worth recording is what this close is NOT, because the two look identical from the
+outside and the wrong reading costs a resume its bearings.** This is not an interruption and not a
+handoff mid-step. Nothing is running, no agent is dispatched, and nothing is on a timer. The fix set
+is committed and pushed at `1effc253`, unshipped, and it ships on the PEER session's next deploy
+under the ruling recorded above it in this file. Measured at close, both landing stamps still read
+2026-08-27: `frontend/dist/index.html` at `22:24:33Z` and `booksmart-caddy-1` at `22:25:20Z`. Both
+moving is the deploy having landed.
+
+⚠️ **The second trigger is unscoped, and the obvious assumption about it is the one to distrust.**
+Nothing in item 5 chose GC; the mount binds whatever product is active, so the instinct is to read
+"extend to the other products" as client work. What is not known is whether the store holds ES and
+NQ columns at the tiers the chart asks for, which is a server-side question and is what to measure
+first when that trigger fires.
+
+**Destination:** `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, whose `OPEN` block carries
+both triggers and whose `LAST UPDATED` carries the close; DE-42 in `docs/work-inventory.md` keeps
+the record of the remaining line-removal work, which the close does not touch.

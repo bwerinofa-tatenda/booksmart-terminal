@@ -6,7 +6,17 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T09:44Z, from `[DateTime]::UtcNow`. ✅ **THE DEPLOY IS RULED TO THE
+- **LAST UPDATED:** 2026-08-31T13:05Z, from `[DateTime]::UtcNow`. 🔒 **THE SESSION THAT DID ITEM 5
+  WAS CLOSED HERE, DELIBERATELY, WITH THE FIX SET COMMITTED AND UNSHIPPED.** Operator: *"looks like
+  work in this session is done, I will close it now and reopen it if the heatmap is still buggy or
+  when we need to extend it to the other products"*. The two reopen triggers are in `OPEN`, and so
+  is the thing a cold reader most needs to know, which is that **nothing is running and nothing is
+  on a timer**: the fix set sits at `1effc253` and ships on the PEER's next deploy. Measured at
+  close, both landing stamps still read 2026-08-27, the bundle at `22:24:33Z` and caddy at
+  `22:25:20Z`, so it had not shipped. Item 5's remaining work is unchanged by the close and is not
+  reopen-gated: the re-look, then 2a and 2d, with DE-42 holding the record in
+  `docs/work-inventory.md`.
+  Earlier, 2026-08-31T09:44Z. ✅ **THE DEPLOY IS RULED TO THE
   OTHER SESSION: *"we will deploy from the other session"*.** That closes the last open item of the
   fix cycle, and this session runs no deploy for item 5. Recorded in `tasks/operator-rulings.md` in
   the turn it was given, with the destination named there; `NEXT` below carries the check that says
@@ -1857,6 +1867,26 @@
   - ~~Item 2: 300 or 400.~~ Closed at **300**. Shipped, and live in production.
   - Item 1: whether to draw absorption at `last_trade_time` instead of the adjudication time.
     Operator's, because the product is a visual convention a human reads.
+  - **The session that did item 5 was CLOSED on 2026-08-31 at 13:0xZ. It ended deliberately rather
+    than by an interruption, and the fix set is committed but unshipped.** Operator, verbatim: *"looks like work
+    in this session is done, I will close it now and reopen it if the heatmap is still buggy or when
+    we need to extend it to the other products"*. So there are exactly two reopen triggers, and
+    neither is a schedule: **the heatmap still misbehaving after the peer's deploy carries the fix
+    set**, or **extending it to ES and NQ**.
+    🔑 **The trap a cold reader walks into here is that NOTHING IS RUNNING and nothing is waiting on
+    a timer.** The fix set is at `1effc253` and behind it, and the deploy that ships it is the PEER
+    session's (ruling of 2026-08-31, recorded in `tasks/operator-rulings.md` and in D480's
+    blast-radius cell). Measured at close, both landing stamps still read 2026-08-27: the bundle
+    `frontend/dist/index.html` at `22:24:33Z` and `booksmart-caddy-1` at `22:25:20Z`. Both moving is
+    the deploy having landed; that is the whole of the tell, and it is in `NEXT` as well.
+  - **Item 5's own remaining work is unchanged by the close and is NOT reopen-triggered**: the live
+    look re-taken after the peer's deploy, then 2a (DE-42, the liquidity-zone LINES) and 2d. DE-42
+    stays OPEN in `docs/work-inventory.md` with the RE-look as its gate, so that row is the record
+    that survives this file.
+  - **Extending to ES and NQ is unscoped and unmeasured.** Nothing in item 5 chose GC; the mount
+    binds whatever `active` is. What is NOT known is whether the store carries the other two
+    products' columns at the tiers the chart asks for, which is a server-side question and the
+    first thing to measure when that trigger fires. Do not assume the client is the work.
 
 ## Item 5: the heatmap mount, then the liquidity removal
 
