@@ -515,3 +515,84 @@ comment):
 
 Per the dispatch I ran no `npm run build`, no `npm test`, no deploy script, and opened no `.env`
 file. I read nothing from the Codex leg.
+
+---
+
+# ADJUDICATION (Opus 5 at max, 2026-08-31)
+
+Written after both legs landed and both reports were committed unread (`d7f03a28` this one,
+`436a22e6` the Codex leg). Each finding below is accepted with the change that closes it, or
+refuted with the line that refutes it. Every arithmetic claim here I re-derived myself rather than
+taking from the leg, because the leg had no Bash and so observed nothing.
+
+## The headline: four findings across two blind legs are ONE defect
+
+B1 here, and M1, M2 and N3 elsewhere, are the same root cause reached by four routes:
+
+> **The rebuild trigger reads only the arriving column's base against the current viewport. It
+> never asks whether the union it exists to hold still fits, is still centred, or has left the
+> newest column any room to walk.**
+
+- **B1** (this leg, analytic): the union clamp spends the spare rows on history, so at the
+  measured W = 2568 the live edge keeps 764 ticks instead of 1,536.
+- **Codex M2** (measured on the engine path): a growing union consumes half the remaining
+  headroom on each rebuild, so a history batch rebuilds five times, not the "about two" my plan
+  asserted when it rejected a batch pre-pass.
+- **Codex M1**: a same-bucket overwrite can shrink the union back to a fitting size, and nothing
+  re-centres, so the clip persists.
+- **N3**: `clear()` leaves `viewportBaseTick` set, so the first column of a new page can fit a
+  stale base and never trigger the walk that would centre the new dataset.
+
+Two legs blind to each other converging on one mechanism by different methods is the strongest
+result this council produced, and it is what makes B1 a blocker rather than a tuning note.
+
+## Verdicts
+
+| # | claim | verdict | what settled it |
+|---|---|---|---|
+| B1 | the union clamp starves the live edge | **ACCEPT** | reproduced: at W = 2568 with price at the top, `centred = unionLo - 764`, offset 2308, headroom `3072 - 2308 = 764` against fix 2(a)'s unconditional 1,536. At W >= 4096 the offset pins to 3072 or 0 and every new extreme rebuilds |
+| M1 | the bench was not re-derived | **REFUTED** | it was. `bench-heatmap-rederive.mjs:3` reads "3072 rows of walking room", `:57-58` `WALK = 300` "well inside D17's 3072-row band", `:60-63` `JUMP = 3200` with a comment reasoning explicitly about the union-aware re-centring, `:66` `TEX_ROWS = 4096`, `:69` `BOOK_BYTES = 2400 * 4096 * 4`. And JUMP is correct for its purpose: the returned base is at most `newestBase`, so a +3200 jump gives an offset of at least 3200 and always trips. Residue accepted: `:15-19` says it reports and does not gate, which the file states about itself deliberately, and the doubled cost is already at `:69` |
+| M2 | no test drives the engine into the clamp; arms 7 and 8 assert the zero-headroom state | **ACCEPT** | `reDerive.test.ts:98` asserts 36928 for a newest base of 40000, offset exactly 3072, zero room above. `:105` asserts 10000 for a newest base of 10000, offset 0, zero room below. Neither comment says so. The only engine-level union arm is `enginePriceWindow.test.ts:62-81` at W = 3024. The mutation anomaly is explained: arm 4 at `:63-65` calls `viewportBaseFor(departed)` with no union, so "7 of 7 killed" pins the DEFAULT path and 1536 is `floor((4096-1024)/2)` |
+| M3 | every fixture column is `flags = 0`, so the dim branch is rendered by nothing | **ACCEPT** | `heatFixture.mjs:59` is `view.setUint8(5, 0); // flags`. Fix 1 took `mix(GROUND, colour, 0.45)` from ~nothing to 38.1% of tier-4 columns, and no pixel in the gate exercises it. The caveat holds too: `headless-heatmap.mjs:473` is `isBook = (r) => r.distinct >= 8`, and a dimmed ramp still has eight distinct colours, so a flagged column alone would not discriminate |
+| N1 | `base_tick -512` is stated but `column.py` packs 0 | **ACCEPT, narrowed** | `column.py:114-115` packs `0` in the `base_tick` field on the NO_MID branch, before `:118` computes `mid_tick - ROW_COUNT // 2` on the path that never runs for it. So the general `mid - 512` formula is RIGHT (`reDerive.test.ts:8` is fine) and only the NO_MID special case is wrong: `renderState.ts:73-74` and `enginePriceWindow.test.ts:29`, `:84-86`. This corrects my own defect-3 measurement, which the plan and the task file both carry |
+| N2 | the `textureLimitOk` docstring is now false | **ACCEPT** | `HeatmapEngine.ts:160-163` still says 2,400 is the dimension that binds against WebGL2's 2,048 floor. With `TEX_ROWS = 4096` it is 4096 that binds, and the sentence inverts the device consequence the fix-set row has to state |
+| N3 | `clear()` leaves `viewportBaseTick` set | **ACCEPT** | and it is not minor. The plan's stated reason, that the first anchored column "either fits the stale base or triggers a rebuild whose walk covers the new reply", is wrong in the FITS branch: fitting a stale base does not centre the new union. A tier change keeps the same instrument, so the new page's bases usually do fit, which is precisely the zoom-out transition fix 2(b) exists for |
+| N4, N5, N6 | bench premise comment, staging allocated before the capability check, `carriesAnchor` docstring half | **ACCEPT** as written, folded into the fix set below |
+| R1 to R7 | seven refutations | **CONCUR** | spot-checked R1's load-bearing conjunct at `HeatmapEngine.ts:320`: the `carriesAnchor(column.header.flags) &&` guard does gate the `anchorUnion()` call, so the unguarded-NaN path is unreachable as the leg argued |
+
+## The fix set
+
+Root first. C1 closes B1, both Codex majors and N3 together, because they are one defect.
+
+- **C1a, the headroom floor.** `reDerive.ts` gains `MIN_HEADROOM = DRIFT_BUDGET / 4` and clamps
+  the OFFSET into `[MIN_HEADROOM, DRIFT_BUDGET - MIN_HEADROOM]` after centring, before the
+  existing whole-band clamp. Derived and checked against every existing arm: arm 9's self-union
+  stays 3464 and arm 4's 1536 is untouched, so the symmetric single-column property survives;
+  arm 6 moves 33464 to 33696 and still holds the whole union with 768 of room instead of 536;
+  arm 7 moves 36928 to 37696 and arm 8 moves 10000 to 9232, which are exactly the two zero-headroom
+  assertions M2 found. Re-running Codex M2's 2,400-column fixture under this takes the cascade from
+  **five rebuilds to two**. It also makes the code agree with `reDerive.ts:33-45`, which already
+  says the live edge is the thing to protect and is the second half of B1.
+- **C1b, the trigger sees the union.** `clear()` nulls `viewportBaseTick` (one line, closes N3).
+  For Codex M1, cache the union on each rebuild and, on a same-bucket overwrite, recompute only
+  when the outgoing base was one of the cached extremes. That is O(1) on the live path, where a
+  per-column `anchorUnion()` walk over 2,400 slots would not be.
+- **C1c, the batch pre-pass, now taken.** My plan rejected it on an estimate of "about two
+  rebuilds" that the Codex leg measured at five. Under C1a the estimate becomes true, and two
+  synchronous 39.3 MB uploads inside one `ingest` is still ~30 ms against S4's 33 ms. For a batch
+  of more than one column, position the viewport once from the union of ring and batch before the
+  loop stages anything. The loop is otherwise unchanged.
+- **C2**, Codex M3: `columnTreatment` returns `'empty'` for `FLAG_NO_MID`. Confirmed against the
+  shader: `HeatmapEngine.ts:111-113` paints `empty` as UNSEEDED while `:124` paints a zero-size
+  `normal` as GROUND, so the two states are visibly different by design and a NO_MID column
+  currently claims "book present, nothing resting" when it means "no mid".
+- **C3**, M3: the gate fixture gains a flagged column, and an assertion that compares the SAME row
+  across a flagged and an unflagged column by distance to GROUND. `distinct >= 8` cannot do it.
+- **C4**, M2: an engine-level arm that drives a union wider than the texture, and headroom stated
+  in the comments of the arms that turn on it.
+- **C5**, N1: `renderState.ts:73-74` and the `enginePriceWindow.test.ts` fixture corrected to
+  `base_tick 0`, with the plan and the task file. The arm's expected literal is unaffected, since
+  the low clamp binds at 30928 from either base.
+- **C6**, N2, **C7**, N4 to N6, and the two Codex minors, as written.
+
+Red first for C1, C2 and the trigger change; C5 and C6 are corrections with no behaviour to pin.

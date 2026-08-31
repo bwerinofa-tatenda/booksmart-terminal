@@ -6,11 +6,43 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T04:56Z. **The fix cycle's implementation is COMPLETE, every gate it
-  owed is green, and BOTH COUNCIL LEGS ARE DISPATCHED AND RUNNING.** Fix 1 at 4 of 4 mutants, fix 2
-  at 7 of 7, the full frontend suite, typecheck, eslint, no-legacy-client, and the headless GPU
-  gate at 46 of 46. The hard stop was taken and the operator raised the session to `max`. The
-  dispatch record, which is the part an interruption cannot rebuild, is in NEXT below. The rest of
+- **LAST UPDATED:** 2026-08-31T06:20Z. **BOTH COUNCIL LEGS HAVE LANDED, both reports are committed
+  unread, and both are now ADJUDICATED at `max`. The verdict is that the fix set needs rework
+  before it ships.** Opus leg: REJECT, one blocker, three majors, six minors, report
+  `docs/heatmap-fixcycle-council-opus.md` at **`d7f03a28`**. Codex leg: no blocker, three majors,
+  two minors, report `docs/heatmap-fixcycle-council-codex.md` at **`436a22e6`**. The adjudication
+  is written into each report's own tail, per the ruling that a gate report is the artifact.
+  🔑 **The result that matters: FOUR findings across the two blind legs are ONE defect, and the two
+  legs reached it by different methods.** The rebuild trigger reads only the arriving column's base
+  against the current viewport, and never asks whether the union it exists to hold still fits, is
+  still centred, or has left the newest column room to walk. Opus B1 derived it analytically (at
+  the measured union W = 2568 the live edge keeps **764** ticks where fix 2(a) alone gave 1,536,
+  and at W >= 4096 it keeps **zero**); Codex M2 measured it on the live engine path (a history
+  batch rebuilds **five** times, not the "about two" my own plan asserted when it rejected a batch
+  pre-pass, because each rebuild spends half the remaining headroom); Codex M1 found that a
+  same-bucket overwrite can shrink the union back to a fitting size with nothing re-centring; and
+  Opus N3 found that `clear()` leaves `viewportBaseTick` set, so a new page can fit a stale base
+  and never centre. I re-derived every arithmetic claim in all four by hand before accepting it,
+  because the Opus leg had no Bash at all and the Codex leg was blocked from running Vitest, so
+  **between them the council observed nothing**.
+  **One finding is REFUTED:** Opus M1's claim that `WALK`/`JUMP` were not re-derived.
+  `bench-heatmap-rederive.mjs:3`, `:57-58`, `:60-63`, `:66` and `:69` all carry 3072 and 4096, and
+  `JUMP = 3200` is correct for its purpose because the returned base is at most `newestBase`, so a
+  +3200 jump always trips. **And one correction lands on my own defect-3 measurement:** a NO_MID
+  column packs `base_tick` **0**, not -512 (`column.py:114-115` packs the literal before `:118`
+  computes `mid_tick - 512` on the path that never runs for it), so `renderState.ts:73-74`, the
+  `enginePriceWindow.test.ts` fixture, this file and the plan all state it wrongly. The general
+  `mid - 512` formula is right; only the NO_MID case is not.
+  The fix set C1 to C7 is planned in the Opus report's adjudication section, root first: C1 is one
+  change closing all four convergent findings, and it is checked against every existing arm
+  (arm 9's self-union stays 3464 and arm 4's 1536 is untouched; arms 6, 7 and 8 move, each in the
+  direction of restoring headroom, and arms 7 and 8 are exactly the two that Opus M2 found were
+  asserting the zero-headroom state without saying so). Under C1 the measured cascade falls from
+  five rebuilds to two, which is why C1c takes the batch pre-pass my plan rejected.
+  Before this, the fix cycle's implementation was COMPLETE and every gate it owed was green: fix 1
+  at 4 of 4 mutants, fix 2 at 7 of 7, the full frontend suite, typecheck, eslint,
+  no-legacy-client, and the headless GPU gate at 46 of 46. The hard stop was taken and the operator
+  raised the session to `max`. The rest of
   this block is the state as it stood when the
   live look failed, and it stands: **THE LIVE LOOK WAS TAKEN AND IT FAILS, ON TWO
   MEASURED DEFECTS, NEITHER OF WHICH IS IN THE MOUNT.** The operator ran the dev route, turned HEAT
@@ -1034,8 +1066,23 @@
   machine-local and untracked, so it is not the reference a cold reader can rely on.
   **`BASE2` is `6410b8c6dd8292f97a0832b05560a50ca7bc4f8c`**, the sha the fix-cycle council ranges
   from. ✅ **THE HARD STOP WAS TAKEN AND THE OPERATOR RAISED THE SESSION TO `max` ON 2026-08-31.**
-  🔴 **BOTH COUNCIL LEGS ARE DISPATCHED AND RUNNING AS OF 2026-08-31T04:30Z. A running agent is the
-  one kind of state an interruption cannot rebuild, so this is the record a cold reader needs.**
+
+  ✅ **BOTH LEGS HAVE LANDED, BOTH REPORTS ARE COMMITTED UNREAD, AND BOTH ARE ADJUDICATED. NOTHING
+  IS RUNNING.** Opus REJECT at `d7f03a28`; Codex no-blocker at `436a22e6`; the adjudication is in
+  each report's own tail. **The single next action is to implement the fix set C1 to C7 at `high`,
+  red first for C1, C2 and the trigger change**, which means asking the operator to drop the effort
+  from `max`, since a session cannot lower its own. C1 is the root change and closes Opus B1,
+  Codex M1, Codex M2 and Opus N3 together; the arithmetic that fixes its shape, including the
+  check against all four existing `reDerive.test.ts` arms, is in the Opus report's adjudication and
+  does not need re-deriving. After the fixes: one Fable `xhigh` fixes-leg into
+  `docs/heatmap-fixcycle-fixes-review.md` (its `!docs/` line first), the fix-set `Dnnn` row, the
+  frontend-only deploy, and the live look RE-taken. **The `Dnnn` row now owes three things it did
+  not before**: that the council's convergent finding was reached by two blind legs by different
+  methods, that Codex M2 refuted a rejection rationale that was mine, and the N1 correction that a
+  NO_MID column packs `base_tick` 0 rather than -512.
+  ⚠️ **The line below is the DISPATCH RECORD as it stood while the legs ran. It is kept because it
+  is the shape a cold reader needs the next time a leg is running, not because anything is
+  running now.**
 
   | | Opus leg | Codex leg |
   |---|---|---|

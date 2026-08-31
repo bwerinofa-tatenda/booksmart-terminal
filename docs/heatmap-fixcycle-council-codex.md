@@ -10905,3 +10905,28 @@ Change: add a chronological falling engine test and assert the newer low band re
 - `git diff --check` and `node --check` for all three changed scripts passed.
 - Targeted Vitest execution was blocked by the read-only sandbox: esbuild was denied traversal above the workspace, and the fallback loader received `EPERM` creating its temporary worker directory. No Vitest tests executed.
 - No files were changed.
+
+---
+
+# ADJUDICATION (Opus 5 at max, 2026-08-31)
+
+Written after both legs landed and both reports were committed unread (`436a22e6` this one,
+`d7f03a28` the Opus leg). The shared root-cause analysis and the full fix set live in the Opus
+report's adjudication section, because three of this leg's findings turned out to be the same
+defect it found; only this leg's own verdicts are stated here.
+
+**This leg found the defect the Opus leg did not, and measured the one the Opus leg only derived.**
+Its M2 refutes a rationale I wrote into the plan myself.
+
+| # | claim | verdict | what settled it |
+|---|---|---|---|
+| M1 | a same-bucket overwrite can leave a now-fit union permanently clipped | **ACCEPT** | reproduced end to end. `(ts=1000, base=40000)` gives viewport 38464; `(ts=1950, base=43100)` makes W = 4124, which cannot fit, so the low clamp takes it to 40028 and clips 28 rows. The overwrite at `(ts=2000, base=43000)` shrinks the union to W = 4024, which fits and wants 39964, but `needsReDerive(43000, 40028)` is false because the offset is 2972, so the viewport stays at 40028. Both numbers match the leg's. Reachability is worse than the report claims: live 50 ms columns overwrite the newest coarse bucket about 1,280 times per 64 s tier, so this is the ordinary live path and not a corner |
+| M2 | incremental ingestion causes five rebuilds, not "about two" | **ACCEPT, and it refutes my own plan** | I re-derived all six viewport values analytically and every one matches: 38464, 39233, 39618, 39810, 39906, 39954, tripping at bases 41536, 42305, 42690, 42882 and 42978. The intervals halve geometrically (1536, 769, 384, 192, 96) because each rebuild spends half the remaining headroom on the grown union. The plan rejected a batch pre-pass on "a monotone 3,000-tick trend costs ~2 rebuilds; YAGNI". That estimate was mine, it was wrong by 2.5x, and the mechanism is a cascade rather than the linear count I assumed. The pre-pass is taken |
+| M3 | a valid NO_MID frame renders as a normal book | **ACCEPT** | `renderState.ts:54-62` returns `'normal'`: the slot is not null, `FLAG_UNSEEDED` is not set, and `FLAG_NO_MID` is not in `UNCONFIRMED_FLAGS`. The pixel difference is real and by design: `HeatmapEngine.ts:111-113` paints `empty` as UNSEEDED, while `:124` paints a zero-size `normal` as GROUND. So the column claims "book present, nothing resting" when it means "no mid". Sharper than the report puts it: `enginePriceWindow.test.ts:38` fills the dense plane with 7s, so in that fixture a NO_MID column paints a full ramp colour |
+| m1 | the NO_MID regression arm only checks `columnCount` in the valid-anchor-then-NO_MID direction | **ACCEPT** | `enginePriceWindow.test.ts:96-104` asserts `columnCount === 2` and nothing about the viewport. A defect letting NO_MID re-anchor once a viewport exists passes both arms and blanks the live pane |
+| m2 | no engine-level test pins the falling-market clamp | **ACCEPT** | it is the same gap the Opus leg's M2 found from the other side, and `reDerive.test.ts:101-105` is the rising-only seam it names |
+
+**On the verification limits.** This leg could not run Vitest and the Opus leg had no Bash at all,
+so between them the council observed nothing. Every claim above was re-derived here by hand before
+it was accepted, and the fix set is gated on a real `npx vitest run` and a real headless gate
+rather than on either leg's reasoning.
