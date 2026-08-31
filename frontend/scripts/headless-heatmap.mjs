@@ -1,11 +1,14 @@
 // Heatmap gate (POC plan step 3.6). Boots the DEV `/dev/heatmap` route, feeds a
 // synthetic BKH2 stream of 2,410 grid slots with a 5-slot gap injected at slot
-// 1,200, and reads one row of the drawing buffer back off the GPU:
+// 1,200 and a 120-slot run of DIVERGED columns at slot 1,700, and reads one row
+// of the drawing buffer back off the GPU:
 //   - the ring has wrapped (2,400 columns drawable out of 2,410 delivered)
 //   - gl.getError() is zero on both reads
 //   - the row is a book and not a blank canvas
 //   - every pixel that maps onto the injected gap is the scar colour
 //   - no pixel outside the gap is
+//   - the distrusted run draws its book DIMMED rather than scarring, measured
+//     as its distance from GROUND against an equally wide clean run
 //   - ZERO console errors / pageerrors
 // Then a second phase for step 1.1, with a window twice the ring's held span:
 //   - the half of the pane the window puts before the data is unseeded
@@ -44,8 +47,10 @@ import { fileURLToPath } from 'node:url';
 import {
   BAND_FIRST_ROW,
   BAND_LAST_ROW,
+  FLAG_DIVERGED,
   GROUND,
   SCAR,
+  UNCONFIRMED_MIX,
   UNSEEDED,
   VIEWPORT_BASE_TICK,
   frameBytes,
@@ -72,12 +77,20 @@ const SLOTS = 2410;
 const GAP_FIRST = 1200;
 const GAP_LEN = 5;
 
+// A run of distrusted columns, wide enough that a row samples many pixels of it
+// and far enough from the gap that no pixel is near both. Before fix 1 these
+// rendered as an opaque full-height scar, which is the "red vertical lines" the
+// live look failed on; they now have to draw their book, dimmed.
+const DIV_FIRST = 1700;
+const DIV_LEN = 120;
+
 // The base tick is left at its default here, so no column ever leaves the band
 // and D17 never re-derives. Forcing that is the bench's job, not the gate's.
 const frames = [];
 for (let slot = 0; slot < SLOTS; slot += 1) {
   if (slot >= GAP_FIRST && slot < GAP_FIRST + GAP_LEN) continue; // the injected gap
-  frames.push(toBase64(frameBytes(slot)));
+  const diverged = slot >= DIV_FIRST && slot < DIV_FIRST + DIV_LEN;
+  frames.push(toBase64(frameBytes(slot, undefined, diverged ? FLAG_DIVERGED : 0)));
 }
 
 /** How far off the shader's own colour a pixel may sit and still match. */
@@ -220,6 +233,51 @@ try {
       'the delivered columns drew their book rather than ground',
       away.filter((i) => near(i, GROUND)).length === 0,
       `${away.filter((i) => near(i, GROUND)).length} ground pixels outside the gap`,
+    );
+
+    // Fix 1. The checks above already say a distrusted column is neither scar
+    // nor ground, and the flagged run is what gives them teeth: until it existed
+    // the gate had none to look at. Neither can say the book is DIMMED, because
+    // a dimmed column and a full one both pass "not scar, not ground". The dim
+    // is a ratio, so read it as one: the shader mixes 45% of the way up from
+    // GROUND, and the fixture varies size by column, so distances from GROUND
+    // compare where colours cannot. The band absorbs the two runs sweeping
+    // different sizes, measured at 0.966 with the dim mutated out, which is why
+    // a correct shader reads 0.435 rather than 0.45.
+    const divFrom = DIV_FIRST - oldest;
+    const divTo = divFrom + DIV_LEN - 1;
+    const dist = (i) =>
+      Math.hypot(
+        pixels[i * 4] - GROUND[0],
+        pixels[i * 4 + 1] - GROUND[1],
+        pixels[i * 4 + 2] - GROUND[2],
+      );
+    const inDiv = [];
+    const control = [];
+    for (let i = 0; i < width; i += 1) {
+      const col = colAt(i);
+      if (col >= divFrom && col <= divTo) inDiv.push(i);
+      // An equally wide clean run just past it. Same width and adjacent, so the
+      // two sweep the same size distribution and their means are comparable.
+      else if (col > divTo + 5 && col <= divTo + 5 + DIV_LEN) control.push(i);
+    }
+    const meanDist = (xs) => xs.reduce((a, i) => a + dist(i), 0) / Math.max(1, xs.length);
+    const dimmed = meanDist(inDiv);
+    const full = meanDist(control);
+    const ratio = dimmed / Math.max(1e-9, full);
+
+    // Premise, the same one the gap check makes: a run that maps onto no pixel
+    // would satisfy the ratio vacuously.
+    check(
+      'the distrusted run and its clean control both map onto pixels',
+      inDiv.length > 0 && control.length > 0,
+      `${inDiv.length}px distrusted, ${control.length}px clean`,
+    );
+    check(
+      `a distrusted column draws a dimmed book, not a full one (${ratio.toFixed(3)})`,
+      inDiv.length > 0 && control.length > 0 && Math.abs(ratio - UNCONFIRMED_MIX) < 0.12,
+      `mean distance from ground ${dimmed.toFixed(1)} distrusted against ${full.toFixed(1)} clean,`
+        + ` ratio ${ratio.toFixed(3)} against the shader's ${UNCONFIRMED_MIX}`,
     );
   }
 
@@ -798,5 +856,5 @@ if (failures.length > 0) {
 }
 if (failed) process.exit(1);
 console.log(
-  '\nHEATMAP GATE OK — ring wrapped, getError zero, book drawn, the injected gap is a scar and nothing else is; zero console errors. Shot in .artifacts/p3-heatmap-dev.png',
+  '\nHEATMAP GATE OK — ring wrapped, getError zero, book drawn, the injected gap is a scar and nothing else is, the distrusted run drew a dimmed book; zero console errors. Shot in .artifacts/p3-heatmap-dev.png',
 );

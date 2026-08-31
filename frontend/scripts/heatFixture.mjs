@@ -34,6 +34,16 @@ export const VIEWPORT_BASE_TICK = BASE_TICK - 1536;
 export const BAND_FIRST_ROW = BASE_TICK + LEVEL_FIRST - VIEWPORT_BASE_TICK;
 export const BAND_LAST_ROW = BASE_TICK + LEVEL_LAST - VIEWPORT_BASE_TICK;
 
+/** BKH2 header flag bits, mirroring `bkh2.ts` for a gate that cannot import
+ *  TypeScript. Only the one a gate sets is here; add on demand. */
+export const FLAG_DIVERGED = 0x10;
+
+/** How far a distrusted column is mixed back toward GROUND, mirroring
+ *  `FRAGMENT_SRC`'s `mix(GROUND, colour, 0.45)`. A gate reads it as a ratio of
+ *  distances rather than as a colour, because the fixture varies size by
+ *  column and so no two columns share a pixel value to compare against. */
+export const UNCONFIRMED_MIX = 0.45;
+
 /** The three shader colours a gate reads back, at 8 bits. */
 export const SCAR = [87, 15, 31];
 export const GROUND = [5, 5, 8];
@@ -48,15 +58,18 @@ export const UNSEEDED = [33, 33, 41];
  * @param slot grid slot, which sets the timestamp and varies the sizes.
  * @param baseTick the column's own base tick. Moving it between calls is what
  *   drives D17's re-derive, so the bench varies it and the gate holds it still.
+ * @param flags the BKH2 header flag byte. Every caller passes its arguments
+ *   explicitly; do not call this point-free, because `map` would hand the index
+ *   in as `baseTick`.
  * @returns the frame as bytes.
  */
-export function frameBytes(slot, baseTick = BASE_TICK) {
+export function frameBytes(slot, baseTick = BASE_TICK, flags = 0) {
   const levels = LEVEL_LAST - LEVEL_FIRST + 1;
   const bytes = new Uint8Array(HEADER_SIZE + levels * ENTRY_SIZE);
   const view = new DataView(bytes.buffer);
   for (let i = 0; i < 4; i += 1) bytes[i] = 'BKH2'.charCodeAt(i);
   view.setUint8(4, 2); // version
-  view.setUint8(5, 0); // flags
+  view.setUint8(5, flags);
   view.setUint16(6, 0, true); // symbol_id
   view.setBigUint64(12, BigInt(EPOCH0 + slot * COLUMN_MS), true);
   view.setInt32(20, baseTick, true);
