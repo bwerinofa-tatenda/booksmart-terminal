@@ -90,6 +90,9 @@ export const NEWS_H = 15;
 /** How far the tablet rises above the band's top edge. Its bottom then aligns with the
  *  capsule's, and the 2px that protrude into the plot are the pinned-to-the-axis cue. */
 const NEWS_RISE = 2;
+/** How near a tablet's anchor comes to a capsule's before the capsule covers it whole:
+ *  half the difference in their widths, since both are centred on their own anchor. */
+const NEWS_COVERED_PX = (BIAS_W - NEWS_W) / 2;
 const NEWS_RADIUS = 2;
 const NEWS_GLYPH_PX = 9;
 /** The extended hover rule's alpha. Numerically `INVALID_ALPHA` and kept apart from it:
@@ -140,8 +143,11 @@ export function makePinsOverlay(getState: () => PinsState): Overlay {
       // none of the pins above for a pixel. They do compete with each other, on any bar
       // carrying both: bias is positional and actionable, news is context, so news goes
       // under and bias draws over it.
-      if (gear.news) drawNewsPins(dc, news);
-      if (gear.bias) drawBiasPins(dc, bias);
+      // Clustered before either one draws, because news needs the capsule anchors to hand
+      // a covered tablet the centre it hides under, and bias draws at those same anchors.
+      const capsules = gear.bias ? biasGroups(dc.vb, dc.i2x, bias) : null;
+      if (gear.news) drawNewsPins(dc, news, capsules);
+      if (capsules !== null) drawBiasPins(dc, capsules);
     },
   };
 }
@@ -290,13 +296,13 @@ function capsulePath(x: CanvasRenderingContext2D, cx: number, cy: number, r: num
  * colour either: gold is this palette's actionable, and withholding it is the single
  * reason a bias mark cannot be misread as a trade.
  */
-function drawBiasPins(dc: DrawContext, pins: readonly BiasPinLive[]): void {
-  const { ctx: x, vb, colors: C, H, padB, hi, lo, i2x, px2y, mix, pushHit } = dc;
+function drawBiasPins(dc: DrawContext, capsules: Map<number, BiasGroup>): void {
+  const { ctx: x, colors: C, H, padB, hi, lo, i2x, px2y, mix, pushHit } = dc;
   const r = BIAS_H / 2;
   const top = H - padB + BIAS_ROW.offset;
   const cy = top + r;
   const hovered = getHoveredMark();
-  for (const [idx, group] of biasGroups(vb, i2x, pins)) {
+  for (const [idx, group] of capsules) {
     const p = group[0];
     const X = i2x(idx);
     const col = p.side === 'B' ? C.bull : C.bear;
@@ -476,7 +482,11 @@ function tabletPath(x: CanvasRenderingContext2D, cx: number, top: number): void 
  * a release is context for what the book then does, not a level to trade off. It is
  * never given the accent colour either, which is this palette's actionable.
  */
-function drawNewsPins(dc: DrawContext, pins: readonly NewsPinLive[]): void {
+function drawNewsPins(
+  dc: DrawContext,
+  pins: readonly NewsPinLive[],
+  capsules: Map<number, BiasGroup> | null,
+): void {
   const { ctx: x, vb, colors: C, H, padB, padT, i2x, mix, pushHit, lastTs } = dc;
   // One clock read per frame, so every mark in the pass agrees about the grace boundary.
   const nowS = Date.now() / 1000;
@@ -538,7 +548,7 @@ function drawNewsPins(dc: DrawContext, pins: readonly NewsPinLive[]): void {
     // Half-height and circumradius stated separately (D468): `placeCard` gaps the card off
     // the drawn `r`, and the tablet's corners escape that by 1.8px.
     pushHit?.({
-      x: X,
+      x: coveredHitX(X, i2x, capsules),
       y: bandHitY(H, padB),
       r: NEWS_H / 2,
       hitR: circumradius('tablet', NEWS_H / 2),
@@ -547,6 +557,30 @@ function drawNewsPins(dc: DrawContext, pins: readonly NewsPinLive[]): void {
     });
     if (state === 'noprint') x.restore();
   }
+}
+
+/**
+ * The hit centre a tablet pushes: a capsule's, where one covers it whole, or its own.
+ *
+ * `bandHitY` put the same-bar overlap on the exact-tie rule, and one bar over is the same
+ * wrong outcome rather than a milder one: at the 1M range a slot is about 1.4px, so a
+ * neighbouring tablet is covered whole while its own centre is still the nearer one, and
+ * `pickHit` then hands half of a visible capsule to a release nobody can see. Sharing the
+ * centre puts that case on the tie as well, which paint order resolves the way the pixels
+ * already read. Partial cover keeps its own centre: the tablet is visible there.
+ */
+function coveredHitX(
+  X: number,
+  i2x: DrawContext['i2x'],
+  capsules: Map<number, BiasGroup> | null,
+): number {
+  if (capsules === null) return X;
+  // At most one can match, because the cluster rule leaves the anchors a capsule apart.
+  for (const idx of capsules.keys()) {
+    const cx = i2x(idx);
+    if (Math.abs(cx - X) <= NEWS_COVERED_PX) return cx;
+  }
+  return X;
 }
 
 /**
