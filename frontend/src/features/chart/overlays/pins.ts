@@ -545,6 +545,15 @@ function drawNewsPins(
       x.save();
       x.globalAlpha = INVALID_ALPHA;
     }
+    // A covered tablet gets the lip and nothing else, cut rather than painted: the capsule's
+    // ground is 25% alpha, so an unclipped one reads as a border around it. Clipped and not
+    // shortened, or the bottom corners round where the capsule's edge should cut. D482.
+    if (hidden) {
+      x.save();
+      x.beginPath();
+      x.rect(X - NEWS_W / 2 - 1, top - 1, NEWS_W + 2, NEWS_LIP + 1);
+      x.clip();
+    }
     // One path for both, because a second `tabletPath` would draw the corners twice and
     // the outline is the same shape as the ground.
     tabletPath(x, X, top);
@@ -553,6 +562,7 @@ function drawNewsPins(
     x.strokeStyle = C.mid;
     x.lineWidth = 1;
     x.stroke();
+    if (hidden) x.restore();
     // Everything below the lip is the capsule's when one covers this tablet, so a covered
     // tablet draws no glyph and no badge, and pushes nothing the picker could return.
     if (!hidden) {
