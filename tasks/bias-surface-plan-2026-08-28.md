@@ -16,10 +16,21 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               whose equivalence rests on a cross-file ordering that is cited
               rather than assumed.
               ✅ §10.2 IS ANSWERED AND L5 IS DROPPED, both steps, 2026-08-29.
-              EVERY LAYER THIS PLAN SHIPS IS NOW BUILT. The only thing owed is
-              the close: the max council over L3 and L4, which carries the
-              §8.1 effort handback. Push was lifted by the operator in the
-              same exchange and is taken BEFORE the council.
+              EVERY LAYER THIS PLAN SHIPS IS NOW BUILT. Push was lifted by
+              the operator in the same exchange and was taken BEFORE the
+              council.
+              ✅ THE MAX COUNCIL IS RUN AND CONSOLIDATED, 2026-08-31. Both
+              legs fix-first. Five findings survive verification, four major:
+              G1 same-bar news/bias hit inversion (both legs), G2 the D474
+              fail-open, mutation-proven unpinned (both legs), G3 the
+              same-second tie-break leading with the older emission (codex,
+              and it refutes my own stage-5 F2 fix), G4 bar-index grouping
+              not preventing screen-space collision (codex), G5 the L5
+              residue on SignalCard (codex, minor). Both L3/L4 equivalence
+              claims survive a second model's reading. Fix list, evidence and
+              adjudication: docs/bias-surface-gate-1.md.
+              ⛔ SO THE PLAN IS NOT CLOSED. What is owed is the §8.1 stage 4
+              handback and then F-G1 to F-G5.
               §13 DRIFT AUDIT DONE, and it is the reason L3 did not start on
               2026-08-29. §12 was written at max against d2312a66; 47 commits
               have touched the chart and intel trees since, and FOUR L3/L4
@@ -49,9 +60,46 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
-LAST UPDATED: 2026-08-31, forty-first write: THE MAX COUNCIL IS
-              DISPATCHED, both legs, concurrently, against 147573f6. It
-              is the last thing this plan owes.
+LAST UPDATED: 2026-08-31, forty-second write: THE MAX COUNCIL IS BACK,
+              BOTH LEGS TRACKED, AND CONSOLIDATED. Both returned
+              fix-first. Leg A is committed at 5fa88034, leg B at
+              6c3e5c5a, the consolidation is docs/bias-surface-gate-1.md.
+              ⛔ NEXT IS THE §8.1 STAGE 4 HANDBACK: the operator drops
+              effort back to high, then F-G1 to F-G5 are implemented in
+              order off the fix list in that consolidation. NOTHING IS
+              IMPLEMENTED YET.
+              ⚠️ NEITHER LEG EXECUTED A SINGLE COMMAND, so every claim
+              either one made arrived analytic. What ran in the main
+              thread instead, and what it settled:
+              BASELINE AT HEAD is clean, which the dispatch-time
+              baseline was not: `npx tsc -b` exit 0 and
+              `npx vitest run src/features/chart src/features/intel`
+              1159 passed, 0 failed. The two draw.test.ts news-mark
+              failures standing at dispatch were the PEER'S and they
+              cleared them in c57c2a56 and 36565d28.
+              MUTATION ON THE D474 FAIL-OPEN, useOverlayData.ts:252.
+              Mutant `signalType === 'LONG' ? 'B' : 'S'`, which differs
+              from the shipped line ONLY for an unknown side, SURVIVED
+              at 1159 passed. Positive control `dir: 'S' as const`
+              KILLED, 1 failed, `leaves an ordinary signal on the signal
+              surface`. So the line is executed and the fail-open is
+              pinned by nothing. Restored by Edit, diff_chars=0.
+              DRIFT: 147573f6..HEAD touches 10 frontend files, but the
+              peer's pins.ts edits are all inside drawNewsPins which
+              starts at :418, so the findings at :122, :350 and :367
+              keep their line numbers and useOverlayData.ts and
+              hitIndex.ts are not in the diff at all. NO FINDING WAS
+              INVALIDATED.
+              🔑 THE FINDING THAT MATTERS MOST REFUTES MY OWN WORK:
+              pins.ts:367's same-second tie-break leads with the OLDER
+              emission. The comparator's primary key is `b.ts - a.ts`,
+              newest first, and its tie-break is `a.code` ascending,
+              oldest first, so the two halves disagree. Confirmed
+              against the producer: signal_code.py:58-60 builds
+              ddmmyy+session+seq and episode_emission.py:170-177 passes
+              `issued + 1`, so codes rise with issue order. My stage-5
+              F2 fix bought determinism in the wrong direction. Codex
+              found it; the Opus leg did not.
               🚀 THE FOUR FACTS A RESUME CANNOT RE-DERIVE:
               REPORT PATHS docs/bias-surface-gate-1-opus.md (leg A) and
               docs/bias-surface-gate-1-codex.md (leg B), both un-ignored
@@ -82,15 +130,28 @@ LAST UPDATED: 2026-08-31, forty-first write: THE MAX COUNCIL IS
               enumerates its own scale in the refusal as none, minimal,
               low, medium, high, xhigh and max. So max is the ceiling
               and xhigh sat one tier below it.
-              ⛔ AND `ultra` IS NOT IN THAT ENUM, which refutes the
-              memory codex-review-effort-routing, whose foot has claimed
-              since 2026-07-20 that the order runs xhigh, max, ultra and
-              that ultra was smoke-verified live. An ultra run does not
-              error, so it cannot be trusted either way: a value outside
-              the server's own enum that still returns 200 is exactly
-              the silent-default shape that same memory's companion-CLI
-              gotcha warns about. max is the highest effort with
-              evidence behind it, so max is what leg B got.
+              ⛔ CORRECTED, SAME TURN, AND THE CORRECTION IS MINE BEING
+              WRONG. I wrote here that `ultra` IS NOT IN THAT ENUM and
+              that it refuted the memory codex-review-effort-routing.
+              That was wrong and the operator was right to push. The
+              enum in the refusal is the base ReasoningEffortParam. It
+              is NOT the model's capability list, and the two are
+              different objects. `~/.codex/models_cache.json`, which the
+              CLI fetches from the API, gives gpt-5.6-sol
+              supported_reasoning_levels of low, medium, high, xhigh,
+              max, ultra, with ultra as "Maximum reasoning with
+              automatic task delegation". So ultra is real and sits
+              ABOVE max, implemented around the base param rather than
+              as one of its values, which is why that param's error text
+              does not name it.
+              🔑 THE LESSON, because both errors have the same shape in
+              opposite directions: a smoke test that only asks "did it
+              come back" cannot tell a real tier from an ignored value,
+              and an error enumeration cannot tell a missing tier from
+              one the enumeration does not govern. Name which object
+              answers the question. Leg B still ran at max, which is a
+              real tier and one below the ceiling; nothing about the
+              leg's output is in doubt.
               ⚠️ LEG B IS READ-ONLY and cannot write, per the reviewer
               rule that a review leg never gets --write, so its file is
               the caller's capture of its stdout. If that capture comes
