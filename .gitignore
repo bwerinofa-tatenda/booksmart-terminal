@@ -319,3 +319,11 @@ docs/archive/*
 !docs/marker-hover-council-consolidated.md
 !docs/news-cloudflare-403-2026-08-30.md
 !docs/news-mark-phase-review.md
+# The heatmap fix cycle's council, two legs launched concurrently and blind to
+# each other over 6410b8c6..HEAD: an Opus 5 max leg through the agent harness
+# and a Codex gpt-5.6-sol xhigh leg captured from stdout. Un-ignored HERE, at
+# dispatch and before either leg starts, on the same reasoning as the lines
+# above: a leg that dies mid-answer then leaves a visible half-written report
+# rather than an invisible absence.
+!docs/heatmap-fixcycle-council-opus.md
+!docs/heatmap-fixcycle-council-codex.md
