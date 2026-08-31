@@ -60,6 +60,46 @@ STATUS:       L3 IS UNDER WAY. Steps 8, 9 and 10 are done. 8 and 9 red at
               conversation 2026-08-28. ES, NQ and GC are ARMED and LIVE (§11).
               Effort-gap audit done (§12): the plan is written at max effort
               for a high-effort implementer, by operator ruling 2026-08-28.
+LAST UPDATED: 2026-08-31, forty-third write: §8.1 STAGE 4 IS UNDER WAY
+              AT HIGH. Three of the five council fixes are landed, each
+              red-first and each mutated.
+              F-G5 at 6cab7afc: `episodeType` and `confirmingAt` deleted
+              from signalCard.ts and store/signals.ts plus three
+              fixtures. No red test, because a field no production code
+              reads has no behaviour to pin. The SignalBoard WIRE
+              fixture keeps `confirming_at` on purpose: the backend
+              still sends it, only the store stopped keeping it.
+              F-G3 at 6817400d red, 0a3df830 green: `biasGroups` sorted
+              equal timestamps by ASCENDING code while sorting the
+              timestamps descending, so a same-second pair led with the
+              older emission. Ties now break on the code's trailing
+              digit run, numeric and descending. 2 mutants, both killed:
+              `sa - sb` took 2 arms, the naive lexicographic sign-flip
+              took exactly the NY10-vs-NY2 arm.
+              F-G1 at 14e2c445 red, 904e1063 green: the two band marks
+              pushed hit centres 1px apart (tablet 380.5, capsule
+              381.5), and `pickHit` takes the nearest COVERING centre,
+              so every point above 381 resolved to the tablet the
+              capsule had drawn over and fully covered. Both now push
+              `bandHitY`, which puts the whole overlap on the exact-tie
+              rule, and that rule is paint order: news under, bias over,
+              which is what pins.ts:122-127 already stated. Only the
+              PUSHED centre moves; the tablet still draws at 380.5 and
+              its glyph still hangs off the drawn `cy`.
+              2 mutants, both killed, and by DIFFERENT arms, which is
+              the separation worth having: news pushing `bandHitY - 1`
+              took the collision arm and the tablet's y arm, while
+              shifting `bandHitY` itself 1px left the collision arm
+              GREEN (both marks move together, so they stay identical)
+              and took both absolute-row arms instead. Restore clean,
+              `git diff --numstat` on pins.ts empty.
+              ⚠️ A RED TEST IN THE FULL FRONTEND RUN WAS NOT MINE:
+              renderState.test.ts arm 11 failed against the peer's
+              uncommitted renderState.ts. They committed the fix at
+              dbaef3f5 while I was mutating. STOP condition observed,
+              nothing touched.
+              NEXT: F-G4, then F-G2 LAST.
+
 LAST UPDATED: 2026-08-31, forty-second write: THE MAX COUNCIL IS BACK,
               BOTH LEGS TRACKED, AND CONSOLIDATED. Both returned
               fix-first. Leg A is committed at 5fa88034, leg B at
@@ -948,7 +988,40 @@ DONE:         THE L4 MUTATION PASS, 13 mutants, 12 killed and 1 equivalent.
               and no unresolved skill token in any boot log.
               Confirmed by §11.6, both ends measured. The direct in-process
               echo has NOT been seen yet and is redundant, not outstanding.
-NEXT:         ▶ STAGE 5 IS RUNNING. §8.4 items 1 to 8, red first, each with
+NEXT:         ▶ §8.1 STAGE 4 IS RUNNING, at high. The fix list is the table
+              at the end of docs/bias-surface-gate-1.md. Order, and it is
+              NOT the finding order:
+                 1. F-G5 dead fields        ✅ 6cab7afc
+                 2. F-G3 group lead         ✅ 6817400d red, 0a3df830 green,
+                                               mutation 2/2
+                 3. F-G1 shared-bar hit     ✅ 14e2c445 red, 904e1063 green,
+                                               mutation 2/2
+                 4. F-G4 screen-space group ▶ NEXT. pins.ts `biasGroups`
+                                               keys on visibleIndexForTs, so
+                                               two emissions in adjacent bar
+                                               slots draw as two capsules
+                                               18px wide in a gutter that is
+                                               ~1.4px per slot at the 1M
+                                               range. Arms at 10px and
+                                               sub-18px spacing; mutate by
+                                               widening the threshold to 0.
+                 5. F-G2 three-way resolver LAST, and deliberately: the peer
+                                               has an uncommitted edit in
+                                               useOverlayData.ts, so a
+                                               path-scoped commit there
+                                               would sweep it in. Re-check
+                                               `git status --porcelain --
+                                               frontend/src/features/chart/
+                                               useOverlayData.ts` before
+                                               starting it.
+              Then F-G6 to F-G11, the six Opus minors, taken only if they
+              survive a look while the five above are worked.
+              Then the §8.1 stage 5 handback: FABLE at xhigh as the fixes
+              reviewer, OPUS at high for anything it finds.
+              Then the Dnnn rows for the council calls. Highest allocated
+              in docs/work-inventory.md at last check was D475, the peer's.
+
+NEXT:         ▶ STAGE 5 IS DONE. §8.4 items 1 to 8, red first, each with
               the arm and the mutant §8.4 names against it. Both operator
               items are answered, so nothing is waiting on anyone.
               THE ORDER, and it is not §8.4's numbering:
