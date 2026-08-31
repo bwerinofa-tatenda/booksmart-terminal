@@ -61,7 +61,16 @@ function spyCtx() {
   // from the capsule outline drawn at the same x. The dash rides save/restore the way a
   // real context does, so an arm can pin that the tether does not dot everything after it.
   type Pt = { x: number; y: number };
-  const strokes: { dash: number[]; from: Pt; to: Pt; stroke: string; width: number }[] = [];
+  // F7. `alpha` rides along for the same reason `fillAlphas` exists: a stroke inside a
+  // dimmed region carries the colour it asked for and lands at the product of the two.
+  const strokes: {
+    dash: number[];
+    from: Pt;
+    to: Pt;
+    stroke: string;
+    width: number;
+    alpha: number;
+  }[] = [];
   const dashStack: number[][] = [];
   const strokeStack: string[] = [];
   // F4. Same class as `strokeStyle` above and missed with it, which left the width
@@ -123,6 +132,7 @@ function spyCtx() {
         to,
         stroke: (this as { strokeStyle?: string }).strokeStyle ?? '',
         width: (this as { lineWidth?: number }).lineWidth ?? 1,
+        alpha: (this as { globalAlpha?: number }).globalAlpha ?? 1,
       });
     },
     fillText(t: string, x: number, y: number) {
@@ -1112,6 +1122,26 @@ describe('pins overlay (glyph map)', () => {
       expect(t).toHaveLength(1);
       expect(t[0].to).toEqual({ x: 10, y: 18 }); // padT: the top of the plot
       expect(t[0].stroke).toBe('rgba(#999999,0.35)');
+    });
+
+    it('rules a no-print mark at the hover alpha, not at the dim times the hover alpha', () => {
+      // The rule is an interaction affordance, not part of the mark, so DECIDED 6's 0.35
+      // stands whatever the state. Inside the dim it would land at 0.1225, which on a
+      // 4px-per-100 chart is a rule nobody can follow to the mark it came from.
+      at(200 + GRACE_S + 1);
+      setHoveredMark('2026-08-31|13:30|USD|Core CPI m/m');
+      const t = tether(drawNews([econ()]));
+      expect(t).toHaveLength(1);
+      expect(t[0].alpha).toBe(1);
+      expect(t[0].stroke).toBe('rgba(#999999,0.35)');
+    });
+
+    it('leaves the unhovered stub of a no-print mark dimmed with the mark', () => {
+      // The stub IS the mark's root rather than an affordance, so it dims with the tablet.
+      at(200 + GRACE_S + 1);
+      const t = tether(drawNews([econ()]));
+      expect(t).toHaveLength(1);
+      expect(t[0].alpha).toBe(0.35);
     });
 
     it('extends the hovered mark only, and on the group LEAD key', () => {
