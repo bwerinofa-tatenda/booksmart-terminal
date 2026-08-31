@@ -7770,3 +7770,37 @@ prescribed: retry, count, report, do not explain.
 Related: [[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]],
 [[feedback-finish-it-dont-hand-it-back]], [[feedback-use-the-existing-instrument]],
 [[plan-cannot-overrule-a-measurement]].
+
+## 2026-08-31. The routing rule fires at the investigate-to-implement boundary, and I sailed through it
+
+The operator set this session to Fable max for an investigation ("you are at fable max so use a
+token efficient approach"). The investigation closed, and the work crossed into implementation - a
+red test suite authored and committed (`a4663b2e`, 398 lines across 4 files), D-number prep, and a
+locked green design one Edit away from `src/` - all still in-session at Fable max. The standing
+routing rule (plan max / implement Opus `high` / review `xhigh`; memory `no-fable-at-implementation`,
+ruled 2026-07-24) was in the loaded memory index the whole time, and the peer session had the same
+workflow restated to it that very morning: "plan here at max, hand back for the effort change,
+implement on Opus at high. Nothing is implemented in this session."
+
+**Why it happened, honestly.** Two rules were in scope and I applied only the louder one. The
+autonomous-bug-fix ruling says a bug found while doing a task belongs to that task, so fix it - and
+I read "fix it" as "fix it here, now, at whatever the session runs at". It says nothing about WHICH
+model implements; the routing rule owns that question, and it never got consulted, because nothing
+marks the moment a task changes phase. The operator's token-efficiency instruction was scoped to
+"the investigations", and I treated it as the only cost constraint in play.
+
+**The rule: a phase transition is a routing decision.** When a task crosses from investigate or
+plan into implement, that is a decision point with a standing answer: stop writing code
+in-session, fold the locked design (code included) into the plan file, and hand the dispatch to
+the operator, because the spend is theirs to gate. The tell that the boundary is being crossed is
+concrete: I am about to Edit a file under `src/`, or to write a test I intend to commit. Either
+one at Fable max is the breach, not a lead-up to it - the red suite was implementation too, and it
+was authored at max.
+
+**Cost.** The red suite and its prep were authored at max effort against an explicit rule; the
+green half (the larger one) was caught at the last step before code. The fold is
+`tasks/monitoring-criticals-2026-08-31.md`; the ruling row is in `tasks/operator-rulings.md`, same
+date.
+
+Related: [[no-fable-at-implementation]], [[feedback-autonomy-decide-and-record]],
+[[feedback-answers-before-work]].
