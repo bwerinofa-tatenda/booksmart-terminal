@@ -24,11 +24,13 @@ Source items, in the plans that raised them:
 ## STATUS
 
 ```
-STATUS:       CODE COMPLETE, PHASE REVIEW IN FLIGHT. All three items are
-              built, gated, committed and pushed. An opus-phase-reviewer
-              is running at xhigh against df8794d4; see NEXT.
-LAST UPDATED: 2026-08-31, fifth write, in the turn the review was
-              dispatched. STEPS A, B AND C ARE GREEN.
+STATUS:       PHASE REVIEW RETURNED, FIX-FIRST. All three items are built,
+              gated, committed and pushed. The review landed five findings
+              and four refutations; both majors are verified and taken, and
+              the fix plan is §7. PAUSED for the effort change to opus
+              high, which the §8.1 protocol puts before implementation.
+LAST UPDATED: 2026-08-31, sixth write, in the turn the review returned and
+              its two majors were verified. STEPS A, B AND C ARE GREEN.
 DONE:         STEP A (news clustering), red at 3ec6b4f6 and 34bdbe08,
               green at 7c00462a. Mutation 6 of 6 killed, five of the six
               by exactly one arm each.
@@ -46,32 +48,30 @@ DONE:         STEP A (news clustering), red at 3ec6b4f6 and 34bdbe08,
               GATES: whole frontend suite 2433 passed across 188 files;
               npx tsc -b clean; Vale 0 on changed lines. No tape learning
               arose, so docs/market-dynamics-ledger.md is untouched.
-NEXT:         ⚠️ AN AGENT IS RUNNING. The operator set effort to xhigh and
-              the phase review was DISPATCHED on 2026-08-31. It is the one
-              piece of state here that lives outside this tree, so a
-              resume cannot rebuild it and these five facts are what it
-              needs:
-                agent:  opus-phase-reviewer, xhigh
-                commit: df8794d4 (cite findings against THAT revision:
-                        git show df8794d4:<path>, not the working copy,
-                        which has moved to b0508229)
-                scope:  the two clusterings and their interaction, the
-                        cover pairing and its at-most-one claim, the
-                        covered tablet's suppressed draw and hit, `under`
-                        on MarkHit, the mutation set, and the design call
-                        itself
-                report: docs/band-collision-phase-review-2026-08-31.md,
-                        un-ignored by a !docs/ line in .gitignore in the
-                        commit carrying this block
-                check:  ls docs/band-collision-phase-review-2026-08-31.md
-                        An empty result after the agent is gone is a LOST
-                        GATE and an incident to raise, not a schedule
-                        item to carry.
-              AFTER the report lands: read it, decide which findings are
-              taken, and per the §8.1 protocol implement fixes at opus
-              high, which is another operator effort change.
-              Everything in DONE is committed and pushed through
-              b0508229, so an interruption loses only the running agent.
+NEXT:         NO AGENT IS RUNNING. The review landed and is TRACKED at
+              docs/band-collision-phase-review-2026-08-31.md, committed at
+              490a3360, so the gate survives an interruption from here on.
+              PAUSED ON THE OPERATOR for the effort change to opus high.
+              On resume at high, work §7 in order: F1 red, F1 green, F2
+              arm, F5 red, F5 green. Each is red-then-green, path-scoped,
+              with this block updated in the same turn. Then launch the
+              fixes reviewer as FABLE at xhigh, per §8.1.
+              ⚠️ THE TWO VERIFICATIONS ARE DONE AND MUST NOT BE REPEATED.
+              The reviewer ran with a DEAD Bash and every one of its claims
+              is analytic, so both majors were re-checked here:
+                F2  MECHANICALLY CONFIRMED. The mutant it names, out.set
+                    (ci, g) -> out.set(ni, g) at pins.ts:610, was applied
+                    and SURVIVED 243 tests across draw.test.ts and
+                    markerCardContent.test.ts. Reverted; git diff --numstat
+                    on frontend/src is clean.
+                F1  CONFIRMED BY READING, and the seam is located.
+                    samePublished (ChartEngine.ts:801-806) compares x, y,
+                    kind and mark and NOT under, while the draw re-resolves
+                    a shown card at :1509-1512. The red test goes in the
+                    'marker info hover sink' describe at
+                    ChartEngine.test.ts:2506, whose hoverEngine harness
+                    already has push() to change the pushed hits between
+                    frames; :2628 and :2661 are the arms to copy.
               ⚠️ TWO THINGS A RESUME MUST NOT RE-DERIVE. The test harness
               slot is 10px, UNDER the 11px cluster distance, so any two
               news pins on adjacent bars merge by default and an arm
@@ -90,9 +90,15 @@ DECIDED:      D-1 the neutral chart glyph is NOT built (§1).
               assert a hit count the fix changes and splitting them out
               would have left the tree red at a commit. Only the record
               half stayed separate.
-OPEN:         Nothing blocking. The lip height (5px) and the card wording
-              are the two things most worth a second look on screen, and
-              both are one-line changes now the mechanism is in.
+OPEN:         ⚠️ TWO OPERATOR DECISIONS, both routed because their product
+              is what a trader reads rather than a coding call: F3 (what a
+              covered tablet should do when markerInfo is OFF, so no card
+              exists to reach it) and F4 (whether a covered release keeps
+              its surprise span on the capsule's card). Both are scoped in
+              §7 as finished-but-unapplied, so each is one word. Neither
+              blocks F1, F2 or F5.
+              The lip height (5px) still wants eyes on a 1x display; the
+              review could not settle it either and agrees it belongs here.
               ⚠️ One observation, not a defect of this work: a full-suite
               run mid-session returned one failure in
               frontend/src/features/heatmap/heatmapDevRoute.test.tsx,
@@ -334,3 +340,113 @@ code:
 - The band's glyph vocabulary. Nothing here adds a mark; the lip is the existing tablet, cropped by
   the capsule that covers it.
 - The news feed itself, which is Part B of the news-mark plan and complete.
+
+---
+
+## 7. The phase review, and what it changes
+
+The review is `docs/band-collision-phase-review-2026-08-31.md`, tracked at `490a3360`. Verdict
+**fix-first**, and it is right that this is not an escalation: frontend draw and hover only, no
+irreversible operation, no emission path, one phase rather than a whole-plan close.
+
+⚠️ **Read every finding in it as ANALYTIC.** `Bash` was dead for the whole leg, so no suite, no
+`tsc -b`, no applied mutant and no `git show` ran there. That is exactly the case where this repo's
+own rule puts a mechanical gate above a reviewer's reasoning, so both majors were re-checked here
+before either was accepted.
+
+### What the review got right, and what it cost to check
+
+| # | Finding | Verified how | Taken |
+|---|---|---|---|
+| F1 | `samePublished` omits `under`, so a cover that appears under a held card never republishes | reading, plus the seam located | yes |
+| F2 | the cross-bar `under` keying is pinned by no arm | **mutant applied, survived 243 tests** | yes |
+| F3 | with `markerInfo` off the lip has no route to its meaning | reading | **operator** |
+| F4 | a covered release loses its surprise span, and cover is set by zoom | reading | **operator** |
+| F5 | a covered tablet still paints its full body under the capsule | reading | yes |
+
+The four refutations are the half worth keeping, because each one attacks a claim this plan
+actually leans on. R1 could not break the one-to-one cover property, which is what makes `under` a
+single field rather than a list. R2 measured the lip reachable at every visible pixel: worst corner
+`hypot(5.5, 11.5) = 12.748` against the capsule's `hitRadius` of `14.1018`. R3 confirmed the engine
+does re-resolve, which is what moves F1 one layer up into the publish equality. R4 swept all ten
+news arms and found only the two respacings this plan already names.
+
+### F2 is the one that had to be run
+
+The mutant is `out.set(ci, g)` to `out.set(ni, g)` at `pins.ts:610`, keying cover by the tablet's
+bar instead of the capsule's. Applied on this tree it **survived 243 tests** across `draw.test.ts`
+and `markerCardContent.test.ts`, then was reverted to a clean `git diff --numstat`.
+
+That settles it as a real gap rather than a reasoned one. The surviving behaviour is a user-visible
+defect at the slot this plan itself calls the common case: a capsule covering the tablet on the
+next bar hides the release **and** drops it from the card, which is the pre-D482 state with 3px
+more lip. The reason no arm caught it is that `under` is asserted in exactly one place, and there
+the bias pin and both releases sit on the same bar, so `ci === ni` and the mutant is a no-op.
+
+🔑 **The lesson for the mutation set, and it generalises past this fix: a mutant that is a no-op on
+every arm's DATA is not killed by any of them, however many arms there are.** Eleven of eleven were
+killed in step B and this line was still unpinned, because the set mutated the geometry and the
+guard and never the key. When a value is used as a map key, vary the key.
+
+### The fixes, in order
+
+Each is red then green, path-scoped, with STATUS updated in the same turn.
+
+- **F1 red.** In the `marker info hover sink` describe (`ChartEngine.test.ts:2506`), copy the idiom
+  of `:2628` and `:2661`. Hold the pointer on a bias capsule, frame, then `push()` the same hit with
+  `under` added and frame again. Assert the sink saw the release. Three arms, because the fix has
+  three ways to be written wrong: cover appearing, cover vanishing, and cover CHANGING to a
+  different release of the same length.
+- **F1 green.** One clause in `samePublished` (`ChartEngine.ts:801-806`). `under` lives only on the
+  bias member, so read it through a narrowing helper rather than widening `HoverHit`, and compare it
+  with the `sameMark` already there so a rebuilt array of the same members stays equal.
+- **F2 arm.** Test only, the code is correct. One arm in the hit-index cover block asserting
+  `under` on a CROSS-BAR cover. It is proved by re-applying the mutant above and confirming it now
+  dies, which is the measurement that made the finding.
+- **F5 red and green.** Clip the covered tablet's body to the lip. The silhouette must not change,
+  so clip rather than shorten the path: a shorter path would round the bottom corners and put a
+  curve where the capsule's edge should cut a straight line. Check whether the spy records `clip`
+  before writing the arm; extending the spy is part of the fix if it does not.
+
+### F3 and F4: finished but unapplied
+
+Both are routed because their product is what a trader reads, not a coding call. Root cause, the
+exact change and the test are all here so the decision is one word.
+
+**F3.** `markerInfo` is a per-product toggle (`store/chartSettings.ts:23`, default on). With it off
+the engine passes no `pushHit` at all, so there is no hit index and no card, and a covered tablet is
+then an 11x5 blank stub with no route to its meaning anywhere in the UI. The review checked for a
+second surface and there is none. So this plan's §2.2 argument, that yielding's worst case is
+today's behaviour, is true only while the card exists.
+
+Three options, and all three are visual trades:
+
+1. **Leave it, and record the dependency in D482.** The stub still says something is here, and it
+   makes no false claim about a price.
+2. **Keep the glyph when `pushHit` is absent.** With no hit index there is no picker ambiguity to
+   resolve, so suppression buys nothing there. But the glyph's centre sits at band offset 3.5,
+   inside the capsule, so this puts the overdraw back exactly where D482 removed it.
+3. **Do not cover at all when `markerInfo` is off.** Restores the full overdraw.
+
+**My recommendation is 1**, and per D298 it stays mine if it is taken. A blank stub is a weaker
+failure than a glyph that reads as belonging to the capsule under it, the toggle defaults on, and
+option 2 pays for discoverability with the collision the phase exists to remove.
+
+**F4.** The capsule's card prints `${cardTs(o.ts)} ${o.name}` for a covered release and nothing
+else, while the news card for the same row carries currency and impact, `Actual · Fc · Prev`, the
+computed surprise and the print state. That is this plan's §2.4 item 3, so it is not drift. What
+the review adds is that cover is decided by pixel distance and therefore by zoom, so one wheel
+notch changes which version of the same release the trader gets, with no cue anything was dropped.
+
+**My recommendation is to append the surprise span only** (`beat fc by 0.1pp`), not the whole
+`Actual · Fc · Prev` block: the surprise is the one number that decides whether the print mattered,
+and it is one short line, where the full block would make the release section longer than the
+capsule's own reading. `parseRelease` is already exported from that module, so it is a small change
+in `markerCardContent.ts` plus one arm in its test.
+
+### Not taken
+
+The review's second open question, that a covered lip crosses the axis line by 4px against 2px for
+an uncovered one, is noted and left. Its own judgement is that 4px hard against the axis reads as
+attached to it rather than as sitting at a price, and I agree: the failure lifting was rejected for
+is a mark floating in the price field, which this is not.
