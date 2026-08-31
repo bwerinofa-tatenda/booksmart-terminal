@@ -2359,8 +2359,8 @@ describe('hit index pushes (MH1b)', () => {
     });
 
     /** The same pair with the slot width chosen, which is the thing that decides whether
-     *  the capsule covers the tablet: bar 1 carries the bias, bar 2 the release. */
-    const atSlot = (px: number) => {
+     *  the capsule covers the tablet. The bias sits on bar 1, the release wherever asked. */
+    const atSlot = (px: number, newsTs: number) => {
       const { d, hits } = withHits({ pins: true });
       makePinsOverlay(() => ({
         absorption: [],
@@ -2368,7 +2368,7 @@ describe('hit index pushes (MH1b)', () => {
         reactions: [],
         signals: [],
         bias: [bias],
-        news: [{ ...news, ts: 300 }],
+        news: [{ ...news, ts: newsTs }],
         gear: pinsGear({ bias: true }),
       })).draw({ ...d, i2x: (i: number) => i * px });
       return hits;
@@ -2379,7 +2379,7 @@ describe('hit index pushes (MH1b)', () => {
       // marks sharing a bar. At the 1M range a slot is about 1.4px: the tablet next door is
       // covered to the pixel and still holds the nearer centre, so the right half of a
       // capsule the trader can see opened the card of a release they cannot.
-      const hits = atSlot(1.4);
+      const hits = atSlot(1.4, 300);
       expect(hits).toHaveLength(2);
       // The capsule spans 1.4 +/- 9 and the tablet 2.8 +/- 5.5, so no part of the tablet is
       // visible. Read at the tablet's own centre, which is where the old rule was worst.
@@ -2391,7 +2391,21 @@ describe('hit index pushes (MH1b)', () => {
       // The control that separates the fix from the obvious over-reach. 5px apart, the
       // capsule reaches 14 and the tablet 15.5, so a sliver of it is visible and it is a
       // mark in its own right. Snapping on any overlap at all would take this arm.
-      expect(pickHit(atSlot(5), 15, 381.5)?.kind).toBe('news');
+      expect(pickHit(atSlot(5, 300), 15, 381.5)?.kind).toBe('news');
+    });
+
+    it('covers to the pixel, so the tablet whose edges MEET the capsule is still under it', () => {
+      // The boundary. 3.5px apart is half the difference in the two widths, so the tablet's
+      // right edge lands exactly on the capsule's and not one pixel past it. Nothing of the
+      // tablet is showing, so nothing of the capsule's span belongs to it.
+      expect(pickHit(atSlot(3.5, 300), 7, 381.5)?.kind).toBe('bias');
+    });
+
+    it('covers a tablet on EITHER side, because cover is a distance and not a direction', () => {
+      // The release before the bias reads the same on screen as the release after it. A rule
+      // written on the signed gap would take the bar on one side and leave the other, which
+      // is the harder half to notice: the arm above would stay green.
+      expect(pickHit(atSlot(1.4, 100), 0, 381.5)?.kind).toBe('bias');
     });
 
     it('leaves the tablet alone when the capsule is not drawn at all', () => {
