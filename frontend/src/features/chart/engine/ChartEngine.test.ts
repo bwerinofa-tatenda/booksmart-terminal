@@ -174,7 +174,8 @@ function textRecordingEngine(w = 800, h = 400): {
  *  a z-order question needs: two calls can both happen and still be wrong. */
 function lineRecordingEngine(w = 800, h = 400): {
   engine: ChartEngine;
-  lines: Array<{ x0: number; y0: number; x1: number; y1: number }>;
+  canvas: HTMLCanvasElement;
+  lines: Array<{ x0: number; y0: number; x1: number; y1: number; w: number }>;
   ops: string[];
 } {
   const canvas = document.createElement('canvas');
@@ -183,17 +184,20 @@ function lineRecordingEngine(w = 800, h = 400): {
   Object.defineProperty(wrap, 'clientWidth', { value: w, configurable: true });
   Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
   document.body.append(wrap, canvas, gutter);
-  const lines: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
+  const lines: Array<{ x0: number; y0: number; x1: number; y1: number; w: number }> = [];
   const ops: string[] = [];
-  let pending: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
+  let pending: Array<{ x0: number; y0: number; x1: number; y1: number; w: number }> = [];
   let at = { x: 0, y: 0 };
   const grad = { addColorStop: () => undefined };
-  const ctx = {
+  // The browser's own default, so a segment whose stroke sets no width records the width
+  // the canvas would really have used rather than `undefined`.
+  const ctx: { lineWidth: number } & Record<string, unknown> = {
+    lineWidth: 1,
     setTransform: () => undefined, clearRect: () => undefined,
     beginPath: () => { pending = []; },
     closePath: () => undefined,
     moveTo: (x: number, y: number) => { at = { x, y }; },
-    lineTo: (x: number, y: number) => { pending.push({ x0: at.x, y0: at.y, x1: x, y1: y }); at = { x, y }; },
+    lineTo: (x: number, y: number) => { pending.push({ x0: at.x, y0: at.y, x1: x, y1: y, w: 0 }); at = { x, y }; },
     arc: () => undefined,
     rect: () => undefined, roundRect: () => undefined, fill: () => undefined,
     stroke: () => {
@@ -202,7 +206,7 @@ function lineRecordingEngine(w = 800, h = 400): {
       // "after the last stroke" is far too strong an anchor and "after some stroke" is far
       // too weak. The end-x identifies WHICH line.
       ops.push(`stroke:${pending.map((p) => p.x1).join(',')}`);
-      lines.push(...pending);
+      for (const p of pending) lines.push({ ...p, w: ctx.lineWidth });
       pending = [];
     },
     fillRect: () => undefined, strokeRect: () => undefined,
@@ -215,7 +219,7 @@ function lineRecordingEngine(w = 800, h = 400): {
   const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
   engine.setSeeded(true); // hand back a seeded engine (post-history-load state)
   live = engine;
-  return { engine, lines, ops };
+  return { engine, canvas, lines, ops };
 }
 
 /** A levels payload carrying a volume-profile band, which is the half of GD2 the engine
@@ -559,6 +563,27 @@ describe('ChartEngine — the price axis draws one row per ladder step', () => {
     expect(chip).toHaveLength(1);
     // and nothing is drawn at the viewport row, which is where the defect puts it.
     expect(calls.filter((c) => c.y === 364)).toEqual([]);
+  });
+
+  it('strokes the crosshair at its own width, not at the one an overlay left', () => {
+    // Council minor 7. The crosshair block sets a colour and a dash and no width, so it
+    // renders at whatever the pass before it last assigned. Registered overlays draw in
+    // the same frame and earlier, and `pins.ts` leaves 1 or 1.5 behind unrestored, so the
+    // hairline thickens on exactly the frames a mark happens to be on screen.
+    const { engine, canvas, lines } = lineRecordingEngine(1384, 820);
+    engine.setDecimals(1);
+    engine.setTickSize(0.1);
+    engine.setBars(axisBars());
+    engine.registerOverlay({ draw: (dc) => { dc.ctx.lineWidth = 1.5; } });
+    engine.setCursorMode('cross');
+    stubRect(canvas, 1384, 820);
+    canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 400, clientY: 300 }));
+    engine.draw();
+    // The one segment that starts at the canvas top: the crosshair runs from y 0 while
+    // every other vertical in the pass starts at a padded row or at a candle's high.
+    const vertical = lines.filter((l) => l.x0 === l.x1 && l.y0 === 0);
+    expect(vertical).toHaveLength(1);
+    expect(vertical[0].w).toBe(1);
   });
 
   it('rules a grid line on the majors and on no other row (GD14)', () => {
