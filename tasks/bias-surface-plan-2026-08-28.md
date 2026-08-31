@@ -134,11 +134,23 @@ LAST UPDATED: 2026-08-31, forty-fourth write: §8.1 STAGE 4 IS COMPLETE.
               mine: two errors in the peer's uncommitted
               heatmap/engine/HeatmapEngine.ts. Nothing under
               features/chart reports. STOP condition observed.
-              NEXT: §8.1 STAGE 5, WHICH IS AN OPERATOR PAUSE. It needs the
-              effort raised so the fixes reviewer runs as fable at xhigh;
-              opus at high implements anything it lands. Before that
-              handback: the §10 operator items are written, the Dnnn rows
-              are allocated, and the branch is pushed.
+              ✅ THE THREE CLOSE-OUT ITEMS ARE DONE. D479 is allocated and
+              committed path-scoped at ad30ee73, carrying all six minors
+              with the readings that were ruled out as well as the ones
+              that held. The gate's minors table and this plan are at
+              5fac95c1. main is PUSHED to 5fac95c1, 48a7c2fd..5fac95c1,
+              31 commits, and origin/main is level.
+              ⚠️ D479's row rode two peer rows to git, D477 and D478, both
+              complete in this shared tree at the moment of the commit and
+              both named in the message. A path-scoped commit takes whole
+              files, so this is the granularity, not an oversight.
+              NEXT: §8.1 STAGE 5, WHICH IS AN OPERATOR PAUSE AND IS THE
+              ONLY THING LEFT BEFORE THE §10 ITEMS. It needs the effort
+              raised so the fixes reviewer runs as fable at xhigh; opus at
+              high implements anything it lands. The reviewer's scope is
+              the eleven fix commits of stages 4 and 5, the report goes to
+              docs/bias-surface-fixes-review.md with its !docs/ negation,
+              and the commit it reads is 5fac95c1. Nothing else is owed.
 
 LAST UPDATED: 2026-08-31, forty-third write: §8.1 STAGE 4 IS UNDER WAY
               AT HIGH. Three of the five council fixes are landed, each
