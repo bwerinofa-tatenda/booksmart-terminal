@@ -11,11 +11,14 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
+import pytest
+
 from booksmart.news.store import (
     KIND_ECON_EVENT,
     KIND_HEADLINE,
     fetch_econ_events_between,
     fetch_headlines_between,
+    news_window_snapshot,
     upsert_news_item,
 )
 
@@ -191,3 +194,39 @@ async def test_headline_reader_is_empty_when_the_store_is_degraded(bd_session):
         rows = await fetch_headlines_between(T0, T0 + timedelta(hours=1))
 
     assert rows == []
+
+
+# -- the composed window the chart polls --------------------------------------
+
+
+@pytest.mark.freeze_time("2026-08-26 12:00:00")
+async def test_window_spans_fourteen_days_back_and_a_day_ahead(bd_session):
+    await _econ("too-old", at=T0 - timedelta(days=14, seconds=1))
+    await _econ("oldest-kept", at=T0 - timedelta(days=14) + timedelta(seconds=1))
+    await _econ("scheduled", at=T0 + timedelta(hours=23))
+    await _econ("too-far-ahead", at=T0 + timedelta(hours=24, seconds=1))
+
+    snap = await news_window_snapshot()
+
+    assert [e["key"] for e in snap["events"]] == ["oldest-kept", "scheduled"]
+
+
+@pytest.mark.freeze_time("2026-08-26 12:00:00")
+async def test_window_takes_headlines_only_up_to_now(bd_session):
+    # A headline is something that HAS happened, so the lookahead is econ-only:
+    # a future-dated headline row is a scrape artefact, not a scheduled event.
+    await _headline("headline|https://x/past", at=T0 - timedelta(hours=1), fetched=T0)
+    await _headline("headline|https://x/future", at=T0 + timedelta(hours=1), fetched=T0)
+
+    snap = await news_window_snapshot()
+
+    assert [h["key"] for h in snap["headlines"]] == ["headline|https://x/past"]
+
+
+async def test_window_is_none_not_empty_when_the_store_is_degraded(bd_session):
+    # None is "could not read", which the poller holds. An empty dict here would
+    # be broadcast as "no news", wiping the layer on every client.
+    await _econ("event", at=datetime.now(timezone.utc))
+
+    with patch("booksmart.news.store.bd_ready", return_value=False):
+        assert await news_window_snapshot() is None

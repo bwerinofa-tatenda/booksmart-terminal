@@ -197,6 +197,15 @@ def _build_options_status_payload(connected: bool, message: str = "") -> dict[st
     }
 
 
+def _build_news_state_payload(events: list[dict], headlines: list[dict]) -> dict:
+    """The NEWS_STATE wire payload.
+
+    Module level, and called rather than inlined, so the frontend contract gate
+    can build the real shape instead of a hand-written copy that drifts from it.
+    """
+    return {"eventType": "NEWS_STATE", "events": events, "headlines": headlines}
+
+
 @dataclass(frozen=True)
 class _QueuedOutboundMessage:
     event_type: str
@@ -311,7 +320,7 @@ class WebSocketServer:
         large_trade_repo: "LargeTradeRepository | None" = None,
         history_api: "HistoryApi | None" = None,
         heatmap_repo: Any = None,
-        news_fetch: "Callable[[], Awaitable[dict]] | None" = None,
+        news_fetch: "Callable[[], Awaitable[dict | None]] | None" = None,
     ) -> None:
         """Initialize the WebSocket server.
 
@@ -326,8 +335,8 @@ class WebSocketServer:
                 answers an empty page rather than an error, so a client's paging
                 loop terminates instead of retrying the same window.
             news_fetch: returns the current news window as
-                ``{"events": [...], "headlines": [...]}``. Absent, NEWS_STATE is
-                never polled and never broadcast.
+                ``{"events": [...], "headlines": [...]}``, or ``None`` when the
+                store could not be read. Absent, NEWS_STATE is never polled.
         """
         from booksmart.config import load_ws_auth_config
 
@@ -1154,17 +1163,30 @@ class WebSocketServer:
         The gate is what makes polling affordable: the store moves a handful of
         times a week, so an unchanged tick must cost nothing on the wire. Row
         order is excluded from the fingerprint because the marks are keyed and
-        re-sorted client-side, so a reorder is not a change.
+        re-sorted client-side, so a reorder is not a change. A ``None`` snapshot
+        is a degraded read, held rather than broadcast: an empty layer on screen
+        is indistinguishable from "no events today".
         """
         if self._news_fetch is None:
             return
         snapshot = await self._news_fetch()
+        if snapshot is None:
+            return
         events = list(snapshot.get("events") or [])
         headlines = list(snapshot.get("headlines") or [])
         fingerprint = json.dumps(
             {
+                # forecast and previous are in it because the scrape revises them,
+                # and a chart left open would hold the superseded number.
                 "events": sorted(
-                    (str(e.get("key")), e.get("ts"), e.get("actual")) for e in events
+                    (
+                        str(e.get("key")),
+                        e.get("ts"),
+                        e.get("actual"),
+                        e.get("forecast"),
+                        e.get("previous"),
+                    )
+                    for e in events
                 ),
                 "headlines": sorted(str(h.get("key")) for h in headlines),
             },
@@ -1173,9 +1195,7 @@ class WebSocketServer:
         if fingerprint == self._news_fingerprint:
             return
         self._news_fingerprint = fingerprint
-        await self.broadcast_payload(
-            {"eventType": "NEWS_STATE", "events": events, "headlines": headlines}
-        )
+        await self.broadcast_payload(_build_news_state_payload(events, headlines))
 
     async def _news_poll_loop(self) -> None:
         while True:

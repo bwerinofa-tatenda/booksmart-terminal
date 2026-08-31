@@ -3023,21 +3023,7 @@ async def main() -> None:
         get_pg_session,
         max_read_bytes=settings.heatmap_store_max_read_bytes,
     )
-    async def _news_window() -> dict:
-        """The chart's news window, read from the store on every poll.
-
-        The store rather than this instance's calendar, so a ``features.news=off``
-        product charts the same marks as the one that fetched them. The window is
-        recomputed per call: it walks forward with the clock.
-        """
-        from .news.store import fetch_econ_events_between, fetch_headlines_between
-
-        now = datetime.now(timezone.utc)
-        start = now - timedelta(days=14)
-        return {
-            "events": await fetch_econ_events_between(start, now + timedelta(hours=24)),
-            "headlines": await fetch_headlines_between(start, now),
-        }
+    from .news.store import news_window_snapshot
 
     ws_server = WebSocketServer(
         event_bus,
@@ -3047,7 +3033,7 @@ async def main() -> None:
         large_trade_repo=large_trade_repo,
         history_api=history_api,
         heatmap_repo=heatmap_repo,
-        news_fetch=_news_window,
+        news_fetch=news_window_snapshot,
     )
     ws_server.set_options_status(*options_status)
 

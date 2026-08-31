@@ -23,7 +23,7 @@ the same insert-wins semantics as prod Postgres.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Awaitable, Callable
 
 from sqlalchemy import func, select, update
@@ -354,6 +354,35 @@ async def fetch_headlines_between(
         }
         for r in rows
     ]
+
+
+# Two weeks of context behind the axis, and far enough ahead that a scheduled
+# high-impact print is already drawn before it prints.
+_NEWS_HISTORY = timedelta(days=14)
+_NEWS_LOOKAHEAD = timedelta(hours=24)
+
+
+async def news_window_snapshot() -> dict | None:
+    """The chart's news window, or ``None`` when the store cannot be read.
+
+    Read from the store rather than from an instance's own calendar, so a
+    ``features.news=off`` product charts the same marks as the one that fetched
+    them. The window walks forward with the clock: it is recomputed per call.
+
+    Returns:
+        ``{"events": [...], "headlines": [...]}``, or ``None`` when degraded.
+        ``None`` is a different fact from an empty window and callers must not
+        broadcast it as one.
+    """
+    if not bd_ready():
+        bd_degraded("news_window_snapshot")
+        return None
+    now = datetime.now(timezone.utc)
+    start = now - _NEWS_HISTORY
+    return {
+        "events": await fetch_econ_events_between(start, now + _NEWS_LOOKAHEAD),
+        "headlines": await fetch_headlines_between(start, now),
+    }
 
 
 class NewsStoreReader:
