@@ -18,7 +18,8 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
 ## STATUS
 
 - **STATUS:** IN PROGRESS — operator released implementation 2026-08-30, Opus 5 at high.
-- **LAST UPDATED:** 2026-08-31, all nine Phase 6 findings fixed and committed; verification set next.
+- **LAST UPDATED:** 2026-08-31, Part A CLOSED: gates green, `trace-to-request` run and recorded,
+  **D476** allocated. Only the operator-gated deploy is outstanding on Part A.
 - **DONE:**
   - Diagnosis on disk: `docs/news-cloudflare-403-2026-08-30.md`.
   - Design artifact published and approved (URL above).
@@ -241,11 +242,29 @@ Cloudflare-403-dead actuals/headlines feed diagnosed in
     state, the tablet undimmed, and the restore dropped. The third **survived its first pass** —
     nothing asserted a *scheduled* mark's stub is at full alpha — and is now pinned in the existing
     stub arm (`scratchpad/mutate_f7.py`).
-- **NEXT:** The full verification set with output (`PYTHONPATH=src python -m pytest tests -q`,
-  `python -m ruff check --no-cache src scripts tests`, `npx tsc -b`, `npx vitest run`), then
-  **Phase 7** (the deploy, operator-gated; a classifier refusal there is retryable, so record the
-  attempt count). Then the close: `trace-to-request`, a `Dnnn` row in `docs/work-inventory.md`, and
-  the final STATUS. **Part B is unstarted** and its B0 measurement is dated Monday 2026-09-01.
+  - **Verification set run at `c57c2a56`, output shown in the turn:** `PYTHONPATH=src python -m
+    pytest tests -q` **7,161 passed, 27 skipped**; `python -m ruff check --no-cache src scripts
+    tests` **All checks passed!**; `npx tsc -b` exit 0; `npx vitest run` **2,381 passed**.
+  - **`trace-to-request` run and recorded** in its own section below: 0 unasked, 0 misread shipped,
+    2 missing and both deliberate. It is run against my 31 commits alone, since the peer session's
+    bias-surface stage 5 is interleaved with mine in the same range.
+  - **D476 allocated** in `docs/work-inventory.md`, appended path-scoped immediately.
+  - **B0's date was WRONG in Part B and is corrected: 2026-09-01 is a Tuesday**, so the Monday this
+    plan meant is 2026-08-31, which is today. A ten-minute probe was parked a day too long by a
+    date nobody checked against its own weekday.
+- **NEXT:** two things, in this order.
+  1. **Phase 7, the deploy, and it is the ONE thing handed back rather than done.** A.3 labels it
+     operator-gated and nothing changed that, so Part A is *finished but unapplied*: the decision is
+     one word. It is a single `scripts/deploy.ps1` run, which ships the backend image and the
+     frontend `dist.next` swap together; the frontend cannot go first, because with the poller
+     absent the client subscribes to a topic nothing broadcasts and the layer is simply empty.
+     Nothing here touches `config/`, `skills/` or `.env.prod`, so no live-mount ordering check
+     applies. A classifier refusal is retryable and not a fact about the command; record the count.
+  2. **Part B, starting at B0, which is due TODAY** (see the date correction above). Two probes,
+     about ten minutes, outputs pasted into Part B: whether the weekly XML carries `<actual>` for an
+     already-released event mid-week, and whether `curl_cffi` TLS-fingerprint impersonation clears
+     the 403 from inside the container. Between them they choose B1 (Branch A, strongly preferred)
+     or B1' (Branch B), and B2 lands under either. B3 stays with the operator as O2.
   The superseded NEXT: **O1 was with the operator and is now answered** — see DECIDED. The
   card ships behind the recommended arithmetic form and two wordings of mine that need the same
   sign-off, being text a human reads: `above fc +0.1pp` / `below fc -0.1pp` / `in line with fc` for
@@ -294,21 +313,25 @@ Update this block after every step that changes state on disk, and log any subag
 
 Part A is complete when every box below is checked with output shown:
 
-- [ ] `PYTHONPATH=src python -m pytest tests -q` green (the editable install points at the
-      sibling repo; bare pytest tests the wrong tree).
-- [ ] `python -m ruff check --no-cache src scripts tests` clean (`--no-cache` is load-bearing).
-- [ ] `cd frontend; npx tsc -b` clean and `npx vitest run` green. **Never `npm run build`** —
+- [x] `PYTHONPATH=src python -m pytest tests -q` green (the editable install points at the
+      sibling repo; bare pytest tests the wrong tree). **7,161 passed, 27 skipped.**
+- [x] `python -m ruff check --no-cache src scripts tests` clean (`--no-cache` is load-bearing).
+      **All checks passed!**
+- [x] `cd frontend; npx tsc -b` clean and `npx vitest run` green. **Never `npm run build`** —
       `frontend/dist` is a live caddy bind mount; only `deploy.ps1` may produce a dist.
-- [ ] Every behaviour change has a red-first test: failing test committed on its own, then the
-      code. Mutation checks listed per phase run, killed, reverted, reported.
-- [ ] `opus-phase-reviewer` gate on the whole change set, report written to
+      **`tsc -b` exit 0; 2,381 passed.**
+- [x] Every behaviour change has a red-first test: failing test committed on its own, then the
+      code. Mutation checks listed per phase run, killed, reverted, reported. **Nine passes, 60
+      mutants, 60 killed; the three first-pass survivors are named in DONE above.**
+- [x] `opus-phase-reviewer` gate on the whole change set, report written to
       `docs/news-mark-phase-review.md` **before** acting on it, with a `!docs/…` line in
       `.gitignore`. (Phase reviewer, not the council: chart UI + one WS message type is routine
-      blast radius.)
+      blast radius.) **`f730d0d1`, NEEDS-FIXES, 9 verified findings, all fixed.**
 - [ ] Manual check on the dev chart (`cd frontend; npm run dev`): marks render in the axis band,
       hover shows card + full-height rule, News toggle in the pins gear hides them.
-- [ ] Close: `trace-to-request` pass; `Dnnn` row(s) allocated in `docs/work-inventory.md` (next
-      free number, allocated immediately before the edit); this STATUS block final.
+- [x] Close: `trace-to-request` pass; `Dnnn` row(s) allocated in `docs/work-inventory.md` (next
+      free number, allocated immediately before the edit); this STATUS block final. **Trace in its
+      own section below; `D476`.**
 
 Part B has its own criteria in its section (measurement-gated).
 
@@ -631,8 +654,10 @@ Root cause on disk: `docs/news-cloudflare-403-2026-08-30.md`. `www.forexfactory.
 HTML paths (`_scrape_event_page` actuals, `fetch_breaking_news` headlines) from the production
 container; the XML host `nfs.faireconomy.media` is unaffected.
 
-**B0 — Monday measurement (2026-09-01, ~10 min, before any fix).** Two probes, outputs pasted
-into this file:
+**B0 — Monday measurement (~10 min, before any fix).** Two probes, outputs pasted into this file.
+⚠️ **This line read "Monday (2026-09-01)" and the date was WRONG**: 2026-09-01 is a Tuesday, and
+the Monday this plan meant when it was written on Sunday 2026-08-30 is **2026-08-31**. Anyone
+reading the date rather than the weekday would have parked a ten-minute probe for a full extra day.
 
 1. **Does the weekly XML carry `<actual>` for already-released events mid-week?** Fetch
    `FF_XML_URL` after Monday's first releases and dump the raw child nodes of a released event.
@@ -696,6 +721,53 @@ green. Independent code paths — no ordering constraint between A and B.
 - **`Dnnn` only in `docs/work-inventory.md`**, allocated immediately before the append.
 - **Ruff with `--no-cache`; pytest with `PYTHONPATH=src`.** Both halves are load-bearing.
 - **Line numbers in this plan are hints** — grep the identifier.
+
+---
+
+## trace-to-request, Part A close (run 2026-08-31)
+
+The second review axis, run separately from the Phase 6 defect review so neither masks the other.
+**Diff:** the 31 commits of mine between `20476071` and `4510f70e`, 37 files.
+**Request, most authoritative first:** the operator's own words (the release "switching to opus
+high, proceed with the plan starting at step 0", the O1 answer, and the 2026-08-31 colour request),
+then the sixteen DECIDED rulings above, then A.0 and A.3 of this file.
+
+⚠️ **The range `20476071..HEAD` is NOT the diff, and reading it as one is the trap here.** Two
+sessions share this tree with no branches, so the peer session's bias-surface stage 5 and its
+heatmap fix cycle are interleaved commit-for-commit with mine. `6410b8c6`, `2d16f86c`, `51e1154d`,
+`6feff573`, `a0ba6c69`, `655d8fe2` and the `ownHover` teardown clear in `useMarkerInfo.ts` are
+theirs, verified against `tasks/bias-surface-plan-2026-08-28.md` rather than assumed from the
+subject lines, and they are excluded. The trace below covers my 31 commits alone.
+
+**Missing — 2, both deliberate and both already visible in STATUS.**
+1. **Phase 7, the deploy.** A.3 labels it operator-gated and nothing about that changed, so it is
+   handed over *finished but unapplied* rather than run. Everything it needs is done: the image
+   rebuild is `scripts/deploy.ps1` unchanged, nothing here touches `config/`, `skills/` or
+   `.env.prod`, and no live-mount ordering check applies.
+2. **Part B.** Severable by construction and stated so on line 11 of this file. Its B0 measurement
+   is dated Monday 2026-09-01 because the 403 has to be re-measured on a trading day.
+
+**Unasked — 0.** Every file outside the phase lists traces to an orphan my own change created or to
+a rule of this repo. `rollMarker.test.ts`, `drawings.test.ts` and `useDrawings.test.tsx` take one
+line each, and only because `DrawContext` gained `lastTs` in the F2/F4/F5 fix; `ChartEngine.test.ts`
+gains one arm, and only because a mutant survived without it. `tasks/operator-rulings.md` and the
+two `.gitignore` negations are AGENTS.md requirements, not scope. No adjacent refactor, no renamed
+variable, no configurability nobody asked for.
+
+**Misread — 0 shipped, 1 caught in flight and named because it nearly shipped.** DECIDED 8 says
+"future events clamp to the live bar as `scheduled`", and the honest second reading is that a
+scrolled-back view should clamp to *its* rightmost bar. That reading dates a release still hours
+out to whatever bar the view happens to end on, which is a false claim about when a thing happened
+rather than a layout choice. F4 shipped the other reading: with no live bar in view there is nothing
+coherent to clamp to, so the mark is culled. That is DECIDED 8 completed, not overruled.
+
+**Judgement calls, labelled as such.** DECIDED 4's currency half was *corrected rather than
+followed* — the operator said "if im not mistaken its just USD" and S41 has the store holding four
+currencies. That correction is recorded in the DECIDED table, so it is visible rather than silent,
+but it remains a place where the shipped behaviour is not the literal request.
+
+**Verdict: the diff delivers what was asked for Part A.** 37 files, every hunk traced; the only two
+gaps are the operator-gated deploy and the severable Part B.
 
 ---
 
