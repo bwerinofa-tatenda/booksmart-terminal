@@ -328,11 +328,20 @@ try {
     );
 
     if (trial === 0) {
-      // The premise, and it is decisive rather than circular. A re-derive
-      // re-places all 2,400 columns against a base 600 ticks higher, so every
-      // column already in the ring drops its band below the middle of the
-      // texture and reads GROUND there, while the arriving one is re-centred
-      // and still reads as book. A one-column upload would leave the row alone.
+      // The premise, and it is decisive rather than circular. Re-derived
+      // 2026-08-31 against the union-aware base, which moved every figure the
+      // earlier form of this comment carried, starting with the jump: 3,200
+      // ticks, not 600. The ring holds bases 20,005 to 20,299 against a
+      // texture base of 18,476, and the arriving 23,499 widens the union to
+      // 4,518 rows, past the texture, so the rebuild lands at 21,195. Every
+      // band already held then drops off the BOTTOM, 896 to 1,190 rows below
+      // the texture, and the arriving column's own levels sit at rows 2,752
+      // to 2,879. Mid height is row 2,048, and it measures ground for all
+      // 2,504 px. What makes that a discriminator rather than a tautology is
+      // the arithmetic on the other branch: a one-column upload leaves the
+      // other 2,399 at 18,476, where bases 20,005 to 20,076 lay their level
+      // strip across row 2,048. That is 576 columns, so the row comes back
+      // 76% ground and this check fails.
       midRow = await page.evaluate(() => {
         const probe = window.__heatProbe;
         const first = probe.sample(0);
