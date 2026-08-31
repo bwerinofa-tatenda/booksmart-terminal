@@ -3244,3 +3244,35 @@ release was not intended, say so and the revert is `git revert` on the config co
 **Destination:** `tasks/apply-d475-es-5m-2026-08-31.md`, which is the plan and the progress log; the
 substance and the outcome in **D475**'s row in `docs/work-inventory.md`; the value itself at
 `config/templates/es-draft.yaml:48`.
+
+---
+
+## 2026-08-31 - the heatmap fix set deploys from the other session
+
+Verbatim: **"we will deploy from the other session"**, answering the blocker recorded at
+`842fc4d4` and carried in **D480**'s blast-radius cell: `scripts/deploy.ps1` has no frontend-only
+path, so a deploy run for the heatmap fix set would also ship 23 peer backend commits, four of
+which arm or widen emission.
+
+**What it settles.** The fix set ships on the peer session's next deploy rather than on one run
+from here, so the ordering question disappears: the peer is deploying their own work and the
+frontend build rides along with it, which is the option that costs nobody an unwanted live-path
+change. This session runs no deploy for item 5.
+
+**Attribution, per D298.** The two ways forward were mine and the operator picked the second, so
+this is a ratification. What is NOT mine is the finding it answers: measuring that no frontend-only
+deploy exists, and that four of the 23 commits touch emission, is what made this a decision rather
+than a step, and surfacing it instead of running the deploy is the whole of why it reached the
+operator at all.
+
+⚠️ **The consequence a resume must not get wrong: the fix set is now IN somebody else's deploy, so
+it can go live in a window this session is not watching.** The live look cannot be re-taken until
+it has, and the tell is the frontend bundle rather than the backend image, because
+`scripts/deploy.ps1` builds into `frontend/dist.next` and swaps it into the live caddy bind mount
+just before `up -d`. Check `(Get-Item frontend/dist/index.html).LastWriteTimeUtc` against
+`docker inspect booksmart-caddy-1 --format '{{.Created}}'`; both moving is the deploy having
+landed.
+
+**Destination:** the `NEXT` block of `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`, which
+carries the check above and the re-look that follows it, and **D480**'s blast-radius cell in
+`docs/work-inventory.md`, where the blocker this closes is recorded.

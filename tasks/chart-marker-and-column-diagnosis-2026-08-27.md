@@ -6,7 +6,15 @@
   reached production in the deploy `bias-ledger-accumulator` ran at 2026-08-27T22:24Z, which was
   after item 1's green at 21:51Z, so a single deploy carried both halves of item 1 together as
   required.
-- **LAST UPDATED:** 2026-08-31T09:35Z, from `[DateTime]::UtcNow`. **THE FIX-SET DECISION ROW IS
+- **LAST UPDATED:** 2026-08-31T09:44Z, from `[DateTime]::UtcNow`. ✅ **THE DEPLOY IS RULED TO THE
+  OTHER SESSION: *"we will deploy from the other session"*.** That closes the last open item of the
+  fix cycle, and this session runs no deploy for item 5. Recorded in `tasks/operator-rulings.md` in
+  the turn it was given, with the destination named there; `NEXT` below carries the check that says
+  whether the peer's deploy has landed, which is the frontend bundle rather than the backend image.
+  ⏳ **D480's blast-radius cell still says the deploy is an open decision and could not be corrected
+  in this turn**, because `docs/work-inventory.md` is dirty with the peer's `DE-45` row; the retry
+  is written into `NEXT`.
+  Earlier, 2026-08-31T09:35Z. **THE FIX-SET DECISION ROW IS
   WRITTEN AND THE FIX CYCLE IS COMPLETE TO ITS LAST COMMITTABLE STEP. THE ONLY THING LEFT IS THE
   DEPLOY, WHICH IS THE OPERATOR'S CALL.** The row is **D480** at `b084b359`, and it carries the
   live-look FAIL with the tier table and the union arithmetic, the book evidence, every design call
@@ -1315,17 +1323,30 @@
   because its question is whether the weekend seam is too coarse and a pane that is 38% scar and
   cannot span its own price range answers nothing about that.
 
-  🛑 **THE NEXT ACTION IS THE OPERATOR'S RATHER THAN MINE, AND IT IS WHETHER TO DEPLOY.** Everything
-  the fix cycle owed is done, gate-green and committed; the deploy is the only step between here and
-  the re-look, and it is blocked by the finding immediately below, which is that no frontend-only
-  deploy exists on this repo. Two ways forward and both are the operator's to pick: run
-  `scripts/deploy.ps1` and ship the peer's 23 backend commits along with the fix set, or hold until
-  the peer is ready to deploy their own work and ride along with it. **A resume must NOT run the
-  deploy to unblock itself.**
-  After the deploy: the live look RE-taken, with the checklist in the plan's own live-look section
-  plus the two verdict-specific checks - red columns render as dimmed book rather than as opaque
-  scar and coarser tiers no longer grow red, and the book spans the full pane with no bounded slab.
-  Then 2a and DE-42.
+  ✅ **RULED 2026-08-31: THE DEPLOY IS THE OTHER SESSION'S, so nothing here is blocked on a decision
+  any more.** Operator verbatim, **"we will deploy from the other session"**, answering the blocker
+  below. The fix set ships on the PEER's next deploy and **this session runs none**. Per D298 the
+  two ways forward were mine and the operator picked the second, so it is a ratification; what is
+  not mine is the finding it answers, since measuring that no frontend-only deploy exists is what
+  made this a decision rather than a step. **A resume must NOT run `scripts/deploy.ps1` for item
+  5**, and that is now a ruling rather than a caution.
+  ⚠️ **The consequence: the fix set can go live in a window this session is not watching, and the
+  tell is the FRONTEND BUNDLE rather than the backend image**, because `deploy.ps1` builds into
+  `frontend/dist.next` and swaps it into the live caddy bind mount just before `up -d`. The check is
+  `(Get-Item frontend/dist/index.html).LastWriteTimeUtc` against
+  `docker inspect booksmart-caddy-1 --format '{{.Created}}'`; both having moved is the deploy having
+  landed.
+  ⏳ **ONE EDIT IS OWED AND IS HELD BY THE PEER-FILE PROTOCOL.** D480's blast-radius cell still
+  reads as though the deploy were an open operator decision, and `docs/work-inventory.md` was DIRTY
+  with the peer's uncommitted `DE-45` row when the ruling came in, at 2026-08-31T09:44Z; editing it
+  would carry their row into my `--only` commit. Retry `git status --porcelain --
+  docs/work-inventory.md` and, when it prints nothing, append the ruling to that cell. **The ruling
+  itself is already durable in `tasks/operator-rulings.md`, so this is the completeness of a
+  decision row rather than a loss.**
+  After the deploy lands: the live look RE-taken, with the checklist in the plan's own live-look
+  section plus the two verdict-specific checks - red columns render as dimmed book rather than as
+  opaque scar and coarser tiers no longer grow red, and the book spans the full pane with no
+  bounded slab. Then 2a and DE-42.
 
   🛑 **THE "FRONTEND-ONLY DEPLOY" THE PLAN NAMES DOES NOT EXIST, measured 2026-08-31T09:04Z, and
   this is an OPERATOR DECISION rather than a coding one.** `scripts/deploy.ps1` takes exactly three
