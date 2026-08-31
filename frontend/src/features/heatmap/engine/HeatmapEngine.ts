@@ -157,10 +157,12 @@ export interface DrawRegion {
 /**
  * Whether a context can hold the book texture at all.
  *
- * The texture is `RING_CAPACITY` wide by `TEX_ROWS` tall. The rows have bound
- * since the fix cycle took them to 4,096, against WebGL2's guaranteed minimum
- * of 2,048: a conforming device can refuse it. Pure and exported so it can be
- * pinned without a context, which jsdom cannot give.
+ * The texture is `TEX_ROWS` wide by `RING_CAPACITY` tall: a column is a texture
+ * ROW, turned on its side by D440 so a range goes up in one call. The tick rows
+ * are therefore the wide dimension, and they have bound since the fix cycle took
+ * them to 4,096, against WebGL2's guaranteed minimum of 2,048: a conforming
+ * device can refuse it. Pure and exported so it can be pinned without a context,
+ * which jsdom cannot give.
  *
  * @param maxTextureSize what `gl.getParameter(gl.MAX_TEXTURE_SIZE)` answers.
  */

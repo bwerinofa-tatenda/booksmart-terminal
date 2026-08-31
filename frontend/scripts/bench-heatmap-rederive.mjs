@@ -147,16 +147,24 @@ const FEED = (b64s) => {
 
 /**
  * The control for the re-derive's cost, and the reason it is a control rather
- * than a second opinion: it tests a falsifiable cause. `renderState.ts` uploads
- * one column per call as a 1-wide by 4096-tall strip, which is the worst shape
- * a driver can be handed, and the re-derive issues 2,400 of them. If the bill is
- * the CALL COUNT then moving the identical bytes in one full-width call is
+ * than a second opinion: it tests a falsifiable cause. The engine USED to upload
+ * one column per call as a 1-wide by TEX_ROWS-tall strip, the worst shape a
+ * driver can be handed, and a re-derive issued 2,400 of them. If the bill is the
+ * CALL COUNT then moving the identical bytes in one full-width call is
  * dramatically cheaper; if the bill is the BYTES then both arms cost the same
  * and the diagnosis is refuted.
  *
+ * D440 settled it and moved the upload out to `uploadRange.ts`, one call for the
+ * whole range, which is the arm the product now runs. The slow arm is kept
+ * because it is what the effective rate this run prints is measured against: on
+ * its own, one figure in MB/s cannot say whether the shape or the volume is the
+ * constraint.
+ *
  * Runs on its own scratch texture, so the product's path is measured, not
- * changed. Both arms are fenced with a 1x1 readPixels, because texSubImage2D
- * returns before the driver has done the work.
+ * changed, and that scratch keeps the OLD orientation on purpose: reproducing
+ * the slow arm is the whole point, so it is not a drift from the product's.
+ * Both arms are fenced with a 1x1 readPixels, because texSubImage2D returns
+ * before the driver has done the work.
  */
 const UPLOAD_CONTROL = ({ cols, rows, reps }) => {
   const gl = document.createElement('canvas').getContext('webgl2');
