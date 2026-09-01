@@ -184,6 +184,50 @@ actually mean.
 one day. This is a magnitude, not a distribution. It is enough to rule out "seconds" and enough to
 rule out "hours", and it should be written with that hedge intact.
 
+⚠️ **The distribution that hedge asked for, measured 2026-09-01, and it splits the five labels into
+two populations rather than confirming one clock.** Evidence: *measured*. Source:
+`public.liquidity_regimes`, gold (GCZ6), the seven days to 2026-09-01T14:00Z, n=441 transitions,
+every row at `sample_count` 12000 and `window_fill_pct` 1.0000, so none of this is a thin window.
+Dwell is the gap to the next transition, in seconds.
+
+| Label | n | min | median | max |
+|---|---|---|---|---|
+| BREAKOUT_IMMINENT | 173 | 15 | 873 | 181,064 |
+| TRANSITIONAL | 87 | 4 | 52 | 2,493 |
+| RANGE | 65 | 3 | 136 | 1,185 |
+| DOWNTREND | 63 | 12 | 916 | 9,025 |
+| UPTREND | 62 | 9 | 1,125 | 5,102 |
+
+**What survives.** The original magnitude holds for the three labels a trader would act on:
+UPTREND, DOWNTREND, and BREAKOUT_IMMINENT run 14.5 to 18.8 minutes at the median, inside the
+13.3-to-37.7-minute range measured off four samples in 2026-08. So "a quarter hour to three quarters
+of an hour" was right about the states that matter, on a sample a hundred times larger.
+
+**What does not.** TRANSITIONAL is a different animal, at a 52-second median, and RANGE at 136
+seconds is closer to it than to the trend labels. Reading the section title as covering all five is
+wrong: two of the five turn over on a clock of *seconds to a couple of minutes*. Note also that
+every label has a minimum in the 3-to-15-second range, so the median is not a floor and a single
+label can appear and vanish inside one glance at the screen.
+
+**The distribution is the classifier's as much as the market's**, and that hedge is not in §1.5. The
+labels come from a latch that only moves when the classification changes, so dwell measures how long
+the book's mid-relative depth skew stays inside one threshold band, not how long any market
+condition lasts. The two are the same statistic only if the bands are cut where the market's own
+joints are, which is untested.
+
+*Not measured and it matters:* one product. ES and NQ were not run, and the near-24x5 gold session
+mixes Asian, London and US hours into one pool with no session split.
+
+⚠️ **And the confidence number beside the label is close to uninformative, which changes how the
+whole reading should be taught.** Evidence: *mechanism*, confirmed *measured*. Each label's formula
+is bounded so tightly by its own trigger that the printed value is mostly a restatement of which
+label fired: a trend label cannot print below 0.60 by construction and saturates at 1.00 after two
+further ticks of skew, TRANSITIONAL is capped at 0.70, BREAKOUT starts at exactly 0.50, and RANGE's
+fallthrough is a hardcoded 0.40. Measured over the same 441 rows: UPTREND min 0.624 with **52 of 62
+prints sitting exactly at 1.000**, DOWNTREND min 0.628 with 60 of 64 at 1.000, TRANSITIONAL max
+exactly 0.700, BREAKOUT min exactly 0.500. So `UPTREND 1.00` is the ordinary case and not a strong
+one, and a manual must not teach the number as a strength reading.
+
 ---
 
 ## 1.6 Gold's touch flickers about four times as much as ES's, and almost all of it is sub-millisecond

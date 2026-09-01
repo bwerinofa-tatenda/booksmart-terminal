@@ -1,0 +1,834 @@
+# The regime chip on the order book card: an unstaled magnitude, the shift in ticks, and the dwell
+
+**Owner of the design:** this file. **Implementer:** Opus 5 at `high` effort.
+**Planner:** Opus 5 at `max`, which under the standing model-routing rule must not touch
+`src/`, `frontend/src/` or write a test. Every line of code below is therefore folded into
+this plan for the implementer to apply. If you are the implementer, you design nothing:
+§3 is closed, §6 is the diff, §7 is the mutation matrix.
+
+---
+
+## STATUS
+
+- **STATUS:** PLANNED, not started. No code written, no test written, no commit.
+- **LAST UPDATED:** 2026-09-01
+- **DONE:**
+  - Investigation complete and measured (previous session, this task file's §2 carries the
+    findings). 441 production transitions read from `public.liquidity_regimes`, GCZ6, 7 days.
+  - The market-dynamics half is committed: `docs/market-dynamics-ledger.md` §1.5 carries the
+    dwell distribution and the confidence-saturation measurement.
+  - Two design questions put to the operator and answered. See DECIDED.
+- **NEXT:** commit C1—the red test for the latched confidence, on its own, per red-before-green.
+  Verification commands in §8. The `Dnnn` is already allocated and written (D490, §10.1); the
+  implementer allocates nothing.
+- **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
+- **OPEN:** two items, both in §11, neither blocking C1 through C6.
+
+---
+
+## 1. Where this came from
+
+The operator looked at the COB card at 09:42 SAST on 2026-09-01 and read `UPTREND 1.00` as a
+statement that price was trending up. It is not. It is a statement about where resting size
+sits relative to the live mid. Three defects came out of running that question down.
+
+Two design calls were put to the operator:
+
+- **Label names.** Keep `RANGE` / `UPTREND` / `DOWNTREND` / `TRANSITIONAL` /
+  `BREAKOUT_IMMINENT` and explain the semantics in place, rather than renaming them. The
+  operator went with this, which was my recommendation, so it stays my call and my
+  attribution: a ratified recommendation is not an operator decision.
+- **Chip content.** The operator pushed back on my first proposal (replace the confidence
+  with an age) with: *"confidence means little to a trader who isn't sure how it's
+  calculated."* That objection is correct and it produced a better answer than my original,
+  which is in §3.1. The operator's reply to the revised proposal was "sounds solid", which I
+  am taking as ratification—again a recommendation of mine that was taken, not an operator
+  decision.
+
+---
+
+## 2. Trader necessity, per defect
+
+The operator asked for this first and explicitly: does a trader looking at this card actually
+need each fix. Ranked by necessity, which is not the order they are implemented in.
+
+### Defect A—the label reads as a price call. **Necessity: must fix.**
+
+`UPTREND` describes the volume-weighted centre of mass of each side of the resting book
+migrating relative to the live mid, measured as the recent half of a 12,000-frame window minus
+the older half, in ticks. The classifier's own module docstring says so at
+`src/booksmart/indicators/liquidity/dynamics.py:1-8`: *"Regime labels are historical; they now
+describe book pressure relative to the live mid, not absolute price drift."* So the code knows
+and the card does not say.
+
+The trading cost is not theoretical and it is not rare. Resting bids climbing toward the mid
+while price falls is ordinary—it is what absorption into a decline looks like. A trader who
+reads `UPTREND` as directional confirmation is therefore most likely to be wrong in exactly
+the tape where the reading matters. This is the defect that started the thread, and it is the
+only one of the three whose failure mode is a wrong trade rather than a degraded input.
+
+### Defect B—the magnitude is frozen at the last transition. **Necessity: fix, one line.**
+
+`_regime_confidence` is written only inside the `if new_regime != self._current_regime:`
+branch at `dynamics.py:698-699`. The label itself is live—the classifier re-evaluates every
+5s and simply does not rewrite an unchanged label, so `_current_regime` is trivially always
+current. Only the magnitude is stale. Measured on the operator's own screenshot: the `1.00`
+visible at 09:42:17 SAST was written at 09:33:37.952 SAST and was not rewritten until
+10:29:47.369, a 56-minute latch, with `sample_count` 12000 and `window_fill_pct` 1.0000, so it
+is not a warm-up artifact.
+
+**On the card** this is now moot, because §3.1 takes the number off the chip.
+
+**On the model path it is not moot**, and this is the part that earns the fix:
+`src/booksmart/ai/prompt_builder.py:1455` reads `regime_confidence` and `:1458` renders
+`regime_confidence="{regime_conf}"` straight into the macro and specialist prompts. The model
+is handed a magnitude that can be an hour old with nothing marking it stale.
+
+**How wrong can it be—stated honestly, because it is bounded.** The label has not changed,
+so the branch conditions still hold. A stale trend confidence of `1.00` can really be anything
+in `[0.60, 1.00]`, which is the entire width of the trend band, but it cannot say "up" when
+the classifier now reads "down". So the number is uninformative *and* wrong, not
+category-wrong. It earns the fix because the fix is one line and the error spans the field's
+whole useful range, not because it is an emergency.
+
+### Defect C—`window_seconds` is a nominal constant. **Necessity: real, deferrable, and it is the riskiest of the three.**
+
+`dynamics.py:702-706` computes `window_seconds` as
+`trend_shift_lookback_frames * frame_interval_ms / 1000`, a pure constant of 1200.0. The true
+span is different and the error is one-sided. `heatmap.py:201-204` throttles frame capture to
+one per 100 ms, so 12,000 frames take **at least** 1,200 s; and because `:204` consumes the
+throttle slot *before* the BBO validity guard at `:207-208`, a rejected frame burns a slot
+without appending. So the measured span is `>= 1200 s` and unbounded above.
+
+No trader reads this field. It is not on the card. Its direct necessity is near zero. It
+matters in two indirect ways, and **the second one is a great deal more than a rounding
+error**:
+
+1. Column 9 of `public.liquidity_regimes` (`core/models.py:856`). Any later study of regime
+   behaviour that assumed a 1,200 s lookback would misdate every window. This repo has already
+   measured chronic feed lateness with 1,440-2,791 s peaks on 2026-08-24..28, so the stored
+   lookback is most wrong exactly when the regime read is least trustworthy.
+
+2. **It feeds `classify_horizon()`, and 1200 sits one bucket below a boundary that a degraded
+   feed will cross.** `core/types.py:94-106`: `< 60 → TACTICAL`, `60..1800 → SESSION`,
+   `> 1800 → STRUCTURAL`. `classify_horizon(1200.0)` is **SESSION**. A measured span past
+   **1800 s** flips the published `LiquidityRegimeEvent.signal_horizon` to **STRUCTURAL**—and
+   the lateness peaks above are already past 1800. So commit C8 is not a cosmetic accuracy fix:
+   it changes an emitted event's horizon classification, intermittently, precisely during feed
+   degradation.
+
+**And running that down surfaced a third thing, which is a live inconsistency and not
+speculation.** `get_summary()` at `dynamics.py:790` hardcodes
+`"signal_horizon": SignalHorizon.STRUCTURAL.value`, while the event published from the same
+method for the same window computes `SESSION` from 1200.0. Two surfaces disagree about the
+horizon of one window, today, with no feed degradation required. By the project's own
+classifier the hardcode is the wrong one. It is folded in as C7/C8's companion in §6.4 rather
+than left as an observation, but see §11.2 for the one fact that must be measured before it is
+touched.
+
+**Verdict: sequence C7/C8 last so the batch can ship without them.** That is the answer to the
+operator's "is it not overkill"—this is the piece to drop if the batch feels large, and
+dropping it costs nothing already built.
+
+---
+
+## 3. Locked decisions
+
+The implementer designs nothing here. Each item says what and why, so a review can attack the
+reasoning without reopening the choice.
+
+### 3.1 The chip reads `LABEL ±X.Xt · Nm`
+
+Example: `UPTREND +5.2t · 12m`. `BREAKOUT_IMMINENT 8.1t · 41m`. `RANGE 0.9t · 2m`.
+
+**The normalised confidence comes off the chip and stays on the wire.** Three reasons, and the
+second is the operator's:
+
+- The printed confidence is a clamp restatement, measured. A trend label cannot print below
+  **0.60** by construction, because both shifts must exceed 3.0 ticks, so `avg_shift > 3` and
+  `conf = avg/5 > 0.6`; and it saturates at `avg_shift >= 5`. Confirmed against 441 production
+  transitions: UPTREND min 0.624, DOWNTREND min 0.628, TRANSITIONAL max exactly 0.700 (the
+  `min(0.7, ...)` cap), BREAKOUT min exactly 0.500, RANGE min 0.400 (the else-branch constant).
+  **52 of 62 UPTREND prints (84%) and 60 of 64 DOWNTREND prints (94%) are exactly 1.000.**
+- **A derived index with a hidden floor is worse than under-informative, it is misleading.**
+  An uncalibrated `12m` is a true elapsed time that just lacks a base rate. An uncalibrated
+  `1.00` reads as certainty when it means "at or past the top of a two-tick band". Failing
+  under-informative degrades safely; failing misleading does not.
+- **The index destroys the information a trader would actually want.** `confidence` is
+  `avg_shift / 5` clamped at 1.0, so a book leaning 5 ticks and a book leaning 15 ticks print
+  identically. The raw statistic in ticks is unbounded and keeps discriminating past the point
+  the clamp goes blind, and ticks are the trader's native unit, so it needs no calibration
+  knowledge to read as a real quantity.
+
+**Where this argument is NOT airtight, stated so a reviewer can weigh it.** The 84%-at-ceiling
+figure is measured on transition rows only, because `liquidity_regimes` stores nothing between
+transitions. It shows the confidence saturates *at the instant a label fires*; it says nothing
+about what a live confidence does *mid-regime*, where it could decay toward the 0.60 floor and
+act as an early warning of the flip. Taking it off the chip forecloses noticing that. §10.2
+carries the deferred item that would settle it, and §3.2's `shift_ticks` gives the same signal
+unclamped, which is why the loss is acceptable rather than merely accepted.
+
+### 3.2 The number shown is the statistic the branch's own confidence formula consumes
+
+One rule, no judgement:
+
+| Branch | Statistic | `shift_basis` | Sign |
+|---|---|---|---|
+| `RANGE` (first branch, `max_shift < range_max`) | `max_shift` | `"max"` | unsigned |
+| `UPTREND` | `avg_shift` | `"avg"` | signed, positive |
+| `DOWNTREND` | `avg_shift` | `"avg"` | signed, negative |
+| `BREAKOUT_IMMINENT` | `max_shift` | `"max"` | unsigned |
+| `TRANSITIONAL` (both arms) | `avg_shift` | `"avg"` | signed |
+| `RANGE` (else branch) | `max_shift` | `"max"` | unsigned |
+
+`shift_basis` ships on the wire even though the sign nearly implies it, because "nearly" is
+not a contract and the hover copy in §3.4 has to name the statistic exactly.
+
+### 3.3 The dwell ships as an absolute epoch, not a precomputed age
+
+Wire field `since`, a Unix epoch in seconds. The client subtracts from `Date.now()`.
+
+**Not a server-computed `age_seconds`**, because `cob_ws_loop` in `src/booksmart/main.py`
+broadcasts COB_SNAPSHOT on a **10-second** loop, so a server-side age would visibly jump in
+10 s steps. An absolute epoch ticks smoothly on the client. This is already the established
+pattern in this very file: `MarkerRow` renders `fmtAge(m.ts)` from an absolute marker
+timestamp at `CobModule.tsx:48`, so client-side clock skew is a tolerance this card already
+lives with, and `Math.max(0, ...)` already clamps it.
+
+**`fmtAge` at `CobModule.tsx:29-34` must NOT be reused for this.** It has no hours branch, so
+the measured maximum dwell of 181,064 s would render `3017m 44s`. A separate, coarser
+`fmtDwell` is specified in §6.3. Do not "DRY" the two together; they format different things
+at different resolutions and the marker one is correct as it stands.
+
+### 3.4 The explanation is a permanent caption plus a native `title`, not a new component
+
+There is **no** tooltip primitive in `frontend/src`—no `Tooltip`, no `role="tooltip"`, no
+`aria-describedby`. The native HTML `title` attribute is this codebase's established help-text
+mechanism, with a close precedent at
+`frontend/src/features/flow/modules/SessionCvdModule.tsx:81-86` carrying a full explanatory
+sentence, and `frontend/src/components/Chip.tsx:12,27,39` already accepting a `title?: string`
+prop and forwarding it to the native attribute. `Badge` does not accept one yet; §6.3 adds it,
+mirroring `Chip` exactly. `Popover` exists but is a click-anchored focus-trapped dialog and
+would need an anchor button in the module header—far more surface than this needs.
+
+**A hover-only explanation is not enough on its own for the highest-necessity defect**, so the
+chip is backed by a permanent one-line caption directly under the depth bar. Six words, muted,
+always on screen:
+
+```
+book drift · not price
+```
+
+That is the literal form of the ratified "explain in place". The `title` then carries the
+mechanism for whoever wants it.
+
+**`title` is hover-only: no touch, no keyboard.** That is a real accessibility limit and it is
+recorded as a deferred item in §10.3 rather than silently accepted. The permanent caption is
+what makes the limit tolerable, because the caption alone kills the misread.
+
+### 3.5 Every new wire field is optional, and both deploy directions degrade safely
+
+`parseCobRegime` at `frontend/src/types/guards.ts:365-368` collapses missing, null and
+wrong-type to `null` and, per `frontend/src/lib/guard.ts`, **never coerces to `0`**. So:
+
+- **Old frontend against new backend:** extra keys ignored by structural typing. No change.
+- **New frontend against old backend:** `shift_ticks` and `since` parse to `null`, the chip
+  renders `UPTREND` alone. Degraded, not broken.
+
+This is the same shape as the `block_min_size` precedent already in the payload at
+`serializers.py:818-821`. `deploy.ps1` ships both halves together anyway, so the window is
+theoretical—but a viewer holding a cached bundle is not, which is why it is a requirement
+and not a nicety.
+
+### 3.6 Staleness and dwell are different questions and only one of them is this task's
+
+`since` cannot distinguish a genuinely 3-hour-old regime from a regime frozen by a dark feed.
+It is not supposed to. The `ts` field on `CobSnapshotEvent` in `frontend/src/types/events.ts`,
+plus the existing `bumpAsOf(finiteNumber(ev.ts))` in
+`frontend/src/features/flow/useFlowLive.ts`, already carry feed freshness for this card. **Do not
+add a staleness field here** and do not conflate the two; a long dwell is a market fact and a
+stale feed is an infrastructure fact, and merging them would make both unreadable.
+
+---
+
+## 4. Blast radius and deploy ordering
+
+### What is touched
+
+| Path | Kind | Goes live on |
+|---|---|---|
+| `src/booksmart/indicators/liquidity/dynamics.py` | code | rebuild + recreate |
+| `src/booksmart/websocket/serializers.py` | code | rebuild + recreate |
+| `frontend/src/components/Badge.tsx` | code | `deploy.ps1` build + caddy recreate |
+| `frontend/src/features/flow/modules/CobModule.tsx` | code | same |
+| `frontend/src/types/events.ts`, `types/guards.ts` | code | same |
+| `tests/`, `frontend/src/**/*.test.tsx` | tests | never deployed |
+
+### What is NOT touched, stated so nobody goes hunting
+
+**No** `config/`, **no** `skills/`, **no** `.env.prod`, **no** `deploy/Caddyfile`, **no**
+`scripts/docker_autoheal.ps1`. All five of this repo's live-from-the-tree hazards are out of
+scope. There is no deploy-ordering trap in this batch beyond the ordinary one.
+
+### The one frontend rule that will bite
+
+⚠️ **Never run a bare `npm run build`.** `frontend/dist` is bind-mounted into the running caddy
+container and served to the public TLS edge per request, with no image, no restart, and no gate.
+`package.json:8` has no `outDir`, so vite's default `dist` *is* the live mount. Check the
+frontend with `npx tsc -b` and `npx vitest run`, which touch nothing, and let
+`scripts/deploy.ps1` produce the only build that is allowed to make a `dist`—it builds into
+`dist.next`, aborts there on failure without touching a container, and swaps atomically.
+
+### The live-signal-path change
+
+C2 (the confidence hoist) changes what `prompt_builder.py:1455-1458` renders into the macro and
+specialist prompts. That is the live trading path. It gets a council review, not a phase
+review—see §9.
+
+### The stored column changes meaning, if C7/C8 ship
+
+`window_seconds` changes meaning **at the deploy, not at the commit**. This repo has been burned
+by exactly this once: `sample_count` changed meaning mid-column and the boundary turned out to
+be the F14 *deploy*, not the commit sha, which cost a later analysis real time. So if C8 ships,
+record the deploy timestamp in `docs/market-dynamics-ledger.md` and in the `Dnnn` row, and say
+plainly that rows before it carry the nominal 1200.0 and rows after carry a measured span.
+
+**Change the column in place; do not add a second one.** The old value is a pure constant fully
+recoverable from `sample_count * frame_interval_ms`, so nothing is lost, and adding a column to
+preserve a derivable constant is the accumulation the design principles forbid.
+
+---
+
+## 5. Commit sequence
+
+Red before green is binding for behaviour changes here, and the evidence is the commit: the
+failing test is committed **on its own, first**, so the red state is in git history. Eight
+commits for four changes is the mechanical consequence of that rule, not scope.
+
+| # | Commit | Kind | Review |
+|---|---|---|---|
+| C1 | red: regime confidence is latched at the transition | test only, must fail | none |
+| C2 | fix: publish the regime magnitude on every evaluation | **live signal path** | council (§9) |
+| C3 | red: summary carries no shift or dwell | test only, must fail | none |
+| C4 | feat: ship shift ticks, basis, and dwell on the COB wire | additive | phase |
+| C5 | red: the COB chip shows a clamped confidence | test only, must fail | none |
+| C6 | feat: chip reads label, shift in ticks, and dwell | display | phase |
+| C7 | red: window seconds is nominal, not measured | test only, must fail | none |
+| C8 | fix: measure the regime window from the frame span | **event horizon** | council, conditional (§9) |
+
+**C1-C6 ship as a batch. C7/C8 are droppable and unpick nothing**—that is the answer to
+"overkill". If the batch feels large when C6 lands, stop there and leave §10.4's row.
+
+Commit subjects above are already inside the 72/50 gate and carry no em dash, which
+`scripts/hooks/commit_msg_check.py:133` rejects. No AI attribution footer, per the global rule.
+
+---
+
+## 6. The code
+
+### 6.1 `src/booksmart/indicators/liquidity/dynamics.py`
+
+**(a) `__init__`, after the existing `self._regime_confidence` line at `:130`.** The confidence
+keeps its `0.0` initial value; the existing test at `tests/test_liquidity_indicator.py:1307`
+pins that and there is no reason to widen the diff. The three new fields init to `None` because
+`frontend/src/lib/guard.ts` is explicit that absent must never be coerced to `0`, and a
+`0.0`-ticks reading is a real reading.
+
+```python
+        self._regime_confidence: float = 0.0
+        self._regime_shift_ticks: float | None = None
+        self._regime_shift_basis: str | None = None
+        self._regime_since: datetime | None = None
+```
+
+**(b) `_RegimeScalar` at `:33`, and `_regime_scalar` at `:191-209`.** C8 only. This is a plain
+tuple alias, not a NamedTuple, so both consumers destructure positionally and the monotonic
+stamp goes last to keep those edits to one `, _` each.
+
+```python
+_RegimeScalar = tuple[float, float, float, float, float, float]
+```
+
+`on_frame` already reads the clock once into `now_mono` at the top of the method. Pass that
+down rather than calling `time.monotonic()` a second time, so every field of one frame shares
+one clock read:
+
+```python
+    def _regime_scalar(
+        self,
+        bid_levels: dict[float, int],
+        ask_levels: dict[float, int],
+        mid_price: float,
+        now_mono: float,
+    ) -> _RegimeScalar:
+        ...
+        return (bid_com, bid_vol, ask_com, ask_vol, mid_price, now_mono)
+```
+
+and at the call site in `on_frame` (currently `dynamics.py:159`):
+
+```python
+        self._regime_frames.append(
+            self._regime_scalar(bid_levels, ask_levels, mid_price, now_mono)
+        )
+```
+
+**(c) The two unpack sites inside `_detect_regime`.** C8 only. One `, _` each:
+
+```python
+            for bid_com, bid_vol, _, _, mid, _ in frame_slice:
+```
+```python
+            for _, _, ask_com, ask_vol, mid, _ in frame_slice:
+```
+
+**(d) The classifier branches.** C4. Each branch gains one line, assigning the statistic its
+own confidence formula consumes, per §3.2. Nothing else in the branch changes.
+
+```python
+        if max_shift < range_max:
+            new_regime = "RANGE"
+            confidence = max(0.3, 1.0 - max_shift / (range_max * 2))
+            shift_ticks, shift_basis = max_shift, "max"
+        elif bid_shift > trend_shift and ask_shift > trend_shift:
+            new_regime = "UPTREND"
+            confidence = min(1.0, avg_shift / (trend_shift + 2))
+            shift_ticks, shift_basis = avg_shift, "avg"
+        elif bid_shift < -trend_shift and ask_shift < -trend_shift:
+            new_regime = "DOWNTREND"
+            confidence = min(1.0, -avg_shift / (trend_shift + 2))
+            shift_ticks, shift_basis = avg_shift, "avg"
+        elif abs(bid_shift) > breakout_shift or abs(ask_shift) > breakout_shift:
+            new_regime = "BREAKOUT_IMMINENT"
+            confidence = min(1.0, max_shift / (breakout_shift * 2))
+            shift_ticks, shift_basis = max_shift, "max"
+        elif avg_shift > trend_shift / 2:
+            new_regime = "TRANSITIONAL"
+            confidence = min(0.7, avg_shift / (trend_shift + 2))
+            shift_ticks, shift_basis = avg_shift, "avg"
+        elif avg_shift < -trend_shift / 2:
+            new_regime = "TRANSITIONAL"
+            confidence = min(0.7, -avg_shift / (trend_shift + 2))
+            shift_ticks, shift_basis = avg_shift, "avg"
+        else:
+            new_regime = "RANGE"
+            confidence = 0.4
+            shift_ticks, shift_basis = max_shift, "max"
+```
+
+**(e) The hoist. This is C2, and it is the whole of C2.**
+
+The existing code at `dynamics.py:696-699` is:
+
+```python
+        if new_regime != self._current_regime:
+            prev = self._current_regime
+            self._current_regime = new_regime
+            self._regime_confidence = confidence
+```
+
+Replace the clamp-and-branch region with:
+
+```python
+        confidence = round(max(0.1, min(1.0, confidence)), 3)
+        self._regime_eval_count += 1
+
+        # D490. Written on every evaluation, not only at a transition: latching
+        # it made a 56-minute-old magnitude read as current on the card and in
+        # the specialist prompt.
+        self._regime_confidence = confidence
+        self._regime_shift_ticks = round(shift_ticks, 2)
+        self._regime_shift_basis = shift_basis
+
+        if new_regime != self._current_regime:
+            prev = self._current_regime
+            self._current_regime = new_regime
+            self._regime_since = timestamp
+            logger.info(
+                "Liquidity regime change: %s -> %s (confidence=%.2f bid_shift=%.2f "
+                "ask_shift=%.2f)",
+                prev, new_regime, confidence, bid_shift, ask_shift,
+            )
+```
+
+⚠️ **Delete the `self._regime_confidence = confidence` line from inside the branch.** Leaving
+both is the accumulation the design principles forbid, and it would make the mutation in §7 M1
+unkillable.
+
+⚠️ **`self._regime_since = timestamp` stays INSIDE the branch.** It is the one field that must
+still be transition-scoped—that is what makes it a dwell. Mutation M3 exists to pin it there.
+
+**The naive worry about this hoist is wrong and the plan states so on purpose**, so nobody
+re-derives it in review: it looks like the hoist could pair a latched label with a confidence
+computed for a different label. It cannot. If the branch is not taken then
+`new_regime == self._current_regime`, so the confidence being written is always the one
+computed for the label currently held.
+
+**(f) `get_summary()` at `:786-794`.** C4.
+
+```python
+    def get_summary(self) -> dict:
+        return {
+            "regime": self._current_regime,
+            "regime_confidence": self._regime_confidence,
+            "regime_shift_ticks": self._regime_shift_ticks,
+            "regime_shift_basis": self._regime_shift_basis,
+            "regime_since": (
+                self._regime_since.timestamp() if self._regime_since is not None else None
+            ),
+            "signal_horizon": SignalHorizon.STRUCTURAL.value,
+            **self._last_imbalance,
+            "active_stacking": self._filter_recent(self._recent_stacking),
+            "active_pulling": self._filter_recent(self._recent_pulling),
+        }
+```
+
+**(g) `reset_session()`, after `:759`.** C4. Miss this and a session boundary leaves a dwell
+pointing into the previous session, which is the worst possible reading of that field.
+
+```python
+        self._regime_shift_ticks = None
+        self._regime_shift_basis = None
+        self._regime_since = None
+```
+
+**(h) `window_seconds` at `:702-706`.** C8 only, and read §11.2 before writing it.
+
+```python
+            frames = self._regime_frames
+            window_seconds = (
+                (frames[-1][5] - frames[0][5]) if len(frames) >= 2 else 0.0
+            )
+```
+
+### 6.2 `src/booksmart/websocket/serializers.py`
+
+C4. The `regime` block at `:834-837` becomes:
+
+```python
+        "regime": {
+            "state": dynamics.get("regime"),
+            "confidence": dynamics.get("regime_confidence"),
+            "shift_ticks": dynamics.get("regime_shift_ticks"),
+            "shift_basis": dynamics.get("regime_shift_basis"),
+            "since": dynamics.get("regime_since"),
+        },
+```
+
+`confidence` **stays on the wire**. It is coming off the chip, not off the payload—the field
+still feeds `prompt_builder.py` through a different path, and §10.2's deferred study needs it.
+
+### 6.3 Frontend
+
+**(a) `frontend/src/types/events.ts`, the `CobRegime` interface at `:600-603`.** C4.
+
+```ts
+export interface CobRegime {
+  state: string | null;
+  confidence: number | null;
+  /** Ticks of book centre-of-mass drift; the statistic that decided `state`. */
+  shiftTicks: number | null;
+  /** Which statistic that is: 'avg' (signed) or 'max' (unsigned). */
+  shiftBasis: string | null;
+  /** Unix epoch seconds at which `state` last changed. Null on an older backend. */
+  since: number | null;
+}
+```
+
+**(b) `frontend/src/types/guards.ts`, `parseCobRegime` at `:365-368`.** C4. Same style as the
+sibling `parseCobBalance`—`isObject` first, then per-field primitive guards, never a coerced
+default.
+
+```ts
+export function parseCobRegime(v: unknown): CobRegime | null {
+  if (!isObject(v)) return null;
+  return {
+    state: str(v.state),
+    confidence: finiteNumber(v.confidence),
+    shiftTicks: finiteNumber(v.shift_ticks),
+    shiftBasis: str(v.shift_basis),
+    since: finiteNumber(v.since),
+  };
+}
+```
+
+**(c) `frontend/src/components/Badge.tsx`.** C6. One optional prop, mirroring
+`Chip.tsx:12,27,39` exactly.
+
+```tsx
+export interface BadgeProps {
+  variant?: BadgeVariant;
+  children: ReactNode;
+  className?: string;
+  title?: string;
+}
+
+export function Badge({ variant = 'neut', children, className, title }: BadgeProps) {
+  return (
+    <span className={`badge ${variant}${className ? ` ${className}` : ''}`} title={title}>
+      {children}
+    </span>
+  );
+}
+```
+
+`Badge.css` needs no change: it sets no `max-width`, `white-space` or `overflow`, so a longer
+chip grows rather than clipping. The `.mod-summary` ellipsis rule at `ModuleCard.css:11` applies
+only to the collapsed-only `summary` slot, not to `.badge`.
+
+**(d) `frontend/src/features/flow/modules/CobModule.tsx`.** C6.
+
+```tsx
+function fmtDwell(sinceEpoch: number | null): string {
+  if (sinceEpoch === null) return '—';
+  const s = Math.max(0, Math.floor(Date.now() / 1000) - sinceEpoch);
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return `${Math.floor(s / 86400)}d`;
+}
+
+function fmtShift(ticks: number | null, basis: string | null): string | null {
+  if (ticks === null) return null;
+  // 'max' is a magnitude and has no meaningful sign; 'avg' is signed and the
+  // sign is the direction of the drift, so it must survive to the chip.
+  const n = basis === 'max' ? Math.abs(ticks) : ticks;
+  const sign = basis === 'max' ? '' : n > 0 ? '+' : '';
+  return `${sign}${n.toFixed(1)}t`;
+}
+
+function headerBadge(regime: CobRegime | null): string {
+  if (!regime || regime.state === null) return '—';
+  const parts = [regime.state];
+  const shift = fmtShift(regime.shiftTicks, regime.shiftBasis);
+  if (shift !== null) parts.push(shift);
+  if (regime.since !== null) parts.push(`· ${fmtDwell(regime.since)}`);
+  return parts.join(' ');
+}
+
+function regimeHelp(regime: CobRegime | null): string | undefined {
+  if (!regime || regime.state === null) return undefined;
+  const stat = regime.shiftBasis === 'max' ? 'the larger side' : 'both sides';
+  return (
+    `Book structure, not price. ${stat} of the resting book moved its ` +
+    `volume-weighted centre of mass by this many ticks relative to the mid, ` +
+    `comparing the recent half of the depth window against the older half. ` +
+    `The time is how long this label has held.`
+  );
+}
+```
+
+and in the card, the header plus the permanent caption:
+
+```tsx
+      badge={
+        <Badge variant="neut" title={regimeHelp(cob?.regime ?? null)}>
+          {headerBadge(cob?.regime ?? null)}
+        </Badge>
+      }
+```
+
+```tsx
+      <div className="muted low" style={{ marginTop: 4 }}>
+        book drift · not price
+      </div>
+```
+
+Place the caption immediately after the `DepthBar` / `EmptyState` conditional and before the
+marker block, so it sits under the balance bar and above the markers.
+
+⚠️ **Update the module docstring at `CobModule.tsx:2`.** It currently reads
+`Header badge = "{state} {conf}"`, which C6 makes false. This is the file's own contract line
+and a stale one here is exactly the "stale mechanism stated as fact" failure this repo keeps
+paying for.
+
+### 6.4 The horizon inconsistency
+
+C8's companion, and **only** if §11.2 comes back clean. `dynamics.py:790` hardcodes
+`SignalHorizon.STRUCTURAL.value` while the event computes `SESSION` from the same window. By
+`classify_horizon`'s own bounds the hardcode is wrong. The fix is to compute it:
+
+```python
+            "signal_horizon": classify_horizon(self._last_window_seconds).value,
+```
+
+which needs `self._last_window_seconds: float = 0.0` in `__init__` and a write alongside the
+magnitude in §6.1(e). **Do not apply this without §11.2's measurement first**—it changes what
+`get_summary()` reports, and that dict reaches the LLM context through
+`context_engine.py:155` → `heatmap.py:707`.
+
+---
+
+## 7. Mutation matrix
+
+`pin-the-defect` binds. Every guard gets a mutation, applied, killed, reverted, and reported. A
+green test only proves the test and the code agree.
+
+| # | Mutation | Must kill |
+|---|---|---|
+| M1 | Put `self._regime_confidence = confidence` back inside the `if` branch | C1's test |
+| M2 | In the `UPTREND` branch, write `max_shift, "max"` instead of `avg_shift, "avg"` | C3's basis test |
+| M3 | Move `self._regime_since = timestamp` out of the `if`, onto every evaluation | C3's dwell-does-not-move test |
+| M4 | `fmtDwell` returns minutes for `s >= 3600` | the `2d` / `3h` arms |
+| M5 | Drop `shift_ticks` from the serializer `regime` block | C3's serializer test |
+| M6 | Drop the `reset_session` reset of `_regime_since` | the session-boundary arm |
+| M7 | (C8) `window_seconds = frames * interval` again | C7's test |
+
+**Three things this repo has been caught by before, all of which apply here:**
+
+- **M3 needs its own arm and it is the one most likely to be missing.** A test that only asserts
+  `since` is *set* passes under M3. The arm has to assert `since` does **not** move across a
+  same-label re-evaluation. Without it M3 survives and the dwell silently becomes an age-of-last-
+  evaluation, which would read as a 5-second-old regime forever.
+- **Count arms by side of the boundary, not by count.** `fmtDwell` needs 59/60, 3599/3600 and
+  86399/86400. An arm written to sit *near* a boundary does not pin where the boundary *is*.
+- **A new guard can unpin an old one.** After C2 lands, re-run the whole existing mutation set
+  for `_detect_regime`, not just the new arms. Specifically check that a mutation zeroing the
+  confidence is still killed by the pre-existing test at
+  `tests/test_liquidity_indicator.py:1307-1343`.
+
+**On that pre-existing test:** its four assertions all survive C2 unchanged—`0.0` initially
+holds, `0.0 < c <= 1.0` after a change holds (the clamp floor is 0.1), the summary/attr
+identity holds, and `0.0` after reset holds. Only its docstring goes stale
+(`"set on regime change"` → set on every evaluation). Fix the docstring in C2, do not touch the
+assertions.
+
+**On `CobModule.test.tsx`:** no assertion in it is coupled to the badge text. Its five
+`container.textContent` checks target `'no book data · market closed'`, `'book empty'`,
+`'BID 55%'`, `'no stacking or pulling yet'` and `'STACKING'`. So C5 must add a **new** test; C6
+will not break an existing one. Its two `CobView` fixtures set
+`regime: { state: 'RANGE', confidence: 0.7 }` and will need the three new fields added to
+typecheck.
+
+---
+
+## 8. Verification
+
+Run and paste the output. Not "tests pass".
+
+```bash
+PYTHONPATH=src python -m pytest tests -q
+python -m ruff check --no-cache src scripts tests
+```
+
+⚠️ **`PYTHONPATH=src` is mandatory here**—the editable install points at the sibling repo, so
+without it you are testing the wrong tree.
+
+⚠️ **`--no-cache` is load-bearing and dropping it silently voids the gate.** Ruff's cache is
+keyed on mtime, so a file nobody has touched keeps returning whatever verdict was written for
+it. The failure direction is a false *clean*, and it is silent by construction because the
+check's pass is empty output.
+
+Frontend, from `frontend/`:
+
+```bash
+npx tsc -b
+npx vitest run
+npm run check:no-legacy-client
+```
+
+⚠️ **Not `npm run build`.** See §4.
+
+Before the first hypothesis about anything that misbehaves, and before reporting any gate as
+clean: **probe the shell with a side effect, not with `echo`.** A tool that accepts every call
+and executes nothing returns exactly what a passing gate returns—empty output—and this repo
+has had four review legs run with no instrument at all for that reason. Write a file and
+`Test-Path` it.
+
+---
+
+## 9. Review routing
+
+- **C2 → `opus-reviewer` council** (Opus 5 max plus Codex, both legs launched concurrently by
+  the caller so blindness is a property of the harness). It changes what the macro and
+  specialist prompts read. That is the live signal path.
+- **C4, C6 → `opus-phase-reviewer`** at xhigh. Additive wire fields and display.
+- **C8 → council, conditional.** If §11.2 shows `signal_horizon` moves for any real measured
+  span, it is council. If the horizon provably cannot move, phase review is enough.
+
+**Write every gate report to a tracked file before the next action**—`docs/<subject>-<gate>.md`
+plus the matching `!docs/…` line in `.gitignore`, because `docs/*` is ignored. A reviewer here
+returns findings and not edits, so an unwritten report exists in one context window and a
+compaction destroys it silently. A summary is not the artifact and a grep over it is not the
+artifact.
+
+**Log the dispatch in this file's STATUS `NEXT` in the same turn you launch it**, carrying the
+four facts a resume cannot re-derive: the report path, the commit the agent is reading (its
+findings cite lines against that revision, so a citation resolves with `git show <sha>:<path>`
+and not against the working copy, which will have moved), the scope it was given, and the one
+`ls` that shows whether it left anything behind.
+
+---
+
+## 10. Records to write
+
+### 10.1 The `Dnnn` is **D490**, and it is already written
+
+Allocated and committed by the planning session. The row is in `docs/work-inventory.md`, next to
+D489. It carries the chip design ruling, the fact that both calls were recommendations of mine
+that the operator ratified rather than decisions the operator took, the measured saturation that
+justifies dropping the confidence from the chip, the honest limit of that measurement (transition
+rows only), and the `classify_horizon` boundary that makes C8 the risky commit.
+
+**The implementer allocates nothing.** Cite D490 and move on. The code comment in §6.1(e) already
+does.
+
+⚠️ **Worth knowing why this nearly went wrong, because the same trap is one grep away for anyone
+here.** The first grep for the highest number used `^\*\*D\d+\*\*`, anchored at line start, and
+returned exactly one hit—**D453**, at `docs/work-inventory.md:2402`, which is a *citation in
+prose*, not a row. Rows are `| **Dnnn** | ...` and so never match a start-of-line anchor. The real
+maximum was **D489**, thirty-six numbers higher. A second pass over all `**D\d+**` occurrences
+caught it. `docs/work-inventory.md` is the only allocator—never allocate in a sprint file, and
+re-grep immediately before the edit, because two sessions share this working tree with no branches
+and a nine-number block was claimed by the other session inside a single turn on 2026-08-13.
+
+### 10.2 Deferred, with a row: does the confidence decay mid-regime?
+
+`liquidity_regimes` stores transitions only, which is precisely why §3.1's argument has the hole
+it has. A periodic sample—one row per N evaluations, or a rolling in-memory min/max carried on
+the transition row—would settle whether a live confidence decays toward the 0.60 floor before
+a flip, which would make it a leading indicator rather than a restatement. **That is a new
+capability, not a defect fix, and it is out of this task's scope.** It gets a row so it is
+sweepable, not a build.
+
+### 10.3 Deferred, with a row: `title` is hover-only
+
+No touch, no keyboard. The permanent caption in §3.4 is what makes this tolerable. If a real
+tooltip primitive is ever built, this chip is a consumer.
+
+### 10.4 If C7/C8 are dropped
+
+Leave a row saying the stored `window_seconds` is a nominal constant that under-reports a
+degraded-feed window, and that `classify_horizon`'s 1800 s boundary sits above it, so the
+stored `signal_horizon` reads SESSION where the true span would read STRUCTURAL.
+
+### 10.5 The ledger
+
+`docs/market-dynamics-ledger.md` §1.5 already carries the dwell distribution and the
+confidence-saturation measurement from the investigation. **Add nothing there for C1-C6:**
+those are code changes, not things learned about the tape. C8 adds one entry, because a measured
+window span replacing a nominal one *is* a fact about the tape, and it carries the deploy
+boundary per §4.
+
+---
+
+## 11. Open
+
+### 11.1 The caption wording
+
+`book drift · not price` is my wording, and card copy is text a human reads as the product, so
+the operator signs it off. It is six words and it does not block C1-C5. If the operator wants
+different words, only the string in §6.3(d) changes.
+
+### 11.2 Does `get_summary`'s hardcoded horizon reach anything that acts on it?
+
+Must be measured before §6.4 is applied, not assumed. `get_summary()` reaches the LLM context
+through `context_engine.py:155` and `heatmap.py:707`. **The question is narrow: does anything
+downstream read `signal_horizon` out of that dict and branch on it, or is it carried and
+ignored?** One grep over `src/` for `signal_horizon` against the heatmap/context path settles
+it. If it is carried and ignored, §6.4 is a one-line correctness fix. If something branches on
+it, §6.4 becomes its own commit with its own council review and is dropped from this batch.
+
+⚠️ **A zero from the knowledge graph is not evidence of absence here.** Confirm with `grep`
+before concluding nothing reads it—measured on this repo, the identifier a defect turns on is
+exactly the kind that tends to be missing from the graph.

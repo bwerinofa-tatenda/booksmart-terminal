@@ -3748,3 +3748,49 @@ earlier today forbids.
 **Destination:** `tasks/post-deploy-measurements-2026-09-01.md` (new, the work order);
 `tasks/episode-instrumentation-2026-09-01.md` STATUS, section 1 and section 5; this row (the
 ruling).
+
+## 2026-09-01 - the COB regime chip: keep the label names, and the number becomes ticks
+
+Two calls on the COB card, both taken on my recommendation, so per D298 both stay MINE and the
+attribution does not move on contact with failure. The operator ratified; they did not author.
+
+**Call 1, the label names, verbatim option taken:** *"Keep names, explain in place
+(Recommended)"*. `RANGE` / `UPTREND` / `DOWNTREND` / `TRANSITIONAL` / `BREAKOUT_IMMINENT` stay as
+they are, and the semantics are explained on the card rather than encoded in a rename. The
+alternative was renaming them to say "book" explicitly; renaming loses every doctrine file, skill
+prompt and `src/booksmart/ai/mech_dimensions.py` branch that reads the label as a string, for a
+gain a caption delivers at a fraction of the blast radius.
+
+**Call 2, the chip content, and this one was REVISED BY THE OPERATOR'S PUSHBACK, which is the part
+worth carrying.** My first proposal was to replace the confidence number with the regime's age. The
+operator declined to pick and answered: *"is it really better to replace age with confidence, it
+makes sense but is it airtight: confidence means little to a trader who isnt sure how its
+calculated"*. That objection is correct and it produced a better design than the one it rejected.
+The revised proposal - show the raw shift in ticks plus the dwell, and drop the normalised
+confidence from the chip - was answered *"sounds solid - I hope its not overkill?"*, which is the
+ratification.
+
+⚠️ **The reasoning the objection forced, because it is the reusable half.** The complaint reads as
+"a trader cannot use a number whose derivation they do not know", which is true of the age too. The
+distinction that actually settles it is the FAILURE DIRECTION: an uncalibrated duration is
+under-informative, because `12m` is a true elapsed time merely lacking a base rate, while an
+uncalibrated `1.00` is MISLEADING, because it reads as certainty when the trend band's floor is
+0.60 by construction. Under-informative degrades safely and misleading does not. And the deeper
+answer the objection points at is that the fix for an opaque derived index is the RAW MEASUREMENT
+in the reader's own unit, not a different derived index: `confidence` is `avg_shift / 5` clamped at
+1.0, so 5 ticks and 15 ticks print identically, while the tick figure stays unbounded and keeps
+discriminating.
+
+**The overkill question is answered in the plan rather than here**, because it is a sequencing
+answer: the batch is eight commits for four changes (red-before-green doubles them), and the last
+two are the `window_seconds` fix, which is not trader-facing and unpicks nothing if dropped.
+
+**One thing the ratification does NOT cover, so it is still open:** the exact wording of the
+permanent caption. `book drift · not price` is mine, and card copy is text a human reads as the
+product, so it comes back to the operator. It blocks nothing.
+
+**Destination:** `tasks/cob-regime-badge-2026-09-01.md` (the plan and the substance: section 3 is
+the locked design, section 2 the trader-necessity evaluation the operator asked for first);
+`docs/work-inventory.md` D490 (the decision row); `docs/market-dynamics-ledger.md` section 1.5
+(already committed - the dwell distribution and the confidence-saturation measurement); this row
+(the rulings).
