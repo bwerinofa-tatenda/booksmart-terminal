@@ -53,8 +53,9 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T20:40Z. **Step 9 and the deploy are the only things left**, and they are
-one action.
+LAST UPDATED: 2026-09-01T20:53Z. **Step 9 and the deploy are the only things left**, and they are
+one action. NEXT: at 21:00:15Z, `Disable-ScheduledTask -TaskName BookSmartDockerAutoHeal`, then
+step 9 in order. Background wait `bq406yeqp` re-reads both counters at the break.
 
 ✅ **THE BLOCKER BELOW IS CLEARED AND THE TREE IS CLEAN.** The other session compiled its bridge
 work green in the SDK container (265 passed, 0 failed) and committed it at `342d568a`, with its own
@@ -69,6 +70,31 @@ on this host used, while `\Memory\Available MBytes` is comfortable at **1,556** 
 second: the bridge now rides this batch, and it reconnects to Rithmic in order to install code whose
 only exercise so far is a unit suite. Inside the break there is no tape to lose. If both counters
 still fail at the break, the reading goes to the operator rather than the window being pushed again.
+
+✅ **Reason 1 discharged at 20:51:57Z: 79.1% and 2,331 MB, both passing.** The peer's SDK container
+exited and took the transient charge with it. Reason 2 is what the remaining minutes are for, and
+the counters get read a third time inside the window regardless, since they moved 6.7 points in
+seventeen minutes on a host three sessions share. Table at §6a, committed `8a0597a2`.
+
+⚠️ **The autoheal reasoning under §2.1 was WRONG and is corrected at `0660d9a5`, raised by the peer
+session and verified at the line before applying.** The manifest said autoheal restarts containers
+on a five-minute tick; `docker_autoheal.ps1:289` exits on any healthy probe without touching a
+container, and the only unscheduled restart that is not the full `wsl --shutdown` recovery is caddy
+alone. **The emission exposure is unchanged** - the trigger is a wedge rather than a schedule, so
+what moves is the arithmetic of waiting and not the risk. The half that cuts the other way is
+sharper and is now a ⛔ there: `Test-MarketClosed` is the WEEKEND window only
+(`market_window.ps1:50-54`), so on a Tuesday the recovery's market gate is open through the break
+and a wedge during the container recreate would attempt `wsl --shutdown` on top of `deploy.ps1`.
+**Step 9's `Disable-ScheduledTask` is therefore load-bearing rather than hygiene, and the break
+provides none of that protection by itself.**
+
+📌 **Owed at window close, and written here because a promise made in a chat window dies with it:
+tell `booksmart-terminal-92` whether the BRIDGE came up.** Steps 0(b) to 0(d) of
+`tasks/options-strike-trim-2026-08-31.md` are wire measurements against `subscribe_options_symbols`
+from inside the compose network, so they are blocked until `342d568a` is running and unblocked the
+moment it is. The check is `docker inspect booksmart-rithmic-bridge-1 --format
+'{{.State.StartedAt}}|{{.RestartCount}}'` plus `rithmic.status` showing `connected=true`, which is
+step 5's re-record anyway - so this costs nothing beyond the message.
 
 ⚠️ **TWO THINGS THE WAIT TURNED UP THAT CHANGE THE BATCH, both found by recomputing rather than by
 reading.** The Python commit count moved from 28 to **45** with nothing deployed and nothing
