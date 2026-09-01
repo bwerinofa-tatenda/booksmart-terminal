@@ -115,7 +115,18 @@ opens.
   matching once June left the three-month lookback. Red `282d7db0`, boundary arm `68889f84`,
   both test-only and both pushed. **Full suite 7211 passed, 27 skipped, 0 failed** (was 1 failed,
   7209 passed). Neither commit touches a Dockerfile-derived path, so **the batch count is
-  unchanged at 28**.
+  unchanged at 28** by those two.
+
+  ⚠️ **BUT THE COUNT HAS SINCE MOVED TWICE, AND ONLY ONE OF THEM IS MINE. Re-derived against the
+  same image (`2026-08-27T22:24:48Z`), it is 29 committed and 30 with the probe below.** The peer
+  session landed `3c633067` (*feat(p8): track the bias-ledger replay as an instrument*) in the
+  derived set, which took it from 28 to 29 with nothing deployed and nothing rebuilt; and
+  `scripts/probe_gateway_systems.py` (D489) makes 30, because `scripts/` is in the set via
+  `Dockerfile:27`. 🔑 **This is exactly the rot AGENTS.md warns about, observed live: a lag rots
+  from both ends, and here it rotted purely because two sessions kept committing.** Do not carry
+  30 forward either. **Re-derive at the window**, and note that the manifest now needs a row for
+  `3c633067`, which is the peer's to write. The probe ships as an unreferenced script inside the
+  image that nothing imports and nothing invokes.
   ⚠️ **The fix is NOT the direction this block previously said was the only survivor.** Gating
   the fake on the newest window only moves the bomb: on the first of a month, before that month
   has a completed trading date, the newest window returns nothing, so it fails again.
