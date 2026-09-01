@@ -29,7 +29,15 @@ drops GC option quotes silently rather than failing loudly.
   the rollback path, and it is the only queued item that can drop GC option quotes silently
   rather than loudly. It gets its own later window or none. Do not hold the batch for it.
   ⚠️ **The bridge half riding the batch is NOT a breach of that exclusion, it is DECIDED 6.**
-- **LAST UPDATED:** 2026-09-01T20:25Z, red bridge tests written.
+- **LAST UPDATED:** 2026-09-01T20:20Z, bridge implementation written and UNCOMMITTED,
+  waiting on the 21:00Z CME break to compile it.
+  ⚠️ **UNCOMMITTED WORK IN THE TREE**, so a cold reader does not mistake it for the peer's:
+  `services/rithmic-bridge/src/Nats/CommandListener.cs` (the `symbols` field, the
+  `OptionSymbolUpdateBits` constant and its resolver, two dispatch cases) and
+  `services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs`
+  (`SubscribeOptionSymbolsAsync`, `UnsubscribeOptionSymbolsAsync`,
+  `SendOptionSymbolRequestsAsync`). It is deliberately not committed: no compiler has seen it.
+  There is no SDK on this host, only the runtime, so `dotnet` cannot check it locally.
 - **DONE:**
   - this file (the design, every surface verified against the tree the same day).
   - section 8a: the expiration dimension measured and closed (`97d8142e`).
@@ -43,9 +51,13 @@ drops GC option quotes silently rather than failing loudly.
 - **NEXT:** at the 21:00Z CME break, with `Memory\Available MBytes` re-read first, run the
   bridge suite in the SDK container to see the red, then implement and re-run for green:
   `docker run --rm -v <repo>:/src -w /src/services/rithmic-bridge
-  mcr.microsoft.com/dotnet/sdk:8.0 dotnet test`. **Blocked at 20:15Z on 1,561 MB free with GC
+  mcr.microsoft.com/dotnet/sdk:8.0 dotnet test`. **Blocked at 20:22Z on 1,635 MB free with GC
   still trading** - section 6 forbids this build on a starved host, and a bounced Docker
-  engine takes the live feed with it.
+  engine takes the live feed with it. The `sdk:8.0` image IS cached locally (1.2GB, no pull),
+  so the pull is not part of the spike; the build is.
+  **A wait is armed:** background monitor task `b96k64gmi`, one event at 21:01Z. If this
+  session died before it fired, nothing was left behind but the uncommitted files named above
+  and a harmless monitor; re-arm or just run the command once the break is open.
 - **DECIDED:** (mine, ratified; per D298 they stay mine)
   1. The cut happens at the RITHMIC SUBSCRIPTION, not at consumption. Python already discards
      far-OTM quotes on arrival; only a subscription change stops paying wire cost for them.
@@ -156,6 +168,15 @@ ceiling that causes the delay the operator sees.
 Stop-on-gap applies to each: a result that contradicts the design aborts the build and comes
 back as a finding, not a workaround.
 
+⚠️ **"BEFORE any code" holds for (a) alone. Measured 2026-09-01: (b), (c) and (d) cannot run
+until the bridge command EXISTS AND IS DEPLOYED, so they sit after the bridge half, not before
+it.** Step 0(b) already anticipates half of this with its "or a branch build of it", but the
+deeper constraint is the bridge image: the command is reached over NATS from inside the compose
+network, so a branch build is not enough either. The running bridge has to carry it. That makes
+the true order **bridge half green, bridge deployed, then (b), (c), (d), then the Python half at
+`xhigh`** - and it means Step 0 cannot gate the bridge half, only the Python one. Which is
+correct on the merits: the bridge command changes no traffic until Python calls it.
+
 - **(a) Bits semantics on a doubly-subscribed underlying.** Today the main GC feed
   (1|2|2048) and the D236 tap (1|2048) both chain-subscribe the same roots, and the bridge
   registry `_byUnderlyingSubs` keys on (underlying, exchange, expiration) with a replace
@@ -169,10 +190,16 @@ back as a finding, not a workaround.
   new command (or a branch build of it), confirm BBO arrives on
   `rithmic.options.bbo.{sym}.{exchange}` and nothing else changes.
 - **(c) Scale acceptance.** Staged 50, then 300, then ~1,300 per-symbol subscriptions,
-  watching the `rithmic.*subscription_error` subjects (`MessageRouter.cs:411-416`) and feed
-  health. ANY reject or instability: abort, report, status quo stands. Rithmic per-login
-  subscription caps are documented nowhere in this repo; this probe is the only honest way
-  to learn them.
+  watching for rejects and feed health. ANY reject or instability: abort, report, status quo
+  stands. Rithmic per-login subscription caps are documented nowhere in this repo; this probe
+  is the only honest way to learn them.
+  ⚠️ **Corrected 2026-09-01: those are LOG EVENTS, not NATS subjects, so a probe that
+  subscribes to them receives nothing and reads as a clean run.** `rithmic.subscription_error`
+  (`MessageRouter.cs:390`), `rithmic.options_underlying_subscription_error` (`:416`) and
+  `rithmic.dbo_subscription_error` (`:430`) are all `_log.Warning` event names; nothing
+  publishes them to NATS. Watch `docker compose logs rithmic-bridge` for the strings instead.
+  The failure direction is the dangerous one: silence means "not listening", and it is
+  indistinguishable from "no rejects".
 - **(d) Trade-duplication check.** One strike subscribed both ways during an overlap window;
   count trade publishes for it.
 
