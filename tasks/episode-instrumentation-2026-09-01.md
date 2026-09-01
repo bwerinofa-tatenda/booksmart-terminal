@@ -53,16 +53,29 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T15:40Z, after step 7 went red at `039d70b8`. **EI-5 is closed** (0042 the
-column, 0043 the table, both writes on the live emission path, mutation 9/9 and 12/12) and **step 6
-is closed** at `003c746f`, mutation 5/5. **Step 7's fix is WRITTEN AND GREEN IN THE WORKING TREE and
-NOT YET COMMITTED**: `src/booksmart/signals/outcomes.py` gains an `instrument` parameter and a
-`product_scope` predicate on each side of the join, 6/6 arms green, mutation 5/5, ruff clean uncached
-and the comment budget passes. The full suite is the only gate outstanding; it is running in the
-background and its message is drafted. If this resumes cold, run
-`PYTHONPATH=src python -m pytest tests -q` and then commit
-`src/booksmart/signals/outcomes.py tests/test_signal_outcomes.py` path-scoped. **NEXT after that is
-step 8, the two-leg council review.** Nothing is pushed yet.
+LAST UPDATED: 2026-09-01T15:55Z, at the step 8 dispatch. **Steps 1 to 7 are all closed and
+committed.** EI-5 (0042 the column, 0043 the table, both writes on the live emission path, mutation
+9/9 and 12/12), step 6 at `003c746f` (mutation 5/5), step 7 at `75a04787` and `adf4efaa` (mutation
+5/5 and 4/5). Full suite green at `7264 passed, 27 skipped` before the two step 7 greens; a second
+run covering them is in flight as `bbho98px0`.
+
+⚠️ **A SUBAGENT IS RUNNING AND THIS IS THE ONLY RECORD OF IT.** Two `opus-reviewer` legs were
+dispatched concurrently at 15:55Z, as the council step this plan's line 8 requires.
+
+- **Report paths, three of them.** Each leg writes its own file so the two cannot overwrite each
+  other: `docs/episode-instrumentation-ei5-council-a-2026-09-01.md` (leg A, defects) and
+  `...-council-b-2026-09-01.md` (leg B, trace-to-request). This session writes the merged
+  `docs/episode-instrumentation-ei5-council-2026-09-01.md`. All three need a `!docs/` line in
+  `.gitignore`. Nothing else in this task proceeds until they are written.
+- **Commit under review:** `adf4efaa`. Findings cite line numbers against THAT revision, so resolve
+  a citation with `git show adf4efaa:<path>` rather than by opening the working copy.
+- **Scope given:** the whole EI-5 range, `8daf94d9..adf4efaa`, twelve commits.
+- **The one command that shows whether either leg left anything behind:**
+  `ls docs/episode-instrumentation-ei5-council-*-2026-09-01.md`. An absent leg file means that leg
+  died before writing, which is a LOSS to re-dispatch, not a nothing.
+
+**NEXT after the council lands is step 9**, the four config values, last and alone. Nothing is
+pushed yet.
 
 DONE:
 
@@ -91,6 +104,10 @@ DONE:
 | `716546db` | **step 6 red**: 3 arms on the qualified instrument, one of them vacuous by design |
 | `003c746f` | **step 6 green**: `qualified_instrument` at the `to_signal` boundary. Mutation 5/5 |
 | `039d70b8` | **step 7 red**: 3 arms on `summarize_signal_events`, the last unscoped `signal_code` reader |
+| `845f505a` | the step 6 close and the step 7 red logged here, with ED-14 |
+| `dd7f04d5` | **step 7 red, second file set**: 2 arms on the replay scripts' joins, the same defect offline |
+| `75a04787` | **step 7 green**: `instrument` and `product_scope` on both sides of the join. Mutation 5/5 |
+| `adf4efaa` | **step 7 green, replay**: both laterals and `LIFECYCLE_EVENTS_SQL` scoped. Mutation 4/5 |
 
 NEXT: **the finish-and-deploy pass, in this order, each step committed path-scoped as it lands.**
 
@@ -127,7 +144,17 @@ NEXT: **the finish-and-deploy pass, in this order, each step committed path-scop
    `039d70b8`. The real defect is `summarize_signal_events`, the one reader keyed on `signal_code`
    with no product scope, feeding `/signal_stats`. Measured on production: 304 events over four
    contracts reachable by an unscoped window, and 70 first-target events fanning out to 116 join
-   rows of which 46 pair across products.
+   rows of which 46 pair across products. Green at `75a04787`, **mutation 5/5** after M5 forced the
+   explicit-instrument arm to assert on the join as well as the counts.
+   **Two more instances of the same defect were found while measuring this one, so they belong to
+   this task rather than to a report line.** Both are offline replay scripts joining on
+   `signal_code` alone: `replay_emission_decision.py` (two laterals, 9 of 139 outcome rows and 6 of
+   310 attempt rows taking their value from another product) and `replay_signal_construction.py`
+   (the F2 terminal-evidence query, where a sibling's INVALIDATION reads as this observer
+   terminalising). Red at `dd7f04d5`, green at `adf4efaa`, **mutation 4/5**. The survivor is
+   recorded rather than papered over: dropping the `instr` binding at the call site is caught by
+   nothing here, because no test executes the SQL, but SQLAlchemy refuses a missing bind parameter,
+   so that residual failure is a crash rather than a wrong number. The arms pin the silent half.
 8. **Council review** (`opus-reviewer`, two legs, concurrent) over the whole EI-5 range. Report to
    `docs/episode-instrumentation-ei5-council-2026-09-01.md` plus its `!docs/` exception, written
    before the next action.
