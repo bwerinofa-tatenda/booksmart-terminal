@@ -8291,11 +8291,11 @@ OPEN:
 
 ## P8 progress (item 1, the DE population census), 2026-09-01
 
-STATUS: 🔄 **STARTED, on the operator's "begin implementation" of 2026-09-01.
-Item 1 is re-measured and ONE ROW HAS CHANGED CLASS: DE-2's blocker was
-structural and is now merely statistical.** No row is struck, because nothing is
-fittable yet. Items 2 to 4 are untouched by this block: they need emissions, and
-emissions are a threshold question the operator holds.
+STATUS: ✅ **DONE. The measurement half of item 1 is complete, censused, pinned
+as an instrument, and written into both records.** ONE ROW CHANGED CLASS: DE-2's
+blocker was structural and is now merely statistical. No row is struck, because
+nothing is fittable yet. Items 2 to 4 are untouched by this block: they need
+emissions, and emissions are a threshold question the operator holds.
 
 ⚖️ **EFFORT BOUNDARY, stated in the opening per the operator ruling of
 2026-09-01.** This block runs at `high` end to end and **expects no pause**. It
@@ -8308,8 +8308,8 @@ penetration primitives and DE-7 its acceptance margin means a migration on
 on all three products. That is planned separately at `max` and carries an
 `xhigh` checkpoint at the migration.
 
-LAST UPDATED: 2026-09-01T04:25Z from `[DateTime]::UtcNow`, after the instrument
-landed green at `d2a9ad49`. Base commit `ad795a02`.
+LAST UPDATED: 2026-09-01T04:50Z from `[DateTime]::UtcNow`, at the close of the
+block. Base commit `ad795a02`.
 
 **THE MEASUREMENT.** `public.pattern_episodes`, all rows, against the 2026-08-28
 baseline at `fe4ea5e3`. Span is `2026-08-25T18:20:40Z` to `2026-09-01T04:00:58Z`,
@@ -8357,6 +8357,9 @@ DONE, each line with its sha:
 | - | the census above, run from the host through `docker compose exec timescaledb psql`. Numbers only; nothing was written to the database |
 | `0d30a5cf` | RED. `tests/research/test_episode_population.py`, failing on the missing module, committed alone so the red state is in history |
 | `d2a9ad49` | GREEN. `research/episode_population.py` plus `scripts/de_population_census.py` |
+| `22b798fc` | this block: the instrument logged, and the handover below opened |
+| `f9aabbbd` | the five DE rows re-measured, DE-2 carrying the class change |
+| `8160e12c` | ledger **8.29** the reclaim's first invalidations, **8.30** the absorption expiry on a tripled sample |
 
 **The instrument was validated against the hand-run queries it replaces**, not
 against itself: 102 active hours, `STOP_RUN_RECLAIM` at 17 with five
@@ -8375,13 +8378,28 @@ invisible. The arm now runs three against two. **The whole set was re-run after
 the fix rather than the one mutant**, per the standing note that a changed guard
 can unpin a guard that was already passing.
 
-NEXT:
+**Gates, output shown at the time:** full suite **7,205 passed, 27 skipped, 1
+failed**, the one failure being the handover below and not this work;
+`ruff check --no-cache src scripts tests` **All checks passed**;
+`scripts/vale_changed.py` **0 on changed lines** across the plan, the inventory
+and the ledger; six mutants, six killed.
 
-1. Update DE-2, DE-3, DE-5, DE-7 and DE-8 in `docs/work-inventory.md` with the
-   table above, DE-2 carrying the class change.
-2. Then `docs/market-dynamics-ledger.md` for the two tape facts: the reclaim
-   detector's first invalidations, and the absorption expiry rate holding near
-   85% across a fourth measurement.
+NEXT: **nothing inside this block, and nothing in P8 that is mine to start.**
+The three things that follow it, in the order they unblock:
+
+1. ⛔ **OPERATOR: the emission conviction threshold.** P8 items 2 to 4 fit and
+   tune from live behaviour, and the platform has emitted nothing since
+   2026-08-28 because conviction runs 0.00 to 0.07 against GC's 0.36. That is a
+   threshold question, not a defect, and it is the operator's to answer. Until
+   it is, items 2 to 4 have no population to fit against, exactly as DE-8's row
+   says of the outcome half.
+2. ⚖️ **The instrumentation half of item 1, planned at `max` before any code.**
+   DE-2 now needs its penetration primitives and DE-7 its acceptance margin, and
+   both mean a migration on `public.pattern_episodes`, a live table feeding an
+   armed emission path on all three products. That plan carries an `xhigh`
+   checkpoint at the migration where the implementer stops and hands back.
+3. Then §6 completion criterion 7, the whole-plan council review on a live
+   emission path, which is the close of the sprint. There is no P9.
 
 DECIDED:
 - D-1 **No row is struck today.** D373 says a row is struck when its evaluation
