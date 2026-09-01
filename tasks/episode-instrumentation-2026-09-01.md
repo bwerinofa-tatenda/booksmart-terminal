@@ -74,8 +74,35 @@ dispatched concurrently at 15:55Z, as the council step this plan's line 8 requir
   `ls docs/episode-instrumentation-ei5-council-*-2026-09-01.md`. An absent leg file means that leg
   died before writing, which is a LOSS to re-dispatch, not a nothing.
 
-**NEXT after the council lands is step 9**, the four config values, last and alone. Nothing is
-pushed yet.
+✅ **BOTH LEGS ARE IN and their reports are committed at `a18edb48`.** Leg A (defects): NEEDS-FIXES,
+no blocker, 4 majors, 24 raw findings culled to 15, 36 mutants applied with 27 killed. Leg B
+(trace-to-request and deploy): NEEDS-FIXES, 6 majors, 16 raw culled to 11, and **none of its majors
+is a defect in the committed code**. Batch full suite green at `7266 passed, 27 skipped`.
+
+⚠️ **Both legs independently report the `Bash` tool DEAD on this host** and both fell back to
+PowerShell, which is D484 working. Without it every gate in both reports would have read false-clean,
+because an empty return from a dead shell is what a passing gate also looks like.
+
+**Step 8a, the fixes the council found. Each is red-first and committed on its own.**
+
+| # | finding | what | mine? |
+|---|---|---|---|
+| F1 | A-V1 | `replay_signal_construction.py:660-667`, an UNSCOPED `signal_attempts` lookup three statements above the one `adf4efaa` fixed. 43 of 158 replayed signals (27%) take `decision_json` from another product | yes, and it is a miss in my own step 7 pass |
+| F2 | A-V2 | `history_api.py:910-916`, `signal_events` is the one `bd` domain with `keying="optional"` and no `product_stamped`, so `_resolve_key` returns `None` and the instrument filter is SKIPPED. 304 rows, ~59% foreign to any one product, live frontend domain | yes, one keyword plus the arm every sibling has |
+| F3 | A-V3 | the `conviction`/`raw_conviction` swap survives because the test helper defaults both to `0.42`. They differ only under saturation, which is the column's whole purpose | yes |
+| F4 | B-M1 | `observed` reaches 2 of 5 detectors; 1160 of 1682 rows (69%) write `{}`. `LOADING_AGGRESSIVE` is 953 of them and ES is 77% that one detector, which is the product step 9 cuts | yes, `loading.py` already has `volume` in scope at the hook |
+| F5 | A-V4 | `break_accept.py:149-152` sets `observed` only on the ACCEPTED branch, so the DE-7 sample is censored and the fit can only argue upward | yes |
+| F6 | B-M2 | completion criterion 7's post-deploy config read-back is on no work-order row | yes, a W0 row |
+| F7 | B-DR1 | "last and alone" is right about commit ORDER and silent about the WINDOW: `config/` is live at Edit time, so any restart between the step 9 edit and the recreate arms ES at 0.40 on the SHIPPED image | yes, a written procedure |
+
+**Two findings are NOT mine and go to the operator, both image-resident so both must be settled in
+this window rather than deferred**: B-M3, the emission-message framing, whose product is text a
+trader reads; and B-DR3, that this deploy is 35 commits and turns trader-visible emission delivery
+on for the first time, taking the platform from zero to about 59 signals a week.
+
+**NEXT is F1 to F7, then step 9.** ⚠️ **`origin/main` has MOVED to `97d8142e` while this work ran**
+(the peer session pushes), so the earlier "nothing is pushed yet" was ambiguous: 11 commits of MINE
+are unpushed, and the remote is not where it was.
 
 DONE:
 
