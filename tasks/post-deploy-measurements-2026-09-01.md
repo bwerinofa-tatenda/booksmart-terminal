@@ -96,8 +96,13 @@ trail. Three checks, all mechanical, and they can run within an hour of the depl
 
 1. `ledger_gate_decisions` has rows for all three products. One `SELECT instrument, count(*) FROM
    public.ledger_gate_decisions WHERE at > '<DEPLOY STAMP>' GROUP BY 1;`
-2. `observed` is non-null on new `BREAK_ACCEPT` and `STOP_RUN_RECLAIM` rows in `pattern_episodes`.
-   Legacy rows stay NULL by design and are not a failure.
+2. `observed` is non-empty on new rows in `pattern_episodes` from **all five** detectors, not two:
+   `stop_run_reclaim`, `break_accept`, `loading`, `flow_absorption`, and `level_resolution`. This
+   check read two until D493 closed the last of them, so a run of it against the older wording
+   would pass while three detectors wrote nothing. Legacy rows stay empty by design and are not a
+   failure. ⚠️ **One empty dict is CORRECT and must not be read as a miss:** a `flow_absorption`
+   candidate whose contract rolls before either sample point never measured a move, so it carries
+   `{}` on purpose. `level_resolution` has no such case, since it writes its count on every exit.
 3. Re-run EI-1b's join against the table instead of the logs, at **1e-9** rather than the log's 4
    decimal places, with restart windows excluded. The table inherits the live ledger's amnesia, not
    the replay's continuity, so the restart-exclusion rule is unchanged.
