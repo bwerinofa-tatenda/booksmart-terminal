@@ -306,15 +306,20 @@ def test_format_signal_episode_emission_replaces_the_low_rider():
     assert EPISODE_NEWLY_LIVE_RIDER in text
 
 
-def test_format_signal_episode_emission_leads_with_conviction_not_the_tier():
+def test_format_signal_episode_emission_leads_with_the_gate_score_not_the_tier():
     """`confidence` is LOW so the row stores at the weakest tier, and that is a
     storage decision. Printing it at the top of the message states a tier the
-    emission was never graded on, where the conviction against its threshold is
-    the number the gate actually used.
+    emission was never graded on, where the number the gate actually used is
+    what the reader needs.
+
+    The label is `Gate score` and not `Conviction` because the measurement says
+    the number tracks arrival density rather than confidence in the direction.
+    D494.
     """
     text = _message_text(format_signal(_episode_signal()))
 
-    assert "<b>Conviction</b>: 0.60" in text
+    assert "<b>Gate score</b>: 0.60" in text
+    assert "<b>Conviction</b>" not in text
     assert "<b>Confidence</b>: LOW" not in text
     assert "REVERSAL" not in text
 

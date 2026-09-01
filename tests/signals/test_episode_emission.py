@@ -21,7 +21,11 @@ from structlog.testing import capture_logs
 from booksmart.core.event_bus import EventBus
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
 from booksmart.episodes.ledger import BiasLedger, EpisodeArmed
-from booksmart.signals.episode_emission import EpisodeEmissionService, EpisodeEmitter
+from booksmart.signals.episode_emission import (
+    EpisodeEmission,
+    EpisodeEmissionService,
+    EpisodeEmitter,
+)
 
 # 14:00Z is inside NEW_YORK and the source-tz date is the 25th. The codes below
 # are literals rather than recomputations, which would only prove the code
@@ -943,3 +947,60 @@ async def test_the_delivery_failure_log_names_the_socket_leg_too(bd_session):
 
     assert await _failed_legs(deliver) == ["ws"]
     assert [name for name, _ in log] == ["telegram", "ws"]
+
+
+# --- What the message CLAIMS, beside the measurement that decides it ---
+
+
+def _emission() -> EpisodeEmission:
+    return EpisodeEmission(
+        instrument="GCZ6",
+        side="LONG",
+        at=T0,
+        code="EP250825NY1",
+        level_price=3400.0,
+        conviction=0.45,
+        threshold=0.36,
+        confirming_type="STOP_RUN_RECLAIM",
+        confirming_verdict="PROMOTED",
+        confirming_age_s=118.0,
+        confirming_at=T0 - timedelta(seconds=118),
+        changelog="long case 0.34, up from 0.22",
+    )
+
+
+def test_the_narrative_does_not_pair_the_score_with_its_threshold():
+    """`0.45 against a 0.36 threshold` reads as a confidence in the direction.
+
+    Section 4 of the threshold recommendation measures the number as tracking
+    arrival density, so the pairing states a claim the score does not carry.
+    D494.
+    """
+    reasoning = _emission().reasoning
+
+    assert "threshold" not in reasoning
+    assert "0.36" not in reasoning
+
+
+def test_the_narrative_keeps_the_changelog_and_the_confirmation():
+    """Dropping the pairing must not take the two true lines out with it.
+
+    The changelog is the ledger's own arithmetic and the confirmation names the
+    episode the emission was armed on, so both stand on their own evidence.
+    """
+    reasoning = _emission().reasoning
+
+    assert reasoning.startswith("long case 0.34, up from 0.22")
+    assert "Confirmed by STOP_RUN_RECLAIM PROMOTED at 3400, 118s old." in reasoning
+
+
+def test_the_score_still_reaches_the_row_it_no_longer_reaches_in_prose():
+    """The number leaves the sentence and must not leave the record.
+
+    `conviction` and `conviction_threshold` are what a re-fit reads and what the
+    frontend renders, so the change is to the framing and not to the data.
+    """
+    payload = _emission().to_signal()
+
+    assert payload["conviction"] == 0.45
+    assert payload["conviction_threshold"] == 0.36
