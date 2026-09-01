@@ -173,6 +173,19 @@ def test_a_symbol_that_already_carries_a_suffix_is_not_suffixed_twice():
     assert emission.to_signal()["instrument"] == "GCZ6:COMEX"
 
 
+def test_the_emission_label_itself_stays_bare():
+    """The other half of the boundary, and the half nothing held: a mutant that
+    qualified the label passed the whole suite (council M26). The pair is
+    asserted together because either alone reads as a preference about one
+    string, and the two together say where the boundary is.
+    """
+    emission = EpisodeEmitter("GCZ6").build(_armed())
+    assert emission is not None
+
+    assert emission.instrument == "GCZ6"
+    assert emission.to_signal()["instrument"] == "GCZ6:COMEX"
+
+
 async def test_the_payload_is_not_rehydrated_as_an_active_signal(bd_session):
     from booksmart.signals.repository import load_active_signals, save_signal
 
