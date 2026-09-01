@@ -5590,3 +5590,66 @@ window happened to be.
 **Not measured and it matters:** whether the ledger score orders outcomes on any horizon other than 60
 minutes, and whether it orders *magnitude* even though it does not order *direction*. Both are
 answerable from the same stored rows and neither was asked here.
+
+## 8.32 The emission thresholds sit 8 to 16 times above the steady state of the evidence supply they gate, so 78% to 94% of sessions cannot emit at all
+
+**Manual:** trader. **Evidence:** *measured*, plus one *mechanism* stated as arithmetic.
+**Date:** 2026-09-01.
+**Source:** the production `BiasLedger` instrumented at every evaluation over the same 1,454 resolved
+`public.pattern_episodes` rows and 103 active tape hours as 8.31. Full write-up:
+`docs/emission-threshold-recommendation-2026-09-01.md` section 9.
+
+🔑 **The mechanism, and it is computable in advance rather than needing a replay.** Conviction is a
+decayed additive sum with no normalisation, so its steady state is a pure supply quantity:
+`arrival rate x mean signed weight x (half life / ln 2)`. At the shipped 1800s half-life the mean
+lifetime of a contribution is **43.3 minutes**, and the measured supply of contributing verdicts,
+meaning everything except `EXPIRED`, which files nothing, runs at **0.9 to 3.6 per active hour** per
+product-side against mean signed weights of **0.024 to 0.036**.
+
+| product-side | per active hour | mean signed weight | steady state | threshold | ratio |
+|---|---|---|---|---|---|
+| S&P long | 3.26 | 0.031 | 0.072 | 0.88 | 12x |
+| S&P short | 3.64 | 0.031 | 0.080 | 0.88 | 11x |
+| gold long | 0.91 | 0.035 | 0.023 | 0.36 | 16x |
+| gold short | 1.79 | 0.029 | 0.037 | 0.36 | 10x |
+| Nasdaq long | 1.50 | 0.024 | 0.026 | 0.32 | 12x |
+| Nasdaq short | 1.46 | 0.036 | 0.038 | 0.32 | 8x |
+
+**Only clustering ever gets a case to its threshold**, which is the same fact 8.31 found from the
+outcome side, seen here from the supply side: the score fires when episodes bunch, and episodes bunch
+in the cash session.
+
+⚠️ **The statistic to carry is SESSION REACH, not the emission count, because a budget cannot rescue
+a threshold no session attains.** Taking the peak conviction inside each product-killzone: gold
+reaches its threshold in **3 of 19** sessions, the S&P in **1 of 18**, the Nasdaq in **4 of 18**. So
+78% to 94% of trading sessions cannot emit whatever happens in them, and **the 3-per-killzone budget
+has never been the binding constraint.** A later session reading a low emission count should measure
+reach before touching the cap.
+
+**Negative drag is larger than the entry it opposes, and this was not expected.** Invalidated
+episodes file at minus half weight. They are present at **83% to 91%** of all evaluations, with a
+mean drag of **-0.126** on the S&P against a median conviction of 0.156 to 0.174, **-0.069** on gold
+against 0.062 to 0.079, and **-0.067** on the Nasdaq against 0.065 to 0.103. Roughly half the
+positive evidence the detectors supply is cancelled before it counts. Read with 8.30's 85% expiry
+rate, the ledger is fed a stream that is mostly silence and contradiction.
+
+**A conviction is usually one detector repeating, not a case.** By distinct evidence type, a single
+type accounts for 45.6% of gold evaluations, 34.1% of the S&P and 52.6% of the Nasdaq; three or more
+types agree in 12.4%, 15.6% and **0%**. The Nasdaq never once had three different detectors agreeing
+inside a decay window across 103 hours.
+
+**The lever that follows, measured:** the decay half-life, not the threshold. Raising it from 1800s
+to 3600s takes budgeted arms from 14 to 35 across the platform with no threshold moved. It is not a
+relabelled threshold cut, since the two populations overlap only 55% on gold, 25% on the S&P and 75%
+on the Nasdaq. ⚠️ **It is measured NOT WORSE rather than measured better**: at matched volume every
+outcome cell is null at 1 to 7 independent runs. The freshness window is **inert**, changing zero
+arms from 900s to 3600s, and is the knob an intuition reaches for first.
+
+**Supply headroom, for the record:** over the same window the ledger consumes 1 of 5 stored event
+streams, and not the largest. `public.liquidity_dynamics` runs at 114 rows per active hour and
+`booksmart_data.uoa_alerts` at 47, against `public.pattern_episodes` at 14 of which 78% contribute.
+Neither of the two larger streams reaches the ledger, and neither is a directional verdict, so
+neither is a drop-in.
+
+**Not measured and it matters:** whether a longer half-life is genuinely better rather than merely
+not worse. That needs the 300-active-hour re-measure, and it is the first thing to check there.

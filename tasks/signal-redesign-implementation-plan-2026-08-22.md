@@ -8553,3 +8553,54 @@ OPEN:
 - **The replay wants promoting to a tracked instrument**, and that is the first
   item the instrumentation-half plan should carry. It could not be done here
   because a `max` session may not add tracked code.
+
+⚠️ **REVISED THE SAME DAY by operator ruling. Read this half, not the block
+above, for what is now recommended.** The ruling: **"I am not disarming nq, or
+any other product, these sprints are to make things go live not shadow or dark,
+live."** Recorded in `tasks/operator-rulings.md`. **D-1 and the OPEN item (a)
+above are withdrawn**; D-2, D-3, D-4 and D-5 stand unchanged. The two questions
+the ruling opened were measured the same day and are section 9 of the
+recommendation plus ledger **8.32**.
+
+**Under-emission is structural, and the arithmetic is computable without a
+replay.** Conviction is a decayed additive sum, so its steady state is
+`arrival rate x mean signed weight x (half life / ln 2)`. Every threshold sits
+**8 to 16 times** above the steady state of the supply it gates. The statistic
+that decides it is **session reach**, not the emission count: GC reaches its
+threshold in **3 of 19** product-killzones, ES in **1 of 18**, NQ in **4 of 18**,
+so 78% to 94% of sessions cannot emit at all and **the 3-per-killzone budget has
+never been the binding constraint.** Negative drag is present at 83% to 91% of
+evaluations and on ES averages -0.126 against a median conviction of 0.156.
+
+**The lever is the decay half-life, not the threshold.** 1800s to 3600s takes
+budgeted arms from 14 to 35 platform-wide with no gate moved, and it is not a
+relabelled threshold cut (populations overlap 55% GC, 25% ES, 75% NQ). ⚠️ **It
+is measured NOT WORSE, not measured better**: every matched-volume outcome cell
+is null at 1 to 7 runs. The freshness window is **inert**, zero arms changed from
+900s to 3600s.
+
+REVISED RECOMMENDATION, all four still the operator's to apply:
+1. **`decay_half_life_s` 1800 to 3600 on all three templates.** Platform 14.5 to
+   **39.1 emissions a week** with no threshold touched: GC 6.7 to 12.3, ES 3.3 to
+   4.5, NQ 5.6 to 22.3.
+2. **ES `conviction_threshold` 0.88 to 0.40.** It is the one indefensible number:
+   reachable in 2 of 18 sessions even after step 1, so ES stays dark while the
+   other two go live. 0.40 gives 24.6 a week across 9 of 18 sessions.
+3. **Hold GC at 0.36 and NQ at 0.32.** ⚠️ **Do not cut NQ's in particular**: at
+   0.17 it races **0W/7L at run level, p=0.016**, sharper than the inversion at
+   0.10. NQ's volume comes from step 1.
+4. **Do not touch the freshness window or the weights.** Inert and circular
+   respectively; a uniform weight rescale is a threshold change with no
+   information gained.
+
+**The headroom argument for the instrumentation half, which is the strongest one
+yet:** the ledger consumes **1 of 5** stored event streams and not the largest.
+`public.liquidity_dynamics` runs 114 rows an active hour and
+`booksmart_data.uoa_alerts` 47, against `pattern_episodes` at 14. Neither is a
+directional verdict, so neither is a drop-in, and mapping them is a design
+question the instrumentation plan owns.
+
+⚠️ **All of 1 to 4 are `config/templates/*.yaml` edits on the LIVE BIND MOUNT**,
+so they land in the containers the instant the edit returns and are cached out of
+every already-running process. They must be in place before the recreate they
+ride on, not after.

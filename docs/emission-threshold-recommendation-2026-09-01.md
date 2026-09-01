@@ -209,25 +209,41 @@ Arms after the emitter's cap of three per product-killzone, over 103 active hour
 | 0.60 | 0.0 | 5.6 | 0.0 |
 | 0.88 | 0.0 | 3.3 | 0.0 |
 
-Shipped today: GC 5.6, ES 3.3, NQ 2.2 per week, or about eleven emissions a week across the platform.
+Shipped today: GC 5.6, ES 3.3, NQ 5.6 per week, or **14.5 emissions a week** across the platform.
+(An earlier draft of this line read NQ as 2.2, transcribed off the wrong row of the table above. The
+budgeted count at NQ's own 0.32 is 5, not 2, and section 9.5 uses the corrected figure.)
 
 ---
 
-## 7. Recommendation
+## 7. Recommendation ~~(SUPERSEDED by section 9)~~
+
+⛔ **Section 9 replaces 7.1 and 7.2 after the operator ruling of 2026-09-01. 7.3 and 7.4 stand.**
+7.1 is refused outright. 7.2's hold on ES at 0.88 is overturned by the session-reach measurement in
+9.1, which shows ES emitting in 1 of 18 sessions; its hold on GC stands. This section is kept intact
+because the reasoning it got wrong is worth reading beside the ruling that corrected it.
 
 A threshold on a score that does not order outcomes is a volume dial, not a confidence gate. So the
 recommendation is not a fitted number, and offering one would claim a precision the measurement
 refuses.
 
-### 7.1 Disarm NQ
+### 7.1 Disarm NQ ~~(WITHDRAWN)~~
 
-Set `emission_enabled: false` in `config/templates/nq-draft.yaml`.
+⛔ **REFUSED by operator ruling on 2026-09-01, and withdrawn. Read section 9 instead.** No product is
+disarmed; these sprints exist to make things live rather than shadow or dark. The reasoning below is
+kept only so the refusal is legible, and the measurement that replaces it is section 9.
 
-Not because the inversion is proven, because it is not: it holds pooled at p=0.0066 and dissolves
-when split by side. Because the decision is asymmetric. What is given up is 2.2 messages a week. What
-is avoided is naming a direction on the one product whose only significant directional result points
-the other way, during exactly the weeks the sample is being gathered. It is one line, and it reverses
-in one line.
+~~Set `emission_enabled: false` in `config/templates/nq-draft.yaml`. Not because the inversion is
+proven, because it is not: it holds pooled at p=0.0066 and dissolves when split by side. Because the
+decision is asymmetric. What is given up is 5.6 messages a week. What is avoided is naming a
+direction on the one product whose only significant directional result points the other way, during
+exactly the weeks the sample is being gathered.~~
+
+**What the ruling exposes in it, and it is a defect in the reasoning rather than in the arithmetic.**
+Turning a thing off always scores well against a null, because it cannot be wrong in the direction
+the measurement warned about. It also produces no evidence, so the row it was meant to protect stays
+blocked indefinitely. That is the starvation failure this project has already recorded one layer
+down. The correct move on a measurement that argues for going dark is to convert it into a
+measurement that argues for a better live configuration, which is what section 9 does.
 
 ### 7.2 Leave GC and ES where they are, at 0.36 and 0.88
 
@@ -291,3 +307,190 @@ The pieces it is built from are all in the tree already: `BiasLedger` and `emiss
 Neighbouring records: ledger 8.31 carries the market fact. Ledger 8.24, 8.26, 8.26a and 8.27 are the
 lineage this extends, and 8.23 is why none of it may be turned into a rate claim. D464 set the
 thresholds this re-measures and D465 armed them.
+
+---
+
+# 9. Under the operator ruling: nothing goes dark, so what does go live
+
+**Ruling, 2026-09-01:** no product is disarmed, and the sprints exist to make things live rather than
+shadow or dark. **Section 7.1 is refused and withdrawn.** The two questions it opened, whether the
+thresholds under-emit and whether the rest of the system can improve emission, are measured below on
+the same 1,454 rows and 103 active hours.
+
+## 9.1 Yes, the thresholds under-emit, and it is structural rather than incidental
+
+Conviction is a decayed additive sum with no normalisation, so its steady state is a supply quantity
+and can be computed in advance:
+
+    steady state = arrival rate x mean signed weight x (half life / ln 2)
+
+The mean lifetime of a contribution at the shipped 1800s half-life is **43.3 minutes**. Measuring
+each product-side's actual supply of contributing verdicts, meaning everything except `EXPIRED`,
+which files nothing:
+
+| product-side | contributions | per active hour | mean signed weight | steady state | shipped threshold | ratio |
+|---|---|---|---|---|---|---|
+| ES LONG | 336 | 3.26 | 0.031 | 0.072 | 0.88 | **12x** |
+| ES SHORT | 375 | 3.64 | 0.031 | 0.080 | 0.88 | **11x** |
+| GC LONG | 94 | 0.91 | 0.035 | 0.023 | 0.36 | **16x** |
+| GC SHORT | 184 | 1.79 | 0.029 | 0.037 | 0.36 | **10x** |
+| NQ LONG | 154 | 1.50 | 0.024 | 0.026 | 0.32 | **12x** |
+| NQ SHORT | 150 | 1.46 | 0.036 | 0.038 | 0.32 | **8x** |
+
+**Every threshold sits 8 to 16 times above the steady state of the evidence supply it gates.** Only
+clustering ever gets a case there, which is the same fact section 3 found from the outcome side: the
+score fires when episodes bunch, and episodes bunch in the cash session.
+
+**The decisive statistic is session reach**, because a budget cannot rescue a threshold no session
+attains. Taking the peak conviction inside each product-killzone:
+
+| product | sessions | median peak | max peak | reach their threshold |
+|---|---|---|---|---|
+| GC | 19 | 0.201 | 0.538 | **3 (16%)** |
+| ES | 18 | 0.297 | 0.981 | **1 (6%)** |
+| NQ | 18 | 0.267 | 0.393 | **4 (22%)** |
+
+So between 78% and 94% of trading sessions cannot emit at all, whatever happens in them. **The
+3-per-killzone budget has never been the binding constraint and is not what to look at.**
+
+**The under-appreciated half is negative drag.** Invalidated episodes file at minus half weight, and
+they are not rare:
+
+| product | evaluations carrying drag | mean drag | worst | against a median conviction of |
+|---|---|---|---|---|
+| GC | 296 of 355 (83%) | -0.069 | -0.330 | 0.062 to 0.079 |
+| ES | 689 of 756 (91%) | -0.126 | -0.370 | 0.156 to 0.174 |
+| NQ | 303 of 342 (89%) | -0.067 | -0.246 | 0.065 to 0.103 |
+
+On ES the mean drag is comparable to the median conviction itself. Roughly half the positive evidence
+the detectors supply is cancelled before it can count. Read together with ledger 8.30's 85% expiry
+rate on `FLOW_ABSORPTION`, the picture is a ledger fed a stream that is mostly silence and
+contradiction.
+
+## 9.2 What is actually live at the gate
+
+Counting contributions still above epsilon at each evaluation:
+
+| product | 0 | 1 | 2 | 3 | 4 | 5 | 6+ |
+|---|---|---|---|---|---|---|---|
+| GC | 10.7% | 18.9% | 17.5% | 14.9% | 12.1% | 10.4% | 15.5% |
+| ES | 2.4% | 5.8% | 6.5% | 6.6% | 6.1% | 5.7% | **66.9%** |
+| NQ | 7.6% | 18.1% | 17.5% | 14.6% | 11.4% | 7.6% | 23.1% |
+
+By **distinct evidence type**, which is what a conviction is supposed to be built from, the picture
+is much thinner: one type only in 45.6% of GC evaluations, 34.1% of ES and 52.6% of NQ; three or more
+in 12.4%, 15.6% and **0%** respectively. NQ never once had three different detectors agreeing inside
+a decay window over the whole 103 hours. **A conviction assembled from one repeated evidence type is
+a detector firing repeatedly, not a case.**
+
+## 9.3 The knobs that are not the threshold
+
+Three exist in `LedgerConfig`. Two are worth naming for opposite reasons.
+
+**The freshness window is inert. Do not touch it.** Sweeping `freshness_window_s` from 900s to 3600s
+changes the armed count by **zero** on every product. It gates only which contribution is allowed to
+be the confirmation, and by the time conviction is met a fresh one is essentially always present.
+This is the knob an intuition reaches for first, and it does nothing.
+
+**The decay half-life is the strongest lever in the ledger**, at the shipped thresholds, unchanged:
+
+| `decay_half_life_s` | GC arms/budgeted | ES arms/budgeted | NQ arms/budgeted | platform budgeted |
+|---|---|---|---|---|
+| **1800 (shipped)** | 12 / 6 | 5 / 3 | 6 / 5 | **14** |
+| 2700 | 20 / 10 | 13 / 3 | 17 / 14 | 27 |
+| **3600** | 24 / 11 | 21 / 4 | 27 / 20 | **35** |
+| 5400 | 38 / 11 | 33 / 6 | 46 / 25 | 42 |
+| 7200 | 44 / 12 | 47 / 7 | 57 / 31 | 50 |
+
+**It is not a threshold cut wearing a different name**, which was the first objection to check. At
+matched volume the two levers select genuinely different anchors: the overlap between the
+lower-threshold population and the longer-half-life population is 55% on GC, **25% on ES** and 75% on
+NQ. A threshold cut favours a single fat fresh contribution; a longer half-life favours evidence
+accumulated across a session.
+
+⚠️ **What the matched-volume outcome test does and does not say.** Racing both populations at matched
+budgeted volume, every cell is null at these sample sizes (1 to 7 independent runs per cell, all
+p>0.1 except one). **So the half-life is measured not to be worse, not measured to be better**, and
+anyone quoting it as an improvement in signal quality is overreading it. What it delivers is volume
+at an unchanged threshold, which is what the ruling asks for.
+
+**The one significant cell is a warning about NQ.** Lowering NQ's threshold to 0.17 gives **0W/7L at
+run level, p=0.016**, sharper than the inversion section 4 found at 0.10. Cutting NQ's threshold
+makes its measured problem worse. NQ's volume must come from the half-life, not from its threshold.
+
+**The weights are a trap and should not be moved.** Scaling all six up is arithmetically identical to
+scaling the threshold down, with no information gained, and moving one relative to the others is a
+claim about relative evidential strength that nothing here measures.
+
+## 9.4 The rest of the system: the headroom is an order of magnitude
+
+The ledger consumes **one of five stored event streams**, and it is not the largest. Over the same
+window:
+
+| stream | rows | per active hour | reaches the ledger |
+|---|---|---|---|
+| `public.liquidity_dynamics` | 11,779 | 114 | no |
+| `booksmart_data.uoa_alerts` | 4,830 | 47 | no |
+| `public.pattern_episodes` (resolved) | 1,458 | 14 | **yes, and only the 78% that are not EXPIRED** |
+| `public.absorption_events` | 275 | 2.7 | no |
+| `booksmart_data.signals` | 87 | 0.84 | no |
+
+Five detector modules produce the six weighted episode types, and every one is wired. **Nothing else
+is.** The ledger is blind to the SVI regime, cumulative delta, volume-profile position, options
+positioning, the killzone state and the specialists' output, while its own supply runs at about 1.8
+contributing verdicts per product-side-hour.
+
+**So the answer to "can emission be improved by the rest of the system" is yes, and by an order of
+magnitude on supply alone.** Two honest qualifications. First, `liquidity_dynamics` and `uoa_alerts`
+are *state* streams rather than directional verdicts, so neither drops in as a contribution without a
+directional mapping and a weight, which is a design question and not a config change. Second, adding
+evidence types raises conviction without touching the ordering problem of section 4; it fixes the
+quantity, and only a conditioning use of that state, gating on whether the tape agrees, could fix the
+quality. **Both are the instrumentation half's subject, and this is the strongest argument yet for
+building it.**
+
+## 9.5 Revised recommendation, replacing section 7
+
+Delivered rate per week against session reach, on the plane that matters:
+
+| threshold | GC at 3600s | ES at 3600s | NQ at 3600s |
+|---|---|---|---|
+| 0.25 | 23.4/wk, 8 of 19 | 39.1/wk, 14 of 18 | 33.5/wk, 11 of 18 |
+| 0.30 | 17.9/wk, 7 of 19 | 33.5/wk, 13 of 18 | 25.7/wk, 11 of 18 |
+| 0.32 | 12.3/wk, 4 of 19 | 30.1/wk, 11 of 18 | **22.3/wk, 11 of 18** |
+| 0.36 | **12.3/wk, 4 of 19** | 26.8/wk, 9 of 18 | 13.4/wk, 7 of 18 |
+| 0.40 | 11.2/wk, 4 of 19 | **24.6/wk, 9 of 18** | 8.9/wk, 4 of 18 |
+| 0.88 | 0.0/wk, 0 of 19 | 4.5/wk, 2 of 18 | 0.0/wk, 0 of 18 |
+
+**1. Raise `decay_half_life_s` from 1800 to 3600 on all three products.** One value per template, on
+the `config/` live bind mount. It takes the platform from **14.5 to 39.1 emissions a week** with no
+threshold touched at all: GC 6.7 to 12.3, ES 3.3 to 4.5, NQ 5.6 to 22.3. It is the most defensible
+change available because it moves no gate, and the physical claim behind it is easy to state and
+easy to refute: a level reclaimed 45 minutes ago is still the relevant level, and 43 minutes of mean
+lifetime is shorter than the thing being described. 3600s rather than 7200s because two hours of
+half-life keeps evidence from four hours back alive at a quarter weight, which is most of a killzone.
+
+**2. Lower ES from 0.88 to 0.40.** ES's threshold is the one number that is indefensible on its own
+terms: it is reachable in **2 of 18 sessions even after the half-life change**, so ES would stay dark
+while the other two go live. 0.40 gives ES 24.6 a week across 9 of 18 sessions, which is the same
+reach GC and NQ get from step 1 alone.
+
+**3. Hold GC at 0.36 and NQ at 0.32, and do not cut NQ's in particular.** After step 1 both deliver a
+live rate from their own supply, and the one significant result in section 9.3 says a lower NQ
+threshold makes its inversion sharper.
+
+**4. Do not touch the freshness window or the weights**, for the reasons in 9.3. Both are the
+plausible-looking moves that are respectively inert and circular.
+
+**5. The framing question from 7.3 still stands and is still the operator's**, and it now matters
+more rather than less: steps 1 and 2 take a message that names a direction from 11 a week to about
+59, and section 4 says the direction is not supported by the score. **Going live is the ruling and it
+is not in question; what the message claims while it is live is the open decision.**
+
+**6. Re-measure at 300 active hours** on the rules in 7.4, with one added: whether the longer
+half-life population still races at 50%, now on enough runs to say.
+
+**Everything in 1 to 4 is a `config/templates/*.yaml` edit on the live bind mount, so it takes effect
+on the next process start and is cached in every already-running process.** Per the deploy-ordering
+rule that pairing is a hazard: the values must be in place before, not after, the recreate they ride
+on.

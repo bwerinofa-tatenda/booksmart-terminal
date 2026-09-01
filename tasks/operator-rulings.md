@@ -3552,3 +3552,40 @@ suspects at once. This is the reason condition 1 exists.
 **Destination:** `tasks/deploy-batch-2026-09-01.md` (the manifest, the acceptance criteria and
 the pre-window checklist); `tasks/options-strike-trim-2026-08-31.md` STATUS (the exclusion);
 the monitoring plan §9 and its impl report (the venue correction); this row (the ruling).
+
+## 2026-09-01 - NO product is disarmed. These sprints exist to make things LIVE
+
+Verbatim: **"I am not disarming nq, or any other product, these sprints are to make things go
+live not shadow or dark, live. also are we ensureing that our thresholds arent going to lead to
+under emmission? can emission be improved by the rest of the system with regards to dynamics?
+lets investigate."**
+
+**What it settles, and it is a standing rule rather than one call.** Section 7.1 of
+`docs/emission-threshold-recommendation-2026-09-01.md` recommended setting
+`emission_enabled: false` on NQ while its measured inversion was characterised. **That
+recommendation is refused, and the refusal generalises: disarming a product is not an available
+move in this programme.** The direction of travel is live on all three, so a measurement that
+argues for going dark has to be converted into a measurement that argues for a better live
+configuration. I recommended it and the operator overruled it; per D298 the failed
+recommendation stays mine, not theirs.
+
+⚠️ **The trap this closes for a later session, because the shape recurs.** Every gate here can be
+satisfied by turning something off, and turning it off always scores well against a null: it
+cannot be wrong in the direction the measurement warned about. It also produces no evidence, so
+the row it was meant to unblock stays blocked forever, which is exactly the starvation
+`tasks/mech-switch-checkpoint-starved.md` records one layer down. **Read a disarm proposal as an
+admission that the question was posed wrongly.** The question is not whether to emit; it is what
+to emit and on what evidence.
+
+**The two questions it opens, answered the same day.** Both are measured in
+`docs/emission-threshold-recommendation-2026-09-01.md` §9 and recorded as ledger **8.32**:
+under-emission is structural rather than incidental (every threshold sits 8 to 16 times above
+the steady state its own evidence supply can sustain, and 78% to 94% of product-killzone
+sessions never reach their threshold at all), and the platform does hold an order of magnitude
+more dynamics than the ledger reads (it consumes 1 of 5 stored event streams).
+
+**Destination:** `docs/emission-threshold-recommendation-2026-09-01.md` §9 (the revised
+recommendation and the supply measurement that replaces 7.1);
+`docs/market-dynamics-ledger.md` **8.32** (the supply arithmetic);
+`tasks/signal-redesign-implementation-plan-2026-08-22.md` P8 block (the sprint state); this row
+(the ruling).
