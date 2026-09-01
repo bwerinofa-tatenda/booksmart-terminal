@@ -19,8 +19,9 @@ change. Watch it; do not escalate for it.
 ## STATUS
 
 - **STATUS:** COMPLETE in the tree. §5 green, §6 gates pass, §7 ten of ten mutants killed, §8
-  closed. NOT DEPLOYED, and the profile YAML is not written (§9; both are the operator's and
-  the peer session's, in that order).
+  closed. NOT DEPLOYED, and the profile YAML is not written (§9). ⚠️ **Both now ride the
+  BATCHED deploy window, from THIS session** (operator ruling 2026-09-01, which reverses
+  D480's routing); manifest at `tasks/deploy-batch-2026-09-01.md`.
 - **LAST UPDATED:** 2026-09-01, at the close. Implemented at Opus 5 `high` per the operator
   instruction of the same day; no `xhigh` pause was needed, as the effort checkpoint above
   predicted.
@@ -38,8 +39,9 @@ change. Watch it; do not escalate for it.
   - `tasks/monitoring-criticals-impl-report.md` - the implementer report: gates, the mutation
     table, the two record corrections, and what is owed to whom.
 - **NEXT:** nothing in this plan. The two remaining items are §9 and neither is the
-  implementer's: the rebuild and recreate (peer session, D480, off-RTH, `.env.prod`
-  staged-deploy check first), then `monitoring_critical: 24088` into
+  implementer's: the rebuild and recreate (THIS session, in the batched window of the
+  2026-09-01 ruling, off-RTH, `.env.prod` staged-deploy check first), then
+  `monitoring_critical: 24088` into
   `config/profiles/{gc,es-draft,nq-draft}.yaml` STRICTLY AFTER that image is live. Until both
   land, CRITICALs flow to the monitoring topic through the fallback, which is the designed ship
   state.
@@ -57,7 +59,8 @@ change. Watch it; do not escalate for it.
      first (section 4).
   4. The options-down alert carries its reason; every monitoring alert carries the product tag.
   5. D-rows are allocated AT CLOSE by the implementer (§8), not pre-allocated here.
-  6. Deploys ship from the peer session (D480); nothing here recreates a container.
+  6. Nothing in this scope recreates a container. ⚠️ **AMENDED 2026-09-01: the deploy ships
+     from THIS session, in one batched window, which reverses D480's routing.**
   7. The option-subscription trim (§2.3) is ratified and has its own plan,
      `tasks/options-strike-trim-2026-08-31.md`. Separate implementer dispatch; not this scope.
 - **OPEN:**
@@ -362,10 +365,13 @@ tests` must print nothing between mutants.
 3. Write `tasks/monitoring-criticals-impl-report.md` (gates output, mutation tally, anything
    found off-plan) and push.
 
-## 9. Activation (operator + peer session; nothing here is the implementer's)
+## 9. Activation (the batched window; nothing here is the implementer's)
 
-- Code half: image rebuild + recreate, off-RTH; deploys ship from the peer session (D480).
-  Before any recreate, the `.env.prod` staged-deploy check (D340/D305).
+- Code half: image rebuild + recreate, off-RTH. ⚠️ **AMENDED 2026-09-01: this rides the ONE
+  BATCHED WINDOW and ships from THIS session, reversing D480's routing.** It is not deployed
+  on its own, so the acceptance read below is one row of
+  `tasks/deploy-batch-2026-09-01.md` rather than a deploy of its own. Before any recreate, the
+  `.env.prod` staged-deploy check (D340/D305).
 - Topic half: DONE by the operator on 2026-08-31 (topic 24088 created, all three bots in).
   What remains is the YAML: `monitoring_critical: 24088` under `delivery.threads` in
   `config/profiles/{gc,es-draft,nq-draft}.yaml`.

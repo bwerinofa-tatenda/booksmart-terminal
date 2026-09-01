@@ -3504,3 +3504,51 @@ turn.
 which stays mine under D298. `wiggly-inventing-corbato.md` is deleted from
 `~/.claude/plans/`, no planning pass runs against it, and the routing protocol above waits
 for the next piece of work that genuinely needs a plan.
+
+## 2026-09-01 - the deploy backlog ships as ONE batched window, FROM THIS SESSION
+
+**The ruling, verbatim:** *"there is no peer session that's going to deploy, we will deploy
+here. Here is the current state of thins: we have a massive deploy backlog and we are going to
+do it all at once when the session next door is done and we are done with our work here. so
+lets finish all the work that needs a deploy then deploy a the end, what do you think?"*, then
+after the answer, *"Ill go with your recommendations"*.
+
+**Two separable calls, and per D298 they have different authors.**
+
+1. **The batching and the venue are the OPERATOR'S OWN**, unprompted: one window at the end
+   rather than a deploy per piece of work, and it runs in THIS session.
+   ⚠️ **This REVERSES the routing half of D480 for all current work.** D480 sent deploys to the
+   other session, and six places across the monitoring plan and its impl report said so; all
+   are corrected in the same commit as this entry. D480's other content is untouched.
+2. **The three conditions on it are MINE and the operator ratified them.** Record as *operator
+   went with a decision I recommended*, never as their choice.
+   1. **A deploy manifest written AS work lands**, not reconstructed at the window: one line
+      per commit and per config arm, saying what should visibly change, plus the acceptance
+      criteria written down BEFORE the window opens (the D419 precedent).
+   2. **The strike trim is EXCLUDED from this batch.** Its rollback IS the deploy ordering
+      (bridge first, then Python), so sweeping it into a 26-commit recreate deletes its
+      rollback path, and it is the only queued item that can drop GC option quotes silently
+      rather than loudly. It is also unbuilt and sits behind an `xhigh` pause. It gets its own
+      later window or none.
+   3. **Item 10 joins the batch**: the periodic discovery retry while a cached options chain is
+      being served. Small, needs this same deploy, and it closes the recurring "Options feed
+      down" that started the whole investigation.
+
+**The measurement the ruling was answered on, taken before the answer** (image built
+`2026-08-27T22:24:48Z`): **26 commits pending** against the Dockerfile-derived path list, 568
+against every path, and **ZERO alembic migrations in the range**, which is what makes a batch
+this size defensible - the irreversible half of a deploy is simply absent. `.env.prod` is
+clean by the D340 discriminator (mtime `2026-08-20T12:09:59Z`, a week before the image), so
+nothing is staged to fire at the recreate.
+
+⚠️ **The batch is NOT 26 code commits. Four `config/` commits are in the range, and `config/`
+is a live bind mount, so they are already in the containers and cached out of the running
+processes; they FIRE AT THE RECREATE alongside the code.** `ec9481f5` arms episode emission on
+ES and NQ, `a9214d83` sets conviction thresholds per product, `3f89faba` arms the GC
+bias-ledger emission breaker, `fef9060c` lowers the ES 5m follow-through bar to 1500. Those
+are signal-emitting behaviour changes, so a post-deploy emission surprise has both halves as
+suspects at once. This is the reason condition 1 exists.
+
+**Destination:** `tasks/deploy-batch-2026-09-01.md` (the manifest, the acceptance criteria and
+the pre-window checklist); `tasks/options-strike-trim-2026-08-31.md` STATUS (the exclusion);
+the monitoring plan §9 and its impl report (the venue correction); this row (the ruling).

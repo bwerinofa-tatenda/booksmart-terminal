@@ -95,9 +95,10 @@ path-scoped.
 Neither item is the implementer's, and both are in the plan's §9.
 
 1. **The deploy.** `src/` is baked into the image, so none of this reaches production without a
-   rebuild and recreate. Ships from the peer session (D480), off-RTH, with the `.env.prod`
+   rebuild and recreate. ⚠️ **AMENDED 2026-09-01: it rides the ONE BATCHED WINDOW and ships
+   from THIS session, which reverses D480's routing.** Off-RTH, with the `.env.prod`
    staged-deploy check (D340/D305) run first over the containers whose service declares
-   `env_file`.
+   `env_file`. Manifest and acceptance criteria: `tasks/deploy-batch-2026-09-01.md`.
 2. **The profile YAML, strictly after that image is live.** `monitoring_critical: 24088` under
    `delivery.threads` in `config/profiles/{gc,es-draft,nq-draft}.yaml`. `_parse_delivery` is
    strict, `config/` is a live bind mount and a watchdog restarts processes, so the other order

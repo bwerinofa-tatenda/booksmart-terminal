@@ -21,7 +21,12 @@ drops GC option quotes silently rather than failing loudly.
 ## STATUS
 
 - **STATUS:** plan written; NOT dispatched. Step 0 verifications are the implementer's.
-- **LAST UPDATED:** 2026-08-31, at writing.
+  ⚠️ **EXCLUDED FROM THE BATCHED DEPLOY WINDOW of the 2026-09-01 ruling, on a recommendation
+  of mine the operator took.** Its rollback IS the deploy ordering (bridge first, then Python;
+  DECIDED item 3 below), so folding it into a 26-commit recreate deletes the rollback path,
+  and it is the only queued item that can drop GC option quotes silently rather than loudly.
+  It gets its own later window or none. Do not hold the batch for it.
+- **LAST UPDATED:** 2026-09-01, recording the batch exclusion.
 - **DONE:**
   - this file (the design, every surface verified against the tree the same day).
 - **NEXT:** dispatch the implementer. NOT dispatched - the operator gates the spend. When
