@@ -9,12 +9,12 @@ opens.
 
 ## STATUS
 
-- **STATUS:** rejected by both council legs, **corrections now APPLIED**. Window NOT scheduled.
-  Nothing deployed. The code was never the problem: every mechanical gate passes and the suite is
-  green but for one time-bombed test. What was wrong was **this manifest's model of what the
-  deploy changes**, and sections 1, 2, 2.1, 2.4, 2.5, 2.7, 3, 4, 5, 6 and 7 are rewritten against
-  it.
-- **LAST UPDATED:** 2026-09-01, council corrections applied.
+- **STATUS:** rejected by both council legs, **corrections APPLIED and the section 6 blocker
+  fixed**. Window NOT scheduled, nothing deployed, waiting on the peer session. The code was
+  never the problem: every mechanical gate passes and **the suite is now fully green**. What was
+  wrong was **this manifest's model of what the deploy changes**, and sections 1, 2, 2.1, 2.4,
+  2.5, 2.7, 3, 4, 5, 6 and 7 are rewritten against it.
+- **LAST UPDATED:** 2026-09-01, test blocker cleared (`282d7db0`, `68889f84`).
 - **CORRECTED, so a re-review does not re-find these:** the four config arms are already live
   (§2); the emission gate is armed WITH a live Telegram path and the deploy adds the board leg
   plus three correctness fixes (§2.1); criterion 4 deleted, it could neither pass nor fail
@@ -108,12 +108,28 @@ opens.
   offering it was a D298 diligence failure: the operator's own ruling of the same day says no
   product is disarmed and that the refusal generalises. The real choice was always (a) against
   (c). It cost nothing because (c) was taken.
-- **NEXT (2), PAUSED at the operator's instruction, awaiting an xhigh switch:**
-  `tests/test_historical_levels.py::TestCoverageMeta::test_flags_short_history_month`, the
-  section 6 blocker. Diagnosed: a time bomb that went red when the month rolled to September.
-  **One fix direction survives** - gate the fake repo on the newest window it is asked for. The
-  other (threading `now` into `refresh()`) is withdrawn, because the Codex leg is right that
-  `refresh` is production code, so it is not a test-only change.
+- ✅ **NEXT (2) is DONE. The section 6 blocker is fixed and the suite is green.**
+  `tests/test_historical_levels.py::TestCoverageMeta::test_flags_short_history_month` was a time
+  bomb that went red when the month rolled to September: the arm pins `_NOW` at 2026-06-12 but
+  calls `refresh()`, which takes no `now` and reads the real clock, so its fake repo stopped
+  matching once June left the three-month lookback. Red `282d7db0`, boundary arm `68889f84`,
+  both test-only and both pushed. **Full suite 7211 passed, 27 skipped, 0 failed** (was 1 failed,
+  7209 passed). Neither commit touches a Dockerfile-derived path, so **the batch count is
+  unchanged at 28**.
+  ⚠️ **The fix is NOT the direction this block previously said was the only survivor.** Gating
+  the fake on the newest window only moves the bomb: on the first of a month, before that month
+  has a completed trading date, the newest window returns nothing, so it fails again.
+  `@pytest.mark.freeze_time` is permanent, is already this suite's convention in four other
+  files, and leaves the fake untouched, because `_coerce_utc(None)` reads
+  `datetime.now(timezone.utc)`, which freezegun patches. Threading `now` into `refresh()` stays
+  withdrawn for the reason the Codex leg gave: `refresh` is production code.
+  🔑 **The second commit exists because the mutation pass found a real hole, not to be thorough.**
+  Mutating `covered < months` to `covered <= months` passed all 22 tests in the file: every
+  coverage arm asserts the SHORT case and none asserted the complete one, so the suite could not
+  tell short history from exactly complete history. That boundary is shared by all four horizons
+  and is what gates the coverage warning in `_log_coverage`. Four other mutants were killed by
+  arms already present; a fifth is equivalent, because `_shift_month` already returns
+  `date(year, month + 1, 1)`, so dropping `replace(day=1)` from the month anchor changes nothing.
 - **NEXT (3):** top up the manifest as commits land; at the window re-run all three
   reconciliations (the total, `git log -- config skills`, and `git log -- deploy`) plus the
   `StartedAt` measurement, then open the window.
@@ -617,10 +633,16 @@ operator's window plan.
 
 ## 6. Pre-window checklist
 
-⛔ **BLOCKER, found 2026-09-01 and NOT fixed, because a pre-existing red is a STOP condition:
-`tests/test_historical_levels.py::TestCoverageMeta::test_flags_short_history_month` fails, and
-it started failing at midnight when the date rolled.** The suite is 1 failed, 7,209 passed, 27
-skipped. Nothing in this batch caused it and the product is fine; the test is time-bombed.
+✅ **BLOCKER CLEARED 2026-09-01. The suite is 7,211 passed, 27 skipped, 0 failed.** Red
+`282d7db0`, boundary arm `68889f84`, both test-only, both pushed. The rest of this section is the
+diagnosis as it stood, kept because the measured table below is the evidence for the fix, with
+the one paragraph that is now wrong corrected in place.
+
+⛔ **What it said when found, and it was correct then: a pre-existing red is a STOP condition, so
+`tests/test_historical_levels.py::TestCoverageMeta::test_flags_short_history_month` was diagnosed
+and handed over rather than fixed.** It started failing at midnight when the date rolled. The
+suite was 1 failed, 7,209 passed, 27 skipped. Nothing in this batch caused it and the product is
+fine; the test was time-bombed.
 
 **Diagnosed, so the decision is one word rather than a sprint.** The test pins `_NOW =
 2026-06-12` but calls `provider.refresh()`, which takes no `now` and reads the real clock. Its
@@ -631,16 +653,28 @@ fake repo returns bars only for windows whose ET month equals `_NOW`'s. Measured
 | 2026-08-31 | June, July, August | yes, so `actual_months == 1` and it passes |
 | 2026-09-01 | July, August, September | **no, so `actual_months == 0` and it fails** |
 
-So it survived exactly three months and expired on schedule. **The fix is to stop the fake
-gating on a fixed month: gate on the newest window the repo is asked for.** ⚠️ **The second
-option this paragraph used to offer is withdrawn.** It read "or thread a `now` into `refresh`
-the way `compute` already takes one. Either is a test-only change" - and that is wrong, as the
-Codex leg pointed out: `refresh` is production code on `HistoricalLevelProvider`, so adding a
-parameter to it changes `src/`, which is a different risk class and a different review. Only the
-fake-repo option is test-only. **The operator's call, per the STOP condition; it is not blocking
-any other work in this batch.**
+So it survived exactly three months and expired on schedule.
 
-- [ ] That red resolved, or explicitly accepted, so the window opens on a known suite state.
+⚠️ **The fix this paragraph recommended is NOT the fix that shipped, and the reason is worth
+keeping: gating the fake on the newest window the repo is asked for only moves the bomb.** On the
+first of a month, before that month has a completed trading date, the newest window returns
+nothing and the arm fails again - which is precisely the day it failed on. What shipped is
+`@pytest.mark.freeze_time("2026-06-12 20:00:00")`, which makes `_NOW` true rather than working
+around its being false. It is permanent, it is already this suite's convention in four other
+files, and it needs no change to `OneMonthRepo`, because `_coerce_utc(None)` reads
+`datetime.now(timezone.utc)` and freezegun patches exactly that. The other option stays withdrawn
+for the reason the Codex leg gave: `refresh` is production code on `HistoricalLevelProvider`, so
+threading a `now` into it changes `src/`, which is a different risk class and a different review.
+
+🔑 **The mutation pass then found a hole the fix had not created and nothing else would have
+caught.** `covered < months` mutated to `covered <= months` passed all 22 tests in the file:
+every coverage arm asserted the SHORT case and none asserted the complete one, so the suite could
+not distinguish short history from exactly complete history. That is the same expression in all
+four horizons and it is what gates the coverage warning, so a mutant living there means the
+warning's boundary was unpinned everywhere. `test_complete_history_is_not_short` kills it.
+
+- [x] That red resolved, so the window opens on a known suite state. Done: 7,211 passed,
+      27 skipped, 0 failed.
 - [ ] Peer session finished and its work committed. Tree clean, or `-Force` taken as a recorded
       decision with the divergence measured first, per D344's shape.
 - [ ] Recompute section 1. Both counts, the migration count, **and `git log --since -- deploy`**,
