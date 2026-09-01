@@ -41,6 +41,7 @@ batch is still running the old generating process whatever the image date says.
 
 | # | row | gate | value live now | what moves it |
 |---|---|---|---|---|
+| W0 | the three template edits read back from the running processes | first gate decision after the deploy | ES 0.40, GC 0.36, NQ 0.32, half-life 3600 | nothing; it either matches or the deploy did not take |
 | W1 | EI-6, the sprint's completion proof | first active session after the deploy | n/a | rows landing in `ledger_gate_decisions` and `observed` populating |
 | W2 | EI-3a `invalidated_fraction` | 300 active hours AND 800 episodes, both restarted at the deploy | 0.5 | a null re-race recommends the D457 floor |
 | W3 | EI-3b EXPIRED on gold | 300 active hours | `_signed_weight` returns None | run-level p < 0.05 earns a drafted branch |
@@ -49,6 +50,44 @@ batch is still running the old generating process whatever the image date says.
 | W6 | `uoa_alerts` re-read for shape | 300 active hours | unread | its own above-median bucket at 0.589 on a bigger sample |
 | W7 | our own signals' hit rate | 200 resolved pairs post-deploy | 44.6% pre-deploy | `signal_events` keyed on (code, instrument) |
 | W8 | the Nasdaq CONFIRMED inversion | `observed` has tape | untouched | ledger 8.33 finding C, a detector question |
+
+### W0 - read the three template edits back out of the running processes
+
+The first thing to run, and the only row here that is not a measurement of the tape. Step 9 edits
+three files on the `config/` bind mount. That mount is live the instant the `Edit` returns and is
+read once per process and cached, so the edit landing on disk and the edit reaching the gate are two
+different claims, and only the second one matters. Nothing downstream is worth reading until this
+passes: every other row on this list is computed from rows the gate wrote, so a product still
+running the old threshold silently contaminates its own re-fit.
+
+    SELECT split_part(instrument, ':', 1) AS product,
+           min(threshold)          AS threshold_min,
+           max(threshold)          AS threshold_max,
+           min(decay_half_life_s)  AS half_life_min,
+           max(decay_half_life_s)  AS half_life_max,
+           count(*)                AS decisions
+      FROM public.ledger_gate_decisions
+     WHERE at > '<DEPLOY STAMP>'
+     GROUP BY 1
+     ORDER BY 1;
+
+Expect three rows: GC 0.36, ES 0.40, NQ 0.32, every half-life 3600, and min equal to max on all
+four. A min that differs from its max is the interesting failure and the reason the query asks for
+both rather than for a single value: it means one process picked the edit up and another did not, so
+two thresholds are live under one product at once and the boundary sits inside the sample rather
+than at the deploy.
+
+A product missing from the result is not proof of anything on its own. The row is written when a
+gate decision is taken, so a product with no confirmed episode yet has nothing to write. Re-run it
+after that product has traded before reading a missing row as a failure.
+
+⚠️ **The cheap discriminator, and it does not need the database.** Compare each container's
+`StartedAt` against the mtime of the template it reads: a process that started BEFORE the edit is
+still running the old value however the file reads now. Run this before the query rather than after
+it, because it separates "the deploy did not take" from "this product has not decided yet", which
+the query alone cannot.
+
+Routing: Sonnet. Two commands, and the expected values are on this page.
 
 ### W1 - EI-6, close the loop
 
