@@ -479,3 +479,68 @@ def test_a_roll_drops_the_close_it_was_measuring_against() -> None:
     assert event.level_price == 4560.0
     assert event.verdict is EpisodeVerdict.EXPIRED
     assert event.resolved_at == _minute(8)
+
+
+# --- The observed half, beside the floor it is judged against -----------------
+
+
+def test_the_row_carries_the_move_the_floor_was_judged_against() -> None:
+    """`returns_floor_points` says the gate wanted ten points; only the observed
+    pair says the tape delivered twelve. Both horizons are recorded, because the
+    early one is the sample the design keeps in order to ask what it predicts."""
+    detector = FlowAbsorptionEpisodeDetector(instrument="GCZ6")
+    _opened(detector, floor=10.0)
+
+    (event,) = _bars(detector, [(_minute(1), 4506.0), (_minute(5), 4488.0)])
+
+    assert event.verdict is EpisodeVerdict.PROMOTED
+    assert event.observed == {
+        "early_returns_points": pytest.approx(6.0),
+        "returns_points": pytest.approx(-12.0),
+    }
+
+
+def test_the_observed_move_is_the_tape_and_not_the_floor() -> None:
+    """Off the tape, never off the prior. A row defaulting to its own floor would
+    report every episode clearing the bar by exactly nothing, which reads as a
+    perfectly calibrated gate and is an artefact of the default."""
+    detector = FlowAbsorptionEpisodeDetector(instrument="GCZ6")
+    _opened(detector, floor=10.0)
+
+    (event,) = _bars(detector, [(_minute(1), 4497.0), (_minute(5), 4475.0)])
+
+    assert event.observed["early_returns_points"] == pytest.approx(-3.0)
+    assert event.observed["returns_points"] == pytest.approx(-25.0)
+
+
+def test_a_roll_before_either_sample_carries_no_observed_move() -> None:
+    """An episode cut before its first sample observed nothing, and an empty dict
+    says so. Zeros would put it in the same bucket as one measured at flat, and
+    flat is a reading here rather than a missing one: it decides EARLY_AGAINST."""
+    detector = FlowAbsorptionEpisodeDetector(instrument="GCZ6")
+    _opened(detector)
+
+    (event,) = detector.reset(at=_minute(0, 30), new_instrument="GCG7")
+
+    assert event.verdict is EpisodeVerdict.INVALIDATED
+    assert event.observed == {}
+
+
+def test_a_roll_after_the_early_sample_carries_that_half_alone() -> None:
+    """Each horizon is recorded as it is taken, so a roll between them leaves the
+    early move on the row and no verdict move. Writing both at the close would
+    report a five-minute move for a window that never reached five minutes."""
+    detector = FlowAbsorptionEpisodeDetector(instrument="GCZ6")
+    _opened(detector)
+    _bars(detector, [(_minute(1), 4507.0)])
+
+    (event,) = detector.reset(at=_minute(2), new_instrument="GCG7")
+
+    assert event.observed == {"early_returns_points": pytest.approx(7.0)}
+
+
+def test_an_episode_still_in_flight_has_observed_nothing_yet() -> None:
+    detector = FlowAbsorptionEpisodeDetector(instrument="GCZ6")
+    _opened(detector)
+
+    assert detector.tracked[0].observed == {}

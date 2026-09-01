@@ -727,4 +727,75 @@ def test_two_contests_past_their_deadlines_both_expire() -> None:
         EpisodeVerdict.EXPIRED,
     ]
     assert [event.level_price for event in resolved] == [_LEVEL, _LEVEL + 10.0]
+
+
+# --- The observed half, beside the rule that reads it -------------------------
+
+
+def test_the_row_carries_the_defences_the_level_actually_got() -> None:
+    """`hold_signals_required` says the rule wanted two; only the observed count
+    says this level supplied them. Section 8(e)'s reversal case is about how
+    often a level holds, which is the count and not the rule reading it."""
+    detector = _built()
+    _contest(detector)
+    detector.on_absorption(
+        at=_AT + timedelta(seconds=60), price_level=_LEVEL, outcome="HELD"
+    )
+
+    (event,) = detector.on_marker(
+        at=_AT + timedelta(seconds=180), state="DEFENDED_LEVEL", price_level=_LEVEL
+    )
+
+    assert event.observed == {"hold_signals": 2}
+
+
+@pytest.mark.parametrize("defences", [0, 1], ids=["never defended", "defended once"])
+def test_an_expiry_records_how_many_defences_it_saw(defences: int) -> None:
+    """Zero is a reading here rather than an absence, which is why this is written
+    on every exit where BREAK_ACCEPT's pair is not: the count is the detector's
+    own and the whole window was watched. An empty dict would put a level that
+    held once before failing in the same bucket as one nothing ever defended."""
+    detector = _built()
+    _contest(detector)
+    for index in range(defences):
+        detector.on_absorption(
+            at=_AT + timedelta(seconds=60 + index),
+            price_level=_LEVEL,
+            outcome="HELD",
+        )
+
+    (event,) = detector.on_bar(
+        closed_at=_AT + timedelta(seconds=LevelResolutionDetector.RESOLUTION_DEADLINE_S)
+    )
+
+    assert event.verdict is EpisodeVerdict.EXPIRED
+    assert event.observed == {"hold_signals": defences}
+
+
+def test_a_level_that_broke_undefended_says_it_was_never_defended() -> None:
+    detector = _built()
+    _contest(detector)
+
+    (event,) = detector.on_sweep(
+        at=_AT + timedelta(seconds=120), level_price=_LEVEL, outcome="BROKEN"
+    )
+
+    assert _phases(event) == ["CONTESTED", "RESOLVED_BREAK"]
+    assert event.observed == {"hold_signals": 0}
+
+
+def test_a_roll_records_the_defences_the_cut_window_had_seen() -> None:
+    """A roll cuts the window rather than measuring nothing, so the count so far
+    is a real reading and INVALIDATED is what says it was cut short. Both stamps
+    ride on the row, so how long the level had is legible beside the count."""
+    detector = _built()
+    _contest(detector)
+    detector.on_absorption(
+        at=_AT + timedelta(seconds=60), price_level=_LEVEL, outcome="HELD"
+    )
+
+    (event,) = detector.reset(at=_AT + timedelta(seconds=120), new_instrument="GCG7")
+
+    assert event.verdict is EpisodeVerdict.INVALIDATED
+    assert event.observed == {"hold_signals": 1}
     assert detector.tracked == []
