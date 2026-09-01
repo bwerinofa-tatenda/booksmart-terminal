@@ -18,6 +18,10 @@ this plan for the implementer to apply. If you are the implementer, you design n
   - The market-dynamics half is committed: `docs/market-dynamics-ledger.md` §1.5 carries the
     dwell distribution and the confidence-saturation measurement.
   - Two design questions put to the operator and answered. See DECIDED.
+  - `9cb13701` — this plan, the D490 row in `docs/work-inventory.md`, the rulings section in
+    `tasks/operator-rulings.md`, and the ledger append. Gates at that sha:
+    `vale_changed.py` 0 on changed lines, `check_doc_paths.py` 0 unresolved on this file.
+    No `src/` or `frontend/src/` path is touched, so nothing is deployable yet.
 - **NEXT:** commit C1—the red test for the latched confidence, on its own, per red-before-green.
   Verification commands in §8. The `Dnnn` is already allocated and written (D490, §10.1); the
   implementer allocates nothing.
