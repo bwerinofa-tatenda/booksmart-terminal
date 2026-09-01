@@ -9,10 +9,20 @@ opens.
 
 ## STATUS
 
-- **STATUS:** ⛔ **REJECTED BY BOTH COUNCIL LEGS.** Window NOT scheduled. Nothing deployed. The
-  code is fine and every mechanical gate passes; what is wrong is **this manifest's model of what
-  the deploy changes**. Corrections pending, listed under NEXT (1).
-- **LAST UPDATED:** 2026-09-01, both council legs landed and reconciled.
+- **STATUS:** rejected by both council legs, **corrections now APPLIED**. Window NOT scheduled.
+  Nothing deployed. The code was never the problem: every mechanical gate passes and the suite is
+  green but for one time-bombed test. What was wrong was **this manifest's model of what the
+  deploy changes**, and sections 1, 2, 2.1, 2.4, 2.5, 2.7, 3, 4, 5, 6 and 7 are rewritten against
+  it.
+- **LAST UPDATED:** 2026-09-01, council corrections applied.
+- **CORRECTED, so a re-review does not re-find these:** the four config arms are already live
+  (§2); the emission gate is armed WITH a live Telegram path and the deploy adds the board leg
+  plus three correctness fixes (§2.1); criterion 4 deleted, it could neither pass nor fail
+  (§4); the ES rate demoted from acceptance to D475 calibration (§2.4); the >180s bucket
+  restored and a WARNING volume bound added (§2.5); `deploy/Caddyfile` added as a sixth live path
+  (§2.7); the migration attribution fixed and the `cob`-forced-ON interaction stated (§3);
+  §5 marked a one-way door against the rollback and moved out of this window; §7 given the
+  ordering rule and the honest scope of what rollback covers.
 - **DONE:** the measurement below; the manifest rows for everything pending. **Item 10, the
   options discovery retry, is IN**: red `17b94d25`, green `97858543`, D487, five mutants and
   five kills. That was the last build item for this batch.
@@ -104,7 +114,25 @@ Taken 2026-09-01. Image built **`2026-08-27T22:24:48Z`**, `frontend/dist` built
 | Python image paths (Dockerfile-derived) | **28** | the manifest in section 2 |
 | **Alembic migrations in the range** | **0** | the irreversible half of a deploy is ABSENT |
 | Frontend commits (`deploy.ps1` rebuilds `dist` in the same window) | **261** | section 3 |
-| All paths, any file | 568 | ignore; counts `docs/` and `tasks/` |
+| **Bind-mounted, OUTSIDE both sets** | **1** | `b89b8471`, `deploy/Caddyfile`; section 2.7 |
+| All paths, any file | rots hourly | ignore; counts `docs/` and `tasks/` |
+
+⚠️ **The 28 and the 261 are NOT disjoint. They intersect in two commits, `ae9bed1c` and
+`2d2f8514`, so the batch is 287 distinct commits and not 289.** Both ship backend and frontend
+files in one commit, which is why section 7's two rollback levers do not cover them: a targeted
+revert of either needs an image rebuild AND a frontend rebuild, and `dist.rollback` restores the
+whole previous build rather than one commit's worth. It also means two frontend changes have
+their acceptance rows in section 2.3 rather than in section 3.
+
+⚠️ **The "all paths" row used to carry a number, 568, and it was already 581 on the day it was
+written.** It is now 585. A count over every path moves with every commit from either session,
+so it can only ever be wrong; the row stays as a reminder that the useful counts are the
+path-scoped ones above.
+
+⚠️ **And the Dockerfile-derived set is the ANSWER TO ONE QUESTION ONLY, which is what a rebuild
+would ship.** It does not bound what CHANGES at the window, because every bind-mounted path is
+outside it by construction. That is how `deploy/Caddyfile` went unnoticed through a first draft
+and a first review, and it is the general form of the error section 2 opens with.
 
 `.env.prod` is **clean** by the D340 cheap discriminator: mtime `2026-08-20T12:09:59Z`, a week
 before the image, so every container already booted on the file as it stands. Nothing is staged
@@ -120,25 +148,86 @@ because a migration is the one part no revert undoes.
 ## 2. The Python half (28 commits)
 
 ⚠️ **Four commits touch the live `config/` bind mount, and THREE of them are emission arms.**
-The fourth, `fef9060c`, is ES's large-trade bar and has its own subsection at 2.4. All four are
-already inside the containers and cached out of the running processes, so all four fire
-together at the recreate. Derived, not counted by eye:
-`git log --oneline --since="$img" -- config skills`.
+The fourth, `fef9060c`, is ES's large-trade bar and has its own subsection at 2.4. Derived, not
+counted by eye: `git log --oneline --since="$img" -- config skills`.
 
-### 2.1 THE HEADLINE: episode emissions go live on all three products for the first time
+⛔ **ALL FOUR ARE ALREADY IN FORCE. This paragraph used to end "so all four fire together at the
+recreate", and that sentence was the manifest's central mechanism claim and it was false.** Both
+council legs rejected the manifest over it. The product containers were RESTARTED on 2026-08-31,
+after every one of the four config commits, so each restart re-read the mount:
 
-This is the largest behaviour change in the batch and it is the one to watch. It is not a
-single commit: three config arms plus nine code commits combine, and **the config half is
-already in the containers** (live bind mount) and cached out of the running processes, so it
-fires at the recreate alongside the code.
+| container | last started | | config commit | committed (UTC) |
+| --- | --- | --- | --- | --- |
+| GC `booksmart-booksmart-1` | **2026-08-31T07:20:54Z** | | `3f89faba` GC breaker | 2026-08-27T22:33:57Z |
+| NQ `booksmart-booksmart-nq-1` | **2026-08-31T07:20:55Z** | | `a9214d83` thresholds | 2026-08-28T09:20:07Z |
+| ES `booksmart-booksmart-es-1` | **2026-08-31T08:36:40Z** | | `ec9481f5` ES+NQ enable | 2026-08-28T12:41:24Z |
+| | | | `fef9060c` ES 5m bar | **2026-08-31T08:12:49Z**, 24 min before the ES restart |
+
+Read from the three live processes on 2026-09-01: GC `enabled=true threshold=0.36`, ES `true
+0.88`, NQ `true 0.32`. Those are the values this manifest expected only AFTER the deploy.
+
+🔑 **The control that settles the fourth arm without any inference about caching:**
+`conviction_threshold: 0.88` and `followthrough_5m_threshold: 1500` are in the SAME file,
+`config/templates/es-draft.yaml`. The live ES process demonstrably parsed that file after both
+edits, because it prints `0.88`. The same parse returned `1500`.
+
+🔑 **The general error, because it is the one to carry forward: the image date bounds the CODE
+and bounds nothing that is MOUNTED.** This manifest derived what ships by diffing commits
+against the image, which is exactly right for the 28 and exactly wrong for every bind-mounted
+path. A mounted path goes live on its own schedule - the next process start for `config/` and
+`skills/`, the next request for `frontend/dist`, the next five-minute tick for the autoheal
+script, a config reload for the Caddyfile. **Ask what each path takes effect on, then measure
+the running system.** `docker inspect <c> --format '{{.Created}}|{{.State.StartedAt}}'` is the
+whole check and it was never run.
+
+### 2.1 THE HEADLINE: the emission gate is ALREADY LIVE; this deploy lands the fixes that make an emission behave
+
+⛔ **This heading used to read "episode emissions go live on all three products for the first
+time", and it was wrong about which half is new.** The gate is armed, at its final thresholds,
+on all three products, and it has been since the 2026-08-31 restarts. Telegram delivery is live
+too: `8b21ba2c`'s diff replaces `deliver=bot.broadcast_signal` with
+`fan_out(bot.broadcast_signal, _ws_deliver)`, so the Telegram argument is the PRE-EXISTING value
+and what the commit adds is the board leg. Confirmed inside the running container, where
+`/app/src` is image content rather than a mount: `main.py:3430` reads `deliver=bot.broadcast_signal`
+and `grep -c "def fan_out"` returns **0**.
+
+⛔ **So production is in a half-state right now, and three of the fixes that make an emission
+behave are the ones NOT deployed.** Each row below that this manifest listed as a post-deploy
+improvement describes a defect that is live today:
+
+| sha | the row said | what that means about production TODAY |
+| --- | --- | --- |
+| `64b04b51` | "an emission no longer suppresses a real AI signal after a restart" | an emission **does** become the cooldown anchor and suppress a real AI signal |
+| `eedcd42c` | "the Lab shows EMISSION, not a permanently ACTIVE signal" | the Lab **does** show a permanent ACTIVE with no geometry |
+| `d4ee1380` | "reaches the chart and board fully populated" | it **does** arrive looking like a failed-load signal |
+
+The cooldown one is the one that touches the trading path, and it is verified against the
+deployed code rather than argued: `get_latest_signal` in the running image filters on
+`product_scope` alone, with no EP-prefix exclusion, while HEAD adds
+`~SignalModel.signal_code.startswith(EPISODE_CODE_PREFIX)`. A missing trading signal, caused by
+config that shipped ahead of the image that reads it.
+
+🔑 **This is the 2026-08-14 `{{svi_gate}}` shape, and section 5 below cites that incident as a
+hazard for a FUTURE edit without noticing it has already happened here.**
+
+✅ **It has not bitten, and that is luck rather than design.** Measured 2026-09-01 over roughly
+11 hours and 77 checks: **zero** emissions on all three products. Max conviction against
+threshold GC 0.264/0.36, NQ 0.251/0.32, ES 0.448/0.88. Nothing came within 20% of firing, but
+the window measured is overnight, and conviction rises in RTH.
+
+🔑 **So the risk direction inverts: this deploy is the FIX for a live defect, not the
+introduction of a new one, and the exposure ends at the first emission rather than at the
+window.** That is an argument for running it sooner, not later.
+
+The group is still three config arms plus nine code commits.
 
 | sha | what | expected visible change |
 | --- | --- | --- |
-| `3f89faba` | config(gc): arm the bias-ledger emission breaker | GC emission gate armed |
-| `a9214d83` | config: conviction thresholds per product, GC **0.36**, ES **0.88**, NQ **0.32**, from the shipped 0.60 | the gate becomes reachable at all; D464 |
-| `ec9481f5` | config: `emission_enabled` on ES and NQ | all three products armed; D465 |
+| `3f89faba` | config(gc): arm the bias-ledger emission breaker | **already live** since 08-31 |
+| `a9214d83` | config: conviction thresholds per product, GC **0.36**, ES **0.88**, NQ **0.32**, from the shipped 0.60 | **already live** since 08-31; D464 |
+| `ec9481f5` | config: `emission_enabled` on ES and NQ | **already live** since 08-31; D465 |
 | `f6b77ef3` | fix(ledger): refuse an epsilon outrunning the fresh window | config validation, D457; a bad ledger config now raises at load rather than pruning a live invalidation |
-| `8b21ba2c` | feat(bias): send an emission to the board and to Telegram | **a new class of Telegram message** |
+| `8b21ba2c` | feat(bias): send an emission to the board and to Telegram | **the BOARD leg only; Telegram was already wired** and is live now |
 | `66831801` | fix(bias): name the failing leg on the delivery log | `episodes.emission_delivery_failed` names Telegram or WS |
 | `7abee443` | docs(bias): record that the ws leg cannot fail | comment only |
 | `d4ee1380` | fix(ws): forward the bias keys on the live signal frame | a live emission reaches the chart and board fully populated instead of looking like a failed-load signal |
@@ -147,11 +236,30 @@ fires at the recreate alongside the code.
 | `2e686fbe` | fix(scripts): filter emissions out of both replay harnesses | offline studies only; D462 |
 | `d2a9ad49` | feat(p8): census the episode population per detector | offline research script; no runtime path |
 
-🔑 **The crisp acceptance check for this whole group is the threshold, not an emission.**
-`ec9481f5`'s own body records that in a 24-hour capture across all three containers **every**
-`emission_check` line reported `thr=0.6`, so D464 had never taken effect anywhere. After the
-recreate those lines must read **0.36 on GC, 0.88 on ES, 0.32 on NQ**. If they still read 0.6,
-the config did not take (templates are read once per process).
+⛔ **There used to be a "crisp acceptance check for this whole group" here, and it was worse
+than no check: it could neither pass nor fail.** It read "`emission_check` reports `thr=0.36` on
+GC, `thr=0.88` on ES, `thr=0.32` on NQ; any 0.6 means the config arms did not take", and it is
+struck out for two independent reasons, each fatal on its own.
+
+1. **The field does not exist.** The structlog key is `threshold` and production logs JSON
+   (`config.py:451`). `grep -rn "thr=" src/` matches only a `__pycache__` blob, and a live log
+   capture of 4,000 lines per container returns **0** matches on all three. Note the substring
+   trap: `"threshold"` does not contain `thr=`, because `thr` is followed by `e`, so a grep
+   written from that criterion returns nothing for `thr=0.36` AND nothing for `thr=0.6`. Both
+   arms are silent. **The provenance is the instructive part:** `thr=0.6` is real prose from
+   `ec9481f5`'s own commit body, where it is the author's abbreviation. It was lifted into a
+   binary criterion as if it were a literal log string. The log line exists; the field it names
+   does not. That is "verify that it exists, not that it is correct" one level down.
+2. **Even corrected, it cannot fail.** Those values print RIGHT NOW, so the check passes before
+   the window opens, and would still pass if `deploy.ps1` recreated no container at all.
+
+The runnable form of the corrected command, kept here because it is the right way to read a
+threshold off a live process and it will be wanted at the window for a different purpose:
+
+```powershell
+docker logs --tail 4000 booksmart-booksmart-1 |
+  Select-String '"event": "episodes.emission_check"' | Select-String '"threshold": 0.36'
+```
 
 ⚠️ **Zero emissions on day one is the EXPECTED case, not a failure.** The thresholds target each
 product's own p99, which is roughly one emission per product per day, and the three-per-session
@@ -191,11 +299,21 @@ was exactly 5x the 1m bar of 800 and so linear. It fired **once in ten days** ag
 stage's 67. At 1500 the replayed 5m fire count is **0.68 of its own 1m stage**, inside the
 0.58-0.70 band GC and NQ sit in.
 
-🔑 **So the acceptance expectation is a rate, not a single alert**: after the window, ES 5m
-follow-through alerts should appear at roughly two thirds the rate of ES 1m ones. Near-silence
-means the config did not take; a flood well past the 1m rate means the calibration is wrong and
-1500 is too low. The commit's own body records that the running ES container keeps 4000 until
-it is restarted, which is why this fires at the recreate rather than already being live.
+🔑 **So the expectation is a rate, not a single alert**: ES 5m follow-through alerts should
+appear at roughly two thirds the rate of ES 1m ones. Near-silence means the config did not take;
+a flood well past the 1m rate means the calibration is wrong and 1500 is too low.
+
+⛔ **But this is NOT a deploy acceptance criterion, and it used to be listed as one.** The
+paragraph ended by quoting the commit's own body - "the running ES container keeps 4000 until it
+is restarted, which is why this fires at the recreate rather than already being live". That
+sentence was true when written at 08:12:49Z and was overtaken 24 minutes later by the ES restart
+at 08:36:40Z. **1500 has been in force for a day.** A rate measured after the window measures a
+config that was already live and cannot separate "the deploy took" from "nothing happened".
+Keep it as a **D475 calibration follow-up**; score it against the deploy and it scores nothing.
+
+🔑 **The general lesson, and it is cheap: a commit body's tense is a claim about the moment it
+was written, not a standing fact.** Quoting one into a manifest freezes a sentence that the next
+restart can falsify, with nothing in the quote to say so. Re-measure, or date the quote.
 
 ### 2.5 Monitoring (this session)
 
@@ -206,14 +324,62 @@ it is restarted, which is why this fires at the recreate rather than already bei
 | `97858543` | keep retrying discovery while a cached options chain is served | **the options-down CRITICAL clears itself**: today it stands until the next roll or spot drift; D487 |
 
 ⚠️ **Expect WARNINGs that have never fired before, and do not read them as a fault.** Eight days
-of samples hold **157** in the 60-90s band and **209** in 90-180s, and the feed is chronically
-late in US afternoons. A day with no WARNING at all, over a week, would be the anomaly worth
-investigating. CRITICALs still go to the monitoring topic until the profile YAML lands (§5).
+of `bridge.feed_age_seconds` samples, per product: 45-60s **93**, 60-90s **157**, 90-180s
+**209**, and **above 180s: 4,165**. The feed is chronically late in US afternoons.
+
+⛔ **That last bucket used to be omitted, and it is 91% of the elevated distribution.** It is
+not incidental: the new rule carries `"ceiling": 180` and `service.py:1140-1142` sets `violated
+= False` above it, so **the 4,165 samples are exactly the ones the WARNING is silent for**.
+Quoting 157+209 alone presents the WARNING band as the operating regime when it is 366 of 4,624
+elevated samples, about 8%. An independent re-measurement against `public.system_metrics` over
+the same 8 days reproduces the shape: ES 389 in-band against 4,379 above ceiling, GC 388/4,286,
+NQ 390/4,335, median gap 36.2s on all three.
+
+🔑 **Expected WARNING volume, because "expect some" is not a criterion.** Counting consecutive
+in-band runs with a 120s gap guard: 28-29 runs of at least 120s sustain per product over 8 days,
+longest 1,319-1,399s. That is about 3.6 qualifying runs per product per day, so roughly **11 new
+pages a day across the three products** on a topic that has had zero from this key - and more,
+because `service.py:1171-1172` deletes the sustain state and starts a cooldown after firing, so
+one 1,300s run can fire more than once.
+
+CRITICALs still go to the monitoring topic until the profile YAML lands (§5).
 
 ### 2.6 No behaviour
 
 `5d9d96d2`, `6c9d266d`, `5e02ccf9`: wave-3 lane-B docstring trims under the D429 comment
 budget. Token identity all STRING, citation multiset unchanged, docstring counts unchanged.
+
+### 2.7 Outside the image path entirely: `deploy/Caddyfile`
+
+| sha | what | state |
+| --- | --- | --- |
+| `b89b8471` | fix(caddy): scope HSTS to the public domain, `@public not host localhost` | **already live**; D470 |
+
+⛔ **This commit was absent from the manifest and from the rollback plan, and it was invisible to
+the reconciliation that caught `fef9060c`.** `deploy/` is not in the Dockerfile-derived path
+list, so neither the 28-row count nor the `config skills` bind-mount derivation could ever have
+surfaced it. It is the sixth live-from-the-tree path, after `config/`, `skills/`,
+`scripts/docker_autoheal.ps1`, `frontend/dist` and `.env.prod`, and the only one that reaches
+the public TLS edge:
+`deploy/Caddyfile -> /etc/caddy/Caddyfile`, read-only into `booksmart-caddy-1`.
+
+✅ **It is already in force, so it is not a window risk.** The commit body says "Not live yet.
+The reload was denied by the safety classifier", and that is stale: caddy's log carries a
+`POST /load` with `Caddy-Config-Source-File: /etc/caddy/Caddyfile` at **2026-08-29T05:25:48Z**,
+25 minutes after the commit, and the config has survived three restarts since. Measured from the
+running process rather than the file, via the in-container admin API, which returns
+`{"handler":"headers", ...,"Strict-Transport-Security":["max-age=31536000"]}` under
+`"match":[{"not":[{"host":["localhost"]}]}]`. The scoped matcher is live.
+
+🔑 **Two things worth keeping.** The stale "reload was denied" line is the classifier-instability
+rule in action: a refusal is a retryable event, somebody retried, and nothing went back to
+correct the commit body. And the admin API binds **127.0.0.1, not `localhost`** - a probe using
+the name gets `Connection refused` and reads as "admin is off", which it is not.
+`scripts/deploy.ps1:689` already documents this; I hit it anyway.
+
+⚠️ **What still matters at the window:** `Recreate-Caddy` (`deploy.ps1:399-403`) force-recreates
+caddy on the dist swap, so the Caddyfile is re-read then. It validates and is already running,
+so that is a no-op - but it belongs in section 7, because **no rollback path restores it**.
 
 ## 3. The frontend half (261 commits)
 
@@ -241,12 +407,30 @@ supply; what is captured is the shape and the two structural risks.
   attribution, panel unwritten-rule separation.
 
 🔑 **Structural risk 1, and it is per-browser and one-way: the persisted chart settings
-MIGRATE on first load.** `50671623`, `11db83d0`, `b4990e48` and `568d875f` move the store
-version and derive it from the defaults rev. Every existing browser's stored overlay and chart
-settings are mapped through the migration the first time the new bundle loads. A corrupt or
-unexpected blob falls back to defaults rather than throwing, which is the designed behaviour,
-but a trader who had customised toggles may find them reset. **Worth a heads-up to yourself
-before the window rather than a surprise after it.**
+MIGRATE on first load.** The commits that SET the shipped values are **`0d1e628d`**
+(`OVERLAY_DEFAULTS_REV = 3`) and **`56483a81`** (`CHART_SETTINGS_VERSION = 2`); `50671623` and
+`11db83d0` move the store version and derive it from the defaults rev, and `b4990e48` and
+`568d875f` are **test-only** and set nothing. The first draft named the four and omitted the two
+that matter, which both legs caught independently.
+
+⛔ **"A trader who had customised toggles may find them reset" is vaguer than the truth, and the
+precise version is worse.** The deployed bundle carries `OVERLAY_DEFAULTS_REV = 2`; HEAD carries
+`3`. `overlaySettings.ts:211,223` reads `const revCurrent = p.defaultsRev === OVERLAY_DEFAULTS_REV`
+then `cob: revCurrent ? bool(p.cob, d.cob) : d.cob`. So a stored blob at rev 2 has its `cob`
+value **ignored and forced to the default, which is `true`**. Everything else survives: `lqm` is
+protected by its own `LQM_REBASE_REV = 2` floor, `pinsGear.bias` resolves `false` and
+`pinsGear.news` `true` through the `pn` spread, and `migrateChartSettings` preserves every
+scalar per product, defaulting only the new `heatmap` to `false`.
+
+🔑 **So: exactly one toggle resets, `cob`, and it resets ON. And it lands into a change two
+sections away that nothing here connected to it.** §2.3's `95e23ff1` adds
+`display_cob_config(config)` returning `replace(config, block_min_size=1, max_blocks=120)`, up
+from a five-block cap at the signal floor, and the client floor it defers to defaults to
+`cobGear.minBlockSize: 0`. **Net effect for a trader who deliberately turned the COB column off
+because it was noisy: the deploy turns it back on, and it now draws up to 120 blocks down to
+size 1 instead of 5 above the signal floor.** Two changes, each accurate in its own section,
+interacting in a way neither section mentioned. **Worth a heads-up to yourself before the window
+rather than a surprise after it.**
 
 🔑 **Structural risk 2: the heatmap takes a WebGL context.** A refused or lost context is
 handled (`0e942ecf` releases a refused context, `5b927c0a` pins it), and the feature is default
@@ -257,40 +441,110 @@ off, so the exposure is limited to anyone who enables it.
 Binary checks, in order. This is the list the post-deploy read is scored against, so it does
 not grow afterwards.
 
-1. `deploy.ps1` exits 0; health gate green on all five containers; caddy edge green.
-2. DB reports `(head)`. **The migration step is expected to be a no-op** (zero migrations in
+⛔ **REWRITTEN after the council. Four of the original twelve scored nothing**, and the reason
+was the same in every case: they were written against the manifest's wrong model of what the
+deploy changes, so they test something that is already true, or something with no observable, or
+something that can only be answered outside the gate. **The test a criterion has to pass before
+it goes on this list is not "is it true" but "can it FAIL, at the moment I score it".**
+
+1. `deploy.ps1` exits 0; health gate green on all five containers.
+2. **The caddy edge is green, read from the WARNINGS rather than from the exit code.** The edge
+   check at `deploy.ps1:667-701` is **advisory** on both arms ("Advisory only; app deploy not
+   blocked"), so the script exits 0 with a dead public edge. Score `CADDY EDGE DOWN` and
+   `CADDY SMOKE FAILED` as failures of this criterion.
+3. DB reports `(head)`. **The migration step is expected to be a no-op** (zero migrations in
    the range); a migration actually running means section 1 was recomputed wrong.
-3. All three product containers import and log startup with no `ValueError` from a template or
-   profile parse.
-4. **`emission_check` reports `thr=0.36` on GC, `thr=0.88` on ES, `thr=0.32` on NQ.** Any 0.6
-   means the config arms did not take.
-5. `bridge.feed_age_seconds` returns to its normal range; no CRITICAL storm in the first hour.
-6. A monitoring alert, when one fires, carries its product tag in the header.
-7. The frontend loads; the chart renders; news tablets present; the COB resting column present;
-   the heatmap absent unless toggled on.
-8. The critical topic 24088 is still EMPTY, and criticals still arrive in the monitoring topic.
+4. All three product containers import and log startup with no `ValueError` from a template or
+   profile parse. ✅ Pre-verified: all three profiles load and all three ledger configs construct
+   under the new code, the latter at 4.64x margin on the epsilon rule (`f6b77ef3`).
+5. **`fan_out` is present in the running image and the board leg is wired**, which is what this
+   deploy actually adds to the emission path:
+   `docker exec booksmart-booksmart-1 grep -c "def fan_out" /app/src/booksmart/signals/episode_emission.py`
+   returns **1**, against **0** today. This REPLACES the old criterion 4, which greped a field
+   name that does not exist and, once corrected, could not fail because the thresholds it
+   checked are already live (§2.1).
+6. **The cooldown-anchor fix is in the running image**, which is the live defect this window
+   closes:
+   `docker exec booksmart-booksmart-1 grep -c EPISODE_CODE_PREFIX /app/src/booksmart/signals/repository.py`
+   returns non-zero, against **0** today.
+7. `bridge.feed_age_seconds` returns to the range section 2.5 measures; no CRITICAL storm in the
+   first hour.
+8. The frontend loads; the chart renders; news tablets present; the COB resting column present;
+   the heatmap absent unless toggled on. ⚠️ **Read criterion 8 against §3: `cob` is FORCED ON by
+   the migration**, so its presence is the migration working, not a preference surviving.
+9. The critical topic 24088 is still EMPTY, and criticals still arrive in the monitoring topic.
    That is correct until §5 lands.
-9. Zero emissions is a pass. Do not treat an emission's absence as a failed deploy.
+10. Zero emissions is a pass. Do not treat an emission's absence as a failed deploy.
 
-**Read over the first full session rather than at the gate**, because they are rates:
+**Read over the first full session rather than at the gate**, because they are rates or are
+conditional on an event the gate window does not guarantee:
 
-10. **ES 5m follow-through alerts run at roughly two thirds the rate of ES 1m ones** (§2.4).
-    Near-silence means the config did not take; a flood past the 1m rate means 1500 is too low.
-11. **A feed-age WARNING fires at some point** (§2.5). Silence for a week, given the chronic
-    afternoon lateness, means the tier is not wired rather than that the feed got better.
-12. **An options-down CRITICAL, if one occurs, clears itself** rather than standing until the
-    next roll (§2.5, D487).
+11. **A monitoring alert, when one fires, carries its product tag in the header.** Moved down
+    from the gate list: it is conditional on an alert firing, which the gate window does not
+    guarantee, so scored at the gate it is either skipped or passed vacuously.
+12. **A feed-age WARNING fires, at roughly 3-5 per product per day** (§2.5). Two-sided, and it
+    used to be one-sided: silence over a week means the tier is not wired rather than that the
+    feed got better, and **materially more than 5 per product per day means the sustain window
+    or the 180s ceiling is wrong.** The measured base rate is ~3.6 qualifying runs per product
+    per day; nothing bounded the upper side before, on a page that can fire more than once per
+    run.
+13. **An options-down CRITICAL, if one occurs, clears itself** rather than standing until the
+    next roll (§2.5, D487). ⚠️ Conditional on one occurring, and `97858543` makes the retry
+    persistent rather than guaranteeing the clear, so a non-clearing CRITICAL needs its cause
+    read before it is scored a failure.
+
+**Not acceptance criteria, moved out and recorded here so they are not silently re-added:**
+
+- **ES 5m alert rate at two thirds of the 1m rate** (§2.4). The 1500 bar has been live since
+  2026-08-31T08:36Z, so this cannot separate "the deploy took" from "nothing happened". It is a
+  **D475 calibration follow-up** and is worth reading, on its own terms, on its own schedule.
+- **The three thresholds reading 0.36 / 0.88 / 0.32.** Already true on all three products, and
+  would stay true if no container were recreated. See §2.1.
 
 ## 5. After the image is live, and only then
 
 `monitoring_critical: 24088` under `delivery.threads` in
 `config/profiles/{gc,es-draft,nq-draft}.yaml`.
 
-⚠️ **THE ORDER IS LOAD-BEARING.** `_parse_delivery` is strict, so an unknown thread category
-raises `ValueError` at profile load; `config/` is a live bind mount and a watchdog restarts
-processes, so writing the key against an image that predates the category crash-loops all three
-products on their next process start. Same shape as the 2026-08-14 `{{svi_gate}}` incident.
-After the edit, it is read on each process's next start.
+⚠️ **THE ORDER IS LOAD-BEARING.** The strict check is in **`_parse_threads`**
+(`products/profiles.py:244-253`), which `_parse_delivery` calls at `:274`; it raises
+`ProfileError`, which subclasses `ValueError`, on any category outside `DELIVERY_CATEGORIES`.
+`config/` is a live bind mount and a watchdog restarts processes, so writing the key against an
+image that predates the category crash-loops all three products on their next process start.
+Same shape as the 2026-08-14 `{{svi_gate}}` incident - which §2.1 now records has ALREADY
+happened once in this batch, with the emission arms.
+
+🔑 **The precondition is `f9344157`, in §2.5.** That is the commit that adds the category and
+moves the count from 15 to 16. Nothing linked the two before, which is what made the next
+paragraph invisible.
+
+⛔ **AND THE EDIT DISARMS THE ROLLBACK. This is the finding that makes §5 a one-way door.**
+Verified end to end: the running image does not know the category
+(`grep -c monitoring_critical` returns **0** in both `profiles.py` and `bot.py`); an unknown
+category is a hard raise; `config/` is a mount, so an image rollback does not roll back the
+config; and **neither rollback path in `deploy.ps1` touches `config/`** - `-Rollback`
+(`:409-445`) retags `:rollback` to `:latest`, restores the SPA, `up -d`, recreates caddy, and
+that is all. So once this edit is made, `deploy.ps1 -Rollback` brings up an image that cannot
+parse the profile, all three products raise at load, and the script's own recovery arm
+(`:652-658`) then finds the rolled-back stack unhealthy, prints `ROLLBACK ALSO FAILED` and
+**stops the whole stack**. The same applies to §7's other offer: `git revert` of `f9344157`
+while the key is present crash-loops all three for the identical reason.
+
+🔑 **The exposure window runs from this edit until the NEXT successful deploy**, after which
+`:rollback` is snapshotted from a container that does know the category. That is exactly the
+period this manifest governs.
+
+⚠️ **And activation is not automatic.** `deploy.ps1` recreates the containers BEFORE this edit
+is made, so the new processes have already cached a profile without the key. Nothing picks it up
+until the next process start, which is otherwise an unpredictable watchdog restart or the next
+deploy. **So the edit is followed by a deliberate restart of the three products**
+(`docker compose -p booksmart restart booksmart booksmart-es booksmart-nq`), and then a routing
+check, or the key sits inert and criterion 9 keeps passing for the wrong reason.
+
+🔑 **Given all three of those, this belongs in its own small window with its own rollback line,
+after the batch has settled**, rather than as a tail on the largest deploy in the project's
+history. Recommended, and it is a recommendation rather than a decision because it changes the
+operator's window plan.
 
 ## 6. Pre-window checklist
 
@@ -309,14 +563,25 @@ fake repo returns bars only for windows whose ET month equals `_NOW`'s. Measured
 | 2026-09-01 | July, August, September | **no, so `actual_months == 0` and it fails** |
 
 So it survived exactly three months and expired on schedule. **The fix is to stop the fake
-gating on a fixed month** - gate on the newest window the repo is asked for, or thread a `now`
-into `refresh` the way `compute` already takes one. Either is a test-only change. **The
-operator's call, per the STOP condition; it is not blocking any other work in this batch.**
+gating on a fixed month: gate on the newest window the repo is asked for.** ⚠️ **The second
+option this paragraph used to offer is withdrawn.** It read "or thread a `now` into `refresh`
+the way `compute` already takes one. Either is a test-only change" - and that is wrong, as the
+Codex leg pointed out: `refresh` is production code on `HistoricalLevelProvider`, so adding a
+parameter to it changes `src/`, which is a different risk class and a different review. Only the
+fake-repo option is test-only. **The operator's call, per the STOP condition; it is not blocking
+any other work in this batch.**
 
 - [ ] That red resolved, or explicitly accepted, so the window opens on a known suite state.
 - [ ] Peer session finished and its work committed. Tree clean, or `-Force` taken as a recorded
       decision with the divergence measured first, per D344's shape.
-- [ ] Recompute section 1. Both counts and the migration count.
+- [ ] Recompute section 1. Both counts, the migration count, **and `git log --since -- deploy`**,
+      which is outside the Dockerfile-derived set and is what hid `b89b8471` (§2.7).
+- [ ] **Re-run `docker inspect <c> --format '{{.Created}}|{{.State.StartedAt}}'` on all three
+      products.** This is the check whose absence produced both council blockers. A further
+      restart does not change the conclusion; a rebuild changes which code is paired with it.
+- [ ] **Re-read the live thresholds and the emission count** (§2.1's command). If an emission has
+      fired since this was written, the cooldown-anchor exposure has already been realised and
+      the deploy's urgency changes.
 - [ ] `.env.prod` discriminator over the five `env_file` services only.
 - [ ] `Memory\Available MBytes` and the commit limit. A build bounced the Docker engine mid-RTH
       on 2026-08-18; do not start one on a starved host.
@@ -326,15 +591,38 @@ operator's call, per the STOP condition; it is not blocking any other work in th
 - [ ] `deploy.ps1`'s build then migrate then recreate order left intact. Do not take it apart.
 - [ ] A classifier refusal is a retryable event: retry, count the attempts, report the count,
       build no theory about which commands are refused.
+- [ ] **Score the caddy edge from the WARNINGS, not the exit code** (criterion 2). Both arms of
+      `deploy.ps1:667-701` are advisory, so the script exits 0 with a dead public edge.
+- [ ] **§5 is NOT part of this window.** It is a one-way door against the rollback and needs its
+      own restart to activate. Its own window, after this one settles.
 
 ## 7. Rollback
 
+⛔ **READ THIS FIRST: rollback covers the IMAGE and the SPA, and nothing else.** Everything
+bind-mounted survives a rollback untouched - the four `config/` arms, `deploy/Caddyfile`, and
+the §5 profile edit. Since all of those are **already live** (§2, §2.7), a rollback does not
+return the system to its pre-window state; it returns the CODE to its pre-window state while
+leaving every mounted change in force. That is a different thing and the section used to imply
+otherwise.
+
+⛔ **ORDERING RULE, and it is the one that saves the stack: revert the §5 profile YAMLs BEFORE
+any image rollback, and never `git revert f9344157` while `monitoring_critical` is present.**
+Either one alone crash-loops all three products, and `deploy.ps1`'s recovery arm then stops the
+whole stack. Full mechanism in §5.
+
 - **Python:** the `:rollback` image tag, or `git revert` of the named commit. No migration to
-  unwind.
+  unwind. ⚠️ Two of the 28 (`ae9bed1c`, `2d2f8514`) also ship frontend files, so a targeted
+  revert of either needs a frontend rebuild as well; neither lever below delivers it alone.
 - **Frontend:** `frontend/dist.rollback` holds the previous build; caddy is force-recreated on
-  the swap because the bind-mount inode changes.
+  the swap because the bind-mount inode changes. It restores the whole previous build, not one
+  commit's worth. ✅ Pairing verified: `dist.rollback/index.html` is 2026-08-26T06:24:39Z against
+  `dist/index.html` at 2026-08-27T22:24:33Z, which is correct one-deploy-back.
 - **Config:** the four arms (three emission, one ES large-trade) revert by editing the YAML
-  back, live on the mount, effective on each process's next start.
+  back, live on the mount, effective on each process's next start. **Not covered by any rollback
+  switch, and already in force, so reverting them is a deliberate act with its own restart.**
+- **Caddyfile:** `b89b8471` reverts the same way, by editing `deploy/Caddyfile` back and
+  force-recreating caddy. Also not covered by any rollback switch. Already in force since
+  2026-08-29 (§2.7).
 - ⚠️ **The health gate's auto-rollback is STACK-WIDE, and with 28 commits landing at once that
   is the outcome to expect if anything crash-loops.** `deploy.ps1:36-39` is explicit: a
   crash-loop in NQ alone reverts GC and ES too, on the reasoning that all five images are built
