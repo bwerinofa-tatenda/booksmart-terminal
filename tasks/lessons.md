@@ -6432,6 +6432,46 @@ Using it for calibration is only defensible after measuring that the population 
 here was 803 / 804 / 804 / 805 resolved across four bands. **Measure the population shift; do not
 assume it is small because you would like it to be.**
 
+## 2026-09-01 - a RATE measured over a quiet window is not an answer to "has it happened yet"
+
+**A deploy manifest carried "zero emissions on all three products, and nothing came within 20% of
+firing", and used it to conclude that a known live defect "has not bitten". Six emissions had
+already fired that day.** ES three, NQ two, GC one at 20:18:26Z, three minutes before the deploy
+window opened. Twelve rows in total carry the prefix. The defect was armed on every product while
+the document said it was not.
+
+**The instrument was the whole of the error, and it was a reasonable instrument.** The count came
+from 77 `episodes.emission_check` structlog lines over about 11 hours, which is a genuine
+measurement of the emission RATE. But `docker logs` only holds what has not rotated, the window
+it covered was overnight, and the question being asked was not "what is the rate" but "has this
+ever fired". **Those two questions have different instruments and only one of them was run.**
+`select ... from booksmart_data.signals where signal_code like 'EP%'` answers the second exactly,
+returns every row since the table was created, and costs one query.
+
+🔑 **The tell is in the paragraph's own text, and this is the part worth carrying: it CONTAINED
+its own refutation.** It closed "but the window measured is overnight, and conviction rises in
+RTH". The caveat was correct, it named the exact mechanism by which the number would go stale,
+and the conclusion above it was written as though the caveat were decoration. **A hedge that
+names the condition under which the claim fails is not a softener on the claim. It is a
+specification for the follow-up measurement**, and the follow-up is owed before anything is
+concluded from the number.
+
+**Two smaller things that would each have caught it**, both cheap:
+
+1. **Ask the store, not the log, for anything that persists.** A log answers "what happened
+   recently and has not rotated". A table answers "what exists". An event that writes a row is
+   always cheaper to count in the table, and the count cannot go stale behind you.
+2. **Re-run the measurement, not the sentence.** The figure was 11 hours old and had been
+   restated twice in that time without being recomputed. The deploy checklist already said
+   "re-read the emission count at the window", so the process was right and the item was carried
+   forward as read rather than run.
+
+⚠️ **And do not let a differing key reassure you.** Emissions store under a bare `GCZ6` and real
+signals under a qualified `GCZ6:COMEX`, which looks like it would keep them apart. It does not:
+`product_scope` is `column.like(f"{root}%")`, so both match `GC%` and the emission is the newest
+in-scope row. A structural difference only protects you if something reads it, and here nothing
+did.
+
 **The general form.** Any threshold that ends an observation censors the statistic used to tune it,
 and rebuilding the pipeline around the threshold carries the censoring along unless the threshold
 itself is moved. Ask of every new measuring instrument: *which of the mechanisms I am trying to see
