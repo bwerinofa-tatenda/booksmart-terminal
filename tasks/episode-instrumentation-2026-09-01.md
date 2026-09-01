@@ -53,7 +53,7 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T17:40Z, at the F1/F2 close. **Steps 1 to 7 are all closed and
+LAST UPDATED: 2026-09-01T19:05Z, at the F3/F5/V5 close. **Steps 1 to 7 are all closed and
 committed.** EI-5 (0042 the column, 0043 the table, both writes on the live emission path, mutation
 9/9 and 12/12), step 6 at `003c746f` (mutation 5/5), step 7 at `75a04787` and `adf4efaa` (mutation
 5/5 and 4/5). Full suite green at `7264 passed, 27 skipped` before the two step 7 greens; a second
@@ -92,6 +92,7 @@ because an empty return from a dead shell is what a passing gate also looks like
 | F3 | A-V3 | the `conviction`/`raw_conviction` swap survives because the test helper defaults both to `0.42`. They differ only under saturation, which is the column's whole purpose | yes |
 | F4 | B-M1 | `observed` reaches 2 of 5 detectors; 1160 of 1682 rows (69%) write `{}`. `LOADING_AGGRESSIVE` is 953 of them and ES is 77% that one detector, which is the product step 9 cuts | yes, `loading.py` already has `volume` in scope at the hook |
 | F5 | A-V4 | `break_accept.py:149-152` sets `observed` only on the ACCEPTED branch, so the DE-7 sample is censored and the fit can only argue upward | yes |
+| V5 | A-V5 | the shadow sweep's de-dup is keyed on a bare `signal_code`, so a sibling's emission swallows this product's shadow attempt. Latent: 0 of 116 collide today. **The F1 pass ruled this out wrongly** | yes |
 | F6 | B-M2 | completion criterion 7's post-deploy config read-back is on no work-order row | yes, a W0 row |
 | F7 | B-DR1 | "last and alone" is right about commit ORDER and silent about the WINDOW: `config/` is live at Edit time, so any restart between the step 9 edit and the recreate arms ES at 0.40 on the SHIPPED image | yes, a written procedure |
 
@@ -106,11 +107,45 @@ worse than the row above says: the frontend already guards signal CARDS with `be
 `useSignalEvents` has no equivalent guard, so a foreign lifecycle event could attach to a local
 signal's timeline through the shared `signal_code`. F1 carried one bin-1 extra, named in its own
 commit: the two scoped queries assert on SQL TEXT, which cannot see a predicate bound to the wrong
-column, so `run_db` now has a recording-stub seam and all three per-signal bindings are pinned. Ruled
-out there and recorded so it is not re-opened: `SIGNALS_SQL` and the shadow-attempt sweep carry no
-instrument filter and should not, because this study spans products by design.
+column, so `run_db` now has a recording-stub seam and all three per-signal bindings are pinned.
 
-**NEXT is F3 to F7, then step 9.** ⚠️ **`origin/main` has MOVED to `97d8142e` while this work ran**
+⚠️ **CORRECTION, and it is mine. That paragraph ended by ruling out the shadow-attempt sweep, on
+the ground that "this study spans products by design". The premise is right and the conclusion does
+not follow, because it answers a question about the POPULATION query and the defect is in the
+DE-DUP built from it.** `SIGNALS_SQL` spanning products is correct and stays. `emitted_codes`,
+assembled from its rows, held bare signal codes, and a code carries no product component (D491), so
+a GC attempt that never emitted was dropped as a retry of an ES emission sharing its code. Fixed at
+`9541896f` red and `cd8b4231` green: the set is keyed on `(product, code)` and the sweep selects the
+`instrument` it needs. **Latent, not active** - of 116 shadow attempts in production on 2026-09-01,
+none shares a code with any emitted signal in either direction, so the skip never fires today.
+
+Two things the fix turned up that the report did not. The two tables spell the instrument
+differently: over 30 days `signals` carries both `GCZ6` (3 rows) and `GCZ6:COMEX` (53) while
+`signal_attempts` carries only the qualified form, so the comparison has to be on the product and a
+raw string compare would silently stop de-duplicating 11 rows of 143. And the fourth mutant SURVIVED
+both behavioural arms: dropping `instrument` from the `SELECT` is a crash on the first shadow row in
+production and a pass in the suite, because the stub row is a `SimpleNamespace` and carries the
+attribute whatever the query asked for. Killed by a text arm, which is why the query is now a module
+constant.
+
+**F3 and F5 are CLOSED.** F3 at `821fd7d4`, two mutants killed, and the second is the finding:
+deleting `raw_conviction` from the row dict was invisible to the whole episodes suite, because the
+existing arm tests for row keys the model LACKS and says nothing about a column the row is MISSING.
+F5 at `1c3de6f1` red and `da6cc367` green, with a fourth mutant that survived and is pinned
+separately at `2c362072`. The detector now records the pair on the REJECTED branch, which reverses
+the contrary decision `on_excursion`'s own docstring carried; that docstring was right about a START
+(one close and one minute of volume describe no run) and wrong about a rejection, which is precisely
+the sub-threshold tail the fit needs. Three paths keep an empty `observed` and each has its own arm:
+an expiry, a start, and a start arriving on top of a live candidate, where the pair on hand was
+counted against the new anchor.
+
+**The surviving mutant is worth carrying forward, because it is the same shape as F1's.** The runner
+could bind `closes=event.min_closes` and every test in the tree stayed green, writing a row that says
+each failed run reached exactly the bar it failed. Read off the table that is a perfectly calibrated
+gate, and it is invisible to the detector's arms because those are handed the pair directly. The
+acceptance leg already had that guard; the rejection leg did not.
+
+**NEXT is F4, F6 and F7, then step 9.** ⚠️ **`origin/main` has MOVED to `97d8142e` while this work ran**
 (the peer session pushes), so the earlier "nothing is pushed yet" was ambiguous: 11 commits of MINE
 are unpushed, and the remote is not where it was.
 
@@ -157,6 +192,13 @@ DONE:
 | `7ab145ff` | **F1 red**: the arm on `DECISION_JSON_SQL`, red on the missing constant |
 | `f369bc8f` | **F1 green**: the lookup lifted and scoped, `instr` bound from the row. Mutation 1/1 |
 | `ba232570` | the DB-mode binding seam: a recording stub for `create_engine`, 3 bindings pinned. Mutation 4/4 |
+| `93bf5539` | the F1 and F2 close logged here, with the ruled-out note that this revision corrects |
+| `821fd7d4` | **F3**: the two conviction columns separated at the cap. Mutation 2/2, one of them serious |
+| `1c3de6f1` | **F5 red**: 2 arms on a rejected run's observed pair, one hand-built and one on real tape |
+| `da6cc367` | **F5 green**: the REJECTED branch records the pair; the runner forwards it. Mutation 3/4 |
+| `2c362072` | the 4th F5 mutant pinned: the runner's rejected-row binding, which no test could see |
+| `9541896f` | **V5 red**: the shadow sweep's de-dup, which the F1 pass ruled out wrongly |
+| `cd8b4231` | **V5 green**: the de-dup keyed on `(product, code)`. Mutation 3/4, the 4th needed a text arm |
 
 NEXT: **the finish-and-deploy pass, in this order, each step committed path-scoped as it lands.**
 
