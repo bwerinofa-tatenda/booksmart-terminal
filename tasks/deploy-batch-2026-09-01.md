@@ -211,7 +211,16 @@ Taken 2026-09-01. Image built **`2026-08-27T22:24:48Z`**, `frontend/dist` built
 | **Alembic migrations in the range** | **0** | the irreversible half of a deploy is ABSENT |
 | Frontend commits (`deploy.ps1` rebuilds `dist` in the same window) | **261** | section 3 |
 | **Bind-mounted, OUTSIDE both sets** | **1** | `b89b8471`, `deploy/Caddyfile`; section 2.7 |
+| **A SECOND IMAGE, outside both sets** | **2** | the C# `rithmic-bridge`; section 2.8 |
 | All paths, any file | rots hourly | ignore; counts `docs/` and `tasks/` |
+
+⚠️ **Recomputed 2026-09-01T20:33Z, and the Python row has moved from 28 to 45 with nothing
+deployed and nothing rebuilt.** Three sessions kept committing, which is the failure this table's
+own header predicts, so read the command rather than the figure: the derivation in AGENTS.md
+against the same image of `2026-08-27T22:24:48Z`. Frontend is unchanged at 261, the two-commit
+intersection still holds, and the distinct union across all four rows is **307**. Section 2's
+subsections are the manifest and they are complete for what they cover; it is the COUNT in its
+heading that is stale, not the rows.
 
 ⚠️ **The 28 and the 261 are NOT disjoint. They intersect in two commits, `ae9bed1c` and
 `2d2f8514`, so the batch is 287 distinct commits and not 289.** Both ship backend and frontend
@@ -477,6 +486,55 @@ the name gets `Connection refused` and reads as "admin is off", which it is not.
 caddy on the dist swap, so the Caddyfile is re-read then. It validates and is already running,
 so that is a no-op - but it belongs in section 7, because **no rollback path restores it**.
 
+### 2.8 A SECOND IMAGE entirely: the C# `rithmic-bridge` (2 commits)
+
+| sha | what | does it ship? |
+| --- | --- | --- |
+| `98ac91af` | test(options): pin the per-symbol option subscribe command | **no**, test project only |
+| `342d568a` | feat(bridge): add a per-symbol option subscribe command | **yes**, 85 lines into the bridge image |
+
+⚠️ **This is section 2.7's error one image over.** The Dockerfile-derived set answers what a rebuild
+of the PYTHON image would ship, so a second service carrying its own Dockerfile falls outside it by
+construction, exactly as every bind-mounted path does. `deploy.ps1:511` builds every compose service,
+so the window rebuilds the bridge whether or not the manifest noticed. Its running image is
+`2026-08-25T18:13:18Z`, two days older than the Python one.
+
+**`98ac91af` ships nothing, and that is measured rather than assumed.**
+`services/rithmic-bridge/Dockerfile:5` and `:9` copy `src/BookSmart.csproj` and `src/` alone, so
+`tests/BookSmart.Tests/CommandListenerTests.cs` never enters the runtime image. `Dockerfile.test` is
+the file that does `COPY . .`, and the deploy never uses it, which is the same fact as AGENTS.md's
+"the deploy compiles the bridge and never runs its xUnit suite".
+
+**`342d568a` is the one that ships, and it is not mine.** It belongs to the option-strike-trim
+session (`tasks/options-strike-trim-2026-08-31.md`): a `symbols` field, the `OptionSymbolUpdateBits`
+constant and two dispatch cases in `CommandListener.cs`, plus `SubscribeOptionSymbolsAsync`,
+`UnsubscribeOptionSymbolsAsync` and `SendOptionSymbolRequestsAsync` in `SubscriptionManager.cs`.
+Green in the SDK container before it was committed: 265 passed, 0 failed, 0 skipped.
+
+✅ **It is authorised to ride**, by that plan's DECIDED 6, and on the wire it is inert. Nothing calls
+`subscribe_options_symbols` or `unsubscribe_options_symbols`, because the Python caller is that
+plan's item 3 and is deliberately unwritten. No subscription changes, no traffic changes.
+
+⚠️ **The risk is the RECREATE, not the code, and the green does not reach it.** The suite says the
+code compiles and that nine tests describing its intended wire behaviour pass. It does not say
+Rithmic accepts the frames, because no test here talks to Rithmic. So the accurate line is: **the
+bridge reconnects to Rithmic in order to install code whose only exercise so far is a unit suite.**
+The code being inert does not make the reconnect inert. Section 6 carries it as its own checklist
+line rather than inheriting it from the Python half.
+
+✅ **A non-compiling bridge cannot reach production.** `deploy.ps1:511-515` builds every service
+BEFORE any container is touched and aborts on a non-zero exit with "running containers untouched,
+rollback tags intact". The bridge is in the rollback repo list too (`:49`,
+`booksmart-rithmic-bridge`), so it takes a `:$sha` tag and section 7's lever covers it.
+
+⛔ **What must NOT ride, and it fails silently if it does.** That plan's DECIDED 5 holds its section
+3 item 1, the chain-subscribe bits change in `_chain_subscribe_command`. Item 1 without item 3 sends
+the main GC chain subscribe at `1|2048`, which stops ALL option BBO while nothing has yet bought it
+back per symbol: a total GEX blackout, with nothing raised. **Measured on this range and it is
+clean**: `git log -p --since=<image> -- src/booksmart/options/feeds/nats_options_feed.py` matches no
+added line carrying `update_bits`, `UPDATE_BITS` or `2048`. Re-run it at the window. It is one
+command, and it separates a quiet deploy from a dark options dimension.
+
 ## 3. The frontend half (261 commits)
 
 ⚠️ **This is effectively a whole frontend release and it is the larger half of the batch by
@@ -709,6 +767,12 @@ warning's boundary was unpinned everywhere. `test_complete_history_is_not_short`
       `deploy.ps1:667-701` are advisory, so the script exits 0 with a dead public edge.
 - [ ] **§5 is NOT part of this window.** It is a one-way door against the rollback and needs its
       own restart to activate. Its own window, after this one settles.
+- [ ] **The bridge reconnects to Rithmic to install code whose only exercise is a unit suite**
+      (§2.8). Its own line, not inherited from the Python half: the new commands are inert, the
+      reconnect is not. Watch `rithmic.status` for `connected=true` rather than the healthcheck,
+      which only proves the status loop is touching its file.
+- [ ] **Re-run §2.8's DECIDED 5 grep.** One command, and it is what separates a quiet deploy from
+      a silent GEX blackout.
 
 ## 7. Rollback
 
@@ -727,6 +791,9 @@ whole stack. Full mechanism in §5.
 - **Python:** the `:rollback` image tag, or `git revert` of the named commit. No migration to
   unwind. ⚠️ Two of the 28 (`ae9bed1c`, `2d2f8514`) also ship frontend files, so a targeted
   revert of either needs a frontend rebuild as well; neither lever below delivers it alone.
+- **Bridge:** `booksmart-rithmic-bridge:rollback`, the same lever, because `deploy.ps1:49` carries
+  the bridge in the tag-and-rollback service list. Rolling it back is a second Rithmic reconnect,
+  so it costs what the deploy cost; §2.8.
 - **Frontend:** `frontend/dist.rollback` holds the previous build; caddy is force-recreated on
   the swap because the bind-mount inode changes. It restores the whole previous build, not one
   commit's worth. ✅ Pairing verified: `dist.rollback/index.html` is 2026-08-26T06:24:39Z against
