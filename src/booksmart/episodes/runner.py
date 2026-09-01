@@ -471,7 +471,14 @@ class EpisodeRunner:
         if runtime_flags.SEEDING_ACTIVE:
             return
         self._record(
-            self.break_accept.on_acceptance(at=event.timestamp, side=event.side)
+            self.break_accept.on_acceptance(
+                at=event.timestamp,
+                side=event.side,
+                # What the run did, off the event for the same reason the prior
+                # is: one owner of the acceptance rule, no second reader here.
+                consecutive_closes=event.consecutive_closes,
+                volume_outside=event.volume_outside,
+            )
         )
 
     @_one_ledger_cycle

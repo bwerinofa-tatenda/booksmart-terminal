@@ -67,6 +67,12 @@ class EpisodeEvent:
     """The prior parameters in force for this episode (locked decision 6). They
     ship as stated constants, so logging them per episode is what gives the
     later calibration something to move away from."""
+    observed: dict[str, object] = field(default_factory=dict)
+    """What the tape supplied where a prior said what was demanded. A prior
+    alone makes DE-2 and DE-7 studies rather than queries: the row can say the
+    bar was five ticks and not that the sweep ran 7.5, so no fit can see the
+    distribution it would move the bar through. Empty is honest, and means the
+    detector has nothing measured against its own gate yet."""
 
     @property
     def duration_seconds(self) -> float:

@@ -73,17 +73,23 @@ DONE:
 | - | **EI-3**: four analyses run at 109 active hours. 3d settled, 3a/3b/3c held at the gate |
 | `68907b8d` | the EI-3 result block and ledger 8.34 |
 | - | **EI-4**: census run over all four streams. All null; `signals` flagged. Result block below |
+| `b288e938` | the scope change: `tasks/post-deploy-measurements-2026-09-01.md` opened, 8 rows |
+| `8daf94d9` | **EI-5a red**: 29 failing arms across the four episode test files, committed alone |
 
 NEXT: **the finish-and-deploy pass, in this order, each step committed path-scoped as it lands.**
 
-1. **EI-5a red** - the failing test for `observed` on the candidate, the event and the row dict,
-   committed alone.
+1. ~~**EI-5a red**~~ - done at `8daf94d9`. Red for three stated causes: no `observed` column in any
+   migration, no `observed` kwarg on `open_candidate`, no `consecutive_closes` kwarg on
+   `on_acceptance`. The other 26 are those two `TypeError`s cascading through shared helpers.
 2. **EI-5a green** - `base.py`, `events.py`, `break_accept.py`, `stop_run_reclaim.py`, `runner.py`,
-   `core/models.py`. Mutation pass reported.
+   `core/models.py`, `alembic/versions/0042_pattern_episodes_observed.py`. Mutation pass reported.
 3. **EI-5b red** - the failing test for `record_gate_decision`, committed alone.
 4. **EI-5b green** - `store.py`, `core/models.py`, `recorder/batch_writer.py`, `runner.py`.
    Mutation pass reported.
-5. **Migration 0042** - both objects in one revision, in 0040's shape; applies early and alone.
+5. ~~**Migration 0042** - both objects in one revision~~ - **split, ED-12.** 0042 lands with EI-5a
+   because EI-5a's own arm fails until the column ships. `ledger_gate_decisions` becomes 0043 and
+   lands with EI-5b. Both are additive and safe to apply early; two revisions give the batch two
+   independent downgrade paths instead of one.
 6. **The bare-instrument normalisation** at the emission boundary, red-first.
 7. **`signal_code`** - measure the blast radius first, then decide; the DB uniqueness half is mine
    either way and the rendered format is text a human reads.
@@ -102,7 +108,23 @@ segment. Read the captures with `encoding="utf-8-sig"` (see the EI-1b result).
 DECIDED: ED-1 to ED-9 below, plus the scope split in section 1 and the EI-1a/EI-1b split, plus
 **ED-10** (EI-1b bounds the replay at each container's `StartedAt` instead of applying a decay
 horizon; recorded in the EI-1b result block). A resume applies these rather than re-arguing
-them.
+them. Three more taken during EI-5:
+
+- **ED-11: the gate-decision write gets its OWN `try`/`except`**, not the one already wrapping
+  `_flush_ledger`. A raise inside that handler would be logged as `episodes.ledger_failed`, which
+  is the wrong label and breaks ED-5, and it would skip `self._arm(...)`, which is a live emission
+  regression caused by a diagnostic write. Mirrors `_record`'s existing `episodes.record_failed`
+  guard.
+- **ED-12: 0042 carries the column and 0043 carries the table**, rather than one revision holding
+  both. EI-5a cannot go green without the column, so folding it into a later revision would leave
+  a red arm standing across two commits. Both are additive and apply early; the split also gives
+  the deploy batch two independent downgrade paths.
+- **ED-13: `observed` is OPTIONAL on `open_candidate` where `priors` is required.** A gate always
+  has parameters, so a candidate with no prior is meaningless; the tape has not always spoken at
+  open, and BREAK_ACCEPT's measurement genuinely arrives at a later hook. Its own EXPIRED arm
+  asserts `observed == {}`, so empty is a real state rather than a hole. The candidate copies the
+  argument, because a detector replaces the dict later and a literal default would be shared
+  across every candidate in the process.
 
 OPEN:
 

@@ -81,10 +81,10 @@ class BreakAcceptDetector(EpisodeDetector):
         """Feed one `ValueAreaExcursionEvent`: a run starting or failing.
 
         The event's own `closes` and `volume_outside` are deliberately not
-        taken. At a start they are one close and one minute of volume, which
-        describes nothing, and at a rejection they are how far the run got,
-        which is a question DE-7 does not ask. Adding a field to the row for
-        a question nobody has is how the log stops being queryable.
+        taken HERE. At a start they are one close and one minute of volume,
+        which describes nothing, and at a rejection they are how far the run
+        got, which is a question DE-7 does not ask. The pair that does answer
+        DE-7 is the one the acceptance reports, and `on_acceptance` takes it.
         """
         resolved = self._expire(at)
         candidate = self.tracked
@@ -121,18 +121,35 @@ class BreakAcceptDetector(EpisodeDetector):
         )
         return resolved
 
-    def on_acceptance(self, *, at: datetime, side: str) -> list[EpisodeEvent]:
+    def on_acceptance(
+        self,
+        *,
+        at: datetime,
+        side: str,
+        consecutive_closes: int,
+        volume_outside: int,
+    ) -> list[EpisodeEvent]:
         """Feed one `ValueAreaAcceptanceEvent`. The run met the prior.
 
         The side has to agree with the run in flight. Both events come from the
         same tracker under the same vocabulary, so a mismatch means they belong
         to different runs, and promoting on it would credit an acceptance above
         the value area to a run that started below it.
+
+        The closes and the volume are what the run actually did, taken off the
+        event for the reason the prior is: the tracker owns the acceptance rule
+        and a second reader would agree with it until the day it moved. They are
+        the observed half of DE-7, so the fit can see how far past the bar an
+        acceptance typically sits rather than only that it cleared it.
         """
         resolved = self._expire(at)
         candidate = self.tracked
         if candidate is None or _SIDE_BY_EDGE.get(side) != candidate.side:
             return resolved
+        candidate.observed = {
+            "acceptance_closes": consecutive_closes,
+            "acceptance_volume": volume_outside,
+        }
         self.advance(candidate, "ACCEPTED", at=at)
         resolved.append(self._close(candidate, EpisodeVerdict.PROMOTED, at=at))
         return resolved

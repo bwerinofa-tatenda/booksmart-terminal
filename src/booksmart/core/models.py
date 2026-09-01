@@ -299,6 +299,10 @@ class EpisodeLogModel(Base):
     # The prior parameters in force, logged per episode so the later calibration
     # has something to move away from (locked decision 6).
     priors = Column(JSONB)
+    # What the tape supplied where `priors` says what was demanded. A gate with
+    # no measurement beside it can only show that every logged episode passed
+    # it, which is a study rather than a query (DE-2, DE-7).
+    observed = Column(JSONB)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
@@ -791,6 +795,7 @@ def episode_event_to_row_dict(event: EpisodeEvent) -> dict:
         "confirmed_regime": event.confirmed_regime,
         "transitions": [[phase, at.isoformat()] for phase, at in event.transitions],
         "priors": dict(event.priors),
+        "observed": dict(event.observed),
     }
 
 

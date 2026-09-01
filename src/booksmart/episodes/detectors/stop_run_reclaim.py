@@ -188,6 +188,10 @@ class StopRunReclaimDetector(EpisodeDetector):
                 "vacuum_lookback_s": self.VACUUM_LOOKBACK_S,
                 "level_identity_band_ticks": self.LEVEL_IDENTITY_BAND_TICKS,
             },
+            # How deep the sweep actually ran, beside the bar it had to clear.
+            # Without it DE-2 can see that every logged break passed the gate
+            # and not where it sat, so no fit can move the gate.
+            observed={"penetration_ticks": abs(displacement_ticks)},
         )
         self.tracked.append(
             TrackedBreak(

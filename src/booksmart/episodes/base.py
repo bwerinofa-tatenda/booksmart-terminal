@@ -46,6 +46,7 @@ class EpisodeCandidate:
         instant_regime: str,
         confirmed_regime: str,
         priors: dict[str, object],
+        observed: dict[str, object] | None = None,
     ) -> None:
         self.episode_type = episode_type
         self.instrument = instrument
@@ -57,6 +58,10 @@ class EpisodeCandidate:
         self.instant_regime = instant_regime
         self.confirmed_regime = confirmed_regime
         self.priors = priors
+        # Copied rather than aliased: a detector that measures at a later hook
+        # replaces this, and an optional argument defaulting to a literal dict
+        # would share one across every candidate the process ever opens.
+        self.observed: dict[str, object] = dict(observed or {})
         self.transitions: tuple[tuple[str, datetime], ...] = ((phase, opened_at),)
         self.verdict: EpisodeVerdict | None = None
         self.resolved_at: datetime | None = None
@@ -87,8 +92,14 @@ class EpisodeDetector:
         instant_regime: str,
         confirmed_regime: str,
         priors: dict[str, object],
+        observed: dict[str, object] | None = None,
     ) -> EpisodeCandidate:
         """Start tracking a candidate, stamping its session from ``at``.
+
+        ``observed`` is optional where ``priors`` is required, because a gate
+        always has parameters and the tape has not always spoken yet: a pattern
+        whose measurement arrives at a later hook opens with nothing, and the
+        detector fills it there.
 
         The timezone check sits here rather than in ``KillzoneScheduler``, and
         only here rather than on every transition, because this is the one call
@@ -115,6 +126,7 @@ class EpisodeDetector:
             instant_regime=instant_regime,
             confirmed_regime=confirmed_regime,
             priors=priors,
+            observed=observed,
         )
 
     def advance(self, candidate: EpisodeCandidate, phase: str, *, at: datetime) -> None:
@@ -151,6 +163,7 @@ class EpisodeDetector:
             confirmed_regime=candidate.confirmed_regime,
             transitions=candidate.transitions,
             priors=candidate.priors,
+            observed=dict(candidate.observed),
         )
 
     @staticmethod
