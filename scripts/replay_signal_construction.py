@@ -90,6 +90,16 @@ LIFECYCLE_EVENTS_SQL = (
     "ORDER BY ts"
 )
 
+# And again, for the same reason: without the instrument predicate the latest
+# attempt under a shared code wins whichever product raised it, which put a
+# sibling's decision into 43 of 158 replayed signals in production (EI-5 A-V1).
+DECISION_JSON_SQL = (
+    "SELECT decision_json FROM booksmart_data.signal_attempts "
+    "WHERE signal_id = :sid AND decision_json IS NOT NULL "
+    "AND split_part(instrument, ':', 1) = split_part(:instr, ':', 1) "
+    "ORDER BY created_at DESC LIMIT 1"
+)
+
 
 class ReplayConfigError(RuntimeError):
     """Raised when the read-only DB configuration contract is violated."""
@@ -658,12 +668,8 @@ def run_db(dsn: str, since: str, output_path: str | Path, *, tick: float) -> str
                 continue
             placement = payload.get("placement_path")
             decision_row = conn.execute(
-                text(
-                    "SELECT decision_json FROM booksmart_data.signal_attempts "
-                    "WHERE signal_id = :sid AND decision_json IS NOT NULL "
-                    "ORDER BY created_at DESC LIMIT 1"
-                ),
-                {"sid": row.signal_code},
+                text(DECISION_JSON_SQL),
+                {"sid": row.signal_code, "instr": row.instrument},
             ).fetchone()
             decision = None
             if decision_row is not None and decision_row.decision_json:
