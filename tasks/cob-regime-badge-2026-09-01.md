@@ -32,7 +32,8 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     `signal_horizon`, so §6.4 stays in this batch as a one-line fix. The same trace found that
     the constant IS rendered into the liquidity specialist's prompt, and that C4's new fields
     cost the specialist cache nothing. Both are written up in §11.2.
-  - Finalized 2026-09-01 (sha recorded in the follow-up commit): §3.7 added—the trader-facing
+  - `907259fc`: finalized 2026-09-01. Gates at that sha: `vale_changed.py` 0 on changed lines
+    (761 suppressed as pre-existing), `check_doc_paths.py` 0 unresolved. §3.7 added—the trader-facing
     reading guide the operator asked for, recorded so the §6.3 strings serve one story; DE-46
     and DE-47 written into `docs/work-inventory.md`'s DEFERRED EVALUATIONS table, closing the
     open D373 breach in §10.2/§10.3, which until then said "with a row" while no row existed;
