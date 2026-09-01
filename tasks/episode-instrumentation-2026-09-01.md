@@ -53,7 +53,7 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T15:55Z, at the step 8 dispatch. **Steps 1 to 7 are all closed and
+LAST UPDATED: 2026-09-01T17:40Z, at the F1/F2 close. **Steps 1 to 7 are all closed and
 committed.** EI-5 (0042 the column, 0043 the table, both writes on the live emission path, mutation
 9/9 and 12/12), step 6 at `003c746f` (mutation 5/5), step 7 at `75a04787` and `adf4efaa` (mutation
 5/5 and 4/5). Full suite green at `7264 passed, 27 skipped` before the two step 7 greens; a second
@@ -100,7 +100,17 @@ this window rather than deferred**: B-M3, the emission-message framing, whose pr
 trader reads; and B-DR3, that this deploy is 35 commits and turns trader-visible emission delivery
 on for the first time, taking the platform from zero to about 59 signals a week.
 
-**NEXT is F1 to F7, then step 9.** ⚠️ **`origin/main` has MOVED to `97d8142e` while this work ran**
+**F1 and F2 are CLOSED**, each red-then-green on its own, and both numbers reproduced against
+production before the red arm was written rather than taken from the report. F2's contamination is
+worse than the row above says: the frontend already guards signal CARDS with `belongsToProduct` and
+`useSignalEvents` has no equivalent guard, so a foreign lifecycle event could attach to a local
+signal's timeline through the shared `signal_code`. F1 carried one bin-1 extra, named in its own
+commit: the two scoped queries assert on SQL TEXT, which cannot see a predicate bound to the wrong
+column, so `run_db` now has a recording-stub seam and all three per-signal bindings are pinned. Ruled
+out there and recorded so it is not re-opened: `SIGNALS_SQL` and the shadow-attempt sweep carry no
+instrument filter and should not, because this study spans products by design.
+
+**NEXT is F3 to F7, then step 9.** ⚠️ **`origin/main` has MOVED to `97d8142e` while this work ran**
 (the peer session pushes), so the earlier "nothing is pushed yet" was ambiguous: 11 commits of MINE
 are unpushed, and the remote is not where it was.
 
@@ -135,6 +145,18 @@ DONE:
 | `dd7f04d5` | **step 7 red, second file set**: 2 arms on the replay scripts' joins, the same defect offline |
 | `75a04787` | **step 7 green**: `instrument` and `product_scope` on both sides of the join. Mutation 5/5 |
 | `adf4efaa` | **step 7 green, replay**: both laterals and `LIFECYCLE_EVENTS_SQL` scoped. Mutation 4/5 |
+| `ce0abf4a` | the step 7 close and the step 8 council dispatch logged here |
+| `8e134ed8` | the `.gitignore` exceptions for the three council report paths |
+| `bfb70870` | step 9's `config/` ordering check, measured from inside the running container |
+| `ef480d5c` | W7's `signal_code` question settled as a standing rule, not a conditional |
+| `a1cd5163` | **D491**: the `signal_code` ruling, with its three rejected alternatives |
+| `a18edb48` | both council leg reports landed tracked, 867 lines, before anything acted on them |
+| `8564cd18` | the F1 to F7 fix plan |
+| `5d714bed` | **F2 red**: `tests/websocket/test_history_signal_events.py`, the domain had no test at all |
+| `3f5103eb` | **F2 green**: `product_stamped=True` on the `signal_events` spec. Mutation 3/3 |
+| `7ab145ff` | **F1 red**: the arm on `DECISION_JSON_SQL`, red on the missing constant |
+| `f369bc8f` | **F1 green**: the lookup lifted and scoped, `instr` bound from the row. Mutation 1/1 |
+| `ba232570` | the DB-mode binding seam: a recording stub for `create_engine`, 3 bindings pinned. Mutation 4/4 |
 
 NEXT: **the finish-and-deploy pass, in this order, each step committed path-scoped as it lands.**
 
