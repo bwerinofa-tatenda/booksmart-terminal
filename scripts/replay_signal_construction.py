@@ -100,6 +100,22 @@ DECISION_JSON_SQL = (
     "ORDER BY created_at DESC LIMIT 1"
 )
 
+# The shadow sweep's population, and it spans products on purpose: the study is
+# a desk-wide one. `instrument` rides along so the de-dup that consumes it can
+# be keyed per product, which a bare signal code cannot be.
+SHADOW_ATTEMPTS_SQL = (
+    "SELECT signal_id, signal_type, instrument, decision_json "
+    "FROM booksmart_data.signal_attempts "
+    "WHERE created_at >= :since AND decision_json IS NOT NULL "
+    "AND outcome <> 'EMITTED' "
+    "ORDER BY created_at"
+)
+
+
+def _product_of(instrument: Any) -> str:
+    """The contract root, matching `split_part(instrument, ':', 1)` in the SQL."""
+    return str(instrument or "").split(":")[0]
+
 
 class ReplayConfigError(RuntimeError):
     """Raised when the read-only DB configuration contract is violated."""
@@ -656,10 +672,10 @@ def run_db(dsn: str, since: str, output_path: str | Path, *, tick: float) -> str
             {"since": since_dt},
         ).fetchall()
         sampler = SignalPathSampler(tick)
-        emitted_codes: set[str] = set()
+        emitted_codes: set[tuple[str, str]] = set()
         for row in signal_rows:
             if row.signal_code:
-                emitted_codes.add(row.signal_code)
+                emitted_codes.add((_product_of(row.instrument), row.signal_code))
             payload = _decode_payload(row.payload)
             if payload is None:
                 continue
@@ -724,16 +740,12 @@ def run_db(dsn: str, since: str, output_path: str | Path, *, tick: float) -> str
         # emit a signal (no placement_path to replay). They populate the Decisions
         # / recipe / primary-reason counts but never the coverage/extrema measures.
         attempt_rows = conn.execute(
-            text(
-                "SELECT signal_id, signal_type, decision_json FROM booksmart_data.signal_attempts "
-                "WHERE created_at >= :since AND decision_json IS NOT NULL "
-                "AND outcome <> 'EMITTED' "
-                "ORDER BY created_at"
-            ),
+            text(SHADOW_ATTEMPTS_SQL),
             {"since": since_dt},
         ).fetchall()
         for arow in attempt_rows:
-            if arow.signal_id and arow.signal_id in emitted_codes:
+            key = (_product_of(arow.instrument), arow.signal_id)
+            if arow.signal_id and key in emitted_codes:
                 continue  # a retry of a signal that later emitted — not shadow-only
             decision = None
             if arow.decision_json:

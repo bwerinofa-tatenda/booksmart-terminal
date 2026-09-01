@@ -59,6 +59,20 @@ def test_decision_json_query_stays_within_one_product():
     )
 
 
+def test_the_shadow_sweep_selects_the_column_its_de_dup_reads():
+    """A surviving mutant, and the seam is what hid it.
+
+    Dropping `instrument` from this SELECT leaves both behavioural arms green,
+    because the stub row is a SimpleNamespace and carries the attribute whatever
+    the query asked for. A database row does not: `arow.instrument` raises on
+    the first shadow attempt, so the mutant is a crash in production and a pass
+    in the suite.
+    """
+    assert "SELECT signal_id, signal_type, instrument, decision_json" in (
+        replay.SHADOW_ATTEMPTS_SQL
+    )
+
+
 def test_trade_prints_query_reads_live_tape_only():
     """The F1 outcome sample must never be taken off a synthesised print.
 
@@ -533,3 +547,62 @@ def test_a_sibling_s_emission_does_not_swallow_this_product_s_shadow(
 
     shadows = [r for r in captured["records"] if r["decision_kind"] == "shadow"]
     assert [r["signal_id"] for r in shadows] == [code]
+
+
+def test_this_product_s_own_emission_still_swallows_its_retry(tmp_path, monkeypatch):
+    """The control, and without it the arm above passes on a de-dup that never
+    fires at all: an attempt that later emitted would be counted twice, once as
+    the emitted signal and once as a shadow that never happened.
+
+    The two tables spell the instrument differently and that is why the product
+    is compared rather than the label. Measured in production 2026-09-01 over 30
+    days, `signals` carries both `GCZ6` (3 rows) and `GCZ6:COMEX` (53), while
+    `signal_attempts` carries only the qualified form, so a comparison of the
+    raw strings would swallow nothing on 11 signal rows of 143.
+    """
+    import sqlalchemy
+
+    code = "130726NY1"
+    captured: dict = {}
+    real_replay = replay.replay_records
+
+    def _spy(records):
+        captured["records"] = records
+        return real_replay(records)
+
+    monkeypatch.setattr(replay, "replay_records", _spy)
+    conn = _Conn(
+        [
+            (
+                "FROM booksmart_data.signals",
+                [
+                    SimpleNamespace(
+                        signal_code=code,
+                        instrument="GCZ6",
+                        payload=None,
+                        generated_at="2026-07-13T14:00:00+00:00",
+                    )
+                ],
+            ),
+            (
+                "SELECT signal_id, signal_type",
+                [
+                    SimpleNamespace(
+                        signal_id=code,
+                        signal_type="LONG",
+                        instrument="GCZ6:COMEX",
+                        decision_json=json.dumps({"recipe": "VP_RECLAIM"}),
+                    )
+                ],
+            ),
+        ]
+    )
+    monkeypatch.setattr(sqlalchemy, "create_engine", lambda dsn: _Engine(conn))
+    replay.run_db(
+        "postgresql://ro@db/booksmart",
+        "2026-07-13T00:00:00Z",
+        tmp_path / "r.md",
+        tick=0.10,
+    )
+
+    assert [r for r in captured["records"] if r["decision_kind"] == "shadow"] == []
