@@ -12,14 +12,19 @@ DONE          - Read docs/regime-cascade.html (prose + structure), the signal-re
                 Report: Appendix B below, same revision.
               - Section 1 (assessment), section 2 (what exists) and section 3 (questions)
                 written; both appendices stitched in; the brief committed path-scoped.
-NEXT          Operator answers the questions in section 3. Then: a Dnnn row in
-              docs/work-inventory.md, an entry in tasks/operator-rulings.md, and a plan spec
-              in tasks/todo.md (Opus planner, max) before any code.
-DECIDED       Intel is NOT the final name (operator, 2026-09-02): the app is monitoring as well
-              as intel. Interim label in prose: "Intel and Monitoring". Everything else below is
-              an option with a recommendation.
-OPEN          Section 3, all of it, the final name included (recommendation moved from Casebook
-              to Tower on the operator's objection; the name gates phase 0).
+              - 2026-09-02: the naming ruling recorded (e9b5685b); the nine rulings recorded in
+                section 3, tasks/operator-rulings.md and D496 (the commit carrying this line).
+NEXT          Operator locks the performance definitions P1 to P10 in section 3.1. Then the
+              mockup of the four pages (this session, Fable max), then the plan spec in
+              tasks/todo.md (max), then implementation on Opus at high, one session per phase.
+DECIDED       All nine questions, operator 2026-09-02, each "R" on my recommendation (D496):
+              S1 shape; same-repo workspace; the name TOWER; specialists UI out, runtime
+              dormant; five terminal rail sections with the chart pins kept; reversal as a
+              displayed state; alerts persisted at the fire site; n plus an evidence label on
+              every figure; mockup before plan. The interim label "Intel and Monitoring" is
+              retired by the name.
+OPEN          The P1 to P10 performance definitions (section 3.1), proposed and awaiting the
+              operator's lock. Model routing for the build, recommended in section 3.2.
 ```
 
 The operator's request, 2026-09-01: take the Intel tab out of `booksmart-terminal` and make it
@@ -231,6 +236,45 @@ Each carries my recommendation. A ruling on any of them gets an entry in
 | Q7 | Monitoring: persist alerts at the fire site (table, domain, topic) rather than reconstruct from gauges? | Persist |
 | Q8 | Performance definitions (hit, R, expectancy, minimum n): the plan proposes defaults and the operator rules? | Yes; every figure carries n and an evidence label |
 | Q9 | Next step: a mockup of the four pages before the plan is written? | Yes, it is the cheapest way to settle the look |
+
+**Ruled 2026-09-02, verbatim:** *"R means go with recommendation. 1. R, 2. R, 3. R - i like that
+name, 4. R, 5. R, 6. R, 7. R, 8. Sure makes sense, but I want to lock these decisions in now, list
+them and their recommendations. 9. R - yes: let me know if I need to change model and effort level
+to get this done, im thinking opus at max effort works here but you will let me know"*. Every
+recommendation in the table was mine, so per D298 all nine stay mine; the operator ratified. Q8 was
+changed by the ruling: the definitions come forward to be locked now (section 3.1) rather than
+being left to the plan. Q9's question is answered in section 3.2. Register entry:
+`tasks/operator-rulings.md`, 2026-09-02, second entry. Decision row: D496.
+
+### 3.1 Performance definitions, proposed for the lock (Q8)
+
+Every figure on PERFORMANCE carries its n and one of the four evidence labels. Hit, loss and
+scratch rates are *measured* from stored tape. Modelled R and expectancy are *convention*, because
+the exit model is a choice. The reversal score is *not measured and it matters* until it has an n.
+
+| # | Definition | Recommendation |
+|---|---|---|
+| P1 | Unit of account | R = planned risk, entry to stop, in ticks, from `placement_path.planned_risk_ticks`. No currency and no size: BookSmart records no trades |
+| P2 | Population and activation | Denominator = emitted signals in the range. Activated = entry touched inside the sampler's 60-minute activation window. `ENTRY_NOT_TOUCHED` is its own rate, never a loss. Rates are over activated signals |
+| P3 | Outcome buckets | Three, always shown together: HIT = T1 crossed before the stop; LOSS = stop hit before T1; SCRATCH = neither inside the 60-minute horizon (`HORIZON_60M`, `INVALIDATION`, `REVERSED`). No two-bucket win rate anywhere. The horizon is the sampler's; changing it is a new path version and out of scope |
+| P4 | Modelled R per signal | First-touch model: HIT = +T1 reward in R; LOSS = -1.0R; SCRATCH = the terminal mark in R (terminal price against entry, over planned risk). Labelled "modelled, first touch" on every figure; never called P&L |
+| P5 | Expectancy | Mean modelled R over activated signals, with its standard error and n. T1 capture = HIT share of activated |
+| P6 | Minimum n | A rate prints in colour at n >= 20 and expectancy at n >= 30; below that the figure is greyed with its n and its interval. At n = 20 the standard error of a 50% rate is 11 points, and below that a rate is noise dressed as a number. Today's n is single digits, so the page will be grey for a while, and that is the honest state |
+| P7 | Excursions | MFE and MAE in R at the horizon; median and interquartile range, histogram in 0.25R bins. No means: excursions are skewed |
+| P8 | Time to T1 | From entry touch, not from emission. Emission-to-touch is shown separately, as latency |
+| P9 | Breakdowns and funnel | By product, tier, recipe and session bucket; regime added when the plan confirms the payload carries it. Emission rate = EMITTED / (EMITTED + GATED + VETOED). `NO_SIGNAL`, `SKIPPED` and `PIPELINE_ERROR` are shown but never in that denominator |
+| P10 | Episodes and reversal | Verdict rate by type = PROMOTED / (PROMOTED + INVALIDATED + EXPIRED), with EXPIRED as its own bucket. A reversal event = during an active signal, the opposing case crosses its threshold with a fresh confirmation while the own case is under its own threshold. It is counted, and scored offline from stored minute bars over 60 minutes in the original signal's R |
+
+### 3.2 Model and effort routing for the build (Q9's question)
+
+No switch now. The mockup and the plan are design, text and pictures a human reads, and they stay
+in this session on Fable at max, which is what the ruling of 2026-08-28 (the plan is refined on
+Fable at max) already says. Implementation goes to Opus at **high**, one session per phase, per
+the rulings of 2026-08-31 (implementation at Fable max is forbidden; code gets folded into plans)
+and 2026-09-01 (implementation runs at high; hand back before xhigh work). Opus at max is not the
+implementation routing; max is for planning. Reviews: `opus-phase-reviewer` at each phase close,
+and the two-model council only at the cutover deploy (phase 2). The switch happens when phase 0
+starts, and the plan will say so at its top.
 
 Queued and untouched by this conversation: P8 fits and evaluations (awaiting an Opus high
 session), the band-collision plan (planned, not started), and tonight's deploy batch, which the

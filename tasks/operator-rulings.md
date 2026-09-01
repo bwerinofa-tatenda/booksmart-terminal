@@ -3832,3 +3832,44 @@ interim label is for prose only and never enters a path.
 **Destination:** `tasks/intel-app-design-2026-09-01.md`, the Q3 row and the STATUS block (the
 brief that owns the surface); this row (the rulings). A `Dnnn` row follows with the rest of
 section 3 when the name is ruled.
+
+## 2026-09-02 - the nine Tower rulings, all on recommendation; the performance definitions come forward
+
+Given on the design brief, verbatim: *"R means go with recommendation. 1. R, 2. R, 3. R - i like
+that name, 4. R, 5. R, 6. R, 7. R, 8. Sure makes sense, but I want to lock these decisions in now,
+list them and their recommendations. 9. R - yes: let me know if I need to change model and effort
+level to get this done, im thinking opus at max effort works here but you will let me know"*.
+
+Every one of the nine was my recommendation, so per D298 all nine stay MINE; the operator ratified
+and did not author. What was ruled:
+
+1. **Shape: S1**, a second SPA on the existing WebSocket contract, plus four read-side additions
+   inside booksmart. S2, an own Python backend service, is rejected.
+2. **Placement: same repo**, as an npm workspace (`apps/tower` plus `packages/kit`). A separate
+   repo and a submodule are rejected.
+3. **Name: Tower**, with *"i like that name"*. The interim label "Intel and Monitoring" of the
+   entry above is retired by this.
+4. **Specialists:** the UI leaves the terminal entirely, the dormant LLM runtime stays in
+   booksmart, narrative-on-demand is deferred.
+5. **The terminal after cutover:** five rail sections, the chart pins kept, nothing else of Intel
+   stays.
+6. **Reversal after thesis failure:** a ledger state shown on CASE and measured on PERFORMANCE
+   before any doctrine; the design never turns it into an order.
+7. **Monitoring:** alerts are persisted at the fire site (table, domain, topic), not
+   reconstructed from gauges.
+8. **Performance definitions**, and this one was CHANGED by the ruling rather than ratified as
+   offered: the recommendation was that the plan proposes and the operator rules; the operator
+   wants them locked now. So the ten definitions (unit of account, activation, the three outcome
+   buckets, the first-touch R model, expectancy, minimum n, excursions, time to T1, breakdowns and
+   the funnel denominator, episodes and the reversal event) are proposed in the brief's section 3.1
+   with a recommendation each, and await the lock. Until then they are proposals, not rulings.
+9. **Mockup before plan.** The operator also asked whether to switch to Opus at max for the build.
+   The answer offered, recorded in the brief's section 3.2: no switch now; the mockup and the plan
+   stay here on Fable at max; implementation goes to Opus at **high**, one session per phase, which
+   is the standing routing of 2026-08-28, 2026-08-31 and 2026-09-01 and not a new call. Opus at
+   max is not the implementation routing. This is a recommendation until the operator answers it.
+
+**Destination:** `tasks/intel-app-design-2026-09-01.md`, section 3 (the ruled line under the
+table, 3.1 for the definitions, 3.2 for the routing) and its STATUS block; `docs/work-inventory.md`
+D496 (the decision row, with the rejected alternatives); this row (the rulings). The plan spec in
+`tasks/todo.md` follows the mockup, per ruling 9.
