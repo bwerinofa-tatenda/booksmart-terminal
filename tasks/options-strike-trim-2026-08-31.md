@@ -44,6 +44,12 @@ drops GC option quotes silently rather than failing loudly.
   - **section 8's tests, red first (`98ac91af`), then the bridge half green (`342d568a`).**
     Nine tests, 265 passed / 0 failed, compiled in the SDK container. Section 3 item 2's
     command plumbing is done; its subscription REGISTRY is deliberately absent (DECIDED 7).
+  - **the mutation pass on those nine arms: seven applied, six killed.** M7, deleting the
+    `symbols.Count == 0` early return, SURVIVED and was predicted to - the loop over an empty
+    list already sends nothing, so its only effect is a log line, and no arm here reads logs.
+    Kept as a survivor rather than given a log-capture arm written to turn the matrix green.
+  - **DECIDED 5, 6 and 7 recorded as D495** in `docs/work-inventory.md`, because this file
+    closes and the item-1 deploy coupling has to outlive it.
 - **NEXT:** the remaining work is all past the `xhigh` boundary and belongs to a session at
   that tier. In order: section 3 item 2's registry with replay-on-restart, then item 3's
   Python subscription state (drift diff, restart replay, roll clear), and item 1's chain bits
