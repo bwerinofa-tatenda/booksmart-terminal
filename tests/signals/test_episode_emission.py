@@ -134,6 +134,45 @@ def test_the_budget_refuses_past_the_cap_and_says_so():
     assert line["max_per_session"] == 2
 
 
+def test_the_stored_instrument_is_the_exchange_qualified_form():
+    """The two layers use different conventions and the payload is the seam.
+
+    EI-4 counted 3 bare rows against 35 qualified for GC and 3 against 29 for
+    NQ, so a consumer filtering on the qualified form drops every episode
+    emission silently. Normalised here rather than upstream: the episode rows
+    are internally consistent on the bare form, and rewriting them would move
+    every row this sprint's replay is computed from.
+
+    Display is unaffected, which is why this is a coding call and not a wording
+    one. `_resolve_instrument_label` splits the suffix off before rendering, so
+    the trader's header reads GCZ6 either way.
+    """
+    emission = EpisodeEmitter("GCZ6").build(_armed())
+    assert emission is not None
+
+    assert emission.to_signal()["instrument"] == "GCZ6:COMEX"
+
+
+def test_the_exchange_is_looked_up_per_product_not_assumed():
+    """Two of the three products are not on COMEX, so a constant would file
+    every ES and NQ emission under an exchange it does not trade on."""
+    emission = EpisodeEmitter("ESZ6").build(_armed())
+    assert emission is not None
+
+    assert emission.to_signal()["instrument"] == "ESZ6:CME"
+
+
+def test_a_symbol_that_already_carries_a_suffix_is_not_suffixed_twice():
+    """The roll builds the qualified form (`f"{new}:{exchange}"`) and hands the
+    runner the bare half of it, so the two forms travel together here. A
+    normaliser that only appends turns one wrong call site into GCZ6:COMEX:COMEX,
+    which no lookup matches and no log line makes obvious."""
+    emission = EpisodeEmitter("GCZ6:COMEX").build(_armed())
+    assert emission is not None
+
+    assert emission.to_signal()["instrument"] == "GCZ6:COMEX"
+
+
 async def test_the_payload_is_not_rehydrated_as_an_active_signal(bd_session):
     from booksmart.signals.repository import load_active_signals, save_signal
 
