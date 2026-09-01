@@ -208,7 +208,7 @@ Taken 2026-09-01. Image built **`2026-08-27T22:24:48Z`**, `frontend/dist` built
 | | count | note |
 | --- | --- | --- |
 | Python image paths (Dockerfile-derived) | **28** | the manifest in section 2 |
-| **Alembic migrations in the range** | **0** | the irreversible half of a deploy is ABSENT |
+| **Alembic migrations in the range** | **2** | was 0; `0042` and `0043`, both additive. See below |
 | Frontend commits (`deploy.ps1` rebuilds `dist` in the same window) | **261** | section 3 |
 | **Bind-mounted, OUTSIDE both sets** | **1** | `b89b8471`, `deploy/Caddyfile`; section 2.7 |
 | **A SECOND IMAGE, outside both sets** | **2** | the C# `rithmic-bridge`; section 2.8 |
@@ -245,10 +245,27 @@ to fire at the recreate. Re-run it at the window over the five services that dec
 `env_file`, per the 2026-08-27 correction (the stateful infrastructure containers declare none
 and will always look stale).
 
-⚠️ **The zero migrations is what makes a batch this size defensible.** Rollback stays
-`git revert` plus the `:rollback` image tag and `frontend/dist.rollback` all the way through.
-**If a migration lands before the window, re-read this decision**: it changes the risk class,
-because a migration is the one part no revert undoes.
+⚠️ **The zero migrations is what made a batch this size defensible, and it is no longer zero.
+Two landed on 2026-09-01, both mine, and this paragraph's own instruction says to re-read the
+decision rather than carry the old sentence forward.** Re-read, and the batch is still
+defensible, for a reason that has to be measured rather than assumed:
+
+| migration | what it does | reversible? |
+| --- | --- | --- |
+| `0042` `4cae1ba8` | `ALTER TABLE pattern_episodes ADD COLUMN IF NOT EXISTS observed JSONB` | yes, and it drops nothing |
+| `0043` `c5b21979` | `CREATE TABLE IF NOT EXISTS ledger_gate_decisions` plus two indexes | yes, and it touches no existing table |
+
+**Both are purely additive, both are `IF NOT EXISTS`, and both carry a real `downgrade()`.**
+`0042`'s column is nullable with no default, so a NULL says the row predates it and the running
+old code ignores it; `0043` is a table nothing else has heard of. That is exactly the
+backward-compatible shape `deploy.ps1:527-538` assumes when it migrates from the freshly built
+image while the old containers are still up.
+
+🔑 **So the risk class moved, but not to the class the warning was written about.** A revert of
+the code leaves an unused nullable column and an unused table behind, which costs nothing and
+needs no unwind. **What is no longer true is the flat claim in section 7 that there is "no
+migration to unwind"**, and what would change this reading entirely is a third migration that
+DROPs or ALTERs an existing column. Re-run the count at the window; it is one command.
 
 ## 2. The Python half (28 commits)
 
@@ -742,6 +759,40 @@ not distinguish short history from exactly complete history. That is the same ex
 four horizons and it is what gates the coverage warning, so a mutant living there means the
 warning's boundary was unpinned everywhere. `test_complete_history_is_not_short` kills it.
 
+### 6a. Preconditions measured 2026-09-01T20:35Z, and one of them FAILS
+
+| precondition | abort line | reading | verdict |
+| --- | --- | --- | --- |
+| `\Memory\Available MBytes` | under ~800 | **1,556** | pass, nearly twice the floor |
+| `\Memory\% Committed Bytes In Use` | over ~85% | **85.8%** | **FAIL**, 0.8 points over |
+| DNS, four registry names after `Clear-DnsClientCache` | any FAIL | **4 of 4 OK** | pass |
+| Tracked tree clean | any dirt | **empty** | pass, at `342d568a` and `58c33b85` |
+| `.env.prod` staged-write, D340 discriminator | file newer than any container | mtime `2026-08-20T12:09:59Z`, all five `env_file` containers created `2026-08-27T22:25:0xZ` | pass, nothing staged |
+| §2.8 DECIDED 5 chain-bits grep | any added `update_bits`/`2048` | **no match** | pass |
+
+**Thresholds are not invented here.** They are the ones this host already aborted and proceeded
+on: `tasks/absorption-sweep-fix-plan.md:711-726` (a deploy aborted at 741 MB, and a build bounced
+the Docker engine at 844 MB and falling) and `tasks/apply-d289-d291-2026-08-20.md:77-85`, which
+is the table this one copies, counters included. `Win32_OperatingSystem.FreePhysicalMemory` is
+deliberately not used, so the readings are comparable across sessions.
+
+🔑 **DECISION: hold for the 21:00Z CME break, about 25 minutes out. Mine, and it is recorded here
+because a deploy that does not happen leaves nothing behind to explain itself.** Two independent
+reasons, and either alone would be thin:
+
+1. **Commit charge is over its abort line.** 85.8% against ~85%. Available memory is comfortable,
+   so this is not the 2026-08-18 shape, but the gate is a gate and a build is the single largest
+   memory event this host sees. Re-read both counters immediately before starting, per the same
+   instruction that paragraph closes with.
+2. **The break makes §2.8's own risk free.** The bridge reconnects to Rithmic to install code
+   whose only exercise is a unit suite. Inside the CME break there is no tape to lose, so the one
+   risk the bridge half actually carries costs nothing there and costs a live reconnect anywhere
+   else.
+
+⚠️ **What the hold does NOT buy, so it is not repeated indefinitely:** memory does not free itself
+on a schedule, and three sessions are live on this host. If both counters are still failing at the
+break, the reading goes to the operator with the number rather than the window being pushed again.
+
 - [x] That red resolved, so the window opens on a known suite state. Done: 7,211 passed,
       27 skipped, 0 failed.
 - [ ] Peer session finished and its work committed. Tree clean, or `-Force` taken as a recorded
@@ -788,8 +839,11 @@ any image rollback, and never `git revert f9344157` while `monitoring_critical` 
 Either one alone crash-loops all three products, and `deploy.ps1`'s recovery arm then stops the
 whole stack. Full mechanism in §5.
 
-- **Python:** the `:rollback` image tag, or `git revert` of the named commit. No migration to
-  unwind. ⚠️ Two of the 28 (`ae9bed1c`, `2d2f8514`) also ship frontend files, so a targeted
+- **Python:** the `:rollback` image tag, or `git revert` of the named commit. ⚠️ **"No migration
+  to unwind" is stale**: `0042` and `0043` land in this window (§1). Neither needs unwinding,
+  because both are additive and leave an unused column and an unused table behind on a revert,
+  but the correct instruction is to LEAVE them applied rather than to believe there are none.
+  ⚠️ Two of the 28 (`ae9bed1c`, `2d2f8514`) also ship frontend files, so a targeted
   revert of either needs a frontend rebuild as well; neither lever below delivers it alone.
 - **Bridge:** `booksmart-rithmic-bridge:rollback`, the same lever, because `deploy.ps1:49` carries
   the bridge in the tag-and-rollback service list. Rolling it back is a second Rithmic reconnect,
