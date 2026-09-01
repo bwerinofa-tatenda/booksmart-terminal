@@ -113,7 +113,12 @@ SHADOW_ATTEMPTS_SQL = (
 
 
 def _product_of(instrument: Any) -> str:
-    """The contract root, matching `split_part(instrument, ':', 1)` in the SQL."""
+    """The contract, matching `split_part(instrument, ':', 1)` in the SQL.
+
+    Not the root, whatever the name says: `GCZ6:COMEX` gives `GCZ6`, so two
+    contracts of one product do not compare equal. Costs nothing on the tape as
+    it stands, measured in D492, and the wrong word is what hid that.
+    """
     return str(instrument or "").split(":")[0]
 
 
