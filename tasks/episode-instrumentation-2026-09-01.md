@@ -53,7 +53,7 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T18:08Z, at the council merge and the step 9 hand-off.
+LAST UPDATED: 2026-09-01T18:17Z, at D493 and the closing full-suite gate.
 ⚠️ **The stamp this field carried until now, `2026-09-01T21:05Z`, was WRONG, and overwriting it
 quietly would lose the tell: it sat three and a half hours in the FUTURE of the commit it
 described** (`7f71514e`, authored `19:31:44+02:00`, so 17:31:44Z). The host clock is UTC+2, so a
@@ -255,6 +255,18 @@ suppressing the write at zero, and writing the count at the DEFENCE rather than 
 are the same defect by two routes and both are caught only by the zero arms, which is what those
 arms exist for.
 
+✅ **The call is recorded at `4a91e25a` as D493**, carrying the three alternatives that were rejected
+rather than only the one that was taken, because each is a call a later session could reasonably
+reverse without the reasoning in front of it. The same commit widens W1 item 2 of the work order
+from two detectors to five: left as it was, the post-deploy proof would have passed while three
+detectors wrote nothing, which is the completion check reading clean on the thing this sprint
+delivered. It also names the one empty dict that is CORRECT, since a `flow_absorption` candidate
+whose contract rolls before either sample point never measured a move.
+
+✅ **The closing full-suite gate over the final code state is GREEN: `7301 passed, 27 skipped` in
+608.84s, exit 0**, run `b0e32is12`. It collected after `e116cf0c` and after every mutant was
+reverted, so it validates exactly the committed state and not a tree with a mutation still in it.
+
 **The merged council report is written and committed at `3cb47093`**,
 `docs/episode-instrumentation-ei5-council-2026-09-01.md`, dispositioning leg A's V1 to V15 and R1 to
 R9 and leg B's fifteen items. One correction it carries is mine and is worth reading before anyone
@@ -283,8 +295,9 @@ before the deploy, since `tests/fixtures/golden_config_gc.json` pins `gc-default
 
 **Relayed from leg B, out of its own scope and belonging to this session:** the other commits in the
 35 include several touching the live signal and delivery path, and whether they have had equivalent
-review is a question this council could not answer. ⚠️ **NOTHING IS PUSHED. Measured at 17:52Z: `origin/main` is `97d8142e`, local
-`main` is 36 ahead and 0 behind.** The earlier field said "11 commits of MINE", which is a count
+review is a question this council could not answer. ⚠️ **NOTHING IS PUSHED. Re-measured at 18:17Z: `origin/main` is `97d8142e`, local
+`main` is 43 ahead and 0 behind** (36 at 17:52Z; the figure moves with both sessions, so re-run
+`git rev-list --left-right --count origin/main...main` rather than quoting it). The earlier field said "11 commits of MINE", which is a count
 this working tree cannot produce - the peer session commits under the same author on the same
 branch - so the honest figure is the branch distance, and it covers both sessions' work.
 
@@ -353,6 +366,8 @@ DONE:
 | `4f64d02d` | **D492**: A-V11 and A-V12 refuted by control, A-V13 declined, A-V15 to the operator |
 | `7882a87a` | **V7**: the emission label stays bare while `to_signal` qualifies. Mutation 2/2 |
 | `a8d3ee1d` | **V8**: `reverses()` reads the downgrade body; one arm per migration. Mutation 2/2 |
+| `7456dbbd` | step 9 prepared and unapplied, held with the deploy, with the measured correction table |
+| `4a91e25a` | **D493**, the B-M1 remainder call with its three alternatives, and W1 widened to five |
 
 NEXT: **the finish-and-deploy pass, in this order, each step committed path-scoped as it lands.**
 
