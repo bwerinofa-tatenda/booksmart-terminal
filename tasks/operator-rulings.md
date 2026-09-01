@@ -3650,3 +3650,46 @@ migration 0042 lands.
 
 **Destination:** `tasks/deploy-batch-2026-09-01.md` §0, which carries the watch command, the
 baseline and the four triggers, and its STATUS block; this row (the ruling).
+
+## 2026-09-01 - the stored emission record is PRE-DEPLOY and does not describe emissions going forward
+
+**The ruling, verbatim:** *"the current emmissions are not a good indication of emmissions going
+forward because they are based on an old image, the new image affects the emissions, micro and
+macro pipelines in a large way(awaiting deplyment) so the records currently are a poor indication
+of what emmissions will look like going forward"*
+
+**This is a correction to something I put in front of the operator**, namely the flag that six
+emissions were delivered on 2026-08-28 "so the armed record is not empty". The record is not empty
+and it is also not evidence about the future, because the image that produced it is superseded by
+a batch that is committed and undeployed.
+
+⚠️ **The consequence is larger than the item it corrects, and this is the part to carry.** The
+whole of this sprint's measurement, EI-1b's join, EI-3's four calibration analyses and ledger 8.31
+to 8.35, is computed off `public.pattern_episodes` rows produced by the currently deployed image.
+If the pending batch changes the micro and macro pipelines materially then it changes what
+episodes get produced, which changes the conviction distribution, which is what every threshold in
+`docs/emission-threshold-recommendation-2026-09-01.md` is fitted to. So:
+
+- **The deploy is a boundary in the data, and pooling across it is contamination.** This is the
+  same failure already recorded twice here: the contract roll contaminating the history pools, and
+  `sample_count` changing meaning mid-column where the boundary was the F14 **deploy** and not the
+  commit. Pre-deploy and post-deploy episodes are two generating processes.
+- **The 300-hour gate that EI-3a, EI-3b and EI-3c are held at should restart at the deploy**, not
+  continue accumulating across it. The window is 109 hours now and all of it is pre-deploy.
+- **The threshold recommendations are provisional in a way they were not labelled as.** GC 0.36 and
+  NQ 0.32 were "hold", so they carry no action. The ES cut from 0.88 to 0.40 is supported by ledger
+  8.34C's single-session finding, which is a statement about how a p99 was fitted rather than about
+  the level of the distribution, so it survives a distribution change better than a percentile fit
+  would. It is still fitted pre-deploy.
+
+🔑 **It also raises EI-5's value and its urgency rather than lowering them.** EI-5 builds the table
+that records every emission decision. If the pre-deploy record is a poor guide to the post-deploy
+one, then the instrument that captures the post-deploy record from its first minute is worth more,
+not less, and it wants to be in place **before** the deploy rather than after it. Against that sits
+the deploy-batch ruling immediately above: migration 0042 landing is one of its four reopen
+triggers, because it ends the batch's revert-safety. Those two pull in opposite directions and the
+operator owns the sequencing call.
+
+**Destination:** `tasks/episode-instrumentation-2026-09-01.md` STATUS and its OPEN list, which is
+where the corrected flag and the gate-restart consequence live; `docs/market-dynamics-ledger.md`
+8.35, which gains the pre-deploy caveat on its source line; this row (the ruling).

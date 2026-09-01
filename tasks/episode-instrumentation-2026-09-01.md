@@ -31,12 +31,20 @@ before folding.
 
 ## STATUS
 
-STATUS: ⛔ **BLOCKED ON THE OPERATOR AT THE EI-5 CHECKPOINT.** EI-1, EI-2, EI-3 and EI-4 are all
-CLOSED: the replay is tracked, tested and validated against the live gate log at 303/303, the four
-calibration analyses have run (one settled, three held at the 300-hour gate, ledger 8.34), and the
-unread-streams census is a clean negative (ledger 8.35). EI-5 is the `xhigh` checkpoint and the
-checkpoint is the switch, so nothing further is implemented until the operator makes it.
-LAST UPDATED: 2026-09-01T14:40Z, after EI-4 and ledger 8.35.
+STATUS: IN PROGRESS at `xhigh`. **The EI-5 checkpoint is CLEARED** - the operator switched effort
+on 2026-09-01 and said continue. EI-1 to EI-4 are closed: the replay is tracked, tested and
+validated against the live gate log at 303/303, the four calibration analyses have run (one
+settled, three held at the gate, ledger 8.34), and the unread-streams census is a clean negative
+(ledger 8.35). **EI-5 next**: migration 0042 and the two writes on the live emission path.
+⚠️ **Read every measurement in this plan as PRE-DEPLOY.** Operator ruling 2026-09-01: the
+undeployed batch changes the micro and macro pipelines materially, so the stored episode and
+emission record describes the shipped image, not the one about to ship. Consequences, in
+`tasks/operator-rulings.md`: the deploy is a boundary in the data and pooling across it is
+contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the deploy** rather
+than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
+rather than lowering it, since the table it builds is what captures the post-deploy record from
+its first minute.
+LAST UPDATED: 2026-09-01T15:05Z, after the operator's three answers and the pre-deploy ruling.
 
 DONE:
 
@@ -82,15 +90,42 @@ OPEN:
 - **The bare instrument label on stored episode emissions** (`GCZ6` where every other signal row
   carries `GCZ6:COMEX`). Found in EI-1b, deliberately not fixed there, an EI-4 input. It is on
   the live emission path, so the fix carries the council reviewer, not the per-phase one.
+  🔑 **Diagnosed 2026-09-01 and it is not a corruption: `public.pattern_episodes.instrument` is
+  bare for all three products** (`ESU6`, `GCZ6`, `NQU6`), so the episode subsystem is internally
+  consistent and the emission path faithfully passes its convention into a table that uses the
+  other one. The fix therefore belongs at the emission boundary, normalising to the canonical
+  suffixed form on write, rather than upstream in the episode rows: rewriting those would move
+  every row this sprint's replay and ledger entries 8.31 to 8.35 are computed from.
+  ✅ **And the related thing that looks like a defect and is NOT one: those rows carry no
+  `entry_price`, `stop_loss` or `targets`.** That is deliberate. `eedcd42c` (D460) states an
+  emission payload carries no status on purpose, which is why it also had to stop the lab
+  reporting emissions as permanently ACTIVE. Do not "fix" the missing geometry.
 - **For the operator, at the EI-5 report:** six episode emissions were delivered on 2026-08-28,
   so the armed record is not empty.
   `docs/emission-threshold-recommendation-2026-09-01.md:177-191` reads as though nothing has
   ever delivered. That document is the operator's; flagged, not edited.
-- **Our own published signals race below chance** over the census week: 25-46, 0.352, run
-  p=0.188 on 71 decided rows, the Nasdaq alone 4-16. Underpowered and on a barrier that is not
-  the product's own ladder geometry, so it is a flag rather than a finding, and it changes
-  nothing in EI-5. Ledger 8.35D. The test that would settle it needs per-signal outcome data
-  BookSmart does not record.
+  ⚠️ **Qualified by the operator ruling of 2026-09-01: that record is PRE-DEPLOY and is a poor
+  guide to emissions going forward**, because the undeployed batch changes the micro and macro
+  pipelines materially. The correction reaches further than this item; see the STATUS note and
+  `tasks/operator-rulings.md`.
+- **Our own published signals reach a target before their stop 44.6% of the time**, 70 of 157
+  resolved signal-instrument pairs since 2026-07-08, measured on the product's own ladder via
+  `booksmart_data.signal_events`. The three products agree to within 3.5 points. T1 is 1R against
+  a 1R stop, so the first leg is below break-even; the expectancy across the 2R and 3R rungs
+  depends on an exit policy that is not recorded. Ledger 8.35E. **This supersedes the T3-proxy
+  flag** at 0.352, which was measured because I wrongly believed no per-signal outcome data
+  existed. Not an EI-5 item and not a ledger input, since feeding our own output back closes a
+  loop. Pre-deploy like everything else here.
+- ⚠️ **`signal_code` is not unique and collides across products: 37 codes over 83 of 407 rows.**
+  The code carries a date, a killzone and a sequence and **no product component**, and each
+  product process numbers independently, so `260826ASIA1` is three different signals. The six
+  episode emissions are three codes; GC used each one and so did NQ. A lookup by code alone mixes
+  products. **Not fixed here**: the code is rendered to the trader in Telegram, so its format is
+  text a human reads and the fix comes back to the operator. Recommendation in the answer turn of
+  2026-09-01.
+- **Two smaller defects in the same record**, both measured: 13 signals log a `TARGET_HIT` after
+  their `STOP_HIT`, and `target_index` reaches 4 against a three-rung ladder. Both inflate a naive
+  target count from 44.6% to 59.9%.
 - **`uoa_alerts` is the one unread stream worth re-reading at the 300-hour gate**, for its shape
   rather than its score: it already carries both a `directional_bias` and a `conviction_weight`,
   and its above-median bucket leans the right way at 0.589 on 141 rows (run p=0.143).

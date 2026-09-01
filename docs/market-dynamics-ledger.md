@@ -5846,6 +5846,11 @@ one-off regime. Section C establishes that it is one session, not that the sessi
 **Date:** 2026-09-01.
 **Source:** the EI-2 race harness in `scripts/replay_ledger.py`, validated in EI-1b. Window
 2026-08-25 onward. Counts drift by a few rows between queries because all five tables are live.
+⚠️ **Every figure here is PRE-DEPLOY.** Operator ruling 2026-09-01: a committed, undeployed batch
+changes the micro and macro pipelines materially, so the stored record describes the shipped image
+and not the one about to ship. The deploy is a boundary in the data and pooling across it is
+contamination, the same shape as the contract roll and the `sample_count` boundary already recorded
+here. Re-measure after the deploy rather than extending this window through it.
 
 **A. The census.** The bias ledger reads `public.pattern_episodes` and nothing else. Four stored
 streams sit unread. The question for each is whether it carries a direction at all, and whether its
@@ -5919,7 +5924,48 @@ belongs on the episodes it already consumes rather than on wiring a fifth input.
 revisit `uoa_alerts` is its shape rather than its score - it is the only unread stream that already
 carries a conviction weight - and the trigger is the 300-hour gate.
 
-**Not measured and it matters:** whether `signals` races better on its own ladder geometry and its
-own horizon than on the T3 barrier used here. That is the test that would turn section D from a
-flag into a finding, in either direction, and it needs the trade-journal outcome data that
-BookSmart does not yet record.
+⚠️ **E. CORRECTION TO D, SAME DAY, AND IT REVERSES THIS ENTRY'S CLOSING LINE.** D closed by saying
+the deciding test "needs the trade-journal outcome data that BookSmart does not yet record". **That
+is wrong. BookSmart has recorded it since 2026-07-08.** `booksmart_data.signal_events` carries
+`TARGET_HIT` and `STOP_HIT` per signal with a `target_index`, 303 rows, still writing today. The
+measurement D called impossible was one query away, and the T3 proxy was never needed.
+
+Keyed correctly, on the signal code **and** the instrument, over 157 resolved signal-instrument
+pairs since 2026-07-08:
+
+| product | target first | stopped first | reaches a target first |
+|---|---|---|---|
+| S&P | 21 | 25 | 45.7% |
+| gold | 30 | 36 | 45.5% |
+| Nasdaq | 19 | 26 | 42.2% |
+| **all** | **70** | **87** | **44.6%** |
+
+`TARGET_R_MULTIPLES` is `(1.0, 2.0, 3.0)` (`signals/geometry.py:49`) and T1 is floored at the
+product's `min_t1_ticks`, so the first leg is a roughly symmetric barrier: about 1R of reward
+against a 1R stop. **44.6% on that barrier is below break-even on the first leg**, and the three
+products agree to within 3.5 points. Whether the system is profitable overall depends on the exit
+policy across the 2R and 3R rungs, which is not recorded and is not inferred here.
+
+🔑 **So section D's flag is corroborated, on a better instrument and a longer window, and it stops
+being a flag.** The T3 proxy said 35.2% on 71 rows over one week; the product's own tracker says
+44.6% on 157 pairs over eight weeks. Both are below half. **The two caveats D attached still bind
+in one direction only**: the geometry objection is now answered, because this IS the product's own
+ladder, and the sample objection is weakened rather than removed.
+
+⚠️ **Three defects in the outcome record, all found while keying the join, all measured.**
+1. **`signal_code` is not unique and collides ACROSS PRODUCTS.** 37 codes over 83 of 407 signal
+   rows, 20%. The code is a date, killzone and sequence with **no product component**, and each
+   product process numbers independently, so `260826ASIA1` is three different signals on ES, GC and
+   NQ. Any lookup by code alone silently mixes products; `signal_events` is saved only because it
+   carries its own `instrument`. Keyed on the code alone this same measurement returns 41.0% on 117
+   rows, so the contamination moves the headline number by 3.6 points.
+2. **13 signals record a `TARGET_HIT` after their `STOP_HIT`.** Either the tracker keeps running
+   past the stop, which inflates any naive "did it reach a target" count, or the stamps are
+   unreliable. Counting targets without ordering them against the stop gives 59.9% rather than
+   44.6%, so this is the difference between a winning-looking system and a losing one.
+3. **`target_index` reaches 4 on 6 signals against a three-rung ladder** whose valid indices are 0,
+   1 and 2.
+
+**Not measured and it matters:** the exit policy across the 2R and 3R rungs, which is what turns
+44.6% into an expectancy. And every figure in this entry is **pre-deploy** (see the source note),
+so it describes the shipped image rather than the one awaiting deployment.
