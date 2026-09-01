@@ -14,17 +14,20 @@ DONE          - Read docs/regime-cascade.html (prose + structure), the signal-re
                 written; both appendices stitched in; the brief committed path-scoped.
               - 2026-09-02: the naming ruling recorded (e9b5685b); the nine rulings recorded in
                 section 3, tasks/operator-rulings.md and D496 (the commit carrying this line).
-NEXT          Operator locks the performance definitions P1 to P10 in section 3.1. Then the
-              mockup of the four pages (this session, Fable max), then the plan spec in
+              - 2026-09-02: P1 to P10 locked with HIT on T2 (section 3.1, register, D496).
+NEXT          The mockup of the four pages: docs/tower-mockup.html (tracked, gitignore
+              exception) and its artifact, this session on Fable max. Then the plan spec in
               tasks/todo.md (max), then implementation on Opus at high, one session per phase.
 DECIDED       All nine questions, operator 2026-09-02, each "R" on my recommendation (D496):
               S1 shape; same-repo workspace; the name TOWER; specialists UI out, runtime
               dormant; five terminal rail sections with the chart pins kept; reversal as a
               displayed state; alerts persisted at the fire site; n plus an evidence label on
               every figure; mockup before plan. The interim label "Intel and Monitoring" is
-              retired by the name.
-OPEN          The P1 to P10 performance definitions (section 3.1), proposed and awaiting the
-              operator's lock. Model routing for the build, recommended in section 3.2.
+              retired by the name. P1 to P10 LOCKED 2026-09-02, with HIT defined on T2 rather
+              than T1 (the operator's own change, replacing T1 with T2 throughout).
+OPEN          The NO T2 handling in P3 (signals with fewer than two targets are counted apart
+              and excluded from the rates): my assumption, overrulable. Model routing for the
+              build (section 3.2) stands as recommended until the operator says otherwise.
 ```
 
 The operator's request, 2026-09-01: take the Intel tab out of `booksmart-terminal` and make it
@@ -182,7 +185,7 @@ Rail, four sections plus settings:
    then time, each row with metric, value against threshold, product, fired at, and the thread it
    went to; a severity histogram over the range; a component grid (feed, bridge, DB, options,
    recorder, event loop, memory) from the gauges; the specialist health tiles.
-4. **PERFORMANCE**: date range; a KPI row (emitted, hit rate, T1 capture, mean MFE and MAE in R,
+4. **PERFORMANCE**: date range; a KPI row (emitted, hit rate, T2 capture, mean MFE and MAE in R,
    expectancy in R, each with n and an evidence label); the funnel (attempts, gated, vetoed,
    emitted); breakdowns by tier, recipe, session bucket and regime; a cumulative R curve; the
    lifecycle board (today's SignalBoard) as the LIVE range; and the episode table, verdict rates by
@@ -246,7 +249,14 @@ changed by the ruling: the definitions come forward to be locked now (section 3.
 being left to the plan. Q9's question is answered in section 3.2. Register entry:
 `tasks/operator-rulings.md`, 2026-09-02, second entry. Decision row: D496.
 
-### 3.1 Performance definitions, proposed for the lock (Q8)
+### 3.1 Performance definitions, LOCKED 2026-09-02 (Q8)
+
+**Locked, verbatim:** *"ill go with your recommentations except, we will define hit as T2 instead
+of T1, replace all t1 above with t2. lock this in and start the mockup"*. All ten stand as
+recommended with T2 in place of T1 throughout (P3, P4, P5, P8). The T2 definition is the
+operator's own change and is theirs; the other nine stay mine per D298. One consequence is taken
+as an assumption of mine and is overrulable: a signal with fewer than two targets cannot be a HIT
+under this definition, so it is reported as its own count and excluded from the rates (P3).
 
 Every figure on PERFORMANCE carries its n and one of the four evidence labels. Hit, loss and
 scratch rates are *measured* from stored tape. Modelled R and expectancy are *convention*, because
@@ -256,12 +266,12 @@ the exit model is a choice. The reversal score is *not measured and it matters* 
 |---|---|---|
 | P1 | Unit of account | R = planned risk, entry to stop, in ticks, from `placement_path.planned_risk_ticks`. No currency and no size: BookSmart records no trades |
 | P2 | Population and activation | Denominator = emitted signals in the range. Activated = entry touched inside the sampler's 60-minute activation window. `ENTRY_NOT_TOUCHED` is its own rate, never a loss. Rates are over activated signals |
-| P3 | Outcome buckets | Three, always shown together: HIT = T1 crossed before the stop; LOSS = stop hit before T1; SCRATCH = neither inside the 60-minute horizon (`HORIZON_60M`, `INVALIDATION`, `REVERSED`). No two-bucket win rate anywhere. The horizon is the sampler's; changing it is a new path version and out of scope |
-| P4 | Modelled R per signal | First-touch model: HIT = +T1 reward in R; LOSS = -1.0R; SCRATCH = the terminal mark in R (terminal price against entry, over planned risk). Labelled "modelled, first touch" on every figure; never called P&L |
-| P5 | Expectancy | Mean modelled R over activated signals, with its standard error and n. T1 capture = HIT share of activated |
+| P3 | Outcome buckets | Three, always shown together: HIT = T2 crossed before the stop; LOSS = stop hit before T2; SCRATCH = neither inside the 60-minute horizon (`HORIZON_60M`, `INVALIDATION`, `REVERSED`). No two-bucket win rate anywhere. The horizon is the sampler's; changing it is a new path version and out of scope. A signal with fewer than two targets is reported as its own count, NO T2, and excluded from the rates, the same treatment as `ENTRY_NOT_TOUCHED` (assumption of mine, taken on the T2 ruling; overrulable) |
+| P4 | Modelled R per signal | First-touch model: HIT = +T2 reward in R (T2 against entry, over planned risk); LOSS = -1.0R; SCRATCH = the terminal mark in R (terminal price against entry, over planned risk). Labelled "modelled, first touch" on every figure; never called P&L |
+| P5 | Expectancy | Mean modelled R over activated signals, with its standard error and n. T2 capture = HIT share of activated |
 | P6 | Minimum n | A rate prints in colour at n >= 20 and expectancy at n >= 30; below that the figure is greyed with its n and its interval. At n = 20 the standard error of a 50% rate is 11 points, and below that a rate is noise dressed as a number. Today's n is single digits, so the page will be grey for a while, and that is the honest state |
 | P7 | Excursions | MFE and MAE in R at the horizon; median and interquartile range, histogram in 0.25R bins. No means: excursions are skewed |
-| P8 | Time to T1 | From entry touch, not from emission. Emission-to-touch is shown separately, as latency |
+| P8 | Time to T2 | From entry touch, not from emission. Emission-to-touch is shown separately, as latency |
 | P9 | Breakdowns and funnel | By product, tier, recipe and session bucket; regime added when the plan confirms the payload carries it. Emission rate = EMITTED / (EMITTED + GATED + VETOED). `NO_SIGNAL`, `SKIPPED` and `PIPELINE_ERROR` are shown but never in that denominator |
 | P10 | Episodes and reversal | Verdict rate by type = PROMOTED / (PROMOTED + INVALIDATED + EXPIRED), with EXPIRED as its own bucket. A reversal event = during an active signal, the opposing case crosses its threshold with a fresh confirmation while the own case is under its own threshold. It is counted, and scored offline from stored minute bars over 60 minutes in the original signal's R |
 

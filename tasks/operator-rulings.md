@@ -3873,3 +3873,31 @@ and did not author. What was ruled:
 table, 3.1 for the definitions, 3.2 for the routing) and its STATUS block; `docs/work-inventory.md`
 D496 (the decision row, with the rejected alternatives); this row (the rulings). The plan spec in
 `tasks/todo.md` follows the mockup, per ruling 9.
+
+## 2026-09-02 - the ten performance definitions are LOCKED, with HIT on T2, and the mockup starts
+
+Verbatim: *"ill go with your recommentations except, we will define hit as T2 instead of T1,
+replace all t1 above with t2. lock this in and start the mockup"*.
+
+Nine of the ten stand exactly as recommended, so per D298 those nine stay MINE: R as planned risk
+in ticks, activation on entry touch inside the 60-minute window, three outcome buckets and no
+two-bucket win rate, the first-touch R model, expectancy as mean modelled R with its standard
+error, the minimum n of 20 for a rate and 30 for expectancy, excursions as median and interquartile
+range, time to target from entry touch, the breakdowns and the funnel denominator, and the episode
+verdict rate with the reversal event definition.
+
+**The tenth is the operator's own and the attribution runs the other way: HIT is defined on T2,
+not T1, and every T1 in the definitions becomes T2.** That touches P3 (HIT is T2 crossed before
+the stop; LOSS is the stop before T2), P4 (the HIT reward is T2 against entry over planned risk),
+P5 (T2 capture) and P8 (time to T2). The bar is higher than the one I offered, and it is theirs.
+
+**One consequence taken as an assumption of mine, recorded so it can be overruled rather than
+discovered:** a signal carrying fewer than two targets cannot be a HIT under this definition, so it
+is reported as its own count, NO T2, and excluded from the rates, the same treatment P2 gives
+`ENTRY_NOT_TOUCHED`. The plan verifies how many stored signals carry a single target before the
+page is built.
+
+**Destination:** `tasks/intel-app-design-2026-09-01.md` section 3.1 (the locked table, with the
+T2 rows and the assumption) and its STATUS block; `docs/work-inventory.md` D496 (the lock is
+appended to the row); this row (the rulings). The mockup is the next artifact and is tracked at
+`docs/tower-mockup.html`.
