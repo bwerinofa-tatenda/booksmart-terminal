@@ -8513,11 +8513,13 @@ DONE, each line with its sha:
 | - | five scratchpad probes (v1 to v5) plus a DB premise check that `pattern_episodes.instrument` and `minute_bars.instrument` carry identical labels. Read-only; nothing was written to the database, and nothing was added to tracked `scripts/` because a `max` session may not |
 | pending | `docs/emission-threshold-recommendation-2026-09-01.md`, its `.gitignore` exception, ledger **8.31**, and this block |
 
-NEXT: **the instrumentation half of P8 item 1, planned at `max`**, which is item
-2 of the block above and is now the only unblocked thing in the sprint. Then
-**pause for the switch to `high`** before any code, per the operator's
-instruction of 2026-09-01. Nothing in this block is resumed by a later session;
-it is finished and its output is a recommendation on disk.
+NEXT: ~~the instrumentation half of P8 item 1, planned at `max`~~ ✅ DONE
+2026-09-01: the plan is `tasks/episode-instrumentation-2026-09-01.md`, planned
+at `max` on Fable per the operator's switch, scoped by the M1/M2 findings
+(ledger 8.33) that the same session measured first. NEXT is that plan's EI-1,
+**implemented at `high` on Opus after the pause the plan's opening names**.
+Nothing else in this block is resumed by a later session; it is finished and
+its output is a recommendation on disk.
 
 DECIDED:
 - D-1 **No threshold is recommended as a fitted number.** Offering one would

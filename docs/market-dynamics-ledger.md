@@ -5653,3 +5653,77 @@ neither is a drop-in.
 
 **Not measured and it matters:** whether a longer half-life is genuinely better rather than merely
 not worse. That needs the 300-active-hour re-measure, and it is the first thing to check there.
+
+## 8.33 The invalidation penalty is unearned, expiry is not information-free on gold, and normalising by supply nearly collapses the three products onto one scale
+
+**Manual:** trader. **Evidence:** *measured*, at the sample sizes stated on each line.
+**Date:** 2026-09-01.
+**Source:** the same replay as 8.31 and 8.32, with each stored verdict raced forward at its own
+product's T3 over 60 minutes from the resolution instant. Run at the run level as well as the anchor
+level, per 8.31's clustering rule.
+
+**A. The invalidation penalty is unearned, and it is the largest conviction suppressor in the
+system.** `LedgerConfig.invalidated_fraction` is **0.5**, so an `INVALIDATED` episode files minus
+half its weight, betting the opposite side. 8.32 measured that penalty sitting on 83% to 91% of all
+evaluations. Racing the side the ledger actually bets:
+
+| product | n | anchors | p | runs | p |
+|---|---|---|---|---|---|
+| gold | 124 | 49/108, 45% | 0.387 | 14W/19L | 0.487 |
+| S&P | 304 | 119/253, 47% | 0.379 | 12W/14L | 0.845 |
+| Nasdaq | 138 | 45/87, 52% | 0.830 | 12W/15L | 0.701 |
+
+🔑 **Null on all three, at both levels, on 566 episodes.** An invalidated episode does not predict
+against its own side. **The constant was never measured**, and on this evidence the honest value is
+near zero rather than 0.5. This is the single highest-leverage uncalibrated number in the ledger:
+it suppresses the most conviction, on the most evaluations, for the least reason.
+
+**B. `EXPIRED` is not information-free on gold, and the ledger discards it by design.**
+`_signed_weight` returns `None` for `EXPIRED`, on the doctrine that a deadline passing says nothing
+about direction. Racing the episode's own side:
+
+| product | n | anchors | p | runs | p |
+|---|---|---|---|---|---|
+| **gold** | 80 | 23/64, **36%** | **0.033** | 11W/23L | **0.058** |
+| S&P | 46 | 16/32, 50% | 1.000 | 10W/12L | 0.832 |
+| Nasdaq | 38 | 6/15, 40% | 0.607 | 6W/9L | 0.607 |
+
+⚠️ **Suggestive rather than established**, and the run-level p of 0.058 is the number to quote, not
+the anchor-level 0.033. But on gold an expired episode is followed by a move *against* its own side
+in 64% of scorable cases across 34 runs. If it holds, gold is discarding an informative stream worth
+**0.78 events per active hour against a contributing supply of 2.7**, so about a 29% supply increase
+from rows already stored. This is the direct answer to 8.30's open question, which asked whether an
+expired absorption is genuinely uninformative or whether the deadline is simply shorter than the move
+it waits on. **The second reading now has evidence and the doctrine does not.**
+
+**C. The Nasdaq inversion of 8.31 localises to CONFIRMED verdicts, so it is a detector property and
+not a ledger-aggregation one.** Racing each verdict class on its own side, Nasdaq `CONFIRMED` is
+**40/104, 38%, p=0.024** at anchor level and 10W/21L, p=0.071 at run level, while its `INVALIDATED`
+and `EXPIRED` classes are both null. Gold `CONFIRMED` leans the right way at 56% (p=0.207) and the
+S&P is flat at 52%. **So the Nasdaq detectors confirm and the market goes the other way**, which is a
+narrower and more actionable finding than 8.31's pooled result.
+
+**D. Normalising conviction by evidence supply removes about half the per-product divergence, and
+nearly all of it once one outlier is set aside.** Conviction is an unnormalised sum, so it scales
+with arrival rate, which is why D464 had to fit a threshold per product. Dividing each product-side's
+p99 by its own steady state from 8.32:
+
+| product-side | raw p99 | steady state | normalised |
+|---|---|---|---|
+| S&P long | 0.887 | 0.1559 | 5.69 |
+| S&P short | 0.507 | 0.1734 | **2.92** |
+| gold long | 0.232 | 0.0478 | 4.85 |
+| gold short | 0.491 | 0.0933 | 5.26 |
+| Nasdaq long | 0.321 | 0.0727 | 4.42 |
+| Nasdaq short | 0.355 | 0.0772 | 4.60 |
+
+**Raw spread 3.82x, normalised spread 1.95x**, and five of the six sit inside **4.42 to 5.69, a
+1.29x spread**. 🔑 **The whole of the residual divergence is one cell, the S&P short side**, which
+carries the largest supply of any product-side and the second-lowest p99, meaning its evidence
+arrives and fails to stack. **A score normalised by supply would be close to scale-free**, which would
+replace three separately fitted thresholds with one and remove the refitting that 8.31 showed is
+unstable at these sample sizes.
+
+**Not measured and it matters:** why the S&P short side alone fails to stack. Alternation, a higher
+invalidation share, or a detector filing repeatedly on the same level would all produce it, and the
+stored rows can separate them.
