@@ -622,6 +622,25 @@ NEXT: **the finish-and-deploy pass, in this order, each step committed path-scop
      `  decay_half_life_s: 3600.0      # was the 1800.0 default`
    - `nq-draft.yaml`, after `:194`: `  decay_half_life_s: 3600.0      # was the 1800.0 default`
 
+   🔑 **Cheapest route, and it is verified rather than assumed: `git cherry-pick 273ceda3`.** That
+   commit is the first window's application of exactly these three edits, reverted at `13f73e7e`
+   only to keep the live `config/` mount matching the shipped image while the tree was blocked.
+   `git show --stat` confirms it is 4 insertions and 1 deletion across the three templates and
+   nothing else, so it reapplies cleanly onto the revert. Reach for three `Edit` calls only if the
+   pick conflicts.
+
+   🔑 **And the in-window gate is DERIVED rather than transcribed, per the Dockerfile-list lesson.**
+   It reproduces the recorded 24 files exactly, measured 2026-09-01T20:57Z:
+
+   ```powershell
+   $f = git grep -l -E "gc-default|es-draft|nq-draft|config/templates|load_template|resolve_template" -- tests | Sort-Object -Unique
+   $env:PYTHONPATH="src"; python -m pytest $f -q
+   ```
+
+   The full suite still has to run before the deploy, since `golden_config_gc.json` pins
+   `gc-default.yaml`; this subset is the fast in-window check that the edits parse and bind, not a
+   substitute for it.
+
    **What is already verified, so none of it needs redoing at the window** (all at `bfb70870`,
    measured from inside `booksmart-booksmart-1` rather than reasoned from the repo):
    `dataclasses.fields(EpisodesTemplate)` carries `decay_half_life_s`, so the DEPLOYED image parses
