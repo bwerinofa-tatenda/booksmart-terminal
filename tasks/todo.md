@@ -11,6 +11,36 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### Fable-max review of the P8 instrumentation plan, dispatched 2026-09-01
+
+**STATUS:** review IN FLIGHT. Dispatched in the same turn as this entry, per the
+operator's instruction of 2026-09-01 that the plan (drafted on Opus at max before
+the model switch landed) gets a Fable-max review to make it airtight before
+implementation at high.
+
+The four facts a resume cannot re-derive:
+
+- **Report path:** `docs/episode-instrumentation-plan-review-2026-09-01.md`
+  (agent-owned until it reports; needs its `!docs/` exception when committed).
+- **Commit under review:** `821489ca` - `tasks/episode-instrumentation-2026-09-01.md`
+  plus ledger 8.33 and the parent-plan NEXT repoint. Citations resolve with
+  `git show 821489ca:<path>`, not the working copy.
+- **Scope given:** six axes - factual claims against the code (runner, store,
+  events, ledger, models, batch_writer, migration 0040, episode_emission),
+  executability at high, the ED-1..ED-8 design decisions, trace-to-request,
+  live-path risk, internal consistency. Measurements in ledgers 8.31-8.33 are
+  given inputs, not under review. Findings, not edits; one write, the report.
+- **Left-anything-behind check:** `ls docs/episode-instrumentation-plan-review-2026-09-01.md`
+
+**RULE IN FORCE while it runs:** `tasks/episode-instrumentation-2026-09-01.md`
+and the parent plan's P8 block are the review's subject and are NOT edited by
+anyone, this session included, until the report lands.
+
+**NEXT after it reports:** write the report out tracked (gate-report rule), fold
+findings into the plan, commit both, then pause for the switch to Opus high.
+
+---
+
 ### Iceberg residue + ES 5m follow-through calibration (IR1, EF1-EF6), opened 2026-08-31
 
 **STATUS:** ✅ **CLOSED. IR1 and EF1-EF6 all DONE, and 1500 is LIVE on ES since
