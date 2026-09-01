@@ -31,7 +31,7 @@ to 8.35.
 Every gate below is counted from the deploy. Record it here once, in UTC, and every query reads it
 from this line rather than re-deriving it:
 
-    DEPLOY STAMP: <unset - fill in from `docker inspect booksmart-booksmart-1 --format '{{.State.StartedAt}}'` after the batch lands>
+    DEPLOY STAMP: 2026-09-01T21:15:03.035471451Z
 
 The stamp is the container start. It is neither the commit nor the image build. The three product
 processes read `config/` and `skills/` once and cache them, so a process that started before the
@@ -76,6 +76,25 @@ four. A min that differs from its max is the interesting failure and the reason 
 both rather than for a single value: it means one process picked the edit up and another did not, so
 two thresholds are live under one product at once and the boundary sits inside the sample rather
 than at the deploy.
+
+✅ **W0 PASSED at 2026-09-01T21:20Z, ahead of the gate table having any rows, by reading the config
+back out of each running PROCESS instead.** The SQL above is the right instrument once decisions
+exist; immediately after a deploy inside the CME break there is no tape and therefore no decision to
+read, so a zero-row result would have been ambiguous between "the edit did not land" and "nothing
+has been gated yet". The process read has no such ambiguity and answers the same question:
+
+| container | conviction_threshold | decay_half_life_s |
+| --- | --- | --- |
+| `booksmart-booksmart-1` (GC) | **0.36** | **3600.0** |
+| `booksmart-booksmart-es-1` (ES) | **0.40**, from 0.88 | **3600.0** |
+| `booksmart-booksmart-nq-1` (NQ) | **0.32** | **3600.0** |
+
+    docker exec <c> python -c "from booksmart.products.profiles import load_profile; from booksmart.products.templates import load_template; e=load_template(load_profile('<profile>').instance.template).episodes; print(f'thr={e.conviction_threshold} half_life={e.decay_half_life_s}')"
+
+All three were recreated in the same `up -d` at 21:15:03Z, so the split-brain case the min/max
+columns exist to catch cannot apply to this deploy. **Still run the SQL once decisions accumulate**,
+because it is the only form that proves the value reached the GATE rather than merely the process,
+and that is the distinction this row was written for.
 
 A product missing from the result is not proof of anything on its own. The row is written when a
 gate decision is taken, so a product with no confirmed episode yet has nothing to write. Re-run it

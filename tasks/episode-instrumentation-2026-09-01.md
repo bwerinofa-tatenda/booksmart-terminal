@@ -31,7 +31,11 @@ before folding.
 
 ## STATUS
 
-STATUS: IN PROGRESS at `xhigh`. **The EI-5 checkpoint is CLEARED** - the operator switched effort
+STATUS: **DEPLOYED 2026-09-01T21:15:03Z at `5f29deb4`.** Implementation closed; the open work is
+the post-deploy measurement list, which lives in its own file. What follows is the pre-deploy
+record, kept as written.
+
+STATUS (pre-deploy): IN PROGRESS at `xhigh`. **The EI-5 checkpoint is CLEARED** - the operator switched effort
 on 2026-09-01 and said continue. EI-1 to EI-4 are closed: the replay is tracked, tested and
 validated against the live gate log at 303/303, the four calibration analyses have run (one
 settled, three held at the gate, ledger 8.34), and the unread-streams census is a clean negative
@@ -53,9 +57,40 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T20:53Z. **Step 9 and the deploy are the only things left**, and they are
-one action. NEXT: at 21:00:15Z, `Disable-ScheduledTask -TaskName BookSmartDockerAutoHeal`, then
-step 9 in order. Background wait `bq406yeqp` re-reads both counters at the break.
+LAST UPDATED: 2026-09-01T21:22Z.
+
+✅ **DEPLOYED. Step 9 is DONE and this plan's implementation is CLOSED.** `5f29deb4`, clean rather
+than `-dirty`, at **2026-09-01T21:15:03.035471451Z** - that timestamp is the DEPLOY STAMP and is
+filled into `tasks/post-deploy-measurements-2026-09-01.md`. NEXT is that file, not this one.
+
+| window step | result |
+| --- | --- |
+| Memory at 21:00:24Z | Available **1,474 MB**, committed **80.4%**, both inside their abort lines |
+| Autoheal | `Disabled` before, `Ready` after, re-enabled in the `finally` |
+| Template edits | `git cherry-pick 273ceda3` -> `61df6534` |
+| 24-file config gate | **777 passed in 16.73s**, identical to the first window |
+| Full suite | **7,304 passed, 27 skipped**, identical to the last green |
+| Deploy attempt 1 | clean preflight abort, `CADDY_DOMAIN` unset, nothing touched |
+| Deploy attempt 2 | end to end, exit 0 |
+| Migration gate | DB found at `0041`, upgraded to head, so `0042` and `0043` both applied |
+| Health gate | PASSED, 5 containers; caddy edge check PASSED |
+| `RestartCount` after | **0 on every container**, so nothing crash-looped |
+| `timescaledb` / `nats` | **NOT recreated**, both still at `2026-08-31T07:19:50Z`, no tape hole |
+| SPA | built into `dist.next`, swapped, `dist.rollback` retained |
+| W0 | **PASSED**, GC 0.36 / ES 0.40 / NQ 0.32, half-life 3600.0 in all three processes |
+
+✅ **The defect this deploy existed to fix is measured live, not assumed.** `EPISODE_CODE_PREFIX`
+now resolves inside the running image at `/app/src/booksmart/signals/repository.py:144`, where the
+same grep returned exit 1 before the window. So `get_latest_signal` excludes `EP%` rows and the
+D458 cooldown anchor can no longer latch onto an emission. Both migrations verified from the DB
+rather than from the log: `to_regclass('public.ledger_gate_decisions')` resolves and
+`pattern_episodes.observed` exists.
+
+⚠️ **The one thing to carry into the next session: `CADDY_DOMAIN` must share a call with the
+script.** It is deliberately absent from `.env.prod`, the caddy overlay's `:?` interpolation is
+error-if-unset, and shell state does not persist between tool calls, so exporting it in an earlier
+call sets it in a shell that is already gone. Read it back from the running edge:
+`((docker inspect booksmart-caddy-1 | ConvertFrom-Json).Config.Env | Where-Object { $_ -like 'CADDY_DOMAIN=*' }) -replace '^CADDY_DOMAIN=',''`
 
 ✅ **THE BLOCKER BELOW IS CLEARED AND THE TREE IS CLEAN.** The other session compiled its bridge
 work green in the SDK container (265 passed, 0 failed) and committed it at `342d568a`, with its own
