@@ -37,7 +37,9 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     reading guide the operator asked for, recorded so the §6.3 strings serve one story; DE-46
     and DE-47 written into `docs/work-inventory.md`'s DEFERRED EVALUATIONS table, closing the
     open D373 breach in §10.2/§10.3, which until then said "with a row" while no row existed;
-    header amended to record the Fable 5 finalization.
+    header amended to record the Fable 5 finalization. A post-final addendum (sha in this
+    file's own git log) adds the implementer-effort line to §9: `xhigh` for C2 and C8,
+    `high` for the rest.
 - **NEXT:** commit C1—the red test for the latched confidence, on its own, per red-before-green.
   Verification commands in §8. The `Dnnn` is already allocated and written (D490, §10.1); the
   implementer allocates nothing.
@@ -802,6 +804,12 @@ has had four review legs run with no instrument at all for that reason. Write a 
 ---
 
 ## 9. Review routing
+
+**Implementer effort, stated because the routing rule makes the planner flag it: `high` for
+C1, C3-C7; `xhigh` for C2 and C8.** Those two change what the macro and specialist prompts
+read on the live model path, which is the escalation rule's first surface, and the councils
+below review them but do not implement them. No schema migration, concurrency change or
+irreversible data operation is in this batch, so nothing else escalates.
 
 - **C2 → `opus-reviewer` council** (Opus 5 max plus Codex, both legs launched concurrently by
   the caller so blindness is a property of the harness). It changes what the macro and
