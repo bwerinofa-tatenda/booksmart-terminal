@@ -561,4 +561,157 @@ public sealed class CommandListenerTests
 
         Assert.Equal(1u | 2u | 2048u, await DispatchedUpdateBitsAsync(json));
     }
+
+    // -- subscribe_options_symbols / unsubscribe_options_symbols -----------
+
+    [Fact]
+    public void BridgeCommand_ParsesSymbolsArray()
+    {
+        const string json = """
+            {"action":"subscribe_options_symbols","exchange":"COMEX",
+             "symbols":["OGV6 C4400","OGV6 P4400"]}
+            """;
+
+        var cmd = JsonSerializer.Deserialize(json, CommandJsonContext.Default.BridgeCommand);
+
+        Assert.NotNull(cmd);
+        Assert.Equal("subscribe_options_symbols", cmd!.Action);
+        Assert.Equal(new[] { "OGV6 C4400", "OGV6 P4400" }, cmd.Symbols);
+    }
+
+    [Fact]
+    public void BridgeCommand_SymbolsAbsent_IsNull()
+    {
+        const string json = """{"action":"subscribe","symbol":"GCZ6","exchange":"COMEX"}""";
+
+        var cmd = JsonSerializer.Deserialize(json, CommandJsonContext.Default.BridgeCommand);
+
+        Assert.NotNull(cmd);
+        Assert.Null(cmd!.Symbols);
+    }
+
+    [Fact]
+    public void ResolveOptionSymbolUpdateBits_AbsentAsksForBboAlone()
+    {
+        // The chain carries trades and open interest after the trim; the per-symbol
+        // layer exists only to buy back BBO for the in-band strikes.
+        Assert.Equal(2u, CommandListener.ResolveOptionSymbolUpdateBits(null));
+    }
+
+    [Fact]
+    public void ResolveOptionSymbolUpdateBits_HonoursAnExplicitRequest()
+    {
+        Assert.Equal(2049u, CommandListener.ResolveOptionSymbolUpdateBits(2049u));
+    }
+
+    [Fact]
+    public void ResolveOptionSymbolUpdateBits_ZeroFallsBackRatherThanSubscribingToNothing()
+    {
+        Assert.Equal(2u, CommandListener.ResolveOptionSymbolUpdateBits(0u));
+    }
+
+    /// <summary>
+    /// Dispatch one command and decode every template-100 frame it put on the wire.
+    /// </summary>
+    private static async Task<List<RequestMarketDataUpdate>> DispatchedSymbolFramesAsync(string json)
+    {
+        var sent = new List<byte[]>();
+        var subscriptions = new SubscriptionManager((payload, _) =>
+        {
+            sent.Add(payload);
+            return Task.CompletedTask;
+        });
+        var frontMonth = new FrontMonthResolver((_, _) => Task.CompletedTask);
+
+        await using var nats = new NatsConnection();
+        var listener = new CommandListener(nats, subscriptions, frontMonth);
+
+        var cmd = JsonSerializer.Deserialize(json, CommandJsonContext.Default.BridgeCommand);
+        Assert.NotNull(cmd);
+        await listener.DispatchCommand(cmd!, CancellationToken.None);
+
+        return sent.Select(RequestMarketDataUpdate.Parser.ParseFrom).ToList();
+    }
+
+    [Fact]
+    public async Task SubscribeOptionSymbols_SendsOneTemplate100PerSymbol()
+    {
+        const string json = """
+            {"action":"subscribe_options_symbols","exchange":"COMEX",
+             "symbols":["OGV6 C4400","OGV6 P4400"]}
+            """;
+
+        var frames = await DispatchedSymbolFramesAsync(json);
+
+        Assert.Equal(2, frames.Count);
+        Assert.All(frames, f => Assert.Equal(100, f.TemplateId));
+        Assert.All(frames, f => Assert.Equal("COMEX", f.Exchange));
+        Assert.All(frames, f =>
+            Assert.Equal(RequestMarketDataUpdate.Types.Request.Subscribe, f.Request));
+        Assert.Equal(new[] { "OGV6 C4400", "OGV6 P4400" }, frames.Select(f => f.Symbol));
+    }
+
+    [Fact]
+    public async Task SubscribeOptionSymbols_DefaultsToBboWithoutTheOrderBookBit()
+    {
+        // The futures per-symbol path sends LastTrade|Bbo|OrderBook. Per option
+        // strike, OrderBook is either a reject or the flood this change exists to
+        // stop, so this path must not inherit that constant.
+        const string json = """
+            {"action":"subscribe_options_symbols","exchange":"COMEX","symbols":["OGV6 C4400"]}
+            """;
+
+        var frame = Assert.Single(await DispatchedSymbolFramesAsync(json));
+
+        Assert.Equal(2u, frame.UpdateBits);
+        Assert.Equal(
+            0u, frame.UpdateBits & (uint)RequestMarketDataUpdate.Types.UpdateBits.OrderBook);
+    }
+
+    [Fact]
+    public async Task SubscribeOptionSymbols_HonoursExplicitBits()
+    {
+        const string json = """
+            {"action":"subscribe_options_symbols","exchange":"COMEX",
+             "symbols":["OGV6 C4400"],"update_bits":2049}
+            """;
+
+        Assert.Equal(2049u, Assert.Single(await DispatchedSymbolFramesAsync(json)).UpdateBits);
+    }
+
+    [Fact]
+    public async Task UnsubscribeOptionSymbols_CarriesUpdateBits()
+    {
+        // Template 100 requires update_bits on the UNSUBSCRIBE too: omitting it is
+        // rejected with rp_code 1010 and Rithmic keeps the stream. See the
+        // MarketDataUpdateBits comment in SubscriptionManager.
+        const string json = """
+            {"action":"unsubscribe_options_symbols","exchange":"COMEX","symbols":["OGV6 C4400"]}
+            """;
+
+        var frame = Assert.Single(await DispatchedSymbolFramesAsync(json));
+
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Unsubscribe, frame.Request);
+        Assert.Equal(2u, frame.UpdateBits);
+    }
+
+    [Fact]
+    public async Task SubscribeOptionSymbols_EmptySymbolList_SendsNothing()
+    {
+        const string json = """
+            {"action":"subscribe_options_symbols","exchange":"COMEX","symbols":[]}
+            """;
+
+        Assert.Empty(await DispatchedSymbolFramesAsync(json));
+    }
+
+    [Fact]
+    public async Task SubscribeOptionSymbols_MissingExchange_SendsNothing()
+    {
+        const string json = """
+            {"action":"subscribe_options_symbols","symbols":["OGV6 C4400"]}
+            """;
+
+        Assert.Empty(await DispatchedSymbolFramesAsync(json));
+    }
 }

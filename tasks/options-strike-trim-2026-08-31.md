@@ -20,19 +20,32 @@ drops GC option quotes silently rather than failing loudly.
 
 ## STATUS
 
-- **STATUS:** plan written; NOT dispatched. Step 0 verifications are the implementer's.
-  ⚠️ **EXCLUDED FROM THE BATCHED DEPLOY WINDOW of the 2026-09-01 ruling, on a recommendation
-  of mine the operator took.** Its rollback IS the deploy ordering (bridge first, then Python;
-  DECIDED item 3 below), so folding it into a 26-commit recreate deletes the rollback path,
-  and it is the only queued item that can drop GC option quotes silently rather than loudly.
-  It gets its own later window or none. Do not hold the batch for it.
-- **LAST UPDATED:** 2026-09-01, recording the batch exclusion.
+- **STATUS:** DISPATCHED to the main loop at `high` (operator, 2026-09-01T20:05Z, "ok go
+  ahead, effort now high"). Bridge half in progress; Python half deliberately NOT started,
+  see DECIDED 5.
+  ⚠️ **STILL EXCLUDED FROM THE BATCHED DEPLOY WINDOW of the 2026-09-01 ruling, on a
+  recommendation of mine the operator took.** Its rollback IS the deploy ordering (bridge
+  first, then Python; DECIDED item 3 below), so folding it into a 26-commit recreate deletes
+  the rollback path, and it is the only queued item that can drop GC option quotes silently
+  rather than loudly. It gets its own later window or none. Do not hold the batch for it.
+  ⚠️ **The bridge half riding the batch is NOT a breach of that exclusion, it is DECIDED 6.**
+- **LAST UPDATED:** 2026-09-01T20:25Z, red bridge tests written.
 - **DONE:**
   - this file (the design, every surface verified against the tree the same day).
-- **NEXT:** dispatch the implementer. NOT dispatched - the operator gates the spend. When
-  dispatched: Opus 5, effort `high`, scope = section 4 through section 8 of this file at the
-  commit that landed it, report path `tasks/options-strike-trim-impl-report.md`; `ls` that
-  path to see whether a dead agent left anything behind.
+  - section 8a: the expiration dimension measured and closed (`97d8142e`).
+  - **anchor re-verification against the tree at `ae6bab7f`** (the plan was written 08-31 and
+    the peer session has committed ~40 times since). Everything resolves, with drift:
+    `CommandListener.cs` is under `src/Nats/`, not `src/Rithmic/` as section 3 item 2 implies;
+    `_TRADE_ONLY_UPDATE_BITS` is still `nats_options_feed.py:53`; the `trade_only` chain guard
+    is `:358-359` (plan said `:352-360`) and the D236 snapshot skip is `:1580` (plan said
+    `:1568-1571`). No design consequence; anchor on the identifiers.
+  - **Step 0(a), READ half** - section 4a below. The wire half is still open.
+- **NEXT:** at the 21:00Z CME break, with `Memory\Available MBytes` re-read first, run the
+  bridge suite in the SDK container to see the red, then implement and re-run for green:
+  `docker run --rm -v <repo>:/src -w /src/services/rithmic-bridge
+  mcr.microsoft.com/dotnet/sdk:8.0 dotnet test`. **Blocked at 20:15Z on 1,561 MB free with GC
+  still trading** - section 6 forbids this build on a starved host, and a bounced Docker
+  engine takes the live feed with it.
 - **DECIDED:** (mine, ratified; per D298 they stay mine)
   1. The cut happens at the RITHMIC SUBSCRIPTION, not at consumption. Python already discards
      far-OTM quotes on arrival; only a subscription change stops paying wire cost for them.
@@ -40,9 +53,28 @@ drops GC option quotes silently rather than failing loudly.
      3). Far-OTM trades keep flowing, so UOA loses nothing.
   3. Rollback is deploy ordering, not a feature flag (section 3, item 5).
   4. Step 0 measurements gate the build; any Rithmic reject aborts to status quo.
+  5. **Section 3 item 1 (the chain bits change) is HELD until item 3 exists, and the reason
+     is deploy coupling rather than effort.** It is one line and it is inside the `high`
+     boundary, so the plan listed it here. But `deploy.ps1` builds HEAD, and item 1 deployed
+     WITHOUT item 3 sends the main GC chain subscribe at `1|2048`, which stops all option
+     BBO while nothing has yet bought it back per symbol: a total GEX blackout, silent. The
+     plan's own item 5 already ships the Python side as ONE unit, so holding item 1 is
+     implementing the plan rather than deviating from it. Item 1 lands in the same session as
+     item 3, at `xhigh`.
+  6. **The bridge half MAY ride the batched window; that is the plan's "bridge ships first",
+     not a breach of the exclusion.** The new commands are unreachable until Python calls
+     them, and Python will not call them until items 1 and 3 ship together. So the bridge
+     going out early costs the wire nothing and turns Step 0(b)/(c) from a branch-build probe
+     into a probe against the deployed bridge, which is strictly better evidence.
+  7. **The replay registry is deliberately ABSENT from this pass** (`high` stops before it).
+     `SubscribeOptionSymbolsAsync` is stateless: it sends and returns. There is no production
+     surface for that gap, because nothing calls the command yet, and leaving dedup, the
+     desired-set registry, `ClearAll()` interaction and restart replay to ONE session is the
+     point of the boundary - four paths have to agree on which symbols are subscribed.
 - **OPEN:**
-  - Step 0(a): Rithmic bits semantics for two subscribes of the same underlying (replace or
-    union) - measured, not assumed.
+  - Step 0(a) WIRE half: what Rithmic does with two template-105 Subscribes at different bits.
+    The read half (section 4a) settles that the bridge sends both frames and keeps only the
+    last locally, so union-or-replace is purely a server-side question.
   - Step 0(c): per-login subscription-count acceptance at ~1,300 symbols - not documented
     anywhere in this repo; staged probe is the only honest answer.
 
@@ -143,6 +175,38 @@ back as a finding, not a workaround.
   to learn them.
 - **(d) Trade-duplication check.** One strike subscribed both ways during an overlap window;
   count trade publishes for it.
+
+## 4a. Step 0(a), read half: the bridge sends both frames and remembers one
+
+Read at `ae6bab7f`. `SubscribeOptionsByUnderlyingAsync` (`SubscriptionManager.cs:319-351`)
+does two things on every call, and only one of them is conditional on prior state:
+
+- **Local registry: replace.** `_byUnderlyingSubs[key] = (...)` at `:332` is an indexer
+  assignment on key `underlying:exchange:expiration` (`:323`). A second subscribe at different
+  bits overwrites the first, and the code says so in its own comment at `:324-327`.
+- **Wire: unconditional send.** `SendByUnderlyingRequestAsync(..., Subscribe, ...)` at `:336`
+  fires every time, carrying the CALLER's bits. There is no "already subscribed" short-circuit
+  on this path, unlike `SubscribeMarketData` (`:119-129`).
+
+**So both frames reach Rithmic and the bridge cannot produce a union.** Whatever resolves
+`1|2|2048` against `1|2048` for the same chain is server-side, which is what makes 0(a)'s wire
+half necessary and also what bounds it: no amount of bridge reading can answer it.
+
+**The consequence the plan asked for, and it is worse than "ordering luck".** The main GC feed
+and the D236 tap chain-subscribe the same roots at different bits through the same
+`SubscriptionManager`, so they collide on one registry key. After a reconnect,
+`ResubscribeByUnderlyingAsync` (`:382-397`) replays `_byUnderlyingSubs.Values` - **one entry per
+key, holding whichever bits were written last**. If the tap wrote last, the replay asks for
+`1|2048` and option BBO is dark until the main feed's own
+`resubscribe_after_bridge_restart` re-sends. That is a live latent defect today, independent of
+this trim, and it is a plausible contributor to post-reconnect GEX gaps.
+
+*Not measured:* whether it has ever actually fired. Both feeds do re-subscribe after a bridge
+restart, so the window is bounded by their relative timing, and BBO is flowing now.
+
+🔑 **The trim CLOSES this rather than inheriting it.** After section 3 item 1 both senders
+converge on `1|2048`, so the collision becomes benign by construction and the in-band BBO moves
+to the per-symbol layer, which is keyed by symbol and cannot collide with a chain key.
 
 ## 5. Measurement close gate
 
