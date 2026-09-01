@@ -11,9 +11,9 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
 
 ## STATUS
 
-- **STATUS:** FINAL, ready for implementation. No code written, no test written. The plan is
-  closed to design changes; anything the implementer wants reopened goes back to the operator.
-- **LAST UPDATED:** 2026-09-01
+- **STATUS:** IN IMPLEMENTATION. The plan is closed to design changes; anything the implementer
+  wants reopened goes back to the operator.
+- **LAST UPDATED:** 2026-09-02
 - **DONE:**
   - Investigation complete and measured (previous session, this task file's §2 carries the
     findings). 441 production transitions read from `public.liquidity_regimes`, GCZ6, 7 days.
@@ -40,9 +40,19 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     header amended to record the Fable 5 finalization. A post-final addendum (sha in this
     file's own git log) adds the implementer-effort line to §9: `xhigh` for C2 and C8,
     `high` for the rest.
-- **NEXT:** commit C1—the red test for the latched confidence, on its own, per red-before-green.
-  Verification commands in §8. The `Dnnn` is already allocated and written (D490, §10.1); the
-  implementer allocates nothing.
+  - Implementation baseline measured before the first edit: `PYTHONPATH=src python -m pytest
+    tests -q` -> **7304 passed, 27 skipped** in 637.55s, and `ruff check --no-cache src scripts
+    tests` -> `All checks passed!`. No pre-existing failure, so the STOP condition on an already
+    red suite does not fire.
+  - **C1** (sha in this file's git log): the red test
+    `TestRegimeConfidence::test_confidence_rewritten_when_label_holds`. Fails for the stated
+    reason—`assert 0.7 == 1.0`, the magnitude latched at the transition while the label held
+    across a second evaluation with a larger shift.
+- **NEXT:** commit C2—the hoist in §6.1(e), which turns C1 green. Delete the in-branch
+  `self._regime_confidence = confidence`; keep `self._regime_since = timestamp` inside the
+  branch. Fix the stale `TestRegimeConfidence` docstring in the same commit, per §7. Then
+  mutation M1, then dispatch the C2 council per §9. The `Dnnn` is already allocated and written
+  (D490, §10.1); the implementer allocates nothing.
 - **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
 - **OPEN:** none. Both §11 items closed before implementation started.
 

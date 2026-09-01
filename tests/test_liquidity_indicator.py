@@ -1326,6 +1326,30 @@ class TestRegimeConfidence(TestRegimeTransitional):
         assert 0.0 < dyn._regime_confidence <= 1.0
         assert dyn.get_summary()["regime_confidence"] == dyn._regime_confidence
 
+    def test_confidence_rewritten_when_label_holds(self):
+        """D490: a same-label re-evaluation must rewrite the magnitude."""
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-46.5,
+            recent_ask_skew=53.5,
+        )
+        assert self._get_regime(dyn) == "UPTREND"
+        assert dyn._regime_confidence == pytest.approx(0.7)
+
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-45.0,
+            recent_ask_skew=55.0,
+        )
+        assert self._get_regime(dyn) == "UPTREND"
+        assert dyn._regime_confidence == pytest.approx(1.0)
+        assert dyn.get_summary()["regime_confidence"] == pytest.approx(1.0)
+
     def test_confidence_zeroed_on_reset(self):
         dyn = self._make_dynamics()
         self._inject_regime_frames(
