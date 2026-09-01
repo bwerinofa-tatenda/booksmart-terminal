@@ -7853,3 +7853,53 @@ Full record: `docs/band-collision-fixes-review-2026-08-31.md` and its adjudicati
 Related: [[feedback-tests-that-pin-the-defect]], [[surviving-mutant-may-be-a-harness-defect]],
 [[new-guard-unpins-the-old-guard]], [[a-statistic-asserted-only-at-saturation]],
 [[feedback-no-claim-without-a-command]].
+
+## 2026-09-01 - A council is worth two legs only when their blindness is designed to differ, and here it was luck
+
+Both legs rejected the deploy manifest at `7b21df8f`. Opus returned 4 blockers, 5 majors, 5 minors
+and 19 confirmed-correct; Codex returned 5 blockers and 7 confirmed-correct. Reports:
+`docs/deploy-batch-review-2026-09-01-opus.md` and `-codex.md`.
+
+**The split is the finding.** Every Opus blocker turned on a runtime fact - container `StartedAt`
+times, a grep inside the running image, a live config dump - and Codex could reach none of them,
+because its sandbox denied Docker outright. So Codex reviewed the **tree** and found the one live
+path Opus's sweep never covered, `deploy/Caddyfile`, which sits outside the Dockerfile-derived set
+by construction. Opus reviewed the **running system** and found that the manifest's central
+mechanism claim was backwards. **Either leg alone would have returned a confident, well-evidenced,
+half-blind APPROVE.**
+
+🔑 **And that asymmetry was not designed. It was a sandbox accident.** Nothing in either brief said
+"you review the tree, you review the running system"; Codex simply could not get Docker. It
+happened to be the right blindness, and next time it will happen to be the wrong one. **State each
+leg's instrument set in the brief and make the sets differ on purpose.** A council whose legs share
+a premise and share an instrument is one reviewer that costs twice.
+
+**Second, and it nearly cost the whole leg: a read-only dispatch must still carve out the report
+path.** Codex was dispatched without `--write` because the brief said read-only, findings not
+edits. It read that as covering its own report, reviewed for 22 minutes, tried `apply_patch` and
+was refused with `writing is blocked by read-only sandbox`. Its findings existed only inside the
+job result payload, and the completion summary opens with an apology about the sandbox with the
+verdict below it, so it read as a leg that had produced nothing. Scope `--write` to
+`docs/<subject>-<gate>.md`, or say in the brief that the caller persists the payload.
+
+**Third, a new member of the blocked-probe class in `AGENTS.md`, and it is the confident-false-
+negative shape:** polling that job from a bare shell answers `No job found` on a job that is
+running fine. The store is `path.join(process.env.CLAUDE_PLUGIN_DATA, "state")` with a fallback to
+`os.tmpdir()/codex-companion` (`scripts/lib/state.mjs:41-43`); the slash command inherits the
+variable and a bare `node codex-companion.mjs` does not, so it reads an empty store from a
+different day. Measured the same hour: tmpdir said `No job found`, plugin-data said
+`running, 3m 52s`. The dispatching subagent cannot chase the job either - `codex:codex-rescue` is
+a stateless forwarder whose own scope forbids `status`, `result` and `cancel`. **Polling is the
+caller's job, and the job id is the only handle to a leg that is still working.**
+
+**Fourth, on self-review, because I had already reviewed this manifest once.** That pass found a
+real omission - a missing `config/` commit - and found it by **counting rows against a derived
+set**, 27 against 28, rather than by reading the prose back. That is the whole class of defect
+self-review can find: an arithmetic one. It could not find the mechanism error, because the
+mechanism error **was my premise**, and re-reading a document written from a premise confirms it
+every time. The discriminator was one command I never ran, `docker inspect <c> --format
+'{{.Created}}|{{.State.StartedAt}}'`.
+
+Related: [[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]],
+[[resume-a-dead-agent-or-dispatch-fresh]], [[feedback-agent-file-ownership]],
+[[review-at-each-package-close]].

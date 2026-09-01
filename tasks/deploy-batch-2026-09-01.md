@@ -25,7 +25,8 @@ opens.
   ordering rule and the honest scope of what rollback covers.
 - **DONE:** the measurement below; the manifest rows for everything pending. **Item 10, the
   options discovery retry, is IN**: red `17b94d25`, green `97858543`, D487, five mutants and
-  five kills. That was the last build item for this batch.
+  five kills. That was the last build item for this batch. Then the council, both legs, reports
+  committed at `3bbd76f5`; then this manifest corrected against them at `ba698002`.
 - ⚠️ **CORRECTED at first review, and the method is the finding: the first draft was missing
   `fef9060c` entirely** (§2.4), which is a live `config/` arm changing ES 5m large-trade alert
   volume. **Reading the manifest back would never have found it.** What found it was counting
@@ -43,7 +44,9 @@ opens.
   a live defect, not the introduction of a new one**, and the exposure ends at the first emission
   rather than at the window. Measured 2026-09-01: 77 checks, **zero** emissions, max conviction
   GC 0.264/0.36, NQ 0.251/0.32, ES 0.448/0.88. Nothing has fired yet, which is luck.
-- **NEXT (1), BOTH LEGS LANDED. Verdicts: Opus REJECT, Codex REJECT.** Opus returned 4 blockers,
+- **THE COUNCIL is done. Reports at `3bbd76f5`, corrections at `ba698002`. Verdicts:
+  Opus REJECT, Codex REJECT.** Kept here rather than trimmed because every warning under it is
+  about how to RUN the next council, not about this manifest. Opus returned 4 blockers,
   5 majors, 5 minors, 5 self-refuted hypotheses and 19 confirmed-correct; Codex returned 5
   blockers, 4 additional findings and 7 confirmed-correct. Both were dispatched 2026-09-01
   against commit **`7b21df8f`**, so every line number and sha in their findings resolves with
@@ -96,10 +99,25 @@ opens.
     `ls docs/deploy-batch-review-2026-09-01-*.md`. An empty result after an interruption means
     the review was LOST, not that it was never asked for. Both paths are already un-ignored in
     `.gitignore`, so a written report is trackable the moment it lands.
-- **NEXT (2):** the operator's call on the section 6 blocker (a time-bombed test, diagnosed,
-  not mine to fix under the STOP condition). Then re-measure section 1 and open the window.
+- **NEXT (1), and it is the operator's, not mine:** the window decision, given that production is
+  already in the half-state above. Three options were put to them and my recommendation is (c):
+  **(a)** deploy now, ahead of the peer session, which ends the exposure today and abandons the
+  batching ruling; **(b)** disarm the gate with a `config/` edit plus a restart of the three
+  products, no deploy, which is one more live-mount edit against an old image and buys nothing
+  the batch will not fix; **(c)** accept the exposure and watch, on the measured evidence that
+  nothing is close to firing.
+- **NEXT (2), PAUSED at the operator's instruction, awaiting an xhigh switch:**
+  `tests/test_historical_levels.py::TestCoverageMeta::test_flags_short_history_month`, the
+  section 6 blocker. Diagnosed: a time bomb that went red when the month rolled to September.
+  **One fix direction survives** - gate the fake repo on the newest window it is asked for. The
+  other (threading `now` into `refresh()`) is withdrawn, because the Codex leg is right that
+  `refresh` is production code, so it is not a test-only change.
+- **NEXT (3):** top up the manifest as commits land; at the window re-run all three
+  reconciliations (the total, `git log -- config skills`, and `git log -- deploy`) plus the
+  `StartedAt` measurement, then open the window.
 - **DECIDED:** the strike trim is EXCLUDED (its rollback IS the deploy ordering); item 10 is
-  IN; the window runs from this session, reversing D480's routing.
+  IN; the window runs from this session, reversing D480's routing; **section 5 is excluded from
+  this window** and gets its own, because it is a one-way door against the rollback.
 - **OPEN:** the four config arms' expected-behaviour rows are written from their commits and
   their `Dnnn` rows, not from the peer session; anything they hold that is not in the record is
   not captured here. The frontend acceptance rows are theirs to supply.
