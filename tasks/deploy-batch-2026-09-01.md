@@ -854,6 +854,28 @@ reasons, and either alone would be thin:
 on a schedule, and three sessions are live on this host. If both counters are still failing at the
 break, the reading goes to the operator with the number rather than the window being pushed again.
 
+✅ **RE-READ 2026-09-01T20:51:57Z, and reason 1 is CLEARED. Both counters now pass.**
+
+| counter | abort line | at 20:35Z | at 20:52Z | verdict |
+| --- | --- | --- | --- | --- |
+| `\Memory\Available MBytes` | under ~800 | 1,556 | **2,331** | pass, and improved |
+| `\Memory\% Committed Bytes In Use` | over ~85% | **85.8% FAIL** | **79.1%** | **pass**, 5.9 under |
+
+**What freed it is legible rather than mysterious, which matters because a number that moves for
+no reason is not a gate you can lean on.** The peer session's .NET SDK container ran a restore and
+a test pass in that window and has since exited, and that session has said it is not committing
+again tonight. So the charge fell because the largest transient consumer on the host went away,
+not because Windows trimmed something.
+
+🔑 **Reason 2 stands unchanged and is what the remaining wait is for**, so the hold is not
+cancelled early: the bridge's Rithmic reconnect is free inside the break and costs a live
+reconnect outside it. That is eight minutes from this reading, not twenty-five.
+
+⚠️ **And re-read them once more immediately before `deploy.ps1` anyway.** This reading is the
+second of three, not the last: the first failed, this one passes, and only the one taken inside
+the window governs. Three sessions share the host and the counter has moved 6.7 points in
+seventeen minutes, which is the measured argument against carrying any reading forward.
+
 - [x] That red resolved, so the window opens on a known suite state. Done: 7,211 passed,
       27 skipped, 0 failed.
 - [ ] Peer session finished and its work committed. Tree clean, or `-Force` taken as a recorded
