@@ -199,6 +199,39 @@ class TestRejection:
         promoted = _accept(detector, at=_at(600), side="below")
         assert [event.side for event in promoted] == ["SHORT"]
 
+    def test_a_rejected_run_records_how_far_it_got(self) -> None:
+        """The sub-threshold tail, and DE-7 cannot move the prior without it.
+
+        Only an acceptance carried an observed pair, so every measured run in
+        the table had by construction already cleared the bar, and a fit over
+        that sample can argue for raising the prior and never for lowering it.
+        The rejection is where the other side of the boundary lives: the tracker
+        counted the closes and the volume the run reached before it died, and
+        those are the numbers that say how near it came.
+        """
+        detector = _detector()
+        _start(detector)
+
+        resolved = detector.on_excursion(
+            at=_at(180),
+            kind="REJECTED",
+            side="above",
+            edge_price=_VAH,
+            closes=2,
+            volume_outside=900,
+            min_closes=_MIN_CLOSES,
+            min_volume=_MIN_VOLUME,
+            instant_regime="CHOPPY",
+            confirmed_regime="NEUTRAL",
+        )
+
+        (event,) = resolved
+        assert event.verdict is EpisodeVerdict.INVALIDATED
+        assert event.observed == {
+            "acceptance_closes": 2,
+            "acceptance_volume": 900,
+        }
+
 
 class TestExcursionKind:
     def test_a_kind_this_does_not_know_opens_nothing(self) -> None:
@@ -594,3 +627,26 @@ def test_a_rejection_can_clear_the_volume_floor_and_still_fail_on_the_count() ->
     assert rejection.volume_outside > VolumeProfileConfig().acceptance_min_volume
     assert rejection.closes < VolumeProfileConfig().acceptance_min_closes
     assert bus.resolved[0].verdict is EpisodeVerdict.INVALIDATED
+
+
+def test_a_replayed_rejection_carries_the_totals_the_tracker_published() -> None:
+    """The same pair as the hand-built arm, end to end through the real tracker.
+
+    This episode is why the censored half matters rather than being tidy: the
+    volume floor cleared and the close count did not, so a fit that sees only
+    acceptances is told the gate was never tested on volume. Both numbers reach
+    the row off the published event, not off a second reading taken here.
+    """
+    bus = _replay(_episode("gcz6-2026-08-24-below-reject"))
+
+    (rejection,) = [
+        event
+        for event in bus.published
+        if isinstance(event, ValueAreaExcursionEvent) and event.kind == "REJECTED"
+    ]
+    event = bus.resolved[0]
+    assert event.verdict is EpisodeVerdict.INVALIDATED
+    assert event.observed == {
+        "acceptance_closes": rejection.closes,
+        "acceptance_volume": rejection.volume_outside,
+    }
