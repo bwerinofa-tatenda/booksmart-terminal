@@ -29,9 +29,9 @@ drops GC option quotes silently rather than failing loudly.
   the rollback path, and it is the only queued item that can drop GC option quotes silently
   rather than loudly. It gets its own later window or none. Do not hold the batch for it.
   ⚠️ **The bridge half riding the batch is NOT a breach of that exclusion, it is DECIDED 6.**
-- **LAST UPDATED:** 2026-09-01T21:30Z, bridge half GREEN, COMMITTED and now DEPLOYED. Step
-  0(b) to (d) are unblocked but are NOT runnable inside the CME break; see the two timing
-  findings under NEXT. The Python half is not started and is not this tier's.
+- **LAST UPDATED:** 2026-09-01T23:50Z. **Step 0(b) MEASURED and PROVEN** and 0(a)'s wire half
+  answered, both in section 4b. 0(d) is deferred to an RTH window because off-RTH trade volume
+  cannot answer it; 0(c) stays held. The Python half is not started and is not this tier's.
 - **DONE:**
   - this file (the design, every surface verified against the tree the same day).
   - section 8a: the expiration dimension measured and closed (`97d8142e`).
@@ -51,6 +51,11 @@ drops GC option quotes silently rather than failing loudly.
     Kept as a survivor rather than given a log-capture arm written to turn the matrix green.
   - **DECIDED 5, 6 and 7 recorded as D495** in `docs/work-inventory.md`, because this file
     closes and the item-1 deploy coupling has to outlive it.
+  - **Step 0(b), PROVEN on the wire, and Step 0(a)'s WIRE half with it** - section 4b.
+    `0 -> 189` on ten December strikes with a guaranteed-zero baseline, replicated at
+    `0 -> 135`. H2 (per-symbol supersedes the chain) and H4 (rejected) are both refuted, so
+    the design's core assumption holds. Probe subscriptions were cleaned up and verified at
+    **0 residual**.
 - **NEXT:** the remaining work is all past the `xhigh` boundary and belongs to a session at
   that tier. In order: section 3 item 2's registry with replay-on-restart, then item 3's
   Python subscription state (drift diff, restart replay, roll clear), and item 1's chain bits
@@ -61,7 +66,13 @@ drops GC option quotes silently rather than failing loudly.
   `git merge-base --is-ancestor 342d568a 5f29deb4` exits 0, the image carries
   `booksmart-rithmic-bridge:5f29deb4`, and the container was created 21:14:45Z, started
   21:15:02Z, 0 restarts. The peer confirms the bridge is connected to Rithmic.
-  ⚠️ **THREE constraints found after the plan was written, and the first one blocks tonight.**
+  ✅ **Step 0(b) and 0(a)-wire are now DONE; section 4b holds the numbers.** What is left of
+  Step 0 is **(d) at RTH** and **(c) on the operator's word**. The three constraints below
+  stand as written; their current state is: **1 discharged** (the run was after the 22:00Z
+  reopen), **2 unchanged** (still held), **3 deferred, not discharged** - the zero direction
+  could not be read because the entire options firehose produced 1 to 13 trades per window
+  off-RTH, so 0(d) moves to an RTH window and is now confirmatory rather than exploratory.
+  ⚠️ **THREE constraints found after the plan was written, and the first one blocked that night.**
   1. **(b), (c) and (d) cannot run inside the 21:00-22:00Z CME break.** Section 4 says
      "off-RTH", which the break satisfies, but all three read a POSITIVE wire signal: (b)
      confirms BBO ARRIVES, (c) watches for rejects under load, (d) counts trade publishes.
@@ -263,6 +274,117 @@ restart, so the window is bounded by their relative timing, and BBO is flowing n
 🔑 **The trim CLOSES this rather than inheriting it.** After section 3 item 1 both senders
 converge on `1|2048`, so the collision becomes benign by construction and the in-band BBO moves
 to the per-symbol layer, which is keyed by symbol and cannot collide with a chain key.
+
+## 4b. Step 0(b) MEASURED and PROVEN; 0(a) wire half answered; 0(d) deferred to RTH
+
+Run 2026-09-01T23:16Z to 23:45Z, market open since 22:00Z, off-RTH. Probes were throwaway
+scripts run inside the compose network per the D279 route (`docker cp` then `exec` from
+PowerShell, `NATS_URL=nats://nats:4222`).
+
+**Premise check first, and the first attempt at it was a false negative worth recording.**
+Grepping the deployed bridge binary for `subscribe_options_symbols` returned NOTFOUND against
+`/app/RithmicBridge.dll`, a file that does not exist; the assembly is `/app/BookSmart.dll`.
+Re-run with a control (`list_options`, a literal that predates this work) and with NULs
+stripped, since .NET stores string literals as UTF-16 and a plain grep misses them:
+
+```
+control list_options: 1
+target subscribe_options_symbols: 1
+target unsubscribe_options_symbols: 1
+```
+
+### The isolation problem, which the plan did not anticipate
+
+Step 0(b) as written says "subscribe ONE option symbol, confirm BBO arrives". That cannot
+work as an experiment: **every symbol in the chain already receives BBO**, so arrival proves
+nothing about causation. The first run picked its target by trade activity, which forced it
+onto a chain-covered symbol (`OG1U6 C4500`) and returned 10 BBO before, 6 during, 6 after,
+against a firehose that itself moved 24,359 to 20,092 to 40,283 in the same three windows.
+That is not a measurement.
+
+**The fix is a guaranteed-zero baseline.** The GC chain covers GCV6 September expiries
+through 20260924 plus GCX6 20261027, read off the `subscribe_options_underlying` commands in
+the bridge log. **GCZ6 (December) is chain-subscribed nowhere**, so an OGZ6 strike is silent
+by construction and `0 -> N` is unambiguous. `list_options` on OGZ6 returned 1,810 real
+instruments; the ten nearest 4400 were taken as targets.
+
+| phase | window | target BBO |
+|---|---|---|
+| baseline, expect 0 | 45s | **0** |
+| after per-symbol subscribe, bits 2 | 60s | **189** (all ten symbols, 8 to 26 each) |
+| replication in a later run | 30s | **135** (all six symbols) |
+
+**0(b) is PROVEN.** Per-symbol template-100 subscription at bits 2 delivers BBO for symbols
+the chain does not carry, and it delivered on every symbol asked for, twice.
+
+Bridge-side dispatch is clean in both directions and there were **no rejects**:
+
+```
+nats.command_received  ... action=subscribe_options_symbols   23:24:36.42Z
+rithmic.option_symbols_market_data  request:1 count:10 exchange:COMEX update_bits:2
+nats.command_received  ... action=unsubscribe_options_symbols 23:25:39.42Z
+rithmic.option_symbols_market_data  request:2 count:10 exchange:COMEX update_bits:2
+```
+
+No `subscription_error`, no `command_unknown`, no `dispatch_error`, no exception. **H4
+(request rejected) is refuted.**
+
+### 0(a) wire half: templates 100 and 105 are INDEPENDENT registrations
+
+Section 4a proved the bridge cannot union and left the server-side resolution open. It is now
+answered, and it is the answer the design needs. On the chain-covered `OG1U6 C4500`, BBO
+continued through both a per-symbol subscribe at bits 2 **and** the matching unsubscribe. Had
+template 100 replaced the chain's template-105 registration, removing it would have darkened
+the symbol. It did not.
+
+🔑 **So a per-symbol registration neither supersedes nor removes the chain's.** **H2, the
+design-killer, is refuted**: the trim's core assumption that chain `1|2048` and per-symbol `2`
+can coexist on one instrument holds at the registration layer.
+
+### Unsubscribe works, but NOT instantaneously
+
+Worth carrying into section 3 item 3, because the drift and roll logic unsubscribes symbols
+and a naive test will read the lag as a failure. The post-unsubscribe window returned 228,
+*higher* than the subscribed window, and the honest reading of that number is that it is
+mostly confounded (see below). Checked again several minutes later the ten targets were at
+**0** and OGZ6 was absent from the firehose entirely. A final cleanup pass over both bit
+values verified **0 residual OGZ6 messages in 45s**, so production is back to its pre-probe
+state and nothing was left subscribed.
+
+⚠️ **The bits may matter on the unsubscribe.** A registration made at bits 2 and unsubscribed
+at bits 2049 still had three symbols trickling 30s later; unsubscribing at the matching bits
+cleared it. `UnsubscribeOptionSymbolsAsync`'s own docstring already says the bits are required
+on an unsubscribe. Not proven (the confound below applies), but item 3 should unsubscribe at
+the bits it subscribed with rather than assume the value is ignored.
+
+### ⚠️ The methodological failure to carry forward: NO CONTROL, so every RATE comparison is void
+
+Three probes in a row hit the same wall. The global options firehose moved **345/s, then
+370/s, then 1,931/s, then 311/s, then 69/s** across roughly forty minutes, a 28x spread. Every
+window in this section that compares a per-symbol *rate* to another window's is therefore
+uninterpretable, and one of them (`bits2=135` versus `bits2049=61`, which looks like a clean
+3x drop) is not evidence of anything. The 5x surge was not caused by the probe: the ten
+targets contributed 228 messages of roughly 71,000 extra.
+
+**What survived is exactly the arm that needed no control**, which is the `0 -> N` one:
+a guaranteed-zero baseline cannot be inflated by a rising market. Anything designed as a
+before/after count should carry a concurrently-measured control set in the same window,
+reported as a share rather than a count.
+
+**Consequence: the replace-versus-union question on a per-symbol RE-subscribe at different
+bits is INCONCLUSIVE and is deliberately not being re-run.** It is not load-bearing: section 3
+item 3 specifies a set diff (subscribe the added, unsubscribe the removed), which never
+re-subscribes one symbol at different bits. Re-open it only if that design changes.
+
+### 0(d) is NOT ANSWERABLE off-RTH and is deferred
+
+The whole options firehose produced **1, 4, 0 and 13 trades** in four consecutive windows
+totalling roughly four minutes. A per-symbol count of `1 -> 0 -> 0` on that base is noise, not
+a zero-direction signal, so constraint 3 under NEXT cannot be discharged tonight in either
+direction. **0(d) needs an RTH window**, and it is now confirmatory rather than exploratory:
+independence of the two registrations (above) implies the chain's trade delivery survives a
+per-symbol registration, and 0(d) checks that implication on a symbol that is actually
+trading.
 
 ## 5. Measurement close gate
 
