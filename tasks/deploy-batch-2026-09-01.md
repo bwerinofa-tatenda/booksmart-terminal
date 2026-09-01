@@ -99,13 +99,15 @@ opens.
     `ls docs/deploy-batch-review-2026-09-01-*.md`. An empty result after an interruption means
     the review was LOST, not that it was never asked for. Both paths are already un-ignored in
     `.gitignore`, so a written report is trackable the moment it lands.
-- **NEXT (1), and it is the operator's, not mine:** the window decision, given that production is
-  already in the half-state above. Three options were put to them and my recommendation is (c):
-  **(a)** deploy now, ahead of the peer session, which ends the exposure today and abandons the
-  batching ruling; **(b)** disarm the gate with a `config/` edit plus a restart of the three
-  products, no deploy, which is one more live-mount edit against an old image and buys nothing
-  the batch will not fix; **(c)** accept the exposure and watch, on the measured evidence that
-  nothing is close to firing.
+- ✅ **SETTLED, and it was the last decision blocking the shape of this file: option (c), accept
+  the exposure and watch.** Recommended by me, ratified by the operator 2026-09-01, so per D298 it
+  is recorded as mine. The peer session is still working, so no deploy now. **§0 carries the watch
+  command, the baseline and the four triggers that reopen it**; the register row is in
+  `tasks/operator-rulings.md`.
+  ⚠️ **The option (b) offered alongside it, disarming the gate, was NEVER AVAILABLE**, and
+  offering it was a D298 diligence failure: the operator's own ruling of the same day says no
+  product is disarmed and that the refusal generalises. The real choice was always (a) against
+  (c). It cost nothing because (c) was taken.
 - **NEXT (2), PAUSED at the operator's instruction, awaiting an xhigh switch:**
   `tests/test_historical_levels.py::TestCoverageMeta::test_flags_short_history_month`, the
   section 6 blocker. Diagnosed: a time bomb that went red when the month rolled to September.
@@ -121,6 +123,55 @@ opens.
 - **OPEN:** the four config arms' expected-behaviour rows are written from their commits and
   their `Dnnn` rows, not from the peer session; anything they hold that is not in the record is
   not captured here. The frontend acceptance rows are theirs to supply.
+
+## 0. The watch, while the window waits
+
+The operator ratified option (c) on 2026-09-01: accept the live emission exposure and ship it at
+the batched window, rather than deploying out of order. **A decision to watch is worth nothing
+without an instrument, so this is the instrument.** Run it at the start of any session that
+touches this batch, and again at the window.
+
+```powershell
+foreach ($c in @('booksmart-booksmart-1','booksmart-booksmart-es-1','booksmart-booksmart-nq-1')) {
+  $log   = docker logs --tail 4000 $c 2>&1
+  $lines = $log | Select-String -Pattern 'emission_check'
+  $convs = $lines | ForEach-Object { if ($_ -match '"conviction":\s*([0-9.]+)') { [double]$matches[1] } }
+  $emit  = ($log | Select-String -Pattern 'episode_emitted' | Measure-Object).Count
+  Write-Output ("{0} n={1} max={2} emitted={3}" -f $c, $convs.Count,
+    ($convs | Measure-Object -Maximum).Maximum, $emit)
+}
+```
+
+⚠️ **The `--tail 4000` is deliberate, and widening it is the `docker logs` trap in `AGENTS.md`.**
+Ask for more lines than the current log file holds and `docker logs` silently returns only the
+ROTATED file, handing back fewer lines than requested so the capture still looks complete. Print
+the newest timestamp and confirm it is near now before widening.
+
+**Baseline, 2026-09-01, taken immediately before the operator's answer:** 80 checks, **zero**
+emissions.
+
+| product | n | mean | max | gate | max as % of gate |
+| --- | --- | --- | --- | --- | --- |
+| GC | 40 | 0.053 | 0.264 | 0.36 | 73% |
+| ES | 23 | 0.134 | 0.448 | 0.88 | 51% |
+| NQ | 17 | 0.101 | 0.251 | 0.32 | 78% |
+
+⚠️ **Read that as a sample, not a guarantee.** Conviction is a function of the tape and this was
+measured in quiet conditions, so a genuine regime event can move it faster than the maxima above
+suggest. That is why the ruling is *watch* rather than *ignore*.
+
+**Any one of these four reopens the window decision:**
+
+1. **`emitted` is not zero.** The exposure is realised. Deploy rather than keep waiting; the
+   deploy is the fix.
+2. **`max` closes on the gate** on any product.
+3. **The wait runs past a day or two.** The cost of waiting is linear in its length.
+4. ⛔ **Migration 0042 lands** from the peer session's
+   `tasks/episode-instrumentation-2026-09-01.md` (planned, not started; the migration sits at its
+   EI-5 `xhigh` checkpoint). **This is the one that changes the risk CLASS rather than the
+   amount**, because §1's zero-migration finding is the whole reason a 28-commit batch is
+   revert-safe. At that point, shipping the revert-safe 28 first and giving the migration its own
+   window is the better trade.
 
 ## 1. The measurement (recompute at the window; this rots from both ends)
 

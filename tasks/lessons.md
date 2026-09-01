@@ -7903,3 +7903,43 @@ every time. The discriminator was one command I never ran, `docker inspect <c> -
 Related: [[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]],
 [[resume-a-dead-agent-or-dispatch-fresh]], [[feedback-agent-file-ownership]],
 [[review-at-each-package-close]].
+
+## 2026-09-01 - I offered an option the operator had closed by ruling six hours earlier
+
+Asked for the window timing, I put three options up: **(a)** deploy now, **(b)** disarm the
+emission gate with a `config/` threshold edit plus a restart, **(c)** accept the exposure and
+watch. I recommended (c) and the operator took it.
+
+**Option (b) was not available.** `tasks/operator-rulings.md` carries an entry from the SAME DAY,
+*"NO product is disarmed. These sprints exist to make things LIVE"*, whose text says the refusal
+**generalises** to the programme and that a disarm proposal should be read as an admission that
+the question was posed wrongly. So the real decision was always (a) against (c), and I inflated it
+to three with one the operator had explicitly shut. Worse: **that ruling exists because I
+recommended a disarm once already and was overruled.** This is the second time, on the same
+subsystem, inside one day.
+
+🔑 **This is D298's diligence half, verbatim: "For OPTIONS it is that each one is actually
+available, and that they differ in the way the presentation claims they do."** I had written that
+sentence into `AGENTS.md` and had re-read it hours before, and it still did not fire, because
+D298's worked example is about an ORDER whose items take effect at different times. I checked
+each option's mechanism and cost and never checked its **admissibility**.
+
+**The rule, stated so it fires next time: an option set is checked against the RULING REGISTER
+before it is offered, not only against the code.** `tasks/operator-rulings.md` is the file, one
+grep for the subsystem is the check, and it costs a single command. A mechanism check answers
+*can this be done*; the register answers *is this mine to propose*. They are different questions
+and only the first one has an instrument I reach for by habit.
+
+⚠️ **The tell that generalises past this instance: an option that scores well by turning something
+OFF.** The closed ruling names exactly that shape - a disarm cannot be wrong in the direction the
+measurement warned about, produces no evidence, and so leaves the row it was meant to unblock
+blocked forever. Any option whose content is *stop doing the thing* deserves the register check
+before it is written down, because that is the family the operator has already ruled on.
+
+**No harm done this time, and that is luck rather than process.** (c) was taken, so the bad option
+never ran. Had (b) been picked I would have executed a move the operator had forbidden, with their
+apparent approval, which is the worst available outcome of an unchecked option set.
+
+Related: [[feedback-recommendations-stay-mine]], [[plan-cannot-overrule-a-measurement]],
+[[grep-the-register-for-the-test-name]], [[feedback-autonomy-decide-and-record]],
+[[mech-switch-checkpoint-starved]].

@@ -3542,12 +3542,24 @@ clean by the D340 discriminator (mtime `2026-08-20T12:09:59Z`, a week before the
 nothing is staged to fire at the recreate.
 
 ⚠️ **The batch is NOT 26 code commits. Four `config/` commits are in the range, and `config/`
-is a live bind mount, so they are already in the containers and cached out of the running
-processes; they FIRE AT THE RECREATE alongside the code.** `ec9481f5` arms episode emission on
-ES and NQ, `a9214d83` sets conviction thresholds per product, `3f89faba` arms the GC
-bias-ledger emission breaker, `fef9060c` lowers the ES 5m follow-through bar to 1500. Those
-are signal-emitting behaviour changes, so a post-deploy emission surprise has both halves as
-suspects at once. This is the reason condition 1 exists.
+is a live bind mount.** `ec9481f5` arms episode emission on ES and NQ, `a9214d83` sets
+conviction thresholds per product, `3f89faba` arms the GC bias-ledger emission breaker,
+`fef9060c` lowers the ES 5m follow-through bar to 1500. Those are signal-emitting behaviour
+changes, so a post-deploy emission surprise has both halves as suspects at once. This is the
+reason condition 1 exists.
+
+⛔ **THE REST OF THAT PARAGRAPH WAS WRONG AND IS CORRECTED HERE, 2026-09-01. It read "they are
+already in the containers and cached out of the running processes; they FIRE AT THE RECREATE
+alongside the code", and the second half is false in the direction that inverts the window's
+risk.** All four went live at the 2026-08-31 restarts. A restart is a new process, a new process
+re-reads the mount, so the arms were in force before this ruling was given, not staged behind
+the recreate. Measured with `docker inspect <c> --format '{{.Created}}|{{.State.StartedAt}}'`
+read against each payload's mtime, which is the command whose absence produced this error and
+both council blockers on the manifest. **What follows from the correction: production is already
+in the half-state the deploy was written to create, so the deploy is the FIX for a live defect
+rather than the introduction of a new one.** Full record and the two council reports:
+`tasks/deploy-batch-2026-09-01.md` §2.1, and the AGENTS.md bullet on what the image date does
+and does not bound.
 
 **Destination:** `tasks/deploy-batch-2026-09-01.md` (the manifest, the acceptance criteria and
 the pre-window checklist); `tasks/options-strike-trim-2026-08-31.md` STATUS (the exclusion);
@@ -3589,3 +3601,52 @@ recommendation and the supply measurement that replaces 7.1);
 `docs/market-dynamics-ledger.md` **8.32** (the supply arithmetic);
 `tasks/signal-redesign-implementation-plan-2026-08-22.md` P8 block (the sprint state); this row
 (the ruling).
+
+## 2026-09-01 - the live emission exposure is accepted and watched; the window waits for the peer
+
+**The ruling, verbatim:** *"noted, the peer session is still busy so we cant deploy now. ill go
+with your recommendation."*
+
+**Per D298 this decision is MINE and the operator ratified it.** Record as *operator went with a
+decision I recommended*, never as their call. What was taken is option (c): accept the live
+exposure and watch it, rather than deploying out of order.
+
+**What the exposure IS**, so a later session does not re-derive it. The emission gate is armed at
+final thresholds on all three products with a live Telegram path, while the three fixes that make
+an emission behave are undeployed. If one fires first: `64b04b51`'s absence means the emission
+becomes the cooldown anchor on the next restart and suppresses a real AI signal, `eedcd42c` means
+the Lab shows a permanent ACTIVE with no geometry, and `d4ee1380` means the board frame arrives
+unpopulated. No order is placed and nothing sizes a position. **The deploy is the fix for this,
+not its cause**, so the exposure ends at the first emission rather than at the window.
+
+**The evidence it was taken on, measured immediately before the answer:** 80 emission checks,
+zero emissions, and a conviction distribution nowhere near its gate.
+
+| product | n | mean | max | gate | max as % of gate |
+| --- | --- | --- | --- | --- | --- |
+| GC | 40 | 0.053 | 0.264 | 0.36 | 73% |
+| ES | 23 | 0.134 | 0.448 | 0.88 | 51% |
+| NQ | 17 | 0.101 | 0.251 | 0.32 | 78% |
+
+⚠️ **AND THE OPTION (b) I OFFERED WAS NEVER AVAILABLE, WHICH IS A D298 DILIGENCE FAILURE OF THE
+EXACT SHAPE D298 WAS WRITTEN ABOUT.** It was presented as "disarm the gate with a `config/`
+threshold edit plus a restart of the three products". **The ruling immediately above this one
+closes it**: no product is disarmed, the refusal generalises to the programme, and that entry
+goes further and says a disarm proposal should be read as an admission that the question was
+posed wrongly. So the real choice was always (a) deploy now against (c) accept and watch, and
+offering three inflated the space with one the operator had already shut. It cost nothing this
+time because (c) was taken. It would have cost everything had (b) been.
+
+**The deadline on this decision, which did not exist when it was recommended.** The batch is
+revert-safe today because it carries **zero migrations**, which is what makes a batch this size
+defensible at all. The peer session's `tasks/episode-instrumentation-2026-09-01.md` (planned, not
+started) carries **migration 0042** at its EI-5 checkpoint. When that lands the batch stops being
+revert-safe, and shipping the revert-safe 28 first while giving the migration its own window
+becomes the better trade.
+
+**Four triggers reopen this, any one of them:** an emission fires; conviction closes on any
+product's gate; the wait runs past a day or two, since its cost is linear in its length; or
+migration 0042 lands.
+
+**Destination:** `tasks/deploy-batch-2026-09-01.md` §0, which carries the watch command, the
+baseline and the four triggers, and its STATUS block; this row (the ruling).
