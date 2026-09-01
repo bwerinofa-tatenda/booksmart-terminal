@@ -1,6 +1,9 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+
+from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
+from booksmart.episodes.ledger import BiasLedger
 from booksmart.research.episode_population import (
     EpisodeRow,
     active_hours,
@@ -8,9 +11,6 @@ from booksmart.research.episode_population import (
     roll_up,
     tally,
 )
-
-from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
-from booksmart.episodes.ledger import BiasLedger
 
 T0 = datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc)
 
@@ -94,19 +94,23 @@ def test_tally_keys_on_type_and_product_together():
 
 
 def test_contributing_excludes_expired_rows():
+    # Three expired against two contributing on purpose. At two and two the
+    # rate reads 0.5 whichever of the counts it divides by, and a mutant
+    # dividing by the wrong one survives.
     cells = tally(
         [
             _row(EpisodeVerdict.PROMOTED),
             _row(EpisodeVerdict.INVALIDATED),
             _row(EpisodeVerdict.EXPIRED),
             _row(EpisodeVerdict.EXPIRED),
+            _row(EpisodeVerdict.EXPIRED),
         ]
     )
 
     cell = cells[("STOP_RUN_RECLAIM", "GCZ6")]
-    assert cell.total == 4
+    assert cell.total == 5
     assert cell.contributing == 2
-    assert cell.expiry_rate == pytest.approx(0.5)
+    assert cell.expiry_rate == pytest.approx(0.6)
 
 
 def test_roll_up_sums_the_products_of_one_type():
