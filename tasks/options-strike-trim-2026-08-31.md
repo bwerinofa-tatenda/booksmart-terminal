@@ -173,6 +173,48 @@ change.
 - Far-OTM BBO: was already discarded on arrival by Python; only the wire paid for it. That
   payment is what stops.
 
+## 8a. The EXPIRATION dimension is closed: do not trim it (measured 2026-09-01)
+
+The operator asked whether the expiration scope is also worth cutting, recalling it as "3 months".
+It is `max_days_to_expiry: 75` and `weekly_max_days_to_expiry: 14`
+(`config/templates/gc-default.yaml:106-107`). **Recommendation: change neither.** Three measured
+reasons, and the second is on its own sufficient.
+
+**1. The cap does not bind.** The furthest expiry in the live chain is 23 DTE. Nothing at all sits
+between 24 and 75 days, so lowering 75 to 30 would remove exactly zero symbols from the wire.
+
+**2. The one expiry worth cutting for bandwidth carries the signal.** Latest GC snapshot,
+2026-09-01 15:02:45Z, spot 4407.75, 1,232 strikes over 11 expirations:
+
+| expiry | DTE | strikes | % strikes | % of abs GEX | total OI |
+| --- | --- | --- | --- | --- | --- |
+| 2026-09-01 | 0 | 200 | 16.2 | 5.18 | 4,039 |
+| 2026-09-02 | 1 | 200 | 16.2 | 8.49 | 5,130 |
+| 2026-09-03 | 2 | 200 | 16.2 | 3.23 | 2,617 |
+| 2026-09-04 | 3 | 200 | 16.2 | 7.92 | 5,597 |
+| 2026-09-08..15 | 7-14 | 232 | 18.8 | 11.28 | 9,176 |
+| **2026-09-24** | **23** | **200** | **16.2** | **63.91** | **64,241** |
+
+The 23-DTE monthly is 16.2% of the strikes and **63.9% of the gamma exposure**, with more than ten
+times the open interest of any other expiry. Cutting the far end of the range cuts the GEX signal
+first and the bandwidth second.
+
+⚠️ **My prediction before running this was wrong and is recorded as wrong.** I predicted the
+near-dated expiries would dominate GEX, on gamma decay. They do not: OI concentration at the
+monthly dominates, and it is not close. Gamma per contract is only half the product.
+
+**3. Lowering the cap walks back toward a known outage.** `products/base.py:288-292` records that
+with GCZ6 active the old derivation emitted OGZ6 and OGG7 at DTE 92 and 155, both past the 75-day
+cap, so every monthly instrument was pruned, no quote survived the `not is_weekly` predicate, and
+the engine omitted the MONTHLY bucket entirely (`docs/gex-ladder-dark-buckets-2026-08-24.md`). The
+cap is already close enough to that edge to have fallen over it once.
+
+🔑 **So the waste is in STRIKES, not expirations, which is what this plan already targets.** Live
+heap census the same hour: `options_feed._subscribed_symbols` 1,592 and `options_feed._quotes`
+1,232, against roughly 2,669 symbols quoting on the wire (measured 2026-08-31). About half the
+option BBO crossing the constrained link is discarded on arrival, and every bit of that is
+out-of-band strikes rather than out-of-range expiries. Section 1's sizing stands unchanged.
+
 ## 8. Tests, mutations, close
 
 Red-before-green binds. Red first, committed alone: Python tests for the chain command
