@@ -8286,3 +8286,106 @@ OPEN:
   special-case, and the status arm must be the failure. Under B additionally
   drop the second `like` limb, and the `list_signals("250826NY")` arm must fail.
 - P8 stays blocked on the GC arm, unchanged from the block above.
+
+---
+
+## P8 progress (item 1, the DE population census), 2026-09-01
+
+STATUS: 🔄 **STARTED, on the operator's "begin implementation" of 2026-09-01.
+Item 1 is re-measured and ONE ROW HAS CHANGED CLASS: DE-2's blocker was
+structural and is now merely statistical.** No row is struck, because nothing is
+fittable yet. Items 2 to 4 are untouched by this block: they need emissions, and
+emissions are a threshold question the operator holds.
+
+⚖️ **EFFORT BOUNDARY, stated in the opening per the operator ruling of
+2026-09-01.** This block runs at `high` end to end and **expects no pause**. It
+reads the episode log, adds a census instrument that writes nothing, and edits
+records. Nothing in it reaches a migration, the emission predicate, a detector's
+arming, or any concurrency or async ordering. ⛔ **The instrumentation half of
+item 1 is a DIFFERENT piece of work and is NOT in this block**: giving DE-2 its
+penetration primitives and DE-7 its acceptance margin means a migration on
+`public.pattern_episodes`, which is a live table feeding an armed emission path
+on all three products. That is planned separately at `max` and carries an
+`xhigh` checkpoint at the migration.
+
+LAST UPDATED: 2026-09-01T04:04Z from `[DateTime]::UtcNow`, first write, before
+any commit. Base commit `ad795a02`.
+
+**THE MEASUREMENT.** `public.pattern_episodes`, all rows, against the 2026-08-28
+baseline at `fe4ea5e3`. Span is `2026-08-25T18:20:40Z` to `2026-09-01T04:00:58Z`,
+**1,443 rows**.
+
+⚠️ **Use ACTIVE hours, not the span. The span is 153.7 wall hours and the tape is
+102**, because 2026-08-29 and most of 08-30 are the weekend and the log is empty
+across them. The baseline's 61.2 hours contained no weekend, so a naive
+61.2-to-153.7 comparison overstates the new tape by about half. `select
+count(distinct date_trunc('hour', resolved_at))` is the honest denominator and
+returns 102 across 8 active days.
+
+| detector | 2026-08-28, 61.2 h, 823 rows | 2026-09-01, 102 active h, 1,443 rows | what moved |
+|---|---|---|---|
+| `STOP_RUN_RECLAIM` | 3 rows (GC 2, ES 1, NQ 0), **all PROMOTED** | 17 rows (GC 15, ES 2, NQ 0): 5 promoted, **5 invalidated**, 7 expired. GC alone is 4 / 5 / 6 | 🔑 **the outcome variable stopped being constant** |
+| `FLOW_ABSORPTION` | 33 rows, 29 expired, **4 contributing** | 79 rows (GC 49, ES 15, NQ 15), 67 expired, **12 contributing** (GC 8, ES 2, NQ 2) | expiry 87.9% to **84.8%**, holding across a second doubling |
+| `BREAK_ACCEPT` | 299 rows (GC 123, NQ 105, ES 71) | 464 rows (GC 178, NQ 151, ES 135), **zero expired**, 284 / 180 | population only; the blocker is not population |
+| `LOADING_AGGRESSIVE` | 443 rows, ES 311 (70%), NQ 97, GC 35 (8%) | 805 rows, ES 572 (**71%**), NQ 154 (19%), GC 79 (**10%**) | skew undiminished on a third measurement |
+
+🔑 **DE-2 is the finding, and it refutes a sentence I would otherwise have kept
+citing.** Its row says the outcome variable is constant and therefore that "no
+amount of waiting fits this at the current detector settings". Four days of
+waiting produced five invalidated reclaims. **The detector settings did not
+move**, which was checked rather than assumed: `git log --since="2026-08-28" --
+src/booksmart/episodes/detectors config/templates` returns three commits, all
+config, none of them the reclaim detector (`fef9060c` an ES follow-through bar,
+`ec9481f5` the ES and NQ arming, `a9214d83` the per-product thresholds). So this
+is tape, not a moved goalpost. **The blocker changed class rather than clearing**:
+9 contributing GC rows cannot fit a two-parameter boundary, so DE-2 is now
+blocked by sample size like DE-3 and DE-5, and is no longer the row that waiting
+cannot help.
+
+⚖️ **Nothing else changed class, and two things that look like progress are not.**
+`BREAK_ACCEPT` grew 55% and DE-7 is exactly as blocked as it was, because the
+stored row still records that the acceptance gate was met and not by how much.
+`LOADING_AGGRESSIVE` grew 82% and DE-8's warning holds harder than before: ES
+supplies 71% against GC's 10%, now measured three times at 71 / 70 / 71, so the
+skew is a property of the detector on these tapes. GC is at 18.6 rows an active
+day, better than 13.7 but still weeks from a per-product fit.
+
+DONE:
+- The census above, run from the host through `docker compose exec timescaledb
+  psql`. Numbers only; nothing was written to the database.
+
+NEXT: the census is currently four hand-written queries, and it will be re-run
+weekly until the gates clear. Pin it as an instrument before the definitions
+drift, red first:
+
+1. Red, then green: `src/booksmart/research/episode_population.py` plus
+   `scripts/de_population_census.py`, on P5's pattern
+   (`scripts/score_episode_outcomes.py` shells `psql` and imports pure logic from
+   `research/`). ⚠️ **The one definition worth pinning is CONTRIBUTING**, which
+   means a verdict the ledger actually files. `ledger.py`'s `_signed_weight`
+   returns `None` for `EXPIRED`, so a census that hardcodes its own rule can
+   silently disagree with the layer it is measuring; the test asserts the two
+   agree for every `EpisodeVerdict` member rather than restating the rule.
+2. Then update DE-2, DE-3, DE-5, DE-7 and DE-8 in `docs/work-inventory.md` with
+   the table above, DE-2 carrying the class change.
+3. Then `docs/market-dynamics-ledger.md` for the two tape facts: the reclaim
+   detector's first invalidations, and the absorption expiry rate holding near
+   85% across a fourth measurement.
+
+DECIDED:
+- D-1 **No row is struck today.** D373 says a row is struck when its evaluation
+  RUNS, and none can run: DE-2 and DE-3/DE-5 are under-populated, DE-7 needs a
+  field that does not exist, DE-8 must not be pooled and GC is weeks out.
+  Striking on "the population grew" would answer a different question than any
+  row asks.
+- D-2 **The census gets an instrument rather than a fifth set of pasted
+  queries.** This sweep repeats until the gates clear, on a tree three sessions
+  share, and the failure it guards against has already happened here once: the
+  2026-08-28 correction records a pooled row count being read in preference to
+  the per-row table beneath it.
+- D-3 **Active hours replace wall hours as the denominator**, for every rate this
+  row quotes from now on. The weekend makes them differ by 50%.
+
+OPEN:
+- Nothing in this block. The instrumentation half and the emission threshold are
+  both outside it and both named above.
