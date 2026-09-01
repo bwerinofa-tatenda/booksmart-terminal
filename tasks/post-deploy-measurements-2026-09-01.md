@@ -179,6 +179,30 @@ than a ledger one. It gets its own evidence file and its own high-effort session
 accumulated tape, and it stays off the instrumentation plan on purpose: folding detector logic
 changes under an instrumentation heading is how a sprint stops having a boundary.
 
+### W9 - A-V15, whether the coverage rail is per-product or desk-wide
+
+**A decision first, a one-keyword change second, and it is on this list rather than in the batch for
+that reason alone.** `history_api.py:925-931` declares the `coverage` domain with `keying="optional"`
+and no `product_stamped`, so `_resolve_key` returns `None` and the instrument filter is skipped,
+while `public.data_coverage` mixes products and carries a literal `*` row. Every sibling domain
+carries the keyword; `signal_events` was the same shape and was fixed as F2 at `3f5103eb`.
+
+**Why F2 shipped and this did not.** F2 was unambiguous: a signal lifecycle event belongs to exactly
+one product, so a foreign one on a local timeline is wrong under any reading. Coverage is not like
+that. A desk-wide feed-health rail may be what a trader should see, and the `*` row exists because
+something already treats it that way, so the fix is not determined until somebody says what the rail
+is for. That is text a human reads, which the autonomous-fix ruling sends back.
+
+⚠️ **It is NOT deploy-gated, and my own earlier report said otherwise.** I wrote that all three
+operator items were image-resident and so none could wait past the window. Image-resident and
+deploy-gated are different claims: the `coverage` spec is byte-identical in the running image and in
+the tree, so the deploy neither creates this nor cures it, and the rail behaves the same on either
+side of the stamp.
+
+**When it is answered:** if per-product, add `product_stamped=True` and the arm every sibling domain
+has, which is the F2 change with one name substituted. If desk-wide, the domain is correct and the
+docstring says so, so the next reviewer stops re-finding it. Recorded in D492.
+
 ## What is NOT on this list
 
 - Anything that could have shipped in the batch. If it belongs in the image or the schema and it is

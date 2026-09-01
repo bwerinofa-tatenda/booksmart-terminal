@@ -53,7 +53,8 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T18:17Z, at D493 and the closing full-suite gate.
+LAST UPDATED: 2026-09-01T20:13Z, at the B-M3 green and D494. **Step 9 and the deploy are the only
+things left**, and they are one action.
 ⚠️ **The stamp this field carried until now, `2026-09-01T21:05Z`, was WRONG, and overwriting it
 quietly would lose the tell: it sat three and a half hours in the FUTURE of the commit it
 described** (`7f71514e`, authored `19:31:44+02:00`, so 17:31:44Z). The host clock is UTC+2, so a
@@ -276,15 +277,24 @@ goes through it at `:534`, so the trader's header reads `GCZ6` with or without s
 fallback that would have qualified it fires only when the field is missing. The *no action*
 disposition stands, on better ground than it was given.
 
-**NEXT: the operator, on three items, and then step 9 and the deploy as ONE action.** Everything that
-had to be in the image or the schema is committed. What is left is not more work; it is three
-decisions that are not mine, and step 9 is held with them for the reason F7 exists.
+**NEXT: step 9 and the deploy, as ONE action. All three operator items are settled.** Everything that
+had to be in the image or the schema is committed.
 
-- **B-M3** - the emission-message framing (`signals/episode_emission.py:72-84`,
-  `telegram/formatters.py:534-564`). Text a trader reads.
-- **B-DR3** - the deploy is 35 commits and turns trader-visible emission delivery on for the first
-  time, taking the desk from zero to about 59 signals a week.
-- **A-V15** - `coverage` scoping, same class as B-M3.
+- **B-M3 is CLOSED.** The operator answered on 2026-09-01, against the rendered message rather than a
+  description of it: relabel the field and drop the threshold pairing, keep the direction. Red at
+  `ae6bab7f`, green at `0dc343d3`, mutation 7/7, ruled in **D494**. Per D298 the `Gate score` wording
+  is mine and ratified, so the attribution does not move if it proves wrong.
+- **B-DR3 is CONFIRMED, and by my own measurement rather than by the report.** `fan_out` is absent
+  from the running image and present in the tree at `episode_emission.py:211`, so the deploy turns
+  trader-visible emission delivery on for the first time. ⚠️ **The count is 42 and not 35**, measured
+  against the Dockerfile-derived path set on the running image of `2026-08-27T22:24:48Z`; the
+  council's figure was already stale when it was written. The operator's answer was *"I want to
+  deploy"*.
+- **A-V15 is NOT a deploy gate and is now row W9** in `tasks/post-deploy-measurements-2026-09-01.md`.
+  ⚠️ **A correction of mine:** I reported all three items as image-resident and therefore unable to
+  wait past this window. Image-resident is not the same as deploy-gated. The `coverage` spec is
+  byte-identical in the running image and in the tree, so the deploy neither creates the scoping
+  question nor cures it.
 
 Step 9 is **prepared and unapplied**, written out exactly in the hand-off block inside step 9 below.
 ⚠️ **Measuring it corrected this plan twice: it is ONE value change plus THREE key additions, not
@@ -295,8 +305,8 @@ before the deploy, since `tests/fixtures/golden_config_gc.json` pins `gc-default
 
 **Relayed from leg B, out of its own scope and belonging to this session:** the other commits in the
 35 include several touching the live signal and delivery path, and whether they have had equivalent
-review is a question this council could not answer. ⚠️ **NOTHING IS PUSHED. Re-measured at 18:17Z: `origin/main` is `97d8142e`, local
-`main` is 43 ahead and 0 behind** (36 at 17:52Z; the figure moves with both sessions, so re-run
+review is a question this council could not answer. ⚠️ **NOTHING IS PUSHED. Re-measured at 20:13Z: `origin/main` is `97d8142e`, local
+`main` is 46 ahead and 0 behind** (43 at 18:17Z, 36 at 17:52Z; the figure moves with both sessions, so re-run
 `git rev-list --left-right --count origin/main...main` rather than quoting it). The earlier field said "11 commits of MINE", which is a count
 this working tree cannot produce - the peer session commits under the same author on the same
 branch - so the honest figure is the branch distance, and it covers both sessions' work.
@@ -368,6 +378,9 @@ DONE:
 | `a8d3ee1d` | **V8**: `reverses()` reads the downgrade body; one arm per migration. Mutation 2/2 |
 | `7456dbbd` | step 9 prepared and unapplied, held with the deploy, with the measured correction table |
 | `4a91e25a` | **D493**, the B-M1 remainder call with its three alternatives, and W1 widened to five |
+| `e5179197` | D493 and the closing `7301 passed` gate logged here |
+| `ae6bab7f` | **B-M3 red**: 5 arms on what the emission message claims, 2 of them controls that pass |
+| `0dc343d3` | **B-M3 green**: `Gate score`, and the threshold pairing deleted. Mutation 7/7 |
 
 NEXT: **the finish-and-deploy pass, in this order, each step committed path-scoped as it lands.**
 
