@@ -301,7 +301,13 @@ class LevelResolutionDetector(EpisodeDetector):
     ) -> EpisodeEvent:
         """Resolve FIRST, then stop tracking: the contest is the only handle on
         an episode that has not produced its row yet, so dropping it before a
-        `resolve` that can raise loses the row for good."""
+        `resolve` that can raise loses the row for good.
+
+        The hold count is written on every exit, zero included, because this
+        detector counts defences itself and watched the whole window: a zero here
+        is a reading rather than the absent one BREAK_ACCEPT's empty dict means.
+        """
+        contest.candidate.observed["hold_signals"] = contest.holds
         event = self.resolve(contest.candidate, verdict, at=at)
         self.tracked.remove(contest)
         return event

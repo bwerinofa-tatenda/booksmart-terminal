@@ -130,10 +130,14 @@ class FlowAbsorptionEpisodeDetector(EpisodeDetector):
             if sampled is not None and len(candidate.transitions) == 1:
                 moved = self._directional(candidate, sampled)
                 phase = "EARLY_WITH" if moved > 0 else "EARLY_AGAINST"
+                candidate.observed["early_returns_points"] = moved
                 self.advance(candidate, phase, at=early_at)
             deadline = self._point(candidate, self.VERDICT_DEADLINE_S)
             sampled = self._sample(closed_at, close, deadline)
             if sampled is not None:
+                candidate.observed["returns_points"] = self._directional(
+                    candidate, sampled
+                )
                 resolved.append(
                     self._close(candidate, self._verdict(candidate, sampled), at=deadline)
                 )
