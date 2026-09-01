@@ -9,8 +9,10 @@ the limitations paragraph). No database is touched anywhere in this module.
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -363,3 +365,106 @@ def test_session_of_reads_every_abbreviation_the_codes_can_carry():
         abbrev = session_abbrev(label)
         assert replay._session_of(f"200626{abbrev}1") == abbrev
     assert replay._session_of("200626NOPE1") == "UNKNOWN"
+
+
+# ── DB-mode bindings (recording stub, still zero database) ───────────────────
+
+
+class _Result:
+    def __init__(self, rows):
+        self._rows = list(rows)
+
+    def fetchall(self):
+        return self._rows
+
+    def fetchone(self):
+        return self._rows[0] if self._rows else None
+
+
+class _Conn:
+    """Records every statement and its bound parameters; answers from a plan."""
+
+    def __init__(self, plan):
+        self._plan = plan
+        self.calls: list[tuple[str, dict]] = []
+
+    def execute(self, stmt, params=None):
+        sql = " ".join(str(stmt).split())
+        self.calls.append((sql, dict(params or {})))
+        for needle, rows in self._plan:
+            if needle in sql:
+                return _Result(rows)
+        return _Result([])
+
+    def begin(self):
+        return self
+
+    def rollback(self):
+        pass
+
+    def close(self):
+        pass
+
+
+class _Engine:
+    def __init__(self, conn):
+        self._conn = conn
+
+    def connect(self):
+        return self._conn
+
+    def dispose(self):
+        pass
+
+
+def test_every_per_signal_query_binds_the_row_s_own_instrument(tmp_path, monkeypatch):
+    """The text assertions above cannot see a predicate bound to the wrong column.
+
+    A scoped query bound to `signal_code` instead of `instrument` matches zero
+    rows and reports every signal as pathless, which reads as a coverage collapse
+    rather than as a wrong join. Two of the three per-signal queries carry this
+    predicate and neither binding was reachable by a test, because DB mode opens
+    a connection. This stub gives it one without a database.
+    """
+    import sqlalchemy
+
+    instr = "GCZ6:COMEX"
+    payload = {
+        "timestamp": "2026-07-13T14:00:00+00:00",
+        "entry_price": 100.5,
+        "stop": 98.0,
+        "targets": [{"price": 102.0}],
+        "placement_path": {"entry_zone_low": 100.0, "entry_zone_high": 101.0},
+    }
+    conn = _Conn(
+        [
+            (
+                "FROM booksmart_data.signals",
+                [
+                    SimpleNamespace(
+                        signal_code="130726NY1",
+                        instrument=instr,
+                        payload=json.dumps(payload),
+                        generated_at="2026-07-13T14:00:00+00:00",
+                    )
+                ],
+            )
+        ]
+    )
+    monkeypatch.setattr(sqlalchemy, "create_engine", lambda dsn: _Engine(conn))
+    replay.run_db(
+        "postgresql://ro@db/booksmart",
+        "2026-07-13T00:00:00Z",
+        tmp_path / "r.md",
+        tick=0.10,
+    )
+
+    bound = {
+        table: params
+        for sql, params in conn.calls
+        for table in ("signal_attempts", "signal_events", "FROM trades")
+        if table in sql and "instr" in params
+    }
+    assert set(bound) == {"signal_attempts", "signal_events", "FROM trades"}
+    for table, params in bound.items():
+        assert params["instr"] == instr, table
