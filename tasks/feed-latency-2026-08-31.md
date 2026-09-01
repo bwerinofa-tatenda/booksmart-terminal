@@ -141,11 +141,32 @@ bridge logs the override; Fix A holds.
 
 | # | Lever | Expected effect | Cost / owner |
 | --- | --- | --- | --- |
-| 1 | **Send the gateway ticket** (`tasks/feed-dark-2026-08-20.md:784`), adding: which valid gateway has lowest RTT from ZA. A ZA gateway (~20 ms) raises the loss-capped ceiling ~12x; even Ireland (~150 ms) is ~1.6x | Structural fix for the ceiling; also restores failover | One email; operator (wording is theirs). ZA/SG refused this account on 08-20, so it is a vendor question, not a config flip |
+| 1 | ✅ **SENT 2026-09-01** by the operator, carrying the round-trip paragraph. A ZA gateway (~20 ms) raises the loss-capped ceiling ~12x; even Ireland (~150 ms) is ~1.6x | Structural fix for the ceiling; also restores failover | Done. What returns is an answer, not a task; the hostnames then go into `RITHMIC_GATEWAYS` during a deploy window, since `env_file` is read only at container create |
 | 2 | **Trim GC option quote scope.** All 11 roots stream quotes; the monthly OGV6 alone is 30% of feed volume, week-1 roots ~35%. If analytics need quotes on fewer expirations (the `update_bits` machinery is proven live), demand drops by up to ~⅔ | Fewer/no backlog crossings at current path ceiling | Product decision first (which expirations feed greeks/GEX), then a sized change; effect lands on next GC restart |
 | 3 | **Wired-vs-Wi-Fi A/B at one cash open** | If loss is the radio hop, ceiling rises for free; if unchanged, loss is ISP/transit and lever 1 is the only structural path | Zero; operator's desk |
 | 4 | **WARNING tier on `bridge.feed_age_seconds`** (for example >30 s sustained 2 cycles) so sub-CRITICAL episodes surface without a second screen | Visibility, not latency | Small code change, but it revisits D351's deliberate 180s calibration, so the threshold choice is the operator's; effect needs image rebuild + recreate |
 | 5 | **Diagnose the NQ event-loop stalls** separately | Removes the consumer-side freezes | A task of its own |
+| 6 | **Reconnect the bridge to abandon the backlog.** One observation only, see below | Would convert a growing backlog into ~11 minutes of missing tape, which is a trade rather than a fix | Free to test; needs reproducing before it is anything |
+
+## A bridge reconnect CLEARED the backlog rather than adding to it (one observation, 2026-09-01)
+
+The bridge was stopped for about eleven minutes for an unrelated R|Trader Pro test
+(`tasks/rtrader-gateway-test-2026-09-01.md`). A live backlog episode was running at the moment of
+the stop and still growing: `bridge.feed_age_seconds` 371 s at 13:46:38Z, 415 s at 13:51:00Z, with
+`feed.last_tick_age_seconds` at 0.0-0.2 s throughout, which is this file's signature exactly.
+
+**Predicted worse than 415 s on restart, because the backlog does not pause. Measured 23 s.**
+
+🔑 **The mechanism this suggests is that the queue lives on RITHMIC's sender, not on ours.** A new
+socket cannot inherit a queue built for a socket that no longer exists, so the reconnect abandons it
+and resumes at the live edge. That is consistent with the whole signature here, where ticks arrive
+continuously but late: something upstream is metering a queue rather than dropping it. If it holds,
+it also says the backlog is not recoverable data we are behind on, but data being paced to us.
+
+⚠️ **One instance, uncontrolled, during an episode that may have been about to drain anyway. It is
+a hypothesis, not a lever yet, and nothing should be scheduled on it.** The cheap test is to note
+`feed_age_seconds` either side of the next bridge restart that happens for any other reason. Two
+more agreeing readings would make lever 6 real; a single disagreement kills it.
 
 Re-measure with: the NATS probe (`now - (ssboe + usecs/1e6)` on `rithmic.trade.>`, script shape
 in this file's history), `TcpExt` deltas from `/proc/net/netstat` in the bridge container, and
