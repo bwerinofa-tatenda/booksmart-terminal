@@ -3800,3 +3800,35 @@ the locked design, section 2 the trader-necessity evaluation the operator asked 
 `docs/work-inventory.md` D490 (the decision row); `docs/market-dynamics-ledger.md` section 1.5
 (already committed - the dwell distribution and the confidence-saturation measurement); this row
 (the rulings).
+
+## 2026-09-02 - Intel is NOT the final name; "Intel and Monitoring" is the interim label
+
+Given on the design brief for the standalone app, verbatim: *"by the way intel is not the final
+name, since the app is not intel only but also monitoring. perhaps a more fitting name would be
+intel and monitoring(interim name) - or you can suggent a name as well"*.
+
+Two things ruled and one left open. **Ruled:** the final name is not Intel, because the app carries
+monitoring as well as the analysis surfaces; and until a final name is chosen, the interim label in
+prose is "Intel and Monitoring". **Open:** the final name.
+
+My recommendation moved on this message, and the move is worth recording because the objection is
+correct. Casebook, offered the same day, named the argument (the long case, the short case, the
+verdicts, the outcomes) and missed the monitoring half, which is exactly what the operator pointed
+at. The recommendation is now **Tower**: an airport has a terminal, where the tape lands, and a
+tower, where everything is watched and judged; the word covers the case, the specialists, the
+monitor and the scorecard as one role, and it has zero occurrences in the tree, measured 2026-09-02
+with a case-insensitive whole-word grep excluding `node_modules`, `graphify-out`, `frontend/dist*`
+and `docs/documentation`. Runner-up Casebook. Also clean on the same grep: Argus, Cockpit (which
+implies control, and the app is read-only). Rejected: Console (about 457 hits, all browser and
+script vocabulary), Bench (the heatmap bench rows in the decision log), Watch and Sentinel
+(monitoring only), Desk (reads as the FX desk's sibling). Per D298 the name, once taken, stays
+mine.
+
+**Why it gates phase 0 rather than being deferrable.** The workspace directory (`apps/<name>`), the
+URL prefix and its caddy handle (`/<name>*`), the package name and the deploy script's second dist
+all carry the name, so a rename after phase 0 is a needless commit across four surfaces. The
+interim label is for prose only and never enters a path.
+
+**Destination:** `tasks/intel-app-design-2026-09-01.md`, the Q3 row and the STATUS block (the
+brief that owns the surface); this row (the rulings). A `Dnnn` row follows with the rest of
+section 3 when the name is ruled.

@@ -2,7 +2,7 @@
 
 ```
 STATUS        DESIGN CONVERSATION. No implementation. No operator ruling yet.
-LAST UPDATED  2026-09-01 (session 2d38f8b0, Fable max, planning only)
+LAST UPDATED  2026-09-02 (session 2d38f8b0, Fable max, planning only)
 DONE          - Read docs/regime-cascade.html (prose + structure), the signal-redesign plan
                 status (P0 to P7 shipped, P8 pending), the bias-surface plan (closed), the
                 frontend design system, the v2 mockup memory, the deploy batch of 2026-09-01.
@@ -15,8 +15,11 @@ DONE          - Read docs/regime-cascade.html (prose + structure), the signal-re
 NEXT          Operator answers the questions in section 3. Then: a Dnnn row in
               docs/work-inventory.md, an entry in tasks/operator-rulings.md, and a plan spec
               in tasks/todo.md (Opus planner, max) before any code.
-DECIDED       Nothing. Every choice below is an option with a recommendation.
-OPEN          Section 3, all of it.
+DECIDED       Intel is NOT the final name (operator, 2026-09-02): the app is monitoring as well
+              as intel. Interim label in prose: "Intel and Monitoring". Everything else below is
+              an option with a recommendation.
+OPEN          Section 3, all of it, the final name included (recommendation moved from Casebook
+              to Tower on the operator's objection; the name gates phase 0).
 ```
 
 The operator's request, 2026-09-01: take the Intel tab out of `booksmart-terminal` and make it
@@ -221,7 +224,7 @@ Each carries my recommendation. A ruling on any of them gets an entry in
 |---|---|---|
 | Q1 | Shape: S1 (second SPA on the existing contract plus read-side additions in booksmart) or S2 (own Python backend service)? | S1, with the backend additions batched into one or two product deploys |
 | Q2 | Placement: same repo as an npm workspace (`apps/<name>` plus `packages/kit`), or a separate repo? | Same repo, workspace |
-| Q3 | Name | **Casebook** (`apps/casebook`, `/casebook/`): the long case and the short case, the evidence, the verdicts, the outcomes. Alternatives: Bench (collides with the heatmap bench rows in the decision log), Chambers, or keep Intel (says nothing about what it does) |
+| Q3 | Name. Operator, 2026-09-02: Intel is NOT the final name, because the app is monitoring as well as intel; the interim label in prose is "Intel and Monitoring" until a final name is ruled | **Tower** (`apps/tower`, `/tower/`): an airport has a terminal, where the tape lands, and a tower, where everything is watched and judged. One role covering the case, the specialists, the monitor and the scorecard; zero occurrences in the tree (whole-word, case-insensitive grep, 2026-09-02). Runner-up **Casebook**, my first pick: it names the argument and misses the monitoring half, which is the operator's objection. Also clean: Argus, Cockpit (implies control; the app is read-only). Rejected: Console (about 457 hits, browser and script vocabulary), Bench (the heatmap bench rows), Watch and Sentinel (monitoring only), Desk (reads as the FX desk's sibling). The name gates phase 0: the workspace directory, the URL prefix and caddy handle, the package name and the second dist all carry it, and the interim label never enters a path |
 | Q4 | Specialists: UI leaves the terminal entirely; dormant LLM runtime stays in booksmart; narrative-on-demand deferred? | Yes to all three |
 | Q5 | The terminal after cutover: five rail sections, chart pins kept, nothing else of Intel stays? | Yes |
 | Q6 | Reversal after thesis failure: shown as a ledger state on CASE, measured on PERFORMANCE before any doctrine? | Yes; the design never turns it into an order |
