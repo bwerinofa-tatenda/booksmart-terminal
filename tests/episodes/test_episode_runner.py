@@ -3172,3 +3172,94 @@ def test_a_side_whose_observe_raised_is_not_evaluated():
     assert any(e["event"] == "episodes.ledger_failed" for e in logs)
     assert [e for e in logs if e["event"] == "episodes.emission_check"] == []
     assert ledger.checked == []
+
+
+# -- the gate decision reaches a table, not only a log line (EI-5b) ----------
+# The shadow record every fit uses lives in a rotating docker log, which hands
+# back a stale file past the current one without saying so.
+
+
+class _GateHostileWriter(_SpyWriter):
+    """Accepts episode rows and refuses gate rows.
+
+    Selective rather than total, because the property under test is that a
+    diagnostic write cannot cost the emission path anything. A writer that
+    refused everything would fail the episode write first and prove nothing
+    about which handler caught what.
+    """
+
+    def add(self, table_key: str, row: dict) -> None:
+        if table_key == "ledger_gate_decisions":
+            raise RuntimeError("gate row refused")
+        super().add(table_key, row)
+
+
+def _gate_rows(writer: _SpyWriter) -> list[dict]:
+    return [row for key, row in writer.calls if key == "ledger_gate_decisions"]
+
+
+def test_the_gate_decision_reaches_the_batch_writer():
+    runner, writer = _runner(ledger=BiasLedger("GCZ6"), emission_enabled=lambda: False)
+
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+
+    (row,) = _gate_rows(writer)
+    (check,) = [e for e in logs if e["event"] == "episodes.emission_check"]
+    assert row["instrument"] == "GCZ6"
+    assert row["side"] == check["side"]
+    assert row["at"].isoformat() == check["at"]
+
+
+def test_the_gate_decision_is_stored_while_the_breaker_is_pulled():
+    """The stored record has to be the shadow record, which means the rows that
+    matter most are the ones that did not arm. A store gated on `emit` would
+    hold only the numerator and could never produce a threshold."""
+    runner, writer = _runner(ledger=BiasLedger("GCZ6"), emission_enabled=lambda: False)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+
+    (row,) = _gate_rows(writer)
+    assert row["enabled"] is False
+    assert row["emit"] is False
+    assert row["conviction_met"] is False
+
+
+async def test_a_refused_gate_row_does_not_cost_the_arm():
+    """The containment argument, and the reason it is a separate `try`. A raise
+    inside `_flush_ledger`'s existing handler would skip `_arm`, so a
+    diagnostic write nobody trades on would take out the live emission path.
+    """
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    ledger = BiasLedger("GCZ6", LedgerConfig(conviction_threshold=0.05))
+    runner, _ = _runner(
+        ledger=ledger, emission_enabled=lambda: True, writer=_GateHostileWriter()
+    )
+    runner.subscribe(bus)
+
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+    await asyncio.sleep(0)
+
+    (armed,) = spy.seen
+    assert armed.decision.emit is True
+    assert any(e["event"] == "episodes.gate_record_failed" for e in logs)
+
+
+def test_a_refused_gate_row_is_not_reported_as_a_ledger_failure():
+    """ED-5: the label names what failed. `episodes.ledger_failed` means the
+    case did not move and the gate was not evaluated, which is a different
+    incident and a much worse one."""
+    runner, _ = _runner(
+        ledger=BiasLedger("GCZ6"),
+        emission_enabled=lambda: False,
+        writer=_GateHostileWriter(),
+    )
+
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+
+    assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
+    assert len([e for e in logs if e["event"] == "episodes.emission_check"]) == 1

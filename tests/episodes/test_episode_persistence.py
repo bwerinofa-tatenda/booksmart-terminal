@@ -23,18 +23,17 @@ reaches the row is a fit that cannot be run without replaying tape.
 from __future__ import annotations
 
 import json
-import re
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
-from sqlalchemy.dialects import postgresql
 
 import booksmart.core.runtime_flags as runtime_flags
 from booksmart.core.models import EpisodeLogModel, episode_event_to_row_dict
 from booksmart.episodes.base import EpisodeDetector, EpisodeVerdict
 from booksmart.episodes.store import record_episode
 from booksmart.recorder.batch_writer import _TABLES
+
+from .ddl_reader import chain_link, model_columns, shipped_columns
 
 _OPENED = datetime(2026, 4, 14, 2, 30, 0, tzinfo=timezone.utc)
 _TABLE = "pattern_episodes"
@@ -95,71 +94,6 @@ def test_the_table_key_resolves_to_the_model():
     assert EpisodeLogModel.__tablename__ == _TABLE
 
 
-def _ddl_columns(body: str) -> dict[str, tuple[str, bool]]:
-    """`name -> (type as written, NOT NULL)`, from the migration's own text.
-
-    Two normalisations, and both are spellings rather than differences.
-    `BIGSERIAL` is how postgres writes an autoincrementing `BIGINT`, which is
-    what `BigInteger(primary_key=True, autoincrement=True)` compiles to, and a
-    `PRIMARY KEY` is `NOT NULL` by definition.
-    """
-    columns: dict[str, tuple[str, bool]] = {}
-    for line in body.splitlines():
-        match = re.match(r"\s*([a-z_]+)\s+([A-Z].*?),?\s*$", line)
-        if match is None:
-            continue
-        name, rest = match.group(1), match.group(2)
-        not_null = "NOT NULL" in rest or "PRIMARY KEY" in rest
-        written = rest.replace("NOT NULL", "").replace("PRIMARY KEY", "").strip()
-        columns[name] = (written.replace("BIGSERIAL", "BIGINT"), not_null)
-    return columns
-
-
-def _model_columns() -> dict[str, tuple[str, bool]]:
-    dialect = postgresql.dialect()
-    return {
-        column.name: (str(column.type.compile(dialect)), not column.nullable)
-        for column in EpisodeLogModel.__table__.columns
-    }
-
-
-_VERSIONS = Path(__file__).resolve().parents[2] / "alembic" / "versions"
-
-
-def _added_columns(table: str) -> dict[str, tuple[str, bool]]:
-    """Columns any later migration bolts onto `table`, from the files' own text.
-
-    Reading only the CREATE was correct while one migration owned the table and
-    silently wrong the moment a second one widened it: a model column added by
-    0042 would then look like a column no migration ships, which is the exact
-    failure the three-layer check exists to catch.
-    """
-    added: dict[str, tuple[str, bool]] = {}
-    pattern = re.compile(
-        rf"ALTER TABLE {table}\s+ADD COLUMN IF NOT EXISTS\s+([a-z_]+)\s+([^;]+?)\s*;",
-        re.DOTALL,
-    )
-    for path in sorted(_VERSIONS.glob("0*.py")):
-        for match in pattern.finditer(path.read_text(encoding="utf-8")):
-            written = " ".join(match.group(2).split())
-            added[match.group(1)] = (
-                written.replace("NOT NULL", "").strip(),
-                "NOT NULL" in written,
-            )
-    return added
-
-
-def _shipped_columns() -> dict[str, tuple[str, bool]]:
-    source = (_VERSIONS / "0040_pattern_episodes.py").read_text(encoding="utf-8")
-    body = re.search(
-        rf"CREATE TABLE IF NOT EXISTS {_TABLE} \((.*?)\);", source, re.DOTALL
-    )
-    assert body is not None, f"0040 no longer creates {_TABLE}"
-    columns = _ddl_columns(body.group(1))
-    columns.update(_added_columns(_TABLE))
-    return columns
-
-
 def test_the_migration_declares_every_column_the_model_does_with_the_same_type():
     """The other half of the same failure, one layer down. The check above
     cannot see the DDL, so a column on the model and absent from the migration
@@ -174,7 +108,7 @@ def test_the_migration_declares_every_column_the_model_does_with_the_same_type()
     about. The three layers do agree today; what was missing was the guard's
     claim to prove it.
     """
-    assert _shipped_columns() == _model_columns()
+    assert shipped_columns(_TABLE) == model_columns(EpisodeLogModel)
 
 
 def test_the_observed_column_ships_in_a_migration():
@@ -184,19 +118,12 @@ def test_the_observed_column_ships_in_a_migration():
     opposite reasons: that one says the model and the DDL disagree, this one
     says the column the detectors now fill has nowhere to land.
     """
-    assert "observed" in _shipped_columns()
+    assert "observed" in shipped_columns(_TABLE)
 
 
-def test_the_migration_sits_on_the_chain_head_it_claims():
-    path = (
-        Path(__file__).resolve().parents[2]
-        / "alembic"
-        / "versions"
-        / "0040_pattern_episodes.py"
-    )
-    source = path.read_text(encoding="utf-8")
-    assert re.search(r'^revision(?::\s*str)?\s*=\s*"0040"', source, re.M)
-    assert re.search(r'^down_revision.*=\s*"0039"', source, re.M)
+def test_the_migrations_sit_on_the_chain_head_they_claim():
+    assert chain_link("0040_pattern_episodes.py") == ("0040", "0039")
+    assert chain_link("0042_pattern_episodes_observed.py") == ("0042", "0041")
 
 
 # -- what the batch writer actually receives ---------------------------------
