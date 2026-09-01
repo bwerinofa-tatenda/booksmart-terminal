@@ -29,6 +29,30 @@ opens.
   handed over as the worked precedent. Read-only, findings not edits.
   - Opus leg report: `docs/deploy-batch-review-2026-09-01-opus.md`
   - Codex leg report: `docs/deploy-batch-review-2026-09-01-codex.md`
+  - ⚠️ **The Codex leg does NOT run inline. It hands off to its own background runtime and the
+    dispatching agent returns immediately**, in about two minutes and one tool call, which looks
+    exactly like a completed review and is not one. Its work is
+    **`task-mti8flez-g6mc0z`**, polled with `/codex:status task-mti8flez-g6mc0z`. **That id is
+    the only handle to the leg**: lose it and the running review is unreachable even though it
+    is still working. The dispatching subagent cannot chase it either - `codex:codex-rescue` is
+    a stateless forwarder whose own scope forbids `status`, `result` and `cancel`, so asking it
+    to poll returns a refusal, not a report. Polling is the caller's job.
+  - ⚠️ **And polling it from a shell answers `No job found` unless `CLAUDE_PLUGIN_DATA` is set,
+    which is a CONFIDENT FALSE NEGATIVE on a job that is running fine.** The job store is
+    `path.join(process.env.CLAUDE_PLUGIN_DATA, "state")` and falls back to
+    `os.tmpdir()/codex-companion` when the variable is absent
+    (`plugins/cache/openai-codex/codex/1.0.4/scripts/lib/state.mjs:41-43`). The slash command
+    inherits it; a bare `node codex-companion.mjs status` does not, so it reads an empty store
+    from a different day and reports the leg missing. The shell form that works:
+
+    ```powershell
+    $env:CLAUDE_PLUGIN_DATA = "$env:USERPROFILE\.claude\plugins\data\codex-openai-codex"
+    node "$env:USERPROFILE\.claude\plugins\cache\openai-codex\codex\1.0.4\scripts\codex-companion.mjs" status <job-id>
+    ```
+
+    Same shape as the blocked-probe class in `AGENTS.md`: a wrong store, an MSYS path rewrite and
+    a real refusal are indistinguishable from the error text alone. Measured 2026-09-01; the
+    tmpdir store answered `No job found` while the plugin-data store answered `running, 3m 52s`.
   - **Whether either got far enough to leave anything behind:**
     `ls docs/deploy-batch-review-2026-09-01-*.md`. An empty result after an interruption means
     the review was LOST, not that it was never asked for. Both paths are already un-ignored in
