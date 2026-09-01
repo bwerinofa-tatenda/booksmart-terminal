@@ -1630,12 +1630,18 @@ def test_two_large_prints_on_one_side_reach_an_armed_campaign():
     Twenty seconds apart is four burst timeouts, so the second print starts a
     second burst rather than extending the first. That is the arming condition
     Q-LOAD.1 states, and it is why the two prints cannot simply be adjacent.
+
+    The two sizes differ, and both are clear of the floor, because this is the
+    only arm on which the size claim above is testable. The detector cannot make
+    it: it is handed a volume. Passing the floor here in place of the print's own
+    would leave every verdict, stamp and price below unchanged and write a table
+    saying every campaign in production opened on exactly twenty lots.
     """
     runner, writer = _runner()
     _quiet(runner)
 
     runner.on_trade(_trade(_LOAD_AT.replace(second=10), 4620.0, volume=25))
-    runner.on_trade(_trade(_LOAD_AT.replace(second=30), 4620.0, volume=25))
+    runner.on_trade(_trade(_LOAD_AT.replace(second=30), 4620.0, volume=60))
 
     (row,) = _loading_rows(writer)
     assert row["episode_type"] == "LOADING_AGGRESSIVE"
@@ -1644,6 +1650,10 @@ def test_two_large_prints_on_one_side_reach_an_armed_campaign():
     assert row["level_price"] == 4620.0
     assert row["resolved_at"] == _LOAD_AT.replace(second=30)
     assert row["confirmed_regime"] == "NEUTRAL"
+    assert row["observed"] == {
+        "first_burst_contracts": 25,
+        "second_burst_contracts": 60,
+    }
 
 
 @pytest.mark.parametrize(

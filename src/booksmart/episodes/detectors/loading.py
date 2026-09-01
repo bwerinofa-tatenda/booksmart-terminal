@@ -214,6 +214,7 @@ class _AggressiveLoading(_CampaignDetector):
                 if direction == candidate.side
                 else EpisodeVerdict.INVALIDATED
             )
+            candidate.observed["second_burst_contracts"] = volume
             if verdict is EpisodeVerdict.PROMOTED:
                 self.advance(candidate, "ARMED", at=at)
             resolved.append(self._close(candidate, verdict, at=at))
@@ -238,6 +239,10 @@ class _AggressiveLoading(_CampaignDetector):
                 "campaign_window_s": CAMPAIGN_WINDOW_S,
                 "arming_burst_count": 2,
             },
+            # The size floor's other half. A campaign that never armed keeps this
+            # key alone rather than a zero second burst, so the absence is the
+            # reading and no print that did not happen enters the distribution.
+            observed={"first_burst_contracts": volume},
         )
         return resolved
 

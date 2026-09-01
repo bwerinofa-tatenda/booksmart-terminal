@@ -528,6 +528,7 @@ def test_a_sweep_that_did_not_break_leaves_the_campaign_open() -> None:
     )
 
     assert resolved == []
+    assert detector.passive.tracked is not None
 
 
 # --- The size of each burst, on the three verdicts ----------------------------
@@ -579,4 +580,3 @@ def test_an_expired_campaign_reports_only_the_burst_it_had() -> None:
 
     assert event.verdict is EpisodeVerdict.EXPIRED
     assert event.observed == {"first_burst_contracts": 25}
-    assert detector.passive.tracked is not None
