@@ -5519,3 +5519,74 @@ exists to prevent**, and it would overstate the available evidence by about seve
 **Not measured and it matters:** whether an expired absorption is genuinely uninformative, or whether
 the deadline is simply shorter than the move it is waiting on. Those two produce an identical stored
 row and nothing recorded separates them.
+
+## 8.31 The bias-ledger conviction score does not order forward outcomes, on two instruments, and on all three products it points slightly the wrong way
+
+**Manual:** trader. **Evidence:** *measured*, with one hypothesis explicitly labelled as such.
+**Date:** 2026-09-01.
+**Source:** the production `BiasLedger` and `emission_check` replayed over all 1,454 resolved rows of
+`public.pattern_episodes`, `2026-08-25T18:20:40Z` to `2026-09-01T05:09:58Z`, 103 active tape hours,
+1,451 gate evaluations. Forward outcomes from `public.minute_bars` on a 60-minute horizon at the
+T3 scale of `research/episode_outcomes.py` (gold 9.00 points, the S&P 7.50, the Nasdaq 56.25). Full
+write-up, including the controls and the delivered-rate table:
+`docs/emission-threshold-recommendation-2026-09-01.md`.
+
+**The naive reading says the score works.** Binning by conviction, gold's mean favourable excursion
+rises monotonically from 10.4 points to 45.1 and its hit rate from 47.6% to 85.7%; the S&P's hit rate
+rises from 48.6% to 71.4%.
+
+⚠️ **It is volatility, not direction, and one control shows it.** Scoring each anchor's excursion
+against its own side as well as with it, both sides rise together. Gold's top band is 85.7% with the
+side and **85.7%** against it, an edge of zero. The S&P's top band is 71.4% with and **76.2%**
+against, an edge of minus 4.8 points. The mechanism is in the clock: high conviction concentrates in
+the US cash session, where both directions travel furthest. Gold reaches 0.30 or more in 11 of its 44
+anchors at 14Z and 5 of 11 at 15Z. High conviction is first of all a statement about the hour.
+
+**On the decision-relevant statistic the score is null.** An emission names a side, so the question is
+which bar is touched first, the T3 target with the side or the same distance against it. Collapsing
+correlated anchors into runs, where 30 minutes of silence starts a new run, and testing with an exact
+two-sided binomial against 50%:
+
+| product | anchors >=0.10 | p | runs >=0.10 | p |
+|---|---|---|---|---|
+| gold | 58W/57L, 50% | 1.000 | 18W/17L, 51% | 1.000 |
+| S&P | 233W/222L, 51% | 0.639 | 16W/13L, 55% | 0.711 |
+| Nasdaq | 25W/57L, 30% | **0.0005** | 5W/19L, 21% | **0.0066** |
+
+🔑 **The clustering correction is the method note, and it is the same trap 8.26 recorded once
+already.** The S&P long side reads 105 of 186, 56%, p=0.091 at anchor level, which looks like a
+near-significant edge. At run level it is 14W/15L, p=1.000. The apparent significance was 186
+correlated readings of 29 events. Anchors minutes apart share nearly the same forward window, so they
+are not independent trials; **collapse to runs before testing anything on this table.**
+
+**The Nasdaq inversion is real at the pooled run level and does not survive a split.** Long runs are
+3W/10L (p=0.092) and short runs 6W/13L (p=0.167). What argues against it being an artifact of the
+week's direction is the low-conviction control band, which is clean: below 0.10 the Nasdaq long side
+runs 48% (p=0.822) and the short side 58% (p=0.360). The Nasdaq also rose over the window, from
+29,017 to 29,811, so a simple trend artifact would hurt the short side, and it is the long side that
+loses.
+
+**Hypothesis, not a finding: conviction may be inverted rather than merely inert.** Run-level win rate
+declines with the threshold on every product, three of three in the same direction:
+
+| product | >=0.10 | >=0.20 | >=0.30 |
+|---|---|---|---|
+| gold | 51% | 45% | 25% |
+| S&P | 55% | 48% | 29% |
+| Nasdaq | 21% | 10% | 0% |
+
+Neither gold's nor the S&P's decline is individually significant. The mechanism that would explain
+all three is that high conviction means high arrival density, high arrival density means the detectors
+have been firing one way for a while, and a market already extended mean-reverts more readily than it
+continues. **Labelled a hypothesis on purpose.** Testing it is what the instrumentation half of P8
+should be built to do.
+
+**Second-order, and it is why a fitted threshold is not stable:** the conviction distribution moved
+materially in 41 further active hours. Against 8.27's 61.8-hour basis, which D464 fitted the shipped
+thresholds to, the p99 went gold 0.364 to 0.419 (+15.1%), the S&P 0.884 to 0.804 (-9.0%), the Nasdaq
+0.319 to 0.355 (+11.3%). A p99 on 200 to 400 samples tracks whatever the largest excursion in the
+window happened to be.
+
+**Not measured and it matters:** whether the ledger score orders outcomes on any horizon other than 60
+minutes, and whether it orders *magnitude* even though it does not order *direction*. Both are
+answerable from the same stored rows and neither was asked here.

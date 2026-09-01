@@ -8458,3 +8458,98 @@ OPEN:
   once the clock is injectable. The cheaper alternative, re-gating the fake
   repository on the real month, leaves a fixture that silently tracks the wall
   clock and buys about a month before the next boundary.
+
+---
+
+## P8 item 1: the emission conviction threshold, measured and recommended (2026-09-01)
+
+STATUS: ⛔ **RECOMMENDATION DELIVERED, AWAITING THE OPERATOR.** This closes item
+1 of the NEXT list above, which was the one item that block called the
+operator's. It was answered at `max` effort on the operator's instruction, and
+**every part of it is the operator's to apply**: a threshold change and an
+arming change are both live-emission-path changes, and the framing change is
+prose a trader reads. Nothing here has been applied to any config.
+
+LAST UPDATED: 2026-09-01.
+
+**The answer, in one line: there is no optimal threshold to be had from this
+tape, because the conviction score does not order forward outcomes.** Two
+independent instruments agree and the full write-up is
+`docs/emission-threshold-recommendation-2026-09-01.md`.
+
+**What was measured.** The production `BiasLedger` and `emission_check` replayed
+over all **1,454** resolved rows of `public.pattern_episodes`,
+`2026-08-25T18:20:40Z` to `2026-09-01T05:09:58Z`, **103 active tape hours**,
+**1,451** gate evaluations, cycle-grouped `(instrument, resolved_at)` per C1 and
+D454. Forward outcomes from `public.minute_bars` at 60 minutes, both as
+`favourable_excursion` and as a first-touch race at the T3 distance.
+
+**The three findings, in the order they matter:**
+
+1. **The score is null on the decision-relevant statistic.** At the run level,
+   collapsing anchors within 30 minutes of each other into one observation, GC
+   is 18W/17L (51%, p=1.000) and ES 16W/13L (55%, p=0.711). The naive
+   anchor-level reading looked much stronger and was clustering: ES LONG reads
+   56% with p=0.091 across 186 anchors, which is 29 events read six times each.
+2. **The apparent edge is volatility, not direction.** Scoring each anchor
+   against its own side as well as with it, GC's top band is 85.7% both ways and
+   ES's is 71.4% with against 76.2% against. High conviction concentrates at
+   13Z-16Z; it is first of all a statement about the hour.
+3. **NQ is inverted and it is the only significant directional result on the
+   platform**, 5W/19L at run level, p=0.0066. It dissolves when split by side
+   (LONG p=0.092, SHORT p=0.167), and the low-conviction control band is clean,
+   which is what argues against a trending-week artifact.
+
+**Two supporting facts.** The distribution moved off the basis D464 fitted: GC
+p99 0.364 to **0.419**, ES 0.884 to **0.804**, NQ 0.319 to **0.355**. And the
+zero live emissions is fully explained rather than a defect: only 21 of the 103
+active hours postdate the 2026-08-31T07:20:54Z arming, and in them GC peaked at
+0.263 against 0.36, ES at 0.499 against 0.88 and NQ at 0.251 against 0.32.
+
+DONE, each line with its sha:
+
+| sha | what |
+|---|---|
+| - | five scratchpad probes (v1 to v5) plus a DB premise check that `pattern_episodes.instrument` and `minute_bars.instrument` carry identical labels. Read-only; nothing was written to the database, and nothing was added to tracked `scripts/` because a `max` session may not |
+| pending | `docs/emission-threshold-recommendation-2026-09-01.md`, its `.gitignore` exception, ledger **8.31**, and this block |
+
+NEXT: **the instrumentation half of P8 item 1, planned at `max`**, which is item
+2 of the block above and is now the only unblocked thing in the sprint. Then
+**pause for the switch to `high`** before any code, per the operator's
+instruction of 2026-09-01. Nothing in this block is resumed by a later session;
+it is finished and its output is a recommendation on disk.
+
+DECIDED:
+- D-1 **No threshold is recommended as a fitted number.** Offering one would
+  claim a precision the measurement refuses. The recommendation is instead
+  three moves: (1) disarm NQ; (2) hold GC and ES at 0.36 and 0.88; (3) reframe
+  the message.
+- D-2 **Do not lower GC and ES for sample accrual, which is the tempting move
+  and the wrong one.** GC 0.30 and ES 0.45 would deliver 10.0 and 11.2 a week
+  against today's 5.6 and 3.3, filling a hundred-emission sample in five weeks
+  rather than eighteen. It also triples the rate of a message naming a direction
+  at the moment the measurement says the direction is unsupported. The rate
+  rises *after* the framing changes, not before.
+- D-3 **Do not raise them either.** That fits to a null and pushes the delivered
+  rate toward zero, which is the state already blocking DE-2, DE-3 and DE-5.
+- D-4 **D464 was right on the evidence it had**, and this is not a reversal of
+  it. It fixed 8.27's real defect, a single shared constant on three products
+  whose scales differ by two to four times. What changed is that the statistic
+  it fitted moved 9% to 15% in 41 further hours.
+- D-5 **Per D298 this stays MY recommendation.** If the operator takes any of
+  it, the record reads *operator went with a decision I recommended*, not
+  *the operator decided*.
+
+OPEN:
+- ⛔ **OPERATOR, three items, each one line of config or one wording call:**
+  (a) disarm NQ (`emission_enabled: false` in `config/templates/nq-draft.yaml`);
+  (b) confirm GC and ES stay at 0.36 and 0.88; (c) the framing question, which
+  is the real lever and is text a trader reads, so it is not mine: reframe the
+  emission as a tape-state line that leads with the changelog and drops both the
+  LONG/SHORT headline and the conviction-against-threshold print.
+- **The re-measure point is fixed in advance at ~300 active hours**, about three
+  more trading weeks, with the four decision rules written in section 7.4 of the
+  recommendation so the next session checks them instead of re-arguing them.
+- **The replay wants promoting to a tracked instrument**, and that is the first
+  item the instrumentation-half plan should carry. It could not be done here
+  because a `max` session may not add tracked code.
