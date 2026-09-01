@@ -31,10 +31,12 @@ before folding.
 
 ## STATUS
 
-STATUS: IN PROGRESS at `high`. **EI-1, EI-2 and EI-3 are CLOSED**: the replay is tracked, tested
-and validated against the live gate log at 303/303, and the four calibration analyses have run
-(one settled, three held at the 300-hour gate, ledger 8.34). EI-4 next.
-LAST UPDATED: 2026-09-01T13:40Z, after EI-3 and ledger 8.34.
+STATUS: ⛔ **BLOCKED ON THE OPERATOR AT THE EI-5 CHECKPOINT.** EI-1, EI-2, EI-3 and EI-4 are all
+CLOSED: the replay is tracked, tested and validated against the live gate log at 303/303, the four
+calibration analyses have run (one settled, three held at the 300-hour gate, ledger 8.34), and the
+unread-streams census is a clean negative (ledger 8.35). EI-5 is the `xhigh` checkpoint and the
+checkpoint is the switch, so nothing further is implemented until the operator makes it.
+LAST UPDATED: 2026-09-01T14:40Z, after EI-4 and ledger 8.35.
 
 DONE:
 
@@ -52,14 +54,17 @@ DONE:
 | - | **EI-1b**: join GREEN, 303/303 at 4 dp, 0 unmatched. Result block under EI-1 |
 | `068c91fa` | the EI-1b verdict, ED-10, the BOM defect and the armed-gate premise correction |
 | - | **EI-3**: four analyses run at 109 active hours. 3d settled, 3a/3b/3c held at the gate |
+| `68907b8d` | the EI-3 result block and ledger 8.34 |
+| - | **EI-4**: census run over all four streams. All null; `signals` flagged. Result block below |
 
-NEXT: implementing session, at `high`, starts **EI-4** - the unread-streams census over
-`public.liquidity_dynamics`, `booksmart_data.uoa_alerts`, `public.absorption_events` and
-`booksmart_data.signals`. Schema first via `information_schema.columns` (the schema split is not
-derivable from a table's subject), then EI-2's `race` harness per stream. **Carry the EI-1b
-finding into it**: episode emissions store a bare `GCZ6` where every other signal row carries
-`GCZ6:COMEX`, so a census filtering on the suffixed form misses them. Then STOP at EI-5 and ask
-for `xhigh`. Do not re-take the EI-1a captures: a later `docker logs` has lost the pre-restart
+NEXT: **nothing is implemented until the operator switches to `xhigh`.** EI-5 is that checkpoint
+and the switch is what it asks for. When it comes, EI-5 is migration 0042 plus the two writes on
+the live emission path, red-first, and its review is the two-model council rather than the
+per-phase reviewer, because it is the live emission path. **Carry three things into it:** the bare
+instrument label (`GCZ6` where every other signal row carries `GCZ6:COMEX`, confirmed twice, in the
+OPEN list below); that six emissions were delivered on 2026-08-28, so the armed record is not
+empty; and that `tests/test_historical_levels.py:217` (`test_flags_short_history_month`) has a
+wall-clock dependency now masking itself as green. Do not re-take the EI-1a captures: a later `docker logs` has lost the pre-restart
 segment. Read the captures with `encoding="utf-8-sig"` (see the EI-1b result).
 
 DECIDED: ED-1 to ED-9 below, plus the scope split in section 1 and the EI-1a/EI-1b split, plus
@@ -81,6 +86,14 @@ OPEN:
   so the armed record is not empty.
   `docs/emission-threshold-recommendation-2026-09-01.md:177-191` reads as though nothing has
   ever delivered. That document is the operator's; flagged, not edited.
+- **Our own published signals race below chance** over the census week: 25-46, 0.352, run
+  p=0.188 on 71 decided rows, the Nasdaq alone 4-16. Underpowered and on a barrier that is not
+  the product's own ladder geometry, so it is a flag rather than a finding, and it changes
+  nothing in EI-5. Ledger 8.35D. The test that would settle it needs per-signal outcome data
+  BookSmart does not record.
+- **`uoa_alerts` is the one unread stream worth re-reading at the 300-hour gate**, for its shape
+  rather than its score: it already carries both a `directional_bias` and a `conviction_weight`,
+  and its above-median bucket leans the right way at 0.589 on 141 rows (run p=0.143).
 - ~~Whether the episode seeder rebuilds ledger state from the DB or from tape replay.~~
   ANSWERED by the review (M1) and re-verified: neither. `_record` is gated whole under
   `SEEDING_ACTIVE` (`runner.py:637-638`) and nothing rehydrates the ledger, so it starts empty
@@ -429,6 +442,58 @@ design item for the operator; a stream that does not is closed with its numbers.
 
 **Deliverable.** One census table plus a race verdict per stream, in a ledger entry.
 **Routing.** Schema census and row counts to Sonnet or Haiku; race interpretation on Opus.
+
+**EI-4 RESULT, 2026-09-01T14:35Z. Closed, and the answer is a clean negative.** Full numbers in
+ledger **8.35**. Prediction, stated before the run per the `diagnose` measurement branch: these are
+book-state streams rather than forecasts, so all four land within a few points of 0.500 at run level
+with p above 0.2, and `signals` is underpowered either way. That held for the two large streams and
+was wrong in one place, section D below.
+
+| stream | direction field | decided | hit | runs W-L | run p | verdict |
+|---|---|---|---|---|---|---|
+| `liquidity_dynamics` | `implication` | 5,545 | 0.503 | 54-40 | 0.180 | null, and well powered |
+| `uoa_alerts` | `directional_bias` | 1,659 | 0.495 | 55-58 | 0.851 | null, and well powered |
+| `absorption_events` | `absorbing_side` | 207 | 0.512 | 42-28 | 0.120 | null |
+| `signals` | `signal_type` | 71 | 0.352 | 14-23 | 0.188 | see D |
+
+A second pass on one pre-specified gate per stream, taken from the producer's own strength field
+(`at_key_level`, `conviction_weight` above median, `outcome=REJECTED`, `confidence`), revives
+nothing: sixteen tests in total and no run-level p below 0.13.
+
+**Four things worth carrying forward.**
+
+1. **Two mappings were read off the producer and one would have been backwards.**
+   `absorption_events.outcome=REJECTED` reads like a failed absorption; `detector.py:296-298`
+   defines it as the level pushing price back *against* the aggressor, so it points the same way as
+   `HELD`. Racing it flipped would have manufactured a result out of a definition error.
+2. **`public.absorption_events` is genuinely unread, and that was tested rather than assumed.** The
+   `FLOW_ABSORPTION` episodes consume `booksmart_data.flow_absorption_events`
+   (`batch_writer.py:109`), a different producer from the order-book model at `core/models.py:43`.
+   The plan's premise holds.
+3. **`run_level` clusters on the stamp alone**, so calling it across three products merges runs that
+   never shared a tape. The census clusters within an instrument and pools the counts. `R.binom_p`
+   also overflows past a few thousand trials (`comb(n, k) * p**k` converting a big integer to
+   float), so the tick-level figures use a log-space equivalent. Neither is a defect in
+   `replay_ledger.py` - both functions are used inside their design range there - but a future
+   caller at this volume needs to know.
+4. **The bare instrument label is confirmed from a second direction.** The census counts
+   `GCZ6` 3 rows against `GCZ6:COMEX` 35, and `NQU6` 3 against `NQU6:CME` 29, which is exactly the
+   six episode emissions of 2026-08-28 plus the three later ones. A consumer filtering on the
+   suffixed form drops them silently. Still an EI-5 item, unchanged.
+
+⚠️ **The one off-prediction result, and it is a flag rather than a finding: our own published
+signals race BELOW chance.** 25-46, 0.352, tick p=0.017, run p=0.188 on 71 decided rows over one
+week; the Nasdaq alone is 4-16. `signals` is not a candidate ledger input in any case - feeding our
+own output back closes a loop - so this changes nothing in EI-5. It is recorded because it carries
+the same sign as 8.34F's Nasdaq inversion, measured off a different table by different code. Two
+caveats bind anyone quoting it: a signal has its own ladder geometry and horizon, and the T3
+60-minute barrier used here is not that geometry; and one week is one week. Ledger 8.35D.
+
+**What EI-4 changes for the sprint:** nothing is wired in, which is the useful answer. The ledger is
+not leaving a directional edge unread in the stored streams, so the next round of work belongs on
+the episodes it already consumes. The one stream worth a second look at the 300-hour gate is
+`uoa_alerts`, for its shape rather than its score: it is the only unread stream that already carries
+both a `directional_bias` and a `conviction_weight`.
 
 ### EI-5 - migration 0042 and the two write paths  ⛔ `xhigh` CHECKPOINT
 

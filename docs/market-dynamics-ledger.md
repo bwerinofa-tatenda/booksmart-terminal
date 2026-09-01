@@ -5839,3 +5839,87 @@ reach once the outlier session is removed.
 
 **Not measured and it matters:** whether the 08-27 S&P session is a data artifact or a real
 one-off regime. Section C establishes that it is one session, not that the session is spurious.
+
+## 8.35 Three of the four unread stored streams carry a direction and none of them predicts the tape, and the fourth is our own output racing below chance
+
+**Manual:** trader. **Evidence:** *measured*, at the sample sizes stated on each line.
+**Date:** 2026-09-01.
+**Source:** the EI-2 race harness in `scripts/replay_ledger.py`, validated in EI-1b. Window
+2026-08-25 onward. Counts drift by a few rows between queries because all five tables are live.
+
+**A. The census.** The bias ledger reads `public.pattern_episodes` and nothing else. Four stored
+streams sit unread. The question for each is whether it carries a direction at all, and whether its
+occurrence predicts the same T3 first-touch race the episodes were raced on: a symmetric barrier at
+the product's own T3 distance, 60 minutes, WIN when the row's own side is touched first.
+
+| stream | rows | carries a direction | field | decided by the tape |
+|---|---|---|---|---|
+| `public.liquidity_dynamics` | 12,277 | 7,475, 61% | `implication` | 5,545 |
+| `booksmart_data.uoa_alerts` | 4,937 | 2,196, 44% | `directional_bias` | 1,659 |
+| `public.absorption_events` | 280 | 280, 100% | `absorbing_side` | 207 |
+| `booksmart_data.signals` | 95 | 95, 100% | `signal_type` | 71 |
+| *`public.pattern_episodes`, read* | *1,525* | *1,525* | *`side`* | *(8.31 to 8.33)* |
+
+Two of the mappings were read off the producer rather than assumed, and one of the two would have
+been backwards. `absorption_events.outcome` has a `REJECTED` value that reads like a failed
+absorption and is not: `indicators/absorption/detector.py:296-298` defines it as the level pushing
+price back **against** the aggressor, so it points the same way as `HELD` and harder. And
+`booksmart_data.uoa_alerts` carries `directional_bias` next to a `conviction_weight double
+precision` - a stream built with exactly the two fields the ledger consumes, and never wired in.
+
+**B. The race. All four are null.** Run level clusters rows within an instrument at a 30-minute gap
+and collapses each run to its majority, because rows minutes apart share a forward window and are
+not independent trials.
+
+| stream | WIN | LOSS | hit | runs W-L | run p |
+|---|---|---|---|---|---|
+| `liquidity_dynamics` | 2,790 | 2,755 | 0.503 | 54-40 | 0.180 |
+| `uoa_alerts` | 822 | 837 | 0.495 | 55-58 | 0.851 |
+| `absorption_events` | 106 | 101 | 0.512 | 42-28 | 0.120 |
+| `signals` | 25 | 46 | **0.352** | 14-23 | 0.188 |
+
+🔑 **The two large streams are at chance to within three parts in a thousand, on 5,545 and 1,659
+decided rows.** That is a real negative rather than an underpowered one: whatever
+`liquidity_dynamics` and `uoa_alerts` are measuring, their own direction field does not survive to a
+one-hour horizon at T3 scale. Neither is a candidate ledger input on this evidence.
+
+**C. A second pass on one pre-specified gate per stream, from the producer's own strength field, and
+no gate revives anything.** Sixteen tests in total, so the bar to act on any single p is that it
+survives being one of sixteen, and none comes close.
+
+| gate | bucket | hit | runs W-L | run p |
+|---|---|---|---|---|
+| `at_key_level` | true | 0.504 | 53-42 | 0.305 |
+| `conviction_weight` | above median | 0.589 | 24-14 | 0.143 |
+| `outcome` | REJECTED | 0.561 | 15-7 | 0.134 |
+| `confidence` | LOW | **0.323** | 11-20 | 0.150 |
+
+The two that lean, high-conviction UOA at 0.589 on 141 rows and REJECTED absorption at 0.561 on 57,
+lean the *right* way and are the two smallest samples in the table. They are worth re-reading at the
+300-hour gate rather than acting on now.
+
+**D. `booksmart_data.signals` is categorically different from the other three and its number is the
+one to carry.** It is the system's own published output, so it is not a candidate ledger input at
+all - feeding it back would close a loop on ourselves. Its census value is diagnostic, and the
+diagnosis is uncomfortable: **25 wins against 46 losses, 0.352.** At the tick level that is
+p=0.017; at the run level, which is the honest test, 14-23 and p=0.188. The Nasdaq alone is 4-16,
+tick p=0.012. The LOW confidence tier carries it at 0.323 and the MEDIUM tier is 5-4 on nine rows.
+
+⚠️ **This is 71 decided rows over one week and it is NOT significant at the run level, so it is a
+flag and not a finding.** Two caveats are load-bearing before anyone quotes it. A signal ships with
+its own stop and target geometry and its own intended horizon; a symmetric T3 barrier at 60 minutes
+is one reasonable reading of "was it right" and it is not the product's own. And the sample is one
+week of a live system. What makes it worth a ledger line anyway is the direction and the company it
+keeps: it is the same sign as 8.34F's Nasdaq inversion, where promoted episodes race at 40%, and
+the two are measured off different tables by different code.
+
+**What this changes.** EI-4's question is answered in the negative, which is the useful answer: the
+ledger is not leaving a directional edge unread in the stored streams, so the next round of work
+belongs on the episodes it already consumes rather than on wiring a fifth input. The reason to
+revisit `uoa_alerts` is its shape rather than its score - it is the only unread stream that already
+carries a conviction weight - and the trigger is the 300-hour gate.
+
+**Not measured and it matters:** whether `signals` races better on its own ladder geometry and its
+own horizon than on the T3 barrier used here. That is the test that would turn section D from a
+flag into a finding, in either direction, and it needs the trade-journal outcome data that
+BookSmart does not yet record.
