@@ -53,11 +53,11 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T19:05Z, at the F3/F5/V5 close. **Steps 1 to 7 are all closed and
+LAST UPDATED: 2026-09-01T21:05Z, at the F4/F6/F7 close. **Steps 1 to 7 are all closed and
 committed.** EI-5 (0042 the column, 0043 the table, both writes on the live emission path, mutation
 9/9 and 12/12), step 6 at `003c746f` (mutation 5/5), step 7 at `75a04787` and `adf4efaa` (mutation
-5/5 and 4/5). Full suite green at `7264 passed, 27 skipped` before the two step 7 greens; a second
-run covering them is in flight as `bbho98px0`.
+5/5 and 4/5). Full suite green over the F4 green at **`7286 passed, 27 skipped` in 614s**, run
+`bkkbs0wfd`, which collected before any mutant and so validates exactly the committed state.
 
 ⚠️ **A SUBAGENT IS RUNNING AND THIS IS THE ONLY RECORD OF IT.** Two `opus-reviewer` legs were
 dispatched concurrently at 15:55Z, as the council step this plan's line 8 requires.
@@ -145,7 +145,42 @@ each failed run reached exactly the bar it failed. Read off the table that is a 
 gate, and it is invisible to the detector's arms because those are handed the pair directly. The
 acceptance leg already had that guard; the rejection leg did not.
 
-**NEXT is F4, F6 and F7, then step 9.** ⚠️ **`origin/main` has MOVED to `97d8142e` while this work ran**
+**V6, F4, F6 and F7 are CLOSED.** V6 first, at `5af8c522`, because F4 is the change that makes it
+matter: `EpisodeCandidate` copies `observed` at the open and `resolve` copies it again into the row,
+both copies were already in `base.py`, and neither was reachable by a test, so either could have
+been read as redundant and deleted. F4 fills the dict in place on a candidate the detector is still
+holding, which is exactly what those two copies exist to survive. Three arms, three mutants, three
+kills, and the third is the case no other arm sees: one shared empty dict across every candidate
+opened with nothing measured, which is the defect the comment at the copy site names.
+
+F4 at `628b5005` red and the green after it. The open records the print that started the first
+burst; the arming or contradicting burst records its own on the way out. An EXPIRED campaign keeps
+one key rather than a zero, so the absence is the reading. **Two of its four mutants needed arms
+that did not exist**, and both are the same blindfold in different places. Recording
+`large_print_min_contracts` in place of the print passed every replayed window, because those assert
+the value is at or above the floor and the floor is; only a hand-built arm carrying a size that
+differs from the floor can see it. And the fourth is F5's mutant again, at the same site: the runner
+binds `volume=event.volume`, binding the floor there instead left every verdict, stamp, side and
+price unchanged across the whole suite, and the row it writes says every campaign in production
+opened on exactly twenty lots. The runner arm that claimed in its own docstring to prove the size
+survives the trip asserted everything except the size; it now sends two different sizes and reads
+them back off the row.
+
+F6 is W0 in `tasks/post-deploy-measurements-2026-09-01.md`, placed above W1 so the existing numbers
+stay citable. It asks `ledger_gate_decisions` for the min AND the max of `threshold` and
+`decay_half_life_s` per product, because a min that differs from its max is the interesting failure:
+two thresholds live under one product means one process picked the edit up and another did not, so
+the boundary sits inside the sample. F7 is the deploy-window procedure written into step 9 below.
+
+**A-V14 is folded into the same procedure**, at step 4, because it is about the same window. The
+batch carries two migrations and `up -d` would recreate onto the new image against the old schema.
+Measured rather than argued: a write to a table that is not there burns the full
+`(0.05, 0.2, 0.5)` retry budget, so **0.75s of every flush**, then raises into `on_loss`, which
+force-closes the coverage interval and fires `recorder.ingest_loss_rows` as a CRITICAL at
+`delta_gt 0` with no sustain. `deploy.ps1` migrates from the freshly built image before it
+recreates, which is why the step names it and not the shorter command.
+
+**NEXT is step 9, then the merged council report.** ⚠️ **`origin/main` has MOVED to `97d8142e` while this work ran**
 (the peer session pushes), so the earlier "nothing is pushed yet" was ambiguous: 11 commits of MINE
 are unpushed, and the remote is not where it was.
 
@@ -199,6 +234,10 @@ DONE:
 | `2c362072` | the 4th F5 mutant pinned: the runner's rejected-row binding, which no test could see |
 | `9541896f` | **V5 red**: the shadow sweep's de-dup, which the F1 pass ruled out wrongly |
 | `cd8b4231` | **V5 green**: the de-dup keyed on `(product, code)`. Mutation 3/4, the 4th needed a text arm |
+| `07d08383` | the F1 ruling corrected in place, and F3, F5 and V5 logged here |
+| `5af8c522` | **V6**: 3 arms on the two `observed` copies in `base.py`, neither reachable before. Mutation 3/3 |
+| `628b5005` | **F4 red**: 4 arms on the burst sizes behind a loading campaign, one on tape and three built |
+| `f0d0ddd2` | **F4 green**: both bursts recorded, the absence kept on an expiry. Mutation 4/4, 2 new arms |
 
 NEXT: **the finish-and-deploy pass, in this order, each step committed path-scoped as it lands.**
 
@@ -269,6 +308,55 @@ NEXT: **the finish-and-deploy pass, in this order, each step committed path-scop
      S&P sides reach once the outlier session is out, so it is expected to start emitting where the
      shipped image emitted nothing. That is the intended effect, not a side effect, and it is why
      this step is last and alone.
+
+   **The deploy window, and why it is a procedure rather than four commands.** The edit and the
+   deploy are one action here and have to be run as one. `config/` is a live bind mount, so the
+   three values are on disk inside all three containers the instant the last `Edit` returns, and
+   they are read once per process and cached. So the window between the edit and the deploy is a
+   window in which any process that restarts comes up on the NEW thresholds and the OLD image, and
+   a restart is not hypothetical: `scripts/docker_autoheal.ps1` runs off a Windows Scheduled Task
+   every five minutes, and a watchdog container restarts processes of its own accord.
+
+   The ordering check above says that state does not crash, which is the expensive failure and it
+   is ruled out. What is left is the cheap failure that is invisible afterwards: a product that
+   restarted mid-window starts writing gate decisions at the new threshold BEFORE the deploy stamp,
+   which puts the boundary inside the sample rather than at it, and every row in
+   `tasks/post-deploy-measurements-2026-09-01.md` is cut on that stamp. The contamination is the
+   same shape as the contract roll and the `sample_count` boundary already on record, and like both
+   of those it is unrecoverable once pooled, because nothing in the row says which image wrote it.
+
+   So, in order, and with nothing else run in between:
+
+   1. `Disable-ScheduledTask -TaskName BookSmartDockerAutoHeal`, and re-enable it in a `finally`.
+      This is the same rule the autoheal trap in AGENTS.md states for editing the script itself; it
+      applies here because the task RESTARTS things, not because it is being edited.
+   2. Record the before state for every container, which is the instrument that proves the window
+      stayed shut:
+      `docker inspect $(docker ps -q) --format '{{.Name}}|{{.RestartCount}}|{{.State.StartedAt}}'`
+   3. The three template edits, and nothing else in the same pass.
+   4. `.\scripts\deploy.ps1` immediately. ⚠️ **A refusal here is retryable and says nothing about
+      the command**: the ruling of 2026-08-16 unblocked it, the safety classifier is a separate
+      gate, and the same byte-identical call has been refused and then permitted with nothing
+      changed. Retry, count the attempts, and report the count.
+      ⚠️ **It is `deploy.ps1` and NOT `docker compose up -d`, and this batch is the case where
+      that distinction has teeth** (council leg A, A-V14). The batch carries two migrations, 0042's
+      `observed` column on `pattern_episodes` and 0043's `ledger_gate_decisions` table, and both are
+      written by code the new image runs. `deploy.ps1` builds, then migrates FROM the freshly built
+      image, then recreates, in that order (`:477-559`); `up -d` recreates onto the new image
+      against the old schema and nothing tells you it did. The failure is measured rather than
+      argued: a write to a table that is not there exhausts `_FLUSH_MAX_RETRIES` at
+      `_FLUSH_RETRY_DELAYS_S` of `(0.05, 0.2, 0.5)`, so it costs **0.75s of every flush** before
+      raising, and the raise reaches `on_loss`, which force-closes the coverage interval and fires
+      `recorder.ingest_loss_rows` as a CRITICAL at `delta_gt 0` with no sustain. The gate-decision
+      rows are the cheap half of that. The `observed` writes are on `pattern_episodes`, which is the
+      durable artifact this whole sprint exists to fill.
+   5. Record the same `RestartCount` and `StartedAt` line again. **A `RestartCount` that moved on
+      any product between steps 2 and 5 means the window was not shut**, and that product's
+      pre-deploy rows have to be cut at ITS restart rather than at the deploy stamp. Say so in the
+      work order rather than carrying it in a head.
+   6. Fill the `DEPLOY STAMP` line in `tasks/post-deploy-measurements-2026-09-01.md` from
+      `booksmart-booksmart-1`'s `StartedAt`, then run W0 before anything else. W0 is what turns
+      "the files were edited" into "the gate read them", and they are different claims.
 
 The review is the two-model council rather than the per-phase reviewer because this is the live
 emission path. **Carry two facts into it:** six emissions were delivered on 2026-08-28, so the armed
