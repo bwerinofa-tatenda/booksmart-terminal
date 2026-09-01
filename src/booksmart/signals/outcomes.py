@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 
 from ..core.booksmart_data import bd_degraded, bd_ready, get_bd_session
 from ..core.booksmart_data_models import BdSignalModel, SignalEventModel
+from .product_scope import product_scope
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,7 @@ def _empty_summary(since_ts: datetime, until_ts: datetime) -> dict[str, Any]:
 async def summarize_signal_events(
     since: datetime | None = None,
     until: datetime | None = None,
+    instrument: str | None = None,
 ) -> dict[str, Any]:
     """Aggregate the signal-lifecycle stream over ``[since, until]``.
 
@@ -56,6 +58,12 @@ async def summarize_signal_events(
     averaged over first-target hits (``TARGET_HIT``, ``target_index == 0``)
     joined to ``signals`` by ``signal_id == signal_code`` and grouped by
     confidence tier, omitting tiers with no computable data.
+
+    Product-scoped on BOTH sides of the join, which is one predicate more than
+    it looks like it needs. The event scope answers ``/signal_stats`` from this
+    product's bot alone; the signal scope is what stops a code collision, since
+    a per-product sequence puts the same code on three products and an event
+    scoped correctly still finds a sibling's row through it.
     """
     now = datetime.now(timezone.utc)
     until_ts = until or now
@@ -68,6 +76,7 @@ async def summarize_signal_events(
     window = [
         SignalEventModel.ts >= since_ts,
         SignalEventModel.ts <= until_ts,
+        *product_scope(SignalEventModel.instrument, instrument),
     ]
 
     async with get_bd_session() as db:
@@ -97,6 +106,7 @@ async def summarize_signal_events(
                 )
                 .where(
                     *window,
+                    *product_scope(BdSignalModel.instrument, instrument),
                     SignalEventModel.update_type == "TARGET_HIT",
                     SignalEventModel.target_index == 0,
                 )

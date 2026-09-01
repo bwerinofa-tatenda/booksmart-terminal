@@ -209,6 +209,42 @@ async def test_a_colliding_code_does_not_corrupt_the_tier_it_shares(bd_session):
 
 
 @pytest.mark.asyncio
+async def test_an_explicit_instrument_overrides_the_active_product(bd_session):
+    """The parameter every sibling reader carries, and no shipped caller passes.
+
+    A threaded-but-ignored argument is invisible while the only caller relies on
+    the default, so the arm exists to keep the mutation pass able to see it. It
+    asserts on the join as well as the window because the two scopes take the
+    argument separately, and a mutation pass showed the join's dropping it while
+    the window's held.
+    """
+    await _seed(
+        bd_session,
+        signal_code="140626NY0050",
+        tier="HIGH",
+        generated_at=_T0,
+        events=[],
+    )
+    await _seed(
+        bd_session,
+        signal_code="140626NY0050",
+        tier="LOW",
+        generated_at=_T0,
+        events=[("TARGET_HIT", 0, _T0 + timedelta(seconds=90))],
+        instrument="NQU6",
+    )
+
+    summary = await summarize_signal_events(
+        since=_T0 - timedelta(hours=1),
+        until=_T0 + timedelta(hours=1),
+        instrument="NQ",
+    )
+
+    assert summary["update_type_counts"] == {"TARGET_HIT": 1}
+    assert summary["mean_time_to_first_target_by_tier"] == {"LOW": pytest.approx(90.0)}
+
+
+@pytest.mark.asyncio
 async def test_summarize_signal_events_empty_window(bd_session):
     summary = await summarize_signal_events(
         since=_T0, until=_T0 + timedelta(hours=1)
