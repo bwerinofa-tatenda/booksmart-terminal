@@ -114,6 +114,14 @@ STREAMING, heartbeats normal).
 (today the state self-heals only on the next natural re-subscription); bridge-side option-BBO
 conflation; the NQ event-loop stalls deserve their own diagnosis.
 
+✅ **The retry is DONE, and the premise in that first clause was wrong in a way worth keeping
+visible.** A `_discovery_retry_loop` already existed. It did not need writing; it needed to stop
+treating a served cache as recovery, which it did at all three of its decision points because a
+cached chain populates the same count and symbols a first-hand one does. **So "nothing retries"
+was the right symptom with the wrong cause**, and reading the sentence as scoping would have
+produced a second loop beside the working one. Root cause, the rejected alternatives, and the
+mutation record: **D487**. The other two recommendations stand as written.
+
 ### 2.3 Option-subscription scope (the Q2 record)
 
 Measured on the wire 2026-08-31: 2,669 distinct quoting GC option symbols across 11 expiration

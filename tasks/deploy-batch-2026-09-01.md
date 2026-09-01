@@ -9,11 +9,14 @@ opens.
 
 ## STATUS
 
-- **STATUS:** open and accumulating. Window NOT scheduled. Nothing deployed.
-- **LAST UPDATED:** 2026-09-01, at first write.
-- **DONE:** the measurement below; the manifest rows for everything pending as of this write.
-- **NEXT:** item 10 (the options discovery retry) is the last build item for this batch; add
-  its row here in the commit that lands it. Then re-measure section 1 and open the window.
+- **STATUS:** open and accumulating. Window NOT scheduled. Nothing deployed. **One blocker,
+  section 6, awaiting the operator.**
+- **LAST UPDATED:** 2026-09-01, after item 10 landed.
+- **DONE:** the measurement below; the manifest rows for everything pending. **Item 10, the
+  options discovery retry, is IN**: red `17b94d25`, green `97858543`, D487, five mutants and
+  five kills. That was the last build item for this batch.
+- **NEXT:** the operator's call on the section 6 blocker (a time-bombed test, diagnosed, not
+  mine to fix under the STOP condition). Then re-measure section 1 and open the window.
 - **DECIDED:** the strike trim is EXCLUDED (its rollback IS the deploy ordering); item 10 is
   IN; the window runs from this session, reversing D480's routing.
 - **OPEN:** the four config arms' expected-behaviour rows are written from their commits and
@@ -27,7 +30,7 @@ Taken 2026-09-01. Image built **`2026-08-27T22:24:48Z`**, `frontend/dist` built
 
 | | count | note |
 | --- | --- | --- |
-| Python image paths (Dockerfile-derived) | **27** | the manifest in section 2 |
+| Python image paths (Dockerfile-derived) | **28** | the manifest in section 2 |
 | **Alembic migrations in the range** | **0** | the irreversible half of a deploy is ABSENT |
 | Frontend commits (`deploy.ps1` rebuilds `dist` in the same window) | **261** | section 3 |
 | All paths, any file | 568 | ignore; counts `docs/` and `tasks/` |
@@ -104,6 +107,7 @@ burst, which this deploy does not supply.
 | --- | --- | --- |
 | `f9344157` | feed-age WARNING tier, per-rule alert state, product tag, options reason | **new WARNING pages**, and every alert names its product |
 | `e4654a96` | close the criticals plan | the rule comment cites D485; no behaviour |
+| `97858543` | keep retrying discovery while a cached options chain is served | **the options-down CRITICAL clears itself**: today it stands until the next roll or spot drift; D487 |
 
 ⚠️ **Expect WARNINGs that have never fired before, and do not read them as a fault.** Eight days
 of samples hold **157** in the 60-90s band and **209** in 90-180s, and the feed is chronically
@@ -185,6 +189,26 @@ After the edit, it is read on each process's next start.
 
 ## 6. Pre-window checklist
 
+⛔ **BLOCKER, found 2026-09-01 and NOT fixed, because a pre-existing red is a STOP condition:
+`tests/test_historical_levels.py::TestCoverageMeta::test_flags_short_history_month` fails, and
+it started failing at midnight when the date rolled.** The suite is 1 failed, 7,209 passed, 27
+skipped. Nothing in this batch caused it and the product is fine; the test is time-bombed.
+
+**Diagnosed, so the decision is one word rather than a sprint.** The test pins `_NOW =
+2026-06-12` but calls `provider.refresh()`, which takes no `now` and reads the real clock. Its
+fake repo returns bars only for windows whose ET month equals `_NOW`'s. Measured directly:
+
+| clock | months the 3-month refresh requests | June present |
+| --- | --- | --- |
+| 2026-08-31 | June, July, August | yes, so `actual_months == 1` and it passes |
+| 2026-09-01 | July, August, September | **no, so `actual_months == 0` and it fails** |
+
+So it survived exactly three months and expired on schedule. **The fix is to stop the fake
+gating on a fixed month** - gate on the newest window the repo is asked for, or thread a `now`
+into `refresh` the way `compute` already takes one. Either is a test-only change. **The
+operator's call, per the STOP condition; it is not blocking any other work in this batch.**
+
+- [ ] That red resolved, or explicitly accepted, so the window opens on a known suite state.
 - [ ] Peer session finished and its work committed. Tree clean, or `-Force` taken as a recorded
       decision with the divergence measured first, per D344's shape.
 - [ ] Recompute section 1. Both counts and the migration count.
