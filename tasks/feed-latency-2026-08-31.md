@@ -3,17 +3,23 @@
 **STATUS:** DIAGNOSIS COMPLETE, REPORT DELIVERED. No code changed. Every lever below is an
 operator decision (product scope, a vendor ticket, a physical A/B, an alert-policy revisit), so
 nothing is applied.
-**LAST UPDATED:** 2026-08-31 14:45Z.
+**LAST UPDATED:** 2026-09-01, NEXT (1) closed: the vendor ticket is sent.
 
 **DONE**
 - All six `diagnose` phases run against the live tape between 13:53Z and 14:19Z. Probes and
   numbers below; every claim carries its command.
 - The interim hypotheses that died on measurement are recorded in Ruled out, including one
   ("Fix A regressed") that was refuted between two probes.
+- ✅ **NEXT (1) is done: the operator sent the vendor gateway ticket on 2026-09-01, and the
+  round-trip question went with it.** The sent text is in `tasks/feed-dark-2026-08-20.md` under
+  "The vendor question", rewritten in the operator's own wording. It carries the 46-minute figure
+  from this file as the reason the nearest-gateway question is worth an engineer's time.
+  **Nothing here is now scheduled**: what returns is an answer, and the hostnames it names go into
+  `RITHMIC_GATEWAYS` in `.env.prod` during a deploy window, because that file is read only at
+  container CREATE.
 
 **NEXT** (operator decisions, sized in Levers)
-1. Send the vendor gateway ticket drafted at `tasks/feed-dark-2026-08-20.md:784`, ideally with
-   one added question: which valid gateway is lowest-RTT from South Africa.
+1. ~~Send the vendor gateway ticket.~~ **DONE 2026-09-01**, see above.
 2. Decide which GC option expirations actually need live quotes (11 roots stream them today).
 3. Run one cash open wired instead of Wi-Fi and compare `bridge.feed_age_seconds`.
 4. Say whether Telegram delivered CRITICAL feed-age alerts on 08-26/27/28 (peaks 1,440-2,791s
