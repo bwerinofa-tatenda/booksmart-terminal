@@ -84,7 +84,7 @@ from .detectors.loading import LARGE_PRINT_MIN_CONTRACTS, LoadingDetector
 from .detectors.stop_run_reclaim import StopRunReclaimDetector
 from .events import EpisodeEvent
 from .ledger import BiasLedger, EmissionDecision, EpisodeArmed
-from .store import _BatchWriter, record_episode
+from .store import _BatchWriter, record_episode, record_gate_decision
 
 _SECONDS_PER_MINUTE = 60
 
@@ -770,6 +770,7 @@ class EpisodeRunner:
                     # episode id, so this is what joins it back to its row.
                     at=decision.at.isoformat(),
                 )
+                self._store_gate_decision(decision)
                 self._arm(self.ledger.instrument, decision, line)
             except Exception:
                 logger.exception(
@@ -778,6 +779,33 @@ class EpisodeRunner:
                     side=side,
                     at=at.isoformat(),
                 )
+
+    def _store_gate_decision(self, decision: EmissionDecision) -> None:
+        """Queue the evaluation for the table beside the log line. EI-5b.
+
+        Its own guard rather than the one wrapping the flush above, for two
+        reasons the outer handler cannot give: a fault here would be labelled
+        ``episodes.ledger_failed``, pointing a diagnosis at the ledger over a
+        batch-writer fault, and it would skip ``_arm``, which is a diagnostic
+        write costing a live emission.
+        """
+        ledger = self.ledger
+        if ledger is None:
+            return
+        try:
+            record_gate_decision(
+                decision,
+                instrument=ledger.instrument,
+                decay_half_life_s=ledger.config.decay_half_life_s,
+                batch_writer=self._batch_writer,
+            )
+        except Exception:
+            logger.exception(
+                "episodes.gate_record_failed",
+                instrument=ledger.instrument,
+                side=decision.side,
+                at=decision.at.isoformat(),
+            )
 
     def _arm(
         self, instrument: str, decision: EmissionDecision, changelog: str | None

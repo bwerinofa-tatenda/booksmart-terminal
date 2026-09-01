@@ -35,6 +35,8 @@ PREEXISTING_MIGRATION_TABLES = {
     "refill_episodes",
     # The episode log (locked decision 3) is owned by migration 0040.
     "pattern_episodes",
+    # The emission-gate log (EI-5b) is owned by migration 0043.
+    "ledger_gate_decisions",
 }
 
 # Tables that migration 0005 still lists in CORE_TABLE_NAMES for historical

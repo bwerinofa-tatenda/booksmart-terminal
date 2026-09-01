@@ -85,6 +85,15 @@ class _SpyWriter:
         self.calls.append((table_key, row))
 
 
+def _episode_rows(writer: _SpyWriter) -> list[dict]:
+    """The rows on the episode log, not every row the runner queued.
+
+    A ledger-bearing runner also queues its gate decision, so a count over
+    `calls` reads the two tables as one.
+    """
+    return [row for key, row in writer.calls if key == "pattern_episodes"]
+
+
 def _runner(
     instrument: str = "GCZ6",
     *,
@@ -2442,7 +2451,7 @@ def test_the_shadow_records_join_key_survives_the_json_renderer():
 
     # The join itself, performed rather than described: parse the rendered
     # stamp and match it against the row this line is supposed to reach.
-    (row,) = [row for _, row in writer.calls]
+    (row,) = _episode_rows(writer)
     assert datetime.fromisoformat(rendered["at"]) == row["resolved_at"]
 
 
@@ -2835,7 +2844,7 @@ async def test_an_armed_decision_is_published_for_the_delivery_path():
     _feed(runner, _fixture_stream(_by_id(1714)))
     await asyncio.sleep(0)
 
-    assert len(writer.calls) == 1
+    assert len(_episode_rows(writer)) == 1
     (armed,) = spy.seen
     assert armed.instrument == "GCZ6"
     assert armed.decision.emit is True
@@ -2864,7 +2873,7 @@ async def test_a_decision_that_did_not_arm_publishes_nothing():
     _feed(runner, _fixture_stream(_by_id(1714)))
     await asyncio.sleep(0)
 
-    assert len(writer.calls) == 1
+    assert len(_episode_rows(writer)) == 1
     assert spy.seen == []
 
 
@@ -2903,7 +2912,7 @@ async def test_a_runner_that_was_never_subscribed_arms_nothing_and_does_not_faul
         _feed(runner, _fixture_stream(_by_id(1714)))
         await asyncio.sleep(0)
 
-    assert len(writer.calls) == 1
+    assert len(_episode_rows(writer)) == 1
     assert spy.seen == []
     assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
 
@@ -3263,3 +3272,41 @@ def test_a_refused_gate_row_is_not_reported_as_a_ledger_failure():
 
     assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
     assert len([e for e in logs if e["event"] == "episodes.emission_check"]) == 1
+
+
+def test_the_stored_instrument_follows_the_ledger_not_the_runner():
+    """The same argument `test_the_armed_instrument_...` makes, one table over,
+    and a mutation pass is why it has an arm. The two agree while the roll
+    rebinds both, so a row labelled from the runner reads identically until a
+    rebind fails - at which point every decision after it is filed under a
+    contract that was never evaluated."""
+    ledger = BiasLedger("GCG7")
+    runner, writer = _runner(
+        instrument="GCZ6", ledger=ledger, emission_enabled=lambda: False
+    )
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+
+    (row,) = _gate_rows(writer)
+    assert row["instrument"] == "GCG7"
+
+
+def test_the_stored_priors_are_the_ledger_s_own_two():
+    """Not one field standing in for the other. A mutation pass showed nothing
+    separated them: they are read from the same config object, they are both
+    seconds, and the shipped pair differs only in value.
+
+    What it costs is the whole point of storing them. A re-fit pooling across a
+    half-life change reads the window instead, sees no change, and pools two
+    generating processes as one.
+    """
+    ledger = BiasLedger(
+        "GCZ6", LedgerConfig(decay_half_life_s=1200.0, freshness_window_s=600.0)
+    )
+    runner, writer = _runner(ledger=ledger, emission_enabled=lambda: False)
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+
+    (row,) = _gate_rows(writer)
+    assert row["decay_half_life_s"] == 1200.0
+    assert row["freshness_window_s"] == 600.0

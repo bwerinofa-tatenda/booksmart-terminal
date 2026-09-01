@@ -20,6 +20,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION, JSONB
 
 from ..episodes.events import EpisodeEvent
+from ..episodes.ledger import EmissionDecision
 from ..indicators.large_trades.types import (
     LargeTradeAlert,
     LargeTradeFollowThroughAlert,
@@ -303,6 +304,49 @@ class EpisodeLogModel(Base):
     # no measurement beside it can only show that every logged episode passed
     # it, which is a study rather than a query (DE-2, DE-7).
     observed = Column(JSONB)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class GateDecisionLogModel(Base):
+    """One row per emission-gate evaluation, whatever it decided (EI-5b).
+
+    The shadow record every threshold fit is computed from. It existed only as
+    an `episodes.emission_check` log line, which rotates, so a fit older than a
+    rotation could not be re-run.
+
+    Named columns rather than a JSON blob because every field here is queried:
+    the three limbs of `emit` are what a fit decomposes, and the two priors are
+    what makes rows either side of a re-tune poolable or not.
+    """
+
+    __tablename__ = "ledger_gate_decisions"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    # The exchange stamp the decision was computed at, not the wall clock the
+    # row is written at. `created_at` is that, and the two disagree by the batch
+    # flush interval, which is what a join back to the episode row turns on.
+    at = Column(DateTime(timezone=True), nullable=False, index=True)
+    instrument = Column(Text, nullable=False)
+    side = Column(Text, nullable=False)
+    emit = Column(Boolean, nullable=False)
+    enabled = Column(Boolean, nullable=False)
+    conviction = Column(DOUBLE_PRECISION, nullable=False)
+    # The sum before the clamp, so the size of the saturation dead zone stays
+    # measurable from the record rather than only arguable from the code.
+    raw_conviction = Column(DOUBLE_PRECISION, nullable=False)
+    threshold = Column(DOUBLE_PRECISION, nullable=False)
+    # The three limbs of `emit`, separately. `reason` says which one refused in
+    # prose; these say it in SQL.
+    conviction_met = Column(Boolean, nullable=False)
+    confirmation_is_new = Column(Boolean, nullable=False)
+    fresh_type = Column(Text)
+    # What the tape gave where `freshness_window_s` says what was demanded, the
+    # same split `pattern_episodes.observed` makes. NULL means nothing
+    # confirmed, which a zero would misread as a same-tick confirmation.
+    fresh_age_s = Column(DOUBLE_PRECISION)
+    decay_half_life_s = Column(DOUBLE_PRECISION, nullable=False)
+    freshness_window_s = Column(DOUBLE_PRECISION, nullable=False)
+    reason = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
@@ -796,6 +840,42 @@ def episode_event_to_row_dict(event: EpisodeEvent) -> dict:
         "transitions": [[phase, at.isoformat()] for phase, at in event.transitions],
         "priors": dict(event.priors),
         "observed": dict(event.observed),
+    }
+
+
+def gate_decision_to_row_dict(
+    decision: EmissionDecision, *, instrument: str, decay_half_life_s: float
+) -> dict:
+    """Flatten one gate evaluation into a `ledger_gate_decisions` row.
+
+    Args:
+        decision: The gate's answer, with the numbers that produced it.
+        instrument: The LEDGER's instrument, not the runner's. A row naming a
+            retired contract is how a failed rebind becomes visible, so this is
+            passed rather than derived here.
+        decay_half_life_s: The ledger setting the conviction was decayed under.
+            It is not on the decision and it is expected to move, so without it
+            rows either side of a re-tune pool silently.
+    """
+    fresh = decision.fresh_confirmation
+    return {
+        "at": decision.at,
+        "instrument": instrument,
+        "side": decision.side,
+        "emit": decision.emit,
+        "enabled": decision.enabled,
+        "conviction": decision.conviction,
+        "raw_conviction": decision.raw_conviction,
+        "threshold": decision.threshold,
+        "conviction_met": decision.conviction_met,
+        "confirmation_is_new": decision.confirmation_is_new,
+        "fresh_type": None if fresh is None else fresh.episode_type,
+        "fresh_age_s": (
+            None if fresh is None else (decision.at - fresh.at).total_seconds()
+        ),
+        "decay_half_life_s": decay_half_life_s,
+        "freshness_window_s": decision.freshness_window_s,
+        "reason": decision.reason,
     }
 
 
