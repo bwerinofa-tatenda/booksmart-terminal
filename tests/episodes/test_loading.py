@@ -334,6 +334,35 @@ def test_both_de8_arming_definitions_are_computable_from_the_rows() -> None:
     assert (single_burst, two_burst) == (6, 4)
 
 
+def test_every_aggressive_row_says_how_big_the_prints_that_made_it_were() -> None:
+    """The observed half of the size floor, and it is the half the priors cannot
+    give.
+
+    `large_print_min_contracts` says what the gate was; a row that does not also
+    say what arrived cannot tell a campaign opened on a 20-lot from one opened on
+    a 200-lot, so DE-8 can compare arming counts and nothing can ask whether 20
+    is the right floor. Which keys are present is part of the answer: an EXPIRED
+    campaign never had a second burst, and recording a zero there would put a
+    fabricated print into the very distribution this exists to measure.
+    """
+    rows = [
+        event
+        for name, _ in _REPLAYED
+        for event in _replay(_episode(name))
+        if event.episode_type == _AGGRESSIVE
+    ]
+    assert len(rows) == 6
+
+    for event in rows:
+        expected = {"first_burst_contracts"}
+        if event.verdict is not EpisodeVerdict.EXPIRED:
+            expected.add("second_burst_contracts")
+        assert set(event.observed) == expected, event.verdict
+        for value in event.observed.values():
+            assert isinstance(value, int)
+            assert value >= LARGE_PRINT_MIN_CONTRACTS
+
+
 # --- The boundaries and the branches real tape does not reach -----------------
 #
 # Forced by mutation. Six mutants survived the replayed windows above, and every
@@ -359,12 +388,19 @@ def _built(instrument: str) -> LoadingDetector:
     )
 
 
-def _open_aggressive(detector: LoadingDetector, at: datetime, price: float = 4620.0):
+def _open_aggressive(
+    detector: LoadingDetector,
+    at: datetime,
+    price: float = 4620.0,
+    *,
+    side: str = "BUY",
+    volume: int = 25,
+):
     return detector.on_trade(
         at=at,
-        side="BUY",
+        side=side,
         price=price,
-        volume=25,
+        volume=volume,
         instant_regime="NEUTRAL",
         confirmed_regime="NEUTRAL",
     )
@@ -492,4 +528,55 @@ def test_a_sweep_that_did_not_break_leaves_the_campaign_open() -> None:
     )
 
     assert resolved == []
+
+
+# --- The size of each burst, on the three verdicts ----------------------------
+# Every print below is a distinct size well clear of the 20-lot floor, so a row
+# reporting the floor, the other burst, or a count would differ from all three.
+
+_SECOND_BURST_AT = _AT + timedelta(seconds=60)
+
+
+def test_a_promoted_campaign_reports_both_bursts_that_armed_it() -> None:
+    detector = _built("GCZ6")
+    _open_aggressive(detector, _AT, volume=25)
+
+    (event,) = _open_aggressive(detector, _SECOND_BURST_AT, volume=60)
+
+    assert event.verdict is EpisodeVerdict.PROMOTED
+    assert event.observed == {
+        "first_burst_contracts": 25,
+        "second_burst_contracts": 60,
+    }
+
+
+def test_the_burst_that_contradicted_a_campaign_is_the_one_recorded() -> None:
+    """An opposite burst is not part of the campaign, and its size is still the
+    reading that matters: a campaign killed by a 40-lot and one killed by a
+    400-lot are different events, and the verdict alone says neither."""
+    detector = _built("GCZ6")
+    _open_aggressive(detector, _AT, volume=25)
+
+    (event,) = _open_aggressive(
+        detector, _SECOND_BURST_AT, side="SELL", volume=40
+    )
+
+    assert event.verdict is EpisodeVerdict.INVALIDATED
+    assert event.observed == {
+        "first_burst_contracts": 25,
+        "second_burst_contracts": 40,
+    }
+
+
+def test_an_expired_campaign_reports_only_the_burst_it_had() -> None:
+    """The censored tail: campaigns whose second burst never came are what a
+    sample of promotions cannot contain, so this is the arm that lets the floor
+    be argued DOWN as well as up."""
+    detector = _built("GCZ6")
+    _open_aggressive(detector, _AT, volume=25)
+
+    (event,) = detector.on_bar(closed_at=_AT + timedelta(seconds=CAMPAIGN_WINDOW_S))
+
+    assert event.verdict is EpisodeVerdict.EXPIRED
+    assert event.observed == {"first_burst_contracts": 25}
     assert detector.passive.tracked is not None
