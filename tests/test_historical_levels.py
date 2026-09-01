@@ -211,6 +211,9 @@ class TestDistanceClip:
 
 
 class TestCoverageMeta:
+    # Frozen: refresh() takes no `now` and reads the real clock, so on a live
+    # clock this expires once _NOW leaves the monthly lookback.
+    @pytest.mark.freeze_time("2026-06-12 20:00:00")
     async def test_flags_short_history_month(self, caplog):
         # Monthly lookback of 3 months, but only one month has bars -> short.
         class OneMonthRepo(FakeBarRepository):
