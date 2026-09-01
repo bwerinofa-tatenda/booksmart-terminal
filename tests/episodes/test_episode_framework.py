@@ -266,3 +266,46 @@ def test_the_row_identifies_the_level_it_happened_at():
     assert event.instrument == "GCM6"
     assert event.side == "LONG"
     assert event.level_price == 3408.0
+
+
+# -- what the tape supplied is copied at both ends ---------------------------
+
+
+def test_the_candidate_does_not_alias_the_dict_it_was_opened_with():
+    """A detector reusing one dict across candidates would otherwise rewrite the
+    history of every episode still in flight, and the rows would still look
+    well formed."""
+    supplied: dict[str, object] = {"sweep_depth_ticks": 6}
+    candidate = _open(observed=supplied)
+
+    supplied["sweep_depth_ticks"] = 999
+    supplied["reclaim_closes"] = 3
+
+    assert candidate.observed == {"sweep_depth_ticks": 6}
+
+
+def test_the_row_does_not_alias_the_candidate_it_came_from():
+    """The detector holds the candidate across the resolve that produced the row,
+    and one of them fills `observed` in place. Without this copy a later write
+    would reach a row already queued for the batch writer, so the value in the
+    table would depend on when the flush happened to run."""
+    candidate = _open(observed={"sweep_depth_ticks": 6})
+    event = _Reclaim().resolve(
+        candidate, EpisodeVerdict.PROMOTED, at=_OPENED + timedelta(seconds=60)
+    )
+
+    candidate.observed["sweep_depth_ticks"] = 999
+
+    assert event.observed == {"sweep_depth_ticks": 6}
+
+
+def test_a_candidate_opened_with_nothing_measured_carries_its_own_empty_dict():
+    """The default is built per candidate, not shared. A literal default would
+    be one dict for the life of the process, so the first detector to fill it in
+    place would put its measurement on every episode opened since."""
+    first = _open()
+    second = _open()
+
+    first.observed["large_print_contracts"] = 40
+
+    assert second.observed == {}
