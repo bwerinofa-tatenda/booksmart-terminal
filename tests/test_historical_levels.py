@@ -242,6 +242,21 @@ class TestCoverageMeta:
         assert any("hilo.coverage_short" in r.getMessage() for r in caplog.records)
         assert any("horizon=monthly" in r.getMessage() for r in caplog.records)
 
+    # The other coverage arms all assert the SHORT case, so `covered <= months`
+    # passed the whole file until this arm existed.
+    @pytest.mark.freeze_time("2026-06-12 20:00:00")
+    async def test_complete_history_is_not_short(self, caplog):
+        cfg = _gold_cfg(distance_clip_dollars=0.0, hilo_monthly_months=3)
+        provider = HistoricalLevelProvider(FakeBarRepository(), "GCM6", cfg)
+        with caplog.at_level(logging.WARNING):
+            await provider.refresh(3375.0)
+
+        meta = provider.coverage["monthly"]
+        assert meta["requested_months"] == 3
+        assert meta["actual_months"] == 3
+        assert meta["short"] is False
+        assert not any("horizon=monthly" in r.getMessage() for r in caplog.records)
+
 
 # ── trading-date attribution (R5: ET session vs UTC day) ──────────────────────
 
