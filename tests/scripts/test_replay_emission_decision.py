@@ -37,3 +37,18 @@ def test_fetch_query_excludes_episode_emissions():
     from booksmart.signals.signal_code import not_episode_code_sql
 
     assert not_episode_code_sql("s.signal_code") in replay._FETCH_SQL
+
+
+def test_both_laterals_join_within_one_product():
+    """The outer query is cross-product on purpose and `signal_code` collides,
+    so a lateral matching on the code alone reaches a sibling's row.
+
+    Asserted on the SQL text because no seam sits below it: LATERAL, split_part
+    and interval arithmetic mean no in-process database can run this, and the
+    module touches none.
+    """
+    for alias in ("ev", "a"):
+        assert (
+            f"split_part({alias}.instrument, ':', 1) = split_part(s.instrument, ':', 1)"
+            in replay._FETCH_SQL
+        )

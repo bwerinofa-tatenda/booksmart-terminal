@@ -33,6 +33,16 @@ replay = _load_module()
 # ── outcome-sampling provenance ──────────────────────────────────────────────
 
 
+def test_lifecycle_events_query_stays_within_one_product():
+    """The trade-print query beside it binds `:instr` and this one did not, so a
+    sibling's INVALIDATION was admitted as evidence that THIS observer
+    terminalised.
+    """
+    assert "split_part(instrument, ':', 1) = split_part(:instr, ':', 1)" in (
+        replay.LIFECYCLE_EVENTS_SQL
+    )
+
+
 def test_trade_prints_query_reads_live_tape_only():
     """The F1 outcome sample must never be taken off a synthesised print.
 
