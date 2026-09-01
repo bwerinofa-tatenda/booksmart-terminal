@@ -455,6 +455,8 @@ class EpisodeRunner:
                 kind=event.kind,
                 side=event.side,
                 edge_price=event.edge_price,
+                closes=event.closes,
+                volume_outside=event.volume_outside,
                 # The prior the tracker judged this run against, taken off the
                 # event rather than from config read here. There is one owner of
                 # the acceptance rule, and a second reader of the same config

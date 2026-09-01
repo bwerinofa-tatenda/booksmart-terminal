@@ -49,6 +49,10 @@ _MIN_VOLUME = 2000
 # arm asserting on the observed pair cannot pass by reading the prior instead.
 _CLOSES = 4
 _VOLUME = 5100
+# What a run that died short of the prior had reached, clear of both the prior
+# and the accepted pair for the same reason.
+_REJECTED_CLOSES = 2
+_REJECTED_VOLUME = 900
 
 _OPEN = datetime(2026, 8, 20, 14, 3, 0, tzinfo=timezone.utc)
 
@@ -75,6 +79,11 @@ def _start(
         kind="STARTED",
         side=side,
         edge_price=edge_price,
+        # What the tracker publishes at a start: the first close outside, and
+        # that one minute of volume. It describes no run yet, which is why the
+        # detector drops it here and keeps only the rejection's.
+        closes=1,
+        volume_outside=300,
         min_closes=_MIN_CLOSES,
         min_volume=_MIN_VOLUME,
         instant_regime=instant_regime,
@@ -88,12 +97,16 @@ def _reject(
     at: datetime,
     side: str = "above",
     edge_price: float = _VAH,
+    closes: int = _REJECTED_CLOSES,
+    volume: int = _REJECTED_VOLUME,
 ) -> list[EpisodeEvent]:
     return detector.on_excursion(
         at=at,
         kind="REJECTED",
         side=side,
         edge_price=edge_price,
+        closes=closes,
+        volume_outside=volume,
         min_closes=_MIN_CLOSES,
         min_volume=_MIN_VOLUME,
         instant_regime="CHOPPY",
@@ -247,6 +260,8 @@ class TestExcursionKind:
             kind="FLIPPED",
             side="above",
             edge_price=_VAH,
+            closes=_REJECTED_CLOSES,
+            volume_outside=_REJECTED_VOLUME,
             min_closes=_MIN_CLOSES,
             min_volume=_MIN_VOLUME,
             instant_regime="NEUTRAL",
@@ -374,6 +389,8 @@ class TestRowContents:
             kind="STARTED",
             side="above",
             edge_price=_VAH,
+            closes=1,
+            volume_outside=300,
             min_closes=5,
             min_volume=9000,
             instant_regime="NEUTRAL",
@@ -425,6 +442,30 @@ class TestRowContents:
 
         assert event.verdict is EpisodeVerdict.EXPIRED
         assert event.observed == {}
+
+    def test_a_run_whose_end_went_missing_carries_no_observed_pair(self) -> None:
+        """The other INVALIDATED path, and the numbers on hand there belong to
+        the wrong run. A second start means the tracker's rejection never
+        arrived, and the pair that start carries was counted against the new
+        anchor: writing it onto the old candidate would report the run that
+        replaced it. Nothing measured this one, so it stays empty like an expiry.
+        """
+        detector = _detector()
+        _start(detector)
+
+        (event,) = _start(detector, at=_at(360), side="below", edge_price=_VAL)
+
+        assert event.verdict is EpisodeVerdict.INVALIDATED
+        assert event.observed == {}
+
+    def test_a_run_still_in_flight_has_observed_nothing_yet(self) -> None:
+        """A start opens the candidate and records no pair, so the only way one
+        reaches a row is a resolution that measured it."""
+        detector = _detector()
+        _start(detector)
+
+        assert detector.tracked is not None
+        assert detector.tracked.observed == {}
 
     def test_the_regime_pair_at_the_open_rides_on_the_row(self) -> None:
         detector = _detector()
@@ -481,6 +522,8 @@ class _SyncBus:
                     kind=event.kind,
                     side=event.side,
                     edge_price=event.edge_price,
+                    closes=event.closes,
+                    volume_outside=event.volume_outside,
                     min_closes=event.min_closes,
                     min_volume=event.min_volume,
                     instant_regime="NEUTRAL",

@@ -73,6 +73,8 @@ class BreakAcceptDetector(EpisodeDetector):
         kind: str,
         side: str,
         edge_price: float,
+        closes: int,
+        volume_outside: int,
         min_closes: int,
         min_volume: int,
         instant_regime: str,
@@ -80,16 +82,24 @@ class BreakAcceptDetector(EpisodeDetector):
     ) -> list[EpisodeEvent]:
         """Feed one `ValueAreaExcursionEvent`: a run starting or failing.
 
-        The event's own `closes` and `volume_outside` are deliberately not
-        taken HERE. At a start they are one close and one minute of volume,
-        which describes nothing, and at a rejection they are how far the run
-        got, which is a question DE-7 does not ask. The pair that does answer
-        DE-7 is the one the acceptance reports, and `on_acceptance` takes it.
+        A START's own pair is deliberately not taken. It is one close and one
+        minute of volume by construction, so recording it would report that the
+        run reached a bar it has not yet had the time to test.
+
+        A REJECTION's pair is taken, and it is the half of DE-7 that the
+        acceptance cannot supply: a sample in which every run cleared the prior
+        can only ever argue for raising it. These are how far this run got
+        before it died, off the event for the reason the prior is, because the
+        tracker owns the acceptance rule.
         """
         resolved = self._expire(at)
         candidate = self.tracked
         if kind == "REJECTED":
             if candidate is not None:
+                candidate.observed = {
+                    "acceptance_closes": closes,
+                    "acceptance_volume": volume_outside,
+                }
                 resolved.append(self._close(candidate, EpisodeVerdict.INVALIDATED, at=at))
             return resolved
         if kind != "STARTED":
