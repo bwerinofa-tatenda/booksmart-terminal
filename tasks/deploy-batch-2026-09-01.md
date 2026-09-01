@@ -15,6 +15,12 @@ opens.
 - **DONE:** the measurement below; the manifest rows for everything pending. **Item 10, the
   options discovery retry, is IN**: red `17b94d25`, green `97858543`, D487, five mutants and
   five kills. That was the last build item for this batch.
+- ⚠️ **CORRECTED at first review, and the method is the finding: the first draft was missing
+  `fef9060c` entirely** (§2.4), which is a live `config/` arm changing ES 5m large-trade alert
+  volume. **Reading the manifest back would never have found it.** What found it was counting
+  its rows against the measured set - 27 rows against 28 commits - and then deriving the
+  bind-mount set with `git log -- config skills` rather than trusting the prose. **Re-run both
+  reconciliations at the window**, not just the total.
 - **NEXT:** the operator's call on the section 6 blocker (a time-bombed test, diagnosed, not
   mine to fix under the STOP condition). Then re-measure section 1 and open the window.
 - **DECIDED:** the strike trim is EXCLUDED (its rollback IS the deploy ordering); item 10 is
@@ -46,12 +52,18 @@ and will always look stale).
 **If a migration lands before the window, re-read this decision**: it changes the risk class,
 because a migration is the one part no revert undoes.
 
-## 2. The Python half (27 commits)
+## 2. The Python half (28 commits)
+
+⚠️ **Four commits touch the live `config/` bind mount, and THREE of them are emission arms.**
+The fourth, `fef9060c`, is ES's large-trade bar and has its own subsection at 2.4. All four are
+already inside the containers and cached out of the running processes, so all four fire
+together at the recreate. Derived, not counted by eye:
+`git log --oneline --since="$img" -- config skills`.
 
 ### 2.1 THE HEADLINE: episode emissions go live on all three products for the first time
 
 This is the largest behaviour change in the batch and it is the one to watch. It is not a
-single commit: four config arms plus eight code commits combine, and **the config half is
+single commit: three config arms plus nine code commits combine, and **the config half is
 already in the containers** (live bind mount) and cached out of the running processes, so it
 fires at the recreate alongside the code.
 
@@ -101,7 +113,26 @@ burst, which this deploy does not supply.
 | `3d96a50f` | admit the sydney abbreviation when grouping | the SYD killzone stops being dropped from the Lab selector and stops bucketing as UNKNOWN in the replay study |
 | `95e23ff1` | open the COB display path past the signal floor | the chart resting column shows blocks down to size 1, up to 120, where the AI path keeps its locked floor; D483 |
 
-### 2.4 Monitoring (this session)
+### 2.4 ES large-trade gating: the fourth config arm
+
+| sha | what | expected visible change |
+| --- | --- | --- |
+| `fef9060c` | config(es): the 5m follow-through bar drops 4000 to 1500 | **ES 5m large-trade alerts go from rare to routine**; D475 |
+
+⚠️ **This one changes live alert VOLUME on a product, and it was missing from the first draft
+of this manifest entirely.** The stage gates signed net volume, which cancels opposing flow and
+so grows sub-linearly in window length (ES measures 1.17x from 60s to 300s), while the old 4000
+was exactly 5x the 1m bar of 800 and so linear. It fired **once in ten days** against the 1m
+stage's 67. At 1500 the replayed 5m fire count is **0.68 of its own 1m stage**, inside the
+0.58-0.70 band GC and NQ sit in.
+
+🔑 **So the acceptance expectation is a rate, not a single alert**: after the window, ES 5m
+follow-through alerts should appear at roughly two thirds the rate of ES 1m ones. Near-silence
+means the config did not take; a flood well past the 1m rate means the calibration is wrong and
+1500 is too low. The commit's own body records that the running ES container keeps 4000 until
+it is restarted, which is why this fires at the recreate rather than already being live.
+
+### 2.5 Monitoring (this session)
 
 | sha | what | expected visible change |
 | --- | --- | --- |
@@ -114,7 +145,7 @@ of samples hold **157** in the 60-90s band and **209** in 90-180s, and the feed 
 late in US afternoons. A day with no WARNING at all, over a week, would be the anomaly worth
 investigating. CRITICALs still go to the monitoring topic until the profile YAML lands (§5).
 
-### 2.5 No behaviour
+### 2.6 No behaviour
 
 `5d9d96d2`, `6c9d266d`, `5e02ccf9`: wave-3 lane-B docstring trims under the D429 comment
 budget. Token identity all STRING, citation multiset unchanged, docstring counts unchanged.
@@ -176,6 +207,15 @@ not grow afterwards.
    That is correct until §5 lands.
 9. Zero emissions is a pass. Do not treat an emission's absence as a failed deploy.
 
+**Read over the first full session rather than at the gate**, because they are rates:
+
+10. **ES 5m follow-through alerts run at roughly two thirds the rate of ES 1m ones** (§2.4).
+    Near-silence means the config did not take; a flood past the 1m rate means 1500 is too low.
+11. **A feed-age WARNING fires at some point** (§2.5). Silence for a week, given the chronic
+    afternoon lateness, means the tier is not wired rather than that the feed got better.
+12. **An options-down CRITICAL, if one occurs, clears itself** rather than standing until the
+    next roll (§2.5, D487).
+
 ## 5. After the image is live, and only then
 
 `monitoring_critical: 24088` under `delivery.threads` in
@@ -228,6 +268,12 @@ operator's call, per the STOP condition; it is not blocking any other work in th
   unwind.
 - **Frontend:** `frontend/dist.rollback` holds the previous build; caddy is force-recreated on
   the swap because the bind-mount inode changes.
-- **Config:** the four arms revert by editing the YAML back, live on the mount, effective on
-  each process's next start.
+- **Config:** the four arms (three emission, one ES large-trade) revert by editing the YAML
+  back, live on the mount, effective on each process's next start.
+- ⚠️ **The health gate's auto-rollback is STACK-WIDE, and with 28 commits landing at once that
+  is the outcome to expect if anything crash-loops.** `deploy.ps1:36-39` is explicit: a
+  crash-loop in NQ alone reverts GC and ES too, on the reasoning that all five images are built
+  from one tree at one commit, so a crash in any of them condemns the commit rather than the
+  container. **There is no partial success in this window.** Verified in the script rather than
+  assumed, along with the `:rollback` tag and the `-Rollback` switch this section relies on.
 - ⚠️ **Persisted browser settings do not roll back.** A migrated store stays migrated.
