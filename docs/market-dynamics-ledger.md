@@ -5385,7 +5385,7 @@ repo already knows its clocks tie, which is why a fixture here cannot order by o
 Neighbouring entries: 8.26 is what this confirms, 8.24 is what 8.26 corrects, 8.23 is why none of
 the three may claim a rate.
 
-### 8.27 The three products carry conviction on different SCALES, and ES is the only one that bursts
+## 8.27 The three products carry conviction on different SCALES, and ES is the only one that bursts
 
 **Measured**, 2026-08-28, over 832 resolved episodes and 61.8 hours (`2026-08-25T18:20:40Z` to
 `2026-08-28T08:05:59Z`), recomputing the bias ledger from `public.pattern_episodes` in SQL. Sides
@@ -5421,7 +5421,7 @@ Acted on in **D464**, which sets `conviction_threshold` per product at each prod
 Neighbouring entries: 8.26 and 8.26a measure the same window from the emission side; 8.23 is why
 none of these may be turned into a rate claim.
 
-### 8.28 GC's live option chain is 11 expiration roots, and the weeklies together match the monthly
+## 8.28 GC's live option chain is 11 expiration roots, and the weeklies together match the monthly
 
 **Measured**, 2026-08-31 14:1xZ, on the NATS wire during the US morning (gold in a strong rally):
 a 12-second subject census of `rithmic.options.bbo.>` saw **2,444 distinct GC strikes quoting
@@ -5443,3 +5443,79 @@ the whole tape queues upstream and runs late (the 08-31 backlog, peak ~81 s; las
 **Not measured and it matters:** how chain breadth moves with the rally (whether 11 quoting roots
 is the rally's signature or gold's new normal), and what fraction of the quoting strikes GC's
 greeks/GEX analytics actually consume.
+
+## 8.29 The stop-run reclaim produced its first invalidations in its fifth week, so a pattern that had never failed now fails about as often as it works
+
+**Manual:** trader. **Evidence:** *measured*. **Date:** 2026-09-01.
+**Source:** `python scripts/de_population_census.py`, over all 1,445 resolved rows of
+`public.pattern_episodes` spanning 2026-08-25T18:20Z to 2026-09-01T04:00Z. The denominator is
+**102 active tape hours**, meaning distinct clock hours carrying at least one episode, rather than
+the 153.7-hour wall span, because 2026-08-29 and most of 08-30 are the weekend and the log is empty
+across them.
+
+`STOP_RUN_RECLAIM` is the rarest detector on the platform, at 17 rows in 102 active hours, or about
+one every six hours. Gold supplies 15 of the 17, the S&P 2, and the Nasdaq has never produced one.
+
+| reading | date | rows | promoted | invalidated | expired |
+|---|---|---|---|---|---|
+| first | 2026-08-27 | 2 | 2 | 0 | 0 |
+| second | 2026-08-28 | 3 | 3 | 0 | 0 |
+| third | 2026-09-01 | 17 | 5 | **5** | 7 |
+| third, gold alone | 2026-09-01 | 15 | 4 | 5 | 6 |
+
+**The finding is the invalidated column becoming non-constant.** Until 2026-08-28 every reclaim this
+platform had ever recorded was promoted, and a pattern that has never failed cannot have a boundary
+fitted to it, because there is nothing on the other side of the boundary to separate. Forty-one
+further active hours produced five failures.
+
+⚖️ **The detector did not change underneath the measurement, and that was checked rather than
+assumed.** `git log --since="2026-08-28" -- src/booksmart/episodes/detectors config/templates`
+returns three commits, all configuration and none of them this detector: an S&P follow-through bar,
+the S&P and Nasdaq arming, and the per-product conviction thresholds. So the change is in the tape.
+
+**What a trader should and should not take from this.** Take the shape: a stop run that reclaims its
+level is not the near-certain continuation the first three observations suggested, and roughly two in
+five simply run out their deadline with nothing decided. Do not take a rate. Seventeen observations
+is far below the floor 8.23 sets for anything judged over an hour-long outcome, and that entry's
+arithmetic applies directly here, since this is about six independent observations a day. A
+five-against-five split on seventeen rows is consistent with anything from a real edge to a coin.
+
+**Not measured and it matters:** whether the split holds as the sample grows, and whether it is
+gold's alone. Fifteen of the seventeen are gold, so the platform has no meaningful reading on either
+index product, and 8.27 has already shown the three products carrying episode evidence on different
+scales.
+
+## 8.30 Four in five flow-absorption events still resolve to nothing, now on a fourth reading, a tripled sample, and a second instrument
+
+**Manual:** trader. **Evidence:** *measured*. **Date:** 2026-09-01.
+**Source:** `python scripts/de_population_census.py`, the same 102 active tape hours and the same
+1,445 rows as 8.29.
+
+`FLOW_ABSORPTION` is 80 rows (gold 50, the Nasdaq 15, the S&P 15), of which 68 expire. The expiry
+rate has now been read three times on this instrument and has not moved:
+
+| date | rows | expired | rate |
+|---|---|---|---|
+| 2026-08-27 | 23 | 20 | 87.0% |
+| 2026-08-28 | 33 | 29 | 87.9% |
+| 2026-09-01 | 80 | 68 | **85.0%** |
+
+⚠️ **This corroborates 8.16 without replicating it, and the distinction is worth keeping.** That
+entry measured 79.1% "no verdict" over 302 rows of `booksmart_data.flow_absorption_events`, judging
+the close five minutes on against that event's own returns floor. This one counts an `EXPIRED`
+verdict filed by the episode layer against its own deadline, on a different table, a different
+sample and a different definition of nothing having happened. Two independent instruments landing
+between 79% and 88% is stronger evidence for the shape than either alone, but they are not the same
+statistic, and a later session should not quote one as the other's re-measurement.
+
+🔑 **The practical consequence is a denominator, and it is why this keeps being re-measured.** The
+population that can ever be fitted or compared is the *contributing* one, meaning the verdicts the
+bias ledger actually files, and an expired episode files nothing. So 80 rows is 12 usable events
+(gold 8, the S&P 2, the Nasdaq 2). The contributing rate has roughly doubled since the second
+reading, from 0.065 to 0.118 events per active hour, which is about one and a half a day at the
+12.75 active hours a day this window ran. **Reading the 80 as the sample is the error this entry
+exists to prevent**, and it would overstate the available evidence by about seven times.
+
+**Not measured and it matters:** whether an expired absorption is genuinely uninformative, or whether
+the deadline is simply shorter than the move it is waiting on. Those two produce an identical stored
+row and nothing recorded separates them.
