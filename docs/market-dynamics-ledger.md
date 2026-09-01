@@ -6013,3 +6013,40 @@ ladder, and the sample objection is weakened rather than removed.
 **Not measured and it matters:** the exit policy across the 2R and 3R rungs, which is what turns
 44.6% into an expectancy. And every figure in this entry is **pre-deploy** (see the source note),
 so it describes the shipped image rather than the one awaiting deployment.
+
+## GC options off-RTH: quotes stay dense, trades effectively stop
+
+**Measured** 2026-09-01T23:16Z to 23:45Z on the live Rithmic feed, market open since the 22:00Z
+reopen, from NATS counts inside the compose network. Collected while proving Step 0(b) of
+`tasks/options-strike-trim-2026-08-31.md`; that file holds the method and the confounds.
+
+**The asymmetry is the entry.** GC option **quoting** stays heavy overnight while GC option
+**trading** stops almost completely.
+
+- **Quotes:** 1,467 to 2,400 distinct GC option symbols quote in any 30 to 60 second window,
+  across 11 expiration roots. A representative 30s sample: OGV6 3,100 messages over 384 distinct
+  symbols, then G1WU6 1,933/287, G2TU6 1,002/171, OG1U6 954/184, G1RU6 865/141.
+- **Trades:** the **entire** options feed, every root and every strike, produced **1, 4, 0 and 13
+  trades** in four consecutive windows totalling about four minutes.
+
+⚠️ **The rate is not stable and the swing is far larger than the mean.** The same firehose measured
+**345/s, 370/s, 1,931/s, 311/s and 69/s** inside forty minutes, a 28x spread with no market event
+behind it and none of it caused by the probe. Two consequences, and the second is the one that
+costs time:
+
+1. Any options-volume figure quoted from a single short window is close to meaningless off-RTH.
+   Take several, and report the spread rather than the mean.
+2. **A before/after count with no concurrently measured control is void here**, because the
+   background can move 5x mid-experiment. This voided one real measurement during the Step 0 run
+   before it was caught.
+
+🔑 **Why it matters beyond the trim.** It is direct evidence for the trim's premise, that GC's own
+option quotes are the demand driving the path-loss ceiling in
+[[feed-latency-is-a-path-loss-ceiling]]: the wire stays saturated with quote traffic through a
+period when essentially nothing trades, so the cost is being paid for data no execution is using.
+It also bounds what any off-RTH probe can establish. Anything reading a **trade** signal needs an
+RTH window; anything reading a **quote** signal runs fine overnight.
+
+**Not measured and it matters:** whether the ratio holds in the US afternoon peak, where the
+lateness episodes actually occur. The trade side there is certainly higher; whether the quote side
+rises proportionally decides how much of the peak load the trim removes.
