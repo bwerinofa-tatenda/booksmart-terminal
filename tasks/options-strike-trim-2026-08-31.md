@@ -29,15 +29,8 @@ drops GC option quotes silently rather than failing loudly.
   the rollback path, and it is the only queued item that can drop GC option quotes silently
   rather than loudly. It gets its own later window or none. Do not hold the batch for it.
   ⚠️ **The bridge half riding the batch is NOT a breach of that exclusion, it is DECIDED 6.**
-- **LAST UPDATED:** 2026-09-01T20:20Z, bridge implementation written and UNCOMMITTED,
-  waiting on the 21:00Z CME break to compile it.
-  ⚠️ **UNCOMMITTED WORK IN THE TREE**, so a cold reader does not mistake it for the peer's:
-  `services/rithmic-bridge/src/Nats/CommandListener.cs` (the `symbols` field, the
-  `OptionSymbolUpdateBits` constant and its resolver, two dispatch cases) and
-  `services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs`
-  (`SubscribeOptionSymbolsAsync`, `UnsubscribeOptionSymbolsAsync`,
-  `SendOptionSymbolRequestsAsync`). It is deliberately not committed: no compiler has seen it.
-  There is no SDK on this host, only the runtime, so `dotnet` cannot check it locally.
+- **LAST UPDATED:** 2026-09-01T20:35Z, bridge half GREEN and COMMITTED (`342d568a`). The tree
+  is clean of this session's work. The Python half is not started and is not this tier's.
 - **DONE:**
   - this file (the design, every surface verified against the tree the same day).
   - section 8a: the expiration dimension measured and closed (`97d8142e`).
@@ -48,16 +41,21 @@ drops GC option quotes silently rather than failing loudly.
     is `:358-359` (plan said `:352-360`) and the D236 snapshot skip is `:1580` (plan said
     `:1568-1571`). No design consequence; anchor on the identifiers.
   - **Step 0(a), READ half** - section 4a below. The wire half is still open.
-- **NEXT:** at the 21:00Z CME break, with `Memory\Available MBytes` re-read first, run the
-  bridge suite in the SDK container to see the red, then implement and re-run for green:
-  `docker run --rm -v <repo>:/src -w /src/services/rithmic-bridge
-  mcr.microsoft.com/dotnet/sdk:8.0 dotnet test`. **Blocked at 20:22Z on 1,635 MB free with GC
-  still trading** - section 6 forbids this build on a starved host, and a bounced Docker
-  engine takes the live feed with it. The `sdk:8.0` image IS cached locally (1.2GB, no pull),
-  so the pull is not part of the spike; the build is.
-  **A wait is armed:** background monitor task `b96k64gmi`, one event at 21:01Z. If this
-  session died before it fired, nothing was left behind but the uncommitted files named above
-  and a harmless monitor; re-arm or just run the command once the break is open.
+  - **section 8's tests, red first (`98ac91af`), then the bridge half green (`342d568a`).**
+    Nine tests, 265 passed / 0 failed, compiled in the SDK container. Section 3 item 2's
+    command plumbing is done; its subscription REGISTRY is deliberately absent (DECIDED 7).
+- **NEXT:** the remaining work is all past the `xhigh` boundary and belongs to a session at
+  that tier. In order: section 3 item 2's registry with replay-on-restart, then item 3's
+  Python subscription state (drift diff, restart replay, roll clear), and item 1's chain bits
+  change lands in that same session (DECIDED 5) and not before.
+  **Step 0(b), (c) and (d) come first and need the bridge DEPLOYED**, not merely built, since
+  they reach `subscribe_options_symbols` over NATS from inside the compose network. `342d568a`
+  is on `main` and `deploy.ps1` builds HEAD, so the peer's batched window installs it; run
+  those three probes against the deployed bridge after that window closes. To repeat the
+  compile: `docker run --rm --memory 3g --memory-swap 4g -v <repo>:/src
+  -w /src/services/rithmic-bridge mcr.microsoft.com/dotnet/sdk:8.0 dotnet test`, with
+  `Memory\Available MBytes` read first (section 6; it ran at 1,897 MB, and was refused by that
+  rule at 1,635 MB).
 - **DECIDED:** (mine, ratified; per D298 they stay mine)
   1. The cut happens at the RITHMIC SUBSCRIPTION, not at consumption. Python already discards
      far-OTM quotes on arrival; only a subscription change stops paying wire cost for them.
