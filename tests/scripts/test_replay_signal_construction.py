@@ -468,3 +468,68 @@ def test_every_per_signal_query_binds_the_row_s_own_instrument(tmp_path, monkeyp
     assert set(bound) == {"signal_attempts", "signal_events", "FROM trades"}
     for table, params in bound.items():
         assert params["instr"] == instr, table
+
+
+def test_a_sibling_s_emission_does_not_swallow_this_product_s_shadow(
+    tmp_path, monkeypatch
+):
+    """The de-dup at the shadow sweep, and it is the one scoping this file missed.
+
+    The population query spanning products is correct and deliberate: the study
+    is a desk-wide one. The set built from it is not, because it holds bare
+    signal codes and a code carries no product component (D491). So a GC attempt
+    that never emitted is dropped as `a retry that later emitted` on the strength
+    of an ES emission that shares its code, and it leaves the recipe and
+    primary-reason counts entirely.
+
+    Latent rather than active: of 116 shadow attempts in production on
+    2026-09-01, none share a code with any emitted signal. It is pinned here
+    because the collision is invisible in the report when it does happen.
+    """
+    import sqlalchemy
+
+    code = "130726NY1"
+    captured: dict = {}
+    real_replay = replay.replay_records
+
+    def _spy(records):
+        captured["records"] = records
+        return real_replay(records)
+
+    monkeypatch.setattr(replay, "replay_records", _spy)
+    conn = _Conn(
+        [
+            (
+                "FROM booksmart_data.signals",
+                [
+                    SimpleNamespace(
+                        signal_code=code,
+                        instrument="ESU6:CME",
+                        payload=None,
+                        generated_at="2026-07-13T14:00:00+00:00",
+                    )
+                ],
+            ),
+            (
+                "SELECT signal_id, signal_type",
+                [
+                    SimpleNamespace(
+                        signal_id=code,
+                        signal_type="LONG",
+                        instrument="GCZ6:COMEX",
+                        decision_json=json.dumps({"recipe": "VP_RECLAIM"}),
+                    )
+                ],
+            ),
+        ]
+    )
+    monkeypatch.setattr(sqlalchemy, "create_engine", lambda dsn: _Engine(conn))
+    replay.run_db(
+        "postgresql://ro@db/booksmart",
+        "2026-07-13T00:00:00Z",
+        tmp_path / "r.md",
+        tick=0.10,
+    )
+
+    shadows = [r for r in captured["records"] if r["decision_kind"] == "shadow"]
+    assert [r["signal_id"] for r in shadows] == [code]
