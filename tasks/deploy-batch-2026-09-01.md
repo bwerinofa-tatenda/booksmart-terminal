@@ -9,9 +9,10 @@ opens.
 
 ## STATUS
 
-- **STATUS:** open and accumulating. Window NOT scheduled. Nothing deployed. **One blocker,
-  section 6, awaiting the operator.**
-- **LAST UPDATED:** 2026-09-01, after item 10 landed.
+- **STATUS:** ⛔ **REJECTED BY BOTH COUNCIL LEGS.** Window NOT scheduled. Nothing deployed. The
+  code is fine and every mechanical gate passes; what is wrong is **this manifest's model of what
+  the deploy changes**. Corrections pending, listed under NEXT (1).
+- **LAST UPDATED:** 2026-09-01, both council legs landed and reconciled.
 - **DONE:** the measurement below; the manifest rows for everything pending. **Item 10, the
   options discovery retry, is IN**: red `17b94d25`, green `97858543`, D487, five mutants and
   five kills. That was the last build item for this batch.
@@ -21,14 +22,42 @@ opens.
   its rows against the measured set - 27 rows against 28 commits - and then deriving the
   bind-mount set with `git log -- config skills` rather than trusting the prose. **Re-run both
   reconciliations at the window**, not just the total.
-- **NEXT (1), RUNNING AS OF THIS WRITE:** a two-model review council is reading this manifest.
-  Both legs were dispatched 2026-09-01 against commit **`7b21df8f`**, so every line number and
-  sha in their findings resolves with `git show 7b21df8f:<path>` and NOT against the working
-  copy, which will have moved. **Scope given to both:** are the claims true, are the section 4
-  acceptance criteria binary and checkable, and what is missing, with the `fef9060c` omission
-  handed over as the worked precedent. Read-only, findings not edits.
+- ⛔ **THE FINDING THAT OUTRANKS EVERY OTHER LINE IN THIS FILE, and it inverts the window's
+  urgency: production is ALREADY in the half-state this deploy was written to create.** The four
+  `config/` arms went live at the 2026-08-31 restarts, so the emission gate is armed at its final
+  thresholds on all three products, and `deliver=bot.broadcast_signal` was ALREADY the wiring in
+  the running image, so the Telegram path is live too. What is NOT deployed is the set of fixes
+  that make an emission behave: `64b04b51` (an emission becomes the cooldown anchor on the next
+  restart and suppresses a real AI signal), `eedcd42c` (the Lab shows a permanent ACTIVE with no
+  geometry) and `d4ee1380` (the board frame arrives unpopulated). **So this deploy is the FIX for
+  a live defect, not the introduction of a new one**, and the exposure ends at the first emission
+  rather than at the window. Measured 2026-09-01: 77 checks, **zero** emissions, max conviction
+  GC 0.264/0.36, NQ 0.251/0.32, ES 0.448/0.88. Nothing has fired yet, which is luck.
+- **NEXT (1), BOTH LEGS LANDED. Verdicts: Opus REJECT, Codex REJECT.** Opus returned 4 blockers,
+  5 majors, 5 minors, 5 self-refuted hypotheses and 19 confirmed-correct; Codex returned 5
+  blockers, 4 additional findings and 7 confirmed-correct. Both were dispatched 2026-09-01
+  against commit **`7b21df8f`**, so every line number and sha in their findings resolves with
+  `git show 7b21df8f:<path>` and NOT against the working copy, which has moved. **Scope given to
+  both:** are the claims true, are the section 4 acceptance criteria binary and checkable, and
+  what is missing, with the `fef9060c` omission handed over as the worked precedent. Read-only,
+  findings not edits. The corrections they call for are listed at the end of this block.
   - Opus leg report: `docs/deploy-batch-review-2026-09-01-opus.md`
   - Codex leg report: `docs/deploy-batch-review-2026-09-01-codex.md`
+  - ⚠️ **The two legs were blind in OPPOSITE directions, and that is the whole return on running
+    two.** Codex was denied Docker outright - no runtime state, no logs, no mounts, no container
+    times - so it reviewed the TREE, and its one blocker that is wrong is wrong for exactly that
+    reason (it reads `b89b8471`'s Caddyfile change as shipping at the window; the running caddy
+    config already carries the scoped matcher). Opus had Docker and `psql` and reviewed the
+    RUNNING SYSTEM, and its four blockers all turn on facts Codex could not reach. **Neither leg
+    alone would have rejected this manifest on the right grounds.** A single-leg council here
+    would have returned a confident, well-evidenced, half-blind APPROVE.
+  - ⚠️ **The Codex leg COULD NOT WRITE ITS OWN REPORT, and the file above is a transcription by
+    the caller.** Dispatched without `--write` because the brief said read-only, it reviewed for
+    22 minutes, tried `apply_patch`, and was refused with `writing is blocked by read-only
+    sandbox`. Its findings existed only inside the job result. **A read-only dispatch must still
+    carve out the report path**, or the leg cannot leave the artifact the dispatch exists to
+    produce. Next council: scope `--write` to `docs/<subject>-<gate>.md`, or say in the brief
+    that the caller persists the result payload.
   - ⚠️ **The Codex leg does NOT run inline. It hands off to its own background runtime and the
     dispatching agent returns immediately**, in about two minutes and one tool call, which looks
     exactly like a completed review and is not one. Its work is
