@@ -48,11 +48,31 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     `TestRegimeConfidence::test_confidence_rewritten_when_label_holds`. Fails for the stated
     reason—`assert 0.7 == 1.0`, the magnitude latched at the transition while the label held
     across a second evaluation with a larger shift.
-- **NEXT:** commit C2—the hoist in §6.1(e), which turns C1 green. Delete the in-branch
-  `self._regime_confidence = confidence`; keep `self._regime_since = timestamp` inside the
-  branch. Fix the stale `TestRegimeConfidence` docstring in the same commit, per §7. Then
-  mutation M1, then dispatch the C2 council per §9. The `Dnnn` is already allocated and written
-  (D490, §10.1); the implementer allocates nothing.
+  - **C2** (sha in this file's git log): the hoist in §6.1(e), confidence only. The in-branch
+    write is deleted, so the two do not accumulate. Gates: `PYTHONPATH=src python -m pytest
+    tests -q` -> **7305 passed, 27 skipped** in 583.97s (one more than the 7304 baseline, which
+    is C1 turning green), `ruff check --no-cache src scripts tests` -> `All checks passed!`.
+    Frontend untouched, but its baseline was measured the same night: `npx tsc -b` exit 0 and
+    `npx vitest run` 188 files / 2445 tests passed.
+    Mutations, applied through `Edit` and reverted through `Edit` rather than `git checkout`,
+    because HEAD held the test and not the fix:
+    - **M1** put `self._regime_confidence = confidence` back inside the `if` branch ->
+      `test_confidence_rewritten_when_label_holds` FAILED. Killed.
+    - **M1b** (§7's "a new guard can unpin an old one" check) `confidence = 0.0` in place of the
+      clamp -> the pre-existing `test_confidence_set_after_regime_change` FAILED, along with two
+      others. So C2 did not unpin the guard at `tests/test_liquidity_indicator.py:1314`.
+    - Restored diff re-read with `git diff` before committing: exactly the hoist, nothing else.
+- **NEXT:** commit C3—the red tests for the shift statistic, its basis, and the dwell. Two
+  files, both test-only and both must fail: `tests/test_liquidity_indicator.py` gains a
+  `TestRegimeShiftAndDwell` class (summary carries the three fields; UPTREND reports signed
+  `avg`; RANGE reports unsigned `max`; the dwell does NOT move across a same-label
+  re-evaluation, which is the M3 arm and the one most likely to be missing; `reset_session`
+  clears all three), and `tests/websocket/test_new_events.py` gains a serializer arm for
+  `shift_ticks` / `shift_basis` / `since`. ⚠️ **C4 must also update the exact-equality assert at
+  `tests/websocket/test_new_events.py:211`**, which reads
+  `out["regime"] == {"state": "RANGE", "confidence": 0.7}` and will break the moment the
+  serializer gains three keys. The `Dnnn` is already allocated and written (D490, §10.1); the
+  implementer allocates nothing.
 - **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
 - **OPEN:** none. Both §11 items closed before implementation started.
 
@@ -349,6 +369,20 @@ container and served to the public TLS edge per request, with no image, no resta
 frontend with `npx tsc -b` and `npx vitest run`, which touch nothing, and let
 `scripts/deploy.ps1` produce the only build that is allowed to make a `dist`—it builds into
 `dist.next`, aborts there on failure without touching a container, and swaps atomically.
+
+### Two things that will cost a round trip at this batch's own deploy
+
+Both measured by the session that ran the 2026-09-01 21:14:34Z batched deploy, and passed over
+on 2026-09-02. Recorded here rather than in the reply, because a reply dies with the window.
+
+- `deploy.ps1` aborts at preflight with `ERROR: CADDY_DOMAIN is not set in this shell`. The key
+  is absent from `.env.prod` by design, and shell state does not persist between tool calls, so
+  set `$env:CADDY_DOMAIN` in the **same call** as the script and read the value off
+  `booksmart-caddy-1`. The abort is clean and touches no container.
+- `BookSmartDockerAutoHeal` is enabled and Ready. Disable it around the deploy with a re-enable
+  in a `finally`. ⚠️ `Test-MarketClosed` is **weekend-only**
+  (`scripts/market_window.ps1:50-53`), so the daily 21:00-22:00Z CME break is not
+  market-closed to that script and buys no protection.
 
 ### The live-signal-path change
 
@@ -714,6 +748,22 @@ and a stale one here is exactly the "stale mechanism stated as fact" failure thi
 paying for.
 
 ### 6.4 The horizon inconsistency
+
+⚠️ **Relayed operator request, 2026-09-02, and it changes this item's status from folded-in to
+asked-for.** A second session (`booksmart-terminal-92`) reported that the operator asked for the
+`signal_horizon` hardcode to be fixed, and verified the finding independently before relaying it:
+`get_summary()` is the only one of four horizon sites that does not derive its value, since
+`:729` passes `classify_horizon(window_seconds)` into the published regime event and `:522` and
+`:551` use `self._marker_horizon`. Ownership confirmed as this batch's, in C8, with the red arm
+in C7 and the council in §9. That session is staying off `dynamics.py` while this batch is open,
+because two sessions share this tree with no branches.
+
+⚠️ **One thing the plan does NOT settle, and it is a coding call taken here rather than a
+design change.** `get_summary()` has no `window_seconds` in scope, which is why §6.4 stores
+`self._last_window_seconds` rather than computing it. Before the first evaluation that value is
+`0.0`, and `classify_horizon(0.0)` is **TACTICAL**—a different arbitrary answer from today's
+arbitrary `STRUCTURAL`, not a correct one. Resolve it in C7/C8 and put the choice in front of the
+C8 council explicitly instead of letting it pass as a detail.
 
 C8's companion. **§11.2 came back clean, so apply this with C8.** `dynamics.py:790` hardcodes
 `SignalHorizon.STRUCTURAL.value` while the event computes `SESSION` from the same window. By

@@ -1304,7 +1304,7 @@ class TestAbsorptionBaselineAge(TestAbsorptionBaseline):
 
 
 class TestRegimeConfidence(TestRegimeTransitional):
-    """regime_confidence: 0.0 initially, set on regime change, zeroed on reset."""
+    """regime_confidence: 0.0 initially, set on every evaluation, zeroed on reset."""
 
     def test_confidence_zero_before_any_detection(self):
         dyn = self._make_dynamics()

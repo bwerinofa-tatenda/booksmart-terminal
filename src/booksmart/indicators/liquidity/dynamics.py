@@ -693,10 +693,14 @@ class LiquidityMarker:
         confidence = round(max(0.1, min(1.0, confidence)), 3)
         self._regime_eval_count += 1
 
+        # D490. Written on every evaluation, not only at a transition: latching
+        # it made a 56-minute-old magnitude read as current on the card and in
+        # the specialist prompt.
+        self._regime_confidence = confidence
+
         if new_regime != self._current_regime:
             prev = self._current_regime
             self._current_regime = new_regime
-            self._regime_confidence = confidence
             logger.info(
                 "Liquidity regime change: %s -> %s (confidence=%.2f bid_shift=%.2f "
                 "ask_shift=%.2f)",
