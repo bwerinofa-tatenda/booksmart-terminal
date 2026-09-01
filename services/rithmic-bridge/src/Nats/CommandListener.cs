@@ -39,6 +39,20 @@ public sealed class CommandListener : IAsyncDisposable
     internal static uint ResolveOptionUpdateBits(uint? requested) =>
         requested is > 0 ? requested.Value : OptionUpdateBits;
 
+    // BBO alone. After the strike trim the chain carries trades and open interest
+    // for every strike, and this per-symbol layer buys quotes back for the in-band
+    // ones only. NOT the futures constant, which also sets OrderBook.
+    private const uint OptionSymbolUpdateBits = 2;
+
+    /// <summary>
+    /// Resolve the update bits for a per-symbol option subscription.
+    ///
+    /// Zero is rejected for the ResolveOptionUpdateBits reason: it asks for no
+    /// updates, which is a symbol that subscribes and then stays silent.
+    /// </summary>
+    internal static uint ResolveOptionSymbolUpdateBits(uint? requested) =>
+        requested is > 0 ? requested.Value : OptionSymbolUpdateBits;
+
     private readonly ILogger _log = Log.ForContext<CommandListener>();
     private readonly NatsConnection _nats;
     private readonly SubscriptionManager _subscriptions;
@@ -207,6 +221,24 @@ public sealed class CommandListener : IAsyncDisposable
                 {
                     await _subscriptions.UnsubscribeOptionsByUnderlyingAsync(
                         cmd.Underlying, cmd.Exchange, cmd.ExpirationDate, ct);
+                }
+                break;
+
+            case "subscribe_options_symbols":
+                if (cmd.Symbols is { Count: > 0 } && !string.IsNullOrEmpty(cmd.Exchange))
+                {
+                    await _subscriptions.SubscribeOptionSymbolsAsync(
+                        cmd.Symbols, cmd.Exchange,
+                        ResolveOptionSymbolUpdateBits(cmd.UpdateBits), ct);
+                }
+                break;
+
+            case "unsubscribe_options_symbols":
+                if (cmd.Symbols is { Count: > 0 } && !string.IsNullOrEmpty(cmd.Exchange))
+                {
+                    await _subscriptions.UnsubscribeOptionSymbolsAsync(
+                        cmd.Symbols, cmd.Exchange,
+                        ResolveOptionSymbolUpdateBits(cmd.UpdateBits), ct);
                 }
                 break;
 
@@ -676,6 +708,11 @@ internal sealed class BridgeCommand
     // subscribe_options_underlying / unsubscribe_options_underlying command field
     [JsonPropertyName("expiration_date")]
     public string? ExpirationDate { get; set; }
+
+    // subscribe_options_symbols / unsubscribe_options_symbols command field: the
+    // explicit option symbols to subscribe one at a time, rather than a chain.
+    [JsonPropertyName("symbols")]
+    public List<string>? Symbols { get; set; }
 
     // Optional Rithmic UpdateBits for subscribe_options_underlying. Absent keeps
     // the LAST_TRADE | BBO | OPEN_INTEREST default; a trade-only consumer sends

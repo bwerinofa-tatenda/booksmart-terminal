@@ -414,6 +414,54 @@ public sealed class SubscriptionManager
     }
 
     /// <summary>
+    /// Subscribe named option symbols one at a time via RequestMarketDataUpdate
+    /// (template 100) with caller-supplied bits, so a chain can run without BBO
+    /// while chosen strikes still quote.
+    ///
+    /// Deliberately stateless: nothing is recorded and nothing is replayed after a
+    /// reconnect. The desired-set registry belongs with the Python subscription
+    /// state so one change owns which symbols are believed subscribed.
+    /// </summary>
+    public Task SubscribeOptionSymbolsAsync(
+        IReadOnlyList<string> symbols, string exchange, uint updateBits, CancellationToken ct)
+        => SendOptionSymbolRequestsAsync(
+            symbols, exchange, updateBits,
+            RequestMarketDataUpdate.Types.Request.Subscribe, ct);
+
+    /// <summary>
+    /// Unsubscribe named option symbols (template 100). The bits are required on
+    /// an unsubscribe too, per the MarketDataUpdateBits note above.
+    /// </summary>
+    public Task UnsubscribeOptionSymbolsAsync(
+        IReadOnlyList<string> symbols, string exchange, uint updateBits, CancellationToken ct)
+        => SendOptionSymbolRequestsAsync(
+            symbols, exchange, updateBits,
+            RequestMarketDataUpdate.Types.Request.Unsubscribe, ct);
+
+    private async Task SendOptionSymbolRequestsAsync(
+        IReadOnlyList<string> symbols, string exchange, uint updateBits,
+        RequestMarketDataUpdate.Types.Request request, CancellationToken ct)
+    {
+        if (symbols.Count == 0) return;
+
+        foreach (var symbol in symbols)
+        {
+            var msg = new RequestMarketDataUpdate
+            {
+                TemplateId = 100,
+                Symbol = symbol,
+                Exchange = exchange,
+                Request = request,
+                UpdateBits = updateBits,
+            };
+            await _sendFrame(msg.ToByteArray(), ct);
+        }
+
+        _log.Information("{Event} {Request} {Count} {Exchange} {UpdateBits}",
+            "rithmic.option_symbols_market_data", request, symbols.Count, exchange, updateBits);
+    }
+
+    /// <summary>
     /// Clear the sent-on-this-connection dedup sets so subscriptions are re-sent
     /// after reconnect. The DESIRED futures/MBO registries and the by-underlying
     /// option registry deliberately SURVIVE this call — they are re-applied by
