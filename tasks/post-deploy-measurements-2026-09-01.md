@@ -103,8 +103,24 @@ one now below a conviction the shipped image was measured reaching.
 Before anyone quotes a post-deploy number, confirm the three defects found on 2026-09-01 are fixed
 in the rows being counted, because two of them move the headline from 59.9% to 44.6%:
 
-1. `signal_code` collides across products. Fixed in this batch if its blast radius allowed;
-   otherwise key every query on **(signal_code, instrument)** and never on the code alone.
+1. `signal_code` collides across products, and ✅ **that is now SETTLED: the collision STAYS, by
+   design, so the second half of this instruction is the permanent rule rather than a fallback.
+   Key every query on (signal_code, instrument) and never on the code alone.** ED-14 in the sprint
+   plan carries the measurement. The absent product component is a recorded decision, not a defect:
+   `count_signals_for_session` makes the sequence per-product because each product has its own
+   Telegram group, WS endpoint and bot, and a unique constraint cannot coexist with a per-product
+   sequence. The scope predicate is the mechanism that makes it safe, and nine readers already
+   carried it.
+   What the batch fixed is the readers that had been MISSED, three of them: `summarize_signal_events`
+   (`75a04787`), which feeds `/signal_stats` and was the one live reader with no product scope, and
+   the two offline replay scripts (`adf4efaa`). Measured before the fix on production: 304 events
+   over four contracts reachable by an unscoped window, and 70 first-target events fanning out to
+   116 join rows of which 46 paired across products, taking the confidence tier from a row the event
+   never belonged to.
+   ⚠️ **So a post-deploy hit rate computed by anything OUTSIDE those readers is still exposed.** A
+   hand-written query in a notebook or a psql session inherits none of this. The predicate to carry
+   is `split_part(instrument, ':', 1)` on both sides of any join, because the stored instrument is
+   exchange-qualified from `003c746f` onward while older rows are bare.
 2. Thirteen signals log a `TARGET_HIT` after their `STOP_HIT`. Not fixed, not diagnosed. Order the
    events before counting them, and treat the count as an upper bound until it is.
 3. `target_index` reaches 4 against a three-rung ladder. Not fixed, not diagnosed.
