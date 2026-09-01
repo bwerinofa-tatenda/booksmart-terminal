@@ -22,6 +22,9 @@ this plan for the implementer to apply. If you are the implementer, you design n
     `tasks/operator-rulings.md`, and the ledger append. Gates at that sha:
     `vale_changed.py` 0 on changed lines, `check_doc_paths.py` 0 unresolved on this file.
     No `src/` or `frontend/src/` path is touched, so nothing is deployable yet.
+  - `6348b613`: both §11 items closed, and the D490 row extended with the §11.2 measurement.
+    Gates at that sha: `vale_changed.py` 0 on changed lines, `check_doc_paths.py` 0 unresolved
+    on this file.
   - Caption wording signed off by the operator, unchanged (§11.1).
   - §11.2 measured and closed: nothing branches on `get_summary()`'s hardcoded
     `signal_horizon`, so §6.4 stays in this batch as a one-line fix. The same trace found that
