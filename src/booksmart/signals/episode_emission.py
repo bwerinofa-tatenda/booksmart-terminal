@@ -37,6 +37,16 @@ _SCHEDULER = KillzoneScheduler()
 DEFAULT_MAX_PER_SESSION = LedgerConfig().max_emissions_per_session
 
 
+def qualified_instrument(symbol: str) -> str:
+    """The exchange-qualified label the signals store keys on.
+
+    Splits before it appends rather than testing for a suffix, so it is
+    idempotent and repairs a wrong exchange instead of stacking a second one.
+    """
+    root = symbol.split(":", 1)[0]
+    return f"{root}:{get_product_for_symbol(root).exchange}"
+
+
 @dataclass(frozen=True)
 class EpisodeEmission:
     """One armed emission, ready to persist and to send.
@@ -82,7 +92,7 @@ class EpisodeEmission:
         """
         return {
             "id": self.code,
-            "instrument": self.instrument,
+            "instrument": qualified_instrument(self.instrument),
             "signal_type": self.side,
             "confidence": "LOW",
             "timestamp": self.at.isoformat(),
