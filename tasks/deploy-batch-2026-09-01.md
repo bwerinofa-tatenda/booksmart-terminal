@@ -332,14 +332,48 @@ config that shipped ahead of the image that reads it.
 🔑 **This is the 2026-08-14 `{{svi_gate}}` shape, and section 5 below cites that incident as a
 hazard for a FUTURE edit without noticing it has already happened here.**
 
-✅ **It has not bitten, and that is luck rather than design.** Measured 2026-09-01 over roughly
-11 hours and 77 checks: **zero** emissions on all three products. Max conviction against
-threshold GC 0.264/0.36, NQ 0.251/0.32, ES 0.448/0.88. Nothing came within 20% of firing, but
-the window measured is overnight, and conviction rises in RTH.
+⛔ **"IT HAS NOT BITTEN" IS NO LONGER TRUE. Re-measured 2026-09-01T20:40Z against the STORE
+rather than against the log, and six emissions have fired today on all three products.** The
+paragraph this replaces read "zero emissions on all three products... nothing came within 20% of
+firing", off 77 `episodes.emission_check` log lines over roughly 11 hours. It was honest and it
+was overnight, and its own closing caveat is what came true: conviction rises in RTH.
 
-🔑 **So the risk direction inverts: this deploy is the FIX for a live defect, not the
-introduction of a new one, and the exposure ends at the first emission rather than at the
-window.** That is an argument for running it sooner, not later.
+| product | emissions today | when (UTC) |
+| --- | --- | --- |
+| ES `ESU6` | **3**, the per-session cap | 14:21:03, 14:21:54, 14:24:00 |
+| NQ `NQU6` | **2** | 15:48:54, 15:55:54 |
+| GC `GCZ6` | **1** | **20:18:26**, three minutes before the first window opened |
+
+Six more fired on 2026-08-28, so twelve rows carry the `EP` prefix in total. The read is one
+query: `select instrument, signal_code, signal_type, confidence, generated_at from
+booksmart_data.signals where signal_code like 'EP%'`. All twelve are `LOW`, which is the tier an
+emission stores at.
+
+⛔ **So D458's cooldown-anchor defect is ARMED right now, on all three products, and the chain is
+measured end to end rather than argued.**
+
+1. **The fix is absent from the running image.** `docker compose exec booksmart grep -n
+   "EPISODE_CODE_PREFIX" /app/src/booksmart/signals/repository.py` returns **nothing**, exit 1.
+   HEAD has the `~SignalModel.signal_code.startswith(EPISODE_CODE_PREFIX)` arm; production does
+   not have the name at all.
+2. **An emission is in scope for the anchor read.** `product_scope` is
+   `column.like(f"{root}%")` (`product_scope.py:43-44`), so a bare `GCZ6` and a qualified
+   `GCZ6:COMEX` both match `GC%`. The instrument key differs between the two writers, and it
+   does not save anything.
+3. **The emission is the newest in-scope row on every product.** Latest `GC%` is
+   `EP010926NY1` SHORT LOW at 20:18:26Z; latest `ES%` is `EP010926NY3`; latest `NQ%` is
+   `EP010926NY2`. GC's last real AI signal is `310826NY2`, from 2026-08-31.
+
+🔑 **The trigger is a RESTART, because the consumer is `_rehydrate_directional_cooldown`, and
+that is what turns this from a correction into an argument about timing.** Every product is now
+one old-image restart away from anchoring its directional cooldown on a LOW emission, and the
+autoheal task restarts containers on a five-minute tick without asking anyone.
+
+🔑 **So the risk direction inverts harder than this section already said: the deploy is the FIX
+for a defect that is armed, on a machine that restarts things by itself, and the next restart on
+the old image realises it.** That is an argument for running it tonight rather than merely soon.
+The one thing it is NOT an argument for is skipping the window's own gates, because the deploy's
+restart is itself the trigger and only the new image makes that restart safe.
 
 The group is still three config arms plus nine code commits.
 
