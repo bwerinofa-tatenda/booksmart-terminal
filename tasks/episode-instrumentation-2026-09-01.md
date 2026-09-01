@@ -53,7 +53,10 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T15:05Z, after the operator's three answers and the pre-deploy ruling.
+LAST UPDATED: 2026-09-01T15:20Z, after EI-5b went green at `c5b21979`. **EI-5 is closed**: both
+migrations are on the chain (0042 the column, 0043 the table), both writes are on the live emission
+path, and the two mutation passes are 9/9 and 12/12. Full suite 7255 passed, 27 skipped, ruff clean
+uncached. **NEXT is step 6, the bare-instrument normalisation.** Nothing is pushed yet.
 
 DONE:
 
@@ -75,21 +78,33 @@ DONE:
 | - | **EI-4**: census run over all four streams. All null; `signals` flagged. Result block below |
 | `b288e938` | the scope change: `tasks/post-deploy-measurements-2026-09-01.md` opened, 8 rows |
 | `8daf94d9` | **EI-5a red**: 29 failing arms across the four episode test files, committed alone |
+| `4cae1ba8` | **EI-5a green**: `observed` on the event, the candidate, both detectors, and 0042. Mutation 9/9 |
+| `54f6092e` | **EI-5b red**: 13 arms in a new suite plus 4 in the runner's, and `tests/episodes/ddl_reader.py` |
+| `c5b21979` | **EI-5b green**: `ledger_gate_decisions`, migration 0043, the runner's own guard. Mutation 12/12 |
 
 NEXT: **the finish-and-deploy pass, in this order, each step committed path-scoped as it lands.**
 
 1. ~~**EI-5a red**~~ - done at `8daf94d9`. Red for three stated causes: no `observed` column in any
    migration, no `observed` kwarg on `open_candidate`, no `consecutive_closes` kwarg on
    `on_acceptance`. The other 26 are those two `TypeError`s cascading through shared helpers.
-2. **EI-5a green** - `base.py`, `events.py`, `break_accept.py`, `stop_run_reclaim.py`, `runner.py`,
-   `core/models.py`, `alembic/versions/0042_pattern_episodes_observed.py`. Mutation pass reported.
-3. **EI-5b red** - the failing test for `record_gate_decision`, committed alone.
-4. **EI-5b green** - `store.py`, `core/models.py`, `recorder/batch_writer.py`, `runner.py`.
-   Mutation pass reported.
+2. ~~**EI-5a green**~~ - done at `4cae1ba8`. **Mutation 9/9 killed.** `observed` is optional where
+   `priors` is required (ED-13), and the candidate copies it rather than aliasing a shared default.
+   Not on the WebSocket wire: `serializers.py` excludes `priors` as a parameter dump the tape has
+   nowhere to put, and `observed` follows the same rule.
+3. ~~**EI-5b red**~~ - done at `54f6092e`. 13 arms in a new suite plus 4 in the runner's. The DDL
+   parsing moved to `tests/episodes/ddl_reader.py` rather than being copied, because a second copy
+   is a second thing to drift and a weakened gate is invisible while green.
+4. ~~**EI-5b green**~~ - done at `c5b21979`. **Mutation 12/12 killed, 2 only after new arms.** Both
+   survivors were the same shape, a value read from the wrong neighbour on the same config object:
+   the row labelled with the runner's instrument instead of the ledger's, and `decay_half_life_s`
+   filled from `freshness_window_s`. Invisible while the shipped pair happens to agree, and both
+   destroy a re-fit. `tests/test_core_postgres_migration.py` needed the new table on its
+   `PREEXISTING_MIGRATION_TABLES` list, which is the gate working: it fires on a new TABLE and did
+   not fire for EI-5a's new column.
 5. ~~**Migration 0042** - both objects in one revision~~ - **split, ED-12.** 0042 lands with EI-5a
    because EI-5a's own arm fails until the column ships. `ledger_gate_decisions` becomes 0043 and
    lands with EI-5b. Both are additive and safe to apply early; two revisions give the batch two
-   independent downgrade paths instead of one.
+   independent downgrade paths instead of one. Both landed.
 6. **The bare-instrument normalisation** at the emission boundary, red-first.
 7. **`signal_code`** - measure the blast radius first, then decide; the DB uniqueness half is mine
    either way and the rendered format is text a human reads.
