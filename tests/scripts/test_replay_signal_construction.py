@@ -43,6 +43,20 @@ def test_lifecycle_events_query_stays_within_one_product():
     )
 
 
+def test_decision_json_query_stays_within_one_product():
+    """The sibling of the lifecycle query above, and it was missed when that one
+    was scoped. It picks the emission decision by ``signal_id = signal_code``
+    alone, and a signal code carries no product component (D491), so the LATEST
+    attempt under that code wins whichever product raised it. Measured against
+    production 2026-09-01: 158 replayed signals resolve a decision and 43 of them
+    (27%) take it from another product, which lands in the recipe counts, the
+    construction primary reasons and every P2 R statistic.
+    """
+    assert "split_part(instrument, ':', 1) = split_part(:instr, ':', 1)" in (
+        replay.DECISION_JSON_SQL
+    )
+
+
 def test_trade_prints_query_reads_live_tape_only():
     """The F1 outcome sample must never be taken off a synthesised print.
 
