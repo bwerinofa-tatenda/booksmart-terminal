@@ -31,8 +31,9 @@ before folding.
 
 ## STATUS
 
-STATUS: PLANNED, reviewed, findings folded. Awaiting the switch to `high` for implementation.
-LAST UPDATED: 2026-09-01, after the Fable-max review was folded.
+STATUS: IN PROGRESS at `high`. EI-1a closed (capture taken, 748 gate decisions, no rotation
+loss). EI-2 next.
+LAST UPDATED: 2026-09-01T11:05Z, after the EI-1a capture.
 
 DONE:
 
@@ -42,13 +43,14 @@ DONE:
 | `821489ca` | ledger 8.33, this plan's first revision, the parent-plan NEXT repoint |
 | `a1789f76` | the review dispatch logged in `tasks/todo.md` |
 | `d6e5c0ff` | the Fable-max review report landed tracked, with its `.gitignore` exception |
-| - | this revision: all 6 majors and 7 minors folded (sha in the commit that carries it) |
+| `3f8436b1` | all 6 majors and 7 minors folded |
+| - | **EI-1a**: captures taken, machine-local under `docs/` (gitignored). Results below |
 
-NEXT: implementing session, at `high`, starts **EI-1a** (the capture half alone). First
-command: `cmd /c "docker logs booksmart-booksmart-1 --tail 200 > docs/ei1-gate-log-gc.jsonl
-2>&1"`, newest stamp confirmed near now before widening, then the same for the ES and NQ
-containers; filter `episodes.emission_check`. The captures are perishable (rotation), so
-EI-1a precedes everything, including tests. The join (EI-1b) waits for EI-2.
+NEXT: implementing session, at `high`, starts **EI-2** - promote the scratchpad replay to
+`scripts/replay_ledger.py`, red test first (`tests/research/test_replay_ledger.py`, precedent
+`0d30a5cf`). EI-1a is closed and its captures are on disk, so the perishable half is safe and
+EI-1b's join runs once EI-2 exists. Do not re-take the captures: a later `docker logs` will
+have lost the pre-restart segment.
 
 DECIDED: ED-1 to ED-9 below, plus the scope split in section 1 and the EI-1a/EI-1b split. A
 resume applies these rather than re-arguing them.
@@ -136,6 +138,40 @@ perishable, so it splits.
 then widen; all three product containers. Save to `docs/ei1-gate-log-<product>.jsonl`
 (gitignored, machine-local, survives the session). Record the capture paths and line counts in
 this STATUS block. Rotation is eating this evidence now; nothing precedes it.
+
+**EI-1a RESULT, 2026-09-01T11:00Z. Closed.** Widened 200 to 2,000 to 10,000 to 50,000 with the
+newest stamp checked at each step; it stayed current throughout, and at 50,000 the capture
+returned 23,664 lines rather than 50,000 with its FIRST stamp at the container creation time.
+Both halves together say the whole log is present and no rotated file was substituted, so the
+AGENTS.md `docker logs` trap did not bite and **nothing was lost**.
+
+| product | container | raw capture | raw lines | filtered capture | gate lines | `emit=true` |
+|---|---|---|---|---|---|---|
+| GC | `booksmart-booksmart-1` | `docs/ei1-raw-gc.jsonl` | 23,671 | `docs/ei1-gate-log-gc.jsonl` | 209 | 8 |
+| ES | `booksmart-booksmart-es-1` | `docs/ei1-raw-es.jsonl` | 34,889 | `docs/ei1-gate-log-es.jsonl` | 387 | 0 |
+| NQ | `booksmart-booksmart-nq-1` | `docs/ei1-raw-nq.jsonl` | 37,024 | `docs/ei1-gate-log-nq.jsonl` | 152 | 3 |
+
+All three raw captures span `2026-08-27T22:25:19Z` to now, which is the container creation
+minute. **748 gate decisions total**, ES's zero emissions being what a 0.88 threshold predicts.
+
+**Process starts, for EI-1b's exclusion rule** (`docker inspect`, taken at capture time because
+the value moves on any restart): GC `2026-08-31T07:20:54.847Z` (`RestartCount` 1), NQ
+`2026-08-31T07:20:55.282Z` (1), ES `2026-08-31T08:36:40.173Z` (0, so a stop-start rather than a
+policy restart). GC's and NQ's coincide with the D465 arming stamp. Applying one 7,780s horizon
+leaves **301 joinable evaluations** (GC 84, ES 170, NQ 47), against the fifty-plus bar.
+
+**A second joinable segment exists**, and EI-1b may draw on it if 301 proves thin: the capture
+reaches back through the previous process, which ran from the `2026-08-27T22:25:02Z` container
+creation to the restart above and holds 445 further gate lines before its own horizon
+exclusion.
+
+Two things the capture settled in passing. Review m4 holds and is now measured rather than
+assumed: each file carries exactly one `instrument` (`GCZ6`, `ESU6`, `NQU6`), so no
+container-to-product mapping is needed. And the `enabled` flag dates the arming per product -
+GC reads `true` across the whole capture, while ES and NQ read `false` for their first 37 and
+30 lines and `true` after their own process start. ES's arming therefore took effect an hour
+after D465 wrote it, at ES's later start, which is the `config/` cached-until-restart mechanism
+behaving exactly as AGENTS.md describes.
 
 **EI-1b - the join, after EI-2 exists.** Parse the captured JSON lines, filter
 `episodes.emission_check`, join to a run of `scripts/replay_ledger.py` over the same window on
