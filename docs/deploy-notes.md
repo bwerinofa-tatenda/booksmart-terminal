@@ -500,7 +500,7 @@ ES/NQ alone. Audit per container, not per stack.
   Check whether it moves as a *rate* before reading it as loss; it does not, sitting at exactly 0
   between chain bursts.
 
-- [ ] **#139 — the two `HEATMAP_` env overrides must be GONE from all three product containers.**
+- [x] **#139 — the two `HEATMAP_` env overrides must be GONE from all three product containers.**
   They were removed from `.env.prod` on 2026-07-29 but that file resolves at container **CREATE**,
   so the change was inert until this deploy recreated them. An env var outranks the template
   (`config.py:_pick`, env > template > default), so while either survives, the yaml values below
@@ -516,7 +516,42 @@ ES/NQ alone. Audit per container, not per stack.
   **Correct result is no `HEATMAP_` lines at all** (just the three `==` headers). Any line printed
   → the container was not recreated, or the key is still set. Do not print the file to find out.
 
-- [ ] **D168 — ES `min_cluster_volume` must read 45 in the running process.**
+  ⚠️ **THAT PASS CRITERION EXPIRED ON 2026-08-24 AND IS NOW UNREACHABLE. Corrected in place
+  2026-09-01, kept rather than deleted because the check reads as FAILING when it is passing, and
+  the next session will re-derive this the same way I just did.** Row 9a put
+  `HEATMAP_STORE_ENABLED: "true"` into all three product `environment:` blocks
+  (`docker-compose.yml:53`, `:129`, `:188`), and NQ carries two more from the live-wire work
+  (`:205` `HEATMAP_LIVE_ENABLED`, `:206` `HEATMAP_SAMPLE_INTERVAL_MS`, with `:202` explaining that
+  the wire and the store are different things). Those are compose `environment:` values, which per
+  **D340** outrank `env_file` permanently. So "no `HEATMAP_` lines at all" cannot be true again,
+  however many times the containers are recreated, and a session running the command verbatim gets
+  a false alarm.
+
+  ✅ **CLOSED 2026-09-01 after the `5f29deb4` deploy, on two measurements rather than on the line
+  count.** First, the source of every surviving name is compose and not the env file: `.env.prod`
+  mentions `HEATMAP_` five times, at `:166-170`, and **all five are `#`-commented**
+  (`HEATMAP_TOP_N_PER_SIDE`, `HEATMAP_HILO_SESSION_DAYS`, `HEATMAP_HILO_DAILY_DAYS`,
+  `HEATMAP_HILO_WEEKLY_WEEKS`, `HEATMAP_HILO_MONTHLY_MONTHS`), so no `HEATMAP_` key is set there at
+  all, and **not one of those five is any of the three names actually in the containers**. Second,
+  and this is the half that settles it, the consequence check below returns `45`, which by its own
+  wording is what "an env override survived" would have refuted. Names only, redacted at the point
+  of use; the file was never opened.
+
+  🔑 **The rewritten criterion, for anyone running this again: the set must be exactly
+  `HEATMAP_STORE_ENABLED` on all three, plus `HEATMAP_LIVE_ENABLED` and
+  `HEATMAP_SAMPLE_INTERVAL_MS` on NQ alone. A SIXTH name, or either NQ name appearing on GC or ES,
+  is the finding.** `grep` does not exist in PowerShell, so the block above is Bash-only; the
+  PowerShell form redacts before it filters:
+  ```powershell
+  foreach ($c in 'booksmart-booksmart-1','booksmart-booksmart-es-1','booksmart-booksmart-nq-1') {
+    "== $c"
+    docker inspect $c --format '{{range .Config.Env}}{{println .}}{{end}}' |
+      ForEach-Object { $_ -replace '=.*','=<redacted>' } |
+      Where-Object { $_ -like 'HEATMAP_*' }
+  }
+  ```
+
+- [x] **D168 — ES `min_cluster_volume` must read 45 in the running process.**
   `clustering.py:448` gates a persistent zone on `avg_total_volume >= min_cluster_volume`, so this
   is the block detector's admission test; at the old 500 an ES level had to carry 100× GC's volume
   to register at all. `./config` is a bind mount, so the yaml is already in the container — this
@@ -527,6 +562,12 @@ ES/NQ alone. Audit per container, not per stack.
   Must print `45`. Prints `500` → the image is stale; prints anything else → an env override
   survived, see the `HEATMAP_` check above. Expect ES to start showing block-classified levels
   where it showed none; that is the intended effect, not a regression.
+
+  ✅ **PASSED 2026-09-01 after the `5f29deb4` deploy: prints `45`.** Run from PowerShell, since a
+  container-side absolute path is rewritten by MSYS when the same command goes through Git Bash.
+  This is also what closes #139 above: the note's own wording makes any value other than `45` the
+  signature of a surviving env override, so a correct read here rules one out by consequence
+  rather than by counting environment lines.
 
 - [ ] **NO-LLM SWITCH (`51ce0ab`) — every directional signal must carry a stop. Check this first.**
   This deploy takes the LLM off the signal path (`AI_BRIEF_MODE` now defaults to `mech`) and darkens
