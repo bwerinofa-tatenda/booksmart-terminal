@@ -913,6 +913,7 @@ DOMAINS: dict[str, _DomainSpec] = {
         "bd",
         normalize_signal_event_history,
         keying="optional",
+        product_stamped=True,
     ),
     "market_briefs": _DomainSpec(
         MarketBriefModel,
