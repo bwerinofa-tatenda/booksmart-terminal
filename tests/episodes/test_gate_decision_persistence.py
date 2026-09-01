@@ -67,7 +67,7 @@ def _decision(
     emit: bool = True,
     enabled: bool = True,
     conviction: float = 0.42,
-    raw_conviction: float = 0.42,
+    raw_conviction: float | None = None,
     threshold: float = 0.36,
     conviction_met: bool = True,
     fresh: EvidenceContribution | None = None,
@@ -79,7 +79,10 @@ def _decision(
         emit=emit,
         enabled=enabled,
         conviction=conviction,
-        raw_conviction=raw_conviction,
+        # `conviction = min(1.0, max(0.0, raw))`, so an unsaturated decision has
+        # the two equal and a caller that moves one alone would state a pair the
+        # ledger cannot produce.
+        raw_conviction=conviction if raw_conviction is None else raw_conviction,
         threshold=threshold,
         conviction_met=conviction_met,
         fresh_confirmation=_confirmation() if fresh is None else fresh,
@@ -186,6 +189,18 @@ def test_the_row_carries_the_priors_that_produced_it():
     assert row["decay_half_life_s"] == _HALF_LIFE_S
     assert row["freshness_window_s"] == _WINDOW_S
     assert row["threshold"] == 0.36
+
+
+def test_the_row_keeps_the_uncapped_score_beside_the_capped_one():
+    """The two columns are equal everywhere except at the cap, which is the only
+    regime in which the second one earns its place: a threshold fit needs to know
+    how far past 1.0 the evidence actually reached, and `conviction` has already
+    thrown that away. Every other arm here uses an unsaturated decision, where the
+    pair is equal and a writer that swapped them would look identical.
+    """
+    row = _row(_decision(conviction=1.0, raw_conviction=1.30))
+    assert row["conviction"] == pytest.approx(1.0)
+    assert row["raw_conviction"] == pytest.approx(1.30)
 
 
 def test_the_confirmation_age_is_what_the_tape_gave_not_the_window_it_cleared():
