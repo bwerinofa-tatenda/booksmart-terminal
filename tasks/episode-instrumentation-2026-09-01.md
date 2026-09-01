@@ -53,7 +53,7 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T18:03Z, at the B-M1 remainder close.
+LAST UPDATED: 2026-09-01T18:08Z, at the council merge and the step 9 hand-off.
 ⚠️ **The stamp this field carried until now, `2026-09-01T21:05Z`, was WRONG, and overwriting it
 quietly would lose the tell: it sat three and a half hours in the FUTURE of the commit it
 described** (`7f71514e`, authored `19:31:44+02:00`, so 17:31:44Z). The host clock is UTC+2, so a
@@ -255,10 +255,35 @@ suppressing the write at zero, and writing the count at the DEFENCE rather than 
 are the same defect by two routes and both are caught only by the zero arms, which is what those
 arms exist for.
 
-**NEXT: step 9, then the merged council report.** Step 9's three template
-edits are the last thing that touches anything, and they run through the six-step window written
-into the step below. The full suite is re-run over the final state after step 9, since the templates
-are pinned by `tests/fixtures/golden_config_gc.json`. ⚠️ **NOTHING IS PUSHED. Measured at 17:52Z: `origin/main` is `97d8142e`, local
+**The merged council report is written and committed at `3cb47093`**,
+`docs/episode-instrumentation-ei5-council-2026-09-01.md`, dispositioning leg A's V1 to V15 and R1 to
+R9 and leg B's fifteen items. One correction it carries is mine and is worth reading before anyone
+acts on the leg B report: **B-D1's mechanism is refuted.** `_resolve_instrument_label` strips the
+exchange suffix whenever the field is present (`telegram/formatters.py:49-53`) and the signal header
+goes through it at `:534`, so the trader's header reads `GCZ6` with or without step 6 and the
+fallback that would have qualified it fires only when the field is missing. The *no action*
+disposition stands, on better ground than it was given.
+
+**NEXT: the operator, on three items, and then step 9 and the deploy as ONE action.** Everything that
+had to be in the image or the schema is committed. What is left is not more work; it is three
+decisions that are not mine, and step 9 is held with them for the reason F7 exists.
+
+- **B-M3** - the emission-message framing (`signals/episode_emission.py:72-84`,
+  `telegram/formatters.py:534-564`). Text a trader reads.
+- **B-DR3** - the deploy is 35 commits and turns trader-visible emission delivery on for the first
+  time, taking the desk from zero to about 59 signals a week.
+- **A-V15** - `coverage` scoping, same class as B-M3.
+
+Step 9 is **prepared and unapplied**, written out exactly in the hand-off block inside step 9 below.
+⚠️ **Measuring it corrected this plan twice: it is ONE value change plus THREE key additions, not
+"four values" or "three template edits".** GC at 0.36 and NQ at 0.32 are already at target;
+`decay_half_life_s` is absent from all three templates and is running on the 1800.0 dataclass
+default, so it is an addition rather than an edit. The full suite is re-run after those edits and
+before the deploy, since `tests/fixtures/golden_config_gc.json` pins `gc-default.yaml`.
+
+**Relayed from leg B, out of its own scope and belonging to this session:** the other commits in the
+35 include several touching the live signal and delivery path, and whether they have had equivalent
+review is a question this council could not answer. ⚠️ **NOTHING IS PUSHED. Measured at 17:52Z: `origin/main` is `97d8142e`, local
 `main` is 36 ahead and 0 behind.** The earlier field said "11 commits of MINE", which is a count
 this working tree cannot produce - the peer session commits under the same author on the same
 branch - so the honest figure is the branch distance, and it covers both sessions' work.
@@ -302,6 +327,8 @@ DONE:
 | `a18edb48` | both council leg reports landed tracked, 867 lines, before anything acted on them |
 | `c51a8c55` | **B-M1 remainder red**: 10 arms on the two detectors that still wrote no `observed` |
 | `e116cf0c` | **B-M1 remainder green**: the move at both horizons, the hold count at every exit. Mutation 7/7 |
+| `07426789` | the B-M1 remainder close and the `7291 passed` gate logged here |
+| `3cb47093` | **the merged council report**, all of both legs dispositioned, with B-D1's mechanism refuted |
 | `8564cd18` | the F1 to F7 fix plan |
 | `5d714bed` | **F2 red**: `tests/websocket/test_history_signal_events.py`, the domain had no test at all |
 | `3f5103eb` | **F2 green**: `product_stamped=True` on the `signal_events` spec. Mutation 3/3 |
@@ -445,6 +472,56 @@ NEXT: **the finish-and-deploy pass, in this order, each step committed path-scop
    6. Fill the `DEPLOY STAMP` line in `tasks/post-deploy-measurements-2026-09-01.md` from
       `booksmart-booksmart-1`'s `StartedAt`, then run W0 before anything else. W0 is what turns
       "the files were edited" into "the gate read them", and they are different claims.
+
+   ---
+
+   ⛔ **STEP 9 IS PREPARED AND UNAPPLIED, AND IT IS HELD ON PURPOSE.** The edits below are not made.
+   Step 4 of the procedure above is a production deploy that turns trader-visible emission delivery
+   on for the first time (B-DR3), and B-M3 is framing text a trader reads. Both are operator-owned
+   and neither is answered. **The edits are held WITH the deploy rather than made ahead of it,
+   because F7 is the reason this step exists**: `config/` is a live bind mount, so editing now and
+   then waiting opens exactly the window F7 closes, and any restart inside it arms ES at 0.40 on the
+   SHIPPED image. The autoheal task runs every five minutes. So the two are one action or neither.
+
+   ⚠️ **MEASURED 2026-09-01T18:08Z, and it CORRECTS this plan's own framing twice over. This step is
+   not "three template edits" and it is not "four values to set": ONE value changes and three keys
+   are added.** Read against the files rather than against section 9's list:
+
+   | file | key | now | target | change |
+   |---|---|---|---|---|
+   | `config/templates/gc-default.yaml:152` | `conviction_threshold` | **0.36** | 0.36 | **none, already at target** |
+   | `config/templates/nq-draft.yaml:194` | `conviction_threshold` | **0.32** | 0.32 | **none, already at target** |
+   | `config/templates/es-draft.yaml:186` | `conviction_threshold` | 0.88 | **0.40** | the one value that moves |
+   | all three, in the `episodes:` block | `decay_half_life_s` | **absent** | 3600.0 | three additions |
+
+   Two consequences, and the second is the one that would have cost something. GC and NQ were set to
+   their targets when D464 landed, so anyone working the section 9 list as four pending edits would
+   have "changed" two values to what they already were and reported a four-value change that was
+   really one. And `decay_half_life_s` is ABSENT from every template rather than set to the old
+   value, so it is running on `ledger.py:60`'s dataclass default of **1800.0** and the change is an
+   addition, not an edit. A `sed` written for an existing key would have matched nothing and exited
+   0, which is the failure mode the AGENTS.md `sed -i` warning names.
+
+   **The exact edits, so the decision is one word rather than a new pass.** Each is an addition of
+   one line directly below the existing `conviction_threshold`, plus the one value change on ES:
+
+   - `gc-default.yaml`, after `:152`: `  decay_half_life_s: 3600.0        # was the 1800.0 default`
+   - `es-draft.yaml`, `:186`: `0.88` becomes `0.40`, then after it
+     `  decay_half_life_s: 3600.0      # was the 1800.0 default`
+   - `nq-draft.yaml`, after `:194`: `  decay_half_life_s: 3600.0      # was the 1800.0 default`
+
+   **What is already verified, so none of it needs redoing at the window** (all at `bfb70870`,
+   measured from inside `booksmart-booksmart-1` rather than reasoned from the repo):
+   `dataclasses.fields(EpisodesTemplate)` carries `decay_half_life_s`, so the DEPLOYED image parses
+   the new key and the crash-loop hazard is ruled out; and `LedgerConfig` constructs at all three
+   thresholds against `freshness_window_s` 900.0, with the half-life invariant moving the right way,
+   since `survival_s = half_life * log2(smallest / epsilon)` must exceed the freshness window and
+   doubling the half-life doubles the margin. `tests/fixtures/golden_config_gc.json` pins
+   `gc-default.yaml`, so the full suite must be re-run after the edits and before the deploy.
+
+   **The behavioural half is NOT verified and is the point of the step.** ES at 0.40 sits below the
+   0.445/0.448 both S&P sides reach once the outlier session is out, so ES is expected to start
+   emitting where the shipped image emitted nothing. That is the intended effect.
 
 The review is the two-model council rather than the per-phase reviewer because this is the live
 emission path. **Carry two facts into it:** six emissions were delivered on 2026-08-28, so the armed
