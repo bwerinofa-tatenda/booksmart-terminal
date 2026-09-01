@@ -3311,6 +3311,43 @@ def test_a_refused_gate_row_is_not_reported_as_a_ledger_failure():
     assert len([e for e in logs if e["event"] == "episodes.emission_check"]) == 1
 
 
+class _ArmHostileBus(EventBus):
+    """Refuses the hand-off to delivery and nothing else.
+
+    Selective for the reason `_GateHostileWriter` is: the runner also publishes
+    every resolved episode through this method, outside `_flush_ledger`'s
+    handler, so a bus that refused everything would raise on the broadcast
+    first and say nothing about which of the two gate calls the row survived.
+    """
+
+    def publish_sync(self, event: object) -> None:
+        if isinstance(event, EpisodeArmed):
+            raise RuntimeError("delivery is down")
+        super().publish_sync(event)
+
+
+def test_a_failed_hand_off_to_delivery_does_not_cost_the_gate_row():
+    """The reverse of `test_a_refused_gate_row_does_not_cost_the_arm`, and the
+    only arm that reads the ORDER of the two calls off a single cycle. The row
+    is queued first, so a delivery fault costs the emission and keeps the
+    record; swapped, it costs both, and the rows it would drop are exactly the
+    ones a diagnosis of that fault gets computed from.
+
+    The `ledger_failed` line is asserted because it is what proves the refusal
+    fired. Without it a bus that quietly ignored the event would pass.
+    """
+    ledger = BiasLedger("GCZ6", LedgerConfig(conviction_threshold=0.05))
+    runner, writer = _runner(ledger=ledger, emission_enabled=lambda: True)
+    runner.subscribe(_ArmHostileBus())
+
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+
+    (row,) = _gate_rows(writer)
+    assert row["emit"] is True
+    assert any(e["event"] == "episodes.ledger_failed" for e in logs)
+
+
 def test_the_stored_instrument_follows_the_ledger_not_the_runner():
     """The same argument `test_the_armed_instrument_...` makes, one table over,
     and a mutation pass is why it has an arm. The two agree while the roll
