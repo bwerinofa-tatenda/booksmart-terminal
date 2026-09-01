@@ -339,3 +339,9 @@ docs/archive/*
 # Fable-max review of the P8 instrumentation plan (821489ca), operator-requested
 # 2026-09-01 because the plan was drafted on Opus before the model switch landed.
 !docs/episode-instrumentation-plan-review-2026-09-01.md
+# Two-model council over the EI-5 code range (8daf94d9..adf4efaa), the live
+# emission path. Each leg writes its own file so two concurrent agents cannot
+# overwrite each other; the third is the merged report.
+!docs/episode-instrumentation-ei5-council-a-2026-09-01.md
+!docs/episode-instrumentation-ei5-council-b-2026-09-01.md
+!docs/episode-instrumentation-ei5-council-2026-09-01.md
