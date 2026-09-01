@@ -53,8 +53,31 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T20:26Z, at the first deploy attempt. **Step 9 and the deploy are the only
-things left**, and they are one action.
+LAST UPDATED: 2026-09-01T20:40Z. **Step 9 and the deploy are the only things left**, and they are
+one action.
+
+✅ **THE BLOCKER BELOW IS CLEARED AND THE TREE IS CLEAN.** The other session compiled its bridge
+work green in the SDK container (265 passed, 0 failed) and committed it at `342d568a`, with its own
+STATUS at `58c33b85`. Nothing of theirs was committed, parked or stashed by me.
+`git status --porcelain --untracked-files=no` returns empty at `1de33391`.
+
+⏳ **HOLDING FOR THE 21:00Z CME BREAK, and it is my decision rather than a new blocker.** Two
+reasons, recorded in full with their measurements at `tasks/deploy-batch-2026-09-01.md` §6a.
+`\Memory\% Committed Bytes In Use` reads **85.8%** against the ~85% abort line that earlier windows
+on this host used, while `\Memory\Available MBytes` is comfortable at **1,556** - so this is not the
+2026-08-18 starvation shape, but one of three counters is over its line. The better reason is the
+second: the bridge now rides this batch, and it reconnects to Rithmic in order to install code whose
+only exercise so far is a unit suite. Inside the break there is no tape to lose. If both counters
+still fail at the break, the reading goes to the operator rather than the window being pushed again.
+
+⚠️ **TWO THINGS THE WAIT TURNED UP THAT CHANGE THE BATCH, both found by recomputing rather than by
+reading.** The Python commit count moved from 28 to **45** with nothing deployed and nothing
+rebuilt, purely because three sessions kept committing. And **the batch is no longer zero-migration**:
+`0042` and `0043` are both mine and both landed today. That file's own instruction was to re-read
+the decision if a migration appeared, so it is re-read - both are additive, both `IF NOT EXISTS`,
+both carry a working `downgrade()`, so a revert leaves an unused column and an unused table behind
+rather than needing an unwind. What was false and is now corrected is the flat "no migration to
+unwind" line in its rollback section.
 
 ⛔ **THE DEPLOY WINDOW WAS OPENED AT 20:21:19Z AND CLOSED AGAIN AT 20:26Z WITHOUT DEPLOYING. The
 blocker is the OTHER SESSION'S UNCOMMITTED WORK, not anything in this plan.** `deploy.ps1:466-471`
