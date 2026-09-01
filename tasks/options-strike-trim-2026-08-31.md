@@ -29,8 +29,9 @@ drops GC option quotes silently rather than failing loudly.
   the rollback path, and it is the only queued item that can drop GC option quotes silently
   rather than loudly. It gets its own later window or none. Do not hold the batch for it.
   ⚠️ **The bridge half riding the batch is NOT a breach of that exclusion, it is DECIDED 6.**
-- **LAST UPDATED:** 2026-09-01T20:35Z, bridge half GREEN and COMMITTED (`342d568a`). The tree
-  is clean of this session's work. The Python half is not started and is not this tier's.
+- **LAST UPDATED:** 2026-09-01T21:30Z, bridge half GREEN, COMMITTED and now DEPLOYED. Step
+  0(b) to (d) are unblocked but are NOT runnable inside the CME break; see the two timing
+  findings under NEXT. The Python half is not started and is not this tier's.
 - **DONE:**
   - this file (the design, every surface verified against the tree the same day).
   - section 8a: the expiration dimension measured and closed (`97d8142e`).
@@ -55,9 +56,33 @@ drops GC option quotes silently rather than failing loudly.
   Python subscription state (drift diff, restart replay, roll clear), and item 1's chain bits
   change lands in that same session (DECIDED 5) and not before.
   **Step 0(b), (c) and (d) come first and need the bridge DEPLOYED**, not merely built, since
-  they reach `subscribe_options_symbols` over NATS from inside the compose network. `342d568a`
-  is on `main` and `deploy.ps1` builds HEAD, so the peer's batched window installs it; run
-  those three probes against the deployed bridge after that window closes. To repeat the
+  they reach `subscribe_options_symbols` over NATS from inside the compose network.
+  ✅ **DEPLOYED and CONFIRMED 2026-09-01T21:20Z**, so that half of this field is closed.
+  `git merge-base --is-ancestor 342d568a 5f29deb4` exits 0, the image carries
+  `booksmart-rithmic-bridge:5f29deb4`, and the container was created 21:14:45Z, started
+  21:15:02Z, 0 restarts. The peer confirms the bridge is connected to Rithmic.
+  ⚠️ **THREE constraints found after the plan was written, and the first one blocks tonight.**
+  1. **(b), (c) and (d) cannot run inside the 21:00-22:00Z CME break.** Section 4 says
+     "off-RTH", which the break satisfies, but all three read a POSITIVE wire signal: (b)
+     confirms BBO ARRIVES, (c) watches for rejects under load, (d) counts trade publishes.
+     A closed market produces silence, and silence is indistinguishable from a failed
+     subscribe - the exact failure direction (c)'s own warning names. Run them after the
+     ~22:00Z reopen, still off-RTH.
+  2. **(c) is ADDITIVE load and falls under the standing "makes the system more active"
+     flag**, so it is handed over rather than taken. Its ~1,300 per-symbol subscriptions sit
+     ON TOP of the existing chain subscriptions, because item 1's chain-bits change is held
+     until the Python half (DECIDED 5). So the probe temporarily raises wire load on a feed
+     with measured lateness peaks of 1,440-2,791s, on the same login. (b) and (d) are one
+     symbol each and carry no such flag.
+  3. **(d) has to check the ZERO direction, not just the doubled one.** The plan says "count
+     trade publishes", which reads as a doubling check, and section 3 item 4 argues no symbol
+     holds the trade bit twice. But section 4a established that the bridge sends
+     unconditionally and cannot union, so how Rithmic resolves a per-symbol bits-2 subscribe
+     against a chain 1|2|2048 for the same symbol is unknown server-side behaviour. If the
+     per-symbol frame SUPERSEDES the chain for that symbol, its trades stop. Predict the
+     count before running and record which of 0x, 1x or 2x came back; 0x aborts the build
+     harder than 2x does.
+  To repeat the
   compile: `docker run --rm --memory 3g --memory-swap 4g -v <repo>:/src
   -w /src/services/rithmic-bridge mcr.microsoft.com/dotnet/sdk:8.0 dotnet test`, with
   `Memory\Available MBytes` read first (section 6; it ran at 1,897 MB, and was refused by that
