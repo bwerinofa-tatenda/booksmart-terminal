@@ -53,10 +53,16 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T15:20Z, after EI-5b went green at `c5b21979`. **EI-5 is closed**: both
-migrations are on the chain (0042 the column, 0043 the table), both writes are on the live emission
-path, and the two mutation passes are 9/9 and 12/12. Full suite 7255 passed, 27 skipped, ruff clean
-uncached. **NEXT is step 6, the bare-instrument normalisation.** Nothing is pushed yet.
+LAST UPDATED: 2026-09-01T15:40Z, after step 7 went red at `039d70b8`. **EI-5 is closed** (0042 the
+column, 0043 the table, both writes on the live emission path, mutation 9/9 and 12/12) and **step 6
+is closed** at `003c746f`, mutation 5/5. **Step 7's fix is WRITTEN AND GREEN IN THE WORKING TREE and
+NOT YET COMMITTED**: `src/booksmart/signals/outcomes.py` gains an `instrument` parameter and a
+`product_scope` predicate on each side of the join, 6/6 arms green, mutation 5/5, ruff clean uncached
+and the comment budget passes. The full suite is the only gate outstanding; it is running in the
+background and its message is drafted. If this resumes cold, run
+`PYTHONPATH=src python -m pytest tests -q` and then commit
+`src/booksmart/signals/outcomes.py tests/test_signal_outcomes.py` path-scoped. **NEXT after that is
+step 8, the two-leg council review.** Nothing is pushed yet.
 
 DONE:
 
@@ -81,6 +87,10 @@ DONE:
 | `4cae1ba8` | **EI-5a green**: `observed` on the event, the candidate, both detectors, and 0042. Mutation 9/9 |
 | `54f6092e` | **EI-5b red**: 13 arms in a new suite plus 4 in the runner's, and `tests/episodes/ddl_reader.py` |
 | `c5b21979` | **EI-5b green**: `ledger_gate_decisions`, migration 0043, the runner's own guard. Mutation 12/12 |
+| `1339e52f` | the EI-5 close in this progress log |
+| `716546db` | **step 6 red**: 3 arms on the qualified instrument, one of them vacuous by design |
+| `003c746f` | **step 6 green**: `qualified_instrument` at the `to_signal` boundary. Mutation 5/5 |
+| `039d70b8` | **step 7 red**: 3 arms on `summarize_signal_events`, the last unscoped `signal_code` reader |
 
 NEXT: **the finish-and-deploy pass, in this order, each step committed path-scoped as it lands.**
 
@@ -105,9 +115,19 @@ NEXT: **the finish-and-deploy pass, in this order, each step committed path-scop
    because EI-5a's own arm fails until the column ships. `ledger_gate_decisions` becomes 0043 and
    lands with EI-5b. Both are additive and safe to apply early; two revisions give the batch two
    independent downgrade paths instead of one. Both landed.
-6. **The bare-instrument normalisation** at the emission boundary, red-first.
-7. **`signal_code`** - measure the blast radius first, then decide; the DB uniqueness half is mine
-   either way and the rendered format is text a human reads.
+6. ~~**The bare-instrument normalisation**~~ - red at `716546db`, green at `003c746f`. **Mutation
+   5/5 killed**, including the mutant the red commit named in advance: a normaliser that appends
+   without splitting first, which is what turns the third arm from vacuous into load-bearing.
+   **The blast radius I predicted was wrong, and structurally rather than by luck.** I expected
+   around 25 service arms to break and none did, because `product_scope` builds a LIKE prefix, so a
+   bare query matches a qualified row and every arm scopes on the root or the bare contract. The
+   asymmetry survives in one direction only, which is the one EI-4 measured.
+7. ~~**`signal_code`**~~ - **the framing is refuted; see ED-14.** The blast radius was measured
+   first, as the step required, and the measurement moved the work rather than sizing it. Red at
+   `039d70b8`. The real defect is `summarize_signal_events`, the one reader keyed on `signal_code`
+   with no product scope, feeding `/signal_stats`. Measured on production: 304 events over four
+   contracts reachable by an unscoped window, and 70 first-target events fanning out to 116 join
+   rows of which 46 pair across products.
 8. **Council review** (`opus-reviewer`, two legs, concurrent) over the whole EI-5 range. Report to
    `docs/episode-instrumentation-ei5-council-2026-09-01.md` plus its `!docs/` exception, written
    before the next action.
@@ -140,6 +160,17 @@ them. Three more taken during EI-5:
   asserts `observed == {}`, so empty is a real state rather than a hole. The candidate copies the
   argument, because a detector replaces the dict later and a literal default would be shared
   across every candidate in the process.
+- **ED-14: `signal_code` gets NO uniqueness constraint. The step 7 framing is refuted and the work
+  moved.** The absent product component is a recorded decision, not a defect:
+  `count_signals_for_session` makes the sequence per-product on purpose, because each product has
+  its own Telegram group, WS endpoint and bot, and the scope predicate is the mechanism that makes
+  the collision safe. Nine readers already carry it and say so in their own docstrings. A unique
+  constraint cannot coexist with a per-product sequence, so the plan's "the DB uniqueness half is
+  mine either way and the rendered format is text a human reads" is wrong twice over: the halves
+  are not separable, and no wording changes at all. `summarize_signal_events` was the one reader
+  that had been missed. Design principles bind here, since a recorded decision deliberately put
+  the collision there, so changing it would mean changing the decision first - and the measurement
+  said not to.
 
 OPEN:
 
