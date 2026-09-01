@@ -345,3 +345,10 @@ docs/archive/*
 !docs/episode-instrumentation-ei5-council-a-2026-09-01.md
 !docs/episode-instrumentation-ei5-council-b-2026-09-01.md
 !docs/episode-instrumentation-ei5-council-2026-09-01.md
+
+# C2 of the COB regime chip batch (D490), the confidence hoist at 7738a156.
+# It changes what prompt_builder.py renders into the macro and specialist
+# prompts, so it takes a two-model council rather than a phase review. One
+# file per leg so two concurrent agents cannot overwrite each other.
+!docs/cob-regime-c2-council-opus.md
+!docs/cob-regime-c2-council-codex.md

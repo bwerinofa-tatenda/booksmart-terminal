@@ -62,7 +62,27 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
       clamp -> the pre-existing `test_confidence_set_after_regime_change` FAILED, along with two
       others. So C2 did not unpin the guard at `tests/test_liquidity_indicator.py:1314`.
     - Restored diff re-read with `git diff` before committing: exactly the hoist, nothing else.
-- **NEXT:** commit C3—the red tests for the shift statistic, its basis, and the dwell. Two
+- **NEXT (1 of 2), RUNNING NOW:** the C2 council, both legs dispatched 2026-09-02 in the same
+  turn they were launched, per §9.
+  - **Reports:** `docs/cob-regime-c2-council-opus.md` (`opus-reviewer`, Opus 5 max) and
+    `docs/cob-regime-c2-council-codex.md` (`codex:codex-rescue`, xhigh). Both paths un-ignored
+    in `.gitignore`; one file per leg so two concurrent agents cannot overwrite each other.
+  - **Commit they are reading: `7738a156`.** Their findings cite line numbers against that
+    revision, so resolve a citation with `git show 7738a156:<path>` and not against the working
+    copy, which will have moved.
+  - **Scope given:** the hoist only. Six attack lines—the branch-pairing argument against the
+    real control flow, every consumer of `regime_confidence` and whether any relied on it being
+    transition-scoped, the specialist prompt and `_state_digest` cache identity (with the §11.2
+    saturation claim put up to be refuted rather than assumed), orphans created by the move, a
+    mutation that SURVIVES the whole file, and whether `public.liquidity_regimes.confidence`
+    changes meaning at the deploy.
+  - **Did they leave anything behind:** `ls docs/cob-regime-c2-council-*.md`.
+  - ⚠️ **While both legs are out, do not edit `src/booksmart/indicators/liquidity/dynamics.py`
+    or `tests/test_liquidity_indicator.py`.** The Codex leg was asked to find a surviving
+    mutant, which means it may apply and revert edits on this shared tree. C3 touches the second
+    of those files, so C3 waits for the council rather than racing it.
+- **NEXT (2 of 2), AFTER the council reports:** commit C3—the red tests for the shift statistic,
+  its basis, and the dwell. Two
   files, both test-only and both must fail: `tests/test_liquidity_indicator.py` gains a
   `TestRegimeShiftAndDwell` class (summary carries the three fields; UPTREND reports signed
   `avg`; RANGE reports unsigned `max`; the dwell does NOT move across a same-label
