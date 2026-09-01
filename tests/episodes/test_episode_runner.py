@@ -1339,7 +1339,12 @@ def _excursion(
     min_closes: int = 3,
     min_volume: int = 2000,
     instrument: str = "GCZ6",
+    closes: int = 1,
+    volume_outside: int = 800,
 ) -> ValueAreaExcursionEvent:
+    # The pair is clear of the priors above for the reason `_acceptance` gives
+    # below: equal values let an arm reading what the run reached pass while
+    # reading the bar it was judged against.
     return ValueAreaExcursionEvent(
         instrument=instrument,
         timestamp=at,
@@ -1347,8 +1352,8 @@ def _excursion(
         side=side,
         edge_price=edge_price,
         close_price=edge_price + 0.5,
-        closes=1,
-        volume_outside=800,
+        closes=closes,
+        volume_outside=volume_outside,
         value_area_low=_VAL,
         value_area_high=_VAH,
         min_closes=min_closes,
@@ -1435,6 +1440,28 @@ def test_the_observed_pair_on_the_row_is_the_one_the_acceptance_reported():
 
     (row,) = _break_accept_rows(writer)
     assert row["observed"] == {"acceptance_closes": 7, "acceptance_volume": 31000}
+
+
+def test_the_observed_pair_on_a_rejected_row_is_the_one_the_excursion_reported():
+    """The rejection's leg of the same forwarding, and it was the missing one.
+
+    Binding the prior here rather than what the run reached would report that
+    every failed run got exactly as far as the bar it failed, which reads off
+    the table as a perfectly calibrated gate and is an artefact of the binding.
+    The detector's own arms cannot see this: they are fed the pair directly.
+    """
+    runner, writer = _runner()
+
+    runner.on_value_area_excursion(_excursion(_RUN_AT, "STARTED"))
+    runner.on_value_area_excursion(
+        _excursion(
+            _RUN_AT + timedelta(seconds=180), "REJECTED", closes=2, volume_outside=640
+        )
+    )
+
+    (row,) = _break_accept_rows(writer)
+    assert row["verdict"] == "INVALIDATED"
+    assert row["observed"] == {"acceptance_closes": 2, "acceptance_volume": 640}
 
 
 def test_the_regime_pair_the_runner_holds_rides_the_break_accept_row():
