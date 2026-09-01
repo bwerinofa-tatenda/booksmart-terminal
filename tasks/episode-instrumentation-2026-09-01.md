@@ -4,17 +4,26 @@ Parent: `tasks/signal-redesign-implementation-plan-2026-08-22.md`, P8 item 2, wh
 closes the NEXT of. Companion evidence: `docs/emission-threshold-recommendation-2026-09-01.md`
 and market-dynamics ledger entries 8.31, 8.32 and 8.33.
 
+Reviewed 2026-09-01 by **Fable at `max`** (operator-requested, because the draft ran on Opus
+before the model switch landed): **NEEDS-FIXES, 0 blockers, 6 majors, 7 minors, all folded into
+this revision.** Report: `docs/episode-instrumentation-plan-review-2026-09-01.md`, whose line
+citations resolve against `821489ca`, not this revision. The three mechanism-changing majors
+(M1 amnesia, M3 capture path, M4 floor) were re-verified at the line by the dispatching session
+before folding.
+
 ## Effort boundary
 
-- **Planned at `max` (Fable), on the operator's switch of 2026-09-01.** No code was written at
-  this tier; the probes behind 8.31 to 8.33 are scratchpad-only and this file is the deliverable.
-- **Implemented at `high` (Opus), per the operator's instruction of 2026-09-01.** The
-  implementing session PAUSES before its first edit and confirms the switch happened; a model
-  claim is checked against the model line in context, not assumed from a planned switch.
-- **One `xhigh` checkpoint, at EI-5**, inherited from the parent plan's own ruling: migration
-  0042 plus two writes on the live emission path. `xhigh` is an operator checkpoint, not
-  self-service. The implementer stops at the EI-5 boundary, reports EI-1 to EI-4 closed, and
-  asks for the switch.
+- **Drafted on Opus at `max`; reviewed by Fable at `max`.** No code was written at this tier;
+  the probes behind 8.31 to 8.33 are scratchpad-only and this file is the deliverable.
+- **EI-1a through EI-4 implemented at `high` (Opus), per the operator's instruction of
+  2026-09-01.** The implementing session PAUSES before its first edit and confirms the switch
+  happened; a model claim is checked against the model line in context, not assumed from a
+  planned switch.
+- **EI-5 executes at `xhigh`, and the checkpoint IS that switch** (review M5: the draft said
+  EI-5 runs "at high throughout", contradicting its own checkpoint). Inherited from the parent
+  plan's ruling: migration 0042 plus two writes on the live emission path. `xhigh` is an
+  operator checkpoint, not self-service. The implementer stops at the EI-5 boundary, reports
+  EI-1 to EI-4 closed, and asks for it.
 - **Routing inside implementation** (operator instruction of 2026-09-01: Sonnet and Haiku take
   the simple mechanical legs, the complex work stays on the strong model, and quality is never
   compromised for tokens): each EI item below carries a routing line. When unsure whether a leg
@@ -22,36 +31,46 @@ and market-dynamics ledger entries 8.31, 8.32 and 8.33.
 
 ## STATUS
 
-STATUS: PLANNED, not started. Awaiting the switch to `high` for implementation.
-LAST UPDATED: 2026-09-01, planning session (Fable, max).
+STATUS: PLANNED, reviewed, findings folded. Awaiting the switch to `high` for implementation.
+LAST UPDATED: 2026-09-01, after the Fable-max review was folded.
 
 DONE:
 
 | sha | what |
 |---|---|
 | - | scoping probes (`probe_scope_v1.py`, scratchpad): M1 normalisation, M2 per-verdict races. Read-only |
-| - | ledger 8.33 appended (committed with this plan; sha in the commit that carries both) |
+| `821489ca` | ledger 8.33, this plan's first revision, the parent-plan NEXT repoint |
+| `a1789f76` | the review dispatch logged in `tasks/todo.md` |
+| `d6e5c0ff` | the Fable-max review report landed tracked, with its `.gitignore` exception |
+| - | this revision: all 6 majors and 7 minors folded (sha in the commit that carries it) |
 
-NEXT: implementing session, at `high`, starts EI-1. First command:
-`docker logs booksmart-booksmart-1 --tail 200` piped to a file per the AGENTS.md logs rule, then
-widen only after confirming the newest stamp is near now; filter `episodes.emission_check`.
-EI-1 is perishable (log rotation eats it), so it precedes everything, including tests.
+NEXT: implementing session, at `high`, starts **EI-1a** (the capture half alone). First
+command: `cmd /c "docker logs booksmart-booksmart-1 --tail 200 > docs/ei1-gate-log-gc.jsonl
+2>&1"`, newest stamp confirmed near now before widening, then the same for the ES and NQ
+containers; filter `episodes.emission_check`. The captures are perishable (rotation), so
+EI-1a precedes everything, including tests. The join (EI-1b) waits for EI-2.
 
-DECIDED: ED-1 to ED-8 below, plus the scope split in section 1. A resume applies these rather
-than re-arguing them.
+DECIDED: ED-1 to ED-9 below, plus the scope split in section 1 and the EI-1a/EI-1b split. A
+resume applies these rather than re-arguing them.
 
 OPEN:
 
 - Whether `invalidated_fraction`, if it falls, lands as a template field or a `LedgerConfig`
-  default (EI-3a decision rule fires first; the landing spot is confirmed at implementation).
-- Whether the episode seeder rebuilds ledger state from the DB or from tape replay. EI-1's one
-  named disagreement hypothesis; resolved there, not here.
+  default (EI-3a's rule fires first). Wherever it lands, the constructor bounds it: values
+  outside (0, 1] are refused (`ledger.py:119-126`), and the D457 coupling floor refuses
+  anything below about 0.141 at the shipped 1800s half-life, about 0.119 at 3600s
+  (`ledger.py:159-173`). See EI-3a.
+- ~~Whether the episode seeder rebuilds ledger state from the DB or from tape replay.~~
+  ANSWERED by the review (M1) and re-verified: neither. `_record` is gated whole under
+  `SEEDING_ACTIVE` (`runner.py:637-638`) and nothing rehydrates the ledger, so it starts empty
+  at every process start. The consequence is EI-1b's restart-exclusion rule.
 
 ## 1. What this plan owns, and what it does not
 
 Owned, in execution order:
 
-1. **EI-1** - validate the replay against the live gate log. Perishable; runs first.
+1. **EI-1** - validate the replay against the live gate log. Split by review M2: the capture
+   (EI-1a) is the perishable half and runs first; the join (EI-1b) follows EI-2.
 2. **EI-2** - promote the replay to a tracked instrument. Named by the parent plan's close as
    the first item this plan should carry.
 3. **EI-3** - the calibration questions ledger 8.33 opened. Folded in by the operator's
@@ -106,40 +125,52 @@ and reversible.
 
 ## 3. Work items
 
-### EI-1 - validate the replay against the live gate log
+### EI-1 - validate the replay against the live gate log (split by review M2)
 
-**What.** Join replayed gate evaluations against `episodes.emission_check` log lines on
-(instrument, side, `at`), and compare `conviction` at the 4 decimal places the log rounds to.
-The log is the ground truth the live runner actually computed; the replay is the instrument on
-trial.
+The draft ordered this whole item before EI-2, which is unsatisfiable: the join needs a replay,
+and the only replay is scratchpad code that dies with the planning session. Only the CAPTURE is
+perishable, so it splits.
 
-**Why first.** Rotation makes the evidence perishable, and every later item leans on the
-replay's validity: EI-3's verdicts are computed with it, and EI-2 would otherwise promote an
-unvalidated instrument into `scripts/`.
+**EI-1a - capture, first, before anything else.** Per the AGENTS.md rule:
+`cmd /c "docker logs <c> > file 2>&1"` at `--tail 200` first, newest stamp confirmed near now,
+then widen; all three product containers. Save to `docs/ei1-gate-log-<product>.jsonl`
+(gitignored, machine-local, survives the session). Record the capture paths and line counts in
+this STATUS block. Rotation is eating this evidence now; nothing precedes it.
 
-**Prediction, stated before running** (diagnose, measurement branch): every joined evaluation
-agrees to 4 decimal places, because replay and runner execute the same arithmetic over the same
-rows. Anything else refutes the replay as an instrument and stops EI-2 and EI-3 until the
-divergence is explained.
+**EI-1b - the join, after EI-2 exists.** Parse the captured JSON lines, filter
+`episodes.emission_check`, join to a run of `scripts/replay_ledger.py` over the same window on
+(instrument, side, `at`). The line's own `instrument` field identifies the product, so no
+container-to-product mapping is needed (review m4). Parse both sides to UTC before comparing;
+where one stamp carries several lines across cycles, keep the last per key (review m3). Compare
+`conviction` at the 4 decimal places the log rounds to. Fifty-plus joined evaluations is a
+meaningful verdict; take whatever rotation left. **EI-2 is not done until this verdict is
+green.**
 
-**The one named disagreement hypothesis.** If divergence clusters just after process starts,
-check what the episode seeder rebuilds ledger state from. Stored rows are written with the
-seeding guard on (`store.py:34`), so if the seeder re-derives episodes from tape rather than
-reading the DB, the live ledger can hold contributions the DB never saw. That would be a real
-finding about the record, not a replay bug, and it changes what EI-5b's table means after
-restarts. Do not pre-resolve this; measure it if and only if the join disagrees.
+**The known divergence mechanism, stated in advance** (review M1, re-verified at the line).
+Nothing rebuilds the ledger at a process start: `_record` is gated whole under
+`SEEDING_ACTIVE` (`runner.py:637-638`, whose docstring records the store-only split as a fixed
+bug), and the ledger is constructed bare. So the live ledger starts EMPTY at every restart,
+while a continuous replay carries history - the replay OVER-counts until the pre-restart
+contributions it holds have decayed away. The join therefore excludes evaluations within one
+decay horizon of a process start: `half_life * log2(max_weight / epsilon)`, about 7,780s
+(2.2h) at the shipped 1800s half-life, doubling if section 9's 3600s lands. Process starts
+come from `docker inspect --format '{{.State.StartedAt}}'` for the current containers and from
+boot markers inside the captured logs for earlier ones. Note for the operator's section 9
+decision: this amnesia also means the LIVE gate under-counts for the same window after every
+restart, and a longer half-life lengthens it.
 
-**How.** Capture per the AGENTS.md rule: `cmd /c "docker logs <c> > file 2>&1"` at
-`--tail 200` first, newest stamp confirmed near now, then widen; all three product containers.
-Parse the JSON lines, filter `episodes.emission_check`, join to a replay run over the same
-window. Fifty-plus joined evaluations is a meaningful verdict; take whatever rotation left.
+**Prediction, stated before running** (diagnose, measurement branch): on the restart-filtered
+set, every joined evaluation agrees to 4 decimal places, because replay and runner execute the
+same arithmetic over the same rows. Anything else refutes the replay as an instrument and
+stops EI-3 until the divergence is explained - and it retroactively weakens ledgers 8.31 to
+8.33, which is worth a ledger entry in its own right.
 
-**Deliverable.** The verdict (counts joined, counts agreeing, max divergence) written into this
-file's STATUS and, if it disagrees, a ledger entry - a disagreement is a market-record finding.
+**Deliverable.** The verdict (counts joined, restart-excluded count, counts agreeing, max
+divergence) written into this file's STATUS and, if it disagrees, a ledger entry.
 
-**Routing.** Opus at high builds the join once. The harness is subtle (timestamp identity,
-container-to-product mapping, rotation edges); the RE-RUN later in EI-6 is mechanical and may
-go to Sonnet.
+**Routing.** EI-1a is mechanical capture and may go to Sonnet with the exact commands above.
+EI-1b's harness is Opus at high (timestamp identity, exclusion windows, rotation edges); the
+RE-RUN later in EI-6 is mechanical and may go to Sonnet.
 
 ### EI-2 - promote the replay to `scripts/replay_ledger.py`
 
@@ -165,7 +196,9 @@ every evaluation stamp - EI-1's validation in miniature, and the pin that keeps 
 decay term, confirm this test is what fails, revert.
 
 **Verification.** `PYTHONPATH=src python -m pytest tests -q` and
-`python -m ruff check --no-cache src scripts tests`, output shown.
+`python -m ruff check --no-cache src scripts tests`, output shown - and EI-1b's join run green
+against the EI-1a captures. **The tracked instrument is not done while unvalidated** (review
+M2).
 
 **Routing.** Opus at high. The consolidation looks mechanical and is not: the probes carry
 session-specific constants (ARMED_AT, window bounds) that must become arguments, and a wrong
@@ -183,10 +216,17 @@ Each question carries its decision rule, so the re-measure session checks instea
 re-arguing:
 
 - **EI-3a - `invalidated_fraction` (0.5, uncalibrated, on 83% to 91% of evaluations).** Re-race
-  INVALIDATED episodes on the ledger's bet side at 300 hours. Rule: null again (p > 0.2 at both
-  anchor and run level, 800-plus episodes) recommends cutting toward 0; predictive
-  (run-level p < 0.05) recommends keeping or raising. Either way the recommendation goes to the
-  operator - it is a config change on the live path, same lane as the section 9 items.
+  INVALIDATED episodes on the ledger's bet side at 300 hours. Rule, three branches (review m5
+  closed the dead zone): null again (p > 0.2 at both anchor and run level, 800-plus episodes)
+  recommends cutting to the D457 floor; predictive (run-level p < 0.05) recommends keeping or
+  raising; anything between holds 0.5 and extends the sample. **"Toward 0" is not available as
+  config** (review M4, re-verified at the line): the constructor refuses values outside (0, 1]
+  (`ledger.py:119-126` - counting for nothing is EXPIRED's None semantics, a code change), and
+  the D457 coupling floor refuses anything below about 0.141 at the shipped 1800s half-life,
+  about 0.119 at 3600s (`ledger.py:159-173`). A below-floor value in a template refuses BOOT
+  on the live `config/` mount and the watchdog then crash-loops all three products, so the
+  recommendation is floor-or-code, never a bare number. Either way it goes to the operator - a
+  config change on the live path, same lane as the section 9 items.
 - **EI-3b - EXPIRED on gold (`_signed_weight` returns None by design; 8.33 measured 36%
   own-side, run-level p = 0.058).** Rule: run-level p < 0.05 at 300 hours earns a drafted
   `_signed_weight` branch behind the same evidence, handed to the operator with the draft;
@@ -242,32 +282,60 @@ live path.
   `EpisodeLogModel` carry it through.
 - **Capture rule:** for each gate the detector's verdict rests on, record the observed quantity
   the gate compared, named after its prior (`acceptance_min_volume` prior, `acceptance_volume`
-  observed). Committed scope, in order: `break_accept.py` records the observed closes and
-  volume at acceptance - the exact fields parent plan line 5354 says turn DE-7 from a study
-  into a query - and `stop_run_reclaim.py` records the sweep's `abs(displacement_ticks)` at
-  entry, DE-2's penetration primitive, recorded now so the fit is possible when its
-  still-thin sample (17 rows) matures. The other three detectors are populated only where the
-  observed value is already in scope at the resolve site; where it is not, note it in this file
-  and leave the detector alone rather than rethreading state through a live detector for a fit
-  nobody is blocked on.
+  observed).
+- **The carry design, which the draft omitted and review M3 showed is load-bearing.**
+  `observed` rides `EpisodeCandidate` as a dict mirroring `priors` (`base.py` gains the
+  field), filled by the detector at the moment it learns the value, and copied onto the event
+  at close. The acceptance values are NOT in scope at the resolve site today: `on_acceptance`
+  takes only `(at, side)` (`break_accept.py:124`) while the observed closes and volume live on
+  `ValueAreaAcceptanceEvent`, so that hook widens to carry the two values its own triggering
+  event already holds, and the runner forwards them. That is the whole of the permitted
+  rethreading, and the criterion is restated to match: widening a detector hook to carry
+  values already on the event that fires it is in scope; adding new inputs to a detector is
+  not.
+- **Committed scope, in order:** `break_accept.py` records the observed closes and volume at
+  acceptance - the exact fields parent plan line 5354 says turn DE-7 from a study into a
+  query - and `stop_run_reclaim.py` records the sweep's `abs(displacement_ticks)` at entry
+  (DE-2's penetration primitive, in scope at candidate open), recorded now so the fit is
+  possible when its still-thin sample (17 rows) matures. The other three detectors only where
+  the restated criterion is satisfiable; where it is not, note it in this file and leave the
+  detector alone.
+- **Touch set, named in full** (review M3): `base.py` (candidate field), `events.py` (event
+  field), `break_accept.py` (hook, capture, and its `:82-88` docstring updated in the same
+  commit - it governs excursion-time fields and must not read as forbidding acceptance-time
+  capture, review m7), `stop_run_reclaim.py`, `runner.py` (forwarding), `core/models.py`
+  (row-dict builder and `EpisodeLogModel` column), migration 0042.
 
 **EI-5b - `public.ledger_gate_decisions`, the durable form of the line the runner already
 emits.**
 
+**Provenance, for the `xhigh` reviewer** (review m6): EI-5b is planner-added scope, not part
+of the parent plan's item 2. Its case is G1 and G2 in section 2 - the "no" decisions of an
+armed emission path have no durable record, and re-validating the replay is only repeatable
+against a table. The checkpoint is where the operator accepts or strikes it.
+
 - Migration 0042 also creates it, 0040's shape verbatim: `id BIGSERIAL PRIMARY KEY`, then
   `at TIMESTAMPTZ NOT NULL`, `instrument TEXT NOT NULL`, `side TEXT NOT NULL`,
   `conviction DOUBLE PRECISION NOT NULL`, `raw_conviction DOUBLE PRECISION NOT NULL`,
-  `threshold DOUBLE PRECISION NOT NULL`, `conviction_met BOOLEAN NOT NULL`,
-  `emit BOOLEAN NOT NULL`, `enabled BOOLEAN NOT NULL`, `reason TEXT`, `fresh_type TEXT`,
-  `created_at TIMESTAMPTZ`; index on `at`, lookup index on (instrument, side, at). Plain
-  table, not a hypertable, for 0040's stated reason - the rate (about 14 rows per active hour)
-  is nothing like `trades`.
-- Write path mirrors `store.py`: a `record_gate_decision(decision, instrument, *,
+  `threshold DOUBLE PRECISION NOT NULL`, `half_life_s DOUBLE PRECISION NOT NULL`,
+  `conviction_met BOOLEAN NOT NULL`, `emit BOOLEAN NOT NULL`, `enabled BOOLEAN NOT NULL`,
+  `reason TEXT`, `fresh_type TEXT`, `created_at TIMESTAMPTZ`; index on `at`, lookup index on
+  (instrument, side, at). Plain table, not a hypertable, for 0040's stated reason - the rate
+  (about 14 rows per active hour) is nothing like `trades`. `half_life_s` is review M6, read
+  off `ledger.config` at write time: a conviction is uninterpretable without the decay
+  constant that produced it, section 9's 1800-to-3600 change is pending, and per-container
+  cached config makes dating a row's config from outside unreliable - the exact failure the
+  "why persist" argument below names.
+- Write path mirrors `store.py`: a `record_gate_decision(decision, instrument, half_life_s, *,
   batch_writer)` seam guarded by `runtime_flags.SEEDING_ACTIVE`, called from `_flush_ledger`
   right after the existing log line, through the `self._batch_writer` the runner already holds
-  (`runner.py:132`). The seeding guard is load-bearing: the seeder replays a bounded window on
-  every restart, so an unguarded write would mint phantom decision rows per restart - the exact
-  double-count `record_episode`'s docstring warns about, on the table whose point is audit.
+  (`runner.py:132`). **The guard is defence-in-depth, not the active defence** (review m1):
+  today no seeded evaluation reaches this seam at all, because `_record` is gated whole
+  (`runner.py:637-638`); the seam keeps its own guard for `record_episode`'s own stated
+  reason, that a second caller is not this function's to assume away.
+- **Touch set, named in full** (review m2): `store.py` (the seam), `core/models.py` (model and
+  row-dict builder), `recorder/batch_writer.py` (`_TABLES` entry), `runner.py` (the call
+  site), migration 0042.
 - The call is a queue append. Blocking, retry and failure isolation already belong to the
   recorder: a failed flush surfaces as `recorder.batch_write_failed`, never as
   `episodes.ledger_failed`, and the ledger path is not slowed or widened.
@@ -291,15 +359,19 @@ image; `deploy.ps1` builds, migrates from the fresh image, then recreates, and t
 the script's own and is not taken apart. Until the table exists, a writer-first deploy would
 drop batches invisibly (`recorder.batch_write_failed`), which is why writer-first is forbidden.
 
-**Routing.** Opus at high throughout; nothing in EI-5 is simple enough for Sonnet. Migration
-boilerplate may be drafted by Sonnet but is reviewed line-against-0040 by Opus before commit.
+**Routing.** `xhigh` past the checkpoint - the checkpoint IS the effort switch (review M5;
+the draft's "at high throughout" contradicted it). Sonnet may draft migration boilerplate
+only under `xhigh` review, line against 0040, before commit.
 
 ### EI-6 - close the loop after the next deploy
 
 Once 0042 and the writers are live: confirm rows are landing (one SELECT per product), re-run
-EI-1's join against the table instead of the logs (mechanical now - Sonnet), and record the
-result here. This is the completion proof for the whole plan, and it is also the first entry of
-the standing audit trail.
+EI-1b's join against the table instead of the logs (mechanical now - Sonnet), and record the
+result here. The restart-exclusion rule applies unchanged - the table inherits the live
+ledger's amnesia, not the replay's continuity - and the comparison tightens: the table holds
+full-precision floats where the log rounded to 4 decimals, so the re-join compares at 1e-9
+(review m3). This is the completion proof for the whole plan, and it is also the first entry
+of the standing audit trail.
 
 ## 4. Decisions locked (DECIDED)
 
@@ -321,10 +393,15 @@ the standing audit trail.
   recommendation that moves live config goes to the operator. The structlog line at
   `runner.py:746` stays as-is - the table duplicates it on purpose (the line is the
   no-DB-dependency record; the table is the durable one).
+- **ED-9** Every gate-decision row carries the `half_life_s` that produced its conviction,
+  read off the live `ledger.config` at write time. Review M6: without it, rows written either
+  side of a half-life change are indistinguishable, and section 9's 1800-to-3600 move is
+  pending.
 
 ## 5. Completion criteria, stated before starting
 
-1. EI-1 verdict recorded (joined count, agreement count, max divergence), in this file.
+1. EI-1a capture paths and line counts recorded, then EI-1b's verdict (joined count,
+   restart-excluded count, agreement count, max divergence), in this file.
 2. `scripts/replay_ledger.py` tracked, its red test committed first, mutation pass reported.
 3. EI-3 pipeline run once end to end; decision rules and re-measure date recorded; no config
    change proposed before the 300-hour gate.
@@ -333,6 +410,6 @@ the standing audit trail.
    (`PYTHONPATH=src python -m pytest tests -q`) and
    `python -m ruff check --no-cache src scripts tests` clean, output shown.
 6. EI-6 loop closed post-deploy: rows confirmed in `ledger_gate_decisions`, `observed`
-   populating on new BREAK_ACCEPT and STOP_RUN_RECLAIM rows, EI-1 re-join green against the
-   table.
+   populating on new BREAK_ACCEPT and STOP_RUN_RECLAIM rows, EI-1b re-join green against the
+   table at 1e-9 with restart windows excluded.
 7. Progress logged in this STATUS block as it goes; each item committed path-scoped and pushed.

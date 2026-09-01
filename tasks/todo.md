@@ -13,7 +13,16 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Fable-max review of the P8 instrumentation plan, dispatched 2026-09-01
 
-**STATUS:** review IN FLIGHT. Dispatched in the same turn as this entry, per the
+**STATUS:** ✅ **CLOSED. The review returned NEEDS-FIXES (0 blockers, 6 majors,
+7 minors), the report is tracked at `d6e5c0ff`, and all 13 findings are folded
+into the plan** (sha on the folding commit). The three mechanism-changing majors
+(M1 restart amnesia, M3 capture rethreading, M4 the D457 floor) were re-verified
+at the line before folding, and all three held. The plan now awaits the switch
+to Opus at `high` for implementation, starting at EI-1a.
+
+Original dispatch record, kept for the resume trail:
+
+Dispatched in the same turn as this entry, per the
 operator's instruction of 2026-09-01 that the plan (drafted on Opus at max before
 the model switch landed) gets a Fable-max review to make it airtight before
 implementation at high.
