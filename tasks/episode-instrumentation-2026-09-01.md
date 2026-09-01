@@ -53,7 +53,14 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T21:05Z, at the F4/F6/F7 close. **Steps 1 to 7 are all closed and
+LAST UPDATED: 2026-09-01T17:51Z, at the V7/V8/V9/V10 and D492 close.
+⚠️ **The stamp this field carried until now, `2026-09-01T21:05Z`, was WRONG, and overwriting it
+quietly would lose the tell: it sat three and a half hours in the FUTURE of the commit it
+described** (`7f71514e`, authored `19:31:44+02:00`, so 17:31:44Z). The host clock is UTC+2, so a
+local time labelled `Z` runs two hours fast, and 21:05 had not happened in either zone. A progress
+log whose stamps run ahead of its own commits cannot order a resume, which is the one thing it
+exists to do. Take the stamp from `[DateTime]::UtcNow`, never from `Get-Date`.
+**Steps 1 to 7 are all closed and
 committed.** EI-5 (0042 the column, 0043 the table, both writes on the live emission path, mutation
 9/9 and 12/12), step 6 at `003c746f` (mutation 5/5), step 7 at `75a04787` and `adf4efaa` (mutation
 5/5 and 4/5). Full suite green over the F4 green at **`7286 passed, 27 skipped` in 614s**, run
@@ -180,9 +187,52 @@ force-closes the coverage interval and fires `recorder.ingest_loss_rows` as a CR
 `delta_gt 0` with no sustain. `deploy.ps1` migrates from the freshly built image before it
 recreates, which is why the step names it and not the shorter command.
 
-**NEXT is step 9, then the merged council report.** ⚠️ **`origin/main` has MOVED to `97d8142e` while this work ran**
-(the peer session pushes), so the earlier "nothing is pushed yet" was ambiguous: 11 commits of MINE
-are unpushed, and the remote is not where it was.
+**V9, V10, V7 and V8 are CLOSED, and the four remaining council minors are ruled in D492.**
+
+V9 at `353511c4`. `_flush_ledger` records the gate row BEFORE it arms, and `_store_gate_decision`
+carries its own handler, so a batch-writer fault cannot cost the emission or mislabel itself as
+`episodes.ledger_failed`. The seam took a second attempt: a raising SUBSCRIBER proves nothing here,
+because `EventBus.publish_sync` schedules a task and swallows its own `RuntimeError`, so the arm
+would have been vacuous. `_ArmHostileBus` refuses `EpisodeArmed` at the bus, and refuses only that,
+for the reason `_GateHostileWriter` is selective: the runner broadcasts every resolved episode
+through the same method from OUTSIDE the handler, so a bus refusing everything raises on the
+broadcast first. **Two mutants, two kills, one per assertion.** Swapping the two calls loses the row
+and **405 other episode tests stayed green**, which is the finding: the ordering was unpinned.
+
+V10 at `6f631831`. The honest mutant needed BOTH layers, a column added to `GateDecisionLogModel`
+and to 0043's `CREATE TABLE` and left out of the row dict, because the migration-agreement arm
+passes whenever the two layers agree with each other. 1 failed, 15 passed, and only the new arm saw
+it.
+
+V7 at `7882a87a`. `qualified_instrument` is applied at `to_signal` alone, on purpose:
+`emission.instrument` labels three `episodes.emission_*` lines and every other line in the layer is
+bare because the ledger's is. The pair is asserted together, since either half alone reads as a
+preference about one string. Two mutants, two kills. **The comment budget refused the first attempt
+at 60%**, and the fix was to cut the docstring and put the reasoning in the commit message, which is
+D429 working as intended rather than a pragma.
+
+V8 at `a8d3ee1d`. `ddl_reader` parsed `upgrade` alone, so a downgrade body replaced by `pass` left
+every check in both persistence suites green: the files read as gated and were not. `reverses()`
+reads the downgrade body; one arm per migration. 0042's is the one that matters more, because a
+table left behind is obvious and a column is not. Two mutants, two kills.
+
+D492 at `4f64d02d` rules the four minors that need no code. **A-V11 is refuted on the mechanism and
+on the tape**: every `SignalUpdated` is built with the signal's own instrument, and the production
+control returned 495 joined pairs with 191 contract mismatches and 191 root mismatches, identical,
+so no same-product cross-contract pair exists. The one real residue was a WORD, and it is fixed:
+`_product_of` called `split_part(instrument, ':', 1)` "the contract root" when it yields the
+contract. **A-V12 is refuted by control and has NO honest seam** (`update_type` is `NOT NULL`, 0 of
+304 rows are NULL, and the fixture builds SQLite from the same models), so the missing seam is
+recorded as the finding. **A-V13's 11 bare rows are not backfilled**, because they are exactly what
+ledger 8.31 to 8.35 was computed over; the removal trigger is in the row. **A-V15 goes to the
+operator**, since desk-wide coverage scoping is text a user reads.
+
+**NEXT: the full-suite gate, then step 9, then the merged council report.** Step 9's three template
+edits are the last thing that touches anything, and they run through the six-step window written
+into the step below. ⚠️ **NOTHING IS PUSHED. Measured at 17:52Z: `origin/main` is `97d8142e`, local
+`main` is 36 ahead and 0 behind.** The earlier field said "11 commits of MINE", which is a count
+this working tree cannot produce - the peer session commits under the same author on the same
+branch - so the honest figure is the branch distance, and it covers both sessions' work.
 
 DONE:
 
@@ -238,6 +288,13 @@ DONE:
 | `5af8c522` | **V6**: 3 arms on the two `observed` copies in `base.py`, neither reachable before. Mutation 3/3 |
 | `628b5005` | **F4 red**: 4 arms on the burst sizes behind a loading campaign, one on tape and three built |
 | `f0d0ddd2` | **F4 green**: both bursts recorded, the absence kept on an expiry. Mutation 4/4, 2 new arms |
+| `0690b3e0` | **F6**: the post-deploy config read-back as work-order row W0, min and max per product |
+| `7f71514e` | **F7 and A-V14**: the six-step deploy window written into step 9, with the 0.75s measurement |
+| `353511c4` | **V9**: the gate row is queued before the arm, and a failed arm keeps it. Mutation 2/2 |
+| `6f631831` | **V10**: no gate column goes unfilled. The honest mutant needed the model AND 0043 |
+| `4f64d02d` | **D492**: A-V11 and A-V12 refuted by control, A-V13 declined, A-V15 to the operator |
+| `7882a87a` | **V7**: the emission label stays bare while `to_signal` qualifies. Mutation 2/2 |
+| `a8d3ee1d` | **V8**: `reverses()` reads the downgrade body; one arm per migration. Mutation 2/2 |
 
 NEXT: **the finish-and-deploy pass, in this order, each step committed path-scoped as it lands.**
 
