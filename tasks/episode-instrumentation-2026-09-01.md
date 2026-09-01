@@ -31,9 +31,10 @@ before folding.
 
 ## STATUS
 
-STATUS: IN PROGRESS at `high`. **EI-1 and EI-2 are CLOSED**: the replay is tracked, tested and
-validated against the live gate log at 303/303. EI-3 next.
-LAST UPDATED: 2026-09-01T13:35Z, after the EI-1b join came back green.
+STATUS: IN PROGRESS at `high`. **EI-1, EI-2 and EI-3 are CLOSED**: the replay is tracked, tested
+and validated against the live gate log at 303/303, and the four calibration analyses have run
+(one settled, three held at the 300-hour gate, ledger 8.34). EI-4 next.
+LAST UPDATED: 2026-09-01T13:40Z, after EI-3 and ledger 8.34.
 
 DONE:
 
@@ -49,13 +50,17 @@ DONE:
 | `f85f4196` | **EI-2 red**: `tests/scripts/test_replay_ledger.py` committed failing, alone |
 | `3c633067` | **EI-2 green**: `scripts/replay_ledger.py`, 19 tests, mutation 7/7 killed |
 | - | **EI-1b**: join GREEN, 303/303 at 4 dp, 0 unmatched. Result block under EI-1 |
+| `068c91fa` | the EI-1b verdict, ED-10, the BOM defect and the armed-gate premise correction |
+| - | **EI-3**: four analyses run at 109 active hours. 3d settled, 3a/3b/3c held at the gate |
 
-NEXT: implementing session, at `high`, starts **EI-3** - the four calibration analyses (3a
-`invalidated_fraction`, 3b EXPIRED on gold, 3c normalisation, 3d the ES short side), run once
-now off `scripts/replay_ledger.py` to pin the pipeline. Their VERDICTS wait behind the
-300-active-hour gate; the current window is 109 hours, so EI-3 produces numbers and no
-recommendation. Do not re-take the EI-1a captures: a later `docker logs` has lost the
-pre-restart segment. Read the captures with `encoding="utf-8-sig"` (see the EI-1b result).
+NEXT: implementing session, at `high`, starts **EI-4** - the unread-streams census over
+`public.liquidity_dynamics`, `booksmart_data.uoa_alerts`, `public.absorption_events` and
+`booksmart_data.signals`. Schema first via `information_schema.columns` (the schema split is not
+derivable from a table's subject), then EI-2's `race` harness per stream. **Carry the EI-1b
+finding into it**: episode emissions store a bare `GCZ6` where every other signal row carries
+`GCZ6:COMEX`, so a census filtering on the suffixed form misses them. Then STOP at EI-5 and ask
+for `xhigh`. Do not re-take the EI-1a captures: a later `docker logs` has lost the pre-restart
+segment. Read the captures with `encoding="utf-8-sig"` (see the EI-1b result).
 
 DECIDED: ED-1 to ED-9 below, plus the scope split in section 1 and the EI-1a/EI-1b split, plus
 **ED-10** (EI-1b bounds the replay at each container's `StartedAt` instead of applying a decay
@@ -375,6 +380,36 @@ re-arguing:
 **Deliverable.** A ledger entry per settled question, and a decision list for the operator
 where a rule fired. **Routing.** Queries and table extraction to Sonnet; verdict prose and
 anything touching the decision rules stays on Opus.
+
+**EI-3 RESULT, 2026-09-01T13:37Z. Pipeline pinned; one question settled, three held at the
+gate.** Run off `scripts/replay_ledger.py` over 1,524 episodes, 1,520 anchors, **109 active
+hours against the 300-hour gate**. Ledger entry **8.34** carries the market findings.
+
+| item | rule | measured | verdict |
+|---|---|---|---|
+| EI-3a `invalidated_fraction` | null at both levels on 800+ episodes recommends cutting to the D457 floor | null on **587**, no run-level p below 0.31, but GC anchor p=0.1388 is not > 0.2 | **HOLD 0.5.** Neither the 800-episode nor the 300-hour gate is met, and one anchor-level p misses the rule's own bar |
+| EI-3b EXPIRED on gold | run-level p < 0.05 earns a drafted `_signed_weight` branch | run p **0.1325**, up from 8.33's 0.058 | **CLOSED for now, nothing coded.** The effect moved AWAY from significance as the sample grew |
+| EI-3c normalisation | raw drift > 15% while normalised holds inside about 1.3x earns a design round | raw drift GC **+16.4%**, ES -8.6%, NQ +8.6%; normalised five of six inside **1.41x**, not 1.3x | **No design round.** The rule's second condition fails |
+| EI-3d the S&P short side | whichever mechanism dominates names the owner | all three refuted, plus burstiness; the cause is one session | **SETTLED, premise refuted.** See below |
+
+**EI-3d is settled and it refutes its own question.** The S&P short side never failed to stack.
+All three mechanisms the plan named die to the same control - the S&P LONG side matches it to
+within two points on invalidation share, alternation, repeat-level filing and detector mix, and
+is the *less* favourable side on two of the three. Burstiness, the obvious fourth candidate,
+fails in the opposite direction: the short side has more supply and bigger bursts and still
+peaks 1.75x lower. The actual cause is that the LONG side's p99 of 0.887 collapses **-50% to
+0.445** when its single best day is removed, against -27% for the next-worst side, landing on
+the short side's 0.448. **The owner is therefore neither the detector nor the ledger: it is the
+calibration.** This is measured support for section 9's pending ES cut to 0.40, which sits just
+under the 0.445/0.448 both sides reach once the outlier session is out.
+
+**EI-3c carries a correction worth keeping.** The first pass normalised by episodes per hour and
+reported a 2.04x band, which looked like 8.33's 1.29x had widened badly. `probe_scope_v1.py:65`
+defines supply as the sum of **absolute signed weight** per hour, not the episode count, so the
+two were not comparable. Refitting on the original definition replicates 8.33's structure (the
+S&P short side is still the single low outlier) and gives 1.41x. **Read a prior entry's
+definition before refitting it**; a plausible number under the wrong definition would have
+retired the idea on a comparison that was never like-for-like.
 
 ### EI-4 - the unread-streams census
 

@@ -5727,3 +5727,115 @@ unstable at these sample sizes.
 **Not measured and it matters:** why the S&P short side alone fails to stack. Alternation, a higher
 invalidation share, or a detector filing repeatedly on the same level would all produce it, and the
 stored rows can separate them.
+
+⚠️ **ANSWERED by 8.34, and the question was wrong: the S&P short side never failed to stack.** All
+three candidate mechanisms above are refuted, and the divergent cell is the LONG side, not the short
+one. Read D against 8.34 before quoting it.
+
+## 8.34 The S&P short side never failed to stack: the long side's p99 is a single session, and supply normalisation collapses the two SIDES of a product but not the three products
+
+**Manual:** trader. **Evidence:** *measured*, at the sample sizes stated on each line.
+**Date:** 2026-09-01.
+**Source:** `scripts/replay_ledger.py`, the tracked instrument promoted in this sprint's EI-2 and
+validated in EI-1b against the live gate log at 303 joined evaluations, 303/303 agreeing to 4
+decimal places. 8.31 to 8.33 were computed by scratchpad probes; this is the first entry whose
+instrument is tracked, tested, and joined to production. Window: 1,524 episodes, 1,520 anchors, 109
+active hours, against 8.33's smaller sample.
+
+**A. The three mechanisms 8.33 named are all refuted, and each dies to the same control.** 8.33D
+asked why the S&P short side alone fails to stack and offered alternation, a higher invalidation
+share, or one detector refiling on the same level. The control is the S&P LONG side, which reaches
+p99 0.887 on the same instrument in the same window:
+
+| product-side | n | invalidated | promoted | expired | alternation | repeat level | detector mix |
+|---|---|---|---|---|---|---|---|
+| **S&P long** | 362 | 41% | 54% | 6% | 46% | 8% | LOADING_AGGRESSIVE 77%, BREAK_ACCEPT 17% |
+| **S&P short** | 421 | 39% | 55% | 6% | 44% | 9% | LOADING_AGGRESSIVE 76%, BREAK_ACCEPT 18% |
+
+🔑 **Every axis matches to within two points, and the short side is the FAVOURABLE one on two of the
+three** - it carries a lower invalidation share and lower alternation. A mechanism present in equal
+measure in the healthy case is not the cause of the sick one.
+
+**B. Burstiness, the obvious fourth candidate, is refuted in the opposite direction.** Conviction is
+a decaying sum, so it stacks only when contributions land inside a decay window of each other, and
+two sides with equal composition can still peak differently if one arrives in bursts. Measuring
+arrivals inside one 1800s half-life:
+
+| product-side | n | max per 30 min | p90 per 30 min | median gap | p99 conviction |
+|---|---|---|---|---|---|
+| S&P long | 362 | 20 | 11 | 198s | 0.887 |
+| **S&P short** | 421 | **26** | **12** | 215s | **0.507** |
+
+⚠️ **The short side has more supply AND bigger bursts, and still peaks 1.75x lower.** Every
+composition and timing explanation available in the stored rows now points the wrong way.
+
+**C. What it actually is: one session.** Dropping each product-side's single best day and refitting:
+
+| product-side | p99 | best day | p99 without it | collapse |
+|---|---|---|---|---|
+| **S&P long** | 0.887 | 2026-08-27 | **0.445** | **-50%** |
+| S&P short | 0.507 | 2026-08-28 | 0.448 | -12% |
+| gold long | 0.232 | 2026-08-26 | 0.214 | -8% |
+| gold short | 0.491 | 2026-08-28 | 0.361 | -27% |
+| Nasdaq long | 0.321 | 2026-08-26 | 0.321 | 0% |
+| Nasdaq short | 0.355 | 2026-08-28 | 0.288 | -19% |
+
+🔑 **The S&P long side loses half its p99 to one day, twice the next-worst collapse, and lands on
+0.445 against the short side's 0.448.** Its daily peaks are 0.981 on 08-27 and then 0.500, 0.467,
+0.448, 0.297, 0.154, 0.100: the best session is nearly double the second best. The top 1% of its
+anchors is three evaluations in one 30-minute cluster on one day. **So the two S&P sides are the
+same to within half a percent, and 8.33D's divergent cell is the long side rather than the short
+one.** The asymmetry was one session, not a mechanism.
+
+**D. Supply normalisation collapses the two SIDES of a product almost exactly, and does not collapse
+the three products.** Refitting 8.33D on its own definition, p99 divided by the sum of absolute
+signed weight per active hour:
+
+| product-side | p99 | steady state | normalised |
+|---|---|---|---|
+| S&P long | 0.887 | 0.2450 | 3.62 |
+| **S&P short** | 0.507 | 0.2852 | **1.78** |
+| gold long | 0.232 | 0.0791 | 2.93 |
+| gold short | 0.491 | 0.1553 | 3.16 |
+| Nasdaq long | 0.321 | 0.1255 | 2.56 |
+| Nasdaq short | 0.355 | 0.1370 | 2.59 |
+
+Raw spread 3.82x, normalised 2.04x over all six, and five of six inside **1.41x** against 8.33's
+1.29x. **The structure replicates**: the single low outlier is still the S&P short side. But read by
+product rather than by rank, the picture is different and sharper. Within a product the two sides
+agree to **1.01x on the Nasdaq and 1.08x on gold**; across products they differ by up to 1.71x, and
+they cluster by product rather than converging. The S&P's own 2.03x side split is section C's one
+session, not a third pattern.
+
+🔑 **So normalising by supply answers the question it was built for - why one product's sides sit on
+different scales - and does not answer the one 8.33 hoped for**, which was replacing three fitted
+thresholds with one scale-free score. 8.33D's "a score normalised by supply would be close to
+scale-free" is too strong on this sample. What survives is narrower and still useful: supply
+explains the SIDE asymmetry, so a per-product threshold does not need a per-side one.
+
+**E. The re-measure of 8.33A and 8.33B, on a larger sample.** Both are re-run here because the
+sprint's decision rules read them at 300 active hours and the window is 109.
+
+| question | 8.33 | now | movement |
+|---|---|---|---|
+| invalidation penalty earned? | null, 566 episodes | null, **587** episodes, no run-level p below 0.31 | **replicated** |
+| expiry informative on gold? | 36% own-side, run p **0.058** | 38% own-side, run p **0.1325** | **weakened** |
+
+⚠️ **The gold expiry effect moved AWAY from significance as the sample grew**, which is the pattern
+that D464-to-8.31 already punished once. It is the reason the sprint gates every recommendation at
+300 active hours rather than acting on 8.33.
+
+**F. One incidental result worth its own line: the Nasdaq inversion of 8.33C persists.** Racing
+`PROMOTED` episodes on their own side, the Nasdaq returns 43/107, **40%**, anchor p=0.0527, run
+level 11W/21L p=0.1102. Gold leans the right way at 56% and the S&P is flat at 53%. **The Nasdaq
+detectors promote and the market goes the other way**, on a second reading with a larger sample.
+
+**What this changes.** The S&P threshold of 0.88 was fitted to the p99 of section C's single
+session, which is why the S&P reaches it in 1 session of 19 and has emitted nothing. That is now a
+measured mechanism rather than the suspicion recorded in `config/templates/es-draft.yaml:186`
+("p99 off one burst; recalibrate on a second"). The operator's pending decision to cut it to 0.40
+is supported independently by this: 0.40 sits just under the 0.445 and 0.448 that both S&P sides
+reach once the outlier session is removed.
+
+**Not measured and it matters:** whether the 08-27 S&P session is a data artifact or a real
+one-off regime. Section C establishes that it is one session, not that the session is spurious.
