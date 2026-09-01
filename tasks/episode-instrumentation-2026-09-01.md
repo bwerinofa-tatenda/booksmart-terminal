@@ -53,7 +53,7 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T17:51Z, at the V7/V8/V9/V10 and D492 close.
+LAST UPDATED: 2026-09-01T18:03Z, at the B-M1 remainder close.
 ⚠️ **The stamp this field carried until now, `2026-09-01T21:05Z`, was WRONG, and overwriting it
 quietly would lose the tell: it sat three and a half hours in the FUTURE of the commit it
 described** (`7f71514e`, authored `19:31:44+02:00`, so 17:31:44Z). The host clock is UTC+2, so a
@@ -227,9 +227,38 @@ recorded as the finding. **A-V13's 11 bare rows are not backfilled**, because th
 ledger 8.31 to 8.35 was computed over; the removal trigger is in the row. **A-V15 goes to the
 operator**, since desk-wide coverage scoping is text a user reads.
 
-**NEXT: the full-suite gate, then step 9, then the merged council report.** Step 9's three template
+**The full-suite gate is GREEN at `7291 passed, 27 skipped` in 616s**, run `bgjnfqstu`, collected
+over `43b1b618` and so validating exactly the state committed at that point.
+
+**B-M1's REMAINING HALF IS CLOSED**, red at `c51a8c55` and green at `e116cf0c`, and it was bin-1
+work rather than a new item: F4 shipped `observed` on the two LOADING detectors and F5 on
+BREAK_ACCEPT, which left `FLOW_ABSORPTION` and `LEVEL_RESOLUTION` still writing `{}`. Sized against
+production before the red arm rather than taken from the report: 124 plus 13 of 1759 rows, so **7.8%
+uncovered, not leg B's pre-F4 69%.** Both values were already computed and thrown away, so the fix
+is 11 lines.
+
+`flow_absorption` keeps the directional move at each of its two sample points, and the SIGN is the
+whole answer rather than a detail: PROMOTED is the move against the aggressor and INVALIDATED the
+move with him, so an unsigned number reports the size of a result and not which result it was. That
+is the same `abs()` that separates SVI from VPIN, one file over.
+
+`level_resolution` keeps `contest.holds` in `_close`, the single exit all four verdicts pass, and it
+is written on every exit **including zero, which is the opposite of BREAK_ACCEPT's rule and needs
+its reason stated**: there an empty dict means the acceptance event never arrived, so nothing
+measured the run, while here the detector counts defences itself and watched the whole window. A
+zero is therefore a reading. Without it an EXPIRED contest defended once is indistinguishable from
+one nothing ever touched, which is exactly the censoring F5 removed from `break_accept` and is the
+split section 8(e) reads a level's outcome off.
+
+**Seven mutants, seven killed**, the tree restored by `Edit` between each. The two that matter:
+suppressing the write at zero, and writing the count at the DEFENCE rather than at the close. Those
+are the same defect by two routes and both are caught only by the zero arms, which is what those
+arms exist for.
+
+**NEXT: step 9, then the merged council report.** Step 9's three template
 edits are the last thing that touches anything, and they run through the six-step window written
-into the step below. ⚠️ **NOTHING IS PUSHED. Measured at 17:52Z: `origin/main` is `97d8142e`, local
+into the step below. The full suite is re-run over the final state after step 9, since the templates
+are pinned by `tests/fixtures/golden_config_gc.json`. ⚠️ **NOTHING IS PUSHED. Measured at 17:52Z: `origin/main` is `97d8142e`, local
 `main` is 36 ahead and 0 behind.** The earlier field said "11 commits of MINE", which is a count
 this working tree cannot produce - the peer session commits under the same author on the same
 branch - so the honest figure is the branch distance, and it covers both sessions' work.
@@ -271,6 +300,8 @@ DONE:
 | `ef480d5c` | W7's `signal_code` question settled as a standing rule, not a conditional |
 | `a1cd5163` | **D491**: the `signal_code` ruling, with its three rejected alternatives |
 | `a18edb48` | both council leg reports landed tracked, 867 lines, before anything acted on them |
+| `c51a8c55` | **B-M1 remainder red**: 10 arms on the two detectors that still wrote no `observed` |
+| `e116cf0c` | **B-M1 remainder green**: the move at both horizons, the hold count at every exit. Mutation 7/7 |
 | `8564cd18` | the F1 to F7 fix plan |
 | `5d714bed` | **F2 red**: `tests/websocket/test_history_signal_events.py`, the domain had no test at all |
 | `3f5103eb` | **F2 green**: `product_stamped=True` on the `signal_events` spec. Mutation 3/3 |
