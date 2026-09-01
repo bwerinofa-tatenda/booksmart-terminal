@@ -97,6 +97,8 @@ docs/*
 !docs/signal-lab-research-sprint.md
 !docs/bug-register-2026-07-24.md
 !docs/deploy-notes.md
+!docs/deploy-batch-review-2026-09-01-opus.md
+!docs/deploy-batch-review-2026-09-01-codex.md
 !docs/ohlcv-bars-sprint-plan.md
 !docs/frontend-spec/
 !docs/trader-manual/
@@ -112,6 +114,7 @@ docs/*
 !docs/signal-generation-pipeline.html
 !docs/gutter-contention.html
 !docs/emission-decision.md
+!docs/emission-threshold-recommendation-2026-09-01.md
 !docs/bias-surface-l2-review.md
 !docs/bias-surface-l2-fix-review.md
 !docs/bias-surface-l4-review.md

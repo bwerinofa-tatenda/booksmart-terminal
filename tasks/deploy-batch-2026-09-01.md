@@ -21,8 +21,20 @@ opens.
   its rows against the measured set - 27 rows against 28 commits - and then deriving the
   bind-mount set with `git log -- config skills` rather than trusting the prose. **Re-run both
   reconciliations at the window**, not just the total.
-- **NEXT:** the operator's call on the section 6 blocker (a time-bombed test, diagnosed, not
-  mine to fix under the STOP condition). Then re-measure section 1 and open the window.
+- **NEXT (1), RUNNING AS OF THIS WRITE:** a two-model review council is reading this manifest.
+  Both legs were dispatched 2026-09-01 against commit **`7b21df8f`**, so every line number and
+  sha in their findings resolves with `git show 7b21df8f:<path>` and NOT against the working
+  copy, which will have moved. **Scope given to both:** are the claims true, are the section 4
+  acceptance criteria binary and checkable, and what is missing, with the `fef9060c` omission
+  handed over as the worked precedent. Read-only, findings not edits.
+  - Opus leg report: `docs/deploy-batch-review-2026-09-01-opus.md`
+  - Codex leg report: `docs/deploy-batch-review-2026-09-01-codex.md`
+  - **Whether either got far enough to leave anything behind:**
+    `ls docs/deploy-batch-review-2026-09-01-*.md`. An empty result after an interruption means
+    the review was LOST, not that it was never asked for. Both paths are already un-ignored in
+    `.gitignore`, so a written report is trackable the moment it lands.
+- **NEXT (2):** the operator's call on the section 6 blocker (a time-bombed test, diagnosed,
+  not mine to fix under the STOP condition). Then re-measure section 1 and open the window.
 - **DECIDED:** the strike trim is EXCLUDED (its rollback IS the deploy ordering); item 10 is
   IN; the window runs from this session, reversing D480's routing.
 - **OPEN:** the four config arms' expected-behaviour rows are written from their commits and
