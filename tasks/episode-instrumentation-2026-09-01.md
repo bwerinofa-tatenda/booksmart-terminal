@@ -159,6 +159,25 @@ NEXT: **the finish-and-deploy pass, in this order, each step committed path-scop
    `docs/episode-instrumentation-ei5-council-2026-09-01.md` plus its `!docs/` exception, written
    before the next action.
 9. **The four config values, LAST and alone**, then the hand-off.
+   ✅ **The `config/` ordering check is DONE and it passes, measured from inside the running
+   container rather than reasoned from the repo** (2026-09-01T16:00Z, while the council ran). This
+   is the check AGENTS.md requires before any edit under a live bind mount, and the hazard it exists
+   to catch is `templates.py`'s own docstring: `load_template` rejects an unknown key, so a YAML
+   naming something the DEPLOYED image cannot parse crash-loops every process started afterwards,
+   with a watchdog restarting them.
+   - `dataclasses.fields(EpisodesTemplate)` inside `booksmart-booksmart-1` returns
+     `decay_half_life_s` among its fourteen names, so the key is parseable by the image that is
+     running now. It entered the code at `eb5f7b2b` on 2026-08-25T19:35Z and the image was built
+     `2026-08-27T22:24:48Z`, two days later, which agrees with the measurement.
+   - `LedgerConfig(decay_half_life_s=3600.0, conviction_threshold=x)` constructs without raising
+     for all three of x = 0.40, 0.36, 0.32, against `freshness_window_s` 900.0 and `epsilon` 0.005.
+     That exercises both constructor invariants, and the half-life one moves the RIGHT way:
+     `survival_s = half_life * log2(smallest / epsilon)` must stay above `freshness_window_s`, so
+     doubling the half-life doubles the margin rather than eating it.
+   - What this does NOT settle is the behavioural half. ES at 0.40 sits below the 0.445/0.448 both
+     S&P sides reach once the outlier session is out, so it is expected to start emitting where the
+     shipped image emitted nothing. That is the intended effect, not a side effect, and it is why
+     this step is last and alone.
 
 The review is the two-model council rather than the per-phase reviewer because this is the live
 emission path. **Carry two facts into it:** six emissions were delivered on 2026-08-28, so the armed
