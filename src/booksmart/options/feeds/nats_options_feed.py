@@ -826,16 +826,13 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 self._spot_recalibration_loop(underlying)
             )
 
-        # Keep retrying in the background whenever discovery came back empty,
-        # nothing is subscribed (incl. the deferred no-spot case), or a
-        # subscription error was recorded on this attempt.
-        discovery_empty = self._last_discovered_count == 0 or not self._subscribed_symbols
+        # Keep retrying in the background whenever the chain is missing, second
+        # hand (incl. the deferred no-spot case), or a subscription error was
+        # recorded on this attempt.
         retry_running = (
             self._discovery_retry_task is not None and not self._discovery_retry_task.done()
         )
-        if (
-            discovery_empty or not self._subscribed_symbols or self._last_error
-        ) and not retry_running:
+        if (self._chain_needs_retry() or self._last_error) and not retry_running:
             self._discovery_retry_task = asyncio.create_task(
                 self._discovery_retry_loop(underlying)
             )
@@ -1320,20 +1317,32 @@ class NatsOptionsFeed(BaseOptionsFeed):
         if expired:
             logger.info("options.expired_quotes_evicted count=%d", len(expired))
 
+    def _chain_needs_retry(self) -> bool:
+        """True while the chain is missing, unsubscribed, or served off disk.
+
+        A cached chain populates the same two fields a first-hand one does, so
+        a count-and-symbols test reads the fallback as recovery and stands down
+        on the one state the retry exists to escape (D487).
+        """
+        if self._cached_chain_age_days is not None:
+            return True
+        return not (self._last_discovered_count and self._subscribed_symbols)
+
     async def _discovery_retry_loop(self, underlying: str) -> None:
-        """Retry chain discovery after an empty restart-time outcome.
+        """Retry chain discovery after an empty or second-hand outcome.
 
         Discovery only runs once per subscribe; spot-drift recalibration aside,
         a single failure (timeout / empty reply) otherwise leaves the chain
-        blank until the next contract roll. This loop re-attempts on a
+        blank until the next contract roll, and a timeout that fell back to the
+        cache leaves it stale for as long. This loop re-attempts on a
         60s, 120s, then 300s-repeating backoff (discovery itself costs
-        ~70-110s, so no sub-60s retries) and self-cancels the moment a chain is
-        actually subscribed.
+        ~70-110s, so no sub-60s retries) and self-cancels the moment a
+        first-hand chain is actually subscribed.
         """
         attempt = 0
         while self._connected:
             # Already recovered (this path or recalibration) — stop retrying.
-            if self._last_discovered_count and self._subscribed_symbols:
+            if not self._chain_needs_retry():
                 return
 
             attempt += 1
@@ -1364,7 +1373,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 logger.exception("Error in options discovery retry loop")
 
             self._publish_status()
-            if self._last_discovered_count and self._subscribed_symbols:
+            if not self._chain_needs_retry():
                 return
 
     async def stream(self) -> AsyncIterator[OptionsChainSnapshot]:

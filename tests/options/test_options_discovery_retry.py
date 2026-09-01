@@ -83,6 +83,30 @@ async def test_the_retry_loop_keeps_going_while_a_cached_chain_is_served(monkeyp
     assert attempts == [("GC", 4574.5)]
 
 
+async def test_a_retry_that_falls_back_again_is_not_recovery(monkeypatch):
+    """The tail check, which the entry check alone does not pin.
+
+    A retry that times out and serves the cache a second time leaves the feed
+    exactly where it started, so the loop has to keep going rather than read
+    its own attempt as success.
+    """
+    feed = _feed()
+    _serving_a_cached_chain(feed)
+    _no_waiting(monkeypatch)
+    attempts = []
+
+    async def _attempt(underlying, spot):
+        attempts.append(spot)
+        if len(attempts) > 1:
+            feed._cached_chain_age_days = None
+
+    monkeypatch.setattr(feed, "_do_subscribe_chain", _attempt)
+
+    await feed._discovery_retry_loop("GC")
+
+    assert len(attempts) == 2
+
+
 async def test_a_first_hand_chain_stops_the_retry_loop(monkeypatch):
     """The control. Recovery still ends the loop, so this is not retry-forever."""
     feed = _feed()
