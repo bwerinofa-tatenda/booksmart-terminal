@@ -22,11 +22,16 @@ this plan for the implementer to apply. If you are the implementer, you design n
     `tasks/operator-rulings.md`, and the ledger append. Gates at that sha:
     `vale_changed.py` 0 on changed lines, `check_doc_paths.py` 0 unresolved on this file.
     No `src/` or `frontend/src/` path is touched, so nothing is deployable yet.
+  - Caption wording signed off by the operator, unchanged (§11.1).
+  - §11.2 measured and closed: nothing branches on `get_summary()`'s hardcoded
+    `signal_horizon`, so §6.4 stays in this batch as a one-line fix. The same trace found that
+    the constant IS rendered into the liquidity specialist's prompt, and that C4's new fields
+    cost the specialist cache nothing. Both are written up in §11.2.
 - **NEXT:** commit C1—the red test for the latched confidence, on its own, per red-before-green.
   Verification commands in §8. The `Dnnn` is already allocated and written (D490, §10.1); the
   implementer allocates nothing.
 - **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
-- **OPEN:** two items, both in §11, neither blocking C1 through C6.
+- **OPEN:** none. Both §11 items closed before implementation started.
 
 ---
 
@@ -127,8 +132,9 @@ speculation.** `get_summary()` at `dynamics.py:790` hardcodes
 method for the same window computes `SESSION` from 1200.0. Two surfaces disagree about the
 horizon of one window, today, with no feed degradation required. By the project's own
 classifier the hardcode is the wrong one. It is folded in as C7/C8's companion in §6.4 rather
-than left as an observation, but see §11.2 for the one fact that must be measured before it is
-touched.
+than left as an observation. **Measured since, in §11.2: nothing branches on the constant, but it
+is rendered verbatim into the liquidity specialist's prompt every cycle**, so the fix is a
+one-liner and the defect is a false statement shown to a model rather than a dormant field.
 
 **Verdict: sequence C7/C8 last so the batch can ship without them.** That is the answer to the
 operator's "is it not overkill"—this is the piece to drop if the batch feels large, and
@@ -648,7 +654,7 @@ paying for.
 
 ### 6.4 The horizon inconsistency
 
-C8's companion, and **only** if §11.2 comes back clean. `dynamics.py:790` hardcodes
+C8's companion. **§11.2 came back clean, so apply this with C8.** `dynamics.py:790` hardcodes
 `SignalHorizon.STRUCTURAL.value` while the event computes `SESSION` from the same window. By
 `classify_horizon`'s own bounds the hardcode is wrong. The fix is to compute it:
 
@@ -657,9 +663,14 @@ C8's companion, and **only** if §11.2 comes back clean. `dynamics.py:790` hardc
 ```
 
 which needs `self._last_window_seconds: float = 0.0` in `__init__` and a write alongside the
-magnitude in §6.1(e). **Do not apply this without §11.2's measurement first**—it changes what
-`get_summary()` reports, and that dict reaches the LLM context through
-`context_engine.py:155` → `heatmap.py:707`.
+magnitude in §6.1(e).
+
+**What §11.2 settled, and it cuts both ways.** No consumer branches on this field, so the change
+cannot alter a decision anywhere. It is still not cosmetic: the dict reaches the liquidity
+specialist through `context_engine.py:154`, and `runtime.py:686-696` renders the whole payload
+into that specialist's prompt, so today the model is told `STRUCTURAL` about a window the
+classifier calls `SESSION`. Fixing it changes prompt text on the live model path, which is why
+C8 keeps its council review in §9 rather than dropping to phase review.
 
 ---
 
@@ -747,8 +758,11 @@ has had four review legs run with no instrument at all for that reason. Write a 
   the caller so blindness is a property of the harness). It changes what the macro and
   specialist prompts read. That is the live signal path.
 - **C4, C6 → `opus-phase-reviewer`** at xhigh. Additive wire fields and display.
-- **C8 → council, conditional.** If §11.2 shows `signal_horizon` moves for any real measured
-  span, it is council. If the horizon provably cannot move, phase review is enough.
+- **C8 → council. The condition resolved to yes.** §11.2 asked whether the horizon can move for a
+  real measured span. It can: the measured feed-lateness peaks of 1,440 to 2,791 seconds sit
+  either side of `classify_horizon`'s 1800s boundary, so a measured window flips `SESSION` to
+  `STRUCTURAL` under degradation that this repo has already recorded. §11.2 also found the value
+  is rendered into the liquidity specialist's prompt. Both put C8 on the live model path.
 
 **Write every gate report to a tracked file before the next action**—`docs/<subject>-<gate>.md`
 plus the matching `!docs/…` line in `.gitignore`, because `docs/*` is ignored. A reviewer here
@@ -818,21 +832,52 @@ boundary per §4.
 
 ## 11. Open
 
-### 11.1 The caption wording
+**Nothing. Both items closed 2026-09-01, before implementation started.** The implementer waits
+on no one. They are kept below rather than deleted because 11.2's answer changes what §6.4 is
+worth, and because its second half is a hazard the naive reading of C4 gets backwards.
+
+### 11.1 The caption wording: SIGNED OFF, unchanged
 
 `book drift · not price` is my wording, and card copy is text a human reads as the product, so
-the operator signs it off. It is six words and it does not block C1-C5. If the operator wants
-different words, only the string in §6.3(d) changes.
+it went to the operator. Signed off on 2026-09-01, no change requested. Apply §6.3(d) exactly as
+written. Per D298 the wording stays **mine**: ratifying a recommendation is not authoring it, and
+the attribution is what keeps the bar on the next one honest.
 
-### 11.2 Does `get_summary`'s hardcoded horizon reach anything that acts on it?
+### 11.2 The hardcoded horizon: measured, and it is worse than carried-and-ignored
 
-Must be measured before §6.4 is applied, not assumed. `get_summary()` reaches the LLM context
-through `context_engine.py:155` and `heatmap.py:707`. **The question is narrow: does anything
-downstream read `signal_horizon` out of that dict and branch on it, or is it carried and
-ignored?** One grep over `src/` for `signal_horizon` against the heatmap/context path settles
-it. If it is carried and ignored, §6.4 is a one-line correctness fix. If something branches on
-it, §6.4 becomes its own commit with its own council review and is dropped from this batch.
+**Nothing branches on it. §6.4 stays a one-line correctness fix and stays inside this batch.**
+But it is not inert either, and the second half below is the part that was not obvious.
 
-⚠️ **A zero from the knowledge graph is not evidence of absence here.** Confirm with `grep`
-before concluding nothing reads it—measured on this repo, the identifier a defect turns on is
-exactly the kind that tends to be missing from the graph.
+The trace, end to end, by grep over `src/` rather than by the knowledge graph:
+
+| Hop | Site | What it does with `signal_horizon` |
+|---|---|---|
+| 1 | `src/booksmart/indicators/liquidity/dynamics.py:790` | writes the constant `STRUCTURAL` |
+| 2 | `src/booksmart/indicators/liquidity/heatmap.py:520-521` | `get_dynamics_summary` returns the dict whole |
+| 3a | `src/booksmart/main.py:5611` into `serialize_cob_snapshot` | reads `regime` and `regime_confidence` only (`serializers.py:834-837`). **Never reaches the wire** |
+| 3b | `src/booksmart/indicators/liquidity/heatmap.py:696-713` | `get_heatmap_summary` nests the dict under `"dynamics"` |
+| 4 | `src/booksmart/ai/context_engine.py:154` | becomes `ctx["heatmap_dynamics"]` |
+| 5 | `context_engine.py:201`, `mech_dimensions.py:595`, `prompt_builder.py:1540`, `signals/trigger.py:228`, `signals/bias_tracker.py:678` | all five read **named fields**. None names `signal_horizon`; a whole-`src/` grep returns no hit in any of the five |
+
+So no branch, anywhere. `prompt_builder._strip_horizon_label` is not even applied on this path,
+because there is nothing on it that reads the label.
+
+**The half that matters, and it strengthens §6.4 rather than excusing it.** `heatmap_dynamics` is
+a member of `OWN_PAYLOAD_KEYS["liquidity"]` (`src/booksmart/ai/specialists/registry.py:272`), and
+`src/booksmart/ai/specialists/runtime.py:633` takes the **whole dict** by field name. That payload
+feeds two things, per its own docstring at `:621`: `_state_digest` (`:654-657`, which hashes
+`f"{field}={value!r}"`, so every key of `get_summary()` is cache substrate), and
+`_render_evolution_block` (`:686-696`), which puts the same payload **into the liquidity
+specialist's prompt**. The wrong `STRUCTURAL` is therefore shown to the model on every cycle. It
+decides nothing, and it is still a false statement in a prompt, which is the cheaper of the two
+failures but not a non-failure.
+
+🔑 **And the corollary that de-risks C4, which reads the other way from the obvious worry.** The
+obvious worry is that `regime_shift_ticks` changes on every evaluation, so adding it to
+`get_summary()` would blow the liquidity specialist's on-change cache. It cannot: the digest is
+**already** unique per cycle, because `get_summary()` splats `**self._last_imbalance`
+(`dynamics.py:791`) and that dict carries `bid_total`, `ask_total`, `near_bid`, and `near_ask` as
+raw summed book volumes rewritten on every frame (`dynamics.py:612-623`). The three new fields
+plus the unlatched confidence add no invalidation pressure that is not already saturated. **Do
+not "protect" the cache by withholding a field from `get_summary()`**; there is nothing left to
+protect, and the wire and the prompt both need the field.

@@ -3785,9 +3785,15 @@ discriminating.
 answer: the batch is eight commits for four changes (red-before-green doubles them), and the last
 two are the `window_seconds` fix, which is not trader-facing and unpicks nothing if dropped.
 
-**One thing the ratification does NOT cover, so it is still open:** the exact wording of the
-permanent caption. `book drift · not price` is mine, and card copy is text a human reads as the
-product, so it comes back to the operator. It blocks nothing.
+**Call 3, the caption wording, SIGNED OFF the same day:** *"signed off, you can push once done
+with everything"*. `book drift · not price` ships verbatim. It was held back from calls 1 and 2
+because card copy is text a human reads as the product, which is the line that decides what comes
+back to the operator rather than being taken alone. Per D298 the wording stays mine on the same
+terms as the other two.
+
+The same message granted the push for this batch, which is a one-off and not a change of standing
+policy: push here has swung between suspended and lifted more than once, so the next session still
+confirms rather than assuming.
 
 **Destination:** `tasks/cob-regime-badge-2026-09-01.md` (the plan and the substance: section 3 is
 the locked design, section 2 the trader-necessity evaluation the operator asked for first);
