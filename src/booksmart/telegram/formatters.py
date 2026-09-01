@@ -564,11 +564,11 @@ def format_signal(signal: dict[str, Any]) -> TelegramMessage:
         header = f"{direction} " + bold(f"{prefix} - {signal_type} {instrument}")
 
     # An emission's `confidence` is LOW so the row stores at the weakest tier,
-    # which is a storage decision rather than a reading of this signal. The gate
-    # graded it on conviction against its own threshold, so that is what leads.
+    # which is a storage decision rather than a reading of this signal. The
+    # label is `Gate score` and not `Conviction` for the reason in D494.
     lines = [
         header,
-        field("Conviction", f"{float(signal.get('conviction') or 0.0):.2f}")
+        field("Gate score", f"{float(signal.get('conviction') or 0.0):.2f}")
         if is_episode
         else field("Confidence", confidence),
         field("Time", f"{_format_time(signal.get('timestamp'))} CAT"),
