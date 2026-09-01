@@ -8308,8 +8308,8 @@ penetration primitives and DE-7 its acceptance margin means a migration on
 on all three products. That is planned separately at `max` and carries an
 `xhigh` checkpoint at the migration.
 
-LAST UPDATED: 2026-09-01T04:04Z from `[DateTime]::UtcNow`, first write, before
-any commit. Base commit `ad795a02`.
+LAST UPDATED: 2026-09-01T04:25Z from `[DateTime]::UtcNow`, after the instrument
+landed green at `d2a9ad49`. Base commit `ad795a02`.
 
 **THE MEASUREMENT.** `public.pattern_episodes`, all rows, against the 2026-08-28
 baseline at `fe4ea5e3`. Span is `2026-08-25T18:20:40Z` to `2026-09-01T04:00:58Z`,
@@ -8350,25 +8350,36 @@ supplies 71% against GC's 10%, now measured three times at 71 / 70 / 71, so the
 skew is a property of the detector on these tapes. GC is at 18.6 rows an active
 day, better than 13.7 but still weeks from a per-product fit.
 
-DONE:
-- The census above, run from the host through `docker compose exec timescaledb
-  psql`. Numbers only; nothing was written to the database.
+DONE, each line with its sha:
 
-NEXT: the census is currently four hand-written queries, and it will be re-run
-weekly until the gates clear. Pin it as an instrument before the definitions
-drift, red first:
+| sha | what |
+|---|---|
+| - | the census above, run from the host through `docker compose exec timescaledb psql`. Numbers only; nothing was written to the database |
+| `0d30a5cf` | RED. `tests/research/test_episode_population.py`, failing on the missing module, committed alone so the red state is in history |
+| `d2a9ad49` | GREEN. `research/episode_population.py` plus `scripts/de_population_census.py` |
 
-1. Red, then green: `src/booksmart/research/episode_population.py` plus
-   `scripts/de_population_census.py`, on P5's pattern
-   (`scripts/score_episode_outcomes.py` shells `psql` and imports pure logic from
-   `research/`). ⚠️ **The one definition worth pinning is CONTRIBUTING**, which
-   means a verdict the ledger actually files. `ledger.py`'s `_signed_weight`
-   returns `None` for `EXPIRED`, so a census that hardcodes its own rule can
-   silently disagree with the layer it is measuring; the test asserts the two
-   agree for every `EpisodeVerdict` member rather than restating the rule.
-2. Then update DE-2, DE-3, DE-5, DE-7 and DE-8 in `docs/work-inventory.md` with
-   the table above, DE-2 carrying the class change.
-3. Then `docs/market-dynamics-ledger.md` for the two tape facts: the reclaim
+**The instrument was validated against the hand-run queries it replaces**, not
+against itself: 102 active hours, `STOP_RUN_RECLAIM` at 17 with five
+invalidations, `LOADING_AGGRESSIVE` at 805 with ES at 572. It reads a few rows
+higher on three detectors, which is tape that accrued between the two runs.
+
+**Mutation pass: six applied, six killed**, each mutant's application proved by
+a byte-count assertion rather than assumed, and the restore verified by SHA-256
+because `git checkout --` would have deleted an uncommitted module rather than
+restoring it.
+
+⚠️ **One mutant survived its first pass and the reason is worth keeping.** The
+`expiry_rate` arm had two expired against two contributing, so the rate reads
+0.5 whichever count it divides by and a mutant dividing by the wrong one is
+invisible. The arm now runs three against two. **The whole set was re-run after
+the fix rather than the one mutant**, per the standing note that a changed guard
+can unpin a guard that was already passing.
+
+NEXT:
+
+1. Update DE-2, DE-3, DE-5, DE-7 and DE-8 in `docs/work-inventory.md` with the
+   table above, DE-2 carrying the class change.
+2. Then `docs/market-dynamics-ledger.md` for the two tape facts: the reclaim
    detector's first invalidations, and the absorption expiry rate holding near
    85% across a fourth measurement.
 
@@ -8387,5 +8398,45 @@ DECIDED:
   row quotes from now on. The weekend makes them differ by 50%.
 
 OPEN:
-- Nothing in this block. The instrumentation half and the emission threshold are
-  both outside it and both named above.
+- The instrumentation half and the emission threshold are both outside this
+  block and both named above.
+- ⛔ **HANDED OVER, finished but unapplied: `tests/test_historical_levels.py::
+  TestCoverageMeta::test_flags_short_history_month` went red TODAY and is not
+  mine.** A STOP condition covers it ("a test was already failing before your
+  changes started"), so it is diagnosed here rather than fixed. The full-suite
+  gate for this block reads **1 failed, 7205 passed, 27 skipped**, and that one
+  failure is this.
+
+  **Root cause, measured.** `HistoricalLevelProvider.refresh(mid)` takes no
+  clock and calls `self.compute(mid)`, whose `now` defaults to `None` and falls
+  back to the real wall clock. This is the ONLY test in that file that drives
+  `refresh`; the other seven all call `compute(..., now=_NOW)`. Its fake
+  repository returns bars only for windows whose ET month equals `_NOW`'s, which
+  is June 2026, and it asserts the 3-month monthly lookback finds exactly one
+  populated month. While the real ET month was June, July or August, June sat
+  inside that 3-month window and the test passed honestly. At 2026-09-01 00:00
+  ET the window became July to September, June fell out, `actual_months` went to
+  0 and the assertion failed as `0 == 1`.
+
+  **The control, because "born red" was my first reading and it was wrong.**
+  `git log -S` puts the test in the initial commit, which looks like it never
+  passed. Frozen with `freezegun`: 2026-08-15 12:00 UTC **PASS**, 2026-08-31
+  12:00 UTC **PASS**, 2026-09-01 04:25 UTC **FAIL**, 2026-09-01 12:00 UTC
+  **FAIL**, 2026-10-01 12:00 UTC **FAIL**. So every green suite reported before
+  today was accurate, and this one is **permanently red from now on** rather
+  than flaky, because `_NOW` is a fixed June constant the real clock will never
+  return to.
+
+  **Not mine, checked rather than assumed.** The file is clean in the working
+  tree, was last touched by `b806b334` on 2026-08-26 (a comment refactor from
+  another session), fails standalone with only that one test selected, and this
+  block's three new files are modules nothing in it imports.
+
+  🔑 **The change I recommend, and per D298 it stays my recommendation rather
+  than becoming the operator's decision if it is taken: give `refresh` an
+  optional `now` and pass it through to `compute`, then have the test call
+  `provider.refresh(3375.0, now=_NOW)`.** The real defect is that the coverage
+  path cannot be driven at a fixed clock, and the existing assertion pins it
+  once the clock is injectable. The cheaper alternative, re-gating the fake
+  repository on the real month, leaves a fixture that silently tracks the wall
+  clock and buys about a month before the next boundary.
