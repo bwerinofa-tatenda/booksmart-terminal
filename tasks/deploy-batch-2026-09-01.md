@@ -366,14 +366,41 @@ measured end to end rather than argued.**
 
 🔑 **The trigger is a RESTART, because the consumer is `_rehydrate_directional_cooldown`, and
 that is what turns this from a correction into an argument about timing.** Every product is now
-one old-image restart away from anchoring its directional cooldown on a LOW emission, and the
-autoheal task restarts containers on a five-minute tick without asking anyone.
+one old-image restart away from anchoring its directional cooldown on a LOW emission.
 
-🔑 **So the risk direction inverts harder than this section already said: the deploy is the FIX
-for a defect that is armed, on a machine that restarts things by itself, and the next restart on
-the old image realises it.** That is an argument for running it tonight rather than merely soon.
-The one thing it is NOT an argument for is skipping the window's own gates, because the deploy's
-restart is itself the trigger and only the new image makes that restart safe.
+⚠️ **The sentence that used to close that paragraph, "and the autoheal task restarts containers
+on a five-minute tick without asking anyone", is WRONG and is corrected here rather than
+deleted, because it is what the hold below was partly argued on.** Raised by the peer session
+and verified against the script: `docker_autoheal.ps1:289-305` is
+`if ($seen -contains 'ok') { Save-State; exit 0 }`, so a healthy probe writes state and touches
+no container. **The five-minute tick is a PROBE, not a restart.** There are two restart paths
+and neither is scheduled: the `wsl --shutdown` recovery needs EVERY probe to fail, meaning a
+wedged engine, and is then gated three more times at `:310` desktop-running, `:325`
+market-closed and `:330` cooldown; and `:407-412` restarts **caddy alone** on a failed HTTP
+check, which is not a product container and so never runs the boot-time cooldown restore.
+
+**What that changes and what it does not.** The exposure is unchanged: the emissions are stored,
+they are the newest in-scope row on all three products, and the restore reads them at boot. What
+changes is the arithmetic of waiting. The trigger is a **wedge or a deliberate restart**, not a
+schedule, so a 25-minute hold is not 5 dice rolls; it is the standing wedge probability over 25
+minutes. That is a weaker argument for haste than the sentence above claimed, and it is still an
+argument for tonight rather than for next week.
+
+⛔ **And the same reading raises something the hold was silently assuming. `Test-MarketClosed`
+is the WEEKEND window only** - `market_window.ps1:50-54` is Friday from 21:00Z, all Saturday,
+Sunday before 21:00Z, `return $false` otherwise. **Today is Tuesday, so the daily CME break is
+not market-closed to this script and the `:325` gate does not fire during the window.** Autoheal
+is fully armed at 21:00Z. If the engine wedges while `deploy.ps1` is recreating containers, the
+recovery path attempts `wsl --shutdown` on top of the deploy, and a build is what bounced the
+engine on 2026-08-18 at 85.8% committed bytes. **The break buys no free protection here. Step
+9's `Disable-ScheduledTask` and its re-enable in a `finally` are doing all of that work**, which
+makes step 1 load-bearing rather than tidy.
+
+🔑 **So the risk direction still inverts, on the standing exposure rather than on a tick rate:
+the deploy is the FIX for a defect that is armed on all three products right now.** That is an
+argument for running it tonight rather than merely soon. The one thing it is NOT an argument for
+is skipping the window's own gates, because the deploy's restart is itself the trigger and only
+the new image makes that restart safe.
 
 The group is still three config arms plus nine code commits.
 
