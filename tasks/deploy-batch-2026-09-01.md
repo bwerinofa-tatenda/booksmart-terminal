@@ -9,12 +9,56 @@ opens.
 
 ## STATUS
 
-- **STATUS:** rejected by both council legs, **corrections APPLIED and the section 6 blocker
+✅ **SHIPPED. The window opened at 2026-09-01T21:00Z inside the CME break and closed at 21:22Z.
+Deployed `5f29deb4`, clean rather than `-dirty`. DEPLOY STAMP `2026-09-01T21:15:03.035471451Z`.**
+Everything below this block is the pre-deploy record and is kept as written.
+
+| gate | result |
+| --- | --- |
+| Memory at 21:00:24Z | Available **1,474 MB**, committed **80.4%**, both inside their abort lines |
+| Autoheal | `Disabled` for the window, `Ready` after |
+| Config edits | `git cherry-pick 273ceda3` -> `61df6534` |
+| 24-file config gate | **777 passed in 16.73s** |
+| Full suite | **7,304 passed, 27 skipped** |
+| Migration gate | DB found at `0041`, upgraded to head; `0042` and `0043` both applied |
+| Health gate | PASSED on 5 containers; caddy edge check PASSED |
+| `RestartCount` after | **0 on every container** |
+| `timescaledb` / `nats` | **NOT recreated**, still at `2026-08-31T07:19:50Z`, no tape hole |
+| SPA | built into `dist.next`, swapped, `dist.rollback` retained |
+| W0 | **PASSED**, GC 0.36 / ES 0.40 / NQ 0.32, half-life 3600.0 in all three processes |
+| Bridge | recreated 21:15:02Z, heartbeats at 225 ms rtt, session stable 21:17:41Z |
+
+🔑 **§2.1's headline is now measured as FIXED rather than argued.** `EPISODE_CODE_PREFIX` resolves
+inside the running image at `/app/src/booksmart/signals/repository.py:144`, where the identical
+grep returned exit 1 before the window. The D458 cooldown anchor can no longer latch onto an `EP%`
+emission, which was the armed defect this deploy existed to disarm. Both migrations confirmed from
+the catalog rather than the deploy log: `to_regclass('public.ledger_gate_decisions')` resolves and
+`pattern_episodes.observed` exists.
+
+⚠️ **One preflight cost an attempt and belongs in the window procedure rather than in a memory:
+`CADDY_DOMAIN` is deliberately absent from `.env.prod` and the caddy overlay's `:?` interpolation
+is error-if-unset, so `deploy.ps1` aborts without it.** Shell state does not survive between tool
+calls, so it must share the call with the script. The abort was clean and touched nothing, which
+is the preflight doing its job. Read the live value back from the running edge:
+`((docker inspect booksmart-caddy-1 | ConvertFrom-Json).Config.Env | Where-Object { $_ -like 'CADDY_DOMAIN=*' }) -replace '^CADDY_DOMAIN=',''`
+
+⚠️ **A HOLD was raised by a peer session mid-window and NOT taken, on measurement rather than
+judgement.** Its dirty read of `docs/work-inventory.md` and `tasks/cob-regime-badge-2026-09-01.md`
+was the COB session mid-commit; those landed as `907259fc` and `5f29deb4`, both `docs(cob):` with
+no code. `git log --since="4 hours ago" -- frontend/` and `git status --porcelain -- frontend/`
+were both empty. The substantive half is settled by the COB plan itself:
+`tasks/cob-regime-badge-2026-09-01.md:14` reads "FINAL, ready for implementation. No code written,
+no test written", `:26` reads "No src/ or frontend/src path is touched, so nothing is deployable
+yet", and its §3.5 is titled "Every new wire field is optional, and both deploy directions degrade
+safely". There was nothing to omit, and holding would have meant waiting on an implementation that
+has not begun, against the ruling to deploy once.
+
+- **STATUS (pre-deploy):** rejected by both council legs, **corrections APPLIED and the section 6 blocker
   fixed**. Window NOT scheduled, nothing deployed, waiting on the peer session. The code was
   never the problem: every mechanical gate passes and **the suite is now fully green**. What was
   wrong was **this manifest's model of what the deploy changes**, and sections 1, 2, 2.1, 2.4,
   2.5, 2.7, 3, 4, 5, 6 and 7 are rewritten against it.
-- **LAST UPDATED:** 2026-09-01, test blocker cleared (`282d7db0`, `68889f84`).
+- **LAST UPDATED:** 2026-09-01T21:22Z, deployed.
 - **CORRECTED, so a re-review does not re-find these:** the four config arms are already live
   (§2); the emission gate is armed WITH a live Telegram path and the deploy adds the board leg
   plus three correctness fixes (§2.1); criterion 4 deleted, it could neither pass nor fail
