@@ -183,5 +183,4 @@ tier:
 
 episodes:                        # P7.4a bias-ledger breaker (D439, DE-24)
   emission_enabled: true         # ARMED for ES (D465)
-  conviction_threshold: 0.40     # p99 off one burst; recalibrate on a second (D464)
-  decay_half_life_s: 3600.0      # was the 1800.0 default
+  conviction_threshold: 0.88     # p99 off one burst; recalibrate on a second (D464)
