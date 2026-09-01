@@ -53,8 +53,35 @@ contamination; **the 300-hour gate holding EI-3a to EI-3c should restart at the 
 than accumulate through it; and the threshold fits are provisional. This raises EI-5's value
 rather than lowering it, since the table it builds is what captures the post-deploy record from
 its first minute.
-LAST UPDATED: 2026-09-01T20:13Z, at the B-M3 green and D494. **Step 9 and the deploy are the only
+LAST UPDATED: 2026-09-01T20:26Z, at the first deploy attempt. **Step 9 and the deploy are the only
 things left**, and they are one action.
+
+⛔ **THE DEPLOY WINDOW WAS OPENED AT 20:21:19Z AND CLOSED AGAIN AT 20:26Z WITHOUT DEPLOYING. The
+blocker is the OTHER SESSION'S UNCOMMITTED WORK, not anything in this plan.** `deploy.ps1:466-471`
+refuses a tracked-dirty tree without `-Force`, because an image built from one does not correspond to
+any commit, and the tree carries **85 uncommitted lines across
+`services/rithmic-bridge/src/Nats/CommandListener.cs` and
+`services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs`**. That is the peer session's in-flight
+green for its own red test at `98ac91af`. **`-Force` is NOT the answer and was not used**: it would
+build the C# Rithmic bridge from another session's half-written source and ship it to the live
+Rithmic connection, which is the single path this project has no second of.
+
+**What the window did, in order, so a resume does not repeat it:** autoheal disabled and the before
+state recorded at 20:21:19Z; the three template edits made and committed at `273ceda3`; the 24
+test files that read a template run as the in-window gate at **777 passed in 15s**; the dirty gate
+then found the peer's files. The commit was **reverted at `13f73e7e`** so the live `config/` mount
+matches the shipped image again, and the autoheal task was re-enabled.
+
+✅ **The window stayed shut, and that is measured rather than assumed.** `RestartCount` and
+`StartedAt` were recorded before, and after the revert every container reports the same uptime:
+`booksmart-1` and `booksmart-nq-1` up 37 hours, `booksmart-es-1` up 36 hours, the bridge up 6 hours.
+Nothing restarted, so no process picked up ES at 0.40 on the shipped image and no pre-deploy row is
+contaminated.
+
+🔑 **To resume: re-run the six steps exactly as written in step 9 below.** The only precondition that
+changed is `git status --porcelain --untracked-files=no` having to come back EMPTY first. The
+template edits are `git cherry-pick 273ceda3` or three one-line `Edit`s; the message and the
+measurement behind them are in that commit either way.
 ⚠️ **The stamp this field carried until now, `2026-09-01T21:05Z`, was WRONG, and overwriting it
 quietly would lose the tell: it sat three and a half hours in the FUTURE of the commit it
 described** (`7f71514e`, authored `19:31:44+02:00`, so 17:31:44Z). The host clock is UTC+2, so a
