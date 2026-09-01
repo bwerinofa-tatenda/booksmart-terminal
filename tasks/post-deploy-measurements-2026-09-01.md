@@ -1,0 +1,127 @@
+# Post-deploy measurement work order - opened 2026-09-01
+
+**Why this file exists.** Operator ruling of 2026-09-01. The quote is verbatim; it is fenced off
+from Vale because these are the operator's own words:
+
+<!-- vale off -->
+*"my priority is to finish this work so we can deploy once. so lets structure our work in such a way
+that if there is measurement needed after deployment we can add it to our work order: if this is to
+adjust or update values we set today thats what the future session will be for. the longer this work
+goes on the longer the old images run and contaminate our data."*
+<!-- vale on -->
+
+Everything that has to be in the image or the schema ships in the batch now. Everything that can
+only be answered by tape the new image produces is a row here.
+
+**The one rule this file enforces.** A row here is a measurement, not a hold. Nothing on this list
+is a reason to delay a deploy, and no value on it is left unset in the meantime: each row names the
+value that is live now, the query that would move it, and the gate that has to be met first.
+
+⚠️ **The deploy is a boundary in the data.** Every row below starts its sample AT the deploy, not
+before it. Pooling pre-deploy and post-deploy rows is contamination of the same shape as the
+contract roll and the `sample_count` boundary already on record. The ruling is in
+`tasks/operator-rulings.md`, 2026-09-01, "the stored emission record is PRE-DEPLOY".
+
+**Read first:** `tasks/episode-instrumentation-2026-09-01.md` (the sprint this closes),
+`docs/emission-threshold-recommendation-2026-09-01.md` section 9 (the values), ledger entries 8.31
+to 8.35.
+
+## Filling in the deploy stamp
+
+Every gate below is counted from the deploy. Record it here once, in UTC, and every query reads it
+from this line rather than re-deriving it:
+
+    DEPLOY STAMP: <unset - fill in from `docker inspect booksmart-booksmart-1 --format '{{.State.StartedAt}}'` after the batch lands>
+
+The stamp is the container start. It is neither the commit nor the image build. The three product
+processes read `config/` and `skills/` once and cache them, so a process that started before the
+batch is still running the old generating process whatever the image date says.
+
+## The order
+
+| # | row | gate | value live now | what moves it |
+|---|---|---|---|---|
+| W1 | EI-6, the sprint's completion proof | first active session after the deploy | n/a | rows landing in `ledger_gate_decisions` and `observed` populating |
+| W2 | EI-3a `invalidated_fraction` | 300 active hours AND 800 episodes, both restarted at the deploy | 0.5 | a null re-race recommends the D457 floor |
+| W3 | EI-3b EXPIRED on gold | 300 active hours | `_signed_weight` returns None | run-level p < 0.05 earns a drafted branch |
+| W4 | EI-3c supply normalisation | 300 active hours | raw per-product p99s | raw drift > 15% while normalised holds inside 1.3x |
+| W5 | the four section 9 values, re-fitted | 300 active hours | set today, see below | a post-deploy conviction distribution |
+| W6 | `uoa_alerts` re-read for shape | 300 active hours | unread | its own above-median bucket at 0.589 on a bigger sample |
+| W7 | our own signals' hit rate | 200 resolved pairs post-deploy | 44.6% pre-deploy | `signal_events` keyed on (code, instrument) |
+| W8 | the Nasdaq CONFIRMED inversion | `observed` has tape | untouched | ledger 8.33 finding C, a detector question |
+
+### W1 - EI-6, close the loop
+
+The completion proof for the whole instrumentation plan, and the first entry of the standing audit
+trail. Three checks, all mechanical, and they can run within an hour of the deploy:
+
+1. `ledger_gate_decisions` has rows for all three products. One `SELECT instrument, count(*) FROM
+   public.ledger_gate_decisions WHERE at > '<DEPLOY STAMP>' GROUP BY 1;`
+2. `observed` is non-null on new `BREAK_ACCEPT` and `STOP_RUN_RECLAIM` rows in `pattern_episodes`.
+   Legacy rows stay NULL by design and are not a failure.
+3. Re-run EI-1b's join against the table instead of the logs, at **1e-9** rather than the log's 4
+   decimal places, with restart windows excluded. The table inherits the live ledger's amnesia, not
+   the replay's continuity, so the restart-exclusion rule is unchanged.
+
+Routing: Sonnet. The comparison is arithmetic and the rule is already written.
+
+### W2 to W4 - the three EI-3 questions held at the gate
+
+All three were run once on 2026-09-01 to pin the pipeline and all three were held. Their decision
+rules are written out in `tasks/episode-instrumentation-2026-09-01.md` section 3 and are not
+restated here, because a rule copied twice is a rule that drifts. **What changed is the clock**: the
+109 active hours already accumulated are pre-deploy and do not count toward the 300. Restart the
+count at the deploy stamp.
+
+W2 carries one trap that costs a production incident if it is missed. `invalidated_fraction` below
+about 0.119 at a 3600s half-life is refused by the D457 coupling floor at construction
+(`ledger.py:159-173`), and the value lives on the live `config/` mount, so a below-floor number in a
+template **refuses boot** and the watchdog then crash-loops all three products. The recommendation
+is floor-or-code, never a bare number.
+
+### W5 - re-fit the four values that were set today
+
+Set on 2026-09-01 under the ruling that values are set now and tuned later. All four are my calls
+under D298, not the operator's, and all four were fitted on pre-deploy tape:
+
+| value | pre-deploy | set today | why it survives a distribution change, or does not |
+|---|---|---|---|
+| `decay_half_life_s` | 1800 | 3600 | a statement about how long a contribution stays informative, not a percentile. Survives |
+| ES `emission_threshold` | 0.88 | 0.40 | 8.34C showed 0.88 is an artefact of one session's p99; 0.445 and 0.448 are where both ES sides land once that session is out. Survives better than a percentile fit, but it IS still a fit |
+| GC `emission_threshold` | 0.36 | 0.36, held | no action, so nothing to re-fit until the distribution moves |
+| NQ `emission_threshold` | 0.32 | 0.32, held | as GC |
+
+Re-fit at 300 hours by re-cutting the per-product p99 on post-deploy rows only, and compare against
+these four. **The ES number is the one to watch**, both because it moved and because it is the only
+one now below a conviction the shipped image was measured reaching.
+
+### W7 - our own signals, and the three record defects
+
+44.6% of signals reached a target before their stop pre-deploy (70 of 157 resolved pairs since
+2026-07-08, ledger 8.35E). T1 is about 1R against a 1R stop, so the first leg is below break-even.
+
+Before anyone quotes a post-deploy number, confirm the three defects found on 2026-09-01 are fixed
+in the rows being counted, because two of them move the headline from 59.9% to 44.6%:
+
+1. `signal_code` collides across products. Fixed in this batch if its blast radius allowed;
+   otherwise key every query on **(signal_code, instrument)** and never on the code alone.
+2. Thirteen signals log a `TARGET_HIT` after their `STOP_HIT`. Not fixed, not diagnosed. Order the
+   events before counting them, and treat the count as an upper bound until it is.
+3. `target_index` reaches 4 against a three-rung ladder. Not fixed, not diagnosed.
+
+Expectancy across the 2R and 3R rungs still cannot be computed: the exit policy is not recorded.
+That is a design question, not a measurement, and it does not belong on this list.
+
+### W8 - the Nasdaq CONFIRMED inversion
+
+Ledger 8.33 finding C localises it to CONFIRMED verdicts, which makes it a detector question rather
+than a ledger one. It gets its own evidence file and its own high-effort session once `observed` has
+accumulated tape, and it stays off the instrumentation plan on purpose: folding detector logic
+changes under an instrumentation heading is how a sprint stops having a boundary.
+
+## What is NOT on this list
+
+- Anything that could have shipped in the batch. If it belongs in the image or the schema and it is
+  not in the batch, that is a miss to report, not a row to defer.
+- The exit policy across the 2R and 3R rungs. Design, not measurement.
+- A second deploy window. The whole point of the ruling that opened this file is that there is one.

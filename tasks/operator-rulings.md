@@ -3693,3 +3693,58 @@ operator owns the sequencing call.
 **Destination:** `tasks/episode-instrumentation-2026-09-01.md` STATUS and its OPEN list, which is
 where the corrected flag and the gate-restart consequence live; `docs/market-dynamics-ledger.md`
 8.35, which gains the pre-deploy caveat on its source line; this row (the ruling).
+
+## 2026-09-01 - finish the sprint and deploy ONCE; post-deploy measurement becomes a work order
+
+**The ruling, verbatim:** *"ok, my priority is to finish this work so we can deploy once. so lets
+structure our work in such a way that if there is measurement needed after deployment we can add it
+to our work order: if this is to adjust or update values we set today thats what the future session
+will be for. the longer this work goes on the longer the old images run and contaminate our data. so
+lets finish this"*
+
+**This settles the sequencing question the entry above handed back, and it settles it against
+splitting the window.** Migration 0042 lands inside this sprint and ships in the same batch, so the
+batch stops being revert-safe by choice rather than by accident. Trigger 4 of the deploy-batch
+ruling is therefore SPENT rather than tripped: it fired, it was weighed, and the answer is one
+window.
+
+⚠️ **The reasoning inverts how the wait was being priced, and that is the part to carry.** The
+deploy-batch entry treated waiting as free and the migration as the thing that cost something. It is
+the other way round. Every hour the shipped image runs writes more episodes from a generating
+process the deploy is about to replace, so the wait is not neutral storage; it is contamination
+accumulating in the table this sprint exists to measure, and it lands in the one column no later
+session can clean. A revert-safe batch that ships late buys less than a batch with one migration
+that ships now.
+
+**Three things follow, and together they are the shape of the remaining work.**
+
+1. **Everything that has to be in the image or the schema is finished NOW**, in one pass: EI-5a,
+   EI-5b and migration 0042; the bare-instrument normalisation at the emission boundary; the
+   `signal_code` collision if its blast radius is small; and the four config values in section 9 of
+   the recommendation document. Nothing in that list waits on evidence only a deploy can produce.
+2. **Values are SET today and TUNED later.** *"if this is to adjust or update values we set today
+   thats what the future session will be for"* is a ruling on how calibration proceeds from here: a
+   value whose ideal setting is blocked on post-deploy measurement is set now at its best pre-deploy
+   estimate rather than held open. That releases the four section-9 items, which this plan's
+   section 1 had listed as NOT owned and the operator's to ratify. ⚠️ **Per D298 they are released
+   as MY calls that the operator ratified the procedure for, not as decisions the operator took.**
+   If ES at 0.40 proves wrong, it is my call that was wrong.
+3. **A post-deploy measurement is a work-order row, never a reason to hold the deploy.** The order
+   is `tasks/post-deploy-measurements-2026-09-01.md`, written before the deploy so the next session
+   inherits a list rather than a memory, and every row on it names the query and the value it would
+   move.
+
+**The one ordering hazard this creates, stated here because it is the opposite of the one the
+sprint has been guarding.** The config values live on the `config/` bind mount, so they activate at
+the next process start, which may well be a watchdog restart rather than the deploy. Lowering the ES
+gate from 0.88 to 0.40 puts it **below the 0.448 maximum conviction** measured in the deploy-batch
+entry's own baseline table, so ES becomes able to emit on the shipped image, which is exactly the
+accepted exposure that entry is watching and its trigger 1. The values are therefore committed LAST,
+in their own commit, immediately before the hand-off, and the deploy should follow promptly. That is
+a sequencing constraint on the config commit, not a reason to withhold the change: 0.88 is a fitting
+artefact of a single session (ledger 8.34C), so leaving it is the disarmed state the ruling of
+earlier today forbids.
+
+**Destination:** `tasks/post-deploy-measurements-2026-09-01.md` (new, the work order);
+`tasks/episode-instrumentation-2026-09-01.md` STATUS, section 1 and section 5; this row (the
+ruling).

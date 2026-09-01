@@ -36,6 +36,15 @@ on 2026-09-01 and said continue. EI-1 to EI-4 are closed: the replay is tracked,
 validated against the live gate log at 303/303, the four calibration analyses have run (one
 settled, three held at the gate, ledger 8.34), and the unread-streams census is a clean negative
 (ledger 8.35). **EI-5 next**: migration 0042 and the two writes on the live emission path.
+⛔ **SCOPE CHANGED 2026-09-01 by operator ruling ("finish this work so we can deploy once").** The
+sprint now finishes everything that has to be in the image or the schema, in one pass, and every
+measurement that needs post-deploy tape moves to
+**`tasks/post-deploy-measurements-2026-09-01.md`**. Three things this pulls IN that section 1 used
+to disclaim: the four section 9 config values (set today at their best pre-deploy estimate, tuned by
+a later session); the bare-instrument normalisation at the emission boundary; and the `signal_code`
+collision if its blast radius is small. One thing it pushes OUT: EI-6, which is now work-order row
+W1. The migration is no longer held back to protect the deploy batch's revert-safety, and the
+config commit goes LAST because it activates on the live `config/` mount at the next process start.
 ⚠️ **Read every measurement in this plan as PRE-DEPLOY.** Operator ruling 2026-09-01: the
 undeployed batch changes the micro and macro pipelines materially, so the stored episode and
 emission record describes the shipped image, not the one about to ship. Consequences, in
@@ -65,14 +74,29 @@ DONE:
 | `68907b8d` | the EI-3 result block and ledger 8.34 |
 | - | **EI-4**: census run over all four streams. All null; `signals` flagged. Result block below |
 
-NEXT: **nothing is implemented until the operator switches to `xhigh`.** EI-5 is that checkpoint
-and the switch is what it asks for. When it comes, EI-5 is migration 0042 plus the two writes on
-the live emission path, red-first, and its review is the two-model council rather than the
-per-phase reviewer, because it is the live emission path. **Carry three things into it:** the bare
-instrument label (`GCZ6` where every other signal row carries `GCZ6:COMEX`, confirmed twice, in the
-OPEN list below); that six emissions were delivered on 2026-08-28, so the armed record is not
-empty; and that `tests/test_historical_levels.py:217` (`test_flags_short_history_month`) has a
-wall-clock dependency now masking itself as green. Do not re-take the EI-1a captures: a later `docker logs` has lost the pre-restart
+NEXT: **the finish-and-deploy pass, in this order, each step committed path-scoped as it lands.**
+
+1. **EI-5a red** - the failing test for `observed` on the candidate, the event and the row dict,
+   committed alone.
+2. **EI-5a green** - `base.py`, `events.py`, `break_accept.py`, `stop_run_reclaim.py`, `runner.py`,
+   `core/models.py`. Mutation pass reported.
+3. **EI-5b red** - the failing test for `record_gate_decision`, committed alone.
+4. **EI-5b green** - `store.py`, `core/models.py`, `recorder/batch_writer.py`, `runner.py`.
+   Mutation pass reported.
+5. **Migration 0042** - both objects in one revision, in 0040's shape; applies early and alone.
+6. **The bare-instrument normalisation** at the emission boundary, red-first.
+7. **`signal_code`** - measure the blast radius first, then decide; the DB uniqueness half is mine
+   either way and the rendered format is text a human reads.
+8. **Council review** (`opus-reviewer`, two legs, concurrent) over the whole EI-5 range. Report to
+   `docs/episode-instrumentation-ei5-council-2026-09-01.md` plus its `!docs/` exception, written
+   before the next action.
+9. **The four config values, LAST and alone**, then the hand-off.
+
+The review is the two-model council rather than the per-phase reviewer because this is the live
+emission path. **Carry two facts into it:** six emissions were delivered on 2026-08-28, so the armed
+record is not empty (and is pre-deploy, so it says nothing about what follows); and
+`tests/test_historical_levels.py:217` (`test_flags_short_history_month`) has a wall-clock dependency
+now masking itself as green. Do not re-take the EI-1a captures: a later `docker logs` has lost the pre-restart
 segment. Read the captures with `encoding="utf-8-sig"` (see the EI-1b result).
 
 DECIDED: ED-1 to ED-9 below, plus the scope split in section 1 and the EI-1a/EI-1b split, plus
@@ -151,11 +175,16 @@ Owned, in execution order:
    penetration primitives, DE-7's acceptance margin - the original P8 item 2 scope) and the
    gate-decision table. The `xhigh` checkpoint sits on this item alone.
 
-NOT owned:
+6. **EI-5c** - the bare-instrument normalisation at the emission boundary, and the `signal_code`
+   collision. Pulled in by the ruling of 2026-09-01: both are live-path defects that would
+   otherwise need a second deploy window.
+7. **The four config recommendation items** (half-life 1800 to 3600, ES 0.88 to 0.40, the two
+   holds). ⚠️ **Moved here from NOT owned on 2026-09-01.** The ruling that values are set today and
+   tuned by a later session releases them, and per D298 they are my calls that the operator ratified
+   the procedure for. They commit LAST, alone, because `config/` activates at the next process
+   start and ES at 0.40 sits below the 0.448 the shipped image was measured reaching.
 
-- The four config recommendation items (half-life 1800 to 3600, ES 0.88 to 0.40, the two
-  holds). Measured, written up in the recommendation doc section 9, and the operator's to
-  ratify. Nothing here blocks on them and nothing here applies them.
+NOT owned:
 - Detector re-tuning. 8.33 finding C localises the Nasdaq inversion to CONFIRMED verdicts,
   which makes it a detector question. It gets its own evidence file and its own high-effort
   session once EI-5's `observed` column has accumulated tape; folding it here would put
@@ -674,7 +703,14 @@ of the standing audit trail.
 5. After the checkpoint: migration 0042 plus both writers, red-first, suite green
    (`PYTHONPATH=src python -m pytest tests -q`) and
    `python -m ruff check --no-cache src scripts tests` clean, output shown.
-6. EI-6 loop closed post-deploy: rows confirmed in `ledger_gate_decisions`, `observed`
-   populating on new BREAK_ACCEPT and STOP_RUN_RECLAIM rows, EI-1b re-join green against the
-   table at 1e-9 with restart windows excluded.
-7. Progress logged in this STATUS block as it goes; each item committed path-scoped and pushed.
+6. ~~EI-6 loop closed post-deploy.~~ **MOVED 2026-09-01** to
+   `tasks/post-deploy-measurements-2026-09-01.md` row W1. It cannot be a completion criterion for a
+   sprint that has to finish before the deploy it is measured after; keeping it here is what would
+   hold the window open. The criteria it carried are unchanged, just relocated.
+7. **Added 2026-09-01:** the emission boundary emits the canonical suffixed instrument, pinned by a
+   test that fails on the bare form; the `signal_code` decision taken and recorded either way; the
+   four section 9 values applied in their own commit, with the running containers' resolved values
+   read back after the deploy rather than assumed from the file.
+8. **Added 2026-09-01:** the work order exists and is complete BEFORE the hand-off, so the next
+   session inherits a list rather than a memory.
+9. Progress logged in this STATUS block as it goes; each item committed path-scoped and pushed.
