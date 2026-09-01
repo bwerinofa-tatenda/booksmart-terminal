@@ -109,6 +109,7 @@ LEFT JOIN LATERAL (
     SELECT bias_status, veto_reason, outcome
     FROM booksmart_data.signal_attempts a
     WHERE a.signal_id = s.signal_code
+      AND split_part(a.instrument, ':', 1) = split_part(s.instrument, ':', 1)
     ORDER BY abs(extract(epoch FROM (a.created_at - s.generated_at)))
     LIMIT 1
 ) a ON true
@@ -133,10 +134,13 @@ LEFT JOIN LATERAL (
 LEFT JOIN LATERAL (
     -- First signal_events outcome within 60 minutes AFTER emission: the
     -- authoritative timestamped 60m trade result (§C.1 "tier vs 60m outcome
-    -- where outcomes exist"). Joined on signal_code; absent for most rows.
+    -- where outcomes exist"). Absent for most rows. Scoped by instrument as
+    -- well as code: signal_code has no product component, so the join alone
+    -- reaches a sibling's event.
     SELECT update_type, ts
     FROM booksmart_data.signal_events ev
     WHERE ev.signal_id = s.signal_code
+      AND split_part(ev.instrument, ':', 1) = split_part(s.instrument, ':', 1)
       AND ev.ts >= s.generated_at
       AND ev.ts <= s.generated_at + interval '60 minutes'
     ORDER BY ev.ts

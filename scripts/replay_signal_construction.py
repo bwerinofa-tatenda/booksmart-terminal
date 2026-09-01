@@ -79,6 +79,17 @@ SIGNALS_SQL = (
     "ORDER BY generated_at"
 )
 
+# Lifted out for the same reason again. Scoped by instrument as well as code:
+# signal_code has no product component, so a sibling's INVALIDATION would be
+# read as evidence that THIS signal's observer terminalised.
+LIFECYCLE_EVENTS_SQL = (
+    "SELECT update_type, ts FROM booksmart_data.signal_events "
+    "WHERE signal_id = :sid "
+    "AND split_part(instrument, ':', 1) = split_part(:instr, ':', 1) "
+    "AND update_type IN ('INVALIDATION','REVERSED') "
+    "ORDER BY ts"
+)
+
 
 class ReplayConfigError(RuntimeError):
     """Raised when the read-only DB configuration contract is violated."""
@@ -688,13 +699,8 @@ def run_db(dsn: str, since: str, output_path: str | Path, *, tick: float) -> str
                 # F2 terminal evidence: the lifecycle transitions the LIVE path
                 # may have terminalised on (no price print announces them).
                 event_rows = conn.execute(
-                    text(
-                        "SELECT update_type, ts FROM booksmart_data.signal_events "
-                        "WHERE signal_id = :sid "
-                        "AND update_type IN ('INVALIDATION','REVERSED') "
-                        "ORDER BY ts"
-                    ),
-                    {"sid": row.signal_code},
+                    text(LIFECYCLE_EVENTS_SQL),
+                    {"sid": row.signal_code, "instr": row.instrument},
                 ).fetchall()
                 for ev in event_rows:
                     ev_ts = _parse_dt(ev.ts)
