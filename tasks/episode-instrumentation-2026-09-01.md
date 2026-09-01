@@ -31,9 +31,9 @@ before folding.
 
 ## STATUS
 
-STATUS: IN PROGRESS at `high`. EI-1a closed (capture taken, 748 gate decisions, no rotation
-loss). EI-2 next.
-LAST UPDATED: 2026-09-01T11:05Z, after the EI-1a capture.
+STATUS: IN PROGRESS at `high`. **EI-1 and EI-2 are CLOSED**: the replay is tracked, tested and
+validated against the live gate log at 303/303. EI-3 next.
+LAST UPDATED: 2026-09-01T13:35Z, after the EI-1b join came back green.
 
 DONE:
 
@@ -44,16 +44,23 @@ DONE:
 | `a1789f76` | the review dispatch logged in `tasks/todo.md` |
 | `d6e5c0ff` | the Fable-max review report landed tracked, with its `.gitignore` exception |
 | `3f8436b1` | all 6 majors and 7 minors folded |
+| `fe13e289` | the EI-1a result block and the STATUS repoint onto EI-2 |
 | - | **EI-1a**: captures taken, machine-local under `docs/` (gitignored). Results below |
+| `f85f4196` | **EI-2 red**: `tests/scripts/test_replay_ledger.py` committed failing, alone |
+| `3c633067` | **EI-2 green**: `scripts/replay_ledger.py`, 19 tests, mutation 7/7 killed |
+| - | **EI-1b**: join GREEN, 303/303 at 4 dp, 0 unmatched. Result block under EI-1 |
 
-NEXT: implementing session, at `high`, starts **EI-2** - promote the scratchpad replay to
-`scripts/replay_ledger.py`, red test first (`tests/research/test_replay_ledger.py`, precedent
-`0d30a5cf`). EI-1a is closed and its captures are on disk, so the perishable half is safe and
-EI-1b's join runs once EI-2 exists. Do not re-take the captures: a later `docker logs` will
-have lost the pre-restart segment.
+NEXT: implementing session, at `high`, starts **EI-3** - the four calibration analyses (3a
+`invalidated_fraction`, 3b EXPIRED on gold, 3c normalisation, 3d the ES short side), run once
+now off `scripts/replay_ledger.py` to pin the pipeline. Their VERDICTS wait behind the
+300-active-hour gate; the current window is 109 hours, so EI-3 produces numbers and no
+recommendation. Do not re-take the EI-1a captures: a later `docker logs` has lost the
+pre-restart segment. Read the captures with `encoding="utf-8-sig"` (see the EI-1b result).
 
-DECIDED: ED-1 to ED-9 below, plus the scope split in section 1 and the EI-1a/EI-1b split. A
-resume applies these rather than re-arguing them.
+DECIDED: ED-1 to ED-9 below, plus the scope split in section 1 and the EI-1a/EI-1b split, plus
+**ED-10** (EI-1b bounds the replay at each container's `StartedAt` instead of applying a decay
+horizon; recorded in the EI-1b result block). A resume applies these rather than re-arguing
+them.
 
 OPEN:
 
@@ -62,6 +69,13 @@ OPEN:
   outside (0, 1] are refused (`ledger.py:119-126`), and the D457 coupling floor refuses
   anything below about 0.141 at the shipped 1800s half-life, about 0.119 at 3600s
   (`ledger.py:159-173`). See EI-3a.
+- **The bare instrument label on stored episode emissions** (`GCZ6` where every other signal row
+  carries `GCZ6:COMEX`). Found in EI-1b, deliberately not fixed there, an EI-4 input. It is on
+  the live emission path, so the fix carries the council reviewer, not the per-phase one.
+- **For the operator, at the EI-5 report:** six episode emissions were delivered on 2026-08-28,
+  so the armed record is not empty.
+  `docs/emission-threshold-recommendation-2026-09-01.md:177-191` reads as though nothing has
+  ever delivered. That document is the operator's; flagged, not edited.
 - ~~Whether the episode seeder rebuilds ledger state from the DB or from tape replay.~~
   ANSWERED by the review (M1) and re-verified: neither. `_record` is gated whole under
   `SEEDING_ACTIVE` (`runner.py:637-638`) and nothing rehydrates the ledger, so it starts empty
@@ -203,6 +217,86 @@ stops EI-3 until the divergence is explained - and it retroactively weakens ledg
 
 **Deliverable.** The verdict (counts joined, restart-excluded count, counts agreeing, max
 divergence) written into this file's STATUS and, if it disagrees, a ledger entry.
+
+**EI-1b RESULT, 2026-09-01T13:28Z. GREEN. The prediction held exactly.** Harness:
+`ei1b_join.py` (scratchpad), which imports `scripts/replay_ledger.py` by path and drives it
+against the captures. It states the prediction in its own docstring, above the code, so the
+number could not be fitted to a belief after the fact.
+
+| measure | result |
+|---|---|
+| joined evaluations | **303** |
+| log keys absent from the replay | **0** |
+| `conviction` agreeing at 4 dp | **303/303**, max delta 0.000000 |
+| `raw_conviction` agreeing at 4 dp | **303/303**, max delta 0.000000 |
+| `conviction_met` agreeing | **303/303** |
+| `fresh_type` agreeing | **303/303** |
+| replay anchors over the same window | 308, so 5 extra |
+
+The 5 extra anchors are the predicted cycle-boundary superset: the runner evaluates a side once
+per processing cycle at the latest `resolved_at` it saw, the replay evaluates at every distinct
+`resolved_at`. Every live key is present in the replay, which is the direction that matters.
+**The replay is validated as an instrument, so ledgers 8.31 to 8.33 stand and EI-3 is
+unblocked.**
+
+**The exclusion horizon was not needed, and the join is stronger without it. ED-10.** The plan
+above filters evaluations within one 7,780s decay horizon of a process start, because a
+continuous replay carries history the restarted ledger has lost. Bounding the replay's
+`load_events(since=...)` at each container's own `StartedAt` removes the mismatch at its
+source instead: `_record` returns under `SEEDING_ACTIVE` *before* `_ledger_cycle()` and
+`_feed_ledger` (`runner.py:637-638`, verified at the line), so a fresh process's ledger is
+genuinely empty at `StartedAt`, and a replay bounded there starts empty at the same instant.
+The cold starts coincide rather than being discarded. That keeps **303** joined evaluations
+where the horizon rule would have left 301, and it removes a tuned constant from the verdict.
+Starts used: GC `2026-08-31T07:20:54.847Z`, ES `08:36:40.173Z`, NQ `07:20:55.282Z`.
+
+**Why the threshold does not contaminate the join.** `emission_check` spends a confirmation and
+the spend is gated on `conviction_met`, so it depends on the threshold; but `_raw_score` never
+reads `_spent`, so `conviction` and `raw_conviction` are independent of both the threshold and
+the breaker. Only `is_new` and `emit` can diverge from the replay's extra anchors, and neither
+is compared. The per-product live thresholds were read off the log lines themselves rather than
+assumed (GC 0.36, ES 0.88, NQ 0.32) and fed back into the replay's config, which is why
+`conviction_met` also joins cleanly.
+
+**Capture defect found and worked around: a UTF-8 BOM.** The PowerShell redirect that took the
+captures wrote a BOM at the head of each file, so the first record of each was silently lost to
+`json.JSONDecodeError` - exactly one per file, which is what made it visible. The records behind
+it are intact. Read the captures with `encoding="utf-8-sig"`, never plain `utf-8`, which drops
+them and reports no error. EI-1a's **748** stands (GC 209, ES 387, NQ 152); a plain-`utf-8` read
+undercounts to 745. The joined verdict is 303 either way, because all three recovered records
+fall before their product's process start, but the discrepancy is what surfaced the defect and a
+capture read the wrong way would silently lose its first record every time.
+
+**Incidental finding, and it corrects a premise rather than reporting a defect: the gate is
+ARMED and has already DELIVERED.** The `enabled` field is `true` on essentially every captured
+line, and `config/templates/{gc-default,es-draft,nq-draft}.yaml` all carry
+`emission_enabled: true` with an `ARMED (D465)` comment. This is the intended state - D465 armed
+it, and the operator's standing ruling is that these sprints make things live rather than shadow
+or dark. It is recorded here because the implementing session had been carrying the opposite
+premise, read off the `LedgerConfig` dataclass default (`ledger.py:91`, `emission_enabled: bool
+= False`) rather than off the template that overrides it. **A dataclass default is not the live
+value**; resolve it from the template or the running process.
+
+Eleven decisions actually armed, all on 2026-08-28 (GC 8, NQ 3), and **six reached
+`booksmart_data.signals`** as ids 381 and 383-387, `signal_code` `EP280826NY1..3`, all LOW
+confidence, triggers `LOADING_AGGRESSIVE`, `BREAK_ACCEPT` and `FLOW_ABSORPTION`. Eleven becomes
+six through `max_emissions_per_session = 3`: GC's 8 arms allocated 3 codes and NQ's 3 allocated
+3, which is the budget doing exactly what it is for. So the live record is not empty.
+`docs/emission-threshold-recommendation-2026-09-01.md:177-191` is literally correct that nothing
+has delivered since the 08-31 arming, but a reader takes from it that nothing has ever
+delivered, and six emissions on 08-28 is a real if small sample. That document is the operator's
+to change, so this is flagged rather than edited.
+
+**One genuine defect falls out of it, and it is carried to EI-4 rather than fixed here.** Those
+six rows carry a BARE instrument - `GCZ6`, `NQU6` - where every other row in the table carries
+`GCZ6:COMEX`, `NQU6:CME`, `ESU6:CME`. The episode path labels the row with the LEDGER's
+instrument, which is the bare code by design for the log lines (`runner.py:722-724` gives the
+reason: a line naming a retired contract is how a failed rebind becomes visible). On a stored
+signal it means any group or join on `instrument` splits episode emissions into their own
+bucket, silently, and a consumer filtering `GCZ6:COMEX` misses them entirely. **It is not fixed
+in EI-1b on purpose**: EI-4 is the census of this exact table, the fix is on the live emission
+path, and changing a stored label before the consumer set is measured is the premise error the
+census exists to prevent. Recorded as an EI-4 input.
 
 **Routing.** EI-1a is mechanical capture and may go to Sonnet with the exact commands above.
 EI-1b's harness is Opus at high (timestamp identity, exclusion windows, rotation edges); the
