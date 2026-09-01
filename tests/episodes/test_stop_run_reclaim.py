@@ -221,6 +221,22 @@ def test_the_priors_in_force_ride_on_every_row():
     }
 
 
+def test_the_penetration_the_sweep_actually_ran_rides_on_every_row():
+    """EI-5a, and DE-2's penetration primitive. `min_penetration_ticks` records
+    the bar the sweep had to clear; without the depth it cleared, the log holds
+    only breaks that passed and cannot say by how much, so the fit that would
+    move the bar has no distribution to move it along.
+
+    Recorded abs() for the reason the entry gate reads it that way: the stored
+    displacement column is signed and is occasionally positive for a SELL sweep,
+    so a raw copy would put two signs in one column.
+    """
+    detector = _detector()
+    _sweep(detector, displacement_ticks=-7.5)
+
+    assert detector.tracked[0].candidate.observed == {"penetration_ticks": 7.5}
+
+
 @pytest.mark.parametrize(
     ("near_max_ticks", "floor"),
     [(100, 5.0), (32, 1.6), (250, 12.5), (10, 1.0)],

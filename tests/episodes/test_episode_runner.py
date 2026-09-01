@@ -1352,15 +1352,20 @@ def _acceptance(
     side: str = "above",
     edge_price: float = _VAH,
     instrument: str = "GCZ6",
+    consecutive_closes: int = 4,
+    volume_outside: int = 4200,
 ) -> ValueAreaAcceptanceEvent:
+    # `consecutive_closes` is 4 against a `min_closes` of 3 on purpose. Equal
+    # values would let an arm reading the observed pair pass while reading the
+    # prior instead, which is the one way this can go wrong invisibly.
     return ValueAreaAcceptanceEvent(
         instrument=instrument,
         timestamp=at,
         side=side,
         edge_price=edge_price,
         close_price=edge_price + 0.8,
-        consecutive_closes=3,
-        volume_outside=4200,
+        consecutive_closes=consecutive_closes,
+        volume_outside=volume_outside,
         value_area_low=_VAL,
         value_area_high=_VAH,
         min_closes=3,
@@ -1403,6 +1408,24 @@ def test_the_prior_on_the_row_is_the_one_the_tracker_reported():
     (row,) = _break_accept_rows(writer)
     assert row["priors"]["acceptance_min_closes"] == 5
     assert row["priors"]["acceptance_min_volume"] == 9000
+
+
+def test_the_observed_pair_on_the_row_is_the_one_the_acceptance_reported():
+    """EI-5a's forwarding leg, and the reason the hook was widened rather than
+    the detector given a new input. The two values are already on the event that
+    fires the promotion, so the runner passes them through; deriving them here
+    would be a second reader of a measurement the tracker owns."""
+    runner, writer = _runner()
+
+    runner.on_value_area_excursion(_excursion(_RUN_AT, "STARTED"))
+    runner.on_value_area_acceptance(
+        _acceptance(
+            _RUN_AT + timedelta(seconds=300), consecutive_closes=7, volume_outside=31000
+        )
+    )
+
+    (row,) = _break_accept_rows(writer)
+    assert row["observed"] == {"acceptance_closes": 7, "acceptance_volume": 31000}
 
 
 def test_the_regime_pair_the_runner_holds_rides_the_break_accept_row():

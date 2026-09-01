@@ -70,6 +70,7 @@ def _event(verdict: EpisodeVerdict = EpisodeVerdict.PROMOTED):
         instant_regime="LONG",
         confirmed_regime="NEUTRAL",
         priors={"reclaim_window_s": 120, "min_sweep_depth": 150},
+        observed={"penetration_ticks": 7.5},
     )
     detector.advance(candidate, "BROKEN", at=_OPENED + timedelta(seconds=10))
     detector.advance(candidate, "RECLAIMED", at=_OPENED + timedelta(seconds=45))
@@ -122,6 +123,43 @@ def _model_columns() -> dict[str, tuple[str, bool]]:
     }
 
 
+_VERSIONS = Path(__file__).resolve().parents[2] / "alembic" / "versions"
+
+
+def _added_columns(table: str) -> dict[str, tuple[str, bool]]:
+    """Columns any later migration bolts onto `table`, from the files' own text.
+
+    Reading only the CREATE was correct while one migration owned the table and
+    silently wrong the moment a second one widened it: a model column added by
+    0042 would then look like a column no migration ships, which is the exact
+    failure the three-layer check exists to catch.
+    """
+    added: dict[str, tuple[str, bool]] = {}
+    pattern = re.compile(
+        rf"ALTER TABLE {table}\s+ADD COLUMN IF NOT EXISTS\s+([a-z_]+)\s+([^;]+?)\s*;",
+        re.DOTALL,
+    )
+    for path in sorted(_VERSIONS.glob("0*.py")):
+        for match in pattern.finditer(path.read_text(encoding="utf-8")):
+            written = " ".join(match.group(2).split())
+            added[match.group(1)] = (
+                written.replace("NOT NULL", "").strip(),
+                "NOT NULL" in written,
+            )
+    return added
+
+
+def _shipped_columns() -> dict[str, tuple[str, bool]]:
+    source = (_VERSIONS / "0040_pattern_episodes.py").read_text(encoding="utf-8")
+    body = re.search(
+        rf"CREATE TABLE IF NOT EXISTS {_TABLE} \((.*?)\);", source, re.DOTALL
+    )
+    assert body is not None, f"0040 no longer creates {_TABLE}"
+    columns = _ddl_columns(body.group(1))
+    columns.update(_added_columns(_TABLE))
+    return columns
+
+
 def test_the_migration_declares_every_column_the_model_does_with_the_same_type():
     """The other half of the same failure, one layer down. The check above
     cannot see the DDL, so a column on the model and absent from the migration
@@ -136,19 +174,17 @@ def test_the_migration_declares_every_column_the_model_does_with_the_same_type()
     about. The three layers do agree today; what was missing was the guard's
     claim to prove it.
     """
-    path = (
-        Path(__file__).resolve().parents[2]
-        / "alembic"
-        / "versions"
-        / "0040_pattern_episodes.py"
-    )
-    source = path.read_text(encoding="utf-8")
-    body = re.search(
-        rf"CREATE TABLE IF NOT EXISTS {_TABLE} \((.*?)\);", source, re.DOTALL
-    )
-    assert body is not None, f"0040 no longer creates {_TABLE}"
+    assert _shipped_columns() == _model_columns()
 
-    assert _ddl_columns(body.group(1)) == _model_columns()
+
+def test_the_observed_column_ships_in_a_migration():
+    """EI-5a's column, and the one arm that fails if 0042 is never written.
+
+    Kept separate from the agreement check above because the two fail for
+    opposite reasons: that one says the model and the DDL disagree, this one
+    says the column the detectors now fill has nowhere to land.
+    """
+    assert "observed" in _shipped_columns()
 
 
 def test_the_migration_sits_on_the_chain_head_it_claims():
@@ -218,6 +254,16 @@ def test_the_priors_reach_the_row_as_json_safe_data():
     row = episode_event_to_row_dict(_event())
     json.dumps(row["priors"])
     assert row["priors"] == {"reclaim_window_s": 120, "min_sweep_depth": 150}
+
+
+def test_the_observed_values_reach_the_row_as_json_safe_data():
+    """`priors` says what the gate demanded and `observed` says what the tape
+    supplied. A prior with no observation beside it makes DE-2 and DE-7 studies
+    rather than queries: the log can say the bar was 5 ticks and not that the
+    sweep ran 7.5, so no fit can move the bar."""
+    row = episode_event_to_row_dict(_event())
+    json.dumps(row["observed"])
+    assert row["observed"] == {"penetration_ticks": 7.5}
 
 
 def test_the_row_carries_every_field_a_base_rate_needs():

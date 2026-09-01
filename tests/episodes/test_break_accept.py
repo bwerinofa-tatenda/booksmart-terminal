@@ -45,6 +45,10 @@ _VAH = 3412.5
 _VAL = 3400.0
 _MIN_CLOSES = 3
 _MIN_VOLUME = 2000
+# What the tape actually supplied, deliberately clear of the priors above so an
+# arm asserting on the observed pair cannot pass by reading the prior instead.
+_CLOSES = 4
+_VOLUME = 5100
 
 _OPEN = datetime(2026, 8, 20, 14, 3, 0, tzinfo=timezone.utc)
 
@@ -97,6 +101,25 @@ def _reject(
     )
 
 
+def _accept(
+    detector: BreakAcceptDetector,
+    *,
+    at: datetime,
+    side: str = "above",
+    closes: int = _CLOSES,
+    volume: int = _VOLUME,
+) -> list[EpisodeEvent]:
+    """The acceptance hook, carrying what the tracker measured as well as when.
+
+    A helper rather than 13 call sites, for the reason `_start` is one: the two
+    observed values are the same on almost every arm and only two arms care what
+    they are.
+    """
+    return detector.on_acceptance(
+        at=at, side=side, consecutive_closes=closes, volume_outside=volume
+    )
+
+
 def _phases(event: EpisodeEvent) -> list[str]:
     return [phase for phase, _ in event.transitions]
 
@@ -106,7 +129,7 @@ class TestAcceptance:
         detector = _detector()
         assert _start(detector) == []
 
-        resolved = detector.on_acceptance(at=_at(240), side="above")
+        resolved = _accept(detector, at=_at(240))
 
         assert len(resolved) == 1
         event = resolved[0]
@@ -122,7 +145,7 @@ class TestAcceptance:
         detector = _detector()
         _start(detector, side="below", edge_price=_VAL)
 
-        resolved = detector.on_acceptance(at=_at(300), side="below")
+        resolved = _accept(detector, at=_at(300), side="below")
 
         assert len(resolved) == 1
         assert resolved[0].side == "SHORT"
@@ -133,17 +156,17 @@ class TestAcceptance:
         detector = _detector()
         _start(detector)
 
-        assert detector.on_acceptance(at=_at(120), side="below") == []
+        assert _accept(detector, at=_at(120), side="below") == []
 
         # And the run is still in flight, so its own acceptance still lands.
-        resolved = detector.on_acceptance(at=_at(180), side="above")
+        resolved = _accept(detector, at=_at(180))
         assert [event.verdict for event in resolved] == [EpisodeVerdict.PROMOTED]
 
     def test_an_acceptance_with_no_run_in_flight_produces_no_row(self) -> None:
         # The seeding gate drops the STARTED and the acceptance arrives live.
         # There is no candidate to promote, and inventing one would put a row in
         # the log whose opened_at is the moment it was accepted.
-        assert _detector().on_acceptance(at=_at(60), side="above") == []
+        assert _accept(_detector(), at=_at(60)) == []
 
 
 class TestRejection:
@@ -173,7 +196,7 @@ class TestRejection:
         assert resolved[0].side == "LONG"
         assert resolved[0].resolved_at == _at(360)
 
-        promoted = detector.on_acceptance(at=_at(600), side="below")
+        promoted = _accept(detector, at=_at(600), side="below")
         assert [event.side for event in promoted] == ["SHORT"]
 
 
@@ -243,7 +266,7 @@ class TestDeadline:
         detector = _detector()
         _start(detector)
 
-        resolved = detector.on_acceptance(at=_at(2000), side="above")
+        resolved = _accept(detector, at=_at(2000))
 
         assert [event.verdict for event in resolved] == [EpisodeVerdict.EXPIRED]
         assert resolved[0].resolved_at == _at(BreakAcceptDetector.ACCEPTANCE_DEADLINE_S)
@@ -282,7 +305,7 @@ class TestReset:
         detector.reset(at=_OPEN)
 
         _start(detector, at=_at(60))
-        resolved = detector.on_acceptance(at=_at(300), side="above")
+        resolved = _accept(detector, at=_at(300))
 
         assert [event.instrument for event in resolved] == [_INSTRUMENT]
 
@@ -291,7 +314,7 @@ class TestReset:
         detector.reset(at=_OPEN, new_instrument="GCG7")
 
         _start(detector, at=_at(60))
-        resolved = detector.on_acceptance(at=_at(300), side="above")
+        resolved = _accept(detector, at=_at(300))
 
         assert [event.instrument for event in resolved] == ["GCG7"]
 
@@ -301,7 +324,7 @@ class TestRowContents:
         detector = _detector()
         _start(detector)
 
-        event = detector.on_acceptance(at=_at(240), side="above")[0]
+        event = _accept(detector, at=_at(240))[0]
 
         assert event.priors == {
             "acceptance_min_closes": _MIN_CLOSES,
@@ -324,16 +347,57 @@ class TestRowContents:
             confirmed_regime="NEUTRAL",
         )
 
-        event = detector.on_acceptance(at=_at(240), side="above")[0]
+        event = _accept(detector, at=_at(240))[0]
 
         assert event.priors["acceptance_min_closes"] == 5
         assert event.priors["acceptance_min_volume"] == 9000
+
+    def test_the_row_carries_what_the_tape_supplied_beside_what_it_demanded(
+        self,
+    ) -> None:
+        """EI-5a. `priors` alone says the gate wanted three closes; it cannot say
+        the run delivered four, so DE-7 cannot move the prior without replaying
+        the tape the prior was measured on. The observed pair is named after the
+        prior it answers, which is what makes the two joinable in one query."""
+        detector = _detector()
+        _start(detector)
+
+        event = _accept(detector, at=_at(240))[0]
+
+        assert event.observed == {
+            "acceptance_closes": _CLOSES,
+            "acceptance_volume": _VOLUME,
+        }
+
+    def test_the_observed_pair_is_the_one_the_acceptance_reported(self) -> None:
+        """Off the event, never off the prior. Defaulting to the prior would
+        make every row report that the tape met the bar exactly, which reads as
+        a perfectly calibrated gate and is an artefact of the default."""
+        detector = _detector()
+        _start(detector)
+
+        event = _accept(detector, at=_at(240), closes=9, volume=41000)[0]
+
+        assert event.observed["acceptance_closes"] == 9
+        assert event.observed["acceptance_volume"] == 41000
+
+    def test_a_run_that_never_accepts_carries_no_observed_pair(self) -> None:
+        """An expiry observed nothing, and an empty dict says so. Filling it with
+        zeros would put a run that was never measured into the same bucket as one
+        measured at zero, which is the distinction DE-7 fits on."""
+        detector = _detector()
+        _start(detector)
+
+        event = detector.on_bar(closed_at=_at(2000))[0]
+
+        assert event.verdict is EpisodeVerdict.EXPIRED
+        assert event.observed == {}
 
     def test_the_regime_pair_at_the_open_rides_on_the_row(self) -> None:
         detector = _detector()
         _start(detector, instant_regime="TRENDING_LONG", confirmed_regime="DRIFT_LONG")
 
-        event = detector.on_acceptance(at=_at(240), side="above")[0]
+        event = _accept(detector, at=_at(240))[0]
 
         assert event.instant_regime == "TRENDING_LONG"
         assert event.confirmed_regime == "DRIFT_LONG"
@@ -392,7 +456,12 @@ class _SyncBus:
             )
         elif isinstance(event, ValueAreaAcceptanceEvent):
             self.resolved.extend(
-                self._detector.on_acceptance(at=event.timestamp, side=event.side)
+                self._detector.on_acceptance(
+                    at=event.timestamp,
+                    side=event.side,
+                    consecutive_closes=event.consecutive_closes,
+                    volume_outside=event.volume_outside,
+                )
             )
 
 
