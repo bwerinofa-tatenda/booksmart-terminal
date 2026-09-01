@@ -33,7 +33,7 @@ from booksmart.episodes.base import EpisodeDetector, EpisodeVerdict
 from booksmart.episodes.store import record_episode
 from booksmart.recorder.batch_writer import _TABLES
 
-from .ddl_reader import chain_link, model_columns, shipped_columns
+from .ddl_reader import chain_link, model_columns, reverses, shipped_columns
 
 _OPENED = datetime(2026, 4, 14, 2, 30, 0, tzinfo=timezone.utc)
 _TABLE = "pattern_episodes"
@@ -124,6 +124,15 @@ def test_the_observed_column_ships_in_a_migration():
 def test_the_migrations_sit_on_the_chain_head_they_claim():
     assert chain_link("0040_pattern_episodes.py") == ("0040", "0039")
     assert chain_link("0042_pattern_episodes_observed.py") == ("0042", "0041")
+
+
+def test_the_observed_migration_undoes_what_it_adds():
+    """Council V8: every other check here reads `upgrade` alone, so a downgrade
+    body replaced by `pass` leaves the suite green. This one matters more than
+    0043's, because a table left behind is obvious and a column left behind is
+    not: 0042 would re-run clean on the `IF NOT EXISTS`, and the rows written in
+    between keep an `observed` nobody expected to still be there."""
+    assert reverses("0042_pattern_episodes_observed.py") == {"observed"}
 
 
 # -- what the batch writer actually receives ---------------------------------

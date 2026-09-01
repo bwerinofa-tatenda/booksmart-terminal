@@ -88,6 +88,24 @@ def model_columns(model: type) -> dict[str, tuple[str, bool]]:
     }
 
 
+def reverses(filename: str) -> set[str]:
+    """The objects one migration's `downgrade` names in a DROP.
+
+    The only reader here that looks past `upgrade`, which is why it exists: a
+    downgrade body replaced by `pass` leaves every other check in this module
+    green, so the file reads as gated and is not. Names only, since what a
+    downgrade has to get right is which object it removes.
+    """
+    source = (VERSIONS / filename).read_text(encoding="utf-8")
+    match = re.search(r"^def downgrade\(\)[^:]*:\n(.*)\Z", source, re.M | re.DOTALL)
+    assert match is not None, f"{filename} declares no downgrade"
+    return set(
+        re.findall(
+            r"DROP (?:TABLE|INDEX|COLUMN) IF EXISTS ([a-z_]+)", match.group(1)
+        )
+    )
+
+
 def chain_link(filename: str) -> tuple[str, str]:
     """The `(revision, down_revision)` a migration file declares."""
     source = (VERSIONS / filename).read_text(encoding="utf-8")

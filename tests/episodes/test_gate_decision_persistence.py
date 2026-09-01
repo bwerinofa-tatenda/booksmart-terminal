@@ -25,7 +25,7 @@ from booksmart.episodes.ledger import EmissionDecision, EvidenceContribution
 from booksmart.episodes.store import record_gate_decision
 from booksmart.recorder.batch_writer import _TABLES
 
-from .ddl_reader import chain_link, model_columns, shipped_columns
+from .ddl_reader import chain_link, model_columns, reverses, shipped_columns
 
 _AT = datetime(2026, 4, 14, 14, 30, 0, tzinfo=timezone.utc)
 _TABLE = "ledger_gate_decisions"
@@ -132,6 +132,18 @@ def test_the_migration_declares_every_column_the_model_does_with_the_same_type()
 
 def test_the_migration_sits_on_the_chain_head_it_claims():
     assert chain_link("0043_ledger_gate_decisions.py") == ("0043", "0042")
+
+
+def test_the_migration_undoes_everything_it_creates():
+    """Every other check in this file reads `upgrade` alone, so a downgrade body
+    replaced by `pass` leaves the whole suite green (council V8). A downgrade is
+    a manual operation here, which is exactly why it gets no rehearsal: the one
+    time it runs, whatever it forgot is still on the table."""
+    assert reverses("0043_ledger_gate_decisions.py") == {
+        _TABLE,
+        "ix_ledger_gate_decisions_at",
+        "ix_ledger_gate_decisions_lookup",
+    }
 
 
 # -- what the batch writer actually receives ---------------------------------
