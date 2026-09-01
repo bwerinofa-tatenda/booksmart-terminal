@@ -3499,3 +3499,8 @@ breaker moves, D454, D457); `tests/episodes` returns 364 passed. The routing hal
 ruling (`fable` plans at `max`, `opus` implements at `high`, the standing review protocol)
 are unaffected as protocol; what they apply to next went back to the operator in the same
 turn.
+
+✅ **Resolved in the same turn: the operator took the recommendation to DISCARD the draft**,
+which stays mine under D298. `wiggly-inventing-corbato.md` is deleted from
+`~/.claude/plans/`, no planning pass runs against it, and the routing protocol above waits
+for the next piece of work that genuinely needs a plan.
