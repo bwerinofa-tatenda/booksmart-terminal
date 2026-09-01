@@ -1,16 +1,18 @@
 # The regime chip on the order book card: an unstaled magnitude, the shift in ticks, and the dwell
 
 **Owner of the design:** this file. **Implementer:** Opus 5 at `high` effort.
-**Planner:** Opus 5 at `max`, which under the standing model-routing rule must not touch
-`src/`, `frontend/src/` or write a test. Every line of code below is therefore folded into
-this plan for the implementer to apply. If you are the implementer, you design nothing:
-§3 is closed, §6 is the diff, §7 is the mutation matrix.
+**Planner:** Opus 5 at `max`; finalized under Fable 5 on 2026-09-01 after a mid-session
+`/model` switch, with the same standing model-routing rule in force both sides of it: the
+planning session must not touch `src/`, `frontend/src/` or write a test. Every line of code
+below is therefore folded into this plan for the implementer to apply. If you are the
+implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the mutation matrix.
 
 ---
 
 ## STATUS
 
-- **STATUS:** PLANNED, not started. No code written, no test written, no commit.
+- **STATUS:** FINAL, ready for implementation. No code written, no test written. The plan is
+  closed to design changes; anything the implementer wants reopened goes back to the operator.
 - **LAST UPDATED:** 2026-09-01
 - **DONE:**
   - Investigation complete and measured (previous session, this task file's §2 carries the
@@ -30,6 +32,11 @@ this plan for the implementer to apply. If you are the implementer, you design n
     `signal_horizon`, so §6.4 stays in this batch as a one-line fix. The same trace found that
     the constant IS rendered into the liquidity specialist's prompt, and that C4's new fields
     cost the specialist cache nothing. Both are written up in §11.2.
+  - Finalized 2026-09-01 (sha recorded in the follow-up commit): §3.7 added—the trader-facing
+    reading guide the operator asked for, recorded so the §6.3 strings serve one story; DE-46
+    and DE-47 written into `docs/work-inventory.md`'s DEFERRED EVALUATIONS table, closing the
+    open D373 breach in §10.2/§10.3, which until then said "with a row" while no row existed;
+    header amended to record the Fable 5 finalization.
 - **NEXT:** commit C1—the red test for the latched confidence, on its own, per red-before-green.
   Verification commands in §8. The `Dnnn` is already allocated and written (D490, §10.1); the
   implementer allocates nothing.
@@ -261,6 +268,44 @@ plus the existing `bumpAsOf(finiteNumber(ev.ts))` in
 `frontend/src/features/flow/useFlowLive.ts`, already carry feed freshness for this card. **Do not
 add a staleness field here** and do not conflate the two; a long dwell is a market fact and a
 stale feed is an infrastructure fact, and merging them would make both unreadable.
+
+### 3.7 How to read the chip, recorded so every later surface tells one story
+
+The operator asked for a reading guide after sign-off. It lives here because the chip, the
+caption and the `title` copy must stay consistent with one story, and because the implementer
+writing §6.3's strings should know what they mean, not only what they say. Nothing in this
+section changes the diff; it is the contract the strings serve.
+
+The chip reads like `UPTREND +4.2t · 12m` over the caption `book drift · not price`.
+
+| Part | What it is | What it is not |
+|---|---|---|
+| `UPTREND` | Where resting depth is migrating, relative to the live mid | A price call |
+| `+4.2t` | The book's centre-of-mass drift in ticks, signed, unclamped | A probability or a score |
+| `12m` | How long the label has held (the dwell) | Feed freshness—`ts` owns that, per §3.6 |
+
+**The sentence that carries the whole card:** the chip describes the order book, not the tape.
+`UPTREND` means depth is stacking toward or above the mid—bids climbing, asks pulling away—and
+price can fall through every minute of it. When the chip and the tape disagree, the
+disagreement is the information: `UPTREND` into a decline is the book leaning against the
+move, which is what absorption into a decline looks like, not a broken indicator. That misread
+is defect A, and it is why the caption is permanent rather than hover-only.
+
+**Why ticks instead of the old confidence:** the confidence is `avg_shift / 5` clamped at 1.0
+with a 0.60 floor on trend labels, so a book leaning 5 ticks and one leaning 15 ticks printed
+identically, and 84% of UPTREND prints were exactly `1.00` (§3.1). The tick figure is the same
+measurement before the clamp destroys it. The trend threshold is 3.0 ticks, so `+3.1t` is
+barely qualifying and `+9t` is emphatic; the number keeps discriminating exactly where the old
+index went blind.
+
+**What the dwell buys:** the trend labels run a quarter hour at the median (UPTREND 1,125 s,
+DOWNTREND 916 s, BREAKOUT_IMMINENT 873 s), while TRANSITIONAL and RANGE turn over in seconds
+to a couple of minutes, and every label has a minimum under 15 s
+(`docs/market-dynamics-ledger.md` §1.5). So a label seconds old is noise until proven
+otherwise, and one that has held past its median is established: `12m` against `40s` on the
+same label is a different market state, and the dwell is the only place the card shows which
+one is on screen. A long dwell is a market fact; a frozen feed is an infrastructure fact and
+stays on `ts`, per §3.6.
 
 ---
 
@@ -809,13 +854,15 @@ and a nine-number block was claimed by the other session inside a single turn on
 it has. A periodic sample—one row per N evaluations, or a rolling in-memory min/max carried on
 the transition row—would settle whether a live confidence decays toward the 0.60 floor before
 a flip, which would make it a leading indicator rather than a restatement. **That is a new
-capability, not a defect fix, and it is out of this task's scope.** It gets a row so it is
-sweepable, not a build.
+capability, not a defect fix, and it is out of this task's scope.** The row is **DE-46** in
+`docs/work-inventory.md`'s DEFERRED EVALUATIONS table, written at finalization; its gate is
+the instrument itself.
 
 ### 10.3 Deferred, with a row: `title` is hover-only
 
 No touch, no keyboard. The permanent caption in §3.4 is what makes this tolerable. If a real
-tooltip primitive is ever built, this chip is a consumer.
+tooltip primitive is ever built, this chip is a consumer. The row is **DE-47**, next to DE-46;
+its gate is that primitive existing.
 
 ### 10.4 If C7/C8 are dropped
 
