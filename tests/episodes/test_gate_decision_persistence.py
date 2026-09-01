@@ -108,6 +108,19 @@ def test_the_row_dict_writes_only_columns_the_model_has():
     assert not unknown, f"row keys with no column on {_TABLE}: {sorted(unknown)}"
 
 
+def test_every_column_the_model_has_is_filled_except_the_two_the_database_fills():
+    """The other direction, and it is the one that catches a DROPPED key.
+
+    The assertion above sees a key with no column and cannot see a column with no
+    key, so deleting a field from the row dict passes it: the column ships, the
+    table has it, and every row is NULL. The allowlist is the point rather than
+    an exemption, because a third name added to it is a justification somebody
+    has to write down.
+    """
+    columns = {c.name for c in GateDecisionLogModel.__table__.columns}
+    assert columns - set(_row()) == {"id", "created_at"}
+
+
 def test_the_table_key_resolves_to_the_model():
     assert _TABLES[_TABLE] is GateDecisionLogModel
     assert GateDecisionLogModel.__tablename__ == _TABLE
