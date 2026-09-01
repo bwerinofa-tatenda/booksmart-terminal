@@ -553,10 +553,18 @@ NEXT: **the finish-and-deploy pass, in this order, each step committed path-scop
 
    ---
 
-   ⛔ **STEP 9 IS PREPARED AND UNAPPLIED, AND IT IS HELD ON PURPOSE.** The edits below are not made.
-   Step 4 of the procedure above is a production deploy that turns trader-visible emission delivery
-   on for the first time (B-DR3), and B-M3 is framing text a trader reads. Both are operator-owned
-   and neither is answered. **The edits are held WITH the deploy rather than made ahead of it,
+   ⚠️ **THE OPERATOR HOLD IN THIS BLOCK IS DISCHARGED, 2026-09-01. Both items are answered and the
+   sentence saying otherwise is corrected in place rather than deleted, because a resume reading a
+   stale STOP is worse than a resume reading none.** B-M3 was put to the operator and answered
+   ("fix the conviction line, keep direction"), and it shipped: red `ae6bab7f`, green `0dc343d3`,
+   seven mutants and seven killed, with the wording ruled as **D494**. B-DR3 was settled by
+   measurement rather than by a decision - Telegram delivery was already wired, so the deploy adds
+   the board leg and not the trader-visible half. **What survives unchanged is the ORDERING rule
+   below, which was never about the operator.**
+
+   ⛔ **STEP 9 IS PREPARED AND UNAPPLIED, AND IT IS STILL HELD ON PURPOSE - now on the ordering
+   alone.** The edits below are not made. **The edits are held WITH the deploy rather than made
+   ahead of it,
    because F7 is the reason this step exists**: `config/` is a live bind mount, so editing now and
    then waiting opens exactly the window F7 closes, and any restart inside it arms ES at 0.40 on the
    SHIPPED image. The autoheal task runs every five minutes. So the two are one action or neither.
