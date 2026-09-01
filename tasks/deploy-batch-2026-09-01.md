@@ -1,0 +1,209 @@
+# Deploy batch, 2026-09-01 - manifest, acceptance criteria and window procedure
+
+The batched deploy window ruled by the operator on 2026-09-01
+(`tasks/operator-rulings.md`): the backlog ships as ONE window at the end, from THIS session,
+once the peer session is done and the remaining build work has landed. This file is condition 1
+of that ruling, which is mine and was ratified: **the manifest is written AS work lands, not
+reconstructed at the window**, and the acceptance criteria are written down BEFORE the window
+opens.
+
+## STATUS
+
+- **STATUS:** open and accumulating. Window NOT scheduled. Nothing deployed.
+- **LAST UPDATED:** 2026-09-01, at first write.
+- **DONE:** the measurement below; the manifest rows for everything pending as of this write.
+- **NEXT:** item 10 (the options discovery retry) is the last build item for this batch; add
+  its row here in the commit that lands it. Then re-measure section 1 and open the window.
+- **DECIDED:** the strike trim is EXCLUDED (its rollback IS the deploy ordering); item 10 is
+  IN; the window runs from this session, reversing D480's routing.
+- **OPEN:** the four config arms' expected-behaviour rows are written from their commits and
+  their `Dnnn` rows, not from the peer session; anything they hold that is not in the record is
+  not captured here. The frontend acceptance rows are theirs to supply.
+
+## 1. The measurement (recompute at the window; this rots from both ends)
+
+Taken 2026-09-01. Image built **`2026-08-27T22:24:48Z`**, `frontend/dist` built
+**`2026-08-27T22:24:33Z`**, so both halves are five days behind.
+
+| | count | note |
+| --- | --- | --- |
+| Python image paths (Dockerfile-derived) | **27** | the manifest in section 2 |
+| **Alembic migrations in the range** | **0** | the irreversible half of a deploy is ABSENT |
+| Frontend commits (`deploy.ps1` rebuilds `dist` in the same window) | **261** | section 3 |
+| All paths, any file | 568 | ignore; counts `docs/` and `tasks/` |
+
+`.env.prod` is **clean** by the D340 cheap discriminator: mtime `2026-08-20T12:09:59Z`, a week
+before the image, so every container already booted on the file as it stands. Nothing is staged
+to fire at the recreate. Re-run it at the window over the five services that declare
+`env_file`, per the 2026-08-27 correction (the stateful infrastructure containers declare none
+and will always look stale).
+
+⚠️ **The zero migrations is what makes a batch this size defensible.** Rollback stays
+`git revert` plus the `:rollback` image tag and `frontend/dist.rollback` all the way through.
+**If a migration lands before the window, re-read this decision**: it changes the risk class,
+because a migration is the one part no revert undoes.
+
+## 2. The Python half (27 commits)
+
+### 2.1 THE HEADLINE: episode emissions go live on all three products for the first time
+
+This is the largest behaviour change in the batch and it is the one to watch. It is not a
+single commit: four config arms plus eight code commits combine, and **the config half is
+already in the containers** (live bind mount) and cached out of the running processes, so it
+fires at the recreate alongside the code.
+
+| sha | what | expected visible change |
+| --- | --- | --- |
+| `3f89faba` | config(gc): arm the bias-ledger emission breaker | GC emission gate armed |
+| `a9214d83` | config: conviction thresholds per product, GC **0.36**, ES **0.88**, NQ **0.32**, from the shipped 0.60 | the gate becomes reachable at all; D464 |
+| `ec9481f5` | config: `emission_enabled` on ES and NQ | all three products armed; D465 |
+| `f6b77ef3` | fix(ledger): refuse an epsilon outrunning the fresh window | config validation, D457; a bad ledger config now raises at load rather than pruning a live invalidation |
+| `8b21ba2c` | feat(bias): send an emission to the board and to Telegram | **a new class of Telegram message** |
+| `66831801` | fix(bias): name the failing leg on the delivery log | `episodes.emission_delivery_failed` names Telegram or WS |
+| `7abee443` | docs(bias): record that the ws leg cannot fail | comment only |
+| `d4ee1380` | fix(ws): forward the bias keys on the live signal frame | a live emission reaches the chart and board fully populated instead of looking like a failed-load signal |
+| `eedcd42c` | fix(signals): show emissions in the lab under their own key | Signal Lab shows EMISSION, not a permanently ACTIVE signal with no geometry; D460 |
+| `64b04b51` | fix(signals): keep emissions out of the cooldown anchor | an emission no longer suppresses a real AI signal after a restart; D458 |
+| `2e686fbe` | fix(scripts): filter emissions out of both replay harnesses | offline studies only; D462 |
+| `d2a9ad49` | feat(p8): census the episode population per detector | offline research script; no runtime path |
+
+🔑 **The crisp acceptance check for this whole group is the threshold, not an emission.**
+`ec9481f5`'s own body records that in a 24-hour capture across all three containers **every**
+`emission_check` line reported `thr=0.6`, so D464 had never taken effect anywhere. After the
+recreate those lines must read **0.36 on GC, 0.88 on ES, 0.32 on NQ**. If they still read 0.6,
+the config did not take (templates are read once per process).
+
+⚠️ **Zero emissions on day one is the EXPECTED case, not a failure.** The thresholds target each
+product's own p99, which is roughly one emission per product per day, and the three-per-session
+cap is a backstop rather than the mechanism. **ES's 0.88 is the least trustworthy of the three**
+because its tail is a single 72-minute burst; its recalibration trigger is a second independent
+burst, which this deploy does not supply.
+
+### 2.2 News pipeline (backend)
+
+| sha | what | expected visible change |
+| --- | --- | --- |
+| `acc3ef53` | window readers behind the chart snapshot | none alone |
+| `ba4e4217` | broadcast the news window as a `NEWS_STATE` snapshot every 60s, on change only | the chart receives news events |
+| `20f29bed` | fingerprint revisions, hold a degraded read | a revised forecast reaches an open chart; a store outage holds the last good window instead of painting an empty one |
+| `a42c143c` | read the actual from its own release row | **fixes a wrong-month "surprise"**: the scrape had been returning the previous release's number, and the mark colours a beat green and a miss red; D478 |
+
+### 2.3 Display and prompt fidelity
+
+| sha | what | expected visible change |
+| --- | --- | --- |
+| `ae9bed1c` | give every mechanical finding a one-line | INTEL > SPECIALISTS cards stop rendering an empty one-line on all six dimensions (broken since 2026-08-05); ConfidenceBar removed |
+| `2d2f8514` | name the cause of a blank zero-gamma | the cell reads `NO FLIP` instead of an em dash when the book keeps one sign |
+| `b582e884` | say which blank the flip level is | the AI prompt distinguishes "no flip in profile range" from `n/a` |
+| `3d96a50f` | admit the sydney abbreviation when grouping | the SYD killzone stops being dropped from the Lab selector and stops bucketing as UNKNOWN in the replay study |
+| `95e23ff1` | open the COB display path past the signal floor | the chart resting column shows blocks down to size 1, up to 120, where the AI path keeps its locked floor; D483 |
+
+### 2.4 Monitoring (this session)
+
+| sha | what | expected visible change |
+| --- | --- | --- |
+| `f9344157` | feed-age WARNING tier, per-rule alert state, product tag, options reason | **new WARNING pages**, and every alert names its product |
+| `e4654a96` | close the criticals plan | the rule comment cites D485; no behaviour |
+
+⚠️ **Expect WARNINGs that have never fired before, and do not read them as a fault.** Eight days
+of samples hold **157** in the 60-90s band and **209** in 90-180s, and the feed is chronically
+late in US afternoons. A day with no WARNING at all, over a week, would be the anomaly worth
+investigating. CRITICALs still go to the monitoring topic until the profile YAML lands (§5).
+
+### 2.5 No behaviour
+
+`5d9d96d2`, `6c9d266d`, `5e02ccf9`: wave-3 lane-B docstring trims under the D429 comment
+budget. Token identity all STRING, citation multiset unchanged, docstring counts unchanged.
+
+## 3. The frontend half (261 commits)
+
+⚠️ **This is effectively a whole frontend release and it is the larger half of the batch by
+volume.** `deploy.ps1` builds it into `frontend/dist.next` and swaps atomically, so it carries
+its own rollback (`frontend/dist.rollback`); a bare `npm run build` must never be used, because
+`frontend/dist` is bind-mounted into the running caddy container on the public TLS edge.
+
+**Feature groups visible in the log.** The acceptance rows here are the peer session's to
+supply; what is captured is the shape and the two structural risks.
+
+- **Liquidity heatmap behind the candles**, a new WebGL render surface: engine mount, ring
+  buffer, texture staging, fetch and refetch loops, column budget, viewport anchoring.
+  ✅ **Default OFF** (`CHART_DEFAULTS.heatmap = false`), so it is opt-in and cannot break a chart
+  nobody turned it on for.
+- **Marker hover cards** on the chart: hover resolution, placement off the mark and off the
+  gutter, clearing rules, per-shape hit radii, card content per mark kind.
+- **Bias surface**: emission capsules in the pad band, tethers to the level, its own overlay
+  ring, burst collapsing, an EMISSION column and conviction meter on the signal board.
+  **`pinsGear.bias` default false**, so the chart pin is opt-in; the board column is content-gated.
+- **News marks**: tablets in the axis band, news cards, beat/miss colouring, cover handling
+  against capsules. **`pinsGear.news` default true**, so these appear by default.
+- **COB resting column**: **defaults ON** (`cob: true`), pairs with `95e23ff1` above.
+- Smaller: structure terminal badges, timeline finding-row opacity, fusion directive-count
+  attribution, panel unwritten-rule separation.
+
+🔑 **Structural risk 1, and it is per-browser and one-way: the persisted chart settings
+MIGRATE on first load.** `50671623`, `11db83d0`, `b4990e48` and `568d875f` move the store
+version and derive it from the defaults rev. Every existing browser's stored overlay and chart
+settings are mapped through the migration the first time the new bundle loads. A corrupt or
+unexpected blob falls back to defaults rather than throwing, which is the designed behaviour,
+but a trader who had customised toggles may find them reset. **Worth a heads-up to yourself
+before the window rather than a surprise after it.**
+
+🔑 **Structural risk 2: the heatmap takes a WebGL context.** A refused or lost context is
+handled (`0e942ecf` releases a refused context, `5b927c0a` pins it), and the feature is default
+off, so the exposure is limited to anyone who enables it.
+
+## 4. Acceptance criteria, written BEFORE the window
+
+Binary checks, in order. This is the list the post-deploy read is scored against, so it does
+not grow afterwards.
+
+1. `deploy.ps1` exits 0; health gate green on all five containers; caddy edge green.
+2. DB reports `(head)`. **The migration step is expected to be a no-op** (zero migrations in
+   the range); a migration actually running means section 1 was recomputed wrong.
+3. All three product containers import and log startup with no `ValueError` from a template or
+   profile parse.
+4. **`emission_check` reports `thr=0.36` on GC, `thr=0.88` on ES, `thr=0.32` on NQ.** Any 0.6
+   means the config arms did not take.
+5. `bridge.feed_age_seconds` returns to its normal range; no CRITICAL storm in the first hour.
+6. A monitoring alert, when one fires, carries its product tag in the header.
+7. The frontend loads; the chart renders; news tablets present; the COB resting column present;
+   the heatmap absent unless toggled on.
+8. The critical topic 24088 is still EMPTY, and criticals still arrive in the monitoring topic.
+   That is correct until §5 lands.
+9. Zero emissions is a pass. Do not treat an emission's absence as a failed deploy.
+
+## 5. After the image is live, and only then
+
+`monitoring_critical: 24088` under `delivery.threads` in
+`config/profiles/{gc,es-draft,nq-draft}.yaml`.
+
+⚠️ **THE ORDER IS LOAD-BEARING.** `_parse_delivery` is strict, so an unknown thread category
+raises `ValueError` at profile load; `config/` is a live bind mount and a watchdog restarts
+processes, so writing the key against an image that predates the category crash-loops all three
+products on their next process start. Same shape as the 2026-08-14 `{{svi_gate}}` incident.
+After the edit, it is read on each process's next start.
+
+## 6. Pre-window checklist
+
+- [ ] Peer session finished and its work committed. Tree clean, or `-Force` taken as a recorded
+      decision with the divergence measured first, per D344's shape.
+- [ ] Recompute section 1. Both counts and the migration count.
+- [ ] `.env.prod` discriminator over the five `env_file` services only.
+- [ ] `Memory\Available MBytes` and the commit limit. A build bounced the Docker engine mid-RTH
+      on 2026-08-18; do not start one on a starved host.
+- [ ] Off-RTH.
+- [ ] `Disable-ScheduledTask -TaskName BookSmartDockerAutoHeal`, re-enabled in a `finally` and
+      confirmed back at `Ready`.
+- [ ] `deploy.ps1`'s build then migrate then recreate order left intact. Do not take it apart.
+- [ ] A classifier refusal is a retryable event: retry, count the attempts, report the count,
+      build no theory about which commands are refused.
+
+## 7. Rollback
+
+- **Python:** the `:rollback` image tag, or `git revert` of the named commit. No migration to
+  unwind.
+- **Frontend:** `frontend/dist.rollback` holds the previous build; caddy is force-recreated on
+  the swap because the bind-mount inode changes.
+- **Config:** the four arms revert by editing the YAML back, live on the mount, effective on
+  each process's next start.
+- ⚠️ **Persisted browser settings do not roll back.** A migrated store stays migrated.
