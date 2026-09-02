@@ -2,15 +2,17 @@
 
 **STATUS:** REOPENED at the operator's word. The doctrine half is closed and green; the three
 follow-ups I wrongly binned as out of scope are now steps A to C, then the DE-49 council.
-**LAST UPDATED:** 2026-09-02, turn 40. Model line is Opus 5, effort at max. Steps A and B are
-closed; the three refuted figures step A turned up are corrected here and in the D497 evidence
-column. **Step C's premise is refuted and its real root cause is found and being fixed.**
+**LAST UPDATED:** 2026-09-02, turn 46. Model line is Opus 5, effort at max. **Steps A, B and C are
+all closed and committed.** Step C's premise was refuted and its real root cause found, fixed and
+pinned; the three refuted figures step A turned up are corrected here and in the D497 evidence
+column. Only step D is left: the two gates, then the DE-49 council.
 🏃 **RUNNING OUTSIDE THE TREE**, so a resume cannot re-derive it: a background pytest,
-`$env:PYTHONPATH="src"; python -m pytest tests -q -k "monitoring or monitor" --durations=10`,
-started turn 40 against the WORKING TREE (the step C prefactor, uncommitted at dispatch). Output
-goes to the session scratchpad as `bowksrt2j.output`. It is the prefactor's behaviour-preserving
-check and its bar is the `230 passed` that `bnxw2x103.output` recorded at `c2fd486d`; a lost
-window costs one re-run and no state. `bnxw2x103.output` itself has landed and is read.
+`$env:PYTHONPATH="src"; python -m pytest tests -q --durations=25`, started turn 46 against the
+tree at `266891c2`. Output goes to the session scratchpad as `b1tx3uet9.output`. It is step D's
+first gate, and its bar is the `7377 passed, 2 skipped, 25 deselected in 423.15s` recorded at
+`62644d1d`; the `--durations=25` also answers the open question of whether any file outside
+monitoring pays the same rich-traceback tax. A lost window costs one re-run and no state.
+The ruff half of step D is already GREEN at `266891c2`: `All checks passed!`, uncached.
 ⏰ A one-shot timer (`487d2bb6`) fires at 10:50 local to resume this if the window dies.
 **DONE:**
 - `91b2d665` swap `pytest-freezegun` for `freezegun` at the 7 marker sites and the one fixture.
@@ -101,6 +103,34 @@ window costs one re-run and no state. `bnxw2x103.output` itself has landed and i
   the claim that `from tests.e2e.conftest import …` "already resolves in five files" (all five are
   under `if TYPE_CHECKING:` and never execute). `FakeFeed`'s docstring in
   `tests/test_confirmed_contract.py` sharpened, since its conclusion was right and mine was wrong.
+- **STEP C CLOSED**, in the doctrine's own three-commit shape plus one strengthening.
+  `806ac040` prefactor: the session double extracted to `tests/fakes/monitoring_db.py` and six
+  modules rewired, 7 files, +57/-166, `230 passed in 259.49s` against the `263.91s` baseline at
+  `c2fd486d`, same selection and same count. `26275613` red alone: the arm failed naming five kinds
+  of swallowed read, confirmed by running the committed state. `c01e4d47` green: an awaitable
+  `execute` returning a result whose `scalar_one_or_none()` is `None`, and `_PGDATA_VOLUME_PATH`
+  pointed at the temp directory.
+  📏 **`230 passed in 16.72s`**, from 259.49 s at the prefactor and 263.91 s at the baseline. Same
+  230 tests, all green. A 15.5x drop, about 243 s off this selection alone, and it is a consequence
+  of fixing the double rather than the goal.
+  🔑 **The mutation pass found a real gap and the fifth commit closes it.** Three of four killed;
+  the survivor was deleting `return_value=None` from the result double. It survives because
+  `float(MagicMock())` is **1.0**, so each loader's `float(value)` succeeds and every gauge is
+  published carrying a fabricated number: nothing raises, nothing is logged, and the
+  swallowed-read assertion is blind to it. **A double that stops erroring can start lying**, which
+  is the same blindfold one layer down. `266891c2` adds a second assertion reading the registry:
+  the four gauges the service sets only inside an `is not None` branch must be dark, with
+  `db.healthy` as the control so the check cannot pass on an empty registry. **Five of five killed
+  after that**, including a subtler `0.0` lie, and neither earlier mutant was revived by the new
+  guard in front of them.
+  ⚠️ **No red commit precedes `266891c2` and that is correct**, because nothing was wrong with the
+  code under test. The evidence is the mutation result, not a failing run, and manufacturing a red
+  state to satisfy the shape would be theatre.
+  ⚠️ **The restore check in the mutation driver fired on LINE ENDINGS, not on content**, which is
+  the case `[[surviving-mutant-may-be-a-harness-defect]]` already names: `git checkout --` writes
+  CRLF while the in-memory original is LF, so a byte comparison reports a difference on every
+  restore that actually worked. The driver now asks `git status --porcelain` for that path, which
+  is the authoritative check.
 **REOPENED 2026-09-02 turn 24**, operator: *"ok I'll go with your recommendations do whats necessary
 to complete this work"*, effort at max. **I had mis-binned the three follow-ups as bin 3.** The
 original request was *"apply the useful concepts to our own projects, we want to have tests that are
@@ -112,7 +142,10 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
    landed and for the two figures in this entry that were wrong.
 2. ~~**Step B, the two byte-identity prompt gates.**~~ **DONE**, `dc8d892e` red and `c2fd486d`
    green, 9 mutants and 9 killed. See DONE above.
-3. **Step C, the monitoring clock. IN FLIGHT.** ⛔ **The premise is dead twice over and the follow-up
+3. ~~**Step C, the monitoring clock.**~~ **DONE**, `806ac040` prefactor, `26275613` red, `c01e4d47`
+   green, `266891c2` the strengthening the mutation pass forced. See DONE above for the numbers.
+   Everything below is kept as the record of a refuted premise, not as outstanding work.
+   ⛔ **The premise is dead twice over and the follow-up
    as I wrote it must not be attempted: "injecting a clock is the single largest runtime win left
    and it is a `src/` change" is wrong on BOTH clauses.** The clock is *already* injected, by the
    tests themselves - `tests/integration/test_monitoring_feed_age_warning.py:121` and its four
@@ -145,13 +178,14 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
    `structlog` in the conftest. It would return the runtime suite-wide and leave both blindfolds in
    place, and the expensive renderer is the smoke detector that found them. Fix the doubles instead;
    the runtime falls out as a consequence.
-   **Three commits, the doctrine's own shape.** *Prefactor* (in the working tree): the session
-   double, byte-identical in all six modules, extracted to `tests/fakes/monitoring_db.py`,
-   behaviour-preserving. It measures NO resilience and must not be reported as if it did - the
-   subject did not move, and restructuring test support is the third legal standalone shape.
-   *Red*: an arm in `tests/fakes/test_contracts.py` driving a real `_collect_cycle` over the shared
-   arrangement and asserting no read failed, via `structlog.testing.capture_logs`. *Green*: an
-   awaitable `execute` returning a null result, and a readable pgdata path.
+   ✅ **Three commits, the doctrine's own shape, and all three landed as planned.** *Prefactor*
+   `806ac040`: the session double, byte-identical in all six modules, extracted to
+   `tests/fakes/monitoring_db.py`, behaviour-preserving. It measures NO resilience and is not
+   reported as if it did - the subject did not move, and restructuring test support is the third
+   legal standalone shape. *Red* `26275613`: an arm in `tests/fakes/test_contracts.py` driving a
+   real `_collect_cycle` over the shared arrangement and asserting no read failed, via
+   `structlog.testing.capture_logs`. *Green* `c01e4d47`: an awaitable `execute` returning a null
+   result, and a readable pgdata path.
    ⚠️ **`tests/fakes/__init__.py` says the package is for types we do not own, and `AsyncSession`
    qualifies**, so this belongs there on the charter as written, not by stretching it.
    ⚠️ **My recorded figure of "28 tests pay about 236 s" is REFUTED**: 106 tests in 37.22 s,
@@ -163,7 +197,18 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
    anywhere**, only hashes, so a real diff would mean committing a derived duplicate of files the
    repo already tracks under `skills/` and `config/templates/`. Rejected on "replace, do not
    accumulate"; the fix was subject, expected, actual, size delta and re-pin pointer.
-4. **Step D**, both gates, then the DE-49 council on the complete package rather than on a subset.
+4. **Step D. IN FLIGHT.** Gate 2 of 2 (`ruff --no-cache src scripts tests`) is **GREEN** at
+   `266891c2`. Gate 1 (`$env:PYTHONPATH="src"; python -m pytest tests -q --durations=25`) is the
+   background job logged in the STATUS block. When it lands, read the durations for any non-monitoring
+   file paying the same rich-traceback tax and record what it says either way; a clean answer closes
+   the question rather than leaving it open.
+   Then the **DE-49 council**, on the complete package rather than on a subset. Both legs launched
+   concurrently in one message so blindness is a property of the harness: `opus-reviewer` at max, and
+   the Codex leg at `xhigh`. Scope is every commit of this work from `91b2d665` to HEAD. Each leg
+   writes to `docs/testing-doctrine-council-<leg>.md`, un-ignored by the `!docs/*-council-*.md` line
+   that must be added to `.gitignore` first, since `docs/*` is ignored. Record the dispatch in this
+   block in the same turn it happens, with the report paths, the commit each leg reads, the scope,
+   and the `ls` that shows whether a leg left anything behind.
 5. Two pieces of the deliverable sit OUTSIDE this repository and no `git revert` reaches them:
    `~/.claude/CLAUDE.md` section 12 and `~/.claude/skills/pin-the-defect/SKILL.md`. They stay the
    text for the operator to read and amend, and they are machine-local and unversioned.
