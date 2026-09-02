@@ -2,10 +2,16 @@
 
 **STATUS:** REOPENED at the operator's word. The doctrine half is closed and green; the three
 follow-ups I wrongly binned as out of scope are now steps A to C, then the DE-49 council.
-**LAST UPDATED:** 2026-09-02, turn 46. Model line is Opus 5, effort at max. **Steps A, B and C are
+**LAST UPDATED:** 2026-09-02, turn 48. Model line is Opus 5, effort at max. **Steps A, B and C are
 all closed and committed.** Step C's premise was refuted and its real root cause found, fixed and
 pinned; the three refuted figures step A turned up are corrected here and in the D497 evidence
 column. Only step D is left: the two gates, then the DE-49 council.
+✅ **The records are written and committed, so nothing from steps B, C and D is held only in this
+file.** `36aee6c1` appends the step B, C and D outcomes to the D497 evidence column in
+`docs/work-inventory.md`, which had stopped at step A and the phase review. `61d4de94` records the
+`float(MagicMock())` lesson in `tasks/lessons.md`. The machine-local memory
+`contained-seam-is-a-test-blindfold` is amended with the next layer down and its `MEMORY.md` index
+line rewritten; that store is outside the repo, so no commit reaches it.
 🏃 **THE DE-49 COUNCIL IS RUNNING OUTSIDE THE TREE**, so a resume cannot re-derive it. Both legs
 were launched concurrently in one turn, turn 47, and **both read the tree at `337e7ff1`**, so every
 citation they return resolves with `git show <sha>:<path>` and NOT against the working copy.
@@ -229,6 +235,13 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
    red-then-green shape and re-run both gates.
    ⚠️ **A disagreement between the legs is the point of running two**, so record where they differ
    rather than merging it away, and say which one the evidence supports.
+   🏃 **Both legs were still running at turn 48**, checked rather than assumed:
+   `docs/testing-doctrine-council-opus.md` exists at 977 bytes and is a partial write, and the codex
+   process is alive (`Get-Process codex`, 15.4 s CPU) with `scratchpad/codex_council_output.txt` at
+   686,118 characters and still growing, its tail showing it reading
+   `266891c2:tests/fakes/test_contracts.py`. **Neither has reported, so no claim about their findings
+   can be made yet.** The codex capture is the whole reasoning stream, not the report, so the report
+   has to be cut out of its tail rather than copied wholesale.
 5. Two pieces of the deliverable sit OUTSIDE this repository and no `git revert` reaches them:
    `~/.claude/CLAUDE.md` section 12 and `~/.claude/skills/pin-the-defect/SKILL.md`. They stay the
    text for the operator to read and amend, and they are machine-local and unversioned.
