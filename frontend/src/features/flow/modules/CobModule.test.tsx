@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { CobModule } from './CobModule';
+import type { CobRegime } from '../../../types/events';
 import type { CobView } from '../useFlowLive';
 
 describe('CobModule — book empty vs no-frame copy (round-3 FIX 7)', () => {
@@ -71,5 +72,116 @@ describe('CobModule: marker rows keep their place when quiet (T17)', () => {
     );
     expect(container.textContent).toContain('STACKING');
     expect(container.textContent).not.toContain('no stacking or pulling yet');
+  });
+});
+
+/**
+ * D490 §3.1. The chip reads `LABEL ±X.Xt · Nm` and the normalised confidence comes
+ * off it, because that number is a clamp restatement: 84% of UPTREND and 94% of
+ * DOWNTREND prints across 441 production transitions are exactly 1.000, and a trend
+ * label cannot print below 0.60 by construction.
+ *
+ * The clock is frozen because three arms sit ON a `fmtDwell` boundary. An arm written
+ * to sit near a boundary does not pin where the boundary is, and a real clock ticking
+ * between the fixture and the render would move a 3599 arm across it.
+ */
+describe('CobModule: the regime chip reads label, shift, and dwell (D490)', () => {
+  const NOW_MS = Date.UTC(2026, 8, 2, 14, 0, 0);
+  const NOW_S = NOW_MS / 1000;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW_MS);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function chip(regime: CobRegime | null): HTMLElement {
+    const cob: CobView = {
+      balance: { bid_pct: 0.55, near_bid_pct: 0.5 },
+      regime,
+      bidTotal: 120,
+      askTotal: 80,
+    };
+    const { container } = render(<CobModule cob={cob} markers={[]} decimals={2} />);
+    const badges = container.querySelectorAll<HTMLElement>('.badge');
+    // Exactly one, so the header badge cannot be confused with a marker badge.
+    expect(badges).toHaveLength(1);
+    return badges[0];
+  }
+
+  function regime(over: Partial<CobRegime>): CobRegime {
+    return {
+      state: 'UPTREND',
+      confidence: 0.83,
+      shiftTicks: 5.2,
+      shiftBasis: 'avg',
+      since: NOW_S - 12 * 60,
+      ...over,
+    };
+  }
+
+  it('an avg basis prints the label, a signed shift, and the dwell', () => {
+    expect(chip(regime({})).textContent).toBe('UPTREND +5.2t · 12m');
+  });
+
+  it('the clamped confidence is not on the chip', () => {
+    expect(chip(regime({})).textContent).not.toContain('0.83');
+  });
+
+  it('a negative avg keeps its sign, because the sign is the direction', () => {
+    const text = chip(regime({ state: 'DOWNTREND', shiftTicks: -3.4 })).textContent;
+    expect(text).toBe('DOWNTREND -3.4t · 12m');
+  });
+
+  it('a max basis prints unsigned, because it is a magnitude', () => {
+    const text = chip(
+      regime({ state: 'BREAKOUT_IMMINENT', shiftTicks: -8.1, shiftBasis: 'max' }),
+    ).textContent;
+    expect(text).toBe('BREAKOUT_IMMINENT 8.1t · 12m');
+  });
+
+  it.each([
+    [59, '59s'],
+    [60, '1m'],
+    [3599, '59m'],
+    [3600, '1h'],
+    [86399, '23h'],
+    [86400, '1d'],
+  ])('a dwell of %ds reads %s', (ageSeconds, expected) => {
+    const text = chip(regime({ since: NOW_S - ageSeconds })).textContent;
+    expect(text).toBe(`UPTREND +5.2t · ${expected}`);
+  });
+
+  it('an older backend sends none of the three, so the chip is the label alone', () => {
+    const text = chip(
+      regime({ state: 'RANGE', shiftTicks: null, shiftBasis: null, since: null }),
+    ).textContent;
+    expect(text).toBe('RANGE');
+  });
+
+  it('no regime block at all still renders the placeholder', () => {
+    expect(chip(null).textContent).toBe('—');
+  });
+
+  it('the caption sits on the card permanently, not only on hover', () => {
+    const cob: CobView = {
+      balance: { bid_pct: 0.55, near_bid_pct: 0.5 },
+      regime: regime({}),
+      bidTotal: 120,
+      askTotal: 80,
+    };
+    const { container } = render(<CobModule cob={cob} markers={[]} decimals={2} />);
+    expect(container.textContent).toContain('book drift · not price');
+  });
+
+  it('the hover copy names the statistic the shown number actually is', () => {
+    expect(chip(regime({})).getAttribute('title')).toContain('both sides');
+    expect(chip(regime({ shiftBasis: 'max' })).getAttribute('title')).toContain('the larger side');
+  });
+
+  it('no regime means no hover copy, rather than copy about nothing', () => {
+    expect(chip(null).getAttribute('title')).toBeNull();
   });
 });
