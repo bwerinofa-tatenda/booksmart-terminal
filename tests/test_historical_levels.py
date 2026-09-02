@@ -11,6 +11,7 @@ import logging
 from datetime import date, datetime, time, timezone
 
 import pytest
+from freezegun import freeze_time
 
 from booksmart.core.market_hours import ET_TZ
 from booksmart.feeds.bars.series import SOURCE_HISTORY, Bar
@@ -213,7 +214,7 @@ class TestDistanceClip:
 class TestCoverageMeta:
     # Frozen: refresh() takes no `now` and reads the real clock, so on a live
     # clock this expires once _NOW leaves the monthly lookback.
-    @pytest.mark.freeze_time("2026-06-12 20:00:00")
+    @freeze_time("2026-06-12 20:00:00")
     async def test_flags_short_history_month(self, caplog):
         # Monthly lookback of 3 months, but only one month has bars -> short.
         class OneMonthRepo(FakeBarRepository):
@@ -244,7 +245,7 @@ class TestCoverageMeta:
 
     # The other coverage arms all assert the SHORT case, so `covered <= months`
     # passed the whole file until this arm existed.
-    @pytest.mark.freeze_time("2026-06-12 20:00:00")
+    @freeze_time("2026-06-12 20:00:00")
     async def test_complete_history_is_not_short(self, caplog):
         cfg = _gold_cfg(distance_clip_dollars=0.0, hilo_monthly_months=3)
         provider = HistoricalLevelProvider(FakeBarRepository(), "GCM6", cfg)

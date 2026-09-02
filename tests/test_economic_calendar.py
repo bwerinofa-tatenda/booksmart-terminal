@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 from bs4 import BeautifulSoup
+from freezegun import freeze_time
 
 from booksmart.news.calendar import EconomicCalendar
 
@@ -116,7 +117,7 @@ def _news_story_html(*, description: str, published: str) -> str:
 # is exactly how this surfaced (2026-07-29 00:53 UTC: only the 45-min story
 # survived). Noon leaves room for every relative age used here while keeping the
 # "2 days ago" case genuinely stale.
-@pytest.mark.freeze_time("2026-07-29 12:00:00")
+@freeze_time("2026-07-29 12:00:00")
 class TestBreakingNewsFiltering:
     async def test_fetch_breaking_news_uses_breaking_plus_latest_with_scope_filters(self):
         cal = EconomicCalendar()
@@ -1471,7 +1472,7 @@ class TestCalendarPersistsRevisions:
 # 2026-08-17 00:23 UTC: "45 min ago" resolved to 23:38 the previous day and was
 # dropped. `4248bd0` put the guard on the sibling class on 2026-07-29, four days
 # after `19562e5` added this one, and swept only the class it was looking at.
-@pytest.mark.freeze_time("2026-07-29 12:00:00")
+@freeze_time("2026-07-29 12:00:00")
 class TestCalendarPersistsHeadlines:
     """S05 gap 1: ``KIND_HEADLINE`` had no writer ANYWHERE, so
     ``NewsStoreReader.fetch_breaking_news`` was guaranteed to return nothing."""

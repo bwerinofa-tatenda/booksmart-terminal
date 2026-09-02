@@ -25,7 +25,7 @@ import asyncio
 from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
-import pytest
+from freezegun import freeze_time
 
 from booksmart.core.active_instrument import ActiveInstrumentProvider
 
@@ -278,8 +278,7 @@ def test_a_first_observation_stamps_nothing():
     assert provider.confirmed_at is None
 
 
-@pytest.mark.freeze_time("2026-08-17 21:15:00")
-def test_a_re_confirmation_does_not_move_the_stamp(freezer):
+def test_a_re_confirmation_does_not_move_the_stamp():
     """The gate re-confirms on every run once a crossover holds. Re-stamping
     would walk the marker forward a day at a time, away from the actual roll.
 
@@ -289,16 +288,17 @@ def test_a_re_confirmation_does_not_move_the_stamp(freezer):
     version that DOES re-stamp returns the identical value and the assertion
     passes. Measured: the mutant survived until the clock moved.
     """
-    provider, _feed = _live()
-    provider.prime_initial_instrument("GCM6:COMEX")
-    provider.commit_roll("GCQ6:COMEX", source="gate")
-    stamped = provider.confirmed_at
+    with freeze_time("2026-08-17 21:15:00") as clock:
+        provider, _feed = _live()
+        provider.prime_initial_instrument("GCM6:COMEX")
+        provider.commit_roll("GCQ6:COMEX", source="gate")
+        stamped = provider.confirmed_at
 
-    # A day on, which is the real interval: the gate runs daily.
-    freezer.move_to("2026-08-18 21:15:00")
-    provider.commit_roll("GCQ6:COMEX", source="gate")
+        # A day on, which is the real interval: the gate runs daily.
+        clock.move_to("2026-08-18 21:15:00")
+        provider.commit_roll("GCQ6:COMEX", source="gate")
 
-    assert provider.confirmed_at == stamped
+        assert provider.confirmed_at == stamped
 
 
 def test_the_seed_can_carry_a_stamp_from_a_persisted_roll():

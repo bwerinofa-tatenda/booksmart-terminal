@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-import pytest
+from freezegun import freeze_time
 
 from booksmart.news.store import (
     KIND_ECON_EVENT,
@@ -199,7 +199,7 @@ async def test_headline_reader_is_empty_when_the_store_is_degraded(bd_session):
 # -- the composed window the chart polls --------------------------------------
 
 
-@pytest.mark.freeze_time("2026-08-26 12:00:00")
+@freeze_time("2026-08-26 12:00:00")
 async def test_window_spans_fourteen_days_back_and_a_day_ahead(bd_session):
     await _econ("too-old", at=T0 - timedelta(days=14, seconds=1))
     await _econ("oldest-kept", at=T0 - timedelta(days=14) + timedelta(seconds=1))
@@ -211,7 +211,7 @@ async def test_window_spans_fourteen_days_back_and_a_day_ahead(bd_session):
     assert [e["key"] for e in snap["events"]] == ["oldest-kept", "scheduled"]
 
 
-@pytest.mark.freeze_time("2026-08-26 12:00:00")
+@freeze_time("2026-08-26 12:00:00")
 async def test_window_takes_headlines_only_up_to_now(bd_session):
     # A headline is something that HAS happened, so the lookahead is econ-only:
     # a future-dated headline row is a scrape artefact, not a scheduled event.

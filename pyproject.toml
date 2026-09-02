@@ -47,6 +47,7 @@ dev = [
     "pytest-asyncio>=0.24",
     "pytest-cov>=5.0",
     "pytest-timeout>=2.3",
+    "freezegun>=1.5",
     "ruff>=0.7",
 ]
 
@@ -57,6 +58,10 @@ packages = ["src/booksmart"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["."]
+# pytest-freezegun is blocked rather than merely unused. Loading it emits a
+# distutils DeprecationWarning twice per test, which was 14,930 of the suite's
+# warnings and buried every real one. Nothing imports it now (D497).
+addopts = "-p no:freezegun"
 
 [tool.ruff]
 target-version = "py311"
