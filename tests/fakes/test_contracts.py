@@ -2,10 +2,14 @@
 
 A double for a type we do not own encodes a belief about someone else's API,
 and it keeps passing when their next release breaks us. The honest antidote is
-to run the same assertions against the fake and the real thing. Behavioural
-parity needs a broker and a socket, which a small test may not have, so the
-assertions here are structural: every call production actually makes must bind
-against both signatures, and every attribute it reads must exist on both.
+to run the same assertions against the fake and the real thing.
+
+For the client and the connection that needs a broker and a socket, which a
+small test may not have, so those assertions are structural: every call
+production actually makes must bind against both signatures, and every
+attribute it reads must exist on both. The database session is the exception
+and gets a behavioural arm, because what the service does with a session is
+ours and needs no infrastructure to run.
 
 Call shapes below are transcribed from the call sites, not invented. Change a
 call site and the arm that covers it should change with it.
@@ -16,10 +20,16 @@ from __future__ import annotations
 import importlib.util
 import inspect
 import warnings
+from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from structlog.testing import capture_logs
 
+from booksmart.monitoring.registry import MetricsRegistry
+from booksmart.monitoring.service import MonitoringService
+from fakes.monitoring_db import monitoring_db
 from fakes.nats_client import FakeNatsClient
 from fakes.ws_connection import FakeWebSocket
 
@@ -175,6 +185,53 @@ def test_remote_address_is_indexable_on_the_fake():
     """server.py:1405 does `websocket.remote_address[0]`, so a bare string passes."""
     assert hasattr(WebSocketServerProtocol, "remote_address")
     assert FakeWebSocket().remote_address[0] == "127.0.0.1"
+
+
+def _monitoring_feed():
+    """The feed is ours, so its double stays local; only the session is shared."""
+    feed = MagicMock()
+    type(feed).__name__ = "NatsFeed"
+    feed.is_connected = MagicMock(return_value=True)
+    feed.last_tick_age_seconds = MagicMock(return_value=0.05)
+    feed.seconds_since_subscribe = MagicMock(return_value=None)
+    feed.get_status = MagicMock(
+        return_value={"connected": True, "bridge.state": "STREAMING"}
+    )
+    return feed
+
+
+async def test_the_session_double_serves_every_read_a_collect_cycle_makes():
+    """The one double here whose consumer is ours, so parity can be behavioural.
+
+    Every read the cycle makes sits behind its own `except Exception:
+    logger.warning(..., exc_info=True)`, so a session that satisfies nothing
+    fails no test. It leaves every database gauge dark instead, in six modules
+    that are green about something else. Nothing but this arm looks.
+    """
+    svc = MonitoringService(
+        bot=AsyncMock(), registry=MetricsRegistry(), feed=_monitoring_feed()
+    )
+
+    with (
+        monitoring_db(market_open=True) as session,
+        patch("booksmart.monitoring.service.datetime") as clock,
+        capture_logs() as logs,
+    ):
+        clock.now.return_value = datetime(2026, 7, 27, 18, 0, tzinfo=timezone.utc)
+        await svc._collect_cycle()
+
+    assert session.execute.call_count > 0, (
+        "the cycle never reached the session, so this arm proves nothing about "
+        "the double. Something above the database reads now short-circuits."
+    )
+
+    failed = sorted({entry["event"] for entry in logs if entry.get("exc_info")})
+    assert not failed, (
+        f"{len(failed)} kinds of read failed against the shared arrangement and "
+        f"every one was swallowed: {failed}. Expected none. The tests using it "
+        "stay green with those gauges dark, so the double is not evidence of "
+        "anything the service does against a real session."
+    )
 
 
 def test_the_fakes_package_resolves_inside_this_repository():
