@@ -8033,3 +8033,84 @@ holds for every taxonomy in this repo.
 Related: [[feedback-tests-that-pin-the-defect]], [[surviving-mutant-may-be-a-harness-defect]],
 [[equivalent-mutant-is-a-prompt-not-a-pass]], [[contained-seam-is-a-test-blindfold]],
 [[positive-control-can-be-the-defect]], [[feedback-use-the-existing-instrument]].
+
+## 2026-09-02. A durations file lists the slow tests, so it cannot tell you what a directory costs
+
+I removed `tests/e2e` from the default run on the premise that its 89 tests "only ever reached a
+skip at about 4 s each". The phase review refuted it by running the directory: **63 of the 89 pass
+with nothing running.** So one commit took a WebSocket auth gate and a UOA contract out of the
+project's own verification gate, and the doctrine change that shipped alongside it was arguing for
+exactly the opposite.
+
+**Where the wrong premise came from, and it is the reusable half.** The evidence was a durations
+file. `--durations` prints the slowest N, so the three files that genuinely self-skip at about 4 s
+each dominated it and the 63 fast ones never appeared at all. I then generalised from the visible
+rows to the directory. **A ranked list is a biased sample by construction: it is selected on the
+property you are about to reason about.** The measurement that settles it is one command, and I
+never ran it, because the answer felt already known:
+
+```
+pytest tests/e2e -q          # 63 passed, 1 skipped, 25 deselected in 15.38s
+pytest tests/e2e -q -m large # 25 skipped, 64 deselected in 102.75s
+```
+
+**The second half is about the shape of the fix, not the defect.** Marking the whole of
+`test_websocket_contracts.py` large would have been correct for four of its seven classes and wrong
+for the other three, which are 33 tests in about 3 s. Marking per CLASS recovered them. `size_of`
+takes exactly one size per test and raises on two, so a file-level mark plus a per-test override is
+impossible by design: where a file is mixed, the marks go on the classes and the directory default
+covers the rest.
+
+**And the tell that the premise was never measured: the number 89 is a COLLECTION count.** It came
+from the deselect line of a run that had already excluded them. A figure that only exists in the
+output of the thing you are justifying cannot be evidence for it.
+
+## 2026-09-02. An exaggeration that motivates an instrument is more expensive than a wrong fact
+
+The doctrine I wrote said a change-detector test "answers yes to every mutation. Maximum
+sensitivity, zero value." The reviewer showed it is false in two lines: over one subject,
+`assert len(d._candidates) == 0` **survives** a mutant that inverts the filter the detector exists
+to apply, while an assertion on the returned value kills it. A change detector is sensitive to the
+structure it mirrors, which is neither necessary nor sufficient for sensitivity to behaviour, so it
+can be brittle and blind at once.
+
+**Why this cost more than an ordinary wrong sentence.** It was the load-bearing step of an argument
+for adding a whole second instrument, so the error propagated into a skill that binds every project,
+a section of the global instructions, an AGENTS.md bullet and a decision-log row, all in one day.
+The sentence was doing work, and nothing in the writing process asks whether a claim that motivates
+a change is true, because by then the change already feels justified.
+
+**The cheap thing I skipped, which would have found it.** The circularity I was worried about is
+real, but it enters one step earlier than I placed it: at step 1 of the mutation check, "break the
+behaviour the test claims to guard", which lets the test choose its own mutant. One clause fixes
+most of it and needs no new instrument at all: **mutate at the seam the user observes, not at the
+line the test names.** I reached for a second axis before checking whether the first one was being
+run correctly.
+
+**The prefactor survives, and that is the point.** It is still worth having and the three-commit
+shape stands. What changed is that it is no longer the only thing standing between the doctrine and
+a change detector, which is a weaker and true claim rather than a strong and false one.
+
+## 2026-09-02. Three ways a mutation battery lies, all found in one afternoon
+
+Four mutants against the new size marks: two verdicts were harness artifacts and one survivor was
+real. Each failure mode is worth recognising because none of them looks wrong in the output.
+
+- **NO ANCHOR read as a nuisance.** An anchor spanning a newline matched nothing, because the file
+  is CRLF on disk and the anchor was written LF. The driver said `NO ANCHOR` and the temptation is
+  to re-word the anchor; the fix is to normalise it against the file's own endings. This is the
+  fourth line-ending case in this file.
+- **A false SURVIVOR from a mutation that was silently discarded.** Inserting
+  `pytestmark = pytest.mark.small` after `import pytest` did nothing, because a later line rebinds
+  `pytestmark`. The mutant was applied, the file changed, the tests passed, and the mutant had no
+  effect. **Prove the mutant took effect, not merely that the bytes changed**: in Python, an
+  assignment is not a declaration, so any module-level name can be overwritten below you.
+- **A real survivor that exposed a real gap.** Two arms named whole FILES, so dropping a CLASS mark
+  lost 11 tests from the gate with every arm still green. The fix was a third arm asserting that
+  everything the default run leaves out names a live-stack file or a live-stack class, which pins
+  the set rather than two of its members.
+
+**One more, on the restore check.** It failed after the third arm landed, and the cause was not the
+restore: the arm compared node ids across two collection subprocesses, and one test is parametrized
+over a freshly salted scrypt hash, so its id differs between them and every id was a phantom.
+Compare with the parameter stripped when the ids cross a process boundary.
