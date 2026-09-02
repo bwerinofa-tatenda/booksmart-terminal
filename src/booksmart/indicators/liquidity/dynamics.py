@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 _BBO_NEAR_TICKS = 10
 
-# bid_com, bid_vol, ask_com, ask_vol, mid, mono. The monotonic stamp is last so
+# bid_com, bid_vol, ask_com, ask_vol, mid, feed_ts. The feed epoch is last so
 # the two positional unpacks in _detect_regime cost one `, _` each (D490).
 _RegimeScalar = tuple[float, float, float, float, float, float]
 
@@ -136,13 +136,10 @@ class LiquidityMarker:
         self._last_regime_check_mono: float = 0.0
         self._regime_eval_count: int = 0
         self._last_frame_timestamp: datetime | None = None
-        # What the detector is CONFIGURED to look back over. Before the first
-        # evaluation it is the only true statement available about the horizon:
-        # 0.0 is a sentinel and classify_horizon would read it as TACTICAL.
-        self._nominal_window_seconds: float = (
-            config.trend_shift_lookback_frames * config.frame_interval_ms / 1000.0
-        )
-        self._last_window_seconds: float = self._nominal_window_seconds
+        # None until an evaluation has run. Both C8 council legs rejected the
+        # configured look-back here: it is an expression, not an observation,
+        # and the five sibling regime fields already say they do not know.
+        self._last_window_seconds: float | None = None
 
         # ── Imbalance Cache ──────────────────────────────────────────────
         self._last_imbalance: dict = {
@@ -168,8 +165,14 @@ class LiquidityMarker:
         now_mono = time.monotonic()
         self._last_frame_timestamp = timestamp
         self._last_mid_price = mid_price
+        feed_ts = timestamp.timestamp()
+        if self._regime_frames and feed_ts < self._regime_frames[0][5]:
+            # A looping replay restarts the recorded clock, so the deque would
+            # otherwise straddle two epochs and report their whole separation
+            # as one window. Reordering inside the retained span is not this.
+            self._regime_frames.clear()
         self._regime_frames.append(
-            self._regime_scalar(bid_levels, ask_levels, mid_price, now_mono)
+            self._regime_scalar(bid_levels, ask_levels, mid_price, feed_ts)
         )
 
         if self._last_sub_comparison_mono is None:
@@ -207,7 +210,7 @@ class LiquidityMarker:
         bid_levels: dict[float, int],
         ask_levels: dict[float, int],
         mid_price: float,
-        now_mono: float,
+        feed_ts: float,
     ) -> _RegimeScalar:
         bid_vol = float(sum(bid_levels.values()))
         ask_vol = float(sum(ask_levels.values()))
@@ -221,7 +224,7 @@ class LiquidityMarker:
             if ask_vol > 0
             else 0.0
         )
-        return (bid_com, bid_vol, ask_com, ask_vol, mid_price, now_mono)
+        return (bid_com, bid_vol, ask_com, ask_vol, mid_price, feed_ts)
 
     # ── MBO Counting ─────────────────────────────────────────────────────────
 
@@ -642,8 +645,10 @@ class LiquidityMarker:
     def _detect_regime(self, timestamp: datetime, instrument: str) -> None:
         frames = list(self._regime_frames)
         n = len(frames)
-        min_required = self.config.trend_shift_lookback_frames // 4
-        if n < min_required:
+        # The floor of 2 is what the span needs, and it replaces an `else 0.0`
+        # fallback that contradicted the cold state three lines from where it
+        # was written. No shipped or tested look-back gets near it (D490).
+        if n < max(2, self.config.trend_shift_lookback_frames // 4):
             return
 
         half = n // 2
@@ -724,10 +729,12 @@ class LiquidityMarker:
         self._regime_shift_ticks = round(shift_ticks, 2)
         self._regime_shift_basis = shift_basis
 
-        # The span the evaluation actually looked at, not the product of two
-        # config knobs. Same monotonic clock as the marker path at :183, and
-        # `frames` is the snapshot this evaluation ran on (D490 section 6.4).
-        window_seconds = round(frames[-1][5] - frames[0][5], 2) if n >= 2 else 0.0
+        # The market time these frames cover, on the feed clock rather than the
+        # host's, so one recording published at 1x and at 10x reads the same.
+        # Unpacked rather than indexed so a widened tuple fails loudly (D490).
+        _, _, _, _, _, first_ts = frames[0]
+        _, _, _, _, _, last_ts = frames[-1]
+        window_seconds = round(last_ts - first_ts, 2)
         self._last_window_seconds = window_seconds
 
         if new_regime != self._current_regime:
@@ -795,7 +802,7 @@ class LiquidityMarker:
         self._regime_since = None
         self._last_regime_check_mono = 0.0
         self._regime_eval_count = 0
-        self._last_window_seconds = self._nominal_window_seconds
+        self._last_window_seconds = None
         self._last_imbalance = {
             "bid_total": 0,
             "ask_total": 0,
@@ -829,7 +836,11 @@ class LiquidityMarker:
             "regime_since": (
                 self._regime_since.timestamp() if self._regime_since is not None else None
             ),
-            "signal_horizon": classify_horizon(self._last_window_seconds).value,
+            "signal_horizon": (
+                classify_horizon(self._last_window_seconds).value
+                if self._last_window_seconds is not None
+                else None
+            ),
             **self._last_imbalance,
             "active_stacking": self._filter_recent(self._recent_stacking),
             "active_pulling": self._filter_recent(self._recent_pulling),
