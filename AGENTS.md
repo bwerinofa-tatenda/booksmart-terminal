@@ -79,8 +79,20 @@ every project - the procedure is not BookSmart-specific. The facts each one need
   ⚠️ **Read "forces a test edit" NARROWLY, or the rule gets dropped the first time somebody renames
   something.** Following a moved symbol is not evidence: an import, a name, a constructor call. 331
   test files import from `booksmart.*` and 31 name `booksmart.indicators.liquidity` alone, so a module
-  move rewrites all of them while coupling nothing. The evidence is an edit to an **arrange or an
-  assert**. And restructuring the TEST SUPPORT is a third legal shape rather than a forbidden one:
+  move rewrites all of them while coupling nothing. **The evidence is an edit to an ASSERT.**
+  ⚠️ **That said "an arrange or an assert" until 2026-09-02, and an ARRANGE edit is now explicitly
+  NOT evidence, because the two halves of the doctrine contradicted each other.** `pin-the-defect`
+  permits a private arrange and endorses the loud break it takes when the internals move, which is
+  exactly what a prefactor does; so the old wording made an author classify their own endorsed test
+  as a change detector, and the way that ends is the author deciding the rule did not mean it. One
+  exception, and it is a stronger signal rather than a hedge: an arrange that cannot be rewritten at
+  all, because the state it forced no longer exists, was pinned to a structure that is gone.
+  ⚠️ **And a prefactor's test edit is evidence about the TEST only once the prefactor is shown to be
+  behaviour-preserving.** Otherwise the edit is the test correctly objecting to a behaviour change,
+  and nothing in the edit itself separates the two. This repo's own first prefactor was that case:
+  `1da83e46` declares itself behaviour-preserving while moving `FakeNatsClient.subscribe`'s
+  parameters, and the proof offered was a census of NAMES, which cannot see a signature.
+  And restructuring the TEST SUPPORT is a third legal shape rather than a forbidden one:
   consolidating fakes into `tests/fakes/` is behaviour-preserving and 100% test files, so it goes
   first and alone like any prefactor, and it measures no resilience, because the subject did not move.
 - **`trace-to-request`** - binds before declaring a body of work done. The second review axis:
