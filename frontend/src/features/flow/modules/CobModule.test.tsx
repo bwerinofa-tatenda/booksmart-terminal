@@ -191,4 +191,77 @@ describe('CobModule: the regime chip reads label, shift, and dwell (D490)', () =
   it('no regime means no hover copy, rather than copy about nothing', () => {
     expect(chip(null).getAttribute('title')).toBeNull();
   });
+
+  // F4. The copy promises "this many ticks" and "how long this label has held",
+  // but it fires on a non-null state ALONE. On every session start and on the
+  // older-backend path the chip is the bare label, so the hover described a
+  // number and a time that are not on it. That is worse than no copy: it sends
+  // the reader looking for something absent.
+  it('a label with no shift and no dwell gets copy about the label alone', () => {
+    const title = chip(
+      regime({ state: 'RANGE', shiftTicks: null, shiftBasis: null, since: null }),
+    ).getAttribute('title');
+    expect(title).toContain('not price');
+    expect(title).not.toContain('this many ticks');
+    expect(title).not.toContain('how long this label has held');
+  });
+
+  it('a shift with no dwell keeps the ticks clause and drops the time clause', () => {
+    const title = chip(regime({ since: null })).getAttribute('title');
+    expect(title).toContain('this many ticks');
+    expect(title).not.toContain('how long this label has held');
+  });
+
+  // F8. `fmtShift` treats every basis that is not 'max' as signed, so a basis a
+  // newer backend adds is rendered with a direction nothing supports. Signing an
+  // unknown statistic is a claim; printing its magnitude is not.
+  it('an unrecognised basis prints unsigned, because the sign would be unsupported', () => {
+    const text = chip(regime({ shiftTicks: -8.1, shiftBasis: 'p95' })).textContent;
+    expect(text).toBe('UPTREND 8.1t · 12m');
+  });
+
+  it('an unrecognised basis does not claim to be the average', () => {
+    const title = chip(regime({ shiftBasis: 'p95' })).getAttribute('title');
+    expect(title).not.toContain('both sides');
+    expect(title).not.toContain('the larger side');
+  });
+});
+
+/**
+ * F9. The caption explains the LABEL on the chip, which its own comment calls the
+ * single most misread thing on the card. It rendered unconditionally, so a card
+ * with no book at all showed a permanent gloss on a chip reading "—". The gate is
+ * the chip carrying a label, not the depth bar rendering: a genuinely empty live
+ * book still has a regime and still needs the gloss.
+ */
+describe('CobModule: the caption is gated on there being a label to explain (D490 F9)', () => {
+  const regime: CobRegime = {
+    state: 'RANGE',
+    confidence: 0.7,
+    shiftTicks: 1.2,
+    shiftBasis: 'max',
+    since: null,
+  };
+
+  function textOf(cob: CobView | null): string {
+    const { container } = render(<CobModule cob={cob} markers={[]} decimals={2} />);
+    return container.textContent ?? '';
+  }
+
+  it('no frame at all means no chip label, so no caption', () => {
+    const text = textOf(null);
+    expect(text).toContain('no book data');
+    expect(text).not.toContain('book drift · not price');
+  });
+
+  it('a regime with no label yet is the same case', () => {
+    const text = textOf({ balance: null, regime: null, bidTotal: 0, askTotal: 0 });
+    expect(text).not.toContain('book drift · not price');
+  });
+
+  it('an EMPTY live book still has a label, so the caption stays', () => {
+    const text = textOf({ balance: null, regime, bidTotal: 0, askTotal: 0 });
+    expect(text).toContain('book empty');
+    expect(text).toContain('book drift · not price');
+  });
 });

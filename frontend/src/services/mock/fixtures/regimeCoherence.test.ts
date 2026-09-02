@@ -11,8 +11,8 @@ import {
   MONITORED_PRICE_WINDOWS,
   MONITORED_VOL_WINDOWS,
 } from '../../../features/flow/regimeTransition';
-import { mulberry32 } from '../prng';
-import { ANCHOR_LADDER, REGIME_COMBOS, regimeTransitionFields } from './events';
+import { mulberry32, seededStream } from '../prng';
+import { ANCHOR_LADDER, REGIME_COMBOS, buildEvent, regimeTransitionFields } from './events';
 
 /** The monitored pairs, read from the PRODUCTION constants rather than restated here — so a
  *  change to the detector's monitored set surfaces as a mock failure, not as a blank card. */
@@ -89,5 +89,92 @@ describe('ANCHOR_LADDER ⇔ REGIME_COMBOS — the pinned ladder has somewhere to
       ),
     );
     expect(signatures.size).toBeGreaterThan(5);
+  });
+});
+
+/**
+ * D490 F2. The COB regime's sign is not free: `dynamics.py:677-704` reaches UPTREND only
+ * when BOTH shifts exceed +trend_shift, so its `avg` is strictly positive, and DOWNTREND
+ * only when both fall below -trend_shift, so its `avg` is strictly negative. A `max` basis
+ * is `max(abs, abs)` and can never be negative at all. The mock drew its sign from the RNG
+ * independently of the label and could therefore render `UPTREND -4.2t`, a frame the live
+ * detector cannot produce, which is worse than a wrong number: it teaches the offline reader
+ * that the sign carries no meaning, when the sign IS the direction.
+ *
+ * Seeds are swept rather than pinned because the label is itself drawn, and the coverage
+ * assertion is load-bearing: without it a sweep that happened to produce no UPTREND would
+ * pass having asserted nothing.
+ */
+describe('buildCobSnapshot — the shift sign follows the label (D490 F2)', () => {
+  type Regime = {
+    state: string;
+    shift_ticks: number | null;
+    shift_basis: string | null;
+    since: number | null;
+  };
+
+  const SIGNED = new Set(['UPTREND', 'DOWNTREND', 'TRANSITIONAL']);
+
+  function regimes(): Regime[] {
+    const out: Regime[] = [];
+    for (let seed = 1; seed <= 200; seed++) {
+      const ev = buildEvent('COB_SNAPSHOT', 'gc', seededStream('gc', 'f2', seed));
+      out.push(ev.regime as Regime);
+    }
+    return out;
+  }
+
+  it('every label on the axis is drawn, so no arm below passes vacuously', () => {
+    const seen = new Set(regimes().map((r) => r.state));
+    for (const label of [
+      'UNKNOWN',
+      'RANGE',
+      'UPTREND',
+      'DOWNTREND',
+      'BREAKOUT_IMMINENT',
+      'TRANSITIONAL',
+    ]) {
+      expect(seen, `${label} never drawn in 200 seeds`).toContain(label);
+    }
+  });
+
+  it('UPTREND is positive and DOWNTREND is negative, because the sign is the direction', () => {
+    for (const r of regimes()) {
+      if (r.state === 'UPTREND') {
+        expect(r.shift_ticks, 'UPTREND with a non-positive shift is unreachable live').toBeGreaterThan(0);
+      }
+      if (r.state === 'DOWNTREND') {
+        expect(r.shift_ticks, 'DOWNTREND with a non-negative shift is unreachable live').toBeLessThan(0);
+      }
+    }
+  });
+
+  it('a max basis is never negative, because it is max(abs, abs)', () => {
+    for (const r of regimes()) {
+      if (r.shift_basis === 'max') {
+        expect(r.shift_ticks).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it('the basis follows the label the same way the detector picks its statistic', () => {
+    for (const r of regimes()) {
+      if (r.state === 'UNKNOWN') {
+        expect(r.shift_basis).toBeNull();
+      } else if (SIGNED.has(r.state)) {
+        expect(r.shift_basis, `${r.state} consumes the average`).toBe('avg');
+      } else {
+        expect(r.shift_basis, `${r.state} consumes the max`).toBe('max');
+      }
+    }
+  });
+
+  it('UNKNOWN precedes any evaluation, so all three fields are absent together', () => {
+    for (const r of regimes()) {
+      if (r.state !== 'UNKNOWN') continue;
+      expect(r.shift_ticks).toBeNull();
+      expect(r.shift_basis).toBeNull();
+      expect(r.since).toBeNull();
+    }
   });
 });

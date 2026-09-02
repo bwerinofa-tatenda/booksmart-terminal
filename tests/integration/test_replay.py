@@ -10,6 +10,7 @@ These tests verify that:
 import time
 import tracemalloc
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -286,3 +287,46 @@ async def test_full_system_replay(event_bus: EventBus, order_book: OrderBook):
     # Verify feed completed
     status = feed.get_status()
     assert status["events_replayed"] == 30
+
+
+@pytest.mark.small
+class TestReplayTimestampsAreAware:
+    """`_get_timestamp` must return an AWARE datetime (D490 F10).
+
+    A recording written without an offset parses naive, and a naive datetime's
+    `.timestamp()` is resolved against the LOCAL zone. This host is UTC+2, so a
+    UTC instant read as local yields an epoch 7200s early. That reaches a trader
+    through `LiquidityDynamics.get_summary()["regime_since"]`, which is exactly
+    `self._regime_since.timestamp()`, so the COB chip's dwell reads two hours
+    too old under replay. The feed's own fallback at replay_feed.py:159 is
+    already `datetime.now(timezone.utc)`, so aware is the file's convention and
+    only the parsed path breaks it.
+    """
+
+    def test_a_naive_recording_parses_as_aware_utc(self):
+        ts = ReplayFeed._get_timestamp({"timestamp": "2026-09-02T12:00:00"})
+        assert ts is not None
+        assert ts.tzinfo is not None, "a naive datetime resolves against the local zone"
+        assert ts.utcoffset() == timedelta(0)
+
+    def test_the_epoch_is_the_utc_one_and_not_the_local_reading(self):
+        # The whole point: this is the number that reaches the chip.
+        ts = ReplayFeed._get_timestamp({"timestamp": "2026-09-02T12:00:00"})
+        expected = datetime(2026, 9, 2, 12, 0, 0, tzinfo=timezone.utc).timestamp()
+        assert ts.timestamp() == expected
+
+    def test_an_explicit_offset_keeps_its_own_instant(self):
+        # Positive control: normalising must not overwrite an offset that is
+        # already there, which would silently move every aware recording.
+        ts = ReplayFeed._get_timestamp({"timestamp": "2026-09-02T12:00:00+05:00"})
+        assert ts.timestamp() == datetime(2026, 9, 2, 7, 0, 0, tzinfo=timezone.utc).timestamp()
+
+    def test_the_exchange_fallback_key_is_normalised_too(self):
+        ts = ReplayFeed._get_timestamp({"exchange_timestamp": "2026-09-02T12:00:00"})
+        assert ts.utcoffset() == timedelta(0)
+
+    def test_an_unparseable_stamp_is_still_none(self):
+        # Positive control on the other side: normalising must not turn a
+        # rejected stamp into an accepted one.
+        assert ReplayFeed._get_timestamp({"timestamp": "not-a-timestamp"}) is None
+        assert ReplayFeed._get_timestamp({}) is None
