@@ -12,9 +12,13 @@ which the union accepts.
 
 from __future__ import annotations
 
-import tempfile
 from contextlib import contextmanager
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
+
+# A fixed volume, so the headroom gauges read the same on every host. The real
+# call is shutil.disk_usage on /app/data, a container path no dev machine has.
+DISK = SimpleNamespace(total=400 * 1024**3, used=100 * 1024**3, free=300 * 1024**3)
 
 
 @contextmanager
@@ -55,10 +59,8 @@ def monitoring_db(market_open=True):
         ),
         patch("booksmart.monitoring.service.get_pg_session", return_value=ctx),
         patch("booksmart.monitoring.service._market_open", side_effect=gate),
-        # The default is /app/data, a container path absent from every dev host,
-        # so the headroom gauges are dark in every test run outside Docker.
-        patch(
-            "booksmart.monitoring.service._PGDATA_VOLUME_PATH", tempfile.gettempdir()
-        ),
+        # Patched at the call rather than by pointing the path somewhere real,
+        # which made a small test read the free space of the host running it.
+        patch("booksmart.monitoring.service.shutil.disk_usage", lambda _path: DISK),
     ):
         yield session
