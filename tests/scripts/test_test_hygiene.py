@@ -151,6 +151,20 @@ class TestThePrivateAssertRule:
         source = _source("class TestX:", "    def test_y(cls):", "        assert cls._ids() == []")
         assert _rules(source) == []
 
+    def test_the_tests_own_private_attribute_passes(self):
+        """The two arms above no longer reach the self exemption: both call the
+        helper, and a private METHOD call is skipped a step earlier by a rule
+        added after them. A mutation pass found the exemption unpinned as a
+        result, so the attribute form is what exercises it now."""
+        source = _source("class TestX:", "    def test_y(self):", "        assert self._ids == []")
+        assert _rules(source) == []
+
+    def test_a_private_attribute_on_the_class_object_passes(self):
+        """The other half of the same tuple, so dropping either name from it
+        fails an arm rather than only narrowing the exemption."""
+        source = _source("class TestX:", "    def test_y(cls):", "        assert cls._ids == []")
+        assert _rules(source) == []
+
     def test_the_failure_message_is_not_scored(self):
         """The message is diagnostics, not a claim about behaviour."""
         source = _source("def test_x():", "    assert feed.ready(), feed._last_error")
