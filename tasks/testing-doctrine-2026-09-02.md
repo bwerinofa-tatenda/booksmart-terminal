@@ -1,7 +1,7 @@
 # Testing doctrine upgrade, 2026-09-02
 
-**STATUS:** REVIEW LANDED AND ACTED ON. All 15 findings closed. Waiting on the closing suite run.
-**LAST UPDATED:** 2026-09-02, turn 22. Model line is Opus 5; the operator said "continue to the
+**STATUS:** COMPLETE. All 15 review findings closed, both closing gates green, everything recorded.
+**LAST UPDATED:** 2026-09-02, turn 23. Model line is Opus 5; the operator said "continue to the
 end of the task".
 **DONE:**
 - `91b2d665` swap `pytest-freezegun` for `freezegun` at the 7 marker sites and the one fixture.
@@ -62,25 +62,28 @@ end of the task".
   the `pre-commit` header. The substantive one is F9: "a change detector answers yes to every
   mutation, maximum sensitivity" is FALSE and it was the load-bearing step of the argument for a
   second axis. Corrected, with the seam clause that recovers most of the discrimination for free.
+- `5243c5da` the review report itself, tracked. `.gitignore:163` already carried `!docs/*-review.md`.
+- `11a0ccdd` the review outcome appended to the D497 row, with the three amendments.
+- `0cc36ed6` three entries in `tasks/lessons.md`.
+- **Both closing gates GREEN, run against the tree at `62644d1d`.**
+  `$env:PYTHONPATH="src"; python -m pytest tests -q` gives
+  **`7377 passed, 2 skipped, 25 deselected, 242 warnings in 423.15s`, exit 0**, and
+  `python -m ruff check --no-cache src scripts tests` gives `All checks passed!`.
+  The deselected count falling 89 to 25 is F8 landing: the 64 hermetic `tests/e2e` tests are back in
+  the gate and the large tier is exactly the 25 that cannot run without a stack. Of the +120 passed
+  against `3edffc13`, 64 are those, 13 are this work's new arms, and the rest is the other session's
+  COB work committed to this tree in the same window.
+- Memory: `feedback-tests-that-pin-the-defect` and `booksmart-terminal-test-env` both amended, and
+  both `MEMORY.md` index lines rewritten.
+- **DE-48 and DE-49** opened in the `DEFERRED EVALUATIONS` table, and the three bin-3 follow-ups
+  written into the D497 evidence column rather than carried in a message that a compaction eats.
 **NEXT:**
-1. Commit `docs/testing-doctrine-review.md` itself. The gate-report rule requires the artifact in a
-   tracked file, `.gitignore:163` already carries `!docs/*-review.md`, so this is `git add` plus a
-   path-scoped commit. Check with `git ls-files --error-unmatch docs/testing-doctrine-review.md`.
-2. Append the review-fix commits to the D497 row in `docs/work-inventory.md`.
-3. Memory: amend `feedback-tests-that-pin-the-defect` (DONE, the two-axis correction and the
-   killed-mutant-artifact note) and `booksmart-terminal-test-env` (the new baseline, the
-   `-m "not large"` deselect, the taxonomy and the gate), plus the `MEMORY.md` index lines.
-4. Closing gates, both pasted into the close: `$env:PYTHONPATH="src"; python -m pytest tests -q`
-   and `python -m ruff check --no-cache src scripts tests`. Expect roughly 400s. The other session
-   is committing to this tree, so a higher passed count is theirs and not a regression.
-5. The reviewer's escalation to `opus-reviewer` at max is for the OPERATOR to call, not me: the
-   blast radius here is the engineering process rather than the live trading path, and the council
-   costs two agents at max. Raise it at the close as a recommendation with the cost named.
-6. The close carries four bin-3 items to the operator: clock injection for the monitoring service
-   (about 236s across 28 tests), fake consolidation into a `tests/fakes/` that does not exist yet
-   (7 duplicated fake names), actionable failure messages for the two byte-identity prompt gates,
-   and the two true-positive private-assert hits standing in another session's
-   `tests/test_liquidity_indicator.py` that forward-only scoping deliberately leaves alone.
+1. Nothing. The task is closed.
+2. Two pieces of the deliverable sit OUTSIDE this repository and no `git revert` reaches them:
+   `~/.claude/CLAUDE.md` section 12 and `~/.claude/skills/pin-the-defect/SKILL.md`. They are the
+   text for the operator to read and amend, and they are machine-local and unversioned.
+3. **DE-49 is the operator's call**: escalate to `opus-reviewer` at max as a two-model council, or
+   let the single phase review stand. Recorded rather than taken, with both sides of the case.
 **DECIDED:**
 - The corpus is the whole TotT series plus the two named posts and their outbound links,
   because the second link is the blog home page and the series is what it fronts.
@@ -98,7 +101,8 @@ end of the task".
   `scratchpad/bashprobe2.txt` and PowerShell read it back. The 2026-08-31 silent-no-op
   measurement in AGENTS.md is stale and is corrected there.
 **OPEN:**
-- Nothing blocking. Three follow-ups are carried to the operator as bin 3, listed at the close.
+- Nothing. The three bin-3 follow-ups are in the D497 evidence column and the two decisions that are
+  the operator's are DE-48 and DE-49. Nothing is held only in this file or only in a message.
 
 ## Dispatches
 
