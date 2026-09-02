@@ -47,6 +47,41 @@ def _server_url(server: WebSocketServer) -> str:
     return f"ws://127.0.0.1:{port}"
 
 
+async def test_port_reports_the_bound_port_after_an_ephemeral_bind():
+    """`port=0` means "any free port", so the caller has to be told which one.
+
+    Without this, a test that wants a URL either reaches into `_server.sockets`
+    the way `_server_url` above does, or picks a fixed port and collides with
+    whatever else is on the host. Four tests in `test_uoa_e2e.py` chose the
+    second, which is what put a bind error in the default gate.
+    """
+    server = _make_server()
+    await server.start()
+    try:
+        bound = server._server.sockets[0].getsockname()[1]  # hygiene: arrange, not assert
+        assert server.port == bound, (
+            f"WebSocketServer.port reports {server.port} after binding to {bound}. "
+            "Expected the port it is actually listening on. A caller given 0 "
+            "cannot build a URL, so it reaches into private state or hardcodes."
+        )
+        assert server.port != 0, (
+            "port is still the configured 0, so this is the pre-fix behaviour: "
+            "the property returns what was asked for rather than what was bound."
+        )
+    finally:
+        await server.stop()
+
+
+async def test_port_reports_the_configured_port_before_the_server_starts():
+    """The control. A server that never bound has only its configured port,
+    and that has to keep working, or every caller needs a started server."""
+    server = WebSocketServer(EventBus(), port=18999, auth_config=_make_auth_config())
+    assert server.port == 18999, (
+        f"port reports {server.port} on an unstarted server configured for 18999. "
+        "Expected the configured value, because there is no bound socket to read."
+    )
+
+
 async def _recv_reply(
     websocket: websockets.ClientConnection,
     req_id: int | str,
