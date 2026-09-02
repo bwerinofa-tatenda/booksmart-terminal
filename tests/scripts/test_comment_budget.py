@@ -15,6 +15,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 _ROOT = Path(__file__).resolve().parents[2]
 _SCRIPTS = _ROOT / "scripts"
 
@@ -335,6 +337,7 @@ class TestByteOrderMark:
         assert [v.lineno for v in _check(source)] == [2]
 
 
+@pytest.mark.medium
 class TestEndToEnd:
     """The wiring, because a broken diff parse and a clean tree are the same
     output. Run against a throwaway repo so the gate is exercised the way the
@@ -382,3 +385,65 @@ class TestEndToEnd:
         subprocess.run(["git", "add", "shrink.py"], cwd=repo, check=True)
         result = _run_gate(repo)
         assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.medium
+class TestTheRangeArgument:
+    """--range is the calibration instrument rather than the hook path, and
+    every way it can go wrong is silent: a clean run, a run that diffed
+    nothing, and a run where git failed outright all print nothing and exit 0.
+
+    Its twin in scripts/test_hygiene.py got the single-rev guard at bdd25a66
+    and this one never did, so the same command is refused by one gate and
+    answered with a false clean by the other.
+    """
+
+    @staticmethod
+    def _two_commits(tmp_path: Path) -> Path:
+        repo = _seed_repo(tmp_path)
+        body = "".join(f"# note {i}\n" for i in range(6)) + "y = 2\n"
+        (repo / "bloat.py").write_text(body, encoding="utf-8")
+        subprocess.run(["git", "add", "bloat.py"], cwd=repo, check=True)
+        _commit(repo, "bloat")
+        return repo
+
+    def test_a_two_dot_range_scores_the_commit(self, tmp_path):
+        """The control. The refusals below must not be bought by disarming the
+        form that works, and nothing pinned this path before."""
+        result = _run_gate(self._two_commits(tmp_path), "--range", "HEAD~1..HEAD")
+        assert result.returncode == 1
+        assert "bloat.py" in result.stderr
+
+    def test_a_single_rev_is_refused_rather_than_returning_clean(self, tmp_path):
+        """`git diff HEAD~1` compares HEAD~1 to the WORKING TREE, so the line
+        numbers come from the tree and the source they index from the rev."""
+        result = _run_gate(self._two_commits(tmp_path), "--range", "HEAD~1")
+        assert result.returncode != 0, (
+            "`--range HEAD~1` exited 0 on a repo whose HEAD adds a 6-line "
+            "comment block. Expected a refusal, which is what the twin gate "
+            "gives for the same argument."
+        )
+        assert "bloat.py" not in result.stderr, "it found the block, so this arm proves nothing"
+
+    def test_an_empty_side_is_refused_rather_than_returning_clean(self, tmp_path):
+        """`..HEAD` carries the two dots a guard looks for and still means
+        nothing: git reads the empty side as HEAD, so both ends are HEAD."""
+        result = _run_gate(self._two_commits(tmp_path), "--range", "..HEAD")
+        assert result.returncode != 0, (
+            "`--range ..HEAD` exited 0 on a repo whose HEAD adds a 6-line "
+            "comment block. Expected a refusal: an empty side makes both ends "
+            "HEAD, so the diff is empty whatever the tree holds."
+        )
+        assert "bloat.py" not in result.stderr, "it found the block, so this arm proves nothing"
+
+    def test_a_range_git_cannot_resolve_is_refused_rather_than_returning_clean(self, tmp_path):
+        """git exits 128 on an unknown rev and prints nothing to stdout, and
+        an empty diff parses to no findings, so a hard failure becomes a
+        pass."""
+        result = _run_gate(self._two_commits(tmp_path), "--range", "no-such-rev..HEAD")
+        assert result.returncode != 0, (
+            "`--range no-such-rev..HEAD` exited 0. Expected a refusal: git "
+            "exits 128 on an unresolvable rev, and swallowing that return code "
+            "makes a failed diff indistinguishable from a clean one."
+        )
+        assert "bloat.py" not in result.stderr, "it found the block, so this arm proves nothing"

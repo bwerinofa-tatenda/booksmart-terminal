@@ -393,3 +393,27 @@ class TestTheRangeArgument:
         assert result.returncode != 0
         assert "4s" not in result.stderr, "it found the sleep, so this arm proves nothing"
         assert "base..head" in result.stderr
+
+    def test_an_empty_side_is_refused_rather_than_returning_clean(self, tmp_path):
+        """`..HEAD` carries the two dots the guard looks for and still means
+        nothing: git reads the empty side as HEAD, so it diffs HEAD against
+        HEAD and the gate reports clean on a tree that has the defect."""
+        result = _run_gate(self._two_commits(tmp_path), "--range", "..HEAD")
+        assert result.returncode != 0, (
+            "`--range ..HEAD` exited 0 on a repo whose HEAD adds a 4s sleep. "
+            "Expected a refusal: an empty side makes both ends HEAD, so the "
+            "diff is empty and the clean result says nothing about the tree."
+        )
+        assert "4s" not in result.stderr, "it found the sleep, so this arm proves nothing"
+
+    def test_a_range_git_cannot_resolve_is_refused_rather_than_returning_clean(self, tmp_path):
+        """The false-clean shape one layer down. `git diff` exits 128 on an
+        unknown rev and prints nothing to stdout, and an empty diff parses to
+        no findings, so the gate turns git's hard failure into a pass."""
+        result = _run_gate(self._two_commits(tmp_path), "--range", "no-such-rev..HEAD")
+        assert result.returncode != 0, (
+            "`--range no-such-rev..HEAD` exited 0. Expected a refusal: git "
+            "exits 128 on an unresolvable rev, and swallowing that return code "
+            "makes a failed diff indistinguishable from a clean one."
+        )
+        assert "4s" not in result.stderr, "it found the sleep, so this arm proves nothing"
