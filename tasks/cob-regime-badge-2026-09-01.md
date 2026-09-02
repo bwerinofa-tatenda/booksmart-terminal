@@ -62,6 +62,50 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
       clamp -> the pre-existing `test_confidence_set_after_regime_change` FAILED, along with two
       others. So C2 did not unpin the guard at `tests/test_liquidity_indicator.py:1314`.
     - Restored diff re-read with `git diff` before committing: exactly the hoist, nothing else.
+- **C2 COUNCIL, OPUS LEG: REPORTED.** `docs/cob-regime-c2-council-opus.md`, committed at the sha
+  in this file's git log. **APPROVE WITH FIXES — 0 blockers, 1 major, 3 minors**, from 16
+  hypotheses of which 10 were refuted. It ran five mutations, applied and reverted through
+  `Edit`, and confirmed the revert three ways. Full suite 7257 passed at its selection,
+  `ruff --no-cache` clean. **Ten refutations worth not re-deriving:** the pairing invariant holds
+  under exhaustive case analysis and under concurrency (there is no `await` in the write window
+  and no thread offload anywhere in the liquidity package); no consumer applies a threshold, as
+  there is no `if regime_confidence > x` anywhere in `src/`; `public.liquidity_regimes.confidence`
+  is bit-for-bit unaffected because the event carries the local, so **no deploy boundary in that
+  column**; and the §11.2 cache claim holds by a *stronger* argument than the plan's, since
+  `_update_imbalance` runs unconditionally on the line immediately before the throttled
+  `_detect_regime`, so the confidence can never be the sole digest-changer.
+  - ⚠️ **The MAJOR lands on C3, not on C2, and it is the reason C3's drafted arms were wrong.**
+    Mutation **S1** (`avg_shift` -> `max_shift` in the UPTREND confidence arm, one change)
+    **SURVIVES** the whole file, because every `TestRegimeConfidence` arm uses symmetric skews,
+    where `avg_shift == max_shift` identically. §7's **M2** does not catch it: M2 as written
+    ("write `max_shift, "max"` instead of `avg_shift, "avg"`") targets the tuple **C3 adds**, not
+    the confidence line, and it is a two-change mutant killed by the cheaper half, the basis
+    string. So after C3 the UPTREND arm would hold two expressions reading `avg_shift`, one
+    pinned and one not.
+    **Arithmetic re-derived here before acting on it** (`git show 7738a156:...`, config
+    `regime_trend_shift=3.0`): bid_shift 3.1 / ask_shift 4.5 -> UPTREND, `avg_shift` 3.8,
+    `min(1.0, 3.8/5.0)` = **0.76**, against the mutant's `4.5/5.0` = **0.90**. Confirmed.
+  - **Minors, and what is being done about each.** **S2**, the new write hoisted one line *above*
+    the clamp, SURVIVES: it would ship an unrounded, uncapped `0.7333...` into the prompt, and it
+    is the most realistic variant of this exact commit. **M4**, dropping the `max(0.1, ...)`
+    floor, SURVIVES: the floor is unreachable at the shipped config, where every arm's minimum is
+    at least 0.3. The third minor is analytic and needs no code—a held label's confidence
+    oscillates between two producers, which is a pre-existing shape that C2 made visible by
+    unfreezing the value, and which C3/C4's `shift_ticks` and `shift_basis` are exactly what
+    explains on the card.
+  - **DECIDED, and it is a coding call so it is taken rather than referred:** a new **C2b** lands
+    before C3, carrying the council-driven arms for C2's own surface. They are GREEN by
+    construction and that does not breach red-before-green, which binds behaviour changes and
+    this is not one—C2's code is already correct and these are regression pins for mutants §7
+    missed. Three arms: asymmetric UPTREND confidence at 0.76 and its DOWNTREND mirror (kills
+    S1), and a cap arm using shifts of +6.0/+6.0, whose raw `6.0/5.0` = 1.2 clamps to 1.0, so it
+    fails under S2 while passing today (kills S2). M4 is killed with a fourth arm on a synthetic
+    `regime_trend_shift` small enough for the floor to bind. **C3 then keeps its own fix
+    independently: its shift arms move to asymmetric input**, so `shift_ticks` reporting the max
+    is distinguishable from it reporting the avg, which the drafted symmetric arms could not see.
+  - **§7 is corrected rather than followed:** M2 splits into two one-change mutants, the statistic
+    and the basis string, and gains S1 and S2 as members. Recorded here because §7 is an
+    implementer instrument; nothing in §3 moves.
 - **NEXT (1 of 2), RUNNING NOW:** the C2 council, both legs dispatched 2026-09-02 in the same
   turn they were launched, per §9.
   - **Reports:** `docs/cob-regime-c2-council-opus.md` (`opus-reviewer`, Opus 5 max) and
@@ -111,6 +155,8 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     resume replays the context that killed it, so retries get less likely, and a broken toolset
     looks exactly like a flake. Attempt 2 also carries the write-it-first discipline that saved
     the Opus leg's skeleton—open the report file early and append each finding as it lands.
+    **Attempt 2 is job `task-mtjnib1m-ublmwx`**, and it is the only leg still out. Check it with
+    the same three-command discriminator above, not with its `status` field.
   - ⚠️ **While both legs are out, do not edit `src/booksmart/indicators/liquidity/dynamics.py`
     or `tests/test_liquidity_indicator.py`.** The Codex leg was asked to find a surviving
     mutant, which means it may apply and revert edits on this shared tree. C3 touches the second
