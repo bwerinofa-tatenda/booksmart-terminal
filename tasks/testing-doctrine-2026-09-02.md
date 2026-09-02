@@ -2,11 +2,10 @@
 
 **STATUS:** REOPENED at the operator's word. The doctrine half is closed and green; the three
 follow-ups I wrongly binned as out of scope are now steps A to C, then the DE-49 council.
-**LAST UPDATED:** 2026-09-02, turn 57. Model line is Opus 5, effort at max. **Steps A, B, C and D
-are all closed and committed, and the DE-49 council has reported.** Both legs' reports and the
-consolidation are tracked. **What is left is fixing what the council found**, in the order set in
-`docs/testing-doctrine-council-consolidated.md`: **every finding that changes CODE is closed** (C1
-to C11); C12 to C17 are the text and record corrections and remain, then both gates and the push.
+**LAST UPDATED:** 2026-09-02, turn 59. Model line is Opus 5, effort at max. **Steps A, B, C and D
+are all closed and committed, the DE-49 council has reported, and ALL SEVENTEEN COUNCIL FINDINGS ARE
+FIXED** in the order set in `docs/testing-doctrine-council-consolidated.md`. **What is left is the
+two closing gates and the push.**
 ✅ **The records are written and committed, so nothing from steps B, C and D is held only in this
 file.** `36aee6c1` appends the step B, C and D outcomes to the D497 evidence column in
 `docs/work-inventory.md`, which had stopped at step A and the phase review. `61d4de94` records the
@@ -125,8 +124,29 @@ by the files that enforce it.
   re-run. Imported as `fakes.…` and not `tests.fakes.…`, because `import tests` resolves to
   `site-packages/tests/__init__.py` shipped by `async_rithmic` and `eventkit`; an arm pins that.
   The census re-run afterwards reads 80 distinct / 33 duplicated against 82 / 35 before, and the two
-  that left are exactly the two moved, which is what a behaviour-preserving prefactor looks like
-  from outside.
+  that left are exactly the two moved.
+  ⛔ **`1da83e46` IS NOT BEHAVIOUR-PRESERVING, its own commit message says both things, and the
+  sentence above offered a proof that cannot see the difference. Council finding C14, and it is the
+  package's first application of its own flagship rule.** The message declares *test-support
+  restructuring, alone and behaviour-preserving* and *no arrange and no assert moved*, then four
+  paragraphs later discloses that `FakeNatsClient.subscribe` took the real client's parameter order.
+  `cb` moved from required-positional-second to optional-third and now raises when absent, and
+  `publish` gained a default. Both statements cannot hold. **The change itself is correct and an
+  improvement** - the real `nats.aio.client.Client.subscribe` does take `queue` second, and
+  `cf642c08`'s contract arm proves it against the installed library. Three things are wrong with how
+  it landed, and they are the record, not the tree:
+  1. A behaviour change sits inside the commit the doctrine defines as having none, so the commit
+     cannot be reverted to isolate either half.
+  2. The test pinning the new behaviour,
+     `test_a_positional_callback_is_refused_by_the_fake_as_it_would_be_by_a_broker`, arrives in
+     `cf642c08`. Green before red, on the package whose binding rule is that the failing test is
+     committed on its own, first.
+  3. **The evidence offered is blind to the thing it certifies.** The census counts NAMES. It cannot
+     notice that one of those names changed its signature and started raising, which is the same
+     defect as the first census run two paragraphs above, one level down.
+  🔑 **This is why C13 now requires a prefactor to be shown behaviour-preserving before any test edit
+  is read as evidence about the test.** The instrument's one signal has two causes, and the first
+  time it was used here, it was the other one.
 - **Three recorded figures of mine corrected in the same pass**, each refuted by the first
   measurement taken against it: the fake census (16/8 from an instrument blind to `_`-prefixed
   names, truly 82/35), the monitoring estimate (236 s over 28 tests, truly 37.22 s over 106), and
@@ -149,10 +169,17 @@ by the files that enforce it.
   published carrying a fabricated number: nothing raises, nothing is logged, and the
   swallowed-read assertion is blind to it. **A double that stops erroring can start lying**, which
   is the same blindfold one layer down. `266891c2` adds a second assertion reading the registry:
-  the four gauges the service sets only inside an `is not None` branch must be dark, with
+  the twelve gauges the service sets only inside an `is not None` branch must be dark, with
   `db.healthy` as the control so the check cannot pass on an empty registry. **Five of five killed
   after that**, including a subtler `0.0` lie, and neither earlier mutant was revived by the new
   guard in front of them.
+  ⚠️ **This read "the four gauges" until the council caught it, C16, and the arithmetic is worth
+  keeping because it is what makes the guard wide rather than narrow.** `_row_derived` covers three
+  named keys plus `db.hypertable_size.*`, and `_HYPERTABLE_SIZE_TABLES` currently holds **nine**
+  tables, so the assertion sweeps **twelve concrete gauge keys**, not four:
+  `python -c "from booksmart.monitoring.service import _HYPERTABLE_SIZE_TABLES as t; print(len(t))"`.
+  The assertion was always right; the recorded measurement of it was not, and "four" is the count of
+  *branches* in the predicate rather than of gauges.
   ⚠️ **No red commit precedes `266891c2` and that is correct**, because nothing was wrong with the
   code under test. The evidence is the mutation result, not a failing run, and manufacturing a red
   state to satisfy the shape would be theatre.
@@ -181,12 +208,16 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
    tests themselves - `tests/integration/test_monitoring_feed_age_warning.py:121` and its four
    siblings all wrap their cycles in `patch("booksmart.monitoring.service.datetime")`. And no
    `src/` change is called for.
-   📏 **Measured, `bnxw2x103.output` at `c2fd486d`: `230 passed in 263.91s`**, the 25 slowest summing
+   📏 **Measured at `c2fd486d`: `230 passed in 263.91s`**, the 25 slowest summing
    to about 172 s and every one of them a monitoring test. Slowest is
    `TestNoFalseFire::test_the_status_cadence_baseline_stays_silent` at 17.22 s over 12 cycles, so a
-   single `await svc._collect_cycle()` costs about 1.4 s against doubles.
-   🔑 **ROOT CAUSE, profiled rather than reasoned** (`scratchpad/profile_cycle.py`, cProfile over one
-   cycle in the tests' own arrangement): `_collect_db_metric` is 3.217 s of a 3.221 s cycle, and
+   single `await svc._collect_cycle()` costs about 1.4 s against doubles. Reproduce with
+   `git checkout c2fd486d` then `$env:PYTHONPATH="src"; python -m pytest tests/test_monitoring.py
+   tests/integration -q --durations=25`.
+   🔑 **ROOT CAUSE, profiled rather than reasoned:** cProfile over one cycle in the tests' own
+   arrangement, which is `cProfile.run("asyncio.run(svc._collect_cycle())")` inside a
+   `monitoring_db()` block with the service built as the tests build it. `_collect_db_metric` is
+   3.217 s of a 3.221 s cycle, and
    inside it 13 `structlog` calls cost 3.215 s, all of it `rich` rendering tracebacks. The session
    double is a `MagicMock`, so **every** `await session.execute(text(...))` raises
    `TypeError: object MagicMock can't be used in 'await' expression` - 72 of them across the run.
@@ -262,8 +293,8 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
    30/300/900; every arm derives its expectation from `TIMEOUT_SECONDS` itself, so 29/299/899 stays
    green), and the doctrine that says to correct a refuted claim left the refuted claim standing in
    three places.
-   **Council fixes, in the order the consolidated report sets. Remaining: C12/C13, C14 to C17, then
-   both gates and the push. Every finding that changes code is closed.**
+   **Council fixes, in the order the consolidated report sets. ALL SEVENTEEN ARE CLOSED. Remaining:
+   both gates and the push.**
    - ✅ **C5 and C7 CLOSED**, `d4608aa0` red, `a1926924` green, `39a41a0e` the arm the mutation pass
      forced, `b6205468` the four callers and the move. **Root-caused one level below either leg:**
      the four tests hardcoded 18765 to 18768 *because* `WebSocketServer.port` returned the
@@ -337,6 +368,38 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
      🔑 **10/10 killed on the whole `tests/fakes` set**, not the four added: the six pre-existing
      guards were re-run per [[new-guard-unpins-the-old-guard]] and none was revived. The C8 mutants
      include restoring the temp-directory patch, which is the exact defect the red commit caught.
+   - ✅ **C12 and C13 CLOSED across all five live copies plus the memory**, which is more than either
+     leg asked for, because the sweep found the refuted claim had already propagated to a second
+     project. Text only, so no red commit: `b49fc347` here, `d2b83d9` in `Projects/hedgemaster`
+     (a separate repository, separate history), and unversioned edits to `~/.claude/CLAUDE.md` §12,
+     `~/.claude/skills/pin-the-defect/SKILL.md` and the `feedback-tests-that-pin-the-defect` memory
+     with its `MEMORY.md` index line.
+     🔑 **C13 is the substantive one and I DECLINED half of the opus leg's proposed wording.** It
+     offered "an edit to an assert, or to an arrange that exists only to reach past the seam the test
+     asserts through". The second clause is vague to the point of being unusable: *every* private
+     arrange reaches past the seam, so it re-admits the contradiction it was meant to remove. **The
+     rule shipped is an edit to an ASSERT, full stop**, with one exception that is a stronger signal
+     rather than a hedge: an arrange that cannot be rewritten at all, because the state it forced no
+     longer exists. The reasoning is that the doctrine already priced the arrange coupling in - it
+     permits the shortcut and calls the loud break a benefit - so counting that same break as a
+     defect makes the doctrine convict its own endorsed practice.
+   - ✅ **C14 CLOSED**, in the STEP A entry above. Nothing in the tree: `1da83e46`'s signature change
+     is correct and `cf642c08` pins it. What was wrong is the record calling the commit
+     behaviour-preserving while its own message discloses otherwise, and offering a census of NAMES
+     as the proof.
+   - ✅ **C15 CLOSED**, and the corrected figure was itself about 35% high. Re-derived with the gate's
+     own `findings_for_source` rather than a grep beside it: **750 findings over 87 files**, not
+     1,016 over 136. The opus leg got 751/88 at `337e7ff1`; the one that left is the
+     `server._server.sockets[0]` assert C5 removed, which is the two measurements agreeing. The
+     command is now written out in full at the row, per C17.
+   - ✅ **C16 CLOSED**, "four gauges" is **twelve concrete keys**: three named plus
+     `db.hypertable_size.*` over the nine tables in `_HYPERTABLE_SIZE_TABLES`, counted with a command
+     at the row. Four is the number of BRANCHES in `_row_derived`, not of gauges. Corrected in this
+     file and in `tasks/lessons.md`, which had inherited it. The assertion was always right.
+   - ✅ **C17 CLOSED.** The three headline measurements that cited untracked evidence now carry the
+     command instead: the 230-test timing names its checkout and its exact pytest selection, the
+     3.217 s profile names what was profiled and how, and the C15 census is written out as runnable
+     code. No scratchpad path is load-bearing in the record any more.
 5. Two pieces of the deliverable sit OUTSIDE this repository and no `git revert` reaches them:
    `~/.claude/CLAUDE.md` section 12 and `~/.claude/skills/pin-the-defect/SKILL.md`. They stay the
    text for the operator to read and amend, and they are machine-local and unversioned.
@@ -435,10 +498,45 @@ lines reaching into ._private:    4058
 assert-lines touching ._private:   984
 ```
 
-and the gate's own AST count over the current tree, after its exemptions, is **1,016** attribute
-nodes across 136 files. **So the change-detector surface is about 1,000 lines, not 3,210, and the
-project was carrying a debt figure roughly 3.3x too large.** The direction of the ruling does not
-move, because it is forward-only either way; what moves is the number that gets quoted back later.
+⚠️ **The correction was itself about 35% high, in the very commit whose subject was correcting
+figures, and it is corrected here for the second time. Council finding C15.** It said the gate's own
+AST count was **1,016** nodes across 136 files, so "the change-detector surface is about 1,000
+lines". Re-derived with the gate itself rather than a grep beside it, by running its
+`findings_for_source` over every tracked test file with every line treated as added, which opens the
+forward-only window to the whole tree. The command, in full, because a figure that cannot be
+re-derived gets re-typed:
+
+```python
+# repo root, PYTHONPATH=src
+import subprocess, sys
+from pathlib import Path
+sys.path.insert(0, "scripts")
+import test_hygiene
+
+files = subprocess.run(["git", "ls-files", "tests/*.py", "tests/**/*.py"],
+                       capture_output=True, text=True, check=True).stdout.split()
+hits = []
+for rel in files:
+    source = Path(rel).read_text(encoding="utf-8")
+    hits += test_hygiene.findings_for_source(rel, source, set(range(1, source.count("\n") + 2)))
+priv = [f for f in hits if "sleep" not in f.detail]
+print(len(files), len(priv), len({f.path for f in priv}))
+```
+
+```
+test .py files=402
+private-assert findings=750 across 87 files
+sleep findings=65 across 28 files
+```
+
+**So the surface is about 750 findings over 87 files, not 1,016 over 136.** The opus leg got 751/88
+at `337e7ff1`; the one that left is the `server._server.sockets[0]` assert C5 removed. **The debt is
+still roughly 4.3x smaller than the 3,210 first quoted**, so the ruling does not move and the error
+ran in the safe direction both times. What moves is the number that gets quoted back later, which is
+the whole reason this row exists. 🔑 **The tell, and it is the same one twice: neither figure came
+from the gate.** The 3,210 came from a grep that counts reaching rather than asserting, and the 1,016
+came from a variant count that dropped the private-method-call exemption the claim said was applied.
+Name the command, so the figure is re-derived rather than re-typed.
 
 The second: **14,930 warnings** looked like a mess of many causes and is not: a
 three-file sample returned 498 warnings, and all 498 were

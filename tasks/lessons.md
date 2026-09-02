@@ -8177,9 +8177,11 @@ the defect I had just fixed, and the arm written against that defect could not t
 **The general rule: "nothing failed" is a one-sided assertion.** It pins the error path and leaves
 the value path completely free, which means a double repaired until it stops raising has been
 repaired against the symptom. The fix is to assert through the seam the consumer publishes on. Here
-that is the registry: the four gauges the service sets only inside an `is not None` branch must be
+that is the registry: the twelve gauges the service sets only inside an `is not None` branch must be
 absent, with `db.healthy` asserted present as the control so the check cannot pass by the collector
-having stopped publishing at all. Five of five mutants died afterwards.
+having stopped publishing at all. Five of five mutants died afterwards. (Written as "four" until the
+D497 council counted it: the predicate has four branches, three named keys plus
+`db.hypertable_size.*`, and that last one expands over nine tables.)
 
 **And the pathology is specific to the double everyone reaches for first.** Plain `Mock` raises on
 `float()`, so this shape cannot form there; `MagicMock` and `AsyncMock` configure the numeric dunders
