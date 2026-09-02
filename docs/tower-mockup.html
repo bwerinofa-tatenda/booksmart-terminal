@@ -1,0 +1,806 @@
+<title>Tower</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Tokens: transcribed from frontend/src/theme/tokens.css. Dark is the design default, so the
+   bare :root is dark and light is the redefinition, in the same four-selector shape. */
+:root{
+  --gold-d:#B9892F; --gold-l:#9C7118;
+  --ice-d:#4896DB;  --ice-l:#1E6FBF;
+  --violet-d:#8F71E3; --violet-l:#6742C8;
+  --accent-d:var(--gold-d); --accent-l:var(--gold-l);
+  --bg0:#0A0B0D; --bg1:#101216; --bg2:#14171C; --bg3:#1A1E24;
+  --line:#22262D; --line-soft:#1A1D23;
+  --ink:#E8EAED; --ink-mid:#9BA3AD; --ink-low:#5C6570;
+  --accent:var(--accent-d); --bull:#35A26C; --bear:#E5484D; --warn:#C9822E;
+  --chip-bg:#171A20;
+  --font-ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg0:#F4F4F1; --bg1:#FCFCFB; --bg2:#FFFFFF; --bg3:#F1F1ED;
+    --line:#DDDCD5; --line-soft:#E8E7E1;
+    --ink:#1B1E22; --ink-mid:#565D66; --ink-low:#989EA6;
+    --accent:var(--accent-l); --bull:#1F8A5B; --bear:#C93438; --warn:#A66517;
+    --chip-bg:#EDEDE8;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg0:#F4F4F1; --bg1:#FCFCFB; --bg2:#FFFFFF; --bg3:#F1F1ED;
+  --line:#DDDCD5; --line-soft:#E8E7E1;
+  --ink:#1B1E22; --ink-mid:#565D66; --ink-low:#989EA6;
+  --accent:var(--accent-l); --bull:#1F8A5B; --bear:#C93438; --warn:#A66517;
+  --chip-bg:#EDEDE8;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg0:#0A0B0D; --bg1:#101216; --bg2:#14171C; --bg3:#1A1E24;
+  --line:#22262D; --line-soft:#1A1D23;
+  --ink:#E8EAED; --ink-mid:#9BA3AD; --ink-low:#5C6570;
+  --accent:var(--accent-d); --bull:#35A26C; --bear:#E5484D; --warn:#C9822E;
+  --chip-bg:#171A20;
+  color-scheme:dark;
+}
+:root[data-accent="ice"]{--accent-d:var(--ice-d);--accent-l:var(--ice-l)}
+:root[data-accent="violet"]{--accent-d:var(--violet-d);--accent-l:var(--violet-l)}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg0);color:var(--ink);font:13px/1.45 var(--font-ui);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num,.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.bull{color:var(--bull)} .bear{color:var(--bear)} .warn{color:var(--warn)} .dim{color:var(--ink-low)} .mid{color:var(--ink-mid)}
+h3{margin:0;font:600 .5625rem/1 var(--font-mono);letter-spacing:.14em;color:var(--ink-low);text-transform:uppercase}
+label,.lab{font:600 .5625rem/1 var(--font-mono);letter-spacing:.14em;color:var(--ink-low);text-transform:uppercase}
+
+/* shell */
+.shell{display:grid;grid-template-columns:56px 1fr;grid-template-rows:38px 1fr;min-height:100vh}
+.top{grid-column:1/3;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:0 14px 0 12px;background:var(--bg1);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:8px;min-width:112px}
+.mark{font:600 .8125rem/1 var(--font-mono);letter-spacing:.22em;color:var(--accent)}
+.brand .sub{font:500 .5625rem/1 var(--font-mono);letter-spacing:.12em;color:var(--ink-low);text-transform:uppercase}
+.products{display:flex;gap:2px;background:var(--bg2);border:1px solid var(--line);border-radius:3px;padding:2px}
+.pbtn{font:600 .625rem/1 var(--font-mono);letter-spacing:.1em;padding:5px 10px;border-radius:2px;color:var(--ink-low)}
+.pbtn.active{background:var(--bg3);color:var(--accent)}
+.quote{display:flex;align-items:baseline;gap:12px;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.quote .sym{font-size:.6875rem;color:var(--ink-mid);letter-spacing:.06em}
+.quote .px{font-size:.9375rem;font-weight:600}
+.quote .chg{font-size:.6875rem}
+.quote .clk{font-size:.6875rem;color:var(--ink-low)}
+.top .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.conn{display:flex;align-items:center;gap:7px;font:500 .625rem/1 var(--font-mono);letter-spacing:.06em;color:var(--ink-mid)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ink-low);display:inline-block}
+.dot.ok{background:var(--bull)} .dot.warn{background:var(--warn)} .dot.crit{background:var(--bear)}
+.ibtn{width:26px;height:26px;display:grid;place-items:center;border:1px solid var(--line);border-radius:3px;color:var(--ink-mid)}
+.ibtn:hover{background:var(--bg3)}
+.rail{position:sticky;top:38px;align-self:start;height:calc(100vh - 38px);background:var(--bg1);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;padding:6px 0;z-index:10}
+.rbtn{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 0 9px;color:var(--ink-low);border-left:2px solid transparent}
+.rbtn span{font:600 .5rem/1 var(--font-mono);letter-spacing:.1em}
+.rbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.rbtn:hover{color:var(--ink-mid);background:var(--bg2)}
+.rbtn.active{color:var(--accent);border-left-color:var(--accent);background:var(--bg2)}
+.rail .spacer{flex:1}
+main{padding:12px 14px 18px;min-width:0}
+.page{display:flex;flex-direction:column;gap:10px}
+.foot{margin-top:14px;font:400 .625rem/1.5 var(--font-mono);color:var(--ink-low)}
+
+/* chips and panels */
+.chip{display:inline-block;font:600 .59375rem/1 var(--font-mono);letter-spacing:.06em;padding:3px 7px;border-radius:2px;background:var(--chip-bg);color:var(--ink-mid);white-space:nowrap;vertical-align:middle}
+.chip.bull{color:var(--bull);background:color-mix(in srgb,var(--bull) 14%,var(--chip-bg))}
+.chip.bear{color:var(--bear);background:color-mix(in srgb,var(--bear) 14%,var(--chip-bg))}
+.chip.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,var(--chip-bg))}
+.chip.acc{color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--chip-bg))}
+.chip.hollow{background:transparent;border:1px dashed var(--ink-low);color:var(--ink-low)}
+.chip.sample{color:var(--warn);border:1px solid var(--warn);background:transparent}
+.chip.lit{color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--chip-bg));box-shadow:inset 0 0 0 1px var(--accent)}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:3px;padding:10px 12px 12px;min-width:0}
+.panel>header{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.panel>header .note{font:400 .625rem/1.3 var(--font-mono);color:var(--ink-low);margin-left:auto}
+.row{display:grid;gap:10px}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:.6875rem}
+.kv dt{color:var(--ink-low);letter-spacing:.06em;text-transform:uppercase;font-size:.5625rem;font-weight:600;padding-top:2px}
+.kv dd{margin:0;color:var(--ink)}
+.t{width:100%;border-collapse:collapse;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:.6875rem}
+.t th{text-align:left;font:600 .5625rem/1 var(--font-mono);letter-spacing:.12em;color:var(--ink-low);text-transform:uppercase;padding:0 6px 6px;border-bottom:1px solid var(--line)}
+.t td{padding:5px 6px;border-bottom:1px solid var(--line-soft);white-space:nowrap;vertical-align:middle}
+.t td.r,.t th.r{text-align:right}
+.t tr.gray td{color:var(--ink-low)}
+.t tr.gray .chip{opacity:.7}
+.tw{overflow-x:auto}
+.tiles{display:grid;gap:8px}
+.tile{background:var(--bg3);border:1px solid var(--line);border-radius:3px;padding:8px 10px;min-width:0}
+.tile .k{font:600 .5625rem/1 var(--font-mono);letter-spacing:.12em;color:var(--ink-low);text-transform:uppercase;margin-bottom:6px}
+.tile .st{font:500 .75rem/1.2 var(--font-mono);letter-spacing:.02em;margin-bottom:6px}
+.tile .m{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;font-family:var(--font-mono);font-size:.6875rem}
+.tile.hollow{background:transparent;border-style:dashed;color:var(--ink-low)}
+.tile.hollow .st{color:var(--ink-low)}
+.ev-lab{display:inline-block;font:500 .5rem/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-low);border:1px solid var(--line);padding:2px 5px;border-radius:2px}
+
+/* charts */
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+.ln{fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.ln.bull{stroke:var(--bull)} .ln.bear{stroke:var(--bear)} .ln.acc{stroke:var(--accent)} .ln.mid{stroke:var(--ink-mid)}
+.ar{opacity:.13} .ar.bull{fill:var(--bull)} .ar.bear{fill:var(--bear)} .ar.acc{fill:var(--accent)}
+.pt.bull{fill:var(--bull)} .pt.bear{fill:var(--bear)} .pt.acc{fill:var(--accent)} .pt.mid{fill:var(--ink-mid)}
+.grid{stroke:var(--line-soft);stroke-width:1}
+.thr{stroke:var(--ink-low);stroke-width:1;stroke-dasharray:3 3}
+.zero{stroke:var(--line);stroke-width:1}
+.mk{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 2}
+.lbl{fill:var(--ink-low);font:500 9px var(--font-mono)}
+.lbl.acc{fill:var(--accent)}
+.bar.crit{fill:var(--bear)} .bar.warn{fill:var(--warn)} .bar.mfe{fill:var(--bull)} .bar.mae{fill:var(--bear)}
+.axis{display:flex;justify-content:space-between;font:400 .5625rem/1 var(--font-mono);color:var(--ink-low);margin-top:4px}
+
+/* strip */
+.strip{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:3px;overflow-x:auto}
+.strip .cell{flex:0 0 auto;padding:8px 14px;border-right:1px solid var(--line-soft);min-width:0}
+.strip .cell:last-child{border-right:0}
+.strip .cell.grow{flex:1 1 auto}
+.strip label{display:block;margin-bottom:5px}
+.strip .v{font:500 .75rem/1.2 var(--font-mono);letter-spacing:.02em;white-space:nowrap}
+.strip .v .dim{font-weight:400;font-size:.6875rem}
+
+/* case */
+.cases{grid-template-columns:1fr 300px 1fr}
+.case .score{display:flex;align-items:baseline;gap:12px;margin:2px 0 8px}
+.big{font:500 2.6rem/1 var(--font-mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.case .score .delta{font:500 .6875rem/1 var(--font-mono)}
+.case .score .thrl{font:400 .625rem/1 var(--font-mono);color:var(--ink-low);margin-left:auto}
+.ev{margin-top:8px}
+.ev tr{opacity:calc(.42 + .58*var(--fade,1))}
+.ev td:first-child{font-weight:500}
+.changelog{margin:10px 0 0;padding:8px 10px;background:var(--bg3);border-left:2px solid var(--line);font:400 .625rem/1.5 var(--font-mono);color:var(--ink-mid)}
+.case.long .changelog{border-left-color:var(--bull)} .case.short .changelog{border-left-color:var(--bear)}
+.adjud{display:flex;flex-direction:column}
+.adjud .verdict{display:flex;align-items:baseline;gap:10px;margin:2px 0 10px}
+.adjud .verdict .by{font:400 .6875rem/1 var(--font-ui);color:var(--ink-mid)}
+.balance{margin:6px 0 12px}
+.track{position:relative;height:8px;background:var(--bg3);border-radius:2px;margin:5px 0}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
+.track i.l{background:var(--bull)} .track i.s{background:var(--bear)}
+.track b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.8}
+.balance .legend{display:flex;justify-content:space-between;font:400 .5625rem/1 var(--font-mono);color:var(--ink-low)}
+.fresh{height:4px;background:var(--bg3);border-radius:2px;margin-top:4px;position:relative}
+.fresh i{position:absolute;left:0;top:0;bottom:0;background:var(--warn);border-radius:2px}
+.states{margin-top:auto;padding-top:10px;border-top:1px solid var(--line-soft);font:400 .5625rem/1.6 var(--font-mono);color:var(--ink-low);letter-spacing:.04em}
+.states b{color:var(--ink-mid);font-weight:600}
+.cas-grid{display:grid;grid-template-columns:1fr 22px 1fr 22px 1.15fr;gap:10px;align-items:start}
+.cas-grid .arrow{align-self:center;color:var(--ink-low);text-align:center;font-family:var(--font-mono)}
+.findings{grid-template-columns:repeat(3,1fr)}
+.votes{grid-template-columns:repeat(2,1fr)}
+.vote .from{font:400 .5625rem/1.3 var(--font-mono);color:var(--ink-low);margin-bottom:6px;min-height:1.3em}
+.directive{display:flex;flex-direction:column;gap:8px}
+.directive .head{display:grid;grid-template-columns:repeat(4,auto);gap:14px;justify-content:start}
+.directive .head .v{font:500 .75rem/1.2 var(--font-mono)}
+.hyp{display:grid;grid-template-columns:max-content 1fr;gap:4px 10px;font:400 .6875rem/1.4 var(--font-mono)}
+.hyp .p{color:var(--ink-mid)}
+.hyp .alt{color:var(--ink-mid)}
+.rules{display:flex;gap:5px;flex-wrap:wrap}
+.rules .chip{padding:3px 6px}
+.thesis .th-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;align-items:start}
+.sig{font:400 .625rem/1.5 var(--font-mono);color:var(--ink-mid)}
+
+/* specialists */
+.cyc{display:flex;align-items:center;gap:8px;font:500 .6875rem/1 var(--font-mono)}
+.cyc .nav{width:22px;height:22px;border:1px solid var(--line);border-radius:2px;display:grid;place-items:center;color:var(--ink-mid)}
+.cyc .cur{padding:4px 10px;background:var(--bg3);border:1px solid var(--line);border-radius:2px}
+.cyc .prev{color:var(--ink-low)}
+.spec-tiles{grid-template-columns:repeat(3,1fr)}
+.spec .one{font:400 .6875rem/1.45 var(--font-ui);color:var(--ink-mid);margin:8px 0}
+.spec .sees{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.spec .sees .lab{margin-right:2px}
+.spec .sees .chip{padding:2px 5px;font-size:.5625rem}
+.spec .link{margin-left:auto;font:500 .5625rem/1 var(--font-mono);letter-spacing:.08em;color:var(--accent)}
+.fusion{display:grid;grid-template-columns:repeat(6,auto);gap:14px;justify-content:start;align-items:end;padding:8px 10px;background:var(--bg3);border:1px solid var(--line);border-radius:3px}
+.fusion .v{font:500 .8125rem/1 var(--font-mono);margin-top:5px}
+.heat{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;align-items:center;font:500 .625rem/1 var(--font-mono)}
+.heat .rowlab{color:var(--ink-mid);letter-spacing:.04em}
+.heat .cells{display:grid;grid-template-columns:repeat(24,1fr);gap:3px}
+.heat .c{height:16px;border-radius:2px;background:var(--bg3)}
+.heat .c.L{background:var(--bull)} .heat .c.S{background:var(--bear)} .heat .c.N{background:var(--bg3);box-shadow:inset 0 0 0 1px var(--line)}
+.heat .c.D{background:transparent;border:1px dashed var(--ink-low);border-radius:2px}
+.heat .hours{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;font:400 .5rem/1 var(--font-mono);color:var(--ink-low);text-align:center}
+.legend-row{display:flex;gap:14px;align-items:center;font:400 .5625rem/1 var(--font-mono);color:var(--ink-low);margin-top:8px}
+.legend-row .sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+
+/* monitor */
+.range{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:3px}
+.range .preset{font:600 .625rem/1 var(--font-mono);letter-spacing:.08em;padding:5px 9px;border:1px solid var(--line);border-radius:2px;color:var(--ink-mid)}
+.range .preset.active{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.range input[type=date]{font:500 .6875rem/1 var(--font-mono);color:var(--ink);background:var(--bg3);border:1px solid var(--line);border-radius:2px;padding:4px 6px}
+.range .hint{margin-left:auto;font:400 .5625rem/1.4 var(--font-mono);color:var(--ink-low)}
+.mon{grid-template-columns:1.5fr 1fr;align-items:start}
+.sev{display:inline-block;width:3px;height:14px;border-radius:1px;vertical-align:middle;margin-right:6px}
+.sev.crit{background:var(--bear)} .sev.warn{background:var(--warn)}
+.matrix{grid-template-columns:repeat(3,1fr)}
+.comp{display:grid;grid-template-columns:110px repeat(3,1fr);gap:4px 8px;align-items:center;font:400 .625rem/1.3 var(--font-mono)}
+.comp .h{font:600 .5625rem/1 var(--font-mono);letter-spacing:.12em;color:var(--ink-low);text-transform:uppercase;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.comp .c{padding:6px 8px;background:var(--bg3);border-radius:2px;display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comp .c.span{grid-column:2/5}
+.comp .rl{color:var(--ink-mid);font-weight:500;letter-spacing:.04em}
+.health{grid-template-columns:repeat(3,1fr)}
+.health .tile .v{font:500 1rem/1 var(--font-mono);margin:2px 0 4px}
+.health .tile .s{font:400 .5625rem/1.3 var(--font-mono);color:var(--ink-low)}
+
+/* performance */
+.banner{padding:8px 12px;border:1px solid var(--warn);border-radius:3px;font:400 .6875rem/1.5 var(--font-mono);color:var(--ink-mid);background:color-mix(in srgb,var(--warn) 7%,transparent)}
+.banner b{color:var(--warn);font-weight:600;letter-spacing:.08em}
+.kpis{grid-template-columns:repeat(8,1fr)}
+.kpi{padding:8px 10px}
+.kpi .v{font:500 1.25rem/1 var(--font-mono);letter-spacing:-.01em;margin:4px 0 5px;font-variant-numeric:tabular-nums}
+.kpi .s{font:400 .5625rem/1.4 var(--font-mono);color:var(--ink-low)}
+.kpi.gray .v{color:var(--ink-low)}
+.perf-2{grid-template-columns:1fr 1.4fr}
+.perf-3{grid-template-columns:1.3fr 1fr .8fr}
+.funnel{display:grid;grid-template-columns:130px 1fr 54px;gap:6px 10px;align-items:center;font:400 .625rem/1 var(--font-mono)}
+.funnel .fb{height:12px;background:var(--bg3);border-radius:2px;position:relative}
+.funnel .fb i{position:absolute;left:0;top:0;bottom:0;background:var(--ink-low);border-radius:2px}
+.funnel .fb i.acc{background:var(--accent)} .funnel .fb i.warn{background:var(--warn)} .funnel .fb i.bear{background:var(--bear)}
+.funnel .n{text-align:right;color:var(--ink-mid)}
+.brk{grid-template-columns:repeat(4,1fr)}
+.defs{font:400 .625rem/1.6 var(--font-mono);color:var(--ink-mid);columns:2;column-gap:24px}
+.defs p{margin:0 0 6px;break-inside:avoid}
+.defs b{color:var(--ink);font-weight:600}
+
+/* settings */
+.set{grid-template-columns:repeat(2,1fr)}
+.seg{display:inline-flex;gap:2px;background:var(--bg3);border:1px solid var(--line);border-radius:2px;padding:2px}
+.seg button{font:600 .5625rem/1 var(--font-mono);letter-spacing:.08em;padding:4px 8px;border-radius:2px;color:var(--ink-low)}
+.seg button.active{background:var(--bg2);color:var(--accent)}
+
+@media (max-width:1180px){
+  .cases{grid-template-columns:1fr 1fr}
+  .cases .adjud{grid-column:1/3}
+  .cas-grid{grid-template-columns:1fr}
+  .cas-grid .arrow{transform:rotate(90deg)}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .perf-3,.perf-2,.mon{grid-template-columns:1fr}
+  .thesis .th-grid{grid-template-columns:1fr}
+  .brk{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:760px){
+  .cases{grid-template-columns:1fr}
+  .cases .adjud{grid-column:auto}
+  .spec-tiles,.findings,.matrix,.health{grid-template-columns:1fr 1fr}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .quote{display:none}
+  .defs{columns:1}
+}
+@media (prefers-reduced-motion: no-preference){
+  .rbtn,.pbtn,.ibtn,.preset{transition:background-color .12s,color .12s}
+}
+</style>
+
+<div class="shell">
+  <header class="top">
+    <div class="brand"><span class="mark">TOWER</span><span class="sub">booksmart</span></div>
+    <div class="products" role="group" aria-label="Product">
+      <button class="pbtn active" data-tint="gold" data-sym="GCZ6 · COMEX" data-px="3,412.4" data-chg="+9.7">GC</button>
+      <button class="pbtn" data-tint="ice" data-sym="ESZ6 · CME" data-px="6,418.50" data-chg="-4.25">ES</button>
+      <button class="pbtn" data-tint="violet" data-sym="NQZ6 · CME" data-px="23,388.75" data-chg="-31.50">NQ</button>
+    </div>
+    <div class="quote"><span class="sym" id="sym">GCZ6 · COMEX</span><span class="px" id="px">3,412.4</span><span class="chg bull" id="chg">+9.7</span><span class="clk">14:37:12Z</span></div>
+    <div class="right">
+      <span class="chip sample">SAMPLE DATA</span>
+      <span class="conn"><i class="dot ok"></i>LIVE · /ws/gc · 38 ms · contract v2</span>
+      <button class="ibtn" id="themeBtn" title="Theme: system, dark, light" aria-label="Cycle theme"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    </div>
+  </header>
+
+  <nav class="rail" aria-label="Sections">
+    <button class="rbtn active" data-page="case" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0L5 7zM19 7l-3 7a3 3 0 0 0 6 0l-3-7M9 21h6"/></svg><span>CASE</span></button>
+    <button class="rbtn" data-page="specialists"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>SPECS</span></button>
+    <button class="rbtn" data-page="monitor"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>MONITOR</span></button>
+    <button class="rbtn" data-page="performance"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/></svg><span>PERF</span></button>
+    <div class="spacer"></div>
+    <button class="rbtn" data-page="settings"><svg viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span>SETUP</span></button>
+  </nav>
+
+  <main>
+    <!-- ══════════════ CASE ══════════════ -->
+    <section class="page" id="page-case">
+      <div class="strip">
+        <div class="cell"><label>Regime</label><div class="v">REVERSAL_BOTTOM</div></div>
+        <div class="cell"><label>Bias</label><div class="v bull">LONG</div></div>
+        <div class="cell"><label>Conviction</label><div class="v">MODERATE <span class="dim">p 0.55</span></div></div>
+        <div class="cell grow"><label>Gate</label><div class="v"><span class="chip bull">EMITTED</span> 45 min ago · LONG <span class="dim">· now LONG LEADS, 0.31 &lt; 0.36</span></div></div>
+        <div class="cell"><label>Session</label><div class="v">NEW_YORK <span class="dim">· killzone NY open, 23 min left</span></div></div>
+        <div class="cell"><label>Ledger</label><div class="v">evaluated 42 s ago <span class="dim">· half-life 60 min</span></div></div>
+      </div>
+
+      <div class="row cases">
+        <article class="panel case long">
+          <header><h3>Long case</h3><span class="chip bull">LEADS</span><span class="note">GC · 6 h · 5-min samples</span></header>
+          <div class="score"><span class="big">0.31</span><span class="delta bull">&#9650; from 0.24</span><span class="thrl">threshold 0.36</span></div>
+          <svg class="chart" id="sparkLong" viewBox="0 0 320 84" role="img" aria-label="Long case score over six hours against the 0.36 threshold"></svg>
+          <div class="axis"><span>08:37Z</span><span>11:37Z</span><span>now 14:37Z</span></div>
+          <table class="t ev">
+            <thead><tr><th>Episode</th><th>Verdict</th><th class="r">Level</th><th class="r">Weight</th><th class="r">Age</th></tr></thead>
+            <tbody>
+              <tr style="--fade:.73"><td>FLOW_ABSORPTION</td><td><span class="chip bull">PROMOTED</span></td><td class="r">3,401.2</td><td class="r bull">+0.08</td><td class="r">27 min</td></tr>
+              <tr style="--fade:.58"><td>STOP_RUN_RECLAIM</td><td><span class="chip bull">PROMOTED</span></td><td class="r">3,398.5</td><td class="r bull">+0.10</td><td class="r">47 min</td></tr>
+              <tr style="--fade:.48"><td>BREAK_ACCEPT</td><td><span class="chip bull">PROMOTED</span></td><td class="r">3,405.0</td><td class="r bull">+0.06</td><td class="r">1 h 04</td></tr>
+              <tr style="--fade:.27"><td>LOADING_PASSIVE</td><td><span class="chip bear">INVALIDATED</span></td><td class="r">3,396.0</td><td class="r bear">&minus;0.04</td><td class="r">1 h 52</td></tr>
+              <tr style="--fade:.11"><td>LEVEL_RESOLUTION</td><td><span class="chip bull">PROMOTED</span></td><td class="r">3,390.0</td><td class="r bull">+0.05</td><td class="r">3 h 10</td></tr>
+            </tbody>
+          </table>
+          <p class="changelog">long case 0.31, up from 0.24: FLOW_ABSORPTION PROMOTED at 3401.2 (+0.08), STOP_RUN_RECLAIM PROMOTED at 3398.5 (+0.10), LOADING_PASSIVE INVALIDATED at 3396.0 (&minus;0.04)</p>
+        </article>
+
+        <aside class="panel adjud">
+          <header><h3>Adjudication</h3><span class="note">ledger_gate_decisions</span></header>
+          <div class="verdict"><span class="big bull" style="font-size:1.9rem">LONG</span><span class="by">leads by</span><span class="big" style="font-size:1.9rem">0.19</span></div>
+          <div class="balance">
+            <div class="legend"><span class="bull">long 0.31</span><span>threshold 0.36</span></div>
+            <div class="track"><i class="l" style="width:31%"></i><b style="left:36%"></b></div>
+            <div class="track"><i class="s" style="width:12%"></i><b style="left:36%"></b></div>
+            <div class="legend"><span class="bear">short 0.12</span><span>0 &rarr; 1</span></div>
+          </div>
+          <dl class="kv">
+            <dt>gate</dt><dd>not armed · conviction 0.31 &lt; 0.36</dd>
+            <dt>fresh</dt><dd>FLOW_ABSORPTION · 27 min ago · window 30 min<div class="fresh"><i style="width:90%"></i></div></dd>
+            <dt>last emit</dt><dd>LONG · 13:52Z · 45 min ago · 6th on tape since 08-31</dd>
+            <dt>reason</dt><dd class="mid">conviction_met false · confirmation_is_new true</dd>
+          </dl>
+          <div class="states">Gate states, in order: <b>BALANCED</b> · <b>LONG LEADS</b> · <b>SHORT LEADS</b> · <b>ARMED</b> (over threshold, waiting on a fresh confirmation) · <b>EMITTED</b> n min ago. Shown, never evaluated here: emission_check spends the confirmation.</div>
+        </aside>
+
+        <article class="panel case short">
+          <header><h3>Short case</h3><span class="chip">TRAILS</span><span class="note">GC · 6 h · 5-min samples</span></header>
+          <div class="score"><span class="big">0.12</span><span class="delta bear">&#9660; from 0.19</span><span class="thrl">threshold 0.36</span></div>
+          <svg class="chart" id="sparkShort" viewBox="0 0 320 84" role="img" aria-label="Short case score over six hours against the 0.36 threshold"></svg>
+          <div class="axis"><span>08:37Z</span><span>11:37Z</span><span>now 14:37Z</span></div>
+          <table class="t ev">
+            <thead><tr><th>Episode</th><th>Verdict</th><th class="r">Level</th><th class="r">Weight</th><th class="r">Age</th></tr></thead>
+            <tbody>
+              <tr style="--fade:.80"><td>FLOW_ABSORPTION</td><td><span class="chip bear">INVALIDATED</span></td><td class="r">3,408.0</td><td class="r bear">&minus;0.04</td><td class="r">19 min</td></tr>
+              <tr style="--fade:.35"><td>LOADING_AGGRESSIVE</td><td><span class="chip bull">PROMOTED</span></td><td class="r">3,416.5</td><td class="r bull">+0.07</td><td class="r">1 h 31</td></tr>
+              <tr style="--fade:.15"><td>STOP_RUN_RECLAIM</td><td><span class="chip hollow">EXPIRED</span></td><td class="r">3,420.0</td><td class="r dim">0.00</td><td class="r">2 h 45</td></tr>
+            </tbody>
+          </table>
+          <p class="changelog">short case 0.12, down from 0.19: FLOW_ABSORPTION INVALIDATED at 3408.0 (&minus;0.04)</p>
+        </article>
+      </div>
+
+      <div class="panel cascade">
+        <header><h3>Cascade</h3><span class="chip">cycle 14:00Z</span><span class="chip">mech · mech-dimensions-v1</span><span class="note">six findings &rarr; four votes &rarr; one directive · docs/regime-cascade.html</span></header>
+        <div class="cas-grid">
+          <div class="tiles findings">
+            <div class="tile"><div class="k">svi</div><div class="st">TRENDING_LONG</div><div class="m"><span class="chip bull">LONG</span><span>0.72</span><span class="bull" title="trajectory">&#8599;</span></div></div>
+            <div class="tile"><div class="k">cumulative_delta</div><div class="st">TRENDING</div><div class="m"><span class="chip bull">LONG</span><span>0.64</span><span class="dim" title="trajectory">&rarr;</span></div></div>
+            <div class="tile"><div class="k">liquidity</div><div class="st">ABSORPTION_WALL</div><div class="m"><span class="chip bull">LONG</span><span>0.58</span><span class="dim">&rarr;</span></div></div>
+            <div class="tile hollow"><div class="k">volume_profile</div><div class="st">BALANCE</div><div class="m"><span class="chip hollow">DEFER</span><span class="dim">no_undegraded_path</span></div></div>
+            <div class="tile"><div class="k">large_trades</div><div class="st">TWO_SIDED</div><div class="m"><span class="chip">NEUTRAL</span><span>0.44</span><span class="dim">&rarr;</span></div></div>
+            <div class="tile"><div class="k">options</div><div class="st">BALANCE</div><div class="m"><span class="chip">NEUTRAL</span><span>0.41</span><span class="dim">&rarr;</span></div></div>
+          </div>
+          <div class="arrow">&rarr;</div>
+          <div class="tiles votes">
+            <div class="tile vote"><div class="k">Flow</div><div class="from">svi + cumulative_delta, one observation</div><span class="chip bull">LONG</span></div>
+            <div class="tile vote"><div class="k">Book-liquidity</div><div class="from">liquidity, absorption folded in</div><span class="chip bull">LONG</span></div>
+            <div class="tile vote"><div class="k">Large-prints</div><div class="from">large_trades</div><span class="chip hollow">ABSTAIN</span></div>
+            <div class="tile vote"><div class="k">Options/gamma</div><div class="from">options</div><span class="chip hollow">ABSTAIN</span></div>
+            <div class="dim" style="grid-column:1/3;font:400 .5625rem/1.4 var(--font-mono)">volume_profile is not votable; it reaches the directive through R8 only. 2 of 4 aligned &rarr; MODERATE.</div>
+          </div>
+          <div class="arrow">&rarr;</div>
+          <div class="tile directive">
+            <div class="head">
+              <div><div class="k">Regime</div><div class="v">REVERSAL_BOTTOM</div></div>
+              <div><div class="k">Bias</div><div class="v bull">LONG</div></div>
+              <div><div class="k">Conviction</div><div class="v">MODERATE</div></div>
+              <div><div class="k">Aligned</div><div class="v">2 / 4</div></div>
+            </div>
+            <div class="hyp">
+              <span class="p">primary 0.55</span><span>reversal from the 3,398.5 reclaim; flow and book agree, prints and gamma abstain</span>
+              <span class="alt">alt 1 · 0.25</span><span class="mid">BALANCE / NEUTRAL · activates on acceptance back inside value below 3,396</span>
+              <span class="alt">alt 2 · 0.15</span><span class="mid">CONTINUATION_DOWN / SHORT · activates on a 3,393 stop-run with no reclaim inside 15 min</span>
+              <span class="alt">invalidation</span><span>3,393.0 &nbsp;<span class="dim">· squeeze watch: none</span></span>
+            </div>
+            <div class="rules" aria-label="Conflict rules R1 to R8, fired ones lit">
+              <span class="chip" title="flow absorbed at a HELD level">R1</span><span class="chip" title="book defense wall">R2</span><span class="chip lit" title="divergence: WAIT suspended, reversal candidate">R3</span><span class="chip" title="internal flow disagreement">R4</span><span class="chip" title="options mean-reversion fade">R5</span><span class="chip" title="chop inside value">R6</span><span class="chip" title="sweep into emptiness">R7</span><span class="chip" title="overextension">R8</span>
+              <span class="dim" style="font:400 .5625rem/1.6 var(--font-mono);margin-left:4px">R3 fired: divergence, WAIT suspended because the card is a reversal candidate</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel thesis">
+        <header><h3>Thesis under attack</h3><span class="chip bull">INTACT</span><span class="sig">GC LONG · emitted 13:52Z · VP_EDGE · MEDIUM · entry 3,398.5 touched 13:58Z · T1 3,404.0 hit 14:11Z · T2 3,409.5 open · stop 3,393.0 · +1.2R <span class="ev-lab">modelled, first touch</span></span></header>
+        <div class="th-grid">
+          <div>
+            <svg class="chart" id="thesisChart" viewBox="0 0 640 132" role="img" aria-label="Own case and opposing case since entry"></svg>
+            <div class="axis"><span>13:52Z emit</span><span>14:15Z</span><span>now 14:37Z</span></div>
+            <div class="legend-row"><span><i class="sw" style="background:var(--bull)"></i>own case (long)</span><span><i class="sw" style="background:var(--bear)"></i>opposing case (short)</span><span><i class="sw" style="border-top:1px dashed var(--ink-low);height:0"></i>threshold 0.36</span></div>
+          </div>
+          <div>
+            <dl class="kv">
+              <dt>own case</dt><dd>0.31 · 0.41 at entry · one confirmation since (FLOW_ABSORPTION 14:10Z)</dd>
+              <dt>opposing</dt><dd>0.12 · 0.08 at entry · under threshold, no fresh confirmation</dd>
+              <dt>crossover</dt><dd>none</dd>
+              <dt>reversal</dt><dd>CONTINUATION_DOWN · alt 2, p 0.15 · a 3,393 stop-run with no reclaim inside 15 min</dd>
+              <dt>invalidation</dt><dd>3,393.0 · price 3,412.4 · 194 ticks above</dd>
+            </dl>
+            <div class="states"><b>INTACT</b> &rarr; <b>UNDER ATTACK</b> (opposing case crosses the own case) &rarr; <b>REVERSAL SETTING UP</b> (opposing case crosses the threshold with a fresh confirmation while the own case is under it) &rarr; <b>REVERSED</b> (own case invalidated). A state on the ledger, never an order. Whether it trades is the performance page's question.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ SPECIALISTS ══════════════ -->
+    <section class="page" id="page-specialists" hidden>
+      <div class="panel">
+        <header>
+          <h3>Cycle</h3>
+          <div class="cyc"><button class="nav" aria-label="Previous cycle">&lsaquo;</button><span class="prev">13:00Z</span><span class="cur">14:00Z · hourly</span><span class="prev">14:05Z catch-up</span><button class="nav" aria-label="Next cycle">&rsaquo;</button></div>
+          <span class="chip">panel a3f1…9c2e</span><span class="chip">mech · mech-dimensions-v1</span>
+          <span class="note">no model prose: AI_SPECIALIST_ENABLED false, AI_MECH_DIMENSIONS_ENABLED true · one_line is arithmetic</span>
+        </header>
+        <div class="tiles spec-tiles">
+          <div class="tile spec"><div class="k">svi</div><div class="st">TRENDING_LONG</div><div class="m"><span class="chip bull">LONG</span><span>conf 0.72</span><span class="bull">STRENGTHENING</span></div><p class="one">signed pressure +0.19 over the last 12 buckets, above the 0.145 gate for 9 of them; sign-flip rate low.</p><div class="sees"><span class="lab">sees</span><span class="chip">svi</span><a class="link" href="#">open in terminal &#8599;</a></div></div>
+          <div class="tile spec"><div class="k">cumulative_delta</div><div class="st">TRENDING</div><div class="m"><span class="chip bull">LONG</span><span>conf 0.64</span><span class="dim">STABLE</span></div><p class="one">session delta +2,140 with price +6.2 points: the buying was rewarded, no divergence against the flow leg.</p><div class="sees"><span class="lab">sees</span><span class="chip">delta</span><a class="link" href="#">open in terminal &#8599;</a></div></div>
+          <div class="tile spec"><div class="k">liquidity</div><div class="st">ABSORPTION_WALL</div><div class="m"><span class="chip bull">LONG</span><span>conf 0.58</span><span class="dim">STABLE</span></div><p class="one">HELD at 3,398.5 on two tests, refill ratio 1.8; resting bid 3,397.5 to 3,398.5 outsizes the offer stack 2.3 to 1.</p><div class="sees"><span class="lab">sees</span><span class="chip">cob</span><span class="chip">absorption</span><span class="chip">key_levels</span><span class="chip">markers</span><span class="chip">sweeps</span><span class="chip">heat</span><span class="chip">refill</span><span class="chip">depth</span><span class="chip">reactions</span><a class="link" href="#">open &#8599;</a></div></div>
+          <div class="tile spec hollow"><div class="k">volume_profile</div><div class="st">BALANCE</div><div class="m"><span class="chip hollow">DEFER</span><span class="dim">degraded · no_undegraded_path</span></div><p class="one">insufficient evidence (no_undegraded_path). The classifier has no undegraded return path, so this key defers every cycle; it still reaches the directive through R8.</p><div class="sees"><span class="lab">sees</span><span class="chip">volume_profile</span><a class="link" href="#">open in terminal &#8599;</a></div></div>
+          <div class="tile spec"><div class="k">large_trades</div><div class="st">TWO_SIDED</div><div class="m"><span class="chip">NEUTRAL</span><span>conf 0.44</span><span class="dim">STABLE</span></div><p class="one">four prints of 40 lots or more in the hour, two each side, none absorbed; concentration score 0.31.</p><div class="sees"><span class="lab">sees</span><span class="chip">large_trades</span><a class="link" href="#">open in terminal &#8599;</a></div></div>
+          <div class="tile spec"><div class="k">options</div><div class="st">BALANCE</div><div class="m"><span class="chip">NEUTRAL</span><span>conf 0.41</span><span class="dim">STABLE</span></div><p class="one">net gamma flat between 3,380 and 3,420; hedging pressure inside one tick per 10 points, no pin in force.</p><div class="sees"><span class="lab">sees</span><span class="chip">options_ladder</span><span class="chip">uoa</span><span class="chip">hedging</span><a class="link" href="#">open in terminal &#8599;</a></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <header><h3>Dimensions and fusion</h3><span class="note">staging_fusion_panels · same cycle_id</span></header>
+        <div class="tiles votes" style="grid-template-columns:repeat(4,1fr);margin-bottom:10px">
+          <div class="tile vote"><div class="k">Flow</div><div class="from">svi + cumulative_delta</div><span class="chip bull">LONG</span></div>
+          <div class="tile vote"><div class="k">Book-liquidity</div><div class="from">liquidity, absorption folded in</div><span class="chip bull">LONG</span></div>
+          <div class="tile vote"><div class="k">Large-prints</div><div class="from">large_trades</div><span class="chip hollow">ABSTAIN</span></div>
+          <div class="tile vote"><div class="k">Options/gamma</div><div class="from">options</div><span class="chip hollow">ABSTAIN</span></div>
+        </div>
+        <div class="fusion">
+          <div><div class="k lab">long alignment</div><div class="v bull">0.58</div></div>
+          <div><div class="k lab">short alignment</div><div class="v bear">0.14</div></div>
+          <div><div class="k lab">dominant side</div><div class="v">LONG</div></div>
+          <div><div class="k lab">dims long / short</div><div class="v">2 / 0</div></div>
+          <div><div class="k lab">shared level</div><div class="v">3,398.5 <span class="dim" style="font-size:.625rem">w 0.31</span></div></div>
+          <div><div class="k lab">cache</div><div class="v dim" style="font-size:.6875rem">invoked 5 · cache 1 · no_call 0</div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <header><h3>Cycle heatmap</h3><span class="note">last 24 cycles, hourly · bias per specialist · click a column to time-travel</span></header>
+        <div class="heat" id="heat"></div>
+        <div class="legend-row"><span><i class="sw" style="background:var(--bull)"></i>LONG</span><span><i class="sw" style="background:var(--bear)"></i>SHORT</span><span><i class="sw" style="box-shadow:inset 0 0 0 1px var(--line);background:var(--bg3)"></i>NEUTRAL</span><span><i class="sw" style="border:1px dashed var(--ink-low)"></i>DEFER (degraded)</span><span class="dim" style="margin-left:auto">health tiles moved to MONITOR</span></div>
+      </div>
+    </section>
+
+    <!-- ══════════════ MONITOR ══════════════ -->
+    <section class="page" id="page-monitor" hidden>
+      <div class="range">
+        <span class="lab">Range</span>
+        <button class="preset">24H</button><button class="preset active">7D</button><button class="preset">30D</button><button class="preset">90D</button>
+        <input type="date" value="2026-08-26" aria-label="From"><span class="dim">&rarr;</span><input type="date" value="2026-09-02" aria-label="To">
+        <span class="chip">all products</span>
+        <span class="hint">monitoring_alerts · 18 rows in range · 4 CRITICAL, 14 WARNING · retention 365 d</span>
+      </div>
+
+      <div class="row mon">
+        <div class="panel">
+          <header><h3>Alerts</h3><span class="note">ranked CRITICAL, then WARNING, then time · what Telegram was told, as stored at the fire site</span></header>
+          <div class="tw"><table class="t">
+            <thead><tr><th>Severity</th><th>Metric</th><th class="r">Value</th><th>Threshold</th><th>Product</th><th>Fired</th><th>Thread</th></tr></thead>
+            <tbody>
+              <tr><td><i class="sev crit"></i><span class="chip bear">CRITICAL</span></td><td>bridge.feed_age_seconds</td><td class="r">212</td><td>&gt; 180, sustain 0</td><td>GC</td><td>09-01 19:42Z</td><td class="dim">monitoring · 1</td></tr>
+              <tr><td><i class="sev crit"></i><span class="chip bear">CRITICAL</span></td><td>feed.last_tick_age_seconds</td><td class="r">131</td><td>&gt; 120, sustain 0</td><td>ES</td><td>09-01 19:41Z</td><td class="dim">monitoring · 1</td></tr>
+              <tr><td><i class="sev crit"></i><span class="chip bear">CRITICAL</span></td><td>db.tape_stalled</td><td class="r">1</td><td>== 1</td><td>GC</td><td>08-30 03:12Z</td><td class="dim">monitoring · 1</td></tr>
+              <tr><td><i class="sev crit"></i><span class="chip bear">CRITICAL</span></td><td>recorder.ingest_loss_rows</td><td class="r">&Delta; +412</td><td>delta &gt; 0</td><td>NQ</td><td>08-28 14:05Z</td><td class="dim">monitoring · 1</td></tr>
+              <tr><td><i class="sev warn"></i><span class="chip warn">WARNING</span></td><td>process.memory_mb</td><td class="r">1,612</td><td>&gt; 1,500</td><td>GC</td><td>09-02 08:20Z</td><td class="dim">monitoring · 1</td></tr>
+              <tr><td><i class="sev warn"></i><span class="chip warn">WARNING</span></td><td>bridge.heartbeat_rtt_ms</td><td class="r">5,830</td><td>&gt; 5,000</td><td>shared</td><td>09-01 19:40Z</td><td class="dim">monitoring · 1</td></tr>
+              <tr><td><i class="sev warn"></i><span class="chip warn">WARNING</span></td><td>bridge.gateway_rotations</td><td class="r">&Delta; +1</td><td>delta &gt; 0</td><td>shared</td><td>09-01 19:39Z</td><td class="dim">monitoring · 1</td></tr>
+              <tr><td><i class="sev warn"></i><span class="chip warn">WARNING</span></td><td>bridge.feed_age_seconds.warning</td><td class="r">74</td><td>&gt; 60, ceiling 180, sustain 120</td><td>ES</td><td>08-31 15:58Z</td><td class="dim">monitoring · 1</td></tr>
+              <tr><td><i class="sev warn"></i><span class="chip warn">WARNING</span></td><td>event_loop.lag_ms</td><td class="r">2,340</td><td>&gt; 2,000</td><td>NQ</td><td>08-29 13:31Z</td><td class="dim">monitoring · 1</td></tr>
+              <tr><td><i class="sev warn"></i><span class="chip warn">WARNING</span></td><td>db.pgdata_days_to_full</td><td class="r">19</td><td>&lt; 21</td><td>shared</td><td>08-27 06:00Z</td><td class="dim">monitoring · 1</td></tr>
+            </tbody>
+          </table></div>
+          <div class="dim" style="font:400 .625rem/1 var(--font-mono);margin-top:8px">8 more WARNING rows in range · CRITICAL would route to monitoring_critical (24088) once a profile sets it; today both severities land in thread 1</div>
+        </div>
+
+        <div class="page" style="gap:10px">
+          <div class="panel">
+            <header><h3>Severity by day</h3><span class="note">08-26 to 09-02</span></header>
+            <svg class="chart" id="sevHist" viewBox="0 0 320 110" role="img" aria-label="Alerts per day, critical and warning"></svg>
+            <div class="legend-row"><span><i class="sw" style="background:var(--bear)"></i>CRITICAL 4</span><span><i class="sw" style="background:var(--warn)"></i>WARNING 14</span></div>
+          </div>
+          <div class="panel">
+            <header><h3>Specialist health</h3><span class="note">moved here from the old Intel page</span></header>
+            <div class="tiles health">
+              <div class="tile"><div class="k">cycles 24 h</div><div class="v">26</div><div class="s">24 hourly + 2 catch-ups</div></div>
+              <div class="tile"><div class="k">last cycle</div><div class="v">14:00Z</div><div class="s">37 min ago · next 15:00Z</div></div>
+              <div class="tile"><div class="k">defer share</div><div class="v">16.7%</div><div class="s">volume_profile every cycle</div></div>
+              <div class="tile"><div class="k">provider</div><div class="v" style="font-size:.75rem">mech</div><div class="s">mech-dimensions-v1</div></div>
+              <div class="tile"><div class="k">rows 24 h</div><div class="v">156</div><div class="s">staging_specialist_findings</div></div>
+              <div class="tile"><div class="k">aborted</div><div class="v">0</div><div class="s">zero-row cycles</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <header><h3>Components</h3><span class="note">live gauges from system_metrics · shared spine: one bridge, one DB, three product processes</span></header>
+        <div class="comp">
+          <div class="h">&nbsp;</div><div class="h">GC</div><div class="h">ES</div><div class="h">NQ</div>
+          <div class="rl">feed</div><div class="c"><i class="dot ok"></i>connected · tick age 0.4 s</div><div class="c"><i class="dot ok"></i>connected · tick age 0.8 s</div><div class="c"><i class="dot ok"></i>connected · tick age 0.6 s</div>
+          <div class="rl">bridge</div><div class="c span"><i class="dot ok"></i>connected · rprotocol-za · rtt 412 ms · heartbeat age 3 s · feed age 2 s · gateway rotations 1 in 7 d</div>
+          <div class="rl">db</div><div class="c span"><i class="dot warn"></i>healthy · tape flowing · pgdata 412 GB · 19 days to full (warn &lt; 21) · heatmap_columns 5.1 GiB</div>
+          <div class="rl">options</div><div class="c"><i class="dot ok"></i>rithmic · 2,388 strikes</div><div class="c"><i class="dot ok"></i>cboe SPX · delayed</div><div class="c"><i class="dot ok"></i>cboe NDX · window open</div>
+          <div class="rl">recorder</div><div class="c"><i class="dot ok"></i>0 errors · 0 dropped</div><div class="c"><i class="dot ok"></i>0 errors · 0 dropped</div><div class="c"><i class="dot ok"></i>0 errors · 0 dropped</div>
+          <div class="rl">event loop</div><div class="c"><i class="dot ok"></i>lag 18 ms</div><div class="c"><i class="dot ok"></i>lag 22 ms</div><div class="c"><i class="dot ok"></i>lag 31 ms</div>
+          <div class="rl">memory</div><div class="c"><i class="dot warn"></i>1,612 MB (warn &gt; 1,500)</div><div class="c"><i class="dot ok"></i>1,180 MB</div><div class="c"><i class="dot ok"></i>1,240 MB</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ PERFORMANCE ══════════════ -->
+    <section class="page" id="page-performance" hidden>
+      <div class="range">
+        <span class="lab">Range</span>
+        <button class="preset">LIVE</button><button class="preset">7D</button><button class="preset">30D</button><button class="preset active">90D</button>
+        <input type="date" value="2026-06-04" aria-label="From"><span class="dim">&rarr;</span><input type="date" value="2026-09-02" aria-label="To">
+        <span class="chip">all products</span>
+        <span class="hint">signals · signal_attempts · signal_events · placement_path · retention 730 d</span>
+      </div>
+      <div class="banner"><b>SAMPLE</b> · 64 example emissions so the layout can be judged. Production holds 6 emissions as of 2026-09-02, so the live page would grey every rate until n reaches 20 and every expectancy until n reaches 30.</div>
+
+      <div class="tiles kpis">
+        <div class="tile kpi"><div class="k">Emitted</div><div class="v">64</div><div class="s">of 337 evaluated · 19.0% emission rate <span class="ev-lab">measured</span></div></div>
+        <div class="tile kpi"><div class="k">Activated</div><div class="v">51</div><div class="s">79.7% · 13 ENTRY_NOT_TOUCHED <span class="ev-lab">measured</span></div></div>
+        <div class="tile kpi"><div class="k">Hit rate (T2)</div><div class="v bull">40.4%</div><div class="s">n 47 · &plusmn;7.2 pts · 4 NO T2 excluded <span class="ev-lab">measured</span></div></div>
+        <div class="tile kpi"><div class="k">Loss / scratch</div><div class="v"><span class="bear">36.2%</span> <span class="dim">/</span> 23.4%</div><div class="s">17 stop first · 11 neither in 60 min <span class="ev-lab">measured</span></div></div>
+        <div class="tile kpi"><div class="k">Expectancy</div><div class="v bull">+0.35R</div><div class="s">SE 0.19 · n 47 <span class="ev-lab">modelled, first touch</span></div></div>
+        <div class="tile kpi"><div class="k">Median MFE</div><div class="v">1.1R</div><div class="s">IQR 0.4 to 1.9 · n 47 <span class="ev-lab">measured</span></div></div>
+        <div class="tile kpi"><div class="k">Median MAE</div><div class="v">&minus;0.6R</div><div class="s">IQR &minus;0.9 to &minus;0.3 · n 47 <span class="ev-lab">measured</span></div></div>
+        <div class="tile kpi gray"><div class="k">Time to T2</div><div class="v">23 min</div><div class="s">n 19, below 20: greyed · IQR 12 to 41 <span class="ev-lab">measured</span></div></div>
+      </div>
+
+      <div class="row perf-2">
+        <div class="panel">
+          <header><h3>Funnel</h3><span class="note">signal_attempts.outcome · 1,248 attempts</span></header>
+          <div class="funnel">
+            <span>attempts</span><div class="fb"><i style="width:100%"></i></div><span class="n">1,248</span>
+            <span>NO_SIGNAL</span><div class="fb"><i style="width:70.2%"></i></div><span class="n">876</span>
+            <span>GATED</span><div class="fb"><i class="warn" style="width:17.0%"></i></div><span class="n">212</span>
+            <span>VETOED</span><div class="fb"><i class="bear" style="width:4.9%"></i></div><span class="n">61</span>
+            <span>SKIPPED</span><div class="fb"><i style="width:2.2%"></i></div><span class="n">27</span>
+            <span>PIPELINE_ERROR</span><div class="fb"><i class="bear" style="width:.7%"></i></div><span class="n">8</span>
+            <span>EMITTED</span><div class="fb"><i class="acc" style="width:5.1%"></i></div><span class="n">64</span>
+          </div>
+          <div class="dim" style="font:400 .5625rem/1.5 var(--font-mono);margin-top:10px">emission rate = EMITTED / (EMITTED + GATED + VETOED) = 64 / 337. Top gates: H7 stop too wide 96, H5 no menu 58, B1 bias 41. Top veto: risk cap 33.</div>
+        </div>
+        <div class="panel">
+          <header><h3>Breakdowns</h3><span class="note">hit rate on T2 · rows under n 20 greyed, never hidden</span></header>
+          <div class="tiles brk">
+            <div class="tw"><table class="t"><thead><tr><th>Product</th><th class="r">n</th><th class="r">hit</th></tr></thead><tbody>
+              <tr><td>GC</td><td class="r">29</td><td class="r bull">41.4%</td></tr>
+              <tr class="gray"><td>ES</td><td class="r">11</td><td class="r">45.5%</td></tr>
+              <tr class="gray"><td>NQ</td><td class="r">7</td><td class="r">28.6%</td></tr>
+            </tbody></table></div>
+            <div><table class="t"><thead><tr><th>Tier</th><th class="r">n</th><th class="r">hit</th></tr></thead><tbody>
+              <tr><td>LOW</td><td class="r">22</td><td class="r bull">36.4%</td></tr>
+              <tr class="gray"><td>MEDIUM</td><td class="r">16</td><td class="r">43.8%</td></tr>
+              <tr class="gray"><td>HIGH</td><td class="r">9</td><td class="r">44.4%</td></tr>
+            </tbody></table></div>
+            <div><table class="t"><thead><tr><th>Recipe</th><th class="r">n</th><th class="r">hit</th></tr></thead><tbody>
+              <tr><td>VP_EDGE</td><td class="r">21</td><td class="r bull">42.9%</td></tr>
+              <tr class="gray"><td>ABSORPTION_HELD</td><td class="r">14</td><td class="r">42.9%</td></tr>
+              <tr class="gray"><td>ABSORPTION_BROKEN</td><td class="r">7</td><td class="r">28.6%</td></tr>
+              <tr class="gray"><td>S1</td><td class="r">5</td><td class="r">40.0%</td></tr>
+            </tbody></table></div>
+            <div><table class="t"><thead><tr><th>Session</th><th class="r">n</th><th class="r">hit</th></tr></thead><tbody>
+              <tr><td>NEW_YORK</td><td class="r">26</td><td class="r bull">46.2%</td></tr>
+              <tr class="gray"><td>LONDON</td><td class="r">13</td><td class="r">30.8%</td></tr>
+              <tr class="gray"><td>ASIA</td><td class="r">6</td><td class="r">33.3%</td></tr>
+              <tr class="gray"><td>SYDNEY</td><td class="r">2</td><td class="r">50.0%</td></tr>
+            </tbody></table></div>
+          </div>
+          <div class="dim" style="font:400 .5625rem/1.5 var(--font-mono);margin-top:8px">by regime once the payload carries it (addition 1). Reversal events in range: 9 · scored 0 <span class="ev-lab">not measured and it matters</span></div>
+        </div>
+      </div>
+
+      <div class="row perf-3">
+        <div class="panel">
+          <header><h3>Cumulative modelled R</h3><span class="note">47 scorable signals in emission order · first touch · never P&amp;L</span></header>
+          <svg class="chart" id="cumR" viewBox="0 0 460 150" role="img" aria-label="Cumulative modelled R across the 47 scorable signals"></svg>
+          <div class="axis"><span>#1 · 06-05</span><span>#24</span><span>#47 · 09-01</span></div>
+        </div>
+        <div class="panel">
+          <header><h3>MFE and MAE</h3><span class="note">in R · 0.25R bins · n 47</span></header>
+          <svg class="chart" id="excHist" viewBox="0 0 360 150" role="img" aria-label="Histogram of maximum favourable and adverse excursion in R"></svg>
+          <div class="legend-row"><span><i class="sw" style="background:var(--bear)"></i>MAE, median &minus;0.6R</span><span><i class="sw" style="background:var(--bull)"></i>MFE, median 1.1R</span></div>
+        </div>
+        <div class="panel">
+          <header><h3>Timing</h3></header>
+          <dl class="kv">
+            <dt>emit &rarr; touch</dt><dd>median 6 min · IQR 2 to 14 · n 51</dd>
+            <dt>touch &rarr; T2</dt><dd class="dim">median 23 min · n 19 · greyed</dd>
+            <dt>touch &rarr; stop</dt><dd class="dim">median 17 min · n 17 · greyed</dd>
+            <dt>scratch</dt><dd>HORIZON_60M 8 · INVALIDATION 2 · REVERSED 1</dd>
+            <dt>no T2</dt><dd>4 signals with one target, counted apart</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="panel">
+        <header><h3>Live board</h3><span class="chip acc">LIVE</span><span class="note">today · the SignalBoard, rehomed · state from placement_path</span></header>
+        <div class="tw"><table class="t">
+          <thead><tr><th>Product</th><th>Side</th><th>Recipe</th><th>Tier</th><th>Emitted</th><th class="r">Entry</th><th class="r">T1</th><th class="r">T2</th><th class="r">Stop</th><th>State</th><th class="r">MFE / MAE</th></tr></thead>
+          <tbody>
+            <tr><td>GC</td><td class="bull">LONG</td><td>VP_EDGE</td><td>MEDIUM</td><td>13:52Z</td><td class="r">3,398.5 <span class="dim">touched 13:58Z</span></td><td class="r bull">3,404.0 <span class="dim">14:11Z</span></td><td class="r">3,409.5</td><td class="r">3,393.0</td><td><span class="chip bull">ACTIVE</span></td><td class="r">+1.2R / &minus;0.3R</td></tr>
+            <tr><td>ES</td><td class="bear">SHORT</td><td>ABSORPTION_HELD</td><td>LOW</td><td>14:21Z</td><td class="r">6,412.25</td><td class="r">6,404.00</td><td class="r">6,396.50</td><td class="r">6,418.75</td><td><span class="chip">PENDING_ENTRY</span></td><td class="r dim">&mdash;</td></tr>
+            <tr class="gray"><td>NQ</td><td colspan="9">no emission today · GATED 3 (H7 stop too wide) · VETOED 1 (risk cap)</td><td></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="row perf-2" style="grid-template-columns:1.2fr 1fr">
+        <div class="panel">
+          <header><h3>Episodes</h3><span class="note">pattern_episodes · verdict rate by type · a log with only the ones that worked has no denominator</span></header>
+          <div class="tw"><table class="t">
+            <thead><tr><th>Episode type</th><th class="r">n</th><th class="r">PROMOTED</th><th class="r">INVALIDATED</th><th class="r">EXPIRED</th><th class="r">median life</th></tr></thead>
+            <tbody>
+              <tr><td>FLOW_ABSORPTION</td><td class="r">388</td><td class="r bull">27%</td><td class="r bear">58%</td><td class="r">15%</td><td class="r">14 min</td></tr>
+              <tr><td>STOP_RUN_RECLAIM</td><td class="r">214</td><td class="r bull">31%</td><td class="r bear">52%</td><td class="r">17%</td><td class="r">9 min</td></tr>
+              <tr><td>LOADING_PASSIVE</td><td class="r">173</td><td class="r bull">25%</td><td class="r bear">59%</td><td class="r">16%</td><td class="r">22 min</td></tr>
+              <tr><td>LOADING_AGGRESSIVE</td><td class="r">141</td><td class="r bull">22%</td><td class="r bear">61%</td><td class="r">17%</td><td class="r">18 min</td></tr>
+              <tr><td>BREAK_ACCEPT</td><td class="r">96</td><td class="r bull">35%</td><td class="r bear">49%</td><td class="r">16%</td><td class="r">31 min</td></tr>
+              <tr><td>LEVEL_RESOLUTION</td><td class="r">62</td><td class="r bull">40%</td><td class="r bear">44%</td><td class="r">16%</td><td class="r">26 min</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="panel">
+          <header><h3>Definitions</h3><span class="note">locked 2026-09-02 · P1 to P10</span></header>
+          <div class="defs">
+            <p><b>R</b> is the planned risk in ticks from placement_path. No currency.</p>
+            <p><b>Activated</b>: entry touched inside the 60-minute window. ENTRY_NOT_TOUCHED has its own rate.</p>
+            <p><b>HIT</b>: T2 crossed before the stop. <b>LOSS</b>: stop before T2. <b>SCRATCH</b>: neither inside 60 min. No two-bucket win rate.</p>
+            <p><b>NO T2</b>: fewer than two targets, counted apart and excluded from the rates.</p>
+            <p><b>Modelled R</b>, first touch: HIT +T2 reward, LOSS &minus;1.0R, SCRATCH the terminal mark. Never P&amp;L.</p>
+            <p><b>Expectancy</b>: mean modelled R with SE and n. <b>T2 capture</b> is the HIT share.</p>
+            <p><b>Minimum n</b>: 20 for a rate, 30 for an expectancy. Under it the figure is greyed, not hidden.</p>
+            <p><b>MFE / MAE</b>: median and IQR in R, 0.25R bins. No means.</p>
+            <p><b>Reversal event</b>: opposing case over threshold with a fresh confirmation while the own case is under it, during an active signal. Scored offline over 60 min in the original R.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ SETTINGS ══════════════ -->
+    <section class="page" id="page-settings" hidden>
+      <div class="row set">
+        <div class="panel">
+          <header><h3>Appearance</h3></header>
+          <dl class="kv">
+            <dt>theme</dt><dd><span class="seg"><button class="active">SYSTEM</button><button>DARK</button><button>LIGHT</button></span></dd>
+            <dt>tint</dt><dd class="dim">follows the product: GC gold, ES ice, NQ violet</dd>
+            <dt>up / down</dt><dd><span class="seg"><button class="active">CLASSIC</button><button>CB-SAFE</button><button>BLUE/RED</button></span></dd>
+          </dl>
+        </div>
+        <div class="panel">
+          <header><h3>Connection</h3></header>
+          <dl class="kv">
+            <dt>source</dt><dd><span class="seg"><button class="active">LIVE</button><button>MOCK</button></span></dd>
+            <dt>endpoints</dt><dd>/ws/gc · /ws/es · /ws/nq · contract v2</dd>
+            <dt>retention</dt><dd>signal_events 730 d · events 365 d · delta, svi 30 d</dd>
+            <dt>session</dt><dd class="dim">token 11 h 12 min left · <span style="color:var(--bear)">sign out</span></dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <div class="foot">Tower mockup · example figures dated 2026-09-02, not production reads · brief: tasks/intel-app-design-2026-09-01.md · source: docs/tower-mockup.html</div>
+  </main>
+</div>
+
+<script>
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  function el(t,a){var n=document.createElementNS(NS,t);for(var k in a)n.setAttribute(k,a[k]);return n;}
+  function txt(svg,x,y,s,cls,anchor){var t=el('text',{x:x,y:y,'class':cls||'lbl'});if(anchor)t.setAttribute('text-anchor',anchor);t.textContent=s;svg.appendChild(t);return t;}
+  function interp(ctrl,n,wob){var out=[];for(var i=0;i<n;i++){var a=ctrl[0],b=ctrl[ctrl.length-1];for(var k=0;k<ctrl.length-1;k++){if(i>=ctrl[k][0]&&i<=ctrl[k+1][0]){a=ctrl[k];b=ctrl[k+1];break;}}var t=b[0]===a[0]?0:(i-a[0])/(b[0]-a[0]);var v=a[1]+(b[1]-a[1])*t;if(i<n-1)v+=(wob||0)*Math.sin(i*1.7);out.push(Math.max(0,v));}return out;}
+
+  // Multi-series line chart drawn to one scale. Threshold dashed, grid at the ticks, endpoint emphasised.
+  function lines(id,series,o){
+    var svg=document.getElementById(id);if(!svg)return;
+    var vb=svg.getAttribute('viewBox').split(' ');var W=+vb[2],H=+vb[3];
+    var pl=o.pl||30,pr=o.pr||10,pt=8,pb=o.pb||6;var n=series[0].v.length;var min=o.min,max=o.max;
+    function x(i){return pl+(W-pl-pr)*i/(n-1);}function y(v){return pt+(H-pt-pb)*(1-(v-min)/(max-min));}
+    (o.ticks||[]).forEach(function(g){svg.appendChild(el('line',{x1:pl,x2:W-pr,y1:y(g),y2:y(g),'class':'grid'}));txt(svg,pl-5,y(g)+3,g.toFixed(2),'lbl','end');});
+    if(o.thr!=null){svg.appendChild(el('line',{x1:pl,x2:W-pr,y1:y(o.thr),y2:y(o.thr),'class':'thr'}));txt(svg,pl-5,y(o.thr)+3,o.thr.toFixed(2),'lbl','end');}
+    (o.marks||[]).forEach(function(m){var mx=x(m.i),right=mx>(pl+W-pr)/2;svg.appendChild(el('line',{x1:mx,x2:mx,y1:pt,y2:H-pb,'class':'mk'}));txt(svg,mx+(right?-3:3),pt+8,m.label,'lbl acc',right?'end':null);});
+    series.forEach(function(s){var pts=s.v.map(function(v,i){return x(i).toFixed(1)+','+y(v).toFixed(1);});var d='M'+pts.join('L');
+      if(s.area)svg.appendChild(el('path',{d:d+'L'+x(n-1).toFixed(1)+','+y(min).toFixed(1)+'L'+x(0).toFixed(1)+','+y(min).toFixed(1)+'Z','class':'ar '+s.cls}));
+      svg.appendChild(el('path',{d:d,'class':'ln '+s.cls}));
+      svg.appendChild(el('circle',{cx:x(n-1),cy:y(s.v[n-1]),r:2.8,'class':'pt '+s.cls}));
+      txt(svg,x(n-1)+6,y(s.v[n-1])+3,s.v[n-1].toFixed(2),'lbl');});
+  }
+
+  // CASE sparklines: six hours at 5-minute samples, 72 points. Emission at 13:52Z is sample 62.
+  var longV=interp([[0,.10],[18,.13],[34,.21],[46,.24],[54,.28],[61,.33],[62,.41],[65,.36],[66,.33],[67,.41],[71,.31]],72,.006);
+  var shortV=interp([[0,.06],[12,.19],[24,.16],[40,.10],[56,.08],[66,.09],[71,.12]],72,.005);
+  lines('sparkLong',[{v:longV,cls:'bull',area:true}],{min:0,max:.6,thr:.36,ticks:[0,.6],pr:32,marks:[{i:62,label:'EMIT 13:52Z'}]});
+  lines('sparkShort',[{v:shortV,cls:'bear',area:true}],{min:0,max:.6,thr:.36,ticks:[0,.6],pr:32});
+
+  // Thesis under attack: one-minute samples since the 13:52Z emission, 46 points.
+  var ownV=interp([[0,.41],[18,.33],[19,.41],[45,.31]],46,.003);
+  var oppV=interp([[0,.08],[20,.09],[30,.11],[45,.12]],46,.002);
+  lines('thesisChart',[{v:ownV,cls:'bull',area:true},{v:oppV,cls:'bear'}],{min:0,max:.6,thr:.36,ticks:[0,.6],pr:40,marks:[{i:6,label:'entry 13:58Z'},{i:19,label:'T1 14:11Z'}]});
+
+  // MONITOR: stacked severity bars per day.
+  (function(){var svg=document.getElementById('sevHist');if(!svg)return;var W=320,H=110,pl=24,pr=6,pt=8,pb=16;
+    var days=[['26',0,1],['27',0,2],['28',1,1],['29',0,2],['30',1,0],['31',0,3],['01',2,4],['02',0,1]];var max=6;
+    function y(v){return pt+(H-pt-pb)*(1-v/max);}
+    [0,3,6].forEach(function(g){svg.appendChild(el('line',{x1:pl,x2:W-pr,y1:y(g),y2:y(g),'class':'grid'}));txt(svg,pl-5,y(g)+3,String(g),'lbl','end');});
+    var bw=(W-pl-pr)/days.length;days.forEach(function(d,i){var x0=pl+bw*i+bw*.2,w=bw*.6;
+      if(d[1])svg.appendChild(el('rect',{x:x0,y:y(d[1]),width:w,height:y(0)-y(d[1]),'class':'bar crit'}));
+      if(d[2])svg.appendChild(el('rect',{x:x0,y:y(d[1]+d[2]),width:w,height:y(d[1])-y(d[1]+d[2]),'class':'bar warn'}));
+      txt(svg,x0+w/2,H-4,(i<6?'08-':'09-')+d[0],'lbl','middle');});
+  })();
+
+  // PERFORMANCE: cumulative modelled R, 47 scorable signals. 19 HIT, 17 LOSS, 11 SCRATCH.
+  (function(){var svg=document.getElementById('cumR');if(!svg)return;var W=460,H=150,pl=34,pr=40,pt=10,pb=8;
+    var seq='HLSHHLSLHLHSLHHLSHLLHSHLHSLHHLSLHLSHLHSHLLHSHLS';
+    var hits=[1.6,2.1,1.4,1.9,2.3,1.5,1.8,2.0,1.7,1.4,2.2,1.9,1.6,1.5,2.4,1.8,1.7,2.0,1.6];
+    var scr=[-.3,.2,-.6,.4,-.1,.1,-.5,.3,-.2,-.4,0];var hi=0,si=0,cum=0,vals=[0];
+    for(var i=0;i<seq.length;i++){var c=seq[i];cum+=c==='H'?hits[hi++]:c==='L'?-1:scr[si++];vals.push(+cum.toFixed(2));}
+    var min=-3,max=18;function x(i){return pl+(W-pl-pr)*i/(vals.length-1);}function y(v){return pt+(H-pt-pb)*(1-(v-min)/(max-min));}
+    [-3,0,6,12,18].forEach(function(g){svg.appendChild(el('line',{x1:pl,x2:W-pr,y1:y(g),y2:y(g),'class':g===0?'zero':'grid'}));txt(svg,pl-5,y(g)+3,(g>0?'+':'')+g+'R','lbl','end');});
+    var d='M'+x(0).toFixed(1)+','+y(0).toFixed(1);for(var j=1;j<vals.length;j++){d+='L'+x(j).toFixed(1)+','+y(vals[j-1]).toFixed(1)+'L'+x(j).toFixed(1)+','+y(vals[j]).toFixed(1);}
+    svg.appendChild(el('path',{d:d+'L'+x(vals.length-1).toFixed(1)+','+y(0).toFixed(1)+'L'+x(0).toFixed(1)+','+y(0).toFixed(1)+'Z','class':'ar acc'}));
+    svg.appendChild(el('path',{d:d,'class':'ln acc'}));
+    var last=vals[vals.length-1];svg.appendChild(el('circle',{cx:x(vals.length-1),cy:y(last),r:3,'class':'pt acc'}));
+    txt(svg,x(vals.length-1)+6,y(last)+3,'+'+last.toFixed(1)+'R','lbl acc');
+  })();
+
+  // PERFORMANCE: MFE and MAE histogram, 0.25R bins, n 47 each side.
+  (function(){var svg=document.getElementById('excHist');if(!svg)return;var W=360,H=150,pl=22,pr=6,pt=8,pb=16;
+    var mae=[9,11,8,15,3,1];var mfe=[6,5,4,5,4,4,5,4,4,3,2,1];var lo=-1.5,hi=3,max=16;
+    function x(r){return pl+(W-pl-pr)*(r-lo)/(hi-lo);}function y(v){return pt+(H-pt-pb)*(1-v/max);}
+    [0,8,16].forEach(function(g){svg.appendChild(el('line',{x1:pl,x2:W-pr,y1:y(g),y2:y(g),'class':'grid'}));txt(svg,pl-4,y(g)+3,String(g),'lbl','end');});
+    mae.forEach(function(n,i){var r1=-i*.25,r0=r1-.25;svg.appendChild(el('rect',{x:x(r0)+1,y:y(n),width:x(r1)-x(r0)-2,height:y(0)-y(n),'class':'bar mae'}));});
+    mfe.forEach(function(n,i){var r0=i*.25,r1=r0+.25;svg.appendChild(el('rect',{x:x(r0)+1,y:y(n),width:x(r1)-x(r0)-2,height:y(0)-y(n),'class':'bar mfe'}));});
+    svg.appendChild(el('line',{x1:x(0),x2:x(0),y1:pt,y2:H-pb,'class':'zero'}));
+    [-1.5,-1,-.5,0,.5,1,1.5,2,2.5,3].forEach(function(r){txt(svg,x(r),H-4,(r>0?'+':'')+r+'R','lbl','middle');});
+  })();
+
+  // SPECIALISTS: cycle heatmap, 24 cycles by six specialists. volume_profile defers every cycle by construction.
+  (function(){var host=document.getElementById('heat');if(!host)return;
+    var rows=[['svi','NNSSSNNLLLNNLLSNNNLLLLLL'],['cumulative_delta','NNSSNNNLLLLNLLNNNNLLLLLL'],['liquidity','NNNSNNNNLLNNLNNNNNLLLNLL'],['volume_profile','DDDDDDDDDDDDDDDDDDDDDDDD'],['large_trades','NNNNSNNNLNNNNNNNNNNNLNNN'],['options','NNNNNNNDNNNNNNNNNNNNNNNN']];
+    var h='';rows.forEach(function(r){var s=(r[1]+'NNNNNNNNNNNNNNNNNNNNNNNN').slice(0,24);h+='<div class="rowlab">'+r[0]+'</div><div class="cells">';for(var i=0;i<24;i++)h+='<div class="c '+s[i]+'" title="'+r[0]+' · '+((15+i)%24)+':00Z"></div>';h+='</div>';});
+    h+='<div></div><div class="hours">';for(var i=0;i<24;i++)h+='<div>'+((15+i)%24)+'</div>';h+='</div>';host.innerHTML=h;
+  })();
+
+  // Rail: one page visible at a time.
+  var pages=['case','specialists','monitor','performance','settings'];
+  document.querySelectorAll('.rbtn').forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll('.rbtn').forEach(function(o){o.classList.remove('active');o.removeAttribute('aria-current');});
+    b.classList.add('active');b.setAttribute('aria-current','page');
+    pages.forEach(function(p){document.getElementById('page-'+p).hidden=(p!==b.dataset.page);});
+  });});
+
+  // Product switch: retint and requote. The sample content stays GC.
+  document.querySelectorAll('.pbtn').forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll('.pbtn').forEach(function(o){o.classList.remove('active');});b.classList.add('active');
+    var t=b.dataset.tint;if(t==='gold')document.documentElement.removeAttribute('data-accent');else document.documentElement.setAttribute('data-accent',t);
+    document.getElementById('sym').textContent=b.dataset.sym;document.getElementById('px').textContent=b.dataset.px;
+    var c=document.getElementById('chg');c.textContent=b.dataset.chg;c.className='chg '+(b.dataset.chg[0]==='-'?'bear':'bull');
+  });});
+
+  // Theme: system, dark, light. Remembered per viewer.
+  var order=['','dark','light'];
+  try{var saved=localStorage.getItem('tower-theme');if(saved)document.documentElement.setAttribute('data-theme',saved);}catch(e){}
+  document.getElementById('themeBtn').addEventListener('click',function(){
+    var cur=document.documentElement.getAttribute('data-theme')||'';var next=order[(order.indexOf(cur)+1)%order.length];
+    if(next)document.documentElement.setAttribute('data-theme',next);else document.documentElement.removeAttribute('data-theme');
+    try{if(next)localStorage.setItem('tower-theme',next);else localStorage.removeItem('tower-theme');}catch(e){}
+  });
+})();
+</script>

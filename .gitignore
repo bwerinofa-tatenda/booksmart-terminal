@@ -248,6 +248,10 @@ docs/archive/*
 # published page is the only other copy, and an artifact URL is not a backup.
 # Redeploys read this file, so edit it here rather than a scratch copy.
 !docs/regime-cascade.html
+# Source of the published Tower mockup, the visual contract for the four pages
+# of the app split out of the Intel tab. Same reason as the file above: the
+# artifact is a copy, not a backup, and a redeploy reads this path.
+!docs/tower-mockup.html
 # P0 measurement record for the signal-redesign sprint: the DE-9 queries, their
 # full output, and the P0.3 anchor sweep. Cited by ledger 6.7 and 6.8.
 !docs/de9-delta-floor-measurements-2026-08-23.md

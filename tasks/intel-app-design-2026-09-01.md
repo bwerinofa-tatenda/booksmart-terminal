@@ -1,8 +1,8 @@
 # Intel becomes a standalone application: design brief
 
 ```
-STATUS        DESIGN CONVERSATION. No implementation. No operator ruling yet.
-LAST UPDATED  2026-09-02 (session 2d38f8b0, Fable max, planning only)
+STATUS        MOCKUP DELIVERED. Awaiting the operator's read of it. No implementation.
+LAST UPDATED  2026-09-02 (session 2d38f8b0, planning only)
 DONE          - Read docs/regime-cascade.html (prose + structure), the signal-redesign plan
                 status (P0 to P7 shipped, P8 pending), the bias-surface plan (closed), the
                 frontend design system, the v2 mockup memory, the deploy batch of 2026-09-01.
@@ -15,9 +15,20 @@ DONE          - Read docs/regime-cascade.html (prose + structure), the signal-re
               - 2026-09-02: the naming ruling recorded (e9b5685b); the nine rulings recorded in
                 section 3, tasks/operator-rulings.md and D496 (the commit carrying this line).
               - 2026-09-02: P1 to P10 locked with HIT on T2 (section 3.1, register, D496).
-NEXT          The mockup of the four pages: docs/tower-mockup.html (tracked, gitignore
-              exception) and its artifact, this session on Fable max. Then the plan spec in
-              tasks/todo.md (max), then implementation on Opus at high, one session per phase.
+              - 2026-09-02: the four-page mockup written and published. Source
+                docs/tower-mockup.html (tracked through a .gitignore negation, the same shape
+                as docs/regime-cascade.html); artifact
+                https://claude.ai/code/artifact/593d8655-c99e-4ec8-87ad-35e826c9523c. It is the
+                VISUAL CONTRACT, not a build: sample GC figures, real vocabulary throughout
+                (STATE_ENUMS, DEFER_STATE, episode types, the four dimension votes, R1 to R8,
+                the gate columns, the outcome enums). Rail is CASE / SPECS / MONITOR / PERF,
+                abbreviated the way the terminal abbreviates STRUCT. Palette and fonts are
+                transcribed from frontend/src/theme/tokens.css and base.css, so Tower and the
+                terminal are one system; three-state theming, dark default, product tint.
+NEXT          The operator reads the mockup and rules on it. Then the plan spec in
+              tasks/todo.md (max), then implementation on Opus at high, one session per phase,
+              phase 0 being the kit extraction. Redeploys of the artifact read
+              docs/tower-mockup.html, so edit that path rather than a scratch copy.
 DECIDED       All nine questions, operator 2026-09-02, each "R" on my recommendation (D496):
               S1 shape; same-repo workspace; the name TOWER; specialists UI out, runtime
               dormant; five terminal rail sections with the chart pins kept; reversal as a
