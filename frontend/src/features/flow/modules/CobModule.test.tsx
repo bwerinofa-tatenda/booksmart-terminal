@@ -154,6 +154,13 @@ describe('CobModule: the regime chip reads label, shift, and dwell (D490)', () =
     expect(text).toBe(`UPTREND +5.2t · ${expected}`);
   });
 
+  it('a client clock behind the server clamps to 0s rather than counting down', () => {
+    // §3.3 accepts client clock skew as the cost of an absolute epoch and names
+    // this clamp as the whole mitigation, so it needs an arm on the other side
+    // of zero. Without it the chip reads "· -30s" on every fresh transition.
+    expect(chip(regime({ since: NOW_S + 30 })).textContent).toBe('UPTREND +5.2t · 0s');
+  });
+
   it('an older backend sends none of the three, so the chip is the label alone', () => {
     const text = chip(
       regime({ state: 'RANGE', shiftTicks: null, shiftBasis: null, since: null }),

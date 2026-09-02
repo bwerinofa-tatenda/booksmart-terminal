@@ -93,6 +93,28 @@ describe('lenient balance/regime guards — nullable fields, never coerced to 0'
     expect(parseCobBalance([])).toBeNull();
   });
 
+  it('parseCobRegime renames all three D490 wire keys to their camel form', () => {
+    // The only place shift_ticks/shift_basis/since become shiftTicks/shiftBasis/
+    // since. Returning null for all three unconditionally used to survive the
+    // whole suite, because every other arm asserts `state` alone and the mock
+    // parity check excludes the nested regime dict by its own comment.
+    expect(
+      parseCobRegime({
+        state: 'UPTREND',
+        confidence: 0.8,
+        shift_ticks: 3.8,
+        shift_basis: 'avg',
+        since: 1756000000,
+      }),
+    ).toEqual({
+      state: 'UPTREND',
+      confidence: 0.8,
+      shiftTicks: 3.8,
+      shiftBasis: 'avg',
+      since: 1756000000,
+    });
+  });
+
   it('parseCobRegime keeps null fields as null', () => {
     // A payload from a backend predating D490 carries neither shift nor dwell;
     // each must parse to null rather than be absent from the object.

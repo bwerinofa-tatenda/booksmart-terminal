@@ -1464,6 +1464,11 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
     Every dwell assertion carries an explicit `abs=`. `pytest.approx`'s default
     tolerance is RELATIVE, which on a Unix epoch is about 1788 seconds, so a
     dwell that jumped ten minutes would compare equal.
+
+    Every shift assertion is EXACT for the same reason read the other way. The
+    skews arrive with float noise of order 1e-12, and a relative tolerance
+    swallows that, so `approx` left `round(shift_ticks, 2)` deletable-green.
+    Exact equality is the contract: the published value is two decimals.
     """
 
     EPOCH_TOL = 1e-6
@@ -1495,7 +1500,7 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         # bid_shift 3.1, ask_shift 4.5 -> avg 3.8, max 4.5.
         summary = dyn.get_summary()
         assert summary["regime"] == "UPTREND"
-        assert summary["regime_shift_ticks"] == pytest.approx(3.8)
+        assert summary["regime_shift_ticks"] == 3.8
         assert summary["regime_shift_basis"] == "avg"
         assert summary["regime_since"] == pytest.approx(t0.timestamp(), abs=self.EPOCH_TOL)
 
@@ -1507,7 +1512,7 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
 
         summary = dyn.get_summary()
         assert summary["regime"] == "DOWNTREND"
-        assert summary["regime_shift_ticks"] == pytest.approx(-3.8)
+        assert summary["regime_shift_ticks"] == -3.8
         assert summary["regime_shift_basis"] == "avg"
 
     def test_range_reports_the_unsigned_max(self):
@@ -1525,7 +1530,7 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         # bid_shift 1.8, ask_shift 0.3 -> max 1.8, avg 1.05.
         summary = dyn.get_summary()
         assert summary["regime"] == "RANGE"
-        assert summary["regime_shift_ticks"] == pytest.approx(1.8)
+        assert summary["regime_shift_ticks"] == 1.8
         assert summary["regime_shift_basis"] == "max"
 
     def test_breakout_reports_the_unsigned_max(self):
@@ -1542,7 +1547,68 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         # bid_shift 0.0, ask_shift 6.0 -> max 6.0, avg 3.0.
         summary = dyn.get_summary()
         assert summary["regime"] == "BREAKOUT_IMMINENT"
-        assert summary["regime_shift_ticks"] == pytest.approx(6.0)
+        assert summary["regime_shift_ticks"] == 6.0
+        assert summary["regime_shift_basis"] == "max"
+
+    def test_transitional_up_reports_the_signed_average(self):
+        """TRANSITIONAL is the only other SIGNED label, and its whole content is
+        which of its two arms fired. Reporting the unsigned max there turns a
+        two-way label into a one-way magnitude on the chip and in the prompt.
+        """
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-47.4,
+            recent_ask_skew=50.6,
+        )
+        dyn._detect_regime(_now(), "GC")
+
+        # bid_shift 2.6, ask_shift 0.6 -> max 2.6, avg 1.6.
+        summary = dyn.get_summary()
+        assert summary["regime"] == "TRANSITIONAL"
+        assert summary["regime_shift_ticks"] == 1.6
+        assert summary["regime_shift_basis"] == "avg"
+
+    def test_transitional_down_keeps_the_negative_sign(self):
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-52.6,
+            recent_ask_skew=49.4,
+        )
+        dyn._detect_regime(_now(), "GC")
+
+        # bid_shift -2.6, ask_shift -0.6 -> max 2.6, avg -1.6.
+        summary = dyn.get_summary()
+        assert summary["regime"] == "TRANSITIONAL"
+        assert summary["regime_shift_ticks"] == -1.6
+        assert summary["regime_shift_basis"] == "avg"
+
+    def test_opposed_shifts_fall_through_to_range_and_report_the_max(self):
+        """The FINAL else, which test_range_reports_the_unsigned_max cannot
+        reach: max_shift 1.8 there is below regime_range_max_shift, so that arm
+        takes the FIRST RANGE branch and leaves this one unpinned.
+        """
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-46.0,
+            recent_ask_skew=47.0,
+        )
+        dyn._detect_regime(_now(), "GC")
+
+        # bid_shift 4.0, ask_shift -3.0 -> max 4.0 (over range_max, under
+        # breakout_shift), avg 0.5 (inside +/- trend_shift/2), so every earlier
+        # branch declines it.
+        summary = dyn.get_summary()
+        assert summary["regime"] == "RANGE"
+        assert summary["regime_shift_ticks"] == 4.0
         assert summary["regime_shift_basis"] == "max"
 
     def test_dwell_does_not_move_while_the_label_holds(self):
@@ -1564,7 +1630,7 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         summary = dyn.get_summary()
         assert summary["regime"] == "UPTREND"
         assert summary["regime_since"] == pytest.approx(t0.timestamp(), abs=self.EPOCH_TOL)
-        assert summary["regime_shift_ticks"] == pytest.approx(5.5)
+        assert summary["regime_shift_ticks"] == 5.5
 
     def test_dwell_restarts_at_a_label_change(self):
         dyn = self._make_dynamics()
