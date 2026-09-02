@@ -118,6 +118,20 @@ def added_lines_by_file(diff_text: str) -> dict[str, list[tuple[int, str]]]:
     return result
 
 
+def removed_text_by_file(diff_text: str) -> dict[str, list[str]]:
+    """Map path to the TEXT of each line the diff deletes.
+
+    It carries text rather than line numbers because the only caller is asking
+    whether a line MOVED, and that is a question about content. The path is the
+    post-image one, so a rename's two sides meet under the same key.
+    """
+    result: dict[str, list[str]] = {}
+    for path, raw in diff_rows(diff_text):
+        if raw.startswith("-"):
+            result.setdefault(path, []).append(raw[1:])
+    return result
+
+
 def _git(args: list[str]) -> bytes:
     return subprocess.run(["git", *args], capture_output=True, check=False).stdout
 
@@ -133,7 +147,9 @@ def findings() -> list[str]:
     """Every reason this commit should be refused, as printable lines."""
     out: list[str] = []
 
-    diff = _git(["diff", "--cached", "-U0", "--diff-filter=ACM"]).decode(
+    # R is in the filter because git reports `git mv` plus an edit as a rename,
+    # and ACM alone dropped the whole file, added lines included.
+    diff = _git(["diff", "--cached", "-U0", "--diff-filter=ACMR"]).decode(
         "utf-8", errors="replace"
     )
     for path, lines in sorted(added_lines_by_file(diff).items()):
@@ -141,7 +157,7 @@ def findings() -> list[str]:
             if mojibake_lines(line):
                 out.append(f"{path}:{lineno}: mojibake on an added line: {line.strip()[:70]}")
 
-    staged = _git(["diff", "--cached", "--name-only", "--diff-filter=ACM", "-z"])
+    staged = _git(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"])
     for path in (p for p in staged.decode("utf-8", errors="replace").split("\0") if p):
         blob = _blob("", path)
         if blob is None:

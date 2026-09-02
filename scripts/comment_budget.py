@@ -221,11 +221,11 @@ def _blob(rev: str, path: str) -> bytes | None:
 def findings(rev_range: str | None = None) -> list[str]:
     """Every reason to refuse, as printable lines."""
     if rev_range:
-        diff_args = ["diff", "-U0", "--diff-filter=ACM", rev_range]
+        diff_args = ["diff", "-U0", "--diff-filter=ACMR", rev_range]
         rev = rev_range.rsplit("..", 1)[-1] or "HEAD"
         base = rev_range.split("..", 1)[0] or "HEAD"
     else:
-        diff_args = ["diff", "--cached", "-U0", "--diff-filter=ACM"]
+        diff_args = ["diff", "--cached", "-U0", "--diff-filter=ACMR"]
         rev = ""
         base = "HEAD"
 

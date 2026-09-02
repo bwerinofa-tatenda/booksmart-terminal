@@ -52,7 +52,9 @@ fi
 
 python scripts/check_encoding.py || exit 1
 
-files=$(git diff --cached --name-only --diff-filter=ACM -z -- '*.py' | tr '\0' '\n')
+# R is in the filter because a rename plus an edit is neither A nor M, so ACM
+# skipped ruff entirely on any file moved in the same commit that changed it.
+files=$(git diff --cached --name-only --diff-filter=ACMR -z -- '*.py' | tr '\0' '\n')
 [ -z "$files" ] && exit 0
 
 if ! python -m ruff --version >/dev/null 2>&1; then

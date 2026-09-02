@@ -21,11 +21,11 @@ import re
 import subprocess
 import sys
 import tokenize
-from collections import namedtuple
+from collections import Counter, namedtuple
 
 # The diff parser is check_encoding's rather than a third copy of it; both
 # scripts run from the same pre-commit hook.
-from check_encoding import added_lines_by_file
+from check_encoding import added_lines_by_file, removed_text_by_file
 
 PRAGMA = re.compile(r"#\s*hygiene:")
 BOM = chr(0xFEFF)
@@ -33,6 +33,14 @@ BOM = chr(0xFEFF)
 # namedtuple's own API is underscore-prefixed so that it cannot collide with a
 # field name. The underscore marks the namespace, not privacy.
 PUBLIC_UNDERSCORE = frozenset({"_asdict", "_replace", "_fields", "_make", "_field_defaults"})
+
+# The receivers whose sleep waits on the wall clock. An injected clock's sleep
+# advances a counter, and it is the remedy this gate's own banner prints.
+SLEEP_MODULES = frozenset({"time", "asyncio"})
+
+# A def is deliberately absent: a whole-function exemption is a pragma that
+# stops being read.
+BLOCKS = (ast.For, ast.AsyncFor, ast.While, ast.If, ast.With, ast.AsyncWith, ast.Try)
 
 Finding = namedtuple("Finding", "path lineno rule detail")
 
@@ -54,28 +62,62 @@ def _statement_spans(tree: ast.AST) -> list[tuple[int, int]]:
     return [(n.lineno, n.end_lineno) for n in ast.walk(tree) if isinstance(n, ast.stmt)]
 
 
-def _guard(spans: list[tuple[int, int]], lineno: int) -> range:
+def _block_spans(tree: ast.AST) -> list[tuple[int, int]]:
+    return [(n.lineno, n.end_lineno) for n in ast.walk(tree) if isinstance(n, BLOCKS)]
+
+
+def _guard(
+    spans: list[tuple[int, int]], blocks: list[tuple[int, int]], lineno: int
+) -> set[int]:
     """The lines a pragma may sit on to exempt the finding at `lineno`.
 
-    The innermost enclosing statement, plus the line above it, so a pragma
-    written where anyone would naturally put it is honoured even when the
-    statement runs over several lines.
+    The innermost enclosing statement plus the line above it, and the header of
+    every enclosing block plus the line above that. Without the second half a
+    pragma written above a loop exempted nothing and the output said nowhere
+    else to put it, which is how a gate teaches a suite to reach for
+    --no-verify.
     """
     inner = [span for span in spans if span[0] <= lineno <= span[1]]
     start, end = min(inner, key=lambda s: s[1] - s[0]) if inner else (lineno, lineno)
-    return range(start - 1, end + 1)
+    allowed = set(range(start - 1, end + 1))
+    for header, block_end in blocks:
+        if header <= lineno <= block_end:
+            allowed |= {header - 1, header}
+    return allowed
 
 
 def _duration(node: ast.Call) -> float | int | None:
-    """The literal seconds a `sleep()` call waits, or None if it cannot tell."""
+    """The literal seconds a wall-clock `sleep()` waits, or None.
+
+    The receiver has to be spelled `time` or `asyncio`. An aliased import is a
+    recorded hole, taken so that a fake clock's `sleep` is not refused.
+    """
     func = node.func
-    name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
-    if name != "sleep" or not node.args:
+    if isinstance(func, ast.Attribute):
+        receiver = func.value
+        if func.attr != "sleep" or not isinstance(receiver, ast.Name):
+            return None
+        if receiver.id not in SLEEP_MODULES:
+            return None
+    elif not (isinstance(func, ast.Name) and func.id == "sleep"):
+        return None
+    if not node.args:
         return None
     first = node.args[0]
     if not isinstance(first, ast.Constant):
         return None
     return first.value if isinstance(first.value, int | float) and first.value else None
+
+
+def _is_private_name(attr: str) -> bool:
+    """True for a name that denotes another object's private STATE.
+
+    A SCREAMING_CASE name is a constant, and naming the calibration constant
+    beats retyping its value in the assertion.
+    """
+    if not attr.startswith("_") or attr.startswith("__") or attr in PUBLIC_UNDERSCORE:
+        return False
+    return not attr[1:].isupper()
 
 
 def _is_private(node: ast.Attribute) -> bool:
@@ -87,8 +129,76 @@ def _is_private(node: ast.Attribute) -> bool:
     """
     if isinstance(node.value, ast.Name) and node.value.id in ("self", "cls"):
         return False
-    attr = node.attr
-    return attr.startswith("_") and not attr.startswith("__") and attr not in PUBLIC_UNDERSCORE
+    return _is_private_name(node.attr)
+
+
+def _local_aliases(scope: ast.AST) -> dict[str, ast.Attribute]:
+    """Names in `scope` bound directly to another object's private attribute.
+
+    One hop, stopping at a nested def so a name is read in the scope that binds
+    it. `got = obj._x` then `assert got == []` is the same change detector
+    written over two lines, and it was the cheaper way past this gate than the
+    pragma, which is the wrong thing for a gate to select for.
+    """
+    aliases: dict[str, ast.Attribute] = {}
+    stack = list(ast.iter_child_nodes(scope))
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            continue
+        stack.extend(ast.iter_child_nodes(node))
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Attribute):
+            if not _is_private(node.value):
+                continue
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    aliases[target.id] = node.value
+    return aliases
+
+
+def _getattr_name(node: ast.Call) -> str | None:
+    """The private attribute a `getattr(obj, "_x")` reads, if it reads one."""
+    func = node.func
+    if not (isinstance(func, ast.Name) and func.id == "getattr") or len(node.args) < 2:
+        return None
+    name = node.args[1]
+    if not (isinstance(name, ast.Constant) and isinstance(name.value, str)):
+        return None
+    return name.value if _is_private_name(name.value) else None
+
+
+def _score_assert(path: str, node: ast.Assert, aliases: dict[str, ast.Attribute]) -> list[Finding]:
+    """Every private read this assertion makes, direct or laundered.
+
+    Only the test is walked. The failure message is diagnostics, not a claim
+    about behaviour. A private METHOD call is skipped: calling a private
+    function is a different argument, and not one this gate settles.
+    """
+    called = {id(sub.func) for sub in ast.walk(node.test) if isinstance(sub, ast.Call)}
+    found: list[Finding] = []
+    for sub in ast.walk(node.test):
+        if isinstance(sub, ast.Attribute) and id(sub) not in called and _is_private(sub):
+            detail = f"an assert reads private state `.{sub.attr}`"
+        elif isinstance(sub, ast.Name) and sub.id in aliases:
+            detail = f"an assert reads private state `.{aliases[sub.id].attr}` via `{sub.id}`"
+        elif isinstance(sub, ast.Call) and (name := _getattr_name(sub)):
+            detail = f"an assert reads private state `.{name}` via getattr"
+        else:
+            continue
+        found.append(Finding(path, sub.lineno, "private-assert", detail))
+    return found
+
+
+def _private_asserts(path: str, node: ast.AST, aliases: dict[str, ast.Attribute]) -> list[Finding]:
+    """Score every assertion under `node`, innermost binding of a name winning."""
+    if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+        aliases = {**aliases, **_local_aliases(node)}
+    if isinstance(node, ast.Assert):
+        return _score_assert(path, node, aliases)
+    found: list[Finding] = []
+    for child in ast.iter_child_nodes(node):
+        found.extend(_private_asserts(path, child, aliases))
+    return found
 
 
 def findings_for_source(path: str, source: str, added: set[int]) -> list[Finding]:
@@ -105,21 +215,19 @@ def findings_for_source(path: str, source: str, added: set[int]) -> list[Finding
         # about, and here it would hide a whole file rather than one alert.
         return [Finding(path, 1, "unparsed", "does not parse, so it cannot be scored")]
 
-    found: list[Finding] = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and (seconds := _duration(node)) is not None:
-            found.append(Finding(path, node.lineno, "sleep", f"a test sleeps for {seconds}s"))
-        elif isinstance(node, ast.Assert):
-            for sub in ast.walk(node.test):
-                if isinstance(sub, ast.Attribute) and _is_private(sub):
-                    detail = f"an assert reads private state `.{sub.attr}`"
-                    found.append(Finding(path, sub.lineno, "private-assert", detail))
+    found: list[Finding] = [
+        Finding(path, node.lineno, "sleep", f"a test sleeps for {seconds}s")
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and (seconds := _duration(node)) is not None
+    ]
+    found.extend(_private_asserts(path, tree, _local_aliases(tree)))
 
     spans = _statement_spans(tree)
+    blocks = _block_spans(tree)
     kept = [
         finding
         for finding in found
-        if finding.lineno in added and not pragmas & set(_guard(spans, finding.lineno))
+        if finding.lineno in added and not pragmas & _guard(spans, blocks, finding.lineno)
     ]
     return sorted(kept, key=lambda finding: (finding.lineno, finding.rule))
 
@@ -133,16 +241,39 @@ def _blob(rev: str, path: str) -> bytes | None:
     return proc.stdout if proc.returncode == 0 else None
 
 
+def _new_lines(added: list[tuple[int, str]], removed: list[str]) -> set[int]:
+    """The added line numbers whose text the same diff did not also delete.
+
+    git reports a MOVED line as added, so forward-only over diff lines is not
+    forward-only over new lines: wrapping module-level tests in a class changes
+    no behaviour and re-presents every line in the file. Matched on stripped
+    text and consumed from a multiset, so two copies of a line need two
+    deletions to be forgiven.
+    """
+    moved = Counter(line.strip() for line in removed)
+    fresh: set[int] = set()
+    for lineno, text in added:
+        key = text.strip()
+        if moved[key]:
+            moved[key] -= 1
+            continue
+        fresh.add(lineno)
+    return fresh
+
+
 def findings(rev_range: str | None = None) -> list[str]:
     """Every reason to refuse, as printable lines."""
+    # R is in the filter because git reports `git mv` plus an edit as a rename,
+    # and ACM alone dropped the whole file, added lines included.
     if rev_range:
-        diff_args = ["diff", "-U0", "--diff-filter=ACM", rev_range]
+        diff_args = ["diff", "-U0", "--diff-filter=ACMR", rev_range]
         rev = rev_range.rsplit("..", 1)[-1] or "HEAD"
     else:
-        diff_args = ["diff", "--cached", "-U0", "--diff-filter=ACM"]
+        diff_args = ["diff", "--cached", "-U0", "--diff-filter=ACMR"]
         rev = ""
 
     diff = _git([*diff_args, "--", "tests"]).decode("utf-8", errors="replace")
+    removed = removed_text_by_file(diff)
     out: list[str] = []
     for path, lines in sorted(added_lines_by_file(diff).items()):
         if not scores(path) or not path.endswith(".py"):
@@ -151,7 +282,7 @@ def findings(rev_range: str | None = None) -> list[str]:
         if blob is None:
             continue
         source = blob.decode("utf-8", errors="replace")
-        added = {lineno for lineno, _ in lines}
+        added = _new_lines(lines, removed.get(path, []))
         for hit in findings_for_source(path, source, added):
             out.append(f"{path}:{hit.lineno}: {hit.detail}")
     return out

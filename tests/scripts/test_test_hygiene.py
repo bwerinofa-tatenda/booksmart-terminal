@@ -321,6 +321,22 @@ class TestWhatCountsAsAnAddedLine:
         subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
         assert self._run(repo).returncode == 0
 
+    def test_one_deletion_forgives_one_copy_and_no_more(self, tmp_path):
+        """Why the moved side is a multiset and not a set. One line left and
+        two identical ones arrived, so one of them is new however alike they
+        read, and a set would forgive both."""
+        repo = self._repo(tmp_path, self.LEGACY)
+        (repo / "tests" / "test_a.py").write_text(
+            "import time\n\n\nclass TestGroup:\n    def test_one(self):\n        time.sleep(3)\n"
+            "\n    def test_two(self):\n        time.sleep(3)\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+        result = self._run(repo)
+        assert result.returncode == 1
+        assert "test_a.py:9" in result.stderr
+        assert "test_a.py:6" not in result.stderr
+
     def test_a_new_sleep_in_a_reindented_file_is_still_scored(self, tmp_path):
         """The control on the arm above, and the arm that stops the fix from
         being 'score nothing'. The moved line is forgiven and the new one is
