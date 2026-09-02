@@ -8,9 +8,10 @@ Verifies:
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from fakes.monitoring_db import monitoring_db as _patch_db
 
 from booksmart.monitoring.registry import MetricsRegistry
 from booksmart.monitoring.service import MonitoringService
@@ -111,39 +112,6 @@ class TestStartupFeedMode:
 
 
 # ── Watchdog Chain Tests ───────────────────────────────────────────────────────
-
-
-def _patch_db(market_open: bool):
-    """Return a combined context manager that patches DB + market hours."""
-    from contextlib import contextmanager
-
-    @contextmanager
-    def _ctx():
-        fake_session = MagicMock()
-        fake_session.flush = AsyncMock()
-        fake_session.rollback = AsyncMock()
-        mock_ctx = AsyncMock()
-        mock_ctx.__aenter__ = AsyncMock(return_value=fake_session)
-        mock_ctx.__aexit__ = AsyncMock(return_value=False)
-
-        with (
-            patch(
-                "booksmart.monitoring.service.pg_health_check",
-                new_callable=AsyncMock,
-                return_value=True,
-            ),
-            patch(
-                "booksmart.monitoring.service.get_pg_session",
-                return_value=mock_ctx,
-            ),
-            patch(
-                "booksmart.monitoring.service._market_open",
-                return_value=market_open,
-            ),
-        ):
-            yield
-
-    return _ctx()
 
 
 class TestWatchdogChain:

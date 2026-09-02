@@ -30,11 +30,11 @@ can pass against a private copy of the rule.
 
 from __future__ import annotations
 
-from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from fakes.monitoring_db import monitoring_db as _patch_db
 
 from booksmart.monitoring.registry import MetricsRegistry
 from booksmart.monitoring.service import _THRESHOLDS, MonitoringService
@@ -120,30 +120,6 @@ def _make_service(feed):
     registry = MetricsRegistry()
     svc = MonitoringService(bot=bot, registry=registry, feed=feed)
     return svc, bot, registry
-
-
-@contextmanager
-def _patch_db(market_open):
-    """Patch DB + market hours. ``market_open`` may be a bool or a callable."""
-    fake_session = MagicMock()
-    fake_session.flush = AsyncMock()
-    fake_session.rollback = AsyncMock()
-    mock_ctx = AsyncMock()
-    mock_ctx.__aenter__ = AsyncMock(return_value=fake_session)
-    mock_ctx.__aexit__ = AsyncMock(return_value=False)
-
-    gate = market_open if callable(market_open) else (lambda *a, **k: market_open)
-
-    with (
-        patch(
-            "booksmart.monitoring.service.pg_health_check",
-            new_callable=AsyncMock,
-            return_value=True,
-        ),
-        patch("booksmart.monitoring.service.get_pg_session", return_value=mock_ctx),
-        patch("booksmart.monitoring.service._market_open", side_effect=gate),
-    ):
-        yield
 
 
 def _alerts(bot):
