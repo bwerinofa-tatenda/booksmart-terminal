@@ -124,9 +124,15 @@ class TestTheDefaultRunExcludesLarge:
         )
         return [ln for ln in proc.stdout.splitlines() if ln.startswith("tests/e2e/")]
 
-    # The three that skip every test with no stack running, measured at 65.32s
-    # for 16 tests. They are the whole of what `not large` should be removing.
-    LIVE_STACK = ("test_pipeline.py", "test_rithmic.py", "test_stability.py")
+    # The files that need a running stack. They are the whole of what
+    # `not large` should be removing, and this arm is what caught the fourth
+    # arriving unannounced when the live UOA test moved out of a medium module.
+    LIVE_STACK = (
+        "test_pipeline.py",
+        "test_rithmic.py",
+        "test_stability.py",
+        "test_uoa_live.py",
+    )
 
     # And the four classes that want it from inside a file whose other three
     # classes do not. That split is why the marks there are per class.
