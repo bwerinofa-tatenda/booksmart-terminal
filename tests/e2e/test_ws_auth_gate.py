@@ -72,6 +72,27 @@ async def test_port_reports_the_bound_port_after_an_ephemeral_bind():
         await server.stop()
 
 
+async def test_port_survives_a_server_object_whose_sockets_are_already_closed():
+    """`stop()` empties the sockets before it clears `_server` (server.py:574-577).
+
+    It is suspended at `wait_closed()` while that happens, so anything else on
+    the loop can read `.port` in the window. Measured: `close()` leaves one
+    socket, `wait_closed()` leaves none.
+    """
+    server = _make_server()
+    await server.start()
+    try:
+        server._server.close()  # hygiene: arrange, not assert
+        await server._server.wait_closed()  # hygiene: arrange, not assert
+        assert server.port == 0, (
+            f"port reports {server.port} on a server whose sockets are closed but "
+            "whose server object is still set. Expected the configured 0, because "
+            "there is no bound socket left to read. Unguarded this raises IndexError."
+        )
+    finally:
+        await server.stop()
+
+
 async def test_port_reports_the_configured_port_before_the_server_starts():
     """The control. A server that never bound has only its configured port,
     and that has to keep working, or every caller needs a started server."""
