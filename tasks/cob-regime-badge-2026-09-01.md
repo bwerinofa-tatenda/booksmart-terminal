@@ -435,10 +435,26 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   just corrected. Caught and fixed before D was committed. The lesson is the ordinary one - a
   targeted re-run is not the gate, and the file list I chose did not include the file I had
   edited two steps earlier.
-- **NEXT:** **C7**, whose draft is at `<scratchpad>/c7_draft.py` and whose hold has expired.
-  Apply the draft, run it, show it failing, then write the §6.4 fix. Then **C8**, which §9 sends
-  to a **council** and which carries the three findings recorded under the C7 entry below, the
-  clock choice among them. Then the batch close: a full four-gate run and the operator handoff
+  - `aaf78e0a` **C7, red on purpose and committed alone**, two arms in
+    `TestRegimeWindowIsMeasuredNotNominal`. The horizon arm says §6.4 in one line: `assert
+    'STRUCTURAL' == 'TACTICAL'`. Both read the published seams, the event on the bus and the
+    dict handed to the liquidity specialist, and neither touches `_regime_frames`, so C8
+    widening that tuple must not move them. The draft's third arm was deliberately dropped and
+    the reason is in the commit message: a cold detector has no measured span, and whether it
+    seeds the nominal or classifies 0.0 is a question §6.4 does not answer, so it goes to the
+    C8 council rather than being presumed by a test written ahead of the decision.
+    ⚠️ **HEAD IS RED HERE BY DESIGN.** Those two arms are C8's target, not a defect to report.
+    The pre-commit `comment_budget` hook refused the first attempt at
+    `tests/test_liquidity_indicator.py:1873` (5 lines added to a block, cap 3). Fixed by naming
+    the values rather than narrating them, which is D429 rule 1, and no `# budget:` was
+    reached for: the block was compressible and the arithmetic was already in the docstring.
+- **NEXT:** **C8**, the §6.4 fix, which §9 sends to a **council**. Measure the window from the
+  frame span, widen `_RegimeScalar` to six floats, add `self._last_window_seconds`, change
+  `get_summary()` to `classify_horizon(self._last_window_seconds).value`, and correct
+  `core/types.py:763-767`'s stale comment and its two defaults. Four things go to the council
+  explicitly, the first three recorded under the C7 entry below and the fourth being C7's
+  dropped arm: the stale-comment source, the clock choice, the five test ARRANGES, and the cold
+  detector's initial state. Then the batch close: a full four-gate run and the operator handoff
   for the four OPEN items.
   🔑 **The eleven review findings are now CLOSED and nothing from them is carried forward.** F1,
   F3, F5, F6 by commit B; F7 by commit A; F2, F4, F8, F9, F10, F11 by commits C and D. What is
