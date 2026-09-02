@@ -16,6 +16,8 @@ from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 # A fixed volume, so the headroom gauges read the same on every host. The real
 # call is shutil.disk_usage on /app/data, a container path no dev machine has.
 DISK = SimpleNamespace(total=400 * 1024**3, used=100 * 1024**3, free=300 * 1024**3)
@@ -33,8 +35,10 @@ def monitoring_db(market_open=True):
         Override ``session.execute`` on it to give a loader a value; the
         default answers every query the way an empty database does.
     """
-    session = MagicMock()
-    # MagicMock base, so session.add() stays synchronous the way the real one is.
+    # spec, because AsyncSession is not ours: an unconstrained double answers a
+    # name the real type lacks, so the test asserts on a path production cannot
+    # reach. MagicMock base keeps session.add() synchronous, as the real one is.
+    session = MagicMock(spec=AsyncSession)
     session.flush = AsyncMock()
     session.rollback = AsyncMock()
 
