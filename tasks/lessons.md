@@ -8145,3 +8145,43 @@ passed, both were read in review, and the field they existed to protect was unpi
 directions. This is `pin-the-defect`'s whole claim in one case: a green test is evidence that the
 test and the code agree, and two tests agreeing with a tolerance that swallows the defect is still
 agreement.
+
+## 2026-09-02. A double that stops erroring can start LYING, and `float(MagicMock())` is 1.0
+
+Six test modules handed `MonitoringService` a bare `MagicMock` session, so every
+`await session.execute(text(...))` raised `TypeError` into a per-loader
+`except Exception: logger.warning(..., exc_info=True)`. The reads were swallowed, every database
+gauge in those modules was dark, and all six were green about something else. The fix made the
+double serve the reads honestly, and the red arm asserted exactly the thing the defect had been:
+
+```python
+failed = sorted({entry["event"] for entry in logs if entry.get("exc_info")})
+assert not failed, "..."
+```
+
+**Then the mutation pass deleted `return_value=None` from the result double, and the arm passed.**
+Nothing raised, so nothing was logged, so the assertion had nothing to see. What the service got
+back instead was a bare `MagicMock` from `scalar_one_or_none()`, which cleared every consumer's
+`is not None` guard and then satisfied the numeric coercion behind it:
+
+```
+Mock       float() -> TypeError: float() argument must be a string or a real number, not 'Mock'
+MagicMock  float() -> 1.0
+AsyncMock  float() -> 1.0
+```
+
+`int()` is 1, `__index__()` is 1, `len()` is 0, `bool()` is True and `complex()` is `1j`. So the
+gauges did not go dark under the mutant. **They published a fabricated 1.0**, which is worse than
+the defect I had just fixed, and the arm written against that defect could not tell the two apart.
+
+**The general rule: "nothing failed" is a one-sided assertion.** It pins the error path and leaves
+the value path completely free, which means a double repaired until it stops raising has been
+repaired against the symptom. The fix is to assert through the seam the consumer publishes on. Here
+that is the registry: the four gauges the service sets only inside an `is not None` branch must be
+absent, with `db.healthy` asserted present as the control so the check cannot pass by the collector
+having stopped publishing at all. Five of five mutants died afterwards.
+
+**And the pathology is specific to the double everyone reaches for first.** Plain `Mock` raises on
+`float()`, so this shape cannot form there; `MagicMock` and `AsyncMock` configure the numeric dunders
+for you, which is the same convenience that makes them the default choice. Related and one layer up:
+the swallowed-read blindfold itself, which is the `contained-seam-is-a-test-blindfold` entry.
