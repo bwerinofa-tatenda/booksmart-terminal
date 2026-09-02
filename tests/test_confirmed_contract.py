@@ -34,8 +34,9 @@ class FakeFeed:
     """The slice of NatsFeed the provider actually touches.
 
     Deliberately a local copy rather than an import from the bridge test
-    module: `tests/` is not a package, and a cross-test import would couple
-    two files that pin opposite halves of D9.
+    module: `import tests` resolves to a dependency's own package in
+    site-packages, and a cross-test import would couple two files that pin
+    opposite halves of D9.
     """
 
     def __init__(self) -> None:

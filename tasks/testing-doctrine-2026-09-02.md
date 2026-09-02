@@ -1,8 +1,10 @@
 # Testing doctrine upgrade, 2026-09-02
 
-**STATUS:** COMPLETE. All 15 review findings closed, both closing gates green, everything recorded.
-**LAST UPDATED:** 2026-09-02, turn 23. Model line is Opus 5; the operator said "continue to the
-end of the task".
+**STATUS:** REOPENED at the operator's word. The doctrine half is closed and green; the three
+follow-ups I wrongly binned as out of scope are now steps A to C, then the DE-49 council.
+**LAST UPDATED:** 2026-09-02, turn 31. Model line is Opus 5, effort at max. Step A is closed; the
+three refuted figures it turned up are corrected in this file and in the D497 evidence column.
+⏰ A one-shot timer (`487d2bb6`) fires at 10:50 local to resume this if the window dies.
 **DONE:**
 - `91b2d665` swap `pytest-freezegun` for `freezegun` at the 7 marker sites and the one fixture.
 - `7cff233e` red: `tests/test_suite_sizes.py` before `tests/conftest.py` had a size hook.
@@ -77,13 +79,47 @@ end of the task".
   both `MEMORY.md` index lines rewritten.
 - **DE-48 and DE-49** opened in the `DEFERRED EVALUATIONS` table, and the three bin-3 follow-ups
   written into the D497 evidence column rather than carried in a message that a compaction eats.
+- **STEP A CLOSED**, in the doctrine's own third legal commit shape, test support first and alone.
+  `1da83e46` the move: `tests/fakes/{__init__,nats_client,ws_connection}.py` created, five consumers
+  rewired, 8 files, +112/-147, **55 tests green at HEAD and 55 green after**, so no test was lost.
+  `cf642c08` the contract test: 13 arms, **9 mutants applied and 9 killed**, baseline restored and
+  re-run. Imported as `fakes.…` and not `tests.fakes.…`, because `import tests` resolves to
+  `site-packages/tests/__init__.py` shipped by `async_rithmic` and `eventkit`; an arm pins that.
+  The census re-run afterwards reads 80 distinct / 33 duplicated against 82 / 35 before, and the two
+  that left are exactly the two moved, which is what a behaviour-preserving prefactor looks like
+  from outside.
+- **Three recorded figures of mine corrected in the same pass**, each refuted by the first
+  measurement taken against it: the fake census (16/8 from an instrument blind to `_`-prefixed
+  names, truly 82/35), the monitoring estimate (236 s over 28 tests, truly 37.22 s over 106), and
+  the claim that `from tests.e2e.conftest import …` "already resolves in five files" (all five are
+  under `if TYPE_CHECKING:` and never execute). `FakeFeed`'s docstring in
+  `tests/test_confirmed_contract.py` sharpened, since its conclusion was right and mine was wrong.
+**REOPENED 2026-09-02 turn 24**, operator: *"ok I'll go with your recommendations do whats necessary
+to complete this work"*, effort at max. **I had mis-binned the three follow-ups as bin 3.** The
+original request was *"apply the useful concepts to our own projects, we want to have tests that are
+useful"*, which is exactly what they are, so they were bin 1 and the close should not have carried
+them. DE-49 is taken as well: `opus-reviewer`'s own definition names *a whole-plan/multi-commit
+close* as its third trigger, and my earlier reasoning addressed only the live-trading-path trigger.
 **NEXT:**
-1. Nothing. The task is closed.
-2. Two pieces of the deliverable sit OUTSIDE this repository and no `git revert` reaches them:
-   `~/.claude/CLAUDE.md` section 12 and `~/.claude/skills/pin-the-defect/SKILL.md`. They are the
+1. ~~**Step A, `tests/fakes/`.**~~ **DONE**, `1da83e46` and `cf642c08`. See DONE above for what
+   landed and for the two figures in this entry that were wrong.
+2. **Step B, the two byte-identity prompt gates.** START HERE. `tests/ai/test_prod_orchestrator_unchanged.py`
+   asserts `_sha(s) == _GOLDEN_BRIEF_SYS` bare at `:254`, `:255`, `:276`, `:277`, `:362`, `:363`, so
+   a failure prints two hex strings, names no surface, and cannot tell the default-arg render from
+   the explicit-empty one inside its own loop. ⚠️ **No golden TEXT is stored anywhere**, only the
+   hashes, so a real diff would mean committing a derived duplicate of files the repo already
+   tracks under `skills/` and `config/templates/`. Rejected on "replace, do not accumulate".
+   The fix is the doctrine's actual bar: subject, expected, actual, plus the size delta and the
+   re-pin pointer.
+3. **Step C, the monitoring clock**, pending the durations measurement now running. ⚠️ **My recorded
+   figure of "28 tests pay about 236 s" is REFUTED**: `tests/test_monitoring.py` is 106 tests in
+   37.22 s, slowest 6.11 s. It came from a durations file, which is the same instrument that
+   produced the blocker's false premise, and I quoted it a second time without re-measuring.
+   Re-derive the real target from the running suite-wide durations before touching `src/`.
+4. **Step D**, both gates, then the DE-49 council on the complete package rather than on a subset.
+5. Two pieces of the deliverable sit OUTSIDE this repository and no `git revert` reaches them:
+   `~/.claude/CLAUDE.md` section 12 and `~/.claude/skills/pin-the-defect/SKILL.md`. They stay the
    text for the operator to read and amend, and they are machine-local and unversioned.
-3. **DE-49 is the operator's call**: escalate to `opus-reviewer` at max as a two-model council, or
-   let the single phase review stand. Recorded rather than taken, with both sides of the case.
 **DECIDED:**
 - The corpus is the whole TotT series plus the two named posts and their outbound links,
   because the second link is the blog home page and the series is what it fronts.
@@ -280,13 +316,25 @@ warnings, and makes a real warning visible again, which is the actual cost of th
   order and we have never checked that ours do.
 - **Renaming the 14 method-named tests.** Forward-only.
 
-## Follow-ups for the operator (bin 3)
+## Follow-ups (were bin 3, AUTHORIZED 2026-09-02 and now steps A to C)
 
-1. Clock injection for the monitoring service, which would return about 236 s of the 717 s run and
-   move 28 tests from medium to small.
-2. Fake consolidation into `tests/fakes/`, with a contract test each. Seven duplicated names.
-3. An actionable failure message for the two byte-identity prompt gates: show the first differing
-   line, not a hash mismatch.
+⚠️ **All three figures in this list as first written were wrong, and each was wrong in the direction
+that made the work look bigger or easier than it is.** They are struck through rather than deleted,
+because the point of the section is now what the estimates cost.
+
+1. ~~Clock injection for the monitoring service, which would return about 236 s of the 717 s run and
+   move 28 tests from medium to small.~~ **Refuted.** `tests/test_monitoring.py` is 106 tests in
+   37.22 s, and its slowest is 6.11 s. Neither "28 tests" nor "236 s" survives. Re-derived from
+   suite-wide durations in step C below.
+2. ~~Fake consolidation into `tests/fakes/`, with a contract test each. Seven duplicated names.~~
+   **Refuted twice**: 8 by an instrument blind to underscore-prefixed names, then 35 once corrected.
+   Delivered as step A over the 2 of those 35 that fake a type we do not own.
+3. An actionable failure message for the two byte-identity prompt gates. ⚠️ **"Show the first
+   differing line" is not available**, and the reason is a design property rather than an obstacle to
+   route around: no golden TEXT is stored anywhere, only four hashes, so a line diff would mean
+   committing a derived duplicate of files this repo already tracks under `skills/` and
+   `config/templates/`. Rejected on "replace, do not accumulate". Step B delivers the achievable
+   half instead: subject, expected, actual, size delta, and the command that re-pins.
 
 ## Completion criteria
 
@@ -297,3 +345,66 @@ warnings, and makes a real warning visible again, which is the actual cost of th
 
 Verification: `$env:PYTHONPATH="src"; python -m pytest tests -q` and
 `python -m ruff check --no-cache src scripts tests`, output pasted below at close.
+
+---
+
+## Fake consolidation, measured 2026-09-02
+
+`scratchpad/compare_fakes.py` walks every `test_*.py`, collects module-level classes named
+`Fake*`/`Stub*`/`Dummy*`/`Recording*`/`Spy*`, and compares each duplicated name by normalised body
+hash and by API set. **82 distinct double names, 35 duplicated across modules** (2026-09-02, before
+step A moved two of them out).
+
+⚠️ **That paragraph read "16 distinct, 8 duplicated" for one turn and the instrument was BLIND, which
+is worth keeping visible because the defect is invisible from the output.** It matched
+`node.name.startswith(("Fake", "Stub", ...))`, which is `False` for every underscore-prefixed name,
+and this codebase writes its module-private doubles as `_FakeMsg`, `_StubContextEngine`,
+`_StubProvider`. So the census silently dropped **five sixths of the field** and returned a plausible
+small number with no warning. `compare_fakes2.py` adds `.lstrip("_")` to the key and finds
+`_StubContextEngine` at 19 copies, `_StubPromptBuilder` at 16 and `_StubProvider` at 13, none of
+which the first run could see. **The verdict table below did not move**, because the three big
+newcomers are all doubles of our OWN interfaces and land on the same "leave" reason as
+`FakeOptionsEngine`; the numbers were wrong and the ruling was not.
+
+🔑 **The census is now its own before-and-after for step A.** Re-run after `1da83e46` it reads
+**80 distinct, 33 duplicated**, and the two names that left are exactly `FakeNatsClient` and
+`FakeWebSocket`. Nothing else moved, which is what a behaviour-preserving test-support prefactor
+should look like from outside.
+
+⚠️ **The mechanical answer, "consolidate all 8", is the wrong one, and this table is why.** Google's
+own material argues both sides: doubles duplicated verbatim are a maintenance tax, but a shared
+double that no test needs in full is the classic shared-fixture trap, and DAMP beats DRY in a test.
+The discriminator used here is whether the copies are ONE thing duplicated or several things
+sharing a name.
+
+| Double | Copies | Verdict | Reason |
+|---|---|---|---|
+| `FakeNatsClient` | 2 | **MOVE** | 36 lines each, differing by one word of a docstring. Stands in for the `nats` client, a type we do not own, so drift is invisible until their next release |
+| `FakeWebSocket` | 3 | **MOVE** | Two byte-identical at `9da1c640134e`; the third adds `send_blocker`/`send_started`, inert when unset, so the superset serves all three. Stands in for a `websockets` connection, also not ours |
+| `FakeOptionsEngine` | 2 | leave | Verbatim apart from a docstring, but 10 lines of our OWN interface. An interface change breaks it loudly at the call site, so there is no hidden drift to buy off |
+| `FakeSVITracker` | 3 | leave | Constructors genuinely differ, positional args against a state dict, and each documents the arm it isolates. One call convention would defeat that |
+| `FakeBook` | 3 | leave | Name collision across two concepts. `test_book_reseed.py` fakes seeding (`is_seeded`/`mark_seeded`); the other two fake BBO and resting levels, and `test_value_reject.py`'s is deliberately degenerate because naked value edges are its arrangement |
+| `FakeHeatmap` | 2 | leave | Overlap on `get_heatmap_summary()` only. Merging puts the 6-line sweeps double onto 27 lines of COB machinery its test never touches |
+| `FakeVolumeProfile` | 2 | leave | Overlap on `get_state()` only, 22 lines against 37 |
+| `FakeFeed` | 2 | **leave, recorded decision** | Its docstring says the copy is deliberate, citing D9. A decision put it there, so changing it means changing the decision first |
+
+⚠️ **I wrote here that `FakeFeed`'s docstring was half false, and THAT was the false claim. Retracted
+2026-09-02, in the same session, by the thing it predicted would not happen.** The docstring reads
+*"`tests/` is not a package, and a cross-test import would couple two files that pin opposite halves
+of D9"*. I refuted its first half on the grounds that eleven subdirectories carry `__init__.py`,
+that `pythonpath = ["."]` puts the repo root on `sys.path`, and that
+`from tests.e2e.conftest import WSTestClient` "already resolves in five files".
+
+**All five sit under `if TYPE_CHECKING:` and never execute.** `test_stability.py:20`,
+`test_rithmic.py:11`, `test_websocket_contracts.py:29`, `test_pipeline.py:11`,
+`test_uoa_e2e.py:30`. A type-checking import is a claim about mypy's search path, not about the
+interpreter's, and I read a static annotation as a runtime measurement.
+
+🔑 **And the truth is worse than the docstring says, which is why the verdict never moved.** A real
+`import tests` on this host resolves to
+`site-packages/tests/__init__.py`, a top-level package shipped by `async_rithmic` and `eventkit`.
+A regular package beats a namespace portion wherever it sits on `sys.path`, so a cross-test import
+written `from tests.… import …` does not fail to find our tree; it silently finds **someone else's**.
+The docstring's conclusion is correct and its reasoning is merely imprecise. Step A's package is
+therefore imported as `fakes.…`, and `tests/fakes/test_contracts.py` pins that resolution so the
+next reader gets a failing assertion rather than this paragraph.
