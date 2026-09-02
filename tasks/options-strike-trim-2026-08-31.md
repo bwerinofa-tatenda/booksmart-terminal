@@ -29,9 +29,9 @@ drops GC option quotes silently rather than failing loudly.
   the rollback path, and it is the only queued item that can drop GC option quotes silently
   rather than loudly. It gets its own later window or none. Do not hold the batch for it.
   ⚠️ **The bridge half riding the batch is NOT a breach of that exclusion, it is DECIDED 6.**
-- **LAST UPDATED:** 2026-09-02T06:05Z. **Item 2 is DONE**: red, green, and a mutation pass
-  with 8 of 8 killed. 0(d) is deferred to an RTH window because off-RTH trade volume cannot
-  answer it; 0(c) stays held.
+- **LAST UPDATED:** 2026-09-02T06:35Z. **Item 2 is DONE**: red, green, and a mutation pass
+  with 8 of 8 killed. Items 1 and 3 are RED and committed together per DECIDED 5. 0(d) is
+  deferred to an RTH window because off-RTH trade volume cannot answer it; 0(c) stays held.
 - **DONE:**
   - this file (the design, every surface verified against the tree the same day).
   - section 8a: the expiration dimension measured and closed (`97d8142e`).

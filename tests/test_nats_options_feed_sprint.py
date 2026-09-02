@@ -460,18 +460,21 @@ class TestTradeOnlyTapDropsTheQuoteBit:
         for cmd in commands:
             assert cmd["update_bits"] == 2049
 
-    async def test_a_quoted_feed_sends_no_override(self, monkeypatch):
-        """The control, and it is the arm that matters on a rollback.
+    async def test_a_quoted_feed_drops_chain_bbo_as_well(self, monkeypatch):
+        """The arm that inverts with the strike trim.
 
-        GC's analytics feed is not a tap and needs the quotes for greeks and
-        GEX. Sending no field at all is also what lets an OLDER bridge keep
-        working, since it resolves the same default it hardcodes today.
+        This used to assert that a quoted feed sends NO update_bits, so an
+        older bridge resolved the full default and a rollback was a Python
+        redeploy. GC's analytics feed still needs quotes for greeks and GEX,
+        but it now gets them per strike over template 100 for the in-band band
+        only, rather than for every strike on the chain. Rollback moved to
+        deploy ordering with it: the bridge ships first and Python second.
         """
         commands = await self._chain_commands(monkeypatch, trade_only=False)
 
         assert commands, "the chain must have published a subscribe"
         for cmd in commands:
-            assert "update_bits" not in cmd
+            assert cmd["update_bits"] == 2049
 
     async def test_the_bridge_restart_resubscribe_carries_the_same_bits(self):
         """The second publisher has to agree with the first.
