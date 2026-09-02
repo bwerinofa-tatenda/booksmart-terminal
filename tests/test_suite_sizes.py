@@ -79,6 +79,32 @@ class TestEverySizeIsBudgeted:
         assert budgets == sorted(budgets) and len(set(budgets)) == 3
 
 
+class TestTheHookAppliesTheBudget:
+    """Resolved on this file's own collected items, so the hook itself runs.
+    A table nobody applies is a comment.
+    """
+
+    def test_a_root_test_is_marked_small_and_budgeted_at_the_small_timeout(self, request):
+        assert request.node.get_closest_marker("small") is not None
+        assert request.node.get_closest_marker("timeout").args[0] == sizes.TIMEOUT_SECONDS["small"]
+
+    @pytest.mark.medium
+    def test_a_declared_medium_test_is_budgeted_at_the_medium_timeout(self, request):
+        assert request.node.get_closest_marker("timeout").args[0] == sizes.TIMEOUT_SECONDS["medium"]
+
+
+@pytest.mark.timeout(11)
+class TestAHandWrittenTimeoutSurvivesTheHook:
+    """Declared on the CLASS, which is the only arm that bites. A
+    function-level `timeout` marker sits ahead of the hook's appended one in
+    `own_markers` and wins whatever the hook does, so an arm written that way
+    passes even when the guard is deleted. Measured: that mutant survived.
+    """
+
+    def test_the_hook_leaves_it_alone(self, request):
+        assert request.node.get_closest_marker("timeout").args[0] == 11
+
+
 @pytest.mark.medium
 class TestTheDefaultRunExcludesLarge:
     """Resolved through a real pytest process, because the thing being pinned
@@ -87,7 +113,7 @@ class TestTheDefaultRunExcludesLarge:
     """
 
     @staticmethod
-    def _collect(*args: str) -> str:
+    def _collected_e2e_ids(*args: str) -> list[str]:
         proc = subprocess.run(
             [sys.executable, "-m", "pytest", "tests/e2e", "--collect-only", "-q", *args],
             cwd=_ROOT,
@@ -96,13 +122,10 @@ class TestTheDefaultRunExcludesLarge:
             encoding="utf-8",
             errors="replace",
         )
-        return proc.stdout
+        return [ln for ln in proc.stdout.splitlines() if ln.startswith("tests/e2e/")]
 
     def test_the_e2e_suite_is_deselected_by_default(self):
-        assert "/1 error" not in self._collect()
-        assert "0 tests collected" in self._collect()
+        assert self._collected_e2e_ids() == []
 
     def test_the_e2e_suite_is_still_reachable_by_asking_for_large(self):
-        out = self._collect("-m", "large")
-        assert "tests collected" in out
-        assert "0 tests collected" not in out
+        assert self._collected_e2e_ids("-m", "large") != []

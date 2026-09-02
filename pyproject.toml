@@ -61,7 +61,22 @@ pythonpath = ["."]
 # pytest-freezegun is blocked rather than merely unused. Loading it emits a
 # distutils DeprecationWarning twice per test, which was 14,930 of the suite's
 # warnings and buried every real one. Nothing imports it now (D497).
-addopts = "-p no:freezegun"
+#
+# `not large` keeps tests/e2e out of the fast loop. Those tests need a live
+# WebSocket server on a port compose does not publish, so in the default run
+# they only ever reach a skip, at about 4 s each. `-m large` runs them against
+# a live stack; a later -m on the command line overrides this one.
+#
+# `--strict-markers` makes an unregistered marker a collection error rather
+# than a warning: a typo in a size would otherwise silently fall through to
+# the directory default. The list form avoids shell quoting, which pytest
+# splits differently on Windows.
+addopts = ["-p", "no:freezegun", "-m", "not large", "--strict-markers"]
+markers = [
+    "small: no socket, no subprocess, no sleep, no disk beyond the source tree",
+    "medium: localhost only, may use a database, a file or a subprocess",
+    "large: needs a running stack",
+]
 
 [tool.ruff]
 target-version = "py311"
