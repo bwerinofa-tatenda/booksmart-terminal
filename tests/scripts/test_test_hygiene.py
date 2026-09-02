@@ -251,6 +251,34 @@ class TestAFileThatDoesNotParse:
         assert _rules(_source("def test_x(:")) == ["unparsed"]
 
 
+def _seed_repo(tmp_path: Path, seed: str) -> Path:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_a.py").write_text(seed, encoding="utf-8")
+    _commit(tmp_path, "seed")
+    return tmp_path
+
+
+def _commit(repo: Path, message: str) -> None:
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(
+        ["git", "-c", "user.email=t@e.st", "-c", "user.name=t", "commit", "-qm", message],
+        cwd=repo,
+        check=True,
+    )
+
+
+def _run_gate(cwd: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(_SCRIPTS / "test_hygiene.py"), *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+
 @pytest.mark.medium
 class TestWhatCountsAsAnAddedLine:
     """The diff arithmetic, against a throwaway repo, because a broken filter
@@ -260,30 +288,6 @@ class TestWhatCountsAsAnAddedLine:
 
     LEGACY = "import time\n\n\ndef test_one():\n    time.sleep(3)\n"
 
-    @staticmethod
-    def _repo(tmp_path: Path, seed: str) -> Path:
-        subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-        (tmp_path / "tests").mkdir()
-        (tmp_path / "tests" / "test_a.py").write_text(seed, encoding="utf-8")
-        subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
-        subprocess.run(
-            ["git", "-c", "user.email=t@e.st", "-c", "user.name=t", "commit", "-qm", "seed"],
-            cwd=tmp_path,
-            check=True,
-        )
-        return tmp_path
-
-    @staticmethod
-    def _run(cwd: Path) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            [sys.executable, str(_SCRIPTS / "test_hygiene.py")],
-            cwd=cwd,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-
     def test_a_renamed_and_edited_file_is_scored(self, tmp_path):
         """--diff-filter=ACM drops R, and git detects a rename even when a
         third of the file changed, so `git mv` plus an edit hid every added
@@ -292,7 +296,7 @@ class TestWhatCountsAsAnAddedLine:
         # threshold, or the change is reported as a delete plus an add and the
         # arm passes without ever reaching the rename path.
         seed = "import time\n\n\n" + "".join(f"def test_{i}():\n    assert True\n\n\n" for i in range(12))
-        repo = self._repo(tmp_path, seed)
+        repo = _seed_repo(tmp_path, seed)
         subprocess.run(
             ["git", "mv", "tests/test_a.py", "tests/test_b.py"], cwd=repo, check=True
         )
@@ -304,7 +308,7 @@ class TestWhatCountsAsAnAddedLine:
             cwd=repo, capture_output=True, text=True, check=True,
         ).stdout
         assert status.startswith("R"), f"git did not call this a rename: {status!r}"
-        result = self._run(repo)
+        result = _run_gate(repo)
         assert result.returncode == 1
         assert "test_b.py" in result.stderr
 
@@ -313,26 +317,26 @@ class TestWhatCountsAsAnAddedLine:
         re-presents every line as added. 136 of 391 test files carry at least
         one legacy hit, so this is what teaches a suite to reach for
         --no-verify."""
-        repo = self._repo(tmp_path, self.LEGACY)
+        repo = _seed_repo(tmp_path, self.LEGACY)
         (repo / "tests" / "test_a.py").write_text(
             "import time\n\n\nclass TestGroup:\n    def test_one(self):\n        time.sleep(3)\n",
             encoding="utf-8",
         )
         subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
-        assert self._run(repo).returncode == 0
+        assert _run_gate(repo).returncode == 0
 
     def test_one_deletion_forgives_one_copy_and_no_more(self, tmp_path):
         """Why the moved side is a multiset and not a set. One line left and
         two identical ones arrived, so one of them is new however alike they
         read, and a set would forgive both."""
-        repo = self._repo(tmp_path, self.LEGACY)
+        repo = _seed_repo(tmp_path, self.LEGACY)
         (repo / "tests" / "test_a.py").write_text(
             "import time\n\n\nclass TestGroup:\n    def test_one(self):\n        time.sleep(3)\n"
             "\n    def test_two(self):\n        time.sleep(3)\n",
             encoding="utf-8",
         )
         subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
-        result = self._run(repo)
+        result = _run_gate(repo)
         assert result.returncode == 1
         assert "test_a.py:9" in result.stderr
         assert "test_a.py:6" not in result.stderr
@@ -341,14 +345,51 @@ class TestWhatCountsAsAnAddedLine:
         """The control on the arm above, and the arm that stops the fix from
         being 'score nothing'. The moved line is forgiven and the new one is
         not, in the same diff."""
-        repo = self._repo(tmp_path, self.LEGACY)
+        repo = _seed_repo(tmp_path, self.LEGACY)
         (repo / "tests" / "test_a.py").write_text(
             "import time\n\n\nclass TestGroup:\n    def test_one(self):\n        time.sleep(3)\n"
             "\n    def test_two(self):\n        time.sleep(9)\n",
             encoding="utf-8",
         )
         subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
-        result = self._run(repo)
+        result = _run_gate(repo)
         assert result.returncode == 1
         assert "9s" in result.stderr
         assert "3s" not in result.stderr
+
+
+@pytest.mark.medium
+class TestTheRangeArgument:
+    """--range is the calibration instrument rather than the hook path, which
+    is exactly why a quiet clean run from it is expensive: it is the command
+    anyone reaches for to ask how big the debt is.
+    """
+
+    PADDING = "def test_pad():\n" + "    assert True\n" * 11
+
+    def _two_commits(self, tmp_path: Path) -> Path:
+        repo = _seed_repo(tmp_path, self.PADDING)
+        (repo / "tests" / "test_a.py").write_text(
+            self.PADDING + "\n\nimport time\n\n\ndef test_late():\n    time.sleep(4)\n",
+            encoding="utf-8",
+        )
+        _commit(repo, "add a sleep")
+        return repo
+
+    def test_a_two_dot_range_scores_the_commit(self, tmp_path):
+        """The control. The fix must refuse the broken form without disarming
+        the working one, and nothing pinned this path before."""
+        result = _run_gate(self._two_commits(tmp_path), "--range", "HEAD~1..HEAD")
+        assert result.returncode == 1
+        assert "4s" in result.stderr
+
+    def test_a_single_rev_is_refused_rather_than_returning_clean(self, tmp_path):
+        """`git diff HEAD~1` compares HEAD~1 to the WORKING TREE, so the line
+        numbers come from the tree while `git show HEAD~1:path` supplies the
+        source they are looked up in. The sleep's line exists in one and not
+        the other, so the finding is dropped and the run exits 0 on a tree that
+        has the defect. Refusing beats guessing which side the caller meant."""
+        result = _run_gate(self._two_commits(tmp_path), "--range", "HEAD~1")
+        assert result.returncode != 0
+        assert "4s" not in result.stderr, "it found the sleep, so this arm proves nothing"
+        assert "base..head" in result.stderr
