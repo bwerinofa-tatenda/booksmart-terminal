@@ -448,14 +448,49 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     `tests/test_liquidity_indicator.py:1873` (5 lines added to a block, cap 3). Fixed by naming
     the values rather than narrating them, which is D429 rule 1, and no `# budget:` was
     reached for: the block was compressible and the arithmetic was already in the docstring.
-- **NEXT:** **C8**, the §6.4 fix, which §9 sends to a **council**. Measure the window from the
-  frame span, widen `_RegimeScalar` to six floats, add `self._last_window_seconds`, change
-  `get_summary()` to `classify_horizon(self._last_window_seconds).value`, and correct
-  `core/types.py:763-767`'s stale comment and its two defaults. Four things go to the council
-  explicitly, the first three recorded under the C7 entry below and the fourth being C7's
-  dropped arm: the stale-comment source, the clock choice, the five test ARRANGES, and the cold
-  detector's initial state. Then the batch close: a full four-gate run and the operator handoff
-  for the four OPEN items.
+  - `1f98ae63` **C8, the §6.4 fix**, turning `aaf78e0a` green. All three sites, because §6.4 was
+    never two sites disagreeing: `core/types.py`'s comment reasoned from "6000 frames * 100ms"
+    where `config.py:81` is 12000, so the real nominal was 1200s and SESSION rather than 600s
+    and STRUCTURAL, and both defaults are **removed** rather than corrected, since a measured
+    window admits no constant and both construction sites already pass the pair explicitly.
+    `_RegimeScalar` gains a sixth float, the monotonic stamp off `on_frame`'s single `now_mono`
+    read, and the window is the span of the frames the evaluation ran on.
+    🔑 **The clock is MONOTONIC and it is now pinned by a test rather than argued**, which
+    answers the second of the three council findings recorded below.
+    **Two deviations from §6, both coding calls and both behaviour-identical**: the span reads
+    `_detect_regime`'s existing `frames` local instead of rebinding `_regime_frames`, and
+    `_last_window_seconds` is written OUTSIDE the transition branch, per §6.4's instruction to
+    put it alongside the magnitude.
+    **Mutations N14-N19, six applied, five killed and one surviving by design.** N16 (latch the
+    window at the transition), N17 (drop the `reset_session` reset) and N18 (wall clock instead
+    of monotonic) all survived their first pass and each one bought a new arm; N16 is the one
+    worth reading, because it is the same latch D490 removed from the confidence, one field
+    over, and it passes every other arm. **N19, the `0.0` cold-state seed, SURVIVES on purpose**:
+    the reset arm compares against a freshly built detector and names no horizon, so the council
+    can change that answer without editing a test.
+    **Gates:** pytest **7429 passed, 2 skipped, 25 deselected** exit 0; `ruff --no-cache` clean.
+    ⚠️ **Two files had been flipped to bare LF by a `write_text` round trip and were restored to
+    CRLF before the commit.** The repo's worktree convention is CRLF for `.py` under
+    `core.autocrlf=true`, git's object store was uniform LF throughout, so nothing wrong
+    shipped; the flip is the known `write-text-flips-line-endings` trap and the byte probe is
+    what caught it.
+- **NEXT:** **the C8 council is IN FLIGHT**, dispatched 2026-09-02 as two concurrent legs so
+  blindness is a property of the harness. Four facts a resume cannot re-derive:
+  - **Report paths:** `docs/cob-regime-c8-council-opus.md` and
+    `docs/cob-regime-c8-council-codex.md`, both un-ignored in `.gitignore` by the commit that
+    carries this block. One file per leg so two concurrent agents cannot overwrite each other.
+  - **Commit under review:** `1f98ae63`, with `aaf78e0a` named as its red predecessor. Findings
+    cite lines against that revision, so resolve one with `git show 1f98ae63:<path>` and not by
+    opening the working copy.
+  - **Scope given:** the clock choice, the 1800s `classify_horizon` crossing under recorded feed
+    lateness, the removed dataclass defaults, the unpinned cold state, the hoist out of the
+    transition branch, both D497 axes on the five new arms, and the five pre-existing ARRANGES
+    the widened tuple forced.
+  - **The one command that shows whether anything was left behind:**
+    `ls -l docs/cob-regime-c8-council-*.md`
+  After the council: apply what it returns, then the batch close, which is a full four-gate run
+  (pytest, `ruff --no-cache`, `tsc -b --force`, vitest, `check:no-legacy-client`) and the
+  operator handoff for the four OPEN items. **Never a bare `npm run build`.**
   🔑 **The eleven review findings are now CLOSED and nothing from them is carried forward.** F1,
   F3, F5, F6 by commit B; F7 by commit A; F2, F4, F8, F9, F10, F11 by commits C and D. What is
   left of that review is only the two things it raised that are not an implementer's to take,

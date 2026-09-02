@@ -367,6 +367,12 @@ docs/archive/*
 # wire commit and the render commit together. Same routing, plan section 9.
 !docs/cob-regime-c4-c6-phase-review.md
 
+# D490 C8 council. The measured window can cross classify_horizon's 1800s
+# boundary under feed lateness this repo has recorded, and the value renders
+# into the liquidity specialist prompt, so it is the live model path.
+!docs/cob-regime-c8-council-opus.md
+!docs/cob-regime-c8-council-codex.md
+
 # D497 DE-49, the testing-doctrine council. Two legs launched concurrently so
 # blindness is a property of the harness, then one consolidated report.
 !docs/testing-doctrine-council-opus.md
