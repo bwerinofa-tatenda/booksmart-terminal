@@ -25,6 +25,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
 from booksmart.monitoring.registry import MetricsRegistry
@@ -185,6 +186,42 @@ def test_remote_address_is_indexable_on_the_fake():
     """server.py:1405 does `websocket.remote_address[0]`, so a bare string passes."""
     assert hasattr(WebSocketServerProtocol, "remote_address")
     assert FakeWebSocket().remote_address[0] == "127.0.0.1"
+
+
+# Transcribed from service.py, where each is called as `session.<member>`.
+SESSION_MEMBERS = ["add", "add_all", "begin_nested", "execute", "flush", "rollback"]
+
+
+@pytest.mark.parametrize("member", SESSION_MEMBERS)
+def test_the_session_double_carries_every_member_the_service_calls(member):
+    real = hasattr(AsyncSession, member)
+    assert real, (
+        f"SQLAlchemy no longer exposes AsyncSession.{member}; the monitoring "
+        "service calls it, so production is broken against the installed "
+        "version and not only the double"
+    )
+    with monitoring_db() as session:
+        assert hasattr(session, member), (
+            f"the shared session double has no {member!r}, so a collector "
+            "calling it raises where production would not"
+        )
+
+
+def test_the_session_double_refuses_a_member_the_real_session_lacks():
+    """An unconstrained double answers every name, including a wrong one.
+
+    `query()` is the sync Session API of SQLAlchemy 1.x and is absent from
+    AsyncSession, so it is the mistake this actually prevents: a test written
+    against it passes, records a call, and asserts on a method production could
+    never reach. A double for a type we do not own has to refuse what the real
+    type refuses, or it is a second implementation nobody checks.
+    """
+    assert not hasattr(AsyncSession, "query"), (
+        "SQLAlchemy added AsyncSession.query; pick another absent member, "
+        "because this arm can no longer tell a constrained double from a bare one"
+    )
+    with monitoring_db() as session, pytest.raises(AttributeError):
+        getattr(session, "query")  # noqa: B009 - the access IS the subject here
 
 
 def _monitoring_feed():
