@@ -20,9 +20,9 @@ import asyncio
 import json
 import logging
 from collections import deque
-from dataclasses import dataclass, field
 
 import pytest
+from fakes.ws_connection import FakeWebSocket
 
 from booksmart.config import WebSocketAuthConfig
 from booksmart.core.event_bus import EventBus
@@ -43,16 +43,6 @@ def _frame(epoch_ms: int) -> bytes:
         mid_tick=400,
         levels=[(0, 399, 7), (1, 401, 11)],
     )
-
-
-@dataclass(eq=False)
-class FakeWebSocket:
-    remote_address: tuple[str, int] = ("127.0.0.1", 8765)
-    subprotocol: str | None = None
-    sent_messages: list[str | bytes] = field(default_factory=list)
-
-    async def send(self, message: str | bytes) -> None:
-        self.sent_messages.append(message)
 
 
 def _make_server() -> WebSocketServer:

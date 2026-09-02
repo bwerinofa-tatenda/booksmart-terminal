@@ -17,9 +17,9 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Awaitable, Callable
 
 import pytest
+from fakes.nats_client import FakeNatsClient
 
 try:
     import nats  # noqa: F401  (NatsFeed module import requires the package)
@@ -37,59 +37,6 @@ except ImportError:
     HAS_NATS = False
 
 pytestmark = pytest.mark.skipif(not HAS_NATS, reason="nats-py not installed")
-
-
-# ── Fake NATS infrastructure ───────────────────────────────────────────────────
-
-
-class _FakeMsg:
-    def __init__(self, subject: str, data: bytes):
-        self.subject = subject
-        self.data = data
-
-
-class _FakeSubscription:
-    def __init__(self, subject: str, callback):
-        self.subject = subject
-        self.callback = callback
-
-
-class FakeNatsClient:
-    """Minimal NATS client stand-in matching the surface NatsFeed uses.
-
-    Tracks publishes, supports manual dispatch of incoming messages to the
-    registered wildcard handler.
-    """
-
-    def __init__(self):
-        self.is_connected = True
-        self.subscriptions: list[_FakeSubscription] = []
-        # (subject, payload-bytes)
-        self.published: list[tuple[str, bytes]] = []
-
-    async def subscribe(self, subject: str, cb: Callable[..., Awaitable[None]], **kwargs):
-        sub = _FakeSubscription(subject, cb)
-        self.subscriptions.append(sub)
-        return sub
-
-    async def publish(self, subject: str, payload: bytes) -> None:
-        self.published.append((subject, payload))
-
-    async def drain(self) -> None:
-        self.is_connected = False
-
-    def _matches_wildcard(self, sub_subject: str, msg_subject: str) -> bool:
-        if sub_subject.endswith(">"):
-            prefix = sub_subject[:-1]
-            return msg_subject.startswith(prefix)
-        return sub_subject == msg_subject
-
-    async def dispatch(self, subject: str, payload: bytes) -> None:
-        """Deliver a message to every matching subscription's callback."""
-        msg = _FakeMsg(subject, payload)
-        for sub in self.subscriptions:
-            if self._matches_wildcard(sub.subject, subject):
-                await sub.callback(msg)
 
 
 @pytest.fixture
