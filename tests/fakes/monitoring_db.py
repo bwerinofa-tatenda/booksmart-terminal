@@ -12,6 +12,7 @@ which the union accepts.
 
 from __future__ import annotations
 
+import tempfile
 from contextlib import contextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -25,11 +26,20 @@ def monitoring_db(market_open=True):
 
     Yields:
         The session double, so a caller can see what the cycle did with it.
+        Override ``session.execute`` on it to give a loader a value; the
+        default answers every query the way an empty database does.
     """
     session = MagicMock()
     # MagicMock base, so session.add() stays synchronous the way the real one is.
     session.flush = AsyncMock()
     session.rollback = AsyncMock()
+
+    # scalar_one_or_none() is the only method the service calls on a result, and
+    # None is what a real one returns for a query matching no rows. Every caller
+    # already guards `is not None`, so this exercises their null branch.
+    result = MagicMock()
+    result.scalar_one_or_none = MagicMock(return_value=None)
+    session.execute = AsyncMock(return_value=result)
 
     ctx = AsyncMock()
     ctx.__aenter__ = AsyncMock(return_value=session)
@@ -45,5 +55,10 @@ def monitoring_db(market_open=True):
         ),
         patch("booksmart.monitoring.service.get_pg_session", return_value=ctx),
         patch("booksmart.monitoring.service._market_open", side_effect=gate),
+        # The default is /app/data, a container path absent from every dev host,
+        # so the headroom gauges are dark in every test run outside Docker.
+        patch(
+            "booksmart.monitoring.service._PGDATA_VOLUME_PATH", tempfile.gettempdir()
+        ),
     ):
         yield session
