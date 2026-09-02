@@ -20,7 +20,6 @@ from ...core.types import (
     LiquidityMarkerEvent,
     LiquidityRegimeEvent,
     LiquidityStateTransitionEvent,
-    SignalHorizon,
     classify_horizon,
 )
 from .config import HeatmapConfig
@@ -30,7 +29,9 @@ logger = logging.getLogger(__name__)
 
 _BBO_NEAR_TICKS = 10
 
-_RegimeScalar = tuple[float, float, float, float, float]
+# bid_com, bid_vol, ask_com, ask_vol, mid, mono. The monotonic stamp is last so
+# the two positional unpacks in _detect_regime cost one `, _` each (D490).
+_RegimeScalar = tuple[float, float, float, float, float, float]
 
 # F16's five states, ruled 2026-08-13. Names describe the READING, not the
 # mechanism, because the doctrine files and the LLM prompt teach the reading.
@@ -135,6 +136,13 @@ class LiquidityMarker:
         self._last_regime_check_mono: float = 0.0
         self._regime_eval_count: int = 0
         self._last_frame_timestamp: datetime | None = None
+        # What the detector is CONFIGURED to look back over. Before the first
+        # evaluation it is the only true statement available about the horizon:
+        # 0.0 is a sentinel and classify_horizon would read it as TACTICAL.
+        self._nominal_window_seconds: float = (
+            config.trend_shift_lookback_frames * config.frame_interval_ms / 1000.0
+        )
+        self._last_window_seconds: float = self._nominal_window_seconds
 
         # ── Imbalance Cache ──────────────────────────────────────────────
         self._last_imbalance: dict = {
@@ -160,7 +168,9 @@ class LiquidityMarker:
         now_mono = time.monotonic()
         self._last_frame_timestamp = timestamp
         self._last_mid_price = mid_price
-        self._regime_frames.append(self._regime_scalar(bid_levels, ask_levels, mid_price))
+        self._regime_frames.append(
+            self._regime_scalar(bid_levels, ask_levels, mid_price, now_mono)
+        )
 
         if self._last_sub_comparison_mono is None:
             self._sub_bid = dict(bid_levels)
@@ -197,6 +207,7 @@ class LiquidityMarker:
         bid_levels: dict[float, int],
         ask_levels: dict[float, int],
         mid_price: float,
+        now_mono: float,
     ) -> _RegimeScalar:
         bid_vol = float(sum(bid_levels.values()))
         ask_vol = float(sum(ask_levels.values()))
@@ -210,7 +221,7 @@ class LiquidityMarker:
             if ask_vol > 0
             else 0.0
         )
-        return (bid_com, bid_vol, ask_com, ask_vol, mid_price)
+        return (bid_com, bid_vol, ask_com, ask_vol, mid_price, now_mono)
 
     # ── MBO Counting ─────────────────────────────────────────────────────────
 
@@ -641,7 +652,7 @@ class LiquidityMarker:
 
         def bid_skew(frame_slice: list[_RegimeScalar]) -> float:
             total_vol = skew_sum = 0.0
-            for bid_com, bid_vol, _, _, mid in frame_slice:
+            for bid_com, bid_vol, _, _, mid, _ in frame_slice:
                 if bid_vol <= 0:
                     continue
                 skew_sum += ((bid_com - mid) / tick) * bid_vol
@@ -650,7 +661,7 @@ class LiquidityMarker:
 
         def ask_skew(frame_slice: list[_RegimeScalar]) -> float:
             total_vol = skew_sum = 0.0
-            for _, _, ask_com, ask_vol, mid in frame_slice:
+            for _, _, ask_com, ask_vol, mid, _ in frame_slice:
                 if ask_vol <= 0:
                     continue
                 skew_sum += ((ask_com - mid) / tick) * ask_vol
@@ -713,6 +724,12 @@ class LiquidityMarker:
         self._regime_shift_ticks = round(shift_ticks, 2)
         self._regime_shift_basis = shift_basis
 
+        # The span the evaluation actually looked at, not the product of two
+        # config knobs. Same monotonic clock as the marker path at :183, and
+        # `frames` is the snapshot this evaluation ran on (D490 section 6.4).
+        window_seconds = round(frames[-1][5] - frames[0][5], 2) if n >= 2 else 0.0
+        self._last_window_seconds = window_seconds
+
         if new_regime != self._current_regime:
             prev = self._current_regime
             self._current_regime = new_regime
@@ -722,11 +739,6 @@ class LiquidityMarker:
                 "Liquidity regime change: %s -> %s (confidence=%.2f bid_shift=%.2f "
                 "ask_shift=%.2f)",
                 prev, new_regime, confidence, bid_shift, ask_shift,
-            )
-            window_seconds = (
-                self.config.trend_shift_lookback_frames
-                * self.config.frame_interval_ms
-                / 1000.0
             )
             sample_count = len(self._regime_frames)
             fill_pct = (
@@ -783,6 +795,7 @@ class LiquidityMarker:
         self._regime_since = None
         self._last_regime_check_mono = 0.0
         self._regime_eval_count = 0
+        self._last_window_seconds = self._nominal_window_seconds
         self._last_imbalance = {
             "bid_total": 0,
             "ask_total": 0,
@@ -816,7 +829,7 @@ class LiquidityMarker:
             "regime_since": (
                 self._regime_since.timestamp() if self._regime_since is not None else None
             ),
-            "signal_horizon": SignalHorizon.STRUCTURAL.value,
+            "signal_horizon": classify_horizon(self._last_window_seconds).value,
             **self._last_imbalance,
             "active_stacking": self._filter_recent(self._recent_stacking),
             "active_pulling": self._filter_recent(self._recent_pulling),

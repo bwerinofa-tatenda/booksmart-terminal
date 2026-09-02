@@ -760,11 +760,11 @@ class LiquidityRegimeEvent:
     bid_imbalance_ratio: float
     near_imbalance_ratio: float
     confidence: float
-    # Regime detection uses the trend_shift_lookback_frames window — at
-    # the GC default of 6000 frames * 100ms = 10 minutes — so regime
-    # shifts are STRUCTURAL.
-    signal_horizon: SignalHorizon = SignalHorizon.STRUCTURAL
-    window_seconds: float = 600.0
+    # Required, not defaulted: the window is MEASURED per evaluation (D490),
+    # so no constant here can be right. The pair that used to sit here read
+    # 600.0 and STRUCTURAL off a comment stale in both of its numbers.
+    signal_horizon: SignalHorizon
+    window_seconds: float
     sample_count: int = 0
     window_fill_pct: float = 1.0
 

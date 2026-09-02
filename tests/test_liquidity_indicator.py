@@ -277,7 +277,9 @@ class TestTrendIncrementalStats:
         raw_asks = {3300.0 + (i + 1) * tick: 5 + (i % 7) for i in range(150)}
         for frame_idx in range(cfg.trend_shift_lookback_frames):
             mid = 3300.0 + frame_idx * 0.01
-            dyn._regime_frames.append((mid - 5 * tick, 1000.0, mid + 5 * tick, 1000.0, mid))
+            dyn._regime_frames.append(
+                (mid - 5 * tick, 1000.0, mid + 5 * tick, 1000.0, mid, frame_idx * 0.1)
+            )
             clusterer.add_frame(raw_bids, raw_asks, ts + timedelta(milliseconds=frame_idx))
 
         bins = {
@@ -583,8 +585,11 @@ class TestRegimeTransitional:
         half = n_frames // 2
         tick = dyn.config.tick_size
         mid = 3300.0
+        # Spaced at the configured frame interval so the injected deque has the
+        # span a real one would. C8 measures window_seconds off that span.
+        step = dyn.config.frame_interval_ms / 1000.0
 
-        for _ in range(half):
+        for i in range(half):
             dyn._regime_frames.append(
                 (
                     mid + older_bid_skew * tick,
@@ -592,9 +597,10 @@ class TestRegimeTransitional:
                     mid + older_ask_skew * tick,
                     1000.0,
                     mid,
+                    i * step,
                 )
             )
-        for _ in range(half):
+        for i in range(half):
             dyn._regime_frames.append(
                 (
                     mid + recent_bid_skew * tick,
@@ -602,6 +608,7 @@ class TestRegimeTransitional:
                     mid + recent_ask_skew * tick,
                     1000.0,
                     mid,
+                    (half + i) * step,
                 )
             )
 
@@ -642,7 +649,7 @@ class TestRegimeTransitional:
         for i in range(20):
             mid = 3300.0 + i * 0.5
             dyn._regime_frames.append(
-                (mid - 5.0 * tick, 1000.0, mid + 5.0 * tick, 1000.0, mid)
+                (mid - 5.0 * tick, 1000.0, mid + 5.0 * tick, 1000.0, mid, i * 0.1)
             )
         regime = self._get_regime(dyn)
         assert regime == "RANGE", f"Expected RANGE, got {regime}"
@@ -1446,13 +1453,13 @@ class TestRegimeConfidence(TestRegimeTransitional):
         dyn = self._make_dynamics()
         tick = dyn.config.tick_size
         mid = 3300.0
-        for _ in range(9):
+        for i in range(9):
             dyn._regime_frames.append(
-                (mid - 50.0 * tick, 1000.0, mid + 50.0 * tick, 1000.0, mid)
+                (mid - 50.0 * tick, 1000.0, mid + 50.0 * tick, 1000.0, mid, i * 0.1)
             )
-        for _ in range(10):
+        for i in range(9, 19):
             dyn._regime_frames.append(
-                (mid - 46.9 * tick, 1000.0, mid + 54.5 * tick, 1000.0, mid)
+                (mid - 46.9 * tick, 1000.0, mid + 54.5 * tick, 1000.0, mid, i * 0.1)
             )
 
         # half = 9 keeps the halves pure. half = 10 pulls one recent frame into
@@ -1912,3 +1919,104 @@ class TestRegimeWindowIsMeasuredNotNominal:
             dyn.get_summary()["signal_horizon"]
             == classify_horizon(emitted[-1].window_seconds).value
         )
+
+    async def test_summary_window_follows_the_latest_evaluation_not_the_transition(self):
+        """The window describes the evaluation that ran, not the last label change.
+
+        Found by mutation N16 rather than by the plan: writing the window inside
+        the transition branch passes every other arm, and it is the same latch
+        D490 removed from the confidence, one field over.
+
+        A constant skew reads RANGE from the first evaluation on, so there is
+        exactly one transition, at 10 frames and a 45.0s span. Feeding to 20
+        frames grows the span to 95.0s with no further transition.
+        """
+        cfg = _small_heatmap_config(
+            trend_shift_lookback_frames=40,
+            frame_interval_ms=100,
+            regime_check_interval_seconds=0.0,
+            comparison_window_seconds=1e6,
+            sub_comparison_seconds=1e6,
+        )
+        bus = EventBus()
+        emitted: list[LiquidityRegimeEvent] = []
+        bus.subscribe(LiquidityRegimeEvent, emitted.append)
+        dyn = LiquidityMarker(cfg, bus)
+        start = _now()
+        frames, spacing_s = 20, 5.0
+
+        with patch(
+            "booksmart.indicators.liquidity.dynamics.time.monotonic",
+            side_effect=[i * spacing_s for i in range(frames)],
+        ):
+            for i in range(frames):
+                dyn.on_frame(
+                    {3295.0: 100}, {3305.0: 100}, 3300.0,
+                    start + timedelta(seconds=i * spacing_s), [], "GC",
+                )
+        await asyncio.sleep(0)
+
+        at_transition = (cfg.trend_shift_lookback_frames // 4 - 1) * spacing_s
+        at_last_eval = (frames - 1) * spacing_s
+        # Without this the arm goes vacuous if the boundaries ever move, since
+        # both spans would classify the same and the latch would be invisible.
+        assert classify_horizon(at_transition) != classify_horizon(at_last_eval)
+        assert len(emitted) == 1, "the skew is constant, so only one transition"
+        assert dyn.get_summary()["signal_horizon"] == classify_horizon(at_last_eval).value
+
+    async def test_a_session_reset_returns_the_horizon_to_its_cold_state(self):
+        """Compares against a freshly built detector rather than naming a horizon.
+
+        What the cold state SHOULD be is the one question section 6.4 leaves to
+        the C8 council, so this arm pins that a reset reaches it and pins
+        nothing about which answer it is.
+        """
+        dyn, emitted = self._drive_one_transition()
+        await asyncio.sleep(0)
+        assert emitted
+        warm = dyn.get_summary()["signal_horizon"]
+        cold = LiquidityMarker(dyn.config, EventBus()).get_summary()["signal_horizon"]
+        assert warm != cold, "the driver must leave a horizon a reset can move"
+
+        dyn.reset_session()
+
+        assert dyn.get_summary()["signal_horizon"] == cold
+
+    async def test_the_window_follows_elapsed_time_not_replayed_timestamps(self):
+        """Pins the clock choice, which is section 9's stated risky part of C8.
+
+        Under replay and backfill the frame timestamps advance far faster than
+        elapsed time. Here they are an hour apart while the monotonic clock
+        moves 5s, so the two spans classify differently and only one can pass.
+        """
+        cfg = _small_heatmap_config(
+            trend_shift_lookback_frames=40,
+            frame_interval_ms=100,
+            regime_check_interval_seconds=0.0,
+            comparison_window_seconds=1e6,
+            sub_comparison_seconds=1e6,
+        )
+        bus = EventBus()
+        emitted: list[LiquidityRegimeEvent] = []
+        bus.subscribe(LiquidityRegimeEvent, emitted.append)
+        dyn = LiquidityMarker(cfg, bus)
+        start = _now()
+        frames, mono_step_s, wall_step = 20, 5.0, timedelta(hours=1)
+
+        with patch(
+            "booksmart.indicators.liquidity.dynamics.time.monotonic",
+            side_effect=[i * mono_step_s for i in range(frames)],
+        ):
+            for i in range(frames):
+                dyn.on_frame(
+                    {3295.0: 100}, {3305.0: 100}, 3300.0,
+                    start + i * wall_step, [], "GC",
+                )
+        await asyncio.sleep(0)
+
+        assert len(emitted) == 1, "the skew is constant, so only one transition"
+        at_transition = cfg.trend_shift_lookback_frames // 4 - 1
+        elapsed = at_transition * mono_step_s
+        replayed = at_transition * wall_step.total_seconds()
+        assert classify_horizon(elapsed) != classify_horizon(replayed)
+        assert emitted[-1].window_seconds == pytest.approx(elapsed, abs=0.5)
