@@ -20,7 +20,7 @@ describe('CobModule — book empty vs no-frame copy (round-3 FIX 7)', () => {
   it('a frame with a balance renders the depth bar (neither empty copy)', () => {
     const cob: CobView = {
       balance: { bid_pct: 0.55, near_bid_pct: 0.5 },
-      regime: { state: 'RANGE', confidence: 0.7 },
+      regime: { state: 'RANGE', confidence: 0.7, shiftTicks: null, shiftBasis: null, since: null },
       bidTotal: 120,
       askTotal: 80,
     };
@@ -40,7 +40,7 @@ describe('CobModule — book empty vs no-frame copy (round-3 FIX 7)', () => {
 describe('CobModule: marker rows keep their place when quiet (T17)', () => {
   const cob: CobView = {
     balance: { bid_pct: 0.55, near_bid_pct: 0.5 },
-    regime: { state: 'RANGE', confidence: 0.7 },
+    regime: { state: 'RANGE', confidence: 0.7, shiftTicks: null, shiftBasis: null, since: null },
     bidTotal: 120,
     askTotal: 80,
   };

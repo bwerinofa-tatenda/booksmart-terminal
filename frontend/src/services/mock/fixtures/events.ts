@@ -620,6 +620,16 @@ function buildCobSnapshot(product: ProductId, rng: Rng): Record<string, unknown>
     age_s: randInt(rng, 1, 300),
   }));
   const bidPct = roundTo(randFloat(rng, 0.3, 0.7), 2);
+  const regimeState = pick(
+    rng,
+    ['UNKNOWN', 'RANGE', 'UPTREND', 'DOWNTREND', 'BREAKOUT_IMMINENT', 'TRANSITIONAL'] as const,
+  );
+  // Basis and sign follow the label, per D490 §3.2: the shift published beside a
+  // label is the statistic that label's own confidence formula consumed, so
+  // 'max' is unsigned and 'avg' is signed. UNKNOWN precedes any evaluation, so
+  // all three are null there, which is also the older-backend shape.
+  const usesMax = regimeState === 'RANGE' || regimeState === 'BREAKOUT_IMMINENT';
+  const shiftMagnitude = roundTo(randFloat(rng, 0.2, 7), 2);
   return {
     eventType: 'COB_SNAPSHOT',
     ts: Math.floor(Date.now() / 1000),
@@ -632,8 +642,19 @@ function buildCobSnapshot(product: ProductId, rng: Rng): Record<string, unknown>
     regime: {
       // Real LiquidityDynamics regime axis (serializers.serialize_cob_snapshot →
       // dynamics `_current_regime`); NOT the book-balance labels this once used.
-      state: pick(rng, ['UNKNOWN', 'RANGE', 'UPTREND', 'DOWNTREND', 'BREAKOUT_IMMINENT', 'TRANSITIONAL'] as const),
+      state: regimeState,
       confidence: roundTo(randFloat(rng, 0.3, 1), 2),
+      shift_ticks:
+        regimeState === 'UNKNOWN'
+          ? null
+          : usesMax
+            ? shiftMagnitude
+            : shiftMagnitude * pick(rng, [1, -1] as const),
+      shift_basis: regimeState === 'UNKNOWN' ? null : usesMax ? 'max' : 'avg',
+      since:
+        regimeState === 'UNKNOWN'
+          ? null
+          : Math.floor(Date.now() / 1000) - randInt(rng, 30, 5400),
     },
   };
 }

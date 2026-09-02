@@ -1460,7 +1460,13 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
     Every arm uses asymmetric skews. Under symmetric input the average, the
     maximum and each single side are numerically identical, so the basis a
     branch reports would be pinned by nothing.
+
+    Every dwell assertion carries an explicit `abs=`. `pytest.approx`'s default
+    tolerance is RELATIVE, which on a Unix epoch is about 1788 seconds, so a
+    dwell that jumped ten minutes would compare equal.
     """
+
+    EPOCH_TOL = 1e-6
 
     def _uptrend(self, dyn, recent_bid: float, recent_ask: float) -> None:
         self._inject_regime_frames(
@@ -1491,7 +1497,7 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         assert summary["regime"] == "UPTREND"
         assert summary["regime_shift_ticks"] == pytest.approx(3.8)
         assert summary["regime_shift_basis"] == "avg"
-        assert summary["regime_since"] == pytest.approx(t0.timestamp())
+        assert summary["regime_since"] == pytest.approx(t0.timestamp(), abs=self.EPOCH_TOL)
 
     def test_downtrend_keeps_the_sign(self):
         """The average is signed, and its sign is the direction of the drift."""
@@ -1557,7 +1563,7 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         # dwell did not.
         summary = dyn.get_summary()
         assert summary["regime"] == "UPTREND"
-        assert summary["regime_since"] == pytest.approx(t0.timestamp())
+        assert summary["regime_since"] == pytest.approx(t0.timestamp(), abs=self.EPOCH_TOL)
         assert summary["regime_shift_ticks"] == pytest.approx(5.5)
 
     def test_dwell_restarts_at_a_label_change(self):
@@ -1572,7 +1578,7 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
 
         summary = dyn.get_summary()
         assert summary["regime"] == "DOWNTREND"
-        assert summary["regime_since"] == pytest.approx(t1.timestamp())
+        assert summary["regime_since"] == pytest.approx(t1.timestamp(), abs=self.EPOCH_TOL)
 
     def test_shift_and_dwell_are_none_before_any_detection(self):
         """Absent must not read as zero: a 0.0-tick shift is a real reading."""

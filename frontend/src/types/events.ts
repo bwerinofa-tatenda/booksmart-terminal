@@ -773,6 +773,12 @@ export interface CobBalance {
 export interface CobRegime {
   state: string | null;
   confidence: number | null;
+  /** Ticks of book centre-of-mass drift; the statistic that decided `state`. */
+  shiftTicks: number | null;
+  /** Which statistic that is: 'avg' (signed) or 'max' (unsigned). */
+  shiftBasis: string | null;
+  /** Unix epoch seconds at which `state` last changed. Null on an older backend. */
+  since: number | null;
 }
 
 export interface Hvn {

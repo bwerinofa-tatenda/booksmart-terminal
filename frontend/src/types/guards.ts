@@ -364,7 +364,13 @@ export function parseCobBalance(v: unknown): CobBalance | null {
 
 export function parseCobRegime(v: unknown): CobRegime | null {
   if (!isObject(v)) return null;
-  return { state: str(v.state), confidence: finiteNumber(v.confidence) };
+  return {
+    state: str(v.state),
+    confidence: finiteNumber(v.confidence),
+    shiftTicks: finiteNumber(v.shift_ticks),
+    shiftBasis: str(v.shift_basis),
+    since: finiteNumber(v.since),
+  };
 }
 
 /* -- VOLUME_PROFILE.hvns / .prior_day -------------------------------------- */

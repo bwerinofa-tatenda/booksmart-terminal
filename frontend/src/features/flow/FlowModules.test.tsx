@@ -360,7 +360,7 @@ describe('CobModule', () => {
   it('renders depth labels, header confidence, near-BBO, and an AT KEY LEVEL marker', () => {
     const cob: CobView = {
       balance: { bid_pct: 0.58, near_bid_pct: 0.55 },
-      regime: { state: 'BALANCED', confidence: 0.71 },
+      regime: { state: 'BALANCED', confidence: 0.71, shiftTicks: null, shiftBasis: null, since: null },
       bidTotal: 12400,
       askTotal: 9000,
     };

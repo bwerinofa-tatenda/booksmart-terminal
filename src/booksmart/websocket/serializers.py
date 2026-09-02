@@ -834,6 +834,11 @@ def serialize_cob_snapshot(
         "regime": {
             "state": dynamics.get("regime"),
             "confidence": dynamics.get("regime_confidence"),
+            "shift_ticks": dynamics.get("regime_shift_ticks"),
+            "shift_basis": dynamics.get("regime_shift_basis"),
+            # An absolute epoch, not an age: the COB loop broadcasts every 10s,
+            # so a server-computed age would jump in 10s steps (D490).
+            "since": dynamics.get("regime_since"),
         },
     }
 

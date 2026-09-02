@@ -208,7 +208,15 @@ def test_cob_snapshot_fields_bins_capped_and_balance() -> None:
     assert len(out["bins"]) == 120
     assert out["bins"][0] == {"price": out["bins"][0]["price"], "bid": out["bins"][0]["bid"], "ask": out["bins"][0]["ask"]}
     assert out["balance"]["bid_pct"] == round(10000 / 19000, 4)
-    assert out["regime"] == {"state": "RANGE", "confidence": 0.7}
+    # A dynamics dict predating D490 carries none of the three, and each must
+    # reach the wire as null rather than be omitted from the block.
+    assert out["regime"] == {
+        "state": "RANGE",
+        "confidence": 0.7,
+        "shift_ticks": None,
+        "shift_basis": None,
+        "since": None,
+    }
 
 
 def test_cob_snapshot_regime_carries_the_shift_and_the_dwell() -> None:

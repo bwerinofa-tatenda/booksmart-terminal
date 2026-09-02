@@ -128,6 +128,10 @@ class LiquidityMarker:
         )
         self._current_regime: str = "UNKNOWN"
         self._regime_confidence: float = 0.0
+        # None rather than 0.0: a 0.0-tick shift is a real reading (D490).
+        self._regime_shift_ticks: float | None = None
+        self._regime_shift_basis: str | None = None
+        self._regime_since: datetime | None = None
         self._last_regime_check_mono: float = 0.0
         self._regime_eval_count: int = 0
         self._last_frame_timestamp: datetime | None = None
@@ -668,27 +672,36 @@ class LiquidityMarker:
         breakout_shift = self.config.regime_breakout_shift
         trend_shift = self.config.regime_trend_shift
 
+        # The shift published beside each label is the statistic that label's
+        # own confidence formula consumes, so the two never disagree (D490).
         if max_shift < range_max:
             new_regime = "RANGE"
             confidence = max(0.3, 1.0 - max_shift / (range_max * 2))
+            shift_ticks, shift_basis = max_shift, "max"
         elif bid_shift > trend_shift and ask_shift > trend_shift:
             new_regime = "UPTREND"
             confidence = min(1.0, avg_shift / (trend_shift + 2))
+            shift_ticks, shift_basis = avg_shift, "avg"
         elif bid_shift < -trend_shift and ask_shift < -trend_shift:
             new_regime = "DOWNTREND"
             confidence = min(1.0, -avg_shift / (trend_shift + 2))
+            shift_ticks, shift_basis = avg_shift, "avg"
         elif abs(bid_shift) > breakout_shift or abs(ask_shift) > breakout_shift:
             new_regime = "BREAKOUT_IMMINENT"
             confidence = min(1.0, max_shift / (breakout_shift * 2))
+            shift_ticks, shift_basis = max_shift, "max"
         elif avg_shift > trend_shift / 2:
             new_regime = "TRANSITIONAL"
             confidence = min(0.7, avg_shift / (trend_shift + 2))
+            shift_ticks, shift_basis = avg_shift, "avg"
         elif avg_shift < -trend_shift / 2:
             new_regime = "TRANSITIONAL"
             confidence = min(0.7, -avg_shift / (trend_shift + 2))
+            shift_ticks, shift_basis = avg_shift, "avg"
         else:
             new_regime = "RANGE"
             confidence = 0.4
+            shift_ticks, shift_basis = max_shift, "max"
 
         confidence = round(max(0.1, min(1.0, confidence)), 3)
         self._regime_eval_count += 1
@@ -697,10 +710,14 @@ class LiquidityMarker:
         # it made a 56-minute-old magnitude read as current on the card and in
         # the specialist prompt.
         self._regime_confidence = confidence
+        self._regime_shift_ticks = round(shift_ticks, 2)
+        self._regime_shift_basis = shift_basis
 
         if new_regime != self._current_regime:
             prev = self._current_regime
             self._current_regime = new_regime
+            # Transition-scoped, unlike the two above: this one IS the dwell.
+            self._regime_since = timestamp
             logger.info(
                 "Liquidity regime change: %s -> %s (confidence=%.2f bid_shift=%.2f "
                 "ask_shift=%.2f)",
@@ -761,6 +778,9 @@ class LiquidityMarker:
         self._regime_frames.clear()
         self._current_regime = "UNKNOWN"
         self._regime_confidence = 0.0
+        self._regime_shift_ticks = None
+        self._regime_shift_basis = None
+        self._regime_since = None
         self._last_regime_check_mono = 0.0
         self._regime_eval_count = 0
         self._last_imbalance = {
@@ -791,6 +811,11 @@ class LiquidityMarker:
         return {
             "regime": self._current_regime,
             "regime_confidence": self._regime_confidence,
+            "regime_shift_ticks": self._regime_shift_ticks,
+            "regime_shift_basis": self._regime_shift_basis,
+            "regime_since": (
+                self._regime_since.timestamp() if self._regime_since is not None else None
+            ),
             "signal_horizon": SignalHorizon.STRUCTURAL.value,
             **self._last_imbalance,
             "active_stacking": self._filter_recent(self._recent_stacking),

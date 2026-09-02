@@ -94,7 +94,15 @@ describe('lenient balance/regime guards — nullable fields, never coerced to 0'
   });
 
   it('parseCobRegime keeps null fields as null', () => {
-    expect(parseCobRegime({ state: null, confidence: null })).toEqual({ state: null, confidence: null });
+    // A payload from a backend predating D490 carries neither shift nor dwell;
+    // each must parse to null rather than be absent from the object.
+    expect(parseCobRegime({ state: null, confidence: null })).toEqual({
+      state: null,
+      confidence: null,
+      shiftTicks: null,
+      shiftBasis: null,
+      since: null,
+    });
     expect(parseCobRegime(withUnknownKey(validRegime))).not.toBeNull();
     for (const bad of INVALID_NON_OBJECTS) expect(parseCobRegime(bad)).toBeNull();
     expect(parseCobRegime([])).toBeNull();
