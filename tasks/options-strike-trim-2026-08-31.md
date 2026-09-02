@@ -29,9 +29,11 @@ drops GC option quotes silently rather than failing loudly.
   the rollback path, and it is the only queued item that can drop GC option quotes silently
   rather than loudly. It gets its own later window or none. Do not hold the batch for it.
   ⚠️ **The bridge half riding the batch is NOT a breach of that exclusion, it is DECIDED 6.**
-- **LAST UPDATED:** 2026-09-02T06:35Z. **Item 2 is DONE**: red, green, and a mutation pass
-  with 8 of 8 killed. Items 1 and 3 are RED and committed together per DECIDED 5. 0(d) is
-  deferred to an RTH window because off-RTH trade volume cannot answer it; 0(c) stays held.
+- **LAST UPDATED:** 2026-09-02T08:05Z. **Items 1, 2 and 3 are all DONE**: each red first, then
+  green, each with its own mutation matrix and no survivors anywhere (8 of 8 on the bridge,
+  12 of 12 on the Python half). Both gates are run and green. What is left is the record: the
+  `Dnnn` row and the implementation report. 0(d) is deferred to an RTH window because off-RTH
+  trade volume cannot answer it; 0(c) stays held on the operator's word.
 - **DONE:**
   - this file (the design, every surface verified against the tree the same day).
   - section 8a: the expiration dimension measured and closed (`97d8142e`).
@@ -89,6 +91,32 @@ drops GC option quotes silently rather than failing loudly.
     with `\n`. A uniform zero across eight independent anchors, one-liners included, is the
     signature of the harness rather than the tree. Same class as `tasks/lessons.md`'s
     line-ending mutation cases.
+  - **items 1 and 3, RED together (`10b96db8`)**, per DECIDED 5: item 1 alone in production is
+    a silent GEX blackout. Seven fail, 23 pass. The sharpest red is the inverted control
+    `test_a_quoted_feed_drops_chain_bbo_as_well`, whose `KeyError: 'update_bits'` says the
+    quoted chain sends no bits at all today. Three of the new arms pass vacuously, all three
+    guarding against over-recording, and the mutation pass decides them.
+    ⚠️ **The first attempt at this commit was REFUSED by the `test_hygiene` hook (D497)** for
+    three asserts reading `._bridge_symbol_subs`. The pragma was not used: every one had a
+    published-command or snapshot equivalent, two were redundant with arms that already
+    existed, and the third became `test_leaves_nothing_for_a_later_restart_to_replay`. That
+    third arm turned out to be the only thing in the suite that catches P9 below, so the hook
+    did not merely reshape a test, it found a hole.
+  - **items 1 and 3 GREEN**: `_CHAIN_UPDATE_BITS` sent unconditionally, `_SYMBOL_UPDATE_BITS`
+    at 2, a `_bridge_symbol_subs` set diffed in `_sync_symbol_subscriptions`, leaver quote
+    eviction, both layers replayed in `resubscribe_after_bridge_restart`, and the strike
+    teardown folded into `_unsubscribe_active_roots` so the roll and the disconnect paths are
+    covered by one change. **Gates: 7,290 passed / 1 skipped, and ruff `--no-cache` clean.**
+  - **the Python mutation pass: twelve applied, TWELVE killed, no survivors**, and every
+    predicted kill landed. Two results worth keeping:
+    - **P9, the roll that sends its unsubscribes and then keeps the registry**, is caught by
+      exactly one arm, the one the hygiene hook forced into existence. A registry surviving
+      the roll replays expired strikes at the next bridge restart.
+    - **P4 and P8 killed `test_an_unchanged_band_sends_nothing`, and P12 killed
+      `test_sends_no_symbol_command_when_none_are_held`**, so all three of the vacuous passes
+      are load-bearing. P1 and P2 also killed two pre-existing sprint arms that had been
+      pinning the trade-only tap alone, which is right: item 1 collapses the two chain paths
+      into one, so those arms now cover every feed.
 - **DECIDED, item 2's registry lives in the BRIDGE, not in Python**, which is what the plan
   says and reverses the docstring I left at `SubscriptionManager.cs:421-423` last pass. This
   is a coding decision and therefore mine. The measurement that settles it:
@@ -100,17 +128,17 @@ drops GC option quotes silently rather than failing loudly.
   and every other liveness check stays green through a silent quote blackout. The soak record
   has 299 reconnects, so this is routine, not a corner case. The wrong docstring is corrected
   in the same change.
-- **NEXT: item 3, the Python subscription state, in `nats_options_feed.py`.** Band-set
-  subscribe emission in `_do_subscribe_chain`, the drift diff (unsubscribe leavers, subscribe
-  joiners), `resubscribe_after_bridge_restart` replaying BOTH layers, and `on_contract_roll`
-  clearing the symbol subscriptions. **Item 1's chain bits change lands in the same commit
-  window** (DECIDED 5 / D495) and not before: item 1 alone in production is a total silent
-  GEX blackout. Red first, then green, then mutations on the chain bits constant, the drift
-  diff direction, and the default per-symbol bits.
-  **Gates still owed at the close of item 3**, not run for item 2 because it touched no
-  Python: `PYTHONPATH=src python -m pytest tests -q` and
-  `python -m ruff check --no-cache src scripts tests`. The bridge suite is green at 276.
-  **Then** the `Dnnn` row and `tasks/options-strike-trim-impl-report.md`.
+- **NEXT: the record, then the two held Step 0 items.** All three code items are committed and
+  both gates are green, so nothing in the tree is owed. What is owed is (1) the `Dnnn` row in
+  `docs/work-inventory.md`, allocated by grepping that file for the highest `**Dnnn**` and
+  committed path-scoped immediately, and (2) `tasks/options-strike-trim-impl-report.md`.
+  ⚠️ **THE DEPLOY IS NOT MINE AND NOT THIS PLAN'S** (D480): the Python half ships from the
+  peer session, and it ships SECOND, after the bridge. The bridge half is already deployed
+  (`5f29deb4`, 2026-09-01T21:20Z), so the ordering constraint is already satisfied and the
+  Python half can go in any later window. Until it does, production runs the bridge's new
+  command surface with nothing sending to it, which is inert by construction.
+  **Step 0(d) at an RTH window** is confirmatory and does not gate the deploy; **Step 0(c)
+  stays held** for the operator's explicit word, being ~1,300 additive subscriptions.
   **Step 0(b), (c) and (d) come first and need the bridge DEPLOYED**, not merely built, since
   they reach `subscribe_options_symbols` over NATS from inside the compose network.
   ✅ **DEPLOYED and CONFIRMED 2026-09-01T21:20Z**, so that half of this field is closed.

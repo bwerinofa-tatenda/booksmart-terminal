@@ -47,10 +47,11 @@ _K_ASK_PRICE = 11
 _K_ASK_SIZE = 12
 _K_OPEN_INTEREST = 24
 
-# Rithmic UpdateBits for a trade-only chain subscription: LAST_TRADE |
-# OPEN_INTEREST. BBO is 99.99% of the traffic (tasks/feed-lag-2026-08-21.md) and
-# the aggressor rides on the trade; OI stays for the session_volume/OI UOA ratio.
-_TRADE_ONLY_UPDATE_BITS = 1 | 2048
+# Rithmic UpdateBits. Every chain (template 105) takes LAST_TRADE|OPEN_INTEREST
+# because BBO is 99.99% of the traffic (tasks/feed-lag-2026-08-21.md); quotes are
+# asked for per strike (template 100, BBO alone) over the in-band band only. D495.
+_CHAIN_UPDATE_BITS = 1 | 2048
+_SYMBOL_UPDATE_BITS = 2
 _TICK_TRADE = 1
 _TICK_BBO = 2
 
@@ -170,6 +171,11 @@ class NatsOptionsFeed(BaseOptionsFeed):
         self._subscribed_symbols: set[str] = set()
         self._subscribed_tokens: set[str] = set()
         self._nats_subs: list = []
+
+        # Strikes the bridge holds a template-100 BBO subscription for. Tracked
+        # apart from _subscribed_symbols, which accumulates and is never pruned:
+        # this one follows the band, so it shrinks when spot moves away. D495.
+        self._bridge_symbol_subs: set[str] = set()
 
         # Single wildcard trade subscription (rithmic.options.trade.>) feeding
         # the far-OTM UOA tap for symbols we never subscribed per-symbol.
@@ -337,6 +343,49 @@ class NatsOptionsFeed(BaseOptionsFeed):
             except Exception:
                 pass
 
+        if self._bridge_symbol_subs:
+            try:
+                await self._publish_symbol_command(
+                    "unsubscribe_options_symbols", sorted(self._bridge_symbol_subs)
+                )
+            except Exception:
+                pass
+            # Cleared whether or not the command landed. The strikes are on the
+            # contract being torn down, so replaying them at the next bridge
+            # restart would ask for instruments that no longer trade.
+            self._bridge_symbol_subs.clear()
+
+    async def _publish_symbol_command(self, action: str, symbols: list[str]) -> None:
+        """Send one template-100 command covering ``symbols``."""
+        cmd = {
+            "action": action,
+            "symbols": symbols,
+            "exchange": self._config.exchange,
+            "update_bits": _SYMBOL_UPDATE_BITS,
+        }
+        await self._nc.publish("rithmic.command", json.dumps(cmd).encode())
+
+    async def _sync_symbol_subscriptions(self, wanted: set[str]) -> None:
+        """Move the per-strike BBO subscriptions onto ``wanted``.
+
+        Joiners and leavers go as separate commands so the bridge registry
+        moves in one direction per frame. Each leaver then loses its cached
+        quote: nothing else evicts one before its expiry instant, so a strike
+        that drops out of the band would go on serving its last BBO into greeks
+        and GEX with the feed reporting healthy throughout.
+        """
+        joiners = sorted(wanted - self._bridge_symbol_subs)
+        leavers = sorted(self._bridge_symbol_subs - wanted)
+
+        if joiners:
+            await self._publish_symbol_command("subscribe_options_symbols", joiners)
+            self._bridge_symbol_subs |= set(joiners)
+        if leavers:
+            await self._publish_symbol_command("unsubscribe_options_symbols", leavers)
+            self._bridge_symbol_subs -= set(leavers)
+            for symbol in leavers:
+                self._quotes.pop(symbol, None)
+
     def _chain_subscribe_command(self, root: str, expiry: datetime, exchange: str) -> dict:
         """Build the template-105 chain subscribe command for one option root.
 
@@ -346,28 +395,32 @@ class NatsOptionsFeed(BaseOptionsFeed):
         on only one of the paths come back as full quote traffic at the next
         bridge restart, which is the point nobody is watching for it.
 
-        The field is omitted entirely rather than sent as the default, so an
-        older bridge that has never heard of it resolves what it hardcodes.
+        The bits go unconditionally now, so a bridge predating the field would
+        resolve its own default and serve the whole chain's BBO. That is what
+        makes the deploy order load-bearing: bridge first, Python second (D495).
         """
-        cmd = {
+        return {
             "action": "subscribe_options_underlying",
             "underlying": self._underlying_for_root(root, expiry),
             "exchange": exchange,
             "expiration_date": expiry.strftime("%Y%m%d"),
+            "update_bits": _CHAIN_UPDATE_BITS,
         }
-        if self._trade_only:
-            cmd["update_bits"] = _TRADE_ONLY_UPDATE_BITS
-        return cmd
 
     async def resubscribe_after_bridge_restart(self) -> int:
-        """Re-send template-105 chain subscriptions after a bridge restart.
+        """Re-send both option subscription layers after a bridge restart.
 
         A restarted bridge loses its in-memory subscription registry while the
         Python-side state (subscribed symbols, NATS subjects, quotes) survives,
-        so only the subscribe_options_underlying commands need re-sending —
-        no re-discovery, no NATS subject changes. Re-sending is idempotent on
-        the bridge (a benign refresh). Returns the number of commands sent;
-        never raises.
+        so the chains and the per-strike band both need re-sending. The chain
+        replay alone would come back as trades and open interest with no BBO on
+        any strike, which every liveness check here reads as healthy.
+
+        This fires only on a bridge PROCESS restart, detected from
+        uptime_seconds. A Rithmic socket reconnect with the process alive is
+        replayed by the bridge's own registries and is invisible here (D495).
+
+        Returns the number of commands sent; never raises.
         """
         sent = 0
         try:
@@ -385,8 +438,13 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 cmd = self._chain_subscribe_command(root, expiry, self._config.exchange)
                 await self._nc.publish("rithmic.command", json.dumps(cmd).encode())
                 sent += 1
+            if self._bridge_symbol_subs:
+                await self._publish_symbol_command(
+                    "subscribe_options_symbols", sorted(self._bridge_symbol_subs)
+                )
+                sent += 1
             logger.info(
-                "Re-sent %d option chain subscriptions after bridge restart", sent
+                "Re-sent %d option subscription commands after bridge restart", sent
             )
         except Exception:
             logger.exception("options.resubscribe_after_bridge_restart_failed")
@@ -908,6 +966,8 @@ class NatsOptionsFeed(BaseOptionsFeed):
                     continue
                 cmd = self._chain_subscribe_command(root, expiry, exchange)
                 await self._nc.publish("rithmic.command", json.dumps(cmd).encode())
+
+            await self._sync_symbol_subscriptions(set(option_symbols))
 
             for symbol in option_symbols:
                 if symbol in self._subscribed_symbols:
