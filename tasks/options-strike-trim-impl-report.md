@@ -108,3 +108,10 @@ next bridge restart. The pragma was available and was not used.
 - **Step 0(d)** needs an RTH window, because off-RTH trade volume cannot answer it. It is
   confirmatory and does not gate the deploy.
 - **The deploy itself** is not mine (D480).
+- ⚠️ **THE PACKAGE-CLOSE REVIEW IS OWED AND WAS NOT RUN.** This is a whole-plan close on the
+  live options path, which is the blast radius that calls for the two-model `opus-reviewer`
+  council rather than a phase review. It was not dispatched because this session carries a
+  standing instruction not to call subagents unless the operator asks. **Recording it rather
+  than letting a green inner loop stand in for it**: the mutation matrices say the guards are
+  load-bearing, and they cannot say the design is right or that something is missing. Ask for
+  the council before the Python half deploys, or accept the gap deliberately.
