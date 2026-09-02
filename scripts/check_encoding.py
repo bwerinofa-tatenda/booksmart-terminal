@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from collections.abc import Iterator
 
 BOM = b"\xef\xbb\xbf"
 
@@ -71,11 +72,14 @@ def gained_bom(staged: bytes, head: bytes | None) -> bool:
     return staged.startswith(BOM) and not (head or b"").startswith(BOM)
 
 
-def added_lines_by_file(diff_text: str) -> dict[str, list[tuple[int, str]]]:
-    """Map path to the (lineno, content) of each line the diff ADDS."""
-    result: dict[str, list[tuple[int, str]]] = {}
+def diff_rows(diff_text: str) -> Iterator[tuple[str, str]]:
+    """Yield (post-image path, raw row) for the body rows of a unified diff.
+
+    Headers are consumed here so a caller only sees rows it can classify by
+    their leading character. The path is the post-image one, so a rename is
+    reported under its new name.
+    """
     path: str | None = None
-    lineno = 0
     previous_was_minus_header = False
 
     for raw in diff_text.split("\n"):
@@ -90,12 +94,21 @@ def added_lines_by_file(diff_text: str) -> dict[str, list[tuple[int, str]]]:
 
         if raw.startswith(("diff --git", "--- ", "index ", "new file mode", "deleted file mode")):
             continue
+        if path is None:
+            continue
+        yield path, raw
+
+
+def added_lines_by_file(diff_text: str) -> dict[str, list[tuple[int, str]]]:
+    """Map path to the (lineno, content) of each line the diff ADDS."""
+    result: dict[str, list[tuple[int, str]]] = {}
+    lineno = 0
+
+    for path, raw in diff_rows(diff_text):
         if raw.startswith("@@"):
             after = raw.split("+", 1)
             if len(after) > 1:
                 lineno = int(after[1].split(" ", 1)[0].split(",")[0])
-            continue
-        if path is None:
             continue
         if raw.startswith("+"):
             result.setdefault(path, []).append((lineno, raw[1:]))
