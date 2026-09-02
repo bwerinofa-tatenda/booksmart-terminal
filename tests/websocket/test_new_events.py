@@ -211,6 +211,31 @@ def test_cob_snapshot_fields_bins_capped_and_balance() -> None:
     assert out["regime"] == {"state": "RANGE", "confidence": 0.7}
 
 
+def test_cob_snapshot_regime_carries_the_shift_and_the_dwell() -> None:
+    """D490. The chip reads LABEL +X.Xt - Nm, and none of the three can be
+    derived on the client from the state and the confidence alone.
+
+    ``since`` ships as an absolute epoch rather than a server-computed age
+    because ``cob_ws_loop`` broadcasts on a ten-second cadence, so an age
+    computed server-side would visibly jump in ten-second steps.
+    """
+    dyn = _dynamics() | {
+        "regime_shift_ticks": 4.25,
+        "regime_shift_basis": "avg",
+        "regime_since": 1756000000.0,
+    }
+    out = S.serialize_cob_snapshot(
+        _cob_snapshot(), dyn, instrument="GCQ6", timestamp=TS
+    )
+    assert out["regime"] == {
+        "state": "RANGE",
+        "confidence": 0.7,
+        "shift_ticks": 4.25,
+        "shift_basis": "avg",
+        "since": 1756000000.0,
+    }
+
+
 def test_cob_snapshot_null_balance_on_empty_book() -> None:
     dyn = {"bid_total": 0, "ask_total": 0, "near_bid": 0, "near_ask": 0, "regime": None, "regime_confidence": None}
     out = S.serialize_cob_snapshot(_cob_snapshot(), dyn, instrument="GCQ6", timestamp=TS)

@@ -1454,6 +1454,149 @@ class TestRegimeConfidence(TestRegimeTransitional):
         assert dyn.get_summary()["regime_confidence"] == pytest.approx(0.76)
 
 
+class TestRegimeShiftAndDwell(TestRegimeTransitional):
+    """D490: the chip reads LABEL +X.Xt - Nm, so the wire needs all three.
+
+    Every arm uses asymmetric skews. Under symmetric input the average, the
+    maximum and each single side are numerically identical, so the basis a
+    branch reports would be pinned by nothing.
+    """
+
+    def _uptrend(self, dyn, recent_bid: float, recent_ask: float) -> None:
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=recent_bid,
+            recent_ask_skew=recent_ask,
+        )
+
+    def _downtrend(self, dyn) -> None:
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-53.1,
+            recent_ask_skew=45.5,
+        )
+
+    def test_summary_carries_the_shift_its_basis_and_the_dwell(self):
+        dyn = self._make_dynamics()
+        self._uptrend(dyn, -46.9, 54.5)
+        t0 = _now()
+        dyn._detect_regime(t0, "GC")
+
+        # bid_shift 3.1, ask_shift 4.5 -> avg 3.8, max 4.5.
+        summary = dyn.get_summary()
+        assert summary["regime"] == "UPTREND"
+        assert summary["regime_shift_ticks"] == pytest.approx(3.8)
+        assert summary["regime_shift_basis"] == "avg"
+        assert summary["regime_since"] == pytest.approx(t0.timestamp())
+
+    def test_downtrend_keeps_the_sign(self):
+        """The average is signed, and its sign is the direction of the drift."""
+        dyn = self._make_dynamics()
+        self._downtrend(dyn)
+        dyn._detect_regime(_now(), "GC")
+
+        summary = dyn.get_summary()
+        assert summary["regime"] == "DOWNTREND"
+        assert summary["regime_shift_ticks"] == pytest.approx(-3.8)
+        assert summary["regime_shift_basis"] == "avg"
+
+    def test_range_reports_the_unsigned_max(self):
+        """RANGE's own confidence formula consumes max_shift, so the chip does."""
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-48.2,
+            recent_ask_skew=50.3,
+        )
+        dyn._detect_regime(_now(), "GC")
+
+        # bid_shift 1.8, ask_shift 0.3 -> max 1.8, avg 1.05.
+        summary = dyn.get_summary()
+        assert summary["regime"] == "RANGE"
+        assert summary["regime_shift_ticks"] == pytest.approx(1.8)
+        assert summary["regime_shift_basis"] == "max"
+
+    def test_breakout_reports_the_unsigned_max(self):
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-5.0,
+            older_ask_skew=2.0,
+            recent_bid_skew=-5.0,
+            recent_ask_skew=8.0,
+        )
+        dyn._detect_regime(_now(), "GC")
+
+        # bid_shift 0.0, ask_shift 6.0 -> max 6.0, avg 3.0.
+        summary = dyn.get_summary()
+        assert summary["regime"] == "BREAKOUT_IMMINENT"
+        assert summary["regime_shift_ticks"] == pytest.approx(6.0)
+        assert summary["regime_shift_basis"] == "max"
+
+    def test_dwell_does_not_move_while_the_label_holds(self):
+        """Asserting the dwell is merely SET passes under the mutant that writes
+        it on every evaluation, which turns it into an age of last evaluation
+        and reads as a five-second-old regime forever.
+        """
+        dyn = self._make_dynamics()
+        self._uptrend(dyn, -46.9, 54.5)
+        t0 = _now()
+        dyn._detect_regime(t0, "GC")
+        assert dyn.get_summary()["regime"] == "UPTREND"
+
+        self._uptrend(dyn, -45.5, 56.5)
+        dyn._detect_regime(t0 + timedelta(seconds=600), "GC")
+
+        # bid_shift 4.5, ask_shift 6.5 -> avg 5.5, so the shift moved and the
+        # dwell did not.
+        summary = dyn.get_summary()
+        assert summary["regime"] == "UPTREND"
+        assert summary["regime_since"] == pytest.approx(t0.timestamp())
+        assert summary["regime_shift_ticks"] == pytest.approx(5.5)
+
+    def test_dwell_restarts_at_a_label_change(self):
+        dyn = self._make_dynamics()
+        self._uptrend(dyn, -46.9, 54.5)
+        t0 = _now()
+        dyn._detect_regime(t0, "GC")
+
+        self._downtrend(dyn)
+        t1 = t0 + timedelta(seconds=600)
+        dyn._detect_regime(t1, "GC")
+
+        summary = dyn.get_summary()
+        assert summary["regime"] == "DOWNTREND"
+        assert summary["regime_since"] == pytest.approx(t1.timestamp())
+
+    def test_shift_and_dwell_are_none_before_any_detection(self):
+        """Absent must not read as zero: a 0.0-tick shift is a real reading."""
+        summary = self._make_dynamics().get_summary()
+        assert summary["regime_shift_ticks"] is None
+        assert summary["regime_shift_basis"] is None
+        assert summary["regime_since"] is None
+
+    def test_shift_and_dwell_cleared_on_reset(self):
+        """A session boundary must not leave a dwell pointing into the previous
+        session, which is the worst available reading of that field.
+        """
+        dyn = self._make_dynamics()
+        self._uptrend(dyn, -46.9, 54.5)
+        dyn._detect_regime(_now(), "GC")
+        assert dyn.get_summary()["regime_since"] is not None
+
+        dyn.reset_session()
+        summary = dyn.get_summary()
+        assert summary["regime_shift_ticks"] is None
+        assert summary["regime_shift_basis"] is None
+        assert summary["regime_since"] is None
+
+
 class TestWindowFlushCensus:
     """#121: a flush that publishes nothing must still say why it published nothing.
 
