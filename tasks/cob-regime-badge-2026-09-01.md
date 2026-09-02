@@ -106,8 +106,58 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   - **§7 is corrected rather than followed:** M2 splits into two one-change mutants, the statistic
     and the basis string, and gains S1 and S2 as members. Recorded here because §7 is an
     implementer instrument; nothing in §3 moves.
-- **NEXT (1 of 2), RUNNING NOW:** the C2 council, both legs dispatched 2026-09-02 in the same
-  turn they were launched, per §9.
+- **C2 COUNCIL, CODEX LEG: REPORTED, then died at the verification transcript.**
+  `docs/cob-regime-c2-council-codex.md`, committed at the sha in this file's git log. Verdict line
+  reads **PENDING — 1 blocker, 1 major**, and the "Verification transcript" section is the single
+  word `Pending`, so the findings are complete and the leg's own summary of its instrument runs is
+  not. Every finding it did write carries its command output inline, which is why the report is
+  usable at all. Attempt 2 died the same way attempt 1 did: process gone, `status` still
+  `running`, phase `verifying`.
+  - **It left the tree dirty and the diff was EMPTY.** `git status` flagged
+    `src/booksmart/indicators/liquidity/dynamics.py` as modified while `git diff` showed nothing.
+    A byte probe found **796 CRLF and 2 bare LF**, at lines 634 and 676—`half = n // 2` and the
+    UPTREND confidence line, which are precisely the two lines its surviving mutants target. So
+    the content was correctly reverted and only the line endings drifted, which is the known
+    `write_text` hazard. Restored from HEAD, content-identical and therefore lossless.
+    🔑 **`git status` alone would have read as an unreverted mutation.** The discriminator is
+    `git diff` plus a byte probe, not the porcelain flag.
+  - **The two legs DISAGREE on the cache question, and the disagreement was settled here rather
+    than by picking a leg.** Codex called it a BLOCKER: `_state_digest` joins `repr(value)` over
+    the full owned payload and deliberately excludes `ctx["timestamp"]`, so a confidence that
+    moves without a label change is a new cache invalidator on the live model path. Opus called
+    the same question refuted: `_update_imbalance` runs unconditionally immediately before the
+    throttled `_detect_regime`, so the confidence can never be the sole digest-changer.
+    **Both were read against the code and both are right about different halves.**
+    `runtime.py:636-658` confirms Codex's mechanism verbatim, including the docstring sentence
+    *"Excludes the timestamp so a stable own state reuses across cycles"*.
+    `dynamics.py:599-623` confirms Opus's frequency argument: `_last_imbalance` carries
+    `bid_total`, `ask_total`, `near_bid` and `near_ask`, four **integer** sums over the whole book,
+    recomputed every frame.
+    **Resolution.** Codex's probe held all four fixed by hand, which proves the mechanism and
+    says nothing about the rate. For the confidence to be the sole changed value, all four integer
+    sums must repeat exactly while the window's centres of mass move—volume redistributed across
+    levels with identical totals. Real, and narrow. **So §11.2's claim is corrected rather than
+    upheld: "costs the specialist cache nothing" was too strong as an absolute and is true only as
+    a rate.**
+  - ⚠️ **This is NOT a blocker to C2, and Codex's own report is what settles that.** It writes:
+    *"This does not show that invalidation is undesirable—the point of C2 is to give the model the
+    current magnitude, and reusing a finding computed from the old magnitude would undercut
+    that."* The extra miss IS the fix working. Reverting it would reinstate the 56-minute latch
+    that D490 exists to remove, and the operator ruled D490 with that trade already in front of
+    them. **Taken as a coding call, per the autonomy ruling**, with the cost recorded rather than
+    left latent: an upper bound of one extra liquidity-specialist call per cycle in which that
+    coincidence lands, against a defect that mislabels every prompt in a 56-minute window.
+    Codex's own recommended fix is what shipped—the invalidation is now **pinned by a test**
+    rather than accidental, so a later change that quietly re-latches it fails.
+  - **Codex's MAJOR is the same defect Opus found, reached by a different mutant**, which is the
+    council working: Opus mutated `avg_shift` to `max_shift`, Codex mutated it to `bid_shift`, and
+    both survived for the one reason—every existing arm uses symmetric skews. Both are killed by
+    the same C2b arm. Codex additionally found `half = (n + 1) // 2` surviving, which Opus's
+    `half = n // 2 + 1` did not catch: the two differ only on an **odd** frame count, and
+    `_inject_regime_frames` appends `2 * (n_frames // 2)`, so no existing arm could ever reach one.
+- **C2 COUNCIL DISPATCH RECORD—both legs reported, so this block is history.** Kept whole
+  because the two attempt-1 deaths below are the reusable part. Dispatched 2026-09-02 in the
+  same turn they were launched, per §9.
   - **Reports:** `docs/cob-regime-c2-council-opus.md` (`opus-reviewer`, Opus 5 max) and
     `docs/cob-regime-c2-council-codex.md` (`codex:codex-rescue`, xhigh). Both paths un-ignored
     in `.gitignore`; one file per leg so two concurrent agents cannot overwrite each other.
@@ -157,23 +207,39 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     the Opus leg's skeleton—open the report file early and append each finding as it lands.
     **Attempt 2 is job `task-mtjnib1m-ublmwx`**, and it is the only leg still out. Check it with
     the same three-command discriminator above, not with its `status` field.
-  - ⚠️ **While both legs are out, do not edit `src/booksmart/indicators/liquidity/dynamics.py`
-    or `tests/test_liquidity_indicator.py`.** The Codex leg was asked to find a surviving
-    mutant, which means it may apply and revert edits on this shared tree. C3 touches the second
-    of those files, so C3 waits for the council rather than racing it.
-- **NEXT (2 of 3), AFTER the council reports:** commit **C2b**, the council-driven arms for C2's
-  surface, drafted and arithmetic-checked in the scratchpad as `c2b_draft.py`. Four arms appended
-  to `TestRegimeConfidence`: asymmetric UPTREND confidence at 0.76 (bid_shift 3.1, ask_shift 4.5,
-  avg 3.8) and its DOWNTREND mirror, both killing **S1**; the published value rounded to three
-  decimals, killing **S2**; and the 0.1 floor binding under a synthetic
-  `regime_trend_shift=0.1`, killing **M4**.
+  - ✅ **The freeze on `dynamics.py` and `tests/test_liquidity_indicator.py` is LIFTED**, both
+    legs having reported. It stood because the Codex leg was asked to find a surviving mutant
+    and so could apply and revert edits on this shared tree. It cost nothing: C3 was going to
+    wait for the council anyway.
+- **C2b** (sha in this file's git log): the council-driven arms for C2's surface. **Five** arms
+  on `TestRegimeConfidence`, not the four first drafted, and one on the specialist digest.
+  Asymmetric UPTREND confidence at 0.76 (bid_shift 3.1, ask_shift 4.5, avg 3.8) and its DOWNTREND
+  mirror, killing **S1** and Codex's `bid_shift` variant of it; the published value rounded to
+  three decimals, killing **S2**; the 0.1 floor binding under a synthetic
+  `regime_trend_shift=0.1`, killing **M4**; and an odd frame count, killing Codex's
+  `half = (n + 1) // 2`. Gates: the two touched files 111 passed,
+  `ruff check --no-cache src scripts tests` -> `All checks passed!`, full suite **7374 passed, 2
+  skipped, 25 deselected** in 453.21s. Every mutation applied and reverted through `Edit`;
+  `git diff -- src` empty afterward.
   ⚠️ **The S2 arm is NOT a cap arm, and the reason is worth keeping.** Every branch of the
   classifier applies its own `min`/`max` before the outer
   `round(max(0.1, min(1.0, confidence)), 3)`, so the outer cap can never be observed and no input
   exists that would fail on it. The rounding is the whole of the observable contract, which is why
   the arm drives `BREAKOUT_IMMINENT` on `ask_shift` 5.551—a raw 0.5551 against a published 0.555,
   a difference `pytest.approx` sees.
-- **NEXT (3 of 3):** commit C3—the red tests for the shift statistic,
+  ⚠️ **The one full-suite failure was NOT C2b and is worth recording, because it is the shape a
+  shared tree produces.** `tests/test_suite_sizes.py::TestTheDefaultRunExcludesLarge::
+  test_nothing_else_under_e2e_is_deselected` failed in the batch and passes in isolation. Five
+  `tests/e2e/*.py` files carry mtimes of 06:12:40 to 06:14:15 UTC, inside my 453s run window,
+  written by the concurrent session, which then committed `f8301df4`. A torn read of another
+  session's in-flight edit, not a regression.
+  ⚠️ **The commit was REFUSED first, by a hook that landed minutes earlier (D497):** *"an assert
+  reads private state `._regime_confidence` ... Private state may arrange, never assert."* Fixed
+  by asserting through `dyn.get_summary()["regime_confidence"]`, which is the seam
+  `serializers.py` and `prompt_builder.py` actually read, then re-running S1a through the new
+  seam to confirm the guard still kills. `get_summary()` returns the field verbatim
+  (`dynamics.py:793`), so the change is value-identical and strictly better placed.
+- **NEXT:** commit C3—the red tests for the shift statistic,
   its basis, and the dwell. Two
   files, both test-only and both must fail: `tests/test_liquidity_indicator.py` gains a
   `TestRegimeShiftAndDwell` class (summary carries the three fields; UPTREND reports signed
@@ -185,6 +251,12 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   `out["regime"] == {"state": "RANGE", "confidence": 0.7}` and will break the moment the
   serializer gains three keys. The `Dnnn` is already allocated and written (D490, §10.1); the
   implementer allocates nothing.
+  ⚠️ **Two corrections C3 inherits, both from C2b, and both invisible in §6.** The shift arms
+  use **asymmetric** input, because a symmetric skew makes `avg`, `max` and each single side
+  numerically identical and so pins none of them—that is the whole of the council's MAJOR. And
+  every assert goes through `dyn.get_summary()[...]`, never `dyn._regime_shift_ticks`, or the
+  D497 hook refuses the commit. The revised draft with both applied is the scratchpad's
+  `c3_draft.py`.
 - **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
 - **OPEN:** none. Both §11 items closed before implementation started.
 
@@ -1112,3 +1184,17 @@ raw summed book volumes rewritten on every frame (`dynamics.py:612-623`). The th
 plus the unlatched confidence add no invalidation pressure that is not already saturated. **Do
 not "protect" the cache by withholding a field from `get_summary()`**; there is nothing left to
 protect, and the wire and the prompt both need the field.
+
+⚠️ **Corrected by the C2 council, 2026-09-02: saturated is a RATE, and this paragraph asserted it
+as an ABSOLUTE.** The Codex leg raised it as a blocker and demonstrated the mechanism with a probe
+that pinned all four book sums by hand: `timestamp_only_digest_equal=True` but
+`confidence_change_digest_equal=False`, so a confidence that moves alone **does** invalidate. The
+Opus leg refuted the same question on frequency and was right about frequency. Both read the code
+correctly; they answered different questions. The residual case is real and narrow—every one of the
+four integer sums repeating exactly while the window's centres of mass move, which is volume
+redistributed across levels at unchanged totals. **It is not a blocker, and Codex's own report is
+what settles that:** *"the point of C2 is to give the model the current magnitude, and reusing a
+finding computed from the old magnitude would undercut that."* The extra miss is the fix working,
+and the alternative is the 56-minute latch D490 exists to remove. The invalidation is now pinned by
+`test_regime_confidence_alone_invalidates_the_liquidity_digest` (C2b), so it is a recorded property
+rather than a latent one. **The instruction above stands unchanged; only its justification narrows.**
