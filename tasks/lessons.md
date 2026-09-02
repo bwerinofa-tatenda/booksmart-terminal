@@ -7983,3 +7983,53 @@ apparent approval, which is the worst available outcome of an unchecked option s
 Related: [[feedback-recommendations-stay-mine]], [[plan-cannot-overrule-a-measurement]],
 [[grep-the-register-for-the-test-name]], [[feedback-autonomy-decide-and-record]],
 [[mech-switch-checkpoint-starved]].
+
+## 2026-09-02 - My test-quality bar measured one direction and rewarded the pathology
+
+`pin-the-defect` has been the whole of the test bar here since it was adopted: apply a mutation,
+confirm the guard dies, report the matrix. Every mutation battery in this register passed it, and
+the bar is still incomplete, because **mutation testing measures SENSITIVITY and nothing else**.
+
+**The blindness is not a gap at the edge, it is at the centre.** A change-detector test - one that
+mirrors the implementation, asserts the whole rendered output, or reaches into private state -
+answers *yes* to every mutant you can invent. It is the most sensitive test it is possible to
+write. It is also worth **less than no test**, because it fails on every rename and extraction
+that changed nothing, so its whole lifetime is maintenance paid for no information. Score tests on
+sensitivity alone and this is the test you select for.
+
+**The second axis is resilience, and its instrument was already sitting in the workflow: the
+PREFACTOR.** When code has to move before new behaviour fits, make that move first, alone,
+touching no test file. If it forces a test edit, the edit IS the evidence that the test was
+coupled to structure rather than to behaviour. It costs nothing extra, because the restructuring
+was going to happen anyway. Three commits in order: prefactor, red, green.
+
+⚠️ **Two harness lessons came out of the same session, and the second is the mirror of one already
+in this register.**
+
+**A gate that fires on the change introducing it is a question, not a verdict.** `test_hygiene.py`
+flagged two lines of `tests/test_suite_sizes.py`, my own new test, for reading
+`self._collected_e2e_ids`. The reflex is to edit the test until the gate goes quiet. That would
+have been wrong: a test's own helper couples the test to nothing, so the underscore there marks a
+namespace and not another object's internals. **I fixed the RULE and not the test**, added two
+arms and two mutants for the new exemption, and the trip rate over the calibration window fell
+from 2 in 30 commits to 1 in 30 with no true positive lost. A gate's first false positive is the
+cheapest one you will ever get, because you still have the context to tell which side is wrong.
+
+**A KILLED mutant can be a harness artifact too.** [[surviving-mutant-may-be-a-harness-defect]]
+says to prove a survivor actually ran. The inverse bit me here: a mutant that deleted two lines
+left dangling indentation, so pytest failed at COLLECTION, and the matrix scored it killed. The
+suite never ran, so no arm was evidence of anything. **Read the failure, not the exit code.** A
+kill is only a kill if an assertion failed. That one was replaced with two mutants that change the
+exemption tuple in place, and both died on real assertions.
+
+📌 **And the taxonomy found a defect on its first run, which is the argument for the timeout in one
+line.** `test_on_instrument_change_flushes_clears_resubscribes_reseeds` had been taking **122.43
+seconds** as a unit test, green the whole time: 2023-dated fixture bars read as a three-year gap
+against a live clock, so the reseed took the heal branch and waited out a real fetcher timeout
+over a fake NATS. Pinning the clock made it 0.01 s. Nothing had reported it in months, because
+nothing was watching a per-test budget. **A size that nothing enforces is a wish**, and the same
+holds for every taxonomy in this repo.
+
+Related: [[feedback-tests-that-pin-the-defect]], [[surviving-mutant-may-be-a-harness-defect]],
+[[equivalent-mutant-is-a-prompt-not-a-pass]], [[contained-seam-is-a-test-blindfold]],
+[[positive-control-can-be-the-defect]], [[feedback-use-the-existing-instrument]].
