@@ -113,4 +113,48 @@ public sealed class RithmicConnectionTests
         Assert.Equal(0, selector.Rotations);
         Assert.Equal(WebSocketState.None, socket.State);
     }
+
+    /// <summary>
+    /// The per-symbol option registry is only worth holding if the reconnect
+    /// path actually replays it, and that call is the one line no other test
+    /// reaches: SubscriptionManager's own tests drive ResubscribeOptionSymbolsAsync
+    /// directly, so deleting the call site leaves the whole registry inert with
+    /// the suite still green. Added after that mutant survived a first pass.
+    /// </summary>
+    [Fact]
+    public async Task BeginSession_ReplaysThePerSymbolOptionRegistry()
+    {
+        var connection = NewConnection();
+
+        // Arrange through the public API on a manager with a capturing sender,
+        // then swap it in. The connection's own SendFrameAsync drops frames
+        // while the socket is closed, so it can observe nothing on its own.
+        var sent = new List<byte[]>();
+        var subscriptions = new SubscriptionManager((payload, ct) =>
+        {
+            sent.Add(payload);
+            return Task.CompletedTask;
+        });
+        await subscriptions.SubscribeOptionSymbolsAsync(
+            new[] { "OGZ6 C4500" }, "COMEX", 2, CancellationToken.None);
+        sent.Clear();
+
+        typeof(RithmicConnection)
+            .GetField("_subscriptions", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .SetValue(connection, subscriptions);
+
+        var begin = typeof(RithmicConnection).GetMethod(
+            "BeginSessionAsync", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        await (Task)begin.Invoke(connection, new object?[] { CancellationToken.None })!;
+
+        var replayed = sent
+            .Select(f => RequestMarketDataUpdate.Parser.ParseFrom(f))
+            .Where(r => r.TemplateId == 100 && r.Symbol == "OGZ6 C4500")
+            .ToList();
+
+        var req = Assert.Single(replayed);
+        Assert.Equal("COMEX", req.Exchange);
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Subscribe, req.Request);
+        Assert.Equal(2u, req.UpdateBits);
+    }
 }

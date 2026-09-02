@@ -29,9 +29,9 @@ drops GC option quotes silently rather than failing loudly.
   the rollback path, and it is the only queued item that can drop GC option quotes silently
   rather than loudly. It gets its own later window or none. Do not hold the batch for it.
   ⚠️ **The bridge half riding the batch is NOT a breach of that exclusion, it is DECIDED 6.**
-- **LAST UPDATED:** 2026-09-02T05:10Z. Item 2's registry tests are RED and committed alone.
-  0(d) is deferred to an RTH window because off-RTH trade volume cannot answer it; 0(c) stays
-  held.
+- **LAST UPDATED:** 2026-09-02T06:05Z. **Item 2 is DONE**: red, green, and a mutation pass
+  with 8 of 8 killed. 0(d) is deferred to an RTH window because off-RTH trade volume cannot
+  answer it; 0(c) stays held.
 - **DONE:**
   - this file (the design, every surface verified against the tree the same day).
   - section 8a: the expiration dimension measured and closed (`97d8142e`).
@@ -61,6 +61,34 @@ drops GC option quotes silently rather than failing loudly.
     `UnsubscribeOptionSymbols_SendsTheRecordedBits` (expected 2, actual 2049), which is wrong
     on the wire today rather than merely unrecorded. Three pass, two of them vacuously
     against the stub, and the mutation pass decides whether they are load-bearing.
+  - **item 2 GREEN (`65218f75`)**: `_optionSymbolSubs` keyed `symbol:exchange`, surviving
+    `ClearAll()`, per-symbol rollback, recorded bits on unsubscribe,
+    `ResubscribeOptionSymbolsAsync`, and the replay call wired into `RithmicConnection.cs`
+    after `ResubscribeByUnderlyingAsync`. 275 passed, 0 failed.
+  - **the mutation pass: eight applied, EIGHT killed, no survivors.** M1 clearing the
+    registry in `ClearAll`, M2 unsubscribing on the caller's mask, M3 a replay that sends
+    nothing, M4 never removing the record, M5 and M6 no-op rollbacks, M7 deleting the
+    reconnect call site, M8 recording a constant mask. Two results worth keeping:
+    - **M5 is what made the pass worth running.** It killed
+      `DoesNotRecordAFailedSend` and `KeepsTheSymbolsSentBeforeAFailure`, the two arms that
+      had passed VACUOUSLY against the red commit's stub. Without the mutation they would
+      have shipped as decoration.
+    - **M7 SURVIVED the first pass and is now killed by a test written for it.** Nothing
+      drove `BeginSessionAsync`, so deleting the replay call left the entire registry inert
+      with the suite green. That is the exact defect this item exists to prevent, so it was
+      pinned rather than recorded: `BeginSession_ReplaysThePerSymbolOptionRegistry` arranges
+      through the public API on a capturing `SubscriptionManager`, swaps it in by reflection
+      (`SendFrameAsync` drops frames on a closed socket, so the connection can observe
+      nothing itself) and asserts the template-100 Subscribe comes back. 276 passed.
+      ⚠️ **The identical exposure on `ResubscribeByUnderlyingAsync` and
+      `ResubscribeFuturesAsync` is PRE-EXISTING and is left alone** per the minimal-blast-
+      radius rule; it is named here because the same one-line deletion would silence a chain
+      replay just as quietly, and the new test shows the seam that would pin it.
+    ⚠️ **The first run of the matrix returned ANCHOR-MISS on all eight**, which reads as a
+    source mismatch and is not one: both files are wholly CRLF and the anchors were written
+    with `\n`. A uniform zero across eight independent anchors, one-liners included, is the
+    signature of the harness rather than the tree. Same class as `tasks/lessons.md`'s
+    line-ending mutation cases.
 - **DECIDED, item 2's registry lives in the BRIDGE, not in Python**, which is what the plan
   says and reverses the docstring I left at `SubscriptionManager.cs:421-423` last pass. This
   is a coding decision and therefore mine. The measurement that settles it:
@@ -72,12 +100,17 @@ drops GC option quotes silently rather than failing loudly.
   and every other liveness check stays green through a silent quote blackout. The soak record
   has 299 reconnects, so this is routine, not a corner case. The wrong docstring is corrected
   in the same change.
-- **NEXT:** implement item 2 against the red: `_optionSymbolSubs` keyed `symbol:exchange`
-  surviving `ClearAll()`, per-symbol rollback via `SendOrRollbackAsync`, recorded bits on
-  unsubscribe, `ResubscribeOptionSymbolsAsync`, and the replay call wired into
-  `RithmicConnection.cs` right after `ResubscribeByUnderlyingAsync`. Then the mutation pass,
-  then item 3's Python subscription state (drift diff, restart replay, roll clear), and
-  item 1's chain bits change lands with item 3 (DECIDED 5) and not before.
+- **NEXT: item 3, the Python subscription state, in `nats_options_feed.py`.** Band-set
+  subscribe emission in `_do_subscribe_chain`, the drift diff (unsubscribe leavers, subscribe
+  joiners), `resubscribe_after_bridge_restart` replaying BOTH layers, and `on_contract_roll`
+  clearing the symbol subscriptions. **Item 1's chain bits change lands in the same commit
+  window** (DECIDED 5 / D495) and not before: item 1 alone in production is a total silent
+  GEX blackout. Red first, then green, then mutations on the chain bits constant, the drift
+  diff direction, and the default per-symbol bits.
+  **Gates still owed at the close of item 3**, not run for item 2 because it touched no
+  Python: `PYTHONPATH=src python -m pytest tests -q` and
+  `python -m ruff check --no-cache src scripts tests`. The bridge suite is green at 276.
+  **Then** the `Dnnn` row and `tasks/options-strike-trim-impl-report.md`.
   **Step 0(b), (c) and (d) come first and need the bridge DEPLOYED**, not merely built, since
   they reach `subscribe_options_symbols` over NATS from inside the compose network.
   ✅ **DEPLOYED and CONFIRMED 2026-09-01T21:20Z**, so that half of this field is closed.
