@@ -161,7 +161,19 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     or `tests/test_liquidity_indicator.py`.** The Codex leg was asked to find a surviving
     mutant, which means it may apply and revert edits on this shared tree. C3 touches the second
     of those files, so C3 waits for the council rather than racing it.
-- **NEXT (2 of 2), AFTER the council reports:** commit C3—the red tests for the shift statistic,
+- **NEXT (2 of 3), AFTER the council reports:** commit **C2b**, the council-driven arms for C2's
+  surface, drafted and arithmetic-checked in the scratchpad as `c2b_draft.py`. Four arms appended
+  to `TestRegimeConfidence`: asymmetric UPTREND confidence at 0.76 (bid_shift 3.1, ask_shift 4.5,
+  avg 3.8) and its DOWNTREND mirror, both killing **S1**; the published value rounded to three
+  decimals, killing **S2**; and the 0.1 floor binding under a synthetic
+  `regime_trend_shift=0.1`, killing **M4**.
+  ⚠️ **The S2 arm is NOT a cap arm, and the reason is worth keeping.** Every branch of the
+  classifier applies its own `min`/`max` before the outer
+  `round(max(0.1, min(1.0, confidence)), 3)`, so the outer cap can never be observed and no input
+  exists that would fail on it. The rounding is the whole of the observable contract, which is why
+  the arm drives `BREAKOUT_IMMINENT` on `ask_shift` 5.551—a raw 0.5551 against a published 0.555,
+  a difference `pytest.approx` sees.
+- **NEXT (3 of 3):** commit C3—the red tests for the shift statistic,
   its basis, and the dwell. Two
   files, both test-only and both must fail: `tests/test_liquidity_indicator.py` gains a
   `TestRegimeShiftAndDwell` class (summary carries the three fields; UPTREND reports signed
