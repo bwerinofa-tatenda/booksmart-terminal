@@ -77,7 +77,7 @@ addopts = ["-p", "no:freezegun", "-m", "not large", "--strict-markers"]
 # verifies the prohibitions: the hygiene gate scores added lines only, and a
 # 30 s budget cannot see a 0.1 s sleep. The existing suite is not swept (D497).
 markers = [
-    "small: no socket, no subprocess, no sleep, no disk beyond the source tree",
+    "small: one process and memory: no socket, subprocess, sleep, database or wall clock, and no disk beyond the source tree",
     "medium: localhost only, may use a database, a file or a subprocess",
     "large: needs a running stack",
 ]
