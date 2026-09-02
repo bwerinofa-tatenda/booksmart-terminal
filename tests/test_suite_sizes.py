@@ -71,8 +71,18 @@ class TestEverySizeIsBudgeted:
     def test_the_three_sizes_are_exactly_small_medium_large(self):
         assert sizes.SIZES == ("small", "medium", "large")
 
-    def test_each_size_has_a_timeout(self):
-        assert set(sizes.TIMEOUT_SECONDS) == set(sizes.SIZES)
+    def test_the_budgets_are_thirty_three_hundred_and_nine_hundred_seconds(self):
+        """The one whole-object comparison in this file, because the table IS
+        the contract. Every other arm here derived its expectation from
+        `TIMEOUT_SECONDS` itself, so 29/299/899 left all seventeen green:
+        measured, and it is the change detector the file exists to forbid.
+
+        A budget is what makes the taxonomy more than a wish, and the numbers
+        are not arbitrary. 30 s found a 122.43 s test declared small on the
+        hook's first run. 300 s and 900 s are the tiers a localhost round trip
+        and a full stack are allowed.
+        """
+        assert sizes.TIMEOUT_SECONDS == {"small": 30, "medium": 300, "large": 900}
 
     def test_the_budgets_increase_with_the_size(self):
         budgets = [sizes.TIMEOUT_SECONDS[s] for s in sizes.SIZES]
