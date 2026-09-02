@@ -315,7 +315,11 @@ async def test_flush_to_db_persists_tail_including_in_progress():
     assert len(repo.upsert_calls) == n
 
 
-async def test_on_instrument_change_flushes_clears_resubscribes_reseeds():
+async def test_on_instrument_change_flushes_clears_resubscribes_reseeds(monkeypatch):
+    # Pin the clock, as the heal test below does. The 2023 fixture bars read as
+    # a three-year gap against a live one, so the reseed heals over the fake
+    # NATS and waits out a real fetcher timeout: 122s became 0.01s (D497).
+    monkeypatch.setattr("booksmart.feeds.bars.feed.time.time", lambda: float(SSBOE2))
     nats = _FakeNats()
     seeded = [
         Bar(M1, 4499.0, 4500.5, 4498.5, 4500.0, 100, 30, 70, 5, SOURCE_LIVE),
