@@ -54,6 +54,18 @@ every project - the procedure is not BookSmart-specific. The facts each one need
 - **`pin-the-defect`** - binds whenever a test is written or judged. A green test is only evidence
   that the test and the code agree. The bar is that changing the behaviour makes *this* test fail.
   Every guard gets a mutation, applied, killed, reverted, and reported.
+  ⚠️ **Widened by operator ruling 2026-09-02 (D497), and the widening reverses what this bullet
+  implied: mutation measures ONE direction, and on its own it rewards the worst test in the file.**
+  A change-detector test - one mirroring the implementation, asserting the whole rendered output, or
+  reaching into private state - answers *yes* to every mutation you can invent, and also fails on
+  every rename, extraction, and inlining that changes nothing observable. Maximum sensitivity, zero
+  value; Google's *Change-Detector Tests Considered Harmful* rates it **negative** value, because it
+  costs maintenance forever and can never disagree with the code it was copied from. So the second
+  axis is **resilience**: restructure the code without changing behaviour and the test does not move.
+  🔑 **The instrument is a commit you should be making anyway, the PREFACTOR.** When code has to move
+  before new behaviour fits, do that move first, alone, touching no test file; if it forces a test
+  edit you have found a change detector and the edit is the evidence. Three commits in order:
+  prefactor, red, green. It costs nothing extra, because the restructuring was happening regardless.
 - **`trace-to-request`** - binds before declaring a body of work done. The second review axis:
   what is missing, what nobody asked for, what implements a different reading of the request. It is
   deliberately **not** the defect review - run it separately so neither axis masks the other.
@@ -449,6 +461,15 @@ anything.
     definitions, and the toolset preflight is in all five rather than one. **Probe with a side
     effect, never with `echo` alone** - empty output is ambiguous and a written file is not.
 
+    ✅ **RE-MEASURED 2026-09-02: Bash EXECUTES on this host again, so the entry above is a record of
+    a past outage rather than a live constraint.** The probe was the side-effect one this bullet
+    demands: a Bash `echo` redirected into the scratchpad, then the file read back through
+    `PowerShell`, which found it. Bash has since run `git rev-list` loops, `git commit` and
+    `grep -c` pipelines here with real output. **What does NOT change is the preflight**, because
+    the failure is silent and makes every gate report false-clean; and note that this entry expired
+    without anything being done to it, which is the shape D484 was written for. Re-probe, do not
+    quote either sentence.
+
   Name the blocked command and hand it to the operator. Never substitute inference for it silently.
   **And re-test a "blocked" probe before repeating that it is blocked**: a wrong database name, an
   MSYS path rewrite, an unpublished port, a tool that silently no-ops and a real refusal are
@@ -614,8 +635,18 @@ git config core.hooksPath scripts/hooks   # once per clone; see "No active CI" b
 python -m booksmart
 FEED_MODE=synthetic python -m booksmart    # full pipeline without Rithmic
 
-# Test (pytest-asyncio mode is `auto`; don't decorate every async test)
-python -m pytest tests -q
+# Test (pytest-asyncio mode is `auto`; don't decorate every async test).
+# PYTHONPATH=src IS MANDATORY. The editable install resolves `booksmart` to the
+# SIBLING repo, so without it you are testing another tree and a red suite is
+# not necessarily yours. In PowerShell: $env:PYTHONPATH="src".
+#
+# The default run is `-m "not large"` (pyproject addopts), which deselects the
+# 89 tests under tests/e2e. Those need a WebSocket port compose does not
+# publish, so in the default run they only ever reached a skip at about 4 s
+# each: 717 s became 385 s when they came out. To run them against a live
+# stack, ask for them - a later -m on the command line overrides the ini one.
+PYTHONPATH=src python -m pytest tests -q
+PYTHONPATH=src python -m pytest tests -q -m large   # e2e, needs the stack up
 #
 # PASS --no-cache. NOT tidiness: without it this gate reports clean on a tree
 # that is not. Measured 2026-08-25 on tests/episodes/test_episode_framework.py,
@@ -825,6 +856,12 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
 
 ## Test layout quirks
 
+- ⚠️ **Every test carries a SIZE and the timeout that goes with it, applied by a collection hook in `tests/conftest.py`. D497, 2026-09-02.** Size says what a test may **touch**, not how much it covers, and it is Google's taxonomy from *Test Sizes* (2010-12-13). **small** is one process, memory and the source tree, with **no socket, no subprocess, no sleep, no database and no wall clock**; **medium** is localhost; **large** needs a running stack. Budgets are 30 s, 300 s, and 900 s.
+  - **The directory sets the default and unmarked means small.** `tests/integration` is medium, `tests/e2e` is large, everything else is small. An explicit `@pytest.mark.{small,medium,large}` beats the directory, because the default is a default and not a ceiling. Declaring two sizes **raises**, rather than silently picking one and making the budget a coin flip.
+  - **`--strict-markers` is on and the three markers are registered in `pyproject.toml`.** A typo in a size is now a collection error. Without it, `@pytest.mark.smal` was a warning and the test quietly fell through to the directory default.
+  - 🔑 **The point of the timeout is that the taxonomy is otherwise a wish.** It paid for itself on its first run: `test_on_instrument_change_flushes_clears_resubscribes_reseeds` had been taking **122.43 s** as a "unit" test, because its 2023-dated fixture bars read as a three-year gap against a live clock, so the reseed took the heal branch and waited out a real `HistoricalBarFetcher` request timeout over the fake NATS. It was green the whole time and nothing else would ever have reported it. `ac48fc24`, now 0.01 s.
+  - **A hand-written `@pytest.mark.timeout` survives the hook**, but only at CLASS level or above. A function-level one sits ahead of the hook's appended marker in `own_markers` and wins whatever the hook does, so an arm written that way passes even when the guard is deleted. That mutant survived its first pass; the test is written at class level for exactly this reason.
+- **`scripts/test_hygiene.py` refuses added test lines that sleep or assert on private state**, off `scripts/hooks/pre-commit`, forward-only over ADDED lines under `tests/` only. Two rules: a **nonzero literal** `sleep()` is refused while a zero-argument scheduler yield passes, and an `assert` that reads another object's `_private` attribute is refused. **Private state may ARRANGE, never ASSERT** - the arrange breaks loudly at the point of the change, the assert breaks on a refactor that changed no behaviour. Exempt, each on a reason rather than a fudge: `self` and `cls` (a test's own helper couples the test to nothing), namedtuple's `_asdict`/`_replace`/`_fields`/`_make`/`_field_defaults` (documented public API), dunders, the assert **message** (diagnostics, not a claim), and a **computed** duration (firing on `sleep(interval)` would teach everyone to reach for the pragma). Where the exception is real, write `# hygiene: <reason>` on the line or above the statement. Calibrated over the 30 commits to `2234ba3a`: one trips, both findings true positives. D497.
 - ⚠️ **~~`tests/conftest.py` provides only an `event_bus` fixture.~~ FALSE since the initial commit, corrected 2026-08-20. It provides THREE, and the two it omits are the two you would actually go looking for.** Same shape as the `RITHMIC_ROOT_SYMBOL` correction above and the same commit, `a8bfc43`: the sentence and all three fixtures shipped together.
   - **`_isolate_environ`, and it is `autouse=True`,** so it runs around every test in the suite whether you ask for it or not. It snapshots and restores `os.environ`, because anything calling `load_dotenv()` leaks into the shared process environment and a leaked `RITHMIC_INSTRUMENTS` or `NATS_INSTRUMENTS` steers `ActiveInstrumentProvider` onto its env-fallback tier, which used to poison the instrument-routing tests when they ran later in the full suite. **A test that sets an env var and expects it to survive into the next test will not**, and nothing at the call site says so.
   - **`bd_session`** initialises the whole `booksmart_data` store on in-memory SQLite, creates every table in that schema, yields the module, and disposes the engine. This is precisely the fixture a `booksmart_data` test needs, and the old sentence sent whoever needed it to `tests/integration/conftest.py` or to writing their own.
