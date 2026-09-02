@@ -2,10 +2,11 @@
 
 **STATUS:** REOPENED at the operator's word. The doctrine half is closed and green; the three
 follow-ups I wrongly binned as out of scope are now steps A to C, then the DE-49 council.
-**LAST UPDATED:** 2026-09-02, turn 48. Model line is Opus 5, effort at max. **Steps A, B and C are
-all closed and committed.** Step C's premise was refuted and its real root cause found, fixed and
-pinned; the three refuted figures step A turned up are corrected here and in the D497 evidence
-column. Only step D is left: the two gates, then the DE-49 council.
+**LAST UPDATED:** 2026-09-02, turn 51. Model line is Opus 5, effort at max. **Steps A, B, C and D
+are all closed and committed, and the DE-49 council has reported.** Both legs' reports and the
+consolidation are tracked. **What is left is fixing what the council found**, in the order set in
+`docs/testing-doctrine-council-consolidated.md`: C5 and C7 are closed, C1 to C4 and C6 to C17
+remain, then both gates and the push.
 ✅ **The records are written and committed, so nothing from steps B, C and D is held only in this
 file.** `36aee6c1` appends the step B, C and D outcomes to the D497 evidence column in
 `docs/work-inventory.md`, which had stopped at step A and the phase review. `61d4de94` records the
@@ -261,6 +262,26 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
    30/300/900; every arm derives its expectation from `TIMEOUT_SECONDS` itself, so 29/299/899 stays
    green), and the doctrine that says to correct a refuted claim left the refuted claim standing in
    three places.
+   **Council fixes, in the order the consolidated report sets. Remaining: C4, C6, C10, C8, C9,
+   C11, C12/C13, C14 to C17, then both gates and the push.**
+   - ✅ **C5 and C7 CLOSED**, `d4608aa0` red, `a1926924` green, `39a41a0e` the arm the mutation pass
+     forced, `b6205468` the four callers and the move. **Root-caused one level below either leg:**
+     the four tests hardcoded 18765 to 18768 *because* `WebSocketServer.port` returned the
+     configured value, so `port=0` read back as 0 and no caller could build a URL. Fixing the
+     accessor removed the reason for both workarounds in the tree, the hardcoded ports and
+     `_server_url`'s reach into `_server.sockets`, which was also an assert on private state.
+     🔑 **The survivor was NOT equivalent and the probe is why.** Dropping the `sockets` clause
+     survived four arms. Measured on a live bind: `close()` leaves one socket, `wait_closed()`
+     leaves none, and `stop()` (`server.py:574-577`) is suspended at that await while it happens,
+     so anything else on the loop sees a server object with no sockets and the unguarded property
+     raises `IndexError`. One arm arranges exactly that state. **4/4 after the whole set was
+     re-run**, not the survivor alone.
+     ⚠️ **C7's `--run-live` is registered NOWHERE**, so `skipif(True)` was unconditional and the
+     test could never run under any flag. The size taxonomy is already that gate, so the test moved
+     to `tests/e2e/test_uoa_live.py` and is large by the directory default. It had to move rather
+     than take a marker: its old module declares `medium` at module level and `size_of` raises on
+     two sizes. `tests/e2e` default run goes from `63 passed, 1 skipped, 25 deselected in 15.38s`
+     to **`66 passed, 26 deselected in 6.81s`**, so the last skip in that tier is gone.
 5. Two pieces of the deliverable sit OUTSIDE this repository and no `git revert` reaches them:
    `~/.claude/CLAUDE.md` section 12 and `~/.claude/skills/pin-the-defect/SKILL.md`. They stay the
    text for the operator to read and amend, and they are machine-local and unversioned.
