@@ -2,14 +2,15 @@
 
 **STATUS:** REOPENED at the operator's word. The doctrine half is closed and green; the three
 follow-ups I wrongly binned as out of scope are now steps A to C, then the DE-49 council.
-**LAST UPDATED:** 2026-09-02, turn 38. Model line is Opus 5, effort at max. Steps A and B are
+**LAST UPDATED:** 2026-09-02, turn 40. Model line is Opus 5, effort at max. Steps A and B are
 closed; the three refuted figures step A turned up are corrected here and in the D497 evidence
-column. Step C is measuring.
+column. **Step C's premise is refuted and its real root cause is found and being fixed.**
 🏃 **RUNNING OUTSIDE THE TREE**, so a resume cannot re-derive it: a background pytest,
-`$env:PYTHONPATH="src"; python -m pytest tests -q -k "monitoring or monitor" --durations=25`,
-started turn 38 against `c2fd486d`. Output goes to the session scratchpad as `bnxw2x103.output`.
-It is a MEASUREMENT and nothing depends on it but step C's target, so a lost window costs one
-re-run of that command and no state.
+`$env:PYTHONPATH="src"; python -m pytest tests -q -k "monitoring or monitor" --durations=10`,
+started turn 40 against the WORKING TREE (the step C prefactor, uncommitted at dispatch). Output
+goes to the session scratchpad as `bowksrt2j.output`. It is the prefactor's behaviour-preserving
+check and its bar is the `230 passed` that `bnxw2x103.output` recorded at `c2fd486d`; a lost
+window costs one re-run and no state. `bnxw2x103.output` itself has landed and is read.
 ⏰ A one-shot timer (`487d2bb6`) fires at 10:50 local to resume this if the window dies.
 **DONE:**
 - `91b2d665` swap `pytest-freezegun` for `freezegun` at the 7 marker sites and the one fixture.
@@ -111,27 +112,57 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
    landed and for the two figures in this entry that were wrong.
 2. ~~**Step B, the two byte-identity prompt gates.**~~ **DONE**, `dc8d892e` red and `c2fd486d`
    green, 9 mutants and 9 killed. See DONE above.
-3. **Step C, the monitoring clock.** START HERE, once `bnxw2x103.output` lands.
-   ~~pending the durations measurement now running.~~ 📏 **Already measured against the source, and
-   it narrows the question a long way: `tests/test_monitoring.py` carries only FIVE sleep sites and
-   three of them are 0.05 s or less, so its 37.22 s is not sleep-dominated and a clock injection
-   cannot be what returns it.** `src/booksmart/monitoring/service.py` reads the wall clock at
-   `:443`, `:450` and `:526` with no injection point, and `:1222`/`:1282` already take `now=` and
-   are injectable today. The two real sleeps are `_COLLECTION_INTERVAL` at 30 s and
-   `_LAG_PROBE_INTERVAL` at 1.0 s, both inside loops a test is unlikely to run to completion.
-   **So the honest hypothesis to test against the durations file is that the time is in SETUP and
-   in the integration tests, not in the service's clock at all** - in which case the right answer to
-   step C is to say so and not to change `src/`. `tests/ai/test_prod_orchestrator_unchanged.py`
-   asserts `_sha(s) == _GOLDEN_BRIEF_SYS` bare at `:254`, `:255`, `:276`, `:277`, `:362`, `:363`, so
-   a failure prints two hex strings, names no surface, and cannot tell the default-arg render from
-   the explicit-empty one inside its own loop. ⚠️ **No golden TEXT is stored anywhere**, only the
-   hashes, so a real diff would mean committing a derived duplicate of files the repo already
-   tracks under `skills/` and `config/templates/`. Rejected on "replace, do not accumulate".
-   The fix is the doctrine's actual bar: subject, expected, actual, plus the size delta and the
-   re-pin pointer.
+3. **Step C, the monitoring clock. IN FLIGHT.** ⛔ **The premise is dead twice over and the follow-up
+   as I wrote it must not be attempted: "injecting a clock is the single largest runtime win left
+   and it is a `src/` change" is wrong on BOTH clauses.** The clock is *already* injected, by the
+   tests themselves - `tests/integration/test_monitoring_feed_age_warning.py:121` and its four
+   siblings all wrap their cycles in `patch("booksmart.monitoring.service.datetime")`. And no
+   `src/` change is called for.
+   📏 **Measured, `bnxw2x103.output` at `c2fd486d`: `230 passed in 263.91s`**, the 25 slowest summing
+   to about 172 s and every one of them a monitoring test. Slowest is
+   `TestNoFalseFire::test_the_status_cadence_baseline_stays_silent` at 17.22 s over 12 cycles, so a
+   single `await svc._collect_cycle()` costs about 1.4 s against doubles.
+   🔑 **ROOT CAUSE, profiled rather than reasoned** (`scratchpad/profile_cycle.py`, cProfile over one
+   cycle in the tests' own arrangement): `_collect_db_metric` is 3.217 s of a 3.221 s cycle, and
+   inside it 13 `structlog` calls cost 3.215 s, all of it `rich` rendering tracebacks. The session
+   double is a `MagicMock`, so **every** `await session.execute(text(...))` raises
+   `TypeError: object MagicMock can't be used in 'await' expression` - 72 of them across the run.
+   Each is swallowed by a per-loader `except Exception: logger.warning(..., exc_info=True)`, and
+   nothing configures `structlog` in any conftest, so the suite runs on the dev `ConsoleRenderer`
+   and pays about 0.25 s per traceback. Event counts per cycle: 9
+   `monitoring.db_hypertable_size_failed`, 1 each of `db_pgdata_failed`, `db_tape_age_failed`,
+   `db_bars_age_failed`, plus 2 `pgdata_volume_unreadable`.
+   ⚠️ **This is a CORRECTNESS defect first and a runtime defect second, and it is the
+   "contained seam is a test blindfold" memory made concrete.** Six test modules hand the service a
+   double that satisfies nothing; production's defensive `try/except` makes that survivable, so the
+   tests are green while every database gauge in them is dark. The cost is the only reason it was
+   ever visible.
+   ⚠️ **Second, independent seam: `_PGDATA_VOLUME_PATH` defaults to the container path `/app/data`**
+   (`service.py:328`), which does not exist on this host, so `shutil.disk_usage` raises `OSError`
+   and the headroom gauge is dark in every test run too. Production is unaffected: the path exists
+   inside the container.
+   ✅ **DECIDED, and the reasoning matters because the cheap fix is the wrong one:** do NOT mute
+   `structlog` in the conftest. It would return the runtime suite-wide and leave both blindfolds in
+   place, and the expensive renderer is the smoke detector that found them. Fix the doubles instead;
+   the runtime falls out as a consequence.
+   **Three commits, the doctrine's own shape.** *Prefactor* (in the working tree): the session
+   double, byte-identical in all six modules, extracted to `tests/fakes/monitoring_db.py`,
+   behaviour-preserving. It measures NO resilience and must not be reported as if it did - the
+   subject did not move, and restructuring test support is the third legal standalone shape.
+   *Red*: an arm in `tests/fakes/test_contracts.py` driving a real `_collect_cycle` over the shared
+   arrangement and asserting no read failed, via `structlog.testing.capture_logs`. *Green*: an
+   awaitable `execute` returning a null result, and a readable pgdata path.
+   ⚠️ **`tests/fakes/__init__.py` says the package is for types we do not own, and `AsyncSession`
+   qualifies**, so this belongs there on the charter as written, not by stretching it.
    ⚠️ **My recorded figure of "28 tests pay about 236 s" is REFUTED**: 106 tests in 37.22 s,
    slowest 6.11 s. It came from a durations file, which is the same instrument that produced the
    blocker's false premise, and I quoted it a second time without re-measuring.
+   📌 Step B's finding, kept because it is the reason step B closed the way it did:
+   `tests/ai/test_prod_orchestrator_unchanged.py` asserted `_sha(s) == _GOLDEN_BRIEF_SYS` bare at
+   six sites, so a failure printed two hex strings and named no surface. **No golden TEXT is stored
+   anywhere**, only hashes, so a real diff would mean committing a derived duplicate of files the
+   repo already tracks under `skills/` and `config/templates/`. Rejected on "replace, do not
+   accumulate"; the fix was subject, expected, actual, size delta and re-pin pointer.
 4. **Step D**, both gates, then the DE-49 council on the complete package rather than on a subset.
 5. Two pieces of the deliverable sit OUTSIDE this repository and no `git revert` reaches them:
    `~/.claude/CLAUDE.md` section 12 and `~/.claude/skills/pin-the-defect/SKILL.md`. They stay the
