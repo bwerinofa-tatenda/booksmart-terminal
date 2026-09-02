@@ -266,6 +266,10 @@ def findings(rev_range: str | None = None) -> list[str]:
     # R is in the filter because git reports `git mv` plus an edit as a rename,
     # and ACM alone dropped the whole file, added lines included.
     if rev_range:
+        # A single rev diffs it against the WORKING TREE, so the line numbers
+        # would come from the tree and the source they index from the rev.
+        if ".." not in rev_range:
+            raise ValueError(f"--range takes base..head, not a single rev: {rev_range!r}")
         diff_args = ["diff", "-U0", "--diff-filter=ACMR", rev_range]
         rev = rev_range.rsplit("..", 1)[-1] or "HEAD"
     else:
@@ -293,7 +297,10 @@ def main() -> int:
     parser.add_argument("--range", dest="rev_range", help="score a commit range, base..head")
     args = parser.parse_args()
 
-    problems = findings(args.rev_range)
+    try:
+        problems = findings(args.rev_range)
+    except ValueError as exc:
+        parser.error(str(exc))
     if not problems:
         return 0
     print("test_hygiene: refusing the commit.", file=sys.stderr)
