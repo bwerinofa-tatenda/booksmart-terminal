@@ -29,6 +29,7 @@ from booksmart.core.types import (
     LiquidityMarkerEvent,
     LiquidityRegimeEvent,
     Side,
+    SignalHorizon,
     TradeEvent,
     classify_horizon,
 )
@@ -1848,17 +1849,20 @@ class TestClusterTicksDoesNotRebinAnOwnedProfile:
 
 
 class TestRegimeWindowIsMeasuredNotNominal:
-    """C7 (D490 §6.4): the regime window is nominal and the horizon is hardcoded.
+    """C7/C8 (D490 §6.4): the window is nominal and the horizon is hardcoded.
 
     Both surfaces are asserted at their published seam, the event the bus carries
     and the dict `get_summary()` hands the liquidity specialist, and never at
-    `_regime_frames`, so C8 widening that tuple does not move them.
+    `_regime_frames`, so widening that tuple does not move them.
 
-    The arithmetic, verified against the source rather than assumed. Nominal is
-    `trend_shift_lookback_frames * frame_interval_ms / 1000` = 2.0s, which is
-    TACTICAL. The measured span of 19 frames 5.0s apart is 90.0s, which is
-    SESSION. `get_summary()` answers STRUCTURAL. Three distinct horizons, so
-    every arm below discriminates.
+    The C8 council settled the two things §6.4 left open. The span is measured on
+    the FEED clock, so one recording published at 1x and at 10x reads the same;
+    and the cold state is `None`, because no measurement exists yet and the five
+    sibling regime keys already say so.
+
+    The arithmetic, from the source rather than assumed: 19 frames 5.0s apart
+    span 90.0s, which is SESSION, against a cold `None` and a hardcoded
+    STRUCTURAL. Three distinct answers, so every arm below discriminates.
     """
 
     def _drive_one_transition(self):
@@ -1905,7 +1909,10 @@ class TestRegimeWindowIsMeasuredNotNominal:
         await asyncio.sleep(0)
 
         assert emitted, "no regime transition was published"
-        assert emitted[-1].window_seconds == pytest.approx(90.0, abs=0.5)
+        # The clock is driven frame by frame and production rounds to 2dp, so
+        # there is no jitter to absorb and a loose band would let a systematic
+        # half-second offset through (D490 C8 council, codex m1).
+        assert emitted[-1].window_seconds == pytest.approx(90.0, abs=0.005, rel=0)
 
     async def test_summary_horizon_agrees_with_the_window_it_describes(self):
         dyn, emitted = self._drive_one_transition()
@@ -1964,30 +1971,11 @@ class TestRegimeWindowIsMeasuredNotNominal:
         assert len(emitted) == 1, "the skew is constant, so only one transition"
         assert dyn.get_summary()["signal_horizon"] == classify_horizon(at_last_eval).value
 
-    async def test_a_session_reset_returns_the_horizon_to_its_cold_state(self):
-        """Compares against a freshly built detector rather than naming a horizon.
+    def _drive_constant_skew(self, spacing_s, frames=20, mono_step_s=None, start=None):
+        """Feed a flat book so RANGE fires once and every later frame re-evaluates.
 
-        What the cold state SHOULD be is the one question section 6.4 leaves to
-        the C8 council, so this arm pins that a reset reaches it and pins
-        nothing about which answer it is.
-        """
-        dyn, emitted = self._drive_one_transition()
-        await asyncio.sleep(0)
-        assert emitted
-        warm = dyn.get_summary()["signal_horizon"]
-        cold = LiquidityMarker(dyn.config, EventBus()).get_summary()["signal_horizon"]
-        assert warm != cold, "the driver must leave a horizon a reset can move"
-
-        dyn.reset_session()
-
-        assert dyn.get_summary()["signal_horizon"] == cold
-
-    async def test_the_window_follows_elapsed_time_not_replayed_timestamps(self):
-        """Pins the clock choice, which is section 9's stated risky part of C8.
-
-        Under replay and backfill the frame timestamps advance far faster than
-        elapsed time. Here they are an hour apart while the monotonic clock
-        moves 5s, so the two spans classify differently and only one can pass.
+        `regime_check_interval_seconds=0.0` makes the monotonic clock decide
+        nothing, which is what lets an arm vary it and read the window.
         """
         cfg = _small_heatmap_config(
             trend_shift_lookback_frames=40,
@@ -2000,23 +1988,113 @@ class TestRegimeWindowIsMeasuredNotNominal:
         emitted: list[LiquidityRegimeEvent] = []
         bus.subscribe(LiquidityRegimeEvent, emitted.append)
         dyn = LiquidityMarker(cfg, bus)
-        start = _now()
-        frames, mono_step_s, wall_step = 20, 5.0, timedelta(hours=1)
+        start = start or _now()
 
-        with patch(
-            "booksmart.indicators.liquidity.dynamics.time.monotonic",
-            side_effect=[i * mono_step_s for i in range(frames)],
-        ):
+        def _feed():
             for i in range(frames):
                 dyn.on_frame(
                     {3295.0: 100}, {3305.0: 100}, 3300.0,
-                    start + i * wall_step, [], "GC",
+                    start + timedelta(seconds=i * spacing_s), [], "GC",
                 )
+
+        if mono_step_s is None:
+            _feed()
+        else:
+            with patch(
+                "booksmart.indicators.liquidity.dynamics.time.monotonic",
+                side_effect=[i * mono_step_s for i in range(frames)],
+            ):
+                _feed()
+        return cfg, dyn, emitted, start
+
+    async def test_the_horizon_is_none_until_an_evaluation_has_run(self):
+        """The C8 council's answer to §6.4, pinned at the seam the model reads.
+
+        The nominal look-back is a config expression, not an observation: at
+        `frame_interval_ms=250` it would have a zero-frame detector announcing
+        the longest horizon the ladder has.
+        """
+        dyn = LiquidityMarker(_small_heatmap_config(), EventBus())
+
+        summary = dyn.get_summary()
+
+        assert summary["signal_horizon"] is None
+        # The sibling keys are the argument: one confident label beside five
+        # statements of ignorance is the only dishonest field in the dict.
+        assert summary["regime"] == "UNKNOWN"
+        assert summary["regime_since"] is None
+
+    async def test_a_session_reset_returns_the_horizon_to_its_cold_state(self):
+        """Not an end-of-day concern: `reset_session` runs on gap and reconnect.
+
+        `main.py`'s `reset_market_runtime_state` reaches it, and one soak window
+        recorded 299 reconnects, so this is the dominant source of cold-state
+        minutes rather than the daily close.
+        """
+        dyn, emitted = self._drive_one_transition()
+        await asyncio.sleep(0)
+        assert emitted
+        assert dyn.get_summary()["signal_horizon"] is not None, "nothing to reset"
+
+        dyn.reset_session()
+
+        assert dyn.get_summary()["signal_horizon"] is None
+
+    async def test_the_window_is_invariant_to_playback_speed(self):
+        """One recording, two delivery schedules, one published window.
+
+        `ReplayFeed` divides its inter-event sleep by `speed` and re-emits the
+        recorded timestamps unchanged, so a host-clock span would divide by ten
+        at 10x and a stall would stretch it with no market time passing.
+        """
+        frames, spacing_s = 20, 5.0
+        span = (frames - 1) * spacing_s
+        _, slow, slow_events, _ = self._drive_constant_skew(
+            spacing_s, frames, mono_step_s=spacing_s
+        )
+        _, fast, fast_events, _ = self._drive_constant_skew(
+            spacing_s, frames, mono_step_s=spacing_s / 10
+        )
         await asyncio.sleep(0)
 
-        assert len(emitted) == 1, "the skew is constant, so only one transition"
-        at_transition = cfg.trend_shift_lookback_frames // 4 - 1
-        elapsed = at_transition * mono_step_s
-        replayed = at_transition * wall_step.total_seconds()
-        assert classify_horizon(elapsed) != classify_horizon(replayed)
-        assert emitted[-1].window_seconds == pytest.approx(elapsed, abs=0.5)
+        assert classify_horizon(span) != classify_horizon(span / 10), "vacuous"
+        assert slow.get_summary()["signal_horizon"] == fast.get_summary()["signal_horizon"]
+        assert slow_events[-1].window_seconds == pytest.approx(span, abs=0.005, rel=0)
+        assert fast_events[-1].window_seconds == pytest.approx(span, abs=0.005, rel=0)
+
+    async def test_a_span_past_thirty_minutes_publishes_the_structural_horizon(self):
+        """Named on both sides of 1800s, which is the only boundary that can lie.
+
+        A quiet book stretches the span of a fixed-length deque, so this is the
+        crossing production reaches without any market change (D490 C8 council,
+        opus B1). The ladder is inclusive at 1800.
+        """
+        frames = 21
+        _, below, _, _ = self._drive_constant_skew(1800.0 / (frames - 1), frames)
+        _, above, _, _ = self._drive_constant_skew(1900.0 / (frames - 1), frames)
+        await asyncio.sleep(0)
+
+        assert below.get_summary()["signal_horizon"] == SignalHorizon.SESSION.value
+        assert above.get_summary()["signal_horizon"] == SignalHorizon.STRUCTURAL.value
+
+    async def test_a_backwards_feed_clock_clears_the_window_rather_than_straddling_it(self):
+        """`ReplayFeed(loop=True)` restarts the recorded clock from the top.
+
+        Without the guard the deque holds both passes and reports their whole
+        separation as one observation window, which is a negative number here.
+        """
+        frames, spacing_s = 20, 5.0
+        span = (frames - 1) * spacing_s
+        cfg, dyn, emitted, start = self._drive_constant_skew(spacing_s, frames)
+        second_start = start - timedelta(days=1)
+        straddled = (second_start + timedelta(seconds=span) - start).total_seconds()
+        assert classify_horizon(straddled) != classify_horizon(span), "vacuous"
+
+        for i in range(frames):
+            dyn.on_frame(
+                {3295.0: 100}, {3305.0: 100}, 3300.0,
+                second_start + timedelta(seconds=i * spacing_s), [], "GC",
+            )
+        await asyncio.sleep(0)
+
+        assert dyn.get_summary()["signal_horizon"] == classify_horizon(span).value
