@@ -18,8 +18,7 @@ import type { CobRegime } from '../../../types/events';
 import type { CobView, MarkerView } from '../useFlowLive';
 
 /** Coarser than `fmtAge` below, which has no hours branch (D490 §3.3). */
-function fmtDwell(sinceEpoch: number | null): string {
-  if (sinceEpoch === null) return '—';
+function fmtDwell(sinceEpoch: number): string {
   const s = Math.max(0, Math.floor(Date.now() / 1000) - sinceEpoch);
   if (s < 60) return `${s}s`;
   if (s < 3600) return `${Math.floor(s / 60)}m`;
