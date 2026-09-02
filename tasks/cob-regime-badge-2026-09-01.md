@@ -396,18 +396,54 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     `UPTREND +5.2t · -30s` F5 predicted. Killed.
   - **N6**: `round(shift_ticks, 2)` deleted -> **8 failed, 11 passed**, `assert
     5.499999999999552 == 5.5`. Killed. Under the old `approx` this mutant survived every arm.
-- **NEXT:** **C, the red commit for the five remaining behaviour fixes**, in
-  `tests/test_liquidity_indicator.py`, `frontend/src/mock/fixtures/events.ts` and
-  `CobModule.test.tsx`. Arms for **F2** (the mock must not draw a sign independent of its label,
-  which `dynamics.py:681-688` makes impossible live), **F4** (`regimeHelp` fires on
-  `state !== null` alone, so it promises a number and a time that are absent on every session
-  start and on the older-backend path), **F8** (an unknown `shift_basis` from a newer backend is
-  silently treated as signed), **F9** (the permanent caption renders under both empty states)
-  and **F10** (`replay_feed.py:198` builds a naive datetime, so on this UTC+2 host
-  `regime_since` is 7,200s early under replay). **Run it and show it failing before writing D.**
-  Then **D**, the five fixes plus F11's fixture correction: `state: 'BALANCED'` is not a member
-  of the regime axis and must read `'RANGE'` at both `FlowModules.test.tsx:363` and
-  `FlowPage.test.tsx:78`.
+- **C, `1f5c1782`, the RED commit. Committed alone and it failed, so the red state is in git
+  history rather than asserted here.** Ten arms fail, each for its own reason; the rest are
+  positive controls that had to stay green through D. F2's coverage arm is the load-bearing one:
+  the label is drawn, so a sweep that happened to produce no UPTREND would pass having asserted
+  nothing.
+- **D, `253d2345`, the GREEN commit.** F2 draws the sign from the label (UPTREND +1, DOWNTREND
+  -1, TRANSITIONAL keeps the coin because it genuinely has an arm each way); F4 gates each clause
+  of the hover on the field it describes; F8 signs only `avg`; F9 gates the caption on the chip
+  carrying a label; F10 normalises a naive parse to UTC at `replay_feed.py:194-203`.
+  🔑 **F11 was worse than the label typo it looked like.** `state: 'BALANCED'` is not on the COB
+  regime axis at all - it is a **book-balance** label, the exact confusion `events.ts:643-644`
+  warns about in its own comment - and it was steering an assertion in a third file nobody had
+  connected to it, `FlowPage.test.tsx:81`'s `'58/42 BALANCED'` on the BookChip, which reads
+  `regime.state` at `FlowPage.tsx:78`. So one wrong fixture value had produced a *pinned
+  expectation* that the BOOK chip renders a label the backend cannot emit.
+  **Mutations, seven applied and seven killed, all through `Edit` or a `sed` on a backed-up copy
+  with `git diff` read whole afterward:**
+  - **N7**: `_get_timestamp` overwrites an existing offset -> the offset control failed. This is
+    the mutant that matters for F10, because the obvious fix is the over-reaching one.
+  - **N9**: the mock's sign returns to the coin -> UPTREND drew -3.96. Killed.
+  - **N10**: `regimeHelp` unconditional again -> both copy arms failed. Killed.
+  - **N11**: the signed test returns to `basis !== 'max'` -> the unrecognised-basis arm failed.
+  - **N12**: the caption unconditional again -> both no-caption arms failed. Killed.
+  - **N13**: **the caption gated on `bidPct !== null` rather than on the label** -> ONLY the
+    empty-live-book arm failed. 🔑 **This is the most valuable mutant of the whole task and it
+    is not a mutant of the defect, it is a mutant of the PLAUSIBLE WRONG FIX.** Gating on the
+    depth bar passes both no-caption arms and looks correct; the one arm written from the
+    caption's own stated purpose is the entire difference. A defect-shaped mutation set would
+    not have contained it.
+  - **N8** is the unfixed state itself, and it is already measured at `1f5c1782` (3 failed).
+  **Gates after D:** pytest **7424 passed, 2 skipped, 25 deselected** in 235.03s exit 0; `ruff
+  --no-cache src scripts tests` -> `All checks passed!` exit 0; `npx tsc -b --force` exit 0;
+  `npx vitest run` **188 files / 2474 tests** exit 0; `check:no-legacy-client` CLEAN. No bare
+  `npm run build` was run.
+  ⚠️ **One failure surfaced only in the FULL frontend run and not in the affected-file run**:
+  `FlowModules.test.tsx:380` still asserted `toContain('BALANCED')` against the fixture I had
+  just corrected. Caught and fixed before D was committed. The lesson is the ordinary one - a
+  targeted re-run is not the gate, and the file list I chose did not include the file I had
+  edited two steps earlier.
+- **NEXT:** **C7**, whose draft is at `<scratchpad>/c7_draft.py` and whose hold has expired.
+  Apply the draft, run it, show it failing, then write the §6.4 fix. Then **C8**, which §9 sends
+  to a **council** and which carries the three findings recorded under the C7 entry below, the
+  clock choice among them. Then the batch close: a full four-gate run and the operator handoff
+  for the four OPEN items.
+  🔑 **The eleven review findings are now CLOSED and nothing from them is carried forward.** F1,
+  F3, F5, F6 by commit B; F7 by commit A; F2, F4, F8, F9, F10, F11 by commits C and D. What is
+  left of that review is only the two things it raised that are not an implementer's to take,
+  and both are in OPEN below rather than here.
   The `Dnnn` is already allocated and written (D490, §10.1); the implementer allocates nothing.
 - **C7 IS DRAFTED, was HELD, and the hold is now EXPIRED.** The draft is at
   `<scratchpad>/c7_draft.py`; it is written, not sketched. It was held because C7 is red by
