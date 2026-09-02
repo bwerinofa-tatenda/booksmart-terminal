@@ -57,6 +57,13 @@ public sealed class SubscriptionManager
     private readonly Dictionary<string, (string Underlying, string Exchange,
         string Expiration, uint UpdateBits)> _byUnderlyingSubs = new();
 
+    // Per-symbol option subscriptions (template 100) keyed symbol:exchange. Same
+    // contract as _byUnderlyingSubs: survives ClearAll() and is replayed by
+    // ResubscribeOptionSymbolsAsync. See that method for why it lives here.
+    private readonly object _optionSymbolLock = new();
+    private readonly Dictionary<string, (string Symbol, string Exchange, uint UpdateBits)>
+        _optionSymbolSubs = new();
+
     // Pending symbol-search requests keyed by correlation id (echoed via user_msg).
     // MessageRouter appends instruments as each 110 arrives and completes the TCS
     // on the frame carrying a non-empty rp_code (mid-frames carry rq_handler_rp_code).
@@ -416,65 +423,144 @@ public sealed class SubscriptionManager
     /// <summary>
     /// Subscribe named option symbols one at a time via RequestMarketDataUpdate
     /// (template 100) with caller-supplied bits, so a chain can run without BBO
-    /// while chosen strikes still quote.
-    ///
-    /// Deliberately stateless: nothing is recorded and nothing is replayed after a
-    /// reconnect. The desired-set registry belongs with the Python subscription
-    /// state so one change owns which symbols are believed subscribed.
+    /// while chosen strikes still quote. Each symbol is recorded for replay before
+    /// its frame goes out and rolled back if that send throws, so the registry
+    /// only ever claims what actually reached the wire.
     /// </summary>
-    public Task SubscribeOptionSymbolsAsync(
+    public async Task SubscribeOptionSymbolsAsync(
         IReadOnlyList<string> symbols, string exchange, uint updateBits, CancellationToken ct)
-        => SendOptionSymbolRequestsAsync(
-            symbols, exchange, updateBits,
-            RequestMarketDataUpdate.Types.Request.Subscribe, ct);
-
-    /// <summary>
-    /// Unsubscribe named option symbols (template 100). The bits are required on
-    /// an unsubscribe too, per the MarketDataUpdateBits note above.
-    /// </summary>
-    public Task UnsubscribeOptionSymbolsAsync(
-        IReadOnlyList<string> symbols, string exchange, uint updateBits, CancellationToken ct)
-        => SendOptionSymbolRequestsAsync(
-            symbols, exchange, updateBits,
-            RequestMarketDataUpdate.Types.Request.Unsubscribe, ct);
-
-    private async Task SendOptionSymbolRequestsAsync(
-        IReadOnlyList<string> symbols, string exchange, uint updateBits,
-        RequestMarketDataUpdate.Types.Request request, CancellationToken ct)
     {
         if (symbols.Count == 0) return;
 
         foreach (var symbol in symbols)
         {
-            var msg = new RequestMarketDataUpdate
+            var key = $"{symbol}:{exchange}";
+            (string Symbol, string Exchange, uint UpdateBits)? previous;
+            lock (_optionSymbolLock)
             {
-                TemplateId = 100,
-                Symbol = symbol,
-                Exchange = exchange,
-                Request = request,
-                UpdateBits = updateBits,
-            };
-            await _sendFrame(msg.ToByteArray(), ct);
+                previous = _optionSymbolSubs.TryGetValue(key, out var existing) ? existing : null;
+                _optionSymbolSubs[key] = (symbol, exchange, updateBits);
+            }
+
+            await SendOrRollbackAsync(
+                () => SendOptionSymbolRequestAsync(
+                    symbol, exchange, updateBits,
+                    RequestMarketDataUpdate.Types.Request.Subscribe, ct),
+                () =>
+                {
+                    lock (_optionSymbolLock)
+                    {
+                        if (previous is { } prior) _optionSymbolSubs[key] = prior;
+                        else _optionSymbolSubs.Remove(key);
+                    }
+                });
         }
 
         _log.Information("{Event} {Request} {Count} {Exchange} {UpdateBits}",
-            "rithmic.option_symbols_market_data", request, symbols.Count, exchange, updateBits);
+            "rithmic.option_symbols_market_data",
+            RequestMarketDataUpdate.Types.Request.Subscribe, symbols.Count, exchange, updateBits);
+    }
+
+    /// <summary>
+    /// Unsubscribe named option symbols (template 100). The bits are required on
+    /// an unsubscribe too, per the MarketDataUpdateBits note above, and the mask
+    /// used is the RECORDED one rather than the caller's: a live probe on
+    /// 2026-09-01 cleared bits-2 registrations at 2049 and left a residual
+    /// trickle on three of ten symbols. An unrecorded symbol falls back to the
+    /// caller's mask instead of being swallowed, because Rithmic may hold a
+    /// subscription this registry does not.
+    /// </summary>
+    public async Task UnsubscribeOptionSymbolsAsync(
+        IReadOnlyList<string> symbols, string exchange, uint updateBits, CancellationToken ct)
+    {
+        if (symbols.Count == 0) return;
+
+        var known = 0;
+        foreach (var symbol in symbols)
+        {
+            var key = $"{symbol}:{exchange}";
+            (string Symbol, string Exchange, uint UpdateBits)? removed;
+            lock (_optionSymbolLock)
+            {
+                removed = _optionSymbolSubs.TryGetValue(key, out var existing) ? existing : null;
+                _optionSymbolSubs.Remove(key);
+            }
+            if (removed is not null) known++;
+
+            await SendOrRollbackAsync(
+                () => SendOptionSymbolRequestAsync(
+                    symbol, exchange, removed?.UpdateBits ?? updateBits,
+                    RequestMarketDataUpdate.Types.Request.Unsubscribe, ct),
+                () =>
+                {
+                    lock (_optionSymbolLock)
+                    {
+                        if (removed is { } prior) _optionSymbolSubs[key] = prior;
+                    }
+                });
+        }
+
+        // Known below Count means the caller believes symbols are subscribed that
+        // this bridge never sent, which is the drift signal worth alerting on.
+        _log.Information("{Event} {Request} {Count} {Known} {Exchange}",
+            "rithmic.option_symbols_market_data",
+            RequestMarketDataUpdate.Types.Request.Unsubscribe, symbols.Count, known, exchange);
+    }
+
+    private Task SendOptionSymbolRequestAsync(
+        string symbol, string exchange, uint updateBits,
+        RequestMarketDataUpdate.Types.Request request, CancellationToken ct)
+    {
+        var msg = new RequestMarketDataUpdate
+        {
+            TemplateId = 100,
+            Symbol = symbol,
+            Exchange = exchange,
+            Request = request,
+            UpdateBits = updateBits,
+        };
+        return _sendFrame(msg.ToByteArray(), ct);
     }
 
     /// <summary>
     /// Re-send every recorded per-symbol option subscription after a reconnect.
-    /// Stub: the registry it replays does not exist yet.
+    ///
+    /// This registry lives here rather than in Python because the two sides see
+    /// different events: the bridge replays on every Rithmic SOCKET reconnect
+    /// with its process alive, while Python only replays on a bridge PROCESS
+    /// restart, which it detects from uptime_seconds in rithmic.status. Holding
+    /// it in Python alone would drop in-band BBO on every socket reconnect while
+    /// trades and open interest kept flowing, leaving every liveness check green
+    /// through a silent quote blackout.
     /// </summary>
-    public Task ResubscribeOptionSymbolsAsync(CancellationToken ct) => Task.CompletedTask;
+    public async Task ResubscribeOptionSymbolsAsync(CancellationToken ct)
+    {
+        List<(string Symbol, string Exchange, uint UpdateBits)> entries;
+        lock (_optionSymbolLock) entries = _optionSymbolSubs.Values.ToList();
+        if (entries.Count == 0) return;
 
-    /// <summary>Per-symbol option subscriptions believed live. Stub.</summary>
-    public int ActiveOptionSymbolSubscriptionCount => 0;
+        _log.Information("{Event} {Count}", "rithmic.option_symbols_resubscribe", entries.Count);
+
+        foreach (var entry in entries)
+        {
+            await SendOptionSymbolRequestAsync(
+                entry.Symbol, entry.Exchange, entry.UpdateBits,
+                RequestMarketDataUpdate.Types.Request.Subscribe, ct);
+        }
+    }
+
+    /// <summary>Per-symbol option subscriptions believed live at Rithmic.</summary>
+    public int ActiveOptionSymbolSubscriptionCount
+    {
+        get { lock (_optionSymbolLock) return _optionSymbolSubs.Count; }
+    }
 
     /// <summary>
     /// Clear the sent-on-this-connection dedup sets so subscriptions are re-sent
-    /// after reconnect. The DESIRED futures/MBO registries and the by-underlying
-    /// option registry deliberately SURVIVE this call — they are re-applied by
-    /// <see cref="ResubscribeFuturesAsync"/> and <see cref="ResubscribeByUnderlyingAsync"/>.
+    /// after reconnect. The DESIRED futures/MBO registries and BOTH option
+    /// registries deliberately SURVIVE this call — they are re-applied by
+    /// <see cref="ResubscribeFuturesAsync"/>, <see cref="ResubscribeByUnderlyingAsync"/>
+    /// and <see cref="ResubscribeOptionSymbolsAsync"/>.
     /// </summary>
     public void ClearAll()
     {

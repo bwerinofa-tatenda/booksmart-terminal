@@ -220,10 +220,11 @@ public sealed class RithmicConnection : IAsyncDisposable
         await _frontMonth.SubscribeAllAsync(ct);
 
         // Replay every runtime-commanded futures/MBO subscription (config
-        // ∪ desired) plus any by-underlying option chain (template 105)
-        // that survived ClearAll() so a reconnect never loses a stream.
+        // ∪ desired) plus both option registries, the by-underlying chains
+        // (105) and the per-symbol strikes (100), so nothing is lost here.
         await _subscriptions.ResubscribeFuturesAsync(ct);
         await _subscriptions.ResubscribeByUnderlyingAsync(ct);
+        await _subscriptions.ResubscribeOptionSymbolsAsync(ct);
     }
 
     /// <summary>
