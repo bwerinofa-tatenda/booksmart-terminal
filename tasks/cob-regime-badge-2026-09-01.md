@@ -77,6 +77,19 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     mutation that SURVIVES the whole file, and whether `public.liquidity_regimes.confidence`
     changes meaning at the deploy.
   - **Did they leave anything behind:** `ls docs/cob-regime-c2-council-*.md`.
+  - ⚠️ **ATTEMPT 1 OF THE OPUS LEG DIED, 2026-09-02, and it produced no findings.** Terminated
+    by an API error: `You've hit your session limit - resets 5:50am (Africa/Harare)`, rate_limit
+    HTTP 429, request `req_011Cedbvc7Lyr6hznuMF5d7Q`, model `claude-opus-5`. Its last line was
+    *"The decisive measurement for the cache question is in production. Let me query it."*, so
+    it died on attack line 3, the `_state_digest` cache identity question.
+    **Nothing was lost to a compaction**, because the leg wrote its skeleton to the report path
+    before investigating: `docs/cob-regime-c2-council-opus.md` holds the diff shape, a live
+    toolset preflight (Bash and PowerShell both confirmed by side effect, not by `echo`) and
+    three `_pending_` sections. That is the write-it-first rule working exactly as intended.
+    The leg also recorded that it refused a mid-run instruction to read files with
+    `cat`/`head`/`sed -n`, on the 2026-08-13 operator ruling. Correct call.
+    **Retry, counting attempts**, and do not read one failure as the council being unavailable.
+    A refusal or an error here is a retryable event rather than a fact about the command.
   - ⚠️ **While both legs are out, do not edit `src/booksmart/indicators/liquidity/dynamics.py`
     or `tests/test_liquidity_indicator.py`.** The Codex leg was asked to find a surviving
     mutant, which means it may apply and revert edits on this shared tree. C3 touches the second
