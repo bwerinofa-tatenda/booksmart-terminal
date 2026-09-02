@@ -200,16 +200,30 @@ def _monitoring_feed():
     return feed
 
 
+def _row_derived(gauge_key: str) -> bool:
+    """True for a gauge the cycle publishes only when a query returned a row."""
+    return gauge_key in {
+        "db.pgdata_bytes",
+        "db.tape_live_age_seconds",
+        "db.bars_age_seconds",
+    } or gauge_key.startswith("db.hypertable_size.")
+
+
 async def test_the_session_double_serves_every_read_a_collect_cycle_makes():
     """The one double here whose consumer is ours, so parity can be behavioural.
 
-    Every read the cycle makes sits behind its own `except Exception:
-    logger.warning(..., exc_info=True)`, so a session that satisfies nothing
-    fails no test. It leaves every database gauge dark instead, in six modules
-    that are green about something else. Nothing but this arm looks.
+    Two properties, and a mutation pass is what found the second one missing.
+    Every read sits behind its own `except Exception: logger.warning(...,
+    exc_info=True)`, so a session that satisfies nothing fails no test: it
+    leaves every database gauge dark, in six modules that are green about
+    something else. But a bare MagicMock does not error at all, because
+    `float(MagicMock())` is 1.0, so instead of going dark those gauges each
+    carry a fabricated value. A double that stops erroring can start lying,
+    and only the second check below can tell the two apart.
     """
+    registry = MetricsRegistry()
     svc = MonitoringService(
-        bot=AsyncMock(), registry=MetricsRegistry(), feed=_monitoring_feed()
+        bot=AsyncMock(), registry=registry, feed=_monitoring_feed()
     )
 
     with (
@@ -231,6 +245,21 @@ async def test_the_session_double_serves_every_read_a_collect_cycle_makes():
         f"every one was swallowed: {failed}. Expected none. The tests using it "
         "stay green with those gauges dark, so the double is not evidence of "
         "anything the service does against a real session."
+    )
+
+    gauges = {f"{p.component}.{p.metric_name}" for p in registry.flush()}
+    assert "db.healthy" in gauges, (
+        "the database collector published no gauge at all, so the check below "
+        "would pass whatever the double returned. Either the collector stopped "
+        "publishing db.healthy or these keys are no longer read this way."
+    )
+
+    fabricated = sorted(key for key in gauges if _row_derived(key))
+    assert not fabricated, (
+        f"the double answers every query with no rows, yet the cycle published "
+        f"{fabricated}. Expected those gauges dark, because the service sets "
+        "each one only inside an `is not None` branch. A MagicMock result "
+        "satisfies float() with 1.0, so this is what a lying double looks like."
     )
 
 
