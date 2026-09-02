@@ -11,8 +11,9 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
 
 ## STATUS
 
-- **STATUS:** IN IMPLEMENTATION. The plan is closed to design changes; anything the implementer
-  wants reopened goes back to the operator.
+- **STATUS:** IMPLEMENTATION COMPLETE, C1 to C8, all gates green, awaiting push and the operator's
+  read on the six OPEN items. The plan stays closed to design changes; anything wanting §3 reopened
+  goes back to the operator, and OPEN item 5 is exactly that.
 - **LAST UPDATED:** 2026-09-02
 - **DONE:**
   - Investigation complete and measured (previous session, this task file's §2 carries the
@@ -608,13 +609,36 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   One detector, two horizons, same instant, neither an observation. The `600.0` dataclass default
   is recorded as **dead**: both construction sites always passed the pair, so no row ever carried
   it.
-- **NEXT:** **the batch close.** A full four-gate run - pytest, `ruff --no-cache`, `npx tsc -b
-  --force`, `npx vitest run`, `npm run check:no-legacy-client` - then the operator handoff for the
-  six OPEN items. **Never a bare `npm run build`**: `frontend/dist` is bind-mounted into the running
-  caddy container and served per request. Nothing in this batch touches the frontend after commit
-  D, so the three frontend gates are a regression check rather than a review of new work.
-  Push is the last step and its gate is REVIEWED and COMPLETED, so it follows the close rather than
-  each commit; `origin/main` moves during a hold, so rebase rather than force.
+- **`5f7d772b`, this log closed down to the batch close.** Also carries §11.2 hop 6 and §4's
+  `core/types.py` row, which are the Opus M6 and M7 records.
+- **THE BATCH CLOSE IS RUN AND ALL FIVE GATES ARE GREEN**, at `5f7d772b`:
+  | Gate | Result |
+  |---|---|
+  | `PYTHONPATH=src python -m pytest tests -q` | 7454 passed, 1 skipped, 26 deselected, 244.05s |
+  | `python -m ruff check --no-cache src scripts tests` | All checks passed! |
+  | `npx tsc -b --force` | exit 0 |
+  | `npx vitest run` | 188 files, 2474 tests passed |
+  | `npm run check:no-legacy-client` | CLEAN |
+  | `python scripts/vale_changed.py` | 0 on changed lines, 13 suppressed as pre-existing |
+  ⚠️ **The first pytest run of this close was RED and the failure was not mine, and the way it
+  cleared is the part worth recording.** It failed
+  `tests/test_suite_sizes.py::TestEverySizeIsBudgeted`, a different arm of the same file that was
+  red at `f55ef1d0`, and the file is the other session's: `git status` showed it modified in the
+  shared working tree with three commits from that session inside the hour. Re-running that class
+  alone passed, because `daf9e7d3` had landed while my suite was still running. **Two sessions share
+  this tree with no branches, so a four-minute suite can straddle someone else's commit and a red
+  gate can be an artifact of when it started rather than of what it ran.** The re-run is the number
+  above. Neither of my two subjects had any diff against HEAD at either run, which is the check that
+  makes "not mine" a measurement rather than an assumption.
+  🔑 **`npm run build` was NOT run and must not be**: `frontend/dist` is bind-mounted into the
+  running caddy container and served per request, so a bare build is a deploy. Nothing in this batch
+  touches the frontend after commit D, so the three frontend gates above are a regression check
+  rather than a review of new work.
+- **NEXT:** **push, then the operator handoff.** The push gate is REVIEWED and COMPLETED, which the
+  line above satisfies for the batch as a whole, so it is one push rather than one per commit;
+  `origin/main` moves during a hold, so rebase rather than force. Then the handoff for the six OPEN
+  items, which is the second half of the deliverable and not a tail: each is *finished but
+  unapplied*, so the operator's decision is one word.
   The `Dnnn` is already allocated and written (D490, §10.1); the implementer allocates nothing.
 - **C7 IS DRAFTED, was HELD, and the hold is now EXPIRED.** The draft is at
   `<scratchpad>/c7_draft.py`; it is written, not sketched. It was held because C7 is red by
