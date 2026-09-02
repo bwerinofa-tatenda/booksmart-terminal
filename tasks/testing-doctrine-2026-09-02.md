@@ -2,10 +2,29 @@
 
 **STATUS:** REOPENED at the operator's word. The doctrine half is closed and green; the three
 follow-ups I wrongly binned as out of scope are now steps A to C, then the DE-49 council.
-**LAST UPDATED:** 2026-09-02, turn 59. Model line is Opus 5, effort at max. **Steps A, B, C and D
-are all closed and committed, the DE-49 council has reported, and ALL SEVENTEEN COUNCIL FINDINGS ARE
-FIXED** in the order set in `docs/testing-doctrine-council-consolidated.md`. **What is left is the
-two closing gates and the push.**
+**LAST UPDATED:** 2026-09-02, turn 60. Model line is Opus 5, effort at max. **Steps A, B, C, and D
+are all closed and committed, the DE-49 council has reported, ALL 17 COUNCIL FINDINGS ARE
+FIXED** in the order set in `docs/testing-doctrine-council-consolidated.md`, **and both closing gates
+are green on the post-council tree.** What is left is the push.
+✅ **BOTH GATES GREEN after the council fixes, run at `b32d150d`.**
+`$env:PYTHONPATH="src"; python -m pytest tests -q` gives
+**`7461 passed, 1 skipped, 26 deselected, 242 warnings in 245.46s`, exit 0**, against the
+`7424 passed, 2 skipped, 25 deselected in 276.79s` recorded at `337e7ff1`.
+`python -m ruff check --no-cache src scripts tests` gives `All checks passed!`.
+🔑 **The skip that left and the deselection that arrived are the same test, and that is C7 working.**
+`test_uoa_live` was `skipif(True)` behind a `--run-live` flag registered nowhere, so it could never
+run under any invocation; it is now large by the `tests/e2e` directory default, which is a gate that
+exists. **The suite has no unconditional skips left in the default run.**
+📏 **The prose gate was run too, though it is neither in the pre-commit hook nor among this task's
+declared gates.** `python scripts/vale_changed.py --base a053d557~1` returns **7 alerts on changed
+lines against 857 suppressed as pre-existing**, and exactly **one was mine and new**: an Oxford comma
+in this block's own first line, now fixed, after which this file returns 0 on changed lines. Of the
+other six, two are the other session's `cob-regime-badge` lines and four are pre-existing text inside
+the D497 row. ⚠️ **That last group is a real limitation of a line-scoped forward-only gate and is
+worth knowing before someone treats it as a finding: `docs/work-inventory.md` holds each decision as
+a SINGLE 21,000-character table row**, so appending one sentence marks the whole row changed and
+surfaces every legacy alert in it. Their columns say so plainly - 527, 12081, 15218, 16597, all far
+ahead of the text this session appended.
 ✅ **The records are written and committed, so nothing from steps B, C and D is held only in this
 file.** `36aee6c1` appends the step B, C and D outcomes to the D497 evidence column in
 `docs/work-inventory.md`, which had stopped at step A and the phase review. `61d4de94` records the
