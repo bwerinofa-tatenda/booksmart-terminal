@@ -20,18 +20,18 @@ drops GC option quotes silently rather than failing loudly.
 
 ## STATUS
 
-- **STATUS:** DISPATCHED to the main loop at `high` (operator, 2026-09-01T20:05Z, "ok go
-  ahead, effort now high"). Bridge half in progress; Python half deliberately NOT started,
-  see DECIDED 5.
+- **STATUS:** DISPATCHED to the main loop at `xhigh` (operator, 2026-09-02T04:40Z, "changed
+  to xhigh, continue"), which is the handshake the boundary above asks for. Section 3 items
+  2 and 3 are now IN SCOPE, and item 1 lands with item 3 per DECIDED 5. Item 2 in progress.
   ⚠️ **STILL EXCLUDED FROM THE BATCHED DEPLOY WINDOW of the 2026-09-01 ruling, on a
   recommendation of mine the operator took.** Its rollback IS the deploy ordering (bridge
   first, then Python; DECIDED item 3 below), so folding it into a 26-commit recreate deletes
   the rollback path, and it is the only queued item that can drop GC option quotes silently
   rather than loudly. It gets its own later window or none. Do not hold the batch for it.
   ⚠️ **The bridge half riding the batch is NOT a breach of that exclusion, it is DECIDED 6.**
-- **LAST UPDATED:** 2026-09-01T23:50Z. **Step 0(b) MEASURED and PROVEN** and 0(a)'s wire half
-  answered, both in section 4b. 0(d) is deferred to an RTH window because off-RTH trade volume
-  cannot answer it; 0(c) stays held. The Python half is not started and is not this tier's.
+- **LAST UPDATED:** 2026-09-02T05:10Z. Item 2's registry tests are RED and committed alone.
+  0(d) is deferred to an RTH window because off-RTH trade volume cannot answer it; 0(c) stays
+  held.
 - **DONE:**
   - this file (the design, every surface verified against the tree the same day).
   - section 8a: the expiration dimension measured and closed (`97d8142e`).
@@ -56,10 +56,28 @@ drops GC option quotes silently rather than failing loudly.
     `0 -> 135`. H2 (per-symbol supersedes the chain) and H4 (rejected) are both refuted, so
     the design's core assumption holds. Probe subscriptions were cleaned up and verified at
     **0 residual**.
-- **NEXT:** the remaining work is all past the `xhigh` boundary and belongs to a session at
-  that tier. In order: section 3 item 2's registry with replay-on-restart, then item 3's
-  Python subscription state (drift diff, restart replay, roll clear), and item 1's chain bits
-  change lands in that same session (DECIDED 5) and not before.
+  - **item 2's registry tests, RED and committed alone.** Ten tests in
+    `SubscriptionManagerTests.cs`; 7 fail, 28 pre-existing still pass. The sharpest red is
+    `UnsubscribeOptionSymbols_SendsTheRecordedBits` (expected 2, actual 2049), which is wrong
+    on the wire today rather than merely unrecorded. Three pass, two of them vacuously
+    against the stub, and the mutation pass decides whether they are load-bearing.
+- **DECIDED, item 2's registry lives in the BRIDGE, not in Python**, which is what the plan
+  says and reverses the docstring I left at `SubscriptionManager.cs:421-423` last pass. This
+  is a coding decision and therefore mine. The measurement that settles it:
+  `RithmicConnection.cs:196-226` replays `_byUnderlyingSubs` on every Rithmic SOCKET
+  reconnect with the bridge process alive, while Python's `add_bridge_restart_callback` fires
+  only on a bridge PROCESS restart, detected from `uptime_seconds` in `rithmic.status`
+  (`nats_feed.py:911-916`, `:1075-1080`). A Python-only registry therefore loses in-band BBO
+  on every socket reconnect while trades and open interest keep flowing, so `last_tick_age`
+  and every other liveness check stays green through a silent quote blackout. The soak record
+  has 299 reconnects, so this is routine, not a corner case. The wrong docstring is corrected
+  in the same change.
+- **NEXT:** implement item 2 against the red: `_optionSymbolSubs` keyed `symbol:exchange`
+  surviving `ClearAll()`, per-symbol rollback via `SendOrRollbackAsync`, recorded bits on
+  unsubscribe, `ResubscribeOptionSymbolsAsync`, and the replay call wired into
+  `RithmicConnection.cs` right after `ResubscribeByUnderlyingAsync`. Then the mutation pass,
+  then item 3's Python subscription state (drift diff, restart replay, roll clear), and
+  item 1's chain bits change lands with item 3 (DECIDED 5) and not before.
   **Step 0(b), (c) and (d) come first and need the bridge DEPLOYED**, not merely built, since
   they reach `subscribe_options_symbols` over NATS from inside the compose network.
   ✅ **DEPLOYED and CONFIRMED 2026-09-01T21:20Z**, so that half of this field is closed.

@@ -462,6 +462,15 @@ public sealed class SubscriptionManager
     }
 
     /// <summary>
+    /// Re-send every recorded per-symbol option subscription after a reconnect.
+    /// Stub: the registry it replays does not exist yet.
+    /// </summary>
+    public Task ResubscribeOptionSymbolsAsync(CancellationToken ct) => Task.CompletedTask;
+
+    /// <summary>Per-symbol option subscriptions believed live. Stub.</summary>
+    public int ActiveOptionSymbolSubscriptionCount => 0;
+
+    /// <summary>
     /// Clear the sent-on-this-connection dedup sets so subscriptions are re-sent
     /// after reconnect. The DESIRED futures/MBO registries and the by-underlying
     /// option registry deliberately SURVIVE this call — they are re-applied by

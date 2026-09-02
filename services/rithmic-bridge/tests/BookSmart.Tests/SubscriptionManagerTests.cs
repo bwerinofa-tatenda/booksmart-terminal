@@ -709,4 +709,192 @@ public sealed class SubscriptionManagerTests
         Assert.Equal(RequestMarketDataUpdate.Types.Request.Subscribe,
             RequestMarketDataUpdate.Parser.ParseFrom(_sentFrames[1]).Request);
     }
+
+    // ── Per-symbol option registry survives reconnect and replays ─────────
+
+    /// <summary>
+    /// The per-symbol option subscriptions (template 100) need the same registry
+    /// the by-underlying chains have, for a reason measured on 2026-09-01: the
+    /// bridge replays its chains on every Rithmic SOCKET reconnect with the
+    /// process still alive, while the Python side only replays on a bridge
+    /// PROCESS restart, which it detects from uptime_seconds in rithmic.status.
+    /// A registry held only in Python therefore loses in-band BBO on every socket
+    /// reconnect while trades and open interest keep flowing, so every liveness
+    /// check stays green through a silent quote blackout. The soak record has 299
+    /// reconnects, so this is a routine event, not a corner case.
+    /// </summary>
+    [Fact]
+    public async Task SubscribeOptionSymbols_RecordsEachSymbolForReplay()
+    {
+        await _subscriptions.SubscribeOptionSymbolsAsync(
+            new[] { "OGZ6 C4500", "OGZ6 C4600" }, "COMEX", 2, CancellationToken.None);
+
+        Assert.Equal(2, _subscriptions.ActiveOptionSymbolSubscriptionCount);
+
+        _sentFrames.Clear();
+        await _subscriptions.ResubscribeOptionSymbolsAsync(CancellationToken.None);
+
+        var replayed = _sentFrames
+            .Select(f => RequestMarketDataUpdate.Parser.ParseFrom(f))
+            .ToList();
+
+        Assert.Equal(2, replayed.Count);
+        Assert.All(replayed, r =>
+        {
+            Assert.Equal(100, r.TemplateId);
+            Assert.Equal("COMEX", r.Exchange);
+            Assert.Equal(RequestMarketDataUpdate.Types.Request.Subscribe, r.Request);
+            Assert.Equal(2u, r.UpdateBits);
+        });
+        Assert.Equal(
+            new HashSet<string> { "OGZ6 C4500", "OGZ6 C4600" },
+            replayed.Select(r => r.Symbol).ToHashSet());
+    }
+
+    [Fact]
+    public async Task OptionSymbolRegistry_SurvivesClearAll_AndResubscribeResends()
+    {
+        await _subscriptions.SubscribeOptionSymbolsAsync(
+            new[] { "OGZ6 C4500" }, "COMEX", 2, CancellationToken.None);
+
+        // ClearAll drops what Rithmic forgot on the dropped socket. The desired
+        // set is what tells us to ask for it again, so it must survive.
+        _subscriptions.ClearAll();
+        Assert.Equal(1, _subscriptions.ActiveOptionSymbolSubscriptionCount);
+
+        _sentFrames.Clear();
+        await _subscriptions.ResubscribeOptionSymbolsAsync(CancellationToken.None);
+
+        var req = RequestMarketDataUpdate.Parser.ParseFrom(Assert.Single(_sentFrames));
+        Assert.Equal("OGZ6 C4500", req.Symbol);
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Subscribe, req.Request);
+    }
+
+    [Fact]
+    public async Task UnsubscribeOptionSymbols_DropsTheSymbolFromReplay()
+    {
+        await _subscriptions.SubscribeOptionSymbolsAsync(
+            new[] { "OGZ6 C4500", "OGZ6 C4600" }, "COMEX", 2, CancellationToken.None);
+        await _subscriptions.UnsubscribeOptionSymbolsAsync(
+            new[] { "OGZ6 C4500" }, "COMEX", 2, CancellationToken.None);
+
+        Assert.Equal(1, _subscriptions.ActiveOptionSymbolSubscriptionCount);
+
+        _sentFrames.Clear();
+        await _subscriptions.ResubscribeOptionSymbolsAsync(CancellationToken.None);
+
+        var req = RequestMarketDataUpdate.Parser.ParseFrom(Assert.Single(_sentFrames));
+        Assert.Equal("OGZ6 C4600", req.Symbol);
+    }
+
+    /// <summary>
+    /// Unsubscribe must carry the bits the subscribe was made with, not whatever
+    /// the caller passes now. Measured on the live plant 2026-09-01: clearing a
+    /// bits-2 registration with bits 2049 left a residual trickle on three of ten
+    /// probe symbols, and re-sending at 2 cleared it to zero over 45 seconds. The
+    /// by-underlying path already does this with removed.UpdateBits.
+    /// </summary>
+    [Fact]
+    public async Task UnsubscribeOptionSymbols_SendsTheRecordedBits()
+    {
+        await _subscriptions.SubscribeOptionSymbolsAsync(
+            new[] { "OGZ6 C4500" }, "COMEX", 2, CancellationToken.None);
+        _sentFrames.Clear();
+
+        await _subscriptions.UnsubscribeOptionSymbolsAsync(
+            new[] { "OGZ6 C4500" }, "COMEX", 2049, CancellationToken.None);
+
+        var req = RequestMarketDataUpdate.Parser.ParseFrom(Assert.Single(_sentFrames));
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Unsubscribe, req.Request);
+        Assert.Equal(2u, req.UpdateBits);
+    }
+
+    [Fact]
+    public async Task UnsubscribeOptionSymbols_UnknownSymbol_StillSendsTheRequest()
+    {
+        // Nothing recorded, so fall back to the caller's bits rather than
+        // swallowing the request: Rithmic may hold a subscription we do not.
+        await _subscriptions.UnsubscribeOptionSymbolsAsync(
+            new[] { "OGZ6 C9999" }, "COMEX", 2049, CancellationToken.None);
+
+        var req = RequestMarketDataUpdate.Parser.ParseFrom(Assert.Single(_sentFrames));
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Unsubscribe, req.Request);
+        Assert.Equal(2049u, req.UpdateBits);
+    }
+
+    [Fact]
+    public async Task SubscribeOptionSymbols_ReplaysTheLatestBits()
+    {
+        await _subscriptions.SubscribeOptionSymbolsAsync(
+            new[] { "OGZ6 C4500" }, "COMEX", 2, CancellationToken.None);
+        await _subscriptions.SubscribeOptionSymbolsAsync(
+            new[] { "OGZ6 C4500" }, "COMEX", 2049, CancellationToken.None);
+
+        Assert.Equal(1, _subscriptions.ActiveOptionSymbolSubscriptionCount);
+
+        _sentFrames.Clear();
+        await _subscriptions.ResubscribeOptionSymbolsAsync(CancellationToken.None);
+
+        var req = RequestMarketDataUpdate.Parser.ParseFrom(Assert.Single(_sentFrames));
+        Assert.Equal(2049u, req.UpdateBits);
+    }
+
+    [Fact]
+    public async Task SubscribeOptionSymbols_DoesNotRecordAFailedSend()
+    {
+        _sendThrows = true;
+        await Assert.ThrowsAsync<IOException>(() =>
+            _subscriptions.SubscribeOptionSymbolsAsync(
+                new[] { "OGZ6 C4500" }, "COMEX", 2, CancellationToken.None));
+
+        Assert.Equal(0, _subscriptions.ActiveOptionSymbolSubscriptionCount);
+    }
+
+    /// <summary>
+    /// A mid-batch failure must keep the symbols that already went out. Dropping
+    /// the whole batch would strand every earlier symbol subscribed at Rithmic
+    /// with nothing on our side that knows it exists, which is the same defect
+    /// the by-underlying rollback tests pin one chain at a time.
+    /// </summary>
+    [Fact]
+    public async Task SubscribeOptionSymbols_KeepsTheSymbolsSentBeforeAFailure()
+    {
+        var sent = 0;
+        var manager = new SubscriptionManager((payload, ct) =>
+        {
+            if (++sent == 2) throw new IOException("socket closed");
+            return Task.CompletedTask;
+        });
+
+        await Assert.ThrowsAsync<IOException>(() =>
+            manager.SubscribeOptionSymbolsAsync(
+                new[] { "OGZ6 C4500", "OGZ6 C4600", "OGZ6 C4700" },
+                "COMEX", 2, CancellationToken.None));
+
+        Assert.Equal(1, manager.ActiveOptionSymbolSubscriptionCount);
+    }
+
+    [Fact]
+    public async Task UnsubscribeOptionSymbols_KeepsTheSymbolAfterAFailedSend()
+    {
+        await _subscriptions.SubscribeOptionSymbolsAsync(
+            new[] { "OGZ6 C4500" }, "COMEX", 2, CancellationToken.None);
+
+        _sendThrows = true;
+        await Assert.ThrowsAsync<IOException>(() =>
+            _subscriptions.UnsubscribeOptionSymbolsAsync(
+                new[] { "OGZ6 C4500" }, "COMEX", 2, CancellationToken.None));
+
+        // Rithmic still streams it. Forgetting it here leaks a subscription that
+        // no later drift diff can see, let alone remove.
+        Assert.Equal(1, _subscriptions.ActiveOptionSymbolSubscriptionCount);
+    }
+
+    [Fact]
+    public async Task ResubscribeOptionSymbols_SendsNothingWhenNothingIsSubscribed()
+    {
+        await _subscriptions.ResubscribeOptionSymbolsAsync(CancellationToken.None);
+
+        Assert.Empty(_sentFrames);
+    }
 }
