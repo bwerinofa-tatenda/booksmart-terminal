@@ -106,6 +106,17 @@ class TestThePrivateAssertRule:
         source = _source("def test_x():", "    assert value.__class__ is Bar")
         assert _rules(source) == []
 
+    def test_a_helper_on_the_test_class_passes(self):
+        """The rule is about the SUBJECT's internals. A test's own private
+        helper couples the test to nothing. Measured: the first version fired
+        on `self._collected_e2e_ids()` in tests/test_suite_sizes.py."""
+        source = _source("class TestX:", "    def test_y(self):", "        assert self._ids() == []")
+        assert _rules(source) == []
+
+    def test_a_helper_on_the_class_object_passes(self):
+        source = _source("class TestX:", "    def test_y(cls):", "        assert cls._ids() == []")
+        assert _rules(source) == []
+
     def test_the_failure_message_is_not_scored(self):
         """The message is diagnostics, not a claim about behaviour."""
         source = _source("def test_x():", "    assert feed.ready(), feed._last_error")

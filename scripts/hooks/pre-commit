@@ -70,6 +70,11 @@ if ! printf '%s\n' "$files" | xargs -d '\n' python -m ruff check; then
     exit 1
 fi
 
-# COMMENT BUDGET, last because it is about volume and the two gates above are
-# about correctness. It scores the staged blobs itself, over added lines only.
+# COMMENT BUDGET, after the two correctness gates because it is about volume.
+# It scores the staged blobs itself, over added lines only.
 python scripts/comment_budget.py || exit 1
+
+# TEST HYGIENE, last and narrowest: added lines under tests/ only. No timed
+# sleep, no assert on private state. Calibrated over the 30 commits to
+# 2234ba3a, where it fires on 2 and both are true positives (D497).
+python scripts/test_hygiene.py || exit 1
