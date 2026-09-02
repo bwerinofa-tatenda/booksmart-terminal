@@ -349,23 +349,34 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   - **M15**: `regimeHelp` returns copy for an absent regime -> 4 arms failed, the dedicated
     no-copy-about-nothing arm among them. Killed.
   - **M16**: the permanent caption is removed -> the caption arm failed. Killed.
-- **NEXT:** the **C4+C6 review**, then the batch close.
-  - **Report path:** `docs/cob-regime-c4-phase-review.md`, already un-ignored in `.gitignore`.
-  - **Commit it is reading:** `51e5f6ee`. Its findings cite lines against that revision, so resolve
-    a citation with `git show 51e5f6ee:<path>` and not against the working copy, which will move.
+- **NEXT:** the **C4+C6 review is RE-DISPATCHED and RUNNING**, then C7, then the batch close.
+  - **Report path:** `docs/cob-regime-c4-c6-phase-review.md`, un-ignored in `.gitignore` in the
+    same commit as this block. ⚠️ **A NEW path, not the first review's.** The partial at
+    `docs/cob-regime-c4-phase-review.md` (`c87f96a1`) stays exactly as it is: it is the record of
+    a review that died, and overwriting it would destroy the only evidence F1 was ever found.
+  - **Commits it is reading:** `51e5f6ee` (C4, the wire), `6189774e` (C5, the red test) and
+    `1703dcd4` (C6, the render), with repo HEAD at `8c2b3bbc`. Findings cite lines against those
+    revisions, so resolve a citation with `git show <sha>:<path>` and not against the working
+    copy, which will move.
   - **Agent and effort:** `opus-phase-reviewer` at `xhigh`, which is §9's routing for C4 and C6.
-    ⚠️ This line read `high` until the dispatch; that was the IMPLEMENTER tier from §9's first
-    sentence, not the reviewer's, and the two are different numbers in the same paragraph.
-  - **Scope given:** the ten files above; whether the change is genuinely additive; **the question
-    §6 got wrong**, which is what else consumes a `CobRegime`, a `CobView.regime` or a `dynamics`
-    dict anywhere in `src/`, `tests/`, `scripts/` or `frontend/src/` and was not widened; both
-    deploy directions; the §3.2 basis and sign contract branch by branch; the dwell being
-    transition-scoped while the magnitude is not; whether any guard the §7 matrix misses exists;
-    and the mock builder, which was a coding call taken rather than referred.
+    ⚠️ Do not read `high` off §9's first sentence: that is the IMPLEMENTER tier, and the two
+    numbers sit in the same paragraph.
+  - **Scope given:** the seven things the first review's own STATUS block named as unreached, in
+    that order, because they are the whole of what is still unknown - frontend consumers of
+    `CobRegime`, persistence writers, `scripts/`, the contract and snapshot fixtures, test
+    load-bearingness, the mock builder, and all four mechanical gates. Plus, added for this run:
+    the D497 change-detector axis on the new `.badge` textContent assertions; whether C4's tests,
+    which were NOT written red-first, would survive a real defect; the `fmtDwell`/`fmtAge`
+    duplication; `fmtShift` against an unexpected basis from a newer backend; every combination
+    of the three nulls in `headerBadge`; and whether the permanent caption breaks a query
+    elsewhere. It is told the partial's "clean so far" section is a claim to spot-check, not a
+    settled result, and that §11.3 is already written up so F1 is to be *audited* rather than
+    re-raised.
   - **The one command that shows whether it left anything behind:**
-    `ls -l docs/cob-regime-c4-phase-review.md`. An empty result is a LOSS to raise in the turn it
-    is noticed, not a schedule item to carry.
-  - It returns findings and not edits and it reads a fixed sha, so C5 proceeds concurrently.
+    `ls -l docs/cob-regime-c4-c6-phase-review.md`. An empty result is a LOSS to raise in the turn
+    it is noticed, not a schedule item to carry. The agent is told to write the file early and
+    update it as it goes, for the reason the first attempt proved.
+  - It returns findings and not edits and it reads fixed shas, so **C7 proceeds concurrently**.
   The `Dnnn` is already allocated and written (D490, §10.1); the implementer allocates nothing.
 - **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
 - **OPEN:** **§11.3, for the operator.** `regime_since` reaches the liquidity specialist's prompt as

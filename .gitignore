@@ -361,3 +361,8 @@ docs/archive/*
 # D490 C4 phase review. Additive wire fields plus the client types that read
 # them, so a single phase reviewer rather than a council (plan section 9).
 !docs/cob-regime-c4-phase-review.md
+
+# D490 C4+C6 phase review, the re-dispatch. The first attempt died on a rate
+# limit with the frontend half of its scope untouched, so this one covers the
+# wire commit and the render commit together. Same routing, plan section 9.
+!docs/cob-regime-c4-c6-phase-review.md
