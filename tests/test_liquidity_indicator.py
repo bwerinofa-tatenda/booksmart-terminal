@@ -23,7 +23,15 @@ import pytest
 from booksmart.config import load_heatmap_config
 from booksmart.core.event_bus import EventBus
 from booksmart.core.models import liquidity_marker_event_to_row_dict
-from booksmart.core.types import BBO, AggregatedLevel, LiquidityMarkerEvent, Side, TradeEvent
+from booksmart.core.types import (
+    BBO,
+    AggregatedLevel,
+    LiquidityMarkerEvent,
+    LiquidityRegimeEvent,
+    Side,
+    TradeEvent,
+    classify_horizon,
+)
 from booksmart.indicators.liquidity.clustering import LiquidityClusterer
 from booksmart.indicators.liquidity.config import HeatmapConfig
 from booksmart.indicators.liquidity.dynamics import LiquidityMarker, _PriceAccumulator
@@ -1830,3 +1838,77 @@ class TestClusterTicksDoesNotRebinAnOwnedProfile:
         # set_bin_size clears the session on purpose: the old bins are keyed to
         # a grid that no longer exists.
         assert profile.get_state()["total_volume"] == 0
+
+
+class TestRegimeWindowIsMeasuredNotNominal:
+    """C7 (D490 §6.4): the regime window is nominal and the horizon is hardcoded.
+
+    Both surfaces are asserted at their published seam, the event the bus carries
+    and the dict `get_summary()` hands the liquidity specialist, and never at
+    `_regime_frames`, so C8 widening that tuple does not move them.
+
+    The arithmetic, verified against the source rather than assumed. Nominal is
+    `trend_shift_lookback_frames * frame_interval_ms / 1000` = 2.0s, which is
+    TACTICAL. The measured span of 19 frames 5.0s apart is 90.0s, which is
+    SESSION. `get_summary()` answers STRUCTURAL. Three distinct horizons, so
+    every arm below discriminates.
+    """
+
+    def _drive_one_transition(self):
+        cfg = _small_heatmap_config(
+            trend_shift_lookback_frames=20,
+            frame_interval_ms=100,
+            regime_check_interval_seconds=90.0,
+            # Pushed out of reach so no marker flush fires and the regime event
+            # is the only thing on the bus.
+            comparison_window_seconds=1e6,
+            sub_comparison_seconds=1e6,
+        )
+        bus = EventBus()
+        emitted: list[LiquidityRegimeEvent] = []
+        bus.subscribe(LiquidityRegimeEvent, emitted.append)
+        dyn = LiquidityMarker(cfg, bus)
+        start = _now()
+
+        mid = 3300.0
+        older_bid, older_ask = 3295.0, 3305.0  # -50 / +50 ticks of skew
+        recent_bid, recent_ask = 3295.5, 3305.5  # -45 / +55, so both shift +5
+        frames, spacing_s = 20, 5.0
+
+        # `_last_regime_check_mono` starts at 0.0, so a check interval equal to
+        # the whole span fires the evaluation exactly once, holding 19 frames.
+        with patch(
+            "booksmart.indicators.liquidity.dynamics.time.monotonic",
+            side_effect=[i * spacing_s for i in range(frames)],
+        ):
+            for i in range(frames):
+                recent = i >= frames // 2
+                dyn.on_frame(
+                    {(recent_bid if recent else older_bid): 100},
+                    {(recent_ask if recent else older_ask): 100},
+                    mid,
+                    start + timedelta(seconds=i * spacing_s),
+                    [],
+                    "GC",
+                )
+        return dyn, emitted
+
+    async def test_published_window_is_the_measured_frame_span(self):
+        dyn, emitted = self._drive_one_transition()
+        await asyncio.sleep(0)
+
+        assert emitted, "no regime transition was published"
+        assert emitted[-1].window_seconds == pytest.approx(90.0, abs=0.5)
+
+    async def test_summary_horizon_agrees_with_the_window_it_describes(self):
+        dyn, emitted = self._drive_one_transition()
+        await asyncio.sleep(0)
+
+        assert emitted
+        # Named neither SESSION nor STRUCTURAL on purpose: the claim is that the
+        # two published surfaces agree about one window, which survives any later
+        # move of classify_horizon's boundaries.
+        assert (
+            dyn.get_summary()["signal_horizon"]
+            == classify_horizon(emitted[-1].window_seconds).value
+        )
