@@ -359,6 +359,35 @@ def test_owned_field_change_invalidates_digest_for_multi_field_keys(key):
         )
 
 
+def test_regime_confidence_alone_invalidates_the_liquidity_digest():
+    """D490 accepted a new cache invalidator, so it is pinned rather than latent.
+
+    Publishing the regime magnitude on every evaluation instead of latching it
+    at a transition means the magnitude can be the SOLE changed owned value, in
+    the narrow case where every book total repeats while the window's centres of
+    mass move. The digest must then miss: reusing a finding computed from the
+    old magnitude is the defect D490 exists to fix. The first arm is the control
+    that stops the second from passing vacuously.
+    """
+    def _dynamics(confidence: float) -> dict:
+        return {
+            "regime": "UPTREND",
+            "regime_confidence": confidence,
+            "bid_total": 100, "ask_total": 100,
+            "near_bid": 50, "near_ask": 50,
+        }
+
+    base = _full_ctx(heatmap_dynamics=_dynamics(0.7))
+    before = SpecialistRuntime._state_digest("liquidity", base)
+
+    later_cycle = _full_ctx(heatmap_dynamics=_dynamics(0.7))
+    later_cycle["timestamp"] = "2026-06-19T14:05:00+00:00"
+    assert SpecialistRuntime._state_digest("liquidity", later_cycle) == before
+
+    moved = _full_ctx(heatmap_dynamics=_dynamics(0.8))
+    assert SpecialistRuntime._state_digest("liquidity", moved) != before
+
+
 def test_delta_state_change_invalidates_cumulative_delta_cache_key():
     """A delta-regime flip changes cumulative_delta's cache key (was stuck on None)."""
     rt, _ = _runtime()

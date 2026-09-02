@@ -1366,6 +1366,93 @@ class TestRegimeConfidence(TestRegimeTransitional):
         assert dyn._regime_confidence == 0.0
         assert dyn.get_summary()["regime_confidence"] == 0.0
 
+    def test_uptrend_confidence_reads_the_average_not_one_side(self):
+        """Every arm above uses symmetric skews, where avg, max and each side
+        are identical, so nothing pinned WHICH statistic the formula reads."""
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-46.9,
+            recent_ask_skew=54.5,
+        )
+        # bid_shift 3.1, ask_shift 4.5: avg 3.8 -> 0.76, max 4.5 -> 0.9, bid -> 0.62.
+        assert self._get_regime(dyn) == "UPTREND"
+        assert dyn.get_summary()["regime_confidence"] == pytest.approx(0.76)
+
+    def test_downtrend_confidence_reads_the_average_not_one_side(self):
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-53.1,
+            recent_ask_skew=45.5,
+        )
+        assert self._get_regime(dyn) == "DOWNTREND"
+        assert dyn.get_summary()["regime_confidence"] == pytest.approx(0.76)
+
+    def test_published_confidence_is_rounded_to_three_decimals(self):
+        """The write must sit BELOW the round(), or an unrounded float reaches
+        the specialist prompt. Every branch caps itself first, so the outer
+        min/max is unobservable and the rounding is the whole contract.
+        """
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-5.0,
+            older_ask_skew=2.0,
+            recent_bid_skew=-5.0,
+            recent_ask_skew=7.551,
+        )
+        # ask_shift 5.551 clears the breakout gate: 0.5551 raw, 0.555 published.
+        assert self._get_regime(dyn) == "BREAKOUT_IMMINENT"
+        assert dyn.get_summary()["regime_confidence"] == pytest.approx(0.555)
+
+    def test_confidence_floor_binds_at_a_small_trend_shift(self):
+        """At the shipped config every arm bottoms out at 0.3, so the 0.1 floor
+        is unreachable and nothing pinned it."""
+        cfg = _small_heatmap_config(
+            trend_shift_lookback_frames=20,
+            regime_trend_shift=0.1,
+            regime_range_max_shift=0.05,
+        )
+        dyn = LiquidityMarker(cfg, EventBus())
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-49.89,
+            recent_ask_skew=50.11,
+        )
+        # shifts 0.11 -> 0.11 / 2.1 = 0.052, under the floor.
+        assert self._get_regime(dyn) == "UPTREND"
+        assert dyn.get_summary()["regime_confidence"] == 0.1
+
+    def test_window_halves_split_an_odd_frame_count_low(self):
+        """_inject_regime_frames always appends an even count, so `half` was
+        pinned only where n // 2 and (n + 1) // 2 agree. The deque is odd for
+        half of warm-up and after every reset.
+        """
+        dyn = self._make_dynamics()
+        tick = dyn.config.tick_size
+        mid = 3300.0
+        for _ in range(9):
+            dyn._regime_frames.append(
+                (mid - 50.0 * tick, 1000.0, mid + 50.0 * tick, 1000.0, mid)
+            )
+        for _ in range(10):
+            dyn._regime_frames.append(
+                (mid - 46.9 * tick, 1000.0, mid + 54.5 * tick, 1000.0, mid)
+            )
+
+        # half = 9 keeps the halves pure. half = 10 pulls one recent frame into
+        # the older half, dropping bid_shift to 2.79 and the label to
+        # TRANSITIONAL.
+        assert self._get_regime(dyn) == "UPTREND"
+        assert dyn.get_summary()["regime_confidence"] == pytest.approx(0.76)
+
 
 class TestWindowFlushCensus:
     """#121: a flush that publishes nothing must still say why it published nothing.
