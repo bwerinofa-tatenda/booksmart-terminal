@@ -281,6 +281,9 @@ def _make_hedging_event() -> HedgingPressureUpdate:
     )
 
 
+# Marked per class, not per file: the four classes above need the deployed
+# server and pay 4.1s each in setup. These three are 33 tests in about 3s.
+@pytest.mark.small
 class TestReplayBufferUnit:
     """Unit tests for WebSocketServer replay buffer — no live server needed."""
 
@@ -488,6 +491,7 @@ def _make_depth_snapshot_message(
     )
 
 
+@pytest.mark.small
 class TestDepthSnapshotContract:
     """Unit tests for DEPTH_SNAPSHOT event shape and replay buffer integration."""
 
@@ -604,6 +608,7 @@ class TestDepthSnapshotContract:
 
 # Phase 4 — MessagePack binary wire-format contract tests
 
+@pytest.mark.small
 class TestBinaryWireFormat:
     """Unit tests for the Phase 4 MessagePack wire-format negotiation.
 

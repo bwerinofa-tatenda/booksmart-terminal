@@ -128,6 +128,15 @@ class TestTheDefaultRunExcludesLarge:
     # for 16 tests. They are the whole of what `not large` should be removing.
     LIVE_STACK = ("test_pipeline.py", "test_rithmic.py", "test_stability.py")
 
+    # And the four classes that want it from inside a file whose other three
+    # classes do not. That split is why the marks there are per class.
+    LIVE_STACK_CLASSES = (
+        "TestMarketHolidayContract",
+        "TestSignalCreatedContract",
+        "TestEventTypeRouting",
+        "TestMockLiveAlignment",
+    )
+
     def test_the_live_stack_files_are_deselected_by_default(self):
         stems = [line.split("::")[0].rsplit("/", 1)[-1] for line in self._collected_e2e_ids()]
         assert [stem for stem in stems if stem in self.LIVE_STACK] == []
@@ -139,6 +148,26 @@ class TestTheDefaultRunExcludesLarge:
         they only ever reached a skip; measurement refuted it."""
         stems = {line.split("::")[0].rsplit("/", 1)[-1] for line in self._collected_e2e_ids()}
         assert {"test_ws_auth_gate.py", "test_uoa_contract.py"} <= stems
+
+    def test_nothing_else_under_e2e_is_deselected(self):
+        """Naming the two whole files left the class marks unpinned, and 33 of
+        the 63 recovered tests come from three classes. Dropping one of those
+        marks loses 11 tests from the gate and every other arm here stays
+        green: the mutant survived until this arm existed."""
+        # Compared without the parameter id. The two collections are separate
+        # processes, and one test is parametrized over a freshly salted scrypt
+        # hash, so its id differs between them and every id was a phantom.
+        def key(node: str) -> str:
+            return node.split("[")[0]
+
+        every = {key(node) for node in self._collected_e2e_ids("-m", "small or medium or large")}
+        deselected = every - {key(node) for node in self._collected_e2e_ids()}
+        assert deselected, "the default run collected everything, so this proves nothing"
+        for node in sorted(deselected):
+            path, _, rest = node.partition("::")
+            stem = path.rsplit("/", 1)[-1]
+            owner = rest.split("::")[0]
+            assert stem in self.LIVE_STACK or owner in self.LIVE_STACK_CLASSES, node
 
     def test_the_e2e_suite_is_still_reachable_by_asking_for_large(self):
         assert self._collected_e2e_ids("-m", "large") != []

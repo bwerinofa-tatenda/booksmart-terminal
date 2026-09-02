@@ -62,10 +62,11 @@ pythonpath = ["."]
 # distutils DeprecationWarning twice per test, which was 14,930 of the suite's
 # warnings and buried every real one. Nothing imports it now (D497).
 #
-# `not large` keeps tests/e2e out of the fast loop. Those tests need a live
-# WebSocket server on a port compose does not publish, so in the default run
-# they only ever reach a skip, at about 4 s each. `-m large` runs them against
-# a live stack; a later -m on the command line overrides this one.
+# `not large` removes the 25 tests that need a running stack, which reach a
+# skip at about 4 s each because nothing serves ws://localhost:8765. The other
+# 64 under tests/e2e pass with nothing running, declare their own size, and
+# stay in the gate: 63 pass in 15.4 s and 1 skips. `-m large` runs the 25; a
+# later -m on the command line overrides this one.
 #
 # `--strict-markers` makes an unregistered marker a collection error rather
 # than a warning: a typo in a size would otherwise silently fall through to

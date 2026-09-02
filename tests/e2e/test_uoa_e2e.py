@@ -29,7 +29,10 @@ from booksmart.websocket.server import WebSocketServer
 if TYPE_CHECKING:
     from tests.e2e.conftest import WSTestClient
 
-pytestmark = pytest.mark.asyncio
+# Twelve of thirteen bind their own server on a high localhost port. The
+# thirteenth wants the deployed one and pays 4.11s reaching a skip; a test
+# takes one size, so the file carries the size the majority earns.
+pytestmark = [pytest.mark.asyncio, pytest.mark.medium]
 
 
 _WS_SECRET = "test-secret-0123456789abcdef0123456789abcdef"

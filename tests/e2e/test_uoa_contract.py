@@ -6,6 +6,8 @@ to the frontend in the expected format.
 
 from datetime import datetime, timezone
 
+import pytest
+
 from booksmart.options.uoa.types import (
     Moneyness,
     OptionSide,
@@ -15,6 +17,10 @@ from booksmart.options.uoa.types import (
     UOASignalType,
 )
 from booksmart.websocket.serializers import serialize
+
+# It serializes a UOA event and reads the dict back. No socket, no stack, 9
+# tests in 0.27s: the directory default is a default, not a ceiling.
+pytestmark = pytest.mark.small
 
 
 class TestUOAWebSocketContract:

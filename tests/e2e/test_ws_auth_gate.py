@@ -15,6 +15,10 @@ from booksmart.websocket.server import (
     WebSocketServer,
 )
 
+# It binds its own server on 127.0.0.1 and connects to it, which is medium by
+# the taxonomy and not large: nothing outside this process has to be running.
+pytestmark = pytest.mark.medium
+
 _PASSPHRASE = "test-pass"
 _SECRET = "test-secret-0123456789abcdef0123456789abcdef"
 _AUTH_SUBPROTOCOL_PREFIX = "booksmart-auth."
