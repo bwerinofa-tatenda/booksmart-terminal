@@ -263,6 +263,42 @@ async def test_the_session_double_serves_every_read_a_collect_cycle_makes():
     )
 
 
+async def test_the_arrangement_reports_a_fixed_disk_rather_than_the_hosts():
+    """A small test may not read the machine it runs on.
+
+    The arrangement pointed `_PGDATA_VOLUME_PATH` at `tempfile.gettempdir()`,
+    which exists, so `shutil.disk_usage` succeeded and every module using this
+    fake published the developer's own free space as a gauge. It passes on a
+    laptop and says nothing, and it is a wall-clock-shaped dependency on a
+    different axis: the value changes between two runs of the same test.
+
+    The hermetic technique was already in the tree at
+    tests/test_monitoring.py:1356 and simply had not reached the shared fake.
+    """
+    registry = MetricsRegistry()
+    svc = MonitoringService(bot=AsyncMock(), registry=registry, feed=_monitoring_feed())
+
+    with (
+        monitoring_db(market_open=True),
+        patch("booksmart.monitoring.service.datetime") as clock,
+    ):
+        clock.now.return_value = datetime(2026, 7, 27, 18, 0, tzinfo=timezone.utc)
+        await svc._collect_cycle()
+
+    published = {f"{p.component}.{p.metric_name}": p.value for p in registry.flush()}
+    assert "db.pgdata_free_bytes" in published, (
+        "the cycle published no free-space gauge, so this arm cannot tell a "
+        "fixed disk from the host's. Either the collector stopped publishing it "
+        "or disk_usage now raises against the arrangement."
+    )
+    assert published["db.pgdata_free_bytes"] == float(300 * 1024**3), (
+        f"db.pgdata_free_bytes is {published['db.pgdata_free_bytes']:.0f}, not the "
+        f"{float(300 * 1024**3):.0f} the arrangement fixes. A value that is not "
+        "the arranged one is this host's real free space, which makes every "
+        "small test using this fake read the machine it runs on."
+    )
+
+
 def test_the_fakes_package_resolves_inside_this_repository():
     """`tests` is a package in site-packages here, so the prefix must be `fakes`.
 
