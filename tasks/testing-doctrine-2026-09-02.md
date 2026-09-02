@@ -6,13 +6,36 @@ follow-ups I wrongly binned as out of scope are now steps A to C, then the DE-49
 all closed and committed.** Step C's premise was refuted and its real root cause found, fixed and
 pinned; the three refuted figures step A turned up are corrected here and in the D497 evidence
 column. Only step D is left: the two gates, then the DE-49 council.
-🏃 **RUNNING OUTSIDE THE TREE**, so a resume cannot re-derive it: a background pytest,
-`$env:PYTHONPATH="src"; python -m pytest tests -q --durations=25`, started turn 46 against the
-tree at `266891c2`. Output goes to the session scratchpad as `b1tx3uet9.output`. It is step D's
-first gate, and its bar is the `7377 passed, 2 skipped, 25 deselected in 423.15s` recorded at
-`62644d1d`; the `--durations=25` also answers the open question of whether any file outside
-monitoring pays the same rich-traceback tax. A lost window costs one re-run and no state.
-The ruff half of step D is already GREEN at `266891c2`: `All checks passed!`, uncached.
+🏃 **THE DE-49 COUNCIL IS RUNNING OUTSIDE THE TREE**, so a resume cannot re-derive it. Both legs
+were launched concurrently in one turn, turn 47, and **both read the tree at `337e7ff1`**, so every
+citation they return resolves with `git show <sha>:<path>` and NOT against the working copy.
+Scope for both: the 37 commits of this work, `91b2d665` to `337e7ff1`, listed in the shared brief at
+`scratchpad/council_prompt.md`; the other session's COB, bridge and options commits interleaved in
+that range are explicitly OUT of scope in the brief.
+- **Opus leg**, `opus-reviewer` at max. Writes `docs/testing-doctrine-council-opus.md`.
+- **Codex leg**, `gpt-5.6-sol` at `xhigh`, `--sandbox read-only`, stdout captured to
+  `scratchpad/codex_council_output.txt`; I copy it to `docs/testing-doctrine-council-codex.md`,
+  because a read-only sandbox cannot write the report itself.
+- **The one command that shows whether either leg left anything behind:**
+  `ls docs/testing-doctrine-council-*.md scratchpad/codex_council_output.txt`.
+  An empty result for a leg that was launched is a LOSS to raise, not a schedule item.
+✅ **BOTH STEP D GATES ARE GREEN**, run against the tree at `266891c2` and `337e7ff1` respectively.
+`$env:PYTHONPATH="src"; python -m pytest tests -q --durations=25` gives
+**`7424 passed, 2 skipped, 25 deselected, 242 warnings in 276.79s`, exit 0**, against the
+`7377 passed, 2 skipped, 25 deselected in 423.15s` recorded at `62644d1d`: **146.4 s off the full
+suite**, and the +47 passed is this work's one new arm plus the other session's commits in the same
+window. `python -m ruff check --no-cache src scripts tests` gives `All checks passed!`.
+📏 **The durations answer the open follow-up and it closes NEGATIVE, which is the useful answer.**
+No file outside monitoring paid the rich-traceback tax. The slowest test in the suite is now
+`test_feed_parity.py::test_synthetic_feed_all_indicators_fire` at **6.25 s**, where before the fix
+the top 25 were dominated by monitoring tests summing about 172 s. The single monitoring entry left
+in the top 25 is `test_tape_freshness_survives_a_poisoned_probe_session` at 3.88 s, which poisons a
+session deliberately, so its rendering cost is the subject of the test rather than an accident.
+⚠️ **Four of the new top 25 are this work's own `tests/test_suite_sizes.py`** (6.03, 4.15, 3.25,
+3.24 s), because those arms shell out to a real pytest collection. Checked rather than assumed:
+every subprocess site in both new gate suites sits inside a class declaring `@pytest.mark.medium`
+(`test_suite_sizes.py:108`; `test_test_hygiene.py:282` and `:361`), so the taxonomy is not violated
+by the files that enforce it.
 ⏰ A one-shot timer (`487d2bb6`) fires at 10:50 local to resume this if the window dies.
 **DONE:**
 - `91b2d665` swap `pytest-freezegun` for `freezegun` at the 7 marker sites and the one fixture.
@@ -197,18 +220,15 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
    anywhere**, only hashes, so a real diff would mean committing a derived duplicate of files the
    repo already tracks under `skills/` and `config/templates/`. Rejected on "replace, do not
    accumulate"; the fix was subject, expected, actual, size delta and re-pin pointer.
-4. **Step D. IN FLIGHT.** Gate 2 of 2 (`ruff --no-cache src scripts tests`) is **GREEN** at
-   `266891c2`. Gate 1 (`$env:PYTHONPATH="src"; python -m pytest tests -q --durations=25`) is the
-   background job logged in the STATUS block. When it lands, read the durations for any non-monitoring
-   file paying the same rich-traceback tax and record what it says either way; a clean answer closes
-   the question rather than leaving it open.
-   Then the **DE-49 council**, on the complete package rather than on a subset. Both legs launched
-   concurrently in one message so blindness is a property of the harness: `opus-reviewer` at max, and
-   the Codex leg at `xhigh`. Scope is every commit of this work from `91b2d665` to HEAD. Each leg
-   writes to `docs/testing-doctrine-council-<leg>.md`, un-ignored by the `!docs/*-council-*.md` line
-   that must be added to `.gitignore` first, since `docs/*` is ignored. Record the dispatch in this
-   block in the same turn it happens, with the report paths, the commit each leg reads, the scope,
-   and the `ls` that shows whether a leg left anything behind.
+4. **Step D. IN FLIGHT, and only the council is left.** Both gates are GREEN and the durations
+   follow-up is closed; the numbers are in the STATUS block above. The two council legs are
+   dispatched and running, also logged above with their report paths and the `ls` that reveals a
+   loss. **What remains:** read both reports when they land, write each one to its tracked path
+   BEFORE acting on it or answering, consolidate them into
+   `docs/testing-doctrine-council-consolidated.md`, then fix what they find in the doctrine's own
+   red-then-green shape and re-run both gates.
+   ⚠️ **A disagreement between the legs is the point of running two**, so record where they differ
+   rather than merging it away, and say which one the evidence supports.
 5. Two pieces of the deliverable sit OUTSIDE this repository and no `git revert` reaches them:
    `~/.claude/CLAUDE.md` section 12 and `~/.claude/skills/pin-the-defect/SKILL.md`. They stay the
    text for the operator to read and amend, and they are machine-local and unversioned.
