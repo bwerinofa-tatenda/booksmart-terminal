@@ -195,7 +195,10 @@ class ReplayFeed(BaseFeed):
         ts_str = data.get("timestamp") or data.get("exchange_timestamp")
         if ts_str:
             try:
-                return datetime.fromisoformat(ts_str)
+                ts = datetime.fromisoformat(ts_str)
             except (ValueError, TypeError):
-                pass
+                return None
+            # A recording written without an offset parses naive, and a naive
+            # .timestamp() resolves against the LOCAL zone (D490 F10).
+            return ts if ts.tzinfo is not None else ts.replace(tzinfo=timezone.utc)
         return None

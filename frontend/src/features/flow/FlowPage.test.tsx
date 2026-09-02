@@ -75,10 +75,10 @@ describe('FlowPage — live strip + modules via useFlowLive', () => {
         bins: [],
         blocks: [],
         balance: { bid_pct: 0.58, near_bid_pct: 0.55 },
-        regime: { state: 'BALANCED', confidence: 0.71 },
+        regime: { state: 'RANGE', confidence: 0.71 },
       }),
     );
-    expect(container.textContent).toContain('58/42 BALANCED'); // BOOK chip
+    expect(container.textContent).toContain('58/42 RANGE'); // BOOK chip
 
     act(() => ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: 1, name: 'NEW_YORK' }));
     expect(container.textContent).toContain('NEW_YORK');

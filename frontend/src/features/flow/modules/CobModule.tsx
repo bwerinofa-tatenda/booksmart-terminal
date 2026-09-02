@@ -26,12 +26,18 @@ function fmtDwell(sinceEpoch: number): string {
   return `${Math.floor(s / 86400)}d`;
 }
 
+/** The two bases D490 §3.2 defines. A newer backend may send a third, and the
+ *  right answer for one we cannot describe is to describe nothing. */
+const BASIS_SUBJECT: Record<string, string> = { avg: 'both sides', max: 'the larger side' };
+
 function fmtShift(ticks: number | null, basis: string | null): string | null {
   if (ticks === null) return null;
-  // 'max' is a magnitude and has no meaningful sign; 'avg' is signed and the
-  // sign is the direction of the drift, so it must survive to the chip.
-  const n = basis === 'max' ? Math.abs(ticks) : ticks;
-  const sign = basis === 'max' ? '' : n > 0 ? '+' : '';
+  // 'avg' is the only signed basis and the sign is the direction of the drift,
+  // so it must survive to the chip. 'max' is a magnitude, and an unrecognised
+  // basis gets the same treatment: a sign we cannot justify is a false claim.
+  const signed = basis === 'avg';
+  const n = signed ? ticks : Math.abs(ticks);
+  const sign = signed && n > 0 ? '+' : '';
   return `${sign}${n.toFixed(1)}t`;
 }
 
@@ -46,13 +52,21 @@ function headerBadge(regime: CobRegime | null): string {
 
 function regimeHelp(regime: CobRegime | null): string | undefined {
   if (!regime || regime.state === null) return undefined;
-  const stat = regime.shiftBasis === 'max' ? 'the larger side' : 'both sides';
-  return (
-    `Book structure, not price. ${stat} of the resting book moved its ` +
-    `volume-weighted centre of mass by this many ticks relative to the mid, ` +
-    `comparing the recent half of the depth window against the older half. ` +
-    `The time is how long this label has held.`
-  );
+  // Each clause is gated on the field it describes. On a session start and on
+  // the older-backend path the chip is the bare label, and copy promising a
+  // number that is not there sends the reader looking for it.
+  const parts = ['Book structure, not price.'];
+  if (regime.shiftTicks !== null) {
+    const subject = BASIS_SUBJECT[regime.shiftBasis ?? ''] ?? 'the resting book';
+    const of = subject === 'the resting book' ? '' : ' of the resting book';
+    parts.push(
+      `${subject}${of} moved its volume-weighted centre of mass by this many ` +
+        `ticks relative to the mid, comparing the recent half of the depth ` +
+        `window against the older half.`,
+    );
+  }
+  if (regime.since !== null) parts.push('The time is how long this label has held.');
+  return parts.join(' ');
 }
 
 function pad2(n: number): string {
@@ -98,6 +112,7 @@ export function CobModule({
   // genuinely EMPTY live book. The two must not read the same (round-3 FIX 7).
   const noFrame = cob === null;
   const nearBid = cob?.balance?.near_bid_pct ?? null;
+  const regimeLabel = cob?.regime?.state ?? null;
   const bidPct100 = bidPct === null ? 0 : Math.round(bidPct * 100);
   const nearPct100 = nearBid === null ? 0 : Math.round(nearBid * 100);
 
@@ -122,10 +137,14 @@ export function CobModule({
         />
       )}
       {/* Permanent, not hover-only: the label is the single most misread thing on
-          this card, and a hover is invisible on touch and to a passing glance. */}
-      <div className="muted low" style={{ marginTop: 4 }}>
-        book drift · not price
-      </div>
+          this card, and a hover is invisible on touch and to a passing glance.
+          Gated on there BEING a label, not on the depth bar: an empty live book
+          still carries a regime and still needs the gloss. */}
+      {regimeLabel !== null && (
+        <div className="muted low" style={{ marginTop: 4 }}>
+          book drift · not price
+        </div>
+      )}
       {/* Marker arrival is bursty (max observed gap 11.9h on ES), so an empty list is the
           normal quiet state. Keep the block and say so; dropping it made a quiet card
           read as a structurally different card (T17). */}

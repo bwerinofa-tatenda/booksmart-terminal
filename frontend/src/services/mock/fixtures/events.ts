@@ -630,6 +630,10 @@ function buildCobSnapshot(product: ProductId, rng: Rng): Record<string, unknown>
   // all three are null there, which is also the older-backend shape.
   const usesMax = regimeState === 'RANGE' || regimeState === 'BREAKOUT_IMMINENT';
   const shiftMagnitude = roundTo(randFloat(rng, 0.2, 7), 2);
+  // UPTREND needs BOTH shifts above +trend_shift and DOWNTREND both below it,
+  // so those two labels have a determined sign. TRANSITIONAL has an arm each way.
+  const signedSign =
+    regimeState === 'UPTREND' ? 1 : regimeState === 'DOWNTREND' ? -1 : pick(rng, [1, -1] as const);
   return {
     eventType: 'COB_SNAPSHOT',
     ts: Math.floor(Date.now() / 1000),
@@ -649,7 +653,7 @@ function buildCobSnapshot(product: ProductId, rng: Rng): Record<string, unknown>
           ? null
           : usesMax
             ? shiftMagnitude
-            : shiftMagnitude * pick(rng, [1, -1] as const),
+            : shiftMagnitude * signedSign,
       shift_basis: regimeState === 'UNKNOWN' ? null : usesMax ? 'max' : 'avg',
       since:
         regimeState === 'UNKNOWN'

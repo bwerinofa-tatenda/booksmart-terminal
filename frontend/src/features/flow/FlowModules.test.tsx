@@ -360,7 +360,7 @@ describe('CobModule', () => {
   it('renders depth labels, the bare header label, near-BBO, and an AT KEY LEVEL marker', () => {
     const cob: CobView = {
       balance: { bid_pct: 0.58, near_bid_pct: 0.55 },
-      regime: { state: 'BALANCED', confidence: 0.71, shiftTicks: null, shiftBasis: null, since: null },
+      regime: { state: 'RANGE', confidence: 0.71, shiftTicks: null, shiftBasis: null, since: null },
       bidTotal: 12400,
       askTotal: 9000,
     };
@@ -377,7 +377,7 @@ describe('CobModule', () => {
     const { container } = inRouter(<CobModule cob={cob} markers={[marker]} decimals={1} />);
     // D490 §3.1 took the clamped confidence off the chip, and this fixture carries
     // none of the three replacements, so the label stands alone.
-    expect(container.textContent).toContain('BALANCED');
+    expect(container.textContent).toContain('RANGE');
     expect(container.textContent).not.toContain('0.71');
     expect(container.textContent).toContain('BID 58% · 12.4k');
     expect(container.textContent).toContain('9.0k · 42% ASK');
