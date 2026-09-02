@@ -2,8 +2,14 @@
 
 **STATUS:** REOPENED at the operator's word. The doctrine half is closed and green; the three
 follow-ups I wrongly binned as out of scope are now steps A to C, then the DE-49 council.
-**LAST UPDATED:** 2026-09-02, turn 31. Model line is Opus 5, effort at max. Step A is closed; the
-three refuted figures it turned up are corrected in this file and in the D497 evidence column.
+**LAST UPDATED:** 2026-09-02, turn 38. Model line is Opus 5, effort at max. Steps A and B are
+closed; the three refuted figures step A turned up are corrected here and in the D497 evidence
+column. Step C is measuring.
+🏃 **RUNNING OUTSIDE THE TREE**, so a resume cannot re-derive it: a background pytest,
+`$env:PYTHONPATH="src"; python -m pytest tests -q -k "monitoring or monitor" --durations=25`,
+started turn 38 against `c2fd486d`. Output goes to the session scratchpad as `bnxw2x103.output`.
+It is a MEASUREMENT and nothing depends on it but step C's target, so a lost window costs one
+re-run of that command and no state.
 ⏰ A one-shot timer (`487d2bb6`) fires at 10:50 local to resume this if the window dies.
 **DONE:**
 - `91b2d665` swap `pytest-freezegun` for `freezegun` at the 7 marker sites and the one fixture.
@@ -103,7 +109,19 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
 **NEXT:**
 1. ~~**Step A, `tests/fakes/`.**~~ **DONE**, `1da83e46` and `cf642c08`. See DONE above for what
    landed and for the two figures in this entry that were wrong.
-2. **Step B, the two byte-identity prompt gates.** START HERE. `tests/ai/test_prod_orchestrator_unchanged.py`
+2. ~~**Step B, the two byte-identity prompt gates.**~~ **DONE**, `dc8d892e` red and `c2fd486d`
+   green, 9 mutants and 9 killed. See DONE above.
+3. **Step C, the monitoring clock.** START HERE, once `bnxw2x103.output` lands.
+   ~~pending the durations measurement now running.~~ 📏 **Already measured against the source, and
+   it narrows the question a long way: `tests/test_monitoring.py` carries only FIVE sleep sites and
+   three of them are 0.05 s or less, so its 37.22 s is not sleep-dominated and a clock injection
+   cannot be what returns it.** `src/booksmart/monitoring/service.py` reads the wall clock at
+   `:443`, `:450` and `:526` with no injection point, and `:1222`/`:1282` already take `now=` and
+   are injectable today. The two real sleeps are `_COLLECTION_INTERVAL` at 30 s and
+   `_LAG_PROBE_INTERVAL` at 1.0 s, both inside loops a test is unlikely to run to completion.
+   **So the honest hypothesis to test against the durations file is that the time is in SETUP and
+   in the integration tests, not in the service's clock at all** - in which case the right answer to
+   step C is to say so and not to change `src/`. `tests/ai/test_prod_orchestrator_unchanged.py`
    asserts `_sha(s) == _GOLDEN_BRIEF_SYS` bare at `:254`, `:255`, `:276`, `:277`, `:362`, `:363`, so
    a failure prints two hex strings, names no surface, and cannot tell the default-arg render from
    the explicit-empty one inside its own loop. ⚠️ **No golden TEXT is stored anywhere**, only the
@@ -111,11 +129,9 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
    tracks under `skills/` and `config/templates/`. Rejected on "replace, do not accumulate".
    The fix is the doctrine's actual bar: subject, expected, actual, plus the size delta and the
    re-pin pointer.
-3. **Step C, the monitoring clock**, pending the durations measurement now running. ⚠️ **My recorded
-   figure of "28 tests pay about 236 s" is REFUTED**: `tests/test_monitoring.py` is 106 tests in
-   37.22 s, slowest 6.11 s. It came from a durations file, which is the same instrument that
-   produced the blocker's false premise, and I quoted it a second time without re-measuring.
-   Re-derive the real target from the running suite-wide durations before touching `src/`.
+   ⚠️ **My recorded figure of "28 tests pay about 236 s" is REFUTED**: 106 tests in 37.22 s,
+   slowest 6.11 s. It came from a durations file, which is the same instrument that produced the
+   blocker's false premise, and I quoted it a second time without re-measuring.
 4. **Step D**, both gates, then the DE-49 council on the complete package rather than on a subset.
 5. Two pieces of the deliverable sit OUTSIDE this repository and no `git revert` reaches them:
    `~/.claude/CLAUDE.md` section 12 and `~/.claude/skills/pin-the-defect/SKILL.md`. They stay the
