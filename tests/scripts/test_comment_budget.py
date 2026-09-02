@@ -43,6 +43,33 @@ def _source(*rows: str) -> str:
     return "\n".join(rows) + "\n"
 
 
+def _seed_repo(tmp_path: Path) -> Path:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "seed.py").write_text("x = 1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "seed.py"], cwd=tmp_path, check=True)
+    _commit(tmp_path, "seed")
+    return tmp_path
+
+
+def _commit(repo: Path, message: str) -> None:
+    subprocess.run(
+        ["git", "-c", "user.email=t@e.st", "-c", "user.name=t", "commit", "-qm", message],
+        cwd=repo,
+        check=True,
+    )
+
+
+def _run_gate(cwd: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(_SCRIPTS / "comment_budget.py"), *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+
 def _every_line(source: str) -> set[int]:
     return set(range(1, len(source.splitlines()) + 1))
 
@@ -313,41 +340,18 @@ class TestEndToEnd:
     output. Run against a throwaway repo so the gate is exercised the way the
     pre-commit hook exercises it."""
 
-    @staticmethod
-    def _repo(tmp_path: Path) -> Path:
-        subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-        (tmp_path / "seed.py").write_text("x = 1\n", encoding="utf-8")
-        subprocess.run(["git", "add", "seed.py"], cwd=tmp_path, check=True)
-        subprocess.run(
-            ["git", "-c", "user.email=t@e.st", "-c", "user.name=t", "commit", "-qm", "seed"],
-            cwd=tmp_path,
-            check=True,
-        )
-        return tmp_path
-
-    @staticmethod
-    def _run(cwd: Path) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            [sys.executable, str(_SCRIPTS / "comment_budget.py")],
-            cwd=cwd,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-
     def test_a_clean_staged_change_passes(self, tmp_path):
-        repo = self._repo(tmp_path)
+        repo = _seed_repo(tmp_path)
         (repo / "clean.py").write_text("# one\ny = 2\n", encoding="utf-8")
         subprocess.run(["git", "add", "clean.py"], cwd=repo, check=True)
-        assert self._run(repo).returncode == 0
+        assert _run_gate(repo).returncode == 0
 
     def test_a_staged_oversized_block_is_refused(self, tmp_path):
-        repo = self._repo(tmp_path)
+        repo = _seed_repo(tmp_path)
         body = "".join(f"# note {i}\n" for i in range(6)) + "y = 2\n"
         (repo / "bloat.py").write_text(body, encoding="utf-8")
         subprocess.run(["git", "add", "bloat.py"], cwd=repo, check=True)
-        result = self._run(repo)
+        result = _run_gate(repo)
         assert result.returncode == 1
         assert "bloat.py" in result.stderr
 
@@ -356,29 +360,25 @@ class TestEndToEnd:
         sessions share the working tree and neither may block the other. The
         bloat goes in a TRACKED file, because an untracked one is invisible to
         every form of git diff and so would pin nothing."""
-        repo = self._repo(tmp_path)
+        repo = _seed_repo(tmp_path)
         body = "".join(f"# note {i}\n" for i in range(6)) + "x = 1\n"
         (repo / "seed.py").write_text(body, encoding="utf-8")
-        assert self._run(repo).returncode == 0
+        assert _run_gate(repo).returncode == 0
 
     def test_shrinking_a_docstring_is_not_a_mostly_comment_diff(self, tmp_path):
         """Wave 2's shape, end to end: a 30-line docstring collapses to 12 and
         a pointer. Every added line is prose, so the share reads 100% until the
         removed side is counted, and the cleanup gate refuses the cleanup."""
-        repo = self._repo(tmp_path)
+        repo = _seed_repo(tmp_path)
         head = ["def f():", f"    {Q}summary."]
         tail = [f"    {Q}", "    return 1"]
         long_doc = head + [f"    detail {i}" for i in range(28)] + tail
         (repo / "shrink.py").write_text("\n".join(long_doc) + "\n", encoding="utf-8")
         subprocess.run(["git", "add", "shrink.py"], cwd=repo, check=True)
-        subprocess.run(
-            ["git", "-c", "user.email=t@e.st", "-c", "user.name=t", "commit", "-qm", "long"],
-            cwd=repo,
-            check=True,
-        )
+        _commit(repo, "long")
 
         short_doc = head + [f"    the record now lives elsewhere, part {i}" for i in range(12)] + tail
         (repo / "shrink.py").write_text("\n".join(short_doc) + "\n", encoding="utf-8")
         subprocess.run(["git", "add", "shrink.py"], cwd=repo, check=True)
-        result = self._run(repo)
+        result = _run_gate(repo)
         assert result.returncode == 0, result.stderr
