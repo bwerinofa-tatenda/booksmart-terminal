@@ -3901,3 +3901,49 @@ page is built.
 T2 rows and the assumption) and its STATUS block; `docs/work-inventory.md` D496 (the lock is
 appended to the row); this row (the rulings). The mockup is the next artifact and is tracked at
 `docs/tower-mockup.html`.
+
+## 2026-09-02 - the testing approach is upgraded, for this project and future ones
+
+Verbatim: *"i want us to update the way we approach testing in this and future projects: I want
+you to thoroughly explore these resources and apply the useful concepts to our own projects, we
+want to have tests that are useful. Where what we have and what the resources say we need clashes
+I want you to go with the most sound decision in terms of software engineering(as a veteran
+software developer with 20+ years of experience)"*, then *"make sure you include all the nested
+links in those links I shared, they have valuable information"*, then *"continue to the end of the
+task"*.
+
+**What is the OPERATOR'S is the instruction and the clash rule; every one of the sixteen rulings
+underneath it is a recommendation of MINE, so per D298 they stay mine and the attribution does not
+move if one proves wrong.** The sources are the Google Testing Blog set the operator supplied:
+*Change-Detector Tests Considered Harmful* (2015-01-27), *Test Sizes* (2010-12-13), and the
+Testing on the Toilet series linked from them.
+
+**The load-bearing one, because it changes an existing rule rather than adding a new one:
+`pin-the-defect` measured ONE axis.** Mutation testing scores sensitivity, and a change-detector
+test is maximally sensitive, so the bar as written rewarded the worst test in the file. The second
+axis is resilience and its instrument is the **prefactor commit** - a behaviour-preserving move
+made first, alone, touching no test file. Three commits in order: prefactor, red, green.
+
+**Four clashes were resolved AGAINST the sources, and they are the part the operator's clash rule
+was written for.** Google's one-test-file-per-source-file convention is a monorepo build-graph
+convention whose payoff this suite does not have. Its 100 ms / 1 s / 1 min size budgets are
+build-farm numbers; the taxonomy is adopted and recalibrated to 30 / 300 / 900 seconds on what
+this suite actually measures. DAMP is adopted for readability but not as far as forbidding shared
+helpers, since the blog's target is logic in tests rather than reuse. And coverage stays a map and
+never becomes a gate, which the sources imply and never state.
+
+⚠️ **Two of the destinations are OUTSIDE this repository and are therefore unversioned**, which is
+recorded here rather than left to be discovered: `~/.claude/skills/pin-the-defect/SKILL.md` and
+section 12 of `~/.claude/CLAUDE.md` are machine-local and in no git history, so a lost home
+directory loses the project-independent half of this ruling. That placement is deliberate, because
+the operator asked for future projects too and a repo file reaches only this one; the repo-bound
+half is duplicated into `AGENTS.md` on purpose. **Section 12 of the global file is the one piece of
+text the operator should read and amend**, since it is their own private instruction file and its
+product is prose a human reads.
+
+**Destination:** `~/.claude/skills/pin-the-defect/SKILL.md` (the procedure); `~/.claude/CLAUDE.md`
+section 12 (the standing rules for every project); `AGENTS.md`, in the `pin-the-defect` bullet, the
+Commands pytest block and two new bullets under Test layout quirks (the repo mechanics);
+`docs/work-inventory.md` D497 (the decision row, the measurements and the rejected alternatives);
+`tasks/lessons.md` 2026-09-02 (the one-axis blindness and the two harness lessons);
+`tasks/testing-doctrine-2026-09-02.md` (the working spec and its STATUS block); this row.
