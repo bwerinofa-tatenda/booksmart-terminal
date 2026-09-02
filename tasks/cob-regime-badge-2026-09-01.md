@@ -349,42 +349,74 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   - **M15**: `regimeHelp` returns copy for an absent regime -> 4 arms failed, the dedicated
     no-copy-about-nothing arm among them. Killed.
   - **M16**: the permanent caption is removed -> the caption arm failed. Killed.
-- **NEXT:** the **C4+C6 review is RE-DISPATCHED and RUNNING**, then C7, then the batch close.
-  - **Report path:** `docs/cob-regime-c4-c6-phase-review.md`, un-ignored in `.gitignore` in the
-    same commit as this block. ⚠️ **A NEW path, not the first review's.** The partial at
-    `docs/cob-regime-c4-phase-review.md` (`c87f96a1`) stays exactly as it is: it is the record of
-    a review that died, and overwriting it would destroy the only evidence F1 was ever found.
-  - **Commits it is reading:** `51e5f6ee` (C4, the wire), `6189774e` (C5, the red test) and
-    `1703dcd4` (C6, the render), with repo HEAD at `8c2b3bbc`. Findings cite lines against those
-    revisions, so resolve a citation with `git show <sha>:<path>` and not against the working
-    copy, which will move.
-  - **Agent and effort:** `opus-phase-reviewer` at `xhigh`, which is §9's routing for C4 and C6.
-    ⚠️ Do not read `high` off §9's first sentence: that is the IMPLEMENTER tier, and the two
-    numbers sit in the same paragraph.
-  - **Scope given:** the seven things the first review's own STATUS block named as unreached, in
-    that order, because they are the whole of what is still unknown - frontend consumers of
-    `CobRegime`, persistence writers, `scripts/`, the contract and snapshot fixtures, test
-    load-bearingness, the mock builder, and all four mechanical gates. Plus, added for this run:
-    the D497 change-detector axis on the new `.badge` textContent assertions; whether C4's tests,
-    which were NOT written red-first, would survive a real defect; the `fmtDwell`/`fmtAge`
-    duplication; `fmtShift` against an unexpected basis from a newer backend; every combination
-    of the three nulls in `headerBadge`; and whether the permanent caption breaks a query
-    elsewhere. It is told the partial's "clean so far" section is a claim to spot-check, not a
-    settled result, and that §11.3 is already written up so F1 is to be *audited* rather than
-    re-raised.
-  - **The one command that shows whether it left anything behind:**
-    `ls -l docs/cob-regime-c4-c6-phase-review.md`. An empty result is a LOSS to raise in the turn
-    it is noticed, not a schedule item to carry. The agent is told to write the file early and
-    update it as it goes, for the reason the first attempt proved.
-  - It returns findings and not edits and it reads fixed shas, so **C7 proceeds concurrently**.
+- **C4+C6 REVIEW: LANDED, verdict FIX-FIRST (NEEDS-FIXES).** Report at
+  `docs/cob-regime-c4-c6-phase-review.md`, committed at `75925416`, 394 lines, read against
+  `51e5f6ee` / `6189774e` / `1703dcd4`. It ran all four gates itself and all four are clean:
+  pytest **7407 passed, 2 skipped, 25 deselected** in 585.40s exit 0; `ruff --no-cache`
+  `All checks passed!`; `npx tsc -b` and `--force` both exit 0; vitest 188 files / 2460 tests;
+  legacy-client clean. **11 findings** (3 MAJOR: F1 the unpinned rename, F2 the mock drawing a
+  sign independent of its label, F3 three of §3.2's seven branches with no shift arm; 8 MINOR)
+  and **8 refutations**.
+  ⚠️ **R7 refuted MY OWN dispatch premise and the correction belongs here, because I put the
+  error into the prompt.** I told the reviewer C4's tests "were NOT written red-first". That is
+  false: `2ce7ef5b test(cob): red arms for the shift, its basis, and the dwell` is the commit
+  directly beneath `51e5f6ee`. C4 was red-first and this file's own C4 entry says so. The cost
+  was one leg of reviewer effort spent proving a fact already in the log I wrote.
+  **Two things it raised that are NOT mine to close and are carried in OPEN below**: an
+  escalation note that C4 meets §9's own council criterion while routed one tier under it, and
+  an out-of-scope observation that §3.3's "ticks smoothly on the client" justification for the
+  absolute epoch is not realised, because `CobModule` has no timer and the dwell advances on the
+  10s snapshot cadence.
+- **A, `c3e0eb9d`, the PREFACTOR.** F7: `fmtDwell`'s null branch was dead, since `headerBadge`
+  already gates on `since !== null`. Narrowed the signature to `number` and dropped the branch.
+  **It touched no test file, which is the D497 resilience evidence** - the arms do not know the
+  shape of the function they exercise.
+- **B, `bda4acdc`, the missing guards. Green on arrival and that is correct**: all four pin
+  behaviour that is already right, so red-first does not bind (no behaviour change). The
+  mutation pass is what makes them load-bearing rather than decorative.
+  - **F1** `guards.ts:370-372`: the snake-to-camel rename is pinned by nothing.
+  - **F3** `dynamics.py:693-704`: both TRANSITIONAL arms and the final `else` had no shift arm.
+    The existing RANGE arm cannot reach the `else`, because its `max_shift` of 1.8 is under
+    `regime_range_max_shift` and takes the FIRST RANGE branch.
+  - **F5** `CobModule.tsx:22`: the clock-skew clamp §3.3 names as its whole mitigation.
+  - **F6** `dynamics.py:713`: `round(shift_ticks, 2)` was deletable-green. Five assertions move
+    from `approx` to exact equality.
+  🔑 **F6 is the SECOND time `approx`'s relative default has bitten this task, in the opposite
+  direction to M3.** M3 was a band of 1788s on an epoch, too WIDE to see a 600s error. F6 is a
+  band of 3.8e-6 on a shift, wide enough to swallow the 1.2e-12 of float noise that `round()`
+  exists to remove. Same defaulting rule, both failure directions, one task.
+  **Mutations, six applied and six killed, all through `Edit` and `git diff` empty afterward:**
+  - **N1**: `parseCobRegime` returns null for all three -> **1 failed, 21 passed**. The count is
+    the finding: only the new arm sees it.
+  - **N2**: TRANSITIONAL up writes `max_shift, "max"` -> `assert 2.6 == 1.6`. Killed.
+  - **N3**: TRANSITIONAL down the same -> `assert 2.6 == -1.6`. Killed, and separately from N2,
+    because the sign is the whole content of the label.
+  - **N4**: the final `else` writes `avg_shift, "avg"` -> `assert 0.5 == 4.0`. Killed.
+  - **N5**: `fmtDwell` loses the clamp -> 1 failed, and the message renders the exact
+    `UPTREND +5.2t · -30s` F5 predicted. Killed.
+  - **N6**: `round(shift_ticks, 2)` deleted -> **8 failed, 11 passed**, `assert
+    5.499999999999552 == 5.5`. Killed. Under the old `approx` this mutant survived every arm.
+- **NEXT:** **C, the red commit for the five remaining behaviour fixes**, in
+  `tests/test_liquidity_indicator.py`, `frontend/src/mock/fixtures/events.ts` and
+  `CobModule.test.tsx`. Arms for **F2** (the mock must not draw a sign independent of its label,
+  which `dynamics.py:681-688` makes impossible live), **F4** (`regimeHelp` fires on
+  `state !== null` alone, so it promises a number and a time that are absent on every session
+  start and on the older-backend path), **F8** (an unknown `shift_basis` from a newer backend is
+  silently treated as signed), **F9** (the permanent caption renders under both empty states)
+  and **F10** (`replay_feed.py:198` builds a naive datetime, so on this UTC+2 host
+  `regime_since` is 7,200s early under replay). **Run it and show it failing before writing D.**
+  Then **D**, the five fixes plus F11's fixture correction: `state: 'BALANCED'` is not a member
+  of the regime axis and must read `'RANGE'` at both `FlowModules.test.tsx:363` and
+  `FlowPage.test.tsx:78`.
   The `Dnnn` is already allocated and written (D490, §10.1); the implementer allocates nothing.
-- **C7 IS DRAFTED AND DELIBERATELY HELD OUT OF THE TREE.** The draft is at
-  `<scratchpad>/c7_draft.py`; it is written, not sketched. **Held because C7 is red by
-  definition and the C4+C6 reviewer runs `pytest` on the WORKING TREE**, so committing it now
-  hands that agent a red suite and a false blocker against its own scope. Apply it the moment
-  the review's gate run is in. This is a workflow call taken here; the §9 line saying C7 runs
-  concurrently was written before the gate collision was noticed, and the two are reconciled in
-  favour of holding.
+- **C7 IS DRAFTED, was HELD, and the hold is now EXPIRED.** The draft is at
+  `<scratchpad>/c7_draft.py`; it is written, not sketched. It was held because C7 is red by
+  definition and the C4+C6 reviewer ran `pytest` on the WORKING TREE, so committing it then
+  would have handed that agent a red suite and a false blocker against its own scope. **That
+  review's gate run is in** (7407 passed, exit 0), so the collision is gone and C7 applies
+  whenever the C/D remediation pair is clear of it. The §9 line saying C7 runs concurrently was
+  written before the gate collision was noticed; the two were reconciled in favour of holding,
+  and the reconciliation is recorded rather than taken silently.
   **The premise is verified, not assumed**, and all three horizons come out distinct so every
   arm discriminates: nominal `20 * 100 / 1000` = 2.0s -> TACTICAL, the measured span of 19
   frames 5s apart = 90.0s -> SESSION, today's hardcode -> STRUCTURAL.
@@ -414,10 +446,33 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   MEASURED value on the same field name. Truthful `window_seconds` is already settled for one
   of the two paths; C8 only extends it to the other.
 - **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
-- **OPEN:** **§11.3, for the operator.** `regime_since` reaches the liquidity specialist's prompt as
-  a bare Unix epoch float, breaking a convention the same dict already keeps for every other
-  timestamp it publishes. Confirmed, one-line fix recommended in §11.3, not applied because §9
-  sends a prompt change to a council and the plan is closed. It blocks nothing in C1-C6.
+- **OPEN:** four items, all for the operator, none blocking C1-C8. Each is *finished but
+  unapplied* in the bin-2 sense: the finding is confirmed and the change is named, so the
+  decision is one word rather than a new sprint.
+  1. **§11.3, the prompt representation.** `regime_since` reaches the liquidity specialist's
+     prompt as a bare Unix epoch float, breaking a convention the same dict already keeps for
+     every other timestamp it publishes (`dynamics.py:481-482`, ISO plus a `_raw` that
+     `_filter_recent` strips before publication). Confirmed by tracing the path, one-line fix
+     recommended in §11.3. Not applied because §9 sends a prompt change to a council and the
+     plan is closed to design changes.
+  2. **§11.3's second half, found by the reviewer and NOT in §11.3 as first written.**
+     `skills/specialists/liquidity.md:385` never enumerates the regime fields at all, so the
+     signed/unsigned meaning of `avg` against `max` - the distinction §3.2 exists to draw, and
+     the one the chip spends a character on - is documented nowhere the model can see. It reads
+     three keys it has no schema for. Same council, same reason, and `skills/` is a **live bind
+     mount**, so the edit is a deploy the instant it returns.
+  3. **The reviewer's escalation note.** C4 changes what the liquidity specialist prompt reads,
+     which is §9's own stated criterion for a council, while C4 was routed to
+     `opus-phase-reviewer` at `xhigh`, one tier under it. The reviewer recommends
+     `opus-reviewer` at `max` for the §11.3 fix. **I am not escalating on my own authority**:
+     the routing is §9's and §9 is locked, so whether the criterion was met is the operator's
+     read, not mine.
+  4. **An out-of-scope design observation, flagged and not acted on.** §3.3 justifies the
+     absolute epoch partly because it "ticks smoothly on the client". It does not: `CobModule`
+     has no timer, so the dwell advances only when a snapshot arrives, on the 10s cadence. The
+     wire format is still correct for its other reasons and nothing is broken; the observation
+     is that one clause of the justification is not realised. §3 is locked, so this is a note
+     for the operator rather than an implementer change.
 
 ---
 
