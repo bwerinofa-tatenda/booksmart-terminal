@@ -90,6 +90,27 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     `cat`/`head`/`sed -n`, on the 2026-08-13 operator ruling. Correct call.
     **Retry, counting attempts**, and do not read one failure as the council being unavailable.
     A refusal or an error here is a retryable event rather than a fact about the command.
+  - ⚠️ **ATTEMPT 1 OF THE CODEX LEG ALSO DIED, and it died SILENTLY, which is the worse shape.**
+    Job `task-mtja651w-pufcwu`, thread `01a05f3d-3b05-7cc1-883e-20355497338b`, PID 7520. It ran
+    for 2 minutes 30 seconds and stopped: last log line `2026-09-01T23:13:07Z`, no termination
+    record, no error, no report. Six hours later the job record still read
+    `"status": "running", "phase": "running"` with a growing `elapsed`, while the process was
+    gone and the log had not been touched since. **The status field is not evidence the agent is
+    alive.** The three-command discriminator, and it costs nothing:
+    `Get-Item <logFile> | Select LastWriteTimeUtc` against `[DateTime]::UtcNow`, then
+    `Get-Process -Id <pid>`, then `ls docs/cob-regime-c2-council-codex.md`. Here: log frozen at
+    `23:13:07Z` against `05:22:36Z`, PID gone, no report, and `git status --porcelain -- src
+    tests` empty so it left no mutation behind.
+    **Two frictions it hit before dying, both carried into the attempt-2 prompt so they are not
+    rediscovered:** bare `git` fails in that sandbox on a repository-ownership guard (`git status
+    --short` -> exit 1), needing a command-local
+    `-c safe.directory="C:/Users/Tatenda Bwerinofa/Projects/booksmart-terminal"`; and the leg
+    spent almost its entire life on `graphify` skill-loading probes, so attempt 2 is told to grep
+    and read directly instead.
+    **Re-dispatched FRESH rather than resumed**, per `resume-a-dead-agent-or-dispatch-fresh`: a
+    resume replays the context that killed it, so retries get less likely, and a broken toolset
+    looks exactly like a flake. Attempt 2 also carries the write-it-first discipline that saved
+    the Opus leg's skeleton—open the report file early and append each finding as it lands.
   - ⚠️ **While both legs are out, do not edit `src/booksmart/indicators/liquidity/dynamics.py`
     or `tests/test_liquidity_indicator.py`.** The Codex leg was asked to find a surviving
     mutant, which means it may apply and revert edits on this shared tree. C3 touches the second
