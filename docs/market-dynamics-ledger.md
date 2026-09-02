@@ -228,6 +228,70 @@ prints sitting exactly at 1.000**, DOWNTREND min 0.628 with 60 of 64 at 1.000, T
 exactly 0.700, BREAKOUT min exactly 0.500. So `UPTREND 1.00` is the ordinary case and not a strong
 one, and a manual must not teach the number as a strength reading.
 
+⚠️ **And the window the label is computed over is not a duration at all; it is a frame count, so how
+long it covers is set by how fast the book updates. `liquidity_regimes.window_seconds` changes
+meaning at the C8 deploy of 2026-09-02.** Evidence: *mechanism* for the arithmetic, *measured* for
+the implied rate, which is re-read out of this section's own warm-up timings rather than newly
+collected. Source: `indicators/liquidity/config.py:19,81`, `heatmap.py:202`, `dynamics.py`
+`_detect_regime`, and §1.5 above. Date: 2026-09-02. D490.
+
+The regime classifier holds a deque of `trend_shift_lookback_frames` frames, 12000 in production,
+and capture is throttled to at most one frame per `frame_interval_ms`, 100 ms, so 10 frames a second
+is a **ceiling and not a cadence**. At R frames a second a full deque covers about `12000 / R`
+seconds. Three consequences, and the first is the one that inverts the obvious reading:
+
+- **At the ceiling the span is 1200 s, so the old stored constant of 1200.0 was the BEST case rather
+  than the typical one.** A book updating slower than 10 times a second can only make the window
+  *longer*. The window has no upper bound short of a session reset.
+- **The SESSION-to-STRUCTURAL boundary of 1800 s is crossed below 6.67 frames a second**, which is
+  two thirds of the ceiling. Nothing about the market has to change for the label to move; the book
+  only has to go quiet.
+- **This section's four warm-up timings are an independent third measurement of that rate and they
+  land below the crossing.** The first readable regime needs `12000 // 4 = 3000` frames, plus at most
+  one 5 s check interval, so 12m32s, 13m21s, 15m12s and 17m56s imply **3.99, 3.75, 3.29 and 2.79
+  frames a second**. A full deque at those rates covers 3008 to 4304 seconds, 50 to 72 minutes, which
+  is STRUCTURAL throughout.
+
+🔑 **So §1.15's unresolved rate conflict now decides what a stored column says.** Its wire readings
+(14.9 to 55.1 depth edits a second) would peg capture at the 10 fps ceiling and report SESSION; its
+warm-up inference (3.03 frames a second on gold) reports STRUCTURAL. The four timings above are a
+third walk at the same question and they agree with the warm-up family, not the wire family. That
+does not reconcile the conflict, and §1.15's instruction not to lift either number stands. It does
+raise the cost of leaving it unreconciled, because the answer is now written into every row.
+
+**The correction that came with this, and it is the premise the work started from.** *Mechanism.*
+Feed **age** and inter-capture **span** are different measurements. A recorded feed-lateness peak of
+1,440 to 2,791 s says frames arrived late, not that consecutive captures were far apart: a stall
+followed by a burst delivers old timestamps quickly and leaves the span nearly unchanged. So the
+lateness record is not evidence that the window stretches, and the rate above is.
+
+**The deploy is the boundary, there are TWO stored surfaces rather than one, and before the deploy
+the two disagreed with each other.** Read against the pre-C8 source at `1f98ae63^` rather than from
+memory:
+
+| Surface | Before the deploy | After |
+|---|---|---|
+| `public.liquidity_regimes.window_seconds` | the nominal `12000 * 100 / 1000` = **1200.0** | the measured span |
+| `public.liquidity_regimes.signal_horizon` | `classify_horizon(1200.0)` = **SESSION** | that span's class |
+| the AI context dict, so `signal_attempts.context_gz` and the liquidity specialist's prompt | a hardcoded **STRUCTURAL**, with no window field at all | the measured span's class, or `None` before the first evaluation |
+
+🔑 **So one detector was publishing two different horizons for the same instant**, SESSION into the
+table and STRUCTURAL into the model, and neither was an observation. Both are recoverable, because
+each was a constant on every row without exception, but only the table can be split by query: the
+context blob is gzipped whole, so nothing inside it says which side of the deploy it came from. This
+is the `sample_count` trap of the F14 deploy repeating one column over, with a second column that
+cannot be queried at all. The boundary is the deploy timestamp, not a commit sha.
+
+*A dead default, recorded so it is not re-found as a live one:* `core/types.py` also carried
+`window_seconds = 600.0` and `signal_horizon = STRUCTURAL` as dataclass defaults, reasoned in a
+comment from "6000 frames * 100ms". Both construction sites always passed the pair explicitly, so no
+row ever carried 600.0. The comment was stale in both numbers and the defaults encoded its wrong
+answer; C8 removed them rather than correcting them.
+
+*Not measured and it matters:* nobody has measured gold's actual overnight frame rate directly, so
+how often the crossing fires in production is inferred, not observed. One query against
+`liquidity_regimes.window_seconds` after the deploy answers it and is the natural follow-up.
+
 ---
 
 ## 1.6 Gold's touch flickers about four times as much as ES's, and almost all of it is sub-millisecond
