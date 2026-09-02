@@ -13,7 +13,6 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import datetime, timedelta, timezone
-from typing import TYPE_CHECKING
 
 import pytest
 
@@ -26,12 +25,8 @@ from booksmart.websocket import auth as ws_auth
 from booksmart.websocket.serializers import serialize
 from booksmart.websocket.server import WebSocketServer
 
-if TYPE_CHECKING:
-    from tests.e2e.conftest import WSTestClient
-
-# Twelve of thirteen bind their own server on a high localhost port. The
-# thirteenth wants the deployed one and pays 4.11s reaching a skip; a test
-# takes one size, so the file carries the size the majority earns.
+# Every test here binds its own server on an ephemeral localhost port, which is
+# medium. The one that wanted the deployed server moved to test_uoa_live.py.
 pytestmark = [pytest.mark.asyncio, pytest.mark.medium]
 
 
@@ -54,6 +49,11 @@ def _auth_subprotocols() -> list[str]:
     """
     token = ws_auth.issue_session_token(_WS_SECRET)
     return ["booksmart-json-v1", f"booksmart-auth.{token}"]
+
+
+def _server_url(server: WebSocketServer) -> str:
+    """The URL of a server bound with port=0, read back off the OS-chosen port."""
+    return f"ws://127.0.0.1:{server.port}"
 
 
 async def _recv_until_event(ws, event_type: str, *, timeout: float = 2.0, max_frames: int = 6) -> dict:
@@ -309,7 +309,7 @@ async def test_websocket_server_broadcasts_uoa_event() -> None:
     """Verify WebSocket server broadcasts UOA events to clients."""
     event_bus = EventBus()
     ws_server = WebSocketServer(
-        event_bus, port=18765, uoa_degraded=True, auth_config=_make_auth_config()
+        event_bus, port=0, uoa_degraded=True, auth_config=_make_auth_config()
     )
 
     await ws_server.start()
@@ -318,7 +318,7 @@ async def test_websocket_server_broadcasts_uoa_event() -> None:
         # Create a mock client connection
         import websockets
 
-        async with websockets.connect("ws://localhost:18765", subprotocols=_auth_subprotocols()) as ws:
+        async with websockets.connect(_server_url(ws_server), subprotocols=_auth_subprotocols()) as ws:
             # First message should be UOA_STATUS (sent on connect)
             # Wait for initial messages
             messages: list[dict] = []
@@ -350,7 +350,7 @@ async def test_uoa_status_degraded_true_includes_message() -> None:
     """Verify UOA_STATUS with degraded=true includes warning message."""
     event_bus = EventBus()
     ws_server = WebSocketServer(
-        event_bus, port=18766, uoa_degraded=True, auth_config=_make_auth_config()
+        event_bus, port=0, uoa_degraded=True, auth_config=_make_auth_config()
     )
 
     await ws_server.start()
@@ -358,7 +358,7 @@ async def test_uoa_status_degraded_true_includes_message() -> None:
     try:
         import websockets
 
-        async with websockets.connect("ws://localhost:18766", subprotocols=_auth_subprotocols()) as ws:
+        async with websockets.connect(_server_url(ws_server), subprotocols=_auth_subprotocols()) as ws:
             # HELLO is now the first on-connect frame (frontend v2 §4.1); read
             # past it (plus any brief) to the UOA_STATUS frame.
             status = await _recv_until_event(ws, "UOA_STATUS")
@@ -377,7 +377,7 @@ async def test_uoa_status_degraded_false_empty_message() -> None:
     """Verify UOA_STATUS with degraded=false has empty message."""
     event_bus = EventBus()
     ws_server = WebSocketServer(
-        event_bus, port=18767, uoa_degraded=False, auth_config=_make_auth_config()
+        event_bus, port=0, uoa_degraded=False, auth_config=_make_auth_config()
     )
 
     await ws_server.start()
@@ -385,7 +385,7 @@ async def test_uoa_status_degraded_false_empty_message() -> None:
     try:
         import websockets
 
-        async with websockets.connect("ws://localhost:18767", subprotocols=_auth_subprotocols()) as ws:
+        async with websockets.connect(_server_url(ws_server), subprotocols=_auth_subprotocols()) as ws:
             # HELLO is now the first on-connect frame (frontend v2 §4.1); read
             # past it (plus any brief) to the UOA_STATUS frame.
             status = await _recv_until_event(ws, "UOA_STATUS")
@@ -406,7 +406,7 @@ async def test_uoa_pipeline_volume_spike_reaches_frontend() -> None:
     """
     event_bus = EventBus()
     ws_server = WebSocketServer(
-        event_bus, port=18768, uoa_degraded=True, auth_config=_make_auth_config()
+        event_bus, port=0, uoa_degraded=True, auth_config=_make_auth_config()
     )
     adapter = UOASnapshotAdapter(adv_warmup_snapshots=2)
 
@@ -415,7 +415,7 @@ async def test_uoa_pipeline_volume_spike_reaches_frontend() -> None:
     try:
         import websockets
 
-        async with websockets.connect("ws://localhost:18768", subprotocols=_auth_subprotocols()) as ws:
+        async with websockets.connect(_server_url(ws_server), subprotocols=_auth_subprotocols()) as ws:
             # Drain initial UOA_STATUS message
             _ = await asyncio.wait_for(ws.recv(), timeout=2.0)
 
@@ -532,22 +532,4 @@ async def test_adapter_supported_and_unsupported_are_disjoint() -> None:
     )
 
 
-# Live System Tests (require running server)
-
-
-@pytest.mark.skipif(
-    True,
-    reason="Requires running BookSmart server - run manually with --run-live",
-)
-async def test_live_uoa_status_on_connect(ws_client: "WSTestClient") -> None:
-    """Test UOA_STATUS is received on connect to live server."""
-    # This test requires the live server to be running
-    # Run with: pytest tests/e2e/test_uoa_e2e.py::test_live_uoa_status_on_connect --run-live
-
-    try:
-        status = await ws_client.wait_for_event("UOA_STATUS", timeout=5.0)
-        assert "degraded" in status
-        assert "message" in status
-        assert isinstance(status["degraded"], bool)
-    except TimeoutError:
-        pytest.fail("UOA_STATUS not received within timeout")
+# Live System Tests live in test_uoa_live.py, which is large (D497 C7).

@@ -42,9 +42,7 @@ def _make_server(*, auth_config: WebSocketAuthConfig | None = None) -> WebSocket
 
 
 def _server_url(server: WebSocketServer) -> str:
-    assert server._server is not None
-    port = server._server.sockets[0].getsockname()[1]
-    return f"ws://127.0.0.1:{port}"
+    return f"ws://127.0.0.1:{server.port}"
 
 
 async def test_port_reports_the_bound_port_after_an_ephemeral_bind():
