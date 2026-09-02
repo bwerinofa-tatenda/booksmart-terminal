@@ -1,11 +1,18 @@
 # Testing doctrine upgrade, 2026-09-02
 
-**STATUS:** REOPENED at the operator's word. The doctrine half is closed and green; the three
-follow-ups I wrongly binned as out of scope are now steps A to C, then the DE-49 council.
-**LAST UPDATED:** 2026-09-02, turn 60. Model line is Opus 5, effort at max. **Steps A, B, C, and D
+**STATUS:** CLOSED. It was reopened at the operator's word, and the three follow-ups I wrongly binned
+as out of scope became steps A to C, with the DE-49 council as step D.
+**LAST UPDATED:** 2026-09-02, turn 61. Model line is Opus 5, effort at max. **Steps A, B, C, and D
 are all closed and committed, the DE-49 council has reported, ALL 17 COUNCIL FINDINGS ARE
-FIXED** in the order set in `docs/testing-doctrine-council-consolidated.md`, **and both closing gates
-are green on the post-council tree.** What is left is the push.
+FIXED** in the order set in `docs/testing-doctrine-council-consolidated.md`, **both closing gates
+are green on the post-council tree, and the work is pushed** through `7c466624`, which fast-forwarded
+`origin/main` from `55388716` by five commits on the first attempt. **Nothing is outstanding**, and
+this closing edit is the only commit that follows.
+🧹 **One piece of housekeeping a resume should not mistake for work: the scratch drivers stay
+untracked and are not part of the deliverable.** `scratchpad/mutate_fakes_c8c9.py` and
+`scratchpad/hygiene_census.py` are the two instruments this task built. The first drives the C8 and C9
+mutation pass, the second the C15 recount, and both are reproducible from the record here.
+The other untracked paths in `git status` belong to the other session.
 ✅ **BOTH GATES GREEN after the council fixes, run at `b32d150d`.**
 `$env:PYTHONPATH="src"; python -m pytest tests -q` gives
 **`7461 passed, 1 skipped, 26 deselected, 242 warnings in 245.46s`, exit 0**, against the
@@ -31,9 +38,15 @@ file.** `36aee6c1` appends the step B, C and D outcomes to the D497 evidence col
 `float(MagicMock())` lesson in `tasks/lessons.md`. The machine-local memory
 `contained-seam-is-a-test-blindfold` is amended with the next layer down and its `MEMORY.md` index
 line rewritten; that store is outside the repo, so no commit reaches it.
-🏃 **THE DE-49 COUNCIL IS RUNNING OUTSIDE THE TREE**, so a resume cannot re-derive it. Both legs
-were launched concurrently in one turn, turn 47, and **both read the tree at `337e7ff1`**, so every
-citation they return resolves with `git show <sha>:<path>` and NOT against the working copy.
+✅ **THE DE-49 COUNCIL RAN OUTSIDE THE TREE AND HAS REPORTED. Both reports are on disk and committed**
+(`docs/testing-doctrine-council-opus.md`, `docs/testing-doctrine-council-codex.md`, consolidated into
+`docs/testing-doctrine-council-consolidated.md`), and all 17 findings are fixed. ⚠️ **This bullet read
+`IS RUNNING` until turn 61, which is exactly the way a dispatch line goes stale**: it is the one field
+in a progress log that describes something the tree cannot confirm, so it keeps claiming a leg is in
+flight long after the report landed. The dispatch facts below are kept because the citations still
+need them, not because anything is pending. Both legs were launched concurrently in one turn, turn 47,
+and **both read the tree at `337e7ff1`**, so every citation they return resolves with
+`git show <sha>:<path>` and NOT against the working copy.
 Scope for both: the 37 commits of this work, `91b2d665` to `337e7ff1`, listed in the shared brief at
 `scratchpad/council_prompt.md`; the other session's COB, bridge and options commits interleaved in
 that range are explicitly OUT of scope in the brief.
