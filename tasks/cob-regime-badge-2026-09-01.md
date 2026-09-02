@@ -295,7 +295,61 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   25 deselected** in 414.01s, exit 0, no torn read this run; `ruff check --no-cache src scripts
   tests` -> `All checks passed!`; from `frontend/`, `npx tsc -b` exit 0, `npx vitest run` 188 files
   / 2445 tests passed, `npm run check:no-legacy-client` clean. No bare `npm run build` was run.
-- **NEXT:** the **C4 phase review is DISPATCHED and RUNNING**, then C5.
+- **C4 PHASE REVIEW: DIED PART WAY, REPORT SAVED.** `docs/cob-regime-c4-phase-review.md`, committed
+  at the sha in this file's git log. The agent hit an account rate limit (HTTP 429, reset 10:50
+  Africa/Harare) after finishing the Python trace and before starting the frontend one.
+  🔑 **The gate-report rule paid for itself here and this is the case it was written for.** The
+  findings are on disk because the agent wrote them before its next action, so a review that lost
+  its context window lost nothing else. Its own STATUS block names the outstanding scope: frontend
+  consumers of `CobRegime`, persistence writers, `scripts/`, the contract and snapshot fixtures,
+  test load-bearingness, the mock builder, and all four mechanical gates, none of which it ran.
+  **So C4 is NOT reviewed. The report is a partial, not a verdict**, and the re-dispatch below
+  covers C4 and C6 together.
+  **One MAJOR, F1, and I confirmed its mechanism myself rather than taking it on report.**
+  `heatmap_dynamics` is in `OWN_PAYLOAD_KEYS["liquidity"]` (`registry.py:272`), fed whole by
+  `context_engine.py:154`, and `runtime.py:704` emits `<field name="{field}">{value!r}</field>`.
+  So C4's three keys are rendered into the liquidity specialist's prompt, and `regime_since` is a
+  bare Unix epoch float there with no unit and no label.
+  🔑 **The decisive fact is one the report did not have, and it is in the same dict:
+  `get_summary()` ALREADY publishes time to the model as an ISO string.** A stacking entry carries
+  both `"timestamp": timestamp.isoformat()` and `"timestamp_raw": timestamp`
+  (`dynamics.py:481-482`), and `_filter_recent` strips the raw one before publication
+  (`:806`). So the file has a settled convention, C4 broke it, and the fix has a precedent
+  three hundred lines above the line that needs it.
+  **Finished but unapplied, and it is bin 2 rather than bin 1.** §3.3 locks the epoch for the
+  WIRE, §9 reserves a prompt change for a council, and the plan is closed to design changes, so
+  the representation the MODEL sees is the operator's to reopen. The change is one line and the
+  test is one arm; see §11.3.
+- **C5** (sha in this file's git log): the red test, a new `describe` in `CobModule.test.tsx`.
+  **13 of 20 arms fail** and they fail for §3.1's reason: the badge reads `UPTREND 0.83` where it
+  should read `UPTREND +5.2t · 12m`, and neither the caption nor the hover copy exists.
+  The clock is frozen with `vi.setSystemTime` because **three arms sit ON a `fmtDwell` boundary**
+  rather than near one, at 59, 3599 and 86399 against 60, 3600 and 86400; a real clock ticking
+  between the fixture and the render moves the 3599 arm across it.
+  **Two arms pass today and are positive controls**: a null regime keeps the `—` placeholder, and
+  a null regime carries no hover copy, so C6 cannot introduce copy about nothing.
+- **C6** (sha in this file's git log): §6.3(c) and (d) exactly, plus the `:2` docstring.
+  ⚠️ **§7 cleared `CobModule.test.tsx` of badge-text coupling and the coupling was in the OTHER
+  file.** `FlowModules.test.tsx:378` asserted `toContain('BALANCED 0.71')`, which is precisely what
+  §3.1 removes. It is now `toContain('BALANCED')` plus `not.toContain('0.71')`, and the test name
+  loses the word "confidence". **This is the same class of gap as §6's file count**: the plan
+  audited one file by name and the sibling was never opened. M12 below proves the edit is
+  load-bearing rather than a rubber stamp, because the updated arm is one of its killers.
+  **Mutations, all applied and reverted through `Edit`, `git diff` read whole afterward:**
+  - **M4** (§7): `fmtDwell` loses its hours and days branches -> 3 arms failed. Killed.
+  - **M4b**: `s < 86400` becomes `s <= 86400` -> **only the 86400 arm failed**. Killed, and this is
+    the arm-on-the-boundary rule earning its place: an arm at 86399 alone survives this.
+  - **M8**: `fmtShift` drops `Math.abs` for a `max` basis -> the BREAKOUT arm failed. Killed.
+  - **M9**: `fmtShift` signs a `max` basis too -> the BREAKOUT arm failed. Killed.
+  - **M10**: `fmtShift` drops the sign entirely -> 7 arms failed. Killed.
+  - **M12**: the clamped confidence returns to the chip -> **12 arms failed across BOTH files**.
+    Killed.
+  - **M13**: `regimeHelp` names the same statistic for both bases -> the hover arm failed. Killed.
+  - **M14**: `Badge` drops the `title` pass-through -> the hover arm failed. Killed.
+  - **M15**: `regimeHelp` returns copy for an absent regime -> 4 arms failed, the dedicated
+    no-copy-about-nothing arm among them. Killed.
+  - **M16**: the permanent caption is removed -> the caption arm failed. Killed.
+- **NEXT:** the **C4+C6 review**, then the batch close.
   - **Report path:** `docs/cob-regime-c4-phase-review.md`, already un-ignored in `.gitignore`.
   - **Commit it is reading:** `51e5f6ee`. Its findings cite lines against that revision, so resolve
     a citation with `git show 51e5f6ee:<path>` and not against the working copy, which will move.
@@ -314,7 +368,10 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   - It returns findings and not edits and it reads a fixed sha, so C5 proceeds concurrently.
   The `Dnnn` is already allocated and written (D490, §10.1); the implementer allocates nothing.
 - **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
-- **OPEN:** none. Both §11 items closed before implementation started.
+- **OPEN:** **§11.3, for the operator.** `regime_since` reaches the liquidity specialist's prompt as
+  a bare Unix epoch float, breaking a convention the same dict already keeps for every other
+  timestamp it publishes. Confirmed, one-line fix recommended in §11.3, not applied because §9
+  sends a prompt change to a council and the plan is closed. It blocks nothing in C1-C6.
 
 ---
 
@@ -1254,3 +1311,37 @@ finding computed from the old magnitude would undercut that."* The extra miss is
 and the alternative is the 56-minute latch D490 exists to remove. The invalidation is now pinned by
 `test_regime_confidence_alone_invalidates_the_liquidity_digest` (C2b), so it is a recorded property
 rather than a latent one. **The instruction above stands unchanged; only its justification narrows.**
+
+### 11.3 OPEN, for the operator: `regime_since` reaches the model as a bare epoch
+
+**Raised by the C4 phase review as its one MAJOR, before that agent died. Mechanism confirmed
+independently rather than taken on report.** §11.2 above established that `heatmap_dynamics` is
+rendered into the liquidity specialist's prompt. What it did not ask is what the three fields C4
+adds *look like* once they are there.
+
+They are rendered by `repr`, so the specialist is shown
+`'regime_shift_ticks': 3.8, 'regime_shift_basis': 'avg', 'regime_since': 1756795200.0`.
+The first two are fine; a tick count and a two-value enum need no unit. The third is a bare Unix
+epoch float with no unit and no label, in a prompt whose every other number is in a trader unit.
+
+**Why this is a real finding and not a nit: the same dict already solved this problem, and C4
+broke the solution.** A stacking entry is built with **both** representations at
+`dynamics.py:481-482`—`"timestamp": timestamp.isoformat()` beside `"timestamp_raw": timestamp`—and
+`_filter_recent` strips the raw one at `:806` before the entry is published. So the settled
+convention in this exact dict is that **time reaches the model as an ISO string and the machine
+form does not travel**. `regime_since` is the first field to leave as a raw number.
+
+**Why it is not fixed here.** §3.3 locks the epoch for the WIRE, and it is right to: the client
+subtracts it from `Date.now()`. So the two consumers want different representations of one fact,
+which is a design question, and §9 sends a change to what the specialist prompt reads to a council.
+The plan is closed. This is the operator's to reopen.
+
+**The recommendation, so the decision is one word rather than a sprint.** Follow the file's own
+precedent: keep `regime_since` as the epoch for the serializer, and add `regime_since_iso` beside
+it, exactly as the stacking entry does. One line in `get_summary()`, one arm asserting the two
+agree, no wire change, no client change, no serializer change. The alternative—stripping the
+field from what the specialist sees—costs the model the dwell entirely, which is the one number
+D490 measured a 56-minute staleness in.
+
+**Not urgent, and it does not block C1-C6.** Nothing branches on the value; the harm is a model
+reading an uninterpretable number, which is a prompt-quality cost and not a correctness one.
