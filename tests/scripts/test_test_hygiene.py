@@ -13,8 +13,11 @@ tasks/testing-doctrine-2026-09-02.md.
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
 _SCRIPTS = _ROOT / "scripts"
@@ -70,6 +73,19 @@ class TestTheSleepRule:
         passes zero would teach everyone to reach for the pragma, which is the
         failure mode the comment budget was calibrated to avoid."""
         source = _source("import asyncio", "async def test_x():", "    await asyncio.sleep(gap)")
+        assert _rules(source) == []
+
+    def test_an_injected_clocks_sleep_is_not_flagged(self):
+        """The rule is about waiting on the wall clock. A fake clock's `sleep`
+        advances a counter, which is the fix the gate's own banner recommends,
+        so refusing it would refuse the remedy."""
+        source = _source("async def test_x():", "    await clock.sleep(2)")
+        assert _rules(source) == []
+
+    def test_a_sleep_on_an_aliased_time_module_is_not_flagged(self):
+        """Recorded hole rather than a claim of completeness: the receiver has
+        to be spelled `time` or `asyncio` for the rule to fire."""
+        source = _source("import time as t", "def test_x():", "    t.sleep(2)")
         assert _rules(source) == []
 
     def test_the_finding_names_the_duration(self):
@@ -128,6 +144,45 @@ class TestThePrivateAssertRule:
         source = _source("def test_x():", "    assert _floor_minute(60) == 60")
         assert _rules(source) == []
 
+    def test_a_private_method_call_is_not_scored(self):
+        """The same practice as the arm above, written through an object. It
+        used to get the opposite verdict, decided by import style alone, and
+        25% of the suite's hits were this shape."""
+        source = _source("def test_x():", "    assert Runtime._classify(row) is None")
+        assert _rules(source) == []
+
+    def test_a_screaming_case_private_constant_is_not_scored(self):
+        """A constant is not state. Naming the calibration constant beats
+        retyping its value, and the rule used to push the other way."""
+        source = _source("def test_x():", "    assert budget == 600 * mod._SLOT_FRACTION")
+        assert _rules(source) == []
+
+    def test_a_private_read_hoisted_into_a_local_is_still_scored(self):
+        """The escape that mattered: `got = obj._x` then `assert got == []` is
+        the same change detector, and it was invisible where the pragma is
+        visible. A gate whose undetectable bypass is the cheap one selects for
+        the undetectable bypass."""
+        source = _source(
+            "def test_x():", "    got = detector._candidates", "    assert got == []"
+        )
+        assert _rules(source) == ["private-assert"]
+
+    def test_a_getattr_on_a_private_name_is_scored(self):
+        source = _source("def test_x():", '    assert getattr(feed, "_pending") == 3')
+        assert _rules(source) == ["private-assert"]
+
+    def test_a_local_the_assert_never_reads_is_not_scored(self):
+        """Control for the hoist rule. Reaching in to ARRANGE through a local
+        is still arranging, which the rule allows."""
+        source = _source(
+            "def test_x():", "    book = feed._book", "    book.add(1)", "    assert feed.depth()"
+        )
+        assert _rules(source) == []
+
+    def test_a_local_from_a_public_attribute_is_not_scored(self):
+        source = _source("def test_x():", "    got = detector.candidates", "    assert got == []")
+        assert _rules(source) == []
+
 
 class TestThePragma:
     def test_a_pragma_on_the_line_exempts_it(self):
@@ -147,6 +202,32 @@ class TestThePragma:
     def test_an_unrelated_comment_does_not_exempt(self):
         source = _source("import time", "def test_x():", "    time.sleep(2)  # settle")
         assert _rules(source) == ["sleep"]
+
+    def test_a_pragma_above_an_enclosing_block_exempts_its_body(self):
+        """Written once, in the place anyone would put it. The old guard was
+        the innermost statement alone, so the author wrote the pragma, the
+        hook still refused, and nothing in the output said where it should
+        have gone."""
+        source = _source(
+            "def test_x():",
+            "    # hygiene: no public accessor yet",
+            "    for case in cases:",
+            "        assert case.obj._a",
+            "        assert case.obj._b",
+        )
+        assert _rules(source) == []
+
+    def test_a_pragma_above_a_function_exempts_nothing(self):
+        """The limit on the rule above, and the reason it is enclosing BLOCKS
+        rather than any enclosing statement: a whole-function exemption is a
+        pragma that stops being read."""
+        source = _source(
+            "# hygiene: legacy suite",
+            "def test_x():",
+            "    assert bus._pending == 3",
+            "    assert bus._depth == 1",
+        )
+        assert _rules(source) == ["private-assert", "private-assert"]
 
 
 class TestScope:
@@ -168,3 +249,90 @@ class TestAFileThatDoesNotParse:
         """A silent pass on an unparseable file is the false-clean failure the
         ruff --no-cache note in AGENTS.md is about."""
         assert _rules(_source("def test_x(:")) == ["unparsed"]
+
+
+@pytest.mark.medium
+class TestWhatCountsAsAnAddedLine:
+    """The diff arithmetic, against a throwaway repo, because a broken filter
+    and a clean tree produce the same output. `git diff` reports a MOVED line
+    as added, so forward-only over diff lines is not forward-only over new
+    lines, and a rename is a fourth status the filter used to drop."""
+
+    LEGACY = "import time\n\n\ndef test_one():\n    time.sleep(3)\n"
+
+    @staticmethod
+    def _repo(tmp_path: Path, seed: str) -> Path:
+        subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+        (tmp_path / "tests").mkdir()
+        (tmp_path / "tests" / "test_a.py").write_text(seed, encoding="utf-8")
+        subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+        subprocess.run(
+            ["git", "-c", "user.email=t@e.st", "-c", "user.name=t", "commit", "-qm", "seed"],
+            cwd=tmp_path,
+            check=True,
+        )
+        return tmp_path
+
+    @staticmethod
+    def _run(cwd: Path) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(_SCRIPTS / "test_hygiene.py")],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+
+    def test_a_renamed_and_edited_file_is_scored(self, tmp_path):
+        """--diff-filter=ACM drops R, and git detects a rename even when a
+        third of the file changed, so `git mv` plus an edit hid every added
+        line. Fake consolidation into tests/fakes/ is exactly this shape."""
+        # Big enough that the append stays above git's 50% similarity
+        # threshold, or the change is reported as a delete plus an add and the
+        # arm passes without ever reaching the rename path.
+        seed = "import time\n\n\n" + "".join(f"def test_{i}():\n    assert True\n\n\n" for i in range(12))
+        repo = self._repo(tmp_path, seed)
+        subprocess.run(
+            ["git", "mv", "tests/test_a.py", "tests/test_b.py"], cwd=repo, check=True
+        )
+        moved = repo / "tests" / "test_b.py"
+        moved.write_text(seed + "def test_last():\n    time.sleep(7)\n", encoding="utf-8")
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+        status = subprocess.run(
+            ["git", "diff", "--cached", "--name-status"],
+            cwd=repo, capture_output=True, text=True, check=True,
+        ).stdout
+        assert status.startswith("R"), f"git did not call this a rename: {status!r}"
+        result = self._run(repo)
+        assert result.returncode == 1
+        assert "test_b.py" in result.stderr
+
+    def test_a_reindented_legacy_file_is_not_re_presented(self, tmp_path):
+        """Wrapping module-level tests in a class changes no behaviour and
+        re-presents every line as added. 136 of 391 test files carry at least
+        one legacy hit, so this is what teaches a suite to reach for
+        --no-verify."""
+        repo = self._repo(tmp_path, self.LEGACY)
+        (repo / "tests" / "test_a.py").write_text(
+            "import time\n\n\nclass TestGroup:\n    def test_one(self):\n        time.sleep(3)\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+        assert self._run(repo).returncode == 0
+
+    def test_a_new_sleep_in_a_reindented_file_is_still_scored(self, tmp_path):
+        """The control on the arm above, and the arm that stops the fix from
+        being 'score nothing'. The moved line is forgiven and the new one is
+        not, in the same diff."""
+        repo = self._repo(tmp_path, self.LEGACY)
+        (repo / "tests" / "test_a.py").write_text(
+            "import time\n\n\nclass TestGroup:\n    def test_one(self):\n        time.sleep(3)\n"
+            "\n    def test_two(self):\n        time.sleep(9)\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+        result = self._run(repo)
+        assert result.returncode == 1
+        assert "9s" in result.stderr
+        assert "3s" not in result.stderr
