@@ -445,7 +445,11 @@ class WebSocketServer:
 
     @property
     def port(self) -> int:
-        """Return the configured port."""
+        """Return the port being listened on, or the configured one if not started."""
+        # port=0 asks the OS for any free port, so the configured value is not
+        # the answer once bound. Without this a caller hardcodes a port (D497 C5).
+        if self._server is not None and self._server.sockets:
+            return self._server.sockets[0].getsockname()[1]
         return self._port
 
     @property
