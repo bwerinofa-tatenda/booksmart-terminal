@@ -239,24 +239,42 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   `serializers.py` and `prompt_builder.py` actually read, then re-running S1a through the new
   seam to confirm the guard still kills. `get_summary()` returns the field verbatim
   (`dynamics.py:793`), so the change is value-identical and strictly better placed.
-- **NEXT:** commit C3—the red tests for the shift statistic,
-  its basis, and the dwell. Two
-  files, both test-only and both must fail: `tests/test_liquidity_indicator.py` gains a
-  `TestRegimeShiftAndDwell` class (summary carries the three fields; UPTREND reports signed
-  `avg`; RANGE reports unsigned `max`; the dwell does NOT move across a same-label
-  re-evaluation, which is the M3 arm and the one most likely to be missing; `reset_session`
-  clears all three), and `tests/websocket/test_new_events.py` gains a serializer arm for
-  `shift_ticks` / `shift_basis` / `since`. ⚠️ **C4 must also update the exact-equality assert at
-  `tests/websocket/test_new_events.py:211`**, which reads
-  `out["regime"] == {"state": "RANGE", "confidence": 0.7}` and will break the moment the
-  serializer gains three keys. The `Dnnn` is already allocated and written (D490, §10.1); the
-  implementer allocates nothing.
-  ⚠️ **Two corrections C3 inherits, both from C2b, and both invisible in §6.** The shift arms
-  use **asymmetric** input, because a symmetric skew makes `avg`, `max` and each single side
-  numerically identical and so pins none of them—that is the whole of the council's MAJOR. And
-  every assert goes through `dyn.get_summary()[...]`, never `dyn._regime_shift_ticks`, or the
-  D497 hook refuses the commit. The revised draft with both applied is the scratchpad's
-  `c3_draft.py`.
+- **C3** (sha in this file's git log): the red arms. **Nine, not the drafted seven**—eight on a
+  new `TestRegimeShiftAndDwell(TestRegimeTransitional)` in `tests/test_liquidity_indicator.py`
+  and one on `tests/websocket/test_new_events.py`. All nine fail, and all nine fail on the
+  missing key: `KeyError: 'regime_shift_ticks'` or `'regime_since'` from the eight, and the
+  serializer arm on *"Right contains 3 more items"*. `ruff --no-cache` clean on both files.
+  **Two corrections C3 inherited from C2b, both invisible in §6.** The arms use **asymmetric**
+  input, because a symmetric skew makes `avg`, `max` and each single side numerically
+  identical and so pins none of them—that is the whole of the council's MAJOR. And every assert
+  goes through `dyn.get_summary()[...]`, never `dyn._regime_shift_ticks`, or the D497 hook
+  refuses the commit.
+  **Arithmetic verified per arm BEFORE the commit**, so C4 cannot surprise: UPTREND avg 3.800000
+  against max 4.500000, DOWNTREND avg -3.800000 against max 4.500000, RANGE max 1.800000 against
+  avg 1.050000, BREAKOUT max 6.000000 against avg 3.000000, and the held label avg 5.500000
+  against max 6.500000. **Every arm separates the two statistics**, which is the property that
+  makes M2a killable.
+  **The dwell gets two arms rather than the drafted one.** Asserting only that `since` is SET
+  passes under M3, so the pair is a held label keeping its epoch while the shift beside it moves,
+  and a label change restarting it. A third pins the `reset_session` clear (M6).
+- **NEXT:** commit **C4**, the additive change that turns C3 green. Five files.
+  `dynamics.py`: §6.1(a) the three `__init__` fields, §6.1(d) one line per classifier branch,
+  §6.1(e)'s two writes above the transition branch with `self._regime_since = timestamp`
+  staying **inside** it, §6.1(f) `get_summary()`, §6.1(g) `reset_session()`.
+  `serializers.py` §6.2. `events.ts` §6.3(a) and `guards.ts` §6.3(b).
+  ⚠️ **C4 must also update the exact-equality assert at `tests/websocket/test_new_events.py:211`**,
+  which reads `out["regime"] == {"state": "RANGE", "confidence": 0.7}` and breaks the moment the
+  serializer gains three keys. Update it to carry the three as `None`, which doubles as the
+  missing-field degradation arm.
+  ⚠️ **And the two `CobView` fixtures in `frontend/src/features/flow/modules/CobModule.test.tsx`**,
+  for the same reason on the client side.
+  **Then the mutations**, §7 as the council corrected it: **M2a** (the UPTREND and DOWNTREND arms
+  write `max_shift` instead of `avg_shift`), **M2b** (the same arms write `"max"` instead of
+  `"avg"`), **M3** (`self._regime_since = timestamp` moved out of the `if`), **M5** (drop
+  `shift_ticks` from the serializer block), **M6** (drop the three from `reset_session`). Apply
+  and revert each through `Edit`, never `git checkout`, and confirm with `git diff -- src`.
+  C4 is a **phase review** per §9, at `high`. The `Dnnn` is already allocated and written
+  (D490, §10.1); the implementer allocates nothing.
 - **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
 - **OPEN:** none. Both §11 items closed before implementation started.
 
