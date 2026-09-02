@@ -1,0 +1,195 @@
+"""The doubles in this package must accept what production sends the real type.
+
+A double for a type we do not own encodes a belief about someone else's API,
+and it keeps passing when their next release breaks us. The honest antidote is
+to run the same assertions against the fake and the real thing. Behavioural
+parity needs a broker and a socket, which a small test may not have, so the
+assertions here are structural: every call production actually makes must bind
+against both signatures, and every attribute it reads must exist on both.
+
+Call shapes below are transcribed from the call sites, not invented. Change a
+call site and the arm that covers it should change with it.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import inspect
+import warnings
+from pathlib import Path
+
+import pytest
+
+from fakes.nats_client import FakeNatsClient
+from fakes.ws_connection import FakeWebSocket
+
+# `websockets.legacy` warns on import; server.py:23 imports from it anyway, and
+# the contract is against what production uses, not what we wish it used.
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", DeprecationWarning)
+    from websockets.server import WebSocketServerProtocol
+
+nats_client_module = pytest.importorskip("nats.aio.client", reason="nats-py not installed")
+RealNatsClient = nats_client_module.Client
+
+
+def _handler(msg):  # a stand-in for the bound method every call site passes
+    raise AssertionError("never invoked; only bound against a signature")
+
+
+NATS_CALLS = [
+    ("subscribe", ("rithmic.status",), {"cb": _handler}, "nats_feed.py:408"),
+    ("subscribe", ("rithmic.front_month.>",), {"cb": _handler}, "nats_feed.py:413"),
+    (
+        "subscribe",
+        ("rithmic.trade.GCM6.COMEX",),
+        {"cb": _handler, "pending_msgs_limit": 8, "pending_bytes_limit": 16},
+        "nats_feed.py:478 and :710",
+    ),
+    ("publish", ("rithmic.command", b"{}"), {}, "nats_feed.py:495"),
+    ("drain", (), {}, "nats_feed.py:431"),
+]
+
+WS_CALLS = [
+    ("send", ("a json string",), {}, "server.py:683"),
+    ("send", (b"BKH2 frame bytes",), {}, "server.py:677"),
+]
+
+
+def _binds(owner, method_name, args, kwargs) -> str | None:
+    """None when the call binds, else why it did not."""
+    member = getattr(owner, method_name, None)
+    if member is None:
+        return f"{owner.__name__} has no {method_name!r}"
+    try:
+        inspect.signature(member).bind(None, *args, **kwargs)
+    except TypeError as exc:
+        return str(exc)
+    return None
+
+
+@pytest.mark.parametrize(
+    ("method", "args", "kwargs", "site"),
+    NATS_CALLS,
+    ids=[f"{m}@{s}" for m, _, _, s in NATS_CALLS],
+)
+def test_the_feed_calls_bind_against_the_real_client_and_the_fake(method, args, kwargs, site):
+    real = _binds(RealNatsClient, method, args, kwargs)
+    fake = _binds(FakeNatsClient, method, args, kwargs)
+
+    assert real is None, (
+        f"{site} calls {method}() in a shape nats-py no longer accepts: {real}. "
+        "Production is broken against the installed client, not just the fake."
+    )
+    assert fake is None, (
+        f"FakeNatsClient.{method}() has drifted from the call at {site}: {fake}. "
+        "The real client accepts this call; the fake does not, so every test "
+        "using it is exercising a shape production never sends."
+    )
+
+
+@pytest.mark.parametrize(
+    ("method", "args", "kwargs", "site"),
+    WS_CALLS,
+    ids=[f"{m}@{s}" for m, _, _, s in WS_CALLS],
+)
+def test_the_server_calls_bind_against_the_real_connection_and_the_fake(
+    method, args, kwargs, site
+):
+    real = _binds(WebSocketServerProtocol, method, args, kwargs)
+    fake = _binds(FakeWebSocket, method, args, kwargs)
+
+    assert real is None, (
+        f"{site} calls {method}() in a shape websockets no longer accepts: {real}."
+    )
+    assert fake is None, (
+        f"FakeWebSocket.{method}() has drifted from the call at {site}: {fake}."
+    )
+
+
+@pytest.mark.parametrize("attribute", ["is_connected"])
+def test_attributes_the_feed_reads_exist_on_the_real_client_and_the_fake(attribute):
+    """`is_connected` is read at nats_feed.py:387 and eight other sites."""
+    assert hasattr(RealNatsClient, attribute), (
+        f"nats-py no longer exposes {attribute!r} on Client; the feed reads it"
+    )
+    assert attribute in FakeNatsClient().__dict__ or hasattr(FakeNatsClient, attribute), (
+        f"FakeNatsClient exposes no {attribute!r}, so a test reading it sees "
+        "an AttributeError where production sees a value"
+    )
+
+
+def test_is_connected_is_a_property_on_the_real_client_and_settable_on_the_fake():
+    """A known, deliberate divergence, pinned so it stays deliberate.
+
+    The real client computes `is_connected`; the fake stores it, because
+    `drain()` has to flip it. Production only ever reads it, so the divergence
+    is invisible to it. If nats-py ever makes it settable, the fake can stop
+    being special and this arm is what says so.
+    """
+    assert isinstance(
+        inspect.getattr_static(RealNatsClient, "is_connected"), property
+    ), "nats-py changed is_connected from a property; the fake's plain attribute may now match"
+
+    client = FakeNatsClient()
+    assert client.is_connected is True
+    client.is_connected = False
+    assert client.is_connected is False
+
+
+async def test_a_positional_callback_is_refused_by_the_fake_as_it_would_be_by_a_broker():
+    """subscribe()'s second positional parameter is `queue`, not `cb`.
+
+    Before the fake carried the real parameter order, `subscribe(subject, cb)`
+    written positionally recorded a working subscription in tests and silently
+    became a queue-group name against a real broker.
+    """
+    bound = inspect.signature(RealNatsClient.subscribe).bind(None, "subj", _handler)
+    assert bound.arguments.get("queue") is _handler, (
+        "nats-py moved `queue` out of the second position; the fake's ordering "
+        "was copied from it and needs re-deriving"
+    )
+
+    with pytest.raises(TypeError, match="needs cb="):
+        await FakeNatsClient().subscribe("subj", _handler)
+
+
+def test_subprotocol_is_absent_from_the_real_connection_class():
+    """Why server.py:605 reads it as getattr(websocket, "subprotocol", None).
+
+    websockets sets it in WebSocketCommonProtocol.__init__, so it exists on an
+    instance and not on the class. If it ever becomes a class attribute the
+    defensive read can be simplified, and this arm is the notice.
+    """
+    assert not hasattr(WebSocketServerProtocol, "subprotocol"), (
+        "websockets now exposes subprotocol on the class; server.py:605 can drop "
+        "its getattr default, and FakeWebSocket's plain attribute is now a match"
+    )
+    assert hasattr(FakeWebSocket(), "subprotocol"), (
+        "FakeWebSocket lost subprotocol; server.py:605 would then read None for "
+        "every client and never select the binary path"
+    )
+
+
+def test_remote_address_is_indexable_on_the_fake():
+    """server.py:1405 does `websocket.remote_address[0]`, so a bare string passes."""
+    assert hasattr(WebSocketServerProtocol, "remote_address")
+    assert FakeWebSocket().remote_address[0] == "127.0.0.1"
+
+
+def test_the_fakes_package_resolves_inside_this_repository():
+    """`tests` is a package in site-packages here, so the prefix must be `fakes`.
+
+    async_rithmic and eventkit each ship a top-level `tests` package, and a
+    regular package beats a namespace portion wherever it sits on sys.path.
+    A third-party `fakes` would shadow this one exactly as silently.
+    """
+    spec = importlib.util.find_spec("fakes")
+    assert spec is not None and spec.origin is not None, "the fakes package is not importable"
+
+    resolved = Path(spec.origin).resolve()
+    expected = Path(__file__).resolve().parent / "__init__.py"
+    assert resolved == expected, (
+        f"`import fakes` resolves to {resolved}, not this repository's "
+        f"{expected}. Something on sys.path is shadowing the shared doubles."
+    )
