@@ -2071,14 +2071,54 @@ class TestRegimeWindowIsMeasuredNotNominal:
         A quiet book stretches the span of a fixed-length deque, so this is the
         crossing production reaches without any market change (D490 C8 council,
         opus B1). The ladder is inclusive at 1800.
+
+        The upper arm sits ON the boundary rather than near it. Mutation N25
+        moved the ceiling to 1850 and a 1900s arm survived it, because both
+        arms stayed on the sides they started on. 0.05 is five times the
+        rounding `window_seconds` applies, so it is the smallest crossing the
+        published number can represent without float noise deciding it.
         """
         frames = 21
-        _, below, _, _ = self._drive_constant_skew(1800.0 / (frames - 1), frames)
-        _, above, _, _ = self._drive_constant_skew(1900.0 / (frames - 1), frames)
+        ceiling = 1800.0
+        smallest_crossing = ceiling + 0.05
+        _, below, _, _ = self._drive_constant_skew(ceiling / (frames - 1), frames)
+        _, above, _, _ = self._drive_constant_skew(
+            smallest_crossing / (frames - 1), frames
+        )
         await asyncio.sleep(0)
 
         assert below.get_summary()["signal_horizon"] == SignalHorizon.SESSION.value
         assert above.get_summary()["signal_horizon"] == SignalHorizon.STRUCTURAL.value
+
+    async def test_a_single_frame_publishes_no_window_at_a_short_look_back(self):
+        """The floor of 2 on the early return, which no shipped config reaches.
+
+        Every look-back in the tree is 20 or more, so the quarter-rule already
+        sits above 2 and mutation N23 deleted the floor with the whole suite
+        green. The defect it guards is one config line away: at a look-back of
+        4 the quarter-rule admits a single frame, whose span against itself is
+        0.0, and the detector would announce TACTICAL off one book snapshot.
+        """
+        cfg = _small_heatmap_config(
+            trend_shift_lookback_frames=4,
+            frame_interval_ms=100,
+            regime_check_interval_seconds=0.0,
+            comparison_window_seconds=1e6,
+            sub_comparison_seconds=1e6,
+        )
+        dyn = LiquidityMarker(cfg, EventBus())
+        start = _now()
+
+        dyn.on_frame({3295.0: 100}, {3305.0: 100}, 3300.0, start, [], "GC")
+        assert dyn.get_summary()["signal_horizon"] is None
+
+        dyn.on_frame(
+            {3295.0: 100}, {3305.0: 100}, 3300.0,
+            start + timedelta(seconds=90.0), [], "GC",
+        )
+        await asyncio.sleep(0)
+
+        assert dyn.get_summary()["signal_horizon"] == SignalHorizon.SESSION.value
 
     async def test_a_backwards_feed_clock_clears_the_window_rather_than_straddling_it(self):
         """`ReplayFeed(loop=True)` restarts the recorded clock from the top.
