@@ -552,33 +552,69 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   F3, F5, F6 by commit B; F7 by commit A; F2, F4, F8, F9, F10, F11 by commits C and D. What is
   left of that review is only the two things it raised that are not an implementer's to take, and
   both are in OPEN below.
-- **NEXT:** **the D497 mutation pass on `56e3dafb`, which is the one gate that commit does not
-  have.** Six mutants, each named here with the arm that has to kill it, applied and reverted
-  through `Edit`, with the WHOLE existing set re-run each time because a new guard can unpin an
-  old one:
-  1. `feed_ts` back to `time.monotonic()` -> the playback-invariance arm.
-  2. the backwards-epoch guard deleted -> the backwards-clock arm.
-  3. `_last_window_seconds` seeded to the nominal, and separately to `0.0` -> the cold arm and the
-     reset arm.
-  4. the `else 0.0` restored under the floor -> whichever arm reaches it, and if none does, that
-     is itself a finding rather than a pass.
-  5. `_last_window_seconds` moved back inside the transition branch -> **N16 re-run**, since it
-     survived its first pass at `1f98ae63` and bought an arm there.
-  6. `classify_horizon`'s 1800 boundary shifted -> the boundary arm.
-  Then, in order: the §10.5 ledger entry, the §11.2 and §4 records for Opus M6 and M7, and the
-  batch close, which is a full four-gate run (pytest, `ruff --no-cache`, `tsc -b --force`, vitest,
-  `check:no-legacy-client`) plus the operator handoff for the OPEN items. **Never a bare `npm run
-  build`.**
-  **The §10.5 ledger entry is owed and its content is settled**: the regime deque's span is a
-  function of the book-update RATE, and below about 6.67 updates/s a 12000-frame deque exceeds
-  1800s, which is Opus B1's rate table. ⚠️ **It carries Codex's correction to the plan's own
-  premise** - feed AGE and inter-capture SPAN are different measurements, so the recorded
-  1,440-2,791s lateness peaks do not by themselves stretch the window. The entry carries the
-  deploy boundary per §4.
-  **Opus M6 and M7 are records to write, not decisions to take**: the horizon is now a live term
-  in `_state_digest`, so a rate-driven flip buys an LLM call, and `signals/attempts.py:72-85`
-  gzips the field into `signal_attempts`, a second persisted surface §11.2 does not trace and one
-  that cannot be split by query afterwards.
+- **`f55ef1d0`, the D497 MUTATION PASS on `56e3dafb`. Six mutants, two survived, both killed by an
+  arm the survivor bought.** Every one applied and reverted through `Edit`, with `git diff` on
+  `dynamics.py` and `core/types.py` read empty afterwards, and the whole set re-run against the two
+  new arms because a new guard can unpin an old one.
+  | Mutant | Change | Arms failed |
+  |---|---|---|
+  | N20 | `feed_ts` back to `time.monotonic()` | 4 |
+  | N21 | the backwards-epoch guard deleted | 1 |
+  | N22a | cold state seeded to the nominal | 2 |
+  | N22b | `reset_session` drops the window reset | 1 |
+  | N23 | the floor of 2 removed | 1 |
+  | N24 | the window latched at the transition | 4 |
+  🔑 **Both survivors were the same shape, a guard whose arms sit NEAR it rather than ON it, and
+  neither is a defect in the fix.**
+  - **N25 is not in the table because it was never run against a passing suite in that form.**
+    Widening the SESSION ceiling from 1800 to 1850 left the whole suite green: the boundary arm
+    drove 1800.0 and 1900.0, so both spans kept the labels they started with and the arm never saw
+    the boundary move. The upper drive is now `1800.0 + 0.05`, the smallest crossing a value rounded
+    to two places can represent. **Third time the arm-on-the-boundary rule has paid inside this
+    task**, after M4b on `fmtDwell` at 86400 and F6 on the shift.
+  - **N23 is an EQUIVALENT mutant on today's config surface, which is a prompt rather than a pass.**
+    Reaching `n < 2` needs a look-back under 8 and the smallest anywhere in the tree is 20, which
+    the opus leg had already measured at its `:515`. So the realistic defect was re-derived instead:
+    at a look-back of 4 the quarter-rule admits a single frame, whose span against itself is 0.0,
+    and the detector announces TACTICAL off one book snapshot. The new arm is that config line and
+    the mutant now fails it with exactly that.
+  **Both new arms are green on arrival and that is correct**, on the same footing as commit B: they
+  pin behaviour that is already right, so red-first does not bind, and the mutation is what makes
+  them load-bearing. **N24 is the N16 re-run** and now dies four times over.
+  **Gates:** pytest **7450 passed, 1 skipped, 26 deselected, 1 failed** in 250.58s; `ruff
+  --no-cache` `All checks passed!`.
+  ⚠️ **The single failure is the other session's, at HEAD and not in my working tree**:
+  `tests/test_suite_sizes.py::TestTheDefaultRunExcludesLarge::test_nothing_else_under_e2e_is_deselected`,
+  about `tests/e2e/test_uoa_live.py::test_live_uoa_status_on_connect` being deselected without an
+  allowlist entry. That file carries three commits from that session inside the last hour. Two of
+  the three failures present at `56e3dafb` are already gone, so it is being worked.
+- **`412b1309`, the §10.5 ledger entry**, in `docs/market-dynamics-ledger.md` §1.5, whose own
+  lesson is that no fixed number of book updates equals a duration. It carries the rate arithmetic
+  (12000 frames, a 10 fps **ceiling** rather than a cadence, so 1200 s is the BEST case and the
+  1800 s boundary is crossed at 6.67 fps), Codex's correction that feed AGE and inter-capture SPAN
+  are different measurements, and the deploy boundary for both surfaces.
+  🔑 **It contributes a third measurement to §1.15's unresolved rate conflict rather than only
+  citing it, and the number was already in the ledger.** The first readable regime needs
+  `12000 // 4 = 3000` frames, so §1.5's own warm-up timings of 12m32s, 13m21s, 15m12s and 17m56s
+  imply **2.79 to 3.99 frames a second**, all below the crossing, for a full-deque span of 50 to 72
+  minutes. §1.15's wire family says SESSION and its warm-up family says STRUCTURAL; these four
+  timings agree with the warm-up family. **This bears on OPEN item 5**: it is evidence that the
+  measured span really is STRUCTURAL on gold, so classifying from the nominal would publish SESSION
+  and be wrong. It does not settle §1.15 and does not decide item 5.
+  ⚠️ **And the deploy boundary is a THREE-ROW TABLE rather than one line, because the two stored
+  surfaces disagreed with each other beforehand and that is invisible from either one alone.** Read
+  against `1f98ae63^`, not from memory: `liquidity_regimes` carried the nominal **1200.0** and
+  **SESSION**, while the AI context carried a hardcoded **STRUCTURAL** and no window field at all.
+  One detector, two horizons, same instant, neither an observation. The `600.0` dataclass default
+  is recorded as **dead**: both construction sites always passed the pair, so no row ever carried
+  it.
+- **NEXT:** **the batch close.** A full four-gate run - pytest, `ruff --no-cache`, `npx tsc -b
+  --force`, `npx vitest run`, `npm run check:no-legacy-client` - then the operator handoff for the
+  six OPEN items. **Never a bare `npm run build`**: `frontend/dist` is bind-mounted into the running
+  caddy container and served per request. Nothing in this batch touches the frontend after commit
+  D, so the three frontend gates are a regression check rather than a review of new work.
+  Push is the last step and its gate is REVIEWED and COMPLETED, so it follows the close rather than
+  each commit; `origin/main` moves during a hold, so rebase rather than force.
   The `Dnnn` is already allocated and written (D490, §10.1); the implementer allocates nothing.
 - **C7 IS DRAFTED, was HELD, and the hold is now EXPIRED.** The draft is at
   `<scratchpad>/c7_draft.py`; it is written, not sketched. It was held because C7 is red by
@@ -935,6 +971,7 @@ stays on `ts`, per §3.6.
 | Path | Kind | Goes live on |
 |---|---|---|
 | `src/booksmart/indicators/liquidity/dynamics.py` | code | rebuild + recreate |
+| `src/booksmart/core/types.py` | code | rebuild + recreate |
 | `src/booksmart/websocket/serializers.py` | code | rebuild + recreate |
 | `frontend/src/components/Badge.tsx` | code | `deploy.ps1` build + caddy recreate |
 | `frontend/src/features/flow/modules/CobModule.tsx` | code | same |
@@ -987,6 +1024,17 @@ plainly that rows before it carry the nominal 1200.0 and rows after carry a meas
 **Change the column in place; do not add a second one.** The old value is a pure constant fully
 recoverable from `sample_count * frame_interval_ms`, so nothing is lost, and adding a column to
 preserve a derivable constant is the accumulation the design principles forbid.
+
+⚠️ **There is a SECOND stored surface and this section missed it. Found by the C8 council (opus
+M7), confirmed by reading the call chain, and traced in §11.2 hop 6.** The whole context dict is
+gzipped into `signal_attempts.context_gz`, `heatmap_dynamics` with it, so every attempt row
+carries `signal_horizon` too. It is worse than the column in one respect and better in another.
+Worse: a gzipped blob **cannot be split by query**, so a later study cannot ask the table which
+rows carry the constant and which carry a span; the deploy timestamp is the only discriminator
+and it lives outside the data. Better: the same recovery holds, since the pre-deploy value is the
+constant `STRUCTURAL` on every row without exception. **So the ledger entry names both surfaces**,
+and it is the ledger rather than the column comment that has to carry it, because nothing in the
+blob can.
 
 ---
 
@@ -1563,9 +1611,27 @@ The trace, end to end, by grep over `src/` rather than by the knowledge graph:
 | 3b | `src/booksmart/indicators/liquidity/heatmap.py:696-713` | `get_heatmap_summary` nests the dict under `"dynamics"` |
 | 4 | `src/booksmart/ai/context_engine.py:154` | becomes `ctx["heatmap_dynamics"]` |
 | 5 | `context_engine.py:201`, `mech_dimensions.py:595`, `prompt_builder.py:1540`, `signals/trigger.py:228`, `signals/bias_tracker.py:678` | all five read **named fields**. None names `signal_horizon`; a whole-`src/` grep returns no hit in any of the five |
+| 6 | `ai/orchestrator.py:1273` -> `:2016` -> `signals/attempts.py:180` -> `:72-85` | the same `ctx` is handed to `record_attempt(context=ctx)` and **gzipped whole** into `signal_attempts` |
 
 So no branch, anywhere. `prompt_builder._strip_horizon_label` is not even applied on this path,
 because there is nothing on it that reads the label.
+
+⚠️ **Hop 6 was missing from this table until the C8 council found it (opus M7), and hop 1 is now
+a measured value rather than the constant it says.** Confirmed by reading rather than taken on
+report: `ctx = await self.context.build_context(instrument)` at `orchestrator.py:1273` is the same
+dict hop 4 names, `_record_attempt_safely` passes it as `context=ctx` at `:2016`, and
+`_compress_context` gzips it whole. **Why it matters for §4 rather than for §6.4:** the prompt is
+transient and the digest is per-cycle, so both forget the wrong value on the next tick. A gzipped
+`context_gz` blob does not, and it **cannot be split by query afterwards**, so every attempt row
+written before the deploy carries the constant and every row after carries a span, with nothing in
+the row saying which. The deploy is the only boundary, which is what §4 already says for the
+`liquidity_regimes` column and now has to say for this one too.
+🔑 **Opus M6, the other half.** `_state_digest` (`runtime.py:654-657`) hashes every key of
+`get_summary()`, so the horizon was a dead constant in the digest and is now a live term. A
+rate-driven flip therefore buys one LLM call. That is the fix working rather than a regression -
+it is the same argument §11.2's corollary already settles for the unlatched confidence - and the
+frequency is bounded by how often a span crosses 60s or 1800s, which is rare on a healthy feed and
+is exactly the case OPEN item 5 is about.
 
 **The half that matters, and it strengthens §6.4 rather than excusing it.** `heatmap_dynamics` is
 a member of `OWN_PAYLOAD_KEYS["liquidity"]` (`src/booksmart/ai/specialists/registry.py:272`), and
