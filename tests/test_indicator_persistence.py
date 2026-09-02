@@ -168,7 +168,7 @@ def _regime_event() -> LiquidityRegimeEvent:
         near_imbalance_ratio=1.18,
         confidence=0.84,
         signal_horizon=SignalHorizon.STRUCTURAL,
-        window_seconds=600.0,
+        window_seconds=2400.0,
         sample_count=100,
         window_fill_pct=0.88,
     )
@@ -509,7 +509,7 @@ async def test_indicator_event_persistence_uses_single_batch_writer_path():
                             "near_imbalance_ratio": 1.18,
                             "confidence": 0.84,
                             "signal_horizon": "STRUCTURAL",
-                            "window_seconds": 600.0,
+                            "window_seconds": 2400.0,
                             "sample_count": 100,
                             "window_fill_pct": 0.88,
                         },
