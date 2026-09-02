@@ -257,24 +257,62 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   **The dwell gets two arms rather than the drafted one.** Asserting only that `since` is SET
   passes under M3, so the pair is a held label keeping its epoch while the shift beside it moves,
   and a label change restarting it. A third pins the `reset_session` clear (M6).
-- **NEXT:** commit **C4**, the additive change that turns C3 green. Five files.
-  `dynamics.py`: §6.1(a) the three `__init__` fields, §6.1(d) one line per classifier branch,
-  §6.1(e)'s two writes above the transition branch with `self._regime_since = timestamp`
-  staying **inside** it, §6.1(f) `get_summary()`, §6.1(g) `reset_session()`.
-  `serializers.py` §6.2. `events.ts` §6.3(a) and `guards.ts` §6.3(b).
-  ⚠️ **C4 must also update the exact-equality assert at `tests/websocket/test_new_events.py:211`**,
-  which reads `out["regime"] == {"state": "RANGE", "confidence": 0.7}` and breaks the moment the
-  serializer gains three keys. Update it to carry the three as `None`, which doubles as the
-  missing-field degradation arm.
-  ⚠️ **And the two `CobView` fixtures in `frontend/src/features/flow/modules/CobModule.test.tsx`**,
-  for the same reason on the client side.
-  **Then the mutations**, §7 as the council corrected it: **M2a** (the UPTREND and DOWNTREND arms
-  write `max_shift` instead of `avg_shift`), **M2b** (the same arms write `"max"` instead of
-  `"avg"`), **M3** (`self._regime_since = timestamp` moved out of the `if`), **M5** (drop
-  `shift_ticks` from the serializer block), **M6** (drop the three from `reset_session`). Apply
-  and revert each through `Edit`, never `git checkout`, and confirm with `git diff -- src`.
-  C4 is a **phase review** per §9, at `high`. The `Dnnn` is already allocated and written
-  (D490, §10.1); the implementer allocates nothing.
+- **C4** (sha in this file's git log): the additive change, exactly §6.1(a), (d), (e), (f), (g) and
+  §6.2, with `git diff -- src` read whole before committing and carrying nothing else.
+  ⚠️ **§6 gave a concrete diff for four files and the commit touches TEN.** Two are the C3 tests it
+  turns green. The other four are fixtures that break on a widened type, and only the count is a
+  surprise: §4's table does carry `frontend/src/**/*.test.tsx` as a row, so the two `CobModule`
+  fixtures are covered generically there. The three below are the ones no reading of the plan
+  reaches, and the last is outside both §4 and §6:
+  - `frontend/src/features/flow/FlowModules.test.tsx:363`, a third `CobView` fixture beyond the two
+    §6 flagged. Found by `npx tsc -b`, which is the instrument for this class.
+  - `frontend/src/types/guards.test.ts:97`, an exact `toEqual` on `parseCobRegime`'s output.
+  - `frontend/src/services/mock/fixtures/events.ts`, `buildCobSnapshot`'s `regime` block. **This one
+    is a judgement call and it was taken rather than referred**, being a coding decision: without it
+    the OFFLINE harness renders the C6 chip with a permanently absent shift, which is a state the
+    live path can produce only before the first evaluation. The file names that failure class
+    itself, at `:613-615`, over the block floor. The mock therefore follows §3.2: `max` and unsigned
+    for RANGE and BREAKOUT_IMMINENT, `avg` and signed otherwise, and all three null under UNKNOWN,
+    which doubles as the older-backend shape.
+
+  `frontend/contract/ws_contract.json` needs **no** change: it enumerates top-level keys, and
+  `regime` is already one.
+  **Mutations, all applied and reverted through `Edit`, `git diff -- src` empty afterward.** M2a
+  (both trend arms write `max_shift`) killed by 3 arms. M2b (both write `"max"`) killed by 2. M5
+  (drop `shift_ticks` from the serializer) killed by 2. M6 (drop the three from `reset_session`)
+  killed. M7, added here (`_regime_shift_ticks` initialised to `0.0` rather than `None`), killed by
+  the pre-detection arm, which pins absent against zero.
+  🔑 **M3 SURVIVED, and the defect was in MY TEST, not in the code.** Moving
+  `self._regime_since = timestamp` out of the transition branch turns the dwell into an age of last
+  evaluation, and both dwell arms passed. Cause:
+  **`pytest.approx` defaults to a RELATIVE tolerance of `1e-6`, and a Unix epoch is about `1.79e9`,
+  so the band is 1788 seconds.** The arm compared `t0 + 600s` against `t0` and read them as equal.
+  Fixed with an explicit `abs=1e-6` (`EPOCH_TOL` on the class), after which M3 is killed by the
+  same-label arm and a second mutant, `if self._regime_since is None:` in front of the write, is
+  killed by the label-change arm. **Neither arm substitutes for the other**, which is why the dwell
+  carries two. Full record: `tasks/lessons.md`, 2026-09-02.
+  **Gates at `51e5f6ee`:** `PYTHONPATH=src python -m pytest tests -q` -> **7394 passed, 2 skipped,
+  25 deselected** in 414.01s, exit 0, no torn read this run; `ruff check --no-cache src scripts
+  tests` -> `All checks passed!`; from `frontend/`, `npx tsc -b` exit 0, `npx vitest run` 188 files
+  / 2445 tests passed, `npm run check:no-legacy-client` clean. No bare `npm run build` was run.
+- **NEXT:** the **C4 phase review is DISPATCHED and RUNNING**, then C5.
+  - **Report path:** `docs/cob-regime-c4-phase-review.md`, already un-ignored in `.gitignore`.
+  - **Commit it is reading:** `51e5f6ee`. Its findings cite lines against that revision, so resolve
+    a citation with `git show 51e5f6ee:<path>` and not against the working copy, which will move.
+  - **Agent and effort:** `opus-phase-reviewer` at `xhigh`, which is §9's routing for C4 and C6.
+    ⚠️ This line read `high` until the dispatch; that was the IMPLEMENTER tier from §9's first
+    sentence, not the reviewer's, and the two are different numbers in the same paragraph.
+  - **Scope given:** the ten files above; whether the change is genuinely additive; **the question
+    §6 got wrong**, which is what else consumes a `CobRegime`, a `CobView.regime` or a `dynamics`
+    dict anywhere in `src/`, `tests/`, `scripts/` or `frontend/src/` and was not widened; both
+    deploy directions; the §3.2 basis and sign contract branch by branch; the dwell being
+    transition-scoped while the magnitude is not; whether any guard the §7 matrix misses exists;
+    and the mock builder, which was a coding call taken rather than referred.
+  - **The one command that shows whether it left anything behind:**
+    `ls -l docs/cob-regime-c4-phase-review.md`. An empty result is a LOSS to raise in the turn it
+    is noticed, not a schedule item to carry.
+  - It returns findings and not edits and it reads a fixed sha, so C5 proceeds concurrently.
+  The `Dnnn` is already allocated and written (D490, §10.1); the implementer allocates nothing.
 - **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
 - **OPEN:** none. Both §11 items closed before implementation started.
 

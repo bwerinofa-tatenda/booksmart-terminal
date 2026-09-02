@@ -8114,3 +8114,34 @@ real. Each failure mode is worth recognising because none of them looks wrong in
 restore: the arm compared node ids across two collection subprocesses, and one test is parametrized
 over a freshly salted scrypt hash, so its id differs between them and every id was a phantom.
 Compare with the parameter stripped when the ids cross a process boundary.
+
+## 2026-09-02. `pytest.approx` on a Unix epoch has a tolerance of about half an hour
+
+Two arms pinned a regime dwell. Both were vacuous, and the mutation pass is the only reason anyone
+found out.
+
+```
+assert summary["regime_since"] == pytest.approx(t0.timestamp())
+```
+
+The mutant moved the write out of the transition branch, so the dwell became an age of last
+evaluation. The arm compared `t0 + 600s` against `t0` and **passed**. `pytest.approx` defaults to a
+**relative** tolerance of `1e-6`, and a Unix epoch is about `1.79e9`, so the band is
+`1.79e9 * 1e-6` = **1788 seconds**. A dwell that jumped half an hour compared equal.
+
+**The tell is that the magnitude of the number, not the size of the error, sets the tolerance.** The
+same `approx` around a shift of `3.8` has a band of `0.0000038` and is perfectly strict, which is why
+every other arm in the same class was fine and these two were not. Nothing in the test says which
+regime it is in. Any epoch, any monotonic clock reading, any large counter, any price in a
+high-value instrument: the default tolerance silently widens with the value.
+
+**So pass `abs=` whenever the expected value is large and the difference you care about is small.**
+Here `pytest.approx(t0.timestamp(), abs=1e-6)`. The two arms then killed both dwell mutants, and each
+killed one the other could not: the same-label arm kills the write moved out of the branch, and the
+label-change arm kills a write guarded by `if self._regime_since is None`.
+
+**And note what the green suite proved before the mutation, which was nothing.** Both arms ran, both
+passed, both were read in review, and the field they existed to protect was unpinned in both
+directions. This is `pin-the-defect`'s whole claim in one case: a green test is evidence that the
+test and the code agree, and two tests agreeing with a tolerance that swallows the defect is still
+agreement.

@@ -357,3 +357,7 @@ docs/archive/*
 # file per leg so two concurrent agents cannot overwrite each other.
 !docs/cob-regime-c2-council-opus.md
 !docs/cob-regime-c2-council-codex.md
+
+# D490 C4 phase review. Additive wire fields plus the client types that read
+# them, so a single phase reviewer rather than a council (plan section 9).
+!docs/cob-regime-c4-phase-review.md
