@@ -1,7 +1,7 @@
 # Testing doctrine upgrade, 2026-09-02
 
-**STATUS:** CODE LANDED, review running, doctrine text and the record left.
-**LAST UPDATED:** 2026-09-02, turn 12. Model line is Opus 5; the operator said "continue to the
+**STATUS:** CODE AND RECORD LANDED. Waiting on the review and the final suite run.
+**LAST UPDATED:** 2026-09-02, turn 14. Model line is Opus 5; the operator said "continue to the
 end of the task".
 **DONE:**
 - `91b2d665` swap `pytest-freezegun` for `freezegun` at the 9 marker sites and the one fixture.
@@ -27,6 +27,19 @@ end of the task".
   `test-suite-survey.md`, `lessons-testing-digest-1.md`, `lessons-testing-digest-2.md`.
 - Suite measured at the survey commit: `7305 passed, 27 skipped, 14930 warnings in 717.24s`.
 - The synthesis table below, 16 rulings, every one citing a post and a measurement.
+- `~/.claude/CLAUDE.md` section 12, "Tests Are Judged On Two Axes, Not One", a Ruling 2026-09-02
+  entry ahead of the `# graphify` block. Machine-local and unversioned; flagged to the operator
+  at the close as the one piece of text to read and amend.
+- `93cea60e` AGENTS.md: the `pin-the-defect` bullet widened with the resilience axis and the
+  prefactor, two new bullets under Test layout quirks (the size taxonomy, the hygiene gate), the
+  Commands pytest block rewritten for `PYTHONPATH=src` and `-m "not large"`, and the fifth
+  blocked-probe entry corrected because Bash executes on this host again.
+- `b90ab6f8` D497 in `docs/work-inventory.md`, allocated against D496 as the highest at the time.
+- `86f88941` the ruling in `tasks/operator-rulings.md`, with its destinations and the note that
+  two of them sit outside this repository and are therefore unversioned.
+- `89c720c0` the lesson in `tasks/lessons.md`: the one-axis blindness, the gate that fired on the
+  change introducing it, and the killed-mutant-as-harness-artifact case.
+- `python -m ruff check --no-cache src scripts tests` clean; `scripts/comment_budget.py` exit 0.
 **NEXT:**
 1. **RUNNING, dispatched turn 12: `opus-phase-reviewer` over the code and the doctrine text.**
    - Report path: `docs/testing-doctrine-review.md` (the `!docs/` line is in `.gitignore`).
@@ -36,15 +49,20 @@ end of the task".
      `ba7dbb60`; seven named axes, of which the load-bearing ones are the size hook's
      timeout coverage, the hygiene gate's diff arithmetic, and false positives in the two rules.
    - Did it leave anything behind? `ls docs/testing-doctrine-review.md`.
-2. A Tests section in the global `~/.claude/CLAUDE.md`, as a "Ruling 2026-09-02" register entry.
-   This is text a human reads, so it is delivered complete and flagged rather than adopted.
-3. The AGENTS.md testing rules: sizes to directories, registered markers, the `PYTHONPATH=src`
-   requirement, e2e out of the default run, the hygiene gate, and the correction that Bash
-   executes again on this host.
-4. Record: D497 in `docs/work-inventory.md`, `tasks/lessons.md`, `tasks/operator-rulings.md`,
-   memory plus its `MEMORY.md` index line, this STATUS closed.
-5. Both gates pasted: `$env:PYTHONPATH="src"; python -m pytest tests -q` and
-   `python -m ruff check --no-cache src scripts tests`.
+2. **RUNNING, started turn 14: the closing full-suite gate**,
+   `$env:PYTHONPATH="src"; python -m pytest tests -q`, in the background as `b86nzz8sq`.
+   Output lands at the session tasks directory as `b86nzz8sq.output`. Expect roughly 385s and
+   about `7257 passed, 1 skipped, 89 deselected`; the other session has committed to this tree
+   since that figure was taken, so a higher passed count is theirs and not a regression.
+3. Memory: amend `feedback-tests-that-pin-the-defect` (DONE, the two-axis correction and the
+   killed-mutant-artifact note) and `booksmart-terminal-test-env` (the new baseline, the
+   `-m "not large"` deselect, the taxonomy and the gate), plus the `MEMORY.md` index lines.
+4. Act on the review, then close this STATUS.
+5. The close carries four bin-3 items to the operator: clock injection for the monitoring service
+   (about 236s across 28 tests), fake consolidation into a `tests/fakes/` that does not exist yet
+   (7 duplicated fake names), actionable failure messages for the two byte-identity prompt gates,
+   and the two true-positive private-assert hits standing in another session's
+   `tests/test_liquidity_indicator.py` that forward-only scoping deliberately leaves alone.
 **DECIDED:**
 - The corpus is the whole TotT series plus the two named posts and their outbound links,
   because the second link is the blog home page and the series is what it fronts.
