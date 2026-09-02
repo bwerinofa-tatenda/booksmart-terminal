@@ -357,7 +357,7 @@ describe('CobModule', () => {
     expect(container.textContent).toContain('no book data · market closed');
   });
 
-  it('renders depth labels, header confidence, near-BBO, and an AT KEY LEVEL marker', () => {
+  it('renders depth labels, the bare header label, near-BBO, and an AT KEY LEVEL marker', () => {
     const cob: CobView = {
       balance: { bid_pct: 0.58, near_bid_pct: 0.55 },
       regime: { state: 'BALANCED', confidence: 0.71, shiftTicks: null, shiftBasis: null, since: null },
@@ -375,7 +375,10 @@ describe('CobModule', () => {
       ts: Math.floor(Date.now() / 1000) - 5,
     };
     const { container } = inRouter(<CobModule cob={cob} markers={[marker]} decimals={1} />);
-    expect(container.textContent).toContain('BALANCED 0.71');
+    // D490 §3.1 took the clamped confidence off the chip, and this fixture carries
+    // none of the three replacements, so the label stands alone.
+    expect(container.textContent).toContain('BALANCED');
+    expect(container.textContent).not.toContain('0.71');
     expect(container.textContent).toContain('BID 58% · 12.4k');
     expect(container.textContent).toContain('9.0k · 42% ASK');
     expect(container.textContent).toContain('55 / 45'); // near-BBO

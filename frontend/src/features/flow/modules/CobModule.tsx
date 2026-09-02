@@ -1,5 +1,6 @@
 /**
- * CobModule (#m-cob, span 7) — "ORDER BOOK · COB". Header badge = "{state} {conf}".
+ * CobModule (#m-cob, span 7) — "ORDER BOOK · COB". Header badge = "{state} ±{shift}t · {dwell}",
+ * the confidence deliberately off it (D490 §3.1); each of the three parts is dropped when null.
  * DepthBar from `balance.bid_pct` (a 0–1 FRACTION → ×100); BID/ASK totals are
  * CLIENT sums over the bins (not on the wire). Empty book (frame present, null balance)
  * → "book empty"; NO frame at all (cob null — closed-market restart, COB is not persisted
@@ -16,10 +17,43 @@ import { fmtCompact, fmtDeltaFull, fmtPrice } from '../../../products/format';
 import type { CobRegime } from '../../../types/events';
 import type { CobView, MarkerView } from '../useFlowLive';
 
+/** Coarser than `fmtAge` below, which has no hours branch (D490 §3.3). */
+function fmtDwell(sinceEpoch: number | null): string {
+  if (sinceEpoch === null) return '—';
+  const s = Math.max(0, Math.floor(Date.now() / 1000) - sinceEpoch);
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return `${Math.floor(s / 86400)}d`;
+}
+
+function fmtShift(ticks: number | null, basis: string | null): string | null {
+  if (ticks === null) return null;
+  // 'max' is a magnitude and has no meaningful sign; 'avg' is signed and the
+  // sign is the direction of the drift, so it must survive to the chip.
+  const n = basis === 'max' ? Math.abs(ticks) : ticks;
+  const sign = basis === 'max' ? '' : n > 0 ? '+' : '';
+  return `${sign}${n.toFixed(1)}t`;
+}
+
 function headerBadge(regime: CobRegime | null): string {
   if (!regime || regime.state === null) return '—';
-  if (regime.confidence === null) return regime.state;
-  return `${regime.state} ${regime.confidence.toFixed(2)}`;
+  const parts = [regime.state];
+  const shift = fmtShift(regime.shiftTicks, regime.shiftBasis);
+  if (shift !== null) parts.push(shift);
+  if (regime.since !== null) parts.push(`· ${fmtDwell(regime.since)}`);
+  return parts.join(' ');
+}
+
+function regimeHelp(regime: CobRegime | null): string | undefined {
+  if (!regime || regime.state === null) return undefined;
+  const stat = regime.shiftBasis === 'max' ? 'the larger side' : 'both sides';
+  return (
+    `Book structure, not price. ${stat} of the resting book moved its ` +
+    `volume-weighted centre of mass by this many ticks relative to the mid, ` +
+    `comparing the recent half of the depth window against the older half. ` +
+    `The time is how long this label has held.`
+  );
 }
 
 function pad2(n: number): string {
@@ -73,7 +107,11 @@ export function CobModule({
       title="ORDER BOOK · COB"
       moduleId="cob"
       span={15}
-      badge={<Badge variant="neut">{headerBadge(cob?.regime ?? null)}</Badge>}
+      badge={
+        <Badge variant="neut" title={regimeHelp(cob?.regime ?? null)}>
+          {headerBadge(cob?.regime ?? null)}
+        </Badge>
+      }
     >
       {bidPct === null ? (
         <EmptyState title={noFrame ? 'no book data · market closed' : 'book empty'} />
@@ -84,6 +122,11 @@ export function CobModule({
           askLabel={`${fmtCompact(cob?.askTotal)} · ${100 - bidPct100}% ASK`}
         />
       )}
+      {/* Permanent, not hover-only: the label is the single most misread thing on
+          this card, and a hover is invisible on touch and to a passing glance. */}
+      <div className="muted low" style={{ marginTop: 4 }}>
+        book drift · not price
+      </div>
       {/* Marker arrival is bursty (max observed gap 11.9h on ES), so an empty list is the
           normal quiet state. Keep the block and say so; dropping it made a quiet card
           read as a structurally different card (T17). */}
