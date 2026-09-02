@@ -235,13 +235,32 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
    red-then-green shape and re-run both gates.
    ⚠️ **A disagreement between the legs is the point of running two**, so record where they differ
    rather than merging it away, and say which one the evidence supports.
-   🏃 **Both legs were still running at turn 48**, checked rather than assumed:
-   `docs/testing-doctrine-council-opus.md` exists at 977 bytes and is a partial write, and the codex
-   process is alive (`Get-Process codex`, 15.4 s CPU) with `scratchpad/codex_council_output.txt` at
-   686,118 characters and still growing, its tail showing it reading
-   `266891c2:tests/fakes/test_contracts.py`. **Neither has reported, so no claim about their findings
-   can be made yet.** The codex capture is the whole reasoning stream, not the report, so the report
-   has to be cut out of its tail rather than copied wholesale.
+   ✅ **BOTH LEGS REPORTED AT TURN 49 AND ALL THREE REPORTS ARE COMMITTED**, each written to its
+   tracked path before it was acted on: codex `406e66aa`, opus `7952c248`, consolidated `4597d823`.
+   Codex says **REJECT** (1 blocker, 6 major, 4 minor); opus says **ACCEPT-WITH-FIXES** (19 raw
+   candidates culled to 10 verified and 9 refuted, no blocker).
+   🔑 **The verdicts disagree because the EVIDENCE barely overlaps, not because one leg was harsher.
+   Three of 21 findings converge and eighteen were seen by exactly one leg**, so the union is the
+   finding set. **Neither leg could have reached the other's headline finding with the tools it
+   had**: codex ran no suite, because a read-only sandbox has no writable temp directory, and opus
+   scoped itself to the repository while codex's blocker lives in two files outside it. That is the
+   case for two legs, made by accident rather than by design, and it belongs in the DE-49 record.
+   ⚠️ **The blocker GREW on verification, and the part that grew is mine rather than either leg's.**
+   Codex checked two files for the refuted "answers yes to every mutation, maximum sensitivity"
+   clause. A sweep of every markdown file under the user root found it has **already propagated to a
+   second project**: `Projects/hedgemaster/AGENTS.md:201-202` and that repo's own
+   `.claude/skills/pin-the-defect/SKILL.md:86-87`, plus `~/.claude/CLAUDE.md:273`. The global skill
+   *was* corrected and `AGENTS.md:65` carries the full retraction, so the correction reached two of
+   five live copies and missed three, and the three it missed are exactly the ones a future project
+   loads.
+   📋 **The adjudicated finding list and the fix order are in
+   `docs/testing-doctrine-council-consolidated.md`**: 11 findings that change code, 6 that change
+   text, one half refuted. Fixing in that order, each in the doctrine's own red-then-green shape.
+   ⚠️ **Two of them are this package failing its own test, and they are the two worth naming:** the
+   file that enforces the anti-change-detector rule contains a change detector (nothing pins
+   30/300/900; every arm derives its expectation from `TIMEOUT_SECONDS` itself, so 29/299/899 stays
+   green), and the doctrine that says to correct a refuted claim left the refuted claim standing in
+   three places.
 5. Two pieces of the deliverable sit OUTSIDE this repository and no `git revert` reaches them:
    `~/.claude/CLAUDE.md` section 12 and `~/.claude/skills/pin-the-defect/SKILL.md`. They stay the
    text for the operator to read and amend, and they are machine-local and unversioned.
