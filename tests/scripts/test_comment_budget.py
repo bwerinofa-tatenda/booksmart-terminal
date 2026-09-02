@@ -441,9 +441,15 @@ class TestTheRangeArgument:
         an empty diff parses to no findings, so a hard failure becomes a
         pass."""
         result = _run_gate(self._two_commits(tmp_path), "--range", "no-such-rev..HEAD")
-        assert result.returncode != 0, (
-            "`--range no-such-rev..HEAD` exited 0. Expected a refusal: git "
-            "exits 128 on an unresolvable rev, and swallowing that return code "
-            "makes a failed diff indistinguishable from a clean one."
+        assert result.returncode == 2, (
+            f"`--range no-such-rev..HEAD` exited {result.returncode}. Expected "
+            "2, the could-not-run code: git exits 128 on an unresolvable rev, "
+            "0 would call a failed diff clean, and 1 is this gate's word for "
+            "findings, which would report a defect nobody has.\n"
+            f"stderr: {result.stderr}"
+        )
+        assert "Traceback" not in result.stderr, (
+            "the gate crashed rather than refusing. A caller reads the exit "
+            "code, so an unhandled GitFailed is a refusal by accident."
         )
         assert "bloat.py" not in result.stderr, "it found the block, so this arm proves nothing"
