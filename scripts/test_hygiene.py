@@ -107,9 +107,10 @@ def _duration(node: ast.Call) -> float | int | None:
             return None
     elif not (isinstance(func, ast.Name) and func.id == "sleep"):
         return None
-    if not node.args:
-        return None
-    first = node.args[0]
+    # `delay` is asyncio.sleep's parameter name, and typing it was the shortest
+    # way past a rule that read node.args alone. time.sleep is positional-only.
+    keywords = [kw.value for kw in node.keywords if kw.arg == "delay"]
+    first = next(iter(node.args or keywords), None)
     if not isinstance(first, ast.Constant):
         return None
     return first.value if isinstance(first.value, int | float) and first.value else None
@@ -153,12 +154,17 @@ def _local_aliases(scope: ast.AST) -> dict[str, ast.Attribute]:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
             continue
         stack.extend(ast.iter_child_nodes(node))
-        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Attribute):
-            if not _is_private(node.value):
-                continue
-            for target in node.targets:
-                if isinstance(target, ast.Name):
-                    aliases[target.id] = node.value
+        # An AnnAssign is the same hoist with a type on it, and it binds one
+        # target rather than a list. Annotating a local is ordinary style, not
+        # an evasion, so omitting it gave better-written code a clean run.
+        if not isinstance(node, ast.Assign | ast.AnnAssign):
+            continue
+        if not isinstance(node.value, ast.Attribute) or not _is_private(node.value):
+            continue
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        for target in targets:
+            if isinstance(target, ast.Name):
+                aliases[target.id] = node.value
     return aliases
 
 
@@ -171,6 +177,29 @@ def _getattr_name(node: ast.Call) -> str | None:
     if not (isinstance(name, ast.Constant) and isinstance(name.value, str)):
         return None
     return name.value if _is_private_name(name.value) else None
+
+
+def _reflective_name(node: ast.Subscript) -> str | None:
+    """The private attribute a `vars(obj)["_x"]` or `obj.__dict__["_x"]` reads.
+
+    Both spell an attribute access through the instance dict, so they couple an
+    assertion to the internals exactly as tightly as the dotted form. The
+    receiver has to be one of those two: an underscore-prefixed key in an
+    ordinary mapping is a key, not somebody's private state.
+    """
+    key = node.slice
+    if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
+        return None
+    if not _is_private_name(key.value):
+        return None
+    holder = node.value
+    through_vars = (
+        isinstance(holder, ast.Call)
+        and isinstance(holder.func, ast.Name)
+        and holder.func.id == "vars"
+    )
+    through_dict = isinstance(holder, ast.Attribute) and holder.attr == "__dict__"
+    return key.value if through_vars or through_dict else None
 
 
 def _score_assert(path: str, node: ast.Assert, aliases: dict[str, ast.Attribute]) -> list[Finding]:
@@ -189,6 +218,8 @@ def _score_assert(path: str, node: ast.Assert, aliases: dict[str, ast.Attribute]
             detail = f"an assert reads private state `.{aliases[sub.id].attr}` via `{sub.id}`"
         elif isinstance(sub, ast.Call) and (name := _getattr_name(sub)):
             detail = f"an assert reads private state `.{name}` via getattr"
+        elif isinstance(sub, ast.Subscript) and (name := _reflective_name(sub)):
+            detail = f"an assert reads private state `.{name}` via the instance dict"
         else:
             continue
         found.append(Finding(path, sub.lineno, "private-assert", detail))
