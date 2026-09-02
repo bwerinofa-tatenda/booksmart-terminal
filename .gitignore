@@ -366,3 +366,9 @@ docs/archive/*
 # limit with the frontend half of its scope untouched, so this one covers the
 # wire commit and the render commit together. Same routing, plan section 9.
 !docs/cob-regime-c4-c6-phase-review.md
+
+# D497 DE-49, the testing-doctrine council. Two legs launched concurrently so
+# blindness is a property of the harness, then one consolidated report.
+!docs/testing-doctrine-council-opus.md
+!docs/testing-doctrine-council-codex.md
+!docs/testing-doctrine-council-consolidated.md
