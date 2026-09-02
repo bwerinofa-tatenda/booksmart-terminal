@@ -1,10 +1,10 @@
 # Testing doctrine upgrade, 2026-09-02
 
-**STATUS:** CODE AND RECORD LANDED. Waiting on the review and the final suite run.
-**LAST UPDATED:** 2026-09-02, turn 14. Model line is Opus 5; the operator said "continue to the
+**STATUS:** REVIEW LANDED AND ACTED ON. All 15 findings closed. Waiting on the closing suite run.
+**LAST UPDATED:** 2026-09-02, turn 22. Model line is Opus 5; the operator said "continue to the
 end of the task".
 **DONE:**
-- `91b2d665` swap `pytest-freezegun` for `freezegun` at the 9 marker sites and the one fixture.
+- `91b2d665` swap `pytest-freezegun` for `freezegun` at the 7 marker sites and the one fixture.
 - `7cff233e` red: `tests/test_suite_sizes.py` before `tests/conftest.py` had a size hook.
 - `2234ba3a` red: `tests/scripts/test_test_hygiene.py` before `scripts/test_hygiene.py` existed.
 - `3edffc13` green: the size taxonomy, registered markers, `--strict-markers`, per-size timeouts,
@@ -40,25 +40,43 @@ end of the task".
 - `89c720c0` the lesson in `tasks/lessons.md`: the one-axis blindness, the gate that fired on the
   change introducing it, and the killed-mutant-as-harness-artifact case.
 - `python -m ruff check --no-cache src scripts tests` clean; `scripts/comment_budget.py` exit 0.
+- **The review landed at `docs/testing-doctrine-review.md`: 15 findings verified, 14 refuted, one
+  BLOCKER.** Verdict was fix-first on F8, then escalate to `opus-reviewer` at max. It read
+  `ba7dbb60`, so resolve a citation with `git show ba7dbb60:<path>`, not the working copy.
+- **F1 to F7 closed** in the doctrine's own three-commit shape, which is the first real exercise of
+  it: `ef76e15e` prefactor (extracted `diff_rows`, no test file touched, 93 tests green either
+  side), `c59d2bcf` red alone (10 arms), `ecb2d563` green. 13 mutants, 13 killed. One survivor on
+  the way was an aiming error AND a real gap: set-versus-multiset on the moved side was unpinned,
+  so an eleventh arm went in and the re-aimed mutant died.
+- **F8, the blocker, closed the same way.** `1bbc95a4` red, `f8301df4` green. My own premise was
+  refuted by measurement: `-m "not large"` was deselecting 63 PASSING tests, not 89 guaranteed
+  skips. Marked per file where a file is uniform and per CLASS where it is not.
+  `tests/e2e` default run is now `63 passed, 1 skipped, 25 deselected in 15.38s`; the large tier is
+  exactly the 25 that cannot run, `102.75s` of skip. 4 mutants, 4 killed, and two of those only
+  after the battery itself was fixed (a CRLF anchor, then a mark silently discarded by a later
+  rebinding of `pytestmark`).
+- **F14 closed**, `d024eeda` red and `bdd25a66` green. `--range` with a single rev exited 0 on a
+  tree that has the defect, which is the false-clean shape on the calibration instrument itself.
+  3 mutants, 3 killed.
+- **F9 to F13 and F15 closed as text**, in `SKILL.md`, `AGENTS.md`, `pyproject.toml`, this file and
+  the `pre-commit` header. The substantive one is F9: "a change detector answers yes to every
+  mutation, maximum sensitivity" is FALSE and it was the load-bearing step of the argument for a
+  second axis. Corrected, with the seam clause that recovers most of the discrimination for free.
 **NEXT:**
-1. **RUNNING, dispatched turn 12: `opus-phase-reviewer` over the code and the doctrine text.**
-   - Report path: `docs/testing-doctrine-review.md` (the `!docs/` line is in `.gitignore`).
-   - Commit it reads: **`ba7dbb60`**, so resolve any citation with `git show ba7dbb60:<path>`
-     rather than by opening the working copy, which has moved.
-   - Scope: the six commits `91b2d665`, `7cff233e`, `2234ba3a`, `3edffc13`, `ac48fc24`,
-     `ba7dbb60`; seven named axes, of which the load-bearing ones are the size hook's
-     timeout coverage, the hygiene gate's diff arithmetic, and false positives in the two rules.
-   - Did it leave anything behind? `ls docs/testing-doctrine-review.md`.
-2. **RUNNING, started turn 14: the closing full-suite gate**,
-   `$env:PYTHONPATH="src"; python -m pytest tests -q`, in the background as `b86nzz8sq`.
-   Output lands at the session tasks directory as `b86nzz8sq.output`. Expect roughly 385s and
-   about `7257 passed, 1 skipped, 89 deselected`; the other session has committed to this tree
-   since that figure was taken, so a higher passed count is theirs and not a regression.
+1. Commit `docs/testing-doctrine-review.md` itself. The gate-report rule requires the artifact in a
+   tracked file, `.gitignore:163` already carries `!docs/*-review.md`, so this is `git add` plus a
+   path-scoped commit. Check with `git ls-files --error-unmatch docs/testing-doctrine-review.md`.
+2. Append the review-fix commits to the D497 row in `docs/work-inventory.md`.
 3. Memory: amend `feedback-tests-that-pin-the-defect` (DONE, the two-axis correction and the
    killed-mutant-artifact note) and `booksmart-terminal-test-env` (the new baseline, the
    `-m "not large"` deselect, the taxonomy and the gate), plus the `MEMORY.md` index lines.
-4. Act on the review, then close this STATUS.
-5. The close carries four bin-3 items to the operator: clock injection for the monitoring service
+4. Closing gates, both pasted into the close: `$env:PYTHONPATH="src"; python -m pytest tests -q`
+   and `python -m ruff check --no-cache src scripts tests`. Expect roughly 400s. The other session
+   is committing to this tree, so a higher passed count is theirs and not a regression.
+5. The reviewer's escalation to `opus-reviewer` at max is for the OPERATOR to call, not me: the
+   blast radius here is the engineering process rather than the live trading path, and the council
+   costs two agents at max. Raise it at the close as a recommendation with the cost named.
+6. The close carries four bin-3 items to the operator: clock injection for the monitoring service
    (about 236s across 28 tests), fake consolidation into a `tests/fakes/` that does not exist yet
    (7 duplicated fake names), actionable failure messages for the two byte-identity prompt gates,
    and the two true-positive private-assert hits standing in another session's
@@ -131,19 +149,38 @@ Every figure below is from `test-suite-survey.md` and `pytest-durations.txt`, ta
 | `call_args` / `call_count` | 107 / 37 |
 | `Fake*` classes / files holding them / with a test of their own | 31 / 20 / 0 |
 | Duplicated fake names | 7 (`FakeSVITracker` x3, `FakeBook` x3, `FakeWebSocket` x3, `FakeHeatmap` x2, `FakeFeed` x2, `FakeNatsClient` x2, `FakeAsyncClient` x4 in one file) |
-| Lines reaching into `_private` state from a test | 3,210 |
+| Lines reaching into `_private` state from a test | 3,210 (see the correction below: reaching is not asserting) |
 | `asyncio.sleep` in tests / files | 233 / 48 |
 | `time.sleep` in tests | 2 |
 | `datetime.now(` in tests / files | 328 / 84 |
-| `freeze_time` marker sites / `FakeClock` | 9 / 1 file |
+| `freeze_time` marker sites / `FakeClock` | 7 / 1 file (9 in the first pass, refuted by the work: `git grep -c` at `91b2d665^` totals 7 across four files) |
 | Registered markers / `--strict-markers` / default timeout | none / no / none |
 | Slowest tier | `tests/integration` monitoring, 5-23 s per test, 28 tests, about 236 s of wall clock |
 | `tests/e2e` | 7 files, about 30 tests, each self-skipping after about 4.05 s |
 | Frontend | 188 test files, 0 snapshots, `restoreMocks: true` |
 | Bridge (xUnit) | 19 files, 236 `[Fact]`, 7 `[Theory]`, Moq referenced but unused |
 
-Two of those numbers decide most of the table. **3,210 lines assert on private state**, which is
-the change-detector surface. **14,930 warnings** looked like a mess of many causes and is not: a
+Two of those numbers decide most of the table.
+
+⚠️ **The first one was restated into a claim it does not support, corrected 2026-09-02 after the
+phase review, and the restatement is the error worth naming: REACHING IN is not ASSERTING, and the
+whole ruling turns on that difference.** The row measures lines that reach into `_private` state from
+a test. It was then written up as "3,210 lines assert on private state", and the rule that shipped is
+*private state may ARRANGE, never ASSERT*, so the number quoted as the size of the debt counts a
+practice the rule explicitly allows. Re-measured at the survey commit `e9b5685b`, with each figure
+labelled by what it counts:
+
+```
+lines reaching into ._private:    4058
+assert-lines touching ._private:   984
+```
+
+and the gate's own AST count over the current tree, after its exemptions, is **1,016** attribute
+nodes across 136 files. **So the change-detector surface is about 1,000 lines, not 3,210, and the
+project was carrying a debt figure roughly 3.3x too large.** The direction of the ruling does not
+move, because it is forward-only either way; what moves is the number that gets quoted back later.
+
+The second: **14,930 warnings** looked like a mess of many causes and is not: a
 three-file sample returned 498 warnings, and all 498 were
 `pytest_freezegun.py:17: DeprecationWarning: distutils Version classes are deprecated`, about two
 per test. One dependency produces essentially the whole number.
@@ -159,7 +196,7 @@ it and the ruling is to write it down so it survives a session.
 | 1 | Test sizes are a declared property with enforced limits: small = no network, no disk, no sleep, no threads, no other processes | Test Sizes (2010-12-13) | No markers registered at all, no `--strict-markers`, no default timeout, 233 `asyncio.sleep` calls across 48 files | Gap | **Adopt, with directory defaults.** Register `small`/`medium`/`large`, turn on `--strict-markers`, auto-mark `tests/integration` medium and `tests/e2e` large in `conftest.py`, everything else small. Size is declared, not inferred, and an unmarked test is small, which is Google's own default |
 | 2 | Sizes get enforced timeouts (60 s / 300 s / 900 s) | Test Sizes | `pytest-timeout` installed, one `@pytest.mark.timeout` in the whole suite | Gap | **Adopt, at 30 / 300 / 900.** Small drops to 30 s because our slowest genuinely-small test is far under it and 60 s only delays the report. On Windows the plugin uses the thread method, which dumps every stack and kills the run: loud is correct for a hang |
 | 3 | Large tests are run separately from the fast feedback loop | Test Sizes, SMURF | `python -m pytest tests -q` runs `tests/e2e`, whose 30 tests each spend about 4.05 s failing to connect to `ws://localhost:8765`, a port compose never publishes, then skip | Clash | **Exclude large from the default run** via `addopts = -m "not large"`. The gate command's text does not change. We were paying about 2 minutes per run for a guaranteed skip. `-m large` runs them when a stack is up |
-| 4 | Change-detector tests are harmful: a test that must change whenever the implementation changes has negative value | Change-Detector Tests Considered Harmful (2015-01-27) | 3,210 lines assert on `_private` state, for example `assert len(detector._candidates) == 0` | Clash | **Two-sided criterion, forward-only.** A test must be *sensitive* (mutation kills it) and *resilient* (a behaviour-preserving refactor leaves it untouched). Assert through the public surface. Private state may ARRANGE, never ASSERT. The 3,210 existing lines are not a work list |
+| 4 | Change-detector tests are harmful: a test that must change whenever the implementation changes has negative value | Change-Detector Tests Considered Harmful (2015-01-27) | about 1,000 lines ASSERT on `_private` state, for example `assert len(detector._candidates) == 0` (4,058 reach in; the two are not the same and the first write-up conflated them) | Clash | **Two-sided criterion, forward-only.** A test must be *sensitive* (mutation kills it) and *resilient* (a behaviour-preserving refactor leaves it untouched). Assert through the public surface. Private state may ARRANGE, never ASSERT. The existing lines are not a work list |
 | 5 | The refactor is the detector: if a behaviour-preserving change forces a test edit, that test was a change detector | Change-Detector Tests, Prefactoring (2026-07) | `pin-the-defect` covers sensitivity only, via mutation | Clash with our own doctrine | **Add the resilience axis to the skill.** Mutation measures one direction and cannot see the other. Commit shape becomes prefactor (behaviour-preserving, touches no test) then red then green. A prefactor commit that has to touch a test has found one |
 | 6 | Prefer real implementations; then fakes; then stubs; mocks last | Increase Test Fidelity By Avoiding Mocks, Know Your Test Doubles, Testing Against Interfaces | 635 double constructions against 31 fakes, none of which has a test | Clash | **Real > fake > stub > mock, and a fake needs a contract test.** New fakes live once under `tests/fakes/<subject>.py` with a test that runs the same assertions against the real implementation. A fake with no contract test is a second implementation nobody checks |
 | 7 | Do not mock types you do not own; wrap them | Don't Overuse Mocks, digest-b | 110 `patch(` sites, many on third-party surfaces. `respx` is installed and used **nowhere**: zero occurrences across `src`, `scripts` and `tests` | Clash | **Wrap and fake at our own seam.** Patching someone else's module means the test passes when their release breaks us. `respx` is the named pattern for hermetic HTTP against `httpx`; it stays undeclared until something imports it, because declaring an unused dependency is the same error in the other direction |
@@ -212,7 +249,7 @@ when the collection is renamed, when it becomes a deque, when the same informati
 counter, and in none of those cases has the product changed. Arranging with private state is
 different: it puts the object into a state that would otherwise take a long setup, and if the
 internals move, the ARRANGE fails loudly at the point of the change rather than silently asserting
-the wrong thing. Forward-only, because 3,210 lines is not a work list and the corpus is explicit
+the wrong thing. Forward-only, because about 1,000 lines is not a work list and the corpus is explicit
 that a rewrite of working tests buys nothing.
 
 **Why the fake consolidation is a backlog item and not part of this change.** Seven fake names are
@@ -230,7 +267,7 @@ warnings, and makes a real warning visible again, which is the actual cost of th
 
 - **A coverage threshold.** Google's own post says coverage is a map. A gate on it manufactures
   tests that execute lines without asserting anything.
-- **A sweep of the 3,210 private-state assertion lines.** Forward-only, the same clause the Vale
+- **A sweep of the roughly 1,000 private-state assertion lines.** Forward-only, the same clause the Vale
   adoption and the comment budget both carry, and for the same reason: the corpus of existing work
   is large and rewriting working tests trades certain cost for speculative benefit.
 - **`pytest-socket`, `pytest-randomly`, `pytest-xdist`, `hypothesis`, a mutation runner.** Each is

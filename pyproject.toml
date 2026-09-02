@@ -73,6 +73,9 @@ pythonpath = ["."]
 # the directory default. The list form avoids shell quoting, which pytest
 # splits differently on Windows.
 addopts = ["-p", "no:freezegun", "-m", "not large", "--strict-markers"]
+# A size is a claim by the author, for tests written from 2026-09-02. Nothing
+# verifies the prohibitions: the hygiene gate scores added lines only, and a
+# 30 s budget cannot see a 0.1 s sleep. The existing suite is not swept (D497).
 markers = [
     "small: no socket, no subprocess, no sleep, no disk beyond the source tree",
     "medium: localhost only, may use a database, a file or a subprocess",

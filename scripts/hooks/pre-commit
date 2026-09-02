@@ -1,6 +1,7 @@
 #!/bin/sh
-# Refuse a commit that introduces encoding damage, or whose staged Python fails
-# ruff. Two gates, in that order, and the order is load-bearing: see below.
+# Refuse a commit that introduces encoding damage, whose staged Python fails
+# ruff, or that adds more commentary or test rot than the budgets allow. Four
+# gates, in that order, and the order is load-bearing: see below.
 #
 # Why this exists: AGENTS.md has always required `ruff check src scripts tests`
 # before a commit, and on 2026-08-05 two committed test files were found with

@@ -55,17 +55,34 @@ every project - the procedure is not BookSmart-specific. The facts each one need
   that the test and the code agree. The bar is that changing the behaviour makes *this* test fail.
   Every guard gets a mutation, applied, killed, reverted, and reported.
   ⚠️ **Widened by operator ruling 2026-09-02 (D497), and the widening reverses what this bullet
-  implied: mutation measures ONE direction, and on its own it rewards the worst test in the file.**
-  A change-detector test - one mirroring the implementation, asserting the whole rendered output, or
-  reaching into private state - answers *yes* to every mutation you can invent, and also fails on
-  every rename, extraction, and inlining that changes nothing observable. Maximum sensitivity, zero
-  value; Google's *Change-Detector Tests Considered Harmful* rates it **negative** value, because it
-  costs maintenance forever and can never disagree with the code it was copied from. So the second
-  axis is **resilience**: restructure the code without changing behaviour and the test does not move.
-  🔑 **The instrument is a commit you should be making anyway, the PREFACTOR.** When code has to move
-  before new behaviour fits, do that move first, alone, touching no test file; if it forces a test
-  edit you have found a change detector and the edit is the evidence. Three commits in order:
-  prefactor, red, green. It costs nothing extra, because the restructuring was happening regardless.
+  implied: mutation measures ONE direction only.** A change-detector test - one mirroring the
+  implementation, asserting the whole rendered output, or reaching into private state - answers *yes*
+  to every mutation **of the structure it mirrors**, and also fails on every rename, extraction, and
+  inlining that changes nothing observable. Google's *Change-Detector Tests Considered Harmful* rates
+  it **negative** value, because it costs maintenance forever and can never disagree with the code it
+  was copied from. So the second axis is **resilience**: restructure the code without changing
+  behaviour and the test does not move.
+  ⚠️ **This bullet said "maximum sensitivity" for one day and that was FALSE, which is worth keeping
+  visible because the exaggeration is what motivated the whole second instrument.** Sensitivity to the
+  structure is neither necessary nor sufficient for sensitivity to behaviour, so a change detector is
+  free to be brittle and blind at once. Measured: over one subject, `assert len(d._candidates) == 0`
+  survives a mutant that inverts the filter the detector exists to apply, while an assertion on the
+  returned value kills it. **So mutation DOES discriminate, and the clause that recovers most of it is
+  free: mutate at the seam the user observes, not at the line the test names.** Aiming at the named
+  line lets the test choose its own mutant, which is circular. The prefactor is still worth having; it
+  is not the only thing standing between this doctrine and a change detector.
+  🔑 **The instrument for resilience is a commit you should be making anyway, the PREFACTOR.** When
+  code has to move before new behaviour fits, do that move first, alone, touching no test file; if it
+  forces a test edit you have found a change detector and the edit is the evidence. Three commits in
+  order: prefactor, red, green. It costs nothing extra, because the restructuring was happening
+  regardless.
+  ⚠️ **Read "forces a test edit" NARROWLY, or the rule gets dropped the first time somebody renames
+  something.** Following a moved symbol is not evidence: an import, a name, a constructor call. 331
+  test files import from `booksmart.*` and 31 name `booksmart.indicators.liquidity` alone, so a module
+  move rewrites all of them while coupling nothing. The evidence is an edit to an **arrange or an
+  assert**. And restructuring the TEST SUPPORT is a third legal shape rather than a forbidden one:
+  consolidating fakes into `tests/fakes/` is behaviour-preserving and 100% test files, so it goes
+  first and alone like any prefactor, and it measures no resilience, because the subject did not move.
 - **`trace-to-request`** - binds before declaring a body of work done. The second review axis:
   what is missing, what nobody asked for, what implements a different reading of the request. It is
   deliberately **not** the defect review - run it separately so neither axis masks the other.
@@ -640,11 +657,16 @@ FEED_MODE=synthetic python -m booksmart    # full pipeline without Rithmic
 # SIBLING repo, so without it you are testing another tree and a red suite is
 # not necessarily yours. In PowerShell: $env:PYTHONPATH="src".
 #
-# The default run is `-m "not large"` (pyproject addopts), which deselects the
-# 89 tests under tests/e2e. Those need a WebSocket port compose does not
-# publish, so in the default run they only ever reached a skip at about 4 s
-# each: 717 s became 385 s when they came out. To run them against a live
-# stack, ask for them - a later -m on the command line overrides the ini one.
+# The default run is `-m "not large"` (pyproject addopts). It deselects 25
+# tests, NOT the 89 under tests/e2e: the premise that the whole directory only
+# ever reached a skip was refuted by measurement the same day it was written.
+# 63 of the 89 PASS with nothing running, so deselecting the directory took a
+# WebSocket auth gate and a UOA contract out of this gate for one commit. Those
+# files now declare their own size, per file where a file is uniform and per
+# CLASS where it is not. Default run of tests/e2e: 63 passed, 1 skipped,
+# 25 deselected in 15.4 s. The 25 are the ones that need a WebSocket port
+# compose does not publish, and they cost 102.8 s of pure skip to confirm it.
+# A later -m on the command line overrides the ini one.
 PYTHONPATH=src python -m pytest tests -q
 PYTHONPATH=src python -m pytest tests -q -m large   # e2e, needs the stack up
 #
@@ -857,6 +879,7 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
 ## Test layout quirks
 
 - ⚠️ **Every test carries a SIZE and the timeout that goes with it, applied by a collection hook in `tests/conftest.py`. D497, 2026-09-02.** Size says what a test may **touch**, not how much it covers, and it is Google's taxonomy from *Test Sizes* (2010-12-13). **small** is one process, memory and the source tree, with **no socket, no subprocess, no sleep, no database and no wall clock**; **medium** is localhost; **large** needs a running stack. Budgets are 30 s, 300 s, and 900 s.
+  - ⚠️ **That definition of `small` is a rule for tests written from 2026-09-02, NOT a description of the existing suite, and nothing verifies any of the four prohibitions.** `pytest-socket` was deferred, the hygiene gate is forward-only over added lines, and a 30 s budget cannot see a 0.1 s sleep. Measured on the tree the taxonomy landed on: **72 nonzero `asyncio.sleep()` calls sit in tests classified small**, plus a `time.sleep(0.1)` at `tests/test_monitoring.py:979`, and the slowest small test in the suite is `TestMonitoringService::test_options_cold_reopen_never_alerts` at **7.93 s**, which is not a test that touches only memory. So a size marker is a **claim by the author**, enforced only for the sleep half and only on lines a commit adds. Do not reason from "this test is small" to "this test opens no socket".
   - **The directory sets the default and unmarked means small.** `tests/integration` is medium, `tests/e2e` is large, everything else is small. An explicit `@pytest.mark.{small,medium,large}` beats the directory, because the default is a default and not a ceiling. Declaring two sizes **raises**, rather than silently picking one and making the budget a coin flip.
   - **`--strict-markers` is on and the three markers are registered in `pyproject.toml`.** A typo in a size is now a collection error. Without it, `@pytest.mark.smal` was a warning and the test quietly fell through to the directory default.
   - 🔑 **The point of the timeout is that the taxonomy is otherwise a wish.** It paid for itself on its first run: `test_on_instrument_change_flushes_clears_resubscribes_reseeds` had been taking **122.43 s** as a "unit" test, because its 2023-dated fixture bars read as a three-year gap against a live clock, so the reseed took the heal branch and waited out a real `HistoricalBarFetcher` request timeout over the fake NATS. It was green the whole time and nothing else would ever have reported it. `ac48fc24`, now 0.01 s.
