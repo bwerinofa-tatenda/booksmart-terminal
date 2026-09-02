@@ -20,9 +20,11 @@ drops GC option quotes silently rather than failing loudly.
 
 ## STATUS
 
-- **STATUS:** DISPATCHED to the main loop at `xhigh` (operator, 2026-09-02T04:40Z, "changed
-  to xhigh, continue"), which is the handshake the boundary above asks for. Section 3 items
-  2 and 3 are now IN SCOPE, and item 1 lands with item 3 per DECIDED 5. Item 2 in progress.
+- **STATUS:** **IMPLEMENTATION CLOSED, 2026-09-02.** All three section 3 items are committed
+  with both gates green; the record is D498 and the handoff is
+  `tasks/options-strike-trim-impl-report.md`. The `xhigh` boundary above was cleared by the
+  operator's handshake of 2026-09-02T04:40Z ("changed to xhigh, continue"). **Not deployed on
+  the Python side**, and that is the only thing standing between this and production.
   ⚠️ **STILL EXCLUDED FROM THE BATCHED DEPLOY WINDOW of the 2026-09-01 ruling, on a
   recommendation of mine the operator took.** Its rollback IS the deploy ordering (bridge
   first, then Python; DECIDED item 3 below), so folding it into a 26-commit recreate deletes
@@ -128,10 +130,11 @@ drops GC option quotes silently rather than failing loudly.
   and every other liveness check stays green through a silent quote blackout. The soak record
   has 299 reconnects, so this is routine, not a corner case. The wrong docstring is corrected
   in the same change.
-- **NEXT: the record, then the two held Step 0 items.** All three code items are committed and
-  both gates are green, so nothing in the tree is owed. What is owed is (1) the `Dnnn` row in
-  `docs/work-inventory.md`, allocated by grepping that file for the highest `**Dnnn**` and
-  committed path-scoped immediately, and (2) `tasks/options-strike-trim-impl-report.md`.
+- **NEXT: nothing in this plan. It is CLOSED for implementation.** All three code items are
+  committed, both gates are green, the decision is **D498** (`434c070d`) and the handoff is
+  `tasks/options-strike-trim-impl-report.md`, which carries the deploy contract and an
+  acceptance criterion written before the deploy rather than after it. What remains is not
+  implementation: the deploy, Step 0(d) at RTH, and Step 0(c) on the operator's word.
   ⚠️ **THE DEPLOY IS NOT MINE AND NOT THIS PLAN'S** (D480): the Python half ships from the
   peer session, and it ships SECOND, after the bridge. The bridge half is already deployed
   (`5f29deb4`, 2026-09-01T21:20Z), so the ordering constraint is already satisfied and the
