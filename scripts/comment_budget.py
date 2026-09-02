@@ -21,14 +21,13 @@ import argparse
 import ast
 import io
 import re
-import subprocess
 import sys
 import tokenize
 from collections import namedtuple
 
 # The diff parser is check_encoding's rather than a third copy of it; both
 # scripts run from the same pre-commit hook.
-from check_encoding import added_lines_by_file
+from check_encoding import added_lines_by_file, blob, diff_rows, git_output
 
 BLOCK_CAP = 3
 DOCSTRING_CAP = 15
@@ -180,26 +179,13 @@ def removed_lines_by_file(diff_text: str) -> dict[str, set[int]]:
     the share cap needs it. It numbers against the old blob, not the new one.
     """
     result: dict[str, set[int]] = {}
-    path: str | None = None
     lineno = 0
-    previous_was_minus_header = False
 
-    for raw in diff_text.split("\n"):
-        if previous_was_minus_header and raw.startswith("+++ "):
-            target = raw[4:].strip()
-            path = None if target == "/dev/null" else target.removeprefix("b/")
-            previous_was_minus_header = False
-            continue
-        previous_was_minus_header = raw.startswith("--- ")
-
-        if raw.startswith(("diff --git", "--- ", "index ", "new file mode", "deleted file mode")):
-            continue
+    for path, raw in diff_rows(diff_text):
         if raw.startswith("@@"):
             before = raw.split("-", 1)
             if len(before) > 1:
                 lineno = int(before[1].split(" ", 1)[0].split(",")[0])
-            continue
-        if path is None:
             continue
         if raw.startswith("-"):
             result.setdefault(path, set()).add(lineno)
@@ -207,15 +193,6 @@ def removed_lines_by_file(diff_text: str) -> dict[str, set[int]]:
         elif not raw.startswith("+"):
             lineno += 1
     return result
-
-
-def _git(args: list[str]) -> bytes:
-    return subprocess.run(["git", *args], capture_output=True, check=False).stdout
-
-
-def _blob(rev: str, path: str) -> bytes | None:
-    proc = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, check=False)
-    return proc.stdout if proc.returncode == 0 else None
 
 
 def findings(rev_range: str | None = None) -> list[str]:
@@ -229,7 +206,7 @@ def findings(rev_range: str | None = None) -> list[str]:
         rev = ""
         base = "HEAD"
 
-    diff = _git([*diff_args, "--", "*.py"]).decode("utf-8", errors="replace")
+    diff = git_output([*diff_args, "--", "*.py"]).decode("utf-8", errors="replace")
     out: list[str] = []
     commentary_total = 0
     commentary_removed = 0
@@ -237,13 +214,13 @@ def findings(rev_range: str | None = None) -> list[str]:
     deleted = removed_lines_by_file(diff)
 
     for path, lines in sorted(added_lines_by_file(diff).items()):
-        blob = _blob(rev, path)
-        if blob is None:
+        source_bytes = blob(rev, path)
+        if source_bytes is None:
             continue
-        source = blob.decode("utf-8", errors="replace")
+        source = source_bytes.decode("utf-8", errors="replace")
         added = {lineno for lineno, _ in lines}
         added_total += len(added)
-        old = _blob(base, path)
+        old = blob(base, path)
         if old is not None and deleted.get(path):
             commentary_removed += commentary(
                 old.decode("utf-8", errors="replace"), deleted[path]

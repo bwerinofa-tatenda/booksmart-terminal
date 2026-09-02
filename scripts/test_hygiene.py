@@ -18,14 +18,13 @@ import argparse
 import ast
 import io
 import re
-import subprocess
 import sys
 import tokenize
 from collections import Counter, namedtuple
 
 # The diff parser is check_encoding's rather than a third copy of it; both
 # scripts run from the same pre-commit hook.
-from check_encoding import added_lines_by_file, removed_text_by_file
+from check_encoding import added_lines_by_file, blob, git_output, removed_text_by_file
 
 PRAGMA = re.compile(r"#\s*hygiene:")
 BOM = chr(0xFEFF)
@@ -232,15 +231,6 @@ def findings_for_source(path: str, source: str, added: set[int]) -> list[Finding
     return sorted(kept, key=lambda finding: (finding.lineno, finding.rule))
 
 
-def _git(args: list[str]) -> bytes:
-    return subprocess.run(["git", *args], capture_output=True, check=False).stdout
-
-
-def _blob(rev: str, path: str) -> bytes | None:
-    proc = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, check=False)
-    return proc.stdout if proc.returncode == 0 else None
-
-
 def _new_lines(added: list[tuple[int, str]], removed: list[str]) -> set[int]:
     """The added line numbers whose text the same diff did not also delete.
 
@@ -276,16 +266,16 @@ def findings(rev_range: str | None = None) -> list[str]:
         diff_args = ["diff", "--cached", "-U0", "--diff-filter=ACMR"]
         rev = ""
 
-    diff = _git([*diff_args, "--", "tests"]).decode("utf-8", errors="replace")
+    diff = git_output([*diff_args, "--", "tests"]).decode("utf-8", errors="replace")
     removed = removed_text_by_file(diff)
     out: list[str] = []
     for path, lines in sorted(added_lines_by_file(diff).items()):
         if not scores(path) or not path.endswith(".py"):
             continue
-        blob = _blob(rev, path)
-        if blob is None:
+        source_bytes = blob(rev, path)
+        if source_bytes is None:
             continue
-        source = blob.decode("utf-8", errors="replace")
+        source = source_bytes.decode("utf-8", errors="replace")
         added = _new_lines(lines, removed.get(path, []))
         for hit in findings_for_source(path, source, added):
             out.append(f"{path}:{hit.lineno}: {hit.detail}")

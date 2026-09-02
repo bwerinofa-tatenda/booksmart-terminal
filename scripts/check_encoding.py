@@ -132,11 +132,11 @@ def removed_text_by_file(diff_text: str) -> dict[str, list[str]]:
     return result
 
 
-def _git(args: list[str]) -> bytes:
+def git_output(args: list[str]) -> bytes:
     return subprocess.run(["git", *args], capture_output=True, check=False).stdout
 
 
-def _blob(rev: str, path: str) -> bytes | None:
+def blob(rev: str, path: str) -> bytes | None:
     proc = subprocess.run(
         ["git", "show", f"{rev}:{path}"], capture_output=True, check=False
     )
@@ -149,7 +149,7 @@ def findings() -> list[str]:
 
     # R is in the filter because git reports `git mv` plus an edit as a rename,
     # and ACM alone dropped the whole file, added lines included.
-    diff = _git(["diff", "--cached", "-U0", "--diff-filter=ACMR"]).decode(
+    diff = git_output(["diff", "--cached", "-U0", "--diff-filter=ACMR"]).decode(
         "utf-8", errors="replace"
     )
     for path, lines in sorted(added_lines_by_file(diff).items()):
@@ -157,12 +157,12 @@ def findings() -> list[str]:
             if mojibake_lines(line):
                 out.append(f"{path}:{lineno}: mojibake on an added line: {line.strip()[:70]}")
 
-    staged = _git(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"])
+    staged = git_output(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"])
     for path in (p for p in staged.decode("utf-8", errors="replace").split("\0") if p):
-        blob = _blob("", path)
-        if blob is None:
+        staged_bytes = blob("", path)
+        if staged_bytes is None:
             continue
-        if gained_bom(blob, _blob("HEAD", path)):
+        if gained_bom(staged_bytes, blob("HEAD", path)):
             out.append(f"{path}:1: this commit adds a UTF-8 BOM the file did not have")
     return out
 
