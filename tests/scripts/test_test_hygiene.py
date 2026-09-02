@@ -64,8 +64,26 @@ class TestTheSleepRule:
         source = _source("from time import sleep", "def test_x():", "    sleep(1)")
         assert _rules(source) == ["sleep"]
 
+    def test_a_keyword_duration_is_flagged(self):
+        """`asyncio.sleep(delay=1)` waits exactly as long as `sleep(1)`. The
+        rule read the positional list alone, so the shortest way past it was
+        to type the parameter name."""
+        source = _source(
+            "import asyncio", "async def test_x():", "    await asyncio.sleep(delay=1)"
+        )
+        assert _rules(source) == ["sleep"]
+
     def test_a_zero_sleep_is_a_scheduler_yield_and_passes(self):
         source = _source("import asyncio", "async def test_x():", "    await asyncio.sleep(0)")
+        assert _rules(source) == []
+
+    def test_a_zero_keyword_duration_is_a_scheduler_yield_too(self):
+        """The control on the arm above. Reading the keyword must not make the
+        rule fire on every keyword call, or the yield everyone writes to hand
+        the loop back becomes uncommittable."""
+        source = _source(
+            "import asyncio", "async def test_x():", "    await asyncio.sleep(delay=0)"
+        )
         assert _rules(source) == []
 
     def test_a_computed_duration_is_not_flagged(self):
@@ -167,9 +185,45 @@ class TestThePrivateAssertRule:
         )
         assert _rules(source) == ["private-assert"]
 
+    def test_an_annotated_hoist_is_still_scored(self):
+        """The same hoist with a type on it. Annotating a local is ordinary
+        style, not an evasion, which is what makes the gap expensive: the
+        author gets a clean run for writing better code."""
+        source = _source(
+            "def test_x():", "    got: list = detector._candidates", "    assert got == []"
+        )
+        assert _rules(source) == ["private-assert"]
+
     def test_a_getattr_on_a_private_name_is_scored(self):
         source = _source("def test_x():", '    assert getattr(feed, "_pending") == 3')
         assert _rules(source) == ["private-assert"]
+
+    def test_a_vars_subscript_on_a_private_name_is_scored(self):
+        """`vars(obj)["_x"]` is `obj._x` spelled through the instance dict. It
+        couples the assertion to the internals exactly as tightly, and it is
+        the second reflective spelling after getattr."""
+        source = _source("def test_x():", '    assert vars(detector)["_candidates"] == []')
+        assert _rules(source) == ["private-assert"]
+
+    def test_a_dunder_dict_subscript_on_a_private_name_is_scored(self):
+        """The third spelling. `__dict__` is a dunder, so the direct-attribute
+        rule deliberately skips it and the read went unscored."""
+        source = _source("def test_x():", '    assert detector.__dict__["_candidates"] == []')
+        assert _rules(source) == ["private-assert"]
+
+    def test_a_vars_subscript_on_a_public_name_is_not_scored(self):
+        """Reflection is not the offence. Reading a public attribute through
+        the instance dict couples the test to nothing the object does not
+        already expose."""
+        source = _source("def test_x():", '    assert vars(detector)["candidates"] == []')
+        assert _rules(source) == []
+
+    def test_an_ordinary_mapping_lookup_is_not_scored(self):
+        """The control that stops the fix from being 'any string subscript'.
+        A key beginning with an underscore is a key, and a cache keyed that way
+        is public data, not the object's internals."""
+        source = _source("def test_x():", '    assert store.cache["_pending"] == 3')
+        assert _rules(source) == []
 
     def test_a_local_the_assert_never_reads_is_not_scored(self):
         """Control for the hoist rule. Reaching in to ARRANGE through a local
