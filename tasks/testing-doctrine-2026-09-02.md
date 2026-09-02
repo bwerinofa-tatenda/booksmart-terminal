@@ -2,11 +2,11 @@
 
 **STATUS:** REOPENED at the operator's word. The doctrine half is closed and green; the three
 follow-ups I wrongly binned as out of scope are now steps A to C, then the DE-49 council.
-**LAST UPDATED:** 2026-09-02, turn 55. Model line is Opus 5, effort at max. **Steps A, B, C and D
+**LAST UPDATED:** 2026-09-02, turn 57. Model line is Opus 5, effort at max. **Steps A, B, C and D
 are all closed and committed, and the DE-49 council has reported.** Both legs' reports and the
 consolidation are tracked. **What is left is fixing what the council found**, in the order set in
-`docs/testing-doctrine-council-consolidated.md`: C1 to C5, C7 and C11 are closed; C6, C8, C9, C10
-and C12 to C17 remain, then both gates and the push.
+`docs/testing-doctrine-council-consolidated.md`: **every finding that changes CODE is closed** (C1
+to C11); C12 to C17 are the text and record corrections and remain, then both gates and the push.
 ✅ **The records are written and committed, so nothing from steps B, C and D is held only in this
 file.** `36aee6c1` appends the step B, C and D outcomes to the D497 evidence column in
 `docs/work-inventory.md`, which had stopped at step A and the phase review. `61d4de94` records the
@@ -262,8 +262,8 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
    30/300/900; every arm derives its expectation from `TIMEOUT_SECONDS` itself, so 29/299/899 stays
    green), and the doctrine that says to correct a refuted claim left the refuted claim standing in
    three places.
-   **Council fixes, in the order the consolidated report sets. Remaining: C6, C10, C8, C9,
-   C12/C13, C14 to C17, then both gates and the push.**
+   **Council fixes, in the order the consolidated report sets. Remaining: C12/C13, C14 to C17, then
+   both gates and the push. Every finding that changes code is closed.**
    - ✅ **C5 and C7 CLOSED**, `d4608aa0` red, `a1926924` green, `39a41a0e` the arm the mutation pass
      forced, `b6205468` the four callers and the move. **Root-caused one level below either leg:**
      the four tests hardcoded 18765 to 18768 *because* `WebSocketServer.port` returned the
@@ -296,7 +296,7 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
      ⚠️ **Found a defect neither leg reported, in the package that added the taxonomy:**
      `TestEndToEnd` in `tests/scripts/test_comment_budget.py` shells out to git while classified
      small. Fixed in the red commit.
-   - ✅ **C4 CLOSED**, `a053d557` red, `38cf2aac` green, `2e77dbc6` the arms the mutation pass
+   - ✅ **C4 CLOSED**, `a053d557` red, `38cf2aac` green, `492437cd` the arms the mutation pass
      forced. Four spellings returned clean: a keyword duration (`asyncio.sleep(delay=1)`), an
      annotated hoist (`got: list = obj._x`), and a private read through `vars(obj)["_x"]` or
      `obj.__dict__["_x"]`. Three controls came with them, and the third is the one that shapes the
@@ -308,6 +308,35 @@ close* as its third trigger, and my earlier reasoning addressed only the live-tr
      a step earlier by a rule added *after* them, so neither reached the exemption. The later guard
      took over the only case the earlier one was measured on. One arm per name pins it now.
      **29/29 killed**, over every guard in the file plus the three shared ones, not the seven added.
+   - ✅ **C6 CLOSED**, `daf9e7d3`, and it is this package failing its own test. **Reproduced before
+     it was fixed**: setting `TIMEOUT_SECONDS` to 29/299/899 left all seventeen arms green, which is
+     the council's claim exactly and is the change detector the file exists to forbid. The fix is one
+     literal whole-object comparison, declared as the one such arm in the file because the table IS
+     the contract. The same mutant now fails exactly that arm and nothing else.
+     🔑 **`test_the_budgets_increase_with_the_size` was KEPT rather than replaced.** A swapped 30/300
+     mutant kills it, so it is the arm that still objects when the numbers are recalibrated and
+     inverted, which the literal pin cannot see once somebody edits both sides. 3 mutants, 3 killed.
+   - ✅ **C10 CLOSED**, `090ccf38`. The `small` marker's help text had lost `no database` and
+     `no wall clock` against the taxonomy in `AGENTS.md` and this file, so `pytest --markers` was
+     printing a narrower rule than the one that binds. Text only, no behaviour, no red commit.
+   - ✅ **C8 CLOSED**, `a8c7ed86` red and `31ccd6b2` green. The shared arrangement pointed
+     `_PGDATA_VOLUME_PATH` at `tempfile.gettempdir()`, which EXISTS, so `shutil.disk_usage`
+     succeeded and every module using the fake published **the developer's own free space** as a
+     gauge. The red printed `25887318016`, this host's real 24.1 GiB. It is a small test reading the
+     machine it runs on, and a wall-clock dependency on a second axis: the value differs between two
+     runs of the same test.
+     🔑 **Patched at the CALL, not by pointing the path somewhere real.** `shutil.disk_usage` is the
+     only reader of `_PGDATA_VOLUME_PATH` in `service.py`, so patching the call makes the path
+     irrelevant and the path patch was removed rather than kept beside it.
+   - ✅ **C9 CLOSED**, `fe25ef98` red and `4763184b` green. `MagicMock(spec=AsyncSession)`, because
+     an unconstrained double answers a name the real type lacks, so a test can assert on a path
+     production could never reach. **The absent member was measured, not guessed**: `AsyncSession`
+     lacks `query`, which is the SQLAlchemy 1.x sync-Session name and therefore the mistake this
+     actually prevents. Both arms fail loudly if SQLAlchemy moves either way, since a double for a
+     type we do not own has to refuse what the real type refuses.
+     🔑 **10/10 killed on the whole `tests/fakes` set**, not the four added: the six pre-existing
+     guards were re-run per [[new-guard-unpins-the-old-guard]] and none was revived. The C8 mutants
+     include restoring the temp-directory patch, which is the exact defect the red commit caught.
 5. Two pieces of the deliverable sit OUTSIDE this repository and no `git revert` reaches them:
    `~/.claude/CLAUDE.md` section 12 and `~/.claude/skills/pin-the-defect/SKILL.md`. They stay the
    text for the operator to read and amend, and they are machine-local and unversioned.
