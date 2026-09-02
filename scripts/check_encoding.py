@@ -45,6 +45,10 @@ from collections.abc import Iterator
 BOM = b"\xef\xbb\xbf"
 
 
+class GitFailed(RuntimeError):
+    """git itself failed, so nothing downstream may read as a clean result."""
+
+
 def mojibake_lines(text: str) -> list[tuple[int, str]]:
     """Return (lineno, line) for every line carrying a cp1252 round trip."""
     hits: list[tuple[int, str]] = []
@@ -133,7 +137,21 @@ def removed_text_by_file(diff_text: str) -> dict[str, list[str]]:
 
 
 def git_output(args: list[str]) -> bytes:
-    return subprocess.run(["git", *args], capture_output=True, check=False).stdout
+    """Stdout of a git command, or raise. Never an empty string on failure.
+
+    Failing closed is the whole point: git prints nothing to stdout when it
+    exits 128, and an empty diff parses to no findings, so a swallowed return
+    code turns a hard failure into a clean gate run (D497 C1).
+    """
+    # quotePath would render a non-ASCII filename as an escaped, quoted string,
+    # which no caller unquotes, so the path would miss every file it names.
+    proc = subprocess.run(
+        ["git", "-c", "core.quotePath=false", *args], capture_output=True, check=False
+    )
+    if proc.returncode != 0:
+        detail = proc.stderr.decode("utf-8", errors="replace").strip()
+        raise GitFailed(f"git {' '.join(args)} exited {proc.returncode}: {detail}")
+    return proc.stdout
 
 
 def blob(rev: str, path: str) -> bytes | None:
@@ -141,6 +159,22 @@ def blob(rev: str, path: str) -> bytes | None:
         ["git", "show", f"{rev}:{path}"], capture_output=True, check=False
     )
     return proc.stdout if proc.returncode == 0 else None
+
+
+def parse_range(rev_range: str) -> tuple[str, str]:
+    """Split `base..head` into its two ends, or raise.
+
+    Raises:
+        ValueError: either end is missing. A single rev diffs against the
+            WORKING TREE, so the line numbers would come from the tree and the
+            source they index from the rev; an empty end is read by git as
+            HEAD, so `..HEAD` diffs HEAD against itself and reports clean
+            whatever the tree holds (D497 C2, C3).
+    """
+    base, _, head = rev_range.partition("..")
+    if not base or not head.strip("."):
+        raise ValueError(f"--range takes base..head, not {rev_range!r}")
+    return base, head.lstrip(".")
 
 
 def findings() -> list[str]:
@@ -168,7 +202,11 @@ def findings() -> list[str]:
 
 
 def main() -> int:
-    problems = findings()
+    try:
+        problems = findings()
+    except GitFailed as exc:
+        print(f"check_encoding: {exc}", file=sys.stderr)
+        return 2
     if not problems:
         return 0
     print("check_encoding: refusing the commit.", file=sys.stderr)

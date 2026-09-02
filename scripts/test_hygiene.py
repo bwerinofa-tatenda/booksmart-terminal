@@ -24,7 +24,14 @@ from collections import Counter, namedtuple
 
 # The diff parser is check_encoding's rather than a third copy of it; both
 # scripts run from the same pre-commit hook.
-from check_encoding import added_lines_by_file, blob, git_output, removed_text_by_file
+from check_encoding import (
+    GitFailed,
+    added_lines_by_file,
+    blob,
+    git_output,
+    parse_range,
+    removed_text_by_file,
+)
 
 PRAGMA = re.compile(r"#\s*hygiene:")
 BOM = chr(0xFEFF)
@@ -256,12 +263,8 @@ def findings(rev_range: str | None = None) -> list[str]:
     # R is in the filter because git reports `git mv` plus an edit as a rename,
     # and ACM alone dropped the whole file, added lines included.
     if rev_range:
-        # A single rev diffs it against the WORKING TREE, so the line numbers
-        # would come from the tree and the source they index from the rev.
-        if ".." not in rev_range:
-            raise ValueError(f"--range takes base..head, not a single rev: {rev_range!r}")
         diff_args = ["diff", "-U0", "--diff-filter=ACMR", rev_range]
-        rev = rev_range.rsplit("..", 1)[-1] or "HEAD"
+        _, rev = parse_range(rev_range)
     else:
         diff_args = ["diff", "--cached", "-U0", "--diff-filter=ACMR"]
         rev = ""
@@ -289,7 +292,7 @@ def main() -> int:
 
     try:
         problems = findings(args.rev_range)
-    except ValueError as exc:
+    except (ValueError, GitFailed) as exc:
         parser.error(str(exc))
     if not problems:
         return 0

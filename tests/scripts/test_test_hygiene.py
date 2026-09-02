@@ -357,6 +357,24 @@ class TestWhatCountsAsAnAddedLine:
         assert "9s" in result.stderr
         assert "3s" not in result.stderr
 
+    def test_a_non_ascii_filename_is_scored(self, tmp_path):
+        """git quotes and octal-escapes a non-ASCII path by default, so the
+        header reads `"b/tests/test_caf\\303\\251.py"` and `removeprefix("b/")`
+        leaves the quote in place. Nothing downstream matches that path, so
+        every finding in the file is dropped and the gate returns clean."""
+        repo = _seed_repo(tmp_path, self.LEGACY)
+        (repo / "tests" / "test_café.py").write_text(
+            "import time\n\n\ndef test_accented():\n    time.sleep(5)\n", encoding="utf-8"
+        )
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+        result = _run_gate(repo)
+        assert result.returncode == 1, (
+            "the gate passed a staged file named test_café.py carrying a 5s "
+            "sleep. Expected a refusal: the sleep rule does not care what the "
+            "file is called, so a clean result means the path never matched."
+        )
+        assert "5s" in result.stderr
+
 
 @pytest.mark.medium
 class TestTheRangeArgument:
@@ -417,3 +435,14 @@ class TestTheRangeArgument:
             "makes a failed diff indistinguishable from a clean one."
         )
         assert "4s" not in result.stderr, "it found the sleep, so this arm proves nothing"
+
+    def test_a_missing_head_is_refused_too(self, tmp_path):
+        """The mirror of the empty base, and it fails differently rather than
+        harmlessly: git reads `HEAD~1..` as `HEAD~1..HEAD` and diffs something
+        real, while the gate is left with no rev to read the source from."""
+        result = _run_gate(self._two_commits(tmp_path), "--range", "HEAD~1..")
+        assert result.returncode != 0, (
+            "`--range HEAD~1..` exited 0. Expected a refusal: git fills the "
+            "empty end in and the gate does not, so the two disagree about "
+            "which blob the line numbers belong to."
+        )

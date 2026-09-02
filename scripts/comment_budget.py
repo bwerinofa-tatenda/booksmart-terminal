@@ -27,7 +27,14 @@ from collections import namedtuple
 
 # The diff parser is check_encoding's rather than a third copy of it; both
 # scripts run from the same pre-commit hook.
-from check_encoding import added_lines_by_file, blob, diff_rows, git_output
+from check_encoding import (
+    GitFailed,
+    added_lines_by_file,
+    blob,
+    diff_rows,
+    git_output,
+    parse_range,
+)
 
 BLOCK_CAP = 3
 DOCSTRING_CAP = 15
@@ -199,8 +206,7 @@ def findings(rev_range: str | None = None) -> list[str]:
     """Every reason to refuse, as printable lines."""
     if rev_range:
         diff_args = ["diff", "-U0", "--diff-filter=ACMR", rev_range]
-        rev = rev_range.rsplit("..", 1)[-1] or "HEAD"
-        base = rev_range.split("..", 1)[0] or "HEAD"
+        base, rev = parse_range(rev_range)
     else:
         diff_args = ["diff", "--cached", "-U0", "--diff-filter=ACMR"]
         rev = ""
@@ -249,7 +255,10 @@ def main() -> int:
     parser.add_argument("--range", dest="rev_range", help="score a commit range, base..head")
     args = parser.parse_args()
 
-    problems = findings(args.rev_range)
+    try:
+        problems = findings(args.rev_range)
+    except (ValueError, GitFailed) as exc:
+        parser.error(str(exc))
     if not problems:
         return 0
     print("comment_budget: refusing the commit.", file=sys.stderr)
