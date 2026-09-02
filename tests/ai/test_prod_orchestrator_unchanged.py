@@ -9,6 +9,7 @@ when ``AI_SIGNAL_SHADOW_ENABLED`` is off.
 
 from __future__ import annotations
 
+from ai.golden_hash import Golden, assert_golden
 from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
@@ -223,18 +224,20 @@ def _golden_ctx() -> dict:
 
 
 # Provenance and the re-pinning procedure: docs/prompt-hash-provenance.md.
-# Compute the hashes that did NOT move by hand - a failing assert
-# short-circuits the one below it, so an unexpected move hides in its failure.
-_GOLDEN_BRIEF_SYS = "d316f7046063ebb3837a6f286a76e989d1a929ca15fbab6dabcbcda27fdd03c2"
-_GOLDEN_BRIEF_USR = "0b127c42873350f613e8cfb265b4b155960f23439ea246068bb977c29c09f053"
-_GOLDEN_SIGNAL_SYS = "e5b75f93aaf2dc40ddcba89cab2793354e779e2a789d3ceb66deaec874272707"
-_GOLDEN_SIGNAL_USR = "a9a8a21a4be89fca2e53c46a036f5244cfdd1a55ddab98b8dc3c77af46cc54b2"
-
-
-def _sha(text: str) -> str:
-    import hashlib
-
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+# The char count is pinned beside each hash so a failure can report how far the
+# render moved; assert_golden refuses a pin whose two halves disagree.
+_GOLDEN_BRIEF_SYS = Golden(
+    "d316f7046063ebb3837a6f286a76e989d1a929ca15fbab6dabcbcda27fdd03c2", 66850
+)
+_GOLDEN_BRIEF_USR = Golden(
+    "0b127c42873350f613e8cfb265b4b155960f23439ea246068bb977c29c09f053", 8194
+)
+_GOLDEN_SIGNAL_SYS = Golden(
+    "e5b75f93aaf2dc40ddcba89cab2793354e779e2a789d3ceb66deaec874272707", 88954
+)
+_GOLDEN_SIGNAL_USR = Golden(
+    "a9a8a21a4be89fca2e53c46a036f5244cfdd1a55ddab98b8dc3c77af46cc54b2", 9806
+)
 
 
 def test_empty_panel_brief_prompt_matches_golden_hash():
@@ -249,10 +252,13 @@ def test_empty_panel_brief_prompt_matches_golden_hash():
 
     pb = PromptBuilder()
     ctx = _golden_ctx()
-    # Both the default-arg and the explicit-empty render must hash to the golden.
-    for s, u in (pb.build_brief_prompt(ctx), pb.build_brief_prompt(ctx, specialist_panel="")):
-        assert _sha(s) == _GOLDEN_BRIEF_SYS
-        assert _sha(u) == _GOLDEN_BRIEF_USR
+    renders = {
+        "default-arg": pb.build_brief_prompt(ctx),
+        "explicit specialist_panel=''": pb.build_brief_prompt(ctx, specialist_panel=""),
+    }
+    for how, (s, u) in renders.items():
+        assert_golden(s, _GOLDEN_BRIEF_SYS, f"BRIEF_SYS, {how} render")
+        assert_golden(u, _GOLDEN_BRIEF_USR, f"BRIEF_USR, {how} render")
 
 
 def test_empty_panel_signal_prompt_matches_golden_hash():
@@ -269,12 +275,15 @@ def test_empty_panel_signal_prompt_matches_golden_hash():
 
     pb = PromptBuilder()
     ctx = _golden_ctx()
-    for s, u in (
-        pb.build_signal_prompt(ctx, macro_brief="Macro brief text."),
-        pb.build_signal_prompt(ctx, macro_brief="Macro brief text.", specialist_panel=""),
-    ):
-        assert _sha(s) == _GOLDEN_SIGNAL_SYS
-        assert _sha(u) == _GOLDEN_SIGNAL_USR
+    renders = {
+        "default-arg": pb.build_signal_prompt(ctx, macro_brief="Macro brief text."),
+        "explicit specialist_panel=''": pb.build_signal_prompt(
+            ctx, macro_brief="Macro brief text.", specialist_panel=""
+        ),
+    }
+    for how, (s, u) in renders.items():
+        assert_golden(s, _GOLDEN_SIGNAL_SYS, f"SIGNAL_SYS, {how} render")
+        assert_golden(u, _GOLDEN_SIGNAL_USR, f"SIGNAL_USR, {how} render")
 
 
 class _RecordingPromptBuilder:
@@ -359,8 +368,8 @@ def test_prod_brief_orchestration_sends_byte_identical_prompt_through_real_build
     # And it carries no panel artefacts + reproduces the pinned golden bytes.
     assert "<specialist_panel" not in provider.user
     assert "<evidence_only" not in provider.user
-    assert _sha(provider.system) == _GOLDEN_BRIEF_SYS
-    assert _sha(provider.user) == _GOLDEN_BRIEF_USR
+    assert_golden(provider.system, _GOLDEN_BRIEF_SYS, "BRIEF_SYS, as sent by the orchestrator")
+    assert_golden(provider.user, _GOLDEN_BRIEF_USR, "BRIEF_USR, as sent by the orchestrator")
 
 
 def test_prod_brief_call_passes_no_specialist_panel_kwarg():

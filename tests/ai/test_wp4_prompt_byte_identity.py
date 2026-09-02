@@ -22,10 +22,10 @@ reproduce them exactly.
 from __future__ import annotations
 
 import asyncio
-import hashlib
 
 import pytest
 
+from ai.golden_hash import Golden, assert_golden
 from booksmart.ai.eval import BriefJudge, SignalJudge
 from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.ai.prompt_builder import PromptBuilder
@@ -34,30 +34,41 @@ from booksmart.ai.specialists import load_specialist_prompt
 from booksmart.products import get_active_product
 from booksmart.products.templates import load_product_template
 
-
-def _sha(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-# LF-normalised SHA-256 of the ORIGINAL (pre-tokenization) specialist files.
-# Provenance for every re-pin: docs/prompt-hash-provenance.md.
-_GOLDEN_SPECIALIST_SHA = {
-    "cumulative_delta": "e6890fad08297100e1c2eb0fc199e2cd6a9226d5fea9f9df7639c65d855b8255",
-    "large_trades": "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a",
-    "liquidity": "e6874c146f0d28653b265b39efea89ce290ab23595d3ce38afd90a0d3e2a7400",
-    "options": "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7",
-    "svi": "42ae9163589b1fdecd89de417858ee6c2a2c57b67c023b17f46540910903bbf2",
-    "volume_profile": "d81588223278edcffc87ab2a697a8ab473ebf345b94d301e1ba2463d50290883",
+# LF-normalised SHA-256 and char count of the ORIGINAL (pre-tokenization)
+# specialist files. Provenance for every re-pin: docs/prompt-hash-provenance.md.
+_GOLDEN_SPECIALIST = {
+    "cumulative_delta": Golden(
+        "e6890fad08297100e1c2eb0fc199e2cd6a9226d5fea9f9df7639c65d855b8255", 8646
+    ),
+    "large_trades": Golden(
+        "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a", 12675
+    ),
+    "liquidity": Golden(
+        "e6874c146f0d28653b265b39efea89ce290ab23595d3ce38afd90a0d3e2a7400", 32989
+    ),
+    "options": Golden(
+        "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7", 11022
+    ),
+    "svi": Golden(
+        "42ae9163589b1fdecd89de417858ee6c2a2c57b67c023b17f46540910903bbf2", 15185
+    ),
+    "volume_profile": Golden(
+        "d81588223278edcffc87ab2a697a8ab473ebf345b94d301e1ba2463d50290883", 7349
+    ),
 }
 
 
-@pytest.mark.parametrize("key", sorted(_GOLDEN_SPECIALIST_SHA))
+@pytest.mark.parametrize("key", sorted(_GOLDEN_SPECIALIST))
 def test_gc_specialist_substitution_is_byte_identical(key):
     """Each GC-substituted specialist reproduces today's original bytes, and no
     ``{{token}}`` is left unresolved."""
     rendered = load_specialist_prompt(key)
-    assert "{{" not in rendered, f"{key}: unresolved token in GC render"
-    assert _sha(rendered) == _GOLDEN_SPECIALIST_SHA[key], f"{key}: GC render moved"
+    assert "{{" not in rendered, (
+        f"skills/specialists/{key}.md left a {{{{token}}}} unresolved in the GC "
+        f"render. The prompt builder raises on this in production rather than "
+        f"shipping a half-filled prompt, so every GC specialist call is down."
+    )
+    assert_golden(rendered, _GOLDEN_SPECIALIST[key], f"specialist {key}, GC render")
 
 
 def test_gc_top_level_skills_have_no_unresolved_tokens():

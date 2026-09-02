@@ -22,6 +22,22 @@ short-circuits the assert on the line below it, so a hash that moved when it
 should not have hides inside its neighbour's failure. Several entries below
 record that lesson after it cost a commit.
 
+🔑 **A constant is a `Golden(sha, chars)` pair, and a re-pin updates both.**
+Added 2026-09-02 under D497. Neither gate stores golden text: the renders embed
+files this repo already tracks under `skills/` and `config/templates/`, so a
+stored copy would be a derived duplicate of them and a diff is deliberately
+unavailable. The character count is the one thing a failure can report instead,
+and it is what separates a word changing from a whole skill file vanishing. The
+worked case is the incident in `AGENTS.md`: a missing `skills/gc/trader_expert.md`
+cut the signal system prompt from 83,461 characters to 628, and against a bare
+hash that reads the same as a typo.
+
+`tests/ai/golden_hash.py` refuses a pin whose two halves disagree, so a re-pin
+that updates the hash and forgets the count fails at once rather than printing a
+wrong number at the next real failure. The failure message itself carries the
+subject, both hashes in full, the signed size move, and a pointer back to this
+page. It is pinned by `tests/ai/test_golden_hash.py`.
+
 **Why the record lives here rather than in the test file.** Both changelogs were
 append-only comment blocks inside the test files, 263 and 175 lines, and they
 are what the operator's ruling of 2026-08-26 named: a decision log transcribed
