@@ -124,8 +124,21 @@ class TestTheDefaultRunExcludesLarge:
         )
         return [ln for ln in proc.stdout.splitlines() if ln.startswith("tests/e2e/")]
 
-    def test_the_e2e_suite_is_deselected_by_default(self):
-        assert self._collected_e2e_ids() == []
+    # The three that skip every test with no stack running, measured at 65.32s
+    # for 16 tests. They are the whole of what `not large` should be removing.
+    LIVE_STACK = ("test_pipeline.py", "test_rithmic.py", "test_stability.py")
+
+    def test_the_live_stack_files_are_deselected_by_default(self):
+        stems = [line.split("::")[0].rsplit("/", 1)[-1] for line in self._collected_e2e_ids()]
+        assert [stem for stem in stems if stem in self.LIVE_STACK] == []
+
+    def test_the_hermetic_e2e_files_are_in_the_default_run(self):
+        """63 of the 89 tests under e2e PASS with nothing running, so
+        deselecting the directory took a WebSocket auth gate and a UOA
+        contract out of the project's verification gate. The premise was that
+        they only ever reached a skip; measurement refuted it."""
+        stems = {line.split("::")[0].rsplit("/", 1)[-1] for line in self._collected_e2e_ids()}
+        assert {"test_ws_auth_gate.py", "test_uoa_contract.py"} <= stems
 
     def test_the_e2e_suite_is_still_reachable_by_asking_for_large(self):
         assert self._collected_e2e_ids("-m", "large") != []
