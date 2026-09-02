@@ -474,27 +474,111 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     `core.autocrlf=true`, git's object store was uniform LF throughout, so nothing wrong
     shipped; the flip is the known `write-text-flips-line-endings` trap and the byte probe is
     what caught it.
-- **NEXT:** **the C8 council is IN FLIGHT**, dispatched 2026-09-02 as two concurrent legs so
-  blindness is a property of the harness. Four facts a resume cannot re-derive:
-  - **Report paths:** `docs/cob-regime-c8-council-opus.md` and
-    `docs/cob-regime-c8-council-codex.md`, both un-ignored in `.gitignore` by the commit that
-    carries this block. One file per leg so two concurrent agents cannot overwrite each other.
-  - **Commit under review:** `1f98ae63`, with `aaf78e0a` named as its red predecessor. Findings
-    cite lines against that revision, so resolve one with `git show 1f98ae63:<path>` and not by
-    opening the working copy.
-  - **Scope given:** the clock choice, the 1800s `classify_horizon` crossing under recorded feed
-    lateness, the removed dataclass defaults, the unpinned cold state, the hoist out of the
-    transition branch, both D497 axes on the five new arms, and the five pre-existing ARRANGES
-    the widened tuple forced.
-  - **The one command that shows whether anything was left behind:**
-    `ls -l docs/cob-regime-c8-council-*.md`
-  After the council: apply what it returns, then the batch close, which is a full four-gate run
-  (pytest, `ruff --no-cache`, `tsc -b --force`, vitest, `check:no-legacy-client`) and the
-  operator handoff for the four OPEN items. **Never a bare `npm run build`.**
-  🔑 **The eleven review findings are now CLOSED and nothing from them is carried forward.** F1,
+- **C8 COUNCIL: BOTH LEGS LANDED, and they disagree about one thing only.** Both reports were
+  committed before anything was acted on, per the gate-report rule:
+  `docs/cob-regime-c8-council-opus.md` at `b89e5a3b` (**NEEDS-FIXES**, 1 blocker, 8 majors, 4
+  minors, 22 raw findings cut to 13 verified with 8 refuted) and
+  `docs/cob-regime-c8-council-codex.md` at `27ac0ad7` (**REJECT**, 1 blocker, 1 major, 3 minors).
+  Both were written blind against `1f98ae63`.
+  **Three answers are unanimous and were reached independently, and one of them is §6.4's
+  question:**
+  - **The cold state is `None`, not the nominal look-back.** Opus's §6.4 answer and Codex's M1
+    are the same argument: the nominal is a config expression rather than an observation; it is
+    the only fabricated key in a dict whose five sibling regime fields correctly report that they
+    do not know; at `frame_interval_ms=250` it would have a zero-frame detector announcing the
+    longest horizon the ladder has; and **no test ever saw the production value**, because every
+    arm runs at a config whose nominal is 2.0s against production's 1200.0s. So N19, which
+    `1f98ae63` recorded as surviving on purpose, is now killed by an arm.
+  - **The `600.0` / `STRUCTURAL` pair in `tests/test_indicator_persistence.py` is incoherent**
+    against `classify_horizon`, which puts 600.0 in SESSION.
+  - **The §10.5 ledger entry is absent.**
+  ⚠️ **And both legs found the clock recommendation recorded below INVERTED.** `1f98ae63` pinned
+  the monotonic clock on that recommendation, and it is wrong: `on_frame`'s `timestamp` is
+  `bbo.timestamp` (`heatmap.py:211`, `order_book.py:180-191`), so under replay it is the honest
+  market time and the HOST clock is the artifact.
+  🔑 **THE ONE CONFLICT, resolved by reading what §3 locks rather than by picking a leg.** Both
+  blockers are about the 1800s crossing and their remedies are incompatible.
+  - **Opus B1** says classify the horizon from the NOMINAL and publish the measured span, on the
+    `:124` / `:537` / `:566` precedent of *measure the window, classify from the config*. Its rate
+    table is the evidence: at 10.00 book updates/s the 12000-frame deque spans 1199.9s and reads
+    SESSION, at 6.00/s it spans 1999.8s and reads STRUCTURAL, so the label flips below about 6.67
+    updates/s with nothing about the market having changed.
+  - **Codex B1** says keep the classification and change WHICH CLOCK measures the span, because
+    `window_seconds` is currently in process time. `ReplayFeed` divides its inter-event sleep by
+    `speed` and re-emits recorded timestamps verbatim (`replay_feed.py:81-134`), so one recording
+    published at 1x and at 10x reports different windows and different horizons.
+  **Codex B1 is a coding call and Opus B1 is not.** §2 Defect C item 2 and §9 both state that the
+  SESSION-to-STRUCTURAL flip on a real measured span is the POINT of C8, so reversing it reopens
+  §3, which the implementer may not do; Codex B1 preserves §3 exactly and only corrects the
+  instrument. **Adopted Codex B1, escalated Opus B1 to the operator** (OPEN item 5). Its mechanism
+  was verified by reading `replay_feed.py` and `order_book.py` rather than taken on report.
+- **`72db9bbf`, the fixture pair both legs flagged.** `_regime_event()`'s `window_seconds` goes
+  600.0 to 2400.0 and the expected row with it, so the factory keeps STRUCTURAL and the enum stays
+  covered while the pair stops contradicting `classify_horizon`.
+- **`e5d39ac1`, RED and committed alone**, five arms failing each for its stated reason against the
+  small config whose nominal seed is 2.0s: cold `'TACTICAL' is None`, reset `'TACTICAL' is None`,
+  playback invariance `'SESSION' == 'TACTICAL'`, the 1800s boundary `'TACTICAL' == 'SESSION'`,
+  backwards feed clock `'TACTICAL' == 'SESSION'`. Three pre-existing arms stayed green, which is
+  the point: neither council finding rewrites what C7 and C8 had already pinned.
+- **`12776ae1`, a correction to the invariance arm, still ahead of the fix.** Its last two
+  assertions expected the emitted EVENT to carry the drive's full span; the event fires on a label
+  change, so it carries the transition's, which is shorter. Re-deriving that arithmetic in the
+  assertion would also have made the arm mirror the implementation. The two drives' events now
+  assert against each other, which IS the invariance claim, and the value is pinned on the summary
+  seam. **The arm's real claim was already proven red at `e5d39ac1`**, on the summary comparison
+  one line above both corrected lines, which never executed in that run.
+- **`56e3dafb`, the GREEN fix**, +30/-19 in `dynamics.py`. The span reads the feed timestamp,
+  carried as a sixth float on `_RegimeScalar`. The deque is cleared when a frame arrives stamped
+  earlier than its OLDEST retained frame, which is `ReplayFeed(loop=True)` restarting the recorded
+  clock and is not the sub-second reordering a live feed can produce. `_last_window_seconds` is
+  `None` until an evaluation has run and returns to `None` on `reset_session()`, and
+  `_nominal_window_seconds` is deleted with its last reader. The `else 0.0` fallback becomes a
+  floor of 2 on the existing early return, because it wrote 0.0 into the field three lines from
+  the comment rejecting 0.0 and was reachable only below a look-back of 8 against a smallest
+  tested 20. The span is unpacked rather than indexed, so a widened tuple fails loudly at the one
+  live-path read that had no name on it.
+  🔑 **Opus m3 was closed WITHOUT the NamedTuple it suggested**, which would have forced every test
+  that hand-appends a plain tuple to `_regime_frames` to change. Full positional unpacks raise on
+  an arity change at zero cost to those ARRANGES.
+  **Gates:** pytest **7438 passed, 1 skipped, 26 deselected, 3 failed** in 250.45s; `ruff
+  --no-cache src scripts tests` -> `All checks passed!`; `tests/test_liquidity_indicator.py` alone
+  **113 passed**.
+  ⚠️ **The three failures are NOT mine and the STOP condition does not fire.** They are the other
+  session's in-flight work on `tests/scripts/test_comment_budget.py`,
+  `tests/scripts/test_test_hygiene.py` and `tests/test_suite_sizes.py`, two of which are modified
+  in the working tree right now and all of which that session last committed at 13:01-13:06 the
+  same day. Nothing on this path touches them.
+- 🔑 **The eleven C4+C6 review findings are CLOSED and nothing from them is carried forward.** F1,
   F3, F5, F6 by commit B; F7 by commit A; F2, F4, F8, F9, F10, F11 by commits C and D. What is
-  left of that review is only the two things it raised that are not an implementer's to take,
-  and both are in OPEN below rather than here.
+  left of that review is only the two things it raised that are not an implementer's to take, and
+  both are in OPEN below.
+- **NEXT:** **the D497 mutation pass on `56e3dafb`, which is the one gate that commit does not
+  have.** Six mutants, each named here with the arm that has to kill it, applied and reverted
+  through `Edit`, with the WHOLE existing set re-run each time because a new guard can unpin an
+  old one:
+  1. `feed_ts` back to `time.monotonic()` -> the playback-invariance arm.
+  2. the backwards-epoch guard deleted -> the backwards-clock arm.
+  3. `_last_window_seconds` seeded to the nominal, and separately to `0.0` -> the cold arm and the
+     reset arm.
+  4. the `else 0.0` restored under the floor -> whichever arm reaches it, and if none does, that
+     is itself a finding rather than a pass.
+  5. `_last_window_seconds` moved back inside the transition branch -> **N16 re-run**, since it
+     survived its first pass at `1f98ae63` and bought an arm there.
+  6. `classify_horizon`'s 1800 boundary shifted -> the boundary arm.
+  Then, in order: the §10.5 ledger entry, the §11.2 and §4 records for Opus M6 and M7, and the
+  batch close, which is a full four-gate run (pytest, `ruff --no-cache`, `tsc -b --force`, vitest,
+  `check:no-legacy-client`) plus the operator handoff for the OPEN items. **Never a bare `npm run
+  build`.**
+  **The §10.5 ledger entry is owed and its content is settled**: the regime deque's span is a
+  function of the book-update RATE, and below about 6.67 updates/s a 12000-frame deque exceeds
+  1800s, which is Opus B1's rate table. ⚠️ **It carries Codex's correction to the plan's own
+  premise** - feed AGE and inter-capture SPAN are different measurements, so the recorded
+  1,440-2,791s lateness peaks do not by themselves stretch the window. The entry carries the
+  deploy boundary per §4.
+  **Opus M6 and M7 are records to write, not decisions to take**: the horizon is now a live term
+  in `_state_digest`, so a rate-driven flip buys an LLM call, and `signals/attempts.py:72-85`
+  gzips the field into `signal_attempts`, a second persisted surface §11.2 does not trace and one
+  that cannot be split by query afterwards.
   The `Dnnn` is already allocated and written (D490, §10.1); the implementer allocates nothing.
 - **C7 IS DRAFTED, was HELD, and the hold is now EXPIRED.** The draft is at
   `<scratchpad>/c7_draft.py`; it is written, not sketched. It was held because C7 is red by
@@ -523,6 +607,12 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     advance far faster than elapsed time - and that lands exactly on the 1800s
     `classify_horizon` boundary §9 calls C8's risky part. **Recommend monotonic**, for
     consistency with `:183` and because the quantity is a duration. The council decides.
+    ⚠️ **The council decided, and it decided AGAINST this recommendation, unanimously.** The
+    finding is correct that the two clocks disagree under replay; the recommendation reads the
+    disagreement the wrong way round. Under replay the recorded timestamps ARE the market time
+    and the host clock is the artifact, so monotonic makes one recording publish two different
+    windows at two playback speeds. Kept here unedited because a recommendation of mine that the
+    council overturned is the record, not a line to quietly correct. See the C8 COUNCIL entry.
   - **Widening `_RegimeScalar` edits five test arranges, and that is the designed-for loud break
     rather than a change detector.** The 5-tuple is hand-appended at
     `tests/test_liquidity_indicator.py:272`, `:580`, `:590`, `:636`, `:1442` and `:1446`, all
@@ -533,7 +623,7 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   MEASURED value on the same field name. Truthful `window_seconds` is already settled for one
   of the two paths; C8 only extends it to the other.
 - **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
-- **OPEN:** four items, all for the operator, none blocking C1-C8. Each is *finished but
+- **OPEN:** six items, all for the operator, none blocking C1-C8. Each is *finished but
   unapplied* in the bin-2 sense: the finding is confirmed and the change is named, so the
   decision is one word rather than a new sprint.
   1. **§11.3, the prompt representation.** `regime_since` reaches the liquidity specialist's
@@ -560,6 +650,17 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
      wire format is still correct for its other reasons and nothing is broken; the observation
      is that one clause of the justification is not realised. §3 is locked, so this is a note
      for the operator rather than an implementer change.
+  5. **Opus B1, the council blocker I did NOT apply.** Publish the measured span but classify the
+     horizon from the nominal look-back, following the `:124` / `:537` / `:566` precedent. The
+     finding is confirmed and the change is two lines: a quiet book stretches a fixed-length
+     deque's span with nothing about the market having changed, and the flip sits at about 6.67
+     book updates/s. It is unapplied because §2 Defect C item 2 makes that flip the POINT of C8,
+     so applying it reverses a locked §3 decision. **One word reopens §3 or closes this.**
+  6. **Opus's three open questions, none of them an implementer's.** Does the chip need the
+     horizon at all, given the field reaches neither the WebSocket serializer nor the frontend?
+     What is GC's actual overnight book-update rate, which is the number deciding how often item 5
+     would fire in production? And is the replay consequence accepted, given `get_summary()` is
+     not gated by `SEEDING_ACTIVE` while `_persist_liquidity_regime` is?
 
 ---
 
