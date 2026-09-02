@@ -378,6 +378,41 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
     update it as it goes, for the reason the first attempt proved.
   - It returns findings and not edits and it reads fixed shas, so **C7 proceeds concurrently**.
   The `Dnnn` is already allocated and written (D490, §10.1); the implementer allocates nothing.
+- **C7 IS DRAFTED AND DELIBERATELY HELD OUT OF THE TREE.** The draft is at
+  `<scratchpad>/c7_draft.py`; it is written, not sketched. **Held because C7 is red by
+  definition and the C4+C6 reviewer runs `pytest` on the WORKING TREE**, so committing it now
+  hands that agent a red suite and a false blocker against its own scope. Apply it the moment
+  the review's gate run is in. This is a workflow call taken here; the §9 line saying C7 runs
+  concurrently was written before the gate collision was noticed, and the two are reconciled in
+  favour of holding.
+  **The premise is verified, not assumed**, and all three horizons come out distinct so every
+  arm discriminates: nominal `20 * 100 / 1000` = 2.0s -> TACTICAL, the measured span of 19
+  frames 5s apart = 90.0s -> SESSION, today's hardcode -> STRUCTURAL.
+  **Three findings for the C8 council, from reading rather than from the reviewer:**
+  - 🔑 **The hardcode has a SOURCE and it is not `get_summary()`.** `core/types.py:763-767`
+    carries `signal_horizon: SignalHorizon = STRUCTURAL` and `window_seconds: float = 600.0`
+    under a comment reasoning from "the GC default of 6000 frames * 100ms = 10 minutes".
+    `config.py:81` is **12000** frames, commented "20 minutes", so the window is 1200s and
+    `classify_horizon(1200.0)` is **SESSION**. The comment is stale in both numbers and
+    therefore wrong in its conclusion, and the dataclass defaults encode that wrong answer.
+    **So §6.4 is not two sites disagreeing; it is one stale comment propagated into a default
+    and then copied into `get_summary()`.** C8 fixes all three or the next reader re-derives it.
+  - ⚠️ **§6.1(h) takes an unstated design decision: WHICH CLOCK.** `frames[-1][5] - frames[0][5]`
+    measures whatever `on_frame` appends, and `on_frame`'s `timestamp` (`:156`) is **wall
+    clock**, while the marker path's already-truthful `window_seconds` (`:183`) is
+    `time.monotonic()`. They disagree under replay and backfill, where historical timestamps
+    advance far faster than elapsed time - and that lands exactly on the 1800s
+    `classify_horizon` boundary §9 calls C8's risky part. **Recommend monotonic**, for
+    consistency with `:183` and because the quantity is a duration. The council decides.
+  - **Widening `_RegimeScalar` edits five test arranges, and that is the designed-for loud break
+    rather than a change detector.** The 5-tuple is hand-appended at
+    `tests/test_liquidity_indicator.py:272`, `:580`, `:590`, `:636`, `:1442` and `:1446`, all
+    ARRANGES on private state, which D497 permits for exactly this reason. No ASSERT reads the
+    tuple. Do not read the edit count as coupling.
+  **A precedent worth putting to the council:** the marker path already has
+  `test_thin_tape_flushes_on_wall_time_with_truthful_window_seconds` (`:426`), asserting a
+  MEASURED value on the same field name. Truthful `window_seconds` is already settled for one
+  of the two paths; C8 only extends it to the other.
 - **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
 - **OPEN:** **§11.3, for the operator.** `regime_since` reaches the liquidity specialist's prompt as
   a bare Unix epoch float, breaking a convention the same dict already keeps for every other
