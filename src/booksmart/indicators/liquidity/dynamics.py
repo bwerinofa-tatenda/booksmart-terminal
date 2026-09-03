@@ -833,14 +833,21 @@ class LiquidityMarker:
             "regime_confidence": self._regime_confidence,
             "regime_shift_ticks": self._regime_shift_ticks,
             "regime_shift_basis": self._regime_shift_basis,
+            # The epoch is the wire's and the ISO is the model's: the prompt has
+            # no unit to read a bare float against, and the chip subtracts the
+            # epoch from Date.now(). Same for the horizon and its span (D499).
             "regime_since": (
                 self._regime_since.timestamp() if self._regime_since is not None else None
+            ),
+            "regime_since_iso": (
+                self._regime_since.isoformat() if self._regime_since is not None else None
             ),
             "signal_horizon": (
                 classify_horizon(self._last_window_seconds).value
                 if self._last_window_seconds is not None
                 else None
             ),
+            "window_seconds": self._last_window_seconds,
             **self._last_imbalance,
             "active_stacking": self._filter_recent(self._recent_stacking),
             "active_pulling": self._filter_recent(self._recent_pulling),
