@@ -34,8 +34,36 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     `TestRegimeWindowIsMeasuredNotNominal`'s own `_drive_one_transition()` rather than the
     `_detect_over_span` placeholder §4.2 names, per that section's own instruction to reuse the
     class's arrange.
-- **NEXT:** the green `get_summary()` change of §4.1, committed second (§5 C-F2), then the §6
-  mutation matrix (F1 to F6). Command:
+  - `9ef9ef74`: **C-F2**, the green change, exactly §4.1 and nothing else. Full suite 7465 passed,
+    1 skipped; `ruff --no-cache` clean.
+  - **C-F3**, the §6 matrix: **all six mutants killed, no arm bought, so nothing to commit.** F1 to
+    the ISO arm; F2 to nine arms including the new one; F3 to the reset arm alone, which is the one
+    that mattered, since `""` is falsy and only an `is None` catches it; F4 to both 6(a) arms, the
+    span arm first, so the equivalence risk §6 flagged did not materialise; F5 and F6 to both 6(a)
+    arms. Restore verified byte-identical to HEAD (`git diff --numstat` empty, `git status
+    --porcelain` empty) and green after it, per the line-ending case in the harness-defect memory.
+    The "a new guard unpins the old guard" re-run does not fire, because no arm was added.
+- **NEXT:** the council of item 3 (§2.3) is **DISPATCHED and RUNNING**, both legs concurrent and
+  blind to each other. Four facts a resume cannot re-derive:
+  - **Reports:** leg A to `docs/cob-followups-council-opus.md` (Agent `opus-reviewer`, Opus 5 at
+    max); leg B to `docs/cob-followups-council-codex.md` (`codex exec -m gpt-5.6-sol -c
+    model_reasoning_effort=xhigh -s read-only -o <path> -`, prompt piped from the scratchpad,
+    transcript to `codex_council_transcript.log`). Both merge into
+    `docs/cob-followups-council.md`, which is the file §2.3 names and the one `check_doc_paths.py`
+    is currently short two references for.
+  - **Commit under review: `9ef9ef74`**, with `08f9e2cc` and `51e5f6ee` (C4) named inside the
+    prompt. Findings cite lines against those revisions, so resolve a citation with
+    `git show <sha>:<path>`, not by opening the working copy.
+  - **Scope:** five questions. A consumer breakage, B the timezone premise on `.isoformat()`, C the
+    tests on both D497 axes, D item 5's rejection of B1 and whether its sample is biased by being
+    drawn from the unsaturated minority, E item 2's deploy ordering.
+  - **Did it leave anything behind:** `ls docs/cob-followups-council-*.md`.
+  - ⚠️ **Leg B failed once before this and was re-dispatched, not resumed.** The first launch used
+    `<` for stdin, which PowerShell refuses outright: `The '<' operator is reserved for future use`,
+    a parser error at exit 1 before `codex` ran at all. The working form pipes
+    `Get-Content -Raw` into `codex exec ... -`. Not a flake and not a classifier refusal, so do not
+    read it as either.
+  Command to re-run the code gates after the council lands:
   `$env:PYTHONPATH="src"; python -m pytest tests/test_liquidity_indicator.py -q`.
 - **DECIDED:** §2, all six. None of it is reopenable by the implementer. The one thing that is NOT
   decided here is item 2's prose, which is text a human reads as product and goes back to the
