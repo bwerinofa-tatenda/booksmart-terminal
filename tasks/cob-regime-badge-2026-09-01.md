@@ -11,9 +11,11 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
 
 ## STATUS
 
-- **STATUS:** IMPLEMENTATION COMPLETE, C1 to C8, all gates green, awaiting push and the operator's
-  read on the six OPEN items. The plan stays closed to design changes; anything wanting §3 reopened
-  goes back to the operator, and OPEN item 5 is exactly that.
+- **STATUS:** **CLOSED.** C1 to C8 implemented, all gates green, pushed. All six OPEN items are
+  adjudicated as of 2026-09-02 and recorded as **D499**; the two that need code are handed to
+  `tasks/cob-regime-followups-2026-09-02.md`, which is where work continues. The plan stays closed
+  to design changes. §3 was NOT reopened: item 5 asked for it and was rejected on a measurement,
+  and §3.3 carries an appended correction rather than an edited claim.
 - **LAST UPDATED:** 2026-09-02
 - **DONE:**
   - Investigation complete and measured (previous session, this task file's §2 carries the
@@ -634,12 +636,14 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   running caddy container and served per request, so a bare build is a deploy. Nothing in this batch
   touches the frontend after commit D, so the three frontend gates above are a regression check
   rather than a review of new work.
-- **NEXT:** **push, then the operator handoff.** The push gate is REVIEWED and COMPLETED, which the
-  line above satisfies for the batch as a whole, so it is one push rather than one per commit;
-  `origin/main` moves during a hold, so rebase rather than force. Then the handoff for the six OPEN
-  items, which is the second half of the deliverable and not a tail: each is *finished but
-  unapplied*, so the operator's decision is one word.
-  The `Dnnn` is already allocated and written (D490, §10.1); the implementer allocates nothing.
+- **NEXT: nothing in this file. Work continues in `tasks/cob-regime-followups-2026-09-02.md`**,
+  whose own STATUS block carries the live NEXT. The push is done (`bd1a1779..55388716`) and the
+  handoff is done: all six OPEN items came back from the operator in one message and are
+  adjudicated under **D499**, allocated and committed at `a29c2a36` along with **DE-50**.
+  ✅ **The push gate was REVIEWED and COMPLETED for the batch as a whole**, so it was one push
+  rather than one per commit.
+  The `Dnnn` for this plan was already allocated and written (D490, §10.1); the follow-up sprint
+  allocated its own.
 - **C7 IS DRAFTED, was HELD, and the hold is now EXPIRED.** The draft is at
   `<scratchpad>/c7_draft.py`; it is written, not sketched. It was held because C7 is red by
   definition and the C4+C6 reviewer ran `pytest` on the WORKING TREE, so committing it then
@@ -683,9 +687,27 @@ implementer, you design nothing: §3 is closed, §6 is the diff, §7 is the muta
   MEASURED value on the same field name. Truthful `window_seconds` is already settled for one
   of the two paths; C8 only extends it to the other.
 - **DECIDED:** see §3. Nothing in §3 is reopenable by the implementer.
-- **OPEN:** six items, all for the operator, none blocking C1-C8. Each is *finished but
-  unapplied* in the bin-2 sense: the finding is confirmed and the change is named, so the
-  decision is one word rather than a new sprint.
+- **OPEN: NONE. All six were adjudicated on 2026-09-02 and the record is D499.** The operator
+  handed all six back rather than deciding them one at a time: *"fix the six items, Ill go with
+  your recommendations where decisions are needed"*. Per D298 every call is therefore mine and
+  stays mine if it proves wrong. Disposition:
+
+  | Item | Outcome | Where it lives now |
+  |---|---|---|
+  | 1, the bare epoch in the prompt | Add `regime_since_iso`, KEEP the epoch, because `serializers.py:841` reads it for the wire | `tasks/cob-regime-followups-2026-09-02.md` §2.1, code folded at §4.1 |
+  | 2, the skill enumerates no regime fields | Extend `skills/specialists/liquidity.md:385` to §3.2's table, AFTER the deploy | followups §2.2; the prose itself is back with the operator |
+  | 3, the escalation note | One council over the follow-up batch, SCOPED to include C4, rather than a retro-review of C4 alone | followups §2.3 |
+  | 4, §3.3's "ticks smoothly" clause | Claim CORRECTED in place above; no timer added | §3.3's correction block, followups §2.4 |
+  | 5, Opus B1 | **REJECTED.** The measured span stays; the nominal is wrong in 95.6% of GCZ6 pairs, and B1's instability is an NQ phenomenon | followups §2.5, measurement at §1 |
+  | 6, the three open questions | (a) keep the horizon and add `window_seconds` beside it; (b) MEASURED, GC median 3.39 fps; (c) the consequence does not exist on the seeder path | followups §2.6 to §2.8 |
+
+  🔑 **The one thing item 5 exposed that is bigger than item 5 is DE-50**, opened the same day: a
+  count-bounded deque makes the horizon a function of activity rather than of the market, and
+  widening the count does not fix that, because the crossing moves with it.
+
+  **What follows is the block as it stood when the batch closed, kept unedited as the record of
+  what was actually handed over.** Each was *finished but unapplied* in the bin-2 sense: the
+  finding confirmed and the change named, so the decision was one word rather than a new sprint.
   1. **§11.3, the prompt representation.** `regime_since` reaches the liquidity specialist's
      prompt as a bare Unix epoch float, breaking a convention the same dict already keeps for
      every other timestamp it publishes (`dynamics.py:481-482`, ISO plus a `_raw` that
@@ -898,6 +920,24 @@ lives with, and `Math.max(0, ...)` already clamps it.
 the measured maximum dwell of 181,064 s would render `3017m 44s`. A separate, coarser
 `fmtDwell` is specified in §6.3. Do not "DRY" the two together; they format different things
 at different resolutions and the marker one is correct as it stands.
+
+⚠️ **CORRECTION, 2026-09-02, D499 item 4. The clause "An absolute epoch ticks smoothly on the
+client" is FALSE, and it is appended here rather than edited above because a claim the record
+made and then refuted is worth more visible than tidy.** `CobModule` has no timer, so the dwell
+advances only when a COB_SNAPSHOT arrives, on the same 10 s loop a server-computed age would
+have used. Read against `fmtDwell` as shipped, the clause is false in exactly the band it
+describes: below 60 s `fmtDwell` renders whole seconds, so the client-computed dwell steps in
+10 s jumps indistinguishable from the server-computed one this paragraph rejects; at or above
+60 s the resolution is a minute, so the cadence is invisible either way and neither form has an
+advantage.
+
+**No timer is added, and the epoch stays.** A `setInterval` re-rendering the chip every second
+would make the clause true, and it buys almost nothing: GCZ6 averages one transition per about
+31 minutes, so the sub-60s band where per-second rendering is even visible is roughly 3.2% of
+wall time, against a permanent per-second re-render on a live dashboard. **The other two
+reasons in this section are untouched and they are what the decision now rests on**: the
+`MarkerRow` precedent, and the fact that clock skew is already a tolerance this card lives with
+and clamps. Recorded in D499; the follow-up sprint is `tasks/cob-regime-followups-2026-09-02.md`.
 
 ### 3.4 The explanation is a permanent caption plus a native `title`, not a new component
 

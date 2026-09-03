@@ -613,7 +613,7 @@ different instrument. *Opposite ordering to 1.8*, where the Nasdaq leads on tota
 already explains why those are different phenomena; this is a third one, and 1.15 records what
 happens when all of them get read as a single number.
 
-## 1.15 How fast the book updates has four measurements, and they do not agree
+## 1.15 How fast the book updates has five measurements, they fall into two families, and the families are measuring different things
 
 **Manual:** trader, and study design. **Evidence:** *measured*, in conflict. Filed so it is not
 re-derived from any one half. **Date:** 2026-07-29 (D147, D150), 2026-08-06 (the tape and SVI
@@ -631,6 +631,7 @@ each other.
 | D150, NY afternoon | 22.5 | 36.8 | not given | depth edits a second, counted on the wire |
 | D147, NY afternoon | 41.8 | **66.8** | 10.4 | all futures subjects, trades and quotes and depth |
 | the sprint, from warm-up | 3.64 | 4.90 | 3.03 | frames a second, inferred from buffer fill time |
+| **direct, from stored transitions (2026-09-02)** | **3.12** | **5.32** | **3.39** GCZ6, **2.95** GCQ6 | frames a second, differenced off consecutive `liquidity_regimes` rows below saturation |
 
 **On the session question the direction is indicative and the multiplier is still not measured.**
 Against 1.8's overnight depth figures the S&P's rate rises about 1.5 times into the day while the
@@ -657,6 +658,58 @@ in the table above.
 ⚠️ **And one data fact belongs with all of it.** On 2026-07-29 the order-by-order feed delivered
 **zero messages on all three products** while the price-level feed flowed normally. Any statistic
 computed from individual orders over that window is empty by construction, not by market behaviour.
+
+🔀 **ADDED 2026-09-02 (D499). A fifth reading, and it is the first DIRECT measurement of the frame
+rate rather than an inference from how long a buffer took to fill. It does not settle the conflict by
+splitting the difference; it settles it by showing there are two quantities here and not one.**
+**Evidence:** *measured*. **Source:** `public.liquidity_regimes`, 2026-08-04 to 2026-09-02, read with
+`psql`; recorded in D499 and in `tasks/cob-regime-followups-2026-09-02.md` §1.
+
+**The method, which is the part worth reusing.** `sample_count` on a stored regime transition is
+`len(self._regime_frames)`, so two consecutive transitions for one instrument, taken while the deque
+had not yet saturated, give the frame rate directly as the change in `sample_count` over the change in
+time. No instrumentation, no deploy, and it reads the same counter the classifier itself runs on.
+Pairs are kept only where `sample_count` strictly increases, stays under 12,000, and the gap is 20 to
+3,600 s.
+
+**The frame-rate family now has two independent methods and they agree on all three products.**
+Against the sprint's warm-up figures the direct medians land at S&P 3.12 against 3.64, Nasdaq 5.32
+against 4.90, gold 3.39 against 3.03. Gold's older contract is closer still: **GCQ6's 2.95 matches
+D172's gold cadence of 2.95 exactly.** Read that as corroboration and not as a coincidence worth
+leaning on: the two were produced by different methods on different tape, and an exact match to two
+decimals between a differenced counter and an inferred fill time is luckier than either method is
+precise.
+
+🔑 **So the sentence above, "do not lift either number as the book update rate", is refined rather
+than lifted: there is no single book update rate, and the two families were never candidates for the
+same slot.** The wire family (1.8, D150, D147) counts depth edits arriving on the wire. The frame
+family counts frames the classifier actually appended. **Evidence:** *mechanism* for the gap between
+them, and it is documented in the code rather than measured end to end: capture is throttled to at
+most one frame per 100 ms, which caps the frame family at 10 a second whatever the wire does, and the
+throttle slot is consumed **before** the BBO guard, so a frame rejected by the guard burns a slot
+without appending. That is why 29.9 wire edits a second on gold can coexist with about 3 frames a
+second, and it is the candidate this entry's older text was asking for. **It is not yet measured
+directly**, and it would be, by counting guard rejections against throttle slots over one session.
+
+**Two figures that fall out of it and are used elsewhere.** A full 12,000-frame deque therefore covers
+a median 3,535 s on GCZ6, 4,019 s overnight and 2,516 s in the cash session, so the nominal 1,200 s
+that the horizon classifier used before D490's C8 was the best case rather than the typical one. And
+the share of measured pairs fast enough for a full deque to still read SESSION rather than STRUCTURAL
+is GCQ6 2.7%, GCZ6 4.4%, ESU6 9.9%, **NQU6 28.1%** - so the instability in that label is a Nasdaq
+phenomenon, not a gold one. That asymmetry is what decided D499 item 5.
+
+⚠️ **The rate is not one number per product either, and the session split is larger than the gap
+between two of the products.** GCZ6 runs a 2.99 median overnight against 4.77 in the cash session,
+p90 4.46 against 6.90, so a figure quoted without its session is about as informative as no figure.
+This is 1.8's own warning, arriving from the other direction.
+
+📏 **Two controls came free in the same query and both check the instrument rather than the market.**
+`min(sample_count)` is exactly **3,000** on all four instruments, which is the classifier's
+quarter-of-the-lookback floor showing up in production data rather than being read out of the source;
+and saturation is ordinary rather than exotic, with GCZ6 at a full deque on 1,035 of 1,331 rows
+(77.8%), NQU6 2,762 of 3,325, ESU6 1,241 of 1,951, GCQ6 1,172 of 1,376. The second one matters for
+reading this entry honestly: **the pairs this rate is computed from are the unsaturated minority**, so
+they are drawn from warm-up and post-reset stretches rather than uniformly from the tape.
 
 *This answers the open question at the end of 1.8, and partly disagrees with both 1.8 and 1.6.* Both
 of those carry a pointer here.

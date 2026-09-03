@@ -1,0 +1,410 @@
+# Six follow-up items from the order book regime chip batch
+
+**Owner of the design:** this file, under **D499**. **Predecessor:** `tasks/cob-regime-badge-2026-09-01.md`,
+which is CLOSED and stays closed; nothing here reopens its §3.
+
+**Where this came from.** D490's eight-commit batch closed green and handed the operator six OPEN
+items. The operator handed all six back: *"fix the six items, Ill go with your recommendations where
+decisions are needed. if a sprint is required plan and pause for a switch to high effort, you are now
+on max"*. Per **D298** every call below is mine and stays mine if it proves wrong; the operator
+ratified, and ratifying is not authoring.
+
+**Why this file exists at all.** The adjudicating session was on `max`, and the model-routing rule
+fires at the investigate-to-implement boundary: a `max` session must not edit `src/` or write a test,
+it folds the code into the plan and hands the dispatch over. Five of the six items close on the
+decision alone and needed no code. Items 1 and 6(a) need code, so that code is in §4 verbatim.
+
+---
+
+## STATUS
+
+- **STATUS:** PLANNED, and implementation is open. Items 1 and 6(a) are the code; item 2 is blocked
+  behind the deploy by construction; item 3 is the council; items 4, 5 and 6(b)/6(c) are closed by
+  decision and need nothing built.
+- **LAST UPDATED:** 2026-09-02
+- **DONE:**
+  - `a29c2a36`: **D499** allocated and written in `docs/work-inventory.md`, carrying all six
+    adjudications and the frame-rate measurement, plus **DE-50** in the DEFERRED EVALUATIONS table.
+    Committed path-scoped and on its own, ahead of everything else, because two sessions share that
+    counter and the race is only as long as the gap between the edit and the commit.
+- **NEXT:** write the red arms for items 1 and 6(a) as one commit (§5 C-F1), then the green
+  `get_summary()` change (§5 C-F2), then the §6 mutation matrix. Command:
+  `PYTHONPATH=src python -m pytest tests/test_liquidity_indicator.py -q`.
+- **DECIDED:** §2, all six. None of it is reopenable by the implementer. The one thing that is NOT
+  decided here is item 2's prose, which is text a human reads as product and goes back to the
+  operator.
+- **OPEN:** item 2's wording, and only that.
+
+---
+
+## 1. The measurement that decides item 5, taken first
+
+`liquidity_regimes.sample_count` is `len(self._regime_frames)`, so two consecutive transition rows
+for one instrument where the deque had not yet saturated give the frame rate directly: the change in
+`sample_count` over the change in time. Read over `public.liquidity_regimes` with `psql`, 2026-08-04
+to 2026-09-02, on pairs where `sample_count` strictly increases, stays under 12000, and the gap is
+20 to 3600 s.
+
+GCZ6, 183 pairs:
+
+| Bucket | pairs | median fps | p90 | max | median full-deque span |
+|---|---|---|---|---|---|
+| overnight | 118 | 2.99 | 4.46 | 6.58 | 4019 s (67 min) |
+| RTH 13-18 UTC | 65 | 4.77 | 6.90 | 11.50 | 2516 s (42 min) |
+| all | 183 | 3.39 | - | 11.50 | 3535 s (59 min) |
+
+Pooled rate 2.90, p25 2.29, p75 4.53.
+
+Cross-instrument, where the percentage is the share of pairs above the **6.67 fps** a full deque
+needs in order to read SESSION rather than STRUCTURAL:
+
+| Instrument | pairs | median fps | % would-be SESSION | median full-deque span |
+|---|---|---|---|---|
+| GCQ6 | 112 | 2.95 | 2.7% | 4072 s |
+| GCZ6 | 183 | 3.39 | 4.4% | 3535 s |
+| ESU6 | 345 | 3.12 | 9.9% | 3851 s |
+| NQU6 | 320 | 5.32 | 28.1% | 2255 s |
+
+**Two controls came free in the same query.** `min(sample_count)` is exactly **3000** on all four
+instruments, which is the `12000 // 4` quarter-rule floor visible in production data rather than read
+out of the source. And saturation is ordinary rather than exotic: GCZ6 1035 of 1331 rows sit at a
+full deque (77.8%), NQU6 2762 of 3325, ESU6 1241 of 1951, GCQ6 1172 of 1376.
+
+**This is a fourth independent walk at the predecessor's §1.15 rate conflict, and it agrees with the
+warm-up family.** The four warm-up timings already in `docs/market-dynamics-ledger.md` §1.5 imply
+2.79 to 3.99 fps; the direct median is 3.39. §1.15's instruction not to lift either number stands.
+
+---
+
+## 2. The six decisions
+
+### 2.1 Item 1: the specialist is shown a bare epoch with no unit
+
+**DECIDED: add `regime_since_iso` to `get_summary()` and KEEP `regime_since`.**
+
+The epoch cannot be dropped. `websocket/serializers.py:841` reads `regime_since` for the wire, and
+`CobModule`'s `fmtDwell` subtracts it from `Date.now()` client-side, which is the whole of §3.3.
+
+- **REJECTED: strip the epoch at `context_engine.py:154` and send the ISO alone.** That creates a new
+  divergence seam between what the wire carries and what the model reads, and there is nowhere to
+  hang it: `ai/specialists/runtime.py:633` takes the WHOLE `get_summary()` dict through
+  `_own_payload`, which is a comprehension over top-level `payload_keys` with no per-sub-field hook.
+- **REJECTED: publish a precomputed `regime_age_seconds`.** A third representation of one fact, and
+  it is the one that goes stale inside a cached prompt.
+
+**Why the ISO is sufficient rather than merely conventional:** the model already has a "now" to
+subtract it against. `_render_evolution_block` (`runtime.py:700`) opens the block with
+`ts = ctx.get("timestamp") or ""`. The precedent is in the target file itself: `dynamics.py:490-508`
+already publishes `timestamp` as ISO beside a `timestamp_raw` that `_filter_recent` strips at `:826`.
+
+### 2.2 Item 2: the skill never enumerates the regime fields
+
+**DECIDED: extend `skills/specialists/liquidity.md:385` to the predecessor's §3.2 table** - which
+branch publishes `avg_shift` under basis `"avg"` signed, and which publishes `max_shift` under basis
+`"max"` unsigned.
+
+**This is a deploy-ordering item, not a wording one, and it is sequenced LAST for that reason.**
+`skills/` is a live bind mount and `src/` is not, so a skill naming fields the running image does not
+emit goes live the instant the `Edit` returns, while the code that emits them waits for a rebuild.
+`liquidity.md:394-396` teaches that a field absent for a cycle means that event has NOT occurred, so
+the model would read the gap as a fact about the book rather than as a missing deploy.
+
+**The prose comes back to the operator.** It is text a human reads as product, so it is not mine to
+take. What is mine, and is settled here, is that it must not land before the image does.
+
+### 2.3 Item 3: C4 shipped without a review that had its fields in scope
+
+**DECIDED: one council over this follow-up batch, scoped to include C4's fields**, rather than a
+retro-review of C4 in isolation.
+
+Items 1 and 2 are both prompt changes and need a council under the predecessor's §9 regardless, so
+widening that council's scope discharges the retro concern in the same pass instead of paying for two
+reviews of the same surface. Report to `docs/cob-followups-council.md`, with the matching `!docs/`
+line in `.gitignore` because `docs/*` is ignored.
+
+### 2.4 Item 4: §3.3's "ticks smoothly on the client" clause
+
+**DECIDED: correct the claim, add no timer.**
+
+§3.3 justifies the absolute epoch partly on the ground that a server-computed age "would visibly jump
+in 10 s steps" against `cob_ws_loop`'s cadence. Read against `fmtDwell` as shipped, that clause is
+false in the band it describes: `fmtDwell` renders whole seconds only below 60 s, so below 60 s the
+client-computed dwell steps in exactly the same 10 s a server-computed one would, and at or above
+60 s the resolution is a minute, so the cadence is invisible either way.
+
+- **REJECTED: add a `setInterval` so the chip re-renders per second.** GCZ6 averages one transition
+  per about 31 minutes, so the sub-60s band is roughly 3.2% of wall time; the price is a permanent
+  per-second re-render on a live dashboard.
+
+The epoch stays, on its other two reasons, which this does not touch. The correction is **appended**
+under §3.3 rather than edited into the claim, the same way the C7 clock refutation was recorded.
+
+### 2.5 Item 5: Opus B1, classify from the nominal look-back
+
+**DECIDED: REJECTED. The measured span stays.**
+
+§1 is the reason. The nominal 1200 s is wrong in **95.6%** of GCZ6 measurements and **97.3%** of
+GCQ6, so classifying from it would publish a label that disagrees with the tape almost always in
+order to be stable.
+
+**The instability B1 warns about is real, and it belongs to NQ.** 28.1% of NQU6 pairs would read
+SESSION against 4.4% on GCZ6, so a global switch to the nominal buys a stable NQ label at the cost of
+a wrong GC one.
+
+**The honest cost of keeping the measurement is one flip per fill cycle, not chatter.** At the 3000-
+frame floor and 3.39 fps the span is 885 s and reads SESSION; at 12000 frames it is 3540 s and reads
+STRUCTURAL. That is one crossing as the deque fills, not oscillation.
+
+The deeper question this exposes - that a count-bounded deque makes the horizon a function of
+activity rather than of the market, and that widening the count does not fix it because the crossing
+moves with it - is **DE-50**, deferred with a row rather than taken here.
+
+### 2.6 Item 6(a): does the chip need the horizon at all
+
+**DECIDED: keep it, and fix its sibling defect by adding `window_seconds` beside it.**
+
+It never reached the wire, which is what the question turns on, and that is exactly why it is worth
+keeping: it is the only queryable record of window scale in the summary, and it would have answered
+6(b) directly. What is wrong today is not that it exists but that it is shown to the model as a bare
+`STRUCTURAL` with no window, which is item 1's no-unit defect in a second place.
+
+### 2.7 Item 6(b): GC's actual book-update rate
+
+**MEASURED.** §1.
+
+### 2.8 Item 6(c): the replay consequence, since `get_summary()` is not gated by `SEEDING_ACTIVE`
+
+**DECIDED: the consequence does not exist on that path.** Four facts, each read rather than reasoned:
+
+1. `set_seeding_active` is called only in `backfill/seeder.py` (`:138`, `:204`, `:397`, `:418`) and
+   at startup (`main.py:6254`, `:6261`).
+2. `_regime_frames` has exactly one feeder: `indicators/liquidity/heatmap.py:256`, which a grep over
+   all of `src/` confirms is the only `.on_frame(` call site.
+3. The seeder replays **trades**. Its only heatmap contact is `_seed_clusterer` (`seeder.py:462-464`),
+   which restores a `ClustererCheckpointModel` and never calls `on_frame`.
+4. There is no stored book stream to replay in the first place.
+
+`FEED_MODE=replay` sets no flag, but it is a whole-process mode rather than a window inside a live
+process, and C8's backwards-epoch guard already covers the looping case.
+
+**This is a negative, so it was confirmed by grep and not by reading the seeder alone.** One call site
+for `.on_frame(` is what makes "the seeder cannot reach `_regime_frames`" a measurement rather than an
+argument from absence.
+
+---
+
+## 3. Blast radius
+
+| Item | Files | Deploys? | Reversible |
+|---|---|---|---|
+| 1, 6(a) | `src/booksmart/indicators/liquidity/dynamics.py`, `tests/test_liquidity_indicator.py` | Needs a rebuild; `src/` is baked into the image | `git revert` on the green sha |
+| 2 | `skills/specialists/liquidity.md` | **LIVE on the next process start**, bind mount, no gate | `git revert`, but the mount is live either way |
+| 3 | `docs/cob-followups-council.md`, `.gitignore` | No | Delete |
+| 4 | `tasks/cob-regime-badge-2026-09-01.md` §3.3 | No | `git revert` |
+| 5, 6(b), 6(c) | Nothing. Decisions only, recorded in D499 | No | n/a |
+
+Nothing under `config/`, `.env.prod`, `deploy/Caddyfile`, `scripts/docker_autoheal.ps1` or
+`frontend/dist` is touched, so four of the six live-from-the-tree hazards do not apply. The fifth,
+`skills/`, is item 2 and is the whole of the ordering constraint above.
+
+**The wire is unaffected.** `serializers.py:834-841` reads five named keys off the dynamics summary
+and neither new field is one of them, so no frontend change is implied and no deploy-direction
+mismatch is possible.
+
+---
+
+## 4. The code, folded
+
+### 4.1 `src/booksmart/indicators/liquidity/dynamics.py`, `get_summary()`
+
+Two keys added. Nothing else in the method moves.
+
+```python
+    def get_summary(self) -> dict:
+        return {
+            "regime": self._current_regime,
+            "regime_confidence": self._regime_confidence,
+            "regime_shift_ticks": self._regime_shift_ticks,
+            "regime_shift_basis": self._regime_shift_basis,
+            "regime_since": (
+                self._regime_since.timestamp() if self._regime_since is not None else None
+            ),
+            # The epoch is the wire's (serializers.py) and the ISO is the model's:
+            # the prompt has no unit to read a float against (D499 item 1).
+            "regime_since_iso": (
+                self._regime_since.isoformat() if self._regime_since is not None else None
+            ),
+            "signal_horizon": (
+                classify_horizon(self._last_window_seconds).value
+                if self._last_window_seconds is not None
+                else None
+            ),
+            "window_seconds": self._last_window_seconds,
+            **self._last_imbalance,
+            "active_stacking": self._filter_recent(self._recent_stacking),
+            "active_pulling": self._filter_recent(self._recent_pulling),
+        }
+```
+
+**Four things checked before writing it, because each one could have made it wrong:**
+
+- `self._last_window_seconds` is **already** `round(last_ts - first_ts, 2)` at `:737-738`, so the
+  summary publishes the identical value the `LiquidityRegimeEvent` publishes at `:766`. No second
+  rounding, and therefore no way for the two surfaces to disagree by a rounding step.
+- `_last_imbalance` carries `bid_total`, `ask_total`, `resting_depth_ratio`, `near_bid`, `near_ask`,
+  `near_resting_depth_ratio` (`:630`, `:806`). **Neither new key collides**, so the `**` splat cannot
+  silently overwrite either one.
+- `_regime_since` is tz-aware, so `.isoformat()` renders an offset and matches the shape the same
+  file already publishes for stacking and pulling entries at `:490-508`.
+- Both backing fields reset to `None` at `:802` and `:805`, so both new keys collapse to `None` on
+  `reset_session()` with no extra code. That is a mutation target, not an assumption.
+
+### 4.2 `tests/test_liquidity_indicator.py`
+
+Item 1's arms go in `TestRegimeShiftAndDwell` (`:1473`), beside the existing `regime_since` arms.
+Item 6(a)'s go in `TestRegimeWindowIsMeasuredNotNominal` (`:1851`), which is C7/C8's class and
+already owns every `window_seconds` question.
+
+```python
+    def test_dwell_is_published_as_iso_beside_the_epoch(self):
+        """The prompt gets no unit with a bare float, and the wire cannot take
+        the ISO: serializers.py reads regime_since. So both, or one consumer
+        is served a value it cannot read.
+        """
+        dyn = self._make_dynamics()
+        self._uptrend(dyn, -46.9, 54.5)
+        t0 = _now()
+        dyn._detect_regime(t0, "GC")
+
+        summary = dyn.get_summary()
+        assert summary["regime_since"] == pytest.approx(t0.timestamp(), abs=self.EPOCH_TOL)
+        assert summary["regime_since_iso"] == t0.isoformat()
+
+    def test_dwell_iso_is_none_before_any_detection_and_after_reset(self):
+        """Absent must not read as the epoch, which is 1970 and renders as a
+        56-year dwell.
+        """
+        assert self._make_dynamics().get_summary()["regime_since_iso"] is None
+
+        dyn = self._make_dynamics()
+        self._uptrend(dyn, -46.9, 54.5)
+        dyn._detect_regime(_now(), "GC")
+        assert dyn.get_summary()["regime_since_iso"] is not None
+
+        dyn.reset_session()
+        assert dyn.get_summary()["regime_since_iso"] is None
+```
+
+```python
+    def test_window_seconds_is_published_beside_the_horizon(self):
+        """A horizon with no window is the same no-unit defect as a bare epoch:
+        STRUCTURAL says nothing about how long the deque covered.
+        """
+        dyn, span = self._detect_over_span(seconds=5.0, frames=19)
+
+        summary = dyn.get_summary()
+        assert summary["window_seconds"] == pytest.approx(span, abs=0.01)
+        assert summary["signal_horizon"] == classify_horizon(span).value
+
+    def test_window_seconds_is_none_before_any_detection_and_after_reset(self):
+        dyn = self._make_dynamics()
+        assert dyn.get_summary()["window_seconds"] is None
+
+        dyn, _ = self._detect_over_span(seconds=5.0, frames=19)
+        assert dyn.get_summary()["window_seconds"] is not None
+
+        dyn.reset_session()
+        assert dyn.get_summary()["window_seconds"] is None
+```
+
+⚠️ **`_detect_over_span` is a placeholder for whatever the class's existing helper is called.** The
+implementer reads `TestRegimeWindowIsMeasuredNotNominal` and uses its own arrange rather than adding
+a second one; the arms above are specified by their assertions, not by their setup. If no such helper
+exists, drive the frames the way `test_the_span_is_the_feed_clock_not_the_host_clock` does.
+
+---
+
+## 5. Commit sequence
+
+Red before green is binding: both items are behaviour changes on a published dict.
+
+- **C-F1** - the four arms above, committed ALONE. Expected failure is `KeyError` on
+  `regime_since_iso` and on `window_seconds`, which is the stated reason and is what goes in the
+  message. The red state has to be in git history; a test committed with the code that passes it
+  leaves nothing behind to show it ever failed.
+- **C-F2** - §4.1, the two keys. C-F1 turns green and the suite count rises by four.
+- **C-F3** - §6's mutation matrix, and any arm a surviving mutant buys.
+
+Item 4's §3.3 amendment and this file's STATUS updates ride whichever commit they describe.
+Item 2 is **not** in this sequence; it is after the deploy, and after the operator signs off the
+prose.
+
+---
+
+## 6. Mutation matrix
+
+Every mutant is applied through `Edit` and reverted through `Edit`, never `git checkout --`, because
+at C-F1 HEAD holds the test and not the fix, so a checkout deletes the fix.
+
+| # | Mutant | Must be killed by |
+|---|---|---|
+| **F1** | `regime_since_iso` returns `.timestamp()` instead of `.isoformat()` | the ISO arm; a float is not an ISO string |
+| **F2** | `regime_since_iso` drops the `None` guard and raises on a fresh detector | the before-any-detection arm |
+| **F3** | `regime_since_iso` falls back to `""` rather than `None` when unset | the reset arm, and this is the one that matters: empty string is falsy and would read as absent while still being present in the dict |
+| **F4** | `window_seconds` publishes `self.config.trend_shift_lookback_frames * 0.1` (the nominal) instead of the measured span | the span arm, which is item 5's decision made load-bearing |
+| **F5** | `window_seconds` drops out of the dict entirely | both 6(a) arms |
+| **F6** | `reset_session` stops clearing `_last_window_seconds` | the reset arm |
+
+**Mutate at the seam the user observes, not at the line the test names.** The seam here is the
+returned dict, which is what both the serializer and `_own_payload` read; every mutant above is
+applied inside `get_summary()` or `reset_session()` and scored on the dict that comes out.
+
+⚠️ **F4 is the one to watch for equivalence.** If the arm's span happens to land on the same
+`classify_horizon` bucket as the nominal, the mutant survives while being a real defect. The arm
+therefore asserts `window_seconds` itself, not only the derived `signal_horizon`; asserting the label
+alone would let the mutant hide inside the bucket.
+
+⚠️ **A new guard can unpin an old one**, so the whole set is re-run after any arm added in C-F3, not
+only the mutant that bought it.
+
+---
+
+## 7. Gates
+
+```
+PYTHONPATH=src python -m pytest tests -q
+python -m ruff check --no-cache src scripts tests
+python scripts/vale_changed.py
+python scripts/comment_budget.py
+```
+
+`--no-cache` is load-bearing: the cache is mtime-keyed, so without it this gate reports clean on a
+tree that is not. No frontend gate is needed, because the wire contract does not move (§3), and
+`npm run build` must never be run here in any case.
+
+⚠️ **`scripts/check_doc_paths.py` reports exactly TWO unresolved paths on this file and both are
+EXPECTED. Do not "fix" them by deleting the reference.** Both are `docs/cob-followups-council.md` at
+§2.3 and §8, which is the council's report and does not exist until the council runs. The checker
+cannot tell a forward reference to a planned artifact from a broken link, and naming the destination
+is the more valuable half: an empty destination is the alarm that the report was asked for and never
+landed, which is the whole point of the rule that a gate report goes to a tracked file. **The number
+is recorded so a later run can tell a new break from this known one: 2, and it drops to 0 the moment
+the council writes its report** together with the `!docs/cob-followups-council.md` line in
+`.gitignore`. `vale_changed.py` is 0 on changed lines across the three files this sprint touches.
+
+⚠️ **Two sessions share this working tree with no branches.** Commit path-scoped with
+`git commit --only -- <paths>`, never `git stash`, and read a red arm that is not in your own diff as
+possibly the other session's before diagnosing it as yours.
+
+---
+
+## 8. Routing
+
+| Step | Effort | Reviewer |
+|---|---|---|
+| This plan | `max` | n/a, it is the fold |
+| C-F1 to C-F3 | `high` to `xhigh` | - |
+| The close | `xhigh` | two-model council over items 1, 2 and C4's fields, per §2.3 |
+
+The council is composed by the caller and both legs launch concurrently, so blindness is a property
+of the harness rather than of either leg.
