@@ -1684,6 +1684,37 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         assert summary["regime_shift_basis"] is None
         assert summary["regime_since"] is None
 
+    def test_dwell_is_published_as_iso_beside_the_epoch(self):
+        """Two consumers, two representations, and neither can take the other's.
+
+        The wire reads `regime_since` (`websocket/serializers.py`) and subtracts
+        it from `Date.now()`. The liquidity specialist is handed this whole dict
+        and gets a bare float with no unit, which is the one field in it a model
+        cannot read (D499 item 1).
+        """
+        dyn = self._make_dynamics()
+        self._uptrend(dyn, -46.9, 54.5)
+        t0 = _now()
+        dyn._detect_regime(t0, "GC")
+
+        summary = dyn.get_summary()
+
+        assert summary["regime_since"] == pytest.approx(t0.timestamp(), abs=self.EPOCH_TOL)
+        assert summary["regime_since_iso"] == t0.isoformat()
+
+    def test_dwell_iso_is_none_before_any_detection_and_after_reset(self):
+        """Absent must not read as the epoch, which renders as a 56-year dwell."""
+        assert self._make_dynamics().get_summary()["regime_since_iso"] is None
+
+        dyn = self._make_dynamics()
+        self._uptrend(dyn, -46.9, 54.5)
+        dyn._detect_regime(_now(), "GC")
+        assert dyn.get_summary()["regime_since_iso"] is not None, "nothing to reset"
+
+        dyn.reset_session()
+
+        assert dyn.get_summary()["regime_since_iso"] is None
+
 
 class TestWindowFlushCensus:
     """#121: a flush that publishes nothing must still say why it published nothing.
@@ -2039,6 +2070,37 @@ class TestRegimeWindowIsMeasuredNotNominal:
         dyn.reset_session()
 
         assert dyn.get_summary()["signal_horizon"] is None
+
+    async def test_summary_carries_the_measured_window_beside_the_horizon(self):
+        """A bucket cannot be un-bucketed: 61s and 1799s are both SESSION.
+
+        The horizon is what the ladder acts on and it stays. The magnitude is
+        what lets a reader say whether a SESSION read covers a minute or half an
+        hour, and the event has carried it since D490 (D499 item 6a).
+        """
+        dyn, emitted = self._drive_one_transition()
+        await asyncio.sleep(0)
+
+        assert emitted
+        summary = dyn.get_summary()
+        # Exact, not a band: production rounds the span to 2dp at source, so a
+        # tolerance here could only hide a systematic offset.
+        assert summary["window_seconds"] == 90.0
+        assert summary["window_seconds"] == emitted[-1].window_seconds
+
+    async def test_the_measured_window_is_none_until_an_evaluation_has_run(self):
+        """Absent must not read as zero, which is a real span and reads TACTICAL."""
+        cold = LiquidityMarker(_small_heatmap_config(), EventBus())
+        assert cold.get_summary()["window_seconds"] is None
+
+        dyn, emitted = self._drive_one_transition()
+        await asyncio.sleep(0)
+        assert emitted
+        assert dyn.get_summary()["window_seconds"] is not None, "nothing to reset"
+
+        dyn.reset_session()
+
+        assert dyn.get_summary()["window_seconds"] is None
 
     async def test_the_window_is_invariant_to_playback_speed(self):
         """One recording, two delivery schedules, one published window.

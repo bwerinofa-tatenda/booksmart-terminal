@@ -18,18 +18,25 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
 
 ## STATUS
 
-- **STATUS:** PLANNED, and implementation is open. Items 1 and 6(a) are the code; item 2 is blocked
-  behind the deploy by construction; item 3 is the council; items 4, 5 and 6(b)/6(c) are closed by
-  decision and need nothing built.
-- **LAST UPDATED:** 2026-09-02
+- **STATUS:** IN PROGRESS on the operator's switch to `xhigh`, which is an implementation tier.
+  Items 1 and 6(a) are the code; item 2 is blocked behind the deploy by construction; item 3 is the
+  council; items 4, 5 and 6(b)/6(c) are closed by decision and need nothing built.
+- **LAST UPDATED:** 2026-09-04
 - **DONE:**
   - `a29c2a36`: **D499** allocated and written in `docs/work-inventory.md`, carrying all six
     adjudications and the frame-rate measurement, plus **DE-50** in the DEFERRED EVALUATIONS table.
     Committed path-scoped and on its own, ahead of everything else, because two sessions share that
     counter and the race is only as long as the gap between the edit and the commit.
-- **NEXT:** write the red arms for items 1 and 6(a) as one commit (§5 C-F1), then the green
-  `get_summary()` change (§5 C-F2), then the §6 mutation matrix. Command:
-  `PYTHONPATH=src python -m pytest tests/test_liquidity_indicator.py -q`.
+  - `fcefbfcd`: this plan, the badge plan's close and its §3.3 correction, and the ledger's fifth
+    reading of the book update rate at §1.15.
+  - **C-F1**, this commit: the four red arms of §4.2, alone. All four fail on `KeyError`, two on
+    `regime_since_iso` and two on `window_seconds`, which is the stated reason. The 6(a) pair uses
+    `TestRegimeWindowIsMeasuredNotNominal`'s own `_drive_one_transition()` rather than the
+    `_detect_over_span` placeholder §4.2 names, per that section's own instruction to reuse the
+    class's arrange.
+- **NEXT:** the green `get_summary()` change of §4.1, committed second (§5 C-F2), then the §6
+  mutation matrix (F1 to F6). Command:
+  `$env:PYTHONPATH="src"; python -m pytest tests/test_liquidity_indicator.py -q`.
 - **DECIDED:** §2, all six. None of it is reopenable by the implementer. The one thing that is NOT
   decided here is item 2's prose, which is text a human reads as product and goes back to the
   operator.
