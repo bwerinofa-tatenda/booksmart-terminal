@@ -12,12 +12,12 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              78ccab76 test(heatmap): pin the hover against the volume filter
              9465add7 fix(heatmap): read the hover through the volume filter
              7963e2c3 test(chart): pin the resting bar against its drawn row
-             <red-3b> test(chart): pin the resting scale to the drawn rows
-NEXT         Finding 3, green: in `restingBandLayout`, lift the `rowPx`
-             derivation above the range cull and cull on it, so the bar is
-             tested at the price it is drawn at, and pass the SAME rows to
-             `visibleMax`. Then
-             `cd frontend && npx vitest run src/features/chart/engine`.
+             e1283098 test(chart): pin the resting scale to the drawn rows
+             <green-3> fix(chart): cull the resting bar on the row it draws at
+NEXT         Finding 4, red first: add an arm to restingBand.test.ts where a
+             merged bin straddles `lastPx`, so the whole bin takes one tone,
+             then `cd frontend && npx vitest run
+             src/features/chart/engine/restingBand.test.ts`.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is
@@ -27,6 +27,15 @@ DECIDED      - Review numbering is authoritative (1..11 as headed in the review)
                refused context. One getter plus a boolean out of the hook.
              - Finding 11 takes a `merge:` on `bs.heatmapSettings.v1` ONLY. The
                review calls extending it to the other two stores a house decision.
+             - Finding 3 also moves `visibleMax` onto the drawn rows. Culling on
+               the row while scaling on the weighted mean admits a bar the scale
+               never measured, and the bar length has no ceiling clamp, so the
+               review's fix alone would put a 232 px bar in a 90 px column.
+             - Mutants are re-run across the whole set at the CLOSE, and per fix
+               only over the file the fix touched. `pin-the-defect`'s reason for
+               the whole-set rule is a guard landing in front of another on the
+               same path, which cannot happen across these modules, and a full
+               re-run per fix is quadratic in the eleven findings.
 OPEN         (none)
 ```
 
@@ -36,7 +45,7 @@ OPEN         (none)
 |---|-------|---------|-------|
 | 1 | major | `sampleAt` rounds where the shader floors | FIXED |
 | 2 | minor | `sampleAt` reads through the volume filter | FIXED |
-| 3 | minor | a merged resting bar is culled at one price, drawn at another | open |
+| 3 | minor | a merged resting bar is culled at one price, drawn at another | FIXED |
 | 4 | minor | a bin straddling the last trade takes one tone for both sides | open |
 | 5 | minor | `rebinVp`'s epsilon and round guards are unpinned | open |
 | 6 | minor | hide candles fires with no WebGL2 context | open |
@@ -57,6 +66,9 @@ Recorded here as each fix lands: mutant, where applied, killed by, result.
 | F2-a | the filter guard never fires | `HeatmapEngine.sampleAt` | `reports nothing for a bin the volume filter has painted out` | KILLED |
 | F2-b | contracts arm dropped, percent kept | `HeatmapEngine.sampleAt` | `measures the contract filter against the raw size` | KILLED |
 | F2-c | percent comparison inverted to `>` | `HeatmapEngine.sampleAt` | `still reports a bin the filter leaves on screen` | KILLED |
+| F3-a | cull back on `l.px` (the shipped defect) | `restingBandLayout` | both new edge arms | KILLED |
+| F3-b | `visibleMax(cob, ...)`, the pre-fix list | `restingBandLayout` | `draws a merged bin whose row is on screen...` at the width | KILLED |
+| F3-c | the range cull deleted | `restingBandLayout` | `culls levels outside the range`, `rescales when the largest level leaves`, `culls a merged bin whose drawn row is off the top` | KILLED |
 
 F1-a and F1-b were re-applied after the finding 2 guard landed and both are
 still killed, F1-b now by three arms rather than one.

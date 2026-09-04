@@ -178,33 +178,40 @@ export function restingBandLayout(input: RestingBandInput): RestingBandLayout {
   // the biggest single level inside one.
   const cob = mergeRestingLevels(input.cob, tickSize, binTicks);
   const binned = binTicks > 1 && tickSize > 0;
-  const max = visibleMax(cob, lo, hi);
+  // Drawn at the bin CENTRE while `src.px` stays the weighted mean the hover reads: a bar
+  // whose row shifts with where the size happened to sit would not tile the column.
+  const rows = cob.map((l) => ({
+    l,
+    px: binned
+      ? binCentrePrice(binIndex(Math.round(l.px / tickSize), binTicks), binTicks, tickSize)
+      : l.px,
+    size: l.size,
+  }));
+  // The cull and the scale both read that drawn row, never the weighted mean. The two sit
+  // up to half a bin apart, and a bar the scale was not taken over is the one case whose
+  // quotient can pass 1, which the length arithmetic below has no clamp for.
+  const max = visibleMax(rows, lo, hi);
   const right = band.x1 - RIGHT_INSET;
   const bars: RestingBar[] = [];
-  for (const l of cob) {
-    if (l.px < lo || l.px > hi) continue;
+  for (const r of rows) {
+    if (r.px < lo || r.px > hi) continue;
     // `max > 0` is not a formality: every visible level can carry size 0, and 0/0 would
     // put NaN through both clamps and out the far side as a NaN width.
     // No ceiling clamp: `max` is the largest size in this same list, so the quotient is
     // at most 1 and the product at most `MAX_BAR` by construction. A `Math.min` here
     // would be unreachable, and the mutation round proves it, since removing it changes
     // no test. `MAX_BAR` still bounds the drawing; it is arithmetic rather than a clamp.
-    const len = max > 0 ? (l.size / max) * MAX_BAR : MIN_BAR;
+    const len = max > 0 ? (r.size / max) * MAX_BAR : MIN_BAR;
     const w = Math.max(MIN_BAR, len);
-    // Drawn at the bin CENTRE while `src.px` stays the weighted mean the hover reads: a bar
-    // whose row shifts with where the size happened to sit would not tile the column.
-    const rowPx = binned
-      ? binCentrePrice(binIndex(Math.round(l.px / tickSize), binTicks), binTicks, tickSize)
-      : l.px;
     bars.push({
       x: right - w,
-      y: px2y(rowPx) - BAR_H / 2,
+      y: px2y(r.px) - BAR_H / 2,
       w,
       h: BAR_H,
-      tone: l.px > lastPx ? 'bear' : 'bull',
-      label: formatRestingSize(l.size),
+      tone: r.l.px > lastPx ? 'bear' : 'bull',
+      label: formatRestingSize(r.size),
       textX: right - w - TEXT_GAP,
-      src: l,
+      src: r.l,
     });
   }
   return { bars };
