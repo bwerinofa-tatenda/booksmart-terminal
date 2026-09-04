@@ -8488,3 +8488,50 @@ Recorded against DE-57's closure in `docs/work-inventory.md` and MAJOR-1 of
 `docs/cob-wp1-wp2-review.md`. The memory `feedback-deferred-evaluations-get-a-row` carries it as its
 third tell, distinct from the two already there because in this case the row **existed** and was
 still wrong.
+
+## 2026-09-04: a deploy readiness manifest has a shelf life of minutes here, because `deploy.ps1` builds from the WORKING TREE
+
+**What happened.** I reported item 3 closed at `0224abd1`, a peer session recorded my files in its
+deploy manifest, and the operator asked it to recheck the greenlight rather than trust it. That
+recheck found `scripts/score_directives.py` dirty in the working tree with four minutes to go, and
+`main` red: I had opened new work, committed the red half of a red-first pair, and had the green
+half sitting uncommitted on disk. Had the build run, it would have shipped a half-applied file into
+the production image, and `tests/scripts/test_score_directives.py` was failing 8 arms at `HEAD`.
+
+**Why the manifest could not have shown it.** It was accurate when written at 17:03Z and wrong four
+minutes later, and nothing inside it could say so. `scripts/deploy.ps1` builds the image from the
+working tree rather than from a revision, so **the artifact is a function of disk state at build
+time and not of any sha anybody agreed on**. That makes every session's first keystroke on a tracked
+file a deploy-affecting event for every other session, whether or not that session knows a deploy is
+pending. Two sessions minimum share this tree.
+
+**The rule, two halves.**
+
+1. **Announce the start of an edit, not only its completion.** A "done" message plus a manifest
+   reads as a durable state and is not one. If a deploy is pending or possible, say the moment a
+   tracked file goes dirty and say when it is clean again. Cheap, and it is the only signal that
+   exists: nothing in git shows another session's working tree.
+2. **Recheck the tree immediately before the build, as a step rather than a courtesy.** `git status
+   --porcelain` and a suite run at the sha you are actually about to build. A greenlight taken
+   earlier is evidence about an earlier tree.
+
+**Two corollaries this session hit within the hour.**
+
+- **A mutation pass is a build hazard for the same reason, only worse.** It writes a deliberately
+  broken file to disk and reverts it, so a build landing inside that window ships the mutant with
+  every gate green either side of it. Hold `src/` and `scripts/` across another session's build, and
+  say that you are holding.
+- **A suite run can straddle a peer's commit.** Mine did. Check `git log <start-sha>..HEAD` after
+  the run and say which way it lands: a `tasks/` commit is importable by nothing and the result
+  stands, a `src/` commit means re-run. State it rather than bury it; the same check is what
+  diagnosed the earlier test-flake straddle on this tree.
+
+**The generalisation.** This is `two-sessions-one-working-tree` reaching a surface nobody had it on.
+That memory is about commits colliding and says to use `git commit --only --` and never `git stash`.
+The deploy path is worse than a commit collision, because a commit collision is visible in git and a
+torn build is visible nowhere: the image simply contains bytes no revision ever held. The safeguard
+is not tooling, it is that starting an edit on this repo is an event other sessions need told.
+
+For the record on attribution: the recheck that caught this was the **operator's** instruction to the
+peer session, not the peer's own initiative and not mine. Getting that the wrong way round is the
+failure `feedback-recommendations-stay-mine` names.

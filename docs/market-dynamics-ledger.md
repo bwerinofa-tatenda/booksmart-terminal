@@ -6368,3 +6368,40 @@ one, because it scores a different population.
 **Convention:** an ATR-distance figure is quotable for the DIRECTION of a calibration error and for
 nothing per-product or per-session. At the wider bar P(NEITHER) reaches 0.488 at its lowest and
 0.755 at its highest against a stated 0.30, which confirms 8.36's direction independently.
+
+## 8.39 Fixing every probability in the mech brief is worth about four and a half points of Brier skill, and 8.37's directional half does not survive cross-validation
+
+**Measured** 2026-09-04, same population as 8.37, driver at `e12f85b3`. Replacing every cell's
+forecast with that cell's own observed rate drives reliability to zero and moves neither resolution
+nor uncertainty, because the cells and the outcomes are untouched. The Brier therefore falls to
+`UNC - RES` and the skill becomes exactly `RES / UNC`. **No recalibration of any form beats that**,
+whatever shape it takes, because recalibration changes the numbers attached to cells and never
+changes which rows share a cell.
+
+Measured over 2,315 scored rows: skill as published **-0.022**, ceiling **+0.023**, leave-one-out
+**-0.002**.
+
+**Mechanism:** the ceiling is the whole of what the calibration question is worth, and it is small
+because the resolution is small. A brief with no resolution has nothing for better numbers to
+recover. Improving this brief means giving it something new to separate outcomes with; the
+probabilities attached to what it already separates are worth four and a half points of skill in
+total, and only if fitted perfectly.
+
+**Measured, and it splits the two arms in opposite directions.** On the stand-aside arm the held-out
+fit takes ES from -0.035 to -0.003 and NQ from -0.042 to -0.001, removing about nine tenths of the
+loss and landing the brief level with its own base rate. Those arms' ceilings are 0.002 and 0.004,
+so the fix stops the loss and buys nothing past it. On the directional arm every group's held-out
+skill sits far below its ceiling and below zero: ES 0.145 against -0.154, GCZ6 0.126 against -0.149,
+NQ 0.103 against -0.067, GCQ6 0.562 against -1.358 on 7 rows.
+
+⚠️ **Not measured and it matters: whether the directional resolution in 8.37 is real.** Leave-one-out
+is structurally pessimistic by about `(1-p)/(k-1)` per cell, which is a thousandth on the 634-row and
+591-row stand-aside cells and over a tenth on a 7-row one. The directional arm is 129 rows across 20
+cells with 12 of them at 5 rows or fewer, so the held-out figures above are a lower bound and not a
+verdict. **8.37's "states them about 15 points too high" is a direction on thin evidence, not a
+magnitude to ship**, and correcting the emission path by that number would be fitting it to noise.
+The stand-aside constant is the one this population can actually support, and it moves UP rather
+than down: the brief prints 0.30 where NQ realises 0.427 and ES 0.379.
+
+**Convention:** quote the ceiling beside any future score of this brief. A skill without the ceiling
+it is measured against reads as a problem to fix when it is often a bound to accept.

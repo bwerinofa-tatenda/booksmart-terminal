@@ -10,7 +10,10 @@ committed; ruling 2 HELD for the operator, finished but unapplied (§5.7). Item 
 steps plus one arm the mutation pass found missing (§6.1). Item 3 COMPLETE: the driver, the report
 at `docs/brief-brier-2026-09-04.md`, the DE-52 to DE-55 sweep, and two ledger entries (§7.2).** The
 whole three-item sequencing is now closed except ruling 2, which is one word from the operator.
-**LAST UPDATED:** 2026-09-04, sixth pass, after item 3 closed
+**Item 3 gained a fourth commit (§7.3) pricing the recalibration it recommended, and the price
+WITHDREW that recommendation: 129 directional rows cannot support a specific subtraction, and the
+change worth making is the stand-aside constant instead.**
+**LAST UPDATED:** 2026-09-04, seventh pass, after §7.3 priced the recalibration
 **DONE:**
 - `docs/work-inventory.md`: D504 allocated for this diagnosis, `106aa3cb`.
 - This file, `docs/market-dynamics-ledger.md` §8.36, `tasks/lessons.md` 2026-09-04 entry and the
@@ -47,16 +50,18 @@ whole three-item sequencing is now closed except ruling 2, which is one word fro
   `docs/work-inventory.md` at `485e8b24`; ledger §8.37 and §8.38 at `7d0d1809`; four lessons at
   `38084bfe`. Full suite **7532 passed, 1 skipped, 26 deselected**; `ruff --no-cache src scripts
   tests` clean; **26 driver mutants applied and 26 killed**, plus the 8 on the race harness.
-**NEXT:** **(a) IN FLIGHT, item 3's second half (§7.3): bound what recalibration can buy.** The
-report tells the operator the directional probabilities are about 15 points high, which is a
-finding without a price on it. Perfect recalibration sets reliability to zero and moves neither
-resolution nor uncertainty, so the ceiling on skill is exactly `RES / UNC`, and a leave-one-out fit
-says whether that ceiling transfers. Red is committed at `aaa17dd9`, 8 arms failing on four missing
-attributes. Resume with `PYTHONPATH=src python -m pytest tests/scripts/test_score_directives.py -q`,
-then add `mean_brier`, `recalibrated` and `leave_one_out` to `scripts/score_directives.py` and a
-`group / n / skill / ceiling / loo` table to `report`. Predicted before measuring: ALL lands near
-**+0.023**, so a flawless recalibration still scores about zero and the answer to the operator
-changes from *recalibrate* to *recalibration is not worth a sprint*.
+- Item 3 commit 4 (§7.3), the recalibration ceiling. Red `aaa17dd9`, green `e12f85b3`. Full suite
+  **7541 passed, 1 skipped, 26 deselected**; `ruff --no-cache` clean; Vale clean. Measured ALL skill
+  -0.022 against a ceiling of +0.023 and a leave-one-out of -0.002, matching the prediction written
+  into this block before the run. Report §9, ledger 8.39, DE-52 amended and DE-54 strengthened.
+  **Mutation pass NOT yet run, deliberately: see NEXT (a).**
+**NEXT:** **(a) HELD, not blocked: the mutation pass on §7.3's four new guards.** A peer session is
+running `scripts/deploy.ps1`, which builds the image from the WORKING TREE, and a mutation pass
+writes a broken file to disk and reverts it, so a build landing inside that window ships the mutant
+with every gate green either side. `src/` and `scripts/` are held clean until that session confirms
+the build is done. Resume with the driver at
+`<scratchpad>/mutate_driver.py`, extended to the four new
+names, and expect the anchors to be exact; the code under test is `e12f85b3`.
 **(b) OPERATOR DECISION, one word: take ruling 2 or drop it.** §5.7 has the change, the
 test it rewrites, and the measured consequence. It is held because it converts cycles that emit
 nothing today into LOW-tier signals on the live path, which is not a call a coding decision covers.
@@ -705,6 +710,42 @@ reported `SKIPPED, anchor count=0` and one would have died on a `TypeError`, rep
 reason unconnected to the guard it tests. The decomposition's reliability, resolution and
 uncertainty guards were unmeasured until the anchors were repaired. **A runner without an exact
 anchor count reports false survivors after any rename.** `tasks/lessons.md`, 2026-09-04.
+
+### 7.3 Result, commit 4: what recalibration would buy, and the correction it forces
+
+§7.2 handed the operator "the directional probabilities are about 15 points high" and called it the
+cheapest available improvement. **That is a finding with no price on it, so it could not be ruled
+on**, and pricing it is measurement rather than emission-path work, which makes it mine.
+
+Two numbers bound the question. **Perfect recalibration** replaces each cell's forecast with that
+cell's own observed rate: reliability goes to zero and neither resolution nor uncertainty moves, so
+the Brier falls to `UNC - RES` and the skill is exactly `RES / UNC`. Nothing of any shape beats that,
+because recalibration changes the numbers on cells and never changes which rows share a cell. A
+**leave-one-out** fit then says whether it transfers.
+
+Red `aaa17dd9`, 8 arms on four missing attributes. Green `e12f85b3`, adding `mean_brier`,
+`recalibrated` and `leave_one_out` plus a `group / n / skill / ceiling / loo` table. 42 passed on the
+file, full suite **7541 passed, 1 skipped, 26 deselected**, `ruff --no-cache` clean, Vale clean.
+
+**Predicted before running, and recorded in the STATUS block before the measurement: ALL near
++0.023. Measured +0.023.** As published -0.022, ceiling +0.023, leave-one-out **-0.002**.
+
+**The correction, and it reverses which arm to touch.** The stand-aside recalibration transfers,
+taking ES from -0.035 to -0.003 and NQ from -0.042 to -0.001 held out, over 2,186 of 2,315 rows. The
+directional one does not: every group's held-out skill sits far below its ceiling and below zero.
+That is thin evidence rather than a refutation, because leave-one-out is pessimistic by about
+`(1-p)/(k-1)` and 12 of the 20 directional cells hold 5 rows or fewer, but the conclusion for the
+operator is the same either way: **129 rows cannot support a specific subtraction, and shipping one
+would fit the emission path to noise.** §7.2's recommendation is withdrawn as written.
+
+The whole calibration question is worth four and a half points of Brier skill. Full working:
+`docs/brief-brier-2026-09-04.md` §9; ledger 8.39; DE-52 amended and DE-54 strengthened.
+
+⚠️ **A mutation pass is a BUILD hazard on this tree and this one was deliberately held.** It writes
+a broken file to disk and reverts it, and `deploy.ps1` builds from the working tree, so a build
+landing inside that window ships the mutant with every gate green either side. A peer session was
+deploying, so `src/` and `scripts/` were held clean until it confirmed. `tasks/lessons.md`,
+2026-09-04.
 
 ## 8. Ruled out
 

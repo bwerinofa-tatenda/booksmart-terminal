@@ -303,3 +303,90 @@ the same effect.
 
 Item 3 of the D504 sequencing is complete. This script touches no runtime path, but `scripts/` is
 inside the Docker image, so it joins the deploy set held by the operator's ruling of 2026-09-04.
+
+---
+
+## 9. What recalibration would buy, and the correction to section 8
+
+Added the same day, against `e12f85b3`. Section 8 item 1 told the operator to take about 15 points
+off the directional probabilities and called it the cheapest available improvement. That is a
+finding with no price on it, and it cannot be ruled on as it stands: a recalibration sprint could be
+worth a great deal or worth nothing and none of the tables above say which. **This section prices
+it, and the price withdraws item 1 as written.**
+
+### The two numbers, and why they bound the question
+
+**Ceiling.** Replace every cell's forecast with that cell's own observed rate. Reliability goes to
+zero by construction, and neither resolution nor uncertainty moves, because the cells and the
+outcomes are untouched. So the Brier falls to `UNC - RES` and the skill becomes exactly `RES / UNC`.
+**No recalibration of any form can beat that**, because recalibration changes the numbers attached
+to cells and never changes which rows share a cell. It is fitted on the rows it scores, so it is an
+upper bound and not a forecast anybody could have published.
+
+**Leave-one-out.** Each row is forecast from the rest of its own cell, so the fit never sees the
+outcome it is scored on. This says whether the ceiling transfers.
+
+**Predicted before running, in `tasks/brief-directive-diagnosis-2026-09-04.md`:** ALL lands near
+**+0.023**, so a flawless recalibration still scores about zero and the answer changes from
+*recalibrate* to *recalibration is not worth a sprint*. Measured: **+0.023**.
+
+### The table
+
+| group | n | skill as published | ceiling | leave-one-out |
+|---|---:|---:|---:|---:|
+| ALL | 2315 | -0.022 | **0.023** | **-0.002** |
+| ESU6:CME STAND-ASIDE | 754 | -0.035 | 0.002 | -0.003 |
+| NQU6:CME STAND-ASIDE | 752 | -0.042 | 0.004 | -0.001 |
+| GCZ6:COMEX STAND-ASIDE | 531 | -0.010 | 0.004 | -0.004 |
+| GCQ6:COMEX STAND-ASIDE | 149 | 0.014 | 0.022 | -0.004 |
+| ESU6:CME DIRECTIONAL | 32 | -0.164 | 0.145 | -0.154 |
+| GCZ6:COMEX DIRECTIONAL | 50 | -0.053 | 0.126 | -0.149 |
+| NQU6:CME DIRECTIONAL | 40 | -0.146 | 0.103 | -0.067 |
+| GCQ6:COMEX DIRECTIONAL | 7 | -0.048 | 0.562 | -1.358 |
+
+### What it says
+
+**Recalibration is worth doing to stop losing, not to start winning.** On the stand-aside arm the
+held-out fit takes ES from -0.035 to -0.003 and NQ from -0.042 to -0.001, so it removes roughly nine
+tenths of the measured loss and lands the brief level with its own base rate. It does not go past
+it: those arms' ceilings are 0.002 and 0.004, which is the resolution simply not being there.
+
+**The directional arm's resolution does not survive holding out a single row.** Section 4 is headed
+*real resolution, bad calibration*, and the first half of that heading now has a caveat it did not
+have when it was written. Every directional group's held-out skill sits far below its ceiling and
+below zero: ES 0.145 against -0.154, GCZ6 0.126 against -0.149, NQ 0.103 against -0.067.
+
+⚠️ **Read that as thin evidence rather than as a refutation, because leave-one-out is structurally
+pessimistic here and the smaller the cell the worse it gets.** Removing a row moves its cell's rate
+away from the class that actually happened, by about `(1 - p) / (k - 1)` for a cell of `k` rows. On
+the 634-row and 591-row stand-aside cells that is about a thousandth and the estimate is honest. On
+a 7-row cell it is over a tenth, which is most of what the number is measuring. The directional arm
+is 129 rows spread across 20 cells and **12 of those cells hold 5 rows or fewer**, so the correct
+statement is not that the directional resolution is fake. It is that 129 rows cannot settle it in
+either direction, and the resolution reported in section 4 is what a fit sees when it is allowed to
+look at its own answers.
+
+**GCZ6 RTH is the one group whose held-out skill is positive**, 0.040 against a 0.068 ceiling on 191
+rows. Nothing else in the table clears zero.
+
+### The correction
+
+1. **Section 8 item 1 is withdrawn as written.** "About 15 points too high" is a direction measured
+   on 129 rows over cells that mostly hold single figures. The direction is probably right. The
+   magnitude is not measurable on this sample, and shipping a specific subtraction derived from it
+   would be fitting the emission path to noise. **Nothing about the directional probabilities should
+   change until DE-54's second run has more rows behind it.**
+2. **The change actually worth making is the stand-aside constant**, and it is the opposite of what
+   item 1 pointed at. It sits on 2,186 rows, which is 94 per cent of everything scored; its
+   recalibration is the only one in this report that transfers; and it recovers essentially the whole
+   loss. It also moves **up** on two products rather than down: the brief prints 0.30 where NQ
+   realises 0.427 and ES 0.379, so a corrected constant makes the brief *more* willing to say stand
+   aside, not less.
+3. **That change is still gated on DE-54 and is not unblocked by this section.** What is measured
+   here is that the fix transfers across rows. What DE-54 asks is whether the constant is stable
+   across *time*, and one window cannot answer that whatever is done to it.
+4. **The ceiling belongs beside every future score of this brief.** A skill of -0.022 against a
+   ceiling of +0.023 says the whole calibration question is worth about four and a half points of
+   Brier skill, and no amount of work on the probabilities reaches past it. Improving this brief
+   means giving it something new to separate outcomes with, not better numbers on what it already
+   separates.
