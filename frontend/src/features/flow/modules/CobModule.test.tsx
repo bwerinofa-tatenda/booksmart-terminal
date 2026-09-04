@@ -21,7 +21,7 @@ describe('CobModule — book empty vs no-frame copy (round-3 FIX 7)', () => {
   it('a frame with a balance renders the depth bar (neither empty copy)', () => {
     const cob: CobView = {
       balance: { bid_pct: 0.55, near_bid_pct: 0.5 },
-      regime: { state: 'RANGE', confidence: 0.7, shiftTicks: null, shiftBasis: null, since: null },
+      regime: { state: 'RANGE', confidence: 0.7, shiftTicks: null, shiftBasis: null, dwellSeconds: null },
       bidTotal: 120,
       askTotal: 80,
     };
@@ -41,7 +41,7 @@ describe('CobModule — book empty vs no-frame copy (round-3 FIX 7)', () => {
 describe('CobModule: marker rows keep their place when quiet (T17)', () => {
   const cob: CobView = {
     balance: { bid_pct: 0.55, near_bid_pct: 0.5 },
-    regime: { state: 'RANGE', confidence: 0.7, shiftTicks: null, shiftBasis: null, since: null },
+    regime: { state: 'RANGE', confidence: 0.7, shiftTicks: null, shiftBasis: null, dwellSeconds: null },
     bidTotal: 120,
     askTotal: 80,
   };
@@ -81,9 +81,11 @@ describe('CobModule: marker rows keep their place when quiet (T17)', () => {
  * DOWNTREND prints across 441 production transitions are exactly 1.000, and a trend
  * label cannot print below 0.60 by construction.
  *
- * The clock is frozen because three arms sit ON a `fmtDwell` boundary. An arm written
- * to sit near a boundary does not pin where the boundary is, and a real clock ticking
- * between the fixture and the render would move a 3599 arm across it.
+ * The clock is frozen for the opposite reason it used to be. It was frozen because the
+ * dwell was computed from `Date.now()` and three arms sit ON a `fmtDwell` boundary, so a
+ * real clock ticking between the fixture and the render would move a 3599 arm across it.
+ * The dwell now arrives as a duration and no boundary arm can see the clock at all; the
+ * freeze stays so one arm can MOVE it and assert that nothing changes (D499 council F4).
  */
 describe('CobModule: the regime chip reads label, shift, and dwell (D490)', () => {
   const NOW_MS = Date.UTC(2026, 8, 2, 14, 0, 0);
@@ -117,7 +119,7 @@ describe('CobModule: the regime chip reads label, shift, and dwell (D490)', () =
       confidence: 0.83,
       shiftTicks: 5.2,
       shiftBasis: 'avg',
-      since: NOW_S - 12 * 60,
+      dwellSeconds: 12 * 60,
       ...over,
     };
   }
@@ -150,20 +152,30 @@ describe('CobModule: the regime chip reads label, shift, and dwell (D490)', () =
     [86399, '23h'],
     [86400, '1d'],
   ])('a dwell of %ds reads %s', (ageSeconds, expected) => {
-    const text = chip(regime({ since: NOW_S - ageSeconds })).textContent;
+    const text = chip(regime({ dwellSeconds: ageSeconds })).textContent;
     expect(text).toBe(`UPTREND +5.2t · ${expected}`);
   });
 
-  it('a client clock behind the server clamps to 0s rather than counting down', () => {
-    // §3.3 accepts client clock skew as the cost of an absolute epoch and names
-    // this clamp as the whole mitigation, so it needs an arm on the other side
-    // of zero. Without it the chip reads "· -30s" on every fresh transition.
-    expect(chip(regime({ since: NOW_S + 30 })).textContent).toBe('UPTREND +5.2t · 0s');
+  it('the dwell is read off the wire, so a moving client clock cannot reach it', () => {
+    // The whole of F4: the epoch this replaced was subtracted from Date.now(),
+    // mixing the browser wall clock with the exchange clock the stamp came off.
+    // Advancing the clock a day must now change nothing, which no arm on the
+    // epoch could have asserted.
+    const before = chip(regime({})).textContent;
+    vi.setSystemTime(NOW_MS + 86_400_000);
+
+    expect(chip(regime({})).textContent).toBe(before);
+  });
+
+  it('a negative dwell clamps to 0s rather than counting down', () => {
+    // Reachable from the producer rather than from clock skew now: an
+    // out-of-order frame can stamp older than the transition it follows.
+    expect(chip(regime({ dwellSeconds: -30 })).textContent).toBe('UPTREND +5.2t · 0s');
   });
 
   it('an older backend sends none of the three, so the chip is the label alone', () => {
     const text = chip(
-      regime({ state: 'RANGE', shiftTicks: null, shiftBasis: null, since: null }),
+      regime({ state: 'RANGE', shiftTicks: null, shiftBasis: null, dwellSeconds: null }),
     ).textContent;
     expect(text).toBe('RANGE');
   });
@@ -199,7 +211,7 @@ describe('CobModule: the regime chip reads label, shift, and dwell (D490)', () =
   // the reader looking for something absent.
   it('a label with no shift and no dwell gets copy about the label alone', () => {
     const title = chip(
-      regime({ state: 'RANGE', shiftTicks: null, shiftBasis: null, since: null }),
+      regime({ state: 'RANGE', shiftTicks: null, shiftBasis: null, dwellSeconds: null }),
     ).getAttribute('title');
     expect(title).toContain('not price');
     expect(title).not.toContain('this many ticks');
@@ -207,7 +219,7 @@ describe('CobModule: the regime chip reads label, shift, and dwell (D490)', () =
   });
 
   it('a shift with no dwell keeps the ticks clause and drops the time clause', () => {
-    const title = chip(regime({ since: null })).getAttribute('title');
+    const title = chip(regime({ dwellSeconds: null })).getAttribute('title');
     expect(title).toContain('this many ticks');
     expect(title).not.toContain('how long this label has held');
   });
@@ -240,7 +252,7 @@ describe('CobModule: the caption is gated on there being a label to explain (D49
     confidence: 0.7,
     shiftTicks: 1.2,
     shiftBasis: 'max',
-    since: null,
+    dwellSeconds: null,
   };
 
   function textOf(cob: CobView | null): string {
