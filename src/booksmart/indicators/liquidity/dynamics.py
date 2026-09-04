@@ -827,20 +827,21 @@ class LiquidityMarker:
             out.append(sanitised)
         return out[-10:]
 
+    def _dwell_seconds(self) -> float | None:
+        # A duration and not the epoch, because both operands come off the feed
+        # clock here and the only instant a reader could pair the epoch with is
+        # on the server wall clock (D501 F2).
+        if self._regime_since is None or self._last_frame_timestamp is None:
+            return None
+        return round((self._last_frame_timestamp - self._regime_since).total_seconds(), 1)
+
     def get_summary(self) -> dict:
         return {
             "regime": self._current_regime,
             "regime_confidence": self._regime_confidence,
             "regime_shift_ticks": self._regime_shift_ticks,
             "regime_shift_basis": self._regime_shift_basis,
-            # A duration and not the epoch, because both operands come off the
-            # feed clock here and the only instant a reader could pair the epoch
-            # with is on the server wall clock (D501 F2).
-            "regime_dwell_seconds": (
-                round((self._last_frame_timestamp - self._regime_since).total_seconds(), 1)
-                if self._regime_since is not None and self._last_frame_timestamp is not None
-                else None
-            ),
+            "regime_dwell_seconds": self._dwell_seconds(),
             "signal_horizon": (
                 classify_horizon(self._last_window_seconds).value
                 if self._last_window_seconds is not None
