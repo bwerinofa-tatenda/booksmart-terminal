@@ -399,3 +399,6 @@ docs/archive/*
 # and the request trace. Both end in -review.md so the glob already covers them.
 !docs/heatmap-zoom-bins-phase-review.md
 !docs/heatmap-zoom-bins-trace-review.md
+
+# D490 COB regime chip pre-deploy council, leg A (opus).
+!docs/cob-predeploy-council-opus.md
