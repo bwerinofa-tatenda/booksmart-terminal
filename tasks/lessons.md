@@ -8187,3 +8187,32 @@ D497 council counted it: the predicate has four branches, three named keys plus
 `float()`, so this shape cannot form there; `MagicMock` and `AsyncMock` configure the numeric dunders
 for you, which is the same convenience that makes them the default choice. Related and one layer up:
 the swallowed-read blindfold itself, which is the `contained-seam-is-a-test-blindfold` entry.
+
+## 2026-09-04. Three negatives asserted from an INDEX, and each was refuted by opening the object
+
+One session, one diagnosis, three false "not there" claims, all the same shape.
+
+1. **"D378's recommendation 1 is unapplied, sitting with the operator."** Read off the STATUS block
+   of `tasks/fix-plan-2026-08-20.md`, LAST UPDATED 2026-08-24. `git log -- config/templates` showed
+   `aa45128a`, the same day, applying it. The block was accurate the hour it was written and stale
+   for eleven days.
+2. **"Emission components are persisted in no table."** Read off `information_schema.columns`, which
+   found no column named like a component. `signal_attempts.decision_json` holds the entire
+   `EmissionDecision.to_json()` payload, 337 rows since 2026-07-20, every gate and every component.
+3. **"The ES stalled clock is DE-1, not yet applied."** Nearly written into a findings section as an
+   open fix. A grep for `DE-1` in `tasks/` found it CLOSED on 2026-08-22, ratified, as accepted
+   behaviour. The consequence for the brief was real and unstated, which is a finding; "the fix is
+   pending" was not.
+
+**The rule.** A STATUS block, a column catalog and a plan's open-items list are all INDEXES. An
+index answers "what was recorded here" and never "what is true now". Before writing *unapplied*,
+*not persisted*, *still open* or any other negative, run the one command that opens the object the
+claim is about: `git log -- <path>` for "unapplied", a `select` of the column's content for "not
+persisted", a grep of the register for the identifier for "still open". Each costs one command. The
+cost of skipping it was one wrong sentence to the operator in case 1, a planned table that already
+existed in case 2, and in case 3 a diagnosis that would have re-opened a ratified ruling.
+
+**The tell.** All three negatives felt safe because they came from something authoritative-looking.
+That is exactly backwards: the more authoritative the index looks, the less likely anyone re-opens
+the object, so the staler the index is allowed to get. Same family as `plan-cannot-overrule-a-measurement`
+and the D378 premise trap already in this file; the new member is the column catalog.

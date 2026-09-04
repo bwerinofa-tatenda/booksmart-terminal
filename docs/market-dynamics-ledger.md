@@ -6186,3 +6186,59 @@ RTH window; anything reading a **quote** signal runs fine overnight.
 **Not measured and it matters:** whether the ratio holds in the US afternoon peak, where the
 lateness episodes actually occur. The trade side there is certainly higher; whether the quote side
 rises proportionally decides how much of the peak load the trim removes.
+
+## 8.36 The mech brief's probabilities are five constants, and the stand-aside constant is wrong by 15 to 25 points on the S&P and the Nasdaq, in the direction that says "something will happen"
+
+**Measured** 2026-09-04 over the mech directives since 2026-08-21, one per product per hour, 762 rows
+across the 18 reported cells and every one scorable. The resolving event is a first-touch race at the research T3 bar
+(GC 9.00, ES 7.50, NQ 56.25 points) inside 60 minutes, from the last `minute_bars` close at or
+before the anchor. Method, SQL and the per-cell table: `tasks/brief-directive-diagnosis-2026-09-04.md`
+§3.4 and §10.
+
+**Mechanism first, because it is what makes the calibration question answerable at all.**
+`mech_directive.py:731-733` derives every alternative probability from the primary:
+`alt1_p = 0.6 x (0.95 - primary_p)` rounded to 0.05, `alt2_p` the remainder. A WAIT brief is therefore
+always `NEUTRAL 0.30, alt1 0.40, alt2 0.25` (or `0.35 / 0.35 / 0.25`), with 0.05 assigned to nothing.
+Across the 762 scored rows the primary probability took five values in all. **The headline
+probability is not the mode of its own distribution**: on 627 of the 762 rows the brief said "stand
+aside, 0.30" while assigning 0.40 to a direction one line below, and on a further 70 it said 0.35
+against an alternative at 0.35.
+
+**What the tape did after a WAIT brief**, all WAIT cells pooled per product:
+
+| product | n | side-1 bar first | side-2 bar first | neither in 60 min | brief's stated "neither" |
+|---|---|---|---|---|---|
+| S&P | 239 | 28.5% up | 28.0% down | **43.5%** | 0.30 to 0.35 |
+| gold | 221 | 35.7% up | 37.6% down | **26.7%** | 0.30 to 0.35 |
+| Nasdaq | 237 | 27.8% up | 20.7% down | **51.5%** | 0.30 to 0.35 |
+
+Gold's constants are close to calibrated. The S&P and the Nasdaq are not, and the error runs the
+dangerous way: a trader reading "stand aside, probability 0.30" reads a 70% chance of a move they are
+not positioned for, when the measured chance is 48% to 56% that nothing reaches a bar at all.
+
+**Gold's alternative ordering carries direction; the S&P's and the Nasdaq's do not.** `alt1_bias`
+on a WAIT brief is the panel's dominant side (`mech_directive.py:724`). On gold, alt1 LONG resolves
+up 42.3% against down 32.2% (n=149), and alt1 SHORT resolves up 18.5% against down 50.0% (n=54). On
+the S&P the same split is 25.9/25.9 and 30.2/27.9. On the Nasdaq 26.3/18.3 and 28.6/28.6. As
+reliability terms of a three-way Brier score against each product's own base rate: gold 0.008 and
+0.014, S&P 0.054, Nasdaq 0.088.
+
+**The directional briefs, all conviction cells pooled, n=65.** Named side's bar first **18 (28%)**,
+the opposite bar first **24 (37%)**, neither 23. Stated probability 0.40 to 0.60. Eighteen against
+twenty-four is p of about 0.44 two-sided, so this is not evidence the brief points the wrong way; it
+is the absence of any evidence that it points the right way, at a stated confidence 12 to 32 points
+above the realised rate.
+
+**Not measured and it matters.**
+1. The T3 bar's comparability across products. 56.25 Nasdaq points may be a wider bar in ATR terms
+   than 7.50 S&P points, which would manufacture the Nasdaq's "neither" majority. Re-run on an
+   ATR-normalised bar before quoting the Nasdaq figure as a property of the brief rather than of the
+   bar.
+2. The RTH against overnight split. A stalled ES clock in Asia (8.36 sits on the same cycles as the
+   diagnosis) means the S&P's WAIT rows are overnight-heavy, where a 7.50 bar is far in an hour.
+3. Whether the 0.05 unassigned mass is intended.
+
+**Convention, and it is a choice this entry makes rather than one the product made:** the brief's
+"Probability" names no resolving event. Scoring the primary hypothesis's bar first, with stand-aside
+resolved as "neither bar", is the natural reading and the one a trader would apply; a different
+reading changes the numbers and not the shape.
