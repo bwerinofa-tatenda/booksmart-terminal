@@ -86,10 +86,10 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       // one case that differs in kind, a substituted session profile, says so at the
       // lookback control the trader set rather than on the level (D265).
       //
-      // The value-area identity goes onto the draft itself (G13, section 7.4), by the
-      // same post-assignment `heat` uses below. Guarded on the push having happened:
-      // `pushValid` drops a non-finite price, and an unguarded assignment onto the last
-      // draft would then mark the level BEFORE it, which is a level that must stay solid.
+      // The value-area identity goes onto the draft itself (G13, section 7.4), assigned
+      // after the push. Guarded on the push having happened: `pushValid` drops a
+      // non-finite price, and an unguarded assignment onto the last draft would then
+      // mark the level BEFORE it, which is a level that must stay solid.
       // Null below the occupied-bin floor: the three value-area lines are skipped while
       // HOD/LOD below still draw, the same split the band itself now makes.
       const pushVa = (px: number | null, d: string, va: 'poc' | 'vah' | 'val') => {
