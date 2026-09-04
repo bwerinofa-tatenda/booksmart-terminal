@@ -16,11 +16,12 @@ the specialist prompt.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
 from booksmart.core.event_bus import EventBus
-from booksmart.core.types import BBO, AggregatedLevel
+from booksmart.core.types import BBO, AggregatedLevel, LiquidityKeyLevelEvent
 from booksmart.indicators.liquidity.config import HeatmapConfig
 from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
 
@@ -118,4 +119,22 @@ class TestDepthFramesFollowTheEventClock:
             "the age is measured against the newest frame's stamp, so a level "
             "removed 20s before the last capture reads 20.0s; a 0.0 is the "
             "cached BBO clock reaching the frame the marker no longer takes"
+        )
+
+    async def test_a_new_key_level_is_stamped_by_the_event_that_formed_it(self):
+        # A third consumer chain, and the public seam DE-57 deferred on a claim
+        # that is false: NEW_LEVEL publishes on formation alone, so no removal
+        # hysteresis has to be arranged to reach it. MUT-L survived 195 tests.
+        bus = EventBus()
+        seen: list[LiquidityKeyLevelEvent] = []
+        bus.subscribe(LiquidityKeyLevelEvent, seen.append)
+        hm = LiquidityHeatmap(bus, _cfg(), instrument="GCM6")
+
+        _drive(hm, [(_T0 + timedelta(seconds=10 * i), _T0) for i in range(10)])
+        await asyncio.sleep(0)  # publish_sync schedules; one yield runs the tasks
+
+        assert [e.timestamp for e in seen] == [_T0 + timedelta(seconds=90)], (
+            "the refresh runs on the tenth capture, 90s of market time after the "
+            "first, and the event carries that frame's clock; a 14:00:00 here is "
+            "the cached BBO stamp reaching the key-level refresh"
         )

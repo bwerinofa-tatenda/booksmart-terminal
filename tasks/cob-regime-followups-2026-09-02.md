@@ -25,15 +25,16 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   racing is gone**: the peer also measured that reviewing its heatmap work needs no deploy at all,
   because the Vite dev server serves the working tree and proxies `/ws` to the running stack.
   📌 **Operator ruling 2026-09-04, second:** *"continue switched to xhigh"*, the go-ahead on WP1,
-  WP2 and WP5. The `high` tier (C8, WP4, WP3) and **WP1 are done and committed**; **WP2 and WP5
-  remain.** The pre-deploy council returned REJECT on the C1 clock blocker; that blocker is fixed on
-  `main` now, so the REJECT's stated cause no longer stands.
+  WP2 and WP5. The `high` tier (C8, WP4, WP3) and **WP1, WP2 and WP5 are all done and committed**;
+  **only item 2's prose remains**, and its wording is the operator's. The pre-deploy council returned
+  REJECT on the C1 clock blocker; that blocker is fixed on `main` now, so the REJECT's stated cause
+  no longer stands.
   The batch itself is code complete and gate-green on every gate the plan listed, but §7's list was
   transcribed rather than derived and dropped two checks, one of which refuses the range. Items 1
   and 6(a) shipped, and so did council F4 and leg 2's nine findings. Item 2's prose is drafted, its
   three factual errors are corrected, and it is deliberately NOT in the skill file.
-- **LAST UPDATED:** 2026-09-04, resumed after the usage limit reset. The planned close before it was
-  clean: nothing crashed, nothing was interrupted, and no agent was left running.
+- **LAST UPDATED:** 2026-09-04, after WP5 returned and its four findings were disposed. No agent is
+  running. The only work left in this plan is item 2's prose, whose wording is the operator's.
 - **DONE:**
   - `a29c2a36`: **D499** allocated and written in `docs/work-inventory.md`, carrying all six
     adjudications and the frame-rate measurement, plus **DE-50** in the DEFERRED EVALUATIONS table.
@@ -266,6 +267,12 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
       which is the missing-side-of-the-boundary failure. **MUT-U** (helper publishes nothing) killed
       twice, once by the new arm and once by the existing `test_on_reconnected_publishes_event_to_bus`.
     - **Gates:** 7526 passed, 1 skipped, 26 deselected; `ruff --no-cache` and `check_encoding` clean.
+  - `cfc20788`: **the WP5 report saved path-scoped, ahead of any fix**, per the gate-report rule.
+  - **WP5's fixes, this commit:** the fourth arm in `tests/test_liquidity_frame_clock.py` that kills
+    MUT-L, **DE-57 closed as refuted** and **DE-58 opened** in `docs/work-inventory.md`, and my four
+    dispositions appended to `docs/cob-wp1-wp2-review.md`. The arm is not red-first: adding a guard
+    to code that is already correct changes no behaviour, so the mutant IS its red, and it was
+    applied, measured on both sides and reverted byte-exactly.
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
@@ -334,15 +341,45 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   when the run said **6 failed**; the five were MUT-R's own kills, and dropping them is what made
   the sixth look isolated. ⚠️ **The traceback is gone**: the `Bash` result was truncated to its tail,
   so only `short test summary info` survived. On this tree a full-suite run goes to a file.
-- ▶ **NEXT after it returns: WP5's findings, then item 2's prose.** 📌 **Operator ruling 2026-09-04, second:** *"continue switched to xhigh"*, the
-  go-ahead on the three packages the `high` bound excluded. **WP1 and WP2 are both DONE** and their
-  entries are in `DONE` above. What remains:
-  - **WP5**, one `opus-phase-reviewer` at `xhigh` over **WP1 and WP2 only**. Not a second council:
-    the council already ran on the plan and D505 adjudicated it, so this reviews the implementation
-    of C1, C5 and C6 against what D505 ruled. Scope to the five commits `b5f96315`, `0aaf011f`,
-    `f232a39b`, `6643acc2` and the WP2 green. Report to `docs/cob-wp1-wp2-review.md` with its own
-    `!docs/` line, saved path-scoped BEFORE any fix, per the gate-report rule.
-  - **Then item 2's prose**, which waits on the WP1 image and comes back to the operator for the
+- ✅ **WP5 IS RETURNED AND FULLY DISPOSED.** `opus-phase-reviewer` at `xhigh`, verdict
+  **APPROVE-WITH-FIXES**, no escalation to `opus-reviewer`. Seventeen raw findings culled to four
+  verified and one open question, with eleven refuted. Report saved path-scoped at `cfc20788` ahead
+  of any fix; my dispositions are appended to the same file under `# Dispositions` and are marked as
+  mine. All four are coding calls under the autonomous-fix rule and none went back to the operator.
+  - **MAJOR-1 FIXED.** The finding is against **my own DE-57 row**, not against the code, and it is
+    correct: I deferred on the claim that the `LiquidityKeyLevelEvent` seam needs a level to form
+    *and then be missed* across `level_removed_hysteresis` refreshes, and `heatmap.py:299` publishes
+    `NEW_LEVEL` off `new_prices`, which is **formation alone**. A fourth arm in
+    `tests/test_liquidity_frame_clock.py` reaches it with the fixtures that file already had: ten
+    captures, a frozen BBO stamp, `get_resting_levels` returning `[]`, no hysteresis arrange and no
+    private assert. Clean stamps `14:01:30`, **MUT-L stamps `14:00:00`**, and the three older arms
+    stay green under MUT-L, so the new arm is what pins it. Mutant reverted, `git diff --stat` on
+    `heatmap.py` empty. **DE-57 is CLOSED as refuted**, with the error named as mine per D298.
+  - ✅ **The open question is SETTLED, and the answer is neither branch the reviewer offered.** It
+    asked which outage produced C6's `window 2700.3 / STRUCTURAL` straddle, making C6's discharge
+    turn on it. **No outage did.** The figure is PROBE 3 of leg A's own harness at
+    `docs/cob-predeploy-council-opus.md:46-49`, headed *"forward jump inside the retained deque (no
+    reset fired)"*: a constructed 45 minute jump, in the same fenced block as PROBE 1's frozen BBO
+    and PROBE 5's looping replay. So C6 is discharged for the class it names, and MINOR-3 is not a
+    blocker, because nothing was ever covered on the strength of that number.
+  - **MINOR-3 is REAL and becomes DE-58.** C6's trigger is the uptime-derived bridge **process**
+    restart only; a Rithmic socket reconnect with the process alive is replayed by the bridge's own
+    registries and is invisible to Python (D495), and NATS stays up through it. Deferred because
+    detecting the cause needs a C# bridge change on the Rithmic path and detecting the effect needs
+    **DE-51's** blocked tape-silence measurement. One threshold closes both rows.
+  - **MINOR-1 RECORDED, not fixed.** Measured on the running container: `FEED_MODE=nats`,
+    `REPLAY_LOOP=false`, `REPLAY_FILE=` empty, so it is opt in twice and production carries neither.
+    The INFO alert is a true statement; only the flapping WARNING is wrong, and it needs two loop
+    boundaries inside 30 minutes. Not fixed because the fix's load-bearing half is a branch in
+    `on_feed_reconnected`, a closure in `main.py` no test can call, and the one existing test of that
+    handler AST-parses the source, which D497 rates at negative value.
+  - **MINOR-2 ACCEPTED.** A recreate bouncing NATS and the bridge fires twice, and the alert's
+    statement is true: two components did reconnect. Suppressing it means recalibrating a live alert
+    threshold with no measurement behind it.
+- ▶ **NEXT: item 2's prose.** 📌 **Operator ruling 2026-09-04, second:** *"continue switched to
+  xhigh"*, the go-ahead on the three packages the `high` bound excluded. **WP1, WP2 and WP5 are all
+  DONE.** What remains:
+  - **Item 2's prose**, which waits on the WP1 image and comes back to the operator for the
     wording. It is still NOT in `skills/specialists/liquidity.md` and must not go there first.
   - ⚠️ **Still held:** the deploy. The operator ruled the hold and nothing here lifts it. C12's
     ledger stamp waits on the real deploy timestamp.

@@ -364,3 +364,129 @@ Mutants applied, run, and reverted byte-exactly:
 not staged against a live bridge and NATS bounce; it is labelled ANALYTIC. The
 open question about C6's intended scope cannot be settled from the repository -
 the council row does not say which outage produced its measured straddle.
+
+---
+
+# Dispositions
+
+Written by the session that commissioned the review, on 2026-09-04, after it
+returned. Every call below is a coding decision and is mine. The reviewer's text
+above is left exactly as it was returned.
+
+## MAJOR-1 - FIXED, and the deferral it attacks is closed as refuted
+
+The reviewer is right and my DE-57 reasoning was wrong. `heatmap.py:299`
+publishes `NEW_LEVEL` off `new_prices`, which is formation alone;
+`level_removed_hysteresis` is read only in the removal loop below it. So the
+seam needed no removal arrange at all.
+
+`test_a_new_key_level_is_stamped_by_the_event_that_formed_it` is added to
+`tests/test_liquidity_frame_clock.py`, built from the fixtures already in that
+file: ten captures on a frozen BBO stamp with an advancing event stamp,
+`get_resting_levels` returning `[]`, one subscriber on the bus, no private
+assert. Measured both sides:
+
+| state | event `timestamp` | file result |
+|---|---|---|
+| clean | `2026-09-04T14:01:30+00:00` | 4 passed |
+| MUT-L `_refresh_key_levels(mid_price, bbo.timestamp)` | `2026-09-04T14:00:00+00:00` | 1 failed, 3 passed |
+
+The three arms that were already there stay green under MUT-L, so the new arm is
+what pins it rather than a duplicate of one that existed. The mutant was
+reverted and `git diff --stat` on `heatmap.py` is empty.
+
+DE-57 is closed in `docs/work-inventory.md` with the correction stated as mine,
+not struck quietly. The register row records a deferral taken on reasoning I had
+not run, in the same pass that paid for the expensive half by measuring the
+mutant survive 1,094 tests.
+
+## The open question - SETTLED, and the answer is neither branch
+
+The reviewer asked which outage produced C6's `window 2700.3 / STRUCTURAL`
+straddle, and made C6's discharge turn on it: a bridge process restart discharges
+C6, a socket reconnect leaves MINOR-3 a blocker.
+
+No outage produced it. The figure is PROBE 3 of leg A's own harness,
+`docs/cob-predeploy-council-opus.md:46-49`, headed "forward jump inside the
+retained deque (no reset fired)". It is a constructed 45 minute jump injected
+into the frame deque to demonstrate the mechanism, sitting in the same fenced
+block as PROBE 1's frozen BBO and PROBE 5's looping replay. It is not a
+production measurement, and the council row that cites it as a "measured
+straddle" is accurate about the number while reading as an incident report.
+
+Two things follow. C6 is discharged for the class it names, because a bridge
+process restart now publishes `FeedReconnected` unconditionally and the deque
+cannot straddle it. And MINOR-3 is not a blocker, because nothing was ever
+claimed to be covered on the strength of that number.
+
+## MINOR-3 - REAL, and it becomes DE-58
+
+What survives is narrower than the reviewer's blocker and wider than nothing.
+C6's trigger is the uptime derived bridge process restart at
+`nats_feed.py:1076-1094`. A Rithmic socket reconnect with the bridge process
+alive is replayed by the bridge's own registries and is invisible to Python
+(D495, and the docstring the reviewer found at
+`options/feeds/nats_options_feed.py:419-421` says so in terms). NATS stays up
+through it, so `_on_reconnected` does not fire either. That class of
+discontinuity produces no `FeedReconnected` and therefore no regime reset.
+
+Deferred rather than fixed because both available instruments are out of scope
+for a fix batch, and the cheaper one is already blocked on a measurement this
+register is holding:
+
+- Detecting the cause needs the C# bridge to publish a socket reconnect signal
+  on `rithmic.status`. That is a cross service change on the Rithmic path.
+- Detecting the effect needs a tape silence threshold, which is DE-51's blocked
+  measurement: the distribution of inter frame gaps per product across the
+  session, the CME break and the thin Asian hours.
+
+The second is the better instrument and the connection is worth recording: a
+staleness gate keyed on the tape covers every cause at once, including causes
+nobody has enumerated, and it needs the bridge to report nothing.
+
+## MINOR-1 - RECORDED, not fixed
+
+Reachability measured rather than argued, on the running container:
+
+| probe | result |
+|---|---|
+| `docker inspect booksmart-booksmart-1` env, filtered | `FEED_MODE=nats`, `REPLAY_LOOP=false`, `REPLAY_FILE=` |
+| `config.py:447` | `replay_loop: bool = False` |
+| `.env.example:20` | `REPLAY_LOOP=false`, documented default |
+
+So it is opt in twice: `FEED_MODE=replay` and `REPLAY_LOOP=true`, neither of
+which production carries. Of the two alerts, the INFO is a true statement,
+because indicator state genuinely was reset; only the flapping WARNING is wrong,
+and it needs two loop boundaries inside 30 minutes, meaning a recording under
+about 15 minutes looped by a developer running against production alert
+credentials.
+
+Not fixed because the fix's load bearing half is untestable. Routing the loop
+boundary into the existing expected boundary taxonomy, where roll and daily
+already sit, means a `reason` field on `FeedReconnected` and a branch in
+`on_feed_reconnected`, which is a closure inside `main.py` that no test can
+call. The only existing test of that handler AST parses `main.py`
+(`tests/test_delta_feed_gap.py:329`), which is the change detector shape D497
+rates at negative value. Shipping an untested branch on a live path event type
+to correct a dev path alert is the wrong trade.
+
+What would change it: a looping replay becoming a shipped path, such as a soak
+harness or a demo mode. The reason field goes on the event then, and the loop
+boundary joins roll and daily rather than counting as a reconnect.
+
+## MINOR-2 - ACCEPTED
+
+A recreate that bounces both NATS and the bridge fires `FeedReconnected` twice
+and trips the 2 in 30 minute WARNING. The alert's statement is true: two
+components did reconnect. Suppressing it means either raising
+`_RECONNECT_RATE_COUNT` or coalescing on a window, and both are calibration
+changes to a live alert with no measurement behind them, on an alert that fires
+at most once per cooldown. One expected WARNING per deploy is the correct
+output, not a false positive.
+
+## The nit - carried, not filed
+
+The reviewer's point that `regime_dwell_seconds` kills nothing under MUT-M is
+recorded in its section above and needs nothing here. Its value is that a later
+reader does not mistake the seven key projection for evidence the dwell is
+pinned.
