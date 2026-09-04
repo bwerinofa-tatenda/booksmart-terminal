@@ -538,9 +538,63 @@ at C-F1 HEAD holds the test and not the fix, so a checkout deletes the fix.
 
 🔀 **This table is the C-F3 matrix and it RAN, 6 of 6 killed, before the council changed the shape.
 It is superseded rather than wrong.** F1 to F3 pin a field that no longer exists; F4 to F6 survive
-under the prefixed name. What actually gates the batch is the pair of matrices recorded in D501 and
-in the STATUS block: **M1 to M10** over the summary and **M11 to M19** over the wire, the guard and
-the chip, both re-run whole after the arms were added. M17 survived its first pass and bought an arm.
+under the prefixed name. What actually gates the batch is §6.1 below.
+
+⚠️ **§6.1 exists because leg 2's V5 was right: this section used to record two COUNTS and two RANGES,
+naming only M17 and M20, so "11/11" and "9/9" could not be checked, re-run, or inspected for straw
+men by anyone but their author.** That is exactly the property `pin-the-defect`'s *and reported*
+clause exists to produce, and the mutation scripts themselves live in a session scratchpad that does
+not survive the session. **The cost was not hypothetical**: leg 2 substituted its own 17-mutant
+matrix rather than auditing mine, and that substitution is what found B10 and B11. A reviewer who
+could read the list would have spent that budget on the gaps instead of on rebuilding the cover.
+
+### 6.1 The mutation register
+
+Every mutant below was applied, run, reverted, and the file confirmed byte-identical afterwards.
+**Sites are named so the matrix can be rebuilt from this table alone**, which is the whole point of
+writing it down. `dyn` is `src/booksmart/indicators/liquidity/dynamics.py`, `ser` is
+`src/booksmart/websocket/serializers.py`, `grd` is `frontend/src/types/guards.ts`, `chip` is
+`frontend/src/features/flow/modules/CobModule.tsx`, `mock` is
+`frontend/src/services/mock/fixtures/events.ts`.
+
+| # | Site | The edit | What it breaks | Verdict |
+|---|---|---|---|---|
+| **M1** | dyn | dwell measured from `datetime.now(timezone.utc)` | the wall clock returns, which is the whole defect | killed |
+| **M2** | dyn | dwell is last frame minus itself | the source operand is wrong and the answer is always 0.0 | killed |
+| **M3** | dyn | the two-operand `None` guard is dropped | a cold detector raises instead of answering | killed |
+| **M4** | dyn | absent dwell falls back to `0.0` | absent reads as brand new | killed |
+| **M5** | dyn | operands swapped | the dwell counts down | killed |
+| **M6** | dyn | window reverts to the nominal look-back expression | a zero-frame detector announces the longest horizon | killed |
+| **M7** | dyn | window key reverts to the bare `window_seconds` | collides with the marker entries at a 60x scale | killed |
+| **M8** | dyn | absent window falls back to `0.0` | same collapse as M4, on the other field | killed |
+| **M9** | dyn | horizon hardcoded `STRUCTURAL` | the ladder stops being read at all | killed |
+| **M10** | dyn | `reset_session` stops clearing the measured window | a window points into the previous session | killed |
+| **M11** | ser | wire reads `regime_since` into `dwell_s` | an epoch under a duration key | killed |
+| **M12** | ser | wire key reverts to `since` | the guard finds nothing and the chip goes blank | killed |
+| **M13** | ser | absent dwell becomes `0.0` on the wire | absent reads as brand new | killed |
+| **M14** | grd | guard reads `v.since` | same as M11, one layer later | killed |
+| **M15** | chip | `Math.max(0, …)` dropped | a negative counts down on screen | killed |
+| **M16** | chip | `Date.now() / 1000 - dwellSeconds` | the browser clock returns | killed |
+| **M17** | chip | `!== null` becomes truthiness | a zero dwell is dropped, and zero is every label's first value | **survived, bought an arm at `db67eae1`** |
+| **M18** | chip | the hour boundary moves from `< 3600` to `<= 3600` | 3600s renders as `60m` rather than `1h` | killed |
+| **M19** | chip | the hover clause stops being gated on the dwell | the help text promises a time the chip is not showing | killed |
+| **M20** | dyn | the retired epoch is re-added beside the dwell | D502's own removal | killed |
+
+**Leg 2's additions, run after the V1 fix and recorded here for the same reason:**
+
+| # | Site | The edit | What it breaks | Verdict |
+|---|---|---|---|---|
+| **B10** | dyn | `.total_seconds()` becomes `.seconds` | drops days, and turns -35s into a confident `86365` past every clamp | killed by the V1 arm |
+| **B11** | dyn | a backwards frame clamps to `0.0` rather than absent | the wrong half of the absent-versus-zero split | killed by the V1 arm |
+| **B15** | dyn | the sign guard is dropped entirely | V1 returns | killed by the V1 arm |
+| **B16** | dyn | the guard admits the boundary as `> 0` | every new label's first dwell of exactly 0.0 becomes absent | **survived, bought the zero-boundary arm** |
+| **V3** | dyn | `_regime_since` seeded at construction | the first dwell runs from process start | **survived, bought two arms at `d744db23`** |
+| **F9** | mock | the fixture emits an epoch under `dwell_s` | a third producer of the silent `20324d` | **survived, bought an arm at `d744db23`** |
+| **F11** | mock | the fixture can draw a negative dwell | offline data the live producer can no longer emit | killed by the same arm |
+
+**Four of the seven leg-2 mutants survived their first pass and bought four arms**, against one in
+twenty on the batch's own matrices. That ratio is the argument for §6.1 rather than any principle:
+the second matrix was written by someone who could not see the first, and it is where the yield was.
 
 | # | Mutant | Must be killed by |
 |---|---|---|
