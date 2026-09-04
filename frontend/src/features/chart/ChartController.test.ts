@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChartController, type ChartControllerOptions } from './ChartController';
 import type { MinuteBar } from './engine/types';
 import type { RafLike } from './engine/scheduler';
+import { bands } from './engine/bands';
 import { MIN_VISIBLE } from './engine/view';
 
 /** rAF that never auto-fires (draw scheduling is irrelevant to buffer logic). */
@@ -634,5 +635,54 @@ describe('ChartController — the tick size reaches the engine', () => {
     controller.replaceMinuteHistory(spanBars());
     expect(controller.getEngine().debugState().tickSize).toBe(0);
     expect(controller.getEngine().debugState().rowStep).toBe(0.25);
+  });
+});
+
+// The hide-candles wire (D500), read the same way as the tick size above: through what
+// the engine DRAWS, because a forward that is dropped or inverted leaves every other
+// observable exactly as it was.
+describe('ChartController — hiding the price layer reaches the engine', () => {
+  /** Records the x of every `fillRect`; the candle bodies are the ones in the plot. */
+  function recordingCanvas(): { canvas: HTMLCanvasElement; fills: number[] } {
+    const canvas = document.createElement('canvas');
+    const fills: number[] = [];
+    const grad = { addColorStop: () => undefined };
+    const ctx = {
+      setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
+      closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined,
+      arc: () => undefined, rect: () => undefined, roundRect: () => undefined,
+      fill: () => undefined, stroke: () => undefined,
+      fillRect: (x: number) => { fills.push(x); },
+      strokeRect: () => undefined, fillText: () => undefined, setLineDash: () => undefined,
+      save: () => undefined, restore: () => undefined, translate: () => undefined,
+      scale: () => undefined, measureText: () => ({ width: 10 }),
+      createLinearGradient: () => grad,
+    };
+    canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
+    return { canvas, fills };
+  }
+
+  const candles = (fills: readonly number[]): number[] =>
+    fills.filter((x) => x < bands(800, false).plotW);
+
+  it('takes the candles off the pane, and puts them back', () => {
+    // 15 minute bars, because the controller hands the engine the AGGREGATED buffer
+    // and the default tier is 5 minutes, so this is three candle bodies.
+    const { canvas, fills } = recordingCanvas();
+    const { controller } = makeController({ canvas });
+    controller.replaceMinuteHistory(minuteBars(T0, 15));
+    controller.getEngine().draw();
+    expect(candles(fills)).toHaveLength(3);
+
+    controller.setPriceHidden(true);
+    fills.length = 0;
+    controller.getEngine().draw();
+    expect(candles(fills)).toHaveLength(0);
+
+    controller.setPriceHidden(false);
+    fills.length = 0;
+    controller.getEngine().draw();
+
+    expect(candles(fills)).toHaveLength(3);
   });
 });

@@ -18,6 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductContext, type ProductContextValue } from '../../products/productContext';
 import { MOCK_PRODUCT_FACTS } from '../../services/mock/fixtures/events';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../../store/chartSettings';
+import { HEATMAP_DEFAULTS, useHeatmapSettingsStore } from '../../store/heatmapSettings';
 import type { ChartController } from './ChartController';
 
 const setChartType = vi.fn();
@@ -25,6 +26,7 @@ const setCursorMode = vi.fn();
 const setWheelMode = vi.fn();
 const setMarkerInfo = vi.fn();
 const setMarketClosed = vi.fn();
+const setPriceHidden = vi.fn();
 
 const named: Record<string, unknown> = {
   setChartType,
@@ -32,6 +34,7 @@ const named: Record<string, unknown> = {
   setWheelMode,
   setMarkerInfo,
   setMarketClosed,
+  setPriceHidden,
 };
 
 // The named spies are the subject; everything else the page and toolbar happen to
@@ -91,6 +94,13 @@ describe('ChartPage — declarative settings reach the controller', () => {
     useChartSettingsStore.setState({
       byProduct: { gc: { ...CHART_DEFAULTS }, es: { ...CHART_DEFAULTS }, nq: { ...CHART_DEFAULTS } },
     });
+    useHeatmapSettingsStore.setState({
+      byProduct: {
+        gc: { ...HEATMAP_DEFAULTS },
+        es: { ...HEATMAP_DEFAULTS },
+        nq: { ...HEATMAP_DEFAULTS },
+      },
+    });
     market.open = true;
     vi.clearAllMocks();
   });
@@ -147,5 +157,41 @@ describe('ChartPage — declarative settings reach the controller', () => {
     market.open = null;
     renderPage();
     expect(setMarketClosed).toHaveBeenCalledWith(false);
+  });
+
+  /*
+   * Hide candles (D500) is the sixth wire and the first that reads TWO stores, so it
+   * needs its own arms. It is gated on the heatmap being on: with the heatmap off the
+   * setting blanks the pane and leaves nothing behind it, which is not what the
+   * reference product does with it either.
+   */
+  it('hides the price layer when the heatmap is on and hide candles is set', () => {
+    act(() => {
+      useChartSettingsStore.getState().set('gc', { heatmap: true });
+      useHeatmapSettingsStore.getState().set('gc', { hideCandles: true });
+    });
+    renderPage();
+    expect(setPriceHidden).toHaveBeenCalledWith(true);
+  });
+
+  it('keeps the candles while the heatmap is off, whatever hide candles says', () => {
+    act(() => {
+      useChartSettingsStore.getState().set('gc', { heatmap: false });
+      useHeatmapSettingsStore.getState().set('gc', { hideCandles: true });
+    });
+    renderPage();
+    expect(setPriceHidden).toHaveBeenCalledWith(false);
+  });
+
+  it('pushes a later change to hide candles', () => {
+    act(() => {
+      useChartSettingsStore.getState().set('gc', { heatmap: true });
+    });
+    renderPage();
+    setPriceHidden.mockClear();
+    act(() => {
+      useHeatmapSettingsStore.getState().set('gc', { hideCandles: true });
+    });
+    expect(setPriceHidden).toHaveBeenCalledWith(true);
   });
 });

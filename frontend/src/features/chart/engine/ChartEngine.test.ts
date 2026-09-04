@@ -81,8 +81,15 @@ function ptr(
 }
 
 /** An engine whose canvas 2D context records `fillRect` calls (candle bodies) so a
- *  test can read back the newest candle's x-position (the FIX 3 right-edge gap). */
-function recordingEngine(w: number, h: number): { engine: ChartEngine; fills: Array<{ x: number; wid: number }> } {
+ *  test can read back the newest candle's x-position (the FIX 3 right-edge gap).
+ *
+ *  `gradients` counts `createLinearGradient`, which the draw pass calls in exactly one
+ *  place: the line chart's fill under the price. It is the line branch's `plotFills`. */
+function recordingEngine(w: number, h: number): {
+  engine: ChartEngine;
+  fills: Array<{ x: number; wid: number }>;
+  gradients: () => number;
+} {
   const canvas = document.createElement('canvas');
   const wrap = document.createElement('div');
   const gutter = document.createElement('div');
@@ -90,6 +97,7 @@ function recordingEngine(w: number, h: number): { engine: ChartEngine; fills: Ar
   Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
   document.body.append(wrap, canvas, gutter);
   const fills: Array<{ x: number; wid: number }> = [];
+  let gradients = 0;
   const grad = { addColorStop: () => undefined };
   const ctx = {
     setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
@@ -98,13 +106,14 @@ function recordingEngine(w: number, h: number): { engine: ChartEngine; fills: Ar
     fillRect: (x: number, _y: number, wid: number) => { fills.push({ x, wid }); },
     strokeRect: () => undefined, fillText: () => undefined, setLineDash: () => undefined,
     save: () => undefined, restore: () => undefined, translate: () => undefined, scale: () => undefined,
-    measureText: () => ({ width: 10 }), createLinearGradient: () => grad,
+    measureText: () => ({ width: 10 }),
+    createLinearGradient: () => { gradients += 1; return grad; },
   };
   canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
   const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
   engine.setSeeded(true); // hand back a seeded engine (post-history-load state)
   live = engine;
-  return { engine, fills };
+  return { engine, fills, gradients: () => gradients };
 }
 
 /** The fills that land in the PLOT, which for these callers means the candle bodies.
@@ -1451,14 +1460,77 @@ describe('ChartEngine — seeded draw gate (P3 giant-candle suppression)', () =>
 });
 
 /**
+ * Hide candles (D500). With the heatmap on, the price layer comes off so the map
+ * underneath is read directly. ONLY that layer goes: the overlays, the axes and the
+ * chrome are what the map is read against, and a blank pane is not the request.
+ */
+describe('ChartEngine — the price layer can be hidden', () => {
+  const threeBars = [bar(1_704_067_200), bar(1_704_067_260), bar(1_704_067_320)];
+
+  it('takes the candle bodies off while the overlays still draw', () => {
+    const { engine, fills } = recordingEngine(800, 400);
+    const drew = vi.fn();
+    engine.registerOverlay({ draw: drew });
+    engine.setBars(threeBars);
+    engine.setView({ off: 0, cnt: 3 });
+    engine.draw();
+    expect(plotFills(fills, 800)).toHaveLength(3);
+
+    engine.setPriceHidden(true);
+    fills.length = 0;
+    drew.mockClear();
+    engine.draw();
+
+    expect(plotFills(fills, 800)).toHaveLength(0);
+    expect(drew).toHaveBeenCalledTimes(1);
+  });
+
+  it('brings them back when it is turned off again', () => {
+    // The setting is a toggle in a popover, so the round trip is the ordinary path
+    // and a one-way hide is a chart the trader cannot get back.
+    const { engine, fills } = recordingEngine(800, 400);
+    engine.setBars(threeBars);
+    engine.setView({ off: 0, cnt: 3 });
+    engine.setPriceHidden(true);
+    engine.draw();
+    expect(plotFills(fills, 800)).toHaveLength(0);
+
+    engine.setPriceHidden(false);
+    engine.draw();
+
+    expect(plotFills(fills, 800)).toHaveLength(3);
+  });
+
+  it('hides the line chart and its fill, not only the candles', () => {
+    // The price layer is two branches and the candles are one of them. A guard on
+    // the candles alone leaves the line and its gradient painted over the map.
+    const { engine, gradients } = recordingEngine(800, 400);
+    engine.setChartType('line');
+    engine.setBars(threeBars);
+    engine.setView({ off: 0, cnt: 3 });
+    engine.draw();
+    expect(gradients()).toBe(1);
+
+    engine.setPriceHidden(true);
+    engine.draw();
+
+    expect(gradients()).toBe(1);
+  });
+});
+
+/**
  * The DrawContext inverses (drawing-tools spec §5). The drawing layer cannot
  * compute them itself — `hi`/`lo`/`padT`/`padB`/`slots` are draw-locals.
  */
 describe('ChartEngine — DrawContext inverses', () => {
-  function captureDc(view: { off: number; cnt: number } = { off: 0, cnt: 10 }) {
+  function captureDc(
+    view: { off: number; cnt: number } = { off: 0, cnt: 10 },
+    tickSize?: number,
+  ) {
     const { engine } = makeEngine(800, 400);
     let seen: import('./types').DrawContext | null = null;
     engine.registerOverlay({ draw: (dc) => { seen = dc; } });
+    if (tickSize !== undefined) engine.setTickSize(tickSize);
     engine.setBars(
       Array.from({ length: 10 }, (_, i) => ({
         time: 1_704_067_200 + i * 300,
@@ -1470,6 +1542,18 @@ describe('ChartEngine — DrawContext inverses', () => {
     if (!seen) throw new Error('overlay never drew');
     return seen as import('./types').DrawContext;
   }
+
+  it('carries the product tick, so an overlay can count in ticks', () => {
+    // WP-B bins the resting bars and the profile rows in ticks, and `tickSize` is
+    // engine state an overlay has no other way to reach.
+    expect(captureDc({ off: 0, cnt: 10 }, 0.25).tickSize).toBe(0.25);
+  });
+
+  it('reports a zero tick before the HELLO facts land', () => {
+    // The same value `rowStep` already reads as "no tick yet", so an overlay sees
+    // the unknown rather than a plausible wrong one.
+    expect(captureDc().tickSize).toBe(0);
+  });
 
   it('publishes lastPx and lastTs off the WHOLE buffer, not the scrolled-back view', () => {
     const dc = captureDc({ off: 0, cnt: 4 });

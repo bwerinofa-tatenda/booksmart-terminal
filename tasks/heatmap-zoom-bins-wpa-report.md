@@ -37,21 +37,23 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
   - `950408d0` tasks(heatmap): correct the measured bin and log the mutants.
   - `b9cdef68` test(heatmap): pin the style feed and the hover readout (red,
     13 arms, 48 existing arms still passing).
-  - `<this commit>` feat(heatmap): feed the style and draw the hover readout (green;
+  - `aba23284` feat(heatmap): feed the style and draw the hover readout (green;
     heatmap suite 320 of 320, `npx tsc -b` exit 0, G1 to G14 and H1 to H4 killed).
-- **NEXT**: step 8, hide candles. Red first:
-  `frontend/src/features/chart/engine/ChartEngine.test.ts` arms through the recording 2D
-  context that `setPriceHidden(true)` draws no candle body while the crosshair, the OHLC
-  sink and the overlays still draw, and that `false` restores; plus a `DrawContext` arm
-  that the context handed to an overlay carries `tickSize`. Green: `setPriceHidden` on
-  `ChartEngine` skipping only the price branch at the
-  `// ---- price (candles / line + gradient fill) ----` comment, `tickSize` added to
-  `DrawContext` in `engine/types.ts` and set where the context is built, the
-  `ChartController` passthrough, and the `ChartPage` effect
-  `controller?.setPriceHidden(chart.heatmap && heat.hideCandles)`. Mutate with the
-  scratchpad harness (`mutate.ps1 -Target <path> -TestPath <path> -SpecPath <spec.json>`),
-  which restores from bytes held in memory and never uses `git checkout --`. Then step 9,
-  the popover and the flame toolbar button.
+  - `<this commit>` test(chart): pin hiding the price layer (red, 9 arms across
+    `ChartEngine.test.ts`, `ChartController.test.ts` and `ChartPage.settings.test.tsx`;
+    the controller arm's positive control draws its 3 candles first, so the failure is
+    the missing method and not an empty pane).
+- **NEXT**: make those 9 green. `setPriceHidden(hidden: boolean)` on `ChartEngine`
+  (a `private priceHidden = false` field beside `markerClosed`, the setter calling
+  `this.invalidate()` like its neighbours) wrapping ONLY the branch at the
+  `// ---- price (candles / line + gradient fill) ----` comment, so the current-price
+  line, the crosshair, the OHLC sink and every overlay still run; `tickSize:
+  this.tickSize` added to `DrawContext` in `engine/types.ts` and to the object built at
+  `ChartEngine.ts:1292`; the one-line `ChartController` passthrough; and the `ChartPage`
+  effect `controller?.setPriceHidden(chart.heatmap && heat.hideCandles)` beside the other
+  declarative ones. Mutate with the scratchpad harness (`mutate.ps1 -Target <path>
+  -TestPath <path> -SpecPath <spec.json>`), which restores from bytes held in memory and
+  never uses `git checkout --`. Then step 9, the popover and the flame toolbar button.
 - **DECIDED**
   - `OverlayPopover.tsx` is off-limits to WP-A from `f41b9d04` onward.
   - The D-row is D500. D499 was the highest allocated at the edit.
