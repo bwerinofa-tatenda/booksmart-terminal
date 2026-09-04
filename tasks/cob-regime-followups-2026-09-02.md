@@ -25,10 +25,12 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   racing is gone**: the peer also measured that reviewing its heatmap work needs no deploy at all,
   because the Vite dev server serves the working tree and proxies `/ws` to the running stack.
   📌 **Operator ruling 2026-09-04, second:** *"continue switched to xhigh"*, the go-ahead on WP1,
-  WP2 and WP5. The `high` tier (C8, WP4, WP3) and **WP1, WP2 and WP5 are all done and committed**;
-  **only item 2's prose remains**, and its wording is the operator's. The pre-deploy council returned
-  REJECT on the C1 clock blocker; that blocker is fixed on `main` now, so the REJECT's stated cause
-  no longer stands.
+  WP2 and WP5. The `high` tier (C8, WP4, WP3) and **WP1, WP2 and WP5 are all done and committed**,
+  and **item 2's prose is re-drafted at §2.2.2** with all three of my recommended edits applied.
+  **Everything left in this plan waits on a person**: the operator's edit of that wording, and the
+  held deploy that has to run before it may be written to the skill file. The pre-deploy council
+  returned REJECT on the C1 clock blocker; that blocker is fixed on `main` now, so the REJECT's
+  stated cause no longer stands.
   The batch itself is code complete and gate-green on every gate the plan listed, but §7's list was
   transcribed rather than derived and dropped two checks, one of which refuses the range. Items 1
   and 6(a) shipped, and so did council F4 and leg 2's nine findings. Item 2's prose is drafted, its
@@ -268,7 +270,7 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
       twice, once by the new arm and once by the existing `test_on_reconnected_publishes_event_to_bus`.
     - **Gates:** 7526 passed, 1 skipped, 26 deselected; `ruff --no-cache` and `check_encoding` clean.
   - `cfc20788`: **the WP5 report saved path-scoped, ahead of any fix**, per the gate-report rule.
-  - **WP5's fixes, this commit:** the fourth arm in `tests/test_liquidity_frame_clock.py` that kills
+  - `262c68de`: **WP5's fixes.** The fourth arm in `tests/test_liquidity_frame_clock.py` that kills
     MUT-L, **DE-57 closed as refuted** and **DE-58 opened** in `docs/work-inventory.md`, and my four
     dispositions appended to `docs/cob-wp1-wp2-review.md`. The arm is not red-first: adding a guard
     to code that is already correct changes no behaviour, so the mutant IS its red, and it was
@@ -320,7 +322,9 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     Explicitly out of scope: `frontend/`, and the other sessions' `score_directives` files.
   - **It carries the toolset preflight** (D484), because a silently no-opping `Bash` makes every
     gate report false-clean, and it was told to probe with a side effect rather than with `echo`.
-- 📤 **`7143add1` is PUSHED**, so everything through the WP5 dispatch log is on `origin/main`.
+- 📤 **`262c68de` is PUSHED** (`5781c715..262c68de`), so the whole batch through WP5's fixes is on
+  `origin/main`. `origin/main` had moved to `5781c715` under a peer while this ran, which is the
+  normal state on a shared tree and is why every commit here is path-scoped.
 - ✅ **The `score_directives` failure I flagged is SOLVED, and it was neither mine nor a defect: my
   run straddled a third session's red-first sequence.** Measured, three commands, after two full
   suite runs had failed to settle it. The run ended `15:49:06.880Z` and took `251.81s`, so it began
@@ -376,11 +380,19 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   - **MINOR-2 ACCEPTED.** A recreate bouncing NATS and the bridge fires twice, and the alert's
     statement is true: two components did reconnect. Suppressing it means recalibrating a live alert
     threshold with no measurement behind it.
-- ▶ **NEXT: item 2's prose.** 📌 **Operator ruling 2026-09-04, second:** *"continue switched to
-  xhigh"*, the go-ahead on the three packages the `high` bound excluded. **WP1, WP2 and WP5 are all
-  DONE.** What remains:
-  - **Item 2's prose**, which waits on the WP1 image and comes back to the operator for the
-    wording. It is still NOT in `skills/specialists/liquidity.md` and must not go there first.
+- ✅ **ITEM 2'S PROSE IS RE-DRAFTED at §2.2.2**, applying all three of my recommended edits, which is
+  the last piece of work in this plan that did not need the operator. What it needed from WP2 was
+  measured rather than assumed: `_reset_regime_state` restores the cold shape exactly, so the block
+  now tells the model that "UNKNOWN at 0.0" has three causes it cannot tell apart.
+- ▶ **NEXT: the operator's edit of §2.2.2, and nothing else in this plan.** 📌 **Operator ruling
+  2026-09-04, second:** *"continue switched to xhigh"*, the go-ahead on the three packages the
+  `high` bound excluded. **WP1, WP2 and WP5 are all DONE, and so is the re-draft.** Two things wait
+  on a person and neither is mine to take:
+  - **The wording of §2.2.2**, per *"draft and ill edit"*. It is text a human reads as the product.
+  - **Applying it to `skills/specialists/liquidity.md` AFTER the WP1 image is running.** That path
+    is a live bind mount, so writing a payload description naming fields the deployed image does not
+    emit is live the instant the `Edit` returns. This is D499's forward hazard and is why item 2 was
+    sequenced last. Nothing has been written there.
   - ⚠️ **Still held:** the deploy. The operator ruled the hold and nothing here lifts it. C12's
     ledger stamp waits on the real deploy timestamp.
 - ⚠️ **A PEER SESSION ASKED TO DEPLOY ON 2026-09-04 AND WAS TOLD TO HOLD.** The reason and the file
@@ -438,7 +450,15 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
      2026-09-04 and it is written at the foot of §2.2.1: re-draft AFTER WP2 rather than editing now,
      because WP2 adds a third cause to the cold-state bullet; promote the frozen-dwell warning to
      its own assertion; and cut the three horizon numbers to one approximate anchor, since they are
-     bare literals in another module. None of it is applied and the wording is still theirs.**
+     bare literals in another module.**
+     ✅ **ALL THREE ARE NOW APPLIED and the re-draft is §2.2.2**, which supersedes §2.2.1's fenced
+     block. WP2 landed at `f108459a`, so the dependency recommendation 1 named is discharged. The
+     re-draft goes further than that recommendation asked, because measuring what WP2 actually does
+     (`dynamics.py:779-794`) showed a post-reset payload is **indistinguishable from a cold start**,
+     so the block now says "UNKNOWN at 0.0" has three causes and the model cannot separate them.
+     ⚠️ **What is STILL OPEN is unchanged and is the whole of what is open here: the operator's edit,
+     and then applying it to `skills/specialists/liquidity.md` only after the WP1 image is running.**
+     The wording is theirs. Nothing has been written to the skill file, which is a live bind mount.
   2. **The pre-deploy close belongs to `opus-reviewer` at max, not to this leg**, on leg 2's own
      escalation and my agreement. Two reasons, and they compound rather than repeat: the deploy
      changes what the model reads on the **signal path**, which is the blast radius `opus-reviewer`
@@ -690,8 +710,11 @@ editing with them visible rather than under them:
 3. **`signal_horizon` is described as a property of the SAMPLE and not of the call.** The name reads
    the other way, which is why the sentence is there at all.
 
-⚠️ **THREE RECOMMENDED EDITS, mine, given to the operator on 2026-09-04 when they asked and NOT yet
-applied. The wording stays theirs; these are the changes I would make to the draft above.**
+⚠️ **THREE RECOMMENDED EDITS, mine, given to the operator on 2026-09-04 when they asked.** ✅ **ALL
+THREE ARE NOW APPLIED, in §2.2.2, which supersedes the fenced block above as the draft.** The
+wording still stays the operator's; applying them changes what the draft says about the code, not
+whose sentences these are. The block above is kept because the council's three corrections are
+marked inside it and re-drafting over them would erase the record.
 
 1. 🔑 **The prose should be re-drafted AFTER WP2, not edited now, and that is a substantive
    dependency rather than a deferral.** The cold-state bullet gives two causes for an absent field
@@ -718,6 +741,97 @@ applied. The wording stays theirs; these are the changes I would make to the dra
 **What I would NOT change: the length.** 45 lines against a prompt of tens of thousands of
 characters, and the basis trap alone earns it, because it is the only misreading in the block that
 flips a DIRECTION rather than a magnitude.
+
+#### 2.2.2 Revised draft, after WP2, for the operator to edit
+
+⚠️ **THIS SUPERSEDES §2.2.1's BLOCK AS THE DRAFT. §2.2.1 STAYS as written, because the three
+corrections marked inside it are the record of what the council found and re-drafting over them
+would erase it.** What is superseded is only the fenced block; the two edits to
+`skills/specialists/liquidity.md`, the ordering rule and the three named judgement calls all still
+hold, and **nothing here is applied**. The wording is still the operator's, per *"draft and ill
+edit"*.
+
+**All three of my recommended edits are applied here**, and the first of them is why this section
+exists at all: it said re-draft AFTER WP2 rather than edit twice, and WP2 is now done at `f108459a`.
+
+| # | Recommendation | What it did to the block |
+|---|---|---|
+| 1 | Re-draft after WP2 | The cold-state bullet gains a **third cause** and a new consequence, below |
+| 2 | Promote the staleness warning | It is now its own CAPS assertion at position five, and it covers **both** frozen fields rather than only the dwell |
+| 3 | Cut the horizon numbers | `60`, `1800` and the inclusive bound are gone; STRUCTURAL carries one approximate anchor |
+
+📏 **What WP2 changed about the payload, measured rather than assumed.**
+`dynamics.py:779-794` sets `regime` back to `"UNKNOWN"` and `regime_confidence` to `0.0` and nulls
+the other five, so **a post-reset payload is indistinguishable from a cold start**. It is reached
+from two places: the backwards-clock guard at `:173`, and `reset_session()` at `:814`, which
+`heatmap.reset_session()` calls and which `reset_market_runtime_state` in turn calls on a feed gap
+(`main.py:5916`) alongside the session and daily boundaries. So the model now has three causes for
+one shape and no way to separate them, which is the single most useful thing this re-draft can tell
+it.
+
+```
+BOOK REGIME INSIDE `heatmap_dynamics`: READ THE BASIS BEFORE YOU READ THE NUMBER
+The same payload carries a regime read over recent book history: `regime` (UNKNOWN | RANGE |
+UPTREND | DOWNTREND | BREAKOUT_IMMINENT | TRANSITIONAL), `regime_confidence`, `regime_shift_ticks`,
+`regime_shift_basis`, `regime_dwell_seconds`, `regime_window_seconds` and `signal_horizon`.
+- `regime_shift_ticks` IS ONLY SIGNED WHEN `regime_shift_basis` IS "avg". It measures how far the
+  volume-weighted centre of mass of resting size has moved RELATIVE TO THE MID, in ticks, between
+  the older and the more recent half of the sample. Under "avg" it is THE AVERAGE OF THE TWO SIDES
+  and the sign is the direction OF THAT AVERAGE. Under "max" it is the LARGER OF THE TWO SIDES IN
+  ABSOLUTE TERMS, so it is never negative and CARRIES NO DIRECTION AT ALL. A "max" of 3.1 does not
+  say the book moved up; it says one side moved 3.1 ticks, and not which side or which way.
+- A POSITIVE AVERAGE DOES NOT MEAN BOTH SIDES MOVED UP. Only UPTREND and DOWNTREND guarantee the two
+  sides agree, because those are the labels defined on both sides clearing the threshold together.
+  TRANSITIONAL is defined on the average alone, so it can publish a positive number while one side
+  moved the other way. Do not read a TRANSITIONAL shift as bilateral corroboration.
+- WHICH LABEL PUBLISHES WHICH BASIS IS FIXED, so let the label tell you what you are holding.
+  UPTREND, DOWNTREND and TRANSITIONAL publish signed "avg"; RANGE and BREAKOUT_IMMINENT publish
+  unsigned "max". `regime_confidence` is USUALLY computed from the statistic published beside it,
+  BUT NOT ALWAYS: a RANGE reached as the fall-through, meaning the two sides moved too far to be
+  quiet and disagreed too much to be a trend, carries a FLAT 0.4 whatever the shift is. So a RANGE
+  at 0.4 says nothing about the size of the number next to it, and you cannot invert the confidence
+  to recover the magnitude.
+- NEVER COMPARE A "max" MAGNITUDE AGAINST AN "avg" MAGNITUDE. They are different statistics over
+  the same frames, and "max" is by construction at least the absolute value of "avg". A RANGE at
+  0.8 and an UPTREND at 0.8 are not equally strong reads, and the gap between them is not a matter
+  of degree.
+- THESE DURATIONS FREEZE WHEN THE FEED GOES QUIET, AND NOTHING ELSE IN YOUR PAYLOAD WILL TELL YOU.
+  `regime_dwell_seconds` and `regime_window_seconds` are both measured to the LAST FRAME RECEIVED
+  and not to now, so a feed that stops leaves them standing at whatever they last read while the
+  clock you are reasoning on moves. A duration that is large AND UNCHANGED across cycles is stale
+  before it is long. The freshness label beside this block does not separate the two cases.
+- `regime_dwell_seconds` IS HOW LONG THE CURRENT LABEL HAS BEEN HELD, in seconds of market time on
+  the feed clock rather than wall clock. A long dwell on a read the book keeps confirming is
+  corroboration; a dwell of a few seconds means the label has only just flipped and deserves less
+  weight than its confidence alone suggests. It is absent until a first transition is detected.
+- `regime_window_seconds` IS MEASURED, NOT NOMINAL. It is the market time the frames behind this
+  read actually cover, which moves with how busy the book has been, so the same buffer spans a few
+  minutes in fast trade and the better part of an hour in a quiet session. `signal_horizon` is
+  classified straight off it, and STRUCTURAL means roughly half an hour of book history or more. So
+  the horizon says HOW MUCH HISTORY THIS READ IS BUILT ON, and promises nothing about how long the
+  call stays good.
+- THE COLD STATE IS TWO DIFFERENT SHAPES AND YOU HAVE TO READ BOTH. Before anything has been
+  computed, `regime` is the string "UNKNOWN" and `regime_confidence` is 0.0: those two use a VALUE
+  to say nothing is known, not absence. The other five are ABSENT instead, per the absence rule
+  above, and absent means not yet computed rather than a fact about the book.
+- A RESET LOOKS EXACTLY THE SAME, so "UNKNOWN at 0.0" has THREE causes and the payload cannot tell
+  you which. No evaluation has run yet; or no transition has been detected yet; or the regime state
+  was thrown away and is rebuilding, which happens when the feed breaks and resumes, at a session
+  boundary, and when a recording restarts. Read it as NO REGIME READ IS AVAILABLE rather than as a
+  reading of a featureless book, and do not carry a label forward from a previous cycle across it.
+```
+
+**Why the reset bullet is separate from the cold-state bullet rather than folded into it.** They
+answer different questions. The first says what the shape IS, which the model needs to parse the
+payload at all. The second says what the shape MEANS, and its content is that the shape is
+ambiguous, which is a warning and not a schema note. Folding them puts the warning at the tail of a
+bullet, which is the exact defect recommendation 2 exists to fix one bullet higher up.
+
+**One thing deliberately NOT added.** The reset causes are named in the model's own terms, not in
+ours: the block says "the feed breaks and resumes" rather than naming a NATS reconnect, a bridge
+process restart or a replay loop boundary. Those distinctions are real and are recorded in DE-58,
+and none of them changes what the model should do, which is the test for whether a mechanism belongs
+in a prompt.
 
 ### 2.3 Item 3: C4 shipped without a review that had its fields in scope
 
