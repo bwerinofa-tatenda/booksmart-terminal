@@ -64,12 +64,12 @@ export function drawLevelLines(dc: DrawContext): void {
     return i2x(a);
   };
 
-  const hline = (v: number, color: string, dash: number[], alpha: number, x0 = 0, x1 = W - gut, w = 1) => {
+  const hline = (v: number, color: string, dash: number[], alpha: number, x0 = 0, x1 = W - gut) => {
     const y = px2y(v);
     x.save();
     x.strokeStyle = mix(color, alpha);
     x.setLineDash(dash);
-    x.lineWidth = w;
+    x.lineWidth = 1;
     x.beginPath();
     x.moveTo(x0, y);
     x.lineTo(x1, y);
@@ -99,7 +99,6 @@ export function drawLevelLines(dc: DrawContext): void {
       // levels leaning opposite ways, and `cls` on them is only which side of the anchor
       // they happened to fall.
       const color = l.va ? (l.va === 'poc' ? C.acc : C.ink) : l.cls === 'res' ? C.bear : C.bull;
-      const lw = l.w ?? 1;
       // GD: this session's POC, VAH and VAL draw dashed (plan section 7.3), distinct from
       // GEX at [6, 4] below and zero-gamma at [2, 3]. Read off the level's own `va` field
       // rather than off `vpBand`, and unconditionally: 7.3 rules the dash independent of
@@ -111,36 +110,11 @@ export function drawLevelLines(dc: DrawContext): void {
       // two edges are the same pixel on the narrow arm, where the profile is an overlay
       // inside the plot and crossing anything would paint over the candles.
       const x1 = l.va ? bnd.profileX1 : W - gut;
-      // Once, ahead of the two draw branches: the heatline below strokes a segment per
-      // sample and the level is still one thing on screen, so one band spans them all.
       pushLine(l, x0, x1);
-      if (l.heat && l.heat.length >= 2 && vn > 0) {
-        // heatline: step segments -- each sample's alpha holds until the next
-        // sample; the last holds to the axis. Samples sharing a bar are averaged.
-        const clampX = (t: number) => (t <= vb[0].time ? 0 : t > vb[vn - 1].time ? W - gut : (startX(t) as number));
-        const pts: { x: number; sum: number; n: number }[] = [];
-        for (const h of l.heat) {
-          const hx = Math.max(x0, clampX(h.t));
-          const lastPt = pts[pts.length - 1];
-          if (lastPt && lastPt.x === hx) {
-            lastPt.sum += h.a;
-            lastPt.n += 1;
-          } else {
-            pts.push({ x: hx, sum: h.a, n: 1 });
-          }
-        }
-        if (pts[0].x > x0) pts.unshift({ x: x0, sum: pts[0].sum / pts[0].n, n: 1 });
-        for (let i = 0; i < pts.length; i++) {
-          const xa = pts[i].x;
-          const xb = i + 1 < pts.length ? pts[i + 1].x : x1;
-          if (xb > xa) hline(l.px, color, dash, pts[i].sum / pts[i].n, xa, xb, lw);
-        }
-      } else {
-        // Section 7.3 again: POC strokes at 0.95 against 0.55 for the two value-area
-        // edges, which is what the artifact's own heat pass uses. Only the default moves;
-        // a liquidity line carrying its own resting-size alpha still wins.
-        hline(l.px, color, dash, l.alpha ?? (l.va === 'poc' ? 0.95 : 0.55), x0, x1, lw);
-      }
+      // Section 7.3 again: POC strokes at 0.95 against 0.55 for the two value-area
+      // edges, which is what the artifact's own heat pass uses. Only the default moves;
+      // a line carrying its own alpha still wins.
+      hline(l.px, color, dash, l.alpha ?? (l.va === 'poc' ? 0.95 : 0.55), x0, x1);
     });
   if (ov.gex) {
     levels.gex.forEach((l) => {

@@ -159,12 +159,6 @@ function renderGear(
             onChange={(v) => setGear(product, 'keyLevelsGear', { density: v })}
           />
           <Check
-            id="klg-liq"
-            label="Show liquidity zones"
-            checked={s.keyLevelsGear.showLiquidity}
-            onChange={(v) => setGear(product, 'keyLevelsGear', { showLiquidity: v })}
-          />
-          <Check
             id="klg-struct"
             label="Show structural levels"
             checked={s.keyLevelsGear.showStructural}
@@ -226,12 +220,6 @@ function renderGear(
             label="Structural levels"
             checked={s.keyLevelsGear.labelStructural}
             onChange={(v) => setGear(product, 'keyLevelsGear', { labelStructural: v })}
-          />
-          <Check
-            id="klg-lbl-liq"
-            label="Liquidity zones"
-            checked={s.keyLevelsGear.labelLiquidity}
-            onChange={(v) => setGear(product, 'keyLevelsGear', { labelLiquidity: v })}
           />
           <Check
             id="klg-lbl-resting"

@@ -31,7 +31,6 @@ export type HistoryMode = 'off' | 'structural' | 'structural_liq';
 
 export interface KeyLevelsGear {
   density: LabelDensity;
-  showLiquidity: boolean;
   showStructural: boolean;
   /** volume-profile lookback (POC/VAH/VAL source window). */
   vpLookback: VpLookback;
@@ -40,7 +39,7 @@ export interface KeyLevelsGear {
   history?: HistoryMode;
   /** VD10: draw the volume + delta profile band. Defaults ON, because it is the
    *  requested feature and defaulting it off ships it invisible. A gear sub-toggle like
-   *  `showLiquidity`, not a new master toggle. Optional, same reason as `history`. */
+   *  `showStructural`, not a new master toggle. Optional, same reason as `history`. */
   vpProfileBand?: boolean;
   /** R8: draw POC, VAH and VAL as name tags inside the band. Defaults ON and is optional
    *  for the same reason `vpProfileBand` is. C3's two greyscale switches used to sit here
@@ -49,12 +48,10 @@ export interface KeyLevelsGear {
    *  leaves that switch with the arrangement ruling 2 replaced as its other state. */
   vpTags?: boolean;
   /** DE-42 label-column toggles. These gate the GUTTER CHIP only; the line keeps
-   *  drawing, which is what separates them from `showStructural` / `showLiquidity`.
+   *  drawing, which is what separates them from `showStructural`.
    *  Required rather than optional: `withOverlayDefaults` fills them by gear spread for
    *  every persisted or server blob, so no read site needs a local default to drift. */
   labelStructural: boolean;
-  /** Defaults OFF: the zone's line already marks the price its chip repeats. */
-  labelLiquidity: boolean;
   /** The ` +RESTING` suffix a merged COB block adds to the level it merged into. */
   labelResting: boolean;
   /** The ` · NAKED` suffix. */
@@ -160,7 +157,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   sess: true,
   pins: false,
   defaultsRev: OVERLAY_DEFAULTS_REV,
-  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION', history: 'structural_liq', vpProfileBand: true, vpTags: true, labelStructural: true, labelLiquidity: false, labelResting: true, labelNaked: true },
+  keyLevelsGear: { density: 'clustered', showStructural: true, vpLookback: 'SESSION', history: 'structural_liq', vpProfileBand: true, vpTags: true, labelStructural: true, labelResting: true, labelNaked: true },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
   largeTradesGear: { minPrintSize: 0, sizeMode: 'relative', staticPx: 8, ftBadges: true },
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 },
@@ -229,7 +226,6 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
     defaultsRev: OVERLAY_DEFAULTS_REV,
     keyLevelsGear: {
       density: enumOf(kl.density, DENSITIES, d.keyLevelsGear.density),
-      showLiquidity: bool(kl.showLiquidity, d.keyLevelsGear.showLiquidity),
       showStructural: bool(kl.showStructural, d.keyLevelsGear.showStructural),
       vpLookback: enumOf(kl.vpLookback, VP_LOOKBACKS, d.keyLevelsGear.vpLookback),
       history: enumOf(kl.history, HISTORY_MODES, 'structural_liq'),
@@ -247,7 +243,6 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       vpProfileBand: bool(kl.vpProfileBand, true),
       vpTags: bool(kl.vpTags, true),
       labelStructural: bool(kl.labelStructural, d.keyLevelsGear.labelStructural),
-      labelLiquidity: bool(kl.labelLiquidity, d.keyLevelsGear.labelLiquidity),
       labelResting: bool(kl.labelResting, d.keyLevelsGear.labelResting),
       labelNaked: bool(kl.labelNaked, d.keyLevelsGear.labelNaked),
     },

@@ -1,9 +1,11 @@
 /**
  * Key-level composition (§5 P4b "Key-level composition table"). The wire has NO
  * `sources`/`level_type`/`naked`/`score` fields — the level set is BUILT here from
- * VOLUME_PROFILE (structural) + prior `daily_bars` (PDH/PDL/weekly) +
- * LIQUIDITY_KEY_LEVEL (liquidity zones), then COB-merged (D9 dedup) and
- * naked-annotated. The result is the `kl` slice of `LevelsData`; the engine's
+ * VOLUME_PROFILE (structural) + prior `daily_bars` (PDH/PDL/weekly), then
+ * COB-merged (D9 dedup) and naked-annotated. LIQUIDITY_KEY_LEVEL still arrives on
+ * the wire and is no longer composed into a line (DE-42, operator 2026-09-04): the
+ * zones are read in the resting column instead. The result is the `kl` slice of
+ * `LevelsData`; the engine's
  * (P4a) pre-price pass renders the hlines + right-gutter two-line labels VERBATIM
  * — a second synced canvas is FORBIDDEN.
  *
@@ -24,7 +26,6 @@ import type { LevelClass, LevelLine } from '../engine/types';
 import type { KeyLevelsGear } from '../../../store/overlaySettings';
 import type { CobBlockLive, DailyLevel, KeyLevelLive, LiqSample, NakedEntry, VpLive } from './data';
 import { sessionOpenForTradeDate } from '../../../products/tradingDay';
-import { roundToTick } from './format';
 
 export interface KeyLevelsInput {
   vp: VpLive | null;
@@ -32,11 +33,10 @@ export interface KeyLevelsInput {
    *  profile) → the value-area/extremes lines anchor at `sessionOpenEpoch`. */
   vpWindowStart?: number | null;
   keyLevels: readonly KeyLevelLive[];
-  /** Earliest in-window appearance per zone (rounded-price key → epoch s) — the
-   *  liquidity line's left anchor. Absent key → full-width line. */
+  /** Carried by the caller, read by nothing here since the zone lines went (DE-42).
+   *  They stay on the interface because `compose.ts` and `useOverlayData.ts` still
+   *  build them for the resting column. */
   firstSeen?: ReadonlyMap<number, number>;
-  /** Per-zone resting-size samples (heatline): ≥2 samples → the line's brightness
-   *  varies over time (step segments); the uniform alpha remains the current-size tail. */
   samples?: ReadonlyMap<number, readonly LiqSample[]>;
   dailyRows: readonly DailyLevel[];
   naked: ReadonlyMap<number, NakedEntry>;
@@ -61,34 +61,18 @@ export interface KeyLevelsResult {
 
 interface Draft {
   px: number;
-  /** structural lines resolve sup/res by anchor; liquidity lines carry a fixed class. */
+  /** null resolves sup/res by the anchor at map time. */
   cls: LevelClass | null;
   d: string;
   /** measurement-start anchor (epoch s) — see LevelLine.fromTime. */
   fromTime?: number;
-  /** liquidity brightness (resting-size-scaled stroke alpha); structural lines omit. */
-  alpha?: number;
-  /** liquidity heatline samples — see LevelLine.heat. */
-  heat?: readonly { t: number; a: number }[];
-  /** stroke width — see LevelLine.w (high-liquidity zones draw 2px). */
-  w?: number;
   /** value-area identity — see LevelLine.va (this session's POC/VAH/VAL only). */
   va?: 'poc' | 'vah' | 'val';
-  /** liquidity-zone identity, set after the push — see the `va` note; DE-42 reads it to
-   *  pick the label toggle without matching on the label text. */
-  liq?: true;
-}
-
-/** Resting-size → stroke alpha (0.25..1), sqrt-compressed vs the max reference.
- *  Range widened 2026-07-20 (operator: more visible contrast). Shared by the
- *  uniform line, the heatline steps, and their tests. */
-export function liqAlpha(vol: number, maxRef: number): number {
-  return 0.25 + 0.75 * Math.sqrt(vol / maxRef);
 }
 
 /** Compose the displayed key-level line set from the live overlay data + gear. */
 export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
-  const { vp, keyLevels, dailyRows, naked, cobBlocks, anchorPrice, tickSize, epsilonTicks, dayBoundary, gear } = input;
+  const { vp, dailyRows, naked, cobBlocks, anchorPrice, tickSize, epsilonTicks, dayBoundary, gear } = input;
   const sessionOpen = input.sessionOpenEpoch ?? null;
   // Value-area/extremes anchor: the client-computed window start, else session open.
   const vpFrom = input.vpWindowStart ?? sessionOpen ?? undefined;
@@ -149,57 +133,6 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
     }
   }
 
-  if (gear.showLiquidity) {
-    // Liquidity zones (operator overrule 2026-07-18): render EVERY zone — far
-    // resting-order levels and 0%-persistence zones MUST show — and thin only
-    // CROWDING by a density-scaled min-gap. Walking zones nearest-anchor first
-    // (null anchor → by price), a zone is DROPPED when it sits within GAP of an
-    // already-kept one; the earlier (nearer / higher-persistence) zone wins the
-    // conflict. The thinning runs HERE (before COB-merge/naked) so annotations
-    // only target displayed lines. Structural lines are never thinned.
-    const zones = keyLevels.filter((z) => Number.isFinite(z.price));
-    const gap = liqGap(gear.density, anchorPrice, tickSize, zones);
-    const kept: KeyLevelLive[] = [];
-    for (const z of orderForThinning(zones, anchorPrice)) {
-      if (gap > 0 && kept.some((k) => Math.abs(k.price - z.price) < gap)) continue;
-      kept.push(z);
-    }
-    // Brightness ∝ resting size (operator 2026-07-19): stroke alpha scales with
-    // avg_volume relative to the brightest KEPT zone — sqrt-compressed so one outlier
-    // doesn't flatten the rest. Unknown volume → the 0.55 class default.
-    let maxVol = 0;
-    for (const z of kept) {
-      if (z.avgVolume != null && Number.isFinite(z.avgVolume) && z.avgVolume > maxVol) maxVol = z.avgVolume;
-      const ring = input.samples?.get(roundToTick(z.price, tickSize));
-      if (ring) for (const s of ring) if (Number.isFinite(s.vol) && s.vol > maxVol) maxVol = s.vol;
-    }
-    for (const z of kept) {
-      // `86%` → `86% · 234` where 234 = the zone's resting size (wire avg_volume).
-      // Absent/null volume → just the %, never a "· —" placeholder.
-      const pct = `${Math.round(z.persistencePct * 100)}%`;
-      const hasVol = z.avgVolume != null && Number.isFinite(z.avgVolume);
-      const label = hasVol ? `${pct} · ${Math.round(z.avgVolume as number)}` : pct;
-      const alpha = hasVol && maxVol > 0 ? liqAlpha(z.avgVolume as number, maxVol) : undefined;
-      // ≥ half the max resting size → 2px stroke (operator 2026-07-20: thicker
-      // high-liquidity lines).
-      const w = hasVol && maxVol > 0 && (z.avgVolume as number) / maxVol >= 0.5 ? 2 : undefined;
-      const key = roundToTick(z.price, tickSize);
-      const from = input.firstSeen?.get(key);
-      const at = drafts.length;
-      pushValid(drafts, z.price, roleClass(z.role), label, from, alpha, w);
-      // liquidity identity, post-assigned like `va` and `heat` below: `d` is appended to
-      // by the COB-merge and naked passes, so the category cannot be read off the label.
-      // Indexed at `at` rather than off the end, so a `pushValid` that rejects a price
-      // cannot silently mark the PREVIOUS draft as a liquidity zone.
-      if (drafts.length > at) drafts[at].liq = true;
-      // heatline: with >=2 samples the drawn line steps through per-time alphas.
-      const ring = input.samples?.get(key);
-      if (ring && ring.length >= 2 && maxVol > 0) {
-        drafts[drafts.length - 1].heat = ring.map((s) => ({ t: s.ts, a: liqAlpha(s.vol, maxVol) }));
-      }
-    }
-  }
-
   // (d) COB merge — a block within ε ticks of a level annotates it (D9 dedup). The
   // suffix is now the WHOLE product of this scan: the block itself still draws its own
   // bar in the ruled resting column, which is where its size is read (D463).
@@ -226,20 +159,17 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
     }
   }
 
-  // resolve structural sup/res by the anchor (per-draw), keep liquidity classes.
+  // resolve sup/res by the anchor (per-draw).
   const last = anchorPrice;
   const lines: LevelLine[] = drafts.map((d) => ({
     px: d.px,
     cls: d.cls ?? (last !== null && d.px < last ? 'sup' : 'res'),
     d: d.d,
     ...(d.fromTime !== undefined ? { fromTime: d.fromTime } : {}),
-    ...(d.alpha !== undefined ? { alpha: d.alpha } : {}),
-    ...(d.heat !== undefined ? { heat: d.heat } : {}),
-    ...(d.w !== undefined ? { w: d.w } : {}),
     ...(d.va !== undefined ? { va: d.va } : {}),
     // Only suppression is written, so an unsuppressed level is byte-identical to what
     // this produced before the toggles existed.
-    ...((d.liq ? gear.labelLiquidity : gear.labelStructural) ? {} : { chip: false }),
+    ...(gear.labelStructural ? {} : { chip: false }),
   }));
 
   return { lines };
@@ -252,71 +182,16 @@ function withinNaked(naked: ReadonlyMap<number, NakedEntry>, px: number, oneTick
   return false;
 }
 
-/** Ticks / pct-of-price min-gap per density (`all` → 0, no thinning). The pct term
- *  keys off the anchor (last price); with no anchor it falls back to the zones'
- *  median price. Div-by-zero guarded: a missing tick / price contributes 0, so the
- *  gap degrades to whichever term is available (both absent → 0 → no thinning). */
-function liqGap(
-  density: KeyLevelsGear['density'],
-  anchor: number | null,
-  tickSize: number,
-  zones: readonly KeyLevelLive[],
-): number {
-  if (density === 'all') return 0;
-  const tickCount = density === 'clustered' ? 4 : 8;
-  const pct = density === 'clustered' ? 0.001 : 0.0025;
-  const tickTerm = tickSize > 0 ? tickCount * tickSize : 0;
-  const priceBase = anchor !== null && Number.isFinite(anchor) && anchor > 0 ? anchor : medianPrice(zones);
-  const pctTerm = priceBase > 0 ? priceBase * pct : 0;
-  return Math.max(tickTerm, pctTerm);
-}
-
-/** Thinning walk order: nearest the anchor first, ties broken by higher
- *  persistence (so a gap conflict keeps the nearer / stronger zone). With no
- *  anchor, order by ascending price. Sorts a copy — never mutates the input. */
-function orderForThinning(zones: readonly KeyLevelLive[], anchor: number | null): KeyLevelLive[] {
-  const list = [...zones];
-  if (anchor === null || !Number.isFinite(anchor)) {
-    return list.sort((a, b) => a.price - b.price || b.persistencePct - a.persistencePct);
-  }
-  return list.sort(
-    (a, b) => Math.abs(a.price - anchor) - Math.abs(b.price - anchor) || b.persistencePct - a.persistencePct,
-  );
-}
-
-/** Median of the (finite) zone prices — the pct-gap base when there is no anchor.
- *  Empty → 0 (the gap's pct term collapses to 0). */
-function medianPrice(zones: readonly KeyLevelLive[]): number {
-  const px = zones
-    .map((z) => z.price)
-    .filter((p) => Number.isFinite(p))
-    .sort((a, b) => a - b);
-  if (px.length === 0) return 0;
-  const mid = px.length >> 1;
-  return px.length % 2 ? px[mid] : (px[mid - 1] + px[mid]) / 2;
-}
-
-function roleClass(role: string): LevelClass {
-  const r = role.toLowerCase();
-  if (r === 'support') return 'sup';
-  if (r === 'resistance') return 'res';
-  return 'con'; // contested (+ any other role) → warn-bordered chip
-}
-
 function pushValid(
   drafts: Draft[],
   px: number,
   cls: LevelClass | null,
   d: string,
   fromTime?: number,
-  alpha?: number,
-  w?: number,
 ): void {
   if (!Number.isFinite(px)) return;
   const draft: Draft = { px, cls, d };
   if (fromTime !== undefined && Number.isFinite(fromTime)) draft.fromTime = fromTime;
-  if (alpha !== undefined) draft.alpha = alpha;
-  if (w !== undefined) draft.w = w;
   drafts.push(draft);
 }
 

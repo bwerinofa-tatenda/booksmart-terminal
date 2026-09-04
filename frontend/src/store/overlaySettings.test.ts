@@ -279,32 +279,23 @@ describe('overlaySettings persistence reachability (D461)', () => {
  * spread, no `defaultsRev` change and no store version bump.
  */
 describe('label-column toggles (DE-42)', () => {
-  it('defaults liquidity labels OFF and the other five ON', () => {
-    // The screenshot that opened this: 15 of 17 gutter chips were liquidity zones,
-    // their percentages clustered 77-100% so they do not discriminate, and one read
-    // `0% · 0`. The zone's own line already marks the price the chip repeats.
+  it('defaults the five surviving label toggles ON', () => {
     const kl = OVERLAY_DEFAULTS.keyLevelsGear;
-    expect([kl.labelStructural, kl.labelLiquidity, kl.labelResting, kl.labelNaked]).toEqual([
-      true,
-      false,
-      true,
-      true,
-    ]);
+    expect([kl.labelStructural, kl.labelResting, kl.labelNaked]).toEqual([true, true, true]);
     expect([OVERLAY_DEFAULTS.gexGear.labelWalls, OVERLAY_DEFAULTS.gexGear.labelZeroGamma]).toEqual([true, true]);
   });
 
-  it('fills all six from defaults for a gear persisted before they existed', () => {
+  it('fills all five from defaults for a gear persisted before they existed', () => {
     const kl = withOverlayDefaults({ keyLevelsGear: { density: 'all' } } as never).keyLevelsGear;
-    expect(kl.labelLiquidity).toBe(false);
     expect(kl.labelStructural).toBe(true);
+    expect(kl.labelNaked).toBe(true);
     expect(withOverlayDefaults({ gexGear: { dte: 'all' } } as never).gexGear.labelWalls).toBe(true);
   });
 
   it('keeps a stored choice and coerces a non-boolean back to the default', () => {
     const kl = (p: unknown) => withOverlayDefaults({ keyLevelsGear: p } as never).keyLevelsGear;
-    expect(kl({ labelLiquidity: true }).labelLiquidity).toBe(true);
     expect(kl({ labelStructural: false }).labelStructural).toBe(false);
-    expect(kl({ labelLiquidity: 'yes' }).labelLiquidity).toBe(false);
+    expect(kl({ labelResting: 'yes' }).labelResting).toBe(true);
     expect(kl({ labelNaked: 0 }).labelNaked).toBe(true);
     const gx = (p: unknown) => withOverlayDefaults({ gexGear: p } as never).gexGear;
     expect(gx({ labelWalls: false }).labelWalls).toBe(false);
@@ -315,9 +306,9 @@ describe('label-column toggles (DE-42)', () => {
     // Same reason `vpProfileBand` is not: the re-base exists to strip retired cob/lqm
     // state, and a new field swept into it would ship a stored choice back to default
     // on every bump. A stale blob still picks the new fields up from the spread.
-    const stale = withOverlayDefaults({ keyLevelsGear: { labelLiquidity: true } } as never);
+    const stale = withOverlayDefaults({ keyLevelsGear: { labelStructural: false } } as never);
     delete (stale as { defaultsRev?: number }).defaultsRev;
-    expect(withOverlayDefaults(stale).keyLevelsGear.labelLiquidity).toBe(true);
+    expect(withOverlayDefaults(stale).keyLevelsGear.labelStructural).toBe(false);
   });
 });
 
@@ -345,7 +336,7 @@ describe('keyLevelsGear.history (session-history layer, 2026-07-19)', () => {
 describe('keyLevelsGear VP/DP band toggles (VD10, R8)', () => {
   it('defaults the band ON and the name tags ON', () => {
     // VD10: this is the requested feature, so defaulting it off ships it invisible. It is
-    // a gear sub-toggle like showLiquidity, not a new master toggle. R8's tag toggle
+    // a gear sub-toggle like showStructural, not a new master toggle. R8's tag toggle
     // defaults on for the same reason, and it is the only one of the two that has changed
     // meaning: C3's `vpGrey` and `vpDeltaGrey` were here and are gone with ruling 8.
     const g = OVERLAY_DEFAULTS.keyLevelsGear;

@@ -1,20 +1,17 @@
 # WP-C report: overlay row renames and the liquidity zone removal (2026-09-04)
 
-**STATUS:** IN PROGRESS. Red and the rename are committed; the deletion is next.
+**STATUS:** IN PROGRESS. All three commits are in; the mutation pass is next.
 **LAST UPDATED:** 2026-09-04
 **DONE:**
 - `71038e80` test(chart): pin that liquidity zones compose nothing. Three failing
   arms, measured: `composeKeyLevels` composes a line from a `LIQUIDITY_KEY_LEVEL`
   input (two arms), and `withOverlayDefaults` keeps `showLiquidity` /
   `labelLiquidity` on the coerced gear (one arm).
-- the rename commit this block ships with: `ROWS` labels and the `RESTING ORDERS`
-  gear title, plus the three matching strings in `OverlayPopover.test.tsx`.
-  23 popover tests pass. Sha recorded in the next update.
-**NEXT:** the deletion commit, which must carry `overlaySettings.ts`,
-`keyLevels.ts`, `levelsOverlay.ts` and `OverlayPopover.tsx` TOGETHER: the popover
-reads both deleted gear fields, so a store-only deletion fails `npx tsc -b`. Then
-the mutation pass at the two seams and the two gates from `frontend/`:
-`npx tsc -b` and `npx vitest run`.
+- `d0ad6458` fix(chart): rename the key levels and resting orders rows.
+- the deletion commit this block ships with, which turns all three red arms
+  green. Sha recorded in the next update.
+**NEXT:** the mutation pass at the two seams (the composed `lines` array; the
+coerced gear), then `npx tsc -b` and `npx vitest run` from `frontend/`.
 **DECIDED:**
 - The red arms assert at the seam the user observes: the composed `lines` array
   from `composeKeyLevels`, and the coerced gear object from `withOverlayDefaults`.
@@ -23,6 +20,14 @@ the mutation pass at the two seams and the two gates from `frontend/`:
   `useOverlayData.ts`, neither of which this package owns.
 - `docs/work-inventory.md` is NOT edited here. The DE-42 closure is a later
   package's, to avoid a shared-file race with WP-A's D-row append.
+- `l.alpha ??` STAYS in the `kl` branch of `levelsOverlay.ts`. It is the same
+  read the `gex`, `zg` and `hist` branches make of a shared optional field on
+  `LevelLine`, and `engine/types.ts` is not this package's. Only the two things
+  the scope named, the heatline and the 2 px stroke, are removed.
+- Two `keyLevels.test.ts` arms were REWRITTEN rather than deleted, because the
+  behaviour they pin survives and only their liquidity fixture did not: the
+  nearest-in-range COB suffix (now a POC and a VAH two ticks apart) and the
+  structural chip suppression.
 **OPEN:** two files outside this package still carry the old row label:
 `frontend/src/app/sections.ts:30` (a CHART section chip list) and
 `frontend/src/components/KitchenSink.tsx:220,224` (the component gallery).

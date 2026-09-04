@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { KeyLevelsGear } from '../../../store/overlaySettings';
 import type { LevelLine } from '../engine/types';
-import { composeKeyLevels, liqAlpha, type KeyLevelsInput } from './keyLevels';
+import { composeKeyLevels, type KeyLevelsInput } from './keyLevels';
 import { roundToTick } from './format';
 import { sessionOpenForTradeDate } from '../../../products/tradingDay';
 import type { KeyLevelLive, NakedEntry, VpLive } from './data';
@@ -21,13 +21,10 @@ function input(
 ): KeyLevelsInput {
   const gear: KeyLevelsGear = {
     density: 'all',
-    showLiquidity: true,
     showStructural: true,
     vpLookback: 'SESSION',
-    // labels all on, so every arm written before DE-42 sees what it saw then. The
-    // liquidity default is OFF in the shipped gear; the toggle arms pass it explicitly.
+    // labels all on, so every arm written before DE-42 sees what it saw then.
     labelStructural: true,
-    labelLiquidity: true,
     labelResting: true,
     labelNaked: true,
     ...over.gear,
@@ -60,7 +57,7 @@ describe('composeKeyLevels — structural (VOLUME_PROFILE)', () => {
   });
 
   it('showStructural=false drops structural lines', () => {
-    const { lines } = composeKeyLevels(input({ gear: { density: 'all', showStructural: false, showLiquidity: true } }));
+    const { lines } = composeKeyLevels(input({ gear: { density: 'all', showStructural: false } }));
     expect(lines).toHaveLength(0);
   });
 
@@ -110,22 +107,6 @@ describe('composeKeyLevels — the value-area trio keeps its identity (G13)', ()
     expect(descOf(lines, 'LOD')?.px).toBe(2640);
   });
 
-  it('no composed line carries both `va` and `heat`', () => {
-    // V8 gave the heat branch of `levelsOverlay.ts` the same band-crossing end-x as the
-    // plain branch, and no test can reach that line: `va` is set only on the structural
-    // drafts and `heat` only on the liquidity ones, and `pushValid` never dedups, so the
-    // two are always different drafts and `:220` maps drafts one-to-one onto lines. That
-    // is the property the untestable line rests on, so it is pinned here rather than left
-    // as a comment in another file. The zone sits ON the POC price, which is the closest
-    // the two groups ever come to sharing a line.
-    const zone: KeyLevelLive[] = [{ price: 2650, role: 'support', persistencePct: 0.8, avgVolume: 100 }];
-    const samples = new Map([[roundToTick(2650, 0.1), [{ ts: 10, vol: 400 }, { ts: 20, vol: 100 }]]]);
-    const { lines } = composeKeyLevels(input({ keyLevels: zone, samples }));
-    expect(lines.some((l) => l.va)).toBe(true); // premise: both kinds reached the payload
-    expect(lines.some((l) => l.heat)).toBe(true);
-    expect(lines.every((l) => !(l.va && l.heat))).toBe(true);
-  });
-
   it('the `va` field survives the label suffixes, which is what it replaces', () => {
     // The identity used to live in the label string alone, and the COB merge and the naked
     // pass both append to it. The field is what a renderer reads instead, and it is the
@@ -145,26 +126,14 @@ describe('composeKeyLevels — the value-area trio keeps its identity (G13)', ()
  * `DrawContext` carries none, and plumbing it in would touch `ChartEngine.ts`.
  */
 describe('composeKeyLevels — per-category label toggles (DE-42)', () => {
-  const zone: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.8 }];
-
-  it('suppresses the liquidity chip while the structural chip in the same run survives', () => {
-    // Both halves in one arm: a `chip` that suppressed everything would otherwise read
-    // as a pass on the half this feature is about.
-    const { lines } = composeKeyLevels(input({ keyLevels: zone, gear: { labelLiquidity: false } }));
-    expect(lines.find((l) => l.d === '80%')?.chip).toBe(false);
-    expect(descOf(lines, 'POC')?.chip).toBeUndefined();
-  });
-
-  it('suppresses the structural chip while the liquidity chip in the same run survives', () => {
-    const { lines } = composeKeyLevels(
-      input({ keyLevels: zone, gear: { labelStructural: false, labelLiquidity: true } }),
-    );
+  it('labelStructural=false suppresses every structural chip', () => {
+    const { lines } = composeKeyLevels(input({ gear: { labelStructural: false } }));
     expect(descOf(lines, 'POC')?.chip).toBe(false);
-    expect(lines.find((l) => l.d === '80%')?.chip).toBeUndefined();
+    expect(descOf(lines, 'HOD')?.chip).toBe(false);
   });
 
   it('labels ON leave chip absent rather than true, so nothing else has to change', () => {
-    const { lines } = composeKeyLevels(input({ keyLevels: zone, gear: { labelLiquidity: true } }));
+    const { lines } = composeKeyLevels(input({ gear: { labelStructural: true } }));
     expect(lines.every((l) => l.chip === undefined)).toBe(true);
   });
 
@@ -183,58 +152,6 @@ describe('composeKeyLevels — per-category label toggles (DE-42)', () => {
     expect(descOf(off.lines, 'POC')?.d).toBe('POC');
     const on = composeKeyLevels(input({ naked }));
     expect(descOf(on.lines, 'POC')?.d).toBe('POC · NAKED');
-  });
-});
-
-describe('composeKeyLevels — liquidity zones', () => {
-  const zones: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.8 }];
-  it('desc "{pct}%" only (color encodes side) + role class', () => {
-    const { lines } = composeKeyLevels(input({ vp: null, keyLevels: zones }));
-    expect(lines).toHaveLength(1);
-    expect(lines[0].d).toBe('80%');
-    expect(lines[0].cls).toBe('sup');
-  });
-  it('appends resting size "· {avg_volume}" when the zone carries avg_volume', () => {
-    const withVol: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.86, avgVolume: 234 }];
-    const { lines } = composeKeyLevels(input({ vp: null, keyLevels: withVol }));
-    expect(lines[0].d).toBe('86% · 234');
-  });
-  it('null/absent avg_volume → %-only label (never "· —")', () => {
-    const nullVol: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.8, avgVolume: null }];
-    expect(composeKeyLevels(input({ vp: null, keyLevels: nullVol })).lines[0].d).toBe('80%');
-    // absent field (undefined) also stays %-only.
-    const noVol: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.8 }];
-    expect(composeKeyLevels(input({ vp: null, keyLevels: noVol })).lines[0].d).toBe('80%');
-  });
-  it('contested role → warn (con) class', () => {
-    const { lines } = composeKeyLevels(
-      input({ vp: null, keyLevels: [{ price: 2651, role: 'contested', persistencePct: 0.5 }] }),
-    );
-    expect(lines[0].cls).toBe('con');
-  });
-  it('renders a far 0%-persistence zone at every density (operator overrule: far resting levels show)', () => {
-    // anchor 2650; a 0% zone far below at 2600 — no cull, no floor, isolated (never
-    // thinned). It renders with the unchanged `0%` label at all densities.
-    const dead: KeyLevelLive[] = [{ price: 2600, role: 'support', persistencePct: 0 }];
-    for (const density of ['all', 'clustered', 'minimal'] as const) {
-      const { lines } = composeKeyLevels(
-        input({ vp: null, keyLevels: dead, gear: { density, showLiquidity: true, showStructural: false } }),
-      );
-      expect(lines).toHaveLength(1);
-      expect(lines[0].px).toBe(2600);
-      expect(lines[0].d).toBe('0%'); // label format from 105c9ae unchanged
-    }
-  });
-  it('density `all` shows every zone (no thinning — incl. tightly packed + 0%)', () => {
-    const packed: KeyLevelLive[] = [
-      { price: 2650.0, role: 'support', persistencePct: 0.9 },
-      { price: 2650.1, role: 'support', persistencePct: 0 },
-      { price: 2650.2, role: 'resistance', persistencePct: 0.4 },
-    ];
-    const { lines } = composeKeyLevels(
-      input({ vp: null, keyLevels: packed, gear: { density: 'all', showLiquidity: true, showStructural: false } }),
-    );
-    expect(lines.map((l) => l.px)).toEqual([2650.0, 2650.1, 2650.2]);
   });
 });
 
@@ -261,120 +178,23 @@ describe('composeKeyLevels — COB merge (D9) + naked (e)', () => {
     expect(descOf(lines, 'POC')?.d).toBe('POC +RESTING');
   });
   it('the NEAREST level in range takes the suffix, not the last one found', () => {
-    // Two zones a tick apart both sit inside the 3-tick epsilon of one block, which is
-    // the ordinary shape of a dense book. Dropping the distance comparison leaves a
-    // scan that annotates whichever level came last, and no other arm sees it.
+    // POC and VAH two ticks apart both sit inside the 3-tick epsilon of one block, which
+    // is the ordinary shape of a dense book around a tight value area. Dropping the
+    // distance comparison leaves a scan that annotates whichever level came last, and
+    // VAH is pushed after POC, so no other arm sees it.
     const { lines } = composeKeyLevels(
       input({
-        vp: null,
-        keyLevels: [
-          { price: 2650.0, role: 'support', persistencePct: 0.9 },
-          { price: 2650.2, role: 'support', persistencePct: 0.4 },
-        ],
+        vp: { ...VP, poc: 2650.0, vah: 2650.2 },
         cobBlocks: [{ price: 2650.05, size: 640 }],
-        gear: { density: 'all', showLiquidity: true, showStructural: false },
       }),
     );
-    expect(lines.find((l) => l.px === 2650.0)?.d).toBe('90% +RESTING');
-    expect(lines.find((l) => l.px === 2650.2)?.d).toBe('40%');
+    expect(descOf(lines, 'POC')?.d).toBe('POC +RESTING');
+    expect(descOf(lines, 'VAH')?.d).toBe('VAH');
   });
   it('appends · NAKED when a naked reaction sits within 1 tick', () => {
     const naked = new Map([[2645, { ts: 1, naked: true }]]);
     const { lines } = composeKeyLevels(input({ naked }));
     expect(descOf(lines, 'VAL')?.d).toContain('· NAKED');
-  });
-  it('thinned liquidity zones drop before COB merge/naked annotation (annotations only target displayed lines)', () => {
-    // 2651 is thinned out (within the clustered GAP of the nearer 2650), so a COB
-    // block + naked reaction sitting ON 2651 find no draft to annotate.
-    const { lines } = composeKeyLevels(
-      input({
-        vp: null,
-        keyLevels: [
-          { price: 2650, role: 'support', persistencePct: 0.9 },
-          { price: 2651, role: 'support', persistencePct: 0.9 },
-        ],
-        cobBlocks: [{ price: 2651, size: 640 }],
-        naked: new Map([[2651, { ts: 1, naked: true }]]),
-        gear: { density: 'clustered', showLiquidity: true, showStructural: false },
-      }),
-    );
-    expect(lines.map((l) => l.px)).toEqual([2650]); // 2651 thinned out
-    expect(lines[0].d).toBe('90%'); // no +RESTING, no · NAKED
-  });
-});
-
-describe('composeKeyLevels — liquidity min-gap thinning (crowding only)', () => {
-  const isLiq = (l: LevelLine) => /^\d+%$/.test(l.d);
-  // anchor 2650, tick 0.1 → clustered GAP = max(4·0.1, 0.1%·2650) = 2.65;
-  //                          minimal   GAP = max(8·0.1, 0.25%·2650) = 6.625.
-  it('$2-spaced cluster thins to ≥GAP spacing, keeping the zone nearest the anchor', () => {
-    const zones: KeyLevelLive[] = [
-      { price: 2650, role: 'support', persistencePct: 0.9 },
-      { price: 2652, role: 'resistance', persistencePct: 0.9 },
-      { price: 2654, role: 'resistance', persistencePct: 0.9 },
-      { price: 2656, role: 'resistance', persistencePct: 0.9 },
-    ];
-    const px = composeKeyLevels(
-      input({ vp: null, keyLevels: zones, gear: { density: 'clustered', showLiquidity: true, showStructural: false } }),
-    ).lines
-      .filter(isLiq)
-      .map((l) => l.px)
-      .sort((a, b) => a - b);
-    expect(px).toEqual([2650, 2654]); // 2650 nearest kept; 2652 & 2656 crowded out
-    for (let i = 1; i < px.length; i++) expect(px[i] - px[i - 1]).toBeGreaterThanOrEqual(2.65);
-  });
-  it('a gap conflict keeps the NEARER zone even when the farther one has higher persistence', () => {
-    const zones: KeyLevelLive[] = [
-      { price: 2651, role: 'resistance', persistencePct: 0.95 }, // farther, stronger
-      { price: 2650, role: 'support', persistencePct: 0.1 }, // nearer, weaker
-    ];
-    const lines = composeKeyLevels(
-      input({ vp: null, keyLevels: zones, gear: { density: 'clustered', showLiquidity: true, showStructural: false } }),
-    ).lines.filter(isLiq);
-    expect(lines).toHaveLength(1);
-    expect(lines[0].px).toBe(2650); // nearer wins the within-GAP conflict
-  });
-  it('minimal uses a wider gap than clustered (a $4 pair clustered keeps, minimal thins)', () => {
-    const zones: KeyLevelLive[] = [
-      { price: 2650, role: 'support', persistencePct: 0.9 },
-      { price: 2654, role: 'resistance', persistencePct: 0.9 },
-    ];
-    const at = (density: KeyLevelsGear['density']) =>
-      composeKeyLevels(
-        input({ vp: null, keyLevels: zones, gear: { density, showLiquidity: true, showStructural: false } }),
-      ).lines.filter(isLiq);
-    expect(at('clustered').map((l) => l.px).sort((a, b) => a - b)).toEqual([2650, 2654]); // 4 ≥ 2.65
-    expect(at('minimal').map((l) => l.px)).toEqual([2650]); // 4 < 6.625 → 2654 thinned
-  });
-  it('null anchor → orders by price + thins by the median-based gap (no div-by-zero)', () => {
-    // no anchor, tick 0.1 → clustered GAP = max(0.4, 0.1%·median{2650,2652}=2651) = 2.651.
-    const zones: KeyLevelLive[] = [
-      { price: 2652, role: 'resistance', persistencePct: 0.5 },
-      { price: 2650, role: 'support', persistencePct: 0.5 },
-    ];
-    const lines = composeKeyLevels(
-      input({
-        vp: null,
-        anchorPrice: null,
-        keyLevels: zones,
-        gear: { density: 'clustered', showLiquidity: true, showStructural: false },
-      }),
-    ).lines.filter(isLiq);
-    expect(lines).toHaveLength(1); // 2 apart < 2.651 → thinned
-    expect(lines[0].px).toBe(2650); // ascending-price order keeps the lower one first
-  });
-  it('structural lines are never thinned by the liq min-gap', () => {
-    const structuralCount = 8; // POC/VAH/VAL/session hi-lo + PD poc/vah/val
-    const zones: KeyLevelLive[] = [
-      { price: 2650.1, role: 'support', persistencePct: 0.9 },
-      { price: 2650.2, role: 'support', persistencePct: 0.9 },
-      { price: 2650.3, role: 'support', persistencePct: 0.9 },
-    ];
-    const { lines } = composeKeyLevels(
-      input({ keyLevels: zones, gear: { density: 'clustered', showLiquidity: true, showStructural: true } }),
-    );
-    expect(lines.filter((l) => !isLiq(l))).toHaveLength(structuralCount);
-    expect(descOf(lines, 'HOD')).toBeDefined();
   });
 });
 
@@ -407,7 +227,7 @@ describe('composeKeyLevels — PDH/PDL/weekly (daily rows)', () => {
   });
 });
 
-describe('composeKeyLevels \u2014 line-extent anchors + liquidity brightness (2026-07-19)', () => {
+describe('composeKeyLevels \u2014 line-extent anchors (2026-07-19)', () => {
   it('value-area/extremes anchor at sessionOpenEpoch (SESSION) or vpWindowStart (lookback)', () => {
     const a = composeKeyLevels(input({ sessionOpenEpoch: 5000 }));
     expect(descOf(a.lines, 'POC')?.fromTime).toBe(5000);
@@ -432,67 +252,6 @@ describe('composeKeyLevels \u2014 line-extent anchors + liquidity brightness (20
     expect(descOf(lines, 'WKL')?.fromTime).toBe(sessionOpenForTradeDate(d1));
   });
 
-  it('liquidity: firstSeen anchors the line; brightness scales with resting size', () => {
-    const zones: KeyLevelLive[] = [
-      { price: 2646, role: 'support', persistencePct: 0.9, avgVolume: 400 },
-      { price: 2657, role: 'resistance', persistencePct: 0.8, avgVolume: 100 },
-      { price: 2662, role: 'contested', persistencePct: 0.7 },
-    ];
-    const firstSeen = new Map([
-      [roundToTick(2646, 0.1), 111],
-      [roundToTick(2657, 0.1), 222],
-    ]);
-    const { lines } = composeKeyLevels(
-      input({
-        keyLevels: zones,
-        firstSeen,
-        gear: { density: 'all', showStructural: false, showLiquidity: true, vpLookback: 'SESSION' },
-      }),
-    );
-    const bright = lines.find((l) => l.d.includes('400'));
-    const dim = lines.find((l) => l.d.includes('100'));
-    const noVol = lines.find((l) => l.d === '70%');
-    expect(bright?.fromTime).toBe(111);
-    expect(dim?.fromTime).toBe(222);
-    expect(noVol?.fromTime).toBeUndefined(); // never seen with a ts -> full width
-    expect(bright?.alpha).toBeCloseTo(1, 5); // the max-size zone is brightest
-    expect(dim?.alpha).toBeCloseTo(0.25 + 0.75 * Math.sqrt(100 / 400), 5);
-    expect(noVol?.alpha).toBeUndefined(); // unknown size -> the 0.55 class default
-  });
-});
-
-describe('composeKeyLevels \u2014 liquidity heatline (2026-07-19)', () => {
-  it('emits step samples for zones with >=2 samples, normalized vs the max SAMPLE', () => {
-    const zones: KeyLevelLive[] = [{ price: 2646, role: 'support', persistencePct: 0.9, avgVolume: 100 }];
-    const key = roundToTick(2646, 0.1);
-    const samples = new Map([[key, [{ ts: 10, vol: 400 }, { ts: 20, vol: 100 }]]]);
-    const { lines } = composeKeyLevels(
-      input({
-        keyLevels: zones,
-        samples,
-        gear: { density: 'all', showStructural: false, showLiquidity: true, vpLookback: 'SESSION' },
-      }),
-    );
-    const l = lines.find((x) => x.d.includes('100'));
-    expect(l?.heat).toHaveLength(2);
-    // the max reference is the LARGEST sample (400), not the current size (100).
-    expect(l?.heat?.[0].a).toBeCloseTo(liqAlpha(400, 400), 5); // 1.0 at its peak
-    expect(l?.heat?.[1].a).toBeCloseTo(liqAlpha(100, 400), 5); // dimmer now
-    expect(l?.alpha).toBeCloseTo(liqAlpha(100, 400), 5); // uniform tail = current size
-  });
-
-  it('a single sample emits NO heat (uniform line)', () => {
-    const zones: KeyLevelLive[] = [{ price: 2646, role: 'support', persistencePct: 0.9, avgVolume: 100 }];
-    const samples = new Map([[roundToTick(2646, 0.1), [{ ts: 10, vol: 100 }]]]);
-    const { lines } = composeKeyLevels(
-      input({
-        keyLevels: zones,
-        samples,
-        gear: { density: 'all', showStructural: false, showLiquidity: true, vpLookback: 'SESSION' },
-      }),
-    );
-    expect(lines.find((x) => x.d.includes('100'))?.heat).toBeUndefined();
-  });
 });
 
 /**
@@ -519,22 +278,5 @@ describe('composeKeyLevels — liquidity zones are not composed (DE-42)', () => 
     expect(lines.some((l) => l.px === 2651)).toBe(false);
     expect(lines.some((l) => l.d.includes('86%'))).toBe(false);
     expect(descOf(lines, 'POC')?.chip).toBeUndefined();
-  });
-});
-
-describe('composeKeyLevels — liquidity stroke width (2026-07-20)', () => {
-  it('zones at >= half the max resting size get w 2; smaller zones stay default', () => {
-    const zones: KeyLevelLive[] = [
-      { price: 2646, role: 'support', persistencePct: 0.9, avgVolume: 400 },
-      { price: 2657, role: 'resistance', persistencePct: 0.8, avgVolume: 100 },
-    ];
-    const { lines } = composeKeyLevels(
-      input({
-        keyLevels: zones,
-        gear: { density: 'all', showStructural: false, showLiquidity: true, vpLookback: 'SESSION' },
-      }),
-    );
-    expect(lines.find((l) => l.d.includes('400'))?.w).toBe(2);
-    expect(lines.find((l) => l.d.includes('· 100'))?.w).toBeUndefined(); // 100/400 < 0.5
   });
 });

@@ -1500,7 +1500,7 @@ describe('drawLevelLines \u2014 measurement-anchored start x + per-line alpha (2
     expect(s.moves.map((m) => m.x)).toEqual([10, 10, 0, 0]);
   });
 
-  it('per-line alpha (liquidity brightness) reaches the stroke; default 0.55 otherwise', () => {
+  it('per-line alpha reaches the stroke; default 0.55 otherwise', () => {
     const s = mkCtx();
     const d = dc(s.ctx, { kl: true });
     d.levels = lv([
@@ -1525,7 +1525,7 @@ describe('drawLevelLines \u2014 measurement-anchored start x + per-line alpha (2
   });
 });
 
-describe('drawLevelLines \u2014 heatline + history segments (2026-07-19)', () => {
+describe('drawLevelLines \u2014 history segments (2026-07-19)', () => {
   const mk = () => {
     const moves: { x: number; y: number }[] = [];
     const linesTo: { x: number; y: number }[] = [];
@@ -1564,30 +1564,6 @@ describe('drawLevelLines \u2014 heatline + history segments (2026-07-19)', () =>
     cob: [],
     lqm: [],
     lts: [],
-  });
-
-  it('heatline draws step segments with per-sample alphas (last holds to the axis)', () => {
-    const s = mk();
-    const d = dc(s.ctx, { kl: true });
-    d.levels = lv([
-      {
-        px: 2650,
-        cls: 'res',
-        d: 'HEAT',
-        fromTime: 100,
-        alpha: 0.5,
-        heat: [
-          { t: 100, a: 0.4 },
-          { t: 200, a: 0.6 },
-          { t: 300, a: 0.8 },
-        ],
-      },
-    ]);
-    drawLevelLines(d);
-    // vb = bars at 100/200/300, i2x = i*10 -> segment starts at x 0/10/20.
-    expect(s.moves.map((m) => m.x)).toEqual([0, 10, 20]);
-    expect(s.linesTo.map((m) => m.x)).toEqual([10, 20, bands(800, false).plotW]); // last runs to the axis
-    expect(s.strokes).toEqual(['rgba(#ff0000,0.4)', 'rgba(#ff0000,0.6)', 'rgba(#ff0000,0.8)']);
   });
 
   it('history segments draw bounded [fromTime, toTime]; narrow segments skip the mini-label', () => {
@@ -1746,18 +1722,6 @@ describe('drawLevelLines — time-anchored stack/pull marks + stroke width (2026
     expect(s.texts).toEqual(['+40', '−50']); // creation order among the kept; oldest (+30) dropped
   });
 
-  it('LevelLine.w flows to the stroke width (thick high-liquidity lines)', () => {
-    const s = mk();
-    const d = dc(s.ctx, { kl: true });
-    d.levels = lvx({
-      kl: [
-        { px: 2650, cls: 'res', d: 'A', w: 2 },
-        { px: 2660, cls: 'sup', d: 'B' },
-      ],
-    });
-    drawLevelLines(d);
-    expect(s.widths).toEqual([2, 1]);
-  });
 });
 
 /**
@@ -1928,8 +1892,8 @@ describe('drawLevelLines — the value-area trio draws dashed (G13)', () => {
         { px: 2700, cls: 'res', d: 'VAH', va: 'vah' },
         { px: 2600, cls: 'sup', d: 'POC', va: 'poc' },
         { px: 2500, cls: 'sup', d: 'VAL', va: 'val' },
-        // A liquidity zone that carries its own resting-size alpha keeps it.
-        { px: 2450, cls: 'sup', d: '86% · 234', alpha: 0.4 },
+        // A line carrying its own alpha keeps it against the value-area defaults.
+        { px: 2450, cls: 'sup', d: 'PDL', alpha: 0.4 },
       ],
       gex: [], zg: null, cob: [], lqm: [], lts: [],
     };
@@ -2894,33 +2858,6 @@ describe('band index pushes (MH7d)', () => {
     expect(W.profileX1).toBeGreaterThan(WIDE_W - W.chrome); // premise: the two ends differ
     expect(strokes[0].x1).toBe(W.profileX1);
     expect(pushed[0]).toMatchObject({ x0: 0, x1: W.profileX1 });
-  });
-
-  it('pushes ONE band for a heatline, which draws as many segments', () => {
-    const { d, pushed, strokes } = withBands({ kl: true, gex: false, lqm: false });
-    d.levels = {
-      ...noLevels,
-      kl: [
-        {
-          px: 2650,
-          cls: 'sup',
-          d: '',
-          heat: [
-            { t: 100, a: 0.2 },
-            { t: 200, a: 0.6 },
-            { t: 300, a: 0.9 },
-          ],
-        },
-      ],
-    };
-
-    drawLevelLines(d);
-
-    // The level is one thing on screen however many strokes drew it, and three bands
-    // stacked on one line would make the nearest-centre tie-break decide at random.
-    expect(strokes.length).toBeGreaterThan(1); // premise: this path drew segments
-    expect(pushed).toHaveLength(1);
-    expect(pushed[0]).toMatchObject({ x0: 0, x1: AXIS_X, y0: Y(2650), y1: Y(2650) });
   });
 
   it('pushes the GEX walls and the zero gamma line', () => {
