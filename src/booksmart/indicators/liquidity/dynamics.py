@@ -776,6 +776,23 @@ class LiquidityMarker:
                 new_regime, confidence, bid_shift, ask_shift,
             )
 
+    def _reset_regime_state(self) -> None:
+        """Drop the regime frames and every value derived from them.
+
+        The two move together or not at all. Clearing the deque alone leaves a
+        confident label, its confidence, its shift and its dwell standing on
+        evidence that no longer exists (D505 C5).
+        """
+        self._regime_frames.clear()
+        self._current_regime = "UNKNOWN"
+        self._regime_confidence = 0.0
+        self._regime_shift_ticks = None
+        self._regime_shift_basis = None
+        self._regime_since = None
+        self._last_regime_check_mono = 0.0
+        self._regime_eval_count = 0
+        self._last_window_seconds = None
+
     def reset_session(self) -> None:
         self._sub_bid.clear()
         self._sub_ask.clear()
@@ -794,15 +811,7 @@ class LiquidityMarker:
         self._mbo_add_count = 0
         self._mbo_delete_count = 0
         self._mbo_modify_count = 0
-        self._regime_frames.clear()
-        self._current_regime = "UNKNOWN"
-        self._regime_confidence = 0.0
-        self._regime_shift_ticks = None
-        self._regime_shift_basis = None
-        self._regime_since = None
-        self._last_regime_check_mono = 0.0
-        self._regime_eval_count = 0
-        self._last_window_seconds = None
+        self._reset_regime_state()
         self._last_imbalance = {
             "bid_total": 0,
             "ask_total": 0,

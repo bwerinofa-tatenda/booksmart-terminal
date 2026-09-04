@@ -1001,9 +1001,12 @@ class NatsFeed(BaseFeed):
 
     # ── NATS connection callbacks ───────────────────────────────────────────
 
-    async def _on_reconnected(self) -> None:
-        """Called when NATS reconnects."""
-        self._connected = True
+    async def _announce_feed_gap(self, reason: str) -> None:
+        """Open a warm-up window and tell the runtime the tape jumped.
+
+        Args:
+            reason: log prefix naming the discontinuity.
+        """
         self._warm_up_until = datetime.now(timezone.utc) + timedelta(
             seconds=self.config.warm_up_seconds
         )
@@ -1015,9 +1018,15 @@ class NatsFeed(BaseFeed):
                 )
             )
         logger.warning(
-            "NATS reconnected — warm-up until %s",
+            "%s — warm-up until %s",
+            reason,
             self._warm_up_until.isoformat(),
         )
+
+    async def _on_reconnected(self) -> None:
+        """Called when NATS reconnects."""
+        self._connected = True
+        await self._announce_feed_gap("NATS reconnected")
 
     async def _on_disconnected(self) -> None:
         """Called when NATS disconnects."""
