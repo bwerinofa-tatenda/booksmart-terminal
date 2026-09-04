@@ -5,7 +5,7 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
 
 ## STATUS
 
-- **STATUS**: in progress, step 6 of 10 committed, mutation pass on it still to run.
+- **STATUS**: in progress, step 6 of 10 committed and mutated, step 7 next.
 - **LAST UPDATED**: 2026-09-04.
 - **DONE**
   - `f41b9d04` refactor(chart): share the popover field helpers. The prefactor, moved
@@ -30,26 +30,34 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
     9 of 9 mutants killed).
   - `65880588` test(heatmap): pin the zoom bin and the hover sample (red, 20 arms
     failing on absent `binTicks`, `binPhase`, `sampleAt` and `styleUniforms`).
-  - `<this commit>` feat(heatmap): bin the shader by zoom and sample the bin (green;
-    heatmap suite 306 of 306, `npx tsc -b` exit 0).
-- **NEXT**: run the mutation pass on step 6 with the scratchpad harness
-  (`mutate.ps1`, spec file `spec-engine.json`), over
-  `frontend/src/features/heatmap/engine/HeatmapEngine.ts` and `palettes.ts`, then
-  `cd frontend; npm run headless:heatmap` for the GPU half. After that, step 7 is
-  `useChartHeatmap`: hold `settings` in a ref, keep it OUT of the mount effect's
-  dependency array, call `engine.setStyle(...)` before `engine.draw(regions)`, and add
-  the `pointermove`/`pointerleave` listeners that write `div#heatinfo`.
+  - `f2e4f206` feat(heatmap): bin the shader by zoom and sample the bin (green;
+    heatmap suite 306 of 306, `npx tsc -b` exit 0, headless gate 48 of 48, E1 to E12
+    and F1 to F7 killed, E13 an equivalent mutant kept as a guard).
+  - `<this commit>` tasks(heatmap): correct the measured bin and log the mutants.
+- **NEXT**: step 7 is `useChartHeatmap`
+  (`frontend/src/features/chart/hooks/useChartHeatmap.ts`), red then green: hold
+  `settings` in a ref and keep it OUT of the mount effect's dependency array at
+  `:334-344`, call `engine.setStyle(...)` immediately before `engine.draw(regions)` at
+  `:315-316`, and add the `pointermove`/`pointerleave` listeners that write
+  `div#heatinfo` from `engine.sampleAt`. Mutate with the scratchpad harness
+  (`mutate.ps1 <target> <spec.json>`), which restores from memory in a `finally` and
+  never uses `git checkout --`.
 - **DECIDED**
   - `OverlayPopover.tsx` is off-limits to WP-A from `f41b9d04` onward.
   - The D-row is D500. D499 was the highest allocated at the edit.
   - Where the plan's folded-in code disagrees with the real file, the real file wins on
     names and shapes and the plan wins on behaviour. Deviations are listed below.
   - The headless gate BINS. It drives `/dev/heatmap` with no price window, so `rowSpan`
-    is `TEX_ROWS` and the bin is 12 on its pane. That is correct rather than an
-    artifact: in that mode the shader really does map 4,096 ticks onto the pane, so 11
-    of every 12 rows are unreachable today and binning is the fix. Forcing the bin to 1
+    is `TEX_ROWS` and the bin is 13 on its pane. That is correct rather than an
+    artifact: in that mode the shader really does map 4,096 ticks onto the pane, so 12
+    of every 13 rows are unreachable today and binning is the fix. Forcing the bin to 1
     when `priceWindow` is null was rejected as a behaviour carve-out written to protect
     a test.
+  - The bin is 13 because the gate's canvas is 1362 CSS px, not the 1440 of its
+    viewport. Measured with playwright rather than read off the gate's source, after
+    the reasoned 12 went into D500 and had to be corrected there. `clientWidth` came
+    back 2504, which matches the pixel counts the gate prints, so the probe read the
+    right canvas.
 - **OPEN**
   - `npx vitest run` on the whole suite was red in `src/store/overlaySettings.test.ts`
     and `src/features/chart/overlays/keyLevels.test.ts`, which are WP-C's red arms in
@@ -63,8 +71,9 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
 2. **§3.2's premise about the headless gate is false.** It says "the headless gate's
    thermal expectations are unchanged when `binTicks == 1`, which is every zoom-in
    case". The gate sets no price window, so it is not a zoom-in case: `rowSpan` is
-   `TEX_ROWS` and its pane bins at 12. The gate's expectations therefore have to hold
-   under a bin, not under `binTicks == 1`.
+   `TEX_ROWS` and its pane bins at 13. The gate's expectations therefore have to hold
+   under a bin, not under `binTicks == 1`, and measured they do: 48 of 48, dim ratio
+   0.439 where it was 0.435.
 3. **`binTicks` is a getter, not a `lastBinTicks` field.** §3.3 says to store the value
    `draw()` last used. A getter satisfies the same requirement more strongly, because a
    stored one is stale for every hover landing between a zoom and the next frame, and it
@@ -101,3 +110,56 @@ Mutants are applied at the seam the test observes, never at the line the test na
 | B8 | `heatmapSettings` | `migrate` skips the coercion | KILLED |
 | B9 | `heatmapSettings` | `set` replaces the whole per-product map | KILLED |
 | B10 | `heatmapSettings` | the default palette moves off thermal | KILLED |
+| C1 | `palettes` | thermal's first midpoint stop moved | KILLED |
+| C2 | `palettes` | thermal's high stop moved one channel | KILLED |
+| C3 | `palettes` | viridis stops reversed | KILLED |
+| C4 | `palettes` | the grey palette dropped | KILLED |
+| C5 | `palettes` | a channel leaves 0 to 1 | KILLED |
+| C6 | `palettes` | dark ground drifts off the old shader constant | KILLED |
+| C7 | `palettes` | the light set is not lighter | KILLED |
+| C8 | `palettes` | light scar collapses onto its ground | KILLED |
+| C9 | `palettes` | inferno loses a stop, so the ramp is four | KILLED |
+| E1 | `HeatmapEngine.binTicks` | the four-pixel floor stops binding | KILLED |
+| E2 | `HeatmapEngine.binTicks` | bin measured on the width, not the height | KILLED |
+| E3 | `HeatmapEngine.binTicks` | bin ignores the zoom and reads `TEX_ROWS` | KILLED |
+| E4 | `HeatmapEngine.binPhase` | phase is always zero | KILLED |
+| E5 | `HeatmapEngine.binPhase` | phase is complemented | KILLED |
+| E6 | `HeatmapEngine.sampleAt` | hover reads a column drawn from metadata | KILLED |
+| E7 | `HeatmapEngine.sampleAt` | hover names the bin's first level, not its max | KILLED |
+| E8 | `HeatmapEngine.sampleAt` | rows resolved against the texture base | KILLED |
+| E9 | `HeatmapEngine.sampleAt` | the bin starts at the pointer tick | KILLED |
+| E10 | `HeatmapEngine.sampleAt` | the bin extent is reported half-open | KILLED |
+| E11 | `HeatmapEngine.sampleAt` | hover reads the neighbouring column | KILLED |
+| E12 | `HeatmapEngine.sampleAt` | an empty bin still reports a sample | KILLED |
+| E13 | `HeatmapEngine.sampleAt` | out-of-band rows are read | SURVIVED, equivalent |
+| F1 | `styleUniforms` | light mode is ignored | KILLED |
+| F2 | `styleUniforms` | the filter unit codes are swapped | KILLED |
+| F3 | `styleUniforms` | the filter level is dropped | KILLED |
+| F4 | `styleUniforms` | the filter never resolves to off | KILLED |
+| F5 | `DEFAULT_STYLE` | the default palette moves off thermal | KILLED |
+| F6 | `styleUniforms` | every style resolves to thermal | KILLED |
+| F7 | `DEFAULT_STYLE` | the default turns the filter on | KILLED |
+
+### E13 is an equivalent mutant, and it is measured rather than argued
+
+Widening `row < 0 || row >= COLUMN_ROWS` to `row < -COLUMN_ROWS || row >= 2 * COLUMN_ROWS`
+changes nothing observable. `slot.dense` is a `Uint16Array.subarray`, and a read outside a
+typed array's own range returns `undefined` whichever side it falls on, which a node probe
+confirmed for both directions. So `undefined + undefined` is `NaN`, `NaN > best` is false,
+and the widened loop skips exactly the rows the guard skipped.
+
+The guard STAYS. Deleting it would make a correctness property depend on unstated
+typed-array semantics, and the next reader would have to re-derive that probe to see why
+the loop is safe. Recorded here rather than passed off as a kill, per "an equivalent
+mutant is a prompt, not a pass".
+
+### Headless GPU gate
+
+`cd frontend; npm run headless:heatmap` runs on this host and passes with the binning live:
+all 48 checks `ok`, zero console errors, ending `HEATMAP GATE OK`. The three
+`colours.size >= 8` arms, both price-window band arms and both scar arms hold, and the
+"pane above or below the texture draws unseeded" arms still hold because the
+`row < 0 || row >= uTexRows` early return fires ahead of the aggregation loop. The dim ratio
+moved 0.435 to 0.439 against a band of 0.45 plus or minus 0.12. That number is the arm that
+settles the aggregate: a SUM over 13 rows would saturate `t` and collapse the distinct
+colour count, and MAX leaves the ratio where it was.
