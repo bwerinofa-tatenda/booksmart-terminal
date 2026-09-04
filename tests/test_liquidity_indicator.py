@@ -1684,6 +1684,44 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         assert summary["regime_shift_basis"] is None
         assert summary["regime_since"] is None
 
+    def test_the_summary_does_not_carry_the_raw_transition_epoch(self):
+        """D501 F2: the epoch outlived every reader except the model's prompt.
+
+        The chip stopped reading it at D499 council F4 and no column is written
+        from it, so what is left is a bare unitless float in the specialist
+        block beside a server-wall-clock ``ts``. Subtracting those two is the
+        feed-lag-inflated dwell D499 item 1 was raised on, and it is the same
+        wrong subtraction the council rejected the ISO proposal for leaving
+        available.
+        """
+        dyn = self._make_dynamics()
+        self._uptrend(dyn, -46.9, 54.5)
+        dyn._detect_regime(_now(), "GC")
+
+        assert "regime_since" not in dyn.get_summary()
+
+    def test_the_epoch_does_not_reach_the_specialist_block(self):
+        """The seam it was reported against, which is the text the model reads.
+
+        ``OWN_PAYLOAD_KEYS["liquidity"]`` renders the whole summary dict, so an
+        empty or absent block would pass the absence assertion for the wrong
+        reason. The dwell assertion is the control against that.
+        """
+        from booksmart.ai.specialists.runtime import SpecialistRuntime
+
+        dyn = self._make_dynamics()
+        t0 = _now()
+        self._uptrend(dyn, -46.9, 54.5)
+        dyn._last_frame_timestamp = t0 + timedelta(seconds=90)  # hygiene: arrange only
+        dyn._detect_regime(t0, "GC")
+
+        block = SpecialistRuntime._render_evolution_block(
+            "liquidity", {"heatmap_dynamics": dyn.get_summary()}
+        )
+
+        assert "regime_dwell_seconds" in block
+        assert "regime_since" not in block
+
 
 class TestWindowFlushCensus:
     """#121: a flush that publishes nothing must still say why it published nothing.
