@@ -18,10 +18,11 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
 
 ## STATUS
 
-- **STATUS:** CODE COMPLETE and gate-green. Items 1 and 6(a) shipped, and so did council F4, which
-  none of the six asked for: it was found by the review, not by the plan. What is left is written
-  records and item 2's prose, which is the operator's.
-- **LAST UPDATED:** 2026-09-04
+- **STATUS:** CODE COMPLETE, REVIEWED and gate-green. Items 1 and 6(a) shipped, and so did council
+  F4 and leg 2's nine findings, none of which the six asked for: both came from review rather than
+  from the plan. The records are written. What is left is the two OPEN items below, and both are the
+  operator's rather than mine.
+- **LAST UPDATED:** 2026-09-04, after leg 2's return
 - **DONE:**
   - `a29c2a36`: **D499** allocated and written in `docs/work-inventory.md`, carrying all six
     adjudications and the frame-rate measurement, plus **DE-50** in the DEFERRED EVALUATIONS table.
@@ -97,6 +98,30 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     source or test path afterwards. No arm bought this time, so nothing to commit.
   - `3632a1c1`: **D502** for the removal, and D501 item 4's false clause corrected in place. One
     commit for two edits because they are in one file and separating them needs interactive staging.
+  - `cd133086`: **leg 2 RETURNED**, verdict fix-first, 20 raw findings to 9 verified and 11 refuted,
+    four of the nine major. Saved path-scoped with its `!docs/` line ahead of any fix. Bash was ALIVE
+    for this run, so it carries real command output rather than a reading review.
+  - `86932027`: **the PREFACTOR for V1, alone and touching no test file.** `_dwell_seconds()` is
+    extracted out of `get_summary`; suite 7468 either side. Zero forced test edits, so the seam is
+    resilient by D497's second axis before any behaviour moves.
+  - `2178e507`: **V1 red, alone.** A frame stamped behind the transition. The arm opens with
+    `== 50.0, "nothing to invert"` so an absent positive control cannot pass it silently.
+  - `9c415382`: **V1 green.** A negative elapsed publishes `None`, not `0.0`, because this same file
+    rejects zero for exactly this reason two arms away. The chip's `Math.max(0, …)` STAYS: it is
+    still pinned, and an open tab across a deploy is the one reader that can still be handed a
+    negative.
+  - `d744db23`: **V3 and V6**, the coverage the migration lost and the mock fixture nobody asserted
+    on, plus the zero-boundary arm B16 bought. Suite **7,470 passed, 1 skipped, 26 deselected**.
+  - `64565c97`: **V7, V8 and V9**, three comments citing a record that has since retracted them. Zero
+    behaviour; V8 is the one that ships.
+  - `f6e6c128`: **V5**, §6.1's mutation register. Twenty mutants plus leg 2's seven, each with its
+    site and its edit, so `11/11` and `9/9` stop being counts nobody can re-run.
+  - `dde4806e`: **V2**, the council's frozen-dwell mitigation RETRACTED because it does not exist,
+    and **DE-51** opened for the computed-freshness work with a tape gate.
+  - `a997a088`: **D503**, leg 2's adjudication in full.
+  - **Mutation after the fix, both directions, and four of seven survived a first pass:** V3, B10,
+    B11, B15 and B16 on the backend (**5/5** after B16 and V3 bought arms), F9 and F11 on the mock
+    (**2/2** after F9 bought one). Every restore byte-identical.
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
@@ -108,23 +133,16 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   `claude-opus-5`). **It is not a clean loss:** it wrote `docs/cob-followups-implementation-review.md`
   before it stopped, saved path-scoped at `f2c87b44` with its own `!docs/` line ahead of any fix,
   and its own STATUS block reads `in progress` and names what it never reached.
-- **NEXT: THE FRESH DISPATCH IS OUT AND RUNNING as of 2026-09-04**, launched fresh rather than
-  resumed, per the standing rule that a resume replays the context so the retry gets less likely. The
-  four facts a resume cannot re-derive are below; if this line is the last thing a cold reader finds,
-  run the `ls` at the end of it first, because an empty path means the second run died too and the
-  loss is legible rather than invisible. **Report path:** a NEW one,
-  `docs/cob-followups-implementation-review-2.md`, so the partial stays readable rather than being
-  overwritten by a second run that may also die. **Commits to read:** the original five
-  (`a2dabda7`, `c71a3cce`, `6edf576b`, `5ec76aaf`, `db67eae1`) PLUS this batch's three
-  (`f2c87b44`, `e6400b3a`, `fb0c01ca`), cited against those revisions rather than the working copy,
-  so a citation resolves with `git show <sha>:<path>`. **Scope: the OUTSTANDING list the dead agent
-  wrote, which is the part that was actually lost** - negative and stale dwell reachability at
-  reset, roll, replay and out-of-order frames; the clamp layer; test quality under D497's two axes,
-  including the arms deleted at C-F4 and the seven migrated at `fb0c01ca`; both mutation matrices;
-  the twice-corrected `test_replay.py` F10 docstring; and the two deploy-window arms. Its F1 and F2
-  are already adjudicated below and are NOT to be re-litigated. It is told `engineBins` is the other
-  session's and to leave it. **Command that shows whether it left anything behind:**
-  `ls docs/cob-followups-implementation-review-2.md`.
+- ✅ **THE FRESH DISPATCH RETURNED, and this line replaces the one that recorded it as running.**
+  Report at `docs/cob-followups-implementation-review-2.md`, saved at `cd133086` before any fix.
+  Verdict **fix-first**: 20 raw findings triaged to **9 verified and 11 refuted**, four of the nine
+  major. It read the original five commits plus this batch's three, and Bash executed for it, so its
+  citations carry command output rather than a reading. All nine are closed above. Its F1 and F2 from
+  the dead leg were already adjudicated and were not re-litigated; `engineBins` was left alone as
+  instructed.
+- **NEXT: nothing is dispatched and nothing is running.** The two remaining items are both the
+  operator's and are named under OPEN. The one command that matters before either of them is
+  `git log --oneline origin/main..HEAD`, which should be empty once the push below lands.
 - **F1 and F2 ARE FIXED, both verified independently before acting rather than taken on the agent's
   word.** F1 was a false premise in D501 item 4, corrected in place at the row with the old sentence
   quoted beside it; the disposition survives as a resolution trade. F2 was a live defect and is
@@ -139,8 +157,8 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   already carried it, checked rather than assumed. The specialist-cache observation is a line in
   D501's third column rather than a row of its own, because it is an out-of-scope observation and
   not a decision.
-- **AFTER THE REVIEW RETURNS:** triage its findings, fix what is a coding call, then push. Item 2
-  stays the operator's.
+- ✅ **THAT TRIAGE IS DONE.** All nine verified findings are closed, seven commits above; five were
+  coding calls taken under the autonomous-fix rule and none went back to the operator. **Pushed.**
 - **DECIDED:** §2, all six, none of it reopenable by the implementer, as amended in place by the
   council banners. The dispositions live in `docs/cob-followups-council.md` and are recorded as
   **D501**; they supersede §4.1's code, §2.1's shape and §2.4's conclusion. Four design calls are
@@ -149,8 +167,19 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   stops reaching the browser at all; and the chip reads a duration rather than subtracting an epoch
   from `Date.now()`. The one thing NOT decided here is item 2's prose, which is text a human reads
   as product.
-- **OPEN:** item 2's wording, and only that. Its SCOPE is now settled and measured at five keys
-  (§2.2), so what is left is the sentences, not the field list.
+- **OPEN: two things, and both are the operator's rather than deferred work of mine.**
+  1. **Item 2's wording.** Its SCOPE is settled and measured at five keys (§2.2), so what is left is
+     the sentences, not the field list. It is text a human reads as product, which is the line that
+     sends it back.
+  2. **The pre-deploy close belongs to `opus-reviewer` at max, not to this leg**, on leg 2's own
+     escalation and my agreement. Two reasons, and they compound rather than repeat: the deploy
+     changes what the model reads on the **signal path**, which is the blast radius `opus-reviewer`
+     is defined for; and it pairs with a `skills/` edit on a **live bind mount**, where a payload
+     naming fields the running image does not emit is live the instant the `Edit` returns and can
+     crash-loop all three products at their next process start. `opus-phase-reviewer` covered the
+     implementation and is the wrong instrument for an ordering hazard that spans an image boundary.
+     ⚠️ **The one thing that must NOT happen is item 2 being edited before that image is running**,
+     which is D499's own forward hazard and is why item 2 is sequenced last.
 
 ---
 
