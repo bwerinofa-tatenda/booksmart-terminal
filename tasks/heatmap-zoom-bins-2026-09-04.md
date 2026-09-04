@@ -26,6 +26,16 @@ package's prefixes:**
   user sees them, the timeframe-versus-zoom reinterpretation and whether it is stated.
 - Left-anything check: `ls docs/heatmap-zoom-bins-*-review.md`; both paths are
   un-ignored in `.gitignore` before the dispatch.
+- **Trace leg COMPLETE 08:15, verdict GAPS (two minor).** All seven items delivered; §8's
+  "only two omissions" confirmed true; nothing unasked. M3: `LevelLine.w` at
+  `engine/types.ts:102-104` is an orphan of `f0c02e11` (its sibling `heat` was removed,
+  `w` was missed) and goes to the fix dispatch. M4: the operator's words had no register
+  row; written at `f055bbef` in `tasks/operator-rulings.md`. Record fix in the same
+  commit: D500's "version bump" sentence was false (no bump shipped) and is corrected
+  with the old text kept beside it. Two judgement calls go back to the operator in the
+  closing reply: the four palette identities and the hover readout string, both text a
+  human reads that no one has seen; the Style control is a text `Seg` with no ramp
+  preview where the reference shows a gradient swatch.
 After both report: fix findings via a fresh Opus dispatch (red before green per fix),
 re-run the gates, close this STATUS, commit and push.
 **WP-A COMPLETE at `79f66be1`**, 18 commits from `f41b9d04`. Resume commits: `aba23284`
