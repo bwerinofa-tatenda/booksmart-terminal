@@ -422,10 +422,18 @@ describe('rebinVp', () => {
     { price: 2651, volume: 20, delta: 3 },
   ];
 
-  it('is the identity at factor 1', () => {
+  /**
+   * The identity has to be exact, not merely equal. Running the merge path at factor 1
+   * rebuilds each price as `g * binSize + off`, and that round trip drifts 3,200 of 10,000
+   * gold prices by about 4.5e-13, which is enough to move a bin across a POC containment
+   * or a cull edge. So the guard returns the caller's own bins, objects included.
+   */
+  it('is the identity at factor 1, objects included', () => {
     const out = rebinVp(HOUSE, 1, 1);
     expect(out.bins).toEqual(HOUSE);
     expect(out.binSize).toBe(1);
+    expect(out.bins[0]).toBe(HOUSE[0]);
+    expect(out.bins[3]).toBe(HOUSE[3]);
   });
 
   it('is the identity on an empty profile, whatever the factor', () => {
@@ -462,7 +470,10 @@ describe('rebinVp', () => {
     ];
     const out = rebinVp(shifted, 0.5, 2);
     expect(out.binSize).toBe(1);
-    for (const b of out.bins) expect((b.price * 4) % 2).toBeCloseTo(1, 9);
+    // The grid phase here is 0.25, so the merged centres land on the halves. Dropping the
+    // offset and cutting on round multiples of the merged width gives 2648.25 and 2649.25,
+    // a quarter of a bin low on every row.
+    expect(out.bins.map((b) => b.price)).toEqual([2648.5, 2649.5]);
     expect(out.bins.map((b) => b.volume)).toEqual([10, 10]);
   });
 
@@ -593,7 +604,9 @@ describe('drawProfileBand derives the re-bin factor from pixels per house bin', 
         cob: [],
         lqm: [],
         lts: [],
-        vpBand: { bins: HOUSE, binSize: 0.5, poc: 2651, vah: 2652, val: 2650, tags: false },
+        // The POC is a house price that no merged centre equals, which is the case the
+        // containment exists for and the one a house-width test loses.
+        vpBand: { bins: HOUSE, binSize: 0.5, poc: 2650.5, vah: 2652, val: 2650, tags: false },
       },
       ov: defaultOverlayFlags(),
     } as unknown as DrawContext;
@@ -612,8 +625,20 @@ describe('drawProfileBand derives the re-bin factor from pixels per house bin', 
     const { rects } = run({ lo: 2600, hi: 2830, px2y: wide });
     expect(rects).toHaveLength(3);
     const ys = rects.map((r) => r.y).sort((a, b) => a - b);
-    expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(4);
+    const pitch = ys[1] - ys[0];
+    expect(pitch).toBeGreaterThanOrEqual(4);
     expect(ys[2] - ys[1]).toBeGreaterThanOrEqual(4);
+
+    // The row has to be drawn at the MERGED width too, not merely placed at the merged
+    // centre: a merged row drawn at the house height leaves the band mostly empty and is
+    // the same unreadable profile by another route.
+    for (const r of rects) expect(r.h).toBeGreaterThan(pitch / 2);
+
+    // And exactly one row is the POC row, which is taller than the rest. On the house
+    // width the POC at 2650.5 sits in no drawn bin at all and every row comes out equal.
+    const tallest = [...rects].map((r) => r.h).sort((a, b) => b - a);
+    expect(tallest[0]).toBeGreaterThan(tallest[1]);
+    expect(tallest[1]).toBeCloseTo(tallest[2], 9);
   });
 
   it('draws every house bin on its own row at max zoom-in', () => {

@@ -14,8 +14,8 @@ re-run, never fixed here.
 
 ## STATUS
 
-- **STATUS**: IN PROGRESS. Step 3 of 4 done, the profile-rebin red commit.
-- **LAST UPDATED**: 2026-09-04, at the profile red commit.
+- **STATUS**: DONE. All four commits landed and both gates are green.
+- **LAST UPDATED**: 2026-09-04, at the profile green commit.
 - **DONE**
   - Baseline at `79f66be1` measured before any edit: `npx tsc -b` exit 0,
     `npx vitest run` 193 files / 2549 tests passed. So a later red is this package's.
@@ -26,19 +26,17 @@ re-run, never fixed here.
     `npx tsc -b` exit 0, `npx vitest run` 193 files / 2562 tests passed. Nine mutants
     applied at the seam, all nine killed; the first survived and was fixed by a new
     arm rather than by a code change (see the mutation table below).
-  - `<this commit>` test(chart): pin the volume profile re-bin (red). 10 failed of 33
+  - `50a21f08` test(chart): pin the volume profile re-bin (red). 10 failed of 33
     in `profileBand.test.ts`: eight on `(0 , rebinVp) is not a function`, one on the
     POC row (`['mid','mid']` where the merged bin holding the POC must read `ink`),
     one on the factor (`expected ... to have a length of 3 but got 6`). `npx tsc -b`
     fails on the red for the same missing export, which is the red state.
-- **NEXT**: make the profile red green. Edit
-  `frontend/src/features/chart/engine/profileBand.ts`: add `rebinVp` per plan §3.6,
-  change `:221` to `const isPoc = poc !== null && Math.abs(bin.price - poc) <= binSize
-  / 2`, and in `drawProfileBand` derive
-  `const factor = binTicksFor(Math.abs(px2y(lo) - px2y(lo + spec.binSize)), MIN_ROW_PX)`
-  then pass the re-binned `bins` and `binSize` into `profileBandLayout`. Then
-  `cd frontend; npx vitest run src/features/chart/engine/profileBand.test.ts`, the
-  mutation pass, and the full gates.
+  - `<this commit>` feat(chart): re-bin the volume profile by zoom (green).
+    `npx tsc -b` exit 0, `npx vitest run` 193 files / 2575 tests passed. Twelve mutants
+    across the two behaviours; two survived and both were fixed by strengthening an
+    assertion, one was killed by `tsc` alone.
+- **NEXT**: nothing in WP-B. The package is closed. To re-check it from cold:
+  `cd frontend; npx tsc -b; npx vitest run`.
 - **DECIDED**
   - The resting bar is drawn at the bin CENTRE while `src.px` stays the size-weighted
     mean the hover reads. A row that moved with where the size happened to sit would
@@ -48,6 +46,17 @@ re-run, never fixed here.
   - `RestingBandInput.tickSize` and `.binTicks` are REQUIRED, not optional. WP-A took
     the same call on `DrawContext.tickSize`; an optional field would let a caller skip
     the bin silently.
+  - The profile factor is measured in pixels per HOUSE BIN off `px2y` directly, not as
+    pixels per tick times bins per tick. Same number for a linear scale, and the tick
+    size never enters, so the field that reads 0 until the HELLO facts land cannot
+    divide anything (Deviation 3).
+  - `rebinVp` sorts its output ascending by price. `mergeRestingLevels` deliberately
+    does NOT: a resting bar prints its size beside it and a re-ordering reshuffles what
+    the trader reads between frames, while a VpBin list carries an ascending invariant
+    that the Map's insertion order would break.
+  - `rebinVp` guards `binSize > 0` as well as `factor <= 1`. `VpBandSpec.binSize` is
+    documented as `cluster_ticks * tick_size`, so it inherits the same not-yet-landed
+    problem, and a 0 there would divide every bin to the same group.
   - The two modules are at `features/chart/engine/`, not `features/chart/overlays/` as
     the dispatch prompt wrote them. §5 of the plan has the right path.
   - Where the plan's folded-in code disagrees with the real file, the real file wins on
@@ -72,6 +81,19 @@ Filled in as they are taken; see the close for the settled list.
    identity, so sitting on the knife edge made it measure float noise. The threshold
    itself is not a defect: one ULP either side of it, both answers are correct, and no
    real scale lands on it exactly.
+3. **The profile factor is measured per HOUSE BIN, not as pixels per tick times bins per
+   tick.** Plan §3.6 writes `binTicksFor(pxPerTickOf(px2y, lo, dc.tickSize) *
+   (spec.binSize / dc.tickSize), MIN_ROW_PX)`. The implementation is
+   `binTicksFor(Math.abs(px2y(lo) - px2y(lo + spec.binSize)), MIN_ROW_PX)`. Identical for
+   a linear `px2y`, since the tick size cancels, and it removes the only division by
+   `dc.tickSize` in the profile path, which reads 0 until the HELLO facts land.
+4. **One red assertion was wrong and was corrected in the green commit.** The grid-offset
+   arm in `50a21f08` asserted `(price * 4) % 2` close to 1, which is arithmetic no correct
+   implementation satisfies: the merged centres are 2648.5 and 2649.5. It is now an
+   assertion on the prices themselves, which is both correct and stronger. The arm was red
+   in `50a21f08` for the right reason, `rebinVp` not existing, but the corrected assertion
+   never sat in a red commit of its own. Mutant P1 is what covers it: dropping the offset
+   fails this arm and nothing else.
 
 ## Mutation pass: the resting merge
 
@@ -98,3 +120,45 @@ which floors into bin 6627 while the level is on tick 26512, in bin 6628 with th
 neighbour it should merge with. The code was right and the test could not see it, so the
 fix is a new arm rather than a code change. Measured across 1000 to 5000 at ticks 0.1 and
 0.25: 9,475 prices flip a bin without the rounding.
+
+## Mutation pass: the profile re-bin
+
+| # | Mutant | Result |
+|---|---|---|
+| P1 | grid offset dropped from the merged centre | killed, 1 arm |
+| P2 | merged price at the group FLOOR, not its centre | killed, 5 arms |
+| P3 | groups anchored on the first bin in the list | killed, 6 arms |
+| P4 | `factor <= 1` to `factor < 1` | SURVIVED, then killed |
+| P5 | POC back to `bin.price === poc` | killed, 1 arm |
+| P6 | containment widened to a whole bin, not a half | killed, 5 arms |
+| P7 | the `poc !== null` guard dropped | survived at runtime, killed by `tsc` |
+| P8 | `MIN_ROW_PX` to 1 | killed, 1 arm |
+| P9 | pixels measured per price POINT, not per house bin | killed, 1 arm |
+| P10 | merged bins passed with the HOUSE `binSize` | SURVIVED, then killed |
+| P11 | delta not summed over the group | killed, 1 arm |
+| P12 | ascending sort dropped | killed, 1 arm |
+
+**P4 and P10 are the two findings, and both were test defects rather than code defects.**
+
+**P4.** At factor 1 the merge path is semantically the identity, so the guard looked
+redundant. It is not: the path rebuilds each price as `g * binSize + off`, and that round
+trip drifts **3,200 of 10,000** gold prices by about `4.5e-13`, which is enough to move a
+bin across a POC containment or a cull edge. The arm now asserts the caller gets its own
+bin OBJECTS back, which is the exact claim and mirrors the resting band's identity arm.
+
+**P7 is genuinely unkillable at runtime here, which is why it is recorded rather than
+chased.** `bin.price - null` is `bin.price - 0`, and no futures price is within half a bin
+of zero, so the guard changes no drawn pixel. Writing the mutant at all needs an
+`as number` cast; without it `npx tsc -b` answers `TS18047: 'poc' is possibly 'null'` at
+`profileBand.ts:260`. The type checker is a gate in this package, so the guard is pinned,
+just not by a test.
+
+**P10 is the one worth reading, because it is a real defect the arms could not see.**
+Passing merged bins with the house `binSize` still places every row at the merged centre,
+so the row COUNT and the row SPACING both stay correct and the original arm passed. What
+breaks is the row itself: each row is drawn at a third of the extent it covers, so it
+collapses to the 1 px floor and the band goes back to reading as noise, and the POC
+containment is evaluated on the narrow width so a POC that is not a merged centre finds no
+row at all. The arm now asserts that a row fills more than half its own pitch and that
+exactly one row is drawn taller than the others, and the draw fixture's POC moved to
+2650.5, a house price no merged centre equals.

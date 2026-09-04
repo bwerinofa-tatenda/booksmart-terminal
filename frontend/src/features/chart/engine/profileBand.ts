@@ -77,6 +77,7 @@
  */
 
 import { PROFILE_W } from './bands';
+import { MIN_ROW_PX, binTicksFor } from './priceBins';
 import type { DrawContext } from './types';
 import type { VpBin } from '../overlays/data';
 
@@ -187,6 +188,42 @@ export interface ProfileBandLayout {
   tags: ProfileTag[];
 }
 
+/**
+ * Fold `factor` consecutive house bins into one row, summing volume and delta. The server
+ * never widens a house bin, so at a wide range one bin falls under `MIN_ROW_PX` and the
+ * band draws sub-pixel rows; this is what gives it a row again.
+ *
+ * Groups are cut on the ABSOLUTE house index (D500), so a new low in the session does not
+ * re-cut the rows a trader is already reading. Bins sit at `k * binSize + off` for a
+ * constant grid phase `off`, which every bin shares, so the merged centre keeps it.
+ */
+export function rebinVp(
+  bins: readonly VpBin[],
+  binSize: number,
+  factor: number,
+): { bins: VpBin[]; binSize: number } {
+  if (factor <= 1 || bins.length === 0 || !(binSize > 0)) return { bins: [...bins], binSize };
+  const off = bins[0].price - Math.floor(bins[0].price / binSize + 1e-9) * binSize;
+  const acc = new Map<number, VpBin>();
+  for (const b of bins) {
+    const g = Math.floor(Math.round((b.price - off) / binSize) / factor);
+    const cur = acc.get(g);
+    if (cur) {
+      cur.volume += b.volume;
+      cur.delta += b.delta;
+    } else {
+      acc.set(g, {
+        price: (g * factor + (factor - 1) / 2) * binSize + off,
+        volume: b.volume,
+        delta: b.delta,
+      });
+    }
+  }
+  // Ascending by price, which is the invariant a VpBin list carries (`overlays/data.ts`)
+  // and which a Map's insertion order does not give.
+  return { bins: [...acc.values()].sort((p, q) => p.price - q.price), binSize: binSize * factor };
+}
+
 export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
   const { band, bins, binSize, poc, vah, val, lo, hi, px2y, inline } = input;
   const right = band.x + band.w;
@@ -218,7 +255,9 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
   const perContract = maxVolume > 0 ? (BAR_FILL * PROFILE_W) / maxVolume : 0;
 
   for (const bin of visible) {
-    const isPoc = bin.price === poc;
+    // Containment, not equality: `binSize` may be a merged width, and no merged bin centre
+    // equals the house price the POC is reported at.
+    const isPoc = poc !== null && Math.abs(bin.price - poc) <= binSize / 2;
     const strong = val !== null && vah !== null && bin.price >= val && bin.price <= vah;
     const { y, h } = row(bin.price, binSize, px2y, band, isPoc, inline);
 
@@ -330,10 +369,15 @@ export function drawProfileBand(dc: DrawContext): ProfileTag[] {
     x.fillRect(band.x, band.y, band.w, band.h);
   }
 
+  // Pixels per HOUSE BIN, read off px2y directly rather than as pixels per tick times
+  // bins per tick, so the product's tick size never enters and cannot be 0 here.
+  const factor = binTicksFor(Math.abs(px2y(lo) - px2y(lo + spec.binSize)), MIN_ROW_PX);
+  const vp = rebinVp(spec.bins, spec.binSize, factor);
+
   const { bars, tags } = profileBandLayout({
     band,
-    bins: spec.bins,
-    binSize: spec.binSize,
+    bins: vp.bins,
+    binSize: vp.binSize,
     poc: spec.poc,
     vah: spec.vah,
     val: spec.val,
