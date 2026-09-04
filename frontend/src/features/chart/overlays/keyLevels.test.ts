@@ -495,6 +495,33 @@ describe('composeKeyLevels \u2014 liquidity heatline (2026-07-19)', () => {
   });
 });
 
+/**
+ * The operator's sentence of 2026-09-04 is the DE-42 re-look the 2026-08-28 ruling
+ * gated the line half on: the zone lines follow the chips that went with D462.
+ * `LIQUIDITY_KEY_LEVEL` still arrives from the server, so what is pinned is that
+ * composition ignores it, not that the wire stopped carrying it.
+ */
+describe('composeKeyLevels — liquidity zones are not composed (DE-42)', () => {
+  const zone: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.86, avgVolume: 234 }];
+
+  it('composes no line at all from a LIQUIDITY_KEY_LEVEL input', () => {
+    const { lines } = composeKeyLevels(input({ vp: null, keyLevels: zone }));
+    expect(lines).toEqual([]);
+  });
+
+  it('leaves the structural run untouched: no zone line, no zone chip, POC still chipped', () => {
+    // The heatline samples and the first-seen anchor are passed too, so a branch that
+    // survived on either of those inputs rather than on the zone itself still shows here.
+    const key = roundToTick(2651, 0.1);
+    const samples = new Map([[key, [{ ts: 10, vol: 400 }, { ts: 20, vol: 100 }]]]);
+    const firstSeen = new Map([[key, 111]]);
+    const { lines } = composeKeyLevels(input({ keyLevels: zone, samples, firstSeen }));
+    expect(lines.some((l) => l.px === 2651)).toBe(false);
+    expect(lines.some((l) => l.d.includes('86%'))).toBe(false);
+    expect(descOf(lines, 'POC')?.chip).toBeUndefined();
+  });
+});
+
 describe('composeKeyLevels — liquidity stroke width (2026-07-20)', () => {
   it('zones at >= half the max resting size get w 2; smaller zones stay default', () => {
     const zones: KeyLevelLive[] = [

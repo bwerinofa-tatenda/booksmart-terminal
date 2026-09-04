@@ -375,6 +375,18 @@ describe('keyLevelsGear VP/DP band toggles (VD10, R8)', () => {
     expect(kl.vpTags).toBe(true);
   });
 
+  it('drops the two retired liquidity-zone fields from a persisted gear (DE-42)', () => {
+    // Same route as the greyscale fields above: `withOverlayDefaults` rebuilds the gear
+    // field by field, so a blob carrying either key comes back without it and no store
+    // version bump is needed to retire them.
+    const kl = withOverlayDefaults({
+      keyLevelsGear: { showLiquidity: true, labelLiquidity: true } as never,
+    }).keyLevelsGear as unknown as Record<string, unknown>;
+    expect(kl.showLiquidity).toBeUndefined();
+    expect(kl.labelLiquidity).toBeUndefined();
+    expect(kl.showStructural).toBe(true); // the neighbouring switch is untouched
+  });
+
   it('a stale persisted blob picks the new default up instead of being re-based away', () => {
     // Both fields follow the `history?` / `minSize?` precedent: optional on the gear and
     // defaulted by a literal, so NO store version bump and no `defaultsRev` change. The
