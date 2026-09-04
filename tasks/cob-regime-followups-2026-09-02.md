@@ -83,12 +83,16 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   `docs/market-dynamics-ledger.md`; the 95.6% narrowing to retained unsaturated transition pairs;
   and the `docs/work-inventory.md` line for the liquidity specialist's on-change cache. Then re-scope
   item 2 to the deployed-to-HEAD delta and mark §2.1, §4.1 and §6 superseded by §7.
-- **DECIDED:** §2, all six, none of it reopenable by the implementer. Plus §7, the council
-  dispositions, which supersede §4.1's code and §2.1's shape where they conflict. Two design calls
-  are mine under D298 and are taken: `regime_since_iso` is **dropped** for a same-clock
-  `regime_dwell_seconds`, and `window_seconds` is **renamed** `regime_window_seconds`. The one thing
-  NOT decided here is item 2's prose, which is text a human reads as product.
-- **OPEN:** item 2's wording, and only that.
+- **DECIDED:** §2, all six, none of it reopenable by the implementer, as amended in place by the
+  council banners. The dispositions live in `docs/cob-followups-council.md` and are recorded as
+  **D501**; they supersede §4.1's code, §2.1's shape and §2.4's conclusion. Four design calls are
+  mine under D298 and are taken: `regime_since_iso` is **dropped** for a same-clock
+  `regime_dwell_seconds`; `window_seconds` is **renamed** `regime_window_seconds`; `regime_since`
+  stops reaching the browser at all; and the chip reads a duration rather than subtracting an epoch
+  from `Date.now()`. The one thing NOT decided here is item 2's prose, which is text a human reads
+  as product.
+- **OPEN:** item 2's wording, and only that. Its SCOPE is now settled and measured at five keys
+  (§2.2), so what is left is the sentences, not the field list.
 
 ---
 
@@ -135,6 +139,15 @@ warm-up family.** The four warm-up timings already in `docs/market-dynamics-ledg
 
 ### 2.1 Item 1: the specialist is shown a bare epoch with no unit
 
+🔀 **SUPERSEDED IN SHAPE by the council, D501. What shipped at `c71a3cce` and `5ec76aaf` is
+`regime_dwell_seconds` and NO ISO field, and `regime_since` stops reaching the browser entirely.**
+The decision below is kept as written rather than edited, because the reasoning it is wrong about is
+the reusable part: it treated the epoch's missing UNIT as the defect, and the defect is which CLOCK
+the epoch sits on. `_regime_since` is carried from `bbo.timestamp`, so it is the exchange clock, and
+the model's block has no same-clock instant to subtract from. The paragraph below beginning "Why the
+ISO is sufficient" is true and does not rescue it. Read §2.4's banner with this one; they are one
+finding seen from two items.
+
 **DECIDED: add `regime_since_iso` to `get_summary()` and KEEP `regime_since`.**
 
 The epoch cannot be dropped. `websocket/serializers.py:841` reads `regime_since` for the wire, and
@@ -167,6 +180,33 @@ the model would read the gap as a fact about the book rather than as a missing d
 **The prose comes back to the operator.** It is text a human reads as product, so it is not mine to
 take. What is mine, and is settled here, is that it must not land before the image does.
 
+🔀 **RE-SCOPED by the council, D501, and the scope is FIVE keys rather than the two §3.2 names.
+Measured from inside the running container on 2026-09-04, not inferred from the plan.** The deployed
+image emits exactly `regime`, `regime_confidence` and `signal_horizon`; HEAD emits those plus
+`regime_shift_ticks`, `regime_shift_basis`, `regime_since`, `regime_dwell_seconds` and
+`regime_window_seconds`. **So production carries none of D490's C4 fields at all**, which is a
+larger gap than this section assumed and makes the ordering hazard concrete rather than theoretical.
+Command, and it needs `--env-file .env.prod` or compose fails on an unset token; it prints no
+secrets, unlike `docker compose config`:
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "..."
+```
+
+**Three ordering facts the council added, in the order they bite:**
+
+1. **An unresolved `{{token}}` in a `skills/specialists/*.md` file CRASH-LOOPS all three products on
+   their next process start**, because the prompt builder refuses a half-filled prompt by design.
+   Item 2 adds prose rather than tokens, so this is a guard rail and not a prediction; it is here
+   because `skills/` is a live bind mount and the blast radius of getting it wrong is the stack.
+2. **Rollback runs the other way.** Reverting the image while leaving the skill edit in place
+   recreates the exact defect, since the skill then names five fields the reverted code does not
+   emit. A revert of this batch must revert the skill edit FIRST.
+3. **A final container recreate is required, and a restart is not enough.**
+   `ai/specialists/registry.py:68` is `@lru_cache(maxsize=None)` on `load_specialist_prompt`, so a
+   live process holds the old prompt text for its whole life. This is the cached-until-restart half
+   of the `skills/` mount hazard, named here so the deploy plan carries it.
+
 ### 2.3 Item 3: C4 shipped without a review that had its fields in scope
 
 **DECIDED: one council over this follow-up batch, scoped to include C4's fields**, rather than a
@@ -194,6 +234,15 @@ client-computed dwell steps in exactly the same 10 s a server-computed one would
 The epoch stays, on its other two reasons, which this does not touch. The correction is **appended**
 under §3.3 rather than edited into the claim, the same way the C7 clock refutation was recorded.
 
+🔀 **SUPERSEDED by the council, D501, and the last sentence above is where it goes wrong: those other
+two reasons are VOID, so the epoch does not stay.** The whole family of justifications rests on the
+client animating between broadcasts, and it does not. `setInterval` appears once in the flow feature,
+at `RegimeModule.tsx:129`, and nowhere in `CobModule`, so the chip re-renders only on the ten-second
+broadcast and D490's epoch never animated at all. 🔑 **That is why the rejection above is still
+correct while its conclusion is not: adding a timer was the wrong fix, and so was keeping the
+epoch.** Sending a server-measured duration costs zero resolution, because there was none to lose,
+and it removes the clock mixing outright. Shipped at `5ec76aaf` as `dwell_s`.
+
 ### 2.5 Item 5: Opus B1, classify from the nominal look-back
 
 **DECIDED: REJECTED. The measured span stays.**
@@ -201,6 +250,15 @@ under §3.3 rather than edited into the claim, the same way the C7 clock refutat
 §1 is the reason. The nominal 1200 s is wrong in **95.6%** of GCZ6 measurements and **97.3%** of
 GCQ6, so classifying from it would publish a label that disagrees with the tape almost always in
 order to be stable.
+
+🔀 **NARROWED, not reversed, by the council, D501. Both legs attacked this figure and both concluded
+the decision survives.** The percentage is over **retained unsaturated transition pairs**, not over
+the tape, and it carries two selection mechanisms that push in opposite directions: the pairs are the
+unsaturated minority by construction, and `sample_count` is a deque length a restart resets, so a
+pair straddling one is filtered out while a pair whose reset left the count rising is kept with a
+wrong rate. The net direction is **not established and is not claimed**. Quote the figure with its
+population attached. Recorded in `docs/market-dynamics-ledger.md` §1.15; the instrument that would
+settle it is DE-50's gate anyway.
 
 **The instability B1 warns about is real, and it belongs to NQ.** 28.1% of NQU6 pairs would read
 SESSION against 4.4% on GCZ6, so a global switch to the nominal buys a stable NQ label at the cost of
@@ -222,6 +280,19 @@ It never reached the wire, which is what the question turns on, and that is exac
 keeping: it is the only queryable record of window scale in the summary, and it would have answered
 6(b) directly. What is wrong today is not that it exists but that it is shown to the model as a bare
 `STRUCTURAL` with no window, which is item 1's no-unit defect in a second place.
+
+🔀 **AMENDED by the council, D501, on the KEY NAME. It ships as `regime_window_seconds`.** The bare
+name collides inside the dict that carries it: `get_summary()` spreads the marker entries in and
+those carry their own `window_seconds`, meaning the flush window, at roughly a 60x scale, so the
+model would be handed two different quantities under one name. Verified rather than assumed safe:
+`regime_window_seconds` has exactly one site in `src/`, so the prefix orphaned no reader, and the
+`liquidity_regimes.window_seconds` COLUMN is a different surface and is untouched.
+
+⚠️ **And one justification above is REFUTED while the decision stands. "It is the only queryable
+record of window scale" is the real reason; a second reason offered during the council, that the
+signal ladder acts on this field, is false.** The ladder acts on the EVENT's horizon, not on the
+summary's. Kept visible rather than deleted, because a correct decision resting partly on a wrong
+premise is worth exactly one line to anyone reopening it.
 
 ### 2.7 Item 6(b): GC's actual book-update rate
 
@@ -271,6 +342,12 @@ mismatch is possible.
 ## 4. The code, folded
 
 ### 4.1 `src/booksmart/indicators/liquidity/dynamics.py`, `get_summary()`
+
+🔀 **SUPERSEDED by what shipped at `c71a3cce`. Read the file, not this block.** Three keys rather
+than two: `regime_since_iso` is not one of them, `regime_dwell_seconds` replaces it, and
+`window_seconds` ships prefixed as `regime_window_seconds`. The listing below is kept because §2.1's
+and §2.6's banners cite it as the thing they corrected, and a plan whose code block has been quietly
+brought into line no longer shows what the review changed.
 
 Two keys added. Nothing else in the method moves.
 
@@ -400,6 +477,12 @@ prose.
 
 Every mutant is applied through `Edit` and reverted through `Edit`, never `git checkout --`, because
 at C-F1 HEAD holds the test and not the fix, so a checkout deletes the fix.
+
+🔀 **This table is the C-F3 matrix and it RAN, 6 of 6 killed, before the council changed the shape.
+It is superseded rather than wrong.** F1 to F3 pin a field that no longer exists; F4 to F6 survive
+under the prefixed name. What actually gates the batch is the pair of matrices recorded in D501 and
+in the STATUS block: **M1 to M10** over the summary and **M11 to M19** over the wire, the guard and
+the chip, both re-run whole after the arms were added. M17 survived its first pass and bought an arm.
 
 | # | Mutant | Must be killed by |
 |---|---|---|
