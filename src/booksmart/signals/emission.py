@@ -107,6 +107,10 @@ class EmissionDecision:
     counterfactual_tier: str | None = None
     construction_would_block: bool | None = None
     construction_primary_reason: str | None = None
+    # The EmissionInputs scalars this decision was taken on (D504 item 2), so a
+    # stored row says which panel and brief produced it. None on any caller that
+    # does not snapshot, which keeps the legacy payload byte-identical.
+    inputs: dict[str, object] | None = None
 
     def to_json(self) -> dict:
         out = {
@@ -127,6 +131,8 @@ class EmissionDecision:
             out["counterfactual_tier"] = self.counterfactual_tier
             out["construction_would_block"] = self.construction_would_block
             out["construction_primary_reason"] = self.construction_primary_reason
+        if self.inputs is not None:
+            out["inputs"] = self.inputs
         return out
 
 
