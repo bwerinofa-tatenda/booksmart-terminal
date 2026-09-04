@@ -1018,6 +1018,10 @@ try {
   // flips to the row BELOW. Nothing but the base's parity moved between the two
   // arms, so an assertion that reads only `binTicks` cannot pass both.
   checkArm('bin 2 phase 1', await binArm(BASE_TICK + 1, 3), 2, [0, -1], [1]);
+  // At a bin of 2 the phase is 0 or 1 and `-p` is congruent to `+p` modulo 2, so
+  // both arms above pass under a mirrored anchoring. Three is the smallest bin
+  // that separates the direction; this base puts the hot row at its bin's bottom.
+  checkArm('bin 3 phase 1', await binArm(BASE_TICK + 2, 1.5), 3, [0, 1], [-1]);
   // And the other side of the bin itself: zoomed in far enough that a tick owns
   // a row, neither neighbour draws.
   checkArm('bin 1', await binArm(BASE_TICK, 8), 1, [0], [-1, 1]);
