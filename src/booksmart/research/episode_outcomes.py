@@ -48,6 +48,7 @@ episode resolved inside the last hour.
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import Enum
@@ -135,6 +136,71 @@ def favourable_excursion(
     if side == "LONG":
         return max(0.0, max(bar.high for bar in bars) - reference)
     return max(0.0, reference - min(bar.low for bar in bars))
+
+
+BAR = timedelta(minutes=1)
+"""The tape's bar interval. ``public.minute_bars`` is one row a minute.
+
+Named rather than inferred from the series, because the completeness rule below
+counts bars against elapsed time and the series it is handed is exactly the one
+suspected of having holes in it.
+"""
+
+
+# budget: moved verbatim from scripts/score_episode_outcomes.py, no new prose.
+def _window_complete(window: list[Bar], at: datetime, horizon: timedelta) -> bool:
+    """Whether ``window`` really covers the interval ``(at, at + horizon]``.
+
+    Three things have to hold, and the rule this replaces tested none of them.
+    It asked whether the LAST stamp of the whole series reached the horizon,
+    which is a fact about the end of the data and says nothing about the hour
+    in question. On tape with interior holes, and that is the tape the
+    published run scored, a window opens, steps over a missing hour and comes
+    back with a handful of bars an hour later. ``series[start:end]`` returns
+    those bars silently and the episode is scored MISS, which is absent tape
+    read as flat tape.
+
+    The three: the bars are consecutive, the first one arrives immediately
+    after ``at`` rather than on the far side of a gap, and the window holds as
+    many bars as the interval can contain.
+
+    That third clause COUNTS rather than comparing a slack-adjusted stamp, and
+    the difference is the whole of P5 review finding P5-1. It used to read
+    ``last + BAR >= at + horizon``, whose slack is there because an episode
+    resolves BETWEEN stamps: at ``at = T+00:30`` the last bar the window should
+    hold is ``T+60``, half a minute short of ``at + horizon``. A control minute
+    sits exactly ON a stamp, so at ``s = 0`` that slack is worth a whole bar and
+    a window missing its final bar was admitted. Every control minute sits at
+    ``s = 0`` and almost no episode does, so the control's rule was one bar
+    laxer than the episodes' on every row it was the baseline for. Counting
+    agrees at every ``s``.
+    """
+    if not window:
+        return False
+    first, last = window[0].at, window[-1].at
+    contiguous = last - first == (len(window) - 1) * BAR
+    starts_immediately = first - at <= BAR
+    expected = int((at + horizon - first) / BAR) + 1
+    return contiguous and starts_immediately and len(window) == expected
+
+
+def forward_window(
+    series: list[Bar], stamps: list[datetime], at: datetime, horizon: timedelta
+) -> tuple[float | None, list[Bar], bool]:
+    """The reference price, the bars ahead of it, and whether they cover it.
+
+    The reference is the close of the bar containing ``at``. The window is
+    strictly after it, so the bar the episode resolved inside cannot be scored
+    as its own outcome, and it runs to the horizon inclusive: the interval is
+    the half-open ``(at, at + horizon]``, which is the same interval
+    ``control_window`` uses.
+    """
+    prior = bisect_right(stamps, at) - 1
+    if prior < 0:
+        return None, [], False
+    start = bisect_right(stamps, at)
+    window = series[start : bisect_right(stamps, at + horizon)]
+    return series[prior].close, window, _window_complete(window, at, horizon)
 
 
 def first_touch_race(
