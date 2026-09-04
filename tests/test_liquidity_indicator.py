@@ -1692,12 +1692,41 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
 
         assert dyn.get_summary()["regime_dwell_seconds"] is None
 
+    def test_a_transition_frame_publishes_a_zero_dwell_and_not_an_absent_one(self):
+        """The boundary the arm above sits next to, and it falls the other way.
+
+        A label change is detected on a frame, so the transition instant and
+        the frame stamp are the same instant and the first published dwell is
+        exactly 0.0. Tightening the sign guard to `> 0` would turn the ordinary
+        first value of every new label into absent, which is the same collapse
+        the chip's own zero arm was bought to prevent.
+        """
+        dyn = self._make_dynamics()
+        self._uptrend(dyn, -46.9, 54.5)
+        t0 = _now()
+        dyn._last_frame_timestamp = t0  # hygiene: arrange only
+        dyn._detect_regime(t0, "GC")
+
+        assert dyn.get_summary()["regime_dwell_seconds"] == 0.0
+
     def test_shift_and_dwell_are_none_before_any_detection(self):
-        """Absent must not read as zero: a 0.0-tick shift is a real reading."""
-        summary = self._make_dynamics().get_summary()
+        """Absent must not read as zero: a 0.0-tick shift is a real reading.
+
+        The second half is leg 2 V3. A dwell needs both operands, so asserting
+        it is absent on a cold detector is satisfied by either one being
+        absent, and seeding the transition instant at construction survived
+        this arm once the assertion moved off the epoch. Supplying the frame
+        stamp alone is what pins which operand is still missing.
+        """
+        dyn = self._make_dynamics()
+        summary = dyn.get_summary()
         assert summary["regime_shift_ticks"] is None
         assert summary["regime_shift_basis"] is None
         assert summary["regime_dwell_seconds"] is None
+
+        dyn._last_frame_timestamp = _now()  # hygiene: arrange only
+
+        assert dyn.get_summary()["regime_dwell_seconds"] is None
 
     def test_shift_and_dwell_cleared_on_reset(self):
         """A session boundary must not leave a dwell pointing into the previous
@@ -2093,6 +2122,13 @@ class TestRegimeWindowIsMeasuredNotNominal:
         # statements of ignorance is the only dishonest field in the dict.
         assert summary["regime"] == "UNKNOWN"
         assert summary["regime_dwell_seconds"] is None
+
+        # Leg 2 V3: a cold detector is missing both dwell operands, so the
+        # assertion above passes for two reasons. Supply the frame stamp to
+        # leave the transition instant as the only one that can answer.
+        dyn._last_frame_timestamp = datetime.now(timezone.utc)  # hygiene: arrange only
+
+        assert dyn.get_summary()["regime_dwell_seconds"] is None
 
     async def test_a_session_reset_returns_the_horizon_to_its_cold_state(self):
         """Not an end-of-day concern: `reset_session` runs on gap and reconnect.

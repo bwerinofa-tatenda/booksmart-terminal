@@ -157,6 +157,25 @@ describe('buildCobSnapshot — the shift sign follows the label (D490 F2)', () =
     }
   });
 
+  // Leg 2 V6. The `Regime` type above declares dwell_s and nothing asserted on
+  // it, so the mock was a third way to reach the value the serializer and the
+  // guard each bought an arm against: an epoch read as a duration is silent.
+  it('dwell_s is a duration and not an epoch, which is what makes it silent', () => {
+    for (const r of regimes()) {
+      if (r.state === 'UNKNOWN') {
+        expect(r.dwell_s, 'no label means no dwell to hold').toBeNull();
+        continue;
+      }
+      expect(typeof r.dwell_s, `${r.state} drew a non-numeric dwell`).toBe('number');
+      expect(r.dwell_s as number).toBeGreaterThanOrEqual(0);
+      // A day is generous for a regime and five orders short of an epoch, so
+      // this separates the two without pinning the fixture's own range.
+      expect(r.dwell_s as number, 'an epoch under a duration key renders as 20324d').toBeLessThan(
+        86400,
+      );
+    }
+  });
+
   it('the basis follows the label the same way the detector picks its statistic', () => {
     for (const r of regimes()) {
       if (r.state === 'UNKNOWN') {
