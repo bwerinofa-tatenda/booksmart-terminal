@@ -28,6 +28,14 @@ date. The live bundle is dated 2026-09-01, so none of this work is on the site.
 **Reviewing it needs no deploy**: `VITE_WS_URL=ws://localhost:5173/ws/gc npm run dev` in
 `frontend/` serves the working tree and proxies `/ws` to the running stack, writing
 nothing to `frontend/dist`.
+🔚 **SESSION CLOSED 2026-09-04 ~20:05 local, deliberately, with the six calls OUTSTANDING.**
+Operator: "okay we'll pick this up later, there are more issues that came up". **This is a
+close, not an interruption**: nothing is running, no agent is dispatched, no timer is set,
+the dev server on 5173 is stopped, and every commit is pushed. The only open item is the
+six judgement calls listed at the foot of this block, which are the operator's to decide
+and are now viewable on the LIVE site rather than needing a dev server. **Reopen trigger:**
+the operator returning to those calls, or a defect in the shipped heatmap. Do not re-verify
+the deploy; it is recorded below and was measured, not inferred.
 ✅ **DEPLOYED 2026-09-04T17:48Z, exit 0, and the work is LIVE.** Image Created
 `17:47:43.466Z`; all three products started `17:48:38Z` (nq `.350`, es `.360`, gc `.366`,
 a 16 ms spread), caddy `17:48:41Z`, so every process postdates the image. Migration `0044`
