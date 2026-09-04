@@ -4031,3 +4031,14 @@ attribution), §5.6 (the three that bear code, with their sites and their red-gr
 four answers item 3's report owes) and §9 (the completion criterion that enforces it);
 `docs/work-inventory.md` **D504** and rows **DE-52** to **DE-55**;
 `docs/market-dynamics-ledger.md` §8.36 (what was ruled off the back of the measurement); this row.
+
+⚠️ **One of the five has come BACK to the operator, 2026-09-04 the same day.** Rulings 3 and 5 are
+applied and committed (`1a7eb547` red, `2190ce0b` green). **Ruling 2 is held, unapplied**, because
+the reason I gave the operator for it being safe was wrong: I bounded it by `dimensions_aligned`,
+which decides nothing, when the binding gate is `_MECH_WAIT_GATE`, which declines a WAIT directive
+outright. The change therefore converts cycles that emit nothing into LOW-tier signals on the live
+path, which is not a coding decision. It needs one word. **Destination for that decision:**
+`tasks/brief-directive-diagnosis-2026-09-04.md` §5.7, which carries the change, the existing test it
+would rewrite, and the measured consequence; the correction is in `tasks/lessons.md` 2026-09-04 and
+amended into **D504**. This is the D298 pattern with the attribution intact: the operator ratified
+reasoning I claimed to have done, so the failure is mine and not theirs.
