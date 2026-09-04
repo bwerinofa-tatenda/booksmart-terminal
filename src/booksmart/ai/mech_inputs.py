@@ -48,8 +48,9 @@ Key-path evidence (verified 2026-07-16 against branch ``symbol-agnostic``):
 
 from __future__ import annotations
 
+import json
 import logging
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
 from booksmart.ai import mech_dimensions
@@ -346,3 +347,16 @@ def build_synth_inputs(
         trend_30m=_ladder("30m", "price_regime"),
         vol_30m=_ladder("30m", "vol_regime"),
     )
+
+
+def synth_inputs_json(inputs: SynthInputs) -> str | None:
+    """The stored snapshot of what a directive was synthesized from (D504 item 2).
+
+    Returns None rather than raising: the snapshot is a research artifact and the
+    bias cycle must not fail for it.
+    """
+    try:
+        return json.dumps(asdict(inputs), default=str)
+    except Exception:
+        logger.warning("synth-inputs snapshot failed (row stores NULL)", exc_info=True)
+        return None

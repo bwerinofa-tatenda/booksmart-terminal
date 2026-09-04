@@ -2304,10 +2304,12 @@ class AIOrchestrator:
     ):
         """Build the mechanical directive for the bias cycle (Plan 3 §B.2). Best-effort.
 
-        Returns the ``MechDirective``, or None when ``brief_mode == "llm"`` or on
-        any failure, in which case the cycle persists no B.3 row and behaves as
-        before. Built BEFORE ``generate_brief_result`` so §D.1 can pass it as
-        ``mech_override``.
+        Returns ``(directive, inputs_json)``, and ``(None, None)`` when
+        ``brief_mode == "llm"`` or on any failure, in which case the cycle persists
+        no B.3 row and behaves as before. The snapshot rides back with the directive
+        rather than on ``self`` so the two can never be paired across cycles (D504
+        item 2). Built BEFORE ``generate_brief_result`` so §D.1 can pass the
+        directive as ``mech_override``.
 
         The squeeze carry is sourced from ``_current_squeeze_watch`` ON THE PROD
         ORCHESTRATOR through the ``brief_source`` seam, so ``BiasStatusTracker``
@@ -2317,11 +2319,11 @@ class AIOrchestrator:
         stay on ``self``, which keeps llm/shadow bytes unchanged.
         """
         if self._brief_mode == "llm":
-            return None
+            return None, None
         try:
             from ..products import get_active_product
             from .mech_directive import SqueezeCarry, SynthParams, synthesize_directive
-            from .mech_inputs import build_synth_inputs
+            from .mech_inputs import build_synth_inputs, synth_inputs_json
 
             # ``ladder`` and ``now`` are the CYCLE's when it has them: the panel
             # classification, this distillation and the event ages inside it must age
@@ -2340,13 +2342,13 @@ class AIOrchestrator:
             level_grid = getattr(self._specialist_runtime, "_level_grid", 2.0)
             inputs = build_synth_inputs(ctx, fusion, panel, ladder, product, now=now)
             params = SynthParams(tick_size=product.tick_size, level_grid=level_grid)
-            return synthesize_directive(inputs, params, carry)
+            return synthesize_directive(inputs, params, carry), synth_inputs_json(inputs)
         except Exception:  # pragma: no cover — defensive; mech path never breaks the cycle
             logger.warning(
                 "mech-directive build failed (shadow-inert; cycle unaffected)",
                 exc_info=True,
             )
-            return None
+            return None, None
 
     async def _persist_mech_directive_row(
         self,
@@ -2358,6 +2360,7 @@ class AIOrchestrator:
         brief_mode,
         brain_parsed,
         brain_text=None,
+        inputs_json=None,
     ) -> None:
         """Persist the B.3 mech-vs-brain diff row (Plan 3 §B.3). Best-effort.
 
@@ -2393,6 +2396,7 @@ class AIOrchestrator:
                 ),
                 brain_malformed=(bool(bp.malformed) if bp is not None else None),
                 brain_text=brain_text,
+                inputs_json=inputs_json,
             )
         except Exception:  # pragma: no cover — defensive; mech path never breaks the cycle
             logger.warning(
@@ -2598,7 +2602,7 @@ class AIOrchestrator:
         # Plan 3 §B.2: build the mechanical directive from the same fusion/panel/
         # ctx/ladder BEFORE the brief call (shadow-inert at Commit B — diffed only,
         # never overridden). None in llm mode / on any failure.
-        mech_directive = self._build_mech_directive_safely(
+        mech_directive, mech_inputs_json = self._build_mech_directive_safely(
             instrument, fusion, effective_panel, ctx, ladder=ladder, now=cycle_now
         )
         shadow_brief_text = ""
@@ -2718,6 +2722,7 @@ class AIOrchestrator:
             brief_mode=self._brief_mode,
             brain_parsed=brain_parsed_for_row,
             brain_text=brain_text_for_row,
+            inputs_json=mech_inputs_json,
         )
         if not brief_persisted or directive_ok is not True or shadow_parsed is None:
             return None
@@ -2927,7 +2932,7 @@ class AIOrchestrator:
 
         # Plan 3 §B.2: build the mechanical directive BEFORE the brief call
         # (shadow-inert at Commit B — diffed only). None in llm mode / on failure.
-        mech_directive = self._build_mech_directive_safely(
+        mech_directive, mech_inputs_json = self._build_mech_directive_safely(
             instrument, fusion, effective_panel, ctx, ladder=ladder, now=cycle_now
         )
 
@@ -3046,6 +3051,7 @@ class AIOrchestrator:
                 brief_mode=self._brief_mode,
                 brain_parsed=brain_parsed_for_row,
                 brain_text=brain_text_for_row,
+                inputs_json=mech_inputs_json,
             )
 
         # 6. Paired control / specialist shadow signals on the same cycle_id (6d).

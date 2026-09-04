@@ -531,7 +531,7 @@ async def test_mech_shadow_skips_reference_when_mech_build_fails(_init_bd):
     """(review-fix 1) A FAILED mech build in a mech_shadow cycle makes EXACTLY ONE
     brain call — the canonical fallback (no override) — NOT two.
 
-    When ``_build_mech_directive_safely`` returns None the canonical
+    When ``_build_mech_directive_safely`` builds nothing the canonical
     ``generate_brief_result`` runs the brain as its fallback (no ``mech_override``);
     the §1.9 reference call exists solely to feed the diff row, and no row is written
     when mech is None (``_persist_mech_directive_row`` early-returns), so firing it
@@ -542,7 +542,7 @@ async def test_mech_shadow_skips_reference_when_mech_build_fails(_init_bd):
     orch = _specialist("mech_shadow", provider)
     # Force the mech build to fail (instance override — a plain callable, not a bound
     # method, so it is invoked with the positional build args, no self).
-    orch._build_mech_directive_safely = lambda *a, **k: None
+    orch._build_mech_directive_safely = lambda *a, **k: (None, None)
 
     build = await _run_bias_cycle(orch)
     assert build is not None
@@ -668,7 +668,7 @@ async def test_shadow_cycle_mech_build_failure_single_brain_call(_init_bd):
     diff row. The duplicated second-cycle branch must degrade identically."""
     provider = _CountingProvider(_code_dims())
     orch = _specialist("mech_shadow", provider)
-    orch._build_mech_directive_safely = lambda *a, **k: None
+    orch._build_mech_directive_safely = lambda *a, **k: (None, None)
 
     summary = await _run_shadow_cycle(orch)
     assert summary is not None
