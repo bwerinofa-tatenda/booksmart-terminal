@@ -99,10 +99,6 @@ export interface LevelLine {
   /** Measurement end (epoch s) — history-layer segments are bounded [fromTime,
    *  toTime]; absent → the line runs to the price axis. */
   toTime?: number;
-  /** Liquidity heatline: (ts, alpha) samples — the line draws as step segments
-   *  whose brightness follows the zone's resting size OVER TIME. ≥2 entries
-   *  required; absent/short → the uniform `alpha` stroke. */
-  heat?: readonly { t: number; a: number }[];
   /** Stroke width (px) — high-liquidity zones draw thicker (≥half the max resting
    *  size → 2). Absent → 1. */
   w?: number;
