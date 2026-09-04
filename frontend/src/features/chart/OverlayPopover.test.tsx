@@ -17,8 +17,8 @@ describe('OverlayPopover', () => {
   it('renders the seven master rows (mockup #ovPop labels)', () => {
     render(<OverlayPopover product="gc" />);
     for (const label of [
-      'Key levels + descriptions',
-      'High resting orders (COB)',
+      'Key Levels',
+      'Resting orders',
       'Large trades',
       'Liquidity stack/pull markers',
       'GEX walls + zero-gamma',
@@ -58,7 +58,7 @@ describe('OverlayPopover', () => {
 
   it('a gear field writes to the gear slice', () => {
     render(<OverlayPopover product="gc" />);
-    fireEvent.click(screen.getByRole('button', { name: 'HIGH RESTING ORDERS settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'RESTING ORDERS settings' }));
     const input = screen.getByLabelText('Min block size', { selector: 'input' });
     fireEvent.change(input, { target: { value: '500' } });
     expect(useOverlaySettingsStore.getState().get('gc').cobGear.minBlockSize).toBe(500);
@@ -222,7 +222,7 @@ describe('OverlayPopover — the backend floor under a numeric filter (#144, D38
 
   function openCob(product: 'gc' | 'es' | 'nq') {
     render(<OverlayPopover product={product} />);
-    fireEvent.click(screen.getByRole('button', { name: 'HIGH RESTING ORDERS settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'RESTING ORDERS settings' }));
   }
 
   it('says nothing about a feed floor under MIN PRINT SIZE — below the gate is where it now works', () => {

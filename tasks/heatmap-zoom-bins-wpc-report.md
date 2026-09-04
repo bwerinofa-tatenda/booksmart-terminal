@@ -1,20 +1,20 @@
 # WP-C report: overlay row renames and the liquidity zone removal (2026-09-04)
 
-**STATUS:** IN PROGRESS. Red committed; waiting on WP-A's prefactor.
+**STATUS:** IN PROGRESS. Red and the rename are committed; the deletion is next.
 **LAST UPDATED:** 2026-09-04
-**DONE:** the red commit this block ships with. Three failing arms, measured:
-`composeKeyLevels` composes a line from a `LIQUIDITY_KEY_LEVEL` input (two arms),
-and `withOverlayDefaults` keeps `showLiquidity` / `labelLiquidity` on the coerced
-gear (one arm). Sha recorded in the next update.
-**NEXT:** poll `git log --oneline -5 -- frontend/src/features/chart/OverlayPopover.tsx`
-every 60 s (up to 20 minutes) for the subject
-`refactor(chart): share the popover field helpers` (WP-A's prefactor). Do not
-touch `OverlayPopover.tsx` before it lands. After it lands: the rename commit
-(`ROWS` labels plus the `HIGH RESTING ORDERS settings` strings in
-`OverlayPopover.test.tsx`), then the deletion commit, which must carry
-`overlaySettings.ts`, `keyLevels.ts`, `levelsOverlay.ts` and `OverlayPopover.tsx`
-TOGETHER: the popover reads both deleted gear fields, so a store-only deletion
-fails `npx tsc -b`.
+**DONE:**
+- `71038e80` test(chart): pin that liquidity zones compose nothing. Three failing
+  arms, measured: `composeKeyLevels` composes a line from a `LIQUIDITY_KEY_LEVEL`
+  input (two arms), and `withOverlayDefaults` keeps `showLiquidity` /
+  `labelLiquidity` on the coerced gear (one arm).
+- the rename commit this block ships with: `ROWS` labels and the `RESTING ORDERS`
+  gear title, plus the three matching strings in `OverlayPopover.test.tsx`.
+  23 popover tests pass. Sha recorded in the next update.
+**NEXT:** the deletion commit, which must carry `overlaySettings.ts`,
+`keyLevels.ts`, `levelsOverlay.ts` and `OverlayPopover.tsx` TOGETHER: the popover
+reads both deleted gear fields, so a store-only deletion fails `npx tsc -b`. Then
+the mutation pass at the two seams and the two gates from `frontend/`:
+`npx tsc -b` and `npx vitest run`.
 **DECIDED:**
 - The red arms assert at the seam the user observes: the composed `lines` array
   from `composeKeyLevels`, and the coerced gear object from `withOverlayDefaults`.
@@ -23,7 +23,10 @@ fails `npx tsc -b`.
   `useOverlayData.ts`, neither of which this package owns.
 - `docs/work-inventory.md` is NOT edited here. The DE-42 closure is a later
   package's, to avoid a shared-file race with WP-A's D-row append.
-**OPEN:** WP-A's prefactor has not landed, so `OverlayPopover.tsx` is untouched.
+**OPEN:** two files outside this package still carry the old row label:
+`frontend/src/app/sections.ts:30` (a CHART section chip list) and
+`frontend/src/components/KitchenSink.tsx:220,224` (the component gallery).
+Neither is owned by WP-C, so both are left as they are and reported.
 
 ---
 

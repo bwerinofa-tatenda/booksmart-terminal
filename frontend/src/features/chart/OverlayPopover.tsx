@@ -41,8 +41,8 @@ interface RowDef {
 
 /** Mockup `#ovPop` rows — order + labels verbatim. */
 const ROWS: readonly RowDef[] = [
-  { key: 'kl', gear: 'keyLevelsGear', label: 'Key levels + descriptions', title: 'KEY LEVELS' },
-  { key: 'cob', gear: 'cobGear', label: 'High resting orders (COB)', title: 'HIGH RESTING ORDERS' },
+  { key: 'kl', gear: 'keyLevelsGear', label: 'Key Levels', title: 'KEY LEVELS' },
+  { key: 'cob', gear: 'cobGear', label: 'Resting orders', title: 'RESTING ORDERS' },
   { key: 'lt', gear: 'largeTradesGear', label: 'Large trades', title: 'LARGE TRADES' },
   { key: 'lqm', gear: 'stackPullGear', label: 'Liquidity stack/pull markers', title: 'STACK / PULL' },
   { key: 'gex', gear: 'gexGear', label: 'GEX walls + zero-gamma', title: 'GEX WALLS' },
