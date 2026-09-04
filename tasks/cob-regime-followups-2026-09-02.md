@@ -18,12 +18,13 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
 
 ## STATUS
 
-- **STATUS:** CODE COMPLETE and gate-green, **AWAITING THE PRE-DEPLOY COUNCIL**, which is dispatched
-  and running. Items 1 and 6(a) shipped, and so did council F4 and leg 2's nine findings, none of
-  which the six asked for: both came from review rather than from the plan. The records are written.
-  Item 2's prose is drafted for the operator to edit and is deliberately NOT in the skill file yet.
-  **Nothing deploys until both legs return and their findings are adjudicated.**
-- **LAST UPDATED:** 2026-09-04, at the council dispatch
+- **STATUS:** ⛔ **DEPLOY HELD. The pre-deploy council returned REJECT and a sprint is planned and
+  PAUSED at §9**, on the operator's standing instruction to plan and pause when a sprint is required.
+  The batch itself is code complete and gate-green on every gate the plan listed, but §7's list was
+  transcribed rather than derived and dropped two checks, one of which refuses the range. Items 1
+  and 6(a) shipped, and so did council F4 and leg 2's nine findings. Item 2's prose is drafted, its
+  three factual errors are corrected, and it is deliberately NOT in the skill file.
+- **LAST UPDATED:** 2026-09-04, after the council returned
 - **DONE:**
   - `a29c2a36`: **D499** allocated and written in `docs/work-inventory.md`, carrying all six
     adjudications and the frame-rate measurement, plus **DE-50** in the DEFERRED EVALUATIONS table.
@@ -146,28 +147,25 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   citations carry command output rather than a reading. All nine are closed above. Its F1 and F2 from
   the dead leg were already adjudicated and were not re-litigated; `engineBins` was left alone as
   instructed.
-- ⚠️ **NEXT: THE COUNCIL IS DISPATCHED AND BOTH LEGS ARE RUNNING.** Launched 2026-09-04 in one
-  message so the blindness is a property of the harness rather than of either agent's manners.
-  Four facts a resume cannot re-derive:
-  - **Report paths.** Leg A writes `docs/cob-predeploy-council-opus.md` itself, with its own
-    `!docs/` negation, before it answers. Leg B runs in a read-only sandbox and therefore writes
-    nothing: its stdout is captured to the session scratchpad as `codex_council_output.txt`, and
-    **saving it to `docs/cob-predeploy-council-codex.md` is MINE to do**, so an interruption before
-    that copy loses the whole leg.
-  - **The revision both are reading.** Base `54f6092e`, head `deef20db`. Findings cite lines against
-    that head, so resolve a citation with `git show deef20db:<path>` rather than by opening the
-    working copy, which two sessions keep moving.
-  - **The scope.** The 18 files of the COB batch, listed in the brief at
-    `<scratchpad>/council_prompt.md`. The range is interleaved with the other session's heatmap and
-    zoom-bins work, and both legs are told to attribute a hunk by its commit before calling it a
-    defect of this batch. Priority order: what reaches the model, the deploy ordering, test quality
-    on D497's two axes, the §2.2.1 draft prose, and what the two prior legs missed.
-  - **The one command that shows whether either left anything behind:**
-    `ls docs/cob-predeploy-council-*.md "<scratchpad>/codex_council_output.txt"`.
-  - **Leg B's invocation, because a wrong one is silent.** `codex exec --model gpt-5.6-sol -c
-    model_reasoning_effort=xhigh --sandbox read-only -`, prompt on stdin, flags as separate ARGV
-    tokens. Flags inside a quoted prompt are not parsed and the run then silently uses the default
-    model at a default effort.
+- ✅ **THE COUNCIL RETURNED, BOTH LEGS, and this line replaces the one that recorded them as
+  running.** Leg A (Opus 5 max) APPROVE-WITH-FIXES over 24 hypotheses, 18 verified;
+  `docs/cob-predeploy-council-opus.md`, written by the agent itself. Leg B (Codex `gpt-5.6-sol`
+  xhigh) **REJECT**, 2 blockers, 3 majors, 2 minors; `docs/cob-predeploy-council-codex.md`, copied
+  out of its stdout because it ran read-only, which is the fragile step the dispatch line named.
+  Both saved path-scoped ahead of any fix, at `04495c7f` and `15125f94`. Consolidation, every
+  disposition and the one place the legs disagree: `docs/cob-predeploy-council.md`, `be7109b2`.
+  **Five findings were reached independently by both legs**, four with a probe on each side.
+  Adjudicated as **D505** at `07d9f00d`, allocated and committed on its own ahead of everything
+  else, because the counter is shared with the second session and the race is only as long as the
+  gap between the edit and the commit. That row also carries the one correction neither leg reached:
+  the cached BBO clock advances on any top-of-book price OR size change, so the failure condition is
+  levels 2 and deeper migrating while level 1 holds both its price and its size.
+- **NEXT: NOTHING IS DISPATCHED AND NOTHING IS RUNNING. The sprint at §9 is planned and PAUSED for
+  the operator**, per the standing instruction to plan and pause when a sprint is required. When it
+  resumes, the first command is **not** a fix: it is `python scripts/test_hygiene.py --range
+  54f6092e..HEAD`, which currently REFUSES the range at
+  `tests/test_liquidity_indicator.py:1356,1366`, so C8 goes first or every later commit fights a
+  gate that is correctly firing. Then WP1, alone, red first at the adapter seam.
 - **F1 and F2 ARE FIXED, both verified independently before acting rather than taken on the agent's
   word.** F1 was a false premise in D501 item 4, corrected in place at the row with the old sentence
   quoted beside it; the disposition survives as a resolution trade. F2 was a live defect and is
@@ -207,8 +205,12 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
      implementation and is the wrong instrument for an ordering hazard that spans an image boundary.
      ⚠️ **The one thing that must NOT happen is item 2 being edited before that image is running**,
      which is D499's own forward hazard and is why item 2 is sequenced last.
-     **Operator 2026-09-04: *"yes do it"*. Both legs are dispatched and running; see NEXT.** So this
-     item is no longer waiting on a decision, it is waiting on two agents.
+     ✅ **DONE. Both legs returned; the verdict is REJECT and the deploy is held.** The council was
+     the right call and it paid: its two blockers are the deploy activation it was escalated for AND
+     a live clock defect neither the plan nor three prior review legs had seen. What is open now is
+     no longer this item but §9's sprint, which needs the operator's go-ahead and an effort switch.
+  3. **§9's sprint, paused.** Five work packages, one of them outside this batch's file set. The
+     plan is written; nothing is started.
 
 ---
 
@@ -318,10 +320,20 @@ docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "..
 2. **Rollback runs the other way.** Reverting the image while leaving the skill edit in place
    recreates the exact defect, since the skill then names five fields the reverted code does not
    emit. A revert of this batch must revert the skill edit FIRST.
-3. **A final container recreate is required, and a restart is not enough.**
-   `ai/specialists/registry.py:68` is `@lru_cache(maxsize=None)` on `load_specialist_prompt`, so a
-   live process holds the old prompt text for its whole life. This is the cached-until-restart half
-   of the `skills/` mount hazard, named here so the deploy plan carries it.
+3. ⚠️ **~~A final container recreate is required, and a restart is not enough.~~ The second half is
+   FALSE and the council caught it (C2, leg B).** `ai/specialists/registry.py:68` is
+   `@lru_cache(maxsize=None)` on `load_specialist_prompt`, so a live process holds the old prompt
+   text for its whole life; that half stands and is the cached-until-restart half of the `skills/`
+   mount hazard. But the cache is **process-local**, so restarting the Python process clears it. A
+   recreate is a stronger form of the same activation, not a different one. **What is actually
+   required is a process start of all three products after the skill edit**, by whatever means.
+   The old sentence is kept struck through because it was about to be executed as written, and a
+   deployer who believed it would have reached for the more disruptive operation on a false premise.
+4. **The frontend does NOT ship with the image, and §3 and §7 said the opposite** (C2, both legs).
+   `serializers.py:837-841` and six frontend files changed, so the wire contract moved and the chip
+   needs a built SPA. `scripts/deploy.ps1` builds into `frontend/dist.next`, swaps it onto the live
+   caddy mount and force-recreates caddy; **that script is the deploy, and a bare image rebuild
+   ships no chip at all.**
 
 #### 2.2.1 Draft prose, for the operator to edit
 
@@ -330,6 +342,14 @@ the wording stays the operator's and nothing here is applied. It is held in this
 written to `skills/specialists/liquidity.md`, because that path is a live bind mount and the image
 emitting five of these seven keys is not deployed. **Applying it before the image is the one thing
 that must not happen** (§2.2, ordering fact 2).
+
+⚠️ **THE COUNCIL FOUND THREE FACTUAL ERRORS IN THIS DRAFT AND ALL THREE ARE CORRECTED BELOW, in
+place, with the wrong version struck through beside each.** C3 and C4 were reached by both legs
+independently, each with its own probe; C9 by leg B. **The facts are mine and are fixed. The wording
+is still the operator's, and the corrections are marked rather than smoothed away precisely so they
+can be re-worded rather than merely accepted.** The lesson for the edit: every claim in this block is
+a claim about code, and two of the three errors were invariants I asserted from reading the happy
+branch rather than the fall-through.
 
 **Two edits, both to `skills/specialists/liquidity.md`.** First, the clause at `:385` gains a
 pointer, so the field list and the explanation do not drift apart:
@@ -344,20 +364,25 @@ file's own register: capitalised assertion, then the explanation, no emoji, back
 ```
 BOOK REGIME INSIDE `heatmap_dynamics`: READ THE BASIS BEFORE YOU READ THE NUMBER
 The same payload carries a regime read over recent book history: `regime` (UNKNOWN | RANGE |
-UPTREND | DOWNTREND | BREAKOUT_IMMINENT | TRANSITIONAL), `regime_confidence` (0.1 to 1.0),
-`regime_shift_ticks`, `regime_shift_basis`, `regime_dwell_seconds`, `regime_window_seconds` and
-`signal_horizon`.
+UPTREND | DOWNTREND | BREAKOUT_IMMINENT | TRANSITIONAL), `regime_confidence`, `regime_shift_ticks`,
+`regime_shift_basis`, `regime_dwell_seconds`, `regime_window_seconds` and `signal_horizon`.
 - `regime_shift_ticks` IS ONLY SIGNED WHEN `regime_shift_basis` IS "avg". It measures how far the
   volume-weighted centre of mass of resting size has moved RELATIVE TO THE MID, in ticks, between
-  the older and the more recent half of the sample. Under "avg" it is the two sides averaged and
-  THE SIGN IS THE DIRECTION: positive is both sides shifted up against the mid, which is the
-  configuration UPTREND is defined on. Under "max" it is the LARGER OF THE TWO SIDES IN ABSOLUTE
-  TERMS, so it is never negative and CARRIES NO DIRECTION AT ALL. A "max" of 3.1 does not say the
-  book moved up; it says one side moved 3.1 ticks, and not which side or which way.
+  the older and the more recent half of the sample. Under "avg" it is THE AVERAGE OF THE TWO SIDES
+  and the sign is the direction OF THAT AVERAGE. Under "max" it is the LARGER OF THE TWO SIDES IN
+  ABSOLUTE TERMS, so it is never negative and CARRIES NO DIRECTION AT ALL. A "max" of 3.1 does not
+  say the book moved up; it says one side moved 3.1 ticks, and not which side or which way.
+- A POSITIVE AVERAGE DOES NOT MEAN BOTH SIDES MOVED UP. Only UPTREND and DOWNTREND guarantee the two
+  sides agree, because those are the labels defined on both sides clearing the threshold together.
+  TRANSITIONAL is defined on the average alone, so it can publish a positive number while one side
+  moved the other way. Do not read a TRANSITIONAL shift as bilateral corroboration.
 - WHICH LABEL PUBLISHES WHICH BASIS IS FIXED, so let the label tell you what you are holding.
   UPTREND, DOWNTREND and TRANSITIONAL publish signed "avg"; RANGE and BREAKOUT_IMMINENT publish
-  unsigned "max". Each label's confidence is computed from the same statistic published beside it,
-  so the number and the confidence can never disagree.
+  unsigned "max". `regime_confidence` is USUALLY computed from the statistic published beside it,
+  BUT NOT ALWAYS: a RANGE reached as the fall-through, meaning the two sides moved too far to be
+  quiet and disagreed too much to be a trend, carries a FLAT 0.4 whatever the shift is. So a RANGE
+  at 0.4 says nothing about the size of the number next to it, and you cannot invert the confidence
+  to recover the magnitude.
 - NEVER COMPARE A "max" MAGNITUDE AGAINST AN "avg" MAGNITUDE. They are different statistics over
   the same frames, and "max" is by construction at least the absolute value of "avg". A RANGE at
   0.8 and an UPTREND at 0.8 are not equally strong reads, and the gap between them is not a matter
@@ -375,9 +400,23 @@ UPTREND | DOWNTREND | BREAKOUT_IMMINENT | TRANSITIONAL), `regime_confidence` (0.
   classified straight off it: under 60s TACTICAL, 60s to 1800s SESSION, over 1800s STRUCTURAL. So
   STRUCTURAL says HOW MUCH HISTORY THIS READ IS BUILT ON, and promises nothing about how long the
   call stays good.
-- Any of these absent for a cycle means NOT YET COMPUTED, per the absence rule above: no evaluation
-  has run, or no transition has been detected. It is not a fact about the book.
+- THE COLD STATE IS TWO DIFFERENT SHAPES AND YOU HAVE TO READ BOTH. Before anything has been
+  computed, `regime` is the string "UNKNOWN" and `regime_confidence` is 0.0: those two use a VALUE
+  to say nothing is known, not absence. The other five are ABSENT instead, per the absence rule
+  above, and absent means not yet computed rather than a fact about the book: no evaluation has run,
+  or no transition has been detected. So "UNKNOWN at 0.0" is the ordinary look of a warm-up and is
+  not a reading of a featureless book.
 ```
+
+⚠️ **What the council changed in the block above, so the operator is editing the corrections and not
+just the prose.** Three claims were measurably false, each is now marked in CAPS at the point of the
+fix, and each was an invariant asserted from the happy branch rather than from the fall-through:
+
+| Was | Is | Found by |
+|---|---|---|
+| "positive is both sides shifted up against the mid" | its own bullet, saying only UPTREND and DOWNTREND guarantee agreement and TRANSITIONAL does not | C3, **both legs**, probes at bid +4.9 / ask -1.5 and bid -0.5 / ask +4.0, both giving a positive TRANSITIONAL |
+| "the number and the confidence can never disagree" | the fall-through RANGE's flat 0.4 named as the exception | C4, **both legs**, `dynamics.py:717-720` |
+| "`regime_confidence` (0.1 to 1.0)" and one absence rule for all seven | the range dropped from the field list, and a bullet splitting the two value-sentinel fields from the five nullable ones | C9, leg B, cold summary `UNKNOWN / 0.0` |
 
 **Three things in that draft that are calls rather than transcription**, flagged so the operator is
 editing with them visible rather than under them:
@@ -746,16 +785,48 @@ only the mutant that bought it.
 
 ## 7. Gates
 
+⚠️ **This list was TRANSCRIBED from `scripts/hooks/pre-commit` and dropped two of the four checks
+that hook runs, one of them the check that FAILS on this range (C7, leg A).** The transcription
+defect is the same one `AGENTS.md` records for the Dockerfile path list, and it fails in the same
+silent direction: a gate you did not list is a gate that reports nothing. **Derive the list, do not
+copy it.** Measured on this tree, the hook runs exactly four and the header comment says so:
+
+```
+grep -n '^python scripts/\|ruff check' scripts/hooks/pre-commit
+  54: python scripts/check_encoding.py || exit 1
+  68: if ! printf '%s\n' "$files" | xargs -d '\n' python -m ruff check; then
+  78: python scripts/comment_budget.py || exit 1
+  83: python scripts/test_hygiene.py || exit 1
+```
+
+The full gate is those four plus the three the hook deliberately does not run, because it is
+staged-scoped and does not run tests:
+
 ```
 PYTHONPATH=src python -m pytest tests -q
 python -m ruff check --no-cache src scripts tests
 python scripts/vale_changed.py
 python scripts/comment_budget.py
+python scripts/check_encoding.py        # MISSING from the old list
+python scripts/test_hygiene.py          # MISSING from the old list, and it is the one that FAILS
+npx tsc -b                              # frontend, and it IS needed, see below
+npx vitest run                          # frontend, and it IS needed, see below
 ```
 
+⚠️ **`test_hygiene.py` currently REFUSES this range** at `tests/test_liquidity_indicator.py:1356`
+and `:1366`, both asserts reading private `._regime_confidence`. That is C8 and it is a one-line
+fix each, through `get_summary()`. It went unnoticed because the hook is staged-scoped and the gate
+landed about 12 hours after the commit that introduced the two lines, so nothing ever ran it over
+them.
+
 `--no-cache` is load-bearing: the cache is mtime-keyed, so without it this gate reports clean on a
-tree that is not. No frontend gate is needed, because the wire contract does not move (§3), and
-`npm run build` must never be run here in any case.
+tree that is not.
+
+⚠️ **~~No frontend gate is needed, because the wire contract does not move (§3).~~ FALSE, and §3 was
+wrong too (C2, both legs).** `serializers.py:837-841` puts the four keys on the wire and six frontend
+files changed to type, validate, and render them. **`npx tsc -b` and `npx vitest run` are required**,
+and the deploy needs a built SPA, which is `scripts/deploy.ps1`'s job. `npm run build` must still
+never be run here: `frontend/dist` is the live caddy bind mount.
 
 ⚠️ **`scripts/check_doc_paths.py` reports exactly TWO unresolved paths on this file and both are
 EXPECTED. Do not "fix" them by deleting the reference.** Both are `docs/cob-followups-council.md` at
@@ -783,3 +854,62 @@ possibly the other session's before diagnosing it as yours.
 
 The council is composed by the caller and both legs launch concurrently, so blindness is a property
 of the harness rather than of either leg.
+
+---
+
+## 9. The pre-deploy sprint: planned and paused
+
+**The council came back REJECT and this is what it costs.** Adjudication and evidence:
+`docs/cob-predeploy-council.md`. **Paused here on the operator's standing instruction, *"if a sprint
+is required plan and pause for a switch to high effort"*.** Nothing below is started.
+
+**The deploy is HELD.** Not on the plan's ordering, which is what the council was called for, but on
+a live clock defect that this batch would make visible to the model. Both legs found it
+independently, each with its own probe.
+
+### 9.1 The work, in dependency order
+
+| WP | Closes | What | Files | Risk |
+|---|---|---|---|---|
+| **WP1** | C1 **blocker** | Thread the event timestamp through the depth-capture seam. `on_book_update(order_book)` gains the event's own `timestamp`; `heatmap.py:211` stops reading `bbo.timestamp`; the BBO keeps bid, ask, and mid only. | `heatmap.py`, `main.py:6493,6504`, plus the two other `on_book_update` callers if any | **Highest.** Outside the batch's 18 files, and the same stamp already feeds `_clusterer.add_frame` and `_marker.on_frame`, so every heatmap consumer moves onto a different clock. This is a correction, not a change: they are all on the wrong one today. |
+| **WP2** | C5, C6 majors | Reset completeness. Null the five derived fields on the rewind clear the way `reset_session` does; add an explicit replay loop-boundary reset; widen the reconnect reset past NATS-only. **Do not** change `<` to `<=`: duplicate timestamps are legitimate. | `dynamics.py`, `replay_feed.py`, the `FeedReconnected` publisher | Medium. Behaviour change on a path with tests. |
+| **WP3** | C3 code half, C8, C10, C14 | The small ones. `CobModule.tsx:33` stops saying "both sides"; the two private-state asserts move to `get_summary()`; the false comment at `dynamics.py:648-650` is corrected or pointed at `:2292`; §6.1 gains the shift/basis mutants leg A already ran. | `CobModule.tsx`, `test_liquidity_indicator.py`, `dynamics.py` comment, this file §6.1 | Low. C8 unblocks the hygiene gate, so it goes FIRST. |
+| **WP4** | C2 blocker, C7, C11, C12, C13 | The record. §7's gate list is derived rather than transcribed (done above); §2.2's ordering facts corrected (done above); §3's "wire is unaffected" corrected; §2.2 drops the removed `regime_since`; the ledger stops dating the boundary at a deploy that has not happened; `replay_feed.py:159`'s host-clock substitution gets a row rather than an edit. | this file, `docs/market-dynamics-ledger.md`, `docs/work-inventory.md` | None. Text. |
+| **WP5** | the close | Re-gate whole, re-run both mutation matrices whole (a new guard unpins an old mutant and WP1 and WP2 both add guards), then a single `opus-phase-reviewer` at `xhigh` over WP1 and WP2 only. **Not a second full council.** | - | - |
+
+### 9.2 Ordering, and the one thing that must not move
+
+**C8 first**, because `scripts/test_hygiene.py` refuses the current range and every commit after it
+would have to be forced past a gate that is correctly firing.
+
+Then **WP1**, alone, red first: an adapter-seam test with a stationary BBO stamp and advancing depth
+stamps, which the current tests cannot express because
+`tests/test_liquidity_indicator.py:1994-2003` feeds `LiquidityMarker.on_frame()` directly and never
+crosses the adapter. Leg B's prediction is worth keeping honest: after the fix, mutating
+`heatmap.py:211` back to `bbo.timestamp` **must** be killed by the new test and is predicted to
+survive every existing one. If it is killed by an existing test, the premise was wrong and WP1 stops.
+
+Then WP2, WP3, WP4 in any order. **WP5 last and whole.**
+
+⚠️ **Item 2 still goes after the image, and the council did not change that.** It is now further
+back, because the image it waits on is the WP1 image, not the current head.
+
+### 9.3 What the sprint does NOT do, deliberately
+
+- **It does not change the confidence formula.** C4 is a text correction; making the fall-through
+  RANGE's flat `0.4` into a computed value is a trading-behaviour decision, it is not needed to make
+  the prose true, and it belongs to the operator.
+- **It does not withhold the two duration keys** as a first-deploy hedge, which leg A offers under
+  its F1. That hides a symptom of a defect that is already live in the marker and the clusterer, and
+  it is a stopgap meant to be replaced later, which the design principles refuse as a default.
+- **It does not run a second council.** Both legs' findings are adjudicated and the fixes are
+  ordinary work; `opus-phase-reviewer` over WP1 and WP2 is the right instrument.
+
+### 9.4 Routing
+
+| Step | Effort | Reviewer |
+|---|---|---|
+| This sprint plan | `xhigh` | the council, done |
+| C8, WP3, WP4 | `high` | - |
+| **WP1, WP2** | **`xhigh`** | `opus-phase-reviewer` at `xhigh`, once, over both |
+| The deploy itself | - | `scripts/deploy.ps1`, per §2.2 ordering facts 3 and 4 |

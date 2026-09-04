@@ -160,8 +160,10 @@ Leg A ran the instruments for these and they hold:
 
 **Held.** Not on the plan's ordering, which was the risk the council was called for, but on a live
 clock defect that the batch would make visible to the model. The sprint is scoped in
-`tasks/cob-regime-followups-2026-09-02.md` §7 and is paused for the operator, per the standing
+`tasks/cob-regime-followups-2026-09-02.md` §9 and is paused for the operator, per the standing
 instruction to plan and pause when a sprint is required.
+
+Adjudicated as **D505** in `docs/work-inventory.md`.
 
 Two things stay the operator's: the §2.2.1 wording, and the go-ahead on the sprint. Everything in
 the tables above marked mine is a coding call and is taken.
