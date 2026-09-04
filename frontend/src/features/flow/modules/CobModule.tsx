@@ -28,9 +28,13 @@ function fmtDwell(dwellSeconds: number): string {
   return `${Math.floor(s / 86400)}d`;
 }
 
-/** The two bases D490 §3.2 defines. A newer backend may send a third, and the
- *  right answer for one we cannot describe is to describe nothing. */
-const BASIS_SUBJECT: Record<string, string> = { avg: 'both sides', max: 'the larger side' };
+/** The two bases D490 §3.2 defines, as complete subject phrases. A newer backend
+ *  may send a third, and the right answer for one we cannot describe is to
+ *  describe nothing. 'avg' said "both sides" and that was false (D505 C3). */
+const BASIS_SUBJECT: Record<string, string> = {
+  avg: 'the resting book, averaged across its two sides,',
+  max: 'the larger side of the resting book',
+};
 
 function fmtShift(ticks: number | null, basis: string | null): string | null {
   if (ticks === null) return null;
@@ -60,9 +64,8 @@ function regimeHelp(regime: CobRegime | null): string | undefined {
   const parts = ['Book structure, not price.'];
   if (regime.shiftTicks !== null) {
     const subject = BASIS_SUBJECT[regime.shiftBasis ?? ''] ?? 'the resting book';
-    const of = subject === 'the resting book' ? '' : ' of the resting book';
     parts.push(
-      `${subject}${of} moved its volume-weighted centre of mass by this many ` +
+      `${subject} moved its volume-weighted centre of mass by this many ` +
         `ticks relative to the mid, comparing the recent half of the depth ` +
         `window against the older half.`,
     );

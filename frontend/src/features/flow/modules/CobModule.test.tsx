@@ -201,8 +201,11 @@ describe('CobModule: the regime chip reads label, shift, and dwell (D490)', () =
     expect(container.textContent).toContain('book drift · not price');
   });
 
+  // C3 of the pre-deploy council, both legs. 'avg' read "both sides", which is
+  // true only of UPTREND and DOWNTREND; TRANSITIONAL emits the same basis off
+  // the average alone, so bid +4.9 with ask -1.5 said both sides moved up.
   it('the hover copy names the statistic the shown number actually is', () => {
-    expect(chip(regime({})).getAttribute('title')).toContain('both sides');
+    expect(chip(regime({})).getAttribute('title')).toContain('averaged across its two sides');
     expect(chip(regime({ shiftBasis: 'max' })).getAttribute('title')).toContain('the larger side');
   });
 
@@ -240,7 +243,7 @@ describe('CobModule: the regime chip reads label, shift, and dwell (D490)', () =
 
   it('an unrecognised basis does not claim to be the average', () => {
     const title = chip(regime({ shiftBasis: 'p95' })).getAttribute('title');
-    expect(title).not.toContain('both sides');
+    expect(title).not.toContain('averaged across its two sides');
     expect(title).not.toContain('the larger side');
   });
 });

@@ -18,12 +18,13 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
 
 ## STATUS
 
-- **STATUS:** 🔄 **DEPLOY HELD, and §9's sprint is RUNNING at `high`.** 📌 **Operator ruling
+- **STATUS:** ⛔ **DEPLOY HELD, and §9's `high` tier is COMPLETE.** 📌 **Operator ruling
   2026-09-04:** *"now high effort, limit reset, continue until you need xhigh"*, which is the
-  go-ahead on §9 and a scope bound in one sentence. The `high` tier is C8, WP4, WP3; **WP1 and WP2
-  are NOT started and need an effort switch to `xhigh`**, per §9.4 and the routing recommendation of
-  mine the operator took. The pre-deploy council returned REJECT and the sprint at §9 is what it
-  costs.
+  go-ahead on §9 and a scope bound in one sentence. The `high` tier was C8, WP4, WP3 and **all
+  three are done and committed**; **WP1, WP2 and WP5 are NOT started and need an effort switch to
+  `xhigh`**, per §9.4 and the routing recommendation of mine the operator took. The pre-deploy
+  council returned REJECT on the C1 clock blocker, that blocker is on `main` now, and the sprint at
+  §9 is what it costs.
   The batch itself is code complete and gate-green on every gate the plan listed, but §7's list was
   transcribed rather than derived and dropped two checks, one of which refuses the range. Items 1
   and 6(a) shipped, and so did council F4 and leg 2's nine findings. Item 2's prose is drafted, its
@@ -168,6 +169,27 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     ⚠️ **DE-56, not DE-52.** The other session allocated DE-52 to DE-55 under D504 while this
     sprint was paused, so the number in §9.1's WP4 row was stale by four before it was used. Read
     the table, never the plan, for the next id.
+  - **WP3, this commit: the small ones, and the `high` tier closes with it.**
+    - **C3 code half.** `CobModule.tsx`'s `BASIS_SUBJECT` mapped `avg` to *"both sides"*, which is
+      true of UPTREND and DOWNTREND, whose branches require both, and FALSE of TRANSITIONAL, whose
+      branch tests the average alone. Both legs probed it, bid +4.9 with ask -1.5 giving a positive
+      TRANSITIONAL. `avg` now reads *"the resting book, averaged across its two sides,"*. ⚠️ **The
+      FACT is mine and is fixed; the WORDING is the operator's**, marked here rather than smoothed
+      away, the same treatment §2.2.1's three corrections got. The map now holds complete subject
+      phrases, so the derived `of` splice is an orphan my change created and is removed with it.
+      Two asserts in `CobModule.test.tsx` probed on the old string and follow it; both pin the
+      mechanism rather than the prose, so neither is a change detector paying out.
+    - **C10.** `dynamics.py:648-650` said *"No shipped or tested look-back gets near it"*. The
+      `tested` half is false: `test_a_single_frame_publishes_no_window_at_a_short_look_back` sets
+      `trend_shift_lookback_frames=4`, so `4 // 4 = 1` and the `max(2, ...)` floor is exactly what
+      binds there. The comment now names that test. 🔑 **This is not cosmetic**: leg A's MUT-E
+      deletes that floor, it is killed by that one test, and a maintainer trusting the comment
+      would have deleted the only guard standing between them and a TACTICAL call off one snapshot.
+    - **C14.** §6.1 gains leg A's seven-mutant matrix, with the four at the shift and basis seam
+      marked. The finding was that the register said those two fields were unpinned; leg A refuted
+      its own hypothesis by mutating them and all four died, so **the defect was in the register,
+      not in the suite.** All seven are recorded because §6.1's stated purpose is that the matrix
+      can be rebuilt from it alone, and three are covered by nothing in M1 to M20.
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
@@ -199,14 +221,48 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   gap between the edit and the commit. That row also carries the one correction neither leg reached:
   the cached BBO clock advances on any top-of-book price OR size change, so the failure condition is
   levels 2 and deeper migrating while level 1 holds both its price and its size.
-- **NEXT: nothing is dispatched and nothing is running.** ✅ **C8 and WP4 are both done**; the
-  hygiene gate exits 0 on `python scripts/test_hygiene.py --range 54f6092e..HEAD`, verified after
-  the C8 commit rather than before it, because `--range` reads committed state. **WP3 is what
-  remains at `high`**: `CobModule.tsx:33`'s `BASIS_SUBJECT` wording (C3's code half), the false
-  comment at `dynamics.py:648-650` (C10), and C14's shift and basis mutants added to §6.1's
-  register. ⛔ **STOP THERE.** WP1 and WP2 need `xhigh` and the operator's sentence bounds this
-  session at *"continue until you need xhigh"*. When WP1 does start it goes alone, red first at the
-  adapter seam, with the §9.2 falsification test as its stop condition.
+- ⛔ **NEXT: the `high` tier is FINISHED and this session stops here.** C8, WP4 and WP3 are all
+  done and committed; the hygiene gate exits 0 on `python scripts/test_hygiene.py --range
+  54f6092e..HEAD`, verified after the C8 commit rather than before it, because `--range` reads
+  committed state. **What remains needs `xhigh`, which the operator's sentence bounds this session
+  at:** *"continue until you need xhigh"*.
+  - **WP1**, the C1 blocker, and it goes ALONE. Thread the event timestamp through
+    `on_book_update` and use it for the frame and the marker; keep the cached BBO for bid, ask and
+    mid only. Two files: `indicators/liquidity/heatmap.py` and `main.py`, measured, because
+    `on_book_update` has exactly two callers in `src/`, at `main.py:6493` and `main.py:6504`. Red
+    first at the adapter seam: a stationary BBO stamp against advancing depth stamps.
+    **The stop condition is §9.2's falsification test**: reverting `heatmap.py:211` to
+    `bbo.timestamp` must be killed by the new test and must survive every existing one. If an
+    existing test kills it, the premise was wrong and WP1 stops.
+  - **WP2** closes C5 and C6. Reset completeness. Null the five derived fields on the rewind clear the
+    way `reset_session` does; add an explicit replay loop-boundary reset; widen the reconnect reset
+    past NATS-only. **Do not** change `<` to `<=`: duplicate timestamps are legitimate.
+  - **WP5** closes with one `opus-phase-reviewer` at `xhigh` over WP1 and WP2 only. Not a second
+    council.
+  - **Then item 2's prose**, which waits on the WP1 image and comes back to the operator for the
+    wording. It is still NOT in `skills/specialists/liquidity.md` and must not go there first.
+- ⚠️ **A PEER SESSION ASKED TO DEPLOY ON 2026-09-04 AND WAS TOLD TO HOLD.** The reason and the file
+  paths went with it. It is the heatmap zoom-bins session, closed and pushed at `2cd312c4`, frontend
+  only. **It took the hold and is not deploying; it has put the council's rejection to the operator,
+  whose call it is.** What it needed and could not have derived: the council REJECTED this exact
+  deploy on C1, which is on `main` now; and `deploy.ps1` builds the image and the SPA from the
+  **working tree** and not from `HEAD`, so uncommitted files ship. Nothing under `config/`,
+  `skills/`, `alembic/` or `deploy/` is ahead of `origin/main` from this batch, and this session has
+  not touched `.env.prod`. **If the operator overrules the hold, §1.5 of the ledger needs the real
+  deploy timestamp stamped in the same session**, per C12; the peer will say so before anything runs.
+- ⚠️ **My one suspicion in that exchange was WRONG and is corrected here rather than left standing.**
+  I flagged `1a7eb547` *"test(directive): pin the balance trend and wait probability"* as possibly a
+  red-first test sitting on `main` with its green half uncommitted, which is the state where a
+  working-tree build and a `HEAD` build differ. It is not. A **third** session owns it, finished the
+  green half and committed `2190ce0b`. The peer verified that independently rather than taking their
+  word: a clean detached worktree at `HEAD` runs `tests/ai/test_mech_evidence.py` at **38 passed in
+  5.51 s**. I raised it as a question for them to answer rather than as a claim, which is the only
+  reason it cost one command instead of a diagnosis.
+- 📊 **Two host facts the peer measured, and both argue for the same hold on separate grounds.**
+  Available memory is **1,424 MB** against a 32 GB commit limit, which is the starved condition that
+  bounced the Docker engine mid-RTH on 2026-08-18, and a deploy build is what bounced it. And it was
+  **14:36 UTC, inside the COMEX cash session**. Neither is about this batch, and either alone would
+  defer a deploy.
 - **F1 and F2 ARE FIXED, both verified independently before acting rather than taken on the agent's
   word.** F1 was a false premise in D501 item 4, corrected in place at the row with the old sentence
   quoted beside it; the disposition survives as a resolution trade. F2 was a live defect and is
@@ -867,6 +923,30 @@ writing it down. `dyn` is `src/booksmart/indicators/liquidity/dynamics.py`, `ser
 twenty on the batch's own matrices. That ratio is the argument for §6.1 rather than any principle:
 the second matrix was written by someone who could not see the first, and it is where the yield was.
 
+**The pre-deploy council's leg A ran a third matrix, and C14 is that it was missing from here.**
+Leg A's finding was that every mutant above targets the dwell, the window key, the horizon, or the
+reset, so **`regime_shift_ticks` and `regime_shift_basis` were unmutated and this table said they
+were unpinned**. Leg A then refuted its own hypothesis by mutating them: four at that seam, marked
+🎯 below, and all four died. So the seam IS pinned and the defect was in the register rather than in
+the suite. All seven are recorded because §6.1's stated purpose is that the matrix can be rebuilt
+from this table alone, and three of them are not covered by M1 to M20 either. Applied, run and
+reverted by leg A; report at `docs/cob-predeploy-council-opus.md`.
+
+| # | Site | The edit | What it breaks | Verdict |
+|---|---|---|---|---|
+| **MUT-A** | dyn `on_frame` | delete the backwards-feed-clock clear this batch added | a straddled window survives instead of clearing | killed by `test_a_backwards_feed_clock_clears_the_window_rather_than_straddling_it` |
+| **MUT-B** | dyn `_detect_regime` | swap `frames[0]` and `frames[-1]` so the span negates | the measured window counts backwards | killed, 7 arms |
+| 🎯 **MUT-C** | dyn `_detect_regime` | UPTREND publishes `max_shift, "max"` | a basis lie: the magnitude is one side's, labelled as the average | killed, 2 arms |
+| 🎯 **MUT-D** | dyn `reset_session` | stop clearing `_regime_shift_ticks` and `_regime_shift_basis` | a shift points into the previous session | killed by `test_shift_and_dwell_cleared_on_reset` |
+| **MUT-E** | dyn `_detect_regime` | drop the `max(2, ...)` floor | one frame's span against itself is 0.0 and the detector announces TACTICAL | killed by `test_a_single_frame_publishes_no_window_at_a_short_look_back` |
+| 🎯 **MUT-F** | dyn `_detect_regime` | DOWNTREND publishes `abs(avg_shift)` | sign deletion, so a book migrating down reads as migrating up | killed by `test_downtrend_keeps_the_sign` |
+| 🎯 **MUT-G** | dyn `_detect_regime` | drop `round(shift_ticks, 2)` | a full-precision float where the chip and the prompt expect two places | killed, 8 arms |
+
+🔑 **MUT-E is why C10's comment mattered.** The floor it deletes is guarded by exactly one test, and
+`dynamics.py:648-650` told a maintainer that no shipped or tested look-back reaches that floor. A
+maintainer who believed the comment deletes the guard, and the only thing that would have stopped
+them is the test the comment said did not exist. The comment is corrected in WP3.
+
 | # | Mutant | Must be killed by |
 |---|---|---|
 | **F1** | `regime_since_iso` returns `.timestamp()` instead of `.isoformat()` | the ISO arm; a float is not an ISO string |
@@ -980,7 +1060,7 @@ independently, each with its own probe.
 |---|---|---|---|---|
 | **WP1** | C1 **blocker** | Thread the event timestamp through the depth-capture seam. `on_book_update(order_book)` gains the event's own `timestamp`; `heatmap.py:211` stops reading `bbo.timestamp`; the BBO keeps bid, ask, and mid only. | `heatmap.py`, `main.py:6493,6504`, and **that is the whole set: measured 2026-09-04, `on_book_update` has exactly TWO callers in `src/` and both are those two lines.** The "if any" this cell used to carry is resolved to none, so WP1's file set is two files rather than an open question. | **Highest.** Outside the batch's 18 files, and the same stamp already feeds `_clusterer.add_frame` and `_marker.on_frame`, so every heatmap consumer moves onto a different clock. This is a correction, not a change: they are all on the wrong one today. |
 | **WP2** | C5, C6 majors | Reset completeness. Null the five derived fields on the rewind clear the way `reset_session` does; add an explicit replay loop-boundary reset; widen the reconnect reset past NATS-only. **Do not** change `<` to `<=`: duplicate timestamps are legitimate. | `dynamics.py`, `replay_feed.py`, the `FeedReconnected` publisher | Medium. Behaviour change on a path with tests. |
-| **WP3** | C3 code half, C8, C10, C14 | The small ones. `CobModule.tsx:33` stops saying "both sides"; the two private-state asserts move to `get_summary()`; the false comment at `dynamics.py:648-650` is corrected or pointed at `:2292`; §6.1 gains the shift/basis mutants leg A already ran. | `CobModule.tsx`, `test_liquidity_indicator.py`, `dynamics.py` comment, this file §6.1 | Low. C8 unblocks the hygiene gate, so it goes FIRST. |
+| ✅ **WP3** | C3 code half, C8, C10, C14 | **DONE 2026-09-04.** The small ones. `CobModule.tsx:33` stops saying "both sides"; the two private-state asserts moved to `get_summary()` under C8; the false comment at `dynamics.py:648-650` now names the test that binds instead of denying it exists; §6.1 gains all seven mutants leg A ran, with the four at the shift and basis seam marked. | `CobModule.tsx`, `test_liquidity_indicator.py`, `dynamics.py` comment, this file §6.1 | Low. C8 unblocks the hygiene gate, so it goes FIRST. |
 | ✅ **WP4** | C2 blocker, C7, C11, C12, C13 | **DONE 2026-09-04.** The record. §7's gate list is derived rather than transcribed (done above); §2.2's ordering facts corrected (done above); §3's "wire is unaffected" corrected; §2.2 drops the removed `regime_since` and the key gap becomes four rather than five; the ledger stops dating the boundary at a deploy that has not happened; `replay_feed.py:159`'s host-clock substitution gets a row rather than an edit, as **DE-56** and not the DE-52 this cell said before the other session allocated four. | this file, `docs/market-dynamics-ledger.md`, `docs/work-inventory.md` | None. Text. |
 | **WP5** | the close | Re-gate whole, re-run both mutation matrices whole (a new guard unpins an old mutant and WP1 and WP2 both add guards), then a single `opus-phase-reviewer` at `xhigh` over WP1 and WP2 only. **Not a second full council.** | - | - |
 

@@ -646,8 +646,8 @@ class LiquidityMarker:
         frames = list(self._regime_frames)
         n = len(frames)
         # The floor of 2 is what the span needs, and it replaces an `else 0.0`
-        # fallback that contradicted the cold state three lines from where it
-        # was written. No shipped or tested look-back gets near it (D490).
+        # fallback that contradicted the cold state (D490). No SHIPPED look-back
+        # reaches it; test_a_single_frame_publishes_no_window_at_a_short_look_back does.
         if n < max(2, self.config.trend_shift_lookback_frames // 4):
             return
 
