@@ -1,0 +1,268 @@
+import { describe, expect, it } from 'vitest';
+
+import { FLAG_UNSEEDED, type Bkh2Header } from '../bkh2';
+import type { HeatmapHistoryColumn } from '../column';
+import { HeatmapEngine } from './HeatmapEngine';
+import { COLUMN_ROWS } from './reDerive';
+import { COLUMN_PERIOD_MS } from './ring';
+
+/**
+ * The zoom-driven price bin, pinned on the CPU side of a GPU decision.
+ *
+ * The bin is a shader uniform, so the pixels it changes are only reachable
+ * through the headless gate. What is reachable here is the pair of numbers the
+ * engine hands the shader and the sample the hover reads back, and those two
+ * have to agree: `sampleAt` reports the tick the pixel drew, so a bin that
+ * disagreed with the uniform would put a readout on a row it did not colour.
+ */
+
+const BASE_TS = 1_800_000_000_000;
+const TICK = 0.1;
+const MID_TICK = 34_512;
+/** `base_tick = mid_tick - 512`, so the column's band is [34000, 35024). */
+const BASE_TICK = MID_TICK - 512;
+/** One column centres the texture, leaving 1,536 spare rows below its band. */
+const VIEWPORT_BASE = 32_464;
+
+type Level = readonly [bid: number, ask: number];
+
+function columnAt(
+  ts: number,
+  levels: ReadonlyMap<number, Level> = new Map(),
+  flags = 0,
+): HeatmapHistoryColumn {
+  const dense = new Uint16Array(COLUMN_ROWS * 2);
+  for (const [tick, [bid, ask]] of levels) {
+    const row = tick - BASE_TICK;
+    dense[row * 2] = bid;
+    dense[row * 2 + 1] = ask;
+  }
+  const header: Bkh2Header = {
+    version: 2,
+    flags,
+    symbol_id: 0,
+    epoch_ms: ts,
+    base_tick: BASE_TICK,
+    row_count: COLUMN_ROWS,
+    scale_ref: 1000,
+    mid_tick: MID_TICK,
+    level_count: levels.size,
+    dropped: 0,
+    tier: 1,
+    source_count: 1,
+  };
+  return { ts, header, dense };
+}
+
+/**
+ * An engine whose canvas reports a CSS height, which jsdom otherwise leaves 0.
+ *
+ * The height is what the bin is computed from, so a test that did not set it
+ * would be measuring the fallback rather than the arithmetic.
+ */
+function engineOn(heightPx: number): HeatmapEngine {
+  const canvas = document.createElement('canvas');
+  Object.defineProperty(canvas, 'clientHeight', { value: heightPx });
+  return new HeatmapEngine(canvas);
+}
+
+/** Inside the bucket whose CLOSE is `ts`, which is how a column is keyed. */
+const insideBucketOf = (ts: number): number => ts - COLUMN_PERIOD_MS / 2;
+
+describe('HeatmapEngine.binTicks', () => {
+  it('draws one tick per row while a tick clears the four-pixel floor', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS)]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+
+    // 100 ticks over 400 px is 4 px each, exactly the floor.
+    expect(engine.binTicks).toBe(1);
+  });
+
+  it('merges ticks as the pane zooms out, so a row never goes under the floor', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS)]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3500, tickSize: TICK });
+
+    // 1,000 ticks over 400 px is 0.4 px each, so ten of them make a 4 px row.
+    expect(engine.binTicks).toBe(10);
+  });
+
+  it('stops at the ceiling that bounds the shader loop', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS)]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 7496, tickSize: TICK });
+
+    // 40,960 ticks would want 410 rows aggregated. The loop is bounded at 64.
+    expect(engine.binTicks).toBe(64);
+  });
+
+  it('bins the whole-texture default too, which is what /dev/heatmap drives', () => {
+    // No price window, so the shader spreads all 4,096 texture rows over the
+    // pane and 40 of every 41 rows are unreachable. The headless gate runs in
+    // exactly this mode, so it bins as well; the plan's premise that the gate
+    // always sees a bin of 1 does not hold.
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS)]);
+
+    expect(engine.binTicks).toBe(41);
+  });
+
+  it('falls back to a single tick on a pane with no height', () => {
+    // A detached or unmounted canvas. Left to divide by zero the bin would go
+    // to the ceiling, which paints a 64-tick block on the first frame after a
+    // mount.
+    const engine = engineOn(0);
+    engine.ingest([columnAt(BASE_TS)]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+
+    expect(engine.binTicks).toBe(1);
+  });
+});
+
+describe('HeatmapEngine.binPhase', () => {
+  it('anchors the shader bin on absolute ticks, not on the texture', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS)]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3500, tickSize: TICK });
+
+    // The shader takes `binStart = row - ((row + phase) % binTicks)`, and row r
+    // is absolute tick VIEWPORT_BASE + r. A bin boundary therefore has to land
+    // on tick 34,000, which is row 1,536: (1536 + 4) % 10 is 0.
+    expect(engine.binPhase).toBe(4);
+    expect((BASE_TICK - VIEWPORT_BASE + engine.binPhase) % engine.binTicks).toBe(0);
+  });
+
+  it('is zero while every tick keeps its own row', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS)]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+
+    expect(engine.binPhase).toBe(0);
+  });
+});
+
+describe('HeatmapEngine.sampleAt', () => {
+  const window = { loPrice: 3400, hiPrice: 3500, tickSize: TICK };
+
+  it('has nothing to report before a column has landed', () => {
+    const engine = engineOn(400);
+    engine.setPriceWindow(window);
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.2)).toBeNull();
+  });
+
+  it('has no tick size without a price window, so it reports nothing', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 900] as Level]]))]);
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)).toBeNull();
+  });
+
+  it('reports nothing where the ring holds no column', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 900] as Level]]))]);
+    engine.setPriceWindow(window);
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS + COLUMN_PERIOD_MS), 3400.7)).toBeNull();
+  });
+
+  it('reports nothing for a column the shader paints without reading a book', () => {
+    // An unseeded column is drawn from its metadata alone, so its rows are
+    // zeros the hover must not read as an empty book at that price.
+    const engine = engineOn(400);
+    const levels = new Map([[34_007, [100, 900] as Level]]);
+    engine.ingest([
+      columnAt(BASE_TS, levels),
+      columnAt(BASE_TS + COLUMN_PERIOD_MS, levels, FLAG_UNSEEDED),
+    ]);
+    engine.setPriceWindow(window);
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS + COLUMN_PERIOD_MS), 3400.7)).toBeNull();
+  });
+
+  it('reports the tick under the pointer while each tick has its own row', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 900] as Level]]))]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+
+    const sample = engine.sampleAt(insideBucketOf(BASE_TS), 3400.7);
+
+    expect(sample).not.toBeNull();
+    expect(sample?.bid).toBe(100);
+    expect(sample?.ask).toBe(900);
+    expect(sample?.price).toBeCloseTo(3400.7, 9);
+    // A bin of one tick is its own extent, which is what lets the readout drop
+    // the range entirely.
+    expect(sample?.binLo).toBeCloseTo(3400.7, 9);
+    expect(sample?.binHi).toBeCloseTo(3400.7, 9);
+  });
+
+  it('reports the largest tick in the bin, which is the one the pixel drew', () => {
+    // The aggregate is MAX rather than SUM, so the pixel is as hot as its
+    // hottest tick and the hover has to name that tick. Ticks 34,000 to 34,009
+    // are one bin; 34,007 carries 1,000 against 34,003's 500.
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map<number, Level>([
+      [34_003, [500, 0]],
+      [34_007, [100, 900]],
+    ]))]);
+    engine.setPriceWindow(window);
+
+    const sample = engine.sampleAt(insideBucketOf(BASE_TS), 3400.2);
+
+    expect(sample?.bid).toBe(100);
+    expect(sample?.ask).toBe(900);
+    expect(sample?.price).toBeCloseTo(3400.7, 9);
+    expect(sample?.binLo).toBeCloseTo(3400.0, 9);
+    expect(sample?.binHi).toBeCloseTo(3400.9, 9);
+  });
+
+  it('reports nothing where the whole bin is empty', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 900] as Level]]))]);
+    engine.setPriceWindow(window);
+
+    // Ticks 34,010 to 34,019, all zero, one bin above the level.
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3401.2)).toBeNull();
+  });
+
+  it('skips the rows the column has no band for', () => {
+    // The band ends at tick 35,024 and the bin runs to 35,029, so six of the
+    // ten rows are off the end of the column. Reading them walks past the
+    // slot's dense view into the next one.
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map<number, Level>([
+      [35_020, [1, 1]],
+      [35_022, [3, 4]],
+    ]))]);
+    engine.setPriceWindow({ loPrice: 3450, hiPrice: 3550, tickSize: TICK });
+
+    const sample = engine.sampleAt(insideBucketOf(BASE_TS), 3502.0);
+
+    expect(sample?.bid).toBe(3);
+    expect(sample?.ask).toBe(4);
+    expect(sample?.price).toBeCloseTo(3502.2, 9);
+  });
+
+  it('keeps the bin where it is when the pane pans by a tick', () => {
+    // The bin is cut on absolute ticks, so panning must not re-cut it. Cut it
+    // on the pane instead and the same price falls in a different bin every
+    // frame, which is the flicker this anchoring exists to prevent.
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map<number, Level>([
+      [34_003, [500, 0]],
+      [34_007, [100, 900]],
+    ]))]);
+
+    engine.setPriceWindow(window);
+    const before = engine.sampleAt(insideBucketOf(BASE_TS), 3400.2);
+    engine.setPriceWindow({ loPrice: 3400.1, hiPrice: 3500.1, tickSize: TICK });
+    const after = engine.sampleAt(insideBucketOf(BASE_TS), 3400.2);
+
+    expect(before?.price).toBeCloseTo(3400.7, 9);
+    expect(after?.price).toBeCloseTo(before?.price ?? 0, 9);
+    expect(after?.binLo).toBeCloseTo(before?.binLo ?? 0, 9);
+    expect(after?.binHi).toBeCloseTo(before?.binHi ?? 0, 9);
+  });
+});

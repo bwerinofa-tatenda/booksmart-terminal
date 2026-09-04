@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GROUND_SETS, HEAT_RAMPS, type Rgb } from './palettes';
+import { DEFAULT_STYLE, GROUND_SETS, HEAT_RAMPS, styleUniforms, type Rgb } from './palettes';
 import { HEAT_PALETTES } from '../../../store/heatmapSettings';
 
 /** Rec. 709 luma. Only used to say "this stop is brighter than the last one". */
@@ -75,5 +75,50 @@ describe('GROUND_SETS', () => {
       expect(GROUND_SETS[mode].scar).not.toEqual(GROUND_SETS[mode].unseeded);
       expect(GROUND_SETS[mode].unseeded).not.toEqual(GROUND_SETS[mode].ground);
     }
+  });
+});
+
+describe('styleUniforms', () => {
+  it('draws the shipped map for a style nobody has set', () => {
+    // The default has to be the shipped look: thermal on the dark grounds with
+    // no filter, so an engine the toolbar never reaches renders as it does now.
+    expect(DEFAULT_STYLE).toEqual({ palette: 'thermal', lightMode: false, filter: null });
+
+    const u = styleUniforms(DEFAULT_STYLE);
+    expect(u.ramp).toEqual(HEAT_RAMPS.thermal.flat());
+    expect(u.ground).toEqual(GROUND_SETS.dark.ground);
+    expect(u.filterUnit).toBe(0);
+  });
+
+  it('flattens the chosen ramp in stop order, since the shader indexes it', () => {
+    for (const palette of HEAT_PALETTES) {
+      const u = styleUniforms({ palette, lightMode: false, filter: null });
+      expect(u.ramp).toHaveLength(15);
+      expect(u.ramp).toEqual(HEAT_RAMPS[palette].flat());
+    }
+  });
+
+  it('swaps all three grounds together in light mode', () => {
+    const u = styleUniforms({ palette: 'thermal', lightMode: true, filter: null });
+
+    expect(u.ground).toEqual(GROUND_SETS.light.ground);
+    expect(u.unseeded).toEqual(GROUND_SETS.light.unseeded);
+    expect(u.scar).toEqual(GROUND_SETS.light.scar);
+  });
+
+  it('codes the filter unit, because the shader compares against a different value', () => {
+    // Percent is compared against `t * 100`, contracts against the raw size, so
+    // the unit is not a label: the wrong code reads a level in the wrong scale.
+    const off = styleUniforms({ palette: 'thermal', lightMode: false, filter: null });
+    const percent = styleUniforms({
+      palette: 'thermal', lightMode: false, filter: { unit: 'percent', level: 20 },
+    });
+    const contracts = styleUniforms({
+      palette: 'thermal', lightMode: false, filter: { unit: 'contracts', level: 50 },
+    });
+
+    expect([off.filterUnit, off.filterLevel]).toEqual([0, 0]);
+    expect([percent.filterUnit, percent.filterLevel]).toEqual([1, 20]);
+    expect([contracts.filterUnit, contracts.filterLevel]).toEqual([2, 50]);
   });
 });
