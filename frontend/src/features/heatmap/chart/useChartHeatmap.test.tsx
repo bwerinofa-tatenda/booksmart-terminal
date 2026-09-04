@@ -158,10 +158,12 @@ describe('useChartHeatmap, the mount', () => {
     // after it paints the heatmap OVER the candles.
     const { wrap } = mount({ controller: fakeController(() => plotFrame()) });
 
-    expect(wrap.childElementCount).toBe(2);
+    expect(wrap.childElementCount).toBe(3);
     expect(wrap.firstElementChild).toBeInstanceOf(HTMLCanvasElement);
     expect(wrap.firstElementChild?.id).toBe('');
     expect(wrap.firstElementChild?.nextElementSibling?.id).toBe('cv');
+    // Last, so the hover readout paints over the candles rather than under them.
+    expect(wrap.lastElementChild?.id).toBe('heatinfo');
   });
 
   it('never adopts the chart canvas', () => {
@@ -1140,6 +1142,8 @@ describe('useChartHeatmap, a settings change', () => {
 describe('useChartHeatmap, the hover readout', () => {
   const HOVER: ProductHeatmapSettings = { ...HEATMAP_DEFAULTS, hoverInfo: true };
   const REGIONS = heatRegions(plotFrame(), TF_SEC);
+  /** One tick wide, so the band clause stays out of the arms that are not about it. */
+  const SAMPLE = { price: 2445.3, bid: 12, ask: 143, binLo: 2445.3, binHi: 2445.3 };
 
   /** jsdom carries no `PointerEvent`, and only `clientX`/`clientY` are read. */
   function hover(wrap: HTMLDivElement, clientX: number, clientY: number): void {
@@ -1152,16 +1156,26 @@ describe('useChartHeatmap, the hover readout', () => {
     return { ...view, info: view.wrap.querySelector('#heatinfo') as HTMLElement };
   }
 
+  it('starts down, before any pointer has moved', () => {
+    // Nothing has been sampled yet, so a card up at mount is an empty bordered
+    // box sitting over the candles until the first hover.
+    const { info } = mountHover();
+
+    expect(info.hidden).toBe(true);
+    expect(info.textContent).toBe('');
+  });
+
   it('names the level under the pointer', () => {
-    // Midway across the first run is the middle of its time window, and midway
-    // down a 556 px pane spanning 2440 to 2450.5 is 2445.25.
-    spies.sample.mockReturnValue({ price: 2445.3, bid: 12, ask: 143, binLo: 2445.3, binHi: 2445.3 });
+    // Midway across the first run is the middle of its time window. The y is a
+    // QUARTER down deliberately: on a 556 px pane spanning 2440 to 2450.5 the
+    // midpoint reads the same whether the price axis is inverted or not.
+    spies.sample.mockReturnValue(SAMPLE);
     const { wrap, info } = mountHover();
 
-    hover(wrap, (REGIONS[0].x0 + REGIONS[0].x1) / 2, 278);
+    hover(wrap, (REGIONS[0].x0 + REGIONS[0].x1) / 2, 139);
 
     expect(spies.sample.mock.calls[0][0]).toBeCloseTo(450_000, 6);
-    expect(spies.sample.mock.calls[0][1]).toBeCloseTo(2445.25, 9);
+    expect(spies.sample.mock.calls[0][1]).toBeCloseTo(2447.875, 9);
     expect(info.hidden).toBe(false);
     expect(info.textContent).toBe('2445.3  ask 143');
   });
@@ -1169,7 +1183,7 @@ describe('useChartHeatmap, the hover readout', () => {
   it('reads the run the pointer is in, not the first', () => {
     // The chart's x is bar-index based, so time is linear only inside a run.
     // Reading the pointer against run 0 would name a time in the CME break.
-    spies.sample.mockReturnValue({ price: 2445.3, bid: 12, ask: 143, binLo: 2445.3, binHi: 2445.3 });
+    spies.sample.mockReturnValue(SAMPLE);
     const { wrap } = mountHover();
 
     hover(wrap, REGIONS[1].x0 + (REGIONS[1].x1 - REGIONS[1].x0) / 4, 278);
@@ -1185,13 +1199,13 @@ describe('useChartHeatmap, the hover readout', () => {
 
     hover(wrap, 100, 278);
 
-    expect(info.textContent).toBe('2445.3  bid 300 (2445.0–2445.9)');
+    expect(info.textContent).toBe('2445.3  bid 300 (2445.0-2445.9)');
   });
 
   it('places the card clear of the pointer', () => {
     // `top` carries the pad, because the readout hangs off the wrap and the
     // engine canvas starts at `padT` inside it.
-    spies.sample.mockReturnValue({ price: 2445.3, bid: 12, ask: 143, binLo: 2445.3, binHi: 2445.3 });
+    spies.sample.mockReturnValue(SAMPLE);
     const { wrap, info } = mountHover();
 
     hover(wrap, 100, 278);
@@ -1201,7 +1215,7 @@ describe('useChartHeatmap, the hover readout', () => {
   });
 
   it('hides on leave', () => {
-    spies.sample.mockReturnValue({ price: 2445.3, bid: 12, ask: 143, binLo: 2445.3, binHi: 2445.3 });
+    spies.sample.mockReturnValue(SAMPLE);
     const { wrap, info } = mountHover();
     hover(wrap, 100, 278);
     expect(info.hidden).toBe(false);
@@ -1222,18 +1236,27 @@ describe('useChartHeatmap, the hover readout', () => {
 
   it('hides where the engine has no sample', () => {
     // An empty bin, a column that never arrived, or a pointer off the ring.
+    // Shown first, so this is the card being taken DOWN rather than one that was
+    // never up: a card left standing keeps naming a price nothing is at.
+    spies.sample.mockReturnValueOnce(SAMPLE);
     spies.sample.mockReturnValue(null);
     const { wrap, info } = mountHover();
-
     hover(wrap, 100, 278);
+    expect(info.hidden).toBe(false);
 
-    expect(spies.sample).toHaveBeenCalledTimes(1);
+    hover(wrap, 120, 278);
+
+    expect(spies.sample).toHaveBeenCalledTimes(2);
     expect(info.hidden).toBe(true);
   });
 
   it('asks nothing past the last run', () => {
-    spies.sample.mockReturnValue({ price: 2445.3, bid: 12, ask: 143, binLo: 2445.3, binHi: 2445.3 });
+    // Shown first, for the same reason as the arm above: the pointer leaving the
+    // last run to the right is the ordinary way off the plot.
+    spies.sample.mockReturnValue(SAMPLE);
     const { wrap, info } = mountHover();
+    hover(wrap, 100, 278);
+    spies.sample.mockClear();
 
     hover(wrap, 1300, 278);
 

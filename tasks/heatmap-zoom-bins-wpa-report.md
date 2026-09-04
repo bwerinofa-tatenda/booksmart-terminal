@@ -5,8 +5,9 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
 
 ## STATUS
 
-- **STATUS**: in progress, step 6 of 10 committed and mutated, step 7 next.
-- **LAST UPDATED**: 2026-09-04.
+- **STATUS**: in progress, step 7 of 10 committed and mutated, step 8 next.
+- **LAST UPDATED**: 2026-09-04, resumed after the first agent died on a rate limit
+  mid-mutation-pass at step 7.
 - **DONE**
   - `f41b9d04` refactor(chart): share the popover field helpers. The prefactor, moved
     ahead of the D-row by the dispatch so WP-C is unblocked on `OverlayPopover.tsx`.
@@ -34,17 +35,23 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
     heatmap suite 306 of 306, `npx tsc -b` exit 0, headless gate 48 of 48, E1 to E12
     and F1 to F7 killed, E13 an equivalent mutant kept as a guard).
   - `950408d0` tasks(heatmap): correct the measured bin and log the mutants.
-  - `<this commit>` test(heatmap): pin the style feed and the hover readout (red,
+  - `b9cdef68` test(heatmap): pin the style feed and the hover readout (red,
     13 arms, 48 existing arms still passing).
-- **NEXT**: make those 13 green in
-  `frontend/src/features/heatmap/chart/useChartHeatmap.ts`: add `settings` to
-  `ChartHeatmapOptions`, hold it in a ref updated by its own effect and keep it OUT of
-  the mount effect's dependency array at `:334-344`, call `engine.setStyle(styleOf(...))`
-  immediately before `engine.draw(regions)` at `:315-316`, and append a `div#heatinfo`
-  to `wrap` driven by `pointermove`/`pointerleave` listeners reading `engine.sampleAt`.
-  `styleOf` is a new pure function in `engine/palettes.ts`. Then mutate with the
-  scratchpad harness (`mutate.ps1 <target> <spec.json>`), which restores from memory in
-  a `finally` and never uses `git checkout --`.
+  - `<this commit>` feat(heatmap): feed the style and draw the hover readout (green;
+    heatmap suite 320 of 320, `npx tsc -b` exit 0, G1 to G14 and H1 to H4 killed).
+- **NEXT**: step 8, hide candles. Red first:
+  `frontend/src/features/chart/engine/ChartEngine.test.ts` arms through the recording 2D
+  context that `setPriceHidden(true)` draws no candle body while the crosshair, the OHLC
+  sink and the overlays still draw, and that `false` restores; plus a `DrawContext` arm
+  that the context handed to an overlay carries `tickSize`. Green: `setPriceHidden` on
+  `ChartEngine` skipping only the price branch at the
+  `// ---- price (candles / line + gradient fill) ----` comment, `tickSize` added to
+  `DrawContext` in `engine/types.ts` and set where the context is built, the
+  `ChartController` passthrough, and the `ChartPage` effect
+  `controller?.setPriceHidden(chart.heatmap && heat.hideCandles)`. Mutate with the
+  scratchpad harness (`mutate.ps1 -Target <path> -TestPath <path> -SpecPath <spec.json>`),
+  which restores from bytes held in memory and never uses `git checkout --`. Then step 9,
+  the popover and the flame toolbar button.
 - **DECIDED**
   - `OverlayPopover.tsx` is off-limits to WP-A from `f41b9d04` onward.
   - The D-row is D500. D499 was the highest allocated at the edit.
@@ -61,11 +68,12 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
     the reasoned 12 went into D500 and had to be corrected there. `clientWidth` came
     back 2504, which matches the pixel counts the gate prints, so the probe read the
     right canvas.
+  - Step 8 runs before step 9, which is the plan's own §5 order. The resume prompt lists
+    the popover first while naming §5 as the authority; §5 wins because WP-B is blocked
+    on `DrawContext.tickSize`, so landing step 8 first unblocks it a commit earlier.
 - **OPEN**
-  - `npx vitest run` on the whole suite was red in `src/store/overlaySettings.test.ts`
-    and `src/features/chart/overlays/keyLevels.test.ts`, which are WP-C's red arms in
-    files WP-A does not own. `npx tsc -b` is now exit 0, so WP-C's green has landed for
-    the type half. Re-run the whole suite at the close.
+  - Nothing. The WP-C red arms that were open here closed with WP-C itself (`71038e80`,
+    `d0ad6458`, `f0c02e11`, `34a5ba7c`); the whole suite is re-run at the close.
 
 ## Deviations from the plan
 
@@ -90,6 +98,14 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
 5. **`binPhase` is exposed as a getter.** The plan computes it inline in `draw()`. It is
    the second of the two numbers handed to the shader and nothing else could observe it,
    so it is a seam for the same reason `priceView` is one.
+6. **The hover readout's bin extent is `(2445.0-2445.9)` with a HYPHEN.** §3.3 writes it
+   with an en dash. The operator's ruling of 2026-08-18 bans the en dash outright and
+   Google's guide, the base layer under it, says to use a hyphen in a range, so the two
+   agree against the plan. The implementation's own docstring already used a hyphen while
+   the string used an en dash, so this also removes an inconsistency inside one function.
+7. **`ChartPage.tsx` gains the `settings` prop at step 7, not at step 10.** `settings` is
+   a required field of `ChartHeatmapOptions`, so `npx tsc -b` cannot pass without it. The
+   `setPriceHidden` effect §3.4 puts beside it is still step 8's.
 
 ## Mutation table
 
@@ -142,6 +158,24 @@ Mutants are applied at the seam the test observes, never at the line the test na
 | F5 | `DEFAULT_STYLE` | the default palette moves off thermal | KILLED |
 | F6 | `styleUniforms` | every style resolves to thermal | KILLED |
 | F7 | `DEFAULT_STYLE` | the default turns the filter on | KILLED |
+| G1 | `useChartHeatmap` | `settings` joins the mount effect's dependency list | KILLED |
+| G2 | `useChartHeatmap` | the style is set after the draw, not before | KILLED |
+| G3 | `useChartHeatmap` | the pointer always reads run 0 | KILLED |
+| G4 | `useChartHeatmap` | a run's right edge is not checked | KILLED |
+| G5 | `useChartHeatmap` | the price axis is not inverted | KILLED |
+| G6 | `useChartHeatmap` | the hover-info setting is not consulted | KILLED |
+| G7 | `useChartHeatmap` | the band prints at one tick too | KILLED |
+| G8 | `useChartHeatmap` | the side named is the smaller of the two | KILLED |
+| G9 | `useChartHeatmap` | the card ignores the plot's top pad | KILLED |
+| G10 | `useChartHeatmap` | a null sample leaves the card up | KILLED |
+| G11 | `useChartHeatmap` | the readout outlives the mount | KILLED |
+| G12 | `useChartHeatmap` | the decimals ignore the tick size | KILLED |
+| G13 | `useChartHeatmap` | `pointerleave` is never wired | KILLED |
+| G14 | `useChartHeatmap` | the card starts visible | KILLED |
+| H1 | `styleOf` | the two thresholds are swapped | KILLED |
+| H2 | `styleOf` | the filter is on whatever the setting says | KILLED |
+| H3 | `styleOf` | light mode never reaches the engine | KILLED |
+| H4 | `styleOf` | the palette is hardcoded to thermal | KILLED |
 
 ### E13 is an equivalent mutant, and it is measured rather than argued
 
@@ -155,6 +189,23 @@ The guard STAYS. Deleting it would make a correctness property depend on unstate
 typed-array semantics, and the next reader would have to re-derive that probe to see why
 the loop is safe. Recorded here rather than passed off as a kill, per "an equivalent
 mutant is a prompt, not a pass".
+
+### G14 survived its first pass, and the arm that closed it
+
+`info.hidden = false` at creation survived the thirteen arms of the red commit, because
+every one of them hovered first and each of the two hiding arms then asserted `hidden`
+after an event that sets it. Nothing observed the card between mount and the first
+pointer, which is a real defect rather than a bookkeeping one: the readout would sit over
+the candles as an empty bordered box from mount until the pointer first entered the plot,
+and on a chart nobody hovers it would never come down. The arm that kills it is
+`starts down, before any pointer has moved`, asserting `hidden` and an empty
+`textContent` on a mounted-and-framed hook with no pointer event at all.
+
+Two neighbouring arms were rewritten in the same pass for the same reason: `hides where
+the engine has no sample` and `asks nothing past the last run` both used to assert
+`hidden` on a card that had never been shown, so they passed vacuously against a
+`hideInfo` that does nothing. Each now shows the card first and asserts the transition
+down, which is what kills G10 and G4.
 
 ### Headless GPU gate
 

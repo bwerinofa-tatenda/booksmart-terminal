@@ -24,6 +24,7 @@ import { render } from '@testing-library/react';
 import { createElement, useRef } from 'react';
 import { HeatmapEngine } from './engine/HeatmapEngine';
 import type { ChartController } from '../chart/ChartController';
+import { HEATMAP_DEFAULTS } from '../../store/heatmapSettings';
 import { useChartHeatmap } from './chart/useChartHeatmap';
 
 interface ContextCall {
@@ -137,6 +138,7 @@ describe('heatmap layout: one canvas, and the heatmap made it', () => {
         tickSize: 0.1,
         client: { request: () => new Promise(() => undefined) },
         enabled: true,
+        settings: HEATMAP_DEFAULTS,
       });
       return createElement(
         'div',

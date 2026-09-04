@@ -6,7 +6,11 @@
  * it is the same piecewise-linear function it has always been. D500.
  */
 
-import type { FilterUnit, HeatPalette } from '../../../store/heatmapSettings';
+import type {
+  FilterUnit,
+  HeatPalette,
+  ProductHeatmapSettings,
+} from '../../../store/heatmapSettings';
 
 export type Rgb = readonly [number, number, number];
 export type HeatRamp = readonly [Rgb, Rgb, Rgb, Rgb, Rgb];
@@ -77,6 +81,22 @@ export const DEFAULT_STYLE: HeatmapStyle = {
   lightMode: false,
   filter: null,
 };
+
+/**
+ * The stored slice as the engine wants it.
+ *
+ * Both thresholds persist so switching units keeps the other one, which is why
+ * the unit in force has to pick between them here rather than in the shader.
+ */
+export function styleOf(settings: ProductHeatmapSettings): HeatmapStyle {
+  const level =
+    settings.filterUnit === 'contracts' ? settings.filterContracts : settings.filterPercent;
+  return {
+    palette: settings.palette,
+    lightMode: settings.lightMode,
+    filter: settings.volumeFilter ? { unit: settings.filterUnit, level } : null,
+  };
+}
 
 export interface StyleUniforms {
   /** Five stops of three channels, flat, as `uniform3fv` takes them. */

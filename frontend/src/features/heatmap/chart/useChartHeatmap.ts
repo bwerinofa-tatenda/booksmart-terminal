@@ -13,14 +13,18 @@
  * snapshot of the book.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
 import type { ProductId } from '../../../products/registry';
+import type { ProductHeatmapSettings } from '../../../store/heatmapSettings';
 import type { ChartController } from '../../chart/ChartController';
+import type { PlotFrame } from '../../chart/engine/types';
 import { columnBudget, MIN_COLUMNS } from '../columnBudget';
 import type { HeatmapHistoryColumn } from '../column';
 import { HeatmapEngine } from '../engine/HeatmapEngine';
+import type { HeatSample } from '../engine/HeatmapEngine';
+import { styleOf } from '../engine/palettes';
 import { RING_CAPACITY } from '../engine/ring';
 import { fetchHeatmapHistory } from '../fetchHeatmapHistory';
 import type { HeatmapClient } from '../fetchHeatmapHistory';
@@ -49,6 +53,8 @@ export interface ChartHeatmapOptions {
   tickSize: number | null;
   client: HeatmapClient | null;
   enabled: boolean;
+  /** Read per frame through a ref, so changing one never remounts the engine. */
+  settings: ProductHeatmapSettings;
 }
 
 /** One request per gesture: long enough to swallow a drag, short enough to feel keyed to it. */
@@ -64,6 +70,16 @@ interface FetchJob {
   maxColumns: number;
 }
 
+/** `2445.3  bid 300 (2445.0-2445.9)`, the band shown only when a bin spans one. */
+function readout(sample: HeatSample, tickSize: number): string {
+  const dp = String(tickSize).split('.')[1]?.length ?? 0;
+  const at = (price: number): string => price.toFixed(dp);
+  const side = sample.ask > sample.bid ? `ask ${sample.ask}` : `bid ${sample.bid}`;
+  const band =
+    sample.binHi > sample.binLo ? ` (${at(sample.binLo)}-${at(sample.binHi)})` : '';
+  return `${at(sample.price)}  ${side}${band}`;
+}
+
 export function useChartHeatmap(options: ChartHeatmapOptions): void {
   const {
     controller,
@@ -75,7 +91,13 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     tickSize,
     client,
     enabled,
+    settings,
   } = options;
+
+  const settingsRef = useRef(settings);
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -99,11 +121,18 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     style.display = 'block';
     wrap.insertBefore(engine.canvas, chartCanvas);
 
+    const info = document.createElement('div');
+    info.id = 'heatinfo';
+    info.hidden = true;
+    wrap.appendChild(info);
+
     let cancelled = false;
     let frame = 0;
     let sizeKey = '';
     let regionKey = '';
     let regions: HeatRegion[] = [];
+    /** The frame the pointer reads against, since a hover is not on the clock. */
+    let lastPlot: PlotFrame | null = null;
 
     let cov: Coverage | null = null;
     let inFlight = false;
@@ -282,6 +311,7 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
         if (plot === null) {
           return;
         }
+        lastPlot = plot;
         const size = `${plot.padT}|${plot.plotW}|${plot.plotH}`;
         if (size !== sizeKey) {
           sizeKey = size;
@@ -313,6 +343,9 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
         }
         scheduleFetch(win, plot.plotW);
         engine.setPriceWindow({ loPrice: plot.lo, hiPrice: plot.hi, tickSize });
+        // Ahead of the draw that uploads it: the uniforms are set inside `draw`,
+        // so a style handed over after it paints one frame late.
+        engine.setStyle(styleOf(settingsRef.current));
         engine.draw(regions);
       } finally {
         if (!cancelled) {
@@ -322,15 +355,57 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     };
     frame = requestAnimationFrame(tick);
 
+    const hideInfo = (): void => {
+      info.hidden = true;
+    };
+
+    const onPointerMove = (ev: PointerEvent): void => {
+      if (!settingsRef.current.hoverInfo || lastPlot === null) {
+        hideInfo();
+        return;
+      }
+      const rect = engine.canvas.getBoundingClientRect();
+      const x = ev.clientX - rect.left;
+      const y = ev.clientY - rect.top;
+      // The chart's x is bar-index based, so time is linear only inside a run.
+      const region = regions.find((r) => x >= r.x0 && x < r.x1);
+      if (region === undefined) {
+        hideInfo();
+        return;
+      }
+      const span = (x - region.x0) / (region.x1 - region.x0);
+      const price = lastPlot.hi - (y / lastPlot.plotH) * (lastPlot.hi - lastPlot.lo);
+      const sample = engine.sampleAt(
+        region.fromMs + span * (region.toMs - region.fromMs),
+        price,
+      );
+      if (sample === null) {
+        hideInfo();
+        return;
+      }
+      info.textContent = readout(sample, tickSize);
+      info.style.left = `${x + 12}px`;
+      info.style.top = `${y + lastPlot.padT + 12}px`;
+      info.hidden = false;
+    };
+
+    wrap.addEventListener('pointermove', onPointerMove);
+    wrap.addEventListener('pointerleave', hideInfo);
+
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
       if (debounce !== null) {
         clearTimeout(debounce);
       }
+      wrap.removeEventListener('pointermove', onPointerMove);
+      wrap.removeEventListener('pointerleave', hideInfo);
+      info.remove();
       engine.canvas.remove();
       engine.dispose();
     };
+    // `settings` is deliberately absent: it is read through a ref, so a palette
+    // change repaints the next frame instead of remounting and refetching.
   }, [
     controller,
     wrapRef,

@@ -481,3 +481,27 @@
 .mkcard .row span[data-tone='warn'] {
   color: var(--warn);
 }
+
+/* Heatmap hover readout (D500), placed inside `#chartwrap` by the hook. `pre` because the
+   price and the side are spaced with a double space, which `normal` collapses;
+   `pointer-events: none` keeps the click on the canvas, as on `.mkcard` above. */
+#heatinfo {
+  position: absolute;
+  z-index: 5;
+  display: block;
+  pointer-events: none;
+  white-space: pre;
+  padding: 3px 6px;
+  font-size: 0.625rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: var(--shadow-float);
+}
+/* The `display` above is author origin, so it beats the user-agent `[hidden]` rule. */
+#heatinfo[hidden] {
+  display: none;
+}

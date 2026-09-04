@@ -12,6 +12,7 @@ import { useDataSource } from '../../app/dataSourceContext';
 import { useProduct, useProductFacts } from '../../products/productContext';
 import { useMarketState } from '../../shell/useMarketState';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../../store/chartSettings';
+import { HEATMAP_DEFAULTS, useHeatmapSettingsStore } from '../../store/heatmapSettings';
 import { useChartHeatmap } from '../heatmap/chart/useChartHeatmap';
 import { TF_SECONDS } from './aggregate';
 import { ChartControlBar } from './ChartControlBar';
@@ -30,6 +31,7 @@ export function ChartPage() {
   const { active } = useProduct();
   const facts = useProductFacts(active);
   const chart = useChartSettingsStore((s) => s.byProduct[active] ?? CHART_DEFAULTS);
+  const heat = useHeatmapSettingsStore((s) => s.byProduct[active] ?? HEATMAP_DEFAULTS);
   const decimals = facts?.price_decimals ?? 2;
   // MARKET CLOSED watermark (round-4 FIX 6) — the SAME closed signal as the status
   // dot / killzone chip, fed into the engine via a setter (coarse ~30s cadence).
@@ -82,6 +84,7 @@ export function ChartPage() {
     tickSize: facts?.tick_size ?? null,
     client: heatClient,
     enabled: chart.heatmap,
+    settings: heat,
   });
 
   // Declarative settings → controller (never on the hot path).
