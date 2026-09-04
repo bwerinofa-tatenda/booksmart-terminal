@@ -29,6 +29,32 @@ the other's half-done row).
 **OPEN:** two reference settings do not map to this client and are reported rather than
 built: "Depth Levels" (wire-fixed) and "Smart Navigation" (undefined here). See §8.
 
+**Resume procedure** (for a cold session, or the 06:10 local timer set 2026-09-04 02:45):
+
+1. **Where each package got to** is in its own report file's STATUS block:
+   `tasks/heatmap-zoom-bins-wpa-report.md` and `tasks/heatmap-zoom-bins-wpc-report.md`.
+   Each agent commits that file path-scoped with every step, so the committed DONE list
+   is authoritative and the NEXT line is what a re-dispatch starts from. Cross-check with
+   `git log --oneline 066f8933..HEAD -- frontend/ docs/work-inventory.md tasks/`.
+   ⚠️ The other session on this tree is committing COB work in the same window
+   (`fix(cob)`, `test(cob)`, `docs(cob)` subjects, and uncommitted edits under
+   `features/flow/`, `types/`, `services/mock/`). Those are not ours; filter on the
+   `(heatmap)`, `(chart)`, `(store)`, `(inventory)` prefixes and never commit, revert or
+   stash the other session's files.
+2. **A dead agent is re-dispatched fresh, not resumed** (memory: a resume replays the
+   context, so retries get less likely). Its prompt is the WP section in §5 plus the
+   binding rules in the dispatch record above, with "start from your report's NEXT line;
+   DONE is already committed" prepended. Uncommitted hunks in files the dead agent owned
+   are its half-done step: `git diff -- <its files>` shows them, and the re-dispatch
+   decides whether to finish or discard them against its report's NEXT.
+3. **Expected end state of WP-A**: 10 commits (prefactor, D-row, `priceBins` red+green,
+   store red+green, palettes red+green, engine red+green, popover+toolbar red+green, hide
+   candles red+green, report). **WP-C**: 3 commits (rename, red, green). WP-B and WP-D are
+   not started until both have reported; WP-B needs WP-A's `priceBins.ts` and
+   `DrawContext.tickSize` landed (its commits 3 and 8).
+4. **Gates before any review**: from `frontend/`, `npx tsc -b` and `npx vitest run`;
+   never `npm run build`.
+
 ---
 
 ## 1. The request (operator, 2026-09-04)
