@@ -3,11 +3,24 @@
 **STATUS:** 🟠 IN PROGRESS. WP-A and WP-C dispatched concurrently to Opus (general-purpose,
 `model: opus`). Plan written on Fable (design only); Fable does not touch `src/` or write
 tests.
-**LAST UPDATED:** 2026-09-04 (WP-A and WP-C dispatched)
+**LAST UPDATED:** 2026-09-04 03:30 local (WP-C complete, WP-A running)
 **DONE:**
 - `066f8933` tasks(heatmap): plan the zoom bins and the settings popover
-**NEXT:** wait for WP-A and WP-C. Both are RUNNING as background agents against base
-commit `066f8933`, each with the plan file as its spec and its own progress log:
+- WP-C COMPLETE, 4 commits: `71038e80` red, `d0ad6458` rename, `f0c02e11` green (8 files,
+  +62/-555, 17 liquidity tests deleted and listed in the body), `34a5ba7c` orphan comment
+  plus the closed report. Five mutants at the seam, all killed. Owned files green alone
+  (235 tests). Finding: `levelsOverlay.ts` holds no COB code at all, so no in-plot COB
+  line question remains.
+**NEXT:** wait for WP-A (RUNNING). WP-C's three ownership-blocked leftovers go to WP-D,
+after WP-A lands, because WP-A owns `engine/types.ts` until then:
+  (a) delete the orphan `LevelLine.heat` at `engine/types.ts:102-105` (produced and read
+  by nothing after `f0c02e11`); (b) drop `KeyLevelsInput.firstSeen` and `.samples`, with
+  their producers in `overlays/compose.ts` and `useOverlayData.ts`; (c) the two old-label
+  sites `app/sections.ts:30` and `components/KitchenSink.tsx:220,224` still read
+  `Key levels + descriptions` / `High resting orders (COB)`. All three are mechanical;
+  `npx tsc -b` is the check.
+Dispatch record, both against base commit `066f8933`, each with the plan file as its
+spec and its own progress log:
 - WP-A: report `tasks/heatmap-zoom-bins-wpa-report.md`; scope §3.1 to §3.4, the
   `setPriceHidden` half of §3.5, §5 "WP-A", §9 D-row. Ordering change from §5: the
   prefactor is its FIRST commit, before the D-row, and it never edits
