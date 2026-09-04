@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   HEATMAP_DEFAULTS,
+  HEATMAP_SETTINGS_VERSION,
   migrateHeatmapSettings,
   useHeatmapSettingsStore,
   withHeatmapDefaults,
@@ -92,5 +93,58 @@ describe('useHeatmapSettingsStore', () => {
     expect(useHeatmapSettingsStore.getState().byProduct.gc.hideCandles).toBe(true);
     expect(useHeatmapSettingsStore.getState().byProduct.nq).toEqual(HEATMAP_DEFAULTS);
     useHeatmapSettingsStore.getState().set('gc', HEATMAP_DEFAULTS);
+  });
+});
+
+describe('useHeatmapSettingsStore, the hydrate', () => {
+  afterEach(async () => {
+    localStorage.clear();
+    await useHeatmapSettingsStore.persist.rehydrate();
+  });
+
+  /*
+   * The arms above run the coercion as a pure function, which is not where it
+   * has to hold. zustand calls `migrate` only when the stored version DIFFERS
+   * (middleware.js:394), so a blob this build wrote reaches the store raw and
+   * the coercion never runs on the path every ordinary reload takes.
+   *
+   * That matters here and not in the sibling stores because these values reach
+   * a shader uniform. The vector is a rollback: a build adds a palette without
+   * bumping the version, since the docstring says to bump on a new FIELD, the
+   * user picks it, deploy.ps1 swaps `dist.rollback` in, and the stored name is
+   * one the served bundle has no ramp for.
+   */
+  it('coerces a stored blob at the current version, not only on a bump', async () => {
+    localStorage.setItem(
+      'bs.heatmapSettings.v1',
+      JSON.stringify({
+        version: HEATMAP_SETTINGS_VERSION,
+        state: { byProduct: { gc: { palette: 'plasma', filterPercent: '80' } } },
+      }),
+    );
+
+    await useHeatmapSettingsStore.persist.rehydrate();
+
+    const gc = useHeatmapSettingsStore.getState().byProduct.gc;
+    expect(gc.palette).toBe('thermal');
+    expect(gc.filterPercent).toBe(20);
+  });
+
+  it('gives the products the blob does not name a full slice', async () => {
+    // The shallow merge replaces `byProduct` whole, so a blob naming only `gc`
+    // rehydrates `nq` as undefined and every read of it reaches the `??` in
+    // `get`. The panel reads `byProduct` directly.
+    localStorage.setItem(
+      'bs.heatmapSettings.v1',
+      JSON.stringify({
+        version: HEATMAP_SETTINGS_VERSION,
+        state: { byProduct: { gc: { palette: 'viridis' } } },
+      }),
+    );
+
+    await useHeatmapSettingsStore.persist.rehydrate();
+
+    expect(useHeatmapSettingsStore.getState().byProduct.gc.palette).toBe('viridis');
+    expect(useHeatmapSettingsStore.getState().byProduct.nq).toEqual(HEATMAP_DEFAULTS);
   });
 });

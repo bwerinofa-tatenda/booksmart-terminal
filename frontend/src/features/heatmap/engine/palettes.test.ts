@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STYLE, GROUND_SETS, HEAT_RAMPS, styleUniforms, type Rgb } from './palettes';
-import { HEAT_PALETTES } from '../../../store/heatmapSettings';
+import { HEAT_PALETTES, type HeatPalette } from '../../../store/heatmapSettings';
 
 /** Rec. 709 luma. Only used to say "this stop is brighter than the last one". */
 function luma([r, g, b]: Rgb): number {
@@ -120,5 +120,19 @@ describe('styleUniforms', () => {
     expect([off.filterUnit, off.filterLevel]).toEqual([0, 0]);
     expect([percent.filterUnit, percent.filterLevel]).toEqual([1, 20]);
     expect([contracts.filterUnit, contracts.filterLevel]).toEqual([2, 50]);
+  });
+
+  it('falls back to thermal for a palette this build has never heard of', () => {
+    // The rollback vector: a build adds a fifth palette without bumping the
+    // store version, the user picks it, deploy.ps1 swaps dist.rollback back in,
+    // and the stored name has no ramp here. This runs inside the rAF loop's
+    // try/finally, so an unguarded lookup throws once a frame and never draws.
+    const u = styleUniforms({
+      palette: 'plasma' as HeatPalette,
+      lightMode: false,
+      filter: null,
+    });
+
+    expect(u.ramp).toEqual(HEAT_RAMPS.thermal.flat());
   });
 });

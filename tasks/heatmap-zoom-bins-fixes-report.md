@@ -22,17 +22,17 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              d8ad7865 refactor(chart): delete the inert label-density control
              ed1b66df test(chart): pin hide candles to the heatmap painting
              672161ea test(chart): pin the liveness flag going back down
-             <fix-6>  fix(chart): gate hide candles on the heatmap painting
-NEXT         Finding 11, the store coercion. Two edits, both small: a
-             `merge:` on the `bs.heatmapSettings.v1` persist options in
-             `frontend/src/store/heatmapSettings.ts`, running
-             `withHeatmapDefaults` over every product of a rehydrated blob
-             rather than only on a version bump; and
-             `HEAT_RAMPS[style.palette] ?? HEAT_RAMPS.thermal` at
-             `frontend/src/features/heatmap/engine/palettes.ts:117`, so an
-             unknown palette cannot throw inside the rAF loop. Red first in
-             `heatmapSettings.test.ts` and `palettes.test.ts`. Then finding
-             10, the GPU binning assertion, which is the last one.
+             3e4f347d fix(chart): gate hide candles on the heatmap painting
+             <red-11> test(heatmap): pin the hydrate and the palette lookup
+NEXT         Finding 11, the green. Two edits: `merge:` on the
+             `bs.heatmapSettings.v1` persist options in
+             `frontend/src/store/heatmapSettings.ts`, as
+             `(persisted, current) => ({ ...current,
+             ...migrateHeatmapSettings(persisted) })`; and
+             `(HEAT_RAMPS[style.palette] ?? HEAT_RAMPS.thermal).flat()` at
+             `frontend/src/features/heatmap/engine/palettes.ts:117`. Then
+             `cd frontend && npx tsc -b && npx vitest run` and the mutants.
+             Then finding 10, the GPU binning assertion, the last one.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is
