@@ -880,6 +880,91 @@ describe('overlay hydrate — roll marker wiring (D13)', () => {
   });
 });
 
+describe('overlay z-order — large trades under the pins', () => {
+  /** Records only the two shapes that separate the two overlays, in draw order: a
+   *  large-trade bubble is an `arc`, an absorption pin is a `rect`. */
+  function shapeSpy() {
+    const shapes: string[] = [];
+    const ctx = {
+      save() {}, restore() {}, beginPath() {}, closePath() {}, clip() {}, fill() {},
+      moveTo() {}, lineTo() {}, stroke() {}, setLineDash() {}, fillText() {},
+      arc() { shapes.push('arc'); },
+      rect() { shapes.push('rect'); },
+      measureText: (t: string) => ({ width: t.length * 5 }),
+      fillStyle: '', strokeStyle: '', lineWidth: 0, font: '', textAlign: '', globalAlpha: 1,
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, shapes };
+  }
+
+  /** Both master toggles on and identity price/index maps, so a mark at 2650 in the
+   *  eleventh visible bar lands at the same pixel for either overlay. */
+  function stackDc(ctx: CanvasRenderingContext2D): DrawContext {
+    return {
+      ctx,
+      W: 800, H: 400, gut: 100, padT: 18, padB: 26, FS: 9.5,
+      hi: 3000, lo: 2000, vo: 0, lastPx: 2650, lastTs: T0 + 3600,
+      px2y: (v: number) => v,
+      i2x: (i: number) => i * 10,
+      y2px: (y: number) => y,
+      x2i: (px: number) => px / 10,
+      vb: minuteBars(T0, 60),
+      colors: {
+        bg: '#000000', line: '#111111', ink: '#ffffff', mid: '#999999', low: '#555555',
+        bull: '#00ff00', bear: '#ff0000', acc: '#ffaa00', bg3: '#222222', warn: '#cc8800',
+      },
+      decimals: 1, tickSize: 0.1, levels: null,
+      ov: { lt: true, pins: true },
+      mix: (hex: string, a: number) => `rgba(${hex},${a})`,
+      fmt: (v: number) => String(v),
+      pushGutter: () => {},
+      pushHit: () => {},
+    } as unknown as DrawContext;
+  }
+
+  it('registers the prints BEFORE the pins, so a square covers a bubble on its price', async () => {
+    // The visible consequence of dropping D77's two-layer split. That split registered the
+    // large-trade overlay twice so a follow-through bubble drew OVER an absorption square
+    // on the same price; with the star gone every bubble draws under, uniformly.
+    //
+    // Asserted through the hook's OWN registerOverlay rather than by composing a draw
+    // order in the test body: registration order IS the z-order, it lives in
+    // `useOverlayData.ts`, and a test that calls the overlays itself asserts the order it
+    // just chose. Swapping the two `registerOverlay` lines has to fail here.
+    const { ds, setSeries } = makeDataSource();
+    // Only the two domains that draw the two shapes, so nothing else can add one.
+    setSeries('large_trades', [
+      { ts: ISO(T0 + 600), instrument: 'GCQ6', price: 2650, volume: 40, side: 'BUY', threshold: 20, trade_id: 'LT0' },
+    ]);
+    setSeries('absorption', [
+      { timestamp: ISO(T0 + 600), price_level: 2650, volume: 500, side: 'SELL' },
+    ]);
+    const controller = makeController();
+    const registered: { draw: (dc: DrawContext) => void }[] = [];
+    const realRegister = controller.registerOverlay.bind(controller);
+    controller.registerOverlay = (o) => {
+      registered.push(o);
+      return realRegister(o);
+    };
+
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.largeTrades).toBe(1));
+    await waitFor(() => expect(probe()?.absorption).toBe(1));
+
+    const spy = shapeSpy();
+    const ctx = stackDc(spy.ctx);
+    for (const o of registered) o.draw(ctx);
+
+    // Three registrations, not four: the roll marker, the prints, the pins. A fourth
+    // means the two-layer split came back.
+    expect(registered).toHaveLength(3);
+    // Both marks drew, and the bubble went down first — later registration paints on top.
+    expect(spy.shapes).toEqual(['arc', 'rect']);
+  });
+});
+
 describe('overlay hydrate — volume-profile guard + byte-identity', () => {
   it('a malformed volume-profile row leaves vp unseeded (falls back to live-only)', async () => {
     const { ds, setSeries } = makeDataSource();

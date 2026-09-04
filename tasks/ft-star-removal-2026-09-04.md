@@ -1,7 +1,7 @@
 # Remove the follow-through star from the chart (2026-09-04)
 
 **STATUS:** COMPLETE
-**LAST UPDATED:** 2026-09-04, after the mutation pass
+**LAST UPDATED:** 2026-09-04, after the review fixes and their own mutation pass
 
 **DONE:**
 - Measurement that motivated this: ledger 2.41, committed `409a9385`.
@@ -22,15 +22,29 @@
   `expected [ { x: 9.42978035343462e-16 } ] to have a length of +0 but got 1`. So the new test
   is the sole pin; no deleted test was doing the work. Reverted with `git checkout --`, which
   restores rather than deletes because the fix is committed. Clean tree confirmed.
+- Step 4, review: `opus-phase-reviewer` against `28047f0c`, report at
+  `docs/ft-star-removal-review.md` (un-ignored by `.gitignore:415`). Verdict fix-first, two
+  majors and four minors, nothing refuted in my favour that mattered. All six applied in the
+  commit this block ships with:
+  - **F1** (major) - the z-order consequence the operator was told about was pinned by nothing,
+    because the surviving `draw.test.ts` arm composed its own draw calls and so asserted the
+    order it had just chosen. Replaced by a seam test in `useOverlayData.hydrate.test.tsx`
+    driven through the hook's own `registerOverlay`, and by a comment in `draw.test.ts` saying
+    why the assertion cannot live there.
+  - **F5** (major) - the chart route still subscribed to `LARGE_TRADE_FT` with no consuming
+    surface left, so the server pushed a stream the page parsed and dropped. Removed from
+    `SECTION_TOPICS.chart`; `orderflow` keeps it, and both halves are now pinned.
+  - **F2, F6** (minor) - two docstrings this change falsified.
+  - **F3** (minor) - the drop-test this repo writes whenever a persisted gear key retires.
+  - **F4** (minor) - no code change; recorded under DECIDED below and reported to the operator.
+- Step 4 mutation, four mutants, all killed and each by the new arm alone:
+  `LARGE_TRADE_FT` back on the chart section (1 of 9 failed), off `orderflow` as well
+  (1 of 9), `un1`/`un2` swapped in `useOverlayData.ts` so the pins register first
+  (`expected [ 'rect', 'arc' ] to deeply equal [ 'arc', 'rect' ]`, 1 of 49), and
+  `largeTradesGear` rebuilt as a spread of the persisted gear (`expected true to be undefined`,
+  1 of 34). Full suite after the reverts: 193 files, 2590 tests, `npx tsc -b --force` clean.
 
-**NEXT:** package-close review DISPATCHED 2026-09-04 to `opus-phase-reviewer`.
-- Report path: `docs/ft-star-removal-review.md` (needs the `!docs/ft-star-removal-review.md`
-  line in `.gitignore`, since `docs/*` is ignored).
-- Commit under review: `28047f0c`. Its findings cite lines against that revision, so resolve a
-  citation with `git show 28047f0c:<path>`, not by opening the working copy.
-- Scope given: the removal commit alone. Did anything survive that only fed the star; did
-  anything die that fed something else; is the z-order change the only visible consequence.
-- Whether it got far enough to leave anything behind: `ls docs/ft-star-removal-review.md`.
+**NEXT:** none. The task is closed.
 
 **DECIDED:**
 - **Scope is the chart star and the plumbing that exists only to feed it.** The operator ruled
@@ -45,6 +59,12 @@
 - **The orderflow page is untouched.** `useOrderflowHistory.ts:52` fetches `large_trade_fts`
   for the tape surface, which is a different surface from the chart overlay. The
   `large_trade_fts` history domain, its type, and its mock generator all stay for that reason.
+- **The chart's WebSocket subscription goes too; the orderflow one stays (review F5).** The two
+  are separate entries in `SECTION_TOPICS`, and `subscribe` replaces the server-side filter per
+  route, so leaving `LARGE_TRADE_FT` on the chart meant the server kept pushing a stream that
+  route now parses, cursors and drops. Removing it is a partition rather than a retirement: the
+  orderflow tape still reads the event, and the test asserts both sides so a fix that deleted
+  the topic outright fails.
 - **The D77 layer split goes with the star, which is a visible z-order change.** The split
   registers the overlay twice so a follow-through bubble draws over the pins and a plain one
   under them. Its entire stated purpose is that a star must not be buried by an absorption
@@ -52,6 +72,16 @@
   bubbles by a property nothing renders. After this, every large-trade bubble draws under the
   pins, uniformly. Flag it in the report; it is the one consequence the operator has not
   already seen.
+- **The split also decided a HOVER-CARD tie, and that is a second visible surface (review F4).**
+  `pickHit` (`hitIndex.ts:83-98`) takes the nearest centre among covering marks and tie-breaks on
+  `dist <= bestDist`, so the later push wins an exact tie. A pin pushes at `px2y(p.price)` and a
+  bubble at `px2y(m.price)`, so a print and an absorption square on the same bar and the same
+  price tie exactly. The `ft` layer registered after the pins, so a follow-through print used to
+  win that card; now the square does. Plain prints already lost it, so the new behaviour is
+  uniform and follows from the same reasoning as the pixel change - but it is user-visible, it
+  was not in the plan or the commit body, and it is the exact collision D77 was created for.
+  Reported to the operator rather than reversed: reversing it would mean keeping a layer split
+  that sorts by a property nothing renders.
 - **`ftBadges` goes rather than staying as an inert toggle.** A checkbox controlling nothing is
   worse than no checkbox. Removing a gear FIELD needs no `defaultsRev` bump: the re-base path
   only forces the `cob`/`lqm` master toggles, and `withOverlayDefaults` simply stops reading

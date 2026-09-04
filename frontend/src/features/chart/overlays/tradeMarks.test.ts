@@ -70,10 +70,11 @@ describe('partitionMarks - the alert ring is never filtered', () => {
     expect(vols(marks)).toEqual([12, 5, 40]);
   });
 
-  it('hands back the alert objects themselves, so the size label and the FT star survive', () => {
-    // The draw loop reads `m.threshold` for the enlarged label and `m.tradeId` for the
-    // star. A partition that rebuilt its output would have to carry both, and a tape row
-    // has neither.
+  it('hands back the alert objects themselves, so the size label survives', () => {
+    // The draw loop reads `m.threshold` for the enlarged label, and a tape row has no
+    // threshold. A partition that rebuilt its output would have to carry it across. This
+    // also named `m.tradeId` for the follow-through star until that star was removed
+    // (2026-09-04); identity still matters to the ring dedup, just not to the draw pass.
     const a = alert(100, 40);
     const marks = partitionMarks([a], [tape(50, 5)], 20);
     expect(marks.find((m) => m.volume === 40)).toBe(a);

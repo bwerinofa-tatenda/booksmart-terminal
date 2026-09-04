@@ -393,3 +393,18 @@ describe('keyLevelsGear VP/DP band toggles (VD10, R8)', () => {
     expect(healed.keyLevelsGear.vpTags).toBe(true);
   });
 });
+
+describe('largeTradesGear (follow-through star removed 2026-09-04)', () => {
+  it('drops the retired ftBadges field from a persisted gear', () => {
+    // `largeTradesGear` is its own rebuild block, so the greyscale and DE-42 arms above
+    // prove nothing about it. Every user who ever opened the overlay popover has
+    // `ftBadges` in local storage, and the star it controlled went with no migration and
+    // no `defaultsRev` bump. This is what makes that safe: the coercer rebuilds the gear
+    // from a literal set, so an unlisted key is gone on the first read.
+    const lt = withOverlayDefaults({
+      largeTradesGear: { ftBadges: true } as never,
+    }).largeTradesGear as unknown as Record<string, unknown>;
+    expect(lt.ftBadges).toBeUndefined();
+    expect(lt.sizeMode).toBe('relative'); // the neighbouring field is untouched
+  });
+});

@@ -346,35 +346,11 @@ describe('largeTrades overlay (D10)', () => {
     expect(s.moves).toHaveLength(0); // no star path
   });
 
-  it('draws every print under the pins now, in one pass (D77 split removed)', () => {
-    // D77 registered this overlay twice so a follow-through bubble drew OVER an absorption
-    // square on the same price. The star it protected is gone, so an FT print is
-    // pixel-identical to any other and the split sorted bubbles by a property nothing
-    // renders. One registration: every arc lands before the pins pass.
-    const s = spyCtx();
-    const ctx = dc(s.ctx, { lt: true, pins: true });
-    const state: LargeTradesState = {
-      marks: [
-        { ts: 150, tradeId: 'plain', price: 2650, volume: 100, side: 'B', threshold: 10 },
-        { ts: 250, tradeId: 'ft', price: 2650, volume: 100, side: 'B', threshold: 10 },
-      ],
-      gear: ltGear(),
-    };
-    makeLargeTradesOverlay(() => state).draw(ctx);
-    const beforePins = s.arcs.length;
-    makePinsOverlay(() => ({
-      absorption: [{ ts: 250, price: 2650, side: 'B', volume: 100 }],
-      sweeps: [],
-      reactions: [],
-      signals: [],
-      bias: [],
-      news: [],
-      gear: pinsGear(),
-    })).draw(ctx);
-    expect(beforePins).toBe(2); // BOTH bubbles, before the square
-    expect(s.arcs).toEqual([22, 22]); // one per mark, neither stroked twice
-    expect(s.rects).toBe(1); // the square lands on top of both
-  });
+  // The z-order this overlay lands in is NOT asserted here. D77's two-layer split went
+  // with the follow-through star (2026-09-04), and what replaced it is a registration
+  // ORDER in `useOverlayData.ts`, which a test composing its own draw calls cannot see:
+  // it would assert the order it just chose. The seam test lives in
+  // `useOverlayData.hydrate.test.tsx`, driven through the hook's own `registerOverlay`.
 });
 
 const pinsGear = (over: Partial<PinsGear> = {}): PinsGear => ({
@@ -1963,7 +1939,7 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
  * cannot disagree about what is on screen.
  */
 describe('hit index pushes (MH1b)', () => {
-  /** A DrawContext whose `pushHit` collects, sharing one array across both LT layers. */
+  /** A DrawContext whose `pushHit` collects into one array. */
   function withHits(ov: Partial<OverlayFlags>) {
     const s = spyCtx();
     const hits: MarkHit[] = [];
