@@ -2517,6 +2517,52 @@ an order of magnitude.
 gold's rate there, and 3.27 measures the supply of prints behind it as differing by 13.4 times, so the
 shared threshold more than accounts for the whole gap.
 
+## 2.41 Follow-through has no edge on the S&P or the Nasdaq either, and it marks the first print of a burst rather than the biggest one
+
+**Manual:** trader. **Evidence:** *measured*, 346 follow-through events across three products.
+**Date:** 2026-09-04, over 2026-08-04 to 2026-09-04, the window in which all three front months
+are live at once.
+
+**Source:** `public.large_trade_followthroughs` joined to `public.minute_bars`, entry taken at the
+close of the first bar at or after `triggered_at`, direction taken from the follow-through's own
+side. Signed points, so a positive number is the market rewarding the aggressor.
+
+| product | events | +5 min | s.e. | up at 5 min | +15 min | s.e. | up at 15 min |
+|---|---|---|---|---|---|---|---|
+| ESU6 | 99 | -0.31 | 0.44 | 50.5% | +0.27 | 0.64 | 53.5% |
+| GCZ6 | 148 | -1.30 | 0.74 | 51.4% | -1.01 | 0.93 | 47.3% |
+| NQU6 | 99 | -9.35 | 3.94 | 42.4% | -13.41 | 6.53 | 46.5% |
+
+**Nothing here is distinguishable from a coin.** Every mean sits within about two standard errors
+of zero, and the Nasdaq's larger negative numbers are driven by outliers rather than by the middle
+of the distribution: split by stage, its one-minute events have a mean of -5.63 against a median of
+**+0.50**. **This extends 2.32 from gold buys to both sides of all three products**, on ten times
+that entry's sample, and it agrees with it.
+
+⚠️ **The same one-bar look-ahead that 2.32 corrected reappears the moment you anchor on the print
+instead of on the trigger, and it is worth stating again because it manufactures a result that
+survives every sanity check except the alignment one.** Measuring forward from the originating
+print's own price and time returns **+2.98 points at fifteen minutes on gold, +1.90 on the S&P and
++7.74 at five minutes on the Nasdaq**, with the share up at five minutes reading 63.8%, 64.9% and
+67.5% against unconditional rates near 50%. Every one of those is the follow-through's own volume
+moving price, collected as if it were a forecast. The trigger arrives a median of 9.8 to 14.7
+seconds after the print on the one-minute window and 105 to 210 seconds after it on the five-minute
+window, reaching 287 seconds at the ninetieth percentile, so the interval bought is large.
+
+**The structural finding is the more useful half, because it holds whatever the returns do.** The
+tracker keeps one open window per instrument, side and stage, and a print arriving while a window is
+already open does not get a window of its own. So the event's back-reference names **the first
+qualifying print after the last window expired**, not the print that drove the flow. Over the same
+period the referenced print was **not** the largest print inside its own window in 20 of 20 S&P
+five-minute windows, 74 of 85 S&P one-minute windows, 29 of 41 and 31 of 58 on the Nasdaq, and 26 of
+53 and 35 of 95 on gold. The S&P's five-minute windows hold 11.35 large prints on average. **A
+trader told "this print followed through" is being pointed at an arbitrary member of a burst.**
+
+⚠️ **And follow-through is not one thing.** The flow-absorption detector consumes the same
+five-minute event to reach the opposite conclusion: a follow-through whose directional return stays
+below its floor is recorded as one-sided flow that price refused to reward, which favours the other
+side. The event says volume continued. It says nothing about whether price did.
+
 ---
 
 # 3. Data and history, for anyone designing a study
