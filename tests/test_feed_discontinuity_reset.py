@@ -64,6 +64,33 @@ def _regime_view(dyn: LiquidityMarker) -> dict:
     return {key: summary[key] for key in _REGIME_KEYS}
 
 
+def _replay(tmp_path, *, loop: bool) -> tuple[list[FeedReconnected], ReplayFeed]:
+    """A two-event recording and a feed over it, wired to a collecting bus."""
+    recording = tmp_path / "two_events.jsonl"
+    recording.write_text(
+        "".join(
+            json.dumps(
+                {
+                    "type": "bbo",
+                    "instrument": "GCM6",
+                    "timestamp": (_T0 + timedelta(seconds=i)).isoformat(),
+                    "bid": 3299.9,
+                    "bid_size": 5,
+                    "ask": 3300.1,
+                    "ask_size": 5,
+                }
+            )
+            + "\n"
+            for i in range(2)
+        ),
+        encoding="utf-8",
+    )
+    seen: list[FeedReconnected] = []
+    bus = EventBus()
+    bus.subscribe(FeedReconnected, lambda e: seen.append(e))
+    return seen, ReplayFeed(str(recording), speed=0, loop=loop, event_bus=bus)
+
+
 class TestARewindClearsWhatItInvalidates:
     async def test_a_backwards_clock_drops_the_label_and_not_only_the_frames(self):
         dyn = _marker()
@@ -116,30 +143,7 @@ class TestADiscontinuityAnnouncesItself:
         )
 
     async def test_a_replay_loop_boundary_publishes_a_feed_gap(self, tmp_path):
-        recording = tmp_path / "two_events.jsonl"
-        recording.write_text(
-            "\n".join(
-                json.dumps(
-                    {
-                        "type": "bbo",
-                        "instrument": "GCM6",
-                        "timestamp": (_T0 + timedelta(seconds=i)).isoformat(),
-                        "bid": 3299.9,
-                        "bid_size": 5,
-                        "ask": 3300.1,
-                        "ask_size": 5,
-                    }
-                )
-                for i in range(2)
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-        seen: list[FeedReconnected] = []
-        bus = EventBus()
-        bus.subscribe(FeedReconnected, lambda e: seen.append(e))
-
-        feed = ReplayFeed(str(recording), speed=0, loop=True, event_bus=bus)
+        seen, feed = _replay(tmp_path, loop=True)
         await feed.connect()
         streamed = 0
         async for _event in feed.stream():
@@ -152,4 +156,17 @@ class TestADiscontinuityAnnouncesItself:
             "the third event is the second pass, so the recorded clock has just "
             "jumped back by the whole recording; the guard in on_frame cannot see "
             "an exact-equality restart, so the boundary has to say so itself"
+        )
+
+    async def test_a_single_pass_replay_reaching_the_end_announces_nothing(self, tmp_path):
+        # The other side of the same boundary. Without this arm the announce can
+        # sit above the not-looping break and still pass, which makes a one-shot
+        # replay wipe runtime state at EOF where no clock ever moved.
+        seen, feed = _replay(tmp_path, loop=False)
+        await feed.connect()
+        streamed = [event async for event in feed.stream()]
+
+        assert (len(streamed), len(seen)) == (2, 0), (
+            "a single pass runs out of file, it does not restart a clock, so "
+            "reaching the end is not a discontinuity and must announce nothing"
         )

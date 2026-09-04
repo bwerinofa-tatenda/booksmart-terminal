@@ -170,7 +170,7 @@ class LiquidityMarker:
             # A looping replay restarts the recorded clock, so the deque would
             # otherwise straddle two epochs and report their whole separation
             # as one window. Reordering inside the retained span is not this.
-            self._regime_frames.clear()
+            self._reset_regime_state()
         self._regime_frames.append(
             self._regime_scalar(bid_levels, ask_levels, mid_price, feed_ts)
         )

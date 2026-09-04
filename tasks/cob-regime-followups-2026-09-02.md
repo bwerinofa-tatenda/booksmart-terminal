@@ -199,7 +199,7 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     signature has no channel for the event clock at all, so no behavioural red was available to
     write. The assertions are behavioural from the green onward, and the falsification mutant proves
     it by failing on the number.
-  - **WP1 green, this commit.** `on_book_update(self, order_book, timestamp: datetime)`, required
+  - `0aaf011f`: **WP1 green.** `on_book_update(self, order_book, timestamp: datetime)`, required
     and NOT defaulted, because a default falling back to `bbo.timestamp` is the stopgap the design
     principles refuse and would let a new caller reintroduce the defect in silence.
     - ⚠️ **§9's NEXT said "exactly two callers", which was right about `src/` and wrong as a file
@@ -228,6 +228,44 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
       own, so the arm would have to assert through `hm._clusterer`, which the hygiene gate refuses
       and D497 rates at negative value. `LiquidityKeyLevelEvent` on the bus is the seam that would
       work, and it needs a level to form and then be missed. **DE-57.**
+  - `f232a39b`: **WP2 prefactor, alone and touching no test file**, per D497's resilience axis. It
+    extracts `LiquidityMarker._reset_regime_state` out of `reset_session` (the deque plus the eight
+    values derived from it) and `NatsFeed._announce_feed_gap` out of `_on_reconnected` (warm-up,
+    publish, log; the NATS log line keeps its text through a reason prefix). ✅ **The resilience
+    measurement is the point and it came back clean:** no test file was touched and none was forced
+    to change, `git status -- tests/` returning only the other session's untracked file, with the
+    suite at 7494. So neither seam was pinned by a change detector.
+  - `6643acc2`: **WP2 red, committed alone.** `tests/test_feed_discontinuity_reset.py`. Arm 1 and
+    arm 2 are behavioural; arm 3 is a `TypeError`, which is the same shape as WP1's red and for the
+    same reason, that `ReplayFeed` had no channel to the bus at all. ⚠️ **Arm 1 carries its own
+    control and it is load-bearing**: the regime is asserted settled BEFORE the rewind, because
+    without that check every later assertion passes on a detector that never ran.
+  - **WP2 green, this commit.** Three changes, one idea: a discontinuity announces itself on
+    `FeedReconnected`, which already has a subscriber running the gap-preserving reset.
+    - **C5 first half**, the rewind guard calls `_reset_regime_state()`. Measured before the fix,
+      a rewind left `regime` RANGE at confidence 1.0 with a 20.0s window over an EMPTY deque, and
+      the detector's own frame floor held it there until frames accumulated again.
+    - **C5 second half**, a looping `ReplayFeed` announces its boundary. The guard cannot catch an
+      exact-equality restart on its own, which is why the council forbade `<` becoming `<=`.
+    - **C6**, the bridge restart announces through the same helper as the NATS reconnect, so no new
+      wiring was needed. Unconditional, on the same argument as the `mark_unseeded()` three lines
+      above it.
+    - 🔑 **Chosen over a per-feed callback list deliberately.** `add_bridge_restart_callback` was
+      the available precedent, but routing both through `FeedReconnected` means one notion of a
+      gap, one subscriber and one already-tested path; `ReplayFeed` takes the bus by constructor
+      injection and `main.py:2304` passes it at the REPLAY branch. Coding call, mine per the
+      autonomy rule.
+    - ✅ **Six mutants, six killed, and two of them found gaps rather than confirming the obvious.**
+      **MUT-M** (rewind clears the deque alone) killed by the reset arm, **survived by 175** others
+      including the existing `test_a_backwards_feed_clock_clears_the_window_rather_than_straddling_it`
+      — the C1 shape again. **MUT-N** (announce conditioned on `sent`) killed. **MUT-O** (no loop
+      announce) killed. **MUT-R** (`reset_session` clears the deque alone) killed by **five existing
+      tests**, so that side was already guarded and the extraction is safe from both directions.
+      **MUT-T** (announce moved above the not-looping break) killed by a **fourth arm added for it**;
+      without that arm a one-shot replay would wipe runtime state at EOF where no clock ever moved,
+      which is the missing-side-of-the-boundary failure. **MUT-U** (helper publishes nothing) killed
+      twice, once by the new arm and once by the existing `test_on_reconnected_publishes_event_to_bus`.
+    - **Gates:** 7526 passed, 1 skipped, 26 deselected; `ruff --no-cache` and `check_encoding` clean.
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
@@ -259,16 +297,18 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   gap between the edit and the commit. That row also carries the one correction neither leg reached:
   the cached BBO clock advances on any top-of-book price OR size change, so the failure condition is
   levels 2 and deeper migrating while level 1 holds both its price and its size.
-- ▶ **NEXT: WP2, then WP5.** 📌 **Operator ruling 2026-09-04, second:** *"continue switched to
-  xhigh"*, which is the go-ahead on the three packages the `high` bound excluded. **WP1 is DONE**
-  and its entries are in `DONE` above. The two that remain:
-  - **WP2** closes C5 and C6. Reset completeness. Null the five derived fields on the rewind clear the
-    way `reset_session` does; add an explicit replay loop-boundary reset; widen the reconnect reset
-    past NATS-only. **Do not** change `<` to `<=`: duplicate timestamps are legitimate.
-  - **WP5** closes with one `opus-phase-reviewer` at `xhigh` over WP1 and WP2 only. Not a second
-    council.
+- ▶ **NEXT: WP5.** 📌 **Operator ruling 2026-09-04, second:** *"continue switched to xhigh"*, the
+  go-ahead on the three packages the `high` bound excluded. **WP1 and WP2 are both DONE** and their
+  entries are in `DONE` above. What remains:
+  - **WP5**, one `opus-phase-reviewer` at `xhigh` over **WP1 and WP2 only**. Not a second council:
+    the council already ran on the plan and D505 adjudicated it, so this reviews the implementation
+    of C1, C5 and C6 against what D505 ruled. Scope to the five commits `b5f96315`, `0aaf011f`,
+    `f232a39b`, `6643acc2` and the WP2 green. Report to `docs/cob-wp1-wp2-review.md` with its own
+    `!docs/` line, saved path-scoped BEFORE any fix, per the gate-report rule.
   - **Then item 2's prose**, which waits on the WP1 image and comes back to the operator for the
     wording. It is still NOT in `skills/specialists/liquidity.md` and must not go there first.
+  - ⚠️ **Still held:** the deploy. The operator ruled the hold and nothing here lifts it. C12's
+    ledger stamp waits on the real deploy timestamp.
 - ⚠️ **A PEER SESSION ASKED TO DEPLOY ON 2026-09-04 AND WAS TOLD TO HOLD.** The reason and the file
   paths went with it. It is the heatmap zoom-bins session, closed and pushed at `2cd312c4`, frontend
   only. **It took the hold and is not deploying; it has put the council's rejection to the operator,

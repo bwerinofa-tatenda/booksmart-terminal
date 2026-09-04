@@ -13,7 +13,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import AsyncIterator
 
-from ...core.types import BBOEvent, OrderBookEvent, Side, TradeEvent
+from ...core.event_bus import EventBus
+from ...core.types import BBOEvent, FeedReconnected, OrderBookEvent, Side, TradeEvent
 from ..base import BaseFeed
 
 logger = logging.getLogger(__name__)
@@ -41,11 +42,13 @@ class ReplayFeed(BaseFeed):
         speed: float = 1.0,
         loop: bool = False,
         on_event: callable | None = None,
+        event_bus: EventBus | None = None,
     ) -> None:
         self.file_path = Path(file_path)
         self.speed = speed
         self.loop = loop
         self.on_event = on_event
+        self.event_bus = event_bus
         self._connected = False
         self._subscribed: set[str] = set()
         self._event_count = 0
@@ -130,8 +133,24 @@ class ReplayFeed(BaseFeed):
                 break
 
             logger.info("ReplayFeed loop %d complete, restarting...", self._loop_count)
+            await self._announce_loop_restart()
 
         self._connected = False
+
+    async def _announce_loop_restart(self) -> None:
+        """Tell the runtime the recorded clock just jumped back to the top.
+
+        The rewind guard downstream cannot catch every restart, because a
+        recording whose first event repeats the timestamp already in the deque
+        is indistinguishable from a legitimate duplicate, so the boundary is
+        the only place that knows (D505 C5). The warm-up is zero: replayed
+        events are as valid on the second pass as on the first, and what is
+        stale is the accumulated state the reset clears.
+        """
+        if not self.event_bus:
+            return
+        now = datetime.now(timezone.utc)
+        await self.event_bus.publish(FeedReconnected(warm_up_until=now, timestamp=now))
 
     def is_connected(self) -> bool:
         return self._connected

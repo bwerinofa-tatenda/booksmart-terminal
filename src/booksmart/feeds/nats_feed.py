@@ -996,6 +996,11 @@ class NatsFeed(BaseFeed):
                     await cb()
                 except Exception:
                     logger.exception("Bridge restart callback failed")
+
+            # Unconditional for the same reason as the unseed above: the trigger
+            # is the restart, and the tape stopped and resumed whether or not any
+            # resubscribe landed (D505 C6).
+            await self._announce_feed_gap("Bridge restart")
         except Exception:
             logger.exception("Bridge restart handling failed")
 

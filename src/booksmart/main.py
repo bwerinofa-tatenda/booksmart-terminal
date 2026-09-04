@@ -2301,6 +2301,7 @@ async def main() -> None:
             settings.replay_file,
             speed=settings.replay_speed,
             loop=settings.replay_loop,
+            event_bus=event_bus,
         )
         logger.info(
             "Using REPLAY feed: %s (speed=%.1fx, loop=%s)",
