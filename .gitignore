@@ -384,3 +384,8 @@ docs/archive/*
 !docs/cob-followups-council-opus.md
 !docs/cob-followups-council-codex.md
 !docs/cob-followups-council.md
+
+# D501, the COB follow-up implementation review. One adversarial leg over the
+# five-commit batch that replaced the absolute `since` epoch with a
+# server-measured `dwell_s` duration.
+!docs/cob-followups-implementation-review.md
