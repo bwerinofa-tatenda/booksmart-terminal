@@ -52,6 +52,7 @@ def digest(findings, fired=()):
         conviction="MODERATE",
         primary_p=0.40,
         invalidation="none",
+        price_trend=None,
         alt1_bias="LONG",
         alt1_p=0.30,
         alt1_activation="none",

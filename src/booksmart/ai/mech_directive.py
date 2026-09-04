@@ -181,13 +181,23 @@ _PRIMARY_SENTENCE = {
         "control; expect a reversal higher while {invalidation} does not fire."
     ),
     "BALANCE": (
-        "Directional evidence is unresolved and price remains balanced; stand "
-        "aside until {invalidation} fires."
+        "Directional evidence is unresolved and {trend}; stand aside until "
+        "{invalidation} fires."
     ),
     "COILING": (
         "Volatility is compressed inside value without directional control; stand "
         "aside until {invalidation} fires."
     ),
+}
+
+# The price-trend half of the BALANCE sentence (ruling 3, D504). Keyed on the
+# closed set the caller derives: the four _TREND_LABELS plus None, no default.
+_TREND_CLAUSE = {
+    None: "price carries no labelled trend",
+    "DRIFT_UP": "price is drifting up",
+    "TRENDING_UP": "price is trending up",
+    "DRIFT_DOWN": "price is drifting down",
+    "TRENDING_DOWN": "price is trending down",
 }
 
 _CONFIDENCE_LABEL = {
@@ -753,6 +763,7 @@ def synthesize_directive(
         conviction=conviction,
         primary_p=primary_p,
         invalidation=invalidation,
+        price_trend=pt,
         alt1_bias=alt1_bias,
         alt1_p=alt1_p,
         alt1_activation=alt1_activation,
@@ -969,6 +980,7 @@ def _build_digest(
     conviction: str,
     primary_p: float,
     invalidation: str,
+    price_trend: str | None,
     alt1_bias: str,
     alt1_p: float,
     alt1_activation: str,
@@ -991,12 +1003,17 @@ def _build_digest(
     otherwise mechanical digest, and this docstring was a known lie. Every string
     the digest can now emit is a module constant.
     """
-    sentence = _PRIMARY_SENTENCE[regime].format(invalidation=invalidation)
+    sentence = _PRIMARY_SENTENCE[regime].format(
+        invalidation=invalidation, trend=_TREND_CLAUSE[price_trend]
+    )
     primary = (
         "## PRIMARY HYPOTHESIS\n"
-        f"{sentence} Confidence: {_CONFIDENCE_LABEL[conviction]} · "
-        f"Probability: {primary_p:.2f}"
+        f"{sentence} Confidence: {_CONFIDENCE_LABEL[conviction]}"
     )
+    # Ruling 5: a WAIT probability is a template constant, not a measured
+    # stand-aside rate, so it is not published. primary_p stays on the object.
+    if conviction != "WAIT":
+        primary += f" · Probability: {primary_p:.2f}"
 
     alternatives = "## ALTERNATIVE HYPOTHESES\n" + "\n".join(
         f"- {b} — P: {p:.2f} — Activates on: {a}"
