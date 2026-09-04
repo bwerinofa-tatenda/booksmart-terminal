@@ -246,9 +246,11 @@ def test_cob_snapshot_regime_carries_the_shift_and_the_dwell() -> None:
 
 
 def test_cob_snapshot_dwell_never_carries_the_retired_epoch() -> None:
-    """The summary still exposes ``regime_since`` for the research writer, and
-    an epoch reaching ``dwell_s`` is silent: 1756000000 seconds formats on the
-    chip as a plausible ``20324d`` rather than as anything obviously wrong.
+    """D501 F2 dropped ``regime_since`` from the summary, so this arm is about
+    the serializer rather than the producer: an epoch reaching ``dwell_s`` is
+    silent, because 1756000000 seconds formats on the chip as a plausible
+    ``20324d`` rather than as anything obviously wrong. The dict is built here
+    with the retired key present precisely because no producer sends it now.
     """
     dyn = _dynamics() | {"regime_since": 1756000000.0, "regime_dwell_seconds": None}
     out = S.serialize_cob_snapshot(

@@ -1477,17 +1477,20 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
     maximum and each single side are numerically identical, so the basis a
     branch reports would be pinned by nothing.
 
-    Every dwell assertion carries an explicit `abs=`. `pytest.approx`'s default
-    tolerance is RELATIVE, which on a Unix epoch is about 1788 seconds, so a
-    dwell that jumped ten minutes would compare equal.
+    Every dwell assertion is EXACT, and it can be because the field is a
+    duration. The epoch it replaced needed an explicit `abs=` on every arm,
+    since `pytest.approx`'s default tolerance is RELATIVE and on a Unix epoch
+    that band is about 1788 seconds, wide enough to swallow a ten-minute jump.
 
-    Every shift assertion is EXACT for the same reason read the other way. The
-    skews arrive with float noise of order 1e-12, and a relative tolerance
-    swallows that, so `approx` left `round(shift_ticks, 2)` deletable-green.
-    Exact equality is the contract: the published value is two decimals.
+    Every shift assertion is EXACT for a different reason. The skews arrive
+    with float noise of order 1e-12, and a relative tolerance swallows that,
+    so `approx` left `round(shift_ticks, 2)` deletable-green. Exact equality
+    is the contract: the published value is two decimals.
+
+    Each dwell arm sets `_last_frame_timestamp` directly. That is an arrange
+    rather than an assert, and it is the second operand of the subtraction, so
+    fixing it is what makes the transition instant assertable exactly.
     """
-
-    EPOCH_TOL = 1e-6
 
     def _uptrend(self, dyn, recent_bid: float, recent_ask: float) -> None:
         self._inject_regime_frames(
@@ -1511,6 +1514,7 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         dyn = self._make_dynamics()
         self._uptrend(dyn, -46.9, 54.5)
         t0 = _now()
+        dyn._last_frame_timestamp = t0 + timedelta(seconds=90)  # hygiene: arrange only
         dyn._detect_regime(t0, "GC")
 
         # bid_shift 3.1, ask_shift 4.5 -> avg 3.8, max 4.5.
@@ -1518,7 +1522,7 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         assert summary["regime"] == "UPTREND"
         assert summary["regime_shift_ticks"] == 3.8
         assert summary["regime_shift_basis"] == "avg"
-        assert summary["regime_since"] == pytest.approx(t0.timestamp(), abs=self.EPOCH_TOL)
+        assert summary["regime_dwell_seconds"] == 90.0
 
     def test_downtrend_keeps_the_sign(self):
         """The average is signed, and its sign is the direction of the drift."""
@@ -1639,13 +1643,14 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         assert dyn.get_summary()["regime"] == "UPTREND"
 
         self._uptrend(dyn, -45.5, 56.5)
+        dyn._last_frame_timestamp = t0 + timedelta(seconds=600)  # hygiene: arrange only
         dyn._detect_regime(t0 + timedelta(seconds=600), "GC")
 
         # bid_shift 4.5, ask_shift 6.5 -> avg 5.5, so the shift moved and the
-        # dwell did not.
+        # dwell grew by the whole gap. Re-stamping on evaluation reads 0.0.
         summary = dyn.get_summary()
         assert summary["regime"] == "UPTREND"
-        assert summary["regime_since"] == pytest.approx(t0.timestamp(), abs=self.EPOCH_TOL)
+        assert summary["regime_dwell_seconds"] == 600.0
         assert summary["regime_shift_ticks"] == 5.5
 
     def test_dwell_restarts_at_a_label_change(self):
@@ -1656,18 +1661,21 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
 
         self._downtrend(dyn)
         t1 = t0 + timedelta(seconds=600)
+        dyn._last_frame_timestamp = t1 + timedelta(seconds=30)  # hygiene: arrange only
         dyn._detect_regime(t1, "GC")
 
+        # 30 and not 630: the dwell restarts at t1, so carrying the old instant
+        # forward is the arm's mutant and it reads an order of magnitude out.
         summary = dyn.get_summary()
         assert summary["regime"] == "DOWNTREND"
-        assert summary["regime_since"] == pytest.approx(t1.timestamp(), abs=self.EPOCH_TOL)
+        assert summary["regime_dwell_seconds"] == 30.0
 
     def test_shift_and_dwell_are_none_before_any_detection(self):
         """Absent must not read as zero: a 0.0-tick shift is a real reading."""
         summary = self._make_dynamics().get_summary()
         assert summary["regime_shift_ticks"] is None
         assert summary["regime_shift_basis"] is None
-        assert summary["regime_since"] is None
+        assert summary["regime_dwell_seconds"] is None
 
     def test_shift_and_dwell_cleared_on_reset(self):
         """A session boundary must not leave a dwell pointing into the previous
@@ -1675,14 +1683,16 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         """
         dyn = self._make_dynamics()
         self._uptrend(dyn, -46.9, 54.5)
-        dyn._detect_regime(_now(), "GC")
-        assert dyn.get_summary()["regime_since"] is not None
+        t0 = _now()
+        dyn._last_frame_timestamp = t0 + timedelta(seconds=45)  # hygiene: arrange only
+        dyn._detect_regime(t0, "GC")
+        assert dyn.get_summary()["regime_dwell_seconds"] == 45.0
 
         dyn.reset_session()
         summary = dyn.get_summary()
         assert summary["regime_shift_ticks"] is None
         assert summary["regime_shift_basis"] is None
-        assert summary["regime_since"] is None
+        assert summary["regime_dwell_seconds"] is None
 
     def test_the_summary_does_not_carry_the_raw_transition_epoch(self):
         """D501 F2: the epoch outlived every reader except the model's prompt.
@@ -2060,7 +2070,7 @@ class TestRegimeWindowIsMeasuredNotNominal:
         # The sibling keys are the argument: one confident label beside five
         # statements of ignorance is the only dishonest field in the dict.
         assert summary["regime"] == "UNKNOWN"
-        assert summary["regime_since"] is None
+        assert summary["regime_dwell_seconds"] is None
 
     async def test_a_session_reset_returns_the_horizon_to_its_cold_state(self):
         """Not an end-of-day concern: `reset_session` runs on gap and reconnect.

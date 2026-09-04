@@ -833,12 +833,9 @@ class LiquidityMarker:
             "regime_confidence": self._regime_confidence,
             "regime_shift_ticks": self._regime_shift_ticks,
             "regime_shift_basis": self._regime_shift_basis,
-            # The epoch is the wire's and the duration is the model's: the chip
-            # subtracts the epoch from Date.now(), and the model's block carries
-            # no same-clock instant to subtract from (D499 council F1).
-            "regime_since": (
-                self._regime_since.timestamp() if self._regime_since is not None else None
-            ),
+            # A duration and not the epoch, because both operands come off the
+            # feed clock here and the only instant a reader could pair the epoch
+            # with is on the server wall clock (D501 F2).
             "regime_dwell_seconds": (
                 round((self._last_frame_timestamp - self._regime_since).total_seconds(), 1)
                 if self._regime_since is not None and self._last_frame_timestamp is not None

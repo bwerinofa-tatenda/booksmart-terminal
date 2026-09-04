@@ -295,15 +295,15 @@ class TestReplayTimestampsAreAware:
 
     A recording written without an offset parses naive, and a naive datetime's
     `.timestamp()` is resolved against the LOCAL zone. This host is UTC+2, so a
-    UTC instant read as local yields an epoch 7200s early. It reaches storage
-    through `get_summary()["regime_since"]`, which is exactly
-    `self._regime_since.timestamp()`, so a replayed session lands in
-    `liquidity_regimes` two hours before it happened and pools with live rows
-    that did not shift. The chip is no longer downstream of it: D499 council F4
-    made the dwell a difference of two stamps off this same parse, so a uniform
-    shift cancels. The feed's own fallback at replay_feed.py:159 is already
-    `datetime.now(timezone.utc)`, so aware is the file's convention and only the
-    parsed path breaks it.
+    UTC instant read as local yields an epoch 7200s early.
+
+    Two consumers it used to reach are now shift-immune: the chip stopped
+    subtracting an absolute instant at D499 council F4, and the frame deque's
+    `feed_ts` only appears inside a difference. The third is
+    `liquidity_regimes.timestamp`, written from `LiquidityRegimeEvent` at the
+    transition and not from `get_summary` (D501 F2). What a naive datetime does
+    to that `timestamptz` depends on the session zone, unmeasured here, so this
+    arm pins the convention at the parse and claims no size downstream.
     """
 
     def test_a_naive_recording_parses_as_aware_utc(self):
