@@ -230,10 +230,24 @@ one, and a manual must not teach the number as a strength reading.
 
 ⚠️ **And the window the label is computed over is not a duration at all; it is a frame count, so how
 long it covers is set by how fast the book updates. `liquidity_regimes.window_seconds` changes
-meaning at the C8 deploy of 2026-09-02.** Evidence: *mechanism* for the arithmetic, *measured* for
+meaning at the C8 deploy.** Evidence: *mechanism* for the arithmetic, *measured* for
 the implied rate, which is re-read out of this section's own warm-up timings rather than newly
 collected. Source: `indicators/liquidity/config.py:19,81`, `heatmap.py:202`, `dynamics.py`
 `_detect_regime`, and §1.5 above. Date: 2026-09-02. D490.
+
+⛔ **THAT DEPLOY HAS NOT HAPPENED, and this entry dated it 2026-09-02 until 2026-09-04, which is the
+date the change was WRITTEN. C12, leg B of the pre-deploy council, adjudicated as D505.** The batch
+carrying it is held behind a live clock defect, so **every stored row on both surfaces is still on
+the BEFORE side**: `window_seconds` is 1200.0 on every row, `signal_horizon` is SESSION on every
+row, and the context dict still carries a hardcoded STRUCTURAL with no window field. A query written
+off the old date would have read the whole table as post-deploy and found a constant where it
+expected a distribution.
+
+🔑 **The boundary is a deploy timestamp that does not exist yet, so it has to be recorded when the
+deploy runs and not before.** That is the same failure this section already names one column over,
+where `sample_count` was dated at a commit rather than at the F14 deploy; the shape here is the
+third variant, a date taken from the calendar on the day the code was written. **Do not split this
+table by date until the deploy timestamp is written into this paragraph.**
 
 The regime classifier holds a deque of `trend_shift_lookback_frames` frames, 12000 in production,
 and capture is throttled to at most one frame per `frame_interval_ms`, 100 ms, so 10 frames a second

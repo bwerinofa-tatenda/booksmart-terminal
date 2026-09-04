@@ -132,7 +132,7 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     (**2/2** after F9 bought one). Every restore byte-identical.
   - `e526a8c5` and `deef20db`: **item 2's draft prose** as §2.2.1, plus the sentence-case fix its own
     Vale run asked for. The draft is in this plan and NOT in `skills/specialists/liquidity.md`, which
-    is the whole point: that path is a live bind mount and the image emitting five of the seven keys
+    is the whole point: that path is a live bind mount and the image emitting four of the seven keys
     is not deployed.
   - **C8, this commit: the sprint's first step, and the gate stops refusing the range.**
     `tests/test_liquidity_indicator.py:1356` becomes a `get_summary()["regime_confidence"]` assert,
@@ -143,6 +143,31 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     silent on all three because it scores added lines only. Sweeping them would be a change nobody
     asked for against a forward-only gate that is working as designed; they are noted here rather
     than fixed. `122 passed` on the file.
+  - **WP4, this commit: the record, and all five of its findings are closed.** Nothing here is code.
+    - **C2**: §3's *"The wire is unaffected"* is struck through and corrected. The count of five was
+      the only true part of it: `serializers.py:834-843` reads `regime`, `regime_confidence`,
+      `regime_shift_ticks`, `regime_shift_basis` and `regime_dwell_seconds`, and **three of those
+      five are new since the deployed image**, so the wire moved and the deploy is `deploy.ps1`
+      rather than a bare rebuild. §7 already carried the correction; §3 did not, which is exactly
+      the shape a reader following the plan front to back would have hit first.
+    - **C11**, the key count. `dynamics.py:842-860` is the whole of `get_summary()` and
+      **`regime_since` is not in it**, so the deployed-to-HEAD gap is FOUR keys and not five.
+      Corrected at §2.2, §2.2.1 and the DONE line above, which each carried the wrong number.
+    - **C12**, the ledger. `docs/market-dynamics-ledger.md` §1.5 dated the `window_seconds` meaning
+      change at "the C8 deploy of 2026-09-02", which is the day it was WRITTEN; the deploy is held
+      and has not run. Every stored row on both surfaces is still on the before side, so a query
+      split by that date reads the whole table as post-deploy. The date is removed and the paragraph
+      now says the boundary has to be stamped when the deploy runs.
+    - **C13**, `replay_feed.py:159`. A **row, not an edit**, as the finding itself asked:
+      **DE-56** in `docs/work-inventory.md`. The substitution puts host wall clock into
+      `exchange_timestamp`, which this batch made worse by deriving durations from that field, but
+      whether the right fix is to refuse the record depends on whether any live fixture reaches the
+      branch, and nothing in the file says.
+    - **C7** needed nothing: §7's gate list was derived rather than transcribed when the finding
+      landed, several commits above.
+    ⚠️ **DE-56, not DE-52.** The other session allocated DE-52 to DE-55 under D504 while this
+    sprint was paused, so the number in §9.1's WP4 row was stale by four before it was used. Read
+    the table, never the plan, for the next id.
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
@@ -174,12 +199,14 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   gap between the edit and the commit. That row also carries the one correction neither leg reached:
   the cached BBO clock advances on any top-of-book price OR size change, so the failure condition is
   levels 2 and deeper migrating while level 1 holds both its price and its size.
-- **NEXT: nothing is dispatched and nothing is running.** ✅ **C8 is done, so the gate no longer
-  refuses the range**; verify with `python scripts/test_hygiene.py --range 54f6092e..HEAD`, which
-  must exit 0. Then **WP4** (the record) and **WP3** (the small ones), both at `high`, in that order
-  per the §9.2 recommendation. ⛔ **STOP THERE.** WP1 and WP2 need `xhigh` and the operator's
-  sentence bounds this session at *"continue until you need xhigh"*. When WP1 does start it goes
-  alone, red first at the adapter seam, with the §9.2 falsification test as its stop condition.
+- **NEXT: nothing is dispatched and nothing is running.** ✅ **C8 and WP4 are both done**; the
+  hygiene gate exits 0 on `python scripts/test_hygiene.py --range 54f6092e..HEAD`, verified after
+  the C8 commit rather than before it, because `--range` reads committed state. **WP3 is what
+  remains at `high`**: `CobModule.tsx:33`'s `BASIS_SUBJECT` wording (C3's code half), the false
+  comment at `dynamics.py:648-650` (C10), and C14's shift and basis mutants added to §6.1's
+  register. ⛔ **STOP THERE.** WP1 and WP2 need `xhigh` and the operator's sentence bounds this
+  session at *"continue until you need xhigh"*. When WP1 does start it goes alone, red first at the
+  adapter seam, with the §9.2 falsification test as its stop condition.
 - **F1 and F2 ARE FIXED, both verified independently before acting rather than taken on the agent's
   word.** F1 was a false premise in D501 item 4, corrected in place at the row with the old sentence
   quoted beside it; the disposition survives as a resolution trade. F2 was a live defect and is
@@ -324,12 +351,22 @@ the model would read the gap as a fact about the book rather than as a missing d
 **The prose comes back to the operator.** It is text a human reads as product, so it is not mine to
 take. What is mine, and is settled here, is that it must not land before the image does.
 
-🔀 **RE-SCOPED by the council, D501, and the scope is FIVE keys rather than the two §3.2 names.
+🔀 **RE-SCOPED by the council, D501, and the scope is FOUR keys rather than the two §3.2 names.
 Measured from inside the running container on 2026-09-04, not inferred from the plan.** The deployed
 image emits exactly `regime`, `regime_confidence` and `signal_horizon`; HEAD emits those plus
-`regime_shift_ticks`, `regime_shift_basis`, `regime_since`, `regime_dwell_seconds` and
-`regime_window_seconds`. **So production carries none of D490's C4 fields at all**, which is a
+`regime_shift_ticks`, `regime_shift_basis`, `regime_dwell_seconds` and `regime_window_seconds`.
+**So production carries none of D490's C4 fields at all**, which is a
 larger gap than this section assumed and makes the ordering hazard concrete rather than theoretical.
+
+⚠️ **This said FIVE, and listed `regime_since` among them, until 2026-09-04. C11, leg B.** There is
+no such key: `dynamics.py:842-860` is the whole of `get_summary()` and it returns seven entries, of
+which the regime ones are `regime`, `regime_confidence`, `regime_shift_ticks`,
+`regime_shift_basis`, `regime_dwell_seconds`, `signal_horizon` and `regime_window_seconds`. The
+detector holds a `_regime_since` internally and publishes the elapsed duration instead, which is
+D501's own deliberate choice: a duration is read on the feed clock at both ends, where an epoch
+would be read against the browser's. **So the gap is four keys and the total is seven, and the two
+numbers are consistent for the first time.** The count mattered because the prose in §2.2.1 was
+drafted to name what the model would see.
 Command, and it needs `--env-file .env.prod` or compose fails on an unset token; it prints no
 secrets, unlike `docker compose config`:
 
@@ -366,7 +403,7 @@ docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "..
 **Operator instruction 2026-09-04: *"draft and ill edit"*.** So this is a draft and not a decision;
 the wording stays the operator's and nothing here is applied. It is held in this file rather than
 written to `skills/specialists/liquidity.md`, because that path is a live bind mount and the image
-emitting five of these seven keys is not deployed. **Applying it before the image is the one thing
+emitting four of these seven keys is not deployed. **Applying it before the image is the one thing
 that must not happen** (§2.2, ordering fact 2).
 
 ⚠️ **THE COUNCIL FOUND THREE FACTUAL ERRORS IN THIS DRAFT AND ALL THREE ARE CORRECTED BELOW, in
@@ -610,9 +647,24 @@ Nothing under `config/`, `.env.prod`, `deploy/Caddyfile`, `scripts/docker_autohe
 `frontend/dist` is touched, so four of the six live-from-the-tree hazards do not apply. The fifth,
 `skills/`, is item 2 and is the whole of the ordering constraint above.
 
-**The wire is unaffected.** `serializers.py:834-841` reads five named keys off the dynamics summary
-and neither new field is one of them, so no frontend change is implied and no deploy-direction
-mismatch is possible.
+⚠️ **~~The wire is unaffected. `serializers.py:834-841` reads five named keys off the dynamics
+summary and neither new field is one of them, so no frontend change is implied and no
+deploy-direction mismatch is possible.~~ FALSE ON THE SECOND CLAUSE AND THEREFORE ON BOTH THE
+CONCLUSIONS. C2, found by both council legs.** Re-measured 2026-09-04 against
+`serializers.py:834-843`, and the count of five was the only true thing in it. The five keys are
+`regime`, `regime_confidence`, `regime_shift_ticks`, `regime_shift_basis` and
+`regime_dwell_seconds`, reaching the browser as `state`, `confidence`, `shift_ticks`, `shift_basis`
+and `dwell_s`.
+
+🔑 **Three of those five are NEW since the deployed image, so the wire moved, a frontend change is
+implied, and a deploy-direction mismatch is exactly what §2.2's ordering facts exist to prevent.**
+The deployed image emits `regime`, `regime_confidence` and `signal_horizon` alone, so
+`shift_ticks`, `shift_basis` and `dwell_s` are all additions. `npx tsc -b` and `npx vitest run` are
+required, and the deploy is `scripts/deploy.ps1`, which builds the SPA; see §7.
+
+**`regime_window_seconds` is the one summary key that stays server-side.** It reaches the specialist
+prompt and no browser, which is why it is absent from the list above and why the chip cannot show a
+window scale even though the model can read one.
 
 ---
 
@@ -929,7 +981,7 @@ independently, each with its own probe.
 | **WP1** | C1 **blocker** | Thread the event timestamp through the depth-capture seam. `on_book_update(order_book)` gains the event's own `timestamp`; `heatmap.py:211` stops reading `bbo.timestamp`; the BBO keeps bid, ask, and mid only. | `heatmap.py`, `main.py:6493,6504`, and **that is the whole set: measured 2026-09-04, `on_book_update` has exactly TWO callers in `src/` and both are those two lines.** The "if any" this cell used to carry is resolved to none, so WP1's file set is two files rather than an open question. | **Highest.** Outside the batch's 18 files, and the same stamp already feeds `_clusterer.add_frame` and `_marker.on_frame`, so every heatmap consumer moves onto a different clock. This is a correction, not a change: they are all on the wrong one today. |
 | **WP2** | C5, C6 majors | Reset completeness. Null the five derived fields on the rewind clear the way `reset_session` does; add an explicit replay loop-boundary reset; widen the reconnect reset past NATS-only. **Do not** change `<` to `<=`: duplicate timestamps are legitimate. | `dynamics.py`, `replay_feed.py`, the `FeedReconnected` publisher | Medium. Behaviour change on a path with tests. |
 | **WP3** | C3 code half, C8, C10, C14 | The small ones. `CobModule.tsx:33` stops saying "both sides"; the two private-state asserts move to `get_summary()`; the false comment at `dynamics.py:648-650` is corrected or pointed at `:2292`; §6.1 gains the shift/basis mutants leg A already ran. | `CobModule.tsx`, `test_liquidity_indicator.py`, `dynamics.py` comment, this file §6.1 | Low. C8 unblocks the hygiene gate, so it goes FIRST. |
-| **WP4** | C2 blocker, C7, C11, C12, C13 | The record. §7's gate list is derived rather than transcribed (done above); §2.2's ordering facts corrected (done above); §3's "wire is unaffected" corrected; §2.2 drops the removed `regime_since`; the ledger stops dating the boundary at a deploy that has not happened; `replay_feed.py:159`'s host-clock substitution gets a row rather than an edit. | this file, `docs/market-dynamics-ledger.md`, `docs/work-inventory.md` | None. Text. |
+| ✅ **WP4** | C2 blocker, C7, C11, C12, C13 | **DONE 2026-09-04.** The record. §7's gate list is derived rather than transcribed (done above); §2.2's ordering facts corrected (done above); §3's "wire is unaffected" corrected; §2.2 drops the removed `regime_since` and the key gap becomes four rather than five; the ledger stops dating the boundary at a deploy that has not happened; `replay_feed.py:159`'s host-clock substitution gets a row rather than an edit, as **DE-56** and not the DE-52 this cell said before the other session allocated four. | this file, `docs/market-dynamics-ledger.md`, `docs/work-inventory.md` | None. Text. |
 | **WP5** | the close | Re-gate whole, re-run both mutation matrices whole (a new guard unpins an old mutant and WP1 and WP2 both add guards), then a single `opus-phase-reviewer` at `xhigh` over WP1 and WP2 only. **Not a second full council.** | - | - |
 
 ### 9.2 Ordering, and the one thing that must not move
@@ -946,12 +998,13 @@ survive every existing one. If it is killed by an existing test, the premise was
 
 Then WP2, WP3, WP4 in any order. **WP5 last and whole.**
 
-🔀 **RECOMMENDED CHANGE, mine, offered to the operator on 2026-09-04 and not yet ratified: WP4 moves
-to the FRONT, alongside C8.** It is zero-risk text, most of it is already done, and what is left is
-statements the council PROVED FALSE that are still sitting in this plan: §3's *"the wire is
-unaffected"*, §2.2's stale `regime_since`, the ledger's boundary date, and the `replay_feed.py:159`
-row. A resume reads those and acts on them, which is the failure the progress-log rule exists to
-prevent. Doing it first costs nothing and it is the only ordering change I would make.
+✅ **RECOMMENDED CHANGE, mine, offered to the operator on 2026-09-04 and taken with the `high`
+go-ahead: WP4 moved to the FRONT, alongside C8, and both are now done.** It is zero-risk text, most
+of it was already done, and what was left is statements the council PROVED FALSE that were still
+sitting in this plan: §3's *"the wire is unaffected"*, §2.2's stale `regime_since`, the ledger's
+boundary date, and the `replay_feed.py:159` row, which became **DE-56**. A resume reads those and
+acts on them, which is the failure the progress-log rule exists to prevent. Doing it first cost
+nothing and it was the only ordering change I would make.
 
 ⚠️ **Item 2 still goes after the image, and the council did not change that.** It is now further
 back, because the image it waits on is the WP1 image, not the current head.
