@@ -174,6 +174,17 @@ describe('ChartPage — declarative settings reach the controller', () => {
     expect(setPriceHidden).toHaveBeenCalledWith(true);
   });
 
+  it('keeps the candles while the heatmap is on and hide candles is not set', () => {
+    // The default pair, so a gate that reads only the heatmap blanks the pane for
+    // everyone who turns the map on and never asked for this.
+    act(() => {
+      useChartSettingsStore.getState().set('gc', { heatmap: true });
+    });
+    renderPage();
+    expect(setPriceHidden).toHaveBeenCalledWith(false);
+    expect(setPriceHidden).not.toHaveBeenCalledWith(true);
+  });
+
   it('keeps the candles while the heatmap is off, whatever hide candles says', () => {
     act(() => {
       useChartSettingsStore.getState().set('gc', { heatmap: false });

@@ -5,7 +5,7 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
 
 ## STATUS
 
-- **STATUS**: in progress, step 7 of 10 committed and mutated, step 8 next.
+- **STATUS**: in progress, step 8 of 10 committed and mutated, step 9 next.
 - **LAST UPDATED**: 2026-09-04, resumed after the first agent died on a rate limit
   mid-mutation-pass at step 7.
 - **DONE**
@@ -39,21 +39,23 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
     13 arms, 48 existing arms still passing).
   - `aba23284` feat(heatmap): feed the style and draw the hover readout (green;
     heatmap suite 320 of 320, `npx tsc -b` exit 0, G1 to G14 and H1 to H4 killed).
-  - `<this commit>` test(chart): pin hiding the price layer (red, 9 arms across
+  - `f8337173` test(chart): pin hiding the price layer (red, 9 arms across
     `ChartEngine.test.ts`, `ChartController.test.ts` and `ChartPage.settings.test.tsx`;
     the controller arm's positive control draws its 3 candles first, so the failure is
     the missing method and not an empty pane).
-- **NEXT**: make those 9 green. `setPriceHidden(hidden: boolean)` on `ChartEngine`
-  (a `private priceHidden = false` field beside `markerClosed`, the setter calling
-  `this.invalidate()` like its neighbours) wrapping ONLY the branch at the
-  `// ---- price (candles / line + gradient fill) ----` comment, so the current-price
-  line, the crosshair, the OHLC sink and every overlay still run; `tickSize:
-  this.tickSize` added to `DrawContext` in `engine/types.ts` and to the object built at
-  `ChartEngine.ts:1292`; the one-line `ChartController` passthrough; and the `ChartPage`
-  effect `controller?.setPriceHidden(chart.heatmap && heat.hideCandles)` beside the other
-  declarative ones. Mutate with the scratchpad harness (`mutate.ps1 -Target <path>
-  -TestPath <path> -SpecPath <spec.json>`), which restores from bytes held in memory and
-  never uses `git checkout --`. Then step 9, the popover and the flame toolbar button.
+  - `<this commit>` feat(chart): hide the price layer behind the heatmap (green; whole
+    frontend suite 2,534 of 2,534 in 192 files, `npx tsc -b` exit 0, E1 to E8, C1, C2
+    and P1 to P4 killed, two survivors closed by two new arms).
+- **NEXT**: step 9, the settings popover and the flame toolbar button, red first.
+  `HeatmapPopover.tsx` next to `OverlayPopover.tsx` and built on the shared
+  `components/fields.tsx` helpers `f41b9d04` extracted, reading and writing
+  `useHeatmapSettingsStore` for the seven fields in `HEATMAP_DEFAULTS`; then
+  `ChartToolbar.tsx` gains the flame button that toggles `chart.heatmap` and the gear
+  that opens the popover, pinned in a new `ChartToolbar.heatmap.test.tsx` so the
+  existing `ChartToolbar.test.tsx` stays as it is. Mutate with the scratchpad harness
+  (`mutate.ps1 -Target <path> -TestPath <path> -SpecPath <spec.json>`), which restores
+  from bytes held in memory and never uses `git checkout --`. Then step 10, the closing
+  report update with the three gates run whole.
 - **DECIDED**
   - `OverlayPopover.tsx` is off-limits to WP-A from `f41b9d04` onward.
   - The D-row is D500. D499 was the highest allocated at the edit.
@@ -108,6 +110,18 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
 7. **`ChartPage.tsx` gains the `settings` prop at step 7, not at step 10.** `settings` is
    a required field of `ChartHeatmapOptions`, so `npx tsc -b` cannot pass without it. The
    `setPriceHidden` effect §3.4 puts beside it is still step 8's.
+8. **Four `DrawContext` fixture builders outside WP-A gain one `tickSize` line each, and
+   one of them is in a file the dispatch locked.** `tickSize` is a required field of
+   `DrawContext`, so every test that builds one by hand stops compiling: `overlays/
+   draw.test.ts`, `overlays/drawings.test.ts`, `overlays/rollMarker.test.ts` and
+   `useDrawings.test.tsx`. Three are outside the lock. `draw.test.ts` is inside it on the
+   widest reading, since it imports `levelsOverlay`, `profileBand` and `restingBand`,
+   though it is a shared overlay-drawing test rather than any one of their test files.
+   The edit is one line in an arrange, changes no assertion, and the file had no
+   uncommitted edits from the other session at the time. Leaving it would have kept
+   `npx tsc -b` red, which is a gate this work has to show green. The alternative
+   considered and rejected was declaring `tickSize?: number`, which buys the lock at the
+   cost of a third state (`undefined`) in a contract WP-B is about to count ticks in.
 
 ## Mutation table
 
@@ -178,6 +192,44 @@ Mutants are applied at the seam the test observes, never at the line the test na
 | H2 | `styleOf` | the filter is on whatever the setting says | KILLED |
 | H3 | `styleOf` | light mode never reaches the engine | KILLED |
 | H4 | `styleOf` | the palette is hardcoded to thermal | KILLED |
+| E1 | `ChartEngine` | `setPriceHidden` ignores its argument | KILLED |
+| E2 | `ChartEngine` | the price gate is inverted | KILLED |
+| E3 | `ChartEngine` | the gate covers the candles alone, not the line | KILLED |
+| E4 | `ChartEngine` | the setter books no frame | KILLED (second pass) |
+| E5 | `ChartEngine` | hiding latches, so the round trip never returns | KILLED |
+| E6 | `DrawContext` | `tickSize` is hardcoded to 0 | KILLED |
+| E7 | `DrawContext` | a zero tick is defaulted to 1 | KILLED |
+| E8 | `DrawContext` | `tickSize` carries the decimals instead | KILLED |
+| C1 | `ChartController` | the forward is dropped | KILLED |
+| C2 | `ChartController` | the forward is inverted | KILLED |
+| P1 | `ChartPage` | the gate drops the heatmap half | KILLED |
+| P2 | `ChartPage` | the gate drops the hide-candles half | KILLED (second pass) |
+| P3 | `ChartPage` | the wire is dead, always false | KILLED |
+| P4 | `ChartPage` | `heat.hideCandles` leaves the dependency list | KILLED |
+
+### E4 and P2 survived their first pass, and the two arms that closed them
+
+**E4, the setter that books no frame.** Every arm in the price-layer describe calls
+`engine.draw()` by hand, which is the arrange the other arms need and is also what makes
+them blind: a `setPriceHidden` that changes the field and never calls `this.invalidate()`
+passes all three. The defect is a toggle in a popover that appears to do nothing until
+something else repaints the pane, and on a closed market nothing else does.
+
+The arm that observes it injects a `RafLike` collecting the booked callbacks and runs
+them, so the only draw in the act is the one the setter asked for. Two details are
+load-bearing and both were found by the arm failing first. The act is the **unhide**,
+because hiding is indistinguishable from a frame that never ran and would pass
+vacuously. And the arrange's frames are **run** rather than discarded: `RafScheduler`
+collapses repeated invalidates onto one booked frame, so dropping the pending callback
+leaves `dirty` true and the frame the act asks for is never booked at all.
+
+**P2, the gate that reads only the heatmap.** `chart.heatmap && heat.hideCandles`
+mutated to `chart.heatmap` alone survived all three page arms: the first two set
+`hideCandles` true or the heatmap false, and the third clears the spy after mount so the
+mount call is never read. The uncovered corner is the heatmap on with hide candles off,
+which is the **default pair**, so the defect blanks the pane for everyone who turns the
+map on and never asked for this. The new arm reads that pair at mount and asserts both
+sides, `toHaveBeenCalledWith(false)` and `not.toHaveBeenCalledWith(true)`.
 
 ### E13 is an equivalent mutant, and it is measured rather than argued
 

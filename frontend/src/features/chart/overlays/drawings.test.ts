@@ -110,6 +110,7 @@ function makeDc(vb: MinuteBar[], ctx: CanvasRenderingContext2D): DrawContext {
       warn: '#ff0',
     },
     decimals: 2,
+    tickSize: 0.01,
     levels: null,
     ov: defaultOverlayFlags(),
     mix: (hex) => hex,

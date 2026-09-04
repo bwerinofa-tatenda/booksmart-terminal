@@ -123,6 +123,7 @@ function dc(
       warn: '#cc8800',
     },
     decimals: 1,
+    tickSize: 0.1,
     levels: null,
     ov: defaultOverlayFlags(),
     mix: (hex, a) => `rgba(${hex},${a})`,

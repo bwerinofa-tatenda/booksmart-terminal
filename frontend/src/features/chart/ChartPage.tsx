@@ -105,6 +105,11 @@ export function ChartPage() {
     // product yet) is neutral, so a product switch never flashes MARKET CLOSED.
     controller?.setMarketClosed(marketOpen === false);
   }, [controller, marketOpen]);
+  useEffect(() => {
+    // D500: gated on the heatmap, because with the map off the setting blanks the
+    // pane and leaves nothing behind it.
+    controller?.setPriceHidden(chart.heatmap && heat.hideCandles);
+  }, [controller, chart.heatmap, heat.hideCandles]);
 
   // Return-to-live chip + boundary pill (engine mutates them imperatively).
   useEffect(() => {

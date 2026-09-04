@@ -239,6 +239,7 @@ function dc(
       ...colorOverrides,
     },
     decimals: 1,
+    tickSize: 0.1,
     levels: null,
     ov: { ...defaultOverlayFlags(), ...ov },
     mix: (hex, a) => `rgba(${hex},${a})`,

@@ -166,6 +166,9 @@ export class ChartEngine {
    *  it true on `replaceMinuteHistory` / `rehydrateMinuteHistory` / `replaceDailyHistory`
    *  and false on `resetForProduct`. */
   private seeded = false;
+  /** D500: the candles / line + fill come off so the heatmap behind them is readable.
+   *  Only that layer; the last-price line, the crosshair and every overlay still draw. */
+  private priceHidden = false;
   private decimals = 2;
   /** The product's tick, from the HELLO facts. `0` means it has not arrived yet, which
    *  `rowStep` reads as "use the unfiltered ruled ladder" and which therefore behaves like
@@ -389,6 +392,12 @@ export class ChartEngine {
 
   setTickSize(v: number): void {
     this.tickSize = v;
+    this.invalidate();
+  }
+
+  /** D500: hide the price layer alone, so the heatmap behind it is readable. */
+  setPriceHidden(hidden: boolean): void {
+    this.priceHidden = hidden;
     this.invalidate();
   }
 
@@ -1310,6 +1319,7 @@ export class ChartEngine {
       lastTs: bars[n - 1].time,
       colors: C,
       decimals: this.decimals,
+      tickSize: this.tickSize,
       levels: this.levels,
       ov: this.ov,
       mix,
@@ -1343,47 +1353,51 @@ export class ChartEngine {
     drawRestingBand(dc);
 
     // ---- price (candles / line + gradient fill) ----
-    if (this.chartType === 'candles') {
-      const bw = Math.max(2, ((W - gut) / slots) * 0.62);
-      vb.forEach((b, i) => {
-        const X = i2x(i);
-        const up = b.close >= b.open;
-        const col = up ? C.bull : C.bear;
-        x.strokeStyle = col;
-        x.lineWidth = 1;
+    // D500: the gate is around BOTH branches, because the line chart's gradient fill
+    // covers the map as thoroughly as a candle body does.
+    if (!this.priceHidden) {
+      if (this.chartType === 'candles') {
+        const bw = Math.max(2, ((W - gut) / slots) * 0.62);
+        vb.forEach((b, i) => {
+          const X = i2x(i);
+          const up = b.close >= b.open;
+          const col = up ? C.bull : C.bear;
+          x.strokeStyle = col;
+          x.lineWidth = 1;
+          x.beginPath();
+          x.moveTo(X, px2y(b.high));
+          x.lineTo(X, px2y(b.low));
+          x.stroke();
+          x.fillStyle = col;
+          const y1 = px2y(Math.max(b.open, b.close));
+          const y2 = px2y(Math.min(b.open, b.close));
+          x.fillRect(X - bw / 2, y1, bw, Math.max(1.2, y2 - y1));
+        });
+      } else {
         x.beginPath();
-        x.moveTo(X, px2y(b.high));
-        x.lineTo(X, px2y(b.low));
+        vb.forEach((b, i) => {
+          const X = i2x(i);
+          const Y = px2y(b.close);
+          if (i) x.lineTo(X, Y);
+          else x.moveTo(X, Y);
+        });
+        x.strokeStyle = C.acc;
+        x.lineWidth = 1.6;
         x.stroke();
-        x.fillStyle = col;
-        const y1 = px2y(Math.max(b.open, b.close));
-        const y2 = px2y(Math.min(b.open, b.close));
-        x.fillRect(X - bw / 2, y1, bw, Math.max(1.2, y2 - y1));
-      });
-    } else {
-      x.beginPath();
-      vb.forEach((b, i) => {
-        const X = i2x(i);
-        const Y = px2y(b.close);
-        if (i) x.lineTo(X, Y);
-        else x.moveTo(X, Y);
-      });
-      x.strokeStyle = C.acc;
-      x.lineWidth = 1.6;
-      x.stroke();
-      x.lineTo(i2x(vn - 1), H - padB);
-      x.lineTo(i2x(0), H - padB);
-      x.closePath();
-      const g = x.createLinearGradient(0, padT, 0, H - padB);
-      g.addColorStop(0, mix(C.acc, 0.16));
-      g.addColorStop(1, mix(C.acc, 0));
-      x.fillStyle = g;
-      x.fill();
-      const last = vb[vn - 1];
-      x.fillStyle = C.acc;
-      x.beginPath();
-      x.arc(i2x(vn - 1), px2y(last.close), 3, 0, 7);
-      x.fill();
+        x.lineTo(i2x(vn - 1), H - padB);
+        x.lineTo(i2x(0), H - padB);
+        x.closePath();
+        const g = x.createLinearGradient(0, padT, 0, H - padB);
+        g.addColorStop(0, mix(C.acc, 0.16));
+        g.addColorStop(1, mix(C.acc, 0));
+        x.fillStyle = g;
+        x.fill();
+        const last = vb[vn - 1];
+        x.fillStyle = C.acc;
+        x.beginPath();
+        x.arc(i2x(vn - 1), px2y(last.close), 3, 0, 7);
+        x.fill();
+      }
     }
 
     // ---- current-price line (operator 2026-07-19) ----

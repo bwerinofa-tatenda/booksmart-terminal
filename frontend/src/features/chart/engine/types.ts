@@ -352,6 +352,9 @@ export interface DrawContext {
   vo: number;
   colors: ChartTokens;
   decimals: number;
+  /** The product's tick, from the HELLO facts. `0` until it lands, so an overlay that
+   *  bins in ticks must fall back rather than divide by it. */
+  tickSize: number;
   levels: LevelsData | null;
   ov: OverlayFlags;
   /** rgba() mixer (mockup `mix`). */

@@ -355,6 +355,11 @@ export class ChartController {
     this.engine.setTickSize(v);
   }
 
+  /** D500: hide the price layer so the heatmap behind it is readable. */
+  setPriceHidden(hidden: boolean): void {
+    this.engine.setPriceHidden(hidden);
+  }
+
   setSessions(sessions: readonly SessionSpec[]): void {
     this.engine.setSessions(sessions);
   }

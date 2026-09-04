@@ -85,7 +85,7 @@ function ptr(
  *
  *  `gradients` counts `createLinearGradient`, which the draw pass calls in exactly one
  *  place: the line chart's fill under the price. It is the line branch's `plotFills`. */
-function recordingEngine(w: number, h: number): {
+function recordingEngine(w: number, h: number, raf: RafLike = noopRaf): {
   engine: ChartEngine;
   fills: Array<{ x: number; wid: number }>;
   gradients: () => number;
@@ -110,7 +110,7 @@ function recordingEngine(w: number, h: number): {
     createLinearGradient: () => { gradients += 1; return grad; },
   };
   canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
-  const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+  const engine = new ChartEngine({ canvas, wrap, gutter, raf });
   engine.setSeeded(true); // hand back a seeded engine (post-history-load state)
   live = engine;
   return { engine, fills, gradients: () => gradients };
@@ -1515,6 +1515,37 @@ describe('ChartEngine — the price layer can be hidden', () => {
     engine.draw();
 
     expect(gradients()).toBe(1);
+  });
+
+  it('repaints on its own, without waiting for the next tick', () => {
+    // Every arm above calls `draw()` by hand, so none of them can see a setter that
+    // books no frame. The trader sees that as a toggle that does nothing until the
+    // tape moves, and on a closed market it never resolves at all.
+    //
+    // The act is the UNHIDE, so a setter that schedules nothing leaves the pane empty
+    // and fails. Hiding would be indistinguishable from a frame that never ran.
+    const frames: FrameRequestCallback[] = [];
+    const raf: RafLike = { request: (cb) => frames.push(cb), cancel: () => undefined };
+    const run = (): void => {
+      const due = frames.splice(0);
+      due.forEach((cb) => {
+        cb(0);
+      });
+    };
+    const { engine, fills } = recordingEngine(800, 400, raf);
+    engine.setBars(threeBars);
+    engine.setView({ off: 0, cnt: 3 });
+    engine.setPriceHidden(true);
+    // The arrange is flushed rather than dropped: the scheduler collapses invalidates
+    // onto ONE booked frame, so an unrun frame swallows the one the act asks for.
+    run();
+    expect(plotFills(fills, 800)).toHaveLength(0);
+
+    fills.length = 0;
+    engine.setPriceHidden(false);
+    run();
+
+    expect(plotFills(fills, 800)).toHaveLength(3);
   });
 });
 
