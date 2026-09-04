@@ -15,10 +15,18 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { ChartToolbar } from './ChartToolbar';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../../store/chartSettings';
+import { HEATMAP_DEFAULTS, useHeatmapSettingsStore } from '../../store/heatmapSettings';
 
 beforeEach(() => {
   useChartSettingsStore.setState({
     byProduct: { gc: { ...CHART_DEFAULTS }, es: { ...CHART_DEFAULTS }, nq: { ...CHART_DEFAULTS } },
+  });
+  useHeatmapSettingsStore.setState({
+    byProduct: {
+      gc: { ...HEATMAP_DEFAULTS },
+      es: { ...HEATMAP_DEFAULTS },
+      nq: { ...HEATMAP_DEFAULTS },
+    },
   });
 });
 
@@ -64,5 +72,47 @@ describe('ChartToolbar - the liquidity heatmap toggle', () => {
     expect(type).toBeGreaterThanOrEqual(0);
     expect(heat).toBeGreaterThan(type);
     expect(cursor).toBeGreaterThan(heat);
+  });
+});
+
+describe('ChartToolbar - the heatmap settings button', () => {
+  const toggle = () => screen.getByTitle('Liquidity heatmap behind the candles');
+  const gear = () => screen.getByTitle('Heatmap settings');
+
+  it('opens the popover, and closes it again', () => {
+    render(<ChartToolbar controller={null} product="gc" decimals={2} />);
+    expect(gear()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByLabelText('Hide candles')).toBeNull();
+
+    fireEvent.click(gear());
+    expect(gear()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText('Hide candles')).toBeInTheDocument();
+
+    fireEvent.click(gear());
+    expect(gear()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByLabelText('Hide candles')).toBeNull();
+  });
+
+  it('leaves the heatmap itself alone', () => {
+    // Two buttons in one group, so the reachable defect is the settings button
+    // wired to the toggle's handler: the map flips every time it is opened.
+    render(<ChartToolbar controller={null} product="gc" decimals={2} />);
+
+    fireEvent.click(gear());
+
+    expect(useChartSettingsStore.getState().get('gc').heatmap).toBe(false);
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('reaches the product the toolbar was given', () => {
+    // The popover takes its own `product`, so a hardcoded one writes gc's setting
+    // while nq is on screen and nothing in the panel looks wrong.
+    render(<ChartToolbar controller={null} product="nq" decimals={2} />);
+
+    fireEvent.click(gear());
+    fireEvent.click(screen.getByLabelText('Hide candles'));
+
+    expect(useHeatmapSettingsStore.getState().get('nq').hideCandles).toBe(true);
+    expect(useHeatmapSettingsStore.getState().get('gc').hideCandles).toBe(false);
   });
 });

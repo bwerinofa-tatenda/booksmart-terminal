@@ -43,19 +43,27 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
     `ChartEngine.test.ts`, `ChartController.test.ts` and `ChartPage.settings.test.tsx`;
     the controller arm's positive control draws its 3 candles first, so the failure is
     the missing method and not an empty pane).
-  - `<this commit>` feat(chart): hide the price layer behind the heatmap (green; whole
+  - `855c6854` feat(chart): hide the price layer behind the heatmap (green; whole
     frontend suite 2,534 of 2,534 in 192 files, `npx tsc -b` exit 0, E1 to E8, C1, C2
     and P1 to P4 killed, two survivors closed by two new arms).
-- **NEXT**: step 9, the settings popover and the flame toolbar button, red first.
-  `HeatmapPopover.tsx` next to `OverlayPopover.tsx` and built on the shared
-  `components/fields.tsx` helpers `f41b9d04` extracted, reading and writing
-  `useHeatmapSettingsStore` for the seven fields in `HEATMAP_DEFAULTS`; then
-  `ChartToolbar.tsx` gains the flame button that toggles `chart.heatmap` and the gear
-  that opens the popover, pinned in a new `ChartToolbar.heatmap.test.tsx` so the
-  existing `ChartToolbar.test.tsx` stays as it is. Mutate with the scratchpad harness
-  (`mutate.ps1 -Target <path> -TestPath <path> -SpecPath <spec.json>`), which restores
-  from bytes held in memory and never uses `git checkout --`. Then step 10, the closing
-  report update with the three gates run whole.
+  - `<this commit>` test(heatmap): pin the settings popover and its button (red;
+    `HeatmapPopover.test.tsx` fails to resolve `./HeatmapPopover`, and three new
+    `ChartToolbar.heatmap.test.tsx` arms fail on the absent `Heatmap settings` button.
+    The file's three existing arms still pass, which is the positive control that the
+    flame button's `title` and `aria-pressed` are untouched).
+- **NEXT**: make those green. `frontend/src/features/heatmap/HeatmapPopover.tsx`, built
+  on `components/fields.tsx` (`Check`, `GearLabel`, `NumberField`, extracted by
+  `f41b9d04`) and `components/Seg.tsx`, in the plan's §3.4 order: Show heatmap (writes
+  `chartSettings.heatmap`), the four-way palette `Seg`, Volume filter with the indented
+  Use contracts and the ONE threshold control whose identity follows the unit, Hover
+  info, then Light mode and Hide candles. Then `ChartToolbar.tsx`: `HEAT` becomes
+  `<Flame size={12} strokeWidth={1.6} />` on the SAME button, and a second button in the
+  same `seg` group carries `title="Heatmap settings"`, `aria-haspopup="dialog"` and
+  `aria-expanded`, opening a `Popover` with `align="start"` around `<HeatmapPopover
+  product={product} />`. Mutate with the scratchpad harness (`mutate.ps1 -Target <path>
+  -TestPath <path> -SpecPath <spec.json>`), which restores from bytes held in memory and
+  never uses `git checkout --`. Then step 10, the closing report update with the three
+  gates run whole.
 - **DECIDED**
   - `OverlayPopover.tsx` is off-limits to WP-A from `f41b9d04` onward.
   - The D-row is D500. D499 was the highest allocated at the edit.

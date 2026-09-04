@@ -1,0 +1,142 @@
+/**
+ * The heatmap settings popover (D500).
+ *
+ * Every arm asserts through the STORE, which is the seam the chart reads: the
+ * popover's own markup is formatting and the engine never sees it. The one
+ * exception is the threshold control, where which control is on screen IS the
+ * behaviour under test.
+ *
+ * "Show heatmap" writes `chartSettings`, not the heatmap slice, and that split is
+ * pinned here because it is the one field in this panel whose home is elsewhere.
+ */
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { CHART_DEFAULTS, useChartSettingsStore } from '../../store/chartSettings';
+import { HEATMAP_DEFAULTS, useHeatmapSettingsStore } from '../../store/heatmapSettings';
+import { HeatmapPopover } from './HeatmapPopover';
+
+beforeEach(() => {
+  useChartSettingsStore.setState({
+    byProduct: { gc: { ...CHART_DEFAULTS }, es: { ...CHART_DEFAULTS }, nq: { ...CHART_DEFAULTS } },
+  });
+  useHeatmapSettingsStore.setState({
+    byProduct: {
+      gc: { ...HEATMAP_DEFAULTS },
+      es: { ...HEATMAP_DEFAULTS },
+      nq: { ...HEATMAP_DEFAULTS },
+    },
+  });
+});
+
+const heat = () => useHeatmapSettingsStore.getState().get('gc');
+
+describe('HeatmapPopover - the toggles reach the store', () => {
+  it('writes "Show heatmap" to the chart slice, not to the heatmap one', () => {
+    // The two stores are one click apart in this panel. The chart slice is what
+    // subscribes the live column, so a write to the wrong one turns nothing on.
+    render(<HeatmapPopover product="gc" />);
+
+    fireEvent.click(screen.getByLabelText('Show heatmap'));
+
+    expect(useChartSettingsStore.getState().get('gc').heatmap).toBe(true);
+    expect(heat()).toEqual(HEATMAP_DEFAULTS);
+  });
+
+  it('writes the palette', () => {
+    render(<HeatmapPopover product="gc" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'VIRIDIS' }));
+
+    expect(heat().palette).toBe('viridis');
+  });
+
+  it('marks the stored palette as the pressed one', () => {
+    // Without this the panel opens showing THERMAL whatever is drawn, and the
+    // trader cannot tell which of the four is in force.
+    useHeatmapSettingsStore.getState().set('gc', { palette: 'grey' });
+    render(<HeatmapPopover product="gc" />);
+
+    expect(screen.getByRole('button', { name: 'GREY' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'THERMAL' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('writes the three remaining checkboxes to their own fields', () => {
+    render(<HeatmapPopover product="gc" />);
+
+    fireEvent.click(screen.getByLabelText('Hover info'));
+    fireEvent.click(screen.getByLabelText('Light mode'));
+    fireEvent.click(screen.getByLabelText('Hide candles'));
+
+    expect(heat().hoverInfo).toBe(true);
+    expect(heat().lightMode).toBe(true);
+    expect(heat().hideCandles).toBe(true);
+  });
+
+  it('writes gc alone, leaving the other products at their defaults', () => {
+    render(<HeatmapPopover product="gc" />);
+
+    fireEvent.click(screen.getByLabelText('Light mode'));
+
+    expect(useHeatmapSettingsStore.getState().get('nq')).toEqual(HEATMAP_DEFAULTS);
+  });
+
+  it('reflects a stored checkbox back, rather than starting from the default', () => {
+    useHeatmapSettingsStore.getState().set('gc', { hideCandles: true });
+    render(<HeatmapPopover product="gc" />);
+
+    expect(screen.getByLabelText('Hide candles')).toBeChecked();
+  });
+});
+
+describe('HeatmapPopover - the volume filter', () => {
+  it('writes the filter toggle', () => {
+    render(<HeatmapPopover product="gc" />);
+
+    fireEvent.click(screen.getByLabelText('Volume filter'));
+
+    expect(heat().volumeFilter).toBe(true);
+  });
+
+  it('shows the percent slider while the unit is percent', () => {
+    useHeatmapSettingsStore.getState().set('gc', { volumeFilter: true });
+    render(<HeatmapPopover product="gc" />);
+
+    fireEvent.change(screen.getByLabelText('Threshold %'), { target: { value: '65' } });
+
+    expect(heat().filterPercent).toBe(65);
+    expect(screen.queryByLabelText('Threshold (contracts)')).toBeNull();
+  });
+
+  it('swaps to the contracts field when the unit changes', () => {
+    // ONE control, whose identity follows the unit. Two controls on screen at once
+    // is the defect this pins: the trader edits the one the shader is not reading.
+    useHeatmapSettingsStore.getState().set('gc', { volumeFilter: true });
+    render(<HeatmapPopover product="gc" />);
+
+    fireEvent.click(screen.getByLabelText('Use contracts'));
+
+    expect(heat().filterUnit).toBe('contracts');
+    expect(screen.queryByLabelText('Threshold %')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Threshold (contracts)'), { target: { value: '900' } });
+    expect(heat().filterContracts).toBe(900);
+  });
+
+  it('disables the unit and the threshold while the filter is off', () => {
+    // Off is the default, so this is what the panel looks like when it first opens.
+    render(<HeatmapPopover product="gc" />);
+
+    expect(screen.getByLabelText('Use contracts')).toBeDisabled();
+    expect(screen.getByLabelText('Threshold %')).toBeDisabled();
+  });
+
+  it('enables them once the filter is on', () => {
+    // The positive control for the arm above: a panel that disabled them
+    // unconditionally would pass that one and lock the filter out entirely.
+    useHeatmapSettingsStore.getState().set('gc', { volumeFilter: true });
+    render(<HeatmapPopover product="gc" />);
+
+    expect(screen.getByLabelText('Use contracts')).toBeEnabled();
+    expect(screen.getByLabelText('Threshold %')).toBeEnabled();
+  });
+});
