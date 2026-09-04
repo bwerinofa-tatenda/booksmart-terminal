@@ -275,6 +275,12 @@ memory:
 | `public.liquidity_regimes.signal_horizon` | `classify_horizon(1200.0)` = **SESSION** | that span's class |
 | the AI context dict, so `signal_attempts.context_gz` and the liquidity specialist's prompt | a hardcoded **STRUCTURAL**, with no window field at all | the measured span's class, or `None` before the first evaluation |
 
+⚠️ **The window field in that third row is `regime_window_seconds` and not `window_seconds`, so a
+grep of an unpacked `context_gz` for the bare name finds the WRONG one.** The dict spreads the
+marker entries in and those carry their own `window_seconds`, meaning the flush window, at roughly a
+60x scale. Prefixed at D501 for that reason. The `liquidity_regimes` COLUMN keeps the bare name; the
+two are different surfaces and only the dict was renamed.
+
 🔑 **So one detector was publishing two different horizons for the same instant**, SESSION into the
 table and STRUCTURAL into the model, and neither was an observation. Both are recoverable, because
 each was a constant on every row without exception, but only the table can be split by query: the
@@ -710,6 +716,19 @@ and saturation is ordinary rather than exotic, with GCZ6 at a full deque on 1,03
 (77.8%), NQU6 2,762 of 3,325, ESU6 1,241 of 1,951, GCQ6 1,172 of 1,376. The second one matters for
 reading this entry honestly: **the pairs this rate is computed from are the unsaturated minority**, so
 they are drawn from warm-up and post-reset stretches rather than uniformly from the tape.
+
+🔀 **NARROWED 2026-09-04 (D501), after a two-model council attacked this figure from both legs and
+both concluded it survives. It is a rate over RETAINED UNSATURATED TRANSITION PAIRS, not over the
+tape, and there are TWO selection mechanisms rather than the one above.** **Evidence:** *mechanism*
+for both; neither is measured. The second is that `sample_count` is a deque length a restart resets,
+so a pair straddling one reads a fall and is filtered out, while a pair whose reset still left the
+count rising is retained with a rate that is wrong. 🔑 **The two push in OPPOSITE directions and
+neither leg could dismiss the other's, so the direction of the net bias is not established and is
+not claimed here.** What would settle it: a monotone appended-frame counter segmented by a persisted
+reset generation, or a re-run off per-row measured `window_seconds` once enough post-C8 rows exist,
+which is DE-50's gate anyway. **Until then quote the figure with its population attached**, because
+the bare number reads as a property of gold's book and it is a property of gold's book during
+warm-up.
 
 *This answers the open question at the end of 1.8, and partly disagrees with both 1.8 and 1.6.* Both
 of those carry a pointer here.
