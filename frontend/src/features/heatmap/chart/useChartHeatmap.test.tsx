@@ -1321,6 +1321,19 @@ describe('useChartHeatmap, the liveness report', () => {
     expect(wrap.dataset.live).toBe('false');
   });
 
+  it('goes back to not live when the product facts go away', () => {
+    // The arm above starts at false, so it passes whether or not the second
+    // guard puts the flag down: only a mount that WAS live can see that. A
+    // product switch clears the facts for a frame, and the map is dark for it.
+    vi.spyOn(HeatmapEngine.prototype, 'hasContext', 'get').mockReturnValue(true);
+    const { wrap, rerender } = mount({ controller: fakeController(() => plotFrame()) });
+    expect(wrap.dataset.live).toBe('true');
+
+    rerender(<Host controller={fakeController(() => plotFrame())} tickSize={null} />);
+
+    expect(wrap.dataset.live).toBe('false');
+  });
+
   it('goes back to not live when the heatmap is switched off again', () => {
     // The unmount path. Nothing sets the flag down in cleanup, so a stale true
     // here would hide the candles for as long as the page stays open.

@@ -20,7 +20,8 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              197f756d docs(chart): correct the grid-offset mutant comment
              fa8fb1b7 refactor(chart): drop the orphaned LevelLine stroke width
              d8ad7865 refactor(chart): delete the inert label-density control
-             <red-6>  test(chart): pin hide candles to the heatmap painting
+             ed1b66df test(chart): pin hide candles to the heatmap painting
+             <red-6b> test(chart): pin the liveness flag going back down
 NEXT         Finding 6, the green. Three edits: a `get hasContext(): boolean`
              on `HeatmapEngine` returning `this.gl !== null`;
              `useChartHeatmap` returning that through `useState`, set after
