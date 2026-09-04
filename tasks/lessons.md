@@ -8289,3 +8289,40 @@ as mis-attributed: the split totals 167 where the table holds 161 (128 LOW, 33 M
 the test it would have to rewrite, and the measured consequence, so the operator's decision is one
 word. Rulings 3 and 5, which are prose inside `_build_digest` and cannot reach emission, shipped on
 their own: `1a7eb547` red, `2190ce0b` green, six mutants killed.
+
+
+---
+
+## 2026-09-04. One behaviour, two call sites, and I mutated only the one my test knew about
+
+**What happened.** Item 2 of D504 puts a snapshot of the synthesizer's inputs on the stored directive
+row. I wrote the test at the seam the reader observes, ran six mutants at that seam, killed all six,
+and would have called it done. The change had touched two call sites, because two orchestrator
+methods persist a directive row: the live bias cycle and the shadow cycle. My test exercised the live
+one. Mutating the shadow one, so that it stops passing the snapshot, broke nothing across all 1,485
+tests in the `ai` package. In production that is a whole class of cycles storing NULL with every gate
+green.
+
+**Why the mutation set missed it.** I derived the mutants from the diff I had just written, one per
+edit that looked like a decision, and the second call site is not a decision. It is the same line
+twice. A set built that way inherits the blind spot of the test it was built beside: I mutated where
+I had already asserted, which is the circularity `pin-the-defect` warns about one level up, at the
+choice of mutant rather than at the choice of line.
+
+**The rule.** Before declaring a mutation pass complete, count the call sites of the behaviour, not
+the hunks of the diff. `grep` the new parameter name across `src/` and check that a test reaches each
+occurrence. Where a writer has N callers, N-1 of them can be silently dead and every suite stays
+green. This is the same shape as counting arms by side of a boundary, one level out: there the
+missing arm was the good-input control, here it is the second producer.
+
+**What was done about it.** `b50ee805` adds the shadow cycle's own arm, after which the same mutant is
+killed. Seven mutants, seven killed, byte-identical restore verified on each.
+
+**One thing the runner got wrong on the way, worth naming because the failure is silent.** My
+line-ending-agnostic mutation harness tries each anchor as LF and as CRLF and refuses to run unless
+the count is exactly one. For a single-line anchor those two encodings are the same bytes, so every
+mutant reported `anchor count=2` and SKIPPED. Six skips printed in a column look almost exactly like
+six results. The previous session's version of this bug was the opposite direction, a CRLF anchor
+against an LF file returning `count=0`. Both times the runner reported something rather than
+failing, and a skip among kills reads as a pass. Deduplicate the patterns, and read the verdict
+column rather than the fact that six lines appeared.

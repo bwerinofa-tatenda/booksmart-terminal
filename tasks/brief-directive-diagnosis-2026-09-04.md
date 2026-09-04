@@ -6,9 +6,10 @@ consumes that, and the two follow-ups that stop at the effort boundary.
 ## STATUS
 
 **STATUS:** Item 1 CLOSED on the measurement branch of `diagnose`. **Rulings 3 and 5 APPLIED and
-committed; ruling 2 HELD for the operator, finished but unapplied (§5.7).** Items 2 and 3 remain
-PLANNED. One decision is with the operator and nothing else is blocked.
-**LAST UPDATED:** 2026-09-04, third pass, after rulings 3 and 5 shipped
+committed; ruling 2 HELD for the operator, finished but unapplied (§5.7). Item 2 SHIPPED, all four
+steps plus one arm the mutation pass found missing (§6.1).** Item 3 remains PLANNED. One decision is
+with the operator and nothing else is blocked.
+**LAST UPDATED:** 2026-09-04, fourth pass, after item 2 shipped
 **DONE:**
 - `docs/work-inventory.md`: D504 allocated for this diagnosis, `106aa3cb`.
 - This file, `docs/market-dynamics-ledger.md` §8.36, `tasks/lessons.md` 2026-09-04 entry and the
@@ -22,23 +23,31 @@ PLANNED. One decision is with the operator and nothing else is blocked.
   D504 amended and the ruling register updated: `1019bc9b`, `677e5b8b`.
 - Item 2 steps 1 and 2 (§6). `EmissionDecision.inputs` plus the present-only `to_json` key, red
   `00cf8337` green `8009f758`; the adapter stamping `snapshot_inputs(inputs)`, red `bda7f8bc` green
-  `2d2a6fdb`. Full suite 7477 passed, 1 skipped, 26 deselected; ruff clean. The twelve snapshot
-  field names live in `emission.py` beside the dataclass they read, not in the orchestrator.
+  `2d2a6fdb`. The twelve snapshot field names live in `emission.py` beside the dataclass they read,
+  not in the orchestrator.
+- Item 2 steps 3 and 4 (§6.1). Migration 0044 and the model column `103f0ba4`, its schema
+  qualification fixed at `b287c3ae`; the repository writer and both orchestrator call sites, red
+  `3e4028e0` green `2fc3f8ae`; the shadow cycle's own arm `b50ee805`, which closed the one mutant
+  that survived. Full suite 7483 passed, 1 skipped, 26 deselected; ruff `--no-cache` clean; seven
+  mutants applied, seven killed after the arm landed.
 **NEXT:** **(a) OPERATOR DECISION, one word: take ruling 2 or drop it.** §5.7 has the change, the
 test it rewrites, and the measured consequence. It is held because it converts cycles that emit
 nothing today into LOW-tier signals on the live path, which is not a call a coding decision covers.
-**(b) IN PROGRESS: item 2, §6.** Steps 1 and 2 are committed; **steps 3 and 4 remain**, the
-`inputs_json` column on `staging_mech_directives` via migration 0044, the model column, the
-repository writer and its caller in `mech_inputs.py`. This is also what would let a signal be joined
-back to the directive that produced it: `signal_attempts` carries no `cycle_id` today, and that
-absence is what let §3.6's bad join stand. Then **(c)** item 3, §7, the scoring
-harness and `scripts/score_directives.py`; it touches no runtime path. **The report from (c) must
-sweep DE-52 to DE-55**, which is the mechanism the operator asked for when they said to bring the
-quantile question back up automatically.
-**DEPLOY:** rulings 3 and 5 are in `src/`, so they need the image and are not live. A deploy was
-held on 2026-09-04 by the COB session's pre-deploy council REJECT
-(`docs/cob-predeploy-council.md`, a frame-clock blocker in `heatmap.py`), so these ship whenever that
-clears; nothing here depends on going out first.
+**(b) item 3, §7**, the scoring harness: `first_touch_race` in
+`src/booksmart/research/episode_outcomes.py`, then `scripts/score_directives.py`, then the report to
+`docs/brief-brier-<date>.md` with its `!docs/` un-ignore line. It touches no runtime path. **The
+report must sweep DE-52 to DE-55**, which is the mechanism the operator asked for when they said to
+bring the quantile question back up automatically. Note for whoever writes it: `signal_attempts`
+carries no `cycle_id`, so a signal still cannot be joined to the directive that produced it, and that
+absence is what let §3.6's bad join stand. Item 2 did not close that; it made each side
+self-describing instead.
+**DEPLOY:** rulings 3 and 5 and all of item 2 are in `src/`, so they need the image and are not live;
+**migration 0044 now means a deploy also runs a schema change**, additive, nullable, unindexed,
+idempotent, with a real down. The operator held the deploy on 2026-09-04, verbatim "we'll hold the
+deployment until the other sessions are done", recorded by the peer session at `c1764a7a` and
+corrected at `66bc32bc` once 0044 existed. The standing blocker is the COB session's pre-deploy
+council REJECT (`docs/cob-predeploy-council.md`, a frame-clock blocker in `heatmap.py`). Nothing here
+depends on going out first. Verification queries after the deploy are in §6.
 **DECIDED:**
 - All five doctrine questions, §5, 2026-09-04, every one as I recommended: score the primary
   hypothesis's bar first over 60 minutes; the cascade honours F1; the BALANCE sentence reports what
@@ -472,6 +481,46 @@ booksmart_data.signal_attempts where created_at > '<deploy time>' and decision_j
 created_at > '<deploy time>';`. Both non-zero within an hour.
 
 **Effort.** `high` on Opus. Four commits plus the migration. No STOP condition is near it.
+
+### 6.1 Result, item 2 SHIPPED
+
+| Step | Red | Green | Note |
+|---|---|---|---|
+| 1. `EmissionDecision.inputs` + present-only `to_json` key | `00cf8337` | `8009f758` | |
+| 2. Adapter stamps `snapshot_inputs(inputs)` | `bda7f8bc` | `2d2a6fdb` | twelve field names live in `emission.py` |
+| 3. Migration 0044 + model column | n/a | `103f0ba4`, fixed `b287c3ae` | |
+| 4. Repository writer + both callers | `3e4028e0` | `2fc3f8ae` | |
+| 4a. The shadow cycle's own arm | n/a, passes on arrival | `b50ee805` | the mutant is its evidence |
+
+**Two corrections to the plan as written, both mine.**
+
+The step 3 ALTER was written unqualified, copying 0042's `pattern_episodes`. That is the wrong
+precedent: `pattern_episodes` is in `public` while `staging_mech_directives` is in `booksmart_data`
+(0022 created it there, 0025 alters it there). Unqualified it resolves through `search_path` and
+either fails or hits nothing, and `ADD COLUMN IF NOT EXISTS` would have swallowed a wrong-schema hit
+silently. Fixed at `b287c3ae` before any run, and confirmed independently by the peer session against
+the live catalog, which also reads `alembic_version` at 0043.
+
+Step 4's "caller in `mech_inputs.py:325-342`" was a mis-cite. The caller is
+`orchestrator.py::_build_mech_directive_safely`, whose construction block sits at those line numbers
+in the file it delegates to. That method now returns `(directive, inputs_json)` rather than the
+directive alone. The snapshot rides back with the directive rather than on `self`: one orchestrator
+serves one product, but its cycles interleave across awaits, so instance state could pair a directive
+with another cycle's inputs. Two test stubs move to `(None, None)`, an ARRANGE edit following a
+signature and not change-detector evidence.
+
+**Mutations, seven applied, seven killed, byte-identical restore verified on each.** M1 the
+serializer always returns None; M2 `_persist_mech_directive_row` stops passing it on; M3 the writer
+stops putting it on the row; M4 the writer defaults an absent snapshot to `"{}"` (killed by the
+nullable-contract arm); M5 the emission snapshot drops every field; M6 `to_json` emits the key with
+no snapshot.
+
+**M7 SURVIVED on its first pass and is the finding worth keeping.** Stopping the SHADOW cycle's call
+site passing the snapshot broke nothing across all 1,485 tests in the `ai` package, because the
+wiring test only exercises `generate_specialist_live_bias` and there are two writers of a directive
+row. In production that is a whole class of cycles storing NULL with every gate green. Closed by
+`b50ee805`, after which the same mutant is killed. Found by counting arms by side of the boundary,
+not by the mutation set the change suggested.
 
 ## 7. Item 3 plan: score the brief with Brier
 
