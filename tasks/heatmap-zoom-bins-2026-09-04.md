@@ -3,7 +3,25 @@
 **STATUS:** 🟠 IN PROGRESS. WP-A and WP-C dispatched concurrently to Opus (general-purpose,
 `model: opus`). Plan written on Fable (design only); Fable does not touch `src/` or write
 tests.
-**LAST UPDATED:** 2026-09-04 06:12 local (WP-A RE-DISPATCHED from step 7)
+**LAST UPDATED:** 2026-09-04 07:10 local (WP-A COMPLETE; WP-B and WP-D dispatched)
+**WP-A COMPLETE at `79f66be1`**, 18 commits from `f41b9d04`. Resume commits: `aba23284`
+style feed + hover, `f8337173`/`855c6854` hide candles (`setPriceHidden`,
+`DrawContext.tickSize` REQUIRED, four fixture builders widened), `fce0055e`/`fc0c8e55`
+popover + flame button, `79f66be1` close. 95 mutants in the report, all killed after
+three fixes (G14, E4/P2, K10). Gates: `tsc` exit 0, vitest 2549/2549, headless gate OK,
+no-legacy-client clean. D-row is **D500**. §6's "nine controls" is a criterion error:
+§3.4 lists eight and eight are built.
+**DISPATCHED 07:10, concurrent, base `79f66be1`:**
+- WP-B (Opus): report `tasks/heatmap-zoom-bins-wpb-report.md`; owns `restingBand.ts`,
+  `profileBand.ts`, their tests, `priceBins.ts` only for a new pure helper. Four
+  commits (resting red/green, VP red/green) plus report.
+- WP-D cleanup (Sonnet): no report file; four path-scoped commits: `LevelLine.heat`
+  orphan, `firstSeen`/`samples` inputs, two old-label sites, DE-42 closure paragraph in
+  `docs/work-inventory.md`. Left-anything check: `git log --oneline 79f66be1..HEAD`.
+After both: run the full gates from `frontend/` (`npx tsc -b`, `npx vitest run`,
+`npm run check:no-legacy-client`), then dispatch `opus-phase-reviewer` over
+`066f8933..HEAD` to `docs/heatmap-zoom-bins-review-2026-09-04.md` plus the `!docs/`
+gitignore line.
 **INCIDENT 06:10:** the first WP-A agent died on an API rate limit (HTTP 429, session
 limit, reset 06:10 local) mid-step-7 mutation pass, last words "G14 survived", with
 step 7's green uncommitted in six files (`useChartHeatmap.ts` + test, `palettes.ts`,
