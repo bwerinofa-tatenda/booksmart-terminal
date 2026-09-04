@@ -34,7 +34,6 @@ const SECTION_TOPICS: Record<SectionId, readonly ContractEventType[]> = {
     'LIQUIDITY_MARKER',
     'COB_SNAPSHOT',
     'LARGE_TRADE',
-    'LARGE_TRADE_FT',
     'LEVEL_REACTION',
     'ABSORPTION',
     'SWEEP',

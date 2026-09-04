@@ -75,6 +75,17 @@ describe('the active product topic set', () => {
     expect(topicsForSection('flow') as readonly string[]).not.toContain('NEWS_STATE');
   });
 
+  it('drops LARGE_TRADE_FT from the chart and keeps it on orderflow', () => {
+    // `subscribe` REPLACES the server-side filter, so a topic in this list is a stream the
+    // server pushes for as long as the route is open. The chart drew follow-through as a
+    // star and the operator had that removed (2026-09-04), which left the subscription with
+    // no consuming surface: every event was parsed, cursored and dropped. The orderflow
+    // half is the control - the event still has a reader there, so this is a partition and
+    // not a retirement, and a fix that deleted the topic outright would fail here.
+    expect(topicsForSection('chart') as readonly string[]).not.toContain('LARGE_TRADE_FT');
+    expect(topicsForSection('orderflow') as readonly string[]).toContain('LARGE_TRADE_FT');
+  });
+
   it('carries the base set with no section, and the column with it', () => {
     // The boot path. A direct load with no section in the URL takes this
     // branch, and it is a separate branch from the one above rather than the
