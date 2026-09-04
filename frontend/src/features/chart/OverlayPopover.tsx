@@ -265,12 +265,6 @@ function renderGear(
             value={s.largeTradesGear.staticPx}
             onChange={(v) => setGear(product, 'largeTradesGear', { staticPx: v })}
           />
-          <Check
-            id="ltg-ft"
-            label="Follow-through stars"
-            checked={s.largeTradesGear.ftBadges}
-            onChange={(v) => setGear(product, 'largeTradesGear', { ftBadges: v })}
-          />
         </>
       );
     case 'stackPullGear':

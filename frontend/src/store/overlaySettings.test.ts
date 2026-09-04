@@ -46,7 +46,7 @@ describe('overlaySettings mutations (per product)', () => {
     const g = useOverlaySettingsStore.getState().get('gc').largeTradesGear;
     expect(g.sizeMode).toBe('static');
     expect(g.staticPx).toBe(8); // untouched
-    expect(g.ftBadges).toBe(true);
+    expect(g.minPrintSize).toBe(0); // untouched
   });
 });
 

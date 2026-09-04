@@ -13,9 +13,10 @@
  * ES prints, so a dedup would silently delete real fills. A partition needs no identity:
  * tape rows strictly below the alert gate are exactly the rows the alert ring cannot hold.
  *
- * Suppressing the alert ring while the tape is on would be simpler and costs two features
- * the tape cannot carry - the enlarged label keys on `volume >= 3 * threshold`, and a tape
- * row has no threshold; the follow-through star keys on `trade_id`, which never matches.
+ * Suppressing the alert ring while the tape is on would be simpler and costs a feature the
+ * tape cannot carry: the enlarged label keys on `volume >= 3 * threshold`, and a tape row
+ * has no threshold. That read "two features" until 2026-09-04; the second was the
+ * follow-through star, which keyed on `trade_id` and so never matched, and which is gone.
  */
 
 import type { LargeTradeLive } from './data';

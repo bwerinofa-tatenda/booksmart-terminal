@@ -191,7 +191,6 @@ const KEY_LEVEL_CAP = 48;
 const LIQ_SAMPLE_CAP = 200; // per-zone (ts, vol) ring — heatline + lifespan source
 const MARKER_CAP = 400;
 const RING_CAP = 250; // per-type pins + large trades (§5 P4b "ring buffer 250/type")
-const FT_ID_CAP = 4096; // bound the FT-id dedup set (cleared on product change; capped so a long session can't leak). >> the 250 large-trade ring, so an id is never evicted while its trade is still visible.
 
 export interface OverlayLiveData {
   keyLevels: Map<number, KeyLevelLive>;
@@ -224,7 +223,6 @@ export interface OverlayLiveData {
    *  unless the MIN PRINT SIZE gear is set, which is what keeps the default profile
    *  byte-identical to the pre-D383 chart. */
   trades: LargeTradeLive[];
-  ftIds: Set<string | number>;
   absorption: EventPinLive[];
   sweeps: EventPinLive[];
   reactions: ReactionPinLive[];
@@ -250,7 +248,6 @@ export function createOverlayData(): OverlayLiveData {
     markers: [],
     largeTrades: [],
     trades: [],
-    ftIds: new Set(),
     absorption: [],
     sweeps: [],
     reactions: [],
@@ -274,7 +271,6 @@ export function resetOverlayData(d: OverlayLiveData): void {
   d.markers = [];
   d.largeTrades = [];
   d.trades = [];
-  d.ftIds.clear();
   d.absorption = [];
   d.sweeps = [];
   d.reactions = [];
@@ -330,16 +326,6 @@ export function mergeRingNewest<T>(
   }
   ring.sort((a, b) => tsOf(a) - tsOf(b));
   if (ring.length > cap) ring.splice(0, ring.length - cap);
-}
-
-/** Add an FT originating-trade id to the bounded dedup set (oldest-evicted at cap). */
-export function addFtId(set: Set<string | number>, id: string | number): void {
-  if (set.has(id)) return; // already tracked — no-op keeps dedup + insertion order stable
-  set.add(id);
-  if (set.size > FT_ID_CAP) {
-    const oldest = set.values().next().value;
-    if (oldest !== undefined) set.delete(oldest);
-  }
 }
 
 /** Insert a keyed level, evicting the oldest key once the cap is exceeded. With

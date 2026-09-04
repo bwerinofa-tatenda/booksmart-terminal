@@ -26,7 +26,6 @@ import type {
   AbsorptionEvent,
   CobSnapshotEvent,
   LargeTradeEvent,
-  LargeTradeFtEvent,
   LevelReactionEvent,
   LiquidityKeyLevelEvent,
   LiquidityMarkerEvent,
@@ -41,7 +40,6 @@ import type { ChartController } from './ChartController';
 import { composeLevels } from './overlays/compose';
 import { computeClientVp, deriveBinWidth, parseVpBins } from './overlays/vpProfile';
 import {
-  addFtId,
   createOverlayData,
   pushRingUnique,
   putKeyLevel,
@@ -393,9 +391,11 @@ export function useOverlayData(
   }, [controller, facts]);
 
   // --- register the D10 draw overlays (per controller; StrictMode-safe) ---
-  // Registration order IS z-order (ChartEngine draws the array front to back), and
-  // large trades are split across the pins so a follow-through print always wins the
-  // overlap against an absorption square or sweep diamond on the same price (D77).
+  // Registration order IS z-order (ChartEngine draws the array front to back). Large
+  // trades draw UNDER the pins, uniformly: the D77 split that lifted follow-through
+  // prints above them went with the star it existed to protect (2026-09-04), and with
+  // no star an FT print is pixel-identical to any other, so the split sorted bubbles
+  // by a property nothing renders.
   useEffect(() => {
     if (!controller) return;
     const ltState = () => ({
@@ -408,7 +408,6 @@ export function useOverlayData(
         dataRef.current.trades,
         useOverlayFloorsStore.getState().byProduct[productRef.current]?.largeTrades,
       ),
-      ftIds: dataRef.current.ftIds,
       gear: settingsRef.current.largeTradesGear,
     });
     const pinsOverlay = makePinsOverlay(() => ({
@@ -426,14 +425,12 @@ export function useOverlayData(
     const un0 = controller.registerOverlay(
       makeRollMarkerOverlay(() => controller.getRollEpoch()),
     );
-    const un1 = controller.registerOverlay(makeLargeTradesOverlay(ltState, 'base'));
+    const un1 = controller.registerOverlay(makeLargeTradesOverlay(ltState));
     const un2 = controller.registerOverlay(pinsOverlay);
-    const un3 = controller.registerOverlay(makeLargeTradesOverlay(ltState, 'ft'));
     return () => {
       un0();
       un1();
       un2();
-      un3();
     };
   }, [controller]);
 
@@ -692,12 +689,6 @@ export function useOverlayData(
           (a, b) => a.tradeId === b.tradeId,
         );
         if (inserted) redraw();
-      }),
-      ds.subscribe<LargeTradeFtEvent>(product, 'LARGE_TRADE_FT', (ev) => {
-        if (ev.originating_trade_id !== undefined && ev.originating_trade_id !== null) {
-          addFtId(data.ftIds, ev.originating_trade_id);
-          redraw();
-        }
       }),
       ds.subscribe<AbsorptionEvent>(product, 'ABSORPTION', (ev) => {
         const px = finiteNumber(ev.price_level);

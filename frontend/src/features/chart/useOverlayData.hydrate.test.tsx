@@ -34,7 +34,6 @@ const toEpoch = (v: unknown): number =>
 const CURSOR: Record<string, string> = {
   large_trades: 'ts',
   trades: 'ts',
-  large_trade_fts: 'ts',
   absorption: 'timestamp',
   sweeps: 'timestamp',
   liquidity_markers: 'timestamp',
@@ -253,9 +252,6 @@ function stageOneEach(setSeries: (d: string, r: Row[]) => void, cursorEpoch: num
   const px = 2650 + seed;
   setSeries('large_trades', [
     { ts: ISO(cursorEpoch), instrument: 'GCQ6', price: px, volume: 40, side: 'BUY', threshold: 20, trade_id: `LT${seed}` },
-  ]);
-  setSeries('large_trade_fts', [
-    { ts: ISO(cursorEpoch), instrument: 'GCQ6', side: 'BUY', originating_trade_id: `LT${seed}` },
   ]);
   setSeries('absorption', [
     { timestamp: ISO(cursorEpoch), price_level: px, volume: 500, side: 'SELL' },

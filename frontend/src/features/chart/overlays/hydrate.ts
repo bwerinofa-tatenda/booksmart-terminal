@@ -1,6 +1,6 @@
 /**
  * Overlay historical hydrate (backfill plan Phase B, mapped to v2). Merges
- * `get_history` rows for the nine chart-overlay domains into the SAME live overlay
+ * `get_history` rows for the eight chart-overlay domains into the SAME live overlay
  * rings/maps (`OverlayLiveData`) that `useOverlayData`'s subscribe callbacks mutate,
  * keyed on the SAME identities the live path dedups on (D-H9) — so a hydrated row and
  * its live/replay-buffer twin never double-render.
@@ -20,7 +20,6 @@ import { normalizeHistoryRows } from '../../../lib/historyRow';
 import type { ContractHistoryDomain } from '../../../types/history';
 import { parsePriorDay } from '../../../types/guards';
 import {
-  addFtId,
   mergeRingNewest,
   putKeyLevel,
   RING_CAPS,
@@ -59,12 +58,13 @@ export interface OverlayDomainSpec {
   gearFloored?: boolean;
 }
 
-/** The nine overlay-hydrate domains (verified against history_api normalizers +
- *  the `useOverlayData` live parsers). */
+/** The eight overlay-hydrate domains (verified against history_api normalizers +
+ *  the `useOverlayData` live parsers). `large_trade_fts` is NOT one of them: the chart's
+ *  follow-through star was removed 2026-09-04, and the orderflow tape fetches that domain
+ *  on its own path (`useOrderflowHistory`), so the domain itself stays. */
 export const OVERLAY_DOMAINS: readonly OverlayDomainSpec[] = [
   { domain: 'large_trades', cursor: 'ts', limit: RING_CAPS.ring },
   { domain: 'trades', cursor: 'ts', limit: RING_CAPS.ring, gearFloored: true },
-  { domain: 'large_trade_fts', cursor: 'ts', limit: RING_CAPS.ring },
   { domain: 'absorption', cursor: 'timestamp', limit: RING_CAPS.ring },
   { domain: 'sweeps', cursor: 'timestamp', limit: RING_CAPS.ring },
   { domain: 'liquidity_markers', cursor: 'timestamp', limit: RING_CAPS.marker },
@@ -129,8 +129,6 @@ export function applyOverlayHistory(
       return applyLargeTrades(data, raw);
     case 'trades':
       return applyTrades(data, raw);
-    case 'large_trade_fts':
-      return applyLargeTradeFts(data, raw);
     case 'absorption':
       return applyEventPins(data, 'absorption', raw);
     case 'sweeps':
@@ -200,18 +198,6 @@ function applyTrades(data: OverlayLiveData, raw: Record<string, unknown>[]): boo
   // share none, which is why the draw path partitions on volume instead (`tradeMarks.ts`).
   mergeRingNewest(data.trades, incoming, RING_CAPS.ring, (a, b) => a.tradeId === b.tradeId, (m) => m.ts);
   return true;
-}
-
-function applyLargeTradeFts(data: OverlayLiveData, raw: Record<string, unknown>[]): boolean {
-  let any = false;
-  for (const r of raw) {
-    const id = r.originating_trade_id;
-    if (id === undefined || id === null) continue;
-    if (typeof id !== 'string' && typeof id !== 'number') continue;
-    addFtId(data.ftIds, id);
-    any = true;
-  }
-  return any;
 }
 
 function applyEventPins(

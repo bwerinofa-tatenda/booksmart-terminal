@@ -63,7 +63,6 @@ export interface LargeTradesGear {
   minPrintSize: number;
   sizeMode: SizeMode;
   staticPx: number;
-  ftBadges: boolean;
 }
 export interface StackPullGear {
   lookbackMin: number;
@@ -157,7 +156,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   defaultsRev: OVERLAY_DEFAULTS_REV,
   keyLevelsGear: { showStructural: true, vpLookback: 'SESSION', history: 'structural_liq', vpProfileBand: true, vpTags: true, labelStructural: true, labelResting: true, labelNaked: true },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
-  largeTradesGear: { minPrintSize: 0, sizeMode: 'relative', staticPx: 8, ftBadges: true },
+  largeTradesGear: { minPrintSize: 0, sizeMode: 'relative', staticPx: 8 },
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 },
   gexGear: { dte: 'follow', showZeroGamma: true, labelWalls: true, labelZeroGamma: true },
   sessionsGear: { SYDNEY: true, ASIA: true, LONDON: true, NEW_YORK: true },
@@ -250,7 +249,6 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       minPrintSize: nonNeg(lt.minPrintSize, d.largeTradesGear.minPrintSize),
       sizeMode: enumOf(lt.sizeMode, SIZE_MODES, d.largeTradesGear.sizeMode),
       staticPx: positive(lt.staticPx, d.largeTradesGear.staticPx),
-      ftBadges: bool(lt.ftBadges, d.largeTradesGear.ftBadges),
     },
     stackPullGear: {
       lookbackMin: nonNeg(sp.lookbackMin, d.stackPullGear.lookbackMin),

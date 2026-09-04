@@ -1,17 +1,26 @@
 # Remove the follow-through star from the chart (2026-09-04)
 
-**STATUS:** RED COMMITTED, green not started
-**LAST UPDATED:** 2026-09-04, after the red commit
+**STATUS:** GREEN COMMITTED, mutation pass not started
+**LAST UPDATED:** 2026-09-04, after the green commit
 
 **DONE:**
 - Measurement that motivated this: ledger 2.41, committed `409a9385`.
 - Step 1, red: `0279b97a`. `draws NO star on a follow-through print` fails with
   `expected [ { x: 9.4e-16 } ] to have a length of +0 but got 1`. The bubble assertion in the
   same test already passes, so the failure is the star path alone.
+- Step 2, green: every file in the list below, one commit. `npx tsc -b` clean, `npx vitest run`
+  193 files / 2588 tests passed. `npm run lint` cannot start in this tree and it is not mine:
+  `@eslint-community/eslint-utils/index.js` is missing from `node_modules` and
+  `frontend/package-lock.json` is uncommitted from the other session, so a reinstall would
+  collide with their work. `noUnusedLocals` and `noUnusedParameters` are on in both tsconfigs,
+  which is the class eslint would have caught here.
 
-**NEXT:** step 2, the green removal, in one commit because the tree does not compile part-way.
-The file list and what comes out of each is under "Steps" below. Then
-`cd frontend && npx tsc -b && npx vitest run`.
+**NEXT:** step 3, the mutation pass. Restore the star draw by hand in
+`frontend/src/features/chart/overlays/largeTrades.ts` (a `beginPath`/`moveTo`/`lineTo` five-point
+path at `0.7 * r` inside the bubble loop, unconditional now that `ftIds` is gone), then
+`cd frontend && npx vitest run src/features/chart/overlays/draw.test.ts`, confirm
+`draws NO star on any print` is what fails, and `git checkout --` the file. The fix IS committed,
+so the checkout restores it rather than deleting it.
 
 **DECIDED:**
 - **Scope is the chart star and the plumbing that exists only to feed it.** The operator ruled
