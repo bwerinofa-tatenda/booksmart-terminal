@@ -4,7 +4,7 @@ Closes the eleven findings of `docs/heatmap-zoom-bins-phase-review.md` (majors a
 minors), plus §M3 of `docs/heatmap-zoom-bins-trace-review.md`. Nothing else.
 
 ```
-STATUS       IN PROGRESS
+STATUS       COMPLETE
 LAST UPDATED 2026-09-04
 DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              d9799370 test(heatmap): pin the hover against the shader floor
@@ -27,19 +27,8 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              c8195f54 fix(heatmap): coerce the hydrate and default the ramp
              1b80430a refactor(heatmap): one frame packer, one base offset
              450d8b6e test(heatmap): pin the shader bin to its partner row
-             <flake> test(heatmap): await the dev route's canvas
-NEXT         Close this report. Both GPU mutants for finding 10 are killed,
-             all 22 rows of the mutation table have been re-applied and
-             re-killed in a throwaway worktree, and all four gates are green.
-             What is left is this file: replace `<flake>` above with the sha
-             of the commit that carries it, set STATUS to COMPLETE, set NEXT
-             to none, mark finding 10 FIXED, record the re-run and the two
-             GPU rows in the mutation table, write the deviations section
-             (finding 4 landed in `restingBand.ts` rather than the shader,
-             finding 3 also moved `visibleMax` onto the drawn rows), and
-             paste the four gate tails.
-             Run: `cd frontend; node scripts/headless-heatmap.mjs`
-             (63 checks, ending `HEATMAP GATE OK`)
+             c8c6b646 test(heatmap): await the dev route's canvas
+NEXT         (none)
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is
@@ -74,7 +63,7 @@ OPEN         (none)
 | 7 | minor | `LevelLine.w` is an orphan | FIXED |
 | 8 | major | the `LABEL DENSITY` control does nothing | FIXED |
 | 9 | minor | `profileBand.test.ts`'s mutant comment names the wrong output | FIXED |
-| 10 | major | the shader's binning loop has no behavioural coverage | open |
+| 10 | major | the shader's binning loop has no behavioural coverage | FIXED |
 | 11 | minor | the store coercion runs only on a version change | FIXED |
 
 ## Mutation pass
@@ -105,6 +94,9 @@ Recorded here as each fix lands: mutant, where applied, killed by, result.
 | F11-c | the fallback ramp changed to `grey` | `styleUniforms` | `falls back to thermal for a palette this build has never heard of` | KILLED |
 | F11-d | `merge` kept, its coercion dropped | `heatmapSettings` | both hydrate arms | KILLED |
 | F11-e | `merge` deleted (the shipped defect) | `heatmapSettings` | both hydrate arms, measured as the red commit `dc3d1214` | KILLED |
+| F10-a | `gl.uniform1i(uniforms.binTicks, 1)`, the mutant the review applied | `HeatmapEngine.draw` | `bin 2 phase 0: row 2049 draws the book` and `bin 2 phase 1: row 2047 draws the book` | KILLED |
+| F10-b | `gl.uniform1i(uniforms.binPhase, 0)` | `HeatmapEngine.draw` | `bin 2 phase 1: row 2047 draws the book` and `bin 2 phase 1: row 2049 stays ground` | KILLED |
+| FL-a | `host.append(engine.canvas)` dropped | `HeatmapDevPage` | `arm 1: mounts on /dev/heatmap and stays off the section matrix` | KILLED |
 
 F1-a and F1-b were re-applied after the finding 2 guard landed and both are
 still killed, F1-b now by three arms rather than one. F3-a, F3-b and F3-c were
@@ -115,20 +107,96 @@ view: the arm that names the guard it deletes starts at `false` and never goes
 up, so it agreed with the mutant. Only a mount that WAS live can watch the flag
 come back down. `672161ea` is that arm, committed red on its own.
 
+### The whole-set re-run at the close
+
+All 22 rows above were re-applied against the tree at the close, one at a time,
+in a throwaway worktree with the working tree left alone, and every one is still
+killed by the arm named in its row. There is no survivor and so no finding to
+carry out of this package. Each vitest row was measured with
+`npx vitest run <the file that owns the arm>`; each mutant was reverted before
+the next went in, and `git status --porcelain` in that worktree was empty at the
+end.
+
+Three arms that fail alongside the named one are worth recording, because a
+reader re-running these will see them and they are not drift: F1-b now kills on
+three arms rather than one, F2-a takes the contract arm down with the percent
+one, and F3-c takes three. That is the same widening the two paragraphs above
+describe.
+
+The two GPU rows are run through the gate rather than through vitest, in a
+worktree whose `node_modules` is a junction. That junction trips vite's
+`fs.allow`, so five `403 Forbidden` console errors make the gate exit 1 on the
+control as well as on the mutant. **The discriminator there is the FAILED
+ASSERTIONS list, never the exit code**: the control run listed none, F10-a
+listed two, F10-b listed two, and the clean run in the working tree exits 0 with
+zero console errors.
+
 Findings 7, 8 and 9 carry no mutant and that is not an omission. Each deletes or
 corrects something with no behaviour behind it: an orphan field, an inert
 control, a comment. The instrument for a deletion is the compiler plus the
 suite, which is what `npx tsc -b` and the 2,585 tests answer, and there is no
 seam to mutate at because the code path never ran.
 
+## Deviations from the review
+
+Three places where what shipped is not what the review's text says, each a call
+already recorded in DECIDED rather than a departure taken quietly.
+
+1. **Finding 4 landed in `restingBand.ts`, not in the shader.** The review reads
+   as though a bin straddling the last trade is toned on the GPU. It is not: the
+   resting band is canvas work, and `restingBandLayout` is the only place a tone
+   is chosen. The fix is the review's own `rowPx > lastPx`, applied there.
+   `CobLevel` carries a price and a size and no side, so there is nothing to
+   aggregate per side even if the tone had been split.
+2. **Finding 3 also moved `visibleMax` onto the drawn rows**, which the review
+   did not ask for. Culling on the drawn row while scaling on the weighted mean
+   admits a bar the scale was never taken over, and the length arithmetic has no
+   ceiling clamp, so the review's fix alone would put a 232 px bar in a 90 px
+   column. F3-b is the mutant that pins the pairing.
+3. **Finding 11 took a `merge:` on `bs.heatmapSettings.v1` alone.** The review
+   calls extending the same coercion to the other two stores a house decision,
+   and no such decision has been taken, so the other two are untouched.
+
+One defect outside the eleven was found by the gate run at the close and fixed
+under the standing autonomous-fix rule: arm 1 of `heatmapDevRoute.test.tsx` read
+the dev page's canvas in the tick a `findByTestId` resolved on, while the page
+appends it from a passive effect. It failed once in three full-suite runs and
+passed three times in three alone. `c8c6b646`, mutant FL-a.
+
 ## Gates
 
-Run from `frontend/`. Tails recorded at the close.
+Run from `frontend/` at `c8c6b646`, in the working tree, with no mutant applied.
 
-- `npx tsc -b`
-- `npx vitest run`
-- `node scripts/headless-heatmap.mjs`
-- `npm run check:no-legacy-client`
+`npx tsc -b`, exit 0 with no output.
+
+`npx vitest run`:
+
+```
+ Test Files  193 passed (193)
+      Tests  2595 passed (2595)
+   Start at  12:01:44
+   Duration  114.35s
+```
+
+`node scripts/headless-heatmap.mjs`, exit 0:
+
+```
+  ok  bin 1: the book is drawn and every sampled y lands on its own row
+  ok  bin 1: row 2048 draws the book
+  ok  bin 1: row 2047 stays ground
+  ok  bin 1: row 2049 stays ground
+
+HEATMAP GATE OK - ring wrapped, getError zero, book drawn, the injected gap is
+a scar and nothing else is, the distrusted run drew a dimmed book, the bin
+spread one level onto the partner row its phase chose; zero console errors.
+Shot in .artifacts/p3-heatmap-dev.png
+```
+
+`npm run check:no-legacy-client`, exit 0:
+
+```
+check-no-legacy-client: CLEAN - no residual client/ references.
+```
 
 `npm run build` is never run here: `frontend/dist` is bind-mounted into the live
 caddy container.
