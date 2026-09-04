@@ -6236,7 +6236,14 @@ above the realised rate.
    bar.
 2. The RTH against overnight split. A stalled ES clock in Asia (8.36 sits on the same cycles as the
    diagnosis) means the S&P's WAIT rows are overnight-heavy, where a 7.50 bar is far in an hour.
-3. Whether the 0.05 unassigned mass is intended.
+3. Whether the 0.05 unassigned mass is intended. Deferred as **DE-53**.
+
+**What was ruled off the back of this, 2026-09-04, D504.** The constant probability comes off the
+stand-aside line entirely: a corrected constant is still a constant, and this one names no resolving
+event. Replacing it with a measured per-product rate is deferred to **DE-54**. The SVI neutral
+quantile that sets the directional ceiling does NOT move on this evidence, and that decision is
+deferred rather than closed: **DE-52** reopens it automatically when the first Brier report lands.
+Items 1 and 2 above are scoped into that report rather than left open.
 
 **Convention, and it is a choice this entry makes rather than one the product made:** the brief's
 "Probability" names no resolving event. Scoring the primary hypothesis's bar first, with stand-aside

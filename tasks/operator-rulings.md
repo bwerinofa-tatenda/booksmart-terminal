@@ -3991,3 +3991,43 @@ was re-dispatched from its committed NEXT line.
 procedure); `docs/work-inventory.md` **D500** (the decisions and the rejected shapes) and the
 **DE-42** closure at its row; the routing instruction is already the standing rule of 2026-08-31
 above and needed no new destination; this row.
+
+## 2026-09-04 - the five brief-directive rulings, all on my recommendation, and a deferral must reopen itself
+
+**Verbatim:** *"ill go with your recommendations for the items that are mine to rule include them in
+the plans"*. Then, on the fourth of the five: *"and for 4, add this in the records so that when item
+3 scores we automatically bring it up again"*.
+
+**What was ruled.** Five doctrine questions from the brief-directive diagnosis, each one a decision
+whose product is text a trader reads or a calibration recorded as doctrine, which is why they came
+back rather than being taken in the task. (1) Score the brief on the primary hypothesis's bar first
+within 60 minutes, stand-aside resolving as neither bar. (2) The regime cascade honours D435's F1
+rule, so a delta-led COHERENT vote with a healthy NEUTRAL SVI reads as continuation rather than
+BALANCE. (3) The BALANCE sentence stops asserting "price remains balanced" on evidence about flow and
+reports what was tested; whether a price trend may CARRY a regime waits for scores. (4) The SVI
+neutral quantile does not move. (5) The constant `Probability: 0.30` comes off the stand-aside line
+rather than being corrected to a better constant.
+
+**Attribution, per D298, and it is the whole reason this row is worded this way.** All five outcomes
+are recommendations of MINE that the operator ratified. Ratifying is not authoring and it is not
+review either: the operator agreed to reasoning I claimed to have already done. If any of the five
+proves wrong, it is my error, and it gets written as *operator went with a decision I recommended*,
+never as *the operator decided*. Ruling 4 is the one to watch, because it is a decision to leave a
+measured ceiling in place on the argument that moving it has no evidence behind it yet.
+
+**The second message is a general instruction, not a note about ruling 4, and it is the part worth
+carrying.** A deferral whose reopening depends on somebody remembering is not a deferral, it is a
+loss with a date on it. The operator asked for the trigger to live in the record. That is exactly
+what the `DEFERRED EVALUATIONS` table's gate column is for (D373), so the answer was four rows rather
+than a sentence: **DE-52** the quantile, **DE-53** the 0.05 of probability mass no hypothesis is
+assigned, **DE-54** replacing the removed stand-aside probability with a measured per-product rate,
+**DE-55** whether a price trend may carry a regime. All four are gated on the same artifact, the
+first `scripts/score_directives.py` report, and that report's completion criteria now say it has not
+finished until it sweeps them. **The generalisation: when a ruling is "not on this evidence", the
+evidence that would change it is a gate, and the gate goes in the table in the same turn.**
+
+**Destination:** `tasks/brief-directive-diagnosis-2026-09-04.md` §5 (the five rulings and the
+attribution), §5.6 (the three that bear code, with their sites and their red-green pairs), §7 (the
+four answers item 3's report owes) and §9 (the completion criterion that enforces it);
+`docs/work-inventory.md` **D504** and rows **DE-52** to **DE-55**;
+`docs/market-dynamics-ledger.md` §8.36 (what was ruled off the back of the measurement); this row.

@@ -5,20 +5,30 @@ consumes that, and the two follow-ups that stop at the effort boundary.
 
 ## STATUS
 
-**STATUS:** Item 1 CLOSED on the measurement branch of `diagnose`; nothing in `src/` changed. Items 2
-and 3 PLANNED and STOPPED at the effort boundary: both need `src/` edits and red-first tests, this
-session is Fable 5.1 at max, and the operator's instruction of 2026-09-04 was "if large code edits are
-needed stop after planning for the effort/model change". Five doctrine questions are the operator's
-(OPEN, §5).
-**LAST UPDATED:** 2026-09-04
+**STATUS:** Item 1 CLOSED on the measurement branch of `diagnose`; nothing in `src/` changed here.
+All five doctrine questions RULED by the operator on 2026-09-04, as recommended (§5). Three of the
+five bear code (§5.6) and join items 2 and 3 as PLANNED work for a `high` session: this session is
+Fable 5.1 at max and the operator's instruction was "if large code edits are needed stop after
+planning for the effort/model change". Nothing here is blocked on the operator any more.
+**LAST UPDATED:** 2026-09-04, second pass, after the rulings
 **DONE:**
 - `docs/work-inventory.md`: D504 allocated for this diagnosis, `106aa3cb`.
 - This file, `docs/market-dynamics-ledger.md` §8.36, `tasks/lessons.md` 2026-09-04 entry and the
-  STATUS correction in `tasks/fix-plan-2026-08-20.md`: the commit that adds this file.
-**NEXT:** the operator rules OPEN 1 to 5 in §5. Then a `high` session on Opus starts item 2 at §6
-step 1. Item 3 (§7) waits on OPEN 1, because the resolving event is a doctrine choice and the script
-scores whatever event is chosen.
+  STATUS correction in `tasks/fix-plan-2026-08-20.md`: `eed28d5d`.
+- The rulings folded into the plans (§5, §5.6, §7) and four deferred-evaluation rows opened,
+  DE-52 to DE-55, all gated on item 3's first report: the commit that carries this STATUS.
+**NEXT:** a `high` session on Opus, in this order. **(a)** The three ruled directive changes, §5.6,
+three red-green pairs, because they are the smallest and they are what the operator is reading on
+the phone. **(b)** Item 2, §6, the inputs snapshot plus migration 0044. **(c)** Item 3, §7, the
+scoring harness and `scripts/score_directives.py`. Deploy (a) and (b) together if they land in the
+same window; (c) touches no runtime path. **The report from (c) must sweep DE-52 to DE-55**, which is
+the mechanism the operator asked for when they said to bring the quantile question back up
+automatically.
 **DECIDED:**
+- All five doctrine questions, §5, 2026-09-04, every one as I recommended: score the primary
+  hypothesis's bar first over 60 minutes; the cascade honours F1; the BALANCE sentence reports what
+  was tested while price trend stays a veto; the neutral quantile does not move; the constant
+  probability comes off the stand-aside line.
 - Item 1 verdict: starvation, not a cascade defect. The BALANCE share is the arithmetic of the D378
   neutral quantile, the accepted ES clock stall (DE-1), and a cascade in which SVI is the only carrier
   of direction. §3.2.
@@ -27,10 +37,12 @@ scores whatever event is chosen.
 - Item 3 harness: `src/booksmart/research/episode_outcomes.py` gains `first_touch_race`, and
   `scripts/score_directives.py` is the tracked entry point, sibling of
   `scripts/score_episode_outcomes.py`. §7.
-- The F1 inconsistency (§3.5) is real and bounded at 2.5% of cycles. It is OPEN 2 rather than a fix,
-  because the change is to a regime cascade whose product is prose a trader reads.
+- The F1 inconsistency (§3.5) is real, bounded at 2.5% of cycles, and is now ruling 2.
 - No `src/` edit and no test in this session, per the model-routing rule.
-**OPEN:** §5.
+**OPEN:** nothing for the operator. Four evaluations are deferred to item 3's first report and are
+rows rather than open items here: **DE-52** the neutral quantile, **DE-53** the 0.05 of unassigned
+probability mass, **DE-54** replacing the removed stand-aside probability with a measured rate,
+**DE-55** whether a price trend may carry a regime instead of only vetoing one.
 
 ## 1. The question
 
@@ -221,30 +233,93 @@ alleged for all three, the quantile ceiling, is present on GC too, and GC still 
 two cycles in three. Both survive the control. H1 and "COHERENT as its own gate" do not: the healthy
 product has the same flow/instant relationship and the same COHERENT conversion.
 
-## 5. OPEN: the operator's to rule
+## 5. Ruled 2026-09-04, all five as recommended
 
-Each is a decision whose product is text a trader reads or a calibration recorded as doctrine.
-Recommendations are mine and stay mine if taken.
+The operator: *"ill go with your recommendations for the items that are mine to rule include them in
+the plans"*, and in the same exchange, for ruling 4, *"add this in the records so that when item 3
+scores we automatically bring it up again"*. **These five are decisions I recommended and the
+operator ratified, so they stay mine**; a failure in any of them is an authoring failure, not a
+ratification one. Recorded as D504. Rulings 2, 3 and 5 bear code, and §5.6 orders it.
 
-1. **The resolving event and horizon for scoring the brief** (gates item 3). Recommended: the
-   primary hypothesis's bar first within 60 minutes, at T3 and at 1 x hourly ATR, with stand-aside
-   resolved as "neither bar". A different event changes the numbers, not the shape.
-2. **Whether the cascade honours F1**: a delta-led COHERENT vote with SVI healthy-NEUTRAL becomes a
-   CONTINUATION read instead of BALANCE. Effect at most 2.5% of cycles. Recommended: yes, for
-   consistency with D435; the code is one condition and the emission consequence is bounded, because
-   `dimensions_aligned` on those cycles is what it already is.
-3. **The BALANCE sentence.** It claims "price remains balanced" on evidence about flow. Recommended
-   now: render what was tested, for example "Flow is unresolved; price trend {trend_1h}; stand aside
-   until ...". Whether price trend may also CARRY a regime (a `TREND_UP_UNCONFIRMED` read at WEAK) is
-   a larger doctrine change and should wait for item 3's scores.
-4. **The neutral quantile** (p57.71). It sets the ceiling at about 42% directional. Recommended: do
-   not move it on this evidence. Lowering it trades coverage for false directional reads, and the
-   directional cells already resolve the named side first only 28% of the time.
-5. **The WAIT probability.** "0.30" has no defined event and is miscalibrated on two products under
-   the natural reading. Options: (a) drop "Probability" from stand-aside briefs; (b) print the
-   measured per-product base rate from the item 3 script, re-measured monthly; (c) keep the constant.
-   Recommended (a) until (b) has a script behind it; (c) is the current state and is the one that
-   misleads.
+**Ruling 1. The resolving event for scoring the brief is the primary hypothesis's bar first within
+60 minutes**, at the research T3 distance and at 1 x hourly ATR, with a stand-aside brief resolved
+as "neither bar reached". This unblocks item 3, and §7 is written to it. A different event would
+change the numbers and not the shape, so this choice is not load-bearing on the diagnosis.
+
+**Ruling 2. The cascade honours F1.** A delta-led COHERENT vote with a healthy NEUTRAL SVI becomes
+a continuation read instead of BALANCE, which is what `fuse_flow_vote` already decided one layer
+earlier. At most 2.5% of cycles (§3.5), so the emission consequence is bounded and
+`dimensions_aligned` on those cycles is unchanged.
+
+**Ruling 3. The BALANCE sentence renders what was tested, and price trend stays a veto for now.**
+The current sentence claims "price remains balanced" on evidence that was entirely about flow, which
+is the operator's 2026-09-03 17:00Z complaint in one line. The prose is fixed now. Whether a
+directional `trend_1h` may CARRY a regime, rather than only veto one, is a new hypothesis class a
+trader would act on and waits for item 3's scores: **DE-55**.
+
+**Ruling 4. The SVI neutral quantile does not move.** p57.71 caps directional buckets at about 42%
+by construction, and that ceiling is most of why the brief reads BALANCE. Lowering it buys coverage
+with false directional reads, and the directional cells already resolve their named side first only
+28% of the time, so there is nothing yet to say the extra cycles would be worth having.
+**This is not closed, it is deferred to the first scores: DE-52**, opened at the operator's explicit
+instruction so that item 3 reopens the question by itself rather than depending on anyone
+remembering. The row names what to look at: whether the directional cells show positive Brier
+resolution at the current quantile, and what a counterfactual quantile does to §3.1's funnel.
+
+**Ruling 5. The constant probability comes off the stand-aside line.** "Probability: 0.30" names no
+resolving event and is miscalibrated by 14 to 22 points on ES and NQ under the natural reading. It
+is removed rather than corrected, because a corrected constant is still a constant. Printing a
+measured per-product rate instead is option (b) and is deferred until a script produces one:
+**DE-54**. The 0.05 of probability mass the three hypotheses never assign is a separate question,
+also deferred: **DE-53**.
+
+### 5.6 The three code-bearing rulings, and what they touch
+
+Anchors verified 2026-09-04. All three are in `src/`, so they need the image; none touches a live
+mount, `BaseFeed`, or a Rithmic path, and no STOP condition is near them.
+
+| ruling | site | change |
+|---|---|---|
+| 2 | `mech_directive.py:824` and `:832`, the continuation branch | drop the `svi_state in {...}` conjunct where the vote is already COHERENT and `dominant` is a side, so a healthy NEUTRAL SVI abstains at the cascade exactly as it does at the fusion layer |
+| 3 | `_PRIMARY_SENTENCE["BALANCE"]`, `mech_directive.py:183-186` | the sentence reports the flow finding and the price-trend label separately, instead of asserting balance in price |
+| 5 | `_build_digest`, `mech_directive.py:995-999` | the `· Probability: {primary_p:.2f}` suffix is omitted when `conviction == "WAIT"`; every other conviction is unchanged |
+
+**Ruling 3 has one constraint that is easy to violate and expensive to undo.** `_build_digest`'s
+docstring records the M3 invariant: every string the digest can emit is a module constant, because
+splicing specialist prose into it is a defect this project already shipped once, and
+`tests/ai/test_mech_evidence.py` keeps an ASCII-only guard as the leak detector for it. So the new
+BALANCE sentence must not interpolate the raw `trend_1h` label. Map it through a module-level dict
+of prose constants. The label set is closed and small: `classify_price_regime`
+(`indicators/delta/price_regime.py:46`) returns exactly `BALANCED`, `DRIFT_UP`, `DRIFT_DOWN`,
+`TRENDING_UP`, `TRENDING_DOWN`, and `trend_1h` is `None` when the ladder has no 1h entry, so six
+cases and no default branch. Note that `pt` is set only for the four directional labels
+(`:410-411`), which is why `BALANCED` and `None` both leave `pt is None` and enable R6's value
+clause; the sentence should say which of the two it saw.
+
+**Ruling 5 is parser-safe end to end, which was checked rather than assumed.** The Telegram brief
+parser already treats the probability as optional: `_BRIEF_CONFIDENCE_PATTERN`
+(`telegram/formatters.py:1029-1032`) wraps the whole `· Probability: ...` segment in `(?:...)?`, and
+the consumer at `:1098-1104` skips the segment when the group is `None`. So the line renders as
+`Confidence: Stand-aside` with nothing trailing, and no formatter change is needed.
+
+**Commits, red first, one ruling per pair.**
+1. Red: a directive test that a COHERENT delta-led vote with a healthy NEUTRAL SVI and a same-side
+   dominant returns `CONTINUATION_UP`, built from the ES 2026-09-03 14:00Z inputs in §3.3. Green:
+   ruling 2.
+2. Red: a digest test that a BALANCE brief with `trend_1h="TRENDING_UP"` does not contain "remains
+   balanced" and does name the trend, plus an arm for `trend_1h=None`. Green: ruling 3.
+3. Red: a digest test that a WAIT brief's PRIMARY HYPOTHESIS block ends at the confidence label, and
+   that a WEAK brief still carries its probability. Green: ruling 5.
+
+**Mutations after green.** Restore the `svi_state` conjunct (arm 1 must fail); return the old BALANCE
+constant (arm 2); invert the WAIT condition so the probability is dropped from every brief instead
+(arm 3 must fail on the WEAK arm, which is why that arm exists); make the trend map fall back to the
+raw label (the ASCII or leak guard must fail). Mutate at the digest string the trader reads, not at
+the line the test names.
+
+**Verification.** `PYTHONPATH=src python -m pytest tests -q` and
+`python -m ruff check --no-cache src scripts tests`. After deploy, the first BALANCE brief in the
+Telegram briefs topic carries no "Probability" on its confidence line and names a trend.
 
 ## 6. Item 2 plan: persist the inputs snapshot
 
@@ -302,7 +377,19 @@ created_at > '<deploy time>';`. Both non-zero within an hour.
 
 ## 7. Item 3 plan: score the brief with Brier
 
-**Gate.** OPEN 1. The script scores whichever event is ruled; the default below is the recommendation.
+**Gate: cleared.** Ruling 1 fixes the resolving event as the primary hypothesis's bar first within 60
+minutes, stand-aside resolving as neither bar, scored at T3 and at 1 x hourly ATR. The rest of this
+section is written to that.
+
+**This script owes four answers, and they are the reason it is not merely a report.** DE-52 to DE-55
+are all gated on its first run, so its report is not finished until it sweeps them: the directional
+cells' reliability and resolution per product (DE-52, the neutral quantile, which the operator asked
+be raised automatically at this point); what the unassigned 0.05 costs in Brier terms (DE-53);
+whether the per-product WAIT base rate is stable enough to publish and on what cadence (DE-54); and
+whether cycles carrying a directional `trend_1h` against a non-directional flow read resolve their
+trend's side first at better than the product's base rate (DE-55). That last one needs
+`trend_1h` per cycle, which is exactly what item 2's directive snapshot persists, so **run item 2
+before item 3 or accept that DE-55 waits another cycle of tape.**
 
 **Harness.** `first_touch_race(bars, ref_close, distance, horizon_minutes)` in
 `src/booksmart/research/episode_outcomes.py`, next to `favourable_excursion` (`:110`), returning one
@@ -351,9 +438,14 @@ control; the records written (this file, ledger §8.36, the lessons entry, the f
 D504). Verification: `git log --oneline -2 -- tasks/brief-directive-diagnosis-2026-09-04.md
 docs/market-dynamics-ledger.md tasks/lessons.md tasks/fix-plan-2026-08-20.md docs/work-inventory.md`.
 
-Items 2 and 3, for the `high` session: every red commit precedes its green in history; every mutation
-in §6 and §7 killed and reported; `PYTHONPATH=src python -m pytest tests -q` and
-`python -m ruff check --no-cache src scripts tests` shown; the two post-deploy queries in §6 non-zero.
+The three ruled changes and items 2 and 3, for the `high` session: every red commit precedes its
+green in history; every mutation in §5.6, §6 and §7 killed and reported;
+`PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests`
+shown; the two post-deploy queries in §6 non-zero; the first BALANCE brief after deploy carries no
+"Probability" and names a trend; and item 3's report sweeps DE-52 to DE-55, striking each row with
+its outcome or saying what still blocks it. **A report that scores the brief and leaves those four
+rows untouched has not finished**, because the whole reason the quantile question was deferred rather
+than closed is that this report reopens it.
 
 ## 10. Re-running the probes
 
