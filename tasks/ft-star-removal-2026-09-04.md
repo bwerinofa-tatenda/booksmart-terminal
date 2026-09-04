@@ -1,0 +1,76 @@
+# Remove the follow-through star from the chart (2026-09-04)
+
+**STATUS:** PLANNED
+**LAST UPDATED:** 2026-09-04, before the red commit
+
+**DONE:**
+- Measurement that motivated this: ledger 2.41, committed `409a9385`.
+
+**NEXT:** write the red test in `frontend/src/features/chart/overlays/draw.test.ts` asserting
+the large-trades overlay draws no star path for a follow-through print, run
+`cd frontend && npx vitest run src/features/chart/overlays/draw.test.ts`, confirm it fails on
+the star's `moveTo`, and commit it alone.
+
+**DECIDED:**
+- **Scope is the chart star and the plumbing that exists only to feed it.** The operator ruled
+  on 2026-09-04: *"yes removing the star display only was what I had in mind everything else
+  stays the same"*, answering a recommendation of mine. "Everything else" is the other three
+  things that reply raised, which all stay: the backend follow-through computation, the bubble
+  sizing complaint, and the proposed level-break conjunction marker.
+- **The backend is untouched.** `indicators/large_trades/tracker.py` keeps emitting
+  `LARGE_TRADE_FT`. Two consumers depend on it and neither is a chart: `FlowAbsorptionDetector`
+  resolves the 5m alert against the bar return, and `mech_dimensions._followthrough_fired`
+  gates the `CONTINUATION` state on it.
+- **The orderflow page is untouched.** `useOrderflowHistory.ts:52` fetches `large_trade_fts`
+  for the tape surface, which is a different surface from the chart overlay. The
+  `large_trade_fts` history domain, its type, and its mock generator all stay for that reason.
+- **The D77 layer split goes with the star, which is a visible z-order change.** The split
+  registers the overlay twice so a follow-through bubble draws over the pins and a plain one
+  under them. Its entire stated purpose is that a star must not be buried by an absorption
+  square. With no star, an FT print is pixel-identical to any other print, so the split sorts
+  bubbles by a property nothing renders. After this, every large-trade bubble draws under the
+  pins, uniformly. Flag it in the report; it is the one consequence the operator has not
+  already seen.
+- **`ftBadges` goes rather than staying as an inert toggle.** A checkbox controlling nothing is
+  worse than no checkbox. Removing a gear FIELD needs no `defaultsRev` bump: the re-base path
+  only forces the `cob`/`lqm` master toggles, and `withOverlayDefaults` simply stops reading
+  the key, so a persisted blob still carrying it validates fine.
+
+**OPEN:** none.
+
+---
+
+## Why
+
+Ledger 2.41, measured 2026-09-04. Anchored at the moment the star can first be seen, follow-through
+carries no forward edge on any product: every mean return sits within about two standard errors of
+zero over 346 events. It also marks the wrong print, because the tracker holds one window per
+`(instrument, side, stage)` and the event's back-reference names the first qualifying print after
+the last window expired rather than the largest in the burst. It was not the largest in 20 of 20 S&P
+five-minute windows.
+
+## Steps
+
+1. **Red.** One test in `draw.test.ts`: an FT print draws no star path. Fails today on the star's
+   `moveTo`. Committed alone, so the red state is in history.
+   → verify: the new test fails, and only it.
+2. **Green.** Remove, in one commit because the tree does not compile part-way:
+   - `overlays/largeTrades.ts` - the star block, `FT_RATIO`, `FT_INNER_RATIO`, `isLightSurface`,
+     `LargeTradeLayer`, the `layer` parameter, `ftIds` on `LargeTradesState`.
+   - `overlays/data.ts` - the `ftIds` field, its init, its reset, `addFtId`, `FT_ID_CAP`.
+   - `overlays/hydrate.ts` - the `large_trade_fts` domain spec, its switch arm,
+     `applyLargeTradeFts`.
+   - `useOverlayData.ts` - the `LARGE_TRADE_FT` subscribe, `ftIds` on `ltState`, the second
+     `registerOverlay`.
+   - `store/overlaySettings.ts` + `OverlayPopover.tsx` - the `ftBadges` gear field, its default,
+     its validation, its checkbox.
+   - The docstrings my change falsifies: the FT clause in `tradeMarks.ts`, "nine domains" in
+     `hydrate.ts`, the z-order comment in `useOverlayData.ts`.
+   - The tests that pinned the star, and the `large_trade_fts` seed in
+     `useOverlayData.hydrate.test.tsx`.
+   → verify: `cd frontend && npx tsc -b && npx vitest run`.
+3. **Mutation.** Restore the star draw by hand, confirm the step-1 test is what fails, revert.
+   → verify: the mutant is killed by the new test and not only by a deleted one.
+
+**Never `npm run build` on this tree.** `frontend/dist` is bind-mounted into the running caddy
+container and served to the public edge; `npx tsc -b` and `npx vitest run` touch nothing.

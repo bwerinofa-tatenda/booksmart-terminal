@@ -11,6 +11,13 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### Remove the follow-through star from the chart (2026-09-04)
+
+Spec, STATUS block and decisions live in `tasks/ft-star-removal-2026-09-04.md`. Read that
+file's STATUS block to resume. Motivated by ledger 2.41 (`409a9385`): follow-through has no
+measurable forward edge on any product and marks the first print of a burst rather than the
+largest. Backend and orderflow surface are untouched.
+
 ### Heatmap zoom bins, settings popover, overlay fixes (2026-09-04)
 
 Spec, STATUS block, dispatch log and decisions live in

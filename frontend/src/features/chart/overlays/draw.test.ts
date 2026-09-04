@@ -340,6 +340,22 @@ describe('largeTrades overlay (D10)', () => {
     expect(s.arcs[0]).toBe(9);
   });
 
+  it('draws NO star on a follow-through print (operator 2026-09-04)', () => {
+    // Ledger 2.41: anchored where the star can first be seen, follow-through carries no
+    // forward edge on any product, and it names the first print of a burst rather than the
+    // largest. The bubble is the whole mark now, so the overlay emits no path of its own.
+    const s = drawLt(
+      {
+        marks: [{ ts: 150, tradeId: 'a', price: 2650, volume: 100, side: 'B', threshold: 10 }],
+        ftIds: new Set(['a']),
+        gear: ltGear(),
+      },
+      { lt: true },
+    );
+    expect(s.arcs).toEqual([22]); // the bubble, drawn exactly once
+    expect(s.moves).toHaveLength(0); // no star path
+  });
+
   describe('follow-through star (operator 2026-07-26)', () => {
     const ftMark = (volume: number, ts: number, id: string, side: 'B' | 'S' = 'B') => ({
       ts,
