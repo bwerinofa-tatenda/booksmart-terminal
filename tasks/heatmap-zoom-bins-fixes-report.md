@@ -25,23 +25,20 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              3e4f347d fix(chart): gate hide candles on the heatmap painting
              dc3d1214 test(heatmap): pin the hydrate and the palette lookup
              c8195f54 fix(heatmap): coerce the hydrate and default the ramp
-             <prefactor> refactor(heatmap): one frame packer, one base offset
-NEXT         Finding 10, as phase 8 of `frontend/scripts/headless-heatmap.mjs`,
-             added AFTER phase 7 (the clear phase, which leaves the ring
-             empty and the texture base unset, so the new phase chooses its
-             own). Feed columns carrying ONE hot level through
-             `frameBytesFor`, set a price window whose `binTicks` is 2, and
-             assert through `debugSample(y)` that the bin PARTNER row draws
-             the book while the row on the far side of the bin stays ground.
-             Three arms, because the assertion has to depend on `binPhase`
-             and not only on `binTicks`: an EVEN base tick (phase 0, partner
-             above the hot row), an ODD one (phase 1, partner below), and a
-             window whose `binTicks` is 1 (neither neighbour draws).
-             Then the two gate mutants, each in a throwaway worktree:
-             `gl.uniform1i(this.uniforms.binTicks, 1)` in `HeatmapEngine
-             .draw` has to fail the partner arms, and `binPhase` forced to 0
-             has to fail the odd-base arm.
+             1b80430a refactor(heatmap): one frame packer, one base offset
+             <phase-8> test(heatmap): pin the shader bin to its partner row
+NEXT         The two GPU mutants for finding 10, each applied in a throwaway
+             worktree at HEAD and reverted after:
+             (a) `gl.uniform1i(this.uniforms.binTicks, 1)` in
+             `HeatmapEngine.draw`, which is the mutant the review applied
+             and nothing failed on, has to fail both partner arms;
+             (b) `binPhase` forced to 0 at the same site has to fail
+             `bin 2 phase 1: row 2047 draws the book`.
+             Then revert both, re-run clean, and close the report per the
+             dispatch: whole-set mutation re-run, four gate tails, findings
+             table all FIXED, STATUS COMPLETE.
              Run: `cd frontend; node scripts/headless-heatmap.mjs`
+             (63 checks, ending `HEATMAP GATE OK`)
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is

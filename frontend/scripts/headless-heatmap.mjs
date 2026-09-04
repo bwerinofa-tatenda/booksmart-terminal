@@ -31,6 +31,12 @@
 // loop's own first move on every reply:
 //   - the row carried a book going in
 //   - not one pixel carries an alpha coming out
+// An eighth feeds a book of ONE hot level and reads the rows either side of it,
+// which is the only assertion here on the shader's binning loop:
+//   - at a bin of two the PARTNER row draws the book, because the bin is a MAX
+//   - which of the two neighbours is the partner follows `binPhase`, so the
+//     same book on an odd texture base lights the other one
+//   - at a bin of one neither neighbour draws
 // Any failed assertion exits non-zero.
 //
 // The stream is INJECTED rather than received. Every headless gate here runs the
@@ -47,13 +53,16 @@ import { fileURLToPath } from 'node:url';
 import {
   BAND_FIRST_ROW,
   BAND_LAST_ROW,
+  BASE_TICK,
   FLAG_DIVERGED,
   GROUND,
   SCAR,
   UNCONFIRMED_MIX,
   UNSEEDED,
+  VIEWPORT_BASE_OFFSET,
   VIEWPORT_BASE_TICK,
   frameBytes,
+  frameBytesFor,
   toBase64,
 } from './heatFixture.mjs';
 
@@ -836,6 +845,183 @@ try {
     );
     await page.screenshot({ path: path.join(outDir, 'p3-heatmap-cleared.png') });
   }
+
+  /* -- phase 8: the shader's bin is a MAX over binTicks rows (finding 10) --- */
+
+  // The GLSL loop the whole zoom-bin package turns on, and until this phase
+  // nothing asserted on it: jsdom has no WebGL2 so no unit test executes a line
+  // of it, `engineBins.test.ts` stops at the uniform VALUES, and forcing
+  // `uBinTicks` to 1 on the GPU left all 48 assertions above green. That mutant
+  // and its control are `docs/heatmap-zoom-bins-phase-review.md`, finding 10.
+  //
+  // Every phase above feeds a 128-row band, where a bin spreading a level onto
+  // its partner row is invisible because the partner carries a level of its
+  // own. This one feeds ONE hot level per column and reads the rows either side
+  // of it, so which of them lights up is the bin and nothing else.
+  //
+  // LAST, and it depends on being last: phase 7 emptied the ring and unset the
+  // texture base, so each arm's first column is what the engine adopts its base
+  // from, which is what lets an arm choose `binPhase` through that base's
+  // parity.
+
+  /** Offset of the hot level inside its column, and a size against SCALE_REF
+   *  1000 that puts the drawn colour nowhere near GROUND. */
+  const HOT_LEVEL = 512;
+  const HOT_SIZE = 800;
+  const HOT_SLOTS = 40;
+  const HOT_TICK = 0.5;
+  /** `priceBins.ts`'s MIN_ROW_PX and MAX_BIN_TICKS, mirrored the way ROW_COUNT
+   *  is: the gate has to know which bin regime it put the pane in. */
+  const MIN_ROW_PX = 4;
+  const MAX_BIN_TICKS = 64;
+  /** Texture row the hot level lands on. A column's own base is `baseTick` and
+   *  the engine adopts `baseTick - VIEWPORT_BASE_OFFSET`, so the two cancel. */
+  const HOT_ROW = HOT_LEVEL + VIEWPORT_BASE_OFFSET;
+
+  /** `binTicksFor` mirrored, for the premise below. */
+  const binFor = (pxPerTick) =>
+    Math.min(MAX_BIN_TICKS, Math.max(1, Math.ceil(MIN_ROW_PX / pxPerTick)));
+
+  /**
+   * One arm: a one-level book based at `baseTick`, a pane at `pxPerTick` CSS
+   * pixels per tick, and the ground count of the hot row and both neighbours.
+   */
+  const binArm = async (baseTick, pxPerTick) => {
+    const columns = [];
+    for (let slot = 0; slot < HOT_SLOTS; slot += 1) {
+      columns.push(
+        toBase64(frameBytesFor(slot, baseTick, [{ row: HOT_LEVEL, size: HOT_SIZE }])),
+      );
+    }
+    const set = await page.evaluate(
+      ({ b64s, base, offset, hotRow, px, tick }) => {
+        const probe = window.__heatProbe;
+        const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+        if (probe === undefined || canvas === null) return null;
+        probe.setWindow(null);
+        probe.setPriceWindow(null);
+        // The texture base is adopted from the first column of an empty engine,
+        // so the clear is what lets this arm pick the parity of `binPhase`.
+        probe.clear();
+        probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+        // The bin follows CSS pixels per tick, which is the canvas height over
+        // the rows the pane spans, so the window is derived from the height the
+        // shell left rather than from the viewport this gate asked for.
+        const cssHeight = canvas.clientHeight;
+        const rowSpan = Math.round(cssHeight / px);
+        const rowAtBottom = hotRow - Math.floor(rowSpan / 2);
+        const viewportBase = base - offset;
+        probe.setPriceWindow({
+          loPrice: (viewportBase + rowAtBottom) * tick,
+          hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+          tickSize: tick,
+        });
+        return { cssHeight, rowSpan, rowAtBottom, columns: probe.view().count };
+      },
+      {
+        b64s: columns,
+        base: baseTick,
+        offset: VIEWPORT_BASE_OFFSET,
+        hotRow: HOT_ROW,
+        px: pxPerTick,
+        tick: HOT_TICK,
+      },
+    );
+    if (set === null) return null;
+
+    const read = await page.evaluate(
+      ({ rowAtBottom, rowSpan, targets, ground, tol }) => {
+        const probe = window.__heatProbe;
+        const first = probe?.sample(0);
+        if (first == null) return null;
+        const height = first.height;
+        const rowAt = (y) => Math.floor(rowAtBottom + ((y + 0.5) / height) * rowSpan);
+        const rows = targets.map((r) => {
+          // The y whose CENTRE sits mid-row, so no assertion turns on a
+          // boundary pixel the GPU is entitled to round the other way.
+          const y = Math.round(((r + 0.5 - rowAtBottom) * height) / rowSpan - 0.5);
+          const s = y >= 0 && y < height ? probe.sample(y) : null;
+          if (s === null) return { r, y, width: 0, ground: -1, resolved: -1 };
+          let g = 0;
+          for (let i = 0; i < s.width; i += 1) {
+            if (
+              Math.abs(s.pixels[i * 4] - ground[0]) <= tol &&
+              Math.abs(s.pixels[i * 4 + 1] - ground[1]) <= tol &&
+              Math.abs(s.pixels[i * 4 + 2] - ground[2]) <= tol
+            ) {
+              g += 1;
+            }
+          }
+          return { r, y, width: s.width, ground: g, resolved: rowAt(y) };
+        });
+        return { height, rows };
+      },
+      {
+        rowAtBottom: set.rowAtBottom,
+        rowSpan: set.rowSpan,
+        targets: [HOT_ROW - 1, HOT_ROW, HOT_ROW + 1],
+        ground: GROUND,
+        tol: TOL,
+      },
+    );
+    return read === null ? null : { ...set, ...read };
+  };
+
+  /**
+   * Assert one arm. `draws` and `blank` are offsets from the hot row: the rows
+   * the bin must have spread the level onto, and the rows it must not have.
+   */
+  const checkArm = (label, arm, wantBin, draws, blank) => {
+    if (arm === null) {
+      check(`${label}: the arm came back`, false);
+      return;
+    }
+    const at = (d) => arm.rows.find((r) => r.r === HOT_ROW + d);
+    const pxPerTick = arm.cssHeight / arm.rowSpan;
+    // Premises, and both are load-bearing. A pane in the other bin regime, or a
+    // y that resolves to a texture row it was not picked for, would satisfy
+    // every assertion below while measuring something else.
+    check(
+      `${label}: the pane bins at ${wantBin} (${arm.cssHeight}px over ${arm.rowSpan} rows)`,
+      binFor(pxPerTick) === wantBin,
+      `${pxPerTick.toFixed(3)} px per tick bins at ${binFor(pxPerTick)}`,
+    );
+    check(
+      `${label}: the book is drawn and every sampled y lands on its own row`,
+      arm.columns === HOT_SLOTS && arm.rows.every((r) => r.width > 0 && r.resolved === r.r),
+      `${arm.columns} columns, ${arm.rows.map((r) => `y${r.y}->${r.resolved} want ${r.r}`).join(' ')}`,
+    );
+    for (const d of draws) {
+      const r = at(d);
+      check(
+        `${label}: row ${HOT_ROW + d} draws the book`,
+        r !== undefined && r.width > 0 && r.ground === 0,
+        `${r?.ground} of ${r?.width}px are ground at y${r?.y}`,
+      );
+    }
+    for (const d of blank) {
+      const r = at(d);
+      check(
+        `${label}: row ${HOT_ROW + d} stays ground`,
+        r !== undefined && r.width > 0 && r.ground === r.width,
+        `${r?.ground} of ${r?.width}px are ground at y${r?.y}`,
+      );
+    }
+  };
+
+  // An EVEN base tick puts `binPhase` at zero, so the bin holding the hot row
+  // is [hot, hot + 1] and the partner is the row ABOVE. The row below is the
+  // far side of the neighbouring bin and has to stay ground, which is what
+  // separates a MAX over the bin from a level smeared over both neighbours.
+  checkArm('bin 2 phase 0', await binArm(BASE_TICK, 3), 2, [0, 1], [-1]);
+  // An ODD one puts it at one: the bin becomes [hot - 1, hot] and the partner
+  // flips to the row BELOW. Nothing but the base's parity moved between the two
+  // arms, so an assertion that reads only `binTicks` cannot pass both.
+  checkArm('bin 2 phase 1', await binArm(BASE_TICK + 1, 3), 2, [0, -1], [1]);
+  // And the other side of the bin itself: zoomed in far enough that a tick owns
+  // a row, neither neighbour draws.
+  checkArm('bin 1', await binArm(BASE_TICK, 8), 1, [0], [-1, 1]);
+  await page.screenshot({ path: path.join(outDir, 'p3-heatmap-bins.png') });
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
 } finally {
@@ -856,5 +1042,5 @@ if (failures.length > 0) {
 }
 if (failed) process.exit(1);
 console.log(
-  '\nHEATMAP GATE OK — ring wrapped, getError zero, book drawn, the injected gap is a scar and nothing else is, the distrusted run drew a dimmed book; zero console errors. Shot in .artifacts/p3-heatmap-dev.png',
+  '\nHEATMAP GATE OK — ring wrapped, getError zero, book drawn, the injected gap is a scar and nothing else is, the distrusted run drew a dimmed book, the bin spread one level onto the partner row its phase chose; zero console errors. Shot in .artifacts/p3-heatmap-dev.png',
 );
