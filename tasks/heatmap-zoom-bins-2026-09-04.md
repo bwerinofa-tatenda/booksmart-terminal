@@ -28,7 +28,21 @@ date. The live bundle is dated 2026-09-01, so none of this work is on the site.
 **Reviewing it needs no deploy**: `VITE_WS_URL=ws://localhost:5173/ws/gc npm run dev` in
 `frontend/` serves the working tree and proxies `/ws` to the running stack, writing
 nothing to `frontend/dist`.
-**Release condition, half met as of 17:20 local.** Session 63 reported DONE at `0224abd1`
+**HOLD LIFTED 17:06Z, deploy runs after the 17:30Z cash close.** Both sessions reported
+done (63 at `0224abd1`, 1a through `2f58ce93` with its phase review APPROVE-WITH-FIXES and
+all four findings disposed), which met the condition. The operator took my recommendation
+to wait for the close rather than deploy immediately: the grounds are memory at 2,972 MB
+with `vmmemWSL` holding 3.6 GB, and 27 minutes still to run in the session. **NEXT for a
+cold reader:** timer `bee6a31b6` returns just after 17:31Z; then stop the Vite dev server
+(background `bpa9db6a7`, it competes for the memory the build needs), re-measure available
+memory, tell 1a the deploy is starting so it can stamp the ledger, then run
+`.\scripts\deploy.ps1`. Readiness at 17:03Z: 43 commits ship against the
+`2026-09-01T21:14:34Z` image, migration `0044` unapplied, `.env.prod` unstaged, no mount
+drift since 11:55Z. **Re-measure at the moment it runs; do not quote those figures.** Full
+row in `tasks/operator-rulings.md`, this date. ⚠️ **1a's ordering constraint: the item 2
+payload wording must NOT be written to `skills/specialists/liquidity.md` until the WP1
+image is running**, because that path is a live bind mount.
+**Release condition, half met as of 17:20 local (now met, see above).** Session 63 reported DONE at `0224abd1`
 and its item 3 joins the deploy set: `scripts/score_directives.py` is new and `scripts/`
 is in the image, plus `src/booksmart/research/episode_outcomes.py` gaining
 `first_touch_race`/`RaceVerdict` by prefactor. Read-only, hand-invoked, imported by
