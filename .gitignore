@@ -378,3 +378,9 @@ docs/archive/*
 !docs/testing-doctrine-council-opus.md
 !docs/testing-doctrine-council-codex.md
 !docs/testing-doctrine-council-consolidated.md
+
+# D499, the COB follow-up council. Item 1 puts a field in front of a model and
+# item 6a puts a number in a research column, so both legs read the live path.
+!docs/cob-followups-council-opus.md
+!docs/cob-followups-council-codex.md
+!docs/cob-followups-council.md
