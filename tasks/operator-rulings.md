@@ -4068,6 +4068,23 @@ no migration is pending, `.env.prod` predates every container so nothing is stag
 `tests/ai/test_mech_evidence.py` at 38 passed, which refutes the other session's suspicion that a
 red test was sitting on main with its fix uncommitted.
 
+⚠️ **"No migration is pending" was true when measured at 14:40 and was FALSE within the hour. The
+old clause is kept above rather than edited, because the way it went stale is the point: another
+session committed one while the hold was being written.** Migration **0044** landed at `103f0ba4`,
+corrected at `b287c3ae`, and a deploy now runs a schema change. Verified here rather than taken on
+report: `alembic_version` in the running database reads **0043**, so 0044 is genuinely unapplied,
+and `information_schema.tables` puts `staging_mech_directives` in **`booksmart_data`**, which is
+what makes the correction commit necessary. The migration is
+`ALTER TABLE booksmart_data.staging_mech_directives ADD COLUMN IF NOT EXISTS inputs_json TEXT`,
+additive, nullable, unindexed, idempotent, with a `DROP COLUMN IF EXISTS` down. It does not change
+the hold and it does not raise the risk much, but it moves the deploy from "no schema change" to
+"one schema change", which is a different sentence to hand an operator.
+🔑 **The transferable half: a deploy-readiness measurement decays while you are still writing it
+up, because the tree has three sessions committing to it.** Re-measure at the moment of the deploy,
+never quote a figure taken when the decision was made. Same shape as the image-lag count in
+`AGENTS.md`, which went stale with nothing deployed and nothing rebuilt, purely because sessions
+kept committing.
+
 **What the hold does NOT block, and this is the half that matters to the operator's own next
 decision.** The six judgement calls on the heatmap work need the UI in front of them, not a deploy.
 The Vite dev server serves the working tree and proxies `/ws` to the running stack, so
