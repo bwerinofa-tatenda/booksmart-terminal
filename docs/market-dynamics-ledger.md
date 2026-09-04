@@ -235,6 +235,11 @@ the implied rate, which is re-read out of this section's own warm-up timings rat
 collected. Source: `indicators/liquidity/config.py:19,81`, `heatmap.py:202`, `dynamics.py`
 `_detect_regime`, and §1.5 above. Date: 2026-09-02. D490.
 
+✅ **THE DEPLOY HAS NOW HAPPENED, 2026-09-04T17:48:38Z, and the block below is history rather than a
+live warning. The real boundary is three lines further down.** Everything the paragraph says about
+the pre-deploy state remains exactly true OF THAT PERIOD, which is why it is kept rather than struck:
+it is what a query over rows written before that timestamp will find.
+
 ⛔ **THAT DEPLOY HAS NOT HAPPENED, and this entry dated it 2026-09-02 until 2026-09-04, which is the
 date the change was WRITTEN. C12, leg B of the pre-deploy council, adjudicated as D505.** The batch
 carrying it is held behind a live clock defect, so **every stored row on both surfaces is still on
@@ -275,6 +280,37 @@ process start are mixed and no single date separates them. The discriminator is
 deploy lands, not the deploy's own start time and not the image's `Created`. Until those three
 timestamps are written in below, **the instruction above stands unchanged: do not split this table by
 date.**
+
+✅ **THE BOUNDARY, and the DO-NOT-SPLIT INSTRUCTION ABOVE IS NOW LIFTED.** Deploy landed 2026-09-04,
+image `Created 2026-09-04T17:47:43.466Z`, and the three product processes started:
+
+| Product | Container | `StartedAt` |
+|---|---|---|
+| NQ | `booksmart-booksmart-nq-1` | `2026-09-04T17:48:38.350151205Z` |
+| ES | `booksmart-booksmart-es-1` | `2026-09-04T17:48:38.360124997Z` |
+| GC | `booksmart-booksmart-1` | `2026-09-04T17:48:38.366143201Z` |
+
+**Split at each product's own timestamp.** The mixed window this section warned about is real and is
+**16.0 ms wide**, nq first and gc last, so in practice a single cut at `2026-09-04T17:48:38.367Z`
+separates the two regimes for every product with nothing ambiguous inside it. Every start postdates
+the image, which is the check that no product survived the deploy on the old code. *Measured*, read
+here at `17:52:32Z` from `docker inspect` rather than taken from the deploying session's report; the
+two agree to the nanosecond.
+
+⚠️ **Expect an EMPTY GAP of roughly 12 to 18 minutes immediately after the boundary, and do not read
+it as a fault.** The classifier needs `12000 // 4 = 3000` frames before a first regime is readable,
+which is this section's own warm-up figure, so the new processes write no `liquidity_regimes` row at
+all until then. A query that splits at the boundary and finds nothing on the after side has run too
+early; it has not found a broken detector.
+
+🔑 **And the third surface still cannot be split at all**, which is unchanged by the deploy: the AI
+context dict is gzipped whole into `signal_attempts.context_gz`, so nothing inside it says which side
+it came from. Only the two `liquidity_regimes` columns are queryable by date. What the deploy does
+settle for that surface is that the prompt is now the new one: measured from inside the running GC
+container at `17:52Z`, `load_specialist_prompt('liquidity')` returns 37,515 characters hashing to
+`50ec4907`, carries all four of `regime_shift_ticks`, `regime_shift_basis`, `regime_dwell_seconds`
+and `regime_window_seconds`, and leaves no `{{token}}` unresolved. That is the same figure the
+byte-identity gate pins at `2006322e`, so the live mount, the repository, and the test agree.
 
 The regime classifier holds a deque of `trend_shift_lookback_frames` frames, 12000 in production,
 and capture is throttled to at most one frame per `frame_interval_ms`, 100 ms, so 10 frames a second
@@ -338,6 +374,19 @@ answer; C8 removed them rather than correcting them.
 *Not measured and it matters:* nobody has measured gold's actual overnight frame rate directly, so
 how often the crossing fires in production is inferred, not observed. One query against
 `liquidity_regimes.window_seconds` after the deploy answers it and is the natural follow-up.
+
+✅ **That follow-up is now RUNNABLE rather than blocked, as of the 17:48:38Z boundary above**, and it
+is the thing that decides §1.15's unresolved rate conflict: the wire family predicts SESSION, the
+warm-up family predicts STRUCTURAL, and the stored column now reports which. **Wait out the warm-up
+gap first.** Two cautions that will otherwise cost the query its answer:
+
+- ⚠️ **Query the COLUMN `liquidity_regimes.window_seconds`, not the dict key.** The AI context dict's
+  field is `regime_window_seconds`, prefixed at D501, and the dict additionally spreads in marker
+  entries carrying their own `window_seconds` at roughly a 60x scale. A grep of an unpacked
+  `context_gz` for the bare name finds the wrong one.
+- ⚠️ **`liquidity_regimes` is in `public`, not in `booksmart_data`.** Ask the catalog rather than
+  guessing at a prefix: `select table_schema, table_name from information_schema.tables where
+  table_name = 'liquidity_regimes';`
 
 ---
 
