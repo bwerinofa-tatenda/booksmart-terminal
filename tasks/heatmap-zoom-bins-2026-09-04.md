@@ -115,8 +115,12 @@ in `tasks/heatmap-zoom-bins-fixes-report.md`. Left-anything check: `git log --on
 removal is MY coding call (D298 attribution), reversible, and goes to the operator in
 the closing reply.
 After it reports: read its mutant table and gate tails (no third review; the arms are
-the reviewer's own measured fixes), remove the `mut` worktree, close this STATUS,
-commit, push, closing reply.
+the reviewer's own measured fixes), close this STATUS, commit, push, closing reply. The
+`mut` worktree is already gone (removed with the fixes reviewer's own, pruned 13:12).
+Fallback timer 16:20 local (operator instruction 13:14: "continue this task in 3 hours
+and 6 minutes"), session-only, carrying the resume procedure and the closing-reply list.
+A modified `frontend/package-lock.json` was seen at 13:12 while the minors agent runs;
+it is explained or reverted before the close, never committed unread.
 **WP-A COMPLETE at `79f66be1`**, 18 commits from `f41b9d04`. Resume commits: `aba23284`
 style feed + hover, `f8337173`/`855c6854` hide candles (`setPriceHidden`,
 `DrawContext.tickSize` REQUIRED, four fixture builders widened), `fce0055e`/`fc0c8e55`
