@@ -1670,6 +1670,28 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         assert summary["regime"] == "DOWNTREND"
         assert summary["regime_dwell_seconds"] == 30.0
 
+    def test_a_frame_behind_the_transition_publishes_no_dwell(self):
+        """Leg 2 V1: the negative was reachable and the chip was the only clamp.
+
+        A looping replay restarts the recorded clock, and `on_frame` writes the
+        frame stamp with no monotonic guard, so the transition instant can end
+        up ahead of it. The producer, the specialist prompt and the wire all
+        passed the raw negative through, and only the chip clamped it, to `0s`.
+
+        None and not 0.0, because zero is a real dwell and reads brand new at
+        the moment the label has in fact been held longest.
+        """
+        dyn = self._make_dynamics()
+        self._uptrend(dyn, -46.9, 54.5)
+        t0 = _now()
+        dyn._last_frame_timestamp = t0 + timedelta(seconds=50)  # hygiene: arrange only
+        dyn._detect_regime(t0, "GC")
+        assert dyn.get_summary()["regime_dwell_seconds"] == 50.0, "nothing to invert"
+
+        dyn._last_frame_timestamp = t0 - timedelta(seconds=35)  # hygiene: arrange only
+
+        assert dyn.get_summary()["regime_dwell_seconds"] is None
+
     def test_shift_and_dwell_are_none_before_any_detection(self):
         """Absent must not read as zero: a 0.0-tick shift is a real reading."""
         summary = self._make_dynamics().get_summary()
