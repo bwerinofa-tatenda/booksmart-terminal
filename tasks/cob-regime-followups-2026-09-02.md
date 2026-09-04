@@ -72,22 +72,61 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   - **C-F9**, the matrices, both re-run whole rather than only on the new arms: **9/9** on the wire,
     the guard and the chip (M11 to M19), and **10/10** re-run on the summary (M1 to M10). Final
     restore byte-identical on both. The unpinning re-run did fire this time and cost one arm.
+  - `f2c87b44`: the dead reviewer's **partial** report and its own `!docs/` negation, saved
+    path-scoped ahead of any fix. It is not a close and does not read as one; its STATUS says
+    `in progress` and its OUTSTANDING list is the scope of the re-dispatch below.
+  - `e6400b3a`: **C-F10**, the two red arms for the agent's F2, alone. One at the source dict and one
+    at the rendered specialist block, which is the seam the defect was reported against. The seam arm
+    asserts the dwell is PRESENT as well as the epoch absent, because an empty or absent block would
+    satisfy the absence assertion for the wrong reason. Red output printed the defect verbatim:
+    `'regime_since': 1788500698.746016` beside `'regime_dwell_seconds': 90.0`.
+  - `fb0c01ca`: **C-F11**, the green. `regime_since` leaves `get_summary()`; the attribute stays,
+    because it is the dwell's first operand. Seven existing assertions migrate to the duration and
+    each gets stronger in the move: the 1e-6 epoch tolerance goes, and the restart arm reads 30.0
+    rather than 630.0, so carrying the old instant forward is an order of magnitude out instead of a
+    tolerance question. Those edits are D497's SECOND cause, a test correctly objecting to a
+    deliberate field removal, not a prefactor's change-detector evidence.
+    `tests/integration/test_replay.py`'s F10 docstring is corrected a second time here, because the
+    correction at `5ec76aaf` was itself wrong: `get_summary` is not the route to `liquidity_regimes`,
+    and the two-hour figure it claimed was never measured. Full suite **7468 passed, 1 skipped, 26
+    deselected**; `ruff --no-cache` clean.
+  - **C-F12**, both matrices re-run WHOLE a second time, because this change added guards AND deleted
+    a path and either can unpin a survivor: **11/11** on the summary (M1 to M10 plus **M20**, which
+    re-adds the retired key and dies on exactly the two new arms) and **9/9** on the wire, the guard
+    and the chip (M11 to M19). Restore byte-identical on both, `git status --porcelain` carrying no
+    source or test path afterwards. No arm bought this time, so nothing to commit.
+  - `3632a1c1`: **D502** for the removal, and D501 item 4's false clause corrected in place. One
+    commit for two edits because they are in one file and separating them needs interactive staging.
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
     neither `types/events` nor the mock fixtures, so nothing in this batch can reach it. Every commit
     above is path-scoped away from it.
-- **NEXT (a running agent, which is the state a resume cannot rebuild):** `opus-phase-reviewer` is
-  **DISPATCHED** over the implementation half, which the design council never saw because it came
-  after. **Report path:** `docs/cob-followups-implementation-review.md`, with its own `!docs/` line,
-  which the agent writes. **Commits it reads:** `a2dabda7`, `c71a3cce`, `6edf576b`, `5ec76aaf`,
-  `db67eae1`, cited against those revisions rather than the working copy, so resolve a citation with
-  `git show <sha>:<path>`. **Scope:** the dwell's correctness at reset, roll, replay and out-of-order
-  frames; whether `regime_since` is now write-only; the deploy window's two arms; D497's two axes
-  over the new arms, including the two deleted ones; a realistic defect neither matrix catches; and
-  the rewritten `test_replay.py` F10 docstring. It is told `engineBins` is the other session's and
-  to leave it. **Command that shows whether it left anything behind:**
-  `ls docs/cob-followups-implementation-review.md`.
+- **THE DISPATCHED AGENT IS DEAD, and this line replaces the one that said it was running.** The
+  `opus-phase-reviewer` over the implementation half **died on a session rate limit** that resets
+  06:10 Africa/Harare (`rate_limit`, HTTP 429, `req_011CehWqx8f3m283kkdyuy7t`, model
+  `claude-opus-5`). **It is not a clean loss:** it wrote `docs/cob-followups-implementation-review.md`
+  before it stopped, saved path-scoped at `f2c87b44` with its own `!docs/` line ahead of any fix,
+  and its own STATUS block reads `in progress` and names what it never reached.
+- **NEXT: a FRESH dispatch of the same review, not a resume**, per the standing rule that a resume
+  replays the context so the retry gets less likely. **Report path:** a NEW one,
+  `docs/cob-followups-implementation-review-2.md`, so the partial stays readable rather than being
+  overwritten by a second run that may also die. **Commits to read:** the original five
+  (`a2dabda7`, `c71a3cce`, `6edf576b`, `5ec76aaf`, `db67eae1`) PLUS this batch's three
+  (`f2c87b44`, `e6400b3a`, `fb0c01ca`), cited against those revisions rather than the working copy,
+  so a citation resolves with `git show <sha>:<path>`. **Scope: the OUTSTANDING list the dead agent
+  wrote, which is the part that was actually lost** - negative and stale dwell reachability at
+  reset, roll, replay and out-of-order frames; the clamp layer; test quality under D497's two axes,
+  including the arms deleted at C-F4 and the seven migrated at `fb0c01ca`; both mutation matrices;
+  the twice-corrected `test_replay.py` F10 docstring; and the two deploy-window arms. Its F1 and F2
+  are already adjudicated below and are NOT to be re-litigated. It is told `engineBins` is the other
+  session's and to leave it. **Command that shows whether it left anything behind:**
+  `ls docs/cob-followups-implementation-review-2.md`.
+- **F1 and F2 ARE FIXED, both verified independently before acting rather than taken on the agent's
+  word.** F1 was a false premise in D501 item 4, corrected in place at the row with the old sentence
+  quoted beside it; the disposition survives as a resolution trade. F2 was a live defect and is
+  fixed under **D502**: `regime_since` leaves `get_summary()`, red alone at `e6400b3a`, green at
+  `fb0c01ca`. Both are coding calls and neither went back to the operator.
 - **DONE in the same turn as that dispatch, so a resume does not repeat them:** `a8f01641`
   **D501**, the council's four dispositions plus the corrections, including the one to my own pushed
   C-F2 commit message; `80a0566d` the ledger's §1.15 narrowing (retained unsaturated transition
