@@ -314,3 +314,57 @@ def test_rth_is_the_new_york_bucket_and_everything_else_is_overnight():
     assert S.is_rth("LONDON") is False
     assert S.is_rth("ASIA") is False
     assert S.is_rth("SYDNEY") is False
+
+
+# -- The deferred-evaluation sweep ---------------------------------------------
+
+
+def test_the_climatology_is_the_measured_rate_of_each_class():
+    # DE-54 wants the rate at which NEITHER bar is reached, per product, to
+    # replace the constant 0.30 the stand-aside line used to print.
+    rows = [
+        _row(("GC", "NEUTRAL", "WAIT", "LONG"), _A, RaceVerdict.NEITHER),
+        _row(("GC", "NEUTRAL", "WAIT", "LONG"), _A, RaceVerdict.NEITHER),
+        _row(("GC", "NEUTRAL", "WAIT", "LONG"), _A, RaceVerdict.UP),
+        _row(("GC", "NEUTRAL", "WAIT", "LONG"), _A, RaceVerdict.DOWN),
+    ]
+    assert S.climatology(rows) == {"UP": 0.25, "DOWN": 0.25, "NEITHER": 0.5}
+
+
+def test_the_climatology_of_one_row_is_that_row_and_not_a_prior():
+    rows = [_row(("GC", "LONG", "WEAK", "SHORT"), _A, RaceVerdict.UP)]
+    assert S.climatology(rows) == {"UP": 1.0, "DOWN": 0.0, "NEITHER": 0.0}
+
+
+def test_renormalising_scales_the_mass_to_one_and_keeps_the_ratios():
+    # DE-53 asks what the unassigned 0.05 costs. Answering it needs the same
+    # rows scored both ways, so the scaling has to exist without becoming the
+    # default: forecast_vector still returns the brief as published.
+    v = S.renormalised({"UP": 0.55, "DOWN": 0.25, "NEITHER": 0.15})
+    assert sum(v.values()) == pytest.approx(1.0)
+    assert v["UP"] / v["DOWN"] == pytest.approx(0.55 / 0.25)
+
+
+def test_renormalising_an_empty_forecast_leaves_it_alone():
+    # No shipped row is all zeros, but a divide by the total would raise here
+    # and take down a whole report for one malformed directive.
+    assert S.renormalised(dict.fromkeys(S.CLASSES, 0.0)) == dict.fromkeys(
+        S.CLASSES, 0.0
+    )
+
+
+def test_the_residual_costs_brier_on_every_class_at_once():
+    # The published vector is short on all three, so the penalty is not a
+    # rounding artefact of the class that resolved: it is paid whatever wins.
+    published = {"UP": 0.55, "DOWN": 0.25, "NEITHER": 0.15}
+    observed = S.observed_vector(RaceVerdict.UP)
+    assert S.brier(published, observed) > S.brier(S.renormalised(published), observed)
+
+
+def test_a_directional_cell_is_one_whose_primary_side_is_long_or_short():
+    # DE-52 asks whether the DIRECTIONAL cells resolve better than climatology
+    # at the current neutral quantile, so the split has to read the primary
+    # bias and not the conviction, which is WAIT on plenty of directional rows.
+    assert S.is_directional(("GC", "LONG", "WEAK", "SHORT")) is True
+    assert S.is_directional(("GC", "SHORT", "WAIT", "LONG")) is True
+    assert S.is_directional(("GC", "NEUTRAL", "WAIT", "LONG")) is False
