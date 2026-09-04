@@ -8326,3 +8326,78 @@ six results. The previous session's version of this bug was the opposite directi
 against an LF file returning `count=0`. Both times the runner reported something rather than
 failing, and a skip among kills reads as a pass. Deduplicate the patterns, and read the verdict
 column rather than the fact that six lines appeared.
+
+
+## 2026-09-04 - A prefactor renames a local and SILENTLY unpins the mutants aimed at it
+
+Extracting `climatology` out of `decompose` in `scripts/score_directives.py` renamed the local from
+`climatology` to `base`. That is behaviour-preserving and forced no test edit, which is the resilience
+reading passing. **Three mutants in the runner still anchored on the old name.** Two reported
+`SKIPPED, anchor count=0` and one, D6, would have substituted `climatology[name]` where `climatology`
+is now a module-level function, so it would have died on a `TypeError` and reported KILLED for a
+reason unconnected to the guard it exists to test.
+
+**The failure this is a cousin of** is "a new guard unpins the old guard" and "a deleted path unpins
+the surviving path". This is the third shape: a rename unpins the mutant rather than the test. The
+tests were fine throughout. What went dark was the instrument that measures them, and the
+decomposition's reliability, resolution and uncertainty guards were unmeasured for as long as it took
+to notice.
+
+**The rule:** a prefactor that renames anything re-runs the WHOLE mutant set, and the runner must
+refuse an anchor it cannot find exactly once. The `hits != 1` check is what made this visible; a
+runner that used a plain `str.replace` would have applied a no-op mutation, seen the suite pass, and
+printed SURVIVED against a guard that is in fact load-bearing. **A mutation runner without an anchor
+count reports false survivors after any rename, and a false survivor sends you to write a test that
+already exists.**
+
+## 2026-09-04 - `Select-Object -First N` on a native command fabricates exit 255
+
+`python scripts/score_directives.py --distance atr | Select-Object -First 3` returned `-1`, surfaced
+as **exit code 255**, with the requested output printed correctly and completely. The identical
+command untruncated exits 0, and so does a fully silenced run. PowerShell closes the pipe when
+`Select-Object` has taken its N, terminates the native process, and `$LASTEXITCODE` becomes -1.
+
+**It cost a session an unexplained non-zero exit on a driver whose numbers were about to be
+published**, which is the right instinct and the wrong target: a report that prints a complete table
+and then exits non-zero cannot be quoted until the exit is understood, so the time was spent
+correctly and only the cause was elsewhere.
+
+**The rule:** never read `$LASTEXITCODE` from a pipeline ending in `Select-Object -First`. Redirect
+to a file and read the file, or use `-Last`, which drains the stream. This is the same family as
+`docker logs` returning a stale capture past the file length: the shell is the liar, not the program.
+
+## 2026-09-04 - A wrong join hid inside a legitimate verdict, so the red test needs a CONTROL arm
+
+`scripts/score_directives.py` looked up minute bars by the directive's full instrument
+(`GCZ6:COMEX`), and `public.minute_bars` keys the tape on the root alone (`GCZ6`). Every one of 2,421
+lookups missed, and each miss took the absent-tape branch, which correctly returns UNSCORABLE. So the
+run reported **2,421 UNSCORABLE and zero scored rows** and raised nothing.
+
+**The shape to recognise: a lookup failure that lands on a branch which is right for a different
+reason.** It cannot announce itself, because the code did what it says. Nothing in the output
+distinguishes "no tape exists for this instrument" from "I asked for the wrong key".
+
+**The rule:** when a defect hides inside a legitimate verdict, the red test is a PAIR. One arm that
+the correct key resolves, and one control arm that genuinely absent tape is STILL that verdict.
+Without the control, the cheapest way to pass the first arm is to invent a verdict where none is
+warranted, and the test would certify it. Both arms committed red together at `7c7de04a`; the mutants
+that pin them are D17 (keep the exchange suffix) and D18 (truncate the root by one).
+
+## 2026-09-04 - A gate that names an instrument must be checked against that instrument's SCHEMA
+
+I wrote DE-55's gate as "the first `scripts/score_directives.py` report, specifically whether cycles
+with a directional `trend_1h` and a non-directional flow read resolve their trend's side first at
+better than the product's base rate". The operator ratified the ruling
+that carried it. `booksmart_data.staging_mech_directives` has 31 columns and **`trend_1h` is not one
+of them**, so the gate was unmeetable the moment it was written.
+
+**This is D298 one level down.** That rule says to verify the property a recommendation turns on
+before offering it, and it was written about what an item TAKES EFFECT ON. The same failure applies
+to what an item can be MEASURED BY: naming a report as the gate asserts that the report can see the
+field, which is a claim about a schema and is one query to check.
+
+**The tell was available and free:** the gate named a column, and a gate that names a column is
+answerable by `information_schema.columns` before the sentence is finished. **Any gate naming a
+field, a table, a metric key or a log string gets that one query before it is offered**, and the
+count is part of what makes the sweep possible later - the row is now BLOCKED with a corrected gate
+rather than quietly unanswered.
