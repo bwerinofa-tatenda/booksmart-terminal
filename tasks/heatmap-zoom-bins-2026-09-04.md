@@ -1,10 +1,33 @@
 # Heatmap zoom bins, heatmap settings popover, overlay fixes (2026-09-04)
 
-**STATUS:** 🟠 IN PROGRESS. WP-A and WP-C dispatched concurrently to Opus (general-purpose,
-`model: opus`). Plan written on Fable (design only); Fable does not touch `src/` or write
-tests.
-**LAST UPDATED:** 2026-09-04 08:52 local (both review legs COMPLETE; fix dispatch
-RUNNING)
+**STATUS:** ✅ COMPLETE at `e7c7ec3f` (code HEAD `defdb666`). Four packages, two review
+axes, one fix package, one fixes review, six minors closed. Plan written on Fable (design
+only); every code and test commit, both reviews and all fixes ran on Opus or Sonnet
+subagents per the operator's routing ruling of today. Fable did not touch `src/` or tests.
+**LAST UPDATED:** 2026-09-04 16:25 local (closed; pushed with this commit)
+**MINORS CLOSED 16:20 at `e7c7ec3f`**: `548f7bf7` GPU-1 (a `bin 3 phase 1` arm; both
+phase mutants now killed, 67 and 66 ok against a 68 control), `6651fe69` FILTER-1 (two
+on-threshold arms, both `<` mutants killed), `defdb666` PRE-1 (not equivalent: `2651.2 /
+0.1` floors a bin short, arm fails by one bin gap in pixels; mutant killed), OPS-1, DOC-1
+and CNT-1 as report corrections (ten persisted stores, five with the same hydrate hole).
+Gates at `defdb666`: tsc 0, vitest 2598/2598, GPU gate 68 ok, no-legacy-client clean.
+The agent died on the 16:20 session limit AFTER its close commit, so nothing was lost.
+Two corrections it made to the fixes review: `0.1 * 100 === 10` is true (the arms use
+0.25 anyway), and `frontend/node_modules` was found damaged before this package started
+(`.bin` and `@esbuild` absent, a recursive delete through a junction) and repaired with
+`npm install`; `package-lock.json` is byte-identical by object hash, so its ` M` is a
+line-ending stat artifact. No third review: the arms are the reviewer's own measured
+fixes and the report carries their controls.
+**Closing-reply items for the operator**: the timeframe request delivered as
+pixels-per-tick (§3); DE-42 read as remove the liquidity lines, keep the resting column;
+`MIN_ROW_PX` 4 and `REST_MIN_ROW_PX` 10 as constants; Depth Levels and Smart Navigation
+not built; the four palette identities, the hover readout string and the Style `Seg`
+without a ramp preview as text-a-human-reads calls; the `LABEL DENSITY` removal as my
+coding call (reversible); the verdicts.
+---
+Record of the run, newest first (kept as written):
+**LAST UPDATED (superseded):** 2026-09-04 08:52 local (both review legs COMPLETE; fix
+dispatch RUNNING)
 **WP-B COMPLETE at `0761810d`**: `87fc07b5`/`a45fe8f0` resting merge, `50a21f08`/`c066a00e`
 VP rebin. 21 mutants, all killed after three test fixes (unrounded tick index, the
 factor-1 identity must return the caller's own bin objects, merged bins drawn with the
