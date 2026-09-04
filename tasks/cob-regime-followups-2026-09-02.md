@@ -295,6 +295,73 @@ docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "..
    live process holds the old prompt text for its whole life. This is the cached-until-restart half
    of the `skills/` mount hazard, named here so the deploy plan carries it.
 
+#### 2.2.1 DRAFT prose, for the operator to edit
+
+**Operator instruction 2026-09-04: *"draft and ill edit"*.** So this is a draft and not a decision;
+the wording stays the operator's and nothing here is applied. It is held in this file rather than
+written to `skills/specialists/liquidity.md`, because that path is a live bind mount and the image
+emitting five of these seven keys is not deployed. **Applying it before the image is the one thing
+that must not happen** (§2.2, ordering fact 2).
+
+**Two edits, both to `skills/specialists/liquidity.md`.** First, the clause at `:385` gains a
+pointer, so the field list and the explanation do not drift apart:
+
+```
+`heatmap_dynamics` (active stacking vs pulling, plus the book-regime block below),
+```
+
+Second, a new block after the PAYLOAD REALITY paragraph that ends at `:396`. It is written in the
+file's own register: capitalised assertion, then the explanation, no emoji, backticked field names.
+
+```
+BOOK REGIME INSIDE `heatmap_dynamics`: READ THE BASIS BEFORE YOU READ THE NUMBER
+The same payload carries a regime read over recent book history: `regime` (UNKNOWN | RANGE |
+UPTREND | DOWNTREND | BREAKOUT_IMMINENT | TRANSITIONAL), `regime_confidence` (0.1 to 1.0),
+`regime_shift_ticks`, `regime_shift_basis`, `regime_dwell_seconds`, `regime_window_seconds` and
+`signal_horizon`.
+- `regime_shift_ticks` IS ONLY SIGNED WHEN `regime_shift_basis` IS "avg". It measures how far the
+  volume-weighted centre of mass of resting size has moved RELATIVE TO THE MID, in ticks, between
+  the older and the more recent half of the sample. Under "avg" it is the two sides averaged and
+  THE SIGN IS THE DIRECTION: positive is both sides shifted up against the mid, which is the
+  configuration UPTREND is defined on. Under "max" it is the LARGER OF THE TWO SIDES IN ABSOLUTE
+  TERMS, so it is never negative and CARRIES NO DIRECTION AT ALL. A "max" of 3.1 does not say the
+  book moved up; it says one side moved 3.1 ticks, and not which side or which way.
+- WHICH LABEL PUBLISHES WHICH BASIS IS FIXED, so let the label tell you what you are holding.
+  UPTREND, DOWNTREND and TRANSITIONAL publish signed "avg"; RANGE and BREAKOUT_IMMINENT publish
+  unsigned "max". Each label's confidence is computed from the same statistic published beside it,
+  so the number and the confidence can never disagree.
+- NEVER COMPARE A "max" MAGNITUDE AGAINST AN "avg" MAGNITUDE. They are different statistics over
+  the same frames, and "max" is by construction at least the absolute value of "avg". A RANGE at
+  0.8 and an UPTREND at 0.8 are not equally strong reads, and the gap between them is not a matter
+  of degree.
+- `regime_dwell_seconds` IS HOW LONG THE CURRENT LABEL HAS BEEN HELD, in seconds of market time on
+  the feed clock rather than wall clock. A long dwell on a read the book keeps confirming is
+  corroboration; a dwell of a few seconds means the label has only just flipped and deserves less
+  weight than its confidence alone suggests. It is absent until a first transition is detected.
+  IT FREEZES WHEN THE FEED GOES QUIET, because it is measured to the last frame received and not
+  to now, and nothing else in your payload will tell you that has happened. A dwell that is large
+  AND unchanged across cycles may be stale rather than long-held.
+- `regime_window_seconds` IS MEASURED, NOT NOMINAL. It is the market time the frames behind this
+  read actually cover, which moves with how busy the book has been, so the same buffer spans a few
+  minutes in fast trade and the better part of an hour in a quiet session. `signal_horizon` is
+  classified straight off it: under 60s TACTICAL, 60s to 1800s SESSION, over 1800s STRUCTURAL. So
+  STRUCTURAL says HOW MUCH HISTORY THIS READ IS BUILT ON, and promises nothing about how long the
+  call stays good.
+- Any of these absent for a cycle means NOT YET COMPUTED, per the absence rule above: no evaluation
+  has run, or no transition has been detected. It is not a fact about the book.
+```
+
+**Three things in that draft that are calls rather than transcription**, flagged so the operator is
+editing with them visible rather than under them:
+
+1. **The basis trap leads**, ahead of the field list's other six keys, because it is the only one
+   where a plausible misreading changes a direction. The rest are magnitude or context.
+2. **The frozen dwell is disclosed to the model in the prose**, since DE-51 establishes that the
+   freshness metadata beside it says `"live"` unconditionally and will not. That is a hedge
+   reporting real uncertainty, so it is kept rather than shortened away.
+3. **`signal_horizon` is described as a property of the SAMPLE and not of the call.** The name reads
+   the other way, which is why the sentence is there at all.
+
 ### 2.3 Item 3: C4 shipped without a review that had its fields in scope
 
 **DECIDED: one council over this follow-up batch, scoped to include C4's fields**, rather than a
