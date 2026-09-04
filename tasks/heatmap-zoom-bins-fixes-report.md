@@ -18,14 +18,16 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              78a6683c fix(chart): tone the resting bar on the row it draws at
              f962dba9 test(chart): pin rebinVp's two float guards
              197f756d docs(chart): correct the grid-offset mutant comment
-             <fix-7>  refactor(chart): drop the orphaned LevelLine stroke width
-NEXT         Finding 8, the LABEL DENSITY control. Delete, in this order:
-             the `Seg` block at OverlayPopover.tsx `:154-160` and its
-             `DENSITY_OPTIONS` and `LabelDensity` import; then
-             overlaySettings.ts's `LabelDensity`, the `density` field, its
-             default, `DENSITIES` and the coercion arm; then the
-             `keyLevels.ts:39` docstring clause. Six pinning test lines go
-             with them, listed in the commit body. Then
+             fa8fb1b7 refactor(chart): drop the orphaned LevelLine stroke width
+             <fix-8>  refactor(chart): delete the inert label-density control
+NEXT         Finding 6, the hide-candles gate. In this order: a
+             `get hasContext(): boolean` on `HeatmapEngine` returning
+             `this.gl !== null`; `useChartHeatmap` returning that as a
+             boolean through `useState` (set after construction and in both
+             early-return branches, NOT in cleanup); `ChartPage.tsx:108-112`
+             gating `setPriceHidden` on it. `ChartPage.settings.test.tsx`
+             then needs a `vi.mock` of the hook, because it runs the real
+             one in jsdom where WebGL2 is absent. Then
              `cd frontend && npx tsc -b && npx vitest run`.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
@@ -59,7 +61,7 @@ OPEN         (none)
 | 5 | minor | `rebinVp`'s epsilon and round guards are unpinned | FIXED |
 | 6 | minor | hide candles fires with no WebGL2 context | open |
 | 7 | minor | `LevelLine.w` is an orphan | FIXED |
-| 8 | major | the `LABEL DENSITY` control does nothing | open |
+| 8 | major | the `LABEL DENSITY` control does nothing | FIXED |
 | 9 | minor | `profileBand.test.ts`'s mutant comment names the wrong output | FIXED |
 | 10 | major | the shader's binning loop has no behavioural coverage | open |
 | 11 | minor | the store coercion runs only on a version change | open |
@@ -86,6 +88,12 @@ Recorded here as each fix lands: mutant, where applied, killed by, result.
 F1-a and F1-b were re-applied after the finding 2 guard landed and both are
 still killed, F1-b now by three arms rather than one. F3-a, F3-b and F3-c were
 re-applied after the finding 4 guard landed, on the same three arms as before.
+
+Findings 7, 8 and 9 carry no mutant and that is not an omission. Each deletes or
+corrects something with no behaviour behind it: an orphan field, an inert
+control, a comment. The instrument for a deletion is the compiler plus the
+suite, which is what `npx tsc -b` and the 2,585 tests answer, and there is no
+seam to mutate at because the code path never ran.
 
 ## Gates
 

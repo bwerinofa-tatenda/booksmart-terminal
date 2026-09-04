@@ -47,8 +47,8 @@ describe('OverlayPopover', () => {
   it('a gear opens its detail via back-navigation (one popover)', () => {
     render(<OverlayPopover product="gc" />);
     fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
-    // gear detail: label-density controls + a back button; master rows are gone.
-    expect(screen.getByText('LABEL DENSITY')).toBeInTheDocument();
+    // gear detail: the key-levels controls + a back button; master rows are gone.
+    expect(screen.getByText('VOLUME PROFILE LOOKBACK')).toBeInTheDocument();
     expect(screen.queryByLabelText('Large trades')).not.toBeInTheDocument();
     // back → master list.
     fireEvent.click(screen.getByRole('button', { name: /KEY LEVELS/ }));

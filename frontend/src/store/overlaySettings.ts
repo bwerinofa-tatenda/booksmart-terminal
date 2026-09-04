@@ -14,7 +14,6 @@ import { isObject } from '../lib/guard';
  */
 
 export type SizeMode = 'relative' | 'static';
-export type LabelDensity = 'all' | 'clustered' | 'minimal';
 /** GEX DTE scope — `follow` tracks the header DTE (§1 D9); the rest override it. */
 export type GexDte = 'follow' | 'all' | '0dte' | '1dte' | 'weekly' | 'monthly';
 /** Volume-profile lookback (round-3 FIX 4, extended round-4 FIX 5). SESSION = the
@@ -30,7 +29,6 @@ export type VpLookback = 'SESSION' | '30M' | '1H' | '4H' | '8H' | '24H' | '72H' 
 export type HistoryMode = 'off' | 'structural' | 'structural_liq';
 
 export interface KeyLevelsGear {
-  density: LabelDensity;
   showStructural: boolean;
   /** volume-profile lookback (POC/VAH/VAL source window). */
   vpLookback: VpLookback;
@@ -157,7 +155,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   sess: true,
   pins: false,
   defaultsRev: OVERLAY_DEFAULTS_REV,
-  keyLevelsGear: { density: 'clustered', showStructural: true, vpLookback: 'SESSION', history: 'structural_liq', vpProfileBand: true, vpTags: true, labelStructural: true, labelResting: true, labelNaked: true },
+  keyLevelsGear: { showStructural: true, vpLookback: 'SESSION', history: 'structural_liq', vpProfileBand: true, vpTags: true, labelStructural: true, labelResting: true, labelNaked: true },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
   largeTradesGear: { minPrintSize: 0, sizeMode: 'relative', staticPx: 8, ftBadges: true },
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 },
@@ -166,7 +164,6 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'relative' },
 };
 
-const DENSITIES: readonly LabelDensity[] = ['all', 'clustered', 'minimal'];
 const SIZE_MODES: readonly SizeMode[] = ['relative', 'static'];
 const GEX_DTES: readonly GexDte[] = ['follow', 'all', '0dte', '1dte', 'weekly', 'monthly'];
 const VP_LOOKBACKS: readonly VpLookback[] = ['SESSION', '30M', '1H', '4H', '8H', '24H', '72H', 'VISIBLE'];
@@ -192,9 +189,9 @@ function enumOf<T extends string>(v: unknown, allowed: readonly T[], fallback: T
  * `ProductOverlaySettings`: every enum is allowlisted and every numeric gear field
  * is domain-validated (finite, plus `>= 0` for thresholds/counts and `> 0` for the
  * drawable static px), falling back to `OVERLAY_DEFAULTS`. This runs on the D17
- * settings-sync server blob, so a junk `density`/`sizeMode`/non-numeric gear must
- * not reach the draw pass (a bogus `density` → the liq min-gap thinning, `Math.max(1,
- * NaN)` radii → silent no-draw). Mirrors `withChartDefaults`.
+ * settings-sync server blob, so a junk `sizeMode` or non-numeric gear must not reach
+ * the draw pass (`Math.max(1, NaN)` radii → silent no-draw). Mirrors
+ * `withChartDefaults`.
  *
  * Re-base rule (2026-07-18): a partial whose `defaultsRev` is not current has its
  * `cob`/`lqm` toggles IGNORED and forced to the current defaults, so stale
@@ -225,7 +222,6 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
     pins: bool(p.pins, d.pins),
     defaultsRev: OVERLAY_DEFAULTS_REV,
     keyLevelsGear: {
-      density: enumOf(kl.density, DENSITIES, d.keyLevelsGear.density),
       showStructural: bool(kl.showStructural, d.keyLevelsGear.showStructural),
       vpLookback: enumOf(kl.vpLookback, VP_LOOKBACKS, d.keyLevelsGear.vpLookback),
       history: enumOf(kl.history, HISTORY_MODES, 'structural_liq'),

@@ -28,7 +28,6 @@ describe('overlaySettings defaults', () => {
     // because the ruled resting column reads levels.cob and nothing else.
     expect([s.kl, s.cob, s.lt, s.lqm, s.gex, s.sess]).toEqual([true, true, true, false, true, true]);
     expect(s.pins).toBe(false); // mockup: pins OFF
-    expect(s.keyLevelsGear.density).toBe('clustered');
     expect(s.cobGear).toEqual({ minBlockSize: 0, dedupEpsilonTicks: 3 });
     expect(s.largeTradesGear.sizeMode).toBe('relative'); // D10 default
     expect(s.stackPullGear).toEqual({ lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 });
@@ -66,13 +65,13 @@ describe('withOverlayDefaults', () => {
   it('coerces junk enums + non-numeric gear fields back to defaults (settings-sync blob)', () => {
     const filled = withOverlayDefaults({
       pins: 'yes',
-      keyLevelsGear: { density: 'junk' },
+      keyLevelsGear: { vpLookback: 'junk' },
       largeTradesGear: { sizeMode: 42, staticPx: 'big' },
       stackPullGear: { lookbackMin: NaN, maxMarks: null },
       gexGear: { dte: 'nope' },
     } as never);
     expect(filled.pins).toBe(false); // non-boolean → default
-    expect(filled.keyLevelsGear.density).toBe('clustered'); // junk enum → default
+    expect(filled.keyLevelsGear.vpLookback).toBe('SESSION'); // junk enum → default
     expect(filled.largeTradesGear.sizeMode).toBe('relative'); // junk enum → default
     expect(filled.largeTradesGear.staticPx).toBe(8); // non-numeric → default (no NaN radius)
     expect(filled.stackPullGear.lookbackMin).toBe(30); // NaN → default
@@ -286,7 +285,7 @@ describe('label-column toggles (DE-42)', () => {
   });
 
   it('fills all five from defaults for a gear persisted before they existed', () => {
-    const kl = withOverlayDefaults({ keyLevelsGear: { density: 'all' } } as never).keyLevelsGear;
+    const kl = withOverlayDefaults({ keyLevelsGear: { showStructural: true } } as never).keyLevelsGear;
     expect(kl.labelStructural).toBe(true);
     expect(kl.labelNaked).toBe(true);
     expect(withOverlayDefaults({ gexGear: { dte: 'all' } } as never).gexGear.labelWalls).toBe(true);

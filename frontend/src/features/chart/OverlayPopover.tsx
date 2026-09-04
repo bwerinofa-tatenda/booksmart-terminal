@@ -17,7 +17,6 @@ import {
   useOverlaySettingsStore,
   type GearKey,
   type GexDte,
-  type LabelDensity,
   type OverlaySettingsState,
   type ProductOverlaySettings,
   type SizeMode,
@@ -50,11 +49,6 @@ const ROWS: readonly RowDef[] = [
   { key: 'pins', gear: 'pinsGear', label: 'Event + signal pins', title: 'EVENT + SIGNAL PINS' },
 ];
 
-const DENSITY_OPTIONS: readonly SegOption<LabelDensity>[] = [
-  { value: 'all', label: 'ALL' },
-  { value: 'clustered', label: 'CLUSTERED' },
-  { value: 'minimal', label: 'MINIMAL' },
-];
 const SIZE_MODE_OPTIONS: readonly SegOption<SizeMode>[] = [
   { value: 'relative', label: 'RELATIVE' },
   { value: 'static', label: 'STATIC' },
@@ -151,13 +145,6 @@ function renderGear(
     case 'keyLevelsGear':
       return (
         <>
-          <GearLabel>LABEL DENSITY</GearLabel>
-          <Seg
-            ariaLabel="Label density"
-            options={DENSITY_OPTIONS}
-            value={s.keyLevelsGear.density}
-            onChange={(v) => setGear(product, 'keyLevelsGear', { density: v })}
-          />
           <Check
             id="klg-struct"
             label="Show structural levels"

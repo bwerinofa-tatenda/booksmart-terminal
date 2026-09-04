@@ -36,7 +36,7 @@ export interface KeyLevelsInput {
   dailyRows: readonly DailyLevel[];
   naked: ReadonlyMap<number, NakedEntry>;
   cobBlocks: readonly CobBlockLive[];
-  /** anchor for the sup/res class + the density cap (the live last price). */
+  /** anchor for the sup/res class (the live last price). */
   anchorPrice: number | null;
   tickSize: number;
   /** ε for the COB-merge (D9) + the naked-window, in ticks (COB gear default 3). */

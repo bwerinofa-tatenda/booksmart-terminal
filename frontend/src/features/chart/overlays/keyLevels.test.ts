@@ -19,7 +19,6 @@ function input(
   over: Partial<Omit<KeyLevelsInput, 'gear'>> & { gear?: Partial<KeyLevelsGear> } = {},
 ): KeyLevelsInput {
   const gear: KeyLevelsGear = {
-    density: 'all',
     showStructural: true,
     vpLookback: 'SESSION',
     // labels all on, so every arm written before DE-42 sees what it saw then.
@@ -56,7 +55,7 @@ describe('composeKeyLevels — structural (VOLUME_PROFILE)', () => {
   });
 
   it('showStructural=false drops structural lines', () => {
-    const { lines } = composeKeyLevels(input({ gear: { density: 'all', showStructural: false } }));
+    const { lines } = composeKeyLevels(input({ gear: { showStructural: false } }));
     expect(lines).toHaveLength(0);
   });
 
