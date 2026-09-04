@@ -5,25 +5,34 @@ consumes that, and the two follow-ups that stop at the effort boundary.
 
 ## STATUS
 
-**STATUS:** Item 1 CLOSED on the measurement branch of `diagnose`; nothing in `src/` changed here.
-All five doctrine questions RULED by the operator on 2026-09-04, as recommended (§5). Three of the
-five bear code (§5.6) and join items 2 and 3 as PLANNED work for a `high` session: this session is
-Fable 5.1 at max and the operator's instruction was "if large code edits are needed stop after
-planning for the effort/model change". Nothing here is blocked on the operator any more.
-**LAST UPDATED:** 2026-09-04, second pass, after the rulings
+**STATUS:** Item 1 CLOSED on the measurement branch of `diagnose`. **Rulings 3 and 5 APPLIED and
+committed; ruling 2 HELD for the operator, finished but unapplied (§5.7).** Items 2 and 3 remain
+PLANNED. One decision is with the operator and nothing else is blocked.
+**LAST UPDATED:** 2026-09-04, third pass, after rulings 3 and 5 shipped
 **DONE:**
 - `docs/work-inventory.md`: D504 allocated for this diagnosis, `106aa3cb`.
 - This file, `docs/market-dynamics-ledger.md` §8.36, `tasks/lessons.md` 2026-09-04 entry and the
   STATUS correction in `tasks/fix-plan-2026-08-20.md`: `eed28d5d`.
 - The rulings folded into the plans (§5, §5.6, §7) and four deferred-evaluation rows opened,
-  DE-52 to DE-55, all gated on item 3's first report: the commit that carries this STATUS.
-**NEXT:** a `high` session on Opus, in this order. **(a)** The three ruled directive changes, §5.6,
-three red-green pairs, because they are the smallest and they are what the operator is reading on
-the phone. **(b)** Item 2, §6, the inputs snapshot plus migration 0044. **(c)** Item 3, §7, the
-scoring harness and `scripts/score_directives.py`. Deploy (a) and (b) together if they land in the
-same window; (c) touches no runtime path. **The report from (c) must sweep DE-52 to DE-55**, which is
-the mechanism the operator asked for when they said to bring the quantile question back up
-automatically.
+  DE-52 to DE-55, all gated on item 3's first report: `aac9b29f`.
+- Rulings 3 and 5, red `1a7eb547` then green `2190ce0b`. Baseline before the change and the suite
+  after it both read 7470 passed, 1 skipped, 26 deselected; ruff `--no-cache` clean; six mutants
+  applied and all six killed (§5.6).
+- §3.6's WAIT-brief emission split refuted and corrected against `signal_attempts`, and §5.7 written:
+  the commit that carries this STATUS.
+**NEXT:** **(a) OPERATOR DECISION, one word: take ruling 2 or drop it.** §5.7 has the change, the
+test it rewrites, and the measured consequence. It is held because it converts cycles that emit
+nothing today into LOW-tier signals on the live path, which is not a call a coding decision covers.
+Then **(b)** item 2, §6, the inputs snapshot plus migration 0044, which is also what would let a
+signal be joined back to the directive that produced it: `signal_attempts` carries no `cycle_id`
+today, and that absence is what let §3.6's bad join stand. Then **(c)** item 3, §7, the scoring
+harness and `scripts/score_directives.py`; it touches no runtime path. **The report from (c) must
+sweep DE-52 to DE-55**, which is the mechanism the operator asked for when they said to bring the
+quantile question back up automatically.
+**DEPLOY:** rulings 3 and 5 are in `src/`, so they need the image and are not live. A deploy was
+held on 2026-09-04 by the COB session's pre-deploy council REJECT
+(`docs/cob-predeploy-council.md`, a frame-clock blocker in `heatmap.py`), so these ship whenever that
+clears; nothing here depends on going out first.
 **DECIDED:**
 - All five doctrine questions, §5, 2026-09-04, every one as I recommended: score the primary
   hypothesis's bar first over 60 minutes; the cascade honours F1; the BALANCE sentence reports what
@@ -37,12 +46,18 @@ automatically.
 - Item 3 harness: `src/booksmart/research/episode_outcomes.py` gains `first_touch_race`, and
   `scripts/score_directives.py` is the tracked entry point, sibling of
   `scripts/score_episode_outcomes.py`. §7.
-- The F1 inconsistency (§3.5) is real, bounded at 2.5% of cycles, and is now ruling 2.
-- No `src/` edit and no test in this session, per the model-routing rule.
-**OPEN:** nothing for the operator. Four evaluations are deferred to item 3's first report and are
-rows rather than open items here: **DE-52** the neutral quantile, **DE-53** the 0.05 of unassigned
-probability mass, **DE-54** replacing the removed stand-aside probability with a measured rate,
-**DE-55** whether a price trend may carry a regime instead of only vetoing one.
+- The F1 gap (§3.5) is real and bounded at 2.5% of cycles. It became ruling 2, and ruling 2 is HELD:
+  §5.7. It was called an "inconsistency" here, which implied an accident; `git log -S` puts the
+  conjunct in `4f960f1b`, the original synthesizer commit, and `928c83c8` pinned it on purpose as
+  the Gate-2 fix. It is a design disagreement between two layers, not a slip.
+- Rulings 3 and 5 are pure `_build_digest` prose and cannot reach emission, which is why they were
+  taken alone. `primary_p` is untouched on the object and in `staging_mech_directives`, so item 3
+  scores exactly what it would have scored.
+**OPEN:** **ruling 2, and it is the only thing for the operator.** Four evaluations are deferred to
+item 3's first report and are rows rather than open items here: **DE-52** the neutral quantile,
+**DE-53** the 0.05 of unassigned probability mass, **DE-54** replacing the removed stand-aside
+probability with a measured rate, **DE-55** whether a price trend may carry a regime instead of only
+vetoing one.
 
 ## 1. The question
 
@@ -215,11 +230,23 @@ one branch, and it changes what the trader reads, so it is OPEN 2 rather than ap
 
 ### 3.6 How emission consumes it
 
-Signals emitted since 08-21 from a WAIT brief: 39, all LOW, no MEDIUM, no HIGH. From a directional
-brief: 100 LOW, 28 MEDIUM, 0 HIGH. `_clamp_cap(aligned)` hard-caps the tier at LOW when
-`brief_dimensions_aligned <= 1`, and a WAIT brief carries 0 or 1. So the BALANCE share is not only a
-brief-quality problem: it is the ceiling on the tier of every signal, and it is why no HIGH tier has
-been emitted in the post-fix era. The full consumption path was written up earlier in this session and
+⚠️ **The first two sentences here were WRONG and are corrected in place, because ruling 2 turned on
+them.** They read *"Signals emitted since 08-21 from a WAIT brief: 39, all LOW, no MEDIUM, no HIGH.
+From a directional brief: 100 LOW, 28 MEDIUM, 0 HIGH."* No signal has been emitted from a WAIT brief
+at all. `signal_attempts` has no `cycle_id`, so that split can only have come from a time-proximity
+join attributing a signal to a neighbouring cycle's brief, and it over-counted as well as
+mis-attributed: it totals 167 where the table holds 161.
+
+**Measured 2026-09-04 off `signal_attempts`, which is the instrument that settles it.** By gate since
+08-21: `MECH_WAIT` 3,748 NO_SIGNAL, `MECH_POSITION_OPEN` 254, `MECH_BIAS_INVALID` 105,
+`SCORE_BELOW_FLOOR` 66 GATED, 161 EMITTED and 36 SKIPPED with no gate. **`MECH_WAIT` appears on zero
+EMITTED rows**, which is the point: a WAIT directive is declined outright, so those cycles produce
+nothing rather than producing something small. By `decision_json->>'final_tier'`, the 161 EMITTED are
+**128 LOW and 33 MEDIUM**, and the 66 GATED are all LOW.
+
+The tier ceiling claim survives that correction on its own evidence. `_clamp_cap(aligned)`
+(`signals/emission.py:158`) hard-caps the tier at LOW when `brief_dimensions_aligned <= 1`, and no
+HIGH tier has been emitted in the post-fix era: 0 of 161. The full consumption path was written up earlier in this session and
 is not repeated here; the directive's `bias`, `conviction` and `dimensions_aligned` are the three
 fields the adapter (`orchestrator.py:1935-1992`) reads.
 
@@ -248,8 +275,18 @@ change the numbers and not the shape, so this choice is not load-bearing on the 
 
 **Ruling 2. The cascade honours F1.** A delta-led COHERENT vote with a healthy NEUTRAL SVI becomes
 a continuation read instead of BALANCE, which is what `fuse_flow_vote` already decided one layer
-earlier. At most 2.5% of cycles (§3.5), so the emission consequence is bounded and
-`dimensions_aligned` on those cycles is unchanged.
+earlier. At most 2.5% of cycles (§3.5).
+
+⚠️ **HELD 2026-09-04, unapplied, and the sentence that used to close this paragraph was WRONG.** It
+read *"so the emission consequence is bounded and `dimensions_aligned` on those cycles is
+unchanged"*, which named the wrong gate and was never measured. `dimensions_aligned` does not decide
+emission. `_MECH_WAIT_GATE` does, at `orchestrator.py:3526-3529`: `_CONVICTION_TIER` (`:3455`) maps
+STRONG/MODERATE/WEAK and deliberately omits WAIT, so a WAIT directive resolves to `tier is None` and
+the candidate is **declined outright** before it can be emitted. Every one of those cycles reads
+BALANCE/WAIT today and therefore emits nothing at all. Ruling 2 turns them into
+CONTINUATION_UP/WEAK, which is `tier == "LOW"`, which passes the gate. **So it is not a bounded
+prose change, it is a change to what the live path emits**, and AGENTS.md puts the trading path at
+high blast radius. The details are in §5.6.
 
 **Ruling 3. The BALANCE sentence renders what was tested, and price trend stays a veto for now.**
 The current sentence claims "price remains balanced" on evidence that was entirely about flow, which
@@ -280,9 +317,9 @@ mount, `BaseFeed`, or a Rithmic path, and no STOP condition is near them.
 
 | ruling | site | change |
 |---|---|---|
-| 2 | `mech_directive.py:824` and `:832`, the continuation branch | drop the `svi_state in {...}` conjunct where the vote is already COHERENT and `dominant` is a side, so a healthy NEUTRAL SVI abstains at the cascade exactly as it does at the fusion layer |
-| 3 | `_PRIMARY_SENTENCE["BALANCE"]`, `mech_directive.py:183-186` | the sentence reports the flow finding and the price-trend label separately, instead of asserting balance in price |
-| 5 | `_build_digest`, `mech_directive.py:995-999` | the `· Probability: {primary_p:.2f}` suffix is omitted when `conviction == "WAIT"`; every other conviction is unchanged |
+| 2 | `mech_directive.py:824` and `:832`, the continuation branch | **HELD, see §5.7.** drop the `svi_state in {...}` conjunct where the vote is already COHERENT and `dominant` is a side, so a healthy NEUTRAL SVI abstains at the cascade exactly as it does at the fusion layer |
+| 3 | `_PRIMARY_SENTENCE["BALANCE"]`, `mech_directive.py:183-186` | **APPLIED**, `1a7eb547` red and `2190ce0b` green. the sentence reports the flow finding and the price-trend label separately, instead of asserting balance in price |
+| 5 | `_build_digest`, `mech_directive.py:995-999` | **APPLIED**, same pair. the `· Probability: {primary_p:.2f}` suffix is omitted when `conviction == "WAIT"`; every other conviction is unchanged |
 
 **Ruling 3 has one constraint that is easy to violate and expensive to undo.** `_build_digest`'s
 docstring records the M3 invariant: every string the digest can emit is a module constant, because
@@ -302,24 +339,79 @@ parser already treats the probability as optional: `_BRIEF_CONFIDENCE_PATTERN`
 the consumer at `:1098-1104` skips the segment when the group is `None`. So the line renders as
 `Confidence: Stand-aside` with nothing trailing, and no formatter change is needed.
 
-**Commits, red first, one ruling per pair.**
-1. Red: a directive test that a COHERENT delta-led vote with a healthy NEUTRAL SVI and a same-side
-   dominant returns `CONTINUATION_UP`, built from the ES 2026-09-03 14:00Z inputs in §3.3. Green:
-   ruling 2.
-2. Red: a digest test that a BALANCE brief with `trend_1h="TRENDING_UP"` does not contain "remains
-   balanced" and does name the trend, plus an arm for `trend_1h=None`. Green: ruling 3.
-3. Red: a digest test that a WAIT brief's PRIMARY HYPOTHESIS block ends at the confidence label, and
-   that a WEAK brief still carries its probability. Green: ruling 5.
+**Commits, red first, one ruling per pair. Rulings 3 and 5 shipped as one pair, ruling 2 did not
+ship.**
+1. Ruling 2: **not written**. §5.7.
+2. Red `1a7eb547`, green `2190ce0b`, both rulings. Four tests in `tests/ai/test_mech_directive.py`:
+   the trending-up BALANCE brief does not say "remains balanced" and does name the trend; the five
+   trend inputs produce five distinct sentences while the invalidation is held constant, which is the
+   control that stops the distinctness passing for the wrong reason; a WAIT block carries no
+   `Probability:` while `primary_p` stays 0.30 on the object; a directional brief still carries it,
+   which is the positive control and passed before the change. `_TREND_CLAUSE` is the module dict the
+   M3 invariant requires, keyed on `None` plus the four `_TREND_LABELS`, no default, so an unexpected
+   label raises rather than leaking. `_build_digest` gained a `price_trend` keyword and the helper in
+   `tests/ai/test_mech_evidence.py` follows it, which is arithmetic and not a change-detector signal.
 
-**Mutations after green.** Restore the `svi_state` conjunct (arm 1 must fail); return the old BALANCE
-constant (arm 2); invert the WAIT condition so the probability is dropped from every brief instead
-(arm 3 must fail on the WEAK arm, which is why that arm exists); make the trend map fall back to the
-raw label (the ASCII or leak guard must fail). Mutate at the digest string the trader reads, not at
-the line the test names.
+**Mutations, six applied, six killed.** `M1` clause always `None`, `M2` two clauses made identical
+(kills distinctness alone, not the trending-up arm), `M3` the old BALANCE constant restored, `M4`
+probability always appended, `M5` probability never appended (kills the directional arm, which is why
+that arm exists), `M6` the call site stops passing `pt`. All at the digest string the trader reads
+rather than at the line a test names. Script and byte-identical restore:
+`scratchpad/mutate_digest.py`. `M3` first reported a **skip on an anchor count of zero** because the
+pattern was written with CRLF; the file is LF throughout, and a skip printed among five kills is the
+shape a mutation pass gets wrong quietly, so re-run it rather than reading the summary line.
 
-**Verification.** `PYTHONPATH=src python -m pytest tests -q` and
-`python -m ruff check --no-cache src scripts tests`. After deploy, the first BALANCE brief in the
-Telegram briefs topic carries no "Probability" on its confidence line and names a trend.
+**Verification.** `PYTHONPATH=src python -m pytest tests -q` returned **7470 passed, 1 skipped, 26
+deselected** on the same baseline as before the change, and `python -m ruff check --no-cache src
+scripts tests` returned `All checks passed!`. After deploy, the first BALANCE brief in the Telegram
+briefs topic carries no "Probability" on its confidence line and names a trend.
+
+### 5.7 Ruling 2, finished but unapplied
+
+**It is not written and it should not be written without the operator, for a reason my own §5 got
+wrong.** The recommendation stands on the merits: `fuse_flow_vote` already decided that a healthy
+NEUTRAL SVI abstains rather than contradicts (F1, D435), and the cascade then overrules that decision
+one layer later. What was wrong is the blast radius I attached to it, and the error is D298-shaped:
+I recommended an order without verifying what the item takes effect on.
+
+**What it actually takes effect on.** `_CONVICTION_TIER` (`orchestrator.py:3455`) maps STRONG, MODERATE
+and WEAK and omits WAIT on purpose, its comment saying WAIT "must resolve to NO_SIGNAL not a tier".
+`:3526-3529` then sets `failed_gate = _MECH_WAIT_GATE` and returns whenever the bias is not LONG or
+SHORT or the tier is `None`. So the at-most-14 cycles in question emit **nothing** today. Ruling 2
+makes them CONTINUATION_UP at WEAK, tier LOW, which clears that gate. The change converts silence
+into LOW-tier signals on the live path.
+
+**Measured, not reasoned, because the code path only matters if it is the one running.** All three
+product containers carry `AI_MECH_CANDIDATE_ENABLED=true` and `AI_BRIEF_MODE=mech`
+(`docker inspect` on `booksmart-booksmart-1`, `-es-1`, `-nq-1`), so `_build_mech_candidate` is the
+sole signal producer and the micro path is skipped. `signal_attempts` since 08-21 then reads
+**`MECH_WAIT` 3,748 NO_SIGNAL against 161 EMITTED, and `MECH_WAIT` on zero EMITTED rows**. That is
+the gate binding, with no exceptions in two weeks of tape. §3.6 carries the full table and the
+correction of the claim that contradicted it.
+
+**And the conjunct is not an accident.** §3.5 called it an inconsistency, which implies something
+nobody chose. `git log -S` puts it in `4f960f1b`, the original synthesizer commit, and
+`928c83c8` pinned it deliberately as the Gate-2 fix.
+`tests/ai/test_mech_directive_flow_seam.py:185-204`,
+`test_a_delta_carried_vote_cannot_reach_a_continuation_regime`, sets svi NEUTRAL/NEUTRAL,
+`cumulative_delta` LONG/TRENDING and `trend_1h="TRENDING_UP"` and asserts `regime == "BALANCE"`,
+with a comment recording that deleting the requirement passed the whole suite at the time. So
+ruling 2 does not add a test, it **rewrites an existing assert**, which is the one edit
+`pin-the-defect` treats as evidence rather than as arithmetic.
+
+**The two readings, and only the operator picks.** Either F1's abstention is right and the cascade
+should honour it, in which case the Gate-2 test encodes a decision that has since been superseded and
+should be rewritten to assert the new behaviour; or the cascade's insistence on SVI as the carrier of
+direction is right, in which case F1 and the cascade disagree by design and the fusion layer is the
+looser of the two. `docs/standaside-f1-gate2-opus.md:825-849` is a **coverage** finding about that
+guard, not an endorsement of it, so it settles nothing here either way.
+
+**If it is taken, the shape is fixed and small.** Drop the `svi_state in {...}` conjunct on both
+continuation arms (`mech_directive.py:824`, `:832`) where the vote is already COHERENT and `dominant`
+is a side; rewrite `test_a_delta_carried_vote_cannot_reach_a_continuation_regime` to assert
+`CONTINUATION_UP` and rename it; add the mirror short arm; and mutate by restoring the conjunct,
+which must fail the rewritten test. Then measure the emission delta over the 553 post-calibration
+cycles before deploying, because the ceiling of 14 is a count of cycles and not a count of signals.
 
 ## 6. Item 2 plan: persist the inputs snapshot
 

@@ -8216,3 +8216,76 @@ existed in case 2, and in case 3 a diagnosis that would have re-opened a ratifie
 That is exactly backwards: the more authoritative the index looks, the less likely anyone re-opens
 the object, so the staler the index is allowed to get. Same family as `plan-cannot-overrule-a-measurement`
 and the D378 premise trap already in this file; the new member is the column catalog.
+
+## 2026-09-04. `Remove-Item -Recurse` deletes THROUGH a junction, and it gutted `node_modules` silently
+
+`npx vitest run` in `frontend/` failed with `The package "@esbuild/win32-x64" could not be found, and
+is needed by esbuild`. Measured: `frontend/node_modules/.bin` and `frontend/node_modules/@esbuild`
+were **both entirely absent** while 285 other entries survived; a repaired tree counts 297.
+
+**The cause is a worktree cleanup, not npm.** Mutation runs use a throwaway `git worktree`, and the
+frontend there gets a JUNCTION at `<worktree>/frontend/node_modules` pointing at the real directory,
+because a second install would cost minutes. `Remove-Item -Recurse -Force` on that worktree follows
+the junction and deletes the target's contents. The link is what you meant to remove and the target
+is what goes.
+
+**Why nobody caught it for a whole session: three of the four frontend gates cannot see this
+damage.** This project runs rolldown-vite, which needs no esbuild, so `npx tsc -b`, the headless GPU
+gate and `check:no-legacy-client` all stayed green on a tree that could not run a single test. Only
+vitest pulls a nested classic vite, and only that one needs the missing binary.
+
+**The rules.**
+
+- Unlink a junction with `cmd /c rmdir <link>`, which removes the link alone. Never `Remove-Item
+  -Recurse` on a tree containing one.
+- Verify on **both** sides of a worktree removal: `Test-Path frontend/node_modules/.bin/vitest.cmd`
+  and `Test-Path frontend/node_modules/@esbuild/win32-x64`.
+- Repair with `npm install --no-audit --no-fund`. It rewrites `package-lock.json` with LF endings,
+  so `git status` reports ` M` while `git diff` is **empty** and the blob hash never moves. Check
+  `git ls-files -s <file>` against `git hash-object <file>` before you revert or commit anything: on
+  2026-09-04 both returned `939f7d96`, so there was nothing to revert and nothing to commit.
+
+**The generalisation.** A green gate set is only evidence about the gates that can see the damage.
+Before reading silence as health, name which gate would fail if the asset in question were
+destroyed. Here the answer was "one of four", and it was the slowest one, so it was also the one
+least likely to be run first.
+
+## 2026-09-04. I bounded a change by the wrong gate, and the wrong gate was the one I never opened
+
+Ruling 2 of the brief-directive diagnosis drops an `svi_state` conjunct so a delta-led COHERENT vote
+can reach a continuation regime. I wrote into the plan that "the emission consequence is bounded and
+`dimensions_aligned` on those cycles is unchanged", and the operator ratified the five rulings on
+that basis.
+
+**`dimensions_aligned` is not the gate.** `_MECH_WAIT_GATE` is, at `orchestrator.py:3526-3529`:
+`_CONVICTION_TIER` maps STRONG, MODERATE and WEAK and omits WAIT on purpose, so a WAIT directive
+resolves to `tier is None` and the candidate is declined outright. Those cycles emit **nothing**
+today. The change makes them CONTINUATION_UP at WEAK, which is tier LOW, which clears the gate. So
+the sentence understated the blast radius from "no change to a field" to "no change to emission",
+and the two are unrelated.
+
+**The second half is worse, because the record already contained the refutation.** My own section
+3.6 said "signals emitted since 08-21 from a WAIT brief: 39, all LOW". That cannot be true if the
+gate is binding, and I did not notice the contradiction until I went to write down the correction.
+Measured: `MECH_WAIT` declines 3,748 attempts and appears on **zero** EMITTED rows. The 39 came from
+a time-proximity join, because `signal_attempts` carries no `cycle_id`, and it over-counted as well
+as mis-attributed: the split totals 167 where the table holds 161 (128 LOW, 33 MEDIUM).
+
+**The rules.**
+
+- **Name the gate that actually refuses, and open it.** "Bounded" is a claim about a mechanism, so
+  it needs the mechanism read, not a neighbouring field whose value happens not to move. The check
+  cost two `Read` calls and one `psql` query after the fact.
+- **A ratified recommendation stays mine (D298).** The operator agreed to reasoning I claimed to
+  have done. Agreement is not review.
+- **When two numbers in your own document disagree, that is the finding, not a rounding.** Section
+  3.6 and section 5 contradicted each other for a full pass and neither was flagged, because each
+  was written while looking at a different instrument.
+- **The absence of a join key is a finding about the evidence, not a nuisance.** No `cycle_id` on
+  `signal_attempts` is exactly what let a bad attribution stand and read as measured. It is now part
+  of the case for item 2 rather than a detail of it.
+
+**What was done about it.** Ruling 2 is held, unapplied, written up as section 5.7 with the change,
+the test it would have to rewrite, and the measured consequence, so the operator's decision is one
+word. Rulings 3 and 5, which are prose inside `_build_digest` and cannot reach emission, shipped on
+their own: `1a7eb547` red, `2190ce0b` green, six mutants killed.
