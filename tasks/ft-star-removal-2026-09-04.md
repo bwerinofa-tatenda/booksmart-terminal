@@ -1,15 +1,17 @@
 # Remove the follow-through star from the chart (2026-09-04)
 
-**STATUS:** PLANNED
-**LAST UPDATED:** 2026-09-04, before the red commit
+**STATUS:** RED COMMITTED, green not started
+**LAST UPDATED:** 2026-09-04, after the red commit
 
 **DONE:**
 - Measurement that motivated this: ledger 2.41, committed `409a9385`.
+- Step 1, red: `0279b97a`. `draws NO star on a follow-through print` fails with
+  `expected [ { x: 9.4e-16 } ] to have a length of +0 but got 1`. The bubble assertion in the
+  same test already passes, so the failure is the star path alone.
 
-**NEXT:** write the red test in `frontend/src/features/chart/overlays/draw.test.ts` asserting
-the large-trades overlay draws no star path for a follow-through print, run
-`cd frontend && npx vitest run src/features/chart/overlays/draw.test.ts`, confirm it fails on
-the star's `moveTo`, and commit it alone.
+**NEXT:** step 2, the green removal, in one commit because the tree does not compile part-way.
+The file list and what comes out of each is under "Steps" below. Then
+`cd frontend && npx tsc -b && npx vitest run`.
 
 **DECIDED:**
 - **Scope is the chart star and the plumbing that exists only to feed it.** The operator ruled
