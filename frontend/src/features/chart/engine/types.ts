@@ -93,15 +93,12 @@ export interface LevelLine {
    *  pane width. Anchors left of the loaded window clamp to the left edge; anchors
    *  right of the visible window skip the line (the gutter chip still renders). */
   fromTime?: number;
-  /** Per-line stroke alpha (liquidity brightness ∝ resting size). Absent → the
-   *  class default (kl 0.55 / gex-zg 0.8). */
+  /** Per-line stroke alpha. Absent → the class default (kl 0.55 / gex-zg 0.8). Written
+   *  by the history layer to dim its segments and lifespans, and by the GEX ladder. */
   alpha?: number;
   /** Measurement end (epoch s) — history-layer segments are bounded [fromTime,
    *  toTime]; absent → the line runs to the price axis. */
   toTime?: number;
-  /** Stroke width (px) — high-liquidity zones draw thicker (≥half the max resting
-   *  size → 2). Absent → 1. */
-  w?: number;
   /** Which of the CURRENT session's value-area levels this is, if it is one (G13, plan
    *  section 7.4). The identity used to survive only inside `d`, so the draw pass could
    *  not tell the three apart from any other level without matching on the label, and
