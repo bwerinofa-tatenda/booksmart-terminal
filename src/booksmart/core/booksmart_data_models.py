@@ -318,6 +318,9 @@ class StagingMechDirectiveModel(Base):
     alt2_activation = Column(Text, nullable=True)
     rules_fired = Column(Text, nullable=True)  # JSON list of fired-rule strings
     digest_text = Column(Text, nullable=True)
+    # JSON SynthInputs the directive was built from (D504 item 2). NULL on every
+    # row written before migration 0044, which is why nothing may require it.
+    inputs_json = Column(Text, nullable=True)
     brain_regime = Column(Text, nullable=True)
     brain_bias = Column(Text, nullable=True)
     brain_conviction = Column(Text, nullable=True)
