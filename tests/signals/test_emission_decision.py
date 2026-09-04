@@ -7,6 +7,7 @@ helpers only — no conftest changes (house style).
 """
 
 import math
+from dataclasses import replace
 
 import pytest
 
@@ -644,6 +645,21 @@ def test_to_json_plain_serializable():
     assert set(payload) == {
         "emit", "final_tier", "net", "gates", "components", "primary_reason", "mode",
     }
+
+
+def test_to_json_carries_the_inputs_snapshot_when_one_is_set():
+    # Item 2. The emission DECISION was already persisted and its INPUTS were
+    # not, so no stored row can say which panel or brief produced it.
+    snapshot = {"panel_aligned": 2, "brief_bias": "LONG", "brief_conviction": "WAIT"}
+    payload = replace(_d(_STRONG), inputs=snapshot).to_json()
+    assert payload["inputs"] == snapshot
+    assert payload["final_tier"] == "HIGH"
+
+
+def test_to_json_omits_the_inputs_key_when_there_is_no_snapshot():
+    # Present-only, like the construction block: the legacy payload stays
+    # byte-identical for every row written before the snapshot existed.
+    assert "inputs" not in _d(_STRONG).to_json()
 
 
 # --------------------------------------------------------------------------- #
