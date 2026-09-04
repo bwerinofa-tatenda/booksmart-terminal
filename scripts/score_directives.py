@@ -35,7 +35,12 @@ from booksmart.research.episode_outcomes import (  # noqa: E402
     forward_window,
     t3_distance,
 )
-from booksmart.signals.geometry import ATR_PERIOD, average_true_range  # noqa: E402
+from booksmart.signals.geometry import (  # noqa: E402
+    ATR_BUCKET_MINUTES,
+    ATR_MIN_BUCKET_BARS,
+    ATR_PERIOD,
+    atr_from_minute_bars,
+)
 
 PSQL = [
     "docker",
@@ -88,6 +93,26 @@ COMEX core and it contains the equity cash session.
 """
 
 HOUR = timedelta(hours=1)
+
+BUCKET_MINUTES = 60
+
+MIN_BUCKET_BARS = round(BUCKET_MINUTES * ATR_MIN_BUCKET_BARS / ATR_BUCKET_MINUTES)
+"""Minutes an hour must carry to be a bucket, at the shipped fill ratio.
+
+Derived rather than chosen, so widening the bucket cannot quietly relax the
+rule. This tape has permanent RTH holes, and an hour represented by a handful
+of its minutes carries a handful of minutes of range.
+"""
+
+
+@dataclass(frozen=True)
+class _EpochBar:
+    """A ``Bar`` in the shape ``signals.geometry`` reads."""
+
+    epoch: int
+    high: float
+    low: float
+    close: float
 
 
 @dataclass(frozen=True)
@@ -238,24 +263,18 @@ def hourly_atr(
 
     Returns:
         The mean true range over ``ATR_PERIOD`` whole hours ending at ``at``, or
-        None when the tape does not hold that many contiguous hours. Never reads
-        forward: sizing the race with the move being scored would make the
-        distance a function of the outcome.
+        None when the tape does not hold that many contiguous well-filled hours.
+        ``now_epoch`` is ``at``, so no closed bucket can contain a bar the race
+        has yet to see.
     """
-    buckets: list[Bar] = []
-    for index in range(ATR_PERIOD, -1, -1):
-        window = _slice(series, stamps, at - (index + 1) * HOUR, at - index * HOUR)
-        if not window:
-            return None
-        buckets.append(
-            Bar(
-                at=window[-1].at,
-                high=max(bar.high for bar in window),
-                low=min(bar.low for bar in window),
-                close=window[-1].close,
-            )
-        )
-    return average_true_range(buckets, ATR_PERIOD)
+    window = _slice(series, stamps, at - (ATR_PERIOD + 2) * HOUR, at)
+    return atr_from_minute_bars(
+        [_EpochBar(int(b.at.timestamp()), b.high, b.low, b.close) for b in window],
+        now_epoch=int(at.timestamp()),
+        period=ATR_PERIOD,
+        bucket_minutes=BUCKET_MINUTES,
+        min_bucket_bars=MIN_BUCKET_BARS,
+    )
 
 
 def _slice(
