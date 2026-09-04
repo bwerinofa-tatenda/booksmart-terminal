@@ -355,6 +355,40 @@
   color: var(--warn);
   font-family: var(--font-mono);
 }
+/* D500 — the heatmap popover's filter block. Indented under the checkbox that gates
+   it, so the two threshold controls read as belonging to the filter and not as
+   settings of their own. */
+.ov-sub {
+  margin-left: 18px;
+  border-left: 1px solid var(--line);
+  padding-left: 8px;
+}
+.ov-sub input:disabled,
+.ov-sub input:disabled + label {
+  opacity: 0.45;
+}
+.ov-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ov-range .ov-field {
+  flex: 1;
+}
+.ov-range .ov-field input {
+  width: 84px;
+}
+.ov-range b {
+  min-width: 22px;
+  font-size: 0.6875rem;
+  text-align: right;
+  color: var(--ink-mid);
+}
+.ov-sep {
+  margin: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
 .ov-select {
   width: 100%;
   padding: 4px 6px;

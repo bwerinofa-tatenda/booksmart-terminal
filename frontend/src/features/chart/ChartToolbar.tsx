@@ -11,7 +11,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Crosshair, Info, MousePointer2, MoveHorizontal, SlidersHorizontal, ZoomIn } from 'lucide-react';
+import { ChevronDown, Crosshair, Flame, Info, MousePointer2, MoveHorizontal, SlidersHorizontal, ZoomIn } from 'lucide-react';
 import { Seg, type SegOption } from '../../components/Seg';
 import { Popover } from '../../components/Popover';
 import { CHART_DEFAULTS, useChartSettingsStore, type ChartTf, type ChartType, type CursorMode, type WheelMode } from '../../store/chartSettings';
@@ -19,6 +19,7 @@ import type { ProductId } from '../../products/registry';
 import type { MinuteBar } from './engine/types';
 import type { ChartController } from './ChartController';
 import { ChartDrawTools } from './ChartDrawTools';
+import { HeatmapPopover } from '../heatmap/HeatmapPopover';
 import { OverlayPopover } from './OverlayPopover';
 import './chart.css';
 
@@ -54,6 +55,8 @@ export function ChartToolbar({ controller, product, decimals }: ChartToolbarProp
 
   const ovBtnRef = useRef<HTMLButtonElement>(null);
   const [ovOpen, setOvOpen] = useState(false);
+  const heatBtnRef = useRef<HTMLButtonElement>(null);
+  const [heatOpen, setHeatOpen] = useState(false);
 
   // OHLC `<b>` cells — updated imperatively by the engine (no React state).
   const oRef = useRef<HTMLElement>(null);
@@ -99,9 +102,27 @@ export function ChartToolbar({ controller, product, decimals }: ChartToolbarProp
             setChart(product, { heatmap: !chart.heatmap });
           }}
         >
-          HEAT
+          <Flame size={12} strokeWidth={1.6} />
+        </button>
+        <button
+          ref={heatBtnRef}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={heatOpen}
+          title="Heatmap settings"
+          onClick={() => setHeatOpen((o) => !o)}
+        >
+          <ChevronDown size={10} strokeWidth={1.6} />
         </button>
       </div>
+      <Popover
+        open={heatOpen}
+        onClose={() => setHeatOpen(false)}
+        anchorRef={heatBtnRef}
+        align="start"
+      >
+        <HeatmapPopover product={product} />
+      </Popover>
       <Seg
         className="tf"
         ariaLabel="Cursor"

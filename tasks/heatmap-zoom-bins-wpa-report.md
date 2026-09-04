@@ -5,7 +5,7 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
 
 ## STATUS
 
-- **STATUS**: in progress, step 8 of 10 committed and mutated, step 9 next.
+- **STATUS**: in progress, step 9 of 10 committed and mutated, step 10 next.
 - **LAST UPDATED**: 2026-09-04, resumed after the first agent died on a rate limit
   mid-mutation-pass at step 7.
 - **DONE**
@@ -46,24 +46,21 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
   - `855c6854` feat(chart): hide the price layer behind the heatmap (green; whole
     frontend suite 2,534 of 2,534 in 192 files, `npx tsc -b` exit 0, E1 to E8, C1, C2
     and P1 to P4 killed, two survivors closed by two new arms).
-  - `<this commit>` test(heatmap): pin the settings popover and its button (red;
+  - `fce0055e` test(heatmap): pin the settings popover and its button (red;
     `HeatmapPopover.test.tsx` fails to resolve `./HeatmapPopover`, and three new
     `ChartToolbar.heatmap.test.tsx` arms fail on the absent `Heatmap settings` button.
     The file's three existing arms still pass, which is the positive control that the
     flame button's `title` and `aria-pressed` are untouched).
-- **NEXT**: make those green. `frontend/src/features/heatmap/HeatmapPopover.tsx`, built
-  on `components/fields.tsx` (`Check`, `GearLabel`, `NumberField`, extracted by
-  `f41b9d04`) and `components/Seg.tsx`, in the plan's §3.4 order: Show heatmap (writes
-  `chartSettings.heatmap`), the four-way palette `Seg`, Volume filter with the indented
-  Use contracts and the ONE threshold control whose identity follows the unit, Hover
-  info, then Light mode and Hide candles. Then `ChartToolbar.tsx`: `HEAT` becomes
-  `<Flame size={12} strokeWidth={1.6} />` on the SAME button, and a second button in the
-  same `seg` group carries `title="Heatmap settings"`, `aria-haspopup="dialog"` and
-  `aria-expanded`, opening a `Popover` with `align="start"` around `<HeatmapPopover
-  product={product} />`. Mutate with the scratchpad harness (`mutate.ps1 -Target <path>
-  -TestPath <path> -SpecPath <spec.json>`), which restores from bytes held in memory and
-  never uses `git checkout --`. Then step 10, the closing report update with the three
-  gates run whole.
+  - `<this commit>` feat(heatmap): add the settings popover and its button (green; whole
+    frontend suite 2,549 of 2,549 in 193 files, `npx tsc -b` exit 0, K1 to K13 and B1 to
+    B5 killed, one survivor closed by one new arm).
+- **NEXT**: step 10, the close. Run the three gates whole from `frontend/` and paste the
+  tails into this file: `npx tsc -b`, `npx vitest run`, and `npm run headless:heatmap`
+  (the GPU gate, which needs the dev server the earlier steps used). Then check §6 of the
+  plan, `tasks/heatmap-zoom-bins-2026-09-04.md`, item by item against what is committed,
+  and write the WP-A close into this report. Nothing in WP-A is unbuilt at this point;
+  `ChartPage` wiring the plan lists as step 10 landed in `aba23284` and `855c6854`,
+  because both halves were required for `npx tsc -b` to pass at their own steps.
 - **DECIDED**
   - `OverlayPopover.tsx` is off-limits to WP-A from `f41b9d04` onward.
   - The D-row is D500. D499 was the highest allocated at the edit.
@@ -214,6 +211,24 @@ Mutants are applied at the seam the test observes, never at the line the test na
 | P2 | `ChartPage` | the gate drops the hide-candles half | KILLED (second pass) |
 | P3 | `ChartPage` | the wire is dead, always false | KILLED |
 | P4 | `ChartPage` | `heat.hideCandles` leaves the dependency list | KILLED |
+| K1 | `HeatmapPopover` | Show heatmap writes the heatmap slice | KILLED |
+| K2 | `HeatmapPopover` | the pressed palette is fixed at thermal | KILLED |
+| K3 | `HeatmapPopover` | every palette click writes thermal | KILLED |
+| K4 | `HeatmapPopover` | the filter block is never disabled | KILLED |
+| K5 | `HeatmapPopover` | the filter block is always disabled | KILLED |
+| K6 | `HeatmapPopover` | the threshold never swaps to contracts | KILLED |
+| K7 | `HeatmapPopover` | the unit checkbox is inverted | KILLED |
+| K8 | `HeatmapPopover` | Hide candles never shows as checked | KILLED |
+| K9 | `HeatmapPopover` | Light mode writes hover info | KILLED |
+| K10 | `HeatmapPopover` | the panel READS a fixed product | KILLED (second pass) |
+| K11 | `HeatmapPopover` | the panel WRITES a fixed product | KILLED |
+| K12 | `HeatmapPopover` | the percent slider writes its default | KILLED |
+| K13 | `HeatmapPopover` | the contracts field writes its default | KILLED |
+| B1 | `ChartToolbar` | the settings button toggles the map | KILLED |
+| B2 | `ChartToolbar` | `aria-expanded` is stuck false | KILLED |
+| B3 | `ChartToolbar` | the settings button opens but never closes | KILLED |
+| B4 | `ChartToolbar` | the panel is handed a fixed product | KILLED |
+| B5 | `ChartToolbar` | the flame's title changes under the icon swap | KILLED |
 
 ### E4 and P2 survived their first pass, and the two arms that closed them
 
@@ -238,6 +253,19 @@ mount call is never read. The uncovered corner is the heatmap on with hide candl
 which is the **default pair**, so the defect blanks the pane for everyone who turns the
 map on and never asked for this. The new arm reads that pair at mount and asserts both
 sides, `toHaveBeenCalledWith(false)` and `not.toHaveBeenCalledWith(true)`.
+
+### K10 survived its first pass, and the read side is why
+
+The panel's product reaches it twice, once to read the slice it displays and once to
+write. K11 mutates the write and dies on the toolbar arm that renders nq. K10 mutates the
+**read** and survived every arm, because each of them writes first and then asserts on the
+store: a panel showing gc's palette while writing nq's passes all of them.
+
+The defect is the panel disagreeing with the chart. The trader on nq sees THERMAL pressed
+and Hide candles clear while nq is drawn on grey with the candles off, and every click
+still lands correctly, so nothing in the panel looks wrong. The arm renders nq with its own
+stored settings and reads the pressed palette and the checkbox back, which is the assertion
+none of the write arms could make.
 
 ### E13 is an equivalent mutant, and it is measured rather than argued
 

@@ -18,15 +18,23 @@ export function Check({
   label,
   checked,
   onChange,
+  disabled,
 }: {
   id: string;
   label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <div className="row">
-      <input type="checkbox" id={id} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input
+        type="checkbox"
+        id={id}
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
       <label htmlFor={id}>{label}</label>
     </div>
   );
@@ -45,11 +53,13 @@ export function NumberField({
   value,
   onChange,
   floor,
+  disabled,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
   floor?: number;
+  disabled?: boolean;
 }) {
   const inert = isInertFloor(value, floor);
   return (
@@ -60,6 +70,7 @@ export function NumberField({
           type="number"
           min={0}
           value={value}
+          disabled={disabled}
           onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
         />
       </label>

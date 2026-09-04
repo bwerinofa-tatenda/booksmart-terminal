@@ -86,6 +86,18 @@ describe('HeatmapPopover - the toggles reach the store', () => {
 
     expect(screen.getByLabelText('Hide candles')).toBeChecked();
   });
+
+  it('reads the product it was given, not a fixed one', () => {
+    // The write side and the read side are separate wires and only one of them is
+    // pinned by the arm above. Reading a fixed product shows the trader gc's palette
+    // and gc's boxes while nq is on screen, with every write still landing correctly,
+    // so the panel disagrees with the chart and nothing in it looks wrong.
+    useHeatmapSettingsStore.getState().set('nq', { palette: 'grey', hideCandles: true });
+    render(<HeatmapPopover product="nq" />);
+
+    expect(screen.getByRole('button', { name: 'GREY' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Hide candles')).toBeChecked();
+  });
 });
 
 describe('HeatmapPopover - the volume filter', () => {
