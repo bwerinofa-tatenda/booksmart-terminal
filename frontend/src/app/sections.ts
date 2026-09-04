@@ -27,7 +27,7 @@ export const SECTIONS: readonly SectionDef[] = [
     description: 'Price chart with the full overlay suite and toolbar.',
     chips: [
       'Candles / line',
-      'Key levels + descriptions',
+      'Key Levels',
       'Large trades',
       'GEX walls + zero-γ',
       'Session shading',

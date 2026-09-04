@@ -217,11 +217,11 @@ export function KitchenSink() {
               <Popover open={popOpen} onClose={() => { setPopOpen(false); }} anchorRef={popAnchor} title="CHART OVERLAYS">
                 <div className="row">
                   <input type="checkbox" id="ks-ov-kl" defaultChecked />
-                  <label htmlFor="ks-ov-kl">Key levels + descriptions</label>
+                  <label htmlFor="ks-ov-kl">Key Levels</label>
                 </div>
                 <div className="row">
                   <input type="checkbox" id="ks-ov-cob" defaultChecked />
-                  <label htmlFor="ks-ov-cob">High resting orders (COB)</label>
+                  <label htmlFor="ks-ov-cob">Resting orders</label>
                 </div>
                 <div className="row">
                   <input type="checkbox" id="ks-ov-pins" />
