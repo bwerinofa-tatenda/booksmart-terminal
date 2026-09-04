@@ -8444,3 +8444,47 @@ expected were mine, and dropping them from the account is what made the sixth lo
 truncated to its tail, so only `short test summary info` survived and the failure block did not.
 **On a shared tree, redirect a full-suite run to a file and read the file**, because the one datum
 that settles a straddle is the one the output cap drops first.
+
+## 2026-09-04 - A deferral's stated reason is a claim, and I wrote one I had not checked
+
+**What happened.** WP1's mutation pass left MUT-L alive: swapping the threaded event timestamp back
+to `bbo.timestamp` on the key-level refresh survived 1,094 tests. I opened DE-57 rather than pinning
+it, and the reason I wrote was that the only public seam, the emitted `LiquidityKeyLevelEvent`,
+needed a resting level to form **and then be missed** across `level_removed_hysteresis` refreshes,
+which would be a key-level-formation arrange wrapped around a clock question. A reviewer refuted it
+in one read. `heatmap.py` publishes `NEW_LEVEL` off `new_prices`, which is **formation alone**; the
+hysteresis counter is read only in the removal loop below it. The arm took ten captures of the
+fixture the test file already had, with no hysteresis arrange and no private assert.
+
+**The asymmetry is the lesson, and it is not "I was lazy".** Establishing that the mutant survived
+1,094 tests is the expensive half and it was paid for: seven mutants applied, run and reverted
+byte-exactly. The deferral reason is the cheap half and it was written from a memory of the code
+rather than from the code. So this is not the "verified and did nothing about it" failure, which is
+work withheld. It is work **redirected into a row whose justification nobody checked**, and the row
+is a worse hiding place than silence, because the deferred label reads as a decision somebody
+thought about.
+
+**Two things made it feel finished when it was not.**
+
+1. The row was **long and specific**. It named the accessor, cited `scripts/test_hygiene.py`'s
+   private-assert refusal and D497's negative-value rating, and proposed the alternative seam. Every
+   one of those clauses is true. The single clause that was false was the one the disposition turned
+   on, and it was the only one I had not run a command against.
+2. It cited **two real rules correctly**. Reaching through `hm._clusterer` genuinely would be
+   refused by the hygiene gate and genuinely would be a change detector. Having cleared two doctrinal
+   hurdles honestly, the third clause inherited their credibility.
+
+**The rule.** Before writing the WHY column of a deferral, run the one command that would refute it.
+For "no reachable seam", read the branch that publishes the event. For "needs data we do not have",
+query the catalog. This is `no-claim-without-a-command` applied to the half of a row that nobody
+treats as a claim, and it costs one `Read`.
+
+**The tell to watch for**: a deferral whose reason describes work you would have to do rather than a
+fact you measured. "Reaching it needs X arranged first" is a prediction about an arrange you have
+not attempted. "The accessor is private and the gate refuses it" is a fact. The first shape is the
+one to check.
+
+Recorded against DE-57's closure in `docs/work-inventory.md` and MAJOR-1 of
+`docs/cob-wp1-wp2-review.md`. The memory `feedback-deferred-evaluations-get-a-row` carries it as its
+third tell, distinct from the two already there because in this case the row **existed** and was
+still wrong.
