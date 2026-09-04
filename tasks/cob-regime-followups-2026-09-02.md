@@ -18,16 +18,18 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
 
 ## STATUS
 
-- **STATUS:** ⛔ **DEPLOY HELD. The pre-deploy council returned REJECT and a sprint is planned and
-  PAUSED at §9**, on the operator's standing instruction to plan and pause when a sprint is required.
+- **STATUS:** 🔄 **DEPLOY HELD, and §9's sprint is RUNNING at `high`.** 📌 **Operator ruling
+  2026-09-04:** *"now high effort, limit reset, continue until you need xhigh"*, which is the
+  go-ahead on §9 and a scope bound in one sentence. The `high` tier is C8, WP4, WP3; **WP1 and WP2
+  are NOT started and need an effort switch to `xhigh`**, per §9.4 and the routing recommendation of
+  mine the operator took. The pre-deploy council returned REJECT and the sprint at §9 is what it
+  costs.
   The batch itself is code complete and gate-green on every gate the plan listed, but §7's list was
   transcribed rather than derived and dropped two checks, one of which refuses the range. Items 1
   and 6(a) shipped, and so did council F4 and leg 2's nine findings. Item 2's prose is drafted, its
   three factual errors are corrected, and it is deliberately NOT in the skill file.
-- **LAST UPDATED:** 2026-09-04, at a planned session close. **Nothing crashed and nothing was
-  interrupted**: the operator closed the session to wait out a usage limit and resumes in a few
-  hours. Everything below is committed and pushed, the working tree is clean on every path this task
-  owns, and no agent is running.
+- **LAST UPDATED:** 2026-09-04, resumed after the usage limit reset. The planned close before it was
+  clean: nothing crashed, nothing was interrupted, and no agent was left running.
 - **DONE:**
   - `a29c2a36`: **D499** allocated and written in `docs/work-inventory.md`, carrying all six
     adjudications and the frame-rate measurement, plus **DE-50** in the DEFERRED EVALUATIONS table.
@@ -132,6 +134,15 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     Vale run asked for. The draft is in this plan and NOT in `skills/specialists/liquidity.md`, which
     is the whole point: that path is a live bind mount and the image emitting five of the seven keys
     is not deployed.
+  - **C8, this commit: the sprint's first step, and the gate stops refusing the range.**
+    `tests/test_liquidity_indicator.py:1356` becomes a `get_summary()["regime_confidence"]` assert,
+    and `:1366` is DELETED rather than converted, because converting it would have produced a line
+    identical to the `:1367` that already sat under it. No coverage is lost either way: the summary
+    reads the attribute. ⚠️ **Scope is the two ADDED lines and nothing else, deliberately.** The
+    same file asserts the same private attribute at `:1342`, `:1343` and `:1379`, and the gate is
+    silent on all three because it scores added lines only. Sweeping them would be a change nobody
+    asked for against a forward-only gate that is working as designed; they are noted here rather
+    than fixed. `122 passed` on the file.
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
@@ -163,12 +174,12 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   gap between the edit and the commit. That row also carries the one correction neither leg reached:
   the cached BBO clock advances on any top-of-book price OR size change, so the failure condition is
   levels 2 and deeper migrating while level 1 holds both its price and its size.
-- **NEXT: NOTHING IS DISPATCHED AND NOTHING IS RUNNING. The sprint at §9 is planned and PAUSED for
-  the operator**, per the standing instruction to plan and pause when a sprint is required. When it
-  resumes, the first command is **not** a fix: it is `python scripts/test_hygiene.py --range
-  54f6092e..HEAD`, which currently REFUSES the range at
-  `tests/test_liquidity_indicator.py:1356,1366`, so C8 goes first or every later commit fights a
-  gate that is correctly firing. Then WP1, alone, red first at the adapter seam.
+- **NEXT: nothing is dispatched and nothing is running.** ✅ **C8 is done, so the gate no longer
+  refuses the range**; verify with `python scripts/test_hygiene.py --range 54f6092e..HEAD`, which
+  must exit 0. Then **WP4** (the record) and **WP3** (the small ones), both at `high`, in that order
+  per the §9.2 recommendation. ⛔ **STOP THERE.** WP1 and WP2 need `xhigh` and the operator's
+  sentence bounds this session at *"continue until you need xhigh"*. When WP1 does start it goes
+  alone, red first at the adapter seam, with the §9.2 falsification test as its stop condition.
 - **F1 and F2 ARE FIXED, both verified independently before acting rather than taken on the agent's
   word.** F1 was a false premise in D501 item 4, corrected in place at the row with the old sentence
   quoted beside it; the disposition survives as a resolution trade. F2 was a live defect and is

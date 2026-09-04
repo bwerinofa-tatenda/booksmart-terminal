@@ -1353,7 +1353,7 @@ class TestRegimeConfidence(TestRegimeTransitional):
             recent_ask_skew=53.5,
         )
         assert self._get_regime(dyn) == "UPTREND"
-        assert dyn._regime_confidence == pytest.approx(0.7)
+        assert dyn.get_summary()["regime_confidence"] == pytest.approx(0.7)
 
         self._inject_regime_frames(
             dyn,
@@ -1363,7 +1363,6 @@ class TestRegimeConfidence(TestRegimeTransitional):
             recent_ask_skew=55.0,
         )
         assert self._get_regime(dyn) == "UPTREND"
-        assert dyn._regime_confidence == pytest.approx(1.0)
         assert dyn.get_summary()["regime_confidence"] == pytest.approx(1.0)
 
     def test_confidence_zeroed_on_reset(self):
