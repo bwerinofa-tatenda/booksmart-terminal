@@ -249,6 +249,33 @@ where `sample_count` was dated at a commit rather than at the F14 deploy; the sh
 third variant, a date taken from the calendar on the day the code was written. **Do not split this
 table by date until the deploy timestamp is written into this paragraph.**
 
+⏳ **THE DEPLOY STARTED 2026-09-04T17:45Z, and this paragraph is the stamp the sentence above asked
+for. It is HALF of it: the split is still not permitted.** The build was announced by the session
+running it and the start was corroborated against an independent clock read here at
+`2026-09-04T17:45:00Z`, which matters because this host runs UTC+2 and a local stamp written as `Z`
+lands two hours fast.
+
+⚠️ **A deploy START is not the data boundary, and taking it as one would repeat the exact error this
+section exists to correct**, one variant further along: a date from the calendar, then a date from a
+commit, then a date from the moment a build was kicked off. **Rows change side when a PRODUCT PROCESS
+starts on the new image**, which is later than the build start by however long the build, the
+migration and the recreate take.
+
+📏 **So the pre-deploy side is bracketed from below rather than left open.** Measured here at
+`2026-09-04T17:45:22Z`, before anything landed: the running image was still
+`2026-09-01T21:14:34.123Z`, and the three products had been up since
+`booksmart-booksmart-1` `11:56:25.994Z`, `booksmart-booksmart-es-1` `11:56:26.346Z` and
+`booksmart-booksmart-nq-1` `11:56:26.042Z`. **Every row written by those processes is on the BEFORE
+side with certainty**, whatever the deploy then does.
+
+🔑 **The boundary is PER PRODUCT, not one instant, and that is the trap left standing here.** The
+three containers restart at three different moments, so rows written between the first and the last
+process start are mixed and no single date separates them. The discriminator is
+`docker inspect <container> --format '{{.State.StartedAt}}'` for each of the three, read AFTER the
+deploy lands, not the deploy's own start time and not the image's `Created`. Until those three
+timestamps are written in below, **the instruction above stands unchanged: do not split this table by
+date.**
+
 The regime classifier holds a deque of `trend_shift_lookback_frames` frames, 12000 in production,
 and capture is throttled to at most one frame per `frame_interval_ms`, 100 ms, so 10 frames a second
 is a **ceiling and not a cadence**. At R frames a second a full deque covers about `12000 / R`
