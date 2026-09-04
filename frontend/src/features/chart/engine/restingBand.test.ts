@@ -489,6 +489,33 @@ describe('restingBandLayout under a bin', () => {
   });
 
   /**
+   * The layout throws the merge's bin index away and recovers it from the merged price,
+   * and that round-trip holds only because it rounds the way the merge did. `2651.2 /
+   * 0.1` is `26511.999999999996`, so a floored index opens bin 6,627 while the level is
+   * on tick 26,512 in bin 6,628, and the bar lands a whole bin below the size it is
+   * drawn for. 100 of the 251 bin floors in the 2600 to 2700 gold band divide short like
+   * this, so it is the ordinary case and not a contrived one.
+   *
+   * The second level is what the scale is taken over, so the arm turns on the row alone.
+   */
+  it('keeps a bin whose floor price divides just short on its own row', () => {
+    const { bars } = restingBandLayout(
+      input({
+        cob: [
+          { px: 2651.2, size: 100 },
+          { px: 2650, size: 400 },
+        ],
+        tickSize: TICK,
+        binTicks: 4,
+      }),
+    );
+    expect(bars).toHaveLength(2);
+    expect(bars[0].src.px).toBeCloseTo(2651.2, 9);
+    // Bin 6,628 covers ticks 26512 to 26515, so its centre is tick 26513.5 = 2651.35.
+    expect(bars[0].y).toBeCloseTo(px2y(2651.35) - bars[0].h / 2, 9);
+  });
+
+  /**
    * The resilience arm, stated rather than left to the cases above. Every other case in
    * this file runs at `binTicks` 1 through the fixture, so they already pin that the bin
    * changes nothing when it is off; this one pins the part they cannot see, which is that
