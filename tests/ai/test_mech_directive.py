@@ -1116,6 +1116,51 @@ def test_caution_line_renders_raw_fractional_minutes():
     assert "CAUTION: CPI (HIGH) in 12.5 min" in d.digest_text
 
 
+# ── The two 2026-09-04 prose rulings (tasks/brief-directive-diagnosis §5.6). ──
+
+
+def test_balance_digest_stops_asserting_balance_when_price_is_trending():
+    # Ruling 3. The sentence conflated an unresolved FLOW read with a claim
+    # about PRICE, and the price half was never tested against trend_1h, so a
+    # trending-up tape was told "price remains balanced".
+    d = synth(SynthInputs(**{**balance_r6_chop().__dict__, "trend_1h": "TRENDING_UP"}))
+    assert d.regime == "BALANCE"
+    assert "remains balanced" not in d.digest_text
+    assert "trending up" in d.digest_text.lower()
+
+
+def test_balance_digest_says_something_different_for_every_price_trend():
+    # The invalidation check is the control: it holds the rest of the sentence
+    # constant, so five distinct sentences can only come from the trend label.
+    sentences: dict[str | None, str] = {}
+    invalidations = set()
+    for trend in (None, "DRIFT_UP", "TRENDING_UP", "DRIFT_DOWN", "TRENDING_DOWN"):
+        d = synth(SynthInputs(**{**balance_r6_chop().__dict__, "trend_1h": trend}))
+        assert d.regime == "BALANCE", f"trend_1h={trend} left the BALANCE regime"
+        sentences[trend] = d.digest_text.split("\n")[1]
+        invalidations.add(d.invalidation)
+    assert len(invalidations) == 1, f"invalidation varies too: {invalidations}"
+    assert len(set(sentences.values())) == 5, sentences
+
+
+def test_a_wait_directive_publishes_no_probability():
+    # Ruling 5. 0.30/0.35 is a constant of the templates, not a measured
+    # stand-aside rate, and the brief presented it as one. A WAIT block ends at
+    # the confidence label; primary_p stays on the object for item 3 to score.
+    d = synth(balance_dominant_none())
+    assert d.conviction == "WAIT"
+    assert d.primary_p == pytest.approx(0.30)
+    primary_block = d.digest_text.split("## ALTERNATIVE")[0]
+    assert "Probability:" not in primary_block, primary_block
+    assert "Confidence: Stand-aside" in primary_block
+
+
+def test_a_directional_directive_still_publishes_its_probability():
+    d = synth(r5_long_downgrade())
+    assert d.conviction != "WAIT"
+    assert f"Probability: {d.primary_p:.2f}" in d.digest_text
+
+
 # ── R1/R2/R4: short-side mirrors + the suppression paths (sheet §1.2). ────────
 #
 # Every assertion below is bound to tasks/mech-directive-build-sheet.md:
