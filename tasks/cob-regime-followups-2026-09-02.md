@@ -101,7 +101,7 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   - `cd133086`: **leg 2 RETURNED**, verdict fix-first, 20 raw findings to 9 verified and 11 refuted,
     four of the nine major. Saved path-scoped with its `!docs/` line ahead of any fix. Bash was ALIVE
     for this run, so it carries real command output rather than a reading review.
-  - `86932027`: **the PREFACTOR for V1, alone and touching no test file.** `_dwell_seconds()` is
+  - `86932027`: **the PREFACTOR for V1, alone, touching no test file.** `_dwell_seconds()` is
     extracted out of `get_summary`; suite 7468 either side. Zero forced test edits, so the seam is
     resilient by D497's second axis before any behaviour moves.
   - `2178e507`: **V1 red, alone.** A frame stamped behind the transition. The arm opens with
@@ -110,17 +110,18 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     rejects zero for exactly this reason two arms away. The chip's `Math.max(0, …)` STAYS: it is
     still pinned, and an open tab across a deploy is the one reader that can still be handed a
     negative.
-  - `d744db23`: **V3 and V6**, the coverage the migration lost and the mock fixture nobody asserted
-    on, plus the zero-boundary arm B16 bought. Suite **7,470 passed, 1 skipped, 26 deselected**.
-  - `64565c97`: **V7, V8 and V9**, three comments citing a record that has since retracted them. Zero
-    behaviour; V8 is the one that ships.
+  - `d744db23`: **V3 and V6**. V3 is the coverage the migration lost; V6 is the mock fixture nobody
+    asserted on; and the zero-boundary arm B16 bought rides the same commit. Suite **7,470 passed,
+    1 skipped, 26 deselected**.
+  - `64565c97`: **V7, V8, and V9**, three comments citing a record that has since retracted them.
+    Zero behaviour; V8 is the one that ships.
   - `f6e6c128`: **V5**, §6.1's mutation register. Twenty mutants plus leg 2's seven, each with its
     site and its edit, so `11/11` and `9/9` stop being counts nobody can re-run.
   - `dde4806e`: **V2**, the council's frozen-dwell mitigation RETRACTED because it does not exist,
     and **DE-51** opened for the computed-freshness work with a tape gate.
   - `a997a088`: **D503**, leg 2's adjudication in full.
   - **Mutation after the fix, both directions, and four of seven survived a first pass:** V3, B10,
-    B11, B15 and B16 on the backend (**5/5** after B16 and V3 bought arms), F9 and F11 on the mock
+    B11, B15, and B16 on the backend (**5/5** after B16 and V3 bought arms); F9 and F11 on the mock
     (**2/2** after F9 bought one). Every restore byte-identical.
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
