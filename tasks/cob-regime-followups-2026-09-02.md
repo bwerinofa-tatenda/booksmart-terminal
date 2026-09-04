@@ -77,12 +77,28 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
     neither `types/events` nor the mock fixtures, so nothing in this batch can reach it. Every commit
     above is path-scoped away from it.
-- **NEXT:** write the three records the council dispositions still owe, none of which is code:
-  the F3 deploy boundary (`liquidity_regimes.window_seconds` changing meaning mid-column, and
-  `signal_horizon` going from a SESSION constant to a mixture) into
-  `docs/market-dynamics-ledger.md`; the 95.6% narrowing to retained unsaturated transition pairs;
-  and the `docs/work-inventory.md` line for the liquidity specialist's on-change cache. Then re-scope
-  item 2 to the deployed-to-HEAD delta and mark §2.1, §4.1 and §6 superseded by §7.
+- **NEXT (a running agent, which is the state a resume cannot rebuild):** `opus-phase-reviewer` is
+  **DISPATCHED** over the implementation half, which the design council never saw because it came
+  after. **Report path:** `docs/cob-followups-implementation-review.md`, with its own `!docs/` line,
+  which the agent writes. **Commits it reads:** `a2dabda7`, `c71a3cce`, `6edf576b`, `5ec76aaf`,
+  `db67eae1`, cited against those revisions rather than the working copy, so resolve a citation with
+  `git show <sha>:<path>`. **Scope:** the dwell's correctness at reset, roll, replay and out-of-order
+  frames; whether `regime_since` is now write-only; the deploy window's two arms; D497's two axes
+  over the new arms, including the two deleted ones; a realistic defect neither matrix catches; and
+  the rewritten `test_replay.py` F10 docstring. It is told `engineBins` is the other session's and
+  to leave it. **Command that shows whether it left anything behind:**
+  `ls docs/cob-followups-implementation-review.md`.
+- **DONE in the same turn as that dispatch, so a resume does not repeat them:** `a8f01641`
+  **D501**, the council's four dispositions plus the corrections, including the one to my own pushed
+  C-F2 commit message; `80a0566d` the ledger's §1.15 narrowing (retained unsaturated transition
+  pairs, both bias mechanisms, direction not claimed) and the `regime_window_seconds` note on
+  §1.5's boundary table; `a6d567e3` the banners on §2.1, §2.4, §2.5, §2.6, §4.1 and §6, and item 2's
+  re-scoping. The F3 deploy boundary needed nothing written: `docs/market-dynamics-ledger.md` §1.5
+  already carried it, checked rather than assumed. The specialist-cache observation is a line in
+  D501's third column rather than a row of its own, because it is an out-of-scope observation and
+  not a decision.
+- **AFTER THE REVIEW RETURNS:** triage its findings, fix what is a coding call, then push. Item 2
+  stays the operator's.
 - **DECIDED:** §2, all six, none of it reopenable by the implementer, as amended in place by the
   council banners. The dispositions live in `docs/cob-followups-council.md` and are recorded as
   **D501**; they supersede §4.1's code, §2.1's shape and §2.4's conclusion. Four design calls are
