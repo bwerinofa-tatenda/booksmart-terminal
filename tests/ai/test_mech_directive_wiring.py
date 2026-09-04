@@ -420,6 +420,59 @@ async def test_shadow_mode_persists_one_mech_row_with_match_flags(_init_bd):
     assert row.match_bias == (row.bias == row.brain_bias)
 
 
+async def test_the_stored_row_carries_the_inputs_the_directive_was_built_from(_init_bd):
+    # Without this the row says what was decided and not what it was given (D504).
+    import json
+
+    orch = _specialist("shadow", _code_dims())
+    assert await _run_bias_cycle(orch) is not None
+
+    rows = await _mech_rows(_init_bd)
+    assert len(rows) == 1
+    payload = json.loads(rows[0].inputs_json)
+
+    # The ctx value the cycle actually ran on, not a placeholder.
+    assert payload["price"] == 2350.0
+    # No ladder is threaded by this harness, so the trend concepts are stored as
+    # the absent-but-known None rather than being left off the snapshot.
+    assert payload["trend_1h"] is None
+    assert {"dominant_side", "flow_agreement", "flow_direction", "findings"} <= set(payload)
+    assert payload["dominant_side"] in {"LONG", "SHORT", "TIE", "NONE"}
+
+
+async def test_a_row_written_without_a_snapshot_leaves_the_column_null(_init_bd):
+    # Nullable by construction: every row written before migration 0044 is
+    # legitimately NULL, so no reader may require the column.
+    from booksmart.ai.mech_directive import MechDirective
+    from booksmart.signals import repository as r
+
+    await r.save_staging_mech_directive(
+        MechDirective(
+            regime="BALANCE",
+            bias="NEUTRAL",
+            conviction="WAIT",
+            primary_p=0.30,
+            dimensions_aligned=0,
+            invalidation="SVI_REGIME:CHOPPY",
+            squeeze_watch="NONE",
+            alt1_bias="LONG",
+            alt1_p=0.30,
+            alt1_activation="SVI_REGIME:CHOPPY",
+            alt2_bias="SHORT",
+            alt2_p=0.20,
+            alt2_activation="SVI_REGIME:CHOPPY",
+            rules_fired=[],
+            digest_text="digest",
+            directive_block="<brief_directive>",
+        ),
+        brief_mode="mech",
+    )
+
+    rows = await _mech_rows(_init_bd)
+    assert len(rows) == 1
+    assert rows[0].inputs_json is None
+
+
 async def test_llm_mode_persists_no_mech_row_and_brain_brief_unchanged(_init_bd):
     dims = _code_dims()
     orch = _specialist("llm", dims)
