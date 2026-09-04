@@ -23,7 +23,14 @@
   is the sole pin; no deleted test was doing the work. Reverted with `git checkout --`, which
   restores rather than deletes because the fix is committed. Clean tree confirmed.
 
-**NEXT:** nothing. The task is closed.
+**NEXT:** package-close review DISPATCHED 2026-09-04 to `opus-phase-reviewer`.
+- Report path: `docs/ft-star-removal-review.md` (needs the `!docs/ft-star-removal-review.md`
+  line in `.gitignore`, since `docs/*` is ignored).
+- Commit under review: `28047f0c`. Its findings cite lines against that revision, so resolve a
+  citation with `git show 28047f0c:<path>`, not by opening the working copy.
+- Scope given: the removal commit alone. Did anything survive that only fed the star; did
+  anything die that fed something else; is the z-order change the only visible consequence.
+- Whether it got far enough to leave anything behind: `ls docs/ft-star-removal-review.md`.
 
 **DECIDED:**
 - **Scope is the chart star and the plumbing that exists only to feed it.** The operator ruled
