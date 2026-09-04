@@ -155,6 +155,13 @@ describe('CobModule: the regime chip reads label, shift, and dwell (D490)', () =
     expect(text).toBe(`UPTREND +5.2t · ${expected}`);
   });
 
+  it('a zero dwell prints, because it is the frame the label changed on', () => {
+    // The two stamps are the same instant on a transition frame, so 0.0 is the
+    // ordinary first value of a new label. A truthiness gate would drop the
+    // dwell exactly on the frame the reader most wants it.
+    expect(chip(regime({ dwellSeconds: 0 })).textContent).toBe('UPTREND +5.2t · 0s');
+  });
+
   it('the dwell is read off the wire, so a moving client clock cannot reach it', () => {
     // The whole of F4: the epoch this replaced was subtracted from Date.now(),
     // mixing the browser wall clock with the exchange clock the stamp came off.
