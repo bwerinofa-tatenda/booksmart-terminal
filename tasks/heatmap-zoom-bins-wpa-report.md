@@ -33,15 +33,18 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
   - `f2e4f206` feat(heatmap): bin the shader by zoom and sample the bin (green;
     heatmap suite 306 of 306, `npx tsc -b` exit 0, headless gate 48 of 48, E1 to E12
     and F1 to F7 killed, E13 an equivalent mutant kept as a guard).
-  - `<this commit>` tasks(heatmap): correct the measured bin and log the mutants.
-- **NEXT**: step 7 is `useChartHeatmap`
-  (`frontend/src/features/chart/hooks/useChartHeatmap.ts`), red then green: hold
-  `settings` in a ref and keep it OUT of the mount effect's dependency array at
-  `:334-344`, call `engine.setStyle(...)` immediately before `engine.draw(regions)` at
-  `:315-316`, and add the `pointermove`/`pointerleave` listeners that write
-  `div#heatinfo` from `engine.sampleAt`. Mutate with the scratchpad harness
-  (`mutate.ps1 <target> <spec.json>`), which restores from memory in a `finally` and
-  never uses `git checkout --`.
+  - `950408d0` tasks(heatmap): correct the measured bin and log the mutants.
+  - `<this commit>` test(heatmap): pin the style feed and the hover readout (red,
+    13 arms, 48 existing arms still passing).
+- **NEXT**: make those 13 green in
+  `frontend/src/features/heatmap/chart/useChartHeatmap.ts`: add `settings` to
+  `ChartHeatmapOptions`, hold it in a ref updated by its own effect and keep it OUT of
+  the mount effect's dependency array at `:334-344`, call `engine.setStyle(styleOf(...))`
+  immediately before `engine.draw(regions)` at `:315-316`, and append a `div#heatinfo`
+  to `wrap` driven by `pointermove`/`pointerleave` listeners reading `engine.sampleAt`.
+  `styleOf` is a new pure function in `engine/palettes.ts`. Then mutate with the
+  scratchpad harness (`mutate.ps1 <target> <spec.json>`), which restores from memory in
+  a `finally` and never uses `git checkout --`.
 - **DECIDED**
   - `OverlayPopover.tsx` is off-limits to WP-A from `f41b9d04` onward.
   - The D-row is D500. D499 was the highest allocated at the edit.

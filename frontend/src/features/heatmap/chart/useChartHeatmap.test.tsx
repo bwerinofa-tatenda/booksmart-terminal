@@ -15,6 +15,8 @@ import { render } from '@testing-library/react';
 import { useRef } from 'react';
 
 import type { ProductId } from '../../../products/registry';
+import { HEATMAP_DEFAULTS } from '../../../store/heatmapSettings';
+import type { ProductHeatmapSettings } from '../../../store/heatmapSettings';
 import type { ChartController } from '../../chart/ChartController';
 import type { PlotFrame } from '../../chart/engine/types';
 import { columnBudget } from '../columnBudget';
@@ -69,6 +71,8 @@ function installSpies() {
     ingest: vi.spyOn(HeatmapEngine.prototype, 'ingest'),
     clear: vi.spyOn(HeatmapEngine.prototype, 'clear'),
     period: vi.spyOn(HeatmapEngine.prototype, 'setColumnPeriod'),
+    style: vi.spyOn(HeatmapEngine.prototype, 'setStyle'),
+    sample: vi.spyOn(HeatmapEngine.prototype, 'sampleAt'),
   };
 }
 
@@ -108,6 +112,7 @@ interface HostProps {
   instrument?: string | null;
   client?: HeatmapClient | null;
   tfSec?: number;
+  settings?: ProductHeatmapSettings;
 }
 
 function Host({
@@ -117,6 +122,7 @@ function Host({
   instrument = INSTRUMENT,
   client = IDLE_CLIENT,
   tfSec = TF_SEC,
+  settings = HEATMAP_DEFAULTS,
 }: HostProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -130,6 +136,7 @@ function Host({
     tickSize,
     client,
     enabled,
+    settings,
   });
   return (
     <div id="chartwrap" ref={wrapRef} data-testid="wrap">
@@ -1033,5 +1040,215 @@ describe('useChartHeatmap, the fetch loop', () => {
 
     expect(client.sent).toHaveLength(1);
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useChartHeatmap, the style', () => {
+  it('hands the engine the style before it draws', () => {
+    // Per frame and ahead of the draw, because the uniforms the style resolves
+    // to are uploaded by `draw` itself: set after it, a palette change would
+    // paint one frame late for as long as the view keeps moving.
+    mount({
+      controller: fakeController(() => plotFrame()),
+      settings: { ...HEATMAP_DEFAULTS, palette: 'viridis', filterPercent: 80 },
+    });
+    runFrame();
+
+    expect(spies.style).toHaveBeenCalledWith({
+      palette: 'viridis',
+      lightMode: false,
+      filter: null,
+    });
+    expect(spies.style.mock.invocationCallOrder[0])
+      .toBeLessThan(spies.draw.mock.invocationCallOrder[0]);
+  });
+
+  it('carries the threshold for the unit in force', () => {
+    // Both thresholds are kept in the store so switching units does not lose
+    // the other one, which is exactly why the wrong one can be sent.
+    mount({
+      controller: fakeController(() => plotFrame()),
+      settings: {
+        ...HEATMAP_DEFAULTS,
+        volumeFilter: true,
+        filterUnit: 'contracts',
+        filterPercent: 20,
+        filterContracts: 250,
+      },
+    });
+    runFrame();
+
+    expect(spies.style).toHaveBeenCalledWith({
+      palette: 'thermal',
+      lightMode: false,
+      filter: { unit: 'contracts', level: 250 },
+    });
+  });
+
+  it('sends light mode through', () => {
+    mount({
+      controller: fakeController(() => plotFrame()),
+      settings: { ...HEATMAP_DEFAULTS, lightMode: true },
+    });
+    runFrame();
+
+    expect(spies.style.mock.calls[0][0].lightMode).toBe(true);
+  });
+});
+
+describe('useChartHeatmap, a settings change', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('repaints without tearing the mount down', async () => {
+    // The whole reason `settings` is held in a ref. In the dependency list it
+    // would unmount the canvas, dispose the GL context and refetch the entire
+    // history every time somebody dragged the threshold slider.
+    const client = new FakeClient();
+    const props: HostProps = {
+      controller: fakeController(() => barsFrame(0, 15)),
+      client: client as unknown as HeatmapClient,
+      tfSec: FETCH_TF,
+      settings: HEATMAP_DEFAULTS,
+    };
+    const { wrap, rerender } = mount(props);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+    expect(client.sent).toHaveLength(1);
+    const canvas = wrap.firstElementChild;
+
+    rerender(<Host {...props} settings={{ ...HEATMAP_DEFAULTS, palette: 'grey' }} />);
+    runFrame();
+    await advance(FETCH_DEBOUNCE_MS);
+
+    expect(wrap.firstElementChild).toBe(canvas);
+    expect(spies.dispose).not.toHaveBeenCalled();
+    expect(client.sent).toHaveLength(1);
+    expect(spies.style.mock.calls.at(-1)?.[0]).toEqual({
+      palette: 'grey',
+      lightMode: false,
+      filter: null,
+    });
+  });
+});
+
+describe('useChartHeatmap, the hover readout', () => {
+  const HOVER: ProductHeatmapSettings = { ...HEATMAP_DEFAULTS, hoverInfo: true };
+  const REGIONS = heatRegions(plotFrame(), TF_SEC);
+
+  /** jsdom carries no `PointerEvent`, and only `clientX`/`clientY` are read. */
+  function hover(wrap: HTMLDivElement, clientX: number, clientY: number): void {
+    wrap.dispatchEvent(new MouseEvent('pointermove', { clientX, clientY, bubbles: true }));
+  }
+
+  function mountHover(settings: ProductHeatmapSettings = HOVER) {
+    const view = mount({ controller: fakeController(() => plotFrame()), settings });
+    runFrame();
+    return { ...view, info: view.wrap.querySelector('#heatinfo') as HTMLElement };
+  }
+
+  it('names the level under the pointer', () => {
+    // Midway across the first run is the middle of its time window, and midway
+    // down a 556 px pane spanning 2440 to 2450.5 is 2445.25.
+    spies.sample.mockReturnValue({ price: 2445.3, bid: 12, ask: 143, binLo: 2445.3, binHi: 2445.3 });
+    const { wrap, info } = mountHover();
+
+    hover(wrap, (REGIONS[0].x0 + REGIONS[0].x1) / 2, 278);
+
+    expect(spies.sample.mock.calls[0][0]).toBeCloseTo(450_000, 6);
+    expect(spies.sample.mock.calls[0][1]).toBeCloseTo(2445.25, 9);
+    expect(info.hidden).toBe(false);
+    expect(info.textContent).toBe('2445.3  ask 143');
+  });
+
+  it('reads the run the pointer is in, not the first', () => {
+    // The chart's x is bar-index based, so time is linear only inside a run.
+    // Reading the pointer against run 0 would name a time in the CME break.
+    spies.sample.mockReturnValue({ price: 2445.3, bid: 12, ask: 143, binLo: 2445.3, binHi: 2445.3 });
+    const { wrap } = mountHover();
+
+    hover(wrap, REGIONS[1].x0 + (REGIONS[1].x1 - REGIONS[1].x0) / 4, 278);
+
+    expect(spies.sample.mock.calls[0][0]).toBeCloseTo(1_950_000, 6);
+  });
+
+  it('prints the bin extent when the bin is wider than a tick', () => {
+    // The whole point of the readout under a bin: the price named is one tick
+    // inside a band, and without the band the trader reads it as the band.
+    spies.sample.mockReturnValue({ price: 2445.3, bid: 300, ask: 143, binLo: 2445.0, binHi: 2445.9 });
+    const { wrap, info } = mountHover();
+
+    hover(wrap, 100, 278);
+
+    expect(info.textContent).toBe('2445.3  bid 300 (2445.0–2445.9)');
+  });
+
+  it('places the card clear of the pointer', () => {
+    // `top` carries the pad, because the readout hangs off the wrap and the
+    // engine canvas starts at `padT` inside it.
+    spies.sample.mockReturnValue({ price: 2445.3, bid: 12, ask: 143, binLo: 2445.3, binHi: 2445.3 });
+    const { wrap, info } = mountHover();
+
+    hover(wrap, 100, 278);
+
+    expect(info.style.left).toBe('112px');
+    expect(info.style.top).toBe('308px');
+  });
+
+  it('hides on leave', () => {
+    spies.sample.mockReturnValue({ price: 2445.3, bid: 12, ask: 143, binLo: 2445.3, binHi: 2445.3 });
+    const { wrap, info } = mountHover();
+    hover(wrap, 100, 278);
+    expect(info.hidden).toBe(false);
+
+    wrap.dispatchEvent(new MouseEvent('pointerleave'));
+
+    expect(info.hidden).toBe(true);
+  });
+
+  it('asks the engine nothing while hover info is off', () => {
+    const { wrap, info } = mountHover(HEATMAP_DEFAULTS);
+
+    hover(wrap, 100, 278);
+
+    expect(spies.sample).not.toHaveBeenCalled();
+    expect(info.hidden).toBe(true);
+  });
+
+  it('hides where the engine has no sample', () => {
+    // An empty bin, a column that never arrived, or a pointer off the ring.
+    spies.sample.mockReturnValue(null);
+    const { wrap, info } = mountHover();
+
+    hover(wrap, 100, 278);
+
+    expect(spies.sample).toHaveBeenCalledTimes(1);
+    expect(info.hidden).toBe(true);
+  });
+
+  it('asks nothing past the last run', () => {
+    spies.sample.mockReturnValue({ price: 2445.3, bid: 12, ask: 143, binLo: 2445.3, binHi: 2445.3 });
+    const { wrap, info } = mountHover();
+
+    hover(wrap, 1300, 278);
+
+    expect(spies.sample).not.toHaveBeenCalled();
+    expect(info.hidden).toBe(true);
+  });
+
+  it('takes the readout down with the mount', () => {
+    // React removes the wrap either way, so the assertion is on the wrap's own
+    // subtree rather than on whether the div is still in a document.
+    const { wrap, unmount } = mountHover();
+    expect(wrap.querySelector('#heatinfo')).not.toBeNull();
+
+    unmount();
+
+    expect(wrap.querySelector('#heatinfo')).toBeNull();
   });
 });
