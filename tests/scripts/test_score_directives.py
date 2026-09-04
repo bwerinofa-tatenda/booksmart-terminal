@@ -368,3 +368,80 @@ def test_a_directional_cell_is_one_whose_primary_side_is_long_or_short():
     assert S.is_directional(("GC", "LONG", "WEAK", "SHORT")) is True
     assert S.is_directional(("GC", "SHORT", "WAIT", "LONG")) is True
     assert S.is_directional(("GC", "NEUTRAL", "WAIT", "LONG")) is False
+
+
+# -- What recalibration could buy -----------------------------------------------
+
+
+def _split_sample() -> list[S.ScoredRow]:
+    """Two cells that separate the tape, each with one row against them."""
+    a = [RaceVerdict.UP, RaceVerdict.UP, RaceVerdict.UP, RaceVerdict.DOWN]
+    b = [RaceVerdict.DOWN, RaceVerdict.DOWN, RaceVerdict.DOWN, RaceVerdict.UP]
+    return [_row("a", _A, v) for v in a] + [_row("b", _B, v) for v in b]
+
+
+def test_the_mean_brier_averages_over_the_rows_rather_than_summing():
+    rows = [_row("a", {"UP": 1.0, "DOWN": 0.0, "NEITHER": 0.0}, RaceVerdict.UP)] * 3
+    assert S.mean_brier(rows) == pytest.approx(0.0)
+    assert S.mean_brier([*rows, _row("a", _A, RaceVerdict.DOWN)]) == pytest.approx(
+        ((0.6**2) + (0.2 - 1) ** 2 + 0.2**2) / 4
+    )
+
+
+def test_recalibrating_every_cell_to_its_own_rate_removes_all_reliability():
+    assert S.decompose(
+        S.recalibrated(_split_sample())
+    ).reliability == pytest.approx(0.0)
+
+
+def test_recalibration_keeps_the_cells_so_it_cannot_add_resolution():
+    # This is what bounds the exercise. Replacing the numbers cannot make the
+    # brief separate outcomes it was not already separating.
+    rows = _split_sample()
+    assert S.decompose(S.recalibrated(rows)).resolution == pytest.approx(
+        S.decompose(rows).resolution
+    )
+
+
+def test_the_recalibration_ceiling_is_resolution_over_uncertainty():
+    # The number the operator's decision turns on. Reliability goes to zero and
+    # the other two terms do not move, so BS falls to UNC - RES exactly.
+    d = S.decompose(_split_sample())
+    ceiling = S.decompose(S.recalibrated(_split_sample())).skill
+    assert ceiling == pytest.approx(d.resolution / d.uncertainty)
+    assert ceiling == pytest.approx(0.25)
+
+
+def test_leaving_a_row_out_forecasts_it_from_the_rest_of_its_own_cell():
+    # The row itself is excluded, which is the whole point: a fit that has seen
+    # the outcome it is scored on measures nothing.
+    held = S.leave_one_out(_split_sample())
+    assert held[3].forecast == {"UP": 1.0, "DOWN": 0.0, "NEITHER": 0.0}
+    assert held[0].forecast == pytest.approx(
+        {"UP": 2 / 3, "DOWN": 1 / 3, "NEITHER": 0.0}
+    )
+
+
+def test_a_cell_seen_once_falls_back_to_the_rest_of_the_sample():
+    # Not to a prior. A bin the fit has never seen twice gets the pooled rate
+    # computed without this row, so nothing is invented and nothing leaks.
+    rows = [*_split_sample(), _row("c", _A, RaceVerdict.NEITHER)]
+    held = S.leave_one_out(rows)
+    assert held[-1].forecast == pytest.approx({"UP": 0.5, "DOWN": 0.5, "NEITHER": 0.0})
+
+
+def test_a_single_row_has_no_held_out_estimate_at_all():
+    # Empty rather than a uniform third each: decompose already reads an empty
+    # table as n/a, and a prior here would be a number nobody measured.
+    assert S.leave_one_out([_row("a", _A, RaceVerdict.UP)]) == []
+
+
+def test_the_held_out_fit_scores_worse_than_the_ceiling_it_is_measured_against():
+    # The claim the report makes. The ceiling is fitted on the rows it scores,
+    # so it is an upper bound and not a forecast anybody could have published.
+    rows = _split_sample()
+    unc = S.decompose(rows).uncertainty
+    ceiling = S.decompose(S.recalibrated(rows)).skill
+    held = S.skill_score(S.mean_brier(S.leave_one_out(rows)), unc)
+    assert held < ceiling
+    assert held == pytest.approx(-1 / 3)
