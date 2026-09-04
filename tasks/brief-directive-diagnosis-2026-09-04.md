@@ -685,7 +685,7 @@ selected by tape completeness, which correlates with session: ES scores 242 RTH 
 overnight. Its sign agrees (-0.201 overall) and no per-product or per-session figure from it is
 quotable. Ledger §8.38.
 
-**Gates.** 34 arms, **26 driver mutants applied and 26 killed**, with no survivors and no skips. Full
+**Gates.** 34 arms, **26 driver mutants applied, and 26 killed**. No survivors, and no skips. Full
 suite 7532 passed, 1 skipped, 26 deselected. `ruff --no-cache src scripts tests` clean. Vale leaves
 four `Google.Headings` alerts on the `DE-nn` identifiers in the report, kept verbatim so a grep for
 a row finds its section.
