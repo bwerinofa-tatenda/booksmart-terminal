@@ -51,8 +51,25 @@ unit is the one field a model cannot read - more directly than the ISO did, beca
 duration needs no reference at all. `regime_since` stays for the chip.
 
 The one property worth naming: when the feed goes dark, `_last_frame_timestamp` freezes and
-so does the dwell. That is honest rather than a defect. The dwell is in market time, and
-the freshness metadata beside it already says the suite is stale.
+so does the dwell. That is honest rather than a defect. The dwell is in market time.
+
+⚠️ **CORRECTED 2026-09-04 by leg 2's V2, and the clause removed here was the whole of the
+mitigation.** This paragraph used to end *"and the freshness metadata beside it already says
+the suite is stale"*. It does not. `context_engine.py:634-643` writes the heatmap suite's
+`"freshness": "live"` as a **literal**, gated on nothing but `heatmap_key_levels` being
+non-empty, so a frozen dwell is labelled live for as long as the last frame is held. The
+block one screen above it is the contrast that settles this: SVI computes
+`age_s = _svi_update_age_seconds(svi, now)` at `:596` and writes `"live" if clock_healthy
+else "stale"`, and `large_trades` at `:624-632` derives its label from an age too. The
+heatmap suite is the one that does neither.
+
+**So the risk is ACCEPTED AND UNMITIGATED rather than covered, and the correction changes
+nothing that shipped.** The disposition above is unaffected: a frozen dwell in market time
+is still the right field, and the alternative, a dwell that keeps counting on a dark feed,
+is the reading D501 F2 removed. What is lost is only the sentence that said something else
+was watching. Computing the heatmap suite's freshness is deferred as **DE-51**, on a gate
+rather than on appetite: SVI's 1800 s stall threshold is calibrated for a volume clock and
+is far too loose for a book, so the number has to come off the tape.
 
 ---
 
