@@ -31,7 +31,7 @@ re-run, never fixed here.
     POC row (`['mid','mid']` where the merged bin holding the POC must read `ink`),
     one on the factor (`expected ... to have a length of 3 but got 6`). `npx tsc -b`
     fails on the red for the same missing export, which is the red state.
-  - `<this commit>` feat(chart): re-bin the volume profile by zoom (green).
+  - `c066a00e` feat(chart): re-bin the volume profile by zoom (green).
     `npx tsc -b` exit 0, `npx vitest run` 193 files / 2575 tests passed. Twelve mutants
     across the two behaviours; two survived and both were fixed by strengthening an
     assertion, one was killed by `tsc` alone.
@@ -65,7 +65,33 @@ re-run, never fixed here.
     touched. Confirmed reachable: `DrawContext.tickSize` is already required and
     populated, and the profile factor needs no tick at all (see Deviation 2).
 - **OPEN**
-  - Nothing.
+  - Nothing in WP-B. Two observations outside it are at the end of this file.
+
+## Close: the gates, verbatim
+
+```
+$ cd frontend; npx tsc -b
+tsc -b exit: 0
+
+$ cd frontend; npx vitest run
+ Test Files  193 passed (193)
+      Tests  2575 passed (2575)
+   Duration  116.60s
+```
+
+`npm run build` was never run: `frontend/dist` is bind-mounted into the running caddy
+container and served to the public TLS edge, so a bare build is a deploy.
+
+## Noticed outside WP-B, acted on by nobody here
+
+- `frontend/src/features/chart/engine/ChartEngine.ts` holds `private tickSize = 0` and
+  only fills it from the HELLO facts. Every resting bar therefore draws unbinned until
+  those land, which is the documented fallback and not a defect, but it does mean the
+  bin is inert on a cold pane for as long as the facts take. WP-A recorded the same
+  field; nothing here changes it.
+- `binTicksFor` is a `ceil` on a ratio, so it is knife-edge at exactly `minPx` pixels per
+  row. Both answers are correct one ULP either side and no real scale lands there, so it
+  is left alone; it is recorded because it cost this package one test arm (Deviation 2).
 
 ## Deviations from the plan
 
