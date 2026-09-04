@@ -108,8 +108,11 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   `claude-opus-5`). **It is not a clean loss:** it wrote `docs/cob-followups-implementation-review.md`
   before it stopped, saved path-scoped at `f2c87b44` with its own `!docs/` line ahead of any fix,
   and its own STATUS block reads `in progress` and names what it never reached.
-- **NEXT: a FRESH dispatch of the same review, not a resume**, per the standing rule that a resume
-  replays the context so the retry gets less likely. **Report path:** a NEW one,
+- **NEXT: THE FRESH DISPATCH IS OUT AND RUNNING as of 2026-09-04**, launched fresh rather than
+  resumed, per the standing rule that a resume replays the context so the retry gets less likely. The
+  four facts a resume cannot re-derive are below; if this line is the last thing a cold reader finds,
+  run the `ls` at the end of it first, because an empty path means the second run died too and the
+  loss is legible rather than invisible. **Report path:** a NEW one,
   `docs/cob-followups-implementation-review-2.md`, so the partial stays readable rather than being
   overwritten by a second run that may also die. **Commits to read:** the original five
   (`a2dabda7`, `c71a3cce`, `6edf576b`, `5ec76aaf`, `db67eae1`) PLUS this batch's three
