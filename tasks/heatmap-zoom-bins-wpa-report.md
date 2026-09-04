@@ -5,7 +5,7 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
 
 ## STATUS
 
-- **STATUS**: in progress, step 2 of 10 committed.
+- **STATUS**: in progress, step 4 of 10 committed.
 - **LAST UPDATED**: 2026-09-04.
 - **DONE**
   - `f41b9d04` refactor(chart): share the popover field helpers. The prefactor, moved
@@ -13,13 +13,23 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
     `GearLabel`, `Check`, `NumberField` moved verbatim into
     `frontend/src/components/fields.tsx`. No test file touched;
     `OverlayPopover.test.tsx` 23 of 23 either side, so the resilience axis is clean.
-  - (this commit) docs(heatmap): record the zoom-bin decisions. D500 appended to
+  - `81831418` docs(heatmap): record the zoom-bin decisions. D500 appended to
     `docs/work-inventory.md` after the D499 row, which is where the increasing
     sequence ends.
-- **NEXT**: red commit for `frontend/src/features/chart/engine/priceBins.test.ts`,
-  covering `binTicksFor`, `binIndex`, `binCentrePrice`, `pxPerTickOf` per plan §3.1.
-  Run `cd frontend; npx vitest run src/features/chart/engine/priceBins` and expect the
-  file to fail to resolve `./priceBins`, then commit the test alone.
+  - `fb646f10` test(chart): pin the price-bin arithmetic (red, fails to resolve
+    `./priceBins`).
+  - `6370d2c0` feat(chart): bin prices by pixels per tick (green, 12 arms, 6 of 6
+    mutants killed).
+  - `c4387b87` test(store): pin the heatmap settings slice (red, fails to resolve
+    `./heatmapSettings`).
+  - `a23a926c` feat(store): add the per-product heatmap settings (green, 11 arms,
+    10 of 10 mutants killed).
+- **NEXT**: red commit for
+  `frontend/src/features/heatmap/engine/palettes.test.ts`, pinning the four 5-stop
+  palettes and the two ground sets of plan §3.2, and pinning that the thermal ramp
+  evaluated at 5 stops equals today's 3-stop ramp. Run
+  `cd frontend; npx vitest run src/features/heatmap/engine/palettes` and expect it to
+  fail to resolve `./palettes`, then commit the test alone.
 - **DECIDED**
   - `OverlayPopover.tsx` is off-limits to WP-A from `f41b9d04` onward.
   - The D-row is D500. D499 was the highest allocated at the edit.
@@ -41,4 +51,23 @@ None yet beyond the dispatch's own reorder (prefactor before the D-row).
 
 ## Mutation table
 
-Filled in as each green commit lands.
+Mutants are applied at the seam the test observes, never at the line the test names.
+
+| # | Subject | Mutant | Result |
+|---|---|---|---|
+| A1 | `priceBins` | `Math.ceil` becomes `Math.floor` in `binTicksFor` | KILLED |
+| A2 | `priceBins` | drop the `MAX_BIN_TICKS` clamp | KILLED |
+| A3 | `priceBins` | drop the non-finite and non-positive guard | KILLED |
+| A4 | `priceBins` | `Math.floor` becomes `Math.trunc` in `binIndex` | KILLED |
+| A5 | `priceBins` | `binCentrePrice` returns the bin's low edge | KILLED |
+| A6 | `priceBins` | drop `Math.abs` in `pxPerTickOf` | KILLED |
+| B1 | `heatmapSettings` | palette allowlist bypassed | KILLED |
+| B2 | `heatmapSettings` | filter-unit allowlist bypassed | KILLED |
+| B3 | `heatmapSettings` | percent upper clamp dropped | KILLED |
+| B4 | `heatmapSettings` | contracts lower clamp dropped | KILLED |
+| B5 | `heatmapSettings` | integer truncation dropped | KILLED |
+| B6 | `heatmapSettings` | finite guard dropped, so NaN passes | KILLED |
+| B7 | `heatmapSettings` | `bool` becomes a truthiness test | KILLED |
+| B8 | `heatmapSettings` | `migrate` skips the coercion | KILLED |
+| B9 | `heatmapSettings` | `set` replaces the whole per-product map | KILLED |
+| B10 | `heatmapSettings` | the default palette moves off thermal | KILLED |
