@@ -18,7 +18,16 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
 
 ## STATUS
 
-- **STATUS:** ⛔ **DEPLOY HELD BY THE OPERATOR, and the C1 blocker is CLOSED.** 📌 **Operator ruling
+- **STATUS:** ✅ **CLOSED. The deploy landed 2026-09-04T17:48:38Z and C12 is written, so this plan
+  has nothing left in it.** The three product processes started within 16.0 ms of each other and all
+  three postdate the image at `17:47:43.466222831Z`, so no product carried on under the old code.
+  The live GC render inside `booksmart-booksmart-1` is 37515 characters hashing to `50ec4907`, with
+  no unresolved token and all four regime fields present, which is the mount, the repository, and
+  the byte-identity pin agreeing. The per-product boundary and the single safe cut at
+  `2026-09-04T17:48:38.367Z` are in `docs/market-dynamics-ledger.md` §1.5 at `2a81a086`, and the
+  do-not-split instruction that section carried is lifted.
+  **Everything below this line is the state before that, kept as history rather than struck.**
+- **STATUS BEFORE THE DEPLOY:** ⛔ **DEPLOY HELD BY THE OPERATOR, and the C1 blocker is CLOSED.** 📌 **Operator ruling
   2026-09-04, third:** *"we'll hold the deployment until the other sessions are done"*, recorded by
   the peer session at `c1764a7a` in `tasks/operator-rulings.md`, citing this council as the reason.
   So the hold is now a ruling rather than a peer's judgement, and **the deploy pressure that WP1 was
@@ -35,10 +44,10 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   transcribed rather than derived and dropped two checks, one of which refuses the range. Items 1
   and 6(a) shipped, and so did council F4 and leg 2's nine findings. Item 2's prose is drafted, its
   three factual errors are corrected, and it is deliberately NOT in the skill file.
-- **LAST UPDATED:** 2026-09-04, after **item 2 was APPLIED at `2006322e`**. No agent is running.
-  ✅ **ALL SIX ITEMS ARE NOW CLOSED and this plan has no open work of its own.** What is left is the
-  deploy, which is the peer session's to run, and the C12 ledger stamp that waits on its real
-  timestamp.
+- **LAST UPDATED:** 2026-09-04, after **the C12 boundary was written at `2a81a086`**. No agent is
+  running and nothing is outstanding on either session.
+  ✅ **ALL SIX ITEMS ARE CLOSED, the deploy has run, and the ledger boundary is written. This plan is
+  finished.** The peer session that ran the deploy has confirmed it is idle on this thread.
   ⚠️ **Item 2 landed AHEAD of its image on an explicit operator instruction**, which reverses the
   ordering this plan sequenced it under. See §2.2.2 and `tasks/operator-rulings.md` for the ruling
   and for why the cost is bounded rather than the 2026-08-14 incident repeating.
@@ -295,6 +304,22 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     chars; the other five specialist renders were hashed BY HAND in one pass and all reproduce their
     pins, which is the split the gate asks for and which a failing assert would otherwise hide.
     Gates: 7541 passed, 1 skipped, 26 deselected; `ruff --no-cache` and `check_encoding` clean.
+  - `9220e130`: the ordering ruling in `tasks/operator-rulings.md`, plus this file's §2.2.2 and its
+    correction to my own §2.2 claim that the model "would read the gap as a fact about the book",
+    which `skills/specialists/liquidity.md:394-396` refutes in its own words.
+  - `87f06f90`: the ledger's deploy-START stamp, and deliberately not a boundary. A start is not a
+    data boundary, and stamping one would have been the third wrong answer in the family this
+    section exists to correct, after a calendar date, and then a commit sha. What it does carry is a
+    bracket from below, so every row those processes had already written is on the before side.
+  - `2a81a086`: **C12 CLOSED.** The per-product boundary in `docs/market-dynamics-ledger.md` §1.5,
+    from the three `StartedAt` values re-measured here rather than transcribed from the deploying
+    session and matching it to the nanosecond: NQ `.350151205Z`, ES `.360124997Z`, GC `.366143201Z`.
+    A 16.0 ms mixed window and one safe cut at `2026-09-04T17:48:38.367Z`, and the do-not-split
+    instruction is lifted. Two cautions ride with it because either would cost the follow-up query
+    its answer: an empty 12 to 18 minute warm-up gap after the boundary is the classifier seeding,
+    and the column is `public.liquidity_regimes.window_seconds` while the dict key is
+    `regime_window_seconds`, with the schema confirmed against `information_schema` rather than
+    inferred from the subject. `vale_changed` 0 on changed lines; the file is pure LF and stayed so.
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
@@ -404,7 +429,16 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   the last piece of work in this plan that did not need the operator. What it needed from WP2 was
   measured rather than assumed: `_reset_regime_state` restores the cold shape exactly, so the block
   now tells the model that "UNKNOWN at 0.0" has three causes it cannot tell apart.
-- ▶ **NEXT: the operator's edit of §2.2.2, and nothing else in this plan.** 📌 **Operator ruling
+- ▶ **NEXT: nothing. This plan is closed.** The three things this field waited on have all happened:
+  the operator approved §2.2.2's wording as drafted, then overruled the sequencing so it was applied
+  at `2006322e` ahead of its image, and the deploy that resolves that half-state ran at
+  `17:48:38Z`. The C12 boundary is written at `2a81a086` and the split ban is lifted. **The one
+  thing left anywhere is outside this plan and needs no work:** the follow-up query over
+  `public.liquidity_regimes.window_seconds`, whose two cautions are recorded at the ledger entry
+  rather than here, since whoever runs it will be reading that section and not this file.
+  ✅ **The old NEXT is kept below as history of what was waiting, because the ordering it names was
+  reversed rather than satisfied and that distinction is the ruling.**
+- ▶ **NEXT AS IT STOOD BEFORE THE DEPLOY: the operator's edit of §2.2.2, and nothing else in this plan.** 📌 **Operator ruling
   2026-09-04, second:** *"continue switched to xhigh"*, the go-ahead on the three packages the
   `high` bound excluded. **WP1, WP2 and WP5 are all DONE, and so is the re-draft.** Two things wait
   on a person and neither is mine to take:
