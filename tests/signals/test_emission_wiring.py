@@ -211,6 +211,21 @@ async def test_panel_threading_feeds_e1_from_panel_dims(bd_session, caplog):
     assert "EMISSION-DIVERGENCE" not in caplog.text
 
 
+async def test_the_attempt_row_carries_the_inputs_that_produced_the_decision(bd_session):
+    # Item 2, D504. The decision was already persisted and its inputs were not,
+    # so no stored row could say which panel or brief produced it, which is what
+    # let a time-proximity join stand in as evidence.
+    orch = _orchestrator(mode="shadow", ctx={"delta": {"last_price": 3373.0}})
+    await orch.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 5, "SHORT": 0}))
+
+    rows = await _attempt_rows(bd_session)
+    assert len(rows) == 1
+    persisted = json.loads(rows[0].decision_json)["inputs"]
+    assert persisted["panel_aligned"] == 5
+    assert persisted["panel_opposed"] == 0
+    assert {"brief_bias", "brief_conviction", "brief_dimensions_aligned"} <= set(persisted)
+
+
 # ── Commit D: enforce mode ──────────────────────────────────────────────────
 
 
