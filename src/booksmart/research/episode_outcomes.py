@@ -82,6 +82,18 @@ class EpisodeScore:
     outcome: OutcomeVerdict
 
 
+class RaceVerdict(str, Enum):
+    """Which of two equidistant bars the tape reached first (D504 item 3)."""
+
+    UP = "UP"
+    DOWN = "DOWN"
+    NEITHER = "NEITHER"
+    AMBIGUOUS = "AMBIGUOUS"
+    """Both bars inside one minute. Minute resolution cannot order them."""
+    UNSCORABLE = "UNSCORABLE"
+    """No forward tape, or none touched with the horizon still open."""
+
+
 def t3_distance(instrument_or_product: str) -> float:
     """The T3-scale distance in points, for an instrument or a bare product.
 
@@ -123,6 +135,46 @@ def favourable_excursion(
     if side == "LONG":
         return max(0.0, max(bar.high for bar in bars) - reference)
     return max(0.0, reference - min(bar.low for bar in bars))
+
+
+def first_touch_race(
+    reference: float,
+    distance: float,
+    bars: Sequence[Bar],
+    *,
+    window_complete: bool = True,
+) -> RaceVerdict:
+    """Which of ``reference +/- distance`` the tape touched first.
+
+    Args:
+        reference: the price the directive was written at.
+        distance: half-width of the race, in points. Must be positive.
+        bars: the forward horizon, in any order; this reads them by ``at``.
+        window_complete: False when the horizon runs past the stored tape.
+
+    Returns:
+        UP or DOWN for a decided race, AMBIGUOUS when one minute holds both,
+        NEITHER when a complete window touched neither, else UNSCORABLE.
+
+    Raises:
+        ValueError: on a non-positive distance, where every row is AMBIGUOUS.
+    """
+    if distance <= 0:
+        raise ValueError(f"distance must be positive, got {distance!r}")
+    up, down = reference + distance, reference - distance
+    for bar in sorted(bars, key=lambda b: b.at):
+        hit_up, hit_down = bar.high >= up, bar.low <= down
+        if hit_up and hit_down:
+            return RaceVerdict.AMBIGUOUS
+        if hit_up:
+            return RaceVerdict.UP
+        if hit_down:
+            return RaceVerdict.DOWN
+    # Same asymmetry as ``score_episode``: a touch stands whatever the missing
+    # tail holds, an untouched open horizon is not a measurement.
+    if not bars or not window_complete:
+        return RaceVerdict.UNSCORABLE
+    return RaceVerdict.NEITHER
 
 
 def score_episode(
