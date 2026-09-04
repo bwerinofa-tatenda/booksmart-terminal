@@ -114,7 +114,10 @@ const FILTER_CODE: Record<FilterUnit, number> = { percent: 1, contracts: 2 };
 /** Resolve a style into what the shader takes, leaving the GL calls as effects. */
 export function styleUniforms(style: HeatmapStyle): StyleUniforms {
   return {
-    ramp: HEAT_RAMPS[style.palette].flat(),
+    // Defaulted because this runs inside the rAF loop: a rollback to a bundle
+    // that predates a palette leaves that name stored, and an unguarded lookup
+    // throws once a frame rather than drawing the map in the shipped ramp.
+    ramp: (HEAT_RAMPS[style.palette] ?? HEAT_RAMPS.thermal).flat(),
     ...GROUND_SETS[style.lightMode ? 'light' : 'dark'],
     filterUnit: style.filter === null ? 0 : FILTER_CODE[style.filter.unit],
     filterLevel: style.filter?.level ?? 0,

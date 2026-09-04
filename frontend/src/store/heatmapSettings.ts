@@ -111,6 +111,10 @@ export const useHeatmapSettingsStore = create<HeatmapSettingsState>()(
       name: 'bs.heatmapSettings.v1',
       version: HEATMAP_SETTINGS_VERSION,
       migrate: (persisted) => migrateHeatmapSettings(persisted) as HeatmapSettingsState,
+      // `migrate` runs only on a version MISMATCH, so it does not cover the path
+      // every ordinary reload takes. These values reach shader uniforms, which
+      // is why this store coerces on every hydrate where its siblings do not.
+      merge: (persisted, current) => ({ ...current, ...migrateHeatmapSettings(persisted) }),
     },
   ),
 );

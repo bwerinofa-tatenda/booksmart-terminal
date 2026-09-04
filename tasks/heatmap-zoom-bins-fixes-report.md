@@ -23,16 +23,19 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              ed1b66df test(chart): pin hide candles to the heatmap painting
              672161ea test(chart): pin the liveness flag going back down
              3e4f347d fix(chart): gate hide candles on the heatmap painting
-             <red-11> test(heatmap): pin the hydrate and the palette lookup
-NEXT         Finding 11, the green. Two edits: `merge:` on the
-             `bs.heatmapSettings.v1` persist options in
-             `frontend/src/store/heatmapSettings.ts`, as
-             `(persisted, current) => ({ ...current,
-             ...migrateHeatmapSettings(persisted) })`; and
-             `(HEAT_RAMPS[style.palette] ?? HEAT_RAMPS.thermal).flat()` at
-             `frontend/src/features/heatmap/engine/palettes.ts:117`. Then
-             `cd frontend && npx tsc -b && npx vitest run` and the mutants.
-             Then finding 10, the GPU binning assertion, the last one.
+             dc3d1214 test(heatmap): pin the hydrate and the palette lookup
+             <fix-11> fix(heatmap): coerce the hydrate and default the ramp
+NEXT         Finding 10, the last one and the only one whose instrument is
+             the GPU gate rather than vitest. Add a phase to
+             `frontend/scripts/headless-heatmap.mjs`, AFTER phase 7 (the
+             clear phase), that ingests a book with a single hot tick, sets
+             a price window whose `binTicks` is 2, and asserts through
+             `debugSample(y)` that the bin PARTNER row draws the book too,
+             because the shader takes a MAX over the bin. A second arm at
+             `binTicks` 1 asserts the partner row does NOT draw. Then run
+             `node scripts/headless-heatmap.mjs` with
+             `gl.uniform1i(binTicks, 1)` forced, which is the mutant the
+             review applied and nothing failed on.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is
@@ -68,7 +71,7 @@ OPEN         (none)
 | 8 | major | the `LABEL DENSITY` control does nothing | FIXED |
 | 9 | minor | `profileBand.test.ts`'s mutant comment names the wrong output | FIXED |
 | 10 | major | the shader's binning loop has no behavioural coverage | open |
-| 11 | minor | the store coercion runs only on a version change | open |
+| 11 | minor | the store coercion runs only on a version change | FIXED |
 
 ## Mutation pass
 
@@ -93,6 +96,11 @@ Recorded here as each fix lands: mutant, where applied, killed by, result.
 | F6-c | `setLive(true)` after construction | `useChartHeatmap` | the same arm | KILLED |
 | F6-d | the first mount guard's reset dropped | `useChartHeatmap` | `goes back to not live when the heatmap is switched off again` | KILLED |
 | F6-e | the second mount guard's reset dropped | `useChartHeatmap` | `goes back to not live when the product facts go away` | SURVIVED, then KILLED |
+| F11-a | the `??` dropped (the shipped defect) | `styleUniforms` | `falls back to thermal for a palette this build has never heard of` | KILLED |
+| F11-b | the ramp constant `HEAT_RAMPS.thermal` | `styleUniforms` | `flattens the chosen ramp in stop order, since the shader indexes it` | KILLED |
+| F11-c | the fallback ramp changed to `grey` | `styleUniforms` | `falls back to thermal for a palette this build has never heard of` | KILLED |
+| F11-d | `merge` kept, its coercion dropped | `heatmapSettings` | both hydrate arms | KILLED |
+| F11-e | `merge` deleted (the shipped defect) | `heatmapSettings` | both hydrate arms, measured as the red commit `dc3d1214` | KILLED |
 
 F1-a and F1-b were re-applied after the finding 2 guard landed and both are
 still killed, F1-b now by three arms rather than one. F3-a, F3-b and F3-c were
