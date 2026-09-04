@@ -26,17 +26,18 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              dc3d1214 test(heatmap): pin the hydrate and the palette lookup
              c8195f54 fix(heatmap): coerce the hydrate and default the ramp
              1b80430a refactor(heatmap): one frame packer, one base offset
-             <phase-8> test(heatmap): pin the shader bin to its partner row
-NEXT         The two GPU mutants for finding 10, each applied in a throwaway
-             worktree at HEAD and reverted after:
-             (a) `gl.uniform1i(this.uniforms.binTicks, 1)` in
-             `HeatmapEngine.draw`, which is the mutant the review applied
-             and nothing failed on, has to fail both partner arms;
-             (b) `binPhase` forced to 0 at the same site has to fail
-             `bin 2 phase 1: row 2047 draws the book`.
-             Then revert both, re-run clean, and close the report per the
-             dispatch: whole-set mutation re-run, four gate tails, findings
-             table all FIXED, STATUS COMPLETE.
+             450d8b6e test(heatmap): pin the shader bin to its partner row
+             <flake> test(heatmap): await the dev route's canvas
+NEXT         Close this report. Both GPU mutants for finding 10 are killed,
+             all 22 rows of the mutation table have been re-applied and
+             re-killed in a throwaway worktree, and all four gates are green.
+             What is left is this file: replace `<flake>` above with the sha
+             of the commit that carries it, set STATUS to COMPLETE, set NEXT
+             to none, mark finding 10 FIXED, record the re-run and the two
+             GPU rows in the mutation table, write the deviations section
+             (finding 4 landed in `restingBand.ts` rather than the shader,
+             finding 3 also moved `visibleMax` onto the drawn rows), and
+             paste the four gate tails.
              Run: `cd frontend; node scripts/headless-heatmap.mjs`
              (63 checks, ending `HEATMAP GATE OK`)
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).

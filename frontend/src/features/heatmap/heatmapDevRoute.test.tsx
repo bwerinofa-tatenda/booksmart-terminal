@@ -27,7 +27,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 import { AppRoutes } from '../../app/router';
@@ -108,7 +108,9 @@ describe('the dev-only heatmap route', () => {
     // The engine creates its own canvas (`heatmapLayout.contract`), so the page
     // has to put that element somewhere. Querying inside the host rather than
     // the document keeps the arm blind to every other canvas in the shell.
-    expect(host.querySelector('canvas')).not.toBeNull();
+    // Awaited because the page appends it from a passive effect, which commits
+    // after the host the `findBy` above resolved on.
+    await waitFor(() => expect(host.querySelector('canvas')).not.toBeNull());
 
     // D19. The absence half, which is the half a rail entry would break.
     expect(SECTIONS.map((section) => section.id)).not.toContain('heatmap');
