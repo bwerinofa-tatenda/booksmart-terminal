@@ -7,11 +7,12 @@ minors), plus §M3 of `docs/heatmap-zoom-bins-trace-review.md`. Nothing else.
 STATUS       IN PROGRESS
 LAST UPDATED 2026-09-04
 DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
-             <red-1>  test(heatmap): pin the hover against the shader's floor
-NEXT         Finding 1, green: in HeatmapEngine.sampleAt make `first` read
-             `binIndex(Math.floor(price / prices.tickSize + 1e-9), bin) * bin`,
-             then `cd frontend && npx vitest run src/features/heatmap/engine`.
-             The epsilon is not optional: a bare floor fails the on-centre arm.
+             d9799370 test(heatmap): pin the hover against the shader floor
+             <green-1> fix(heatmap): resolve the hover the way the shader does
+NEXT         Finding 2, red first: add an arm to engineBins.test.ts that sets a
+             volume filter through `engine.setStyle` and expects `sampleAt` to
+             return null for a bin the shader paints as ground, then
+             `cd frontend && npx vitest run src/features/heatmap/engine/engineBins.test.ts`.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is
@@ -28,7 +29,7 @@ OPEN         (none)
 
 | # | Class | Subject | State |
 |---|-------|---------|-------|
-| 1 | major | `sampleAt` rounds where the shader floors | open |
+| 1 | major | `sampleAt` rounds where the shader floors | FIXED |
 | 2 | minor | `sampleAt` reads through the volume filter | open |
 | 3 | minor | a merged resting bar is culled at one price, drawn at another | open |
 | 4 | minor | a bin straddling the last trade takes one tone for both sides | open |
@@ -46,7 +47,8 @@ Recorded here as each fix lands: mutant, where applied, killed by, result.
 
 | # | Mutant | Applied at | Killed by | Result |
 |---|--------|-----------|-----------|--------|
-| - | - | - | - | - |
+| F1-a | `Math.round(price / tickSize)` (the shipped defect) | `HeatmapEngine.sampleAt` | `resolves the pointer the way the shader does` | KILLED |
+| F1-b | `Math.floor(price / tickSize)`, epsilon dropped | `HeatmapEngine.sampleAt` | `reports the tick under the pointer while each tick has its own row` | KILLED |
 
 ## Gates
 

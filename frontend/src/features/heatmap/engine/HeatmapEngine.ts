@@ -531,7 +531,10 @@ export class HeatmapEngine {
     }
 
     const bin = this.binTicks;
-    const first = binIndex(Math.round(price / prices.tickSize), bin) * bin;
+    // Floored, because the shader's `row` is. The epsilon is not tidiness:
+    // `3400.7 / 0.1` is `34006.999999999996`, so a bare floor puts a pointer
+    // sitting exactly on a tick one row low.
+    const first = binIndex(Math.floor(price / prices.tickSize + 1e-9), bin) * bin;
     let bestTick = -1;
     let best = 0;
     let bid = 0;
