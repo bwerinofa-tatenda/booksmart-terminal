@@ -402,3 +402,6 @@ docs/archive/*
 
 # D490 COB regime chip pre-deploy council, leg A (opus).
 !docs/cob-predeploy-council-opus.md
+
+# D490 COB regime chip pre-deploy council, leg B (codex gpt-5.6-sol).
+!docs/cob-predeploy-council-codex.md
