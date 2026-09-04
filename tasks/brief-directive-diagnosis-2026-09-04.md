@@ -47,11 +47,20 @@ whole three-item sequencing is now closed except ruling 2, which is one word fro
   `docs/work-inventory.md` at `485e8b24`; ledger §8.37 and §8.38 at `7d0d1809`; four lessons at
   `38084bfe`. Full suite **7532 passed, 1 skipped, 26 deselected**; `ruff --no-cache src scripts
   tests` clean; **26 driver mutants applied and 26 killed**, plus the 8 on the race harness.
-**NEXT:** **(a) OPERATOR DECISION, one word: take ruling 2 or drop it.** §5.7 has the change, the
+**NEXT:** **(a) IN FLIGHT, item 3's second half (§7.3): bound what recalibration can buy.** The
+report tells the operator the directional probabilities are about 15 points high, which is a
+finding without a price on it. Perfect recalibration sets reliability to zero and moves neither
+resolution nor uncertainty, so the ceiling on skill is exactly `RES / UNC`, and a leave-one-out fit
+says whether that ceiling transfers. Red is committed at `aaa17dd9`, 8 arms failing on four missing
+attributes. Resume with `PYTHONPATH=src python -m pytest tests/scripts/test_score_directives.py -q`,
+then add `mean_brier`, `recalibrated` and `leave_one_out` to `scripts/score_directives.py` and a
+`group / n / skill / ceiling / loo` table to `report`. Predicted before measuring: ALL lands near
+**+0.023**, so a flawless recalibration still scores about zero and the answer to the operator
+changes from *recalibrate* to *recalibration is not worth a sprint*.
+**(b) OPERATOR DECISION, one word: take ruling 2 or drop it.** §5.7 has the change, the
 test it rewrites, and the measured consequence. It is held because it converts cycles that emit
 nothing today into LOW-tier signals on the live path, which is not a call a coding decision covers.
-**This is now the ONLY open item in the whole three-item sequencing.**
-**(b) Nothing else is running and no agent is dispatched.** Item 3 closed at `38084bfe`. The three
+**(c) Nothing else is running and no agent is dispatched.** Item 3 closed at `38084bfe`. The three
 things it opened, each already recorded where it belongs rather than carried here: the directional
 probabilities are about 15 points high and recalibrating them is emission-path work, so it is the
 operator's (§7.2 and ledger 8.37); `trend_1h` wants persisting on the staging row to unblock DE-55,
