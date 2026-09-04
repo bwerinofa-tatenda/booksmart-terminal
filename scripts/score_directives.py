@@ -284,6 +284,11 @@ def _slice(
     return series[bisect_left(stamps, lo) : bisect_left(stamps, hi)]
 
 
+def bar_key(instrument: str) -> str:
+    """``GCZ6:COMEX`` to ``GCZ6``, which is how ``minute_bars`` keys the tape."""
+    return instrument.split(":", 1)[0]
+
+
 def session_of(at: datetime) -> str:
     """The shipped four-session bucket the moment falls in."""
     return _SCHEDULER.get_current_session(at)
@@ -374,11 +379,14 @@ def race_all(
     stamps = {inst: [b.at for b in series] for inst, series in bars.items()}
     out = []
     for directive in directives:
-        series = bars.get(directive.instrument, [])
+        key = bar_key(directive.instrument)
+        series = bars.get(key, [])
         if not series:
-            out.append((directive, RaceVerdict.UNSCORABLE, session_of(directive.created_at)))
+            out.append(
+                (directive, RaceVerdict.UNSCORABLE, session_of(directive.created_at))
+            )
             continue
-        marks = stamps[directive.instrument]
+        marks = stamps[key]
         reference, window, complete = forward_window(
             series, marks, directive.created_at, horizon
         )
