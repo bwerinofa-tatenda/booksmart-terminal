@@ -833,7 +833,11 @@ class LiquidityMarker:
         # on the server wall clock (D501 F2).
         if self._regime_since is None or self._last_frame_timestamp is None:
             return None
-        return round((self._last_frame_timestamp - self._regime_since).total_seconds(), 1)
+        elapsed = (self._last_frame_timestamp - self._regime_since).total_seconds()
+        # None and not 0.0 on a frame stamped behind the transition: zero is a
+        # real dwell and reads brand new at the moment the label has been held
+        # longest. Reachable from a looping replay (leg 2 V1).
+        return round(elapsed, 1) if elapsed >= 0 else None
 
     def get_summary(self) -> dict:
         return {
