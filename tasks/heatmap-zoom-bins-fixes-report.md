@@ -1,0 +1,60 @@
+# Heatmap zoom-bins: fixing the phase review
+
+Closes the eleven findings of `docs/heatmap-zoom-bins-phase-review.md` (majors and
+minors), plus §M3 of `docs/heatmap-zoom-bins-trace-review.md`. Nothing else.
+
+```
+STATUS       IN PROGRESS
+LAST UPDATED 2026-09-04
+DONE         (nothing yet; this log is the first commit)
+NEXT         Finding 1, red first: add the off-centre hover arm to
+             frontend/src/features/heatmap/engine/engineBins.test.ts, run
+             `cd frontend && npx vitest run src/features/heatmap/engine/engineBins.test.ts`,
+             confirm it fails, commit it alone.
+DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
+             - Finding 4 (tone of a straddling bin) takes the review's own fix,
+               `rowPx > lastPx`. `CobLevel` carries px and size only, so there is
+               no bid/ask to aggregate separately in `restingBand.ts`.
+             - Finding 6 needs a NEW signal: `useChartHeatmap` returns void and
+               `HeatmapEngine.gl` is private, so nothing today reports a lost or
+               refused context. One getter plus a boolean out of the hook.
+             - Finding 11 takes a `merge:` on `bs.heatmapSettings.v1` ONLY. The
+               review calls extending it to the other two stores a house decision.
+OPEN         (none)
+```
+
+## The eleven findings
+
+| # | Class | Subject | State |
+|---|-------|---------|-------|
+| 1 | major | `sampleAt` rounds where the shader floors | open |
+| 2 | minor | `sampleAt` reads through the volume filter | open |
+| 3 | minor | a merged resting bar is culled at one price, drawn at another | open |
+| 4 | minor | a bin straddling the last trade takes one tone for both sides | open |
+| 5 | minor | `rebinVp`'s epsilon and round guards are unpinned | open |
+| 6 | minor | hide candles fires with no WebGL2 context | open |
+| 7 | minor | `LevelLine.w` is an orphan | open |
+| 8 | major | the `LABEL DENSITY` control does nothing | open |
+| 9 | minor | `profileBand.test.ts`'s mutant comment names the wrong output | open |
+| 10 | major | the shader's binning loop has no behavioural coverage | open |
+| 11 | minor | the store coercion runs only on a version change | open |
+
+## Mutation pass
+
+Recorded here as each fix lands: mutant, where applied, killed by, result.
+
+| # | Mutant | Applied at | Killed by | Result |
+|---|--------|-----------|-----------|--------|
+| - | - | - | - | - |
+
+## Gates
+
+Run from `frontend/`. Tails recorded at the close.
+
+- `npx tsc -b`
+- `npx vitest run`
+- `node scripts/headless-heatmap.mjs`
+- `npm run check:no-legacy-client`
+
+`npm run build` is never run here: `frontend/dist` is bind-mounted into the live
+caddy container.
