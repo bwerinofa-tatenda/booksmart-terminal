@@ -59,6 +59,23 @@ fix the comment; zustand `merge` coercion and a thermal fallback). Report:
 After it reports: fixes review on `opus-phase-reviewer` (Opus xhigh rather than the
 2026-08-28 protocol's Fable leg, on the operator's routing ruling of today), re-run the
 gates, remove the `mut` worktree, close this STATUS, commit and push.
+**INCIDENT 11:10:** the fix agent died on the same HTTP 429 (session limit, reset 11:10
+local) with findings 1 to 9 and 11 FIXED across 19 commits to `c8195f54` and finding 10
+open. Last words: "Prefactor first: one packer, and the viewport offset split out so a
+gate can derive an odd texture base." It left ONE uncommitted hunk,
+`frontend/scripts/heatFixture.mjs` (+8/-4), splitting `VIEWPORT_BASE_TICK` into
+`VIEWPORT_BASE_OFFSET = 1536` and `BASE_TICK - VIEWPORT_BASE_OFFSET`; the "one packer"
+half was never written. Its report's `<fix-11>` placeholder is `c8195f54`. Two
+deviations recorded in its DECIDED that the fixes review must weigh: finding 4 was fixed
+in `restingBand.ts` (tone on the drawn row) rather than in the shader, because the
+review's finding is about the resting bar and `CobLevel` carries no side; finding 3 also
+moved `visibleMax` onto the drawn rows. Also found at the same time: both review reports
+were un-ignored but never committed, saved at `bcd56695`.
+**RE-DISPATCHED 11:30, fresh Opus (general-purpose), base `bcd56695`**: finding 10 from
+the report's NEXT line, told to judge the `heatFixture.mjs` hunk against that line rather
+than trust it, then the close (whole-set mutation re-run, four gates, placeholder, STATUS
+closed). Same report path. Left-anything check: `git log --oneline bcd56695..HEAD --
+frontend/ tasks/heatmap-zoom-bins-fixes-report.md`.
 **WP-A COMPLETE at `79f66be1`**, 18 commits from `f41b9d04`. Resume commits: `aba23284`
 style feed + hover, `f8337173`/`855c6854` hide candles (`setPriceHidden`,
 `DrawContext.tickSize` REQUIRED, four fixture builders widened), `fce0055e`/`fc0c8e55`
