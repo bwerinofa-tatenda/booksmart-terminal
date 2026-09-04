@@ -313,6 +313,27 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     Explicitly out of scope: `frontend/`, and the other sessions' `score_directives` files.
   - **It carries the toolset preflight** (D484), because a silently no-opping `Bash` makes every
     gate report false-clean, and it was told to probe with a side effect rather than with `echo`.
+- 📤 **`7143add1` is PUSHED**, so everything through the WP5 dispatch log is on `origin/main`.
+- ✅ **The `score_directives` failure I flagged is SOLVED, and it was neither mine nor a defect: my
+  run straddled a third session's red-first sequence.** Measured, three commands, after two full
+  suite runs had failed to settle it. The run ended `15:49:06.880Z` and took `251.81s`, so it began
+  `17:44:55` local; inside that window the third session committed `90212a65` at **+51s**, a
+  **37-insertion, 18-deletion rewrite of `scripts/score_directives.py`**, which is the module that
+  test loads by path, then `970cd796` at +60s and `7c7de04a` at +131s adding 21 and 39 test lines.
+  Collection runs first, so my process imported that rewrite **partway applied**. The test passes at
+  `94cad346`, the last commit before the run started (`23 passed`, checked in a detached worktree
+  since removed), and at every commit after. 🔑 **The failing state is in no revision, so no control
+  run could ever have reproduced it and both green controls were guaranteed before launch.** The
+  file stays the third session's and is untouched. Recorded in `tasks/lessons.md` with the free
+  discriminator, which is a `git log --since/--until` over the run's own window rather than another
+  suite run.
+  ⚠️ **Three corrections to me, all sent to the peer rather than left standing.** My
+  *"test-ordering dependency"* line was a hypothesis stated as a reading. My reachability argument
+  ruled out my mutant corrupting the test directly and said nothing about residue from a broken
+  sibling, which was the hypothesis actually on the table. And I reported **1 failed** from memory
+  when the run said **6 failed**; the five were MUT-R's own kills, and dropping them is what made
+  the sixth look isolated. ⚠️ **The traceback is gone**: the `Bash` result was truncated to its tail,
+  so only `short test summary info` survived. On this tree a full-suite run goes to a file.
 - ▶ **NEXT after it returns: WP5's findings, then item 2's prose.** 📌 **Operator ruling 2026-09-04, second:** *"continue switched to xhigh"*, the
   go-ahead on the three packages the `high` bound excluded. **WP1 and WP2 are both DONE** and their
   entries are in `DONE` above. What remains:

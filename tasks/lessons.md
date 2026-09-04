@@ -8401,3 +8401,46 @@ answerable by `information_schema.columns` before the sentence is finished. **An
 field, a table, a metric key or a log string gets that one query before it is offered**, and the
 count is part of what makes the sweep possible later - the row is now BLOCKED with a corrected gate
 rather than quietly unanswered.
+
+## 2026-09-04 - A full-suite run straddled another session's red-first sequence, and NO control run can ever reproduce that
+
+A four-minute full-suite run of mine failed six tests. Five were the mutant I had applied on
+purpose. The sixth,
+`tests/scripts/test_score_directives.py::test_a_single_outcome_class_has_no_climatology_to_beat`,
+belongs to a third session and I could not explain it. Two sessions then spent nine minutes of
+wall clock on two clean-tree full runs, mine at `f108459a` and a peer's at `7143add1`. **Both were
+green, and both were guaranteed to be green before either was launched.**
+
+**The mechanism, and every figure here is measured.** The run ended at `15:49:06.880Z` and took
+`251.81s`, so it started `17:44:55` local. Inside that window the third session committed
+`90212a65` at `17:45:46` (+51s), a **37-insertion, 18-deletion rewrite of
+`scripts/score_directives.py`**, which is the module that test loads through
+`spec_from_file_location`; then `970cd796` at +60s and `7c7de04a` at +131s, adding 21 and 39 lines
+to the test file. Collection runs first, so what my process imported was the working tree partway
+through that rewrite. The test **passes at `94cad346`**, the last commit before my run started
+(`23 passed`, checked in a detached worktree), and it passes at every commit after.
+
+🔑 **So the failing state was never any committed state, which is why a control cannot reach it.**
+This is the general shape and it is what makes the failure mode expensive: when a suite reads a
+tree three sessions are writing, the thing that failed is a state that exists in no revision, so
+`git checkout` cannot reconstruct it, a re-run cannot reproduce it, and a green control proves
+nothing. We read two greens as "not reproducible" and kept the hypothesis alive; the right reading
+was that the experiment could not fail.
+
+**The discriminator is free and it is not a test run at all:** take the run's start time from its
+own end stamp minus its own reported duration, then
+`git log --since=<start> --until=<end> --format='%h %cI %s'`. A commit inside the window from
+another session, touching a file the failing test imports, is the answer. It cost three commands
+here after two suite runs had cost nine minutes.
+
+⚠️ **Two things I got wrong on the way, both worth naming.** I argued from **direct reachability** -
+`score_directives` imports nothing under `indicators/liquidity`, so my mutant could not corrupt it -
+and the peer correctly pointed out that this rules out direct corruption while leaving residue from
+a broken sibling untouched, so it was the wrong instrument for the hypothesis on the table. And I
+had reported the failure as "1 failed" from memory when the run said **6 failed**; the five I
+expected were mine, and dropping them from the account is what made the sixth look isolated.
+
+⚠️ **The traceback is gone and that is a tooling loss to plan around.** The `Bash` result was
+truncated to its tail, so only `short test summary info` survived and the failure block did not.
+**On a shared tree, redirect a full-suite run to a file and read the file**, because the one datum
+that settles a straddle is the one the output cap drops first.
