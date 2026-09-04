@@ -76,6 +76,26 @@ the report's NEXT line, told to judge the `heatFixture.mjs` hunk against that li
 than trust it, then the close (whole-set mutation re-run, four gates, placeholder, STATUS
 closed). Same report path. Left-anything check: `git log --oneline bcd56695..HEAD --
 frontend/ tasks/heatmap-zoom-bins-fixes-report.md`.
+**FIX PACKAGE COMPLETE 12:15 at `692f8529`.** Finding 10: `1b80430a` prefactor (the dead
+agent's hunk kept, plus the `frameBytesFor` packer; 175 frames byte-identical either
+side, gate 48 of 48 with no assertion edited), `450d8b6e` the GPU-gate phase (63
+assertions now). Both controls fail where they should: `uniform1i(binTicks, 1)` fails the
+two bin arms, `uniform1i(binPhase, 0)` fails the parity arm alone. Whole-set re-run of
+all 22 vitest mutants, no survivors. Gates on the final tree: tsc 0, vitest 2595/2595,
+GPU gate OK, no-legacy-client clean. One defect outside the eleven, fixed at `c8c6b646`:
+`heatmapDevRoute.test.tsx` arm 1 read the canvas in the same tick a passive effect
+appends it (red one in three on the full suite; the wait is pinned by mutating the
+append away). Three deviations for the review: finding 4's site, finding 3's
+`visibleMax`, finding 11's `merge:` on one store only.
+**DISPATCHED 12:20, `opus-phase-reviewer`, range `3e837c6c..692f8529` filtered to
+`(heatmap)`/`(chart)` prefixes, report `docs/heatmap-zoom-bins-fixes-review.md`** (covered
+by the `!docs/*-review.md` glob; `.gitignore` carries the other session's uncommitted
+hunk so it is not touched). Scope: does each fix close its finding at the seam; the three
+deviations; whether the prefactor's byte-identity proof covers the gate's use of it; the
+dev-route fix's root cause; the GPU phase's two controls; own mutants per green commit.
+Left-anything check: `ls docs/heatmap-zoom-bins-fixes-review.md`.
+After it reports: fix or refute per finding, remove the `mut` worktree, close this
+STATUS, commit, push, closing reply.
 **WP-A COMPLETE at `79f66be1`**, 18 commits from `f41b9d04`. Resume commits: `aba23284`
 style feed + hover, `f8337173`/`855c6854` hide candles (`setPriceHidden`,
 `DrawContext.tickSize` REQUIRED, four fixture builders widened), `fce0055e`/`fc0c8e55`
