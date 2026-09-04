@@ -73,7 +73,7 @@ export function ChartPage() {
   // Its own canvas under `#cv`, so nothing here reaches the controller. The
   // chart setting is the gate; `?heat=1` keeps subscribing the live column for
   // the dev route, and no longer mounts anything here.
-  useChartHeatmap({
+  const heatLive = useChartHeatmap({
     controller,
     wrapRef,
     chartCanvasRef: canvasRef,
@@ -106,10 +106,11 @@ export function ChartPage() {
     controller?.setMarketClosed(marketOpen === false);
   }, [controller, marketOpen]);
   useEffect(() => {
-    // D500: gated on the heatmap, because with the map off the setting blanks the
-    // pane and leaves nothing behind it.
-    controller?.setPriceHidden(chart.heatmap && heat.hideCandles);
-  }, [controller, chart.heatmap, heat.hideCandles]);
+    // D500: gated on the heatmap PAINTING, not on the setting. With the map off,
+    // or on a device whose WebGL2 context cannot hold the book, hiding the price
+    // blanks the pane and leaves nothing behind it.
+    controller?.setPriceHidden(heatLive && heat.hideCandles);
+  }, [controller, heatLive, heat.hideCandles]);
 
   // Return-to-live chip + boundary pill (engine mutates them imperatively).
   useEffect(() => {

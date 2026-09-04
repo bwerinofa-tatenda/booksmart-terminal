@@ -334,6 +334,12 @@ export class HeatmapEngine {
     }
   }
 
+  /** Whether the constructor got a context it can hold the book in. False leaves
+   *  every draw path a no-op, so anything hidden BEHIND the map has to ask. */
+  get hasContext(): boolean {
+    return this.gl !== null;
+  }
+
   /**
    * Take columns in ascending `ts` order.
    *

@@ -21,15 +21,18 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              fa8fb1b7 refactor(chart): drop the orphaned LevelLine stroke width
              d8ad7865 refactor(chart): delete the inert label-density control
              ed1b66df test(chart): pin hide candles to the heatmap painting
-             <red-6b> test(chart): pin the liveness flag going back down
-NEXT         Finding 6, the green. Three edits: a `get hasContext(): boolean`
-             on `HeatmapEngine` returning `this.gl !== null`;
-             `useChartHeatmap` returning that through `useState`, set after
-             construction and in both early-return branches and NOT in
-             cleanup; `ChartPage.tsx:108-112` gating `setPriceHidden` on the
-             hook's return in place of `chart.heatmap`. Then
-             `cd frontend && npx tsc -b && npx vitest run`, then the three
-             mutants F6-a/b/c named under the mutation table.
+             672161ea test(chart): pin the liveness flag going back down
+             <fix-6>  fix(chart): gate hide candles on the heatmap painting
+NEXT         Finding 11, the store coercion. Two edits, both small: a
+             `merge:` on the `bs.heatmapSettings.v1` persist options in
+             `frontend/src/store/heatmapSettings.ts`, running
+             `withHeatmapDefaults` over every product of a rehydrated blob
+             rather than only on a version bump; and
+             `HEAT_RAMPS[style.palette] ?? HEAT_RAMPS.thermal` at
+             `frontend/src/features/heatmap/engine/palettes.ts:117`, so an
+             unknown palette cannot throw inside the rAF loop. Red first in
+             `heatmapSettings.test.ts` and `palettes.test.ts`. Then finding
+             10, the GPU binning assertion, which is the last one.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is
@@ -60,7 +63,7 @@ OPEN         (none)
 | 3 | minor | a merged resting bar is culled at one price, drawn at another | FIXED |
 | 4 | minor | a bin straddling the last trade takes one tone for both sides | FIXED |
 | 5 | minor | `rebinVp`'s epsilon and round guards are unpinned | FIXED |
-| 6 | minor | hide candles fires with no WebGL2 context | open |
+| 6 | minor | hide candles fires with no WebGL2 context | FIXED |
 | 7 | minor | `LevelLine.w` is an orphan | FIXED |
 | 8 | major | the `LABEL DENSITY` control does nothing | FIXED |
 | 9 | minor | `profileBand.test.ts`'s mutant comment names the wrong output | FIXED |
@@ -85,10 +88,20 @@ Recorded here as each fix lands: mutant, where applied, killed by, result.
 | F4-b | tone boundary flipped to `>=` | `restingBandLayout` | `colours above the last price bear and at-or-below it bull` | KILLED |
 | M12 | `+ 1e-9` dropped from `off` | `rebinVp` | `keeps the grid phase when the first bin price divides just short` | KILLED |
 | M15 | the inner `Math.round` dropped | `rebinVp` | `rounds the house index, so a bin that divides just short opens its own group` | KILLED |
+| F6-a | the gate back on `chart.heatmap` (the shipped defect) | `ChartPage` | `keeps the candles when the heatmap cannot paint` | KILLED |
+| F6-b | `hasContext` returns a constant `true` | `HeatmapEngine` | `reports not live while the canvas has no WebGL2 context` | KILLED |
+| F6-c | `setLive(true)` after construction | `useChartHeatmap` | the same arm | KILLED |
+| F6-d | the first mount guard's reset dropped | `useChartHeatmap` | `goes back to not live when the heatmap is switched off again` | KILLED |
+| F6-e | the second mount guard's reset dropped | `useChartHeatmap` | `goes back to not live when the product facts go away` | SURVIVED, then KILLED |
 
 F1-a and F1-b were re-applied after the finding 2 guard landed and both are
 still killed, F1-b now by three arms rather than one. F3-a, F3-b and F3-c were
 re-applied after the finding 4 guard landed, on the same three arms as before.
+
+F6-e is the one survivor of the package so far, and it is worth keeping in
+view: the arm that names the guard it deletes starts at `false` and never goes
+up, so it agreed with the mutant. Only a mount that WAS live can watch the flag
+come back down. `672161ea` is that arm, committed red on its own.
 
 Findings 7, 8 and 9 carry no mutant and that is not an omission. Each deletes or
 corrects something with no behaviour behind it: an orphan field, an inert

@@ -72,7 +72,12 @@ vi.mock('../../shell/useMarketState', () => ({ useMarketState: () => ({ open: ma
 // "Hide candles" is gated on what the hook reports, and the real hook reports
 // false in jsdom, which has no WebGL2. Mutable for the same reason as `market`.
 const heatmap = vi.hoisted(() => ({ live: true }));
-vi.mock('../heatmap/chart/useChartHeatmap', () => ({ useChartHeatmap: () => heatmap.live }));
+// `enabled` is read here rather than stubbed away, because the real hook is not
+// live while the map is off and `useChartHeatmap.test.tsx` pins that. Without it
+// the arm below asserting the map-off case would pass on this fake alone.
+vi.mock('../heatmap/chart/useChartHeatmap', () => ({
+  useChartHeatmap: (o: { enabled: boolean }) => heatmap.live && o.enabled,
+}));
 
 const { ChartPage } = await import('./ChartPage');
 

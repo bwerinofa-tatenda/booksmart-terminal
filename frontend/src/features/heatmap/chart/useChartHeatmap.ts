@@ -13,7 +13,7 @@
  * snapshot of the book.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 import type { ProductId } from '../../../products/registry';
@@ -80,7 +80,13 @@ function readout(sample: HeatSample, tickSize: number): string {
   return `${at(sample.price)}  ${side}${band}`;
 }
 
-export function useChartHeatmap(options: ChartHeatmapOptions): void {
+/**
+ * Returns whether the map is actually painting: mounted, and on a device whose
+ * WebGL2 context could hold the book. A caller hiding something behind the map
+ * has to gate on this rather than on the setting, which says only that it was
+ * asked for.
+ */
+export function useChartHeatmap(options: ChartHeatmapOptions): boolean {
   const {
     controller,
     wrapRef,
@@ -99,13 +105,20 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     settingsRef.current = settings;
   }, [settings]);
 
+  const [live, setLive] = useState(false);
+
   useEffect(() => {
     const wrap = wrapRef.current;
     const chartCanvas = chartCanvasRef.current;
+    // Set down on both early returns and up after the engine answers, rather than
+    // in the cleanup: the cleanup runs BEFORE the next effect body, so a reset
+    // there is either redundant or a second render nobody reads.
     if (!enabled || controller === null || wrap === null || chartCanvas === null) {
+      setLive(false);
       return;
     }
     if (tickSize === null || instrument === null || client === null) {
+      setLive(false);
       return;
     }
     // Bound here rather than used through the closure: the fetch helpers are
@@ -114,6 +127,7 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     const symbol = instrument;
 
     const engine = new HeatmapEngine();
+    setLive(engine.hasContext);
     const style = engine.canvas.style;
     style.position = 'absolute';
     style.left = '0px';
@@ -417,4 +431,6 @@ export function useChartHeatmap(options: ChartHeatmapOptions): void {
     client,
     enabled,
   ]);
+
+  return live;
 }
