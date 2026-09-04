@@ -5,15 +5,16 @@ consumes that, and the two follow-ups that stop at the effort boundary.
 
 ## STATUS
 
-**STATUS:** Item 1 CLOSED on the measurement branch of `diagnose`. **Rulings 3 and 5 APPLIED and
-committed; ruling 2 HELD for the operator, finished but unapplied (§5.7). Item 2 SHIPPED, all four
-steps plus one arm the mutation pass found missing (§6.1). Item 3 COMPLETE: the driver, the report
-at `docs/brief-brier-2026-09-04.md`, the DE-52 to DE-55 sweep, and two ledger entries (§7.2).** The
-whole three-item sequencing is now closed except ruling 2, which is one word from the operator.
+**STATUS:** **CLOSED.** Item 1 closed on the measurement branch of `diagnose`. Rulings 3 and 5
+APPLIED and committed; **ruling 2 DROPPED by the operator on a recommendation of mine (§5.8), so
+nothing in this plan is now open.** Item 2 SHIPPED, all four steps plus one arm the mutation pass
+found missing (§6.1). Item 3 COMPLETE: the driver, the report at `docs/brief-brier-2026-09-04.md`,
+the DE-52 to DE-55 sweep, and two ledger entries (§7.2).
 **Item 3 gained a fourth commit (§7.3) pricing the recalibration it recommended, and the price
 WITHDREW that recommendation: 129 directional rows cannot support a specific subtraction, and the
-change worth making is the stand-aside constant instead.**
-**LAST UPDATED:** 2026-09-04, seventh pass, after §7.3 priced the recalibration
+change worth making is the stand-aside constant instead.** That same measurement is what decided
+ruling 2 against itself.
+**LAST UPDATED:** 2026-09-04, eighth pass, after ruling 2 was dropped and the held mutation pass ran
 **DONE:**
 - `docs/work-inventory.md`: D504 allocated for this diagnosis, `106aa3cb`.
 - This file, `docs/market-dynamics-ledger.md` §8.36, `tasks/lessons.md` 2026-09-04 entry and the
@@ -54,24 +55,26 @@ change worth making is the stand-aside constant instead.**
   **7541 passed, 1 skipped, 26 deselected**; `ruff --no-cache` clean; Vale clean. Measured ALL skill
   -0.022 against a ceiling of +0.023 and a leave-one-out of -0.002, matching the prediction written
   into this block before the run. Report §9, ledger 8.39, DE-52 amended and DE-54 strengthened.
-  **Mutation pass NOT yet run, deliberately: see NEXT (a).**
-**NEXT:** **(a) HELD, not blocked: the mutation pass on §7.3's four new guards.** A peer session is
-running `scripts/deploy.ps1`, which builds the image from the WORKING TREE, and a mutation pass
-writes a broken file to disk and reverts it, so a build landing inside that window ships the mutant
-with every gate green either side. `src/` and `scripts/` are held clean until that session confirms
-the build is done. Resume with the driver at
-`<scratchpad>/mutate_driver.py`, extended to the four new
-names, and expect the anchors to be exact; the code under test is `e12f85b3`.
-**(b) OPERATOR DECISION, one word: take ruling 2 or drop it.** §5.7 has the change, the
-test it rewrites, and the measured consequence. It is held because it converts cycles that emit
-nothing today into LOW-tier signals on the live path, which is not a call a coding decision covers.
-**(c) Nothing else is running and no agent is dispatched.** Item 3 closed at `38084bfe`. The three
-things it opened, each already recorded where it belongs rather than carried here: the directional
+- The held mutation pass, run once the peer confirmed its deploy build had finished (image Created
+  `2026-09-04T17:47:43Z`, products started `17:48:38Z`). Driver extended to D25 to D32 over the four
+  new guards, and the **whole** set re-run rather than only the additions, because a guard added in
+  front of an existing one can revive its mutant. **34 applied, 34 killed, all 34 restored**, and
+  the original 26 still kill. `scripts/` and `src/` verified clean afterwards.
+**NEXT:** **Nothing. This plan is closed and nothing is running or dispatched.**
+Both items that stood here are resolved: the mutation pass ran (see DONE, 34 of 34), and ruling 2
+was dropped (§5.8). Item 3 closed at `38084bfe`. The three things it opened, each already recorded
+where it belongs rather than carried here: the directional
 probabilities are about 15 points high and recalibrating them is emission-path work, so it is the
 operator's (§7.2 and ledger 8.37); `trend_1h` wants persisting on the staging row to unblock DE-55,
 which is one column on the write path item 2 built; and DE-54 wants a second run of
 `scripts/score_directives.py` at least four weeks after 2026-09-04, with its decision rule already
-written into the register row so that run is a verdict.
+written into the register row so that run is a verdict. **DE-52 now also carries ruling 2's reopen
+trigger** (§5.8), because its subject is the directional arm's measured quality and that is the
+whole of the objection; DE-54's four-week re-run is the vehicle that fires it, since one run of the
+script answers both.
+**The one thing worth doing next, and it is unstarted rather than open:** if emission volume is a
+live concern, the number is `MECH_WAIT`'s 3,748 declines, not ruling 2's 14 cycles. A breakdown of
+what those declines are made of is a measurement over `signal_attempts` and needs no ruling.
 Standing note for any successor: `signal_attempts`
 carries no `cycle_id`, so a signal still cannot be joined to the directive that produced it, and that
 absence is what let §3.6's bad join stand. Item 2 did not close that; it made each side
@@ -88,6 +91,12 @@ depends on going out first. Verification queries after the deploy are in §6.
   hypothesis's bar first over 60 minutes; the cascade honours F1; the BALANCE sentence reports what
   was tested while price trend stays a veto; the neutral quantile does not move; the constant
   probability comes off the stand-aside line.
+- **Ruling 2 REVERSED and DROPPED, §5.8, 2026-09-04, on a recommendation of mine the operator took.**
+  It was ratified in the list above and never written, and §7.3's scoring is what turned it: the
+  cycles it would have converted are the ones where `fuse_flow_vote` and the cascade disagree about
+  direction, and they would join an arm measuring negative held-out skill on every contract. It is
+  2.5% of cycles, so it could not have relieved the starvation that motivated reconsidering it.
+  Dropping it removes nothing, because the directional arm is untouched either way.
 - Item 1 verdict: starvation, not a cascade defect. The BALANCE share is the arithmetic of the D378
   neutral quantile, the accepted ES clock stall (DE-1), and a cascade in which SVI is the only carrier
   of direction. §3.2.
@@ -96,8 +105,9 @@ depends on going out first. Verification queries after the deploy are in §6.
 - Item 3 harness: `src/booksmart/research/episode_outcomes.py` gains `first_touch_race`, and
   `scripts/score_directives.py` is the tracked entry point, sibling of
   `scripts/score_episode_outcomes.py`. §7.
-- The F1 gap (§3.5) is real and bounded at 2.5% of cycles. It became ruling 2, and ruling 2 is HELD:
-  §5.7. It was called an "inconsistency" here, which implied an accident; `git log -S` puts the
+- The F1 gap (§3.5) is real and bounded at 2.5% of cycles. It became ruling 2, and ruling 2 was
+  first HELD (§5.7) and then DROPPED (§5.8). It was called an "inconsistency" here, which implied an
+  accident; `git log -S` puts the
   conjunct in `4f960f1b`, the original synthesizer commit, and `928c83c8` pinned it on purpose as
   the Gate-2 fix. It is a design disagreement between two layers, not a slip.
 - Rulings 3 and 5 are pure `_build_digest` prose and cannot reach emission, which is why they were
@@ -316,7 +326,8 @@ The operator: *"ill go with your recommendations for the items that are mine to 
 the plans"*, and in the same exchange, for ruling 4, *"add this in the records so that when item 3
 scores we automatically bring it up again"*. **These five are decisions I recommended and the
 operator ratified, so they stay mine**; a failure in any of them is an authoring failure, not a
-ratification one. Recorded as D504. Rulings 2, 3 and 5 bear code, and §5.6 orders it.
+ratification one. Recorded as D504. Rulings 3 and 5 bear code, and §5.6 orders it. Ruling 2 was
+expected to as well and does not, having been dropped before it was written (§5.8).
 
 **Ruling 1. The resolving event for scoring the brief is the primary hypothesis's bar first within
 60 minutes**, at the research T3 distance and at 1 x hourly ATR, with a stand-aside brief resolved
@@ -326,6 +337,11 @@ change the numbers and not the shape, so this choice is not load-bearing on the 
 **Ruling 2. The cascade honours F1.** A delta-led COHERENT vote with a healthy NEUTRAL SVI becomes
 a continuation read instead of BALANCE, which is what `fuse_flow_vote` already decided one layer
 earlier. At most 2.5% of cycles (§3.5).
+
+🔴 **REVERSED AND DROPPED 2026-09-04, §5.8, so this ruling bears no code and never did.** It was
+ratified in this list, held once the true gate was measured, and then dropped once §7.3 scored the
+arm it would have fed. Read the rest of this paragraph as the record of why it was held, which is
+still the correct account of what it takes effect on.
 
 ⚠️ **HELD 2026-09-04, unapplied, and the sentence that used to close this paragraph was WRONG.** It
 read *"so the emission consequence is bounded and `dimensions_aligned` on those cycles is
@@ -462,6 +478,50 @@ is a side; rewrite `test_a_delta_carried_vote_cannot_reach_a_continuation_regime
 `CONTINUATION_UP` and rename it; add the mirror short arm; and mutate by restoring the conjunct,
 which must fail the rewritten test. Then measure the emission delta over the 553 post-calibration
 cycles before deploying, because the ceiling of 14 is a count of cycles and not a count of signals.
+
+### 5.8 Ruling 2 is DROPPED, 2026-09-04
+
+**The operator went with a decision I recommended.** They opened with a concern, "if there is no
+directional arm the signal generation pipeline will struggle", then said that if the arm is not
+affected it can be dropped provided the motivation holds. It is not affected, and the motivation is
+below. Attribution per D298: the recommendation is mine and stays mine.
+
+**The premise correction that decides it, and it is the whole of the operator's concern.** Dropping
+ruling 2 removes nothing. The directional arm exists, it is 129 of the 2,315 scored rows, and it is
+untouched either way. Ruling 2 would have ADDED to it: at most 14 of 553 cycles (2.5%, §3.5) that
+today reach `_MECH_WAIT_GATE` and emit nothing. So the choice was never "have a directional arm or
+not". It was "add these 14 or leave them silent", and the pipeline is in the same shape afterwards.
+
+**Why leave them silent.**
+
+1. **This population is defined by the two layers disagreeing.** It is exactly the cycles where
+   `fuse_flow_vote` returns COHERENT off cumulative delta while SVI, which the cascade treats as the
+   carrier of direction, reads NEUTRAL. That is not a random slice of the directional arm; it is the
+   slice where the machinery contradicts itself.
+2. **The arm it would join has held-out skill below zero on every contract** (§7.3): ES -0.154,
+   GCZ6 -0.149, NQ -0.067, GCQ6 -1.358, against ceilings that are positive but do not transfer. If
+   an arm scores negative held out, the subset where its own inputs disagree is not where the
+   positive part is likely to be.
+3. **It cannot relieve starvation, which is what the concern was actually about.** 2.5% of cycles
+   against `MECH_WAIT` declining 3,748 attempts since 08-21 (§3.6). Ruling 2 is a rounding error on
+   the number the concern names.
+4. **It rewrites a deliberate assert.** `928c83c8` pinned the conjunct as the Gate-2 fix and
+   `test_a_delta_carried_vote_cannot_reach_a_continuation_regime` encodes it (§5.7). Overturning a
+   pinned decision needs a reason stronger than wanting more signals, and points 1 to 3 are the
+   reason running the other way.
+
+**The caveat, stated because it is inference and not measurement.** Those 14 cycles have not been
+scored on their own outcomes. The argument reasons from the arm they would join, not from them.
+Scoring them directly would need `signal_attempts` to carry a `cycle_id`, which it does not.
+
+**Reopen trigger, written into DE-52 rather than opened as a new row.** DE-52's subject is the
+directional arm's measured quality, which is the whole of the objection, so the two turn on one
+fact. If the four-week re-run (DE-54's vehicle, the same script) shows that arm with positive
+held-out skill on a sample large enough to mean it, ruling 2 is reconsidered in the same pass.
+
+**And the real lever, if emission volume is the worry.** It is the 3,748, not these 14. The decline
+reasons are already in `signal_attempts` and a breakdown of what `MECH_WAIT` is made of is a
+measurement, not an emission change, so it is available without a ruling.
 
 ## 6. Item 2 plan: persist the inputs snapshot
 

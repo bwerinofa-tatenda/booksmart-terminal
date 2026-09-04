@@ -4044,6 +4044,39 @@ amended into **D504**. This is the D298 pattern with the attribution intact: the
 reasoning I claimed to have done, so the failure is mine and not theirs.
 
 
+## 2026-09-04 - ruling 2 is DROPPED, so the cascade keeps its SVI conjunct
+
+**Verbatim, in two messages.** First *"id prefer to have the directional arm, im concerned if there
+is no directional arm the signal generation pipeline will struggle"*, then *"but if its not affected
+we can consider dropping it, consider if motivated well"*. The operator went with a recommendation
+of mine; per D298 the reasoning stays mine and a failure in it is an authoring failure.
+
+**Destination:** `tasks/brief-directive-diagnosis-2026-09-04.md` §5.8 carries the full motivation,
+and §5's ruling-2 paragraph is marked reversed. **D504** is amended. The reopen trigger rides on
+**DE-52** rather than on a new row, because DE-52's subject is the directional arm's quality and
+that is the whole of the objection; the vehicle that fires it is DE-54's four-week re-run, which
+produces both answers from one run of the same script.
+
+**The premise correction is the whole decision.** The concern was that the pipeline would struggle
+without a directional arm. Dropping ruling 2 removes no arm: the directional arm is 129 of the
+2,315 scored rows and is untouched either way. Ruling 2 would have ADDED at most 14 of 553 cycles
+(2.5%) that today emit nothing. So the real question was whether to add those 14, and the pipeline
+looks the same afterwards in both branches.
+
+**Why not to add them.** They are, by construction, the cycles where `fuse_flow_vote` votes COHERENT
+off cumulative delta while SVI reads NEUTRAL, so they are the slice where the two direction-reading
+layers disagree. They would join an arm whose held-out Brier skill is negative on every contract
+(ES -0.154, GCZ6 -0.149, NQ -0.067, GCQ6 -1.358). At 2.5% of cycles they cannot relieve the
+starvation that motivated raising it, which is `MECH_WAIT` declining 3,748 attempts since 08-21. And
+taking them would rewrite an assert `928c83c8` pinned deliberately as the Gate-2 fix.
+
+**Labelled as inference, not measurement:** those 14 cycles were not scored on their own outcomes.
+The argument reasons from the arm they would join, because `signal_attempts` carries no `cycle_id`.
+
+**Reopen:** DE-54's four-week re-run. The objection is entirely about the directional arm's measured
+quality, so it expires if that arm turns positive held out on a sample large enough to mean it.
+
+
 ## 2026-09-04 - the heatmap deploy is HELD until the other sessions are done
 
 **Verbatim:** "we'll hold the deployment until the other sessions are done", answering my
