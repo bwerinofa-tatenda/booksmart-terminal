@@ -96,6 +96,27 @@ dev-route fix's root cause; the GPU phase's two controls; own mutants per green 
 Left-anything check: `ls docs/heatmap-zoom-bins-fixes-review.md`.
 After it reports: fix or refute per finding, remove the `mut` worktree, close this
 STATUS, commit, push, closing reply.
+**FIXES REVIEW COMPLETE 13:05, verdict FIX-FIRST, no blocker, no major.** 17 raw → 6
+verified, 10 refuted, 1 open. Six minors: GPU-1 the new gate phase observes the bin
+phase mod 2 only, so two non-equivalent phase mutants survive below bin 3 while
+production reaches bin 13 (measured fix: a `bin 3 phase 1` arm); FILTER-1 finding 2's two
+`<=` comparisons are unpinned at the threshold (`0.1 * 100` is not `10`); PRE-1 the drawn
+resting row re-derives the bin from the weighted mean and `round`→`floor` survives (moved
+unchanged by `0c301184`, finding-5 class); OPS-1 finding 8 offered remove-or-rewire and
+the removal of `LABEL DENSITY` was recorded nowhere as a call; DOC-1 deviation 1 is not a
+deviation (finding 4 was headed with the `restingBand.ts` path); CNT-1 "the other two
+stores" is five. Verified by the reviewer: four gates on `692f8529`, 12 review mutants
+re-killed, both GPU controls reproduced, 14 own mutants, the prefactor's 175-frame
+byte-identity recomputed. Report committed.
+**DISPATCHED 13:08, fresh Opus (general-purpose)**: all six, red before green per arm
+with the reviewer's mutants as the controls; report corrections for OPS-1, DOC-1, CNT-1
+in `tasks/heatmap-zoom-bins-fixes-report.md`. Left-anything check: `git log --oneline
+7f9b7f29..HEAD -- frontend/ tasks/heatmap-zoom-bins-fixes-report.md`. The `LABEL DENSITY`
+removal is MY coding call (D298 attribution), reversible, and goes to the operator in
+the closing reply.
+After it reports: read its mutant table and gate tails (no third review; the arms are
+the reviewer's own measured fixes), remove the `mut` worktree, close this STATUS,
+commit, push, closing reply.
 **WP-A COMPLETE at `79f66be1`**, 18 commits from `f41b9d04`. Resume commits: `aba23284`
 style feed + hover, `f8337173`/`855c6854` hide candles (`setPriceHidden`,
 `DrawContext.tickSize` REQUIRED, four fixture builders widened), `fce0055e`/`fc0c8e55`
