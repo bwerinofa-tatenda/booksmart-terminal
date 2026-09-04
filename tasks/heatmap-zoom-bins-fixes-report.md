@@ -186,16 +186,13 @@ Run from `frontend/` at `c8c6b646`, in the working tree, with no mutant applied.
   ok  bin 1: row 2047 stays ground
   ok  bin 1: row 2049 stays ground
 
-HEATMAP GATE OK - ring wrapped, getError zero, book drawn, the injected gap is
-a scar and nothing else is, the distrusted run drew a dimmed book, the bin
-spread one level onto the partner row its phase chose; zero console errors.
-Shot in .artifacts/p3-heatmap-dev.png
+HEATMAP GATE OK — ring wrapped, getError zero, book drawn, the injected gap is a scar and nothing else is, the distrusted run drew a dimmed book, the bin spread one level onto the partner row its phase chose; zero console errors. Shot in .artifacts/p3-heatmap-dev.png
 ```
 
 `npm run check:no-legacy-client`, exit 0:
 
 ```
-check-no-legacy-client: CLEAN - no residual client/ references.
+check-no-legacy-client: CLEAN — no residual client/ references.
 ```
 
 `npm run build` is never run here: `frontend/dist` is bind-mounted into the live
