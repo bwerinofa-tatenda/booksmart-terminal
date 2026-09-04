@@ -14,25 +14,31 @@ re-run, never fixed here.
 
 ## STATUS
 
-- **STATUS**: IN PROGRESS. Step 2 of 4 done, the resting-merge green commit.
-- **LAST UPDATED**: 2026-09-04, at the resting green commit.
+- **STATUS**: IN PROGRESS. Step 3 of 4 done, the profile-rebin red commit.
+- **LAST UPDATED**: 2026-09-04, at the profile red commit.
 - **DONE**
   - Baseline at `79f66be1` measured before any edit: `npx tsc -b` exit 0,
     `npx vitest run` 193 files / 2549 tests passed. So a later red is this package's.
   - `87fc07b5` test(chart): pin the resting band price bins (red). Failed on
     `(0 , mergeRestingLevels) is not a function` six times, plus three behaviour
     failures at `restingBand.test.ts:371` and `:471`.
-  - `<this commit>` feat(chart): merge resting levels that share a bin (green).
+  - `a45fe8f0` feat(chart): merge resting levels that share a bin (green).
     `npx tsc -b` exit 0, `npx vitest run` 193 files / 2562 tests passed. Nine mutants
     applied at the seam, all nine killed; the first survived and was fixed by a new
     arm rather than by a code change (see the mutation table below).
-- **NEXT**: write the profile-rebin red. Add to
-  `frontend/src/features/chart/engine/profileBand.test.ts` arms for `rebinVp` (identity
-  at factor 1, sums volume and delta, keeps the centre alignment, scales `binSize`),
-  for the factor `drawProfileBand` derives from `|px2y(lo) - px2y(lo + binSize)|`
-  against `MIN_ROW_PX`, and for POC containment on the rebinned width. Then
-  `cd frontend; npx vitest run src/features/chart/engine/profileBand.test.ts` and
-  commit the red on its own.
+  - `<this commit>` test(chart): pin the volume profile re-bin (red). 10 failed of 33
+    in `profileBand.test.ts`: eight on `(0 , rebinVp) is not a function`, one on the
+    POC row (`['mid','mid']` where the merged bin holding the POC must read `ink`),
+    one on the factor (`expected ... to have a length of 3 but got 6`). `npx tsc -b`
+    fails on the red for the same missing export, which is the red state.
+- **NEXT**: make the profile red green. Edit
+  `frontend/src/features/chart/engine/profileBand.ts`: add `rebinVp` per plan §3.6,
+  change `:221` to `const isPoc = poc !== null && Math.abs(bin.price - poc) <= binSize
+  / 2`, and in `drawProfileBand` derive
+  `const factor = binTicksFor(Math.abs(px2y(lo) - px2y(lo + spec.binSize)), MIN_ROW_PX)`
+  then pass the re-binned `bins` and `binSize` into `profileBandLayout`. Then
+  `cd frontend; npx vitest run src/features/chart/engine/profileBand.test.ts`, the
+  mutation pass, and the full gates.
 - **DECIDED**
   - The resting bar is drawn at the bin CENTRE while `src.px` stays the size-weighted
     mean the hover reads. A row that moved with where the size happened to sit would

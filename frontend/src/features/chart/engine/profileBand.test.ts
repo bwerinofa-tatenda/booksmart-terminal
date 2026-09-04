@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { PROFILE_W } from './bands';
-import { profileBandLayout, type ProfileBandInput, type ProfileBandRect } from './profileBand';
+import { PROFILE_W, bands } from './bands';
+import {
+  drawProfileBand,
+  profileBandLayout,
+  rebinVp,
+  type ProfileBandInput,
+  type ProfileBandRect,
+} from './profileBand';
+import { defaultOverlayFlags, type DrawContext } from './types';
 import type { VpBin } from '../overlays/data';
 
 /**
@@ -398,5 +405,219 @@ describe('profileBandLayout', () => {
     expect(volBars(bars)).toHaveLength(3);
     expect(deltaBars(bars)).toHaveLength(2);
     expect(bars.map((b) => b.w)).not.toContain(0);
+  });
+});
+
+/**
+ * Zoom-driven re-binning, D500. A house bin is `cluster_ticks * tick_size` wide and the
+ * server never widens it, so at a range where one bin is under `MIN_ROW_PX` the profile
+ * draws sub-pixel rows and reads as noise. `rebinVp` folds whole groups of house bins
+ * together before the layout sees them, and the layout is otherwise untouched.
+ */
+describe('rebinVp', () => {
+  const HOUSE: VpBin[] = [
+    { price: 2648, volume: 4, delta: -1 },
+    { price: 2649, volume: 10, delta: -2 },
+    { price: 2650, volume: 30, delta: 5 },
+    { price: 2651, volume: 20, delta: 3 },
+  ];
+
+  it('is the identity at factor 1', () => {
+    const out = rebinVp(HOUSE, 1, 1);
+    expect(out.bins).toEqual(HOUSE);
+    expect(out.binSize).toBe(1);
+  });
+
+  it('is the identity on an empty profile, whatever the factor', () => {
+    const out = rebinVp([], 1, 8);
+    expect(out.bins).toEqual([]);
+    expect(out.binSize).toBe(1);
+  });
+
+  it('sums volume and delta over the merged group and widens the bin', () => {
+    // House indices 2648..2651 at factor 2 give groups floor(k/2): 1324 holds 2648 and
+    // 2649, 1325 holds 2650 and 2651.
+    const out = rebinVp(HOUSE, 1, 2);
+    expect(out.binSize).toBe(2);
+    expect(out.bins.map((b) => b.volume)).toEqual([14, 50]);
+    expect(out.bins.map((b) => b.delta)).toEqual([-3, 8]);
+  });
+
+  it('prices the merged bin at the group centre, keeping the house grid alignment', () => {
+    const out = rebinVp(HOUSE, 1, 2);
+    // Group 1324 spans 2648 and 2649, so its centre is 2648.5; group 1325 spans 2650 and
+    // 2651. The centre is the GROUP's, not the members' average, so a group holding one
+    // bin still sits where the group sits.
+    expect(out.bins.map((b) => b.price)).toEqual([2648.5, 2650.5]);
+  });
+
+  it('keeps a half-bin grid offset instead of snapping the merged bin to a round price', () => {
+    // The server centres bins at k*binSize + off, and off is not always 0. Every merged
+    // price has to stay on that same grid or the rows drift off the prices they hold.
+    const shifted: VpBin[] = [
+      { price: 2648.25, volume: 4, delta: 0 },
+      { price: 2648.75, volume: 6, delta: 0 },
+      { price: 2649.25, volume: 8, delta: 0 },
+      { price: 2649.75, volume: 2, delta: 0 },
+    ];
+    const out = rebinVp(shifted, 0.5, 2);
+    expect(out.binSize).toBe(1);
+    for (const b of out.bins) expect((b.price * 4) % 2).toBeCloseTo(1, 9);
+    expect(out.bins.map((b) => b.volume)).toEqual([10, 10]);
+  });
+
+  /**
+   * Bins are cut on the ABSOLUTE house index (D500 call 3). A grouping anchored on the
+   * first bin in the list would re-cut every row the moment the session traded a new low,
+   * so the profile would reshuffle under the trader between one frame and the next.
+   */
+  it('anchors the groups on the absolute house index, not on the first bin in the list', () => {
+    const withLower = rebinVp([{ price: 2647, volume: 7, delta: 0 }, ...HOUSE], 1, 2);
+    // 2647 is index 2647, an ODD index, so it opens group 1323 alone and does not drag
+    // 2648 out of group 1324 with it.
+    expect(withLower.bins.map((b) => b.price)).toEqual([2646.5, 2648.5, 2650.5]);
+    expect(withLower.bins.map((b) => b.volume)).toEqual([7, 14, 50]);
+  });
+
+  it('returns the merged bins ascending by price whatever order they arrived in', () => {
+    const scrambled = [HOUSE[2], HOUSE[0], HOUSE[3], HOUSE[1]];
+    const out = rebinVp(scrambled, 1, 2);
+    expect(out.bins.map((b) => b.price)).toEqual([2648.5, 2650.5]);
+  });
+
+  it('leaves the caller its own bins, so a re-bin cannot mutate the profile it read', () => {
+    const before = HOUSE.map((b) => ({ ...b }));
+    rebinVp(HOUSE, 1, 2);
+    expect(HOUSE).toEqual(before);
+  });
+});
+
+/**
+ * The POC row is the widest row in the band (0.88 of the extent against 0.74) and the only
+ * one drawn in the full ink. `bin.price === poc` finds it while the drawn bin IS a house
+ * bin; no merged bin's centre equals a house price, so under a re-bin the equality test
+ * silently loses the POC row altogether.
+ */
+describe('the POC row under a merged bin', () => {
+  it('marks the merged bin that CONTAINS the POC, which no equality test would find', () => {
+    const { bins, binSize } = rebinVp(
+      [
+        { price: 2648, volume: 4, delta: 0 },
+        { price: 2649, volume: 10, delta: 0 },
+        { price: 2650, volume: 30, delta: 0 },
+        { price: 2651, volume: 20, delta: 0 },
+      ],
+      1,
+      2,
+    );
+    // 2648.5 and 2650.5, neither of which equals the POC at 2650.
+    expect(bins.map((b) => b.price)).not.toContain(2650);
+    const { bars } = profileBandLayout(input({ bins, binSize, poc: 2650, val: 2648, vah: 2651 }));
+    const vol = volBars(bars);
+    expect(vol.map((b) => b.tone)).toEqual(['mid', 'ink']);
+    // The row extent is now 2 * 8 px, so the POC row is 0.88 of 16 and the other 0.74.
+    expect(vol[1].h).toBeCloseTo(16 * 0.88 - 1, 9);
+    expect(vol[0].h).toBeCloseTo(16 * 0.74 - 1, 9);
+  });
+
+  it('still marks exactly one row at the house width, where the POC is a bin price', () => {
+    const { bars } = profileBandLayout(input());
+    expect(volBars(bars).map((b) => b.tone)).toEqual(['mid', 'ink', 'mid']);
+  });
+
+  it('marks no row when the POC is outside every drawn bin', () => {
+    // A containment test that forgot the null check, or one written on the wrong width,
+    // would flag a neighbour here. 2649 and 2651 are a full bin away from 2650.
+    const { bars } = profileBandLayout(input({ poc: 2645 }));
+    expect(volBars(bars).map((b) => b.tone)).toEqual(['mid', 'mid', 'mid']);
+    const withheld = profileBandLayout(input({ poc: null, vah: null, val: null }));
+    expect(volBars(withheld.bars).map((b) => b.tone)).toEqual(['mid', 'mid', 'mid']);
+  });
+});
+
+/**
+ * The factor comes from CSS pixels per HOUSE BIN, measured off `px2y` directly, so the
+ * product's tick size never enters and a tick that has not landed yet cannot divide
+ * anything. `MIN_ROW_PX` is 4 here rather than the resting band's 10: a profile row
+ * carries no text of its own.
+ */
+describe('drawProfileBand derives the re-bin factor from pixels per house bin', () => {
+  const B = bands(1400, true);
+  /** GC max zoom-out: 230 points over a 750 px plot, so 3.26 px per point. */
+  const wide = (p: number) => ((2830 - p) / 230) * 750;
+  /** Max zoom-in: 200 px per point, where a 0.5 house bin is 100 px on its own. */
+  const tight = (p: number) => (2651 - p) * 200;
+
+  const HOUSE: VpBin[] = [
+    { price: 2650, volume: 10, delta: 0 },
+    { price: 2650.5, volume: 12, delta: 0 },
+    { price: 2651, volume: 30, delta: 0 },
+    { price: 2651.5, volume: 14, delta: 0 },
+    { price: 2652, volume: 16, delta: 0 },
+    { price: 2652.5, volume: 18, delta: 0 },
+  ];
+
+  function run(over: { lo: number; hi: number; px2y: (p: number) => number }): {
+    rects: { x: number; y: number; w: number; h: number }[];
+  } {
+    const rects: { x: number; y: number; w: number; h: number }[] = [];
+    const ctx = {
+      save() {},
+      restore() {},
+      fillRect(x: number, y: number, w: number, h: number) {
+        rects.push({ x, y, w, h });
+      },
+      fillText() {},
+      measureText: () => ({ width: 20 }),
+      fillStyle: '',
+      font: '',
+      textAlign: '',
+    } as unknown as CanvasRenderingContext2D;
+    // Only the fields `drawProfileBand` destructures. Transcribing the rest of DrawContext
+    // would have to be redone every time an unrelated overlay gains one.
+    const dc = {
+      ctx,
+      H: 800,
+      bands: B,
+      padT: 0,
+      padB: 0,
+      hi: over.hi,
+      lo: over.lo,
+      px2y: over.px2y,
+      colors: { bg: '#000', mid: '#888', ink: '#fff', bull: '#0f0', bear: '#f00' },
+      mix: (hex: string, a: number) => `rgba(${hex},${a})`,
+      levels: {
+        kl: [],
+        gex: [],
+        zg: null,
+        cob: [],
+        lqm: [],
+        lts: [],
+        vpBand: { bins: HOUSE, binSize: 0.5, poc: 2651, vah: 2652, val: 2650, tags: false },
+      },
+      ov: defaultOverlayFlags(),
+    } as unknown as DrawContext;
+    drawProfileBand(dc);
+    // The reserved arm paints the column's ground first, before any bar; every rect after
+    // it is a bar.
+    return { rects: rects.slice(1) };
+  }
+
+  /**
+   * At 3.26 px per point a 0.5 house bin is 1.63 px, so ceil(4 / 1.63) is 3 and the six
+   * bins fold into three rows on the absolute grid: {5300}, {5301,5302,5303},
+   * {5304,5305}. Unbinned they would be six 1.2 px bars inside 10 px of column.
+   */
+  it('folds house bins into rows of at least MIN_ROW_PX at max zoom-out', () => {
+    const { rects } = run({ lo: 2600, hi: 2830, px2y: wide });
+    expect(rects).toHaveLength(3);
+    const ys = rects.map((r) => r.y).sort((a, b) => a - b);
+    expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(4);
+    expect(ys[2] - ys[1]).toBeGreaterThanOrEqual(4);
+  });
+
+  it('draws every house bin on its own row at max zoom-in', () => {
+    const { rects } = run({ lo: 2649, hi: 2653, px2y: tight });
+    expect(rects).toHaveLength(6);
   });
 });
