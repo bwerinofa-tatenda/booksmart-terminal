@@ -24,10 +24,14 @@ export const SCALE_REF = 1000;
 export const LEVEL_FIRST = 448;
 export const LEVEL_LAST = 575;
 
-/** The texture base the engine adopts here: one column is its own union, so
- *  `viewportBaseFor` splits the spare 3,072 rows evenly. Mirrored the way
- *  ROW_COUNT is, so a gate can predict a row without importing TypeScript. */
-export const VIEWPORT_BASE_TICK = BASE_TICK - 1536;
+/** Ticks between a column's own base and the texture base the engine adopts
+ *  for it, one column being its own union so `viewportBaseFor` splits the spare
+ *  3,072 rows evenly. Mirrored so a gate can predict a row without TypeScript. */
+export const VIEWPORT_BASE_OFFSET = 1536;
+
+/** The texture base the engine adopts for BASE_TICK. A gate that needs a
+ *  NONZERO bin phase feeds an odd base tick and applies the offset itself. */
+export const VIEWPORT_BASE_TICK = BASE_TICK - VIEWPORT_BASE_OFFSET;
 
 /** Texture rows the levels land on, which is where a price window has to put
  *  them for the heatmap's y to be the chart's y. */
@@ -53,19 +57,20 @@ export const GROUND = [5, 5, 8];
 export const UNSEEDED = [33, 33, 41];
 
 /**
- * One BKH2 frame, packed to `bkh2.ts`'s reader.
+ * One BKH2 frame from an explicit level list, packed to `bkh2.ts`'s reader.
  *
- * @param slot grid slot, which sets the timestamp and varies the sizes.
- * @param baseTick the column's own base tick. Moving it between calls is what
- *   drives D17's re-derive, so the bench varies it and the gate holds it still.
- * @param flags the BKH2 header flag byte. Every caller passes its arguments
- *   explicitly; do not call this point-free, because `map` would hand the index
- *   in as `baseTick`.
+ * The only packer here. `frameBytes` builds the band and hands it over, and a
+ * gate that needs a book of its own passes its own levels rather than a second
+ * copy of these forty header bytes.
+ *
+ * @param slot grid slot, which sets the timestamp.
+ * @param baseTick the column's own base tick.
+ * @param levels `{ row, size }` each, `row` counted from `baseTick`.
+ * @param flags the BKH2 header flag byte.
  * @returns the frame as bytes.
  */
-export function frameBytes(slot, baseTick = BASE_TICK, flags = 0) {
-  const levels = LEVEL_LAST - LEVEL_FIRST + 1;
-  const bytes = new Uint8Array(HEADER_SIZE + levels * ENTRY_SIZE);
+export function frameBytesFor(slot, baseTick, levels, flags = 0) {
+  const bytes = new Uint8Array(HEADER_SIZE + levels.length * ENTRY_SIZE);
   const view = new DataView(bytes.buffer);
   for (let i = 0; i < 4; i += 1) bytes[i] = 'BKH2'.charCodeAt(i);
   view.setUint8(4, 2); // version
@@ -76,22 +81,40 @@ export function frameBytes(slot, baseTick = BASE_TICK, flags = 0) {
   view.setUint16(24, ROW_COUNT, true);
   view.setUint16(26, SCALE_REF, true);
   view.setInt32(28, baseTick + 512, true); // mid_tick
-  view.setUint16(32, levels, true); // level_count
+  view.setUint16(32, levels.length, true); // level_count
   view.setUint16(34, 0, true); // dropped
   view.setUint8(36, 4); // tier
   view.setUint16(38, 1, true); // source_count
 
-  for (let i = 0; i < levels; i += 1) {
-    const row = LEVEL_FIRST + i;
+  for (let i = 0; i < levels.length; i += 1) {
+    const { row, size } = levels[i];
     const addr = row < 512 ? row : row | 0x8000; // bids below the mid, asks above
-    // The slot is in the size so adjacent columns differ. Identical columns
-    // would paint one flat stripe, which a blank-canvas check cannot tell from
-    // a shader that ignored the book.
-    const size = 100 + ((row * 7 + slot * 13) % 900);
     view.setUint16(HEADER_SIZE + i * ENTRY_SIZE, addr, true);
     view.setUint16(HEADER_SIZE + i * ENTRY_SIZE + 2, size, true);
   }
   return bytes;
+}
+
+/**
+ * One BKH2 frame carrying the fixture's own band.
+ *
+ * @param slot grid slot, which sets the timestamp and varies the sizes.
+ * @param baseTick the column's own base tick. Moving it between calls is what
+ *   drives D17's re-derive, so the bench varies it and the gate holds it still.
+ * @param flags the BKH2 header flag byte. Every caller passes its arguments
+ *   explicitly; do not call this point-free, because `map` would hand the index
+ *   in as `baseTick`.
+ * @returns the frame as bytes.
+ */
+export function frameBytes(slot, baseTick = BASE_TICK, flags = 0) {
+  const levels = [];
+  for (let row = LEVEL_FIRST; row <= LEVEL_LAST; row += 1) {
+    // The slot is in the size so adjacent columns differ. Identical columns
+    // would paint one flat stripe, which a blank-canvas check cannot tell from
+    // a shader that ignored the book.
+    levels.push({ row, size: 100 + ((row * 7 + slot * 13) % 900) });
+  }
+  return frameBytesFor(slot, baseTick, levels, flags);
 }
 
 /** Base64, because `page.evaluate` cannot carry an ArrayBuffer across CDP. */

@@ -24,18 +24,24 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              672161ea test(chart): pin the liveness flag going back down
              3e4f347d fix(chart): gate hide candles on the heatmap painting
              dc3d1214 test(heatmap): pin the hydrate and the palette lookup
-             <fix-11> fix(heatmap): coerce the hydrate and default the ramp
-NEXT         Finding 10, the last one and the only one whose instrument is
-             the GPU gate rather than vitest. Add a phase to
-             `frontend/scripts/headless-heatmap.mjs`, AFTER phase 7 (the
-             clear phase), that ingests a book with a single hot tick, sets
-             a price window whose `binTicks` is 2, and asserts through
-             `debugSample(y)` that the bin PARTNER row draws the book too,
-             because the shader takes a MAX over the bin. A second arm at
-             `binTicks` 1 asserts the partner row does NOT draw. Then run
-             `node scripts/headless-heatmap.mjs` with
-             `gl.uniform1i(binTicks, 1)` forced, which is the mutant the
-             review applied and nothing failed on.
+             c8195f54 fix(heatmap): coerce the hydrate and default the ramp
+             <prefactor> refactor(heatmap): one frame packer, one base offset
+NEXT         Finding 10, as phase 8 of `frontend/scripts/headless-heatmap.mjs`,
+             added AFTER phase 7 (the clear phase, which leaves the ring
+             empty and the texture base unset, so the new phase chooses its
+             own). Feed columns carrying ONE hot level through
+             `frameBytesFor`, set a price window whose `binTicks` is 2, and
+             assert through `debugSample(y)` that the bin PARTNER row draws
+             the book while the row on the far side of the bin stays ground.
+             Three arms, because the assertion has to depend on `binPhase`
+             and not only on `binTicks`: an EVEN base tick (phase 0, partner
+             above the hot row), an ODD one (phase 1, partner below), and a
+             window whose `binTicks` is 1 (neither neighbour draws).
+             Then the two gate mutants, each in a throwaway worktree:
+             `gl.uniform1i(this.uniforms.binTicks, 1)` in `HeatmapEngine
+             .draw` has to fail the partner arms, and `binPhase` forced to 0
+             has to fail the odd-base arm.
+             Run: `cd frontend; node scripts/headless-heatmap.mjs`
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is
