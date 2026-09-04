@@ -1,0 +1,241 @@
+"""The Brier driver's own tests (D504 item 3, plan section 7).
+
+Everything that turns a stored directive into a score lives in the driver, so
+this pins it there, the same way ``test_score_episode_outcomes.py`` next door
+pins the P5 driver. ``tests/research/test_episode_outcome_scorer.py`` already
+pins the race the driver calls.
+
+Loaded by path, following the file next door. Nothing here touches Postgres:
+``query`` is the only door to the container and no arm goes through it.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+from booksmart.research.episode_outcomes import Bar, RaceVerdict
+
+_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "score_directives.py"
+_spec = importlib.util.spec_from_file_location("score_directives", _SCRIPT)
+assert _spec and _spec.loader
+S = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = S
+_spec.loader.exec_module(S)
+
+T0 = datetime(2026, 8, 25, 18, 0, tzinfo=timezone.utc)
+
+
+def _bars(specs: list[tuple[int, float, float, float]]) -> list[Bar]:
+    return [
+        Bar(at=T0 + timedelta(minutes=m), high=h, low=lo, close=c)
+        for m, h, lo, c in specs
+    ]
+
+
+# ── The forecast vector ───────────────────────────────────────────────────────
+
+
+def test_a_long_primary_puts_its_mass_on_up_and_the_alternatives_elsewhere():
+    v = S.forecast_vector("LONG", 0.55, "SHORT", 0.25, "NEUTRAL", 0.15)
+    assert v == {"UP": 0.55, "DOWN": 0.25, "NEITHER": 0.15}
+
+
+def test_a_neutral_primary_puts_its_mass_on_neither():
+    # The stand-aside brief. NEUTRAL is a forecast that neither bar is reached,
+    # not an absence of forecast, which is what makes it scorable at all.
+    v = S.forecast_vector("NEUTRAL", 0.30, "LONG", 0.40, "SHORT", 0.25)
+    assert v == {"UP": 0.40, "DOWN": 0.25, "NEITHER": 0.30}
+
+
+def test_the_vector_is_left_five_points_short_and_is_not_renormalised():
+    # The synthesizer assigns 0.95 by construction (rem = 0.95 - primary_p).
+    # Renormalising here would silently score a brief nobody wrote, and the
+    # cost of the missing mass is DE-53's whole question.
+    v = S.forecast_vector("LONG", 0.65, "SHORT", 0.20, "NEUTRAL", 0.10)
+    assert sum(v.values()) == pytest.approx(0.95, abs=1e-9)
+
+
+def test_two_slots_naming_one_side_add_rather_than_overwrite():
+    # No shipped directive does this today, but a dict built by assignment
+    # would drop mass here and report a lower Brier than the brief earned.
+    v = S.forecast_vector("LONG", 0.55, "LONG", 0.25, "NEUTRAL", 0.15)
+    assert v["UP"] == pytest.approx(0.80)
+    assert sum(v.values()) == pytest.approx(0.95)
+
+
+def test_an_unrecognised_bias_raises_rather_than_being_dropped():
+    with pytest.raises(ValueError, match="SIDEWAYS"):
+        S.forecast_vector("SIDEWAYS", 0.55, "SHORT", 0.25, "NEUTRAL", 0.15)
+
+
+# ── The observation ───────────────────────────────────────────────────────────
+
+
+def test_a_decided_race_observes_one_of_the_three_classes():
+    assert S.observed_vector(RaceVerdict.UP) == {"UP": 1.0, "DOWN": 0.0, "NEITHER": 0.0}
+    assert S.observed_vector(RaceVerdict.DOWN) == {"UP": 0.0, "DOWN": 1.0, "NEITHER": 0.0}
+    assert S.observed_vector(RaceVerdict.NEITHER) == {
+        "UP": 0.0,
+        "DOWN": 0.0,
+        "NEITHER": 1.0,
+    }
+
+
+def test_an_ambiguous_or_unscorable_race_has_no_observation():
+    # Both are excluded from every score and counted separately. Folding either
+    # into NEITHER would move mass into the class the stand-aside brief holds,
+    # which is the one class this report must not flatter.
+    assert S.observed_vector(RaceVerdict.AMBIGUOUS) is None
+    assert S.observed_vector(RaceVerdict.UNSCORABLE) is None
+
+
+# ── The score ─────────────────────────────────────────────────────────────────
+
+
+def test_a_perfect_forecast_scores_zero():
+    perfect = {"UP": 1.0, "DOWN": 0.0, "NEITHER": 0.0}
+    assert S.brier(perfect, S.observed_vector(RaceVerdict.UP)) == pytest.approx(0.0)
+
+
+def test_the_score_sums_the_squared_error_over_all_three_classes():
+    # Not the primary class alone: a brief that is wrong about which way is a
+    # different failure from one that hedged, and only the full sum sees it.
+    f = {"UP": 0.55, "DOWN": 0.25, "NEITHER": 0.15}
+    expected = (0.55 - 1) ** 2 + 0.25**2 + 0.15**2
+    assert S.brier(f, S.observed_vector(RaceVerdict.UP)) == pytest.approx(expected)
+
+
+def test_the_missing_five_points_of_mass_cost_the_score():
+    # A vector summing to 0.95 cannot score 0 even when it is right about the
+    # side. This is the number DE-53 asks for, so it is pinned rather than
+    # derived at report time.
+    f = {"UP": 0.95, "DOWN": 0.0, "NEITHER": 0.0}
+    assert S.brier(f, S.observed_vector(RaceVerdict.UP)) == pytest.approx(0.0025)
+
+
+# ── The Murphy decomposition ──────────────────────────────────────────────────
+
+
+def _row(cell, forecast, verdict):
+    return S.ScoredRow(cell=cell, forecast=forecast, observed=S.observed_vector(verdict))
+
+
+_A = {"UP": 0.6, "DOWN": 0.2, "NEITHER": 0.2}
+_B = {"UP": 0.2, "DOWN": 0.6, "NEITHER": 0.2}
+
+
+def test_the_decomposition_identity_holds_exactly():
+    rows = [
+        _row("a", _A, RaceVerdict.UP),
+        _row("a", _A, RaceVerdict.UP),
+        _row("a", _A, RaceVerdict.DOWN),
+        _row("b", _B, RaceVerdict.DOWN),
+        _row("b", _B, RaceVerdict.NEITHER),
+    ]
+    d = S.decompose(rows)
+    assert d.brier == pytest.approx(d.reliability - d.resolution + d.uncertainty)
+
+
+def test_a_forecast_equal_to_its_cells_own_rate_is_perfectly_reliable():
+    # Two of three UP in cell a, forecast 2/3 UP: reliability is the distance
+    # between the forecast and what the cell did, so here it is zero.
+    f = {"UP": 2 / 3, "DOWN": 1 / 3, "NEITHER": 0.0}
+    rows = [
+        _row("a", f, RaceVerdict.UP),
+        _row("a", f, RaceVerdict.UP),
+        _row("a", f, RaceVerdict.DOWN),
+    ]
+    assert S.decompose(rows).reliability == pytest.approx(0.0)
+
+
+def test_one_cell_carries_no_resolution():
+    # Resolution is how far the cells' own rates sit from the pooled rate. With
+    # a single cell there is nothing to separate, whatever the forecast says.
+    rows = [
+        _row("a", _A, RaceVerdict.UP),
+        _row("a", _A, RaceVerdict.DOWN),
+    ]
+    assert S.decompose(rows).resolution == pytest.approx(0.0)
+
+
+def test_cells_that_separate_the_outcome_carry_resolution():
+    rows = [
+        _row("a", _A, RaceVerdict.UP),
+        _row("a", _A, RaceVerdict.UP),
+        _row("b", _B, RaceVerdict.DOWN),
+        _row("b", _B, RaceVerdict.DOWN),
+    ]
+    assert S.decompose(rows).resolution > 0.0
+
+
+def test_uncertainty_is_the_climatology_and_ignores_the_forecast():
+    # It is a property of the tape alone, which is why it is the denominator of
+    # the skill score. Changing every forecast must not move it.
+    outcomes = [RaceVerdict.UP, RaceVerdict.UP, RaceVerdict.DOWN, RaceVerdict.NEITHER]
+    one = S.decompose([_row("a", _A, v) for v in outcomes])
+    other = S.decompose([_row("a", _B, v) for v in outcomes])
+    assert one.uncertainty == pytest.approx(other.uncertainty)
+    assert one.uncertainty == pytest.approx(1 - (0.5**2 + 0.25**2 + 0.25**2))
+
+
+def test_an_empty_table_decomposes_to_nothing_rather_than_to_zero():
+    # Zero would read as a perfect forecast on a cell nobody traded.
+    assert S.decompose([]) is None
+
+
+# ── The skill score ───────────────────────────────────────────────────────────
+
+
+def test_the_skill_score_is_the_brier_against_the_tapes_own_climatology():
+    assert S.skill_score(0.25, 0.50) == pytest.approx(0.5)
+
+
+def test_a_score_worse_than_climatology_is_negative_rather_than_floored():
+    # The registered prediction for the WAIT cells is a negative skill, so
+    # clamping at zero would erase the result this report exists to produce.
+    assert S.skill_score(0.75, 0.50) == pytest.approx(-0.5)
+
+
+def test_a_single_outcome_class_has_no_climatology_to_beat():
+    assert S.skill_score(0.10, 0.0) is None
+
+
+# ── The distance the race is run over ─────────────────────────────────────────
+
+
+def test_the_hourly_atr_reads_the_bars_before_the_directive_not_after():
+    # Reading forward would size the race with the move it is scoring.
+    before = _bars([(m, 2400.0 + m, 2400.0 + m - 4, 2400.0 + m) for m in range(-960, 0)])
+    after = _bars([(m, 3000.0, 2000.0, 2500.0) for m in range(60)])
+    series = before + after
+    stamps = [b.at for b in series]
+    atr = S.hourly_atr(series, stamps, T0)
+    assert atr is not None
+    assert atr < 200.0
+
+
+def test_thin_history_gives_no_atr_rather_than_a_partial_one():
+    series = _bars([(m, 2401.0, 2399.0, 2400.0) for m in range(-30, 0)])
+    assert S.hourly_atr(series, [b.at for b in series], T0) is None
+
+
+# ── The session split ─────────────────────────────────────────────────────────
+
+
+def test_the_session_bucket_is_the_shipped_one_rather_than_a_new_window():
+    # Borrowing the shipped classifier rather than inventing an RTH window is
+    # the same rule t3_distance follows: no new prior inside a measurement.
+    assert S.session_of(datetime(2026, 8, 25, 18, 0, tzinfo=timezone.utc)) == "NEW_YORK"
+    assert S.session_of(datetime(2026, 8, 25, 3, 0, tzinfo=timezone.utc)) == "ASIA"
+
+
+def test_rth_is_the_new_york_bucket_and_everything_else_is_overnight():
+    assert S.is_rth("NEW_YORK") is True
+    assert S.is_rth("LONDON") is False
+    assert S.is_rth("ASIA") is False
+    assert S.is_rth("SYDNEY") is False
