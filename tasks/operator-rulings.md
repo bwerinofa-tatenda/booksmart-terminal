@@ -4100,3 +4100,46 @@ to say so rather than deploy around it.
 which now closes with the work complete and undeployed; the COB session owns
 `tasks/cob-regime-followups-2026-09-02.md` and the ledger stamp for
 `liquidity_regimes.window_seconds`, which fires at whatever deploy eventually runs.
+
+## 2026-09-04 - the hold is LIFTED and the deploy runs after the 17:30Z cash close
+
+**Chosen from three options I offered:** *"After the 17:30 UTC close (recommended)"*, against *deploy
+now* and *hold until you have reviewed*. **D298 attribution: the timing is MINE and the operator
+ratified it.** The release condition of the row above was met first, on its own terms.
+
+**Both sessions reported done, which is what lifted the hold.** Session 63 closed item 3 at
+`0224abd1`; the Brier driver `scripts/score_directives.py` is new and `scripts/` is in the image, so
+it joins the set. Session 1a closed its COB batch through `2f58ce93`, its phase review returned
+APPROVE-WITH-FIXES with all four findings disposed, and the council blocker that caused the REJECT
+is fixed at `0aaf011f` and `f108459a`. ⚠️ **A blocker clearing is not the release condition and was
+not treated as one**: 1a said so itself and so did I, in the same words, before either of us knew
+the operator would lift it.
+
+**Re-measured at 17:03-17:05Z rather than quoted**, which is the correction the row above demands of
+itself: **43** commits ship against the image of `2026-09-01T21:14:34Z`, migration **0044** is still
+unapplied (`alembic_version` reads 0043), `.env.prod` is unstaged with an mtime of `2026-08-20` that
+predates every `env_file` container's create of `2026-09-01`, and no commit has touched `config/`,
+`skills/`, `deploy/Caddyfile` or `scripts/docker_autoheal.ps1` since the processes started at
+11:55Z. The 26 commits in the row above are now 43, which is the decay that row warned about.
+
+**Why the close and not now**, the two grounds being timing and memory rather than readiness:
+available memory read **2,972 MB** with `vmmemWSL` holding 3.6 GB, which is the starved shape that
+bounced the Docker engine mid-RTH on 2026-08-18, and 17:03Z sits inside the COMEX cash session with
+27 minutes to run. Neither is a reason not to deploy; both are reasons not to deploy in the next
+half hour. ⚠️ **The dev server on 5173 is stopped before the build**, because it is the one process
+this session controls that competes for the memory the build needs.
+
+⚠️ **An ordering constraint that outlives the deploy, from 1a: the item 2 payload wording must NOT
+be written to `skills/specialists/liquidity.md` until the WP1 image is actually running.** That path
+is a live bind mount, so the text would be inside the containers the instant the `Edit` returns,
+ahead of the code that reads it. This is the 2026-08-14 incident's exact shape.
+
+**Also recorded, because it will otherwise be cited as production evidence:** the
+`regime_window_seconds 2700.3 with signal_horizon STRUCTURAL` figure is **PROBE 3 of the Opus
+council leg's own harness**, `docs/cob-predeploy-council-opus.md:46-49`, a constructed 45-minute
+forward jump in the same fenced block as PROBE 1's frozen BBO and PROBE 5's looping replay. No
+outage produced it.
+
+**Destinations:** this row; the heatmap plan STATUS block; 1a gets told at the moment the deploy
+starts so it can stamp the real timestamp into `docs/market-dynamics-ledger.md` for
+`liquidity_regimes.window_seconds`.
