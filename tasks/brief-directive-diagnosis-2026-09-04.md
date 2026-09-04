@@ -7,9 +7,10 @@ consumes that, and the two follow-ups that stop at the effort boundary.
 
 **STATUS:** Item 1 CLOSED on the measurement branch of `diagnose`. **Rulings 3 and 5 APPLIED and
 committed; ruling 2 HELD for the operator, finished but unapplied (§5.7). Item 2 SHIPPED, all four
-steps plus one arm the mutation pass found missing (§6.1). Item 3 IN PROGRESS, commit 1 of 3 done
-(§7.1).** One decision is with the operator and nothing else is blocked.
-**LAST UPDATED:** 2026-09-04, fifth pass, after item 3's race harness
+steps plus one arm the mutation pass found missing (§6.1). Item 3 COMPLETE: the driver, the report
+at `docs/brief-brier-2026-09-04.md`, the DE-52 to DE-55 sweep, and two ledger entries (§7.2).** The
+whole three-item sequencing is now closed except ruling 2, which is one word from the operator.
+**LAST UPDATED:** 2026-09-04, sixth pass, after item 3 closed
 **DONE:**
 - `docs/work-inventory.md`: D504 allocated for this diagnosis, `106aa3cb`.
 - This file, `docs/market-dynamics-ledger.md` §8.36, `tasks/lessons.md` 2026-09-04 entry and the
@@ -35,16 +36,29 @@ steps plus one arm the mutation pass found missing (§6.1). Item 3 IN PROGRESS, 
   directories; eight mutants applied, eight killed. Two deviations from the plan, both recorded in
   §7.1: the signature follows `score_episode`'s window convention, and there is a fifth verdict
   UNSCORABLE, because an untouched open horizon is not a NEITHER.
+- Item 3 commits 2 and 3 (§7.2). Prefactor `de8a41b0` moving `BAR`, `_window_complete` and
+  `forward_window` into the library, which forced no test edit at all. Driver red `f5ce59aa`,
+  tightened `a4cba512`, green `94cad346`. The holed-hour ATR defect, red `10339809` green
+  `90212a65`, which deleted the hand-rolled bucketing for the shipped `atr_from_minute_bars`. The
+  fill-floor boundary pair `970cd796`. The instrument-key join, red with a control arm `7c7de04a`
+  green `ea0910bd`. Second prefactor `806bc54f` extracting `climatology`, again with no test edit.
+  The sweep tables, red `7e0d742f` green `36e32762`.
+- Item 3's outputs. Report and un-ignore line `8f4a551a`; the DE-52 to DE-55 sweep written into
+  `docs/work-inventory.md` at `485e8b24`; ledger §8.37 and §8.38 at `7d0d1809`; four lessons at
+  `38084bfe`. Full suite **7532 passed, 1 skipped, 26 deselected**; `ruff --no-cache src scripts
+  tests` clean; **26 driver mutants applied and 26 killed**, plus the 8 on the race harness.
 **NEXT:** **(a) OPERATOR DECISION, one word: take ruling 2 or drop it.** §5.7 has the change, the
 test it rewrites, and the measured consequence. It is held because it converts cycles that emit
 nothing today into LOW-tier signals on the live path, which is not a call a coding decision covers.
-**(b) item 3, §7, commits 2 and 3**: `scripts/score_directives.py`, red first, reading
-`booksmart_data.staging_mech_directives` and `public.minute_bars`; then the report to
-`docs/brief-brier-2026-09-04.md` with its `!docs/` un-ignore line. It touches no runtime path, but
-`scripts/` IS in the Docker image, so the script joins the deploy set and the peer session
-(`booksmart-terminal-eb`) asked to be told when it lands. **The report must sweep DE-52 to DE-55**,
-which is the mechanism the operator asked for when they said to bring the quantile question back up
-automatically. Note for whoever writes it: `signal_attempts`
+**This is now the ONLY open item in the whole three-item sequencing.**
+**(b) Nothing else is running and no agent is dispatched.** Item 3 closed at `38084bfe`. The three
+things it opened, each already recorded where it belongs rather than carried here: the directional
+probabilities are about 15 points high and recalibrating them is emission-path work, so it is the
+operator's (§7.2 and ledger 8.37); `trend_1h` wants persisting on the staging row to unblock DE-55,
+which is one column on the write path item 2 built; and DE-54 wants a second run of
+`scripts/score_directives.py` at least four weeks after 2026-09-04, with its decision rule already
+written into the register row so that run is a verdict.
+Standing note for any successor: `signal_attempts`
 carries no `cycle_id`, so a signal still cannot be joined to the directive that produced it, and that
 absence is what let §3.6's bad join stand. Item 2 did not close that; it made each side
 self-describing instead.
@@ -616,6 +630,72 @@ R2 and R3 are the pair that matters: they are separate mutants because a single 
 boundary counts as touched" on one side only would leave the other side free, and the arm count
 differs between them (4 against 3), which is what says the two sides are pinned by different arms
 rather than by one shared one.
+
+### 7.2 Result, commits 2 and 3: the driver, the numbers, and the sweep
+
+**Full report: `docs/brief-brier-2026-09-04.md`.** What follows is the part a resume needs, not a
+duplicate of it.
+
+**Headline.** 2,309 of 2,421 rows scored on the T3 bar over a 60-minute horizon. Overall skill
+**-0.021**, so the brief is worth slightly less than its own base rate. Negative on three contracts
+of four: ESU6 -0.038, GCZ6 -0.011, NQU6 -0.047, GCQ6 +0.012.
+
+**The finding that changes what to do next, and it is not the headline.** The 128 directional rows
+resolve one to two orders of magnitude better than the 2,181 stand-aside rows on every contract, and
+the conviction ladder orders outcomes correctly: WEAK realises 0.250 against a stated 0.409,
+MODERATE 0.433 against 0.578. **So the brief discriminates and miscalibrates**, and subtracting
+about 0.15 from the directional probabilities would move those cells to positive skill without
+changing one direction it calls. That is emission-path work whose product is a number the trader
+reads, so it comes back to the operator rather than being taken here.
+
+**Registered predictions from §3.4, as a verdict.** ES and NQ WAIT cells negative: **CONFIRMED**.
+Directional cells resolving the named side at about 28%: **CONFIRMED** at 29.7% over 128 rows. GC's
+WAIT cells near zero with positive resolution: **MIXED**, and instructively so - GCQ6 has it
+(+0.014, res > rel) and GCZ6 does not (-0.010, res < rel) on a sample 3.7 times larger. Treating GC
+as one product hid a real contract split, which is the same split that makes DE-54's per-product
+constant doubtful.
+
+**Two deviations from the plan as written, both deliberate.**
+
+1. **The plan said commits 2 and 3; there were seven**, because three defects turned up under the
+   mutation pass and each took a red commit of its own. The holed-hour ATR (an hour represented by
+   ten of its minutes is not empty, so no guard fired and the bucket carried a tenth of an hour's
+   range; the fix deletes the hand-rolled bucketing for the shipped `atr_from_minute_bars`), the
+   fill floor not being pinned on its boundary, and the instrument-key join. The join is the one to
+   remember: `staging_mech_directives` stores `GCZ6:COMEX` and `minute_bars` keys on `GCZ6`, so all
+   2,421 lookups missed and each miss took the absent-tape branch, which correctly returns
+   UNSCORABLE. **A wrong join that lands on a legitimate verdict raises nothing**, so its red test
+   is a pair with a control arm.
+2. **The scorer gained three report sections the plan did not specify**, because sweeping DE-52 to
+   DE-55 honestly needed numbers the original tables could not produce: a directional versus
+   stand-aside split, a renormalised comparison for the residual, and P(NEITHER) per group.
+
+**The sweep, in one line each.** DE-53 **CLOSED**, premise inverted: the unassigned 0.05 earns
+0.0006 to 0.0014 of Brier rather than costing anything, because shrinkage helps a forecast this
+over-confident. DE-52 **carried**, gate revised: its criterion is met but resolution over admitted
+rows cannot bound the rows a lower quantile would admit, and the directional arm's problem is
+calibration anyway. DE-54 **carried**, half answered: the rates exist (ES 0.365, GCQ6 0.334, GCZ6
+0.249, NQ 0.409) and already disagree with the §3.4 probe by 7 to 11 points, so the gate now carries
+a decision rule stated in advance. DE-55 **BLOCKED**: `staging_mech_directives` has no `trend_1h`
+column, so the gate I wrote for it was unmeetable the moment it was written; recorded as my error in
+the register row and in `tasks/lessons.md`.
+
+**The ATR pass is not a second opinion.** It scores 766 of 2,424 rows and the 1,658 it drops are
+selected by tape completeness, which correlates with session: ES scores 242 RTH rows against 12
+overnight. Its sign agrees (-0.201 overall) and no per-product or per-session figure from it is
+quotable. Ledger §8.38.
+
+**Gates.** 34 arms, **26 driver mutants applied and 26 killed**, with no survivors and no skips. Full
+suite 7532 passed, 1 skipped, 26 deselected. `ruff --no-cache src scripts tests` clean. Vale leaves
+four `Google.Headings` alerts on the `DE-nn` identifiers in the report, kept verbatim so a grep for
+a row finds its section.
+
+⚠️ **One mutation-runner fact worth carrying, because it went dark silently.** The second prefactor
+renamed a local from `climatology` to `base`, and three mutants still anchored on the old name: two
+reported `SKIPPED, anchor count=0` and one would have died on a `TypeError`, reporting KILLED for a
+reason unconnected to the guard it tests. The decomposition's reliability, resolution and
+uncertainty guards were unmeasured until the anchors were repaired. **A runner without an exact
+anchor count reports false survivors after any rename.** `tasks/lessons.md`, 2026-09-04.
 
 ## 8. Ruled out
 
