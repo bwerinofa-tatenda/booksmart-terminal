@@ -421,13 +421,18 @@ describe('restingBandLayout under a bin', () => {
    * misplacing it: a bin whose weighted mean falls just below `lo` while its centre is on
    * screen is dropped, so the bottom row of the book goes missing at exactly the zoom
    * where the bins exist.
+   *
+   * The lost bin carries the largest size here, because the scale has to read the same
+   * rows as the cull. `MAX_BAR` is not clamped anywhere: it holds because every drawn bar
+   * is measured against a maximum taken over that same set. Admit a bar the maximum was
+   * not taken over and the quotient passes 1, which is a bar out of the ruled column.
    */
   it('draws a merged bin whose row is on screen though its weighted mean is not', () => {
     const { bars } = restingBandLayout(
       input({
         cob: [
-          { px: 2600, size: 100 },
-          { px: 2650, size: 400 },
+          { px: 2600, size: 400 },
+          { px: 2650, size: 100 },
         ],
         lo: 2600.1,
         tickSize: TICK,
@@ -437,6 +442,8 @@ describe('restingBandLayout under a bin', () => {
     // Tick 26,000 opens bin 6,500, whose centre is tick 26,001.5 = 2600.15, inside `lo`.
     expect(bars.map((b) => b.src.px)).toEqual([2600, 2650]);
     expect(bars[0].y).toBeCloseTo(px2y(2600.15) - bars[0].h / 2, 9);
+    expect(bars[0].w).toBe(MAX_BAR);
+    expect(bars[1].w).toBeCloseTo((100 / 400) * MAX_BAR, 9);
   });
 
   /**

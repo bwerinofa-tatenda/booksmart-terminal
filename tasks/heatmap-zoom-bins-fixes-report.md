@@ -11,10 +11,12 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              44161ba5 fix(heatmap): resolve the hover the way the shader does
              78ccab76 test(heatmap): pin the hover against the volume filter
              9465add7 fix(heatmap): read the hover through the volume filter
-             <red-3>  test(chart): pin the resting bar against its drawn row
+             7963e2c3 test(chart): pin the resting bar against its drawn row
+             <red-3b> test(chart): pin the resting scale to the drawn rows
 NEXT         Finding 3, green: in `restingBandLayout`, lift the `rowPx`
              derivation above the range cull and cull on it, so the bar is
-             tested at the price it is drawn at. Then
+             tested at the price it is drawn at, and pass the SAME rows to
+             `visibleMax`. Then
              `cd frontend && npx vitest run src/features/chart/engine`.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
