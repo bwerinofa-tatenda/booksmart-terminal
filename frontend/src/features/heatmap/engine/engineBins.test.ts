@@ -233,6 +233,60 @@ describe('HeatmapEngine.sampleAt', () => {
     expect(sample?.binHi).toBeCloseTo(3400.9, 9);
   });
 
+  /**
+   * The volume filter paints a bin below the threshold `uGround`, so nothing
+   * from a book is drawn there and the docstring's `null` promise covers it.
+   * The fixture's `scale_ref` is 1,000, so a 100-lot level is 10 per cent of
+   * the ramp and the percent arms bracket it either side of that.
+   */
+  it('reports nothing for a bin the volume filter has painted out', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 0] as Level]]))]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+    engine.setStyle({
+      palette: 'thermal',
+      lightMode: false,
+      filter: { unit: 'percent', level: 20 },
+    });
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)).toBeNull();
+  });
+
+  it('still reports a bin the filter leaves on screen', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 0] as Level]]))]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+    engine.setStyle({
+      palette: 'thermal',
+      lightMode: false,
+      filter: { unit: 'percent', level: 5 },
+    });
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)?.bid).toBe(100);
+  });
+
+  it('measures the contract filter against the raw size, the way the shader does', () => {
+    // Percent is compared against `t * 100` and contracts against the size
+    // itself, so a unit read in the wrong scale hides or shows the wrong rows.
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 0] as Level]]))]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+
+    engine.setStyle({
+      palette: 'thermal',
+      lightMode: false,
+      filter: { unit: 'contracts', level: 500 },
+    });
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)).toBeNull();
+
+    engine.setStyle({
+      palette: 'thermal',
+      lightMode: false,
+      filter: { unit: 'contracts', level: 50 },
+    });
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)?.bid).toBe(100);
+  });
+
   it('reports nothing where the whole bin is empty', () => {
     const engine = engineOn(400);
     engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 900] as Level]]))]);

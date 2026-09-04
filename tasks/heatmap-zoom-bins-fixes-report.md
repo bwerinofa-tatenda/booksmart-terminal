@@ -8,11 +8,13 @@ STATUS       IN PROGRESS
 LAST UPDATED 2026-09-04
 DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              d9799370 test(heatmap): pin the hover against the shader floor
-             <green-1> fix(heatmap): resolve the hover the way the shader does
-NEXT         Finding 2, red first: add an arm to engineBins.test.ts that sets a
-             volume filter through `engine.setStyle` and expects `sampleAt` to
-             return null for a bin the shader paints as ground, then
-             `cd frontend && npx vitest run src/features/heatmap/engine/engineBins.test.ts`.
+             44161ba5 fix(heatmap): resolve the hover the way the shader does
+             <red-2>  test(heatmap): pin the hover against the volume filter
+NEXT         Finding 2, green: in HeatmapEngine.sampleAt, after the bestTick
+             guard, drop the sample when the shader would have painted the bin
+             as ground: percent against `clamp(best / max(scaleRef, 1), 0, 1)`
+             times 100, contracts against `best` itself. Then
+             `cd frontend && npx vitest run src/features/heatmap`.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is
