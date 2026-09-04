@@ -1,15 +1,31 @@
 # Heatmap zoom bins, heatmap settings popover, overlay fixes (2026-09-04)
 
-**STATUS:** 🟡 PLANNED, not started. Plan written on Fable (design only); implementation
-is dispatched to Opus and Sonnet per the routing memory (Fable does not touch `src/` or
-write tests).
-**LAST UPDATED:** 2026-09-04 (plan written)
-**DONE:** (nothing committed yet)
-**NEXT:** commit this plan path-scoped, then dispatch WP-A and WP-C concurrently (see
-"Work packages"). Each dispatch is logged here in the turn it happens with the four facts:
-report path, commit under review, scope, and the `ls` that shows whether it left anything.
+**STATUS:** 🟠 IN PROGRESS. WP-A and WP-C dispatched concurrently to Opus (general-purpose,
+`model: opus`). Plan written on Fable (design only); Fable does not touch `src/` or write
+tests.
+**LAST UPDATED:** 2026-09-04 (WP-A and WP-C dispatched)
+**DONE:**
+- `066f8933` tasks(heatmap): plan the zoom bins and the settings popover
+**NEXT:** wait for WP-A and WP-C. Both are RUNNING as background agents against base
+commit `066f8933`, each with the plan file as its spec and its own progress log:
+- WP-A: report `tasks/heatmap-zoom-bins-wpa-report.md`; scope §3.1 to §3.4, the
+  `setPriceHidden` half of §3.5, §5 "WP-A", §9 D-row. Ordering change from §5: the
+  prefactor is its FIRST commit, before the D-row, and it never edits
+  `OverlayPopover.tsx` again after it.
+- WP-C: report `tasks/heatmap-zoom-bins-wpc-report.md`; scope §3.7 renames and the
+  liquidity-line removal. Change from §5: WP-C does NOT edit `docs/work-inventory.md`;
+  the DE-42 closure moves to WP-D. WP-C polls `git log -- OverlayPopover.tsx` for the
+  prefactor subject before touching that file.
+- Left-anything check: `ls tasks/heatmap-zoom-bins-wp*-report.md` and
+  `git log --oneline 066f8933..HEAD -- frontend/`.
+After both report: dispatch WP-B (Opus) against the sha of WP-A's commit 8, then WP-D
+(Sonnet, gates plus the DE-42 closure), then `opus-phase-reviewer` over
+`066f8933..HEAD` to `docs/heatmap-zoom-bins-review-2026-09-04.md`.
 **DECIDED:** see "Decisions" below (D-row text at the end; number allocated by WP-A at
-edit time, next free is D500 as of this writing).
+edit time, next free is D500 as of this writing). Added at dispatch: the DE-42 closure
+belongs to WP-D, not WP-C, so two agents never hold uncommitted hunks in
+`docs/work-inventory.md` at once (a path-scoped commit of that file by one would sweep
+the other's half-done row).
 **OPEN:** two reference settings do not map to this client and are reported rather than
 built: "Depth Levels" (wire-fixed) and "Smart Navigation" (undefined here). See §8.
 
