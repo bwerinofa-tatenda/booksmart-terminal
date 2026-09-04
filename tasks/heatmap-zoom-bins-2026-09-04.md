@@ -28,6 +28,27 @@ date. The live bundle is dated 2026-09-01, so none of this work is on the site.
 **Reviewing it needs no deploy**: `VITE_WS_URL=ws://localhost:5173/ws/gc npm run dev` in
 `frontend/` serves the working tree and proxies `/ws` to the running stack, writing
 nothing to `frontend/dist`.
+**Release condition, half met as of 17:20 local.** Session 63 reported DONE at `0224abd1`
+and its item 3 joins the deploy set: `scripts/score_directives.py` is new and `scripts/`
+is in the image, plus `src/booksmart/research/episode_outcomes.py` gaining
+`first_touch_race`/`RaceVerdict` by prefactor. Read-only, hand-invoked, imported by
+nothing at runtime, no migration, nothing on the emission path; its gates were 7532
+passed, ruff clean, 26+8 mutants killed. Session 1a has CLEARED the council blocker
+(`0aaf011f` threads the event timestamp through `on_book_update`, `f108459a` the two
+majors in the same class) but has NOT reported done: a phase review is running to
+`docs/cob-wp1-wp2-review.md` against `f108459a`, and one prose item for the operator
+follows it. Its C2 stays open and is a plan defect, that the deploy must be a coordinated
+activation through `scripts/deploy.ps1`. **A blocker clearing is not the release
+condition**; the ruling names both sessions done. Whenever the deploy runs, re-measure
+readiness at that moment rather than quoting any figure in this file, and tell 1a first so
+it can stamp the real timestamp into the ledger for `liquidity_regimes.window_seconds`.
+**The `test_score_directives.py` flag is closed and was never a defect**: a suite run of
+1a's straddled 63's red-first sequence, importing `scripts/score_directives.py` partway
+through `90212a65`'s rewrite, so the failing state exists in no revision and both clean
+controls (`f108459a` and mine at `7143add1`, 7532 passed) were guaranteed green before
+launch. Window verified here independently: `git log` across it returns exactly 63's three
+commits. Write-up `2041802b`, `tasks/lessons.md`. The discriminator is the run's end stamp
+minus its own duration, then `git log` across the window, not another suite run.
 **Closing-reply items for the operator**: the timeframe request delivered as
 pixels-per-tick (§3); DE-42 read as remove the liquidity lines, keep the resting column;
 `MIN_ROW_PX` 4 and `REST_MIN_ROW_PX` 10 as constants; Depth Levels and Smart Navigation
