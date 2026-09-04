@@ -5,7 +5,8 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
 
 ## STATUS
 
-- **STATUS**: in progress, step 9 of 10 committed and mutated, step 10 next.
+- **STATUS**: COMPLETE. All ten WP-A steps committed and mutated, all four gates green,
+  §6 checked item by item below.
 - **LAST UPDATED**: 2026-09-04, resumed after the first agent died on a rate limit
   mid-mutation-pass at step 7.
 - **DONE**
@@ -51,16 +52,18 @@ Plan: `tasks/heatmap-zoom-bins-2026-09-04.md` (§3.1 to §3.4, `setPriceHidden` 
     `ChartToolbar.heatmap.test.tsx` arms fail on the absent `Heatmap settings` button.
     The file's three existing arms still pass, which is the positive control that the
     flame button's `title` and `aria-pressed` are untouched).
-  - `<this commit>` feat(heatmap): add the settings popover and its button (green; whole
+  - `fc0c8e55` feat(heatmap): add the settings popover and its button (green; whole
     frontend suite 2,549 of 2,549 in 193 files, `npx tsc -b` exit 0, K1 to K13 and B1 to
     B5 killed, one survivor closed by one new arm).
-- **NEXT**: step 10, the close. Run the three gates whole from `frontend/` and paste the
-  tails into this file: `npx tsc -b`, `npx vitest run`, and `npm run headless:heatmap`
-  (the GPU gate, which needs the dev server the earlier steps used). Then check §6 of the
-  plan, `tasks/heatmap-zoom-bins-2026-09-04.md`, item by item against what is committed,
-  and write the WP-A close into this report. Nothing in WP-A is unbuilt at this point;
-  `ChartPage` wiring the plan lists as step 10 landed in `aba23284` and `855c6854`,
-  because both halves were required for `npx tsc -b` to pass at their own steps.
+  - `<this commit>` tasks(heatmap): close wp-a with the gate tails (step 10, this file
+    alone; the four gate tails and the §6 check are in "WP-A close" below). It is the
+    last commit to touch this file, so `git log -1 --oneline -- <this file>` resolves it;
+    the sha cannot be written into the commit that carries it.
+- **NEXT**: nothing in WP-A. The next work on this plan is WP-B, §5's second package
+  (resting bars and profile rows bin the same way, `restingBand.ts` and `profileBand.ts`),
+  which is a different session's scope and touches files WP-A is locked out of. To verify
+  this package from cold: `cd frontend; npx tsc -b; npx vitest run; npm run
+  headless:heatmap; npm run check:no-legacy-client`.
 - **DECIDED**
   - `OverlayPopover.tsx` is off-limits to WP-A from `f41b9d04` onward.
   - The D-row is D500. D499 was the highest allocated at the edit.
@@ -307,3 +310,70 @@ all 48 checks `ok`, zero console errors, ending `HEATMAP GATE OK`. The three
 moved 0.435 to 0.439 against a band of 0.45 plus or minus 0.12. That number is the arm that
 settles the aggregate: a SUM over 13 rows would saturate `t` and collapse the distinct
 colour count, and MAX leaves the ratio where it was.
+
+## WP-A close
+
+### The gates, whole, at `fc0c8e55`
+
+Run from `frontend/` except the last, which is from the repo root.
+
+```
+> npx tsc -b
+tsc exit=0
+
+> npx vitest run
+ Test Files  193 passed (193)
+      Tests  2549 passed (2549)
+   Duration  100.62s
+
+> npm run headless:heatmap
+HEATMAP GATE OK - ring wrapped, getError zero, book drawn, the injected gap is a scar
+and nothing else is, the distrusted run drew a dimmed book; zero console errors.
+Shot in .artifacts/p3-heatmap-dev.png
+
+> npm run check:no-legacy-client
+check-no-legacy-client: CLEAN - no residual client/ references.   (exit 0)
+
+> python -m ruff check --no-cache src scripts tests
+All checks passed!                                               (exit 0)
+```
+
+Ruff is run because §6 asks for it. WP-A touches no Python, so it is a control rather
+than a result: it says the tree the frontend work sits on is clean, not that anything in
+this package was linted by it.
+
+### §6, item by item
+
+WP-A owns five of the eight criteria. The other three are WP-B and WP-C, and they are
+listed here with who owns them so the close is not read as a claim about them.
+
+| §6 criterion | Owner | State |
+| --- | --- | --- |
+| Resting level at least 4 CSS px at max zoom-out | WP-A (arithmetic) and WP-B (resting band) | The arithmetic is pinned by `priceBins.test.ts` and live in the shader; the headless gate paints a 13-tick bin on its pane. The resting BAND is WP-B. |
+| Settings popover with §3.4's controls; OVERLAYS carries no heatmap control | WP-A | Built, `HeatmapPopover.tsx`, 14 arms. The OVERLAYS half was already true at the base commit and is not WP-A's to change. |
+| Flame icon toggle; the three existing toolbar tests pass unchanged | WP-A | Done. The three arms are untouched in `fc0c8e55` and are the positive control for the icon swap. |
+| "Key Levels" and "Resting orders" labels; DE-42 | WP-C | Closed by WP-C at `71038e80`, `d0ad6458`, `f0c02e11`, `34a5ba7c`. Not WP-A's files. |
+| Resting bars never overlap; sizes sum when merged | WP-B | Not started. |
+| Profile rows never thinner than 4 px; POC still highlighted | WP-B | Not started. |
+| Four gates clean; red commit before every behaviour commit; mutation results in the report | WP-A | Gates above. Seven behaviour commits, each with its own red commit ahead of it: `fb646f10`/`6370d2c0`, `c4387b87`/`a23a926c`, `e55f181f`/`4e4653f7`, `65880588`/`f2e4f206`, `b9cdef68`/`aba23284`, `f8337173`/`855c6854`, `fce0055e`/`fc0c8e55`. The two are not always adjacent in `git log`, because the other session's WP-C commits and this file's own `tasks(heatmap):` commits land between them; they are adjacent among WP-A's own. 95 mutant rows across the tables in this file. |
+| D-row appended; STATUS block current; reviewer report on disk | WP-A for the first two | D500 is in `docs/work-inventory.md` at `81831418`. This STATUS block is current as of this commit. The reviewer report is the operator's dispatch to make and is not on disk for WP-A. |
+
+**One discrepancy in §6 itself, and it is the criterion's arithmetic rather than the
+build.** It reads "the nine controls of §3.4" and §3.4 lists eight distinct controls: six
+checkboxes (Show heatmap, Volume filter, Use contracts, Hover info, Light mode, Hide
+candles), the palette `Seg`, and the threshold control. All eight are built. Nine is
+reachable only by counting the threshold as two, which is exactly what the panel must not
+do: the threshold is ONE control whose identity follows the unit, so the field on screen
+is always the one the shader reads, and `swaps to the contracts field when the unit
+changes` is the arm that pins it. Read the criterion as eight.
+
+### What WP-A leaves for whoever picks up the plan
+
+- The `ChartPage` wiring the plan schedules as step 10 landed early, in `aba23284` and
+  `855c6854`, because both halves were needed for `npx tsc -b` to pass at their own steps.
+  Step 10 is therefore the close alone.
+- `DrawContext.tickSize` is now REQUIRED and is fed from the HELLO facts, reading `0`
+  until they land. WP-B bins in ticks off that field and must fall back rather than divide
+  by zero. Four test fixture builders were widened to carry it (Deviation 8).
+- `Check` and `NumberField` in `components/fields.tsx` gained an optional `disabled`.
+  `OverlayPopover.tsx` does not pass it and is unchanged by it, so WP-C is unaffected.
