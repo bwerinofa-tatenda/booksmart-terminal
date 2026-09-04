@@ -220,6 +220,20 @@ def test_the_hourly_atr_reads_the_bars_before_the_directive_not_after():
     assert S.hourly_atr(series, stamps, T0) == pytest.approx(63.0)
 
 
+def test_an_hour_with_a_hole_in_it_gives_no_atr_rather_than_a_fragments_range():
+    # This tape has permanent RTH holes. An hour represented by ten minutes has
+    # a tenth of an hour's range, so admitting it understates the distance the
+    # race is run over and every cell it touches scores against the wrong bar.
+    series = _bars(
+        [
+            (m, 2400.0 + m, 2400.0 + m - 4, 2400.0 + m)
+            for m in range(-960, 0)
+            if not (-300 <= m < -250)
+        ]
+    )
+    assert S.hourly_atr(series, [b.at for b in series], T0) is None
+
+
 def test_thin_history_gives_no_atr_rather_than_a_partial_one():
     series = _bars([(m, 2401.0, 2399.0, 2400.0) for m in range(-30, 0)])
     assert S.hourly_atr(series, [b.at for b in series], T0) is None
