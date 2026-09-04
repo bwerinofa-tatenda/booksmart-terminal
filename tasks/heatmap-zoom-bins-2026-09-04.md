@@ -18,6 +18,9 @@ no-legacy-client clean. D-row is **D500**. §6's "nine controls" is a criterion 
 - WP-D cleanup (Sonnet): no report file; four path-scoped commits: `LevelLine.heat`
   orphan, `firstSeen`/`samples` inputs, two old-label sites, DE-42 closure paragraph in
   `docs/work-inventory.md`. Left-anything check: `git log --oneline 79f66be1..HEAD`.
+  **WP-D COMPLETE 07:20**: `1b1d204a`, `a3fea5bb`, `7c9e8ee6`, `564aba83`. Old-label
+  grep empty; `LevelLine` has no other `heat` reader. `keyLevelsFirstSeen`/`Samples`
+  maps in `useOverlayData.ts` stay because history segments still read them.
 After both: run the full gates from `frontend/` (`npx tsc -b`, `npx vitest run`,
 `npm run check:no-legacy-client`), then dispatch `opus-phase-reviewer` over
 `066f8933..HEAD` to `docs/heatmap-zoom-bins-review-2026-09-04.md` plus the `!docs/`
