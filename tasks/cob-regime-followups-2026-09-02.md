@@ -43,31 +43,24 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     arms. Restore verified byte-identical to HEAD (`git diff --numstat` empty, `git status
     --porcelain` empty) and green after it, per the line-ending case in the harness-defect memory.
     The "a new guard unpins the old guard" re-run does not fire, because no arm was added.
-- **NEXT:** the council of item 3 (§2.3) is **DISPATCHED and RUNNING**, both legs concurrent and
-  blind to each other. Four facts a resume cannot re-derive:
-  - **Reports:** leg A to `docs/cob-followups-council-opus.md` (Agent `opus-reviewer`, Opus 5 at
-    max); leg B to `docs/cob-followups-council-codex.md` (`codex exec -m gpt-5.6-sol -c
-    model_reasoning_effort=xhigh -s read-only -o <path> -`, prompt piped from the scratchpad,
-    transcript to `codex_council_transcript.log`). Both merge into
-    `docs/cob-followups-council.md`, which is the file §2.3 names and the one `check_doc_paths.py`
-    is currently short two references for.
-  - **Commit under review: `9ef9ef74`**, with `08f9e2cc` and `51e5f6ee` (C4) named inside the
-    prompt. Findings cite lines against those revisions, so resolve a citation with
-    `git show <sha>:<path>`, not by opening the working copy.
-  - **Scope:** five questions. A consumer breakage, B the timezone premise on `.isoformat()`, C the
-    tests on both D497 axes, D item 5's rejection of B1 and whether its sample is biased by being
-    drawn from the unsaturated minority, E item 2's deploy ordering.
-  - **Did it leave anything behind:** `ls docs/cob-followups-council-*.md`.
-  - ⚠️ **Leg B failed once before this and was re-dispatched, not resumed.** The first launch used
-    `<` for stdin, which PowerShell refuses outright: `The '<' operator is reserved for future use`,
-    a parser error at exit 1 before `codex` ran at all. The working form pipes
-    `Get-Content -Raw` into `codex exec ... -`. Not a flake and not a classifier refusal, so do not
-    read it as either.
-  Command to re-run the code gates after the council lands:
+  - **C-COUNCIL**, item 3: **both legs RETURNED, both NEEDS-FIXES.** Leg B failed once on launch
+    (PowerShell refuses `<` for stdin, a parser error before `codex` ran) and was **re-dispatched
+    rather than resumed**. `e9d29229` tracks both raw legs and un-ignores the consolidated path,
+    committed ahead of any fix, because leg A opened by naming its own report as gitignored and
+    therefore unable to survive a clean. Consolidation and every disposition:
+    `docs/cob-followups-council.md`.
+  - **C-F4**, this commit: the red arms for the council's two design findings, alone. The two ISO
+    arms are **deleted rather than adjusted**, because leg A's F1 removes the field they pin; the
+    two 6(a) arms move to `regime_window_seconds`; and two new arms pin the dwell. All four fail on
+    `KeyError`, which is the stated reason.
+- **NEXT:** apply the accepted council findings as the green commit **C-F5**, then re-run the whole
+  §6 matrix rather than only the new arms, because a new guard unpins the old guard. Command:
   `$env:PYTHONPATH="src"; python -m pytest tests/test_liquidity_indicator.py -q`.
-- **DECIDED:** §2, all six. None of it is reopenable by the implementer. The one thing that is NOT
-  decided here is item 2's prose, which is text a human reads as product and goes back to the
-  operator.
+- **DECIDED:** §2, all six, none of it reopenable by the implementer. Plus §7, the council
+  dispositions, which supersede §4.1's code and §2.1's shape where they conflict. Two design calls
+  are mine under D298 and are taken: `regime_since_iso` is **dropped** for a same-clock
+  `regime_dwell_seconds`, and `window_seconds` is **renamed** `regime_window_seconds`. The one thing
+  NOT decided here is item 2's prose, which is text a human reads as product.
 - **OPEN:** item 2's wording, and only that.
 
 ---

@@ -1684,37 +1684,6 @@ class TestRegimeShiftAndDwell(TestRegimeTransitional):
         assert summary["regime_shift_basis"] is None
         assert summary["regime_since"] is None
 
-    def test_dwell_is_published_as_iso_beside_the_epoch(self):
-        """Two consumers, two representations, and neither can take the other's.
-
-        The wire reads `regime_since` (`websocket/serializers.py`) and subtracts
-        it from `Date.now()`. The liquidity specialist is handed this whole dict
-        and gets a bare float with no unit, which is the one field in it a model
-        cannot read (D499 item 1).
-        """
-        dyn = self._make_dynamics()
-        self._uptrend(dyn, -46.9, 54.5)
-        t0 = _now()
-        dyn._detect_regime(t0, "GC")
-
-        summary = dyn.get_summary()
-
-        assert summary["regime_since"] == pytest.approx(t0.timestamp(), abs=self.EPOCH_TOL)
-        assert summary["regime_since_iso"] == t0.isoformat()
-
-    def test_dwell_iso_is_none_before_any_detection_and_after_reset(self):
-        """Absent must not read as the epoch, which renders as a 56-year dwell."""
-        assert self._make_dynamics().get_summary()["regime_since_iso"] is None
-
-        dyn = self._make_dynamics()
-        self._uptrend(dyn, -46.9, 54.5)
-        dyn._detect_regime(_now(), "GC")
-        assert dyn.get_summary()["regime_since_iso"] is not None, "nothing to reset"
-
-        dyn.reset_session()
-
-        assert dyn.get_summary()["regime_since_iso"] is None
-
 
 class TestWindowFlushCensus:
     """#121: a flush that publishes nothing must still say why it published nothing.
@@ -2077,6 +2046,11 @@ class TestRegimeWindowIsMeasuredNotNominal:
         The horizon is what the ladder acts on and it stays. The magnitude is
         what lets a reader say whether a SESSION read covers a minute or half an
         hour, and the event has carried it since D490 (D499 item 6a).
+
+        The key is `regime_window_seconds` and not `window_seconds`, because the
+        marker entries spread into this same dict already carry a
+        `window_seconds` meaning the flush window, which runs at ~60s against
+        this one's ~3,400-7,800s in production (D499 council, leg A F2).
         """
         dyn, emitted = self._drive_one_transition()
         await asyncio.sleep(0)
@@ -2085,22 +2059,69 @@ class TestRegimeWindowIsMeasuredNotNominal:
         summary = dyn.get_summary()
         # Exact, not a band: production rounds the span to 2dp at source, so a
         # tolerance here could only hide a systematic offset.
-        assert summary["window_seconds"] == 90.0
-        assert summary["window_seconds"] == emitted[-1].window_seconds
+        assert summary["regime_window_seconds"] == 90.0
+        assert summary["regime_window_seconds"] == emitted[-1].window_seconds
 
     async def test_the_measured_window_is_none_until_an_evaluation_has_run(self):
         """Absent must not read as zero, which is a real span and reads TACTICAL."""
         cold = LiquidityMarker(_small_heatmap_config(), EventBus())
-        assert cold.get_summary()["window_seconds"] is None
+        assert cold.get_summary()["regime_window_seconds"] is None
 
         dyn, emitted = self._drive_one_transition()
         await asyncio.sleep(0)
         assert emitted
-        assert dyn.get_summary()["window_seconds"] is not None, "nothing to reset"
+        assert dyn.get_summary()["regime_window_seconds"] is not None, "nothing to reset"
 
         dyn.reset_session()
 
-        assert dyn.get_summary()["window_seconds"] is None
+        assert dyn.get_summary()["regime_window_seconds"] is None
+
+    async def test_the_dwell_is_a_duration_on_the_feed_clock(self):
+        """The model gets a duration because the two clocks it could subtract differ.
+
+        `_regime_since` is the exchange clock, carried from `bbo.timestamp`
+        through the one production `on_frame` call site. The only other instant
+        in the specialist's block is `ctx["timestamp"]`, which is the server
+        wall clock, so a model told to subtract them overstates every dwell by
+        the feed lag, which this repo has recorded peaking at 1,440-2,791s
+        (D499 council, leg A F1). Publishing the duration removes the
+        subtraction rather than correcting it.
+
+        The feed clock starts an hour behind the wall clock here, so any
+        implementation reaching for `now()` reads about 3,650 rather than 50.
+        """
+        cfg, dyn, emitted, _ = self._drive_constant_skew(
+            5.0, start=_now() - timedelta(hours=1)
+        )
+        await asyncio.sleep(0)
+
+        assert len(emitted) == 1, "the skew is constant, so only one transition"
+        # RANGE fires once the deque first holds a quarter of the look-back, at
+        # frame 9; every later frame moves the last-frame stamp and not the
+        # transition, which is the gap the dwell measures.
+        first_labelled = cfg.trend_shift_lookback_frames // 4 - 1
+        expected = (20 - 1 - first_labelled) * 5.0
+
+        assert dyn.get_summary()["regime_dwell_seconds"] == expected
+
+    async def test_the_dwell_is_none_before_any_detection_and_after_reset(self):
+        """Absent must not read as zero, which is a real dwell and reads brand new.
+
+        `reset_session` clears the transition stamp and deliberately leaves the
+        last-frame stamp alone, so this also pins that a half-cleared pair
+        publishes nothing rather than a dwell measured from the previous session.
+        """
+        cold = LiquidityMarker(_small_heatmap_config(), EventBus())
+        assert cold.get_summary()["regime_dwell_seconds"] is None
+
+        _, dyn, emitted, _ = self._drive_constant_skew(5.0)
+        await asyncio.sleep(0)
+        assert emitted
+        assert dyn.get_summary()["regime_dwell_seconds"] is not None, "nothing to reset"
+
+        dyn.reset_session()
+
+        assert dyn.get_summary()["regime_dwell_seconds"] is None
 
     async def test_the_window_is_invariant_to_playback_speed(self):
         """One recording, two delivery schedules, one published window.
