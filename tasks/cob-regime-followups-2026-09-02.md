@@ -35,8 +35,9 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   transcribed rather than derived and dropped two checks, one of which refuses the range. Items 1
   and 6(a) shipped, and so did council F4 and leg 2's nine findings. Item 2's prose is drafted, its
   three factual errors are corrected, and it is deliberately NOT in the skill file.
-- **LAST UPDATED:** 2026-09-04, after WP5 returned and its four findings were disposed. No agent is
-  running. The only work left in this plan is item 2's prose, whose wording is the operator's.
+- **LAST UPDATED:** 2026-09-04, after the DE-57 lesson landed at `3de25a6c`. No agent is running and
+  **nothing in this plan is mine any more.** The only work left is item 2's prose, whose wording is
+  the operator's, and applying it to the skill file after the held deploy.
 - **DONE:**
   - `a29c2a36`: **D499** allocated and written in `docs/work-inventory.md`, carrying all six
     adjudications and the frame-rate measurement, plus **DE-50** in the DEFERRED EVALUATIONS table.
@@ -275,6 +276,14 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     dispositions appended to `docs/cob-wp1-wp2-review.md`. The arm is not red-first: adding a guard
     to code that is already correct changes no behaviour, so the mutant IS its red, and it was
     applied, measured on both sides and reverted byte-exactly.
+  - `e6450c20`: **item 2's re-draft at §2.2.2**, pushed with `262c68de..e6450c20`. All three of my
+    recommended edits plus the measured third cause. Nothing written to the skill file.
+  - `3de25a6c`: **the DE-57 lesson in `tasks/lessons.md`**, pushed with `e6450c20..3de25a6c`. It
+    records the pattern MAJOR-1 exposed, which is that a deferral's stated REASON is a claim and
+    takes the same evidence bar as a fix: the expensive half, proving MUT-L survived 1,094 tests,
+    was paid for, and the cheap half was written from memory of the code rather than from the code.
+    The memory `feedback-deferred-evaluations-get-a-row` carries the same entry as its third tell.
+    **This closes the self-improvement obligation and is the last item of my own in this plan.**
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
