@@ -3,8 +3,8 @@
 **STATUS:** 🟠 IN PROGRESS. WP-A and WP-C dispatched concurrently to Opus (general-purpose,
 `model: opus`). Plan written on Fable (design only); Fable does not touch `src/` or write
 tests.
-**LAST UPDATED:** 2026-09-04 07:58 local (all four packages COMPLETE; two review legs
-dispatched)
+**LAST UPDATED:** 2026-09-04 08:52 local (both review legs COMPLETE; fix dispatch
+RUNNING)
 **WP-B COMPLETE at `0761810d`**: `87fc07b5`/`a45fe8f0` resting merge, `50a21f08`/`c066a00e`
 VP rebin. 21 mutants, all killed after three test fixes (unrounded tick index, the
 factor-1 identity must return the caller's own bin objects, merged bins drawn with the
@@ -36,8 +36,29 @@ package's prefixes:**
   closing reply: the four palette identities and the hover readout string, both text a
   human reads that no one has seen; the Style control is a text `Seg` with no ramp
   preview where the reference shows a gradient swatch.
-After both report: fix findings via a fresh Opus dispatch (red before green per fix),
-re-run the gates, close this STATUS, commit and push.
+- **Defect leg COMPLETE 08:40, verdict FIX-FIRST.** 26 raw findings culled to 11 verified
+  (each with an applied mutant): three majors, `sampleAt` rounds where the shader floors
+  (`HeatmapEngine.ts:534`), the `LABEL DENSITY` control is dead since `f0c02e11` deleted
+  its only consumer, the shader binning loop has zero behavioural coverage; eight minors
+  (readout reads through the volume filter, merged resting bar culled on the weighted mean
+  but drawn at the bin centre, a bin straddling `lastPx` takes one tone, `rebinVp` guards
+  unpinned, hide candles fires with no WebGL2 context, `LevelLine.w` orphan, a test
+  comment off by one row, store coercion skipped on hydrate plus `HEAT_RAMPS[unknown]`
+  throwing in the rAF loop). Gates re-verified by the reviewer: tsc 0, vitest 2575/2575,
+  GPU gate 48 ok. It left a scratch worktree at `<scratchpad>\mut`, clean at `0761810d`.
+**DISPATCHED 08:52, fresh Opus (general-purpose), base HEAD `387cfb28`**: fix all 11
+findings plus trace M3, red before green per finding, mutation pass at the seam re-run as
+a whole set after each fix. Spec: the phase-review file, with the 11 coding decisions
+taken in the dispatch (floor with `1e-9`; remove the control and the `density` field;
+GPU-gate assertion at `binTicks` 2 with the `uniform1i(binTicks, 1)` control; `sampleAt`
+returns null under the filter; cull on the drawn position; bid and ask maxima aggregated
+separately; kill M12/M15; gate the hide on the engine being live; delete `LevelLine.w`;
+fix the comment; zustand `merge` coercion and a thermal fallback). Report:
+`tasks/heatmap-zoom-bins-fixes-report.md`. Left-anything check:
+`ls tasks/heatmap-zoom-bins-fixes-report.md; git log --oneline 387cfb28..HEAD`.
+After it reports: fixes review on `opus-phase-reviewer` (Opus xhigh rather than the
+2026-08-28 protocol's Fable leg, on the operator's routing ruling of today), re-run the
+gates, remove the `mut` worktree, close this STATUS, commit and push.
 **WP-A COMPLETE at `79f66be1`**, 18 commits from `f41b9d04`. Resume commits: `aba23284`
 style feed + hover, `f8337173`/`855c6854` hide candles (`setPriceHidden`,
 `DrawContext.tickSize` REQUIRED, four fixture builders widened), `fce0055e`/`fc0c8e55`
