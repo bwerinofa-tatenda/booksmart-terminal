@@ -223,6 +223,60 @@ def climatology(rows: list[ScoredRow]) -> dict[str, float]:
     return {name: sum(r.observed[name] for r in rows) / n for name in CLASSES}
 
 
+def mean_brier(rows: list[ScoredRow]) -> float:
+    """The average score over ``rows``, which is what skill compares."""
+    return sum(brier(r.forecast, r.observed) for r in rows) / len(rows)
+
+
+def _by_cell(rows: list[ScoredRow]) -> dict[object, list[ScoredRow]]:
+    grouped: dict[object, list[ScoredRow]] = defaultdict(list)
+    for row in rows:
+        grouped[row.cell].append(row)
+    return grouped
+
+
+def recalibrated(rows: list[ScoredRow]) -> list[ScoredRow]:
+    """Every forecast replaced by its own cell's observed rate.
+
+    The perfectly reliable version of the same brief. Cells and outcomes are
+    untouched, so resolution and uncertainty do not move, the Brier falls to
+    ``UNC - RES`` and the skill this scores is the ceiling recalibration can
+    reach. It is fitted on the rows it scores, so it is a bound rather than a
+    forecast anybody could have published.
+    """
+    rates = {cell: climatology(members) for cell, members in _by_cell(rows).items()}
+    return [ScoredRow(r.cell, rates[r.cell], r.observed) for r in rows]
+
+
+def leave_one_out(rows: list[ScoredRow]) -> list[ScoredRow]:
+    """Every forecast replaced by its cell's rate computed without that row.
+
+    Whether the ceiling transfers. A cell holding one row falls back to the
+    pooled rate computed without that row, and a sample of one has no held-out
+    estimate at all, so it returns nothing rather than a prior nobody measured.
+    """
+    if len(rows) < 2:
+        return []
+    pooled = {name: sum(r.observed[name] for r in rows) for name in CLASSES}
+    by_cell = _by_cell(rows)
+    totals = {
+        cell: {name: sum(r.observed[name] for r in members) for name in CLASSES}
+        for cell, members in by_cell.items()
+    }
+    out = []
+    for row in rows:
+        kept = len(by_cell[row.cell]) - 1
+        source, n = (totals[row.cell], kept) if kept else (pooled, len(rows) - 1)
+        out.append(
+            ScoredRow(
+                row.cell,
+                {name: (source[name] - row.observed[name]) / n for name in CLASSES},
+                row.observed,
+            )
+        )
+    return out
+
+
 def decompose(rows: list[ScoredRow]) -> Decomposition | None:
     """Murphy's reliability, resolution and uncertainty, exactly.
 
@@ -524,6 +578,24 @@ def report(
             ["group", "n", "rel", "res", "skill", "P(NEITHER)"],
         )
     )
+
+    ceiling_body = []
+    for name, members in sorted({**groups, **split}.items()):
+        d = decompose(members)
+        if d is None:
+            continue
+        held = leave_one_out(members)
+        ceiling_body.append(
+            [
+                name,
+                str(d.n),
+                _fmt(d.skill, 3),
+                _fmt(decompose(recalibrated(members)).skill, 3),
+                _fmt(skill_score(mean_brier(held), d.uncertainty) if held else None, 3),
+            ]
+        )
+    print()
+    print(table(ceiling_body, ["group", "n", "skill", "ceiling", "loo"]))
 
     published = sum(brier(r.forecast, r.observed) for _, r, _ in scored)
     scaled = sum(
