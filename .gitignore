@@ -389,6 +389,10 @@ docs/archive/*
 # five-commit batch that replaced the absolute `since` epoch with a
 # server-measured `dwell_s` duration.
 !docs/cob-followups-implementation-review.md
+# Leg 2, a re-dispatch after leg 1 died on a rate limit. Covers the same five
+# commits plus f2c87b44, e6400b3a and fb0c01ca, scoped to leg 1's OUTSTANDING
+# list. Nine findings, four of them major, and eleven refutations.
+!docs/cob-followups-implementation-review-2.md
 
 # D500, the heatmap zoom bins package (tasks/heatmap-zoom-bins-2026-09-04.md).
 # Two legs on separate axes, un-ignored before the dispatch: the defect review
