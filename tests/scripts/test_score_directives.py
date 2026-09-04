@@ -214,9 +214,10 @@ def test_the_hourly_atr_reads_the_bars_before_the_directive_not_after():
     after = _bars([(m, 3000.0, 2000.0, 2500.0) for m in range(60)])
     series = before + after
     stamps = [b.at for b in series]
-    atr = S.hourly_atr(series, stamps, T0)
-    assert atr is not None
-    assert atr < 200.0
+    # 63 = 59 of drift + 4 of bar range, beating the 60-point gap. The exact
+    # value separates a forward read from a wrong bucket width from a wrong
+    # period; a bound catches only the first.
+    assert S.hourly_atr(series, stamps, T0) == pytest.approx(63.0)
 
 
 def test_thin_history_gives_no_atr_rather_than_a_partial_one():
