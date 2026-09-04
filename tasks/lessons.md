@@ -8535,3 +8535,36 @@ is not tooling, it is that starting an edit on this repo is an event other sessi
 For the record on attribution: the recheck that caught this was the **operator's** instruction to the
 peer session, not the peer's own initiative and not mine. Getting that the wrong way round is the
 failure `feedback-recommendations-stay-mine` names.
+
+## 2026-09-04: a one-word question has to carry its own stakes, or the reader supplies them
+
+I left ruling 2 as *"OPERATOR DECISION, one word: take ruling 2 or drop it"* in a STATUS block, and
+in the reply I said it converts silent cycles into LOW-tier signals on the live path. Both true.
+Neither said what **dropping** it costs, because I knew the answer was "nothing" and never wrote it
+down. The operator read the choice as being about whether the system has a directional arm at all,
+and answered from that: *"im concerned if there is no directional arm the signal generation pipeline
+will struggle"*. That is the correct answer to the question I actually posed and the wrong answer to
+the question I meant.
+
+**The rule: when you compress a decision to one word, state the consequence of BOTH branches in the
+same breath.** Not the recommended one. Not the interesting one. Both. A question of the form "take
+X or drop it" reads as symmetric, so a reader with no stated cost on one side infers one, and the
+cost they infer is proportional to how much you wrote about the other side. I wrote nine paragraphs
+on what taking it does and zero on what dropping it does.
+
+**It cost one full round trip and it was the expensive kind**, because the operator committed to a
+position first. Correcting it meant contradicting something they had just said, which is a worse
+conversation than the one sentence would have been: *"dropping it changes nothing that exists today,
+the directional arm is 129 of 2,315 rows either way; taking it adds at most 14 cycles."*
+
+**This is `feedback-say-only-what-matters` biting from the direction it warns about.** That rule
+cuts prose from the reply, and its own note says a shorter reply makes the written artifact **more**
+necessary rather than less. What I cut was not prose, it was one of the two branches of the decision,
+and the artifact did not carry it either: §5.7 of the plan file has the same asymmetry, nine
+paragraphs on the change and nothing on the null option. The compression rule never licensed dropping
+half the question.
+
+**The tell to recognise, and it is available before sending:** if a decision is genuinely one word,
+you can write both outcomes in one line each. If you cannot write the null-option line, you have not
+worked out what doing nothing costs, and that is the half the reader cannot reconstruct from the
+code.
