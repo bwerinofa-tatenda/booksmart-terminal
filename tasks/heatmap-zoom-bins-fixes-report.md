@@ -16,11 +16,14 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              0c301184 fix(chart): cull the resting bar on the row it draws at
              9f4c6e97 test(chart): pin the straddling bin's tone to its row
              78a6683c fix(chart): tone the resting bar on the row it draws at
-             <test-5> test(chart): pin rebinVp's two float guards
-NEXT         Finding 9: correct the mutant comment at profileBand.test.ts
-             `:473-475`, which names two rows where dropping the offset
-             produces three. Then `cd frontend && npx vitest run
-             src/features/chart/engine/profileBand.test.ts`.
+             f962dba9 test(chart): pin rebinVp's two float guards
+             <test-9> docs(chart): correct the grid-offset mutant comment
+NEXT         Finding 7: delete `LevelLine.w` and its docstring from
+             `engine/types.ts`, and correct `LevelLine.alpha`'s stale
+             parenthetical. Both gates for the deletion are already cleared:
+             nothing sets `w:` on a LevelLine and nothing reads `l.w`
+             (`ChartEngine.test.ts:596`'s `vertical[0].w` is a drawn rect).
+             Then `cd frontend && npx tsc -b`.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is
@@ -54,7 +57,7 @@ OPEN         (none)
 | 6 | minor | hide candles fires with no WebGL2 context | open |
 | 7 | minor | `LevelLine.w` is an orphan | open |
 | 8 | major | the `LABEL DENSITY` control does nothing | open |
-| 9 | minor | `profileBand.test.ts`'s mutant comment names the wrong output | open |
+| 9 | minor | `profileBand.test.ts`'s mutant comment names the wrong output | FIXED |
 | 10 | major | the shader's binning loop has no behavioural coverage | open |
 | 11 | minor | the store coercion runs only on a version change | open |
 

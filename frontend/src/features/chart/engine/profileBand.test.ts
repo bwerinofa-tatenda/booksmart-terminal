@@ -471,8 +471,9 @@ describe('rebinVp', () => {
     const out = rebinVp(shifted, 0.5, 2);
     expect(out.binSize).toBe(1);
     // The grid phase here is 0.25, so the merged centres land on the halves. Dropping the
-    // offset and cutting on round multiples of the merged width gives 2648.25 and 2649.25,
-    // a quarter of a bin low on every row.
+    // offset and cutting on round multiples of the merged width gives 2648.25 with 4,
+    // 2649.25 with 14 and 2650.25 with 2: three rows rather than two, and the volume split
+    // across the wrong boundary rather than merely shifted down a quarter of a bin.
     expect(out.bins.map((b) => b.price)).toEqual([2648.5, 2649.5]);
     expect(out.bins.map((b) => b.volume)).toEqual([10, 10]);
   });
