@@ -4186,3 +4186,52 @@ process and a live process holds the old text for its whole life.
 **Destinations:** this row; `tasks/cob-regime-followups-2026-09-02.md` §2.2.2, whose heading now
 reads APPROVED AS WRITTEN and carries the four-field measurement, and its STATUS block, where the
 open item changes from the wording to the ordering.
+
+## 2026-09-04 - item 2 goes on the mount NOW, ahead of its image, and that reverses my sequencing
+
+**Verbatim:** *"if its one file you can continue to make the edits"*. Given immediately after the
+reply that showed the four-field table and the four-step sequence putting the deploy first, so it was
+made with the ordering in front of them.
+
+**What was ruled.** The approved book-regime block is written to `skills/specialists/liquidity.md`
+now, rather than after the WP1 image is running. This reverses the one thing §2.2 of
+`tasks/cob-regime-followups-2026-09-02.md` called *"the one thing that must not happen"*, and it
+reverses the constraint I had myself given to the peer session running the deploy. Applied at
+`2006322e`.
+
+**Attribution, per D298, and it cuts the other way from usual.** The ORDERING was my recommendation
+and the operator overruled it; the block's CONTENT is my draft that they ratified. So a wording
+problem is mine and a window problem is theirs. I am recording that split rather than blurring it,
+because blurring it in the convenient direction is exactly what D298 exists to stop.
+
+**Why the reversal is defensible rather than merely instructed, measured rather than argued.** The
+cost of being ahead of the image is bounded by three facts. `src/booksmart/ai/specialists/registry.py:68`
+is `@lru_cache` on `load_specialist_prompt`, so the three running processes hold their 2026-08-22
+text and nothing changed under them; the exposure is a process start on the old image before the
+deploy. The edit adds no `{{token}}` and the five the file already carries still substitute, so it
+cannot raise `unresolved skill token(s)` the way `skills/specialists/svi.md` did on 2026-08-14;
+verified two ways, zero added lines containing `{{` and the gate's own `"{{" not in rendered`
+assertion passing. And the block's last two bullets tell the model that absence means not yet
+computed and that "UNKNOWN at 0.0" means no regime read is available, so it defuses a good part of
+its own hazard.
+
+⚠️ **A correction to my own plan, found by re-reading my claim rather than by anyone catching it.**
+§2.2 says the model "would read the gap as a fact about the book". `skills/specialists/liquidity.md:394-396`
+says to read absence as "not yet" and to DEFER or hedge. My sentence overstated the hazard I was
+using to justify the sequencing, which is the failure mode where a premise is asserted from memory
+instead of from the file. Same shape as the DE-57 lesson committed at `3de25a6c` two hours earlier.
+
+🔀 **The inversion worth carrying, and it came from the peer session running the deploy.** With the
+mount ahead of the image, THE DEPLOY IS NOW THE FIX RATHER THAN THE RISK: production sits in the
+half-state the deploy resolves, so a fast build is the conservative option and not the reckless one.
+That is the same inversion the 2026-09-01 council caught on this repo, where four `config/` arms were
+written up as firing at a recreate when they had gone live at a restart the day before.
+
+**Do NOT read this row as a precedent.** Writing a live mount ahead of its image stays wrong by
+default. What made it acceptable here is a specific operator instruction plus three measured bounds,
+and the entry in `docs/prompt-hash-provenance.md` says so at the point where a future re-pin will
+read it.
+
+**Destinations:** this row; `tasks/cob-regime-followups-2026-09-02.md` §2.2.2 and its STATUS block;
+`docs/prompt-hash-provenance.md`, whose 2026-09-04 entry carries the same warning where a future
+re-pin will find it.

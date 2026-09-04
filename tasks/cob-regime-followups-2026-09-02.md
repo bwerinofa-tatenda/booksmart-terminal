@@ -35,9 +35,13 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   transcribed rather than derived and dropped two checks, one of which refuses the range. Items 1
   and 6(a) shipped, and so did council F4 and leg 2's nine findings. Item 2's prose is drafted, its
   three factual errors are corrected, and it is deliberately NOT in the skill file.
-- **LAST UPDATED:** 2026-09-04, after the DE-57 lesson landed at `3de25a6c`. No agent is running and
-  **nothing in this plan is mine any more.** The only work left is item 2's prose, whose wording is
-  the operator's, and applying it to the skill file after the held deploy.
+- **LAST UPDATED:** 2026-09-04, after **item 2 was APPLIED at `2006322e`**. No agent is running.
+  ✅ **ALL SIX ITEMS ARE NOW CLOSED and this plan has no open work of its own.** What is left is the
+  deploy, which is the peer session's to run, and the C12 ledger stamp that waits on its real
+  timestamp.
+  ⚠️ **Item 2 landed AHEAD of its image on an explicit operator instruction**, which reverses the
+  ordering this plan sequenced it under. See §2.2.2 and `tasks/operator-rulings.md` for the ruling
+  and for why the cost is bounded rather than the 2026-08-14 incident repeating.
 - **DONE:**
   - `a29c2a36`: **D499** allocated and written in `docs/work-inventory.md`, carrying all six
     adjudications and the frame-rate measurement, plus **DE-50** in the DEFERRED EVALUATIONS table.
@@ -284,6 +288,13 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     was paid for, and the cheap half was written from memory of the code rather than from the code.
     The memory `feedback-deferred-evaluations-get-a-row` carries the same entry as its third tell.
     **This closes the self-improvement obligation and is the last item of my own in this plan.**
+  - `76b365b9`: the operator's approval of item 2's wording, as a ruling row and in §2.2.2.
+  - `2006322e`: **ITEM 2 APPLIED.** The two edits of §2.2 to `skills/specialists/liquidity.md`, the
+    byte-identity re-pin in `tests/ai/test_wp4_prompt_byte_identity.py`, and the provenance entry in
+    `docs/prompt-hash-provenance.md`. Liquidity moves `e6874c14` 32989 chars to `50ec4907` 37515
+    chars; the other five specialist renders were hashed BY HAND in one pass and all reproduce their
+    pins, which is the split the gate asks for and which a failing assert would otherwise hide.
+    Gates: 7541 passed, 1 skipped, 26 deselected; `ruff --no-cache` and `check_encoding` clean.
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
@@ -751,7 +762,25 @@ marked inside it and re-drafting over them would erase the record.
 characters, and the basis trap alone earns it, because it is the only misreading in the block that
 flips a DIRECTION rather than a magnitude.
 
-#### 2.2.2 Revised draft, after WP2, APPROVED AS WRITTEN
+#### 2.2.2 Revised draft, after WP2, APPROVED AS WRITTEN and now APPLIED
+
+✅ 📌 **OPERATOR RULING 2026-09-04, fifth, and it REVERSES this section's ordering:** *"if its one
+file you can continue to make the edits"*, given immediately after they read the four-field table and
+the four-step sequence that put the deploy first. **So the block is written to
+`skills/specialists/liquidity.md` NOW, at `2006322e`, ahead of its image.** That is the 2026-08-14
+shape and it is recorded as such rather than smoothed over, in `docs/prompt-hash-provenance.md` and
+in `tasks/operator-rulings.md`, so nobody later reads it as a precedent for writing a mount ahead of
+its image by default.
+
+⚠️ **AND §2.2's characterisation of the hazard was OVERSTATED, which I found by re-reading my own
+claim rather than from anyone catching it.** It says the model "would read the gap as a fact about
+the book". `skills/specialists/liquidity.md:394-396` actually says to read absence as *"not yet"* and
+to DEFER or hedge, and the approved block's own last two bullets go further: absence means *not yet
+computed*, and `"UNKNOWN at 0.0"` means *no regime read is available*. **So the block defuses a good
+part of its own ordering hazard**, and the residual cost is a misleading prompt on a process started
+against the old image, not an outage. It carries no `{{token}}`, so the `svi.md` crash-loop is out of
+reach: measured two ways, zero added lines containing `{{`, and the gate's own `"{{" not in rendered`
+assertion passing on the GC render.
 
 ✅ 📌 **OPERATOR RULING 2026-09-04, fourth: the block below is APPROVED with no edits.** Their word
 was *"approved"*, given after reading the block in full in the terminal, and it supersedes *"draft
