@@ -234,6 +234,27 @@ def test_an_hour_with_a_hole_in_it_gives_no_atr_rather_than_a_fragments_range():
     assert S.hourly_atr(series, [b.at for b in series], T0) is None
 
 
+@pytest.mark.parametrize(
+    ("kept", "admitted"), [(47, False), (48, True)]
+)
+def test_the_hour_is_admitted_at_forty_eight_of_its_minutes_and_not_at_forty_seven(
+    kept, admitted
+):
+    # 48 is 60 at the shipped 12-in-15 fill ratio. Pinned as a pair on the
+    # boundary: an arm at ten present minutes says a fragment is refused, and
+    # says nothing at all about where the line between them sits.
+    dropped = 60 - kept
+    series = _bars(
+        [
+            (m, 2400.0 + m, 2400.0 + m - 4, 2400.0 + m)
+            for m in range(-960, 0)
+            if not (-300 <= m < -300 + dropped)
+        ]
+    )
+    got = S.hourly_atr(series, [b.at for b in series], T0)
+    assert (got is not None) is admitted
+
+
 def test_thin_history_gives_no_atr_rather_than_a_partial_one():
     series = _bars([(m, 2401.0, 2399.0, 2400.0) for m in range(-30, 0)])
     assert S.hourly_atr(series, [b.at for b in series], T0) is None
