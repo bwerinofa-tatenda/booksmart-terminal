@@ -4042,3 +4042,44 @@ path, which is not a coding decision. It needs one word. **Destination for that 
 would rewrite, and the measured consequence; the correction is in `tasks/lessons.md` 2026-09-04 and
 amended into **D504**. This is the D298 pattern with the attribution intact: the operator ratified
 reasoning I claimed to have done, so the failure is mine and not theirs.
+
+
+## 2026-09-04 - the heatmap deploy is HELD until the other sessions are done
+
+**Verbatim:** "we'll hold the deployment until the other sessions are done", answering my
+recommendation to hold, which the operator took.
+
+**What was recommended and why**, so a resume does not re-derive it. The operator asked whether it
+was safe to deploy now, and asked me to check with the other sessions. Both answered. The COB
+session's two-model pre-deploy council over the regime batch returned REJECT on this exact deploy
+(`docs/cob-predeploy-council.md`, adjudicated as **D505**), on a blocker that is not in the new
+code: `heatmap.py` stamps depth frames with the cached BBO clock, and the batch adds two duration
+fields computed off that clock and rendered whole into the specialist prompt, so the deploy turns a
+latent bad clock into a confident wrong number on the live path for all three products. Its fix,
+WP1 of that plan's section 9, is not started. Two further grounds, each independent of the council:
+available memory was 1,424 MB against a 32 GB commit limit, which is the starved condition that
+bounced the Docker engine mid-RTH on 2026-08-18, and the clock read 14:36 UTC, inside the COMEX
+cash session.
+
+**D298 attribution: the hold is MINE and the operator ratified it.** Record it that way anywhere it
+is cited. What I verified before offering it, rather than after: 26 commits would ship on a rebuild,
+no migration is pending, `.env.prod` predates every container so nothing is staged, nothing under
+`config/` or `skills/` is ahead of its mounts, and a clean detached worktree at HEAD runs
+`tests/ai/test_mech_evidence.py` at 38 passed, which refutes the other session's suspicion that a
+red test was sitting on main with its fix uncommitted.
+
+**What the hold does NOT block, and this is the half that matters to the operator's own next
+decision.** The six judgement calls on the heatmap work need the UI in front of them, not a deploy.
+The Vite dev server serves the working tree and proxies `/ws` to the running stack, so
+`VITE_WS_URL=ws://localhost:5173/ws/gc npm run dev` in `frontend/` shows the new heatmap on live GC
+data with no image, no container recreate and no write to `frontend/dist`. It is running on
+http://localhost:5173. The published bundle is dated 2026-09-01, so none of this work is on the live
+site either way.
+
+**Release condition:** the other sessions report their deploy blockers cleared. Both have been told
+to say so rather than deploy around it.
+
+**Destinations:** this row; the heatmap plan `tasks/heatmap-zoom-bins-2026-09-04.md` STATUS block,
+which now closes with the work complete and undeployed; the COB session owns
+`tasks/cob-regime-followups-2026-09-02.md` and the ledger stamp for
+`liquidity_regimes.window_seconds`, which fires at whatever deploy eventually runs.

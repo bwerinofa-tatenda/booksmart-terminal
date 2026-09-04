@@ -18,6 +18,16 @@ Two corrections it made to the fixes review: `0.1 * 100 === 10` is true (the arm
 `npm install`; `package-lock.json` is byte-identical by object hash, so its ` M` is a
 line-ending stat artifact. No third review: the arms are the reviewer's own measured
 fixes and the report carries their controls.
+**NOT DEPLOYED, and held by operator ruling 2026-09-04 16:45**: "we'll hold the
+deployment until the other sessions are done", taking a hold I recommended (D298: the
+recommendation is mine). The COB session's pre-deploy council returned REJECT on this
+exact deploy (`docs/cob-predeploy-council.md`, D505) on a frame-clock blocker whose fix
+is not started; available memory was 1,424 MB and the clock was inside the COMEX cash
+session. Full reasoning and the release condition: `tasks/operator-rulings.md`, this
+date. The live bundle is dated 2026-09-01, so none of this work is on the site.
+**Reviewing it needs no deploy**: `VITE_WS_URL=ws://localhost:5173/ws/gc npm run dev` in
+`frontend/` serves the working tree and proxies `/ws` to the running stack, writing
+nothing to `frontend/dist`.
 **Closing-reply items for the operator**: the timeframe request delivered as
 pixels-per-tick (§3); DE-42 read as remove the liquidity lines, keep the resting column;
 `MIN_ROW_PX` 4 and `REST_MIN_ROW_PX` 10 as constants; Depth Levels and Smart Navigation
