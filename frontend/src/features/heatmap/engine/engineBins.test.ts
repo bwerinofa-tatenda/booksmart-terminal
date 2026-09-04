@@ -287,6 +287,42 @@ describe('HeatmapEngine.sampleAt', () => {
     expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)?.bid).toBe(100);
   });
 
+  /**
+   * On the threshold itself, which is the one value where `<` and `<=` differ and
+   * the only thing a boundary is. The shader compares strictly, so a bin sitting
+   * exactly at the level is painted and the hover has to name it; the arms above
+   * bracket the threshold and pass under either comparison.
+   *
+   * Both numbers are exact in IEEE754 rather than nearly so: 250 against the
+   * fixture's 1,000 scale_ref is a `t` of 0.25 and a percent of exactly 25, and a
+   * contract level equal to the size compares two integers.
+   */
+  it('reports a bin whose share sits exactly on the percent threshold', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [250, 0] as Level]]))]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+    engine.setStyle({
+      palette: 'thermal',
+      lightMode: false,
+      filter: { unit: 'percent', level: 25 },
+    });
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)?.bid).toBe(250);
+  });
+
+  it('reports a bin whose size sits exactly on the contract threshold', () => {
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 0] as Level]]))]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+    engine.setStyle({
+      palette: 'thermal',
+      lightMode: false,
+      filter: { unit: 'contracts', level: 100 },
+    });
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)?.bid).toBe(100);
+  });
+
   it('reports nothing where the whole bin is empty', () => {
     const engine = engineOn(400);
     engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 900] as Level]]))]);
