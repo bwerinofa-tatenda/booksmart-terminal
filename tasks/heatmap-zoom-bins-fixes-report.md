@@ -28,6 +28,10 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              1b80430a refactor(heatmap): one frame packer, one base offset
              450d8b6e test(heatmap): pin the shader bin to its partner row
              c8c6b646 test(heatmap): await the dev route's canvas
+             65bfc078 tasks(heatmap): close the zoom-bins fix log
+             f4e4a875 tasks(heatmap): quote the gate tails verbatim
+             The commit carrying these last two lines is not listed, since a
+             file cannot hold its own hash: `git log -- <this file>`.
 NEXT         (none)
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
@@ -109,7 +113,7 @@ come back down. `672161ea` is that arm, committed red on its own.
 
 ### The whole-set re-run at the close
 
-All 22 rows above were re-applied against the tree at the close, one at a time,
+The 22 vitest rows above were re-applied against the tree at the close, one at a time,
 in a throwaway worktree with the working tree left alone, and every one is still
 killed by the arm named in its row. There is no survivor and so no finding to
 carry out of this package. Each vitest row was measured with
