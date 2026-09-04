@@ -18,9 +18,9 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS on the operator's switch to `xhigh`, which is an implementation tier.
-  Items 1 and 6(a) are the code; item 2 is blocked behind the deploy by construction; item 3 is the
-  council; items 4, 5 and 6(b)/6(c) are closed by decision and need nothing built.
+- **STATUS:** CODE COMPLETE and gate-green. Items 1 and 6(a) shipped, and so did council F4, which
+  none of the six asked for: it was found by the review, not by the plan. What is left is written
+  records and item 2's prose, which is the operator's.
 - **LAST UPDATED:** 2026-09-04
 - **DONE:**
   - `a29c2a36`: **D499** allocated and written in `docs/work-inventory.md`, carrying all six
@@ -53,9 +53,36 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
     arms are **deleted rather than adjusted**, because leg A's F1 removes the field they pin; the
     two 6(a) arms move to `regime_window_seconds`; and two new arms pin the dwell. All four fail on
     `KeyError`, which is the stated reason.
-- **NEXT:** apply the accepted council findings as the green commit **C-F5**, then re-run the whole
-  §6 matrix rather than only the new arms, because a new guard unpins the old guard. Command:
-  `$env:PYTHONPATH="src"; python -m pytest tests/test_liquidity_indicator.py -q`.
+  - `c71a3cce`: **C-F5**, the backend green. `regime_since_iso` gone, `regime_dwell_seconds` and
+    `regime_window_seconds` in. Full suite 7465 passed, 1 skipped; `ruff --no-cache` clean.
+  - `6edf576b`: **C-F6**, the frontend red for council F4, alone.
+  - `5ec76aaf`: **C-F7**, the F4 green across the wire, the guard and the chip. `since` becomes
+    `dwell_s`; `CobRegime.since` becomes `dwellSeconds`; `fmtAge` on the epoch becomes `fmtDwell` on
+    the duration. Two arms added for the deploy window, one each side, because an open tab holds the
+    previous build and `1756000000` formats as a plausible `20324d` rather than as anything visibly
+    wrong. `tests/integration/test_replay.py`'s D490 F10 docstring is corrected in the same commit:
+    the naive-parse defect survives into `liquidity_regimes`, but the chip is no longer downstream of
+    it, because both operands of the dwell now come off the same parse and a uniform shift cancels.
+    Full suite **7466 passed, 1 skipped, 26 deselected**; `ruff --no-cache` clean; `npx tsc -b`
+    clean.
+  - `db67eae1`: **C-F8**, the one arm the F4 matrix bought. `M17` survived: swapping the chip's
+    `!== null` gate for truthiness dropped a **zero** dwell, which is the ordinary first value of
+    every new label, since the two stamps are the same instant on a transition frame. The boundary
+    table starts at 59s and varies the formatting rather than the gate, so it could not see it.
+  - **C-F9**, the matrices, both re-run whole rather than only on the new arms: **9/9** on the wire,
+    the guard and the chip (M11 to M19), and **10/10** re-run on the summary (M1 to M10). Final
+    restore byte-identical on both. The unpinning re-run did fire this time and cost one arm.
+  - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
+    the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
+    assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
+    neither `types/events` nor the mock fixtures, so nothing in this batch can reach it. Every commit
+    above is path-scoped away from it.
+- **NEXT:** write the three records the council dispositions still owe, none of which is code:
+  the F3 deploy boundary (`liquidity_regimes.window_seconds` changing meaning mid-column, and
+  `signal_horizon` going from a SESSION constant to a mixture) into
+  `docs/market-dynamics-ledger.md`; the 95.6% narrowing to retained unsaturated transition pairs;
+  and the `docs/work-inventory.md` line for the liquidity specialist's on-change cache. Then re-scope
+  item 2 to the deployed-to-HEAD delta and mark §2.1, §4.1 and §6 superseded by §7.
 - **DECIDED:** §2, all six, none of it reopenable by the implementer. Plus §7, the council
   dispositions, which supersede §4.1's code and §2.1's shape where they conflict. Two design calls
   are mine under D298 and are taken: `regime_since_iso` is **dropped** for a same-clock
