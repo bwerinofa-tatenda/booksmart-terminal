@@ -10,6 +10,7 @@
 import { useState } from 'react';
 import { ChevronLeft, Settings2 } from 'lucide-react';
 import { Seg, type SegOption } from '../../components/Seg';
+import { Check, GearLabel, NumberField } from '../../components/fields';
 import type { ProductId } from '../../products/registry';
 import {
   OVERLAY_DEFAULTS,
@@ -23,7 +24,7 @@ import {
   type VpLookback,
   type HistoryMode,
 } from '../../store/overlaySettings';
-import { isInertFloor, useOverlayFloors, type FloorKey } from '../../store/overlayFloors';
+import { useOverlayFloors, type FloorKey } from '../../store/overlayFloors';
 import { useVpFellBack } from '../../store/vpFallback';
 import { SESSION_LABELS, SESSION_ORDER } from './overlays/sessions';
 
@@ -430,67 +431,4 @@ function renderGear(
     default:
       return null;
   }
-}
-
-function GearLabel({ children }: { children: React.ReactNode }) {
-  return <h4>{children}</h4>;
-}
-
-function Check({
-  id,
-  label,
-  checked,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <div className="row">
-      <input type="checkbox" id={id} checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <label htmlFor={id}>{label}</label>
-    </div>
-  );
-}
-
-/**
- * `floor` (#144) is the backend's own minimum for the quantity this field filters, as
- * OBSERVED on the wire — undefined until a frame has carried one, and never a frontend
- * constant. Note it sits OUTSIDE the `<label>`: inside, it would join the field's
- * accessible name.
- *
- * `min` stays 0 rather than clamping to the floor, because 0 is the OFF sentinel.
- */
-function NumberField({
-  label,
-  value,
-  onChange,
-  floor,
-}: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  floor?: number;
-}) {
-  const inert = isInertFloor(value, floor);
-  return (
-    <>
-      <label className="ov-field">
-        <span>{label}</span>
-        <input
-          type="number"
-          min={0}
-          value={value}
-          onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
-        />
-      </label>
-      {floor === undefined ? null : (
-        <p className={inert ? 'ov-floor warn' : 'ov-floor'}>
-          {inert ? `No effect below the ${floor} feed floor` : `Feed floor: ${floor}`}
-        </p>
-      )}
-    </>
-  );
 }
