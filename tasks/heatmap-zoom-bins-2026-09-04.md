@@ -28,7 +28,25 @@ date. The live bundle is dated 2026-09-01, so none of this work is on the site.
 **Reviewing it needs no deploy**: `VITE_WS_URL=ws://localhost:5173/ws/gc npm run dev` in
 `frontend/` serves the working tree and proxies `/ws` to the running stack, writing
 nothing to `frontend/dist`.
-⛔ **DEPLOY BLOCKED 17:27Z, and the block is NOT the operator's hold.** The timer fired at
+✅ **DEPLOYED 2026-09-04T17:48Z, exit 0, and the work is LIVE.** Image Created
+`17:47:43.466Z`; all three products started `17:48:38Z` (nq `.350`, es `.360`, gc `.366`,
+a 16 ms spread), caddy `17:48:41Z`, so every process postdates the image. Migration `0044`
+applied, `alembic_version` reads 0044. `frontend/dist` swapped at `17:46:07Z` with
+`dist.rollback` kept and `dist.next` cleaned up. **The bundle is verifiably the new one**:
+`bs.heatmapSettings.v1` is in `dist/assets/index-D5YPQnPg.js` and appears **zero** times in
+`dist.rollback`. Edge serves it, 481 bytes on the host, 481 inside caddy and 481 through
+caddy's own TLS; a host-side https fetch fails on a PowerShell 5.1 client quirk, not a
+server fault, and http answers 308 as designed. 200 log lines per product, zero errors.
+**The `lru_cache` question was measured, not assumed**: rendered inside the running gc
+container, `load_specialist_prompt('liquidity')` is 37,515 chars, reproducing 1a's
+`50ec4907` figure, with all four regime fields present and no `{{` unresolved. So the mount
+is no longer ahead of the image. ⚠️ **`deploy.ps1` exits 1 unless `CADDY_DOMAIN` is
+exported first**, deliberately absent from `.env.prod`; `$env:CADDY_DOMAIN='localhost'`,
+read from the running edge. Two attempts by design, not classifier instability. **My own
+gate before the build**: 7541 passed, 1 skipped, 26 deselected, exit 0, ruff `--no-cache`
+clean, output to a file rather than a tail. That run straddled `4048910f` and `9220e130`,
+both `docs/`+`tasks/` only and neither in the image, so it stands.
+⛔ **DEPLOY WAS BLOCKED 17:27Z, and the block was NOT the operator's hold.** The timer fired at
 17:31:18Z with 3,122 MB free and the cash session closed, so both timing grounds are
 satisfied and the deploy did NOT run. The operator asked me to recheck the greenlight
 rather than trust it, which is what surfaced this. Two independent blockers, both in
