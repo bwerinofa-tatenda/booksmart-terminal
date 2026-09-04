@@ -28,7 +28,24 @@ date. The live bundle is dated 2026-09-01, so none of this work is on the site.
 **Reviewing it needs no deploy**: `VITE_WS_URL=ws://localhost:5173/ws/gc npm run dev` in
 `frontend/` serves the working tree and proxies `/ws` to the running stack, writing
 nothing to `frontend/dist`.
-**HOLD LIFTED 17:06Z, deploy runs after the 17:30Z cash close.** Both sessions reported
+⛔ **DEPLOY BLOCKED 17:27Z, and the block is NOT the operator's hold.** The timer fired at
+17:31:18Z with 3,122 MB free and the cash session closed, so both timing grounds are
+satisfied and the deploy did NOT run. The operator asked me to recheck the greenlight
+rather than trust it, which is what surfaced this. Two independent blockers, both in
+session 63's work and both opened AFTER it reported item 3 done: `scripts/score_directives.py`
+carries 72 uncommitted insertions, last written 36 seconds before I looked, and
+**`origin/main` is RED** - `aaa17dd9` is the red half of a red-first pair, 8 arms against
+attributes the driver does not have yet, so `tests/scripts/test_score_directives.py` is 8
+failed, 34 passed at HEAD. 🔑 **`scripts/deploy.ps1` builds the image from the WORKING
+TREE, not from HEAD, so on this repo another session STARTING AN EDIT is a deploy-affecting
+event.** A manifest is accurate when written and can be wrong four minutes later, and
+nothing inside the manifest can show that. 63 offered to revert its tree to the measured
+state; declined, because the build needs its tree clean whichever version ships, so the
+revert buys nothing and costs 63 real work. **NEXT:** wait for 63's message carrying the
+sha, a green `PYTHONPATH=src python -m pytest tests -q` at it, and a clean tree on
+`scripts/` and `src/`; if it passes ~20 minutes it reports position rather than going
+quiet. Then re-measure readiness from scratch and follow the steps below.
+**HOLD LIFTED 17:06Z, deploy was to run after the 17:30Z cash close.** Both sessions reported
 done (63 at `0224abd1`, 1a through `2f58ce93` with its phase review APPROVE-WITH-FIXES and
 all four findings disposed), which met the condition. The operator took my recommendation
 to wait for the close rather than deploy immediately: the grounds are memory at 2,972 MB
