@@ -3,7 +3,15 @@
 **STATUS:** 🟠 IN PROGRESS. WP-A and WP-C dispatched concurrently to Opus (general-purpose,
 `model: opus`). Plan written on Fable (design only); Fable does not touch `src/` or write
 tests.
-**LAST UPDATED:** 2026-09-04 03:30 local (WP-C complete, WP-A running)
+**LAST UPDATED:** 2026-09-04 06:12 local (WP-A RE-DISPATCHED from step 7)
+**INCIDENT 06:10:** the first WP-A agent died on an API rate limit (HTTP 429, session
+limit, reset 06:10 local) mid-step-7 mutation pass, last words "G14 survived", with
+step 7's green uncommitted in six files (`useChartHeatmap.ts` + test, `palettes.ts`,
+`heatmapLayout.contract.test.ts`, `ChartPage.tsx`, `chart.css`). Committed through
+`b9cdef68` (step 7 red). Re-dispatched FRESH at 06:12 (Opus, general-purpose) from the
+report's NEXT line per the resume procedure, told to judge the six uncommitted hunks
+against the plan rather than trust them, kill G14, then finish steps 8 to 10. Fallback
+timer 09:07 local. WP-B waits for it (needs `DrawContext.tickSize`).
 **DONE:**
 - `066f8933` tasks(heatmap): plan the zoom bins and the settings popover
 - WP-C COMPLETE, 4 commits: `71038e80` red, `d0ad6458` rename, `f0c02e11` green (8 files,
