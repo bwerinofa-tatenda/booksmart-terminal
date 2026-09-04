@@ -35,6 +35,7 @@
  * read as a known consequence and not rediscovered as a defect.
  */
 
+import { REST_MIN_ROW_PX, binCentrePrice, binIndex, binTicksFor, pxPerTickOf } from './priceBins';
 import type { CobLevel, DrawContext } from './types';
 
 /** Clear of the label gutter, so a full-length bar does not touch it. Not exported: the
@@ -101,6 +102,38 @@ export function visibleMax(cob: readonly CobLevel[], lo: number, hi: number): nu
   return max;
 }
 
+/**
+ * Levels sharing a price bin become one bar: summed size, hover price at the size-weighted
+ * mean. Identity at `binTicks` 1, and at a tick size that has not landed yet, which
+ * `DrawContext.tickSize` reports as 0 and which would otherwise divide every level to the
+ * same infinite tick index.
+ *
+ * Bins are cut on the ABSOLUTE tick index (D500), so which levels merge does not move
+ * under a pan and does not depend on what happened to arrive first. The feed's order of
+ * first appearance is kept, so the printed sizes do not reshuffle between frames.
+ */
+export function mergeRestingLevels(
+  cob: readonly CobLevel[],
+  tickSize: number,
+  binTicks: number,
+): CobLevel[] {
+  if (binTicks <= 1 || !(tickSize > 0)) return [...cob];
+  const byBin = new Map<number, { size: number; weighted: number }>();
+  for (const l of cob) {
+    const g = binIndex(Math.round(l.px / tickSize), binTicks);
+    const acc = byBin.get(g) ?? { size: 0, weighted: 0 };
+    acc.size += l.size;
+    acc.weighted += l.px * l.size;
+    byBin.set(g, acc);
+  }
+  return [...byBin].map(([g, a]) => ({
+    // A bin with no size at all has nothing to weight by, and 0/0 is a NaN price that the
+    // range cull would silently drop.
+    px: a.size > 0 ? a.weighted / a.size : binCentrePrice(g, binTicks, tickSize),
+    size: a.size,
+  }));
+}
+
 export interface RestingBandInput {
   /** The ruled column, `bands().restX0` and `restX1`. */
   band: { x0: number; x1: number };
@@ -110,6 +143,11 @@ export interface RestingBandInput {
   /** The newest close. Above it is offered size, below it is bid. */
   lastPx: number;
   px2y: (v: number) => number;
+  /** The product's tick, `DrawContext.tickSize`. `0` until the HELLO facts land. */
+  tickSize: number;
+  /** Ticks per bar row, from `binTicksFor`. 1 leaves the list and the geometry as they
+   *  were, which is every zoom-in case. */
+  binTicks: number;
 }
 
 interface RestingBar {
@@ -135,7 +173,11 @@ export interface RestingBandLayout {
 }
 
 export function restingBandLayout(input: RestingBandInput): RestingBandLayout {
-  const { band, cob, lo, hi, lastPx, px2y } = input;
+  const { band, lo, hi, lastPx, px2y, tickSize, binTicks } = input;
+  // Merged FIRST, so the relative scale is set by the biggest merged wall rather than by
+  // the biggest single level inside one.
+  const cob = mergeRestingLevels(input.cob, tickSize, binTicks);
+  const binned = binTicks > 1 && tickSize > 0;
   const max = visibleMax(cob, lo, hi);
   const right = band.x1 - RIGHT_INSET;
   const bars: RestingBar[] = [];
@@ -149,9 +191,14 @@ export function restingBandLayout(input: RestingBandInput): RestingBandLayout {
     // no test. `MAX_BAR` still bounds the drawing; it is arithmetic rather than a clamp.
     const len = max > 0 ? (l.size / max) * MAX_BAR : MIN_BAR;
     const w = Math.max(MIN_BAR, len);
+    // Drawn at the bin CENTRE while `src.px` stays the weighted mean the hover reads: a bar
+    // whose row shifts with where the size happened to sit would not tile the column.
+    const rowPx = binned
+      ? binCentrePrice(binIndex(Math.round(l.px / tickSize), binTicks), binTicks, tickSize)
+      : l.px;
     bars.push({
       x: right - w,
-      y: px2y(l.px) - BAR_H / 2,
+      y: px2y(rowPx) - BAR_H / 2,
       w,
       h: BAR_H,
       tone: l.px > lastPx ? 'bear' : 'bull',
@@ -167,6 +214,9 @@ export function restingBandLayout(input: RestingBandInput): RestingBandLayout {
 export function drawRestingBand(dc: DrawContext): void {
   const { ctx: x, bands: b, FS, hi, lo, px2y, colors: C, mix, levels, ov, lastPx, pushBand } = dc;
   if (!ov.cob || !levels) return;
+  // REST_MIN_ROW_PX rather than MIN_ROW_PX: a bar carries a printed size and a 5 px glyph
+  // row, so it needs more height than a heatmap cell before neighbours have to merge.
+  const binTicks = binTicksFor(pxPerTickOf(px2y, lo, dc.tickSize), REST_MIN_ROW_PX);
   const { bars } = restingBandLayout({
     band: { x0: b.restX0, x1: b.restX1 },
     cob: levels.cob,
@@ -174,6 +224,8 @@ export function drawRestingBand(dc: DrawContext): void {
     hi,
     lastPx,
     px2y,
+    tickSize: dc.tickSize,
+    binTicks,
   });
   if (bars.length === 0) return;
   x.save();

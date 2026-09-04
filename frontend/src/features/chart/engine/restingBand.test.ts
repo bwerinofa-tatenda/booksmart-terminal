@@ -279,6 +279,26 @@ describe('mergeRestingLevels', () => {
     expect(merged.map((l) => l.size)).toEqual([100, 300]);
   });
 
+  /**
+   * `2651.2 / 0.1` is `26511.999999999996` in IEEE 754, so an unrounded index floors into
+   * bin 6627 while the level is really on tick 26512, in bin 6628 with its neighbour. 332
+   * prices in the 2600 to 2700 gold band divide short like this, so the rounding is
+   * load-bearing rather than tidiness.
+   */
+  it('rounds the tick index, so a price that divides just short still bins with its neighbour', () => {
+    const merged = mergeRestingLevels(
+      [
+        { px: 2651.2, size: 100 },
+        { px: 2651.3, size: 300 },
+      ],
+      TICK,
+      4,
+    );
+    expect(merged).toHaveLength(1);
+    expect(merged[0].size).toBe(400);
+    expect(merged[0].px).toBeCloseTo(2651.275, 9);
+  });
+
   it('keeps the feed order of the bins, so the printed sizes do not reshuffle', () => {
     const merged = mergeRestingLevels(
       [
@@ -403,8 +423,10 @@ describe('drawRestingBand derives the bin from pixels per tick', () => {
   const B = bands(800, false);
   /** GC max zoom-out: 2,300 ticks over a 750 px plot, so 0.3261 px per tick. */
   const wide = (p: number) => ((2830 - p) / 230) * 750;
-  /** Max zoom-in: 10 px per tick, where a tick is already legible on its own. */
-  const tight = (p: number) => (2651 - p) * 100;
+  /** Max zoom-in: 20 px per tick, where a tick is already legible on its own. Clear of
+   *  `REST_MIN_ROW_PX` rather than exactly on it, because a slope of exactly 10 px per
+   *  tick makes `ceil(10 / pxPerTick)` read float noise. */
+  const tight = (p: number) => (2651 - p) * 200;
 
   function run(over: {
     cob: CobLevel[];
