@@ -518,7 +518,8 @@ export class HeatmapEngine {
    * @param tMs wall clock at the pointer, anywhere inside the column's bucket.
    * @param price the pane's price at the pointer.
    * @returns `null` wherever nothing was drawn from a book: no column, a column
-   *   painted from its metadata alone, or a bin that is empty.
+   *   painted from its metadata alone, a bin that is empty, or a bin the volume
+   *   filter has painted as ground.
    */
   sampleAt(tMs: number, price: number): HeatSample | null {
     const prices = this.priceWindow;
@@ -553,6 +554,14 @@ export class HeatmapEngine {
       }
     }
     if (bestTick < 0) {
+      return null;
+    }
+    // The same two comparisons the shader makes, against the same column's
+    // scale_ref: below the threshold it paints uGround, so there is nothing
+    // from a book on that pixel to name.
+    const t = Math.min(1, best / Math.max(slot.scaleRef, 1));
+    const { filterUnit, filterLevel } = this.style;
+    if ((filterUnit === 1 && t * 100 < filterLevel) || (filterUnit === 2 && best < filterLevel)) {
       return null;
     }
     return {

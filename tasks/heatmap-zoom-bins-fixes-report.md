@@ -9,12 +9,12 @@ LAST UPDATED 2026-09-04
 DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              d9799370 test(heatmap): pin the hover against the shader floor
              44161ba5 fix(heatmap): resolve the hover the way the shader does
-             <red-2>  test(heatmap): pin the hover against the volume filter
-NEXT         Finding 2, green: in HeatmapEngine.sampleAt, after the bestTick
-             guard, drop the sample when the shader would have painted the bin
-             as ground: percent against `clamp(best / max(scaleRef, 1), 0, 1)`
-             times 100, contracts against `best` itself. Then
-             `cd frontend && npx vitest run src/features/heatmap`.
+             78ccab76 test(heatmap): pin the hover against the volume filter
+             <green-2> fix(heatmap): read the hover through the volume filter
+NEXT         Finding 3, red first: add an arm to restingBand.test.ts where a
+             merged bin's weighted mean is inside the fitted range and its bin
+             CENTRE is outside it, on both edges of the plot, then
+             `cd frontend && npx vitest run src/features/chart/engine/restingBand.test.ts`.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is
@@ -32,7 +32,7 @@ OPEN         (none)
 | # | Class | Subject | State |
 |---|-------|---------|-------|
 | 1 | major | `sampleAt` rounds where the shader floors | FIXED |
-| 2 | minor | `sampleAt` reads through the volume filter | open |
+| 2 | minor | `sampleAt` reads through the volume filter | FIXED |
 | 3 | minor | a merged resting bar is culled at one price, drawn at another | open |
 | 4 | minor | a bin straddling the last trade takes one tone for both sides | open |
 | 5 | minor | `rebinVp`'s epsilon and round guards are unpinned | open |
@@ -51,6 +51,12 @@ Recorded here as each fix lands: mutant, where applied, killed by, result.
 |---|--------|-----------|-----------|--------|
 | F1-a | `Math.round(price / tickSize)` (the shipped defect) | `HeatmapEngine.sampleAt` | `resolves the pointer the way the shader does` | KILLED |
 | F1-b | `Math.floor(price / tickSize)`, epsilon dropped | `HeatmapEngine.sampleAt` | `reports the tick under the pointer while each tick has its own row` | KILLED |
+| F2-a | the filter guard never fires | `HeatmapEngine.sampleAt` | `reports nothing for a bin the volume filter has painted out` | KILLED |
+| F2-b | contracts arm dropped, percent kept | `HeatmapEngine.sampleAt` | `measures the contract filter against the raw size` | KILLED |
+| F2-c | percent comparison inverted to `>` | `HeatmapEngine.sampleAt` | `still reports a bin the filter leaves on screen` | KILLED |
+
+F1-a and F1-b were re-applied after the finding 2 guard landed and both are
+still killed, F1-b now by three arms rather than one.
 
 ## Gates
 
