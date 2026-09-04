@@ -7,9 +7,9 @@ consumes that, and the two follow-ups that stop at the effort boundary.
 
 **STATUS:** Item 1 CLOSED on the measurement branch of `diagnose`. **Rulings 3 and 5 APPLIED and
 committed; ruling 2 HELD for the operator, finished but unapplied (§5.7). Item 2 SHIPPED, all four
-steps plus one arm the mutation pass found missing (§6.1).** Item 3 remains PLANNED. One decision is
-with the operator and nothing else is blocked.
-**LAST UPDATED:** 2026-09-04, fourth pass, after item 2 shipped
+steps plus one arm the mutation pass found missing (§6.1). Item 3 IN PROGRESS, commit 1 of 3 done
+(§7.1).** One decision is with the operator and nothing else is blocked.
+**LAST UPDATED:** 2026-09-04, fifth pass, after item 3's race harness
 **DONE:**
 - `docs/work-inventory.md`: D504 allocated for this diagnosis, `106aa3cb`.
 - This file, `docs/market-dynamics-ledger.md` §8.36, `tasks/lessons.md` 2026-09-04 entry and the
@@ -30,14 +30,21 @@ with the operator and nothing else is blocked.
   `3e4028e0` green `2fc3f8ae`; the shadow cycle's own arm `b50ee805`, which closed the one mutant
   that survived. Full suite 7483 passed, 1 skipped, 26 deselected; ruff `--no-cache` clean; seven
   mutants applied, seven killed after the arm landed.
+- Item 3 commit 1 of 3 (§7.1). `first_touch_race` and `RaceVerdict`, red `3e962f70` green
+  `7647d909`. `tests/research tests/scripts` 317 passed; ruff `--no-cache` clean on the touched
+  directories; eight mutants applied, eight killed. Two deviations from the plan, both recorded in
+  §7.1: the signature follows `score_episode`'s window convention, and there is a fifth verdict
+  UNSCORABLE, because an untouched open horizon is not a NEITHER.
 **NEXT:** **(a) OPERATOR DECISION, one word: take ruling 2 or drop it.** §5.7 has the change, the
 test it rewrites, and the measured consequence. It is held because it converts cycles that emit
 nothing today into LOW-tier signals on the live path, which is not a call a coding decision covers.
-**(b) item 3, §7**, the scoring harness: `first_touch_race` in
-`src/booksmart/research/episode_outcomes.py`, then `scripts/score_directives.py`, then the report to
-`docs/brief-brier-<date>.md` with its `!docs/` un-ignore line. It touches no runtime path. **The
-report must sweep DE-52 to DE-55**, which is the mechanism the operator asked for when they said to
-bring the quantile question back up automatically. Note for whoever writes it: `signal_attempts`
+**(b) item 3, §7, commits 2 and 3**: `scripts/score_directives.py`, red first, reading
+`booksmart_data.staging_mech_directives` and `public.minute_bars`; then the report to
+`docs/brief-brier-2026-09-04.md` with its `!docs/` un-ignore line. It touches no runtime path, but
+`scripts/` IS in the Docker image, so the script joins the deploy set and the peer session
+(`booksmart-terminal-eb`) asked to be told when it lands. **The report must sweep DE-52 to DE-55**,
+which is the mechanism the operator asked for when they said to bring the quantile question back up
+automatically. Note for whoever writes it: `signal_attempts`
 carries no `cycle_id`, so a signal still cannot be joined to the directive that produced it, and that
 absence is what let §3.6's bad join stand. Item 2 did not close that; it made each side
 self-describing instead.
@@ -566,6 +573,49 @@ decomposition identity holds on a small fixed table. The mapping: NEUTRAL bias t
 
 **Effort.** `high` on Opus. Three commits: harness with tests, script, first report written to
 `docs/brief-brier-<date>.md` with the `!docs/` un-ignore line.
+
+### 7.1 Result, commit 1 of 3: the race harness
+
+`first_touch_race` and `RaceVerdict` are in `src/booksmart/research/episode_outcomes.py`, red
+`3e962f70` (11 arms in `tests/research/test_episode_outcome_scorer.py`), green `7647d909`.
+`tests/research tests/scripts` reads 317 passed; `ruff check --no-cache` clean on the touched
+directories.
+
+**Two deviations from the plan above, both taken as coding decisions.**
+
+The signature is `first_touch_race(reference, distance, bars, *, window_complete=True)` rather than
+the plan's `(bars, ref_close, distance, horizon_minutes)`. The caller slices the horizon out of the
+bar list and says whether the slice ran past the end of the stored tape, which is exactly the
+convention `score_episode` already uses in the same module. Passing `horizon_minutes` instead would
+put a second, different way of expressing the same window in one file, and it would make the race
+unable to say what `score_episode` can say, which is that an untouched *open* window is not a
+measurement.
+
+That is the second deviation: there is a fifth verdict, `UNSCORABLE`, beyond the plan's four. The
+module's own docstring rules that UNSCORABLE is not MISS, and the race has the same asymmetry as the
+excursion score. A touch stands whatever the missing tail holds; no touch with the horizon still open
+is not a NEITHER. Pooling those two would drag every NEITHER rate up by however much of the window
+sits past the end of the tape, and NEITHER is the class the whole stand-aside forecast lands in, so
+that bias would fall directly on the cells this report exists to score.
+
+**Mutation, eight applied and eight killed**, each restore verified byte-identical by SHA-256. Derived
+from the behaviour rather than from the diff, per the rule the item 2 pass produced.
+
+| # | Mutant | Result |
+|---|---|---|
+| R1 | `sorted(bars, key=...)` dropped, so list order wins over time | KILLED, 1 failed |
+| R2 | up boundary strict, `high > up` | KILLED, 4 failed |
+| R3 | down boundary strict, `low < down` | KILLED, 3 failed |
+| R4 | a minute holding both returns UP instead of AMBIGUOUS | KILLED, 1 failed |
+| R5 | `window_complete` dropped, so an open horizon reports NEITHER | KILLED, 1 failed |
+| R6 | the empty-bars arm dropped, so no tape reports NEITHER | KILLED, 1 failed |
+| R7 | the distance guard weakened to `< 0`, admitting zero | KILLED, 1 failed |
+| R8 | up and down mirrored | KILLED, 8 failed |
+
+R2 and R3 are the pair that matters: they are separate mutants because a single test asserting "the
+boundary counts as touched" on one side only would leave the other side free, and the arm count
+differs between them (4 against 3), which is what says the two sides are pinned by different arms
+rather than by one shared one.
 
 ## 8. Ruled out
 
