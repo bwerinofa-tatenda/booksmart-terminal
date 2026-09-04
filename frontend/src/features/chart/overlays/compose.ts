@@ -45,8 +45,6 @@ export function composeLevels(input: ComposeInput): LevelsData {
     vp,
     vpWindowStart: input.vpWindowStart ?? null,
     keyLevels: [...data.keyLevels.values()],
-    firstSeen: data.keyLevelsFirstSeen,
-    samples: data.keyLevelsSamples,
     dailyRows: data.dailyRows,
     naked: data.naked,
     cobBlocks: data.cobBlocks,

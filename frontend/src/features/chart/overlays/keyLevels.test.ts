@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { KeyLevelsGear } from '../../../store/overlaySettings';
 import type { LevelLine } from '../engine/types';
 import { composeKeyLevels, type KeyLevelsInput } from './keyLevels';
-import { roundToTick } from './format';
 import { sessionOpenForTradeDate } from '../../../products/tradingDay';
 import type { KeyLevelLive, NakedEntry, VpLive } from './data';
 
@@ -269,12 +268,7 @@ describe('composeKeyLevels — liquidity zones are not composed (DE-42)', () => 
   });
 
   it('leaves the structural run untouched: no zone line, no zone chip, POC still chipped', () => {
-    // The heatline samples and the first-seen anchor are passed too, so a branch that
-    // survived on either of those inputs rather than on the zone itself still shows here.
-    const key = roundToTick(2651, 0.1);
-    const samples = new Map([[key, [{ ts: 10, vol: 400 }, { ts: 20, vol: 100 }]]]);
-    const firstSeen = new Map([[key, 111]]);
-    const { lines } = composeKeyLevels(input({ keyLevels: zone, samples, firstSeen }));
+    const { lines } = composeKeyLevels(input({ keyLevels: zone }));
     expect(lines.some((l) => l.px === 2651)).toBe(false);
     expect(lines.some((l) => l.d.includes('86%'))).toBe(false);
     expect(descOf(lines, 'POC')?.chip).toBeUndefined();

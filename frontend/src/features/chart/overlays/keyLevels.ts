@@ -24,7 +24,7 @@
 
 import type { LevelClass, LevelLine } from '../engine/types';
 import type { KeyLevelsGear } from '../../../store/overlaySettings';
-import type { CobBlockLive, DailyLevel, KeyLevelLive, LiqSample, NakedEntry, VpLive } from './data';
+import type { CobBlockLive, DailyLevel, KeyLevelLive, NakedEntry, VpLive } from './data';
 import { sessionOpenForTradeDate } from '../../../products/tradingDay';
 
 export interface KeyLevelsInput {
@@ -33,11 +33,6 @@ export interface KeyLevelsInput {
    *  profile) → the value-area/extremes lines anchor at `sessionOpenEpoch`. */
   vpWindowStart?: number | null;
   keyLevels: readonly KeyLevelLive[];
-  /** Carried by the caller, read by nothing here since the zone lines went (DE-42).
-   *  They stay on the interface because `compose.ts` and `useOverlayData.ts` still
-   *  build them for the resting column. */
-  firstSeen?: ReadonlyMap<number, number>;
-  samples?: ReadonlyMap<number, readonly LiqSample[]>;
   dailyRows: readonly DailyLevel[];
   naked: ReadonlyMap<number, NakedEntry>;
   cobBlocks: readonly CobBlockLive[];
