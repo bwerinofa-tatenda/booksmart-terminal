@@ -18,11 +18,12 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
 
 ## STATUS
 
-- **STATUS:** CODE COMPLETE, REVIEWED and gate-green. Items 1 and 6(a) shipped, and so did council
-  F4 and leg 2's nine findings, none of which the six asked for: both came from review rather than
-  from the plan. The records are written. What is left is the two OPEN items below, and both are the
-  operator's rather than mine.
-- **LAST UPDATED:** 2026-09-04, after leg 2's return
+- **STATUS:** CODE COMPLETE and gate-green, **AWAITING THE PRE-DEPLOY COUNCIL**, which is dispatched
+  and running. Items 1 and 6(a) shipped, and so did council F4 and leg 2's nine findings, none of
+  which the six asked for: both came from review rather than from the plan. The records are written.
+  Item 2's prose is drafted for the operator to edit and is deliberately NOT in the skill file yet.
+  **Nothing deploys until both legs return and their findings are adjudicated.**
+- **LAST UPDATED:** 2026-09-04, at the council dispatch
 - **DONE:**
   - `a29c2a36`: **D499** allocated and written in `docs/work-inventory.md`, carrying all six
     adjudications and the frame-rate measurement, plus **DE-50** in the DEFERRED EVALUATIONS table.
@@ -123,6 +124,10 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   - **Mutation after the fix, both directions, and four of seven survived a first pass:** V3, B10,
     B11, B15, and B16 on the backend (**5/5** after B16 and V3 bought arms); F9 and F11 on the mock
     (**2/2** after F9 bought one). Every restore byte-identical.
+  - `e526a8c5` and `deef20db`: **item 2's draft prose** as §2.2.1, plus the sentence-case fix its own
+    Vale run asked for. The draft is in this plan and NOT in `skills/specialists/liquidity.md`, which
+    is the whole point: that path is a live bind mount and the image emitting five of the seven keys
+    is not deployed.
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
@@ -141,9 +146,28 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   citations carry command output rather than a reading. All nine are closed above. Its F1 and F2 from
   the dead leg were already adjudicated and were not re-litigated; `engineBins` was left alone as
   instructed.
-- **NEXT: nothing is dispatched and nothing is running.** The two remaining items are both the
-  operator's and are named under OPEN. The one command that matters before either of them is
-  `git log --oneline origin/main..HEAD`, which should be empty once the push below lands.
+- ⚠️ **NEXT: THE COUNCIL IS DISPATCHED AND BOTH LEGS ARE RUNNING.** Launched 2026-09-04 in one
+  message so the blindness is a property of the harness rather than of either agent's manners.
+  Four facts a resume cannot re-derive:
+  - **Report paths.** Leg A writes `docs/cob-predeploy-council-opus.md` itself, with its own
+    `!docs/` negation, before it answers. Leg B runs in a read-only sandbox and therefore writes
+    nothing: its stdout is captured to the session scratchpad as `codex_council_output.txt`, and
+    **saving it to `docs/cob-predeploy-council-codex.md` is MINE to do**, so an interruption before
+    that copy loses the whole leg.
+  - **The revision both are reading.** Base `54f6092e`, head `deef20db`. Findings cite lines against
+    that head, so resolve a citation with `git show deef20db:<path>` rather than by opening the
+    working copy, which two sessions keep moving.
+  - **The scope.** The 18 files of the COB batch, listed in the brief at
+    `<scratchpad>/council_prompt.md`. The range is interleaved with the other session's heatmap and
+    zoom-bins work, and both legs are told to attribute a hunk by its commit before calling it a
+    defect of this batch. Priority order: what reaches the model, the deploy ordering, test quality
+    on D497's two axes, the §2.2.1 draft prose, and what the two prior legs missed.
+  - **The one command that shows whether either left anything behind:**
+    `ls docs/cob-predeploy-council-*.md "<scratchpad>/codex_council_output.txt"`.
+  - **Leg B's invocation, because a wrong one is silent.** `codex exec --model gpt-5.6-sol -c
+    model_reasoning_effort=xhigh --sandbox read-only -`, prompt on stdin, flags as separate ARGV
+    tokens. Flags inside a quoted prompt are not parsed and the run then silently uses the default
+    model at a default effort.
 - **F1 and F2 ARE FIXED, both verified independently before acting rather than taken on the agent's
   word.** F1 was a false premise in D501 item 4, corrected in place at the row with the old sentence
   quoted beside it; the disposition survives as a resolution trade. F2 was a live defect and is
@@ -168,10 +192,12 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   stops reaching the browser at all; and the chip reads a duration rather than subtracting an epoch
   from `Date.now()`. The one thing NOT decided here is item 2's prose, which is text a human reads
   as product.
-- **OPEN: two things, and both are the operator's rather than deferred work of mine.**
-  1. **Item 2's wording.** Its SCOPE is settled and measured at five keys (§2.2), so what is left is
-     the sentences, not the field list. It is text a human reads as product, which is the line that
-     sends it back.
+- **OPEN: two things, and the operator has now answered both.**
+  1. **Item 2's wording. Operator 2026-09-04: *"draft and ill edit"*.** So the draft is written and
+     committed at `e526a8c5`, as §2.2.1, held in this plan rather than in the skill file for the
+     ordering reason under item 2. Three judgement calls inside it are named under the block rather
+     than left buried in it. **What is still open is the operator's edit**, and the wording stays
+     theirs: this is a draft, not a decision.
   2. **The pre-deploy close belongs to `opus-reviewer` at max, not to this leg**, on leg 2's own
      escalation and my agreement. Two reasons, and they compound rather than repeat: the deploy
      changes what the model reads on the **signal path**, which is the blast radius `opus-reviewer`
@@ -181,6 +207,8 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
      implementation and is the wrong instrument for an ordering hazard that spans an image boundary.
      ⚠️ **The one thing that must NOT happen is item 2 being edited before that image is running**,
      which is D499's own forward hazard and is why item 2 is sequenced last.
+     **Operator 2026-09-04: *"yes do it"*. Both legs are dispatched and running; see NEXT.** So this
+     item is no longer waiting on a decision, it is waiting on two agents.
 
 ---
 
