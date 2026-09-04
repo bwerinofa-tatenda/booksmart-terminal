@@ -1,0 +1,503 @@
+"""Score the mech brief against the tape with a multiclass Brier (D504 item 3).
+
+Reads ``booksmart_data.staging_mech_directives`` and ``public.minute_bars``,
+prints the tables the report is built from, and writes nothing.
+
+Three properties the output cannot state about itself, reasoned in D504 and
+section 7 of ``tasks/brief-directive-diagnosis-2026-09-04.md``: the published
+mass sums to 0.95 and is not renormalised; AMBIGUOUS and UNSCORABLE races are
+excluded and counted, never folded into NEITHER; and a cell is an exact
+forecast bin, so the Murphy decomposition is the quantity and not an estimate.
+
+Run from the host: ``docker compose exec`` is the only route to Postgres here,
+because the caddy overlay clears its host port.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import subprocess
+import sys
+from bisect import bisect_left
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+sys.path.insert(0, "src")
+
+from booksmart.killzones.scheduler import KillzoneScheduler  # noqa: E402
+from booksmart.research.episode_outcomes import (  # noqa: E402
+    Bar,
+    RaceVerdict,
+    first_touch_race,
+    forward_window,
+    t3_distance,
+)
+from booksmart.signals.geometry import ATR_PERIOD, average_true_range  # noqa: E402
+
+PSQL = [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.prod",
+    "-p",
+    "booksmart",
+    "exec",
+    "-T",
+    "timescaledb",
+    "psql",
+    "-U",
+    "booksmart",
+    "-d",
+    "booksmart",
+]
+
+DIRECTIVES_SQL = """
+COPY (
+    SELECT id, created_at, instrument, brief_mode, regime, bias, conviction,
+           primary_p, alt1_bias, alt1_p, alt2_bias, alt2_p
+    FROM booksmart_data.staging_mech_directives
+    WHERE bias IS NOT NULL AND primary_p IS NOT NULL
+    ORDER BY created_at
+) TO STDOUT WITH CSV HEADER
+"""
+
+BARS_SQL = """
+COPY (
+    SELECT instrument, timestamp, high, low, close
+    FROM public.minute_bars
+    WHERE timestamp BETWEEN '{lo}' AND '{hi}'
+    ORDER BY instrument, timestamp
+) TO STDOUT WITH CSV HEADER
+"""
+
+CLASSES = ("UP", "DOWN", "NEITHER")
+
+_CLASS_OF_BIAS = {"LONG": "UP", "SHORT": "DOWN", "NEUTRAL": "NEITHER"}
+
+_SCHEDULER = KillzoneScheduler()
+
+RTH_SESSION = "NEW_YORK"
+"""The shipped session bucket standing in for RTH, 13:00-21:00 UTC.
+
+Borrowed from ``KillzoneScheduler`` rather than defined here, on the same rule
+``t3_distance`` follows: a measurement does not introduce a new prior. It is the
+COMEX core and it contains the equity cash session.
+"""
+
+HOUR = timedelta(hours=1)
+
+
+@dataclass(frozen=True)
+class Directive:
+    id: int
+    created_at: datetime
+    instrument: str
+    brief_mode: str
+    regime: str | None
+    bias: str
+    conviction: str | None
+    primary_p: float
+    alt1_bias: str | None
+    alt1_p: float | None
+    alt2_bias: str | None
+    alt2_p: float | None
+
+
+@dataclass(frozen=True)
+class ScoredRow:
+    cell: tuple | str
+    forecast: dict[str, float]
+    observed: dict[str, float]
+
+
+@dataclass(frozen=True)
+class Decomposition:
+    n: int
+    brier: float
+    reliability: float
+    resolution: float
+    uncertainty: float
+
+    @property
+    def skill(self) -> float | None:
+        return skill_score(self.brier, self.uncertainty)
+
+
+def forecast_vector(
+    bias: str,
+    primary_p: float,
+    alt1_bias: str | None,
+    alt1_p: float | None,
+    alt2_bias: str | None,
+    alt2_p: float | None,
+) -> dict[str, float]:
+    """The three named outcomes as probability mass over UP / DOWN / NEITHER.
+
+    Args:
+        bias: the primary side, one of LONG, SHORT, NEUTRAL.
+        primary_p: its probability, as published.
+        alt1_bias, alt1_p, alt2_bias, alt2_p: the alternatives; a missing
+            probability contributes nothing rather than defaulting.
+
+    Returns:
+        Mass per class, summing to whatever the brief assigned, which is 0.95
+        on every shipped row. It is deliberately not renormalised.
+
+    Raises:
+        ValueError: on a bias outside the three the synthesizer emits.
+    """
+    vector = dict.fromkeys(CLASSES, 0.0)
+    for side, p in ((bias, primary_p), (alt1_bias, alt1_p), (alt2_bias, alt2_p)):
+        if side is None or p is None:
+            continue
+        if side not in _CLASS_OF_BIAS:
+            raise ValueError(f"unrecognised bias {side!r}")
+        # Added, not assigned: two slots naming one side would otherwise lose
+        # mass and report a better score than the brief earned.
+        vector[_CLASS_OF_BIAS[side]] += p
+    return vector
+
+
+def observed_vector(verdict: RaceVerdict) -> dict[str, float] | None:
+    """The outcome as a one-hot vector, or None when there is no observation."""
+    if verdict.value not in CLASSES:
+        return None
+    return {name: 1.0 if name == verdict.value else 0.0 for name in CLASSES}
+
+
+def brier(forecast: dict[str, float], observed: dict[str, float]) -> float:
+    """Multiclass Brier, ``sum_k (f_k - o_k)^2`` over all three classes."""
+    return sum(
+        (forecast.get(name, 0.0) - observed.get(name, 0.0)) ** 2 for name in CLASSES
+    )
+
+
+def decompose(rows: list[ScoredRow]) -> Decomposition | None:
+    """Murphy's reliability, resolution and uncertainty, exactly.
+
+    Args:
+        rows: scored rows. Each cell is a forecast bin, so no binning
+            approximation enters and the identity holds to floating point.
+
+    Returns:
+        The decomposition, or None on an empty table. Zero would read as a
+        perfect forecast on a cell nobody traded.
+    """
+    if not rows:
+        return None
+    n = len(rows)
+    climatology = {
+        name: sum(r.observed[name] for r in rows) / n for name in CLASSES
+    }
+    by_cell: dict[object, list[ScoredRow]] = defaultdict(list)
+    for row in rows:
+        by_cell[row.cell].append(row)
+
+    reliability = resolution = 0.0
+    for members in by_cell.values():
+        weight = len(members) / n
+        rate = {
+            name: sum(r.observed[name] for r in members) / len(members)
+            for name in CLASSES
+        }
+        forecast = members[0].forecast
+        reliability += weight * sum(
+            (forecast.get(name, 0.0) - rate[name]) ** 2 for name in CLASSES
+        )
+        resolution += weight * sum(
+            (rate[name] - climatology[name]) ** 2 for name in CLASSES
+        )
+    uncertainty = sum(p * (1 - p) for p in climatology.values())
+    score = sum(brier(r.forecast, r.observed) for r in rows) / n
+    return Decomposition(n, score, reliability, resolution, uncertainty)
+
+
+def skill_score(score: float, uncertainty: float) -> float | None:
+    """``1 - BS / UNC``, or None when the tape produced one outcome only.
+
+    Not floored at zero: a negative skill is the registered prediction for the
+    WAIT cells, so clamping would erase the result this script exists to find.
+    """
+    if uncertainty <= 0:
+        return None
+    return 1 - score / uncertainty
+
+
+def hourly_atr(
+    series: list[Bar], stamps: list[datetime], at: datetime
+) -> float | None:
+    """One hourly ATR in points from the tape strictly before ``at``.
+
+    Args:
+        series: the instrument's minute bars, ordered by time.
+        stamps: their timestamps, for the bisect.
+        at: the moment the directive was written.
+
+    Returns:
+        The mean true range over ``ATR_PERIOD`` whole hours ending at ``at``, or
+        None when the tape does not hold that many contiguous hours. Never reads
+        forward: sizing the race with the move being scored would make the
+        distance a function of the outcome.
+    """
+    buckets: list[Bar] = []
+    for index in range(ATR_PERIOD, -1, -1):
+        window = _slice(series, stamps, at - (index + 1) * HOUR, at - index * HOUR)
+        if not window:
+            return None
+        buckets.append(
+            Bar(
+                at=window[-1].at,
+                high=max(bar.high for bar in window),
+                low=min(bar.low for bar in window),
+                close=window[-1].close,
+            )
+        )
+    return average_true_range(buckets, ATR_PERIOD)
+
+
+def _slice(
+    series: list[Bar], stamps: list[datetime], lo: datetime, hi: datetime
+) -> list[Bar]:
+    """Bars in the half-open interval ``[lo, hi)``."""
+    return series[bisect_left(stamps, lo) : bisect_left(stamps, hi)]
+
+
+def session_of(at: datetime) -> str:
+    """The shipped four-session bucket the moment falls in."""
+    return _SCHEDULER.get_current_session(at)
+
+
+def is_rth(session: str) -> bool:
+    """Whether the bucket is the one standing in for RTH."""
+    return session == RTH_SESSION
+
+
+def query(sql: str) -> list[dict[str, str]]:
+    """Run one query through the container and parse its CSV.
+
+    Nothing from ``.env.prod`` reaches this output: ``exec`` resolves the file
+    to build the environment and never renders it, unlike ``compose config``.
+    """
+    result = subprocess.run(
+        [*PSQL, "-c", sql],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if result.returncode != 0:
+        raise SystemExit(f"psql failed ({result.returncode}):\n{result.stderr}")
+    return list(csv.DictReader(io.StringIO(result.stdout)))
+
+
+def _float(value: str) -> float | None:
+    return float(value) if value else None
+
+
+def load() -> tuple[list[Directive], dict[str, list[Bar]]]:
+    directives = [
+        Directive(
+            id=int(row["id"]),
+            created_at=datetime.fromisoformat(row["created_at"]),
+            instrument=row["instrument"],
+            brief_mode=row["brief_mode"],
+            regime=row["regime"] or None,
+            bias=row["bias"],
+            conviction=row["conviction"] or None,
+            primary_p=float(row["primary_p"]),
+            alt1_bias=row["alt1_bias"] or None,
+            alt1_p=_float(row["alt1_p"]),
+            alt2_bias=row["alt2_bias"] or None,
+            alt2_p=_float(row["alt2_p"]),
+        )
+        for row in query(DIRECTIVES_SQL)
+        if row["instrument"]
+    ]
+    if not directives:
+        raise SystemExit("no directives with a bias and a probability")
+
+    lo = min(d.created_at for d in directives) - (ATR_PERIOD + 2) * HOUR
+    hi = max(d.created_at for d in directives) + timedelta(hours=4)
+    bars: dict[str, list[Bar]] = defaultdict(list)
+    for row in query(BARS_SQL.format(lo=lo.isoformat(), hi=hi.isoformat())):
+        bars[row["instrument"]].append(
+            Bar(
+                at=datetime.fromisoformat(row["timestamp"]),
+                high=float(row["high"]),
+                low=float(row["low"]),
+                close=float(row["close"]),
+            )
+        )
+    return directives, dict(bars)
+
+
+def cell_of(directive: Directive) -> tuple[str, str, str, str]:
+    """Product, bias, conviction and alternative ordering: one forecast bin."""
+    return (
+        directive.instrument,
+        directive.bias,
+        directive.conviction or "UNKNOWN",
+        directive.alt1_bias or "UNKNOWN",
+    )
+
+
+def race_all(
+    directives: list[Directive],
+    bars: dict[str, list[Bar]],
+    horizon: timedelta,
+    distance_mode: str,
+) -> list[tuple[Directive, RaceVerdict, str]]:
+    """Run every directive's race, returning its verdict and session bucket."""
+    stamps = {inst: [b.at for b in series] for inst, series in bars.items()}
+    out = []
+    for directive in directives:
+        series = bars.get(directive.instrument, [])
+        if not series:
+            out.append((directive, RaceVerdict.UNSCORABLE, session_of(directive.created_at)))
+            continue
+        marks = stamps[directive.instrument]
+        reference, window, complete = forward_window(
+            series, marks, directive.created_at, horizon
+        )
+        distance = _distance(directive, series, marks, distance_mode)
+        if reference is None or distance is None:
+            verdict = RaceVerdict.UNSCORABLE
+        else:
+            verdict = first_touch_race(
+                reference, distance, window, window_complete=complete
+            )
+        out.append((directive, verdict, session_of(directive.created_at)))
+    return out
+
+
+def _distance(
+    directive: Directive, series: list[Bar], stamps: list[datetime], mode: str
+) -> float | None:
+    if mode == "atr":
+        return hourly_atr(series, stamps, directive.created_at)
+    try:
+        return t3_distance(directive.instrument)
+    except KeyError:
+        return None
+
+
+def table(rows: list[list[str]], headers: list[str]) -> str:
+    widths = [
+        max(len(str(row[i])) for row in [headers, *rows]) for i in range(len(headers))
+    ]
+    line = "  ".join(h.ljust(w) for h, w in zip(headers, widths, strict=False))
+    rule = "  ".join("-" * w for w in widths)
+    body = [
+        "  ".join(str(c).ljust(w) for c, w in zip(row, widths, strict=False))
+        for row in rows
+    ]
+    return "\n".join([line, rule, *body])
+
+
+def _fmt(value: float | None, places: int = 4) -> str:
+    return "n/a" if value is None else f"{value:.{places}f}"
+
+
+def report(
+    raced: list[tuple[Directive, RaceVerdict, str]], label: str
+) -> None:
+    excluded = defaultdict(int)
+    scored: list[tuple[Directive, ScoredRow, str]] = []
+    for directive, verdict, session in raced:
+        observed = observed_vector(verdict)
+        if observed is None:
+            excluded[verdict.value] += 1
+            continue
+        forecast = forecast_vector(
+            directive.bias,
+            directive.primary_p,
+            directive.alt1_bias,
+            directive.alt1_p,
+            directive.alt2_bias,
+            directive.alt2_p,
+        )
+        scored.append(
+            (directive, ScoredRow(cell_of(directive), forecast, observed), session)
+        )
+
+    print(f"\n=== {label} ===")
+    print(
+        f"scored {len(scored)}, excluded "
+        + ", ".join(f"{k} {v}" for k, v in sorted(excluded.items()))
+    )
+
+    groups: dict[str, list[ScoredRow]] = defaultdict(list)
+    for directive, row, session in scored:
+        product = directive.instrument
+        groups[product].append(row)
+        groups[f"{product} {'RTH' if is_rth(session) else 'OVERNIGHT'}"].append(row)
+    groups["ALL"] = [row for _, row, _ in scored]
+
+    body = []
+    for name in sorted(groups):
+        d = decompose(groups[name])
+        if d is None:
+            continue
+        body.append(
+            [
+                name,
+                str(d.n),
+                _fmt(d.brier),
+                _fmt(d.reliability),
+                _fmt(d.resolution),
+                _fmt(d.uncertainty),
+                _fmt(d.skill, 3),
+            ]
+        )
+    print(
+        table(body, ["group", "n", "brier", "rel", "res", "unc", "skill"])
+    )
+
+    cells: dict[tuple, list[ScoredRow]] = defaultdict(list)
+    for _, row, _s in scored:
+        cells[row.cell].append(row)
+    cell_body = []
+    for cell in sorted(cells, key=lambda c: (-len(cells[c]), c)):
+        members = cells[cell]
+        d = decompose(members)
+        rate = sum(r.observed[_CLASS_OF_BIAS[cell[1]]] for r in members) / len(members)
+        cell_body.append(
+            [
+                " ".join(cell),
+                str(len(members)),
+                _fmt(members[0].forecast[_CLASS_OF_BIAS[cell[1]]], 2),
+                _fmt(rate, 3),
+                _fmt(d.brier),
+            ]
+        )
+    print()
+    print(table(cell_body, ["cell", "n", "forecast", "observed", "brier"]))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--horizon-minutes", type=int, default=60)
+    parser.add_argument(
+        "--distance",
+        choices=("t3", "atr", "both"),
+        default="both",
+        help="the half-width of the race",
+    )
+    args = parser.parse_args()
+
+    horizon = timedelta(minutes=args.horizon_minutes)
+    directives, bars = load()
+    modes = ("t3", "atr") if args.distance == "both" else (args.distance,)
+    for mode in modes:
+        report(
+            race_all(directives, bars, horizon, mode),
+            f"{mode.upper()} distance, {args.horizon_minutes}-minute horizon",
+        )
+
+
+if __name__ == "__main__":
+    main()
