@@ -6,7 +6,7 @@
  * it is the same piecewise-linear function it has always been. D500.
  */
 
-import type { HeatPalette } from '../../../store/heatmapSettings';
+import type { FilterUnit, HeatPalette } from '../../../store/heatmapSettings';
 
 export type Rgb = readonly [number, number, number];
 export type HeatRamp = readonly [Rgb, Rgb, Rgb, Rgb, Rgb];
@@ -63,3 +63,40 @@ export const GROUND_SETS: Record<'dark' | 'light', GroundSet> = {
     scar: [0.95, 0.8, 0.84],
   },
 };
+
+/** How the map is painted. A null filter draws every level. */
+export interface HeatmapStyle {
+  palette: HeatPalette;
+  lightMode: boolean;
+  filter: { unit: FilterUnit; level: number } | null;
+}
+
+/** The shipped look, so an engine the toolbar never reaches draws as before. */
+export const DEFAULT_STYLE: HeatmapStyle = {
+  palette: 'thermal',
+  lightMode: false,
+  filter: null,
+};
+
+export interface StyleUniforms {
+  /** Five stops of three channels, flat, as `uniform3fv` takes them. */
+  ramp: number[];
+  ground: Rgb;
+  unseeded: Rgb;
+  scar: Rgb;
+  /** 0 off, 1 percent of the column's own scale_ref, 2 contracts. */
+  filterUnit: number;
+  filterLevel: number;
+}
+
+const FILTER_CODE: Record<FilterUnit, number> = { percent: 1, contracts: 2 };
+
+/** Resolve a style into what the shader takes, leaving the GL calls as effects. */
+export function styleUniforms(style: HeatmapStyle): StyleUniforms {
+  return {
+    ramp: HEAT_RAMPS[style.palette].flat(),
+    ...GROUND_SETS[style.lightMode ? 'light' : 'dark'],
+    filterUnit: style.filter === null ? 0 : FILTER_CODE[style.filter.unit],
+    filterLevel: style.filter?.level ?? 0,
+  };
+}

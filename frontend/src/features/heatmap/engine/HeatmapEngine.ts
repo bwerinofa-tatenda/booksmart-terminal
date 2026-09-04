@@ -24,12 +24,14 @@
  * would hide the one thing the re-derive trigger exists to manage.
  */
 
+import { MIN_ROW_PX, binIndex, binTicksFor } from '../../chart/engine/priceBins';
 import type { HeatmapHistoryColumn } from '../column';
 import { dirtyRange } from './dirtyRange';
 import { MAX_DRAW_REGIONS, drawableRegions } from './drawableRegions';
+import { DEFAULT_STYLE, styleUniforms, type HeatmapStyle, type StyleUniforms } from './palettes';
 import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
-import { TREATMENT_CODE, carriesAnchor } from './renderState';
-import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOfClose } from './ring';
+import { TREATMENT_CODE, carriesAnchor, carriesBook, columnTreatment } from './renderState';
+import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOf, absIdxOfClose } from './ring';
 import { viewForPrices, type PriceWindow, type PriceWindowView } from './priceWindow';
 import { viewForRing, type TimeWindowView } from './timeWindow';
 import { uploadRange, type ColumnStaging } from './uploadRange';
@@ -58,20 +60,24 @@ uniform float uRowAtBottom;
 uniform float uRowSpan;
 uniform vec2 uResolution;
 uniform float uOriginX;
+uniform int uBinTicks;
+uniform int uBinPhase;
+uniform vec3 uRamp[5];
+uniform vec3 uGround;
+uniform vec3 uUnseeded;
+uniform vec3 uScar;
+uniform int uFilterUnit;
+uniform float uFilterLevel;
 
 out vec4 fragColor;
 
-const vec3 GROUND = vec3(0.02, 0.02, 0.03);
-const vec3 SCAR = vec3(0.34, 0.06, 0.12);
-const vec3 UNSEEDED = vec3(0.13, 0.13, 0.16);
-
 // D18: one intensity ramp on bid + ask, no side hue. Bid and ask never share a
 // price in a book that is not crossed, so one plane carries the information.
+// Five stops rather than three so every palette shares this function (D500).
 vec3 ramp(float t) {
-  vec3 low = vec3(0.05, 0.11, 0.36);
-  vec3 mid = vec3(0.10, 0.72, 0.78);
-  vec3 high = vec3(1.00, 0.94, 0.55);
-  return t < 0.5 ? mix(low, mid, t * 2.0) : mix(mid, high, (t - 0.5) * 2.0);
+  float s = t * 4.0;
+  int i = int(min(floor(s), 3.0));
+  return mix(uRamp[i], uRamp[i + 1], s - float(i));
 }
 
 void main() {
@@ -86,7 +92,7 @@ void main() {
   int w = int((gl_FragCoord.x - uOriginX) / uResolution.x * float(uWindowColumns));
   int k = w - uFirstOffset;
   if (k < 0 || k >= uCount) {
-    fragColor = vec4(UNSEEDED, 1.0);
+    fragColor = vec4(uUnseeded, 1.0);
     return;
   }
   // Slots rather than absolute indices: an absolute index is about 3.4e10,
@@ -99,31 +105,45 @@ void main() {
   // happens there for the same reason x is handed a slot.
   int row = int(floor(uRowAtBottom + gl_FragCoord.y / uResolution.y * uRowSpan));
   if (row < 0 || row >= uTexRows) {
-    fragColor = vec4(UNSEEDED, 1.0);
+    fragColor = vec4(uUnseeded, 1.0);
     return;
   }
 
   uvec4 meta = texelFetch(uMeta, ivec2(col, 0), 0);
   if (meta.g == ${TREATMENT_CODE.scar}u) {
-    fragColor = vec4(SCAR, 1.0);
+    fragColor = vec4(uScar, 1.0);
     return;
   }
   if (meta.g == ${TREATMENT_CODE.empty}u) {
-    fragColor = vec4(UNSEEDED, 1.0);
+    fragColor = vec4(uUnseeded, 1.0);
     return;
   }
 
   // Slot down, tick across (D440). The book is turned on its side so that a
   // whole column is one contiguous run of texels, which is what lets the
   // re-derive upload the ring in a single call.
-  uvec4 book = texelFetch(uBook, ivec2(row, col), 0);
-  float size = float(book.r) + float(book.g);
+  //
+  // The bin is aggregated here rather than on upload because it follows zoom,
+  // which moves every frame, while a column is uploaded once. MAX rather than
+  // SUM: t normalises by the column's own p99, so a sum flattens the map (D500).
+  int binStart = row - ((row + uBinPhase) % uBinTicks);
+  float size = 0.0;
+  for (int i = 0; i < uBinTicks; i++) {
+    int r = binStart + i;
+    if (r < 0 || r >= uTexRows) {
+      continue;
+    }
+    uvec4 book = texelFetch(uBook, ivec2(r, col), 0);
+    size = max(size, float(book.r) + float(book.g));
+  }
   // Per column, from that column's own scale_ref. A single current uniform
   // would re-colour the whole visible history every time the p99 moves.
   float t = clamp(size / max(float(meta.r), 1.0), 0.0, 1.0);
-  vec3 colour = size == 0.0 ? GROUND : ramp(t);
+  bool filtered = (uFilterUnit == 1 && t * 100.0 < uFilterLevel)
+               || (uFilterUnit == 2 && size < uFilterLevel);
+  vec3 colour = (size == 0.0 || filtered) ? uGround : ramp(t);
   if (meta.g == ${TREATMENT_CODE.unconfirmed}u) {
-    colour = mix(GROUND, colour, 0.45);
+    colour = mix(uGround, colour, 0.45);
   }
   fragColor = vec4(colour, 1.0);
 }
@@ -138,6 +158,17 @@ export interface HeatmapSample {
   error: number;
   /** RGBA bytes, left to right. */
   pixels: number[];
+}
+
+/** What the hover reads out: the bin's largest level, and the bin's extent. */
+export interface HeatSample {
+  /** The tick the pixel's colour came from, since the aggregate is a max. */
+  price: number;
+  bid: number;
+  ask: number;
+  /** The bin's price extent, equal to `price` when the bin is one tick. */
+  binLo: number;
+  binHi: number;
 }
 
 /**
@@ -181,6 +212,14 @@ interface Uniforms {
   rowSpan: WebGLUniformLocation | null;
   resolution: WebGLUniformLocation | null;
   originX: WebGLUniformLocation | null;
+  binTicks: WebGLUniformLocation | null;
+  binPhase: WebGLUniformLocation | null;
+  ramp: WebGLUniformLocation | null;
+  ground: WebGLUniformLocation | null;
+  unseeded: WebGLUniformLocation | null;
+  scar: WebGLUniformLocation | null;
+  filterUnit: WebGLUniformLocation | null;
+  filterLevel: WebGLUniformLocation | null;
 }
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
@@ -255,6 +294,7 @@ export class HeatmapEngine {
   private firstAbsIdx: number | null = null;
   private lastAbsIdx: number | null = null;
   private periodMs = COLUMN_PERIOD_MS;
+  private style: StyleUniforms = styleUniforms(DEFAULT_STYLE);
   private droppedBackwardsCount = 0;
   private rebuildCount = 0;
   private warnedRegionCap = false;
@@ -443,6 +483,84 @@ export class HeatmapEngine {
     this.priceWindow = window;
   }
 
+  /**
+   * Ticks aggregated into one drawn row, from the zoom the pane is at.
+   *
+   * A getter rather than a value stored by `draw()`: `sampleAt` has to read the
+   * bin the pixel under the pointer was drawn with, and a stored one is stale
+   * for every hover that lands between a zoom and the next frame.
+   */
+  get binTicks(): number {
+    // A degenerate pane divides to Infinity or NaN, both of which `binTicksFor`
+    // already answers with a single tick, so there is no guard here.
+    return binTicksFor(this.canvas.clientHeight / this.priceView.rowSpan, MIN_ROW_PX);
+  }
+
+  /** Shifts the shader's bin grid onto absolute ticks, so that panning the pane
+   *  or re-deriving the texture never re-cuts the bins. */
+  get binPhase(): number {
+    const bin = this.binTicks;
+    return (((this.viewportBaseTick ?? 0) % bin) + bin) % bin;
+  }
+
+  /** Palette, ground set and volume filter, resolved once per change. */
+  setStyle(style: HeatmapStyle): void {
+    this.style = styleUniforms(style);
+  }
+
+  /**
+   * The level under the pointer, as the pixel there drew it.
+   *
+   * The shader aggregates a bin with MAX, so the colour comes from the bin's
+   * largest level and that is the level to name. Reporting the tick the pointer
+   * happens to sit on would name a row whose colour is not on the screen.
+   *
+   * @param tMs wall clock at the pointer, anywhere inside the column's bucket.
+   * @param price the pane's price at the pointer.
+   * @returns `null` wherever nothing was drawn from a book: no column, a column
+   *   painted from its metadata alone, or a bin that is empty.
+   */
+  sampleAt(tMs: number, price: number): HeatSample | null {
+    const prices = this.priceWindow;
+    if (prices === null) {
+      return null;
+    }
+    const slot = this.ring.read(absIdxOf(tMs, this.periodMs));
+    if (slot === null || !carriesBook(columnTreatment(slot))) {
+      return null;
+    }
+
+    const bin = this.binTicks;
+    const first = binIndex(Math.round(price / prices.tickSize), bin) * bin;
+    let bestTick = -1;
+    let best = 0;
+    let bid = 0;
+    let ask = 0;
+    for (let tick = first; tick < first + bin; tick += 1) {
+      const row = tick - slot.baseTick;
+      if (row < 0 || row >= COLUMN_ROWS) {
+        continue;
+      }
+      const size = slot.dense[row * 2] + slot.dense[row * 2 + 1];
+      if (size > best) {
+        best = size;
+        bestTick = tick;
+        bid = slot.dense[row * 2];
+        ask = slot.dense[row * 2 + 1];
+      }
+    }
+    if (bestTick < 0) {
+      return null;
+    }
+    return {
+      price: bestTick * prices.tickSize,
+      bid,
+      ask,
+      binLo: first * prices.tickSize,
+      binHi: (first + bin - 1) * prices.tickSize,
+    };
+  }
+
   /** Columns skipped for arriving behind the newest, since construction. */
   get droppedBackwards(): number {
     return this.droppedBackwardsCount;
@@ -547,6 +665,16 @@ export class HeatmapEngine {
     const rows = this.priceView;
     gl.uniform1f(this.uniforms.rowAtBottom, rows.rowAtBottom);
     gl.uniform1f(this.uniforms.rowSpan, rows.rowSpan);
+    gl.uniform1i(this.uniforms.binTicks, this.binTicks);
+    gl.uniform1i(this.uniforms.binPhase, this.binPhase);
+
+    const style = this.style;
+    gl.uniform3fv(this.uniforms.ramp, style.ramp);
+    gl.uniform3f(this.uniforms.ground, ...style.ground);
+    gl.uniform3f(this.uniforms.unseeded, ...style.unseeded);
+    gl.uniform3f(this.uniforms.scar, ...style.scar);
+    gl.uniform1i(this.uniforms.filterUnit, style.filterUnit);
+    gl.uniform1f(this.uniforms.filterLevel, style.filterLevel);
 
     if (regions === undefined) {
       this.drawQuad(gl, 0, width, height);
@@ -664,6 +792,15 @@ export class HeatmapEngine {
       rowSpan: gl.getUniformLocation(this.program, 'uRowSpan'),
       resolution: gl.getUniformLocation(this.program, 'uResolution'),
       originX: gl.getUniformLocation(this.program, 'uOriginX'),
+      binTicks: gl.getUniformLocation(this.program, 'uBinTicks'),
+      binPhase: gl.getUniformLocation(this.program, 'uBinPhase'),
+      // The array's first element, which is how GLSL ES names a uniform array.
+      ramp: gl.getUniformLocation(this.program, 'uRamp[0]'),
+      ground: gl.getUniformLocation(this.program, 'uGround'),
+      unseeded: gl.getUniformLocation(this.program, 'uUnseeded'),
+      scar: gl.getUniformLocation(this.program, 'uScar'),
+      filterUnit: gl.getUniformLocation(this.program, 'uFilterUnit'),
+      filterLevel: gl.getUniformLocation(this.program, 'uFilterLevel'),
     };
     gl.useProgram(this.program);
     gl.uniform1i(gl.getUniformLocation(this.program, 'uBook'), 0);
