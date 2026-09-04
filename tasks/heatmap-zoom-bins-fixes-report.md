@@ -19,16 +19,16 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              f962dba9 test(chart): pin rebinVp's two float guards
              197f756d docs(chart): correct the grid-offset mutant comment
              fa8fb1b7 refactor(chart): drop the orphaned LevelLine stroke width
-             <fix-8>  refactor(chart): delete the inert label-density control
-NEXT         Finding 6, the hide-candles gate. In this order: a
-             `get hasContext(): boolean` on `HeatmapEngine` returning
-             `this.gl !== null`; `useChartHeatmap` returning that as a
-             boolean through `useState` (set after construction and in both
-             early-return branches, NOT in cleanup); `ChartPage.tsx:108-112`
-             gating `setPriceHidden` on it. `ChartPage.settings.test.tsx`
-             then needs a `vi.mock` of the hook, because it runs the real
-             one in jsdom where WebGL2 is absent. Then
-             `cd frontend && npx tsc -b && npx vitest run`.
+             d8ad7865 refactor(chart): delete the inert label-density control
+             <red-6>  test(chart): pin hide candles to the heatmap painting
+NEXT         Finding 6, the green. Three edits: a `get hasContext(): boolean`
+             on `HeatmapEngine` returning `this.gl !== null`;
+             `useChartHeatmap` returning that through `useState`, set after
+             construction and in both early-return branches and NOT in
+             cleanup; `ChartPage.tsx:108-112` gating `setPriceHidden` on the
+             hook's return in place of `chart.heatmap`. Then
+             `cd frontend && npx tsc -b && npx vitest run`, then the three
+             mutants F6-a/b/c named under the mutation table.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is

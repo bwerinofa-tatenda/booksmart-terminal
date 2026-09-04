@@ -69,6 +69,10 @@ vi.mock('../../app/dataSourceContext', () => ({
 // inside the factory is in its temporal dead zone.
 const market = vi.hoisted(() => ({ open: true as boolean | null }));
 vi.mock('../../shell/useMarketState', () => ({ useMarketState: () => ({ open: market.open }) }));
+// "Hide candles" is gated on what the hook reports, and the real hook reports
+// false in jsdom, which has no WebGL2. Mutable for the same reason as `market`.
+const heatmap = vi.hoisted(() => ({ live: true }));
+vi.mock('../heatmap/chart/useChartHeatmap', () => ({ useChartHeatmap: () => heatmap.live }));
 
 const { ChartPage } = await import('./ChartPage');
 
@@ -102,6 +106,7 @@ describe('ChartPage — declarative settings reach the controller', () => {
       },
     });
     market.open = true;
+    heatmap.live = true;
     vi.clearAllMocks();
   });
 
@@ -192,6 +197,21 @@ describe('ChartPage — declarative settings reach the controller', () => {
     });
     renderPage();
     expect(setPriceHidden).toHaveBeenCalledWith(false);
+  });
+
+  it('keeps the candles when the heatmap cannot paint, however it is set', () => {
+    // No WebGL2 context, or a MAX_TEXTURE_SIZE too small to hold the book: the
+    // map is on and draws nothing, so hiding the price empties the pane and
+    // leaves no indication why. Recoverable by unticking, which is the only
+    // reason this is not the same severity as the gate on the map being on.
+    heatmap.live = false;
+    act(() => {
+      useChartSettingsStore.getState().set('gc', { heatmap: true });
+      useHeatmapSettingsStore.getState().set('gc', { hideCandles: true });
+    });
+    renderPage();
+    expect(setPriceHidden).toHaveBeenCalledWith(false);
+    expect(setPriceHidden).not.toHaveBeenCalledWith(true);
   });
 
   it('pushes a later change to hide candles', () => {

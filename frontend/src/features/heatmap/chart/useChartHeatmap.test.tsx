@@ -126,7 +126,7 @@ function Host({
 }: HostProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  useChartHeatmap({
+  const live = useChartHeatmap({
     controller,
     wrapRef,
     chartCanvasRef: canvasRef,
@@ -138,8 +138,10 @@ function Host({
     enabled,
     settings,
   });
+  // On the wrap rather than in a node of its own: the mount arms count the wrap's
+  // children, so an extra element would move an assertion that is about layering.
   return (
-    <div id="chartwrap" ref={wrapRef} data-testid="wrap">
+    <div id="chartwrap" ref={wrapRef} data-testid="wrap" data-live={String(live)}>
       <canvas id="cv" ref={canvasRef} />
     </div>
   );
@@ -1273,5 +1275,61 @@ describe('useChartHeatmap, the hover readout', () => {
     unmount();
 
     expect(wrap.querySelector('#heatinfo')).toBeNull();
+  });
+});
+
+describe('useChartHeatmap, the liveness report', () => {
+  /*
+   * `ChartPage` gates "hide candles" on this, so it has to read false on every
+   * path that paints nothing, not only on a refused context. jsdom has no WebGL2
+   * and gives the refusal for free; the other arms stub the getter true so the
+   * mount condition under test is the only thing moving.
+   */
+  it('reports not live while the canvas has no WebGL2 context', () => {
+    const { wrap } = mount({ controller: fakeController(() => plotFrame()) });
+
+    expect(wrap.dataset.live).toBe('false');
+  });
+
+  it('reports live once the engine holds a context', () => {
+    vi.spyOn(HeatmapEngine.prototype, 'hasContext', 'get').mockReturnValue(true);
+
+    const { wrap } = mount({ controller: fakeController(() => plotFrame()) });
+
+    expect(wrap.dataset.live).toBe('true');
+  });
+
+  it('reports not live while the heatmap is switched off', () => {
+    vi.spyOn(HeatmapEngine.prototype, 'hasContext', 'get').mockReturnValue(true);
+
+    const { wrap } = mount({
+      controller: fakeController(() => plotFrame()),
+      enabled: false,
+    });
+
+    expect(wrap.dataset.live).toBe('false');
+  });
+
+  it('reports not live until the product facts carry a tick size', () => {
+    vi.spyOn(HeatmapEngine.prototype, 'hasContext', 'get').mockReturnValue(true);
+
+    const { wrap } = mount({
+      controller: fakeController(() => plotFrame()),
+      tickSize: null,
+    });
+
+    expect(wrap.dataset.live).toBe('false');
+  });
+
+  it('goes back to not live when the heatmap is switched off again', () => {
+    // The unmount path. Nothing sets the flag down in cleanup, so a stale true
+    // here would hide the candles for as long as the page stays open.
+    vi.spyOn(HeatmapEngine.prototype, 'hasContext', 'get').mockReturnValue(true);
+    const { wrap, rerender } = mount({ controller: fakeController(() => plotFrame()) });
+    expect(wrap.dataset.live).toBe('true');
+
+    rerender(<Host controller={fakeController(() => plotFrame())} enabled={false} />);
+
+    expect(wrap.dataset.live).toBe('false');
   });
 });
