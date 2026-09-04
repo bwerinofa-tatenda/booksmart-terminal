@@ -200,6 +200,23 @@ def brier(forecast: dict[str, float], observed: dict[str, float]) -> float:
     )
 
 
+def renormalised(forecast: dict[str, float]) -> dict[str, float]:
+    """The same forecast scaled to sum to one, for the DE-53 comparison only.
+
+    An all-zero vector is returned unchanged rather than dividing by nothing:
+    one malformed directive should not take the whole report down.
+    """
+    total = sum(forecast.values())
+    if total <= 0:
+        return dict(forecast)
+    return {name: value / total for name, value in forecast.items()}
+
+
+def is_directional(cell: tuple[str, ...]) -> bool:
+    """Whether a cell's primary side names a direction rather than standing aside."""
+    return cell[1] in ("LONG", "SHORT")
+
+
 def climatology(rows: list[ScoredRow]) -> dict[str, float]:
     """The observed base rate per class over ``rows``, the no-skill forecast."""
     n = len(rows)
@@ -486,6 +503,37 @@ def report(
         )
     print(
         table(body, ["group", "n", "brier", "rel", "res", "unc", "skill"])
+    )
+
+    split: dict[str, list[ScoredRow]] = defaultdict(list)
+    for directive, row, _s in scored:
+        arm = "DIRECTIONAL" if is_directional(row.cell) else "STAND-ASIDE"
+        split[f"{directive.instrument} {arm}"].append(row)
+    split_body = []
+    for name in sorted(split):
+        d = decompose(split[name])
+        base = climatology(split[name])
+        split_body.append(
+            [name, str(d.n), _fmt(d.reliability), _fmt(d.resolution),
+             _fmt(d.skill, 3), _fmt(base["NEITHER"], 3)]
+        )
+    print()
+    print(
+        table(
+            split_body,
+            ["group", "n", "rel", "res", "skill", "P(NEITHER)"],
+        )
+    )
+
+    published = sum(brier(r.forecast, r.observed) for _, r, _ in scored)
+    scaled = sum(
+        brier(renormalised(r.forecast), r.observed) for _, r, _ in scored
+    )
+    n = len(scored) or 1
+    print(
+        f"\nDE-53 residual: brier as published {published / n:.4f}, "
+        f"renormalised to 1.0 {scaled / n:.4f}, "
+        f"cost of the unassigned mass {(published - scaled) / n:.4f}"
     )
 
     cells: dict[tuple, list[ScoredRow]] = defaultdict(list)
