@@ -131,9 +131,9 @@ describe('lenient balance/regime guards — nullable fields, never coerced to 0'
   });
 
   it('the D490 epoch key is not read as the dwell, because a deploy sends both', () => {
-    // D499 council F4 renamed `since` to `dwell_s`, and the browser holds the
-    // older build for as long as its tab is open. Reading the epoch as a
-    // duration is silent: 1756000000 seconds formats as a plausible `20324d`.
+    // D499 council F4 renamed `since` to `dwell_s`. The direction this guard
+    // runs in is new build against old payload, which `deploy.ps1` opens by
+    // swapping `dist` before `up -d`: 1756000000 would format as `20324d`.
     expect(parseCobRegime({ state: 'UPTREND', confidence: 0.8, since: 1756000000 })).toEqual({
       state: 'UPTREND',
       confidence: 0.8,

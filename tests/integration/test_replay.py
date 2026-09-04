@@ -299,11 +299,16 @@ class TestReplayTimestampsAreAware:
 
     Two consumers it used to reach are now shift-immune: the chip stopped
     subtracting an absolute instant at D499 council F4, and the frame deque's
-    `feed_ts` only appears inside a difference. The third is
-    `liquidity_regimes.timestamp`, written from `LiquidityRegimeEvent` at the
-    transition and not from `get_summary` (D501 F2). What a naive datetime does
-    to that `timestamptz` depends on the session zone, unmeasured here, so this
-    arm pins the convention at the parse and claims no size downstream.
+    `feed_ts` is only ever compared or differenced against another value off
+    the same parse, so a uniform shift cancels.
+
+    What survives is a SHAPE rather than a list, because an enumeration here
+    goes stale as the file grows: every event `on_frame` builds from its own
+    `timestamp` argument and persists to a `timestamptz`. That is at least
+    `liquidity_regimes` and `liquidity_dynamics`, neither written from
+    `get_summary` (D501 F2, leg 2 V7). What a naive datetime does to those
+    columns depends on the session zone, unmeasured here, so this arm pins the
+    convention at the parse and claims no size downstream.
     """
 
     def test_a_naive_recording_parses_as_aware_utc(self):

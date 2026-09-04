@@ -836,9 +836,9 @@ def serialize_cob_snapshot(
             "confidence": dynamics.get("regime_confidence"),
             "shift_ticks": dynamics.get("regime_shift_ticks"),
             "shift_basis": dynamics.get("regime_shift_basis"),
-            # A duration, not an epoch: the chip re-renders only on the 10s
-            # broadcast, so D490's epoch never animated, and subtracting an
-            # exchange stamp from Date.now() overstated it (D499 council F4).
+            # A duration, not an epoch: both operands are on the feed clock, so
+            # the browser's own clock never enters the reading. The animation
+            # clause this carried was refuted in D501 (D499 council F4, D501).
             "dwell_s": dynamics.get("regime_dwell_seconds"),
         },
     }
