@@ -198,6 +198,21 @@ describe('HeatmapEngine.sampleAt', () => {
     expect(sample?.binHi).toBeCloseTo(3400.7, 9);
   });
 
+  it('resolves the pointer the way the shader does, from a price between two ticks', () => {
+    // The shader floors `price / tickSize`; every arm above hovers on a tick
+    // centre, where floor and round agree. 3400.75 is inside tick 34,007 and
+    // rounds to the empty 34,008, so the readout blanks over a coloured row.
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 900] as Level]]))]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+
+    const sample = engine.sampleAt(insideBucketOf(BASE_TS), 3400.75);
+
+    expect(sample?.bid).toBe(100);
+    expect(sample?.ask).toBe(900);
+    expect(sample?.price).toBeCloseTo(3400.7, 9);
+  });
+
   it('reports the largest tick in the bin, which is the one the pixel drew', () => {
     // The aggregate is MAX rather than SUM, so the pixel is as hot as its
     // hottest tick and the hover has to name that tick. Ticks 34,000 to 34,009

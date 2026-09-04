@@ -6,11 +6,12 @@ minors), plus §M3 of `docs/heatmap-zoom-bins-trace-review.md`. Nothing else.
 ```
 STATUS       IN PROGRESS
 LAST UPDATED 2026-09-04
-DONE         (nothing yet; this log is the first commit)
-NEXT         Finding 1, red first: add the off-centre hover arm to
-             frontend/src/features/heatmap/engine/engineBins.test.ts, run
-             `cd frontend && npx vitest run src/features/heatmap/engine/engineBins.test.ts`,
-             confirm it fails, commit it alone.
+DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
+             <red-1>  test(heatmap): pin the hover against the shader's floor
+NEXT         Finding 1, green: in HeatmapEngine.sampleAt make `first` read
+             `binIndex(Math.floor(price / prices.tickSize + 1e-9), bin) * bin`,
+             then `cd frontend && npx vitest run src/features/heatmap/engine`.
+             The epsilon is not optional: a bare floor fails the on-centre arm.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is
