@@ -13,11 +13,11 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              9465add7 fix(heatmap): read the hover through the volume filter
              7963e2c3 test(chart): pin the resting bar against its drawn row
              e1283098 test(chart): pin the resting scale to the drawn rows
-             <green-3> fix(chart): cull the resting bar on the row it draws at
-NEXT         Finding 4, red first: add an arm to restingBand.test.ts where a
-             merged bin straddles `lastPx`, so the whole bin takes one tone,
-             then `cd frontend && npx vitest run
-             src/features/chart/engine/restingBand.test.ts`.
+             0c301184 fix(chart): cull the resting bar on the row it draws at
+             <red-4>  test(chart): pin the straddling bin's tone to its row
+NEXT         Finding 4, green: in `restingBandLayout`, tone on `r.px` rather
+             than `r.l.px`, then `cd frontend && npx vitest run
+             src/features/chart/engine`.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
                `rowPx > lastPx`. `CobLevel` carries px and size only, so there is

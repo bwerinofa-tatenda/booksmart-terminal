@@ -447,6 +447,48 @@ describe('restingBandLayout under a bin', () => {
   });
 
   /**
+   * The tone splits on the last trade, and the bar is drawn at the bin centre, so the
+   * split has to be read there too. Reading it on the weighted mean puts the colour
+   * boundary somewhere other than the row the price line is drawn on, which shows as a
+   * green bar sitting above the line or a red one below it.
+   *
+   * Bin 6,625 covers 2650.0 to 2650.3 with its centre at 2650.15, and both arms straddle
+   * `lastPx` inside that one bin. Each carries a second bar well clear of the line, so an
+   * arm cannot be satisfied by a tone that is constant.
+   */
+  it('tones a bin straddling the last trade by the row it is drawn on', () => {
+    const below = restingBandLayout(
+      input({
+        // Mean 2650.025, under the line; centre 2650.15, over it.
+        cob: [
+          { px: 2650, size: 300 },
+          { px: 2650.1, size: 100 },
+          { px: 2640, size: 50 },
+        ],
+        lastPx: 2650.1,
+        tickSize: TICK,
+        binTicks: 4,
+      }),
+    );
+    expect(below.bars.map((b) => b.tone)).toEqual(['bear', 'bull']);
+
+    const above = restingBandLayout(
+      input({
+        // Mean 2650.25, over the line; centre 2650.15, under it.
+        cob: [
+          { px: 2650.1, size: 100 },
+          { px: 2650.3, size: 300 },
+          { px: 2660, size: 50 },
+        ],
+        lastPx: 2650.2,
+        tickSize: TICK,
+        binTicks: 4,
+      }),
+    );
+    expect(above.bars.map((b) => b.tone)).toEqual(['bull', 'bear']);
+  });
+
+  /**
    * The resilience arm, stated rather than left to the cases above. Every other case in
    * this file runs at `binTicks` 1 through the fixture, so they already pin that the bin
    * changes nothing when it is off; this one pins the part they cannot see, which is that
