@@ -16,8 +16,10 @@ import pytest
 from booksmart.research.episode_outcomes import (
     Bar,
     OutcomeVerdict,
+    RaceVerdict,
     cell_key,
     favourable_excursion,
+    first_touch_race,
     local_rate,
     local_span,
     score_episode,
@@ -253,3 +255,74 @@ class TestCellKey:
             value_position=None,
         )
         assert key == ("BREAK_ACCEPT", "UNKNOWN", "NY", "UNKNOWN")
+
+
+class TestFirstTouchRace:
+    """Which bar the tape reached first, for scoring a directive (D504 item 3).
+
+    A directive names a side and the resolving event is that side's bar being
+    touched before the opposite one. Excursion cannot answer it: a move that
+    reaches both bars has a favourable excursion on whichever side you ask
+    about, and the question is which came first.
+    """
+
+    def test_the_up_bar_touched_first_is_up(self) -> None:
+        bars = [_bar(1, high=99.0, low=98.0), _bar(2, high=105.0, low=98.0)]
+        assert first_touch_race(100.0, 5.0, bars) is RaceVerdict.UP
+
+    def test_the_down_bar_touched_first_is_down(self) -> None:
+        bars = [_bar(1, high=101.0, low=95.0), _bar(2, high=105.0, low=95.0)]
+        assert first_touch_race(100.0, 5.0, bars) is RaceVerdict.DOWN
+
+    def test_neither_bar_touched_in_a_complete_window_is_neither(self) -> None:
+        bars = [_bar(1, high=104.0, low=96.0), _bar(2, high=104.9, low=95.1)]
+        assert first_touch_race(100.0, 5.0, bars) is RaceVerdict.NEITHER
+
+    def test_both_bars_inside_one_minute_is_ambiguous(self) -> None:
+        # Minute resolution cannot order them, so the row is excluded from
+        # scoring and counted rather than assigned to a side.
+        bars = [_bar(1, high=106.0, low=94.0)]
+        assert first_touch_race(100.0, 5.0, bars) is RaceVerdict.AMBIGUOUS
+
+    def test_a_later_minute_cannot_make_an_earlier_touch_ambiguous(self) -> None:
+        bars = [_bar(1, high=105.0, low=98.0), _bar(2, high=106.0, low=94.0)]
+        assert first_touch_race(100.0, 5.0, bars) is RaceVerdict.UP
+
+    def test_the_touch_is_ordered_by_time_not_by_list_position(self) -> None:
+        # A read without ORDER BY hands the rows back in whatever order the
+        # planner chose, and nothing downstream would say so.
+        bars = [_bar(2, high=105.0, low=98.0), _bar(1, high=101.0, low=95.0)]
+        assert first_touch_race(100.0, 5.0, bars) is RaceVerdict.DOWN
+
+    def test_a_bar_reached_exactly_counts_as_touched(self) -> None:
+        # The boundary belongs to the touch, as it does in score_episode.
+        assert first_touch_race(100.0, 5.0, [_bar(1, high=105.0, low=99.0)]) is RaceVerdict.UP
+        assert first_touch_race(100.0, 5.0, [_bar(1, high=101.0, low=95.0)]) is RaceVerdict.DOWN
+
+    def test_no_bars_is_unscorable_not_neither(self) -> None:
+        # NEITHER is a measurement that the tape stayed inside both bars.
+        # Nothing is known about a directive with no forward tape.
+        assert first_touch_race(100.0, 5.0, []) is RaceVerdict.UNSCORABLE
+
+    def test_an_untouched_incomplete_window_is_unscorable(self) -> None:
+        # Every directive inside the last horizon of stored tape lands here, and
+        # calling those NEITHER would bias the stand-aside cell the report is about.
+        bars = [_bar(1, high=104.0, low=96.0)]
+        assert (
+            first_touch_race(100.0, 5.0, bars, window_complete=False)
+            is RaceVerdict.UNSCORABLE
+        )
+
+    def test_a_touch_stands_even_when_the_window_is_incomplete(self) -> None:
+        # Nothing the missing tail could contain takes a touch back.
+        bars = [_bar(1, high=105.0, low=98.0)]
+        assert (
+            first_touch_race(100.0, 5.0, bars, window_complete=False)
+            is RaceVerdict.UP
+        )
+
+    def test_a_non_positive_distance_raises(self) -> None:
+        # At zero every bar touches both sides, so every row would be AMBIGUOUS
+        # and the report would read as a property of the market.
+        with pytest.raises(ValueError):
+            first_touch_race(100.0, 0.0, [_bar(1, high=101.0, low=99.0)])
