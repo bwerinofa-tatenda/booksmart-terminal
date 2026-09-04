@@ -6309,3 +6309,62 @@ Items 1 and 2 above are scoped into that report rather than left open.
 "Probability" names no resolving event. Scoring the primary hypothesis's bar first, with stand-aside
 resolved as "neither bar", is the natural reading and the one a trader would apply; a different
 reading changes the numbers and not the shape.
+
+
+## 8.37 The mech brief's conviction ladder ORDERS outcomes correctly and states them about 15 points too high, so its directional failure is calibration and not discrimination
+
+**Measured** 2026-09-04 over every mech directive in `booksmart_data.staging_mech_directives`
+carrying a bias, 2,421 rows raced against `public.minute_bars`. 2,309 scored, 112 excluded as
+UNSCORABLE. Resolving event as in 8.36: first touch of `reference +/- T3` inside 60 minutes. Scored
+with the multiclass Brier and split exactly by Murphy. Instrument `scripts/score_directives.py`,
+report `docs/brief-brier-2026-09-04.md`, 34 arms, and 26 mutants killed.
+
+**Overall skill is -0.021**, so the brief is worth slightly less than its own base rate. Per
+contract: ESU6 -0.038, GCQ6 +0.012, GCZ6 -0.011, NQU6 -0.047.
+
+**The finding that is new here, and it is the opposite of what the headline number suggests.** Only
+128 of the 2,309 rows are directional, and on those the brief genuinely separates outcomes.
+Resolution runs one to two orders of magnitude above the stand-aside arm on every contract: ES
+0.0943 against 0.0011, GCQ6 0.3673 against 0.0149, GCZ6 0.0776 against 0.0026, NQ 0.0649 against
+0.0026. Their skill is negative anyway because reliability is larger still.
+
+**The conviction ladder, pooled over all directional cells**, is the cleanest form of it:
+
+| conviction | n | stated | realised | gap |
+|---|---|---|---|---|
+| WEAK | 92 | 0.409 | 0.250 | -0.159 |
+| MODERATE | 30 | 0.578 | 0.433 | -0.145 |
+| STRONG | 6 | 0.708 | 0.333 | -0.375 |
+
+WEAK to MODERATE is correctly ordered and the realised rate rises 18 points with the tier, which is
+the ladder doing exactly its job. Both tiers overstate by about 15 points. **STRONG carries six rows
+and says nothing; do not quote its gap.** Overall the named side is reached first on 29.7% of the
+128 directional rows.
+
+**Convention:** subtracting roughly 0.15 from the directional probabilities would move these cells
+from negative to positive skill without changing one direction the brief calls. That is a
+calibration change, not a model change, and it is far smaller than moving the SVI neutral quantile.
+
+**Not measured and it matters:** whether the cells a LOWER neutral quantile would admit behave like
+these. They are the weaker reads by construction, and no statistic over admitted rows bounds them.
+
+## 8.38 An hourly ATR cannot be computed on two thirds of the tape, and the third it can be computed on is RTH by selection
+
+**Measured** 2026-09-04, same population as 8.37. Racing to one hourly ATR instead of the T3 bar
+scores **766 of 2,424 rows and drops 1,658 as UNSCORABLE**. An hourly ATR needs about 15 contiguous,
+well-filled hours before the anchor, and `public.trades` carries permanent holes that are worst
+overnight, so the rows that survive sit behind unusually complete tape.
+
+**The selection is severe and it runs along the session axis.** ES scores 242 RTH rows against
+**12** overnight, NQ 243 against 18, and GCQ6 has **no** overnight rows at all. On the T3 bar the
+same products are majority overnight (ES 528 of 783). Three overnight groups return a degenerate
+climatology - every race resolving the same way on 12, 32 and 18 rows - so their skill is undefined
+rather than bad.
+
+**Mechanism:** this is the same tape-hole fact recorded for `public.trades`, surfacing as a
+measurement bias rather than as missing data. The ATR pass looks like a second opinion and is not
+one, because it scores a different population.
+
+**Convention:** an ATR-distance figure is quotable for the DIRECTION of a calibration error and for
+nothing per-product or per-session. At the wider bar P(NEITHER) reaches 0.488 at its lowest and
+0.755 at its highest against a stated 0.30, which confirms 8.36's direction independently.
