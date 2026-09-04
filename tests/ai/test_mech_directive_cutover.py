@@ -582,6 +582,24 @@ async def test_mech_shadow_shadow_cycle_persisted_brief_is_mech_not_brain(_init_
     assert _BRAIN_MARKER in rows[0].brain_text
 
 
+async def test_the_shadow_cycle_row_also_carries_the_inputs_snapshot(_init_bd):
+    """The SHADOW cycle is the second writer of a directive row (D504 item 2).
+
+    Its snapshot arm is separate from the live cycle's: a mutant that stops the
+    shadow call site passing it survives every other test in the package.
+    """
+    import json
+
+    orch = _specialist("mech_shadow", _CountingProvider(_code_dims()))
+    assert await _run_shadow_cycle(orch) is not None
+
+    rows = await _mech_rows(_init_bd)
+    assert len(rows) == 1
+    payload = json.loads(rows[0].inputs_json)
+    assert payload["price"] == 2350.0
+    assert {"dominant_side", "flow_agreement", "trend_1h"} <= set(payload)
+
+
 async def test_mech_shadow_shadow_cycle_reference_kwargs(_init_bd):
     """(review-fix 3b) The shadow cycle makes exactly ONE brain brief call — the
     reference — whose recorded kwargs carry cache=False, NO mech_override, and NO
