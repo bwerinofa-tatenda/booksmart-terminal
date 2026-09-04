@@ -260,6 +260,45 @@ def test_thin_history_gives_no_atr_rather_than_a_partial_one():
     assert S.hourly_atr(series, [b.at for b in series], T0) is None
 
 
+# ── The join to the tape ──────────────────────────────────────────────────────
+
+
+def _directive(**kw):
+    base = {
+        "id": 1,
+        "created_at": T0,
+        "instrument": "GCZ6:COMEX",
+        "brief_mode": "mech",
+        "regime": "BALANCE",
+        "bias": "LONG",
+        "conviction": "MODERATE",
+        "primary_p": 0.55,
+        "alt1_bias": "SHORT",
+        "alt1_p": 0.25,
+        "alt2_bias": "NEUTRAL",
+        "alt2_p": 0.15,
+    }
+    return S.Directive(**{**base, **kw})
+
+
+def test_a_directive_keyed_with_its_exchange_finds_tape_keyed_without_it():
+    # staging_mech_directives stores GCZ6:COMEX and minute_bars stores GCZ6.
+    # Joining on the raw string matches nothing, and the run then reports 2421
+    # UNSCORABLE, which reads as absent tape rather than as an absent join.
+    flat = [(m, 2400.5, 2399.5, 2400.0) for m in range(-60, 61) if m != 10]
+    series = _bars([*flat, (10, 2412.0, 2399.5, 2410.0)])
+    series.sort(key=lambda b: b.at)
+    raced = S.race_all([_directive()], {"GCZ6": series}, timedelta(minutes=60), "t3")
+    assert raced[0][1] is RaceVerdict.UP
+
+
+def test_tape_that_is_genuinely_absent_is_still_unscorable():
+    # The control on the arm above: the join must find the bars, not invent a
+    # verdict when there are none.
+    raced = S.race_all([_directive()], {"ESU6": []}, timedelta(minutes=60), "t3")
+    assert raced[0][1] is RaceVerdict.UNSCORABLE
+
+
 # ── The session split ─────────────────────────────────────────────────────────
 
 
