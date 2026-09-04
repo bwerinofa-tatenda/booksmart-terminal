@@ -3947,3 +3947,47 @@ Commands pytest block and two new bullets under Test layout quirks (the repo mec
 `docs/work-inventory.md` D497 (the decision row, the measurements and the rejected alternatives);
 `tasks/lessons.md` 2026-09-02 (the one-axis blindness and the two harness lessons);
 `tasks/testing-doctrine-2026-09-02.md` (the working spec and its STATUS block); this row.
+
+## 2026-09-04 - the heatmap request: thicker rows, a settings popover, overlay fixes, and the routing
+
+Recorded after the fact, on a finding of the request trace (`docs/heatmap-zoom-bins-trace-review.md`
+M4): the operator's words existed only inside the plan that reinterprets them, so the request and its
+reading shared one document with no independent copy of the words. This row is that copy.
+
+**Verbatim, one message, seven items.** *"the heat lines are too thin, thickness must be dynamic and
+dependent on the timeframe"*. *"more heatmap settings for example: docs/Screenshots/Screenshot
+2026-08-07 074501.png - all of these settings except for Hide Algo Channel"*. *"this also means that
+heatmap settings are moving out of overlay and into the toolbar where the toggle is (change this to a
+flame icon by the way)"*. *"Something else I noticed in overlay settings: show liquidity zones is
+still in key levels and it shows them when selected. change key levels and descriptions to just "Key
+Levels", change High Resting Orders to just Resting orders"*. *"the resting orders column has a lot
+of overlapping bars, is there a way to combine bars that appear close to each other, this is related
+to the first point where resolution is governed by timeframe"*. *"I wonder if the zoom inspired
+granularity can also be applied to volume profile as well? is this a simple implementation, can we
+fold it in with the above?"*. And the routing: *"use sonnet, opus and haiku for simpler tasks"*;
+*"the current model is fable, where possible, do not do housekeeping using this model. its expensive
+and we want to use it for complex tasks only (if it is absolutely necessary for task tracking etc
+you can use it but the preference is to reserve it for complex thinking tasks)"*.
+
+**What is the operator's and what is mine, per D298.** The seven outcomes are the operator's. Every
+mechanism underneath them is a recommendation of MINE and stays mine if it proves wrong, and one of
+them is a reinterpretation the operator has not yet seen: **"dependent on the timeframe" ships as
+dependent on CSS pixels per tick**, with the timeframe acting only through the y-range fit. The
+literal reading (bin by the timeframe enum) was rejected because it is wrong on both axes, thin at 1s
+zoomed out and fat at 1h zoomed in; the plan's §2, §4 decision 1 and D500 record the rejection. The
+same D298 clause covers reading *"show liquidity zones is still in key levels"* as the re-look DE-42
+was gated on, which is what closes that row. **Both readings are stated to the operator in the
+task's closing reply so that one word reverses either.**
+
+**Two follow-up messages the same day, operational rather than product.** *"set a background timer to
+continue this task in 3 hours and 26 minutes, also ensure that if the agents are interrupted we can
+continue smoothly when the session continues"*, then *"did you ensure that if the agents are
+interrupted we can continue smoothly when the session continues"*. The answer is the resume
+procedure in the plan's STATUS block and the per-package progress logs, each committed with every
+step. It paid for itself the same morning: the first WP-A agent died on a rate limit mid-step and
+was re-dispatched from its committed NEXT line.
+
+**Destination:** `tasks/heatmap-zoom-bins-2026-09-04.md` (the plan, the STATUS block and the resume
+procedure); `docs/work-inventory.md` **D500** (the decisions and the rejected shapes) and the
+**DE-42** closure at its row; the routing instruction is already the standing rule of 2026-08-31
+above and needed no new destination; this row.
