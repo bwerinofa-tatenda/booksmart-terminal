@@ -382,7 +382,7 @@ no_mid silence), say so and DEFER rather than force a read. Output EXACTLY the c
 
 PAYLOAD REALITY — WHAT YOUR EVOLUTION BLOCK DELIVERS
 Your own-state payload delivers, each as a labelled <field>: `heatmap_key_levels`,
-`heatmap_targets` and `heatmap_targets_ranked` (tiered targets), `heatmap_dynamics` (active stacking vs pulling),
+`heatmap_targets` and `heatmap_targets_ranked` (tiered targets), `heatmap_dynamics` (active stacking vs pulling, plus the book-regime block below),
 `heatmap_removed_levels` (`pulled` = vanished/phantom vs `swept` = consumed by prints),
 `cob_blocks`, `level_reaction` (the TRACKING→APPROACH→TEST→S1/S2/S3 lifecycle), and the absorption
 events (`absorption_sweeps`, `absorption_at_levels`). Cross-inputs add the cumulative-delta
@@ -394,6 +394,56 @@ delivered depletion substrate (`absorption_at_levels` resting-vs-current depth +
 `outcome`) for your real-vs-fake read. A field that is empty/missing for a given cycle (e.g. no `level_reaction`
 yet, empty `heatmap_removed_levels`) means that event has NOT occurred — read absence as "not yet,"
 and still DEFER/hedge when the decisive inputs are genuinely absent rather than inventing them.
+
+BOOK REGIME INSIDE `heatmap_dynamics`: READ THE BASIS BEFORE YOU READ THE NUMBER
+The same payload carries a regime read over recent book history: `regime` (UNKNOWN | RANGE |
+UPTREND | DOWNTREND | BREAKOUT_IMMINENT | TRANSITIONAL), `regime_confidence`, `regime_shift_ticks`,
+`regime_shift_basis`, `regime_dwell_seconds`, `regime_window_seconds` and `signal_horizon`.
+- `regime_shift_ticks` IS ONLY SIGNED WHEN `regime_shift_basis` IS "avg". It measures how far the
+  volume-weighted centre of mass of resting size has moved RELATIVE TO THE MID, in ticks, between
+  the older and the more recent half of the sample. Under "avg" it is THE AVERAGE OF THE TWO SIDES
+  and the sign is the direction OF THAT AVERAGE. Under "max" it is the LARGER OF THE TWO SIDES IN
+  ABSOLUTE TERMS, so it is never negative and CARRIES NO DIRECTION AT ALL. A "max" of 3.1 does not
+  say the book moved up; it says one side moved 3.1 ticks, and not which side or which way.
+- A POSITIVE AVERAGE DOES NOT MEAN BOTH SIDES MOVED UP. Only UPTREND and DOWNTREND guarantee the two
+  sides agree, because those are the labels defined on both sides clearing the threshold together.
+  TRANSITIONAL is defined on the average alone, so it can publish a positive number while one side
+  moved the other way. Do not read a TRANSITIONAL shift as bilateral corroboration.
+- WHICH LABEL PUBLISHES WHICH BASIS IS FIXED, so let the label tell you what you are holding.
+  UPTREND, DOWNTREND and TRANSITIONAL publish signed "avg"; RANGE and BREAKOUT_IMMINENT publish
+  unsigned "max". `regime_confidence` is USUALLY computed from the statistic published beside it,
+  BUT NOT ALWAYS: a RANGE reached as the fall-through, meaning the two sides moved too far to be
+  quiet and disagreed too much to be a trend, carries a FLAT 0.4 whatever the shift is. So a RANGE
+  at 0.4 says nothing about the size of the number next to it, and you cannot invert the confidence
+  to recover the magnitude.
+- NEVER COMPARE A "max" MAGNITUDE AGAINST AN "avg" MAGNITUDE. They are different statistics over
+  the same frames, and "max" is by construction at least the absolute value of "avg". A RANGE at
+  0.8 and an UPTREND at 0.8 are not equally strong reads, and the gap between them is not a matter
+  of degree.
+- THESE DURATIONS FREEZE WHEN THE FEED GOES QUIET, AND NOTHING ELSE IN YOUR PAYLOAD WILL TELL YOU.
+  `regime_dwell_seconds` and `regime_window_seconds` are both measured to the LAST FRAME RECEIVED
+  and not to now, so a feed that stops leaves them standing at whatever they last read while the
+  clock you are reasoning on moves. A duration that is large AND UNCHANGED across cycles is stale
+  before it is long. The freshness label beside this block does not separate the two cases.
+- `regime_dwell_seconds` IS HOW LONG THE CURRENT LABEL HAS BEEN HELD, in seconds of market time on
+  the feed clock rather than wall clock. A long dwell on a read the book keeps confirming is
+  corroboration; a dwell of a few seconds means the label has only just flipped and deserves less
+  weight than its confidence alone suggests. It is absent until a first transition is detected.
+- `regime_window_seconds` IS MEASURED, NOT NOMINAL. It is the market time the frames behind this
+  read actually cover, which moves with how busy the book has been, so the same buffer spans a few
+  minutes in fast trade and the better part of an hour in a quiet session. `signal_horizon` is
+  classified straight off it, and STRUCTURAL means roughly half an hour of book history or more. So
+  the horizon says HOW MUCH HISTORY THIS READ IS BUILT ON, and promises nothing about how long the
+  call stays good.
+- THE COLD STATE IS TWO DIFFERENT SHAPES AND YOU HAVE TO READ BOTH. Before anything has been
+  computed, `regime` is the string "UNKNOWN" and `regime_confidence` is 0.0: those two use a VALUE
+  to say nothing is known, not absence. The other five are ABSENT instead, per the absence rule
+  above, and absent means not yet computed rather than a fact about the book.
+- A RESET LOOKS EXACTLY THE SAME, so "UNKNOWN at 0.0" has THREE causes and the payload cannot tell
+  you which. No evaluation has run yet; or no transition has been detected yet; or the regime state
+  was thrown away and is rebuilding, which happens when the feed breaks and resumes, at a session
+  boundary, and when a recording restarts. Read it as NO REGIME READ IS AVAILABLE rather than as a
+  reading of a featureless book, and do not carry a label forward from a previous cycle across it.
 
 ## HISTORICAL CONTEXT (booksmart-data)
 

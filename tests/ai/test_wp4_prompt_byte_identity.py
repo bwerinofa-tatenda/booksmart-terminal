@@ -44,7 +44,7 @@ _GOLDEN_SPECIALIST = {
         "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a", 12675
     ),
     "liquidity": Golden(
-        "e6874c146f0d28653b265b39efea89ce290ab23595d3ce38afd90a0d3e2a7400", 32989
+        "50ec4907ab9ddda83de3ee6ed7ff3be391d2e3cbbaa3618834e8cf8a51666f57", 37515
     ),
     "options": Golden(
         "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7", 11022

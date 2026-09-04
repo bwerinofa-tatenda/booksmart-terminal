@@ -542,5 +542,38 @@ The other five stay unchanged and are deliberately not re-pinned. Only the liqui
 specialist describes the marker states, so a second hash moving here would mean the
 doctrine reached a file it has no business in.
 
+Re-pinned 2026-09-04: LIQUIDITY only, the book-regime block (D499 item 2, approved
+by the operator as drafted). e6874c14 32989 chars becomes 50ec4907 37515 chars,
++4526. The block teaches the seven regime keys the C4 work added to
+`heatmap_dynamics`, and the doctrine it exists for is that `regime_shift_ticks` is
+only signed when `regime_shift_basis` is "avg", so a "max" magnitude carries no
+direction and must never be compared against an "avg" one.
+The other five stay unchanged and are deliberately not re-pinned, and this time
+that split was computed BY HAND rather than read off the run, because the gate's
+own failure message says a failing assert short-circuits the one below it. All six
+renders were hashed in one pass: cumulative_delta e6890fad 8646, large_trades
+b311ad36 12675, options 4338e60f 11022, svi 42ae9163 15185 and volume_profile
+d81588 7349 all reproduce their pins exactly. Only the liquidity specialist
+receives `heatmap_dynamics`, so a second hash moving here would mean the block
+reached a file it has no business in.
+The edit adds NO new {{token}} and the five it already carries still substitute,
+so it cannot raise `unresolved skill token(s)` on a restart the way the 2026-08-14
+incident did. Verified two ways rather than by reading: the staged diff carries
+zero added lines containing `{{`, and the GC render passes the gate's own
+`"{{" not in rendered` assertion.
+This entry differs from every one above it in a way worth stating plainly, because
+the shape is the 2026-08-14 hazard rather than the safe direction: THIS EDIT IS
+AHEAD OF ITS IMAGE. The running image was built 2026-09-01T21:14:34Z, while
+`regime_shift_ticks` and `regime_shift_basis` landed at 51e5f6ee and
+`regime_dwell_seconds` and `regime_window_seconds` at c71a3cce, so four of the
+seven keys the block names are not emitted in production at the moment it was
+written. It was written that way on an explicit operator instruction, and the cost
+is bounded rather than assumed: `load_specialist_prompt` is `@lru_cache`, so the
+running processes hold their old text and the exposure is a process start on the
+old image before the deploy. What it would cost there is a misleading prompt and
+not an outage, and the block's own last two bullets reduce even that, since they
+tell the model that absence means not yet computed and that "UNKNOWN at 0.0" means
+no regime read is available.
+
 <!-- vale on -->
 
