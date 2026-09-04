@@ -24,7 +24,10 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   transcribed rather than derived and dropped two checks, one of which refuses the range. Items 1
   and 6(a) shipped, and so did council F4 and leg 2's nine findings. Item 2's prose is drafted, its
   three factual errors are corrected, and it is deliberately NOT in the skill file.
-- **LAST UPDATED:** 2026-09-04, after the council returned
+- **LAST UPDATED:** 2026-09-04, at a planned session close. **Nothing crashed and nothing was
+  interrupted**: the operator closed the session to wait out a usage limit and resumes in a few
+  hours. Everything below is committed and pushed, the working tree is clean on every path this task
+  owns, and no agent is running.
 - **DONE:**
   - `a29c2a36`: **D499** allocated and written in `docs/work-inventory.md`, carrying all six
     adjudications and the frame-rate measurement, plus **DE-50** in the DEFERRED EVALUATIONS table.
@@ -195,7 +198,11 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
      committed at `e526a8c5`, as §2.2.1, held in this plan rather than in the skill file for the
      ordering reason under item 2. Three judgement calls inside it are named under the block rather
      than left buried in it. **What is still open is the operator's edit**, and the wording stays
-     theirs: this is a draft, not a decision.
+     theirs: this is a draft, not a decision. 🔀 **The operator asked for my recommendation on
+     2026-09-04 and it is written at the foot of §2.2.1: re-draft AFTER WP2 rather than editing now,
+     because WP2 adds a third cause to the cold-state bullet; promote the frozen-dwell warning to
+     its own assertion; and cut the three horizon numbers to one approximate anchor, since they are
+     bare literals in another module. None of it is applied and the wording is still theirs.**
   2. **The pre-deploy close belongs to `opus-reviewer` at max, not to this leg**, on leg 2's own
      escalation and my agreement. Two reasons, and they compound rather than repeat: the deploy
      changes what the model reads on the **signal path**, which is the blast radius `opus-reviewer`
@@ -209,8 +216,16 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
      the right call and it paid: its two blockers are the deploy activation it was escalated for AND
      a live clock defect neither the plan nor three prior review legs had seen. What is open now is
      no longer this item but §9's sprint, which needs the operator's go-ahead and an effort switch.
-  3. **§9's sprint, paused.** Five work packages, one of them outside this batch's file set. The
-     plan is written; nothing is started.
+  3. **§9's sprint, paused, and it is the ONLY thing blocking now.** Five work packages, one of them
+     outside this batch's file set. The plan is written; nothing is started. 🔀 **My recommendation,
+     given 2026-09-04: GO, at `xhigh` rather than max, with WP4 moved to the front** (§9.2). Two
+     measurements taken that day make it safer than §9 as first written: `on_book_update` has exactly
+     two callers, so WP1 is two files rather than an open question; and WP1 already carries a real
+     stop condition in §9.2, since an existing test killing the reverted-clock mutant refutes the
+     premise and stops the work. **One optional addition I would take: at the deploy gate run the
+     CODEX leg alone, not a second council** - it is the leg that found the blocker on this exact
+     surface after three prior review legs missed it, and one read-only leg over a diff is cheap.
+     Declining it leaves `opus-phase-reviewer` over WP1 and WP2 as a defensible close.
 
 ---
 
@@ -428,6 +443,35 @@ editing with them visible rather than under them:
    reporting real uncertainty, so it is kept rather than shortened away.
 3. **`signal_horizon` is described as a property of the SAMPLE and not of the call.** The name reads
    the other way, which is why the sentence is there at all.
+
+⚠️ **THREE RECOMMENDED EDITS, mine, given to the operator on 2026-09-04 when they asked and NOT yet
+applied. The wording stays theirs; these are the changes I would make to the draft above.**
+
+1. 🔑 **The prose should be re-drafted AFTER WP2, not edited now, and that is a substantive
+   dependency rather than a deferral.** The cold-state bullet gives two causes for an absent field
+   (no evaluation has run, no transition detected). **WP2 adds a third: a reset happened**, on the
+   replay loop boundary or a feed reconnect, since nulling those five derived fields on the clear is
+   the whole of WP2's job. Editing that paragraph before WP2 means editing it twice. There is no
+   clock on it either way: item 2 now waits on the **WP1** image, not the current head.
+2. **Promote the staleness warning to its own CAPS assertion.** *"IT FREEZES WHEN THE FEED GOES
+   QUIET"* is currently the tail of a bullet about what the dwell means, at position five. It is the
+   only claim in the block the model cannot learn from anything else in its payload, because DE-51
+   establishes the freshness metadata beside it reads `"live"` unconditionally, so it is the
+   highest-earning sentence in the block and it is buried.
+3. **Cut the three horizon numbers to one approximate anchor.** 📊 **Measured 2026-09-04:
+   `classify_horizon` is `core/types.py:94-106` and its boundaries are BARE LITERALS `60` and
+   `1800`**, in a different module, with nothing connecting them to the skill text. The draft
+   transcribes all three correctly today, inclusive upper bound included (`<= 1800` is SESSION), and
+   that is exactly the shape that goes stale silently: it is the same defect as the transcribed
+   Dockerfile path list and the transcribed gate list this batch already tripped over twice. The
+   model already receives `regime_window_seconds` AND `signal_horizon` in the same payload, so it
+   does not need the table; it needs the anchor that stops STRUCTURAL being only a word. Say
+   STRUCTURAL means more than about half an hour of book history and drop the boundaries. No test
+   needed, nothing to drift, nothing lost.
+
+**What I would NOT change: the length.** 45 lines against a prompt of tens of thousands of
+characters, and the basis trap alone earns it, because it is the only misreading in the block that
+flips a DIRECTION rather than a magnitude.
 
 ### 2.3 Item 3: C4 shipped without a review that had its fields in scope
 
@@ -871,7 +915,7 @@ independently, each with its own probe.
 
 | WP | Closes | What | Files | Risk |
 |---|---|---|---|---|
-| **WP1** | C1 **blocker** | Thread the event timestamp through the depth-capture seam. `on_book_update(order_book)` gains the event's own `timestamp`; `heatmap.py:211` stops reading `bbo.timestamp`; the BBO keeps bid, ask, and mid only. | `heatmap.py`, `main.py:6493,6504`, plus the two other `on_book_update` callers if any | **Highest.** Outside the batch's 18 files, and the same stamp already feeds `_clusterer.add_frame` and `_marker.on_frame`, so every heatmap consumer moves onto a different clock. This is a correction, not a change: they are all on the wrong one today. |
+| **WP1** | C1 **blocker** | Thread the event timestamp through the depth-capture seam. `on_book_update(order_book)` gains the event's own `timestamp`; `heatmap.py:211` stops reading `bbo.timestamp`; the BBO keeps bid, ask, and mid only. | `heatmap.py`, `main.py:6493,6504`, and **that is the whole set: measured 2026-09-04, `on_book_update` has exactly TWO callers in `src/` and both are those two lines.** The "if any" this cell used to carry is resolved to none, so WP1's file set is two files rather than an open question. | **Highest.** Outside the batch's 18 files, and the same stamp already feeds `_clusterer.add_frame` and `_marker.on_frame`, so every heatmap consumer moves onto a different clock. This is a correction, not a change: they are all on the wrong one today. |
 | **WP2** | C5, C6 majors | Reset completeness. Null the five derived fields on the rewind clear the way `reset_session` does; add an explicit replay loop-boundary reset; widen the reconnect reset past NATS-only. **Do not** change `<` to `<=`: duplicate timestamps are legitimate. | `dynamics.py`, `replay_feed.py`, the `FeedReconnected` publisher | Medium. Behaviour change on a path with tests. |
 | **WP3** | C3 code half, C8, C10, C14 | The small ones. `CobModule.tsx:33` stops saying "both sides"; the two private-state asserts move to `get_summary()`; the false comment at `dynamics.py:648-650` is corrected or pointed at `:2292`; §6.1 gains the shift/basis mutants leg A already ran. | `CobModule.tsx`, `test_liquidity_indicator.py`, `dynamics.py` comment, this file §6.1 | Low. C8 unblocks the hygiene gate, so it goes FIRST. |
 | **WP4** | C2 blocker, C7, C11, C12, C13 | The record. §7's gate list is derived rather than transcribed (done above); §2.2's ordering facts corrected (done above); §3's "wire is unaffected" corrected; §2.2 drops the removed `regime_since`; the ledger stops dating the boundary at a deploy that has not happened; `replay_feed.py:159`'s host-clock substitution gets a row rather than an edit. | this file, `docs/market-dynamics-ledger.md`, `docs/work-inventory.md` | None. Text. |
@@ -890,6 +934,13 @@ crosses the adapter. Leg B's prediction is worth keeping honest: after the fix, 
 survive every existing one. If it is killed by an existing test, the premise was wrong and WP1 stops.
 
 Then WP2, WP3, WP4 in any order. **WP5 last and whole.**
+
+🔀 **RECOMMENDED CHANGE, mine, offered to the operator on 2026-09-04 and not yet ratified: WP4 moves
+to the FRONT, alongside C8.** It is zero-risk text, most of it is already done, and what is left is
+statements the council PROVED FALSE that are still sitting in this plan: §3's *"the wire is
+unaffected"*, §2.2's stale `regime_since`, the ledger's boundary date, and the `replay_feed.py:159`
+row. A resume reads those and acts on them, which is the failure the progress-log rule exists to
+prevent. Doing it first costs nothing and it is the only ordering change I would make.
 
 ⚠️ **Item 2 still goes after the image, and the council did not change that.** It is now further
 back, because the image it waits on is the WP1 image, not the current head.
