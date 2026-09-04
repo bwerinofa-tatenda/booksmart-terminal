@@ -295,7 +295,7 @@ docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "..
    live process holds the old prompt text for its whole life. This is the cached-until-restart half
    of the `skills/` mount hazard, named here so the deploy plan carries it.
 
-#### 2.2.1 DRAFT prose, for the operator to edit
+#### 2.2.1 Draft prose, for the operator to edit
 
 **Operator instruction 2026-09-04: *"draft and ill edit"*.** So this is a draft and not a decision;
 the wording stays the operator's and nothing here is applied. It is held in this file rather than
