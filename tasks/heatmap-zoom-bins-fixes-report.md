@@ -15,10 +15,11 @@ DONE         b55ab6ab tasks(heatmap): open the zoom-bins fix log
              e1283098 test(chart): pin the resting scale to the drawn rows
              0c301184 fix(chart): cull the resting bar on the row it draws at
              9f4c6e97 test(chart): pin the straddling bin's tone to its row
-             <green-4> fix(chart): tone the resting bar on the row it draws at
-NEXT         Finding 5, red first: add arms to profileBand.test.ts killing M12
-             (the `+ 1e-9` in `rebinVp`'s `off`) and M15 (the inner
-             `Math.round`), then `cd frontend && npx vitest run
+             78a6683c fix(chart): tone the resting bar on the row it draws at
+             <test-5> test(chart): pin rebinVp's two float guards
+NEXT         Finding 9: correct the mutant comment at profileBand.test.ts
+             `:473-475`, which names two rows where dropping the offset
+             produces three. Then `cd frontend && npx vitest run
              src/features/chart/engine/profileBand.test.ts`.
 DECIDED      - Review numbering is authoritative (1..11 as headed in the review).
              - Finding 4 (tone of a straddling bin) takes the review's own fix,
@@ -49,7 +50,7 @@ OPEN         (none)
 | 2 | minor | `sampleAt` reads through the volume filter | FIXED |
 | 3 | minor | a merged resting bar is culled at one price, drawn at another | FIXED |
 | 4 | minor | a bin straddling the last trade takes one tone for both sides | FIXED |
-| 5 | minor | `rebinVp`'s epsilon and round guards are unpinned | open |
+| 5 | minor | `rebinVp`'s epsilon and round guards are unpinned | FIXED |
 | 6 | minor | hide candles fires with no WebGL2 context | open |
 | 7 | minor | `LevelLine.w` is an orphan | open |
 | 8 | major | the `LABEL DENSITY` control does nothing | open |
@@ -73,6 +74,8 @@ Recorded here as each fix lands: mutant, where applied, killed by, result.
 | F3-c | the range cull deleted | `restingBandLayout` | `culls levels outside the range`, `rescales when the largest level leaves`, `culls a merged bin whose drawn row is off the top` | KILLED |
 | F4-a | tone back on `l.px` (the shipped defect) | `restingBandLayout` | `tones a bin straddling the last trade by the row it is drawn on` | KILLED |
 | F4-b | tone boundary flipped to `>=` | `restingBandLayout` | `colours above the last price bear and at-or-below it bull` | KILLED |
+| M12 | `+ 1e-9` dropped from `off` | `rebinVp` | `keeps the grid phase when the first bin price divides just short` | KILLED |
+| M15 | the inner `Math.round` dropped | `rebinVp` | `rounds the house index, so a bin that divides just short opens its own group` | KILLED |
 
 F1-a and F1-b were re-applied after the finding 2 guard landed and both are
 still killed, F1-b now by three arms rather than one. F3-a, F3-b and F3-c were

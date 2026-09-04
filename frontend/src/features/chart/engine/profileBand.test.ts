@@ -478,6 +478,58 @@ describe('rebinVp', () => {
   });
 
   /**
+   * The grid phase is derived with a floor, and `2600.2 / 0.1` is `26001.999999999996`, so
+   * without the epsilon that floor reads one house bin low and `off` comes back a whole
+   * `binSize` out. Every index then shifts by one, which re-cuts the groups: two rows
+   * become three, each half the merged width below the volume it holds.
+   */
+  it('keeps the grid phase when the first bin price divides just short', () => {
+    const out = rebinVp(
+      [
+        { price: 2600.2, volume: 4, delta: -1 },
+        { price: 2600.3, volume: 10, delta: -2 },
+        { price: 2600.4, volume: 30, delta: 5 },
+        { price: 2600.5, volume: 20, delta: 3 },
+      ],
+      0.1,
+      2,
+    );
+    // Without the epsilon: three rows at 2600.15, 2600.35 and 2600.55, carrying 4, 40, 20.
+    expect(out.bins).toHaveLength(2);
+    expect(out.bins.map((b) => b.volume)).toEqual([14, 50]);
+    expect(out.bins.map((b) => b.delta)).toEqual([-3, 8]);
+    expect(out.bins[0].price).toBeCloseTo(2600.25, 9);
+    expect(out.bins[1].price).toBeCloseTo(2600.45, 9);
+  });
+
+  /**
+   * The house index divides short as well, and this one is quieter, because the prices stay
+   * right and only the volume moves. On a phase of exactly 0, `(2600.2 - off) / 0.1` is
+   * `26001.999999999996`; index 26,002 is even so it OPENS group 13,001, but unrounded it
+   * floors into 13,000 and takes its 30 lots into the row below.
+   *
+   * A short division only bites where the true index is a multiple of the factor. 2600.1
+   * divides short too and lands in group 13,000 either way, which is why an arm that does
+   * not sit on a group boundary cannot see this at all.
+   */
+  it('rounds the house index, so a bin that divides just short opens its own group', () => {
+    const out = rebinVp(
+      [
+        { price: 2600, volume: 4, delta: -1 },
+        { price: 2600.1, volume: 10, delta: -2 },
+        { price: 2600.2, volume: 30, delta: 5 },
+        { price: 2600.3, volume: 20, delta: 3 },
+      ],
+      0.1,
+      2,
+    );
+    // Unrounded: the same two prices carrying 44 and 20 instead of 14 and 50.
+    expect(out.bins.map((b) => b.price)).toEqual([2600.05, 2600.25]);
+    expect(out.bins.map((b) => b.volume)).toEqual([14, 50]);
+    expect(out.bins.map((b) => b.delta)).toEqual([-3, 8]);
+  });
+
+  /**
    * Bins are cut on the ABSOLUTE house index (D500 call 3). A grouping anchored on the
    * first bin in the list would re-cut every row the moment the session traded a new low,
    * so the profile would reshuffle under the trader between one frame and the next.
