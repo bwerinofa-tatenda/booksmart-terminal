@@ -208,7 +208,7 @@ export function restingBandLayout(input: RestingBandInput): RestingBandLayout {
       y: px2y(r.px) - BAR_H / 2,
       w,
       h: BAR_H,
-      tone: r.l.px > lastPx ? 'bear' : 'bull',
+      tone: r.px > lastPx ? 'bear' : 'bull',
       label: formatRestingSize(r.size),
       textX: right - w - TEXT_GAP,
       src: r.l,
