@@ -395,6 +395,51 @@ describe('restingBandLayout under a bin', () => {
   });
 
   /**
+   * The cull and the draw read two different prices. A merged bin's `px` is the
+   * size-weighted mean, its bar is drawn at the bin CENTRE, and the two are up to half a
+   * bin apart, so a bin whose mean sits exactly on `hi` passes the range test and paints
+   * above the top of the plot, over the axis.
+   */
+  it('culls a merged bin whose drawn row is off the top of the plot', () => {
+    const { bars } = restingBandLayout(
+      input({
+        cob: [
+          { px: 2700, size: 100 },
+          { px: 2650, size: 400 },
+        ],
+        tickSize: TICK,
+        binTicks: 4,
+      }),
+    );
+    // Tick 27,000 opens bin 6,750, whose centre is tick 27,001.5 = 2700.15, above `hi`.
+    expect(bars.map((b) => b.src.px)).toEqual([2650]);
+    expect(bars[0].y).toBeCloseTo(px2y(2650.15) - bars[0].h / 2, 9);
+  });
+
+  /**
+   * The same split in the other direction, and this one loses a row rather than
+   * misplacing it: a bin whose weighted mean falls just below `lo` while its centre is on
+   * screen is dropped, so the bottom row of the book goes missing at exactly the zoom
+   * where the bins exist.
+   */
+  it('draws a merged bin whose row is on screen though its weighted mean is not', () => {
+    const { bars } = restingBandLayout(
+      input({
+        cob: [
+          { px: 2600, size: 100 },
+          { px: 2650, size: 400 },
+        ],
+        lo: 2600.1,
+        tickSize: TICK,
+        binTicks: 4,
+      }),
+    );
+    // Tick 26,000 opens bin 6,500, whose centre is tick 26,001.5 = 2600.15, inside `lo`.
+    expect(bars.map((b) => b.src.px)).toEqual([2600, 2650]);
+    expect(bars[0].y).toBeCloseTo(px2y(2600.15) - bars[0].h / 2, 9);
+  });
+
+  /**
    * The resilience arm, stated rather than left to the cases above. Every other case in
    * this file runs at `binTicks` 1 through the fixture, so they already pin that the bin
    * changes nothing when it is off; this one pins the part they cannot see, which is that
