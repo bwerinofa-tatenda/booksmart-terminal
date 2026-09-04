@@ -297,7 +297,23 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   gap between the edit and the commit. That row also carries the one correction neither leg reached:
   the cached BBO clock advances on any top-of-book price OR size change, so the failure condition is
   levels 2 and deeper migrating while level 1 holds both its price and its size.
-- ▶ **NEXT: WP5.** 📌 **Operator ruling 2026-09-04, second:** *"continue switched to xhigh"*, the
+- ⏳ **WP5 IS DISPATCHED AND RUNNING**, logged in the turn it happened per the workflow-log rule.
+  One `opus-phase-reviewer` at `xhigh`. The four facts a resume cannot re-derive:
+  - **Report path:** `docs/cob-wp1-wp2-review.md`. The `!docs/` negation is already committed, so
+    the path is writable and committable. **The one command that says whether it got far enough to
+    leave anything behind:** `ls docs/cob-wp1-wp2-review.md`.
+  - **Commit it is reading:** `f108459a`, which was HEAD at dispatch. Its citations are line numbers
+    against that revision, so resolve one with `git show f108459a:<path>` and NOT by opening the
+    working copy, which two other sessions are moving.
+  - **Scope it was given:** exactly the five commits `b5f96315`, `0aaf011f`, `f232a39b`, `6643acc2`
+    and `f108459a`, checked against what **D505** ruled for C1, C5 and C6 rather than against its own
+    taste. Six named questions, the sharpest being whether DE-57's deferral reasoning is sound,
+    whether routing both new announcements through `FeedReconnected` resets more than it should, and
+    whether arm 1's seven-key projection of `get_summary()` is the contract or a change detector.
+    Explicitly out of scope: `frontend/`, and the other sessions' `score_directives` files.
+  - **It carries the toolset preflight** (D484), because a silently no-opping `Bash` makes every
+    gate report false-clean, and it was told to probe with a side effect rather than with `echo`.
+- ▶ **NEXT after it returns: WP5's findings, then item 2's prose.** 📌 **Operator ruling 2026-09-04, second:** *"continue switched to xhigh"*, the
   go-ahead on the three packages the `high` bound excluded. **WP1 and WP2 are both DONE** and their
   entries are in `DONE` above. What remains:
   - **WP5**, one `opus-phase-reviewer` at `xhigh` over **WP1 and WP2 only**. Not a second council:

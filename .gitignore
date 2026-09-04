@@ -409,6 +409,9 @@ docs/archive/*
 # D490 COB regime chip pre-deploy council, consolidated.
 !docs/cob-predeploy-council.md
 
+# D505 WP1 and WP2 implementation review (C1, C5, C6).
+!docs/cob-wp1-wp2-review.md
+
 # D77 FT-star removal package close (28047f0c). Redundant with the
 # `!docs/*-review.md` glob above and written out anyway, so the path is legible
 # in this file rather than only via a wildcard.
