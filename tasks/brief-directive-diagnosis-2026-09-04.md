@@ -18,14 +18,20 @@ PLANNED. One decision is with the operator and nothing else is blocked.
 - Rulings 3 and 5, red `1a7eb547` then green `2190ce0b`. Baseline before the change and the suite
   after it both read 7470 passed, 1 skipped, 26 deselected; ruff `--no-cache` clean; six mutants
   applied and all six killed (§5.6).
-- §3.6's WAIT-brief emission split refuted and corrected against `signal_attempts`, and §5.7 written:
-  the commit that carries this STATUS.
+- §3.6's WAIT-brief emission split refuted and corrected against `signal_attempts`, §5.7 written,
+  D504 amended and the ruling register updated: `1019bc9b`, `677e5b8b`.
+- Item 2 steps 1 and 2 (§6). `EmissionDecision.inputs` plus the present-only `to_json` key, red
+  `00cf8337` green `8009f758`; the adapter stamping `snapshot_inputs(inputs)`, red `bda7f8bc` green
+  `2d2a6fdb`. Full suite 7477 passed, 1 skipped, 26 deselected; ruff clean. The twelve snapshot
+  field names live in `emission.py` beside the dataclass they read, not in the orchestrator.
 **NEXT:** **(a) OPERATOR DECISION, one word: take ruling 2 or drop it.** §5.7 has the change, the
 test it rewrites, and the measured consequence. It is held because it converts cycles that emit
 nothing today into LOW-tier signals on the live path, which is not a call a coding decision covers.
-Then **(b)** item 2, §6, the inputs snapshot plus migration 0044, which is also what would let a
-signal be joined back to the directive that produced it: `signal_attempts` carries no `cycle_id`
-today, and that absence is what let §3.6's bad join stand. Then **(c)** item 3, §7, the scoring
+**(b) IN PROGRESS: item 2, §6.** Steps 1 and 2 are committed; **steps 3 and 4 remain**, the
+`inputs_json` column on `staging_mech_directives` via migration 0044, the model column, the
+repository writer and its caller in `mech_inputs.py`. This is also what would let a signal be joined
+back to the directive that produced it: `signal_attempts` carries no `cycle_id` today, and that
+absence is what let §3.6's bad join stand. Then **(c)** item 3, §7, the scoring
 harness and `scripts/score_directives.py`; it touches no runtime path. **The report from (c) must
 sweep DE-52 to DE-55**, which is the mechanism the operator asked for when they said to bring the
 quantile question back up automatically.
