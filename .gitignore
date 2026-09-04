@@ -416,3 +416,7 @@ docs/archive/*
 # `!docs/*-review.md` glob above and written out anyway, so the path is legible
 # in this file rather than only via a wildcard.
 !docs/ft-star-removal-review.md
+
+# D504 item 3: the first Brier score of the mech brief. It carries the sweep of
+# DE-52 to DE-55, so it has to be readable from git rather than from one tree.
+!docs/brief-brier-2026-09-04.md
