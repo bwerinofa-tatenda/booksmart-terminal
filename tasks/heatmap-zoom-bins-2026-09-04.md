@@ -1,0 +1,573 @@
+# Heatmap zoom bins, heatmap settings popover, overlay fixes (2026-09-04)
+
+**STATUS:** 🟡 PLANNED, not started. Plan written on Fable (design only); implementation
+is dispatched to Opus and Sonnet per the routing memory (Fable does not touch `src/` or
+write tests).
+**LAST UPDATED:** 2026-09-04 (plan written)
+**DONE:** (nothing committed yet)
+**NEXT:** commit this plan path-scoped, then dispatch WP-A and WP-C concurrently (see
+"Work packages"). Each dispatch is logged here in the turn it happens with the four facts:
+report path, commit under review, scope, and the `ls` that shows whether it left anything.
+**DECIDED:** see "Decisions" below (D-row text at the end; number allocated by WP-A at
+edit time, next free is D500 as of this writing).
+**OPEN:** two reference settings do not map to this client and are reported rather than
+built: "Depth Levels" (wire-fixed) and "Smart Navigation" (undefined here). See §8.
+
+---
+
+## 1. The request (operator, 2026-09-04)
+
+1. **Heat lines are too thin.** "thickness must be dynamic and dependent on the timeframe".
+2. **More heatmap settings**, modelled on `docs/Screenshots/Screenshot 2026-08-07 074501.png`:
+   Show Heatmap, Heatmap Style (colour ramp), Volume Filter with Use Contracts and
+   Threshold %, Hover Info, Depth Levels, Light Mode, Hide Candles, Smart Navigation.
+   **Everything except "Hide Algo Channel".**
+3. **Heatmap settings move out of the OVERLAYS popover into the toolbar where the toggle
+   is**, and the toggle becomes a **flame icon**.
+4. **Overlay popover:** "show liquidity zones is still in key levels and it shows them when
+   selected"; rename "Key levels + descriptions" to "Key Levels"; rename "High resting
+   orders (COB)" to "Resting orders".
+5. **Resting-orders column has overlapping bars**: combine bars that are close together;
+   "related to the first point where resolution is governed by timeframe". Screenshots:
+   `docs/Screenshots/Screenshot 2026-09-04 003454.png` (GC max zoom-out), `003544.png`
+   (ES max zoom-out), `014632.png` (GC max zoom-in), `014722.png` (ES max zoom-in).
+6. **Volume profile**: apply the same zoom-driven granularity, folded in if simple.
+7. **Token routing:** Fable plans only; Opus implements; Sonnet/Haiku do mechanical work.
+
+## 2. Diagnosis (measured from the code and the screenshots)
+
+- The shader maps each pixel row to ONE texture row: `int row = int(floor(uRowAtBottom +
+  gl_FragCoord.y / uResolution.y * uRowSpan))` (`HeatmapEngine.ts:100`), then one
+  `texelFetch`. So a resting level is painted `plotH / rowSpan` px tall.
+- GC max zoom-out: ~2,300 ticks over ~750 px, 0.33 px per tick, sub-pixel rows (the
+  screenshot shows hairlines). ES max zoom-out: ~440 ticks, 1.7 px per tick. Max zoom-in:
+  10 px and up per tick, the rows are legible. **The timeframe drives this only through the
+  y-range auto-fit** (`computeYRange` over the visible bars): a longer timeframe shows more
+  price range per pixel. That is the interpretation of "dependent on the timeframe": the
+  bin follows pixels-per-tick, which the timeframe and the zoom both move.
+- The resting band draws one 5 px bar per `CobLevel` at `px2y(l.px)` (`restingBand.ts:150-161`)
+  with the size printed left of it, so at 0.33 px per tick every level within ~10 px stacks
+  on its neighbours. Same root cause, same fix.
+- The profile band draws one row per house bin, `binSize = cluster_ticks * tick_size`
+  (`profileBand.ts:449-456`), so at zoom-out the rows are sub-pixel too. Same fix.
+- `ChartEngine.yStep` (`ChartEngine.ts:468-470`, `axes.ts:113-136`) already picks a price
+  ROW step from pixels per tick against a 16 px legibility floor, for the y-axis grid. It is
+  the precedent for the mechanism, but it walks a decimal ladder for labels and is not reused:
+  the bins here are tick counts, not label steps.
+- Liquidity zones: the operator's 2026-08-28 ruling (`tasks/operator-rulings.md:2656-2698`)
+  said the zone lines AND labels go once the heatmap is live. D462 shipped the label half;
+  the line half is **DE-42** (`docs/work-inventory.md:710`), gated on a re-look after D480.
+  The operator's sentence today IS that re-look: the lines go now, and DE-42 closes.
+
+## 3. Design
+
+### 3.1 One price-bin function, three consumers
+
+New module `frontend/src/features/chart/engine/priceBins.ts` (pure, no DOM):
+
+```ts
+/** Smallest row height the heatmap and the profile band keep, in CSS px. */
+export const MIN_ROW_PX = 4;
+/** The resting band prints a size beside each bar, so its floor is the glyph height. */
+export const REST_MIN_ROW_PX = 10;
+/** Bounds the shader loop and the merge; never binding on a 4096-row texture. */
+export const MAX_BIN_TICKS = 64;
+
+/** Ticks per bin so that one bin is at least `minPx` tall. 1 when a tick already is. */
+export function binTicksFor(pxPerTick: number, minPx: number): number {
+  if (!Number.isFinite(pxPerTick) || pxPerTick <= 0) return 1;
+  return Math.min(MAX_BIN_TICKS, Math.max(1, Math.ceil(minPx / pxPerTick)));
+}
+
+/** Bins are aligned on ABSOLUTE tick index, so they do not move under a pan or a
+ *  texture re-derive: bin `g` covers ticks `[g*binTicks, (g+1)*binTicks)`. */
+export function binIndex(tick: number, binTicks: number): number {
+  return Math.floor(tick / binTicks);
+}
+
+/** The price at the centre of bin `g`. */
+export function binCentrePrice(g: number, binTicks: number, tickSize: number): number {
+  return (g * binTicks + (binTicks - 1) / 2) * tickSize;
+}
+
+/** Pixels per tick from any monotonic price-to-y map. */
+export function pxPerTickOf(px2y: (p: number) => number, lo: number, tickSize: number): number {
+  return Math.abs(px2y(lo) - px2y(lo + tickSize));
+}
+```
+
+Consumers: the heatmap shader (§3.2), the resting band (§3.5), the profile band (§3.6).
+
+### 3.2 Heatmap: aggregate `binTicks` texture rows per output bin, in the shader
+
+Binning belongs in the fragment shader because the bin depends on zoom, which changes per
+frame, while the texture is uploaded per column. CPU side, in `draw()`:
+
+```ts
+const rows = this.priceView;                       // rowAtBottom, rowSpan
+const pxPerTick = (height / dpr) / rows.rowSpan;   // CSS px per tick
+const binTicks = binTicksFor(pxPerTick, MIN_ROW_PX);
+const base = this.viewportBaseTick ?? 0;
+const binPhase = ((base % binTicks) + binTicks) % binTicks;
+gl.uniform1i(this.uniforms.binTicks, binTicks);
+gl.uniform1i(this.uniforms.binPhase, binPhase);
+```
+
+`binPhase` makes `(row + binPhase) % binTicks == absTick % binTicks`, so the bin grid is
+anchored on absolute ticks (texture row `r` is absolute tick `base + r`).
+
+Shader, replacing lines 116-124 of the current `FRAGMENT_SRC`:
+
+```glsl
+uniform int uBinTicks;
+uniform int uBinPhase;
+uniform vec3 uRamp[5];
+uniform vec3 uGround;
+uniform vec3 uUnseeded;
+uniform vec3 uScar;
+uniform int uFilterUnit;     // 0 off, 1 percent of scale_ref, 2 contracts
+uniform float uFilterLevel;
+
+vec3 ramp(float t) {
+  float s = t * 4.0;
+  int i = int(min(floor(s), 3.0));
+  return mix(uRamp[i], uRamp[i + 1], s - float(i));
+}
+
+// ... after the meta scar/empty returns (which now paint uScar / uUnseeded):
+int binStart = row - ((row + uBinPhase) % uBinTicks);
+float size = 0.0;
+for (int i = 0; i < uBinTicks; i++) {
+  int r = binStart + i;
+  if (r < 0 || r >= uTexRows) continue;
+  uvec4 book = texelFetch(uBook, ivec2(r, col), 0);
+  size = max(size, float(book.r) + float(book.g));
+}
+float t = clamp(size / max(float(meta.r), 1.0), 0.0, 1.0);
+bool filtered = (uFilterUnit == 1 && t * 100.0 < uFilterLevel)
+             || (uFilterUnit == 2 && size < uFilterLevel);
+vec3 colour = (size == 0.0 || filtered) ? uGround : ramp(t);
+if (meta.g == ${TREATMENT_CODE.unconfirmed}u) colour = mix(uGround, colour, 0.45);
+```
+
+The three constants `GROUND`, `SCAR`, `UNSEEDED` become uniforms (light mode, §3.4). The
+two early returns at `:88-91` and `:101-104` paint `uUnseeded`.
+
+**Aggregate is MAX, not SUM (decision).** `t` normalises by the column's own `scale_ref`,
+the p99 of per-tick sizes. A sum over 13 ticks pushes nearly every bin to `t = 1` and the
+map goes flat yellow; a max keeps a wall exactly as hot as it is and simply paints it
+`binTicks` ticks tall, which is the complaint being fixed. `sampleAt` (§3.3) reports the
+same max tick, so the hover reads what the pixel shows.
+
+**Thermal stays bit-for-bit.** The current 3-stop ramp is expressed as 5 stops with the
+two midpoints interpolated (`mix(low, mid, .5)`, `mix(mid, high, .5)`), which is the same
+piecewise-linear function; the headless gate's thermal expectations are unchanged when
+`binTicks == 1`, which is every zoom-in case.
+
+Palettes (`frontend/src/features/heatmap/engine/palettes.ts`, 5 stops each, `[r,g,b]` in
+0..1):
+
+| key | stops |
+|---|---|
+| `thermal` | (0.05,0.11,0.36) (0.075,0.415,0.57) (0.10,0.72,0.78) (0.55,0.83,0.665) (1.00,0.94,0.55) |
+| `inferno` | (0.00,0.00,0.02) (0.34,0.06,0.42) (0.73,0.21,0.33) (0.97,0.55,0.04) (0.99,1.00,0.64) |
+| `viridis` | (0.27,0.00,0.33) (0.23,0.32,0.55) (0.13,0.57,0.55) (0.37,0.79,0.38) (0.99,0.91,0.14) |
+| `grey` | (0.12,0.12,0.14) (0.32,0.32,0.34) (0.52,0.52,0.54) (0.74,0.74,0.76) (0.96,0.96,0.97) |
+
+Ground set: dark `{ground:(0.02,0.02,0.03), unseeded:(0.13,0.13,0.16), scar:(0.34,0.06,0.12)}`
+(today's constants); light `{ground:(0.97,0.97,0.98), unseeded:(0.90,0.90,0.92),
+scar:(0.95,0.80,0.84)}`.
+
+Engine API addition:
+
+```ts
+export interface HeatmapStyle {
+  palette: HeatPalette;
+  lightMode: boolean;
+  /** null = filter off. */
+  filter: { unit: 'percent' | 'contracts'; level: number } | null;
+}
+setStyle(style: HeatmapStyle): void   // stores; draw() uploads the uniforms
+```
+
+### 3.3 Hover info: CPU-side sample at the pointer
+
+`HeatmapEngine.sampleAt(tMs: number, price: number): HeatSample | null`:
+
+```ts
+export interface HeatSample {
+  /** the tick the pixel's colour came from: the bin's largest level */
+  price: number; bid: number; ask: number;
+  /** the bin's price extent, equal to `price` when binTicks is 1 */
+  binLo: number; binHi: number;
+}
+```
+
+Steps: `absIdx = absIdxOf(tMs, this.periodMs)` (bucket containing `tMs`; the ring keys a
+column by `absIdxOfClose`, and a close `(k+1)*period` is bucket `k`, so the two agree);
+`slot = ring.read(absIdx)`, null when missing or `!carriesBook(columnTreatment(slot))`;
+`tick = Math.round(price / tickSize)` with `tickSize` from `priceWindow`;
+`binTicks` the same value `draw()` last used (store it on the engine as `lastBinTicks`);
+scan `binIndex(tick, binTicks) * binTicks` for `binTicks` rows, each `r - slot.baseTick`
+inside `[0, COLUMN_ROWS)`, size `dense[2i] + dense[2i+1]`; return the max, null when all
+zero.
+
+Hook side (`useChartHeatmap`): when `settings.hoverInfo`, a `pointermove` /
+`pointerleave` listener on `wrap`. `x = clientX - canvasRect.left`, `y = clientY -
+canvasRect.top` (the engine canvas, which starts at `padT`); find the region with
+`x0 <= x < x1`, `tMs = fromMs + (x - x0) / (x1 - x0) * (toMs - fromMs)`;
+`price = plot.hi - (y / plot.plotH) * (plot.hi - plot.lo)` from the last frame's plot.
+Write the readout into a `div#heatinfo` the hook appends to `wrap` (absolute, pointer-events
+none, `left = x + 12`, `top = y + padT + 12`, hidden when null):
+`4521.3  ask 143` (side is `ask` when `ask > bid`, else `bid`), plus ` (4521.0–4522.2)` when
+the bin is wider than a tick. Zero React re-renders. Styles in `chart.css` under `#heatinfo`,
+matching the marker card's tokens.
+
+### 3.4 Settings store and the toolbar
+
+New store `frontend/src/store/heatmapSettings.ts`, name `bs.heatmapSettings.v1`, version 1,
+per product like `chartSettings.ts`, with `withHeatmapDefaults` coercion and `migrate`:
+
+```ts
+export type HeatPalette = 'thermal' | 'inferno' | 'viridis' | 'grey';
+export type FilterUnit = 'percent' | 'contracts';
+export interface ProductHeatmapSettings {
+  palette: HeatPalette;        // 'thermal'
+  volumeFilter: boolean;       // false
+  filterUnit: FilterUnit;      // 'percent'
+  filterPercent: number;       // 20, clamped 0..100, integer
+  filterContracts: number;     // 50, clamped >= 0, integer
+  hoverInfo: boolean;          // false
+  lightMode: boolean;          // false
+  hideCandles: boolean;        // false
+}
+```
+
+`chart.heatmap` (on/off) STAYS in `chartSettings` because three tests and the live-column
+subscription read it there; "Show heatmap" in the popover writes that field.
+
+`ChartToolbar.tsx`: the HEAT text becomes `<Flame size={12} strokeWidth={1.6} />` on the
+same button (same `title`, same `aria-pressed`, so the three existing toolbar tests hold),
+and a second button in the same `seg` group opens the popover:
+
+```tsx
+<div className="seg tf" role="group" aria-label="Heatmap">
+  <button type="button" aria-pressed={chart.heatmap}
+    title="Liquidity heatmap behind the candles"
+    onClick={() => setChart(product, { heatmap: !chart.heatmap })}>
+    <Flame size={12} strokeWidth={1.6} />
+  </button>
+  <button ref={heatBtnRef} type="button" aria-haspopup="dialog" aria-expanded={heatOpen}
+    title="Heatmap settings" onClick={() => setHeatOpen((o) => !o)}>
+    <ChevronDown size={10} strokeWidth={1.6} />
+  </button>
+</div>
+<Popover open={heatOpen} onClose={() => setHeatOpen(false)} anchorRef={heatBtnRef} align="start">
+  <HeatmapPopover product={product} />
+</Popover>
+```
+
+`HeatmapPopover.tsx` (new, `features/heatmap/`), reusing `Check` and `NumberField` from
+the overlay popover (they are module-private at `OverlayPopover.tsx:439` and `:466`; the
+PREFACTOR extracts them plus `GearLabel` to `frontend/src/components/fields.tsx` and
+re-imports them, touching no test):
+
+- `Check` "Show heatmap" → `chartSettings.heatmap`
+- Heatmap style: `Seg` with THERMAL / INFERNO / VIRIDIS / GREY → `palette`
+- `Check` "Volume filter" → `volumeFilter`; beneath it, indented:
+  `Check` "Use contracts" → `filterUnit === 'contracts'`; and ONE control whose label
+  follows the unit: `<input type="range" min=0 max=100 step=1>` "Threshold %" with the value
+  printed beside it when the unit is percent, `NumberField` "Threshold (contracts)" when
+  contracts. Both disabled while `volumeFilter` is off.
+- `Check` "Hover info" → `hoverInfo`
+- separator
+- `Check` "Light mode" → `lightMode`
+- `Check` "Hide candles" → `hideCandles`
+
+Wiring (`ChartPage.tsx`): `const heat = useHeatmapSettingsStore(s => s.byProduct[active] ??
+HEATMAP_DEFAULTS)`; pass `settings: heat` to `useChartHeatmap`; and
+`controller?.setPriceHidden(chart.heatmap && heat.hideCandles)` in an effect. Hide candles
+is gated on the heatmap being on: with it off the setting would blank the chart.
+
+`useChartHeatmap` holds `settings` in a ref (updated by its own small effect) and reads it
+per frame (`engine.setStyle(...)` before `engine.draw`) and at pointer time, so a palette
+change does NOT re-run the mount effect and refetch history. `settings` is therefore NOT in
+the mount effect's dependency list; pin that with a test (change a setting, assert
+`fetchHeatmapHistory` was not called again and the canvas element identity is unchanged).
+
+`ChartEngine.setPriceHidden(hidden: boolean)` (+ `ChartController` passthrough): when true,
+`draw()` skips the `// ---- price (candles / line + gradient fill) ----` branch at
+`ChartEngine.ts:1345-1387` and nothing else (crosshair, OHLC sink, overlays all still run).
+
+### 3.5 Resting band: merge levels that share a bin
+
+`DrawContext` gains `tickSize: number` (`types.ts`; set from `this.tickSize` where the
+context is built at `ChartEngine.ts:1292`). In `restingBand.ts`:
+
+```ts
+/** Levels sharing a price bin become one bar: summed size, drawn at the bin centre so two
+ *  bins can never overlap, hover price at the size-weighted mean. Identity at binTicks 1. */
+export function mergeRestingLevels(
+  cob: readonly CobLevel[], tickSize: number, binTicks: number,
+): CobLevel[] {
+  if (binTicks <= 1) return [...cob];
+  const byBin = new Map<number, { size: number; weighted: number }>();
+  for (const l of cob) {
+    const g = binIndex(Math.round(l.px / tickSize), binTicks);
+    const acc = byBin.get(g) ?? { size: 0, weighted: 0 };
+    acc.size += l.size;
+    acc.weighted += l.px * l.size;
+    byBin.set(g, acc);
+  }
+  return [...byBin].map(([g, a]) => ({
+    px: a.size > 0 ? a.weighted / a.size : binCentrePrice(g, binTicks, tickSize),
+    size: a.size,
+  }));
+}
+```
+
+`restingBandLayout` takes `tickSize` and `binTicks` in its input, merges first, then lays
+out as today with one change: when `binTicks > 1` the bar's `y` uses the bin centre
+(`binCentrePrice`) rather than `l.px`, so bars cannot overlap; `src` carries the merged
+level (weighted price, summed size) for the hover card. `drawRestingBand` computes
+`binTicks = binTicksFor(pxPerTickOf(px2y, lo, dc.tickSize), REST_MIN_ROW_PX)`.
+`visibleMax` runs over the MERGED list, so the longest bar is the biggest merged wall.
+
+### 3.6 Profile band: re-bin the house bins before layout
+
+In `profileBand.ts`:
+
+```ts
+/** Merge `factor` consecutive house bins into one. Bins are centred at `k*binSize + off`
+ *  for some constant `off` (0 or binSize/2 depending on the server); the merged bin keeps
+ *  that alignment. Volume and delta sum. Identity at factor 1. */
+export function rebinVp(
+  bins: readonly VpBin[], binSize: number, factor: number,
+): { bins: VpBin[]; binSize: number } {
+  if (factor <= 1 || bins.length === 0) return { bins: [...bins], binSize };
+  const k0 = Math.floor(bins[0].price / binSize + 1e-9);
+  const off = bins[0].price - k0 * binSize;
+  const acc = new Map<number, VpBin>();
+  for (const b of bins) {
+    const k = Math.floor((b.price - off) / binSize + 0.5);
+    const g = Math.floor(k / factor);
+    const cur = acc.get(g);
+    if (cur) { cur.volume += b.volume; cur.delta += b.delta; }
+    else acc.set(g, {
+      price: g * factor * binSize + off + ((factor - 1) * binSize) / 2,
+      volume: b.volume, delta: b.delta,
+    });
+  }
+  return {
+    bins: [...acc.values()].sort((a, b) => a.price - b.price),
+    binSize: binSize * factor,
+  };
+}
+```
+
+`drawProfileBand` computes `factor = binTicksFor(pxPerTickOf(px2y, lo, dc.tickSize) *
+(spec.binSize / dc.tickSize), MIN_ROW_PX)` (px per HOUSE bin, not per tick) and passes the
+re-binned `bins`/`binSize` into `profileBandLayout`. **POC changes from equality to
+containment**: `profileBand.ts:221` is `const isPoc = bin.price === poc`, which no merged bin
+satisfies; it becomes `poc !== null && Math.abs(bin.price - poc) <= binSize / 2`. VAH/VAL
+and the tags are prices and stay as they are.
+
+### 3.7 Overlay popover
+
+- Row labels (`OverlayPopover.tsx` `ROWS`): `label: 'Key levels + descriptions'` →
+  `'Key Levels'`; `label: 'High resting orders (COB)'` → `'Resting orders'`, `title:
+  'HIGH RESTING ORDERS'` → `'RESTING ORDERS'`.
+- **Liquidity zones come out** (DE-42 closes on the operator's sentence): delete the
+  `keyLevelsGear.showLiquidity` and `labelLiquidity` fields (type, defaults, coercion at
+  `overlaySettings.ts:34,57,163,232,250`), the two checkboxes (`OverlayPopover.tsx:163-164`,
+  `:232-233`), the composition branch `if (gear.showLiquidity) {` at `keyLevels.ts:152-194`
+  with the `liq` identity it sets and the `d.liq ? gear.labelLiquidity :` arm at `:242`, and
+  whatever in `levelsOverlay.ts` draws only for `liq` lines (heatline samples, the 2 px
+  high-liquidity stroke) once nothing produces one. `LIQUIDITY_KEY_LEVEL` inputs stop being
+  composed; they are not deleted from the data layer (the server still sends them). Delete
+  the tests that pin the deleted behaviour; leave every other key-levels test untouched.
+  Persisted blobs that still carry the two fields are ignored by the coercion; no version
+  bump is needed because `withOverlayDefaults` builds the object field by field.
+- The 2026-08-28 ruling also names "the resting orders lines and labels". The resting
+  COLUMN stays (the ruling's own title, and item 5 today improves it). If `levelsOverlay.ts`
+  still draws in-plot COB level LINES, report it in one line; do not remove them in this
+  task.
+
+## 4. Decisions (recorded as one D-row, text in §9)
+
+1. Bin size follows pixels per tick (zoom and timeframe via the y-fit), not the timeframe
+   enum. Constants, not settings: `MIN_ROW_PX = 4` (heatmap, profile), `REST_MIN_ROW_PX = 10`
+   (resting band, text-bound). They can become a setting on request; today the reference
+   screenshot has no such control and nothing was asked for.
+2. Heatmap aggregate over a bin is MAX (§3.2).
+3. Bins are anchored on absolute tick index (§3.1), so a pan never re-cuts them.
+4. "Threshold %" is a percent of the column's `scale_ref` (the p99 that already sets the
+   colour), so 100 hides everything below the hottest tier; "Use contracts" compares the
+   bin's size against an absolute count.
+5. Hide candles hides the price layer only while the heatmap is on.
+6. Heatmap settings live in their own store, per product; on/off stays in `chartSettings`.
+7. Liquidity zone lines are removed and DE-42 closes (§3.7). The resting column stays.
+8. Not built: "Depth Levels" and "Smart Navigation" (§8).
+
+## 5. Work packages, model, commit order
+
+Every commit is path-scoped (`git commit --only -- <paths>`), because two sessions share
+this tree. Commit messages: Chris Beams, lowercase conventional prefix, no em dash, **no
+AI attribution footer of any kind** (operator's global rule; the commit-msg hook also
+rejects it). No emoji in any code file. Comment budget: a block caps at 3 lines, a docstring
+at 15; the rule is "the why, not the record".
+
+Test gates per commit: `cd frontend; npx tsc -b; npx vitest run` (NEVER `npm run build`:
+`frontend/dist` is live-mounted into caddy). Red commit first for every behaviour change,
+then green. Mutation pass per `pin-the-defect`: mutate at the seam the user observes
+(the layout output, the store slice, the DOM), record what was applied and what killed it.
+
+### WP-A, Opus: heatmap bins, style, filter, hover, settings, toolbar, hide candles
+
+Files owned: `features/chart/engine/priceBins.ts` (new) + test, `features/heatmap/engine/
+HeatmapEngine.ts`, `features/heatmap/engine/palettes.ts` (new) + test,
+`features/heatmap/chart/useChartHeatmap.ts` + tests, `store/heatmapSettings.ts` (new) +
+test, `features/heatmap/HeatmapPopover.tsx` (new) + test, `components/fields.tsx` (new,
+prefactor), `features/chart/OverlayPopover.tsx` (ONLY the import swap of the prefactor),
+`features/chart/ChartToolbar.tsx` + `ChartToolbar.heatmap.test.tsx`, `features/chart/
+ChartPage.tsx`, `features/chart/engine/ChartEngine.ts` (`setPriceHidden` and
+`DrawContext.tickSize` only), `features/chart/ChartController.ts`, `features/chart/engine/
+types.ts`, `features/chart/chart.css`, `docs/work-inventory.md` (the D-row).
+
+Commit order:
+1. `docs(heatmap): record the zoom-bin decisions` — allocate the next `Dnnn` by grepping
+   `docs/work-inventory.md` for the highest `**Dnnn**` immediately before the edit, append
+   the row from §9, commit path-scoped straight away.
+2. Prefactor: `refactor(chart): share the popover field helpers` — move `GearLabel`,
+   `Check`, `NumberField` to `components/fields.tsx`, re-import in `OverlayPopover.tsx`.
+   Touches no test file. Suite green before and after.
+3. Red: `priceBins.test.ts` (binTicksFor at 0.33 px → 13, at 10 px → 1, cap at 64,
+   non-finite → 1; binIndex stable when the base shifts by a non-multiple; binCentrePrice).
+   Green: `priceBins.ts`.
+4. Red: `heatmapSettings.test.ts` (defaults, coercion of a malformed blob, percent clamped
+   to 0..100 and integer, contracts >= 0, `set` is per product). Green: the store.
+5. Red: `palettes.test.ts` (thermal's five stops equal the interpolated three; four keys;
+   the two ground sets). Green: `palettes.ts`.
+6. Red: engine tests without a GPU: `setStyle` then `sampleAt` on an ingested synthetic
+   column returns the bin's max tick and null off-book; `sampleAt` at binTicks 1 returns
+   the exact tick. Green: `HeatmapEngine.ts` (uniforms, shader, `setStyle`, `sampleAt`,
+   `lastBinTicks`). Run `scripts/headless-heatmap.mjs` if it runs on this host and paste
+   the result; if it cannot run, say so and why.
+7. Red: `useChartHeatmap` tests: a settings change does not remount or refetch; hover info
+   writes `#heatinfo` from a pointermove and hides on leave; off by default writes nothing.
+   Green: the hook.
+8. Red: `ChartEngine` test: `setPriceHidden(true)` draws no candle bodies (count the 2D
+   context's `fillRect`/`stroke` calls through the recording context the existing engine
+   tests use) while the overlays still draw; false restores. Green: engine + controller +
+   `ChartPage` effect.
+9. Red: `HeatmapPopover.test.tsx` (each control writes its field; the threshold control
+   follows the unit; disabled while the filter is off; "Show heatmap" writes
+   `chartSettings.heatmap`). Toolbar: the flame keeps `title` and `aria-pressed`; the
+   settings button opens the popover (`aria-expanded`). Green: popover + toolbar + css.
+10. `ChartPage` wiring commit, and `npx tsc -b; npx vitest run` pasted in the report.
+
+### WP-C, Opus, concurrent with WP-A (disjoint files)
+
+Files owned: `features/chart/OverlayPopover.tsx` (labels and the two liquidity checkboxes
+ONLY; do not touch the helper imports, WP-A's prefactor owns them; if WP-A's commit 2 has
+not landed when you edit, your edit still applies, the import lines are separate hunks),
+`OverlayPopover.test.tsx`, `store/overlaySettings.ts` + test, `features/chart/overlays/
+keyLevels.ts` + test, `features/chart/engine/levelsOverlay.ts` + test, `docs/work-inventory.md`
+(DE-42 row only: mark it closed by the operator's 2026-09-04 message and cite the commit).
+
+Commit order:
+1. `fix(chart): rename the key levels and resting orders rows` — labels only, with the test
+   edit that follows the renamed strings.
+2. Red: a `keyLevels.test.ts` arm that composes a `LIQUIDITY_KEY_LEVEL` input and expects
+   NO line and no chip; an `overlaySettings.test.ts` arm that a blob carrying
+   `showLiquidity: true` coerces to a gear without the field. Green: the deletions in §3.7.
+   Delete the tests that pinned the deleted branch in the same commit (list them in the
+   message body).
+3. `docs(inventory): close DE-42 on the operator's re-look`.
+
+### WP-B, Opus, after WP-A commit 3 and commit 8 have landed (needs `priceBins.ts` and `DrawContext.tickSize`)
+
+Files owned: `features/chart/engine/restingBand.ts` + test, `features/chart/engine/
+profileBand.ts` + test.
+
+Commit order:
+1. Red: `restingBand.test.ts`: two levels one tick apart at binTicks 4 give one bar with the
+   summed size, `src.px` at the weighted mean, `y` at the bin centre; at binTicks 1 the
+   layout equals today's (resilience arm: the existing arms must not move). Green:
+   `mergeRestingLevels` + layout change + `drawRestingBand` bin derivation.
+2. Red: `profileBand.test.ts`: `rebinVp` sums volume and delta over `factor` bins, keeps
+   the centre alignment, is identity at 1; the POC row is the merged bin that CONTAINS the
+   POC price. Green: `rebinVp` + `drawProfileBand` factor + the containment test at `:221`.
+
+### WP-D, Sonnet, after WP-A, WP-B, WP-C
+
+`cd frontend; npx tsc -b; npx vitest run; npm run check:no-legacy-client`, then `git log
+--oneline` over the range, then `python -m ruff check --no-cache src scripts tests` (nothing
+in `src/` should have moved; the command proves it). Report the outputs verbatim.
+
+### Review
+
+`opus-phase-reviewer` over the whole commit range, report written to
+`docs/heatmap-zoom-bins-review-2026-09-04.md` with the `!docs/...` gitignore line, before
+anything else happens. Findings are fixed by a fresh Opus dispatch, not by Fable.
+
+## 6. Completion criteria (binary, checked at close)
+
+- [ ] At GC max zoom-out a resting level paints at least 4 CSS px tall (headless gate or a
+      screenshot from the operator; the unit tests pin the bin arithmetic).
+- [ ] Heatmap settings popover in the toolbar with the nine controls of §3.4; the OVERLAYS
+      popover carries no heatmap control.
+- [ ] Flame icon toggle; the three existing toolbar tests still pass unchanged.
+- [ ] "Key Levels" and "Resting orders" labels; no liquidity-zone control and no liquidity
+      zone line composed; DE-42 closed.
+- [ ] Resting bars never overlap at any zoom; sizes sum when merged.
+- [ ] Profile rows never thinner than 4 px; POC row still highlighted after a merge.
+- [ ] `npx tsc -b` clean, `npx vitest run` green, `check:no-legacy-client` clean, ruff
+      `--no-cache` clean, every behaviour commit preceded by its red commit, mutation
+      results in each WP's report.
+- [ ] D-row appended; this file's STATUS block current; reviewer report on disk.
+
+## 7. Verification commands
+
+```powershell
+cd frontend; npx tsc -b; npx vitest run; npm run check:no-legacy-client
+git log --oneline <base>..HEAD
+python -m ruff check --no-cache src scripts tests
+```
+
+## 8. Not built, and why (reported to the operator, bin 2)
+
+- **Depth Levels (chart reload).** The column is BKH2's `row_count`, fixed at 1024 on the
+  wire (`reDerive.ts:22`, D426) and chosen by the server sampler as `mid_tick - 512`. A
+  client control would need the sampler, the wire header, `COLUMN_ROWS`, `TEX_ROWS` and
+  the texture allocation (`textureLimitOk`) to move together. Backend change; separate
+  task if wanted.
+- **Smart Navigation.** The reference product does not define it in the screenshot. This
+  chart already follows the live edge when at live (`isAtLive`, the return-to-live chip)
+  and auto-fits the y-range to the visible bars, so the two readings we could guess at are
+  already the behaviour. Needs the operator's definition before anything is built.
+
+## 9. D-row text (WP-A appends; allocate the number at the edit)
+
+**Dnnn** (2026-09-04) - Heatmap rows, resting bars and profile rows bin by pixels-per-tick;
+heatmap settings move to a toolbar popover; liquidity zone lines removed (DE-42 closed).
+Operator request 2026-09-04: heat lines too thin at zoom-out ("thickness must be dynamic
+and dependent on the timeframe"), a settings set modelled on the 2026-08-07 reference
+screenshot, the toggle as a flame icon, overlay row renames, overlapping resting bars, and
+the same granularity for the volume profile. Calls taken on the operator's behalf, all
+mine: (1) the bin follows CSS pixels per tick (`binTicksFor`, `priceBins.ts`) with floors
+`MIN_ROW_PX = 4` (heatmap, profile) and `REST_MIN_ROW_PX = 10` (resting band, glyph-bound),
+constants rather than settings; (2) the heatmap aggregate over a bin is MAX, because `t`
+normalises by the column's p99 of per-tick sizes and a SUM saturates every bin; (3) bins
+anchor on absolute tick index so a pan or re-derive never re-cuts them; (4) threshold % is
+a percent of `scale_ref`, contracts is absolute; (5) hide-candles applies only with the
+heatmap on; (6) heatmap settings get their own per-product store, on/off stays in
+`chartSettings`; (7) the operator's sentence "show liquidity zones is still in key levels
+and it shows them when selected" is read as the DE-42 re-look, so the lines and the two
+gear fields are deleted and DE-42 closes; the resting column stays per the 2026-08-28
+ruling's title. Not built: Depth Levels (wire-fixed 1024 rows, backend change) and Smart
+Navigation (undefined in the reference; the chart already follows live and auto-fits).
+Ruled out for the thin lines: a CPU-side re-bin at upload (the bin depends on zoom, which
+moves per frame while a column uploads once) and a wider `MIN_ROW_PX` alone without
+binning (a taller pixel row still samples one tick, so a wall between samples vanishes).
+Plan: `tasks/heatmap-zoom-bins-2026-09-04.md`.

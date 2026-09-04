@@ -11,6 +11,12 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### Heatmap zoom bins, settings popover, overlay fixes (2026-09-04)
+
+Spec, STATUS block, dispatch log and decisions live in
+`tasks/heatmap-zoom-bins-2026-09-04.md`. Read that file's STATUS block to resume; nothing
+about this task is tracked here.
+
 ### Fable-max review of the P8 instrumentation plan, dispatched 2026-09-01
 
 **STATUS:** ✅ **CLOSED. The review returned NEEDS-FIXES (0 blockers, 6 majors,
