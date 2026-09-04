@@ -200,6 +200,12 @@ def brier(forecast: dict[str, float], observed: dict[str, float]) -> float:
     )
 
 
+def climatology(rows: list[ScoredRow]) -> dict[str, float]:
+    """The observed base rate per class over ``rows``, the no-skill forecast."""
+    n = len(rows)
+    return {name: sum(r.observed[name] for r in rows) / n for name in CLASSES}
+
+
 def decompose(rows: list[ScoredRow]) -> Decomposition | None:
     """Murphy's reliability, resolution and uncertainty, exactly.
 
@@ -214,9 +220,7 @@ def decompose(rows: list[ScoredRow]) -> Decomposition | None:
     if not rows:
         return None
     n = len(rows)
-    climatology = {
-        name: sum(r.observed[name] for r in rows) / n for name in CLASSES
-    }
+    base = climatology(rows)
     by_cell: dict[object, list[ScoredRow]] = defaultdict(list)
     for row in rows:
         by_cell[row.cell].append(row)
@@ -233,9 +237,9 @@ def decompose(rows: list[ScoredRow]) -> Decomposition | None:
             (forecast.get(name, 0.0) - rate[name]) ** 2 for name in CLASSES
         )
         resolution += weight * sum(
-            (rate[name] - climatology[name]) ** 2 for name in CLASSES
+            (rate[name] - base[name]) ** 2 for name in CLASSES
         )
-    uncertainty = sum(p * (1 - p) for p in climatology.values())
+    uncertainty = sum(p * (1 - p) for p in base.values())
     score = sum(brier(r.forecast, r.observed) for r in rows) / n
     return Decomposition(n, score, reliability, resolution, uncertainty)
 
