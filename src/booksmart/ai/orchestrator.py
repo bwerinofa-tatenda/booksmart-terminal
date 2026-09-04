@@ -1896,6 +1896,7 @@ class AIOrchestrator:
                 EmissionInputs,
                 EmissionParams,
                 decide_emission,
+                snapshot_inputs,
             )
 
             product = get_active_product()
@@ -1982,7 +1983,11 @@ class AIOrchestrator:
                 construction=construction_assessment,
             )
             decision = decide_emission(inputs, EmissionParams())
-            return replace(decision, mode=self._emission_mode)
+            return replace(
+                decision,
+                mode=self._emission_mode,
+                inputs=snapshot_inputs(inputs),
+            )
         except Exception:  # pragma: no cover — defensive; must never drop a signal
             logger.exception(
                 "emission-decision adapter failed for %s (shadow-inert; signal "

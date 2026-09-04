@@ -53,6 +53,30 @@ class EmissionInputs:
     construction: "ConstructionAssessment | None" = None
 
 
+# The EmissionInputs fields worth storing beside the decision (D504 item 2).
+# Entry, stop, targets and the declared confidence are already on the signal row
+# and the construction object is already on the decision, so neither is copied.
+_SNAPSHOT_FIELDS = (
+    "panel_aligned",
+    "panel_opposed",
+    "brief_bias",
+    "brief_conviction",
+    "brief_dimensions_aligned",
+    "brief_malformed",
+    "alt_biases",
+    "bias_status",
+    "flipped_to_bias",
+    "veto_reason",
+    "aligned_onset_direction",
+    "construction_mode",
+)
+
+
+def snapshot_inputs(inputs: "EmissionInputs") -> dict[str, object]:
+    """The JSON-scalar inputs a stored decision needs to be explained later."""
+    return {name: getattr(inputs, name) for name in _SNAPSHOT_FIELDS}
+
+
 @dataclass(frozen=True)
 class EmissionParams:
     w_dim: float = 1.0
