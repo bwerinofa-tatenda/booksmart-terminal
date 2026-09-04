@@ -1,26 +1,29 @@
 # Remove the follow-through star from the chart (2026-09-04)
 
-**STATUS:** GREEN COMMITTED, mutation pass not started
-**LAST UPDATED:** 2026-09-04, after the green commit
+**STATUS:** COMPLETE
+**LAST UPDATED:** 2026-09-04, after the mutation pass
 
 **DONE:**
 - Measurement that motivated this: ledger 2.41, committed `409a9385`.
 - Step 1, red: `0279b97a`. `draws NO star on a follow-through print` fails with
   `expected [ { x: 9.4e-16 } ] to have a length of +0 but got 1`. The bubble assertion in the
   same test already passes, so the failure is the star path alone.
-- Step 2, green: every file in the list below, one commit. `npx tsc -b` clean, `npx vitest run`
-  193 files / 2588 tests passed. `npm run lint` cannot start in this tree and it is not mine:
+- Step 2, green: `28047f0c`, every file in the list below in one commit, 81 insertions and 367
+  deletions. `npx tsc -b` clean, `npx vitest run` 193 files / 2588 tests passed. `npm run lint`
+  cannot start in this tree and it is not mine:
   `@eslint-community/eslint-utils/index.js` is missing from `node_modules` and
   `frontend/package-lock.json` is uncommitted from the other session, so a reinstall would
   collide with their work. `noUnusedLocals` and `noUnusedParameters` are on in both tsconfigs,
   which is the class eslint would have caught here.
+- Step 3, mutation: the star draw restored by hand in `largeTrades.ts` as a five-point
+  `moveTo`/`lineTo` path at `0.7 * r`, unconditional now that `ftIds` is gone. Result:
+  **1 failed, 147 passed** in `draw.test.ts`, and the one failure is
+  `draws NO star on any print - the bubble is the whole mark (operator 2026-09-04)` on
+  `expected [ { x: 9.42978035343462e-16 } ] to have a length of +0 but got 1`. So the new test
+  is the sole pin; no deleted test was doing the work. Reverted with `git checkout --`, which
+  restores rather than deletes because the fix is committed. Clean tree confirmed.
 
-**NEXT:** step 3, the mutation pass. Restore the star draw by hand in
-`frontend/src/features/chart/overlays/largeTrades.ts` (a `beginPath`/`moveTo`/`lineTo` five-point
-path at `0.7 * r` inside the bubble loop, unconditional now that `ftIds` is gone), then
-`cd frontend && npx vitest run src/features/chart/overlays/draw.test.ts`, confirm
-`draws NO star on any print` is what fails, and `git checkout --` the file. The fix IS committed,
-so the checkout restores it rather than deleting it.
+**NEXT:** nothing. The task is closed.
 
 **DECIDED:**
 - **Scope is the chart star and the plumbing that exists only to feed it.** The operator ruled
