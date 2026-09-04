@@ -3,7 +3,31 @@
 **STATUS:** 🟠 IN PROGRESS. WP-A and WP-C dispatched concurrently to Opus (general-purpose,
 `model: opus`). Plan written on Fable (design only); Fable does not touch `src/` or write
 tests.
-**LAST UPDATED:** 2026-09-04 07:10 local (WP-A COMPLETE; WP-B and WP-D dispatched)
+**LAST UPDATED:** 2026-09-04 07:58 local (all four packages COMPLETE; two review legs
+dispatched)
+**WP-B COMPLETE at `0761810d`**: `87fc07b5`/`a45fe8f0` resting merge, `50a21f08`/`c066a00e`
+VP rebin. 21 mutants, all killed after three test fixes (unrounded tick index, the
+factor-1 identity must return the caller's own bin objects, merged bins drawn with the
+house `binSize`). Deviations: modules are under `chart/engine/`, the profile factor is
+measured per house bin so `dc.tickSize` never enters the profile path, one red assertion
+corrected in the green commit (covered by mutant P1).
+**Full gates run by the orchestrator at 07:51 on `0761810d`**: `npx tsc -b` exit 0;
+vitest 193 files, 2575 of 2575 passed in 113 s; `check:no-legacy-client` CLEAN; tree
+clean under `frontend/`, `docs/work-inventory.md`, `tasks/`.
+**DISPATCHED 07:58, concurrent, both reviewing `066f8933..0761810d` filtered to this
+package's prefixes:**
+- Defect axis: `opus-phase-reviewer` to `docs/heatmap-zoom-bins-phase-review.md`. Scope:
+  the ten push-points in the dispatch (shader anchoring and MAX-vs-p99 saturation,
+  `sampleAt` parity with the draw, `tickSize` 0 on a cold pane, merge rounding, rebin
+  offset and null POC, store persistence and no-remount, hide candles vs line mode,
+  popover a11y, own mutants per green commit, overcomplication).
+- Request axis: `trace-to-request` on Opus to `docs/heatmap-zoom-bins-trace-review.md`.
+  Scope: each screenshot control built / reported / dropped, the renames everywhere a
+  user sees them, the timeframe-versus-zoom reinterpretation and whether it is stated.
+- Left-anything check: `ls docs/heatmap-zoom-bins-*-review.md`; both paths are
+  un-ignored in `.gitignore` before the dispatch.
+After both report: fix findings via a fresh Opus dispatch (red before green per fix),
+re-run the gates, close this STATUS, commit and push.
 **WP-A COMPLETE at `79f66be1`**, 18 commits from `f41b9d04`. Resume commits: `aba23284`
 style feed + hover, `f8337173`/`855c6854` hide candles (`setPriceHidden`,
 `DrawContext.tickSize` REQUIRED, four fixture builders widened), `fce0055e`/`fc0c8e55`

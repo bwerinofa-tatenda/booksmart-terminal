@@ -389,3 +389,9 @@ docs/archive/*
 # five-commit batch that replaced the absolute `since` epoch with a
 # server-measured `dwell_s` duration.
 !docs/cob-followups-implementation-review.md
+
+# D500, the heatmap zoom bins package (tasks/heatmap-zoom-bins-2026-09-04.md).
+# Two legs on separate axes, un-ignored before the dispatch: the defect review
+# and the request trace. Both end in -review.md so the glob already covers them.
+!docs/heatmap-zoom-bins-phase-review.md
+!docs/heatmap-zoom-bins-trace-review.md
