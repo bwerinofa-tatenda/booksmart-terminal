@@ -7,6 +7,11 @@ diagnosis recompute its inputs from three other tables. Nullable and unindexed:
 every row written before this is legitimately NULL, and the column is read by
 the scoring harness in bulk rather than filtered on.
 
+The table is in the ``booksmart_data`` schema (0022 created it there, 0025 alters
+it there), so the name is qualified rather than left to ``search_path``. 0042's
+unqualified ``pattern_episodes`` is not a precedent for it: that table is in
+``public``.
+
 Revision ID: 0044
 Revises: 0043
 Create Date: 2026-09-04
@@ -24,12 +29,13 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     op.execute(
-        "ALTER TABLE staging_mech_directives "
+        "ALTER TABLE booksmart_data.staging_mech_directives "
         "ADD COLUMN IF NOT EXISTS inputs_json TEXT;"
     )
 
 
 def downgrade() -> None:
     op.execute(
-        "ALTER TABLE staging_mech_directives DROP COLUMN IF EXISTS inputs_json;"
+        "ALTER TABLE booksmart_data.staging_mech_directives "
+        "DROP COLUMN IF EXISTS inputs_json;"
     )
