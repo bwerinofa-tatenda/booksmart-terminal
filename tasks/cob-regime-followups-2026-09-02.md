@@ -751,7 +751,19 @@ marked inside it and re-drafting over them would erase the record.
 characters, and the basis trap alone earns it, because it is the only misreading in the block that
 flips a DIRECTION rather than a magnitude.
 
-#### 2.2.2 Revised draft, after WP2, for the operator to edit
+#### 2.2.2 Revised draft, after WP2, APPROVED AS WRITTEN
+
+✅ 📌 **OPERATOR RULING 2026-09-04, fourth: the block below is APPROVED with no edits.** Their word
+was *"approved"*, given after reading the block in full in the terminal, and it supersedes *"draft
+and ill edit"* for this text. **The wording is now settled and is no longer the open item this plan
+was waiting on.** What is still open is only the ORDERING, which is §2.2's three ordering facts and
+is gated on the held deploy, because four of the seven fields this block describes are not emitted
+by the running image: it was created `2026-09-01T21:14:34Z`, and `regime_shift_ticks` and
+`regime_shift_basis` landed at `51e5f6ee` (`2026-09-02T06:48Z`) while `regime_dwell_seconds` and
+`regime_window_seconds` landed at `c71a3cce` (`2026-09-04T00:28Z`). Recorded here rather than only
+in the reply, per the rule that a short answer inside a long exchange is the shape that gets lost.
+
+
 
 ⚠️ **THIS SUPERSEDES §2.2.1's BLOCK AS THE DRAFT. §2.2.1 STAYS as written, because the three
 corrections marked inside it are the record of what the council found and re-drafting over them

@@ -4143,3 +4143,46 @@ outage produced it.
 **Destinations:** this row; the heatmap plan STATUS block; 1a gets told at the moment the deploy
 starts so it can stamp the real timestamp into `docs/market-dynamics-ledger.md` for
 `liquidity_regimes.window_seconds`.
+
+## 2026-09-04 - item 2's payload wording is APPROVED as drafted, and the ordering is not the wording
+
+**Verbatim:** *"approved, do you need to draft a plan to implement this?"*, given after the block was
+shown in full in the terminal on request (*"where's the draft, I want to see it here"*).
+
+**What was ruled.** The `BOOK REGIME INSIDE heatmap_dynamics` block at
+`tasks/cob-regime-followups-2026-09-02.md` §2.2.2 is approved **with no edits**. This supersedes
+*"draft and ill edit"* for this text, which is the standing instruction the whole section was written
+under. Item 2's wording is therefore settled and is no longer an open item.
+
+**Attribution, per D298.** The block is a draft of mine that the operator ratified. Every judgement
+call inside it stays mine: the reset bullet being separate from the cold-state bullet rather than
+folded into it, the reset causes being named in the model's terms rather than as a NATS reconnect or
+a bridge restart, and the horizon carrying one approximate anchor rather than the three numbers the
+first draft had. If the specialist misreads the payload because of any of those, it is my error and
+gets written as *operator went with a decision I recommended*.
+
+**Answer to the question, which is a no.** Implementing it is two edits to one file, and both were
+specified in §2.2 before the draft existed. It needs no plan; it needs the ordering constraint that
+§2.2's three ordering facts already carry, and that constraint is now measured rather than asserted.
+Four of the seven fields the block describes are absent from the running image: it was created
+`2026-09-01T21:14:34Z`, while `regime_shift_ticks` and `regime_shift_basis` landed at `51e5f6ee`
+(`2026-09-02T06:48Z`) and `regime_dwell_seconds` and `regime_window_seconds` at `c71a3cce`
+(`2026-09-04T00:28Z`). `skills/` is a live bind mount, so writing the block before the deploy puts a
+prompt describing four absent fields inside all three running products the instant the `Edit`
+returns.
+
+**Why this is a hazard and not an incident, stated so nobody over-reads it.** The block adds prose
+and no `{{token}}`, so it cannot crash-loop the stack the way `skills/specialists/svi.md` did on
+2026-08-14. The cost of getting the order wrong is a misleading prompt, not an outage. The order is
+still worth keeping, because the whole point of the block is to stop the model misreading fields.
+
+**The release condition is the deploy the row above scheduled**, which is the peer's to run after the
+17:30Z cash close. Measured at 17:25:41Z: the image is still `2026-09-01T21:14:34Z` and the three
+products are running on it from an 11:56Z restart, so the deploy had not started. After it lands the
+sequence is: verify the running image emits the four fields, then the two edits, then a process start
+of all three products, because `src/booksmart/ai/specialists/registry.py:68` caches it per
+process and a live process holds the old text for its whole life.
+
+**Destinations:** this row; `tasks/cob-regime-followups-2026-09-02.md` §2.2.2, whose heading now
+reads APPROVED AS WRITTEN and carries the four-field measurement, and its STATUS block, where the
+open item changes from the wording to the ordering.
