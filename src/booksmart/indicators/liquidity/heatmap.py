@@ -195,7 +195,14 @@ class LiquidityHeatmap:
         """
         self._marker.on_trade(ev)
 
-    def on_book_update(self, order_book) -> None:
+    def on_book_update(self, order_book, timestamp: datetime) -> None:
+        """Capture one depth frame, stamped by the event that caused it.
+
+        The stamp is required rather than defaulted to the cached BBO clock.
+        That clock freezes whenever level 1 holds both its price and its size
+        while deeper levels migrate, which is the shape of accumulation, and it
+        published a zero-second regime window beside a confident label (D505 C1).
+        """
         self._order_book = order_book
 
         now_mono = time.monotonic()
@@ -208,7 +215,6 @@ class LiquidityHeatmap:
             return
 
         depth = order_book.get_depth(n_levels=self.config.depth_levels)
-        timestamp = bbo.timestamp
         mid_price = (bbo.bid + bbo.ask) / 2.0
         spread = bbo.ask - bbo.bid
 

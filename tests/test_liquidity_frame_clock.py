@@ -103,3 +103,19 @@ class TestDepthFramesFollowTheEventClock:
             "a best quote re-stamped 20s later must not lengthen a window three "
             "same-instant captures cover"
         )
+
+    async def test_a_removed_level_ages_against_the_frames_own_stamp(self):
+        # A second consumer chain: the retained frame carries the stamp where the
+        # marker does not, so the two window arms above cannot see this one.
+        # MUT-J survived 890 tests until this arm existed.
+        hm = LiquidityHeatmap(EventBus(), _cfg(), instrument="GCM6")
+        hm._record_recent_removed_level(3299.0, "support", _T0, swept=False)
+
+        _drive(hm, [(_T0 + timedelta(seconds=10 * i), _T0) for i in range(3)])
+
+        summary = await hm.get_heatmap_summary("GCM6")
+        assert [row["age_s"] for row in summary["recent_removed_levels"]] == [20.0], (
+            "the age is measured against the newest frame's stamp, so a level "
+            "removed 20s before the last capture reads 20.0s; a 0.0 is the "
+            "cached BBO clock reaching the frame the marker no longer takes"
+        )

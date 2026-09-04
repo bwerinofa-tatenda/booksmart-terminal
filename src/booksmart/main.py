@@ -6490,7 +6490,7 @@ async def main() -> None:
                         # heatmap dynamics tracker so stack/pull events carry
                         # MBO event counts for downstream consumers.
                         heatmap.on_mbo_event(event.action)
-                        heatmap.on_book_update(order_book)
+                        heatmap.on_book_update(order_book, event.timestamp)
                         level_reaction_monitor.on_book(order_book)
 
                     elif isinstance(event, OrderBookSnapshot):
@@ -6501,7 +6501,7 @@ async def main() -> None:
                             event.asks,
                             update_type=event.update_type,
                         )
-                        heatmap.on_book_update(order_book)
+                        heatmap.on_book_update(order_book, event.timestamp)
                         level_reaction_monitor.on_book(order_book)
                 except Exception:
                     logger.exception("Error processing %s", type(event).__name__)

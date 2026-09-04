@@ -252,7 +252,7 @@ async def run_replay(
                 elif isinstance(event, OrderBookEvent):
                     order_book.process_mbo_event(event)
                     heatmap.on_mbo_event(event.action)
-                    heatmap.on_book_update(order_book)
+                    heatmap.on_book_update(order_book, event.timestamp)
 
             except Exception as e:
                 stats.record_error(f"Event processing error: {e}")

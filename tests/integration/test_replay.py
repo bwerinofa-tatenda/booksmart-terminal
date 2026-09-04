@@ -274,7 +274,7 @@ async def test_full_system_replay(event_bus: EventBus, order_book: OrderBook):
             elif isinstance(event, OrderBookEvent):
                 order_book.process_mbo_event(event)
                 heatmap.on_mbo_event(event.action)
-                heatmap.on_book_update(order_book)
+                heatmap.on_book_update(order_book, event.timestamp)
 
         except Exception as e:
             errors.append(str(e))

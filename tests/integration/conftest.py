@@ -158,7 +158,7 @@ async def run_feed_loop(
                 # For non-Rithmic feeds, process MBO event here
                 order_book.process_mbo_event(event)
                 heatmap.on_mbo_event(event.action)
-                heatmap.on_book_update(order_book)
+                heatmap.on_book_update(order_book, event.timestamp)
 
     finally:
         await feed.disconnect()

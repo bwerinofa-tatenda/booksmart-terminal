@@ -893,7 +893,7 @@ class TestHeatmapEventsAndWiring:
     def test_on_book_update_stashes_order_book(self):
         hm = self._heatmap()
         book = _book_with({4490.0: 30}, {4510.0: 40}, 4500.0)
-        hm.on_book_update(book)
+        hm.on_book_update(book, _TS)
         assert hm._order_book is book
         assert hm._book_levels() == book.get_resting_levels.return_value
 

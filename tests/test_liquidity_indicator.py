@@ -884,7 +884,7 @@ class TestIncompleteBboGuards:
 
         with patch("booksmart.indicators.liquidity.heatmap.time") as mock_time:
             mock_time.monotonic.return_value = 1000.0
-            heatmap.on_book_update(book)
+            heatmap.on_book_update(book, _now())
 
         assert len(heatmap._frames) == 0
 

@@ -18,13 +18,16 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
 
 ## STATUS
 
-- **STATUS:** ⛔ **DEPLOY HELD, and §9's `high` tier is COMPLETE.** 📌 **Operator ruling
-  2026-09-04:** *"now high effort, limit reset, continue until you need xhigh"*, which is the
-  go-ahead on §9 and a scope bound in one sentence. The `high` tier was C8, WP4, WP3 and **all
-  three are done and committed**; **WP1, WP2 and WP5 are NOT started and need an effort switch to
-  `xhigh`**, per §9.4 and the routing recommendation of mine the operator took. The pre-deploy
-  council returned REJECT on the C1 clock blocker, that blocker is on `main` now, and the sprint at
-  §9 is what it costs.
+- **STATUS:** ⛔ **DEPLOY HELD BY THE OPERATOR, and the C1 blocker is CLOSED.** 📌 **Operator ruling
+  2026-09-04, third:** *"we'll hold the deployment until the other sessions are done"*, recorded by
+  the peer session at `c1764a7a` in `tasks/operator-rulings.md`, citing this council as the reason.
+  So the hold is now a ruling rather than a peer's judgement, and **the deploy pressure that WP1 was
+  racing is gone**: the peer also measured that reviewing its heatmap work needs no deploy at all,
+  because the Vite dev server serves the working tree and proxies `/ws` to the running stack.
+  📌 **Operator ruling 2026-09-04, second:** *"continue switched to xhigh"*, the go-ahead on WP1,
+  WP2 and WP5. The `high` tier (C8, WP4, WP3) and **WP1 are done and committed**; **WP2 and WP5
+  remain.** The pre-deploy council returned REJECT on the C1 clock blocker; that blocker is fixed on
+  `main` now, so the REJECT's stated cause no longer stands.
   The batch itself is code complete and gate-green on every gate the plan listed, but §7's list was
   transcribed rather than derived and dropped two checks, one of which refuses the range. Items 1
   and 6(a) shipped, and so did council F4 and leg 2's nine findings. Item 2's prose is drafted, its
@@ -190,6 +193,41 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
       its own hypothesis by mutating them and all four died, so **the defect was in the register,
       not in the suite.** All seven are recorded because §6.1's stated purpose is that the matrix
       can be rebuilt from it alone, and three are covered by nothing in M1 to M20.
+  - `b5f96315`: **WP1 red, and it is committed alone.** `tests/test_liquidity_frame_clock.py`, three
+    arms, all asserting at a seam a consumer reads. ⚠️ **The red is a `TypeError` rather than an
+    assertion failure, and that is not a weak red, it is the defect stated exactly**: the current
+    signature has no channel for the event clock at all, so no behavioural red was available to
+    write. The assertions are behavioural from the green onward, and the falsification mutant proves
+    it by failing on the number.
+  - **WP1 green, this commit.** `on_book_update(self, order_book, timestamp: datetime)`, required
+    and NOT defaulted, because a default falling back to `bbo.timestamp` is the stopgap the design
+    principles refuse and would let a new caller reintroduce the defect in silence.
+    - ⚠️ **§9's NEXT said "exactly two callers", which was right about `src/` and wrong as a file
+      set.** A repo-wide grep returns **eight** sites: `main.py:6493` and `:6504`,
+      `scripts/replay_session.py:255`, and five test arranges. All five production-shaped callers
+      already sit inside an `isinstance(event, OrderBookEvent | OrderBookSnapshot)` branch and both
+      dataclasses carry `timestamp: datetime`, so every one passes `event.timestamp` and nothing
+      needed a new source of time.
+    - ✅ **The stop condition PASSED, and it is the whole justification for the package. MUT-H**,
+      `timestamp = bbo.timestamp` restored while the parameter stays: **killed by both new window
+      arms on the number** (`assert 20.0 == 0.0` and its mirror) and **survived by all 179 existing
+      tests in the four touched files**. Nothing already written could see the frozen clock, which is
+      what the council claimed and what nobody had measured.
+    - 🔑 **Two more mutants, because the stamp reaches two independent consumers and one arm cannot
+      pin both.** **MUT-J**, `DepthFrame(timestamp=bbo.timestamp)` with the marker left correct,
+      **survived 890 tests on the first pass**, so the retained frame's own clock was unguarded; its
+      consumer is `_recent_removed_reference_time`, and a frozen one reports a level pulled minutes
+      ago as pulled just now. A third arm was written for it at the `recent_removed_levels[].age_s`
+      seam and MUT-J then died on `[0.0] == [20.0]`. **MUT-K**, the mirror, kills arms 1 and 2 and
+      leaves arm 3 passing. So the split is exact and no arm is redundant.
+    - ⚠️ **MUT-L SURVIVES and is recorded rather than fixed: `_refresh_key_levels(mid_price,
+      bbo.timestamp)`, 1,094 tests passed.** The code is correct on that path; what is missing is a
+      guard. The realistic harm is `maybe_record_hourly_checkpoint(timestamp.hour)` freezing, so the
+      clusterer's 8h checkpoint deque stops rotating on whatever hour the best quote last moved in.
+      **It is left unpinned on a doctrine ground, not on cost**: the only accessor is the clusterer's
+      own, so the arm would have to assert through `hm._clusterer`, which the hygiene gate refuses
+      and D497 rates at negative value. `LiquidityKeyLevelEvent` on the bus is the seam that would
+      work, and it needs a level to form and then be missed. **DE-57.**
   - **Not mine and not touched:** `frontend/src/features/heatmap/engine/engineBins.test.ts` fails in
     the working tree against the other session's mid-edit `HeatmapEngine.ts`. Dispositive rather than
     assumed: that test imports `bkh2`, `column`, `HeatmapEngine`, `reDerive` and `ring`, and reaches
@@ -221,19 +259,9 @@ decision alone and needed no code. Items 1 and 6(a) need code, so that code is i
   gap between the edit and the commit. That row also carries the one correction neither leg reached:
   the cached BBO clock advances on any top-of-book price OR size change, so the failure condition is
   levels 2 and deeper migrating while level 1 holds both its price and its size.
-- ⛔ **NEXT: the `high` tier is FINISHED and this session stops here.** C8, WP4 and WP3 are all
-  done and committed; the hygiene gate exits 0 on `python scripts/test_hygiene.py --range
-  54f6092e..HEAD`, verified after the C8 commit rather than before it, because `--range` reads
-  committed state. **What remains needs `xhigh`, which the operator's sentence bounds this session
-  at:** *"continue until you need xhigh"*.
-  - **WP1**, the C1 blocker, and it goes ALONE. Thread the event timestamp through
-    `on_book_update` and use it for the frame and the marker; keep the cached BBO for bid, ask and
-    mid only. Two files: `indicators/liquidity/heatmap.py` and `main.py`, measured, because
-    `on_book_update` has exactly two callers in `src/`, at `main.py:6493` and `main.py:6504`. Red
-    first at the adapter seam: a stationary BBO stamp against advancing depth stamps.
-    **The stop condition is §9.2's falsification test**: reverting `heatmap.py:211` to
-    `bbo.timestamp` must be killed by the new test and must survive every existing one. If an
-    existing test kills it, the premise was wrong and WP1 stops.
+- ▶ **NEXT: WP2, then WP5.** 📌 **Operator ruling 2026-09-04, second:** *"continue switched to
+  xhigh"*, which is the go-ahead on the three packages the `high` bound excluded. **WP1 is DONE**
+  and its entries are in `DONE` above. The two that remain:
   - **WP2** closes C5 and C6. Reset completeness. Null the five derived fields on the rewind clear the
     way `reset_session` does; add an explicit replay loop-boundary reset; widen the reconnect reset
     past NATS-only. **Do not** change `<` to `<=`: duplicate timestamps are legitimate.

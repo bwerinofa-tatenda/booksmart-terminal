@@ -75,7 +75,7 @@ def _book(bids: dict[float, int], asks: dict[float, int], mid: float):
 def _push(hm: LiquidityHeatmap, bids: dict, asks: dict, mid: float = 4500.0) -> None:
     """Drive one capture, bypassing the frame-interval rate limiter."""
     hm._last_capture_mono = 0.0
-    hm.on_book_update(_book(bids, asks, mid))
+    hm.on_book_update(_book(bids, asks, mid), _TS)
 
 
 def _windowed_state(clusterer: LiquidityClusterer) -> dict:
