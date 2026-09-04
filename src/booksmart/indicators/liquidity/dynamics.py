@@ -833,21 +833,25 @@ class LiquidityMarker:
             "regime_confidence": self._regime_confidence,
             "regime_shift_ticks": self._regime_shift_ticks,
             "regime_shift_basis": self._regime_shift_basis,
-            # The epoch is the wire's and the ISO is the model's: the prompt has
-            # no unit to read a bare float against, and the chip subtracts the
-            # epoch from Date.now(). Same for the horizon and its span (D499).
+            # The epoch is the wire's and the duration is the model's: the chip
+            # subtracts the epoch from Date.now(), and the model's block carries
+            # no same-clock instant to subtract from (D499 council F1).
             "regime_since": (
                 self._regime_since.timestamp() if self._regime_since is not None else None
             ),
-            "regime_since_iso": (
-                self._regime_since.isoformat() if self._regime_since is not None else None
+            "regime_dwell_seconds": (
+                round((self._last_frame_timestamp - self._regime_since).total_seconds(), 1)
+                if self._regime_since is not None and self._last_frame_timestamp is not None
+                else None
             ),
             "signal_horizon": (
                 classify_horizon(self._last_window_seconds).value
                 if self._last_window_seconds is not None
                 else None
             ),
-            "window_seconds": self._last_window_seconds,
+            # Prefixed because the marker entries spread in below carry their own
+            # window_seconds, meaning the flush window, at a ~60x scale (F2).
+            "regime_window_seconds": self._last_window_seconds,
             **self._last_imbalance,
             "active_stacking": self._filter_recent(self._recent_stacking),
             "active_pulling": self._filter_recent(self._recent_pulling),
