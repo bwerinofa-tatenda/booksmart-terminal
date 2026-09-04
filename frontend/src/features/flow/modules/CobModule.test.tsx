@@ -89,7 +89,6 @@ describe('CobModule: marker rows keep their place when quiet (T17)', () => {
  */
 describe('CobModule: the regime chip reads label, shift, and dwell (D490)', () => {
   const NOW_MS = Date.UTC(2026, 8, 2, 14, 0, 0);
-  const NOW_S = NOW_MS / 1000;
 
   beforeEach(() => {
     vi.useFakeTimers();

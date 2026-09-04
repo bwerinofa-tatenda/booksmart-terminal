@@ -836,9 +836,10 @@ def serialize_cob_snapshot(
             "confidence": dynamics.get("regime_confidence"),
             "shift_ticks": dynamics.get("regime_shift_ticks"),
             "shift_basis": dynamics.get("regime_shift_basis"),
-            # An absolute epoch, not an age: the COB loop broadcasts every 10s,
-            # so a server-computed age would jump in 10s steps (D490).
-            "since": dynamics.get("regime_since"),
+            # A duration, not an epoch: the chip re-renders only on the 10s
+            # broadcast, so D490's epoch never animated, and subtracting an
+            # exchange stamp from Date.now() overstated it (D499 council F4).
+            "dwell_s": dynamics.get("regime_dwell_seconds"),
         },
     }
 

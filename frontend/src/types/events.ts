@@ -777,8 +777,9 @@ export interface CobRegime {
   shiftTicks: number | null;
   /** Which statistic that is: 'avg' (signed) or 'max' (unsigned). */
   shiftBasis: string | null;
-  /** Unix epoch seconds at which `state` last changed. Null on an older backend. */
-  since: number | null;
+  /** Seconds `state` has held, measured server-side on the feed clock so the
+   *  browser never subtracts its own. Null on an older backend. */
+  dwellSeconds: number | null;
 }
 
 export interface Hvn {

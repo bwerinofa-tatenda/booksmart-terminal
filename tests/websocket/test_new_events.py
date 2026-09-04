@@ -215,7 +215,7 @@ def test_cob_snapshot_fields_bins_capped_and_balance() -> None:
         "confidence": 0.7,
         "shift_ticks": None,
         "shift_basis": None,
-        "since": None,
+        "dwell_s": None,
     }
 
 
@@ -223,14 +223,15 @@ def test_cob_snapshot_regime_carries_the_shift_and_the_dwell() -> None:
     """D490. The chip reads LABEL +X.Xt - Nm, and none of the three can be
     derived on the client from the state and the confidence alone.
 
-    ``since`` ships as an absolute epoch rather than a server-computed age
-    because ``cob_ws_loop`` broadcasts on a ten-second cadence, so an age
-    computed server-side would visibly jump in ten-second steps.
+    The dwell ships as a duration rather than as D490's absolute epoch. That
+    epoch was justified by the client animating between broadcasts, and the
+    chip has no ticker, so it never animated; what it did instead was subtract
+    an exchange stamp from the browser wall clock (D499 council F4).
     """
     dyn = _dynamics() | {
         "regime_shift_ticks": 4.25,
         "regime_shift_basis": "avg",
-        "regime_since": 1756000000.0,
+        "regime_dwell_seconds": 742.5,
     }
     out = S.serialize_cob_snapshot(
         _cob_snapshot(), dyn, instrument="GCQ6", timestamp=TS
@@ -240,8 +241,21 @@ def test_cob_snapshot_regime_carries_the_shift_and_the_dwell() -> None:
         "confidence": 0.7,
         "shift_ticks": 4.25,
         "shift_basis": "avg",
-        "since": 1756000000.0,
+        "dwell_s": 742.5,
     }
+
+
+def test_cob_snapshot_dwell_never_carries_the_retired_epoch() -> None:
+    """The summary still exposes ``regime_since`` for the research writer, and
+    an epoch reaching ``dwell_s`` is silent: 1756000000 seconds formats on the
+    chip as a plausible ``20324d`` rather than as anything obviously wrong.
+    """
+    dyn = _dynamics() | {"regime_since": 1756000000.0, "regime_dwell_seconds": None}
+    out = S.serialize_cob_snapshot(
+        _cob_snapshot(), dyn, instrument="GCQ6", timestamp=TS
+    )
+    assert out["regime"]["dwell_s"] is None
+    assert "since" not in out["regime"]
 
 
 def test_cob_snapshot_null_balance_on_empty_book() -> None:

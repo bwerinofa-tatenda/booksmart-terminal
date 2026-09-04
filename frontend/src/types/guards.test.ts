@@ -94,24 +94,24 @@ describe('lenient balance/regime guards — nullable fields, never coerced to 0'
   });
 
   it('parseCobRegime renames all three D490 wire keys to their camel form', () => {
-    // The only place shift_ticks/shift_basis/since become shiftTicks/shiftBasis/
-    // since. Returning null for all three unconditionally used to survive the
-    // whole suite, because every other arm asserts `state` alone and the mock
-    // parity check excludes the nested regime dict by its own comment.
+    // The only place shift_ticks/shift_basis/dwell_s become shiftTicks/
+    // shiftBasis/dwellSeconds. Returning null for all three unconditionally used
+    // to survive the whole suite, because every other arm asserts `state` alone
+    // and the mock parity check excludes the nested regime dict by its comment.
     expect(
       parseCobRegime({
         state: 'UPTREND',
         confidence: 0.8,
         shift_ticks: 3.8,
         shift_basis: 'avg',
-        since: 1756000000,
+        dwell_s: 742.5,
       }),
     ).toEqual({
       state: 'UPTREND',
       confidence: 0.8,
       shiftTicks: 3.8,
       shiftBasis: 'avg',
-      since: 1756000000,
+      dwellSeconds: 742.5,
     });
   });
 
@@ -123,11 +123,24 @@ describe('lenient balance/regime guards — nullable fields, never coerced to 0'
       confidence: null,
       shiftTicks: null,
       shiftBasis: null,
-      since: null,
+      dwellSeconds: null,
     });
     expect(parseCobRegime(withUnknownKey(validRegime))).not.toBeNull();
     for (const bad of INVALID_NON_OBJECTS) expect(parseCobRegime(bad)).toBeNull();
     expect(parseCobRegime([])).toBeNull();
+  });
+
+  it('the D490 epoch key is not read as the dwell, because a deploy sends both', () => {
+    // D499 council F4 renamed `since` to `dwell_s`, and the browser holds the
+    // older build for as long as its tab is open. Reading the epoch as a
+    // duration is silent: 1756000000 seconds formats as a plausible `20324d`.
+    expect(parseCobRegime({ state: 'UPTREND', confidence: 0.8, since: 1756000000 })).toEqual({
+      state: 'UPTREND',
+      confidence: 0.8,
+      shiftTicks: null,
+      shiftBasis: null,
+      dwellSeconds: null,
+    });
   });
 });
 

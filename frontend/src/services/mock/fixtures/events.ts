@@ -655,10 +655,7 @@ function buildCobSnapshot(product: ProductId, rng: Rng): Record<string, unknown>
             ? shiftMagnitude
             : shiftMagnitude * signedSign,
       shift_basis: regimeState === 'UNKNOWN' ? null : usesMax ? 'max' : 'avg',
-      since:
-        regimeState === 'UNKNOWN'
-          ? null
-          : Math.floor(Date.now() / 1000) - randInt(rng, 30, 5400),
+      dwell_s: regimeState === 'UNKNOWN' ? null : randInt(rng, 30, 5400),
     },
   };
 }

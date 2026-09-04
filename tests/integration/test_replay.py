@@ -295,12 +295,15 @@ class TestReplayTimestampsAreAware:
 
     A recording written without an offset parses naive, and a naive datetime's
     `.timestamp()` is resolved against the LOCAL zone. This host is UTC+2, so a
-    UTC instant read as local yields an epoch 7200s early. That reaches a trader
-    through `LiquidityDynamics.get_summary()["regime_since"]`, which is exactly
-    `self._regime_since.timestamp()`, so the COB chip's dwell reads two hours
-    too old under replay. The feed's own fallback at replay_feed.py:159 is
-    already `datetime.now(timezone.utc)`, so aware is the file's convention and
-    only the parsed path breaks it.
+    UTC instant read as local yields an epoch 7200s early. It reaches storage
+    through `get_summary()["regime_since"]`, which is exactly
+    `self._regime_since.timestamp()`, so a replayed session lands in
+    `liquidity_regimes` two hours before it happened and pools with live rows
+    that did not shift. The chip is no longer downstream of it: D499 council F4
+    made the dwell a difference of two stamps off this same parse, so a uniform
+    shift cancels. The feed's own fallback at replay_feed.py:159 is already
+    `datetime.now(timezone.utc)`, so aware is the file's convention and only the
+    parsed path breaks it.
     """
 
     def test_a_naive_recording_parses_as_aware_utc(self):
@@ -310,7 +313,7 @@ class TestReplayTimestampsAreAware:
         assert ts.utcoffset() == timedelta(0)
 
     def test_the_epoch_is_the_utc_one_and_not_the_local_reading(self):
-        # The whole point: this is the number that reaches the chip.
+        # The whole point: this is the number that reaches the research column.
         ts = ReplayFeed._get_timestamp({"timestamp": "2026-09-02T12:00:00"})
         expected = datetime(2026, 9, 2, 12, 0, 0, tzinfo=timezone.utc).timestamp()
         assert ts.timestamp() == expected

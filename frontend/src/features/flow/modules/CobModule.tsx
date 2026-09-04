@@ -17,9 +17,11 @@ import { fmtCompact, fmtDeltaFull, fmtPrice } from '../../../products/format';
 import type { CobRegime } from '../../../types/events';
 import type { CobView, MarkerView } from '../useFlowLive';
 
-/** Coarser than `fmtAge` below, which has no hours branch (D490 §3.3). */
-function fmtDwell(sinceEpoch: number): string {
-  const s = Math.max(0, Math.floor(Date.now() / 1000) - sinceEpoch);
+/** Coarser than `fmtAge` below, which has no hours branch (D490 §3.3).
+ *  Takes the dwell rather than an epoch: the wire measures it on the feed clock,
+ *  so the browser's own clock never enters the arithmetic (D499 council F4). */
+function fmtDwell(dwellSeconds: number): string {
+  const s = Math.max(0, Math.floor(dwellSeconds));
   if (s < 60) return `${s}s`;
   if (s < 3600) return `${Math.floor(s / 60)}m`;
   if (s < 86400) return `${Math.floor(s / 3600)}h`;
@@ -46,7 +48,7 @@ function headerBadge(regime: CobRegime | null): string {
   const parts = [regime.state];
   const shift = fmtShift(regime.shiftTicks, regime.shiftBasis);
   if (shift !== null) parts.push(shift);
-  if (regime.since !== null) parts.push(`· ${fmtDwell(regime.since)}`);
+  if (regime.dwellSeconds !== null) parts.push(`· ${fmtDwell(regime.dwellSeconds)}`);
   return parts.join(' ');
 }
 
@@ -65,7 +67,7 @@ function regimeHelp(regime: CobRegime | null): string | undefined {
         `window against the older half.`,
     );
   }
-  if (regime.since !== null) parts.push('The time is how long this label has held.');
+  if (regime.dwellSeconds !== null) parts.push('The time is how long this label has held.');
   return parts.join(' ');
 }
 

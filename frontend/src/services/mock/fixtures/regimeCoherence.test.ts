@@ -110,7 +110,7 @@ describe('buildCobSnapshot — the shift sign follows the label (D490 F2)', () =
     state: string;
     shift_ticks: number | null;
     shift_basis: string | null;
-    since: number | null;
+    dwell_s: number | null;
   };
 
   const SIGNED = new Set(['UPTREND', 'DOWNTREND', 'TRANSITIONAL']);
@@ -174,7 +174,7 @@ describe('buildCobSnapshot — the shift sign follows the label (D490 F2)', () =
       if (r.state !== 'UNKNOWN') continue;
       expect(r.shift_ticks).toBeNull();
       expect(r.shift_basis).toBeNull();
-      expect(r.since).toBeNull();
+      expect(r.dwell_s).toBeNull();
     }
   });
 });

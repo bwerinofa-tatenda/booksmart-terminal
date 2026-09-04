@@ -369,7 +369,7 @@ export function parseCobRegime(v: unknown): CobRegime | null {
     confidence: finiteNumber(v.confidence),
     shiftTicks: finiteNumber(v.shift_ticks),
     shiftBasis: str(v.shift_basis),
-    since: finiteNumber(v.since),
+    dwellSeconds: finiteNumber(v.dwell_s),
   };
 }
 
