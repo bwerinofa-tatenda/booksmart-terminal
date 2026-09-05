@@ -31,7 +31,7 @@ DECIDED:
   - **The view denominator is the MEDIAN of the drawable columns' `scale_ref`, not a
     p90.** Mine, B3.2. A median cannot be moved by the 26-second spike the review
     found, and it makes W4 close to neutral at live zoom rather than darkening.
-  - **The volume filter compares the RAW share, before exposure and before gamma.**
+  - **The volume filter compares the RAW share, before exposure, and before gamma.**
     Mine, B2.4. It keeps the control's label honest and leaves all five shipped filter
     tests passing at the default settings.
   - **The softened filter's smoothstep upper edge IS the threshold.** Mine, B4.2.
@@ -77,8 +77,9 @@ condition and not something to work around.
 > i think the color scale is calculated based on the resting orders in the visible
 > range on the chart, or the resting orders in the entire book
 
-> the filtering also seems a little agressive, is there a way to smooth it out ... if
-> its an expensive edit we'll leave it out, its not vital only aesthetic
+> the filtering also seems a little agressive, is there a way to smooth it out
+
+> if its an expensive edit we'll leave it out, its not vital only aesthetic
 
 ---
 
@@ -199,7 +200,7 @@ green.
 ### 2b. A large share of columns are drawn DIMMED, and nothing above accounts for it
 
 *Measured* by the review over 3 days of tier-0 columns, 445,320 of them, masking the
-header flags byte with `0x38` for SUSPECT, DIVERGED and UNCONFIRMED. `renderState.ts` maps
+header flags byte with `0x38` for SUSPECT, DIVERGED, and UNCONFIRMED. `renderState.ts` maps
 all three to the dimmed treatment and the shader draws them `mix(uGround, colour, 0.45)`.
 
 | | RTH dimmed | RTH partial | other dimmed | other partial |
@@ -360,7 +361,7 @@ scoped to the heatmap only, with *"notice how the heat lines persist across a lo
 horizon"* and *"i think this is the vol threshold somewhere close to max"*.
 
 ⚠️ **The population for all of section 7 is Friday 2026-09-04, 20:28:50Z to 21:00:14Z**,
-which is 16:28 to 17:00 ET: the last 31 minutes before the CME weekly-close halt, when
+which is 16:28 to 17:00 ET: the last 31 minutes before the CME weekly close halt, when
 resting depth is at its most static. Found by the review. Every persistence figure and the
 whole of the 7c simulation is measured there, so **the run lengths are an upper bound on an
 ordinary session** rather than a typical value.
@@ -483,7 +484,7 @@ and the red.
 
 ---
 
-# Part B: implementation briefs
+# Part B: the implementation briefs
 
 ## B0. Ground rules, and they apply to every item
 
@@ -507,7 +508,7 @@ Three commits per item, in this order, and the order is the evidence:
 
 1. **prefactor**, only where code has to move before the new behaviour fits. Touches **no
    test file**. If it forces an edit to an `assert`, stop: that is a change-detector test
-   and it is a finding, not a chore. Following a moved symbol, an import or a constructor
+   and it is a finding, not a chore. Following a moved symbol, an import, or a constructor
    call is **not** evidence and is not a reason to stop.
 2. **red**: the failing test, alone, with the code unchanged. Run it and paste the failure.
    A test committed together with the code that passes it leaves nothing behind to show it
@@ -553,7 +554,7 @@ same `sampleAt` method, so they are sequential in one worktree rather than paral
 
 - A test was already failing before the work started.
 - A file does not contain what this brief quotes it as containing.
-- The change would need a wire-format change, a sampler change, a migration or a container
+- The change would need a wire-format change, a sampler change, a migration, or a container
   rebuild. None of W1 to W4 does; if one appears to, the brief is wrong.
 - The change would touch `BaseFeed` or `BaseOptionsFeed`.
 - `npx tsc -b` fails for a reason the brief did not predict.
@@ -587,7 +588,7 @@ Fixture facts a new arm needs:
   `setWindow`, `setPriceWindow`, `view`, `clear`, `churn`. It is installed under
   `import.meta.env.DEV` only, in `HeatmapDevPage.tsx:98-120`.
 
-**The probe has no way to set a palette, an exposure or a gamma.** W1 and W2 both add one,
+**The probe has no way to set a palette, an exposure, or a gamma.** W1 and W2 both add one,
 and each brief says exactly what to add.
 
 ### B0.7 Verification commands, for every item
@@ -649,7 +650,9 @@ wrong picture. Keep the tuple length fixed at seven so the type system refuses t
 Nothing else. `styleUniforms()` needs **no change**: `.flat()` and `uniform3fv` are both
 length-agnostic and were verified as correct by the review.
 
-### B1.3 The target values (operator decisions O1, O2, O6)
+### B1.3 The target values
+
+These are the four palettes. Operator decisions O1, O2, and O6 all land here.
 
 ```ts
 export type Rgb = readonly [number, number, number];
@@ -842,7 +845,7 @@ all, so a miss cannot pass vacuously.
 
 ### B1.8 Red-first ordering for W1
 
-1. **red commit** `test(heatmap): pin the seven-stop warm ramp` — the rewritten
+1. **red commit** `test(heatmap): pin the seven-stop warm ramp`, carrying the rewritten
    `palettes.test.ts` assertions from B1.5, the popover assertion from B1.6, and the gate
    phase from B1.7, with **no** change to `palettes.ts` or the shader. Run all three and
    paste the failures.
@@ -1115,7 +1118,7 @@ Add a fifth step for the filter decision in B2.4: with `gamma: 0.5` and
 reads the raw 0.25 and not the transferred 0.5. Under a shader that filtered on the
 post-transfer `t`, it would be drawn.
 
-### B2.9 The CPU mirror
+### B2.9 The mirror on the CPU
 
 `HeatmapEngine.ts:565-572`, currently:
 
@@ -1163,10 +1166,10 @@ becoming 1.
 
 ### B2.11 Red-first ordering for W2
 
-1. **red commit** `test(heatmap): pin the exposure and contrast curve` — the `heatT` table
+1. **red commit** `test(heatmap): pin the exposure and contrast curve`, carrying the `heatT` table
    from B2.10, the store validator arms from B2.3, the popover assertions from B2.7, the
    gate phase from B2.8. No production change.
-2. **green commit** `feat(heatmap): add per-product exposure and contrast` — everything in
+2. **green commit** `feat(heatmap): add per-product exposure and contrast`, carrying everything in
    B2.3 to B2.9.
 
 ### B2.12 Mutations
@@ -1365,7 +1368,7 @@ Everything below it is unchanged from W2.
 
 `draw` uploads `gl.uniform1f(this.uniforms.viewRef, this.viewRef ?? 0)`.
 
-### B3.8 The CPU mirror
+### B3.8 The mirror on the CPU
 
 `sampleAt` must use the same reference or the hover readout disagrees with the picture:
 
@@ -1382,11 +1385,11 @@ That is the whole change there.
 - `ring.test.ts`: `collectScaleRefs` writes only live slots, skips a hole, and stops at the
   output length.
 - a new `engineViewRef.test.ts`: ingest 40 columns whose `scale_ref` values are 20 except
-  for 8 columns at 109, and assert `sampleAt`'s reported... no. **Assert through the seam
-  the user observes**, which for a CPU-side denominator is `sampleAt`'s filter behaviour: a
-  level that the percent filter hides under the per-column reference and shows under the
-  view median, and the converse. Do not assert on `engine.viewRef`, which is private state
-  and would be a change detector.
+  for 8 columns at 109. **Assert through the seam the user observes**, which for a
+  CPU-side denominator is `sampleAt`'s filter behaviour: a level that the percent filter
+  hides under the per-column reference and shows under the view median, and the converse.
+  Do not assert on `engine.viewRef`, which is private state and would be a change
+  detector.
 - the same file: after `clear()`, a single re-ingested column falls back to its own
   reference.
 - the same file: the hysteresis. Ingest a run at reference 20, then a run at 22, which is a
@@ -1418,8 +1421,9 @@ it with a default so no existing caller changes.
 
 ### B4.1 What the operator asked for
 
-*"the filtering also seems a little agressive, is there a way to smooth it out ... if its an
-expensive edit we'll leave it out, its not vital only aesthetic"*. It is not expensive.
+*"the filtering also seems a little agressive, is there a way to smooth it out"*, and
+*"if its an expensive edit we'll leave it out, its not vital only aesthetic"*. It is not
+expensive.
 
 ### B4.2 The design (decided, mine)
 
@@ -1453,7 +1457,7 @@ The fade **mixes toward ground**, not by scaling `t`. Scaling `t` would walk the
 the ramp and change its hue, so a level near the threshold would read as a smaller level
 rather than as a fading one.
 
-### B4.3 The CPU mirror
+### B4.3 The mirror on the CPU
 
 `sampleAt` keeps a hard cut, but at the smoothstep's **lower** edge rather than at the
 threshold, so the hover names anything that is visible at all:
@@ -1483,7 +1487,7 @@ pass with `FILTER_BAND = 0.15`:
 So W3 is additive. **Do not edit `engineBins.test.ts`.** If an arm there fails, the
 implementation is wrong, not the test.
 
-### B4.4 Tests, ordering and mutations
+### B4.4 Tests, ordering, and mutations
 
 `FILTER_BAND` lives in `palettes.ts` beside `heatT`, exported, so the shader mirror and
 `sampleAt` cannot drift.
@@ -1531,7 +1535,7 @@ After W3 is green, run the full set from B0.7 and paste all four outputs. Then:
 
 ---
 
-## B6. W5, deferred and not dispatched
+## B6. W5, deferred, and not dispatched
 
 The band width. It is **not** on the path to the reference look (7b) and it is the only item
 that touches the sampler, needs a container rebuild, and cannot be reverted by a settings
