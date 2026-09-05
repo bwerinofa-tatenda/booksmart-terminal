@@ -1,7 +1,7 @@
 # Heatmap: vertical range and colour scaling
 
 STATUS: UNDER ADVERSARIAL REVIEW, five work items scoped, no code written yet
-LAST UPDATED: 2026-09-05, the adversarial review dispatched
+LAST UPDATED: 2026-09-05, section 8 written, the review still running
 DONE:
   - Located both mechanisms and measured them against production. Nothing committed
     to `src/` or `frontend/` yet. `2c0de33e`.
@@ -38,6 +38,9 @@ OPEN:
   - Whether to pay ~79 MB of extra client memory for R1 as accepted, or take the
     band width through row binning instead. Section 5 puts the numbers on both.
   - Whether `viridis` and `inferno` should be extended past their canonical tops.
+  - The seven-stop colour values themselves, and the replacement palette invariant
+    in section 8. Both are what the operator looks at, so both are the operator's
+    call; section 8 measures only that the shipped test cannot survive W1.
 
 ---
 
@@ -466,3 +469,63 @@ the CPU mirror at `HeatmapEngine.ts:568` computes the same `t` for the hover rea
 has to use the identical reference and curve or the number disagrees with the picture; and
 the percent filter unit is `t * 100`, so its meaning moves with the reference and the label
 has to say so.
+
+---
+
+## 8. W1 blocks on a shipped test, and the conflict is real rather than incidental
+
+*Measured* 2026-09-05, while preparing the implementation brief.
+
+`palettes.test.ts:29-36` asserts that every ramp climbs strictly in Rec. 709 luma:
+
+```ts
+expect(luma(stops[i])).toBeGreaterThan(luma(stops[i - 1]));
+```
+
+**No ramp that ends in red can satisfy it**, because luma weights green at 0.7152 and red
+carries almost none. Every candidate seven-stop ramp with a warm top was measured against
+it and all of them fail at the same place, the step out of the bright cool stop into the
+warm one:
+
+| candidate | where it breaks | luma before | luma after |
+|---|---|---:|---:|
+| cyan then amber then orange then red | stop 4 to 5 | 0.788 | 0.590 |
+| navy to green then red to orange to yellow | stop 3 to 4 | 0.699 | 0.339 |
+| viridis extended past its yellow | stop 4 to 5 | 0.871 | 0.645 |
+
+Only a ramp with **no green-dominant middle** climbs all the way, which is why `inferno`
+and `grey` pass today and `thermal` cannot once it gains a warm top. So the operator's ask
+and this test cannot both stand, and the test is the thing that has to move. That is not a
+licence to delete it: it encodes a property worth keeping, which is that a hotter level
+must never read as a cooler one.
+
+**The replacement invariant, measured to hold for all four palettes at seven stops.** Three
+clauses, and the second and third split the ramp at its own brightest stop:
+
+1. every adjacent pair is at least **CIE76 dE 10** apart, so no two stops read as one
+2. luma climbs strictly **up to the brightest stop**
+3. after the brightest stop, Lab `a*` climbs strictly, so the tail gets **redder** as it
+   darkens
+
+| | brightest stop | min adjacent dE | luma climbs to peak | tail reddens |
+|---|---:|---:|---|---|
+| `thermal` | 4 | 29.0 | yes | yes |
+| `inferno` | 6 | 24.8 | yes | vacuous |
+| `viridis` | 4 | 37.6 | yes | yes |
+| `grey` | 6 | 12.6 | yes | vacuous |
+
+Clause 3 is vacuous exactly where it should be, on the two palettes whose brightest stop is
+their last, so those two keep the behaviour they have today. Clause 1 is new and is the part
+that catches a careless ramp: it is the assertion the old test never made.
+
+**This is a UI decision and so it is the operator's**, per the rule that a call whose product
+is what a human looks at comes back. What is measured here is only that the old test cannot
+survive W1 and that this replacement admits the requested look without giving up the property.
+
+### Baseline, so a red-first commit means something
+
+*Measured* 2026-09-05 on `09cd0bd7`, both gates green before any work starts:
+
+- `npx vitest run src/features/heatmap src/store/heatmapSettings.test.ts` gives
+  **30 files, 358 tests, all passing**, 45 s.
+- `npx tsc -b` exits **0**.
