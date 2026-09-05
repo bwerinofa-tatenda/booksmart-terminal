@@ -426,13 +426,14 @@ class TestPriorDayExtremes:
         series = [
             *self.SERIES,
             Bar(
-                at=datetime(2026, 9, 3, 23, 0, tzinfo=timezone.utc),
+                at=datetime(2026, 9, 4, 14, 0, tzinfo=timezone.utc),
                 high=999.0,
                 low=1.0,
                 close=500.0,
             ),
         ]
         found = prior_day_extremes(series, self.AT)
+        assert found.session_date == date(2026, 9, 2)
         assert (found.high, found.low) == (112.0, 98.0)
 
 
@@ -493,3 +494,31 @@ class TestPriorCashSessionExtremes:
     def test_no_closed_session_measures_nothing(self):
         at = datetime(2026, 9, 2, 16, 0, tzinfo=timezone.utc)
         assert prior_cash_session_extremes(self.SERIES, at) is None
+
+    def test_the_open_minute_is_inside_the_session(self):
+        series = [
+            *self.SERIES,
+            Bar(
+                at=datetime(2026, 9, 2, 13, 30, tzinfo=timezone.utc),
+                high=121.0,
+                low=99.0,
+                close=110.0,
+            ),
+        ]
+        at = datetime(2026, 9, 3, 16, 0, tzinfo=timezone.utc)
+        found = prior_cash_session_extremes(series, at)
+        assert (found.high, found.low) == (121.0, 99.0)
+
+    def test_the_close_minute_is_outside_the_session(self):
+        series = [
+            *self.SERIES,
+            Bar(
+                at=datetime(2026, 9, 2, 20, 0, tzinfo=timezone.utc),
+                high=121.0,
+                low=99.0,
+                close=110.0,
+            ),
+        ]
+        at = datetime(2026, 9, 3, 16, 0, tzinfo=timezone.utc)
+        found = prior_cash_session_extremes(series, at)
+        assert (found.high, found.low) == (120.0, 100.0)
