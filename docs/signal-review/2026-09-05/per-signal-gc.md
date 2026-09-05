@@ -278,7 +278,7 @@ Product GC, 18 constructed signals (414, 415, 416, 418, 420, 421, 422, 443, 463,
   skipped; H10 passed; recipe H5_NO_RECIPE, target H9_TARGET_UNSOURCED, stop skipped.
 - **Confident because.** E1 2.0 + E3 1.5 + E4 0.5 + P2 -0.5 = net 3.5, tier LOW; emit=true.
 
-### 479 · 040926NY2 · GC LONG · MEDIUM · 09-04 14:20Z · classes A-PAST-T1, C, E
+### 479 · 040926NY2 · GC LONG · MEDIUM · 09-04 14:20Z · classes A-PAST-T1, C, E, F
 
 - **Outcome.** T1 HIT_BEFORE_STOP at 14:21:58; T2 and T3 also HIT_BEFORE_STOP on the tape, both at
   14:21, though the signal was still live until 14:22:54 (unexplained, per §7.5). A later stop
@@ -300,7 +300,7 @@ Product GC, 18 constructed signals (414, 415, 416, 418, 420, 421, 422, 443, 463,
 - **Confident because.** E1 2.0 + E3 1.5 + E4 0.5 = net 4.0, tier MEDIUM; emit=true. Second
   same-side GC signal in ten minutes, following 478.
 
-### 480 · 040926NY3 · GC LONG · MEDIUM · 09-04 14:30Z · classes A-PAST-T1, C, E
+### 480 · 040926NY3 · GC LONG · MEDIUM · 09-04 14:30Z · classes A-PAST-T1, C, E, F
 
 - **Outcome.** T1, T2 and T3 all HIT_BEFORE_STOP on the tape, at 14:31, 14:31 and 14:32, while the
   signal was still live until 14:33:12 (unexplained, per §7.5). Stop touched 14:52. MFE/MAE
@@ -320,7 +320,7 @@ Product GC, 18 constructed signals (414, 415, 416, 418, 420, 421, 422, 443, 463,
 - **Confident because.** E1 2.0 + E3 1.5 + E4 0.5 = net 4.0, tier MEDIUM; emit=true. Third
   same-side GC signal in twenty minutes, following 478, and 479.
 
-### 482 · 040926NY4 · GC LONG · MEDIUM · 09-04 14:40Z · classes A-DOA, C, E
+### 482 · 040926NY4 · GC LONG · MEDIUM · 09-04 14:40Z · classes A-DOA, C, E, F
 
 - **Outcome.** T1 touched live at 14:40:31, inside the generation minute the forward window
   excludes, so the tape reads T1 as not touched; T1, T2 and T3 all STOP_FIRST on the tape. Stop
@@ -343,7 +343,7 @@ Product GC, 18 constructed signals (414, 415, 416, 418, 420, 421, 422, 443, 463,
 - **Confident because.** E1 2.0 + E3 1.5 + E4 0.5 = net 4.0, tier MEDIUM; emit=true. Fourth
   same-side GC signal in thirty minutes, following 478, 479, and 480.
 
-### 485 · 040926NY5 · GC LONG · MEDIUM · 09-04 15:00Z · classes A-DOA, C, E
+### 485 · 040926NY5 · GC LONG · MEDIUM · 09-04 15:00Z · classes A-DOA, C, E, F
 
 - **Outcome.** T1 touched live at 15:00:55 and T2/T3 at 15:02:10. Both moments sit inside the
   generation minute or just after it, a span the forward window excludes, so the tape reads all

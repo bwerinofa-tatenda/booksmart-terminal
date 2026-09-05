@@ -6,9 +6,9 @@ failures by mechanism and put improvement options in front of the operator.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, phase 2 (diagnosis). Synthesis drafted; four legs running (three
-assembly re-dispatches and the capture leg, §6).
-**LAST UPDATED:** 2026-09-05 10:30Z, at the re-dispatch after the first assembly legs failed.
+**STATUS:** IN PROGRESS, phase 2 (diagnosis). Synthesis drafted; two legs running (the NQ
+assembly re-dispatch and the capture leg, §6). ES and GC assembly checked and committed.
+**LAST UPDATED:** 2026-09-05 11:05Z, after the GC leg check.
 **DONE:**
 - Recon (this file's §2): population, boundary, tape coverage, live lifecycle counts. `2aa86bea`.
 - Four legs dispatched and logged in §6. `52aa0f85`.
@@ -43,7 +43,12 @@ assembly re-dispatches and the capture leg, §6).
   `A-PAST-T1`, matching the class table. The brief's claim that the block heading form passes
   `Google.Headings` was wrong; the leg wrapped its headings in a scoped Vale off/on comment, and
   the GC and NQ legs were told to do the same.
-**NEXT:** wait for the four legs. On each report: `ls` its path, read the file against §7 and
+- GC leg reported: `per-signal-gc.md` at `feff8bc2` (18 blocks). Checked against §4 of the
+  diagnosis, §7 and `scores.md`: outcomes, MFE/MAE, stop stamps and the five lag rows agree. One
+  fix of mine: the headings of 479, 480, 482 and 485 omitted class F while their own outcome
+  lines describe the tape-versus-live disagreement; the four headings now carry F, matching the
+  class table.
+**NEXT:** wait for the two legs still running (NQ assembly, capture). On each report: `ls` its path, read the file against §7 and
 `scores.md`, fix or re-dispatch. Then fold the capture findings into `diagnosis.md` (a class K
 row in §3 and the per-signal pointer in §4, the ladder result into the options), write the
 ledger entries (8.40 onward: the lag consequence and tracker replay, the SHORT/LONG asymmetry
