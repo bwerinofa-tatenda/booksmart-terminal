@@ -11,6 +11,8 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
+
+from booksmart.research.episode_outcomes import Bar
 from booksmart.research.signal_capture import (
     Candidate,
     atr_candidates,
@@ -22,8 +24,6 @@ from booksmart.research.signal_capture import (
     prior_cash_session_extremes,
     prior_day_extremes,
 )
-
-from booksmart.research.episode_outcomes import Bar
 from booksmart.research.signal_outcomes import (
     TargetVerdict,
     excursion_r,
