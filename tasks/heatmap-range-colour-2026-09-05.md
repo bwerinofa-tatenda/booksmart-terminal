@@ -1,8 +1,9 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: W1 red and green both landed, mutation pass still running in the worktree.
-        W4's design amended after a max-effort re-examination. W2, W4, W3 not dispatched.
-LAST UPDATED: 2026-09-06, after the W2/W4/W3 re-examination
+STATUS: W1 COMPLETE and independently verified. W2 RED landed and verified;
+        it stopped on a real defect in this brief, now fixed, and its green
+        half is re-dispatched. W4 and W3 not dispatched.
+LAST UPDATED: 2026-09-06, at the W2-green re-dispatch
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -25,32 +26,75 @@ DONE:
     `npm ci` clean, and the B0.7 baseline reproduced there: `npx tsc -b` exit 0,
     and vitest **30 files, 358 tests, all passing**, which is the figure B0.7
     predicted. A different figure would have been a B0.5 STOP.
-  - W1 red `b5c5454b` and green `8e0926cf`, both on branch `heatmap-w1` in the
-    worktree, subjects exactly as B1.8 specifies. Its report records the red
-    failure text, `tsc` clean, vitest 30 files / 360 tests, `headless:heatmap`
-    GATE OK with phase 9 drawing stop 3 and stop 6 exactly, and
-    `check:no-legacy-client` clean. **Not yet reviewed by me, and the four-mutant
-    pass is still running**, so this line is a record of what it reported and not
-    an acceptance.
+  - **W1 COMPLETE AND ACCEPTED.** Red `b5c5454b`, green `8e0926cf`, report
+    `31926ad8`, on branch `heatmap-w1`. Subjects exactly as B1.8 specifies, and
+    the tree is clean. Verified by me rather than taken from the report:
+    - the red commit touches **no production file**, only
+      `headless-heatmap.mjs`, `HeatmapPopover.test.tsx`, `palettes.test.ts` and
+      the report, so the red state is real and is in git history
+    - all four palettes match B1.3 digit for digit, and the shader is
+      `uRamp[7]`, `s = t * 6.0`, `min(floor(s), 5.0)`
+    - **I re-ran all four gates on the final tree**, which the report itself
+      flags as not re-run after the mutation reverts: `tsc` exit 0, vitest
+      **30 files / 360 tests**, `check:no-legacy-client` clean, and
+      `headless:heatmap` **GATE OK, exit 0, zero console errors**, phase 9
+      drawing stop 3 `[51,191,158]` and stop 6 `[235,41,26]` across all 2,504 px
+    - four mutants, all killed. The one whose failure text can be checked
+      independently is corroborated: `scratchpad/ramps7.py` puts thermal's a\*
+      tail at 31.0 then 70.1, and the killed swap reported
+      "expected 30.98 to be greater than 70.05"
+    - the distinctness clause's substance is independent of the agent: my own
+      CIE76 run gives thermal 25.0, inferno 21.6, viridis 21.7, grey 13.4,
+      all clear of the `>= 10` assertion
+    - **one declared deviation, accepted**: a real bug in the test helper
+      `deltaE76` (`a1 - b1` for `a1 - a2`, which `tsc` caught on the unused
+      binding) was fixed inside the green commit rather than in its own. It
+      does not touch the three red failures, which were the two length pins and
+      the missing swatch. W2's brief now tells the implementer to give such a
+      fix its own commit.
+  - Worktree branch merged up to the amended plan at `dcd07d6e`, so W2 and W4
+    read the corrected B3 rather than the version W1 was dispatched against.
   - **Max-effort re-examination of the W2/W4/W3 design, complete.** Six findings,
     all in W4, all applied to Part B in this commit. Two of my own suspicions were
     refuted by reading the code: `clear()` was already covered at B3.6, and
     `ColumnRing` really does hold `scaleRefs`, `slotIdx` and `capacity`, so B3.5's
     accessor is buildable exactly as written.
+  - **W2 RED LANDED AND ACCEPTED**, background task `bcmqr1abe`, exit 0. Red
+    `16c0b5e0`, with `f83461c3`, `7628d8a4` and `38e03cca` carrying the report.
+    It touches **no production file**, so the red state is real and in history.
+    Verified by me: `tsc -b` fails with exactly one TS2305 on the missing `heatT`
+    export, 14 vitest arms fail across the three touched files, and the gate fails
+    one assertion with phases 1 to 9 still green.
+  - **It then STOPPED before green, correctly, on a defect in this brief.** B2.2's
+    "exhaustive" file list omitted the two test files that observe the style
+    object, and B2.4 claimed the five shipped filter arms "keep passing unchanged",
+    which is true of the arithmetic and false of the type. Both claims verified
+    from outside the agent: the six `setStyle` literals are at `engineBins.test.ts`
+    `:246`, `:259`, `:275`, `:282`, `:304`, `:317`, and the three whole-object
+    assertions at `chart/useChartHeatmap.test.tsx` `:1061`, `:1085`, `:1136`. The
+    agent's report dropped the `chart/` segment from that second path; its line
+    numbers were exact. Fixed in this commit: B2.2 gains both files, B2.4 carries
+    the correction, and new section **B2.4a** is the whole of the change.
 NEXT:
-  - **W1 IS DISPATCHED AND MID-MUTATION-PASS.** Four facts a resume cannot re-derive:
-    - **report path**: `tasks/heatmap-w1-report.md`, inside the worktree at
+  - **W2 GREEN IS DISPATCHED AND RUNNING**, background task `<see the dispatch
+    line below>`. Four facts a resume cannot re-derive:
+    - **report path**: `tasks/heatmap-w2-report.md`, inside the worktree at
       `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, on branch `heatmap-w1`.
-    - **the commit it reads**: `6551a607`. Its citations resolve against that
-      revision, so read one with `git show 6551a607:<path>` and not by opening the
-      main working tree, which moves.
-    - **scope**: W1 only, sections B0 and B1. Six files, listed in B1.2, plus the
-      report. Two commits, red then green. It was told a seventh file is a STOP.
+      It already exists and carries the red run; the green leg appends to it.
+    - **the commit it reads**: the merge of this amendment into `heatmap-w1`. Its
+      citations resolve against that revision, so read one with
+      `git show <sha>:<path>` and not by opening the main working tree, which
+      moves.
+    - **scope**: W2's green half only. Sections B0, B2.3 to B2.9, B2.4a, and the
+      B2.12 mutation pass. Eleven files, listed in B2.2, plus the report. One
+      commit, subject fixed by B2.11. The red commit is already in history and
+      must not be redone.
     - **the one command that shows whether it left anything behind**:
-      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline 6551a607..heatmap-w1`
+      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline 16c0b5e0..heatmap-w1`
       and `ls` of the report path. Nothing means the run died before its first write.
-  - Then W2, then W4, then W3, in that order, in the same worktree. Each is a red
-    commit and then a green one. B0.4 says why the order is what it is.
+  - Then W4, then W3, in that order, in the same worktree. Each is a red commit and
+    then a green one. B0.4 says why the order is what it is. W4's brief was
+    corrected on 2026-09-06; read B3 as it now stands, not from memory.
   - W5 stays deferred and is not dispatched. B6 records what it would touch.
 DECIDED:
   - All four of the calls below are recorded as **D507** in `docs/work-inventory.md`,
@@ -76,7 +120,15 @@ DECIDED:
     the axis a resting order is supposed to persist on.
   - **The volume filter compares the RAW share, before exposure, and before gamma.**
     Mine, B2.4. It keeps the control's label honest and leaves all five shipped filter
-    tests passing at the default settings.
+    arms asserting exactly what they assert today.
+  - **`exposure` and `gamma` are REQUIRED fields on `HeatmapStyle`, and the two test
+    files that observe that shape are in W2's scope.** Mine, B2.4a, taken on the W2
+    run's recommendation and therefore still mine under D298. The alternative was
+    optional fields with a `?? 1` default, and it does not work: `styleOf` has to
+    emit the keys for the engine to receive them, and the three whole-object
+    assertions in `chart/useChartHeatmap.test.tsx` fail on an extra key whatever the
+    declaration says. So the optional form saves one file, bends B2.6, and leaves a
+    field that can be absent at a call site the shader depends on.
   - **The softened filter's smoothstep upper edge IS the threshold.** Mine, B4.2.
     Exact-threshold behaviour is preserved, so `engineBins.test.ts` needs no edit.
   - Exposure and gamma act on `t`, and the dim mix acts on the resulting colour, so
@@ -939,6 +991,15 @@ products** (O4), which is why the control is per product.
 | `frontend/src/features/heatmap/HeatmapPopover.test.tsx` | two control assertions |
 | `frontend/src/features/heatmap/HeatmapDevPage.tsx` | one probe method, B2.8 |
 | `frontend/scripts/headless-heatmap.mjs` | one added phase, B2.8 |
+| `frontend/src/features/heatmap/engine/engineBins.test.ts` | `exposure: 1, gamma: 1` into six `setStyle` literals, B2.4a |
+| `frontend/src/features/heatmap/chart/useChartHeatmap.test.tsx` | the same two keys into three expected style objects, B2.4a |
+
+⚠️ **The last two rows are the correction of a defect in this brief, found by the W2 run
+and verified from outside it. They were missing, and the word "exhaustive" above was
+wrong.** Making `HeatmapStyle` carry two required fields is a change to a shape that two
+test files observe, so both break the moment `styleOf` emits the keys. B2.4a is the whole
+of it; read it before you start, because the edits do not belong in the same commit as the
+rest of the tests.
 
 ### B2.3 The store, and the trap in it
 
@@ -1024,9 +1085,63 @@ export function rawShare(size: number, ref: number): number {
 reason it is worth stating: the control is labelled "Threshold %" and its docstring at
 `heatmapSettings.ts:18` says "percent of the column's `scale_ref`". If the filter moved
 with exposure and gamma, turning up the brightness would change what is hidden, which no
-user expects. Keeping it on the raw share also means **all five shipped filter tests in
-`engineBins.test.ts:242-324` keep passing unchanged at the default settings**, because at
+user expects. Keeping it on the raw share also means **the five shipped filter tests in
+`engineBins.test.ts:242-324` keep asserting exactly what they assert today**, because at
 exposure 1 and gamma 1 the raw share is exactly today's `t`.
+
+⚠️ **That last sentence said those tests "keep passing unchanged" until 2026-09-06, and it
+was wrong in a way worth keeping visible, because it is the same error twice in one plan.**
+It is true of the filter's ARITHMETIC and false of the STYLE OBJECT's TYPE. Not one of
+those five arms changes what it expects, and every one of them stops compiling, because
+each constructs a `HeatmapStyle` literal and B2.6 gives that type two required fields.
+I checked the filter semantics and never checked the constructor shape, which is the same
+class of miss as B2.2 calling its list exhaustive. **The rule it teaches: adding a required
+field to a type is a change to every literal of that type, and the test files that build
+one are in scope by construction.**
+
+### B2.4a The two observers of the style object
+
+**Two test files construct or compare a `HeatmapStyle` and neither was in B2.2.** They are
+the complete set: only four files in `frontend/src` mention `setStyle` at all, and the
+other two are production (`useChartHeatmap.ts` and `HeatmapEngine.ts` itself), both of
+which B2.6 already covers.
+
+**`engine/engineBins.test.ts`, six literals**, at `:246`, `:259`, `:275`, `:282`, `:304`
+and `:317`, each of this shape:
+
+```ts
+    engine.setStyle({
+      palette: 'thermal',
+      lightMode: false,
+      filter: { unit: 'percent', level: 20 },
+    });
+```
+
+Each gains `exposure: 1, gamma: 1`. Without it `npx tsc -b` fails on all six with TS2345,
+"missing the following properties from type 'HeatmapStyle': exposure, gamma".
+
+**`chart/useChartHeatmap.test.tsx`, three whole-object assertions**, at `:1061-1065`,
+`:1085-1089` and `:1136-1140`. The first two are `expect(spies.style).toHaveBeenCalledWith({
+... })` and the third is `expect(spies.style.mock.calls.at(-1)?.[0]).toEqual({ ... })`.
+Each expected object gains the same two keys. These fail at RUNTIME rather than at compile
+time, so a type-level dodge cannot save them: `styleOf` has to emit the fields for the
+engine to receive them, and a deep-equality assertion fails on an extra key whatever the
+declaration says. That is why **optional fields with a `?? 1` default are not an escape**,
+and W2 must not reach for one.
+
+🔑 **Both edits ride in the GREEN commit, never in the red one, and the ordering is forced
+rather than chosen.** Writing `exposure: 1` into a literal before the field exists is
+itself a compile error, so a red commit carrying them would not be red for the stated
+reason. Red therefore lands with these two files untouched and `tsc -b` failing on the
+missing `heatT` export, exactly as B2.11 says.
+
+**Neither edit is change-detector evidence, and D497 is what decides that.** The six
+`setStyle` calls are ARRANGE, and an arrange edit is explicitly not evidence. The three
+assertions are an ASSERT edit, which normally would be, except that the doctrine's own
+qualifier applies first: an assert edit counts as evidence about the TEST only once the
+change is shown to be behaviour-preserving, and this one is not. The style object really
+does gain two fields that really do reach the shader. So those three arms are a test
+correctly objecting to a real shape change, which is the other cause of the same signal.
 
 ### B2.5 The shader
 
@@ -1213,7 +1328,15 @@ becoming 1.
    from B2.10, the store validator arms from B2.3, the popover assertions from B2.7, the
    gate phase from B2.8. No production change.
 2. **green commit** `feat(heatmap): add per-product exposure and contrast`, carrying everything in
-   B2.3 to B2.9.
+   B2.3 to B2.9, **plus the two observer files from B2.4a**. They belong here and cannot go
+   in the red commit, because the field they name does not exist yet at red.
+
+⚠️ **The red commit was already landed on `heatmap-w1` as `16c0b5e0` on 2026-09-06, with
+`f83461c3`, `7628d8a4` and `38e03cca` carrying the report around it.** Its state is the one
+B2.11 asks for and it does not need redoing: `tsc -b` fails with exactly one error, TS2305
+on the missing `heatT` export; 14 vitest arms fail across the three touched files; the gate
+fails one assertion, `the probe exposes setStyle -- no style probe in this build`, with
+phases 1 to 9 still green. Step 2 is what remains.
 
 ### B2.12 Mutations
 
@@ -1649,9 +1772,10 @@ After W3 is green, run the full set from B0.7 and paste all four outputs. Then:
   indirection apart; it is the whole safety property.
 - **Record** a `Dnnn` row in `docs/work-inventory.md` for the decisions taken here on the
   operator's behalf: the median denominator, the raw-share filter comparison, the
-  redefinition of "Threshold %" from the column's reference to the ring's (B3.8), and the
-  smoothstep's upper edge. Allocate the number immediately before the edit by grepping that
-  one file for the highest `**Dnnn**`, and commit the append path-scoped straight away.
+  redefinition of "Threshold %" from the column's reference to the ring's (B3.8), the
+  smoothstep's upper edge, and the required-field decision in B2.4a. Allocate the number
+  immediately before the edit by grepping that one file for the highest `**Dnnn**`, and
+  commit the append path-scoped straight away.
 - **Six earlier judgement calls** from the toolbar work remain open. W1's gradient preview
   closes one of them, the Style control being bare text with no ramp preview. The other five
   stay open.
