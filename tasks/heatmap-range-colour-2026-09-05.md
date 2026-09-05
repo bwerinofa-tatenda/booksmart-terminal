@@ -1,7 +1,7 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: SPEC COMPLETE, reviewed and rewritten, ready to dispatch W1
-LAST UPDATED: 2026-09-05, rewritten against the Fable review, no code written yet
+STATUS: W1 DISPATCHED to opencode and running. W2, W4, W3 not dispatched.
+LAST UPDATED: 2026-09-06, at the W1 dispatch
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -15,10 +15,28 @@ DONE:
   - This document rewritten as an implementation spec. Part B is the deliverable.
     `c96011b9`.
   - The review report tracked, so the gate survives a compaction. `9f31f883`.
+  - The prose gate cleared over every line this work added. `6551a607`.
+  - Premise check before dispatch: `git log 09cd0bd7..HEAD` over
+    `frontend/src/features/heatmap`, `frontend/scripts` and
+    `frontend/src/store/heatmapSettings.ts` returns **0 commits**, so every line
+    number and quoted file body in Part B still holds at the dispatch commit.
+  - Worktree `bs-heatmap-w1` created on branch `heatmap-w1` at `6551a607`,
+    `npm ci` clean, and the B0.7 baseline reproduced there: `npx tsc -b` exit 0,
+    and vitest **30 files, 358 tests, all passing**, which is the figure B0.7
+    predicted. A different figure would have been a B0.5 STOP.
 NEXT:
-  - Dispatch **W1** to opencode. Part B section B1 is the whole brief; B0 is the
-    procedure and applies to every item. Nothing is dispatched yet.
-  - Order is **W1, then W2, then W4, then W3**, one worktree, sequential, each a red
+  - **W1 IS DISPATCHED AND RUNNING.** Four facts a resume cannot re-derive:
+    - **report path**: `tasks/heatmap-w1-report.md`, inside the worktree at
+      `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, on branch `heatmap-w1`.
+    - **the commit it reads**: `6551a607`. Its citations resolve against that
+      revision, so read one with `git show 6551a607:<path>` and not by opening the
+      main working tree, which moves.
+    - **scope**: W1 only, sections B0 and B1. Six files, listed in B1.2, plus the
+      report. Two commits, red then green. It was told a seventh file is a STOP.
+    - **the one command that shows whether it left anything behind**:
+      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline 6551a607..heatmap-w1`
+      and `ls` of the report path. Nothing means the run died before its first write.
+  - Then W2, then W4, then W3, in that order, in the same worktree. Each is a red
     commit and then a green one. B0.4 says why the order is what it is.
   - W5 stays deferred and is not dispatched. B6 records what it would touch.
 DECIDED:
