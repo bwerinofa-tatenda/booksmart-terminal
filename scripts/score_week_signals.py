@@ -786,11 +786,15 @@ def render(
             cohort_rows(scored, max(horizons)),
         ),
         "",
-        "## 3. EP emissions",
+        "## 3. Emissions",
+        "",
+        "The `EP` rows. These carry a level and a side and no geometry, so each "
+        "one races its level both ways at the product's T3 distance and the "
+        "excursions stay in points.",
         "",
         emission_table(emissions),
         "",
-        "### EP cohort",
+        "### Emission cohort",
         "",
         markdown_table(
             ["horizon", "n", "decided", "named side first", "NEITHER", "AMBIGUOUS",
