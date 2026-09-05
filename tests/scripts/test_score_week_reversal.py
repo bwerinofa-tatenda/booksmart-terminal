@@ -286,7 +286,7 @@ class TestThePage:
         wide = _cells(_section(page, "Population B, per variant"), S.RE_ENTRY)
         narrow = _cells(_section(page, "Population A, per variant"), S.RE_ENTRY)
         assert wide["n"] == "3"
-        assert narrow["n"] == "1"
+        assert narrow["n"] == "2", "the row stopped after its target reached A"
 
     def test_a_trade_never_entered_is_counted_and_is_not_a_stop(self):
         cells = _cells(_section(self._page(), "Population B, per variant"), S.RE_ENTRY)
