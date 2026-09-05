@@ -22,14 +22,18 @@ and both council legs.
    `ls docs/signal-review/2026-09-05/reversal*`.
 2. Fable leg (`fable-plan-reviewer`, Fable 5.1 xhigh), report
    `docs/signal-review/2026-09-05/council-fable.md`, scope §3, tree at dispatch `b7568b32`.
-3. Codex leg (`gpt-6-astra` xhigh, companion CLI, background shell `bd4tqx4re`, after the first
-   dispatch died on an old CLI, see §4), stdout captured to
+3. Codex leg (`gpt-6-astra` xhigh, `codex exec` directly, background shell `bmtarjwgi`, on the third
+   attempt: the first died on an old CLI and the second wedged in the companion, see §4), stdout
+   captured to
    the scratchpad file `codex-out.txt` and copied to `docs/signal-review/2026-09-05/council-codex.md`
    when it exits, scope §3, tree at dispatch `b7568b32`.
 Then read both council reports, synthesise in §5, commit, and report to the operator.
-**CLOCK:** the `15:50Z` and `15:52Z` stamps below and above were written from a host clock that read
-about twenty minutes fast; `[DateTime]::UtcNow` answered `15:29Z` after the Docker restart. Treat
-them as that day's ordering, not as absolute times.
+**CLOCK:** the `15:50Z` and `15:52Z` stamps in §2.2 and in the earlier status block are wrong and
+sit in the future of events that followed them. `[DateTime]::UtcNow` answered `15:29Z` when the
+council legs went out, twenty minutes after §2.2 claims to have been measured and eleven minutes
+after the reversal leg claims to have been dispatched. The host runs two hours ahead of UTC. I did
+not establish which wrong step produced them, so read them as ordering only. Every stamp from the
+dispatch log onward is a real `UtcNow` read.
 **DECIDED:**
 - The Fable leg runs as `.claude/agents/fable-plan-reviewer.md` (Fable 5.1, xhigh, read-only,
   writes its report as it goes). The options set plus the proposal is the "plan" it reviews, and §3
@@ -219,7 +223,18 @@ the current release is `0.153.4`. So `~/.codex/models_cache.json` listing a mode
 the installed CLI can run it: the cache is fetched from the service and the binary is not. The fix
 was `npm install -g @openai/codex@latest`, then stopping the running `codex app-server` process,
 which npm cannot replace while it holds the old binary open and which the companion otherwise reuses.
-Relaunched at 15:35Z as background shell `bd4tqx4re`.
+Relaunched at 15:31:44Z as background shell `bd4tqx4re`.
+
+**The second dispatch wedged, and the companion is the part that failed.** Launched 15:31:44Z, after
+the upgrade, it printed `Starting Codex task thread.` and then nothing. Four minutes later its node
+process was idle at 0.23 seconds of CPU and no `codex` process was alive at all, so the app-server it
+needs never came up. A healthy run reaches `Thread ready` in seconds, which is what the first,
+failing dispatch did. The control settles which half is broken: `codex exec --model gpt-6-astra -c
+model_reasoning_effort=low --sandbox read-only` answered `ok` at exit 0 on `v0.153.4`, so the CLI,
+the model, and the account all work and only the companion path is stuck. The leg therefore runs
+through `codex exec` directly, which is the bypass the routing memory already documents for efforts
+the companion rejects, with the prompt on stdin and `model_reasoning_effort=xhigh`. Third dispatch
+15:35:20Z, background shell `bmtarjwgi`, confirmed by a live `codex` process burning CPU.
 
 ## 5. Synthesis
 
