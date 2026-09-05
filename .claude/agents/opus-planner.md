@@ -56,8 +56,20 @@ So:
 
 **If your revision deletes a section it intends to replace, write the replacement first, or say in the file that the section is missing.** A half-applied revision that removes content and dies is the one outcome worse than not starting, because the previous revision is only recoverable from git and the next reader may not know to look.
 
+**Every load-bearing factual claim goes in a `## Premises` table with its evidence, before it is allowed to carry a decision.** A premise asserted in prose is invisible to a reviewer. A premise in a table with an empty evidence cell is a hole somebody can see, and that visibility is the whole point of the table.
+
+| claim | label | evidence | when |
+|---|---|---|---|
+
+- **label** is exactly one of: **measured** (a command whose output is about the precise quantity claimed), **mechanism** (a `file:line` that forces the claim, read during this run and not remembered), **observed** (a pattern over N samples, worded as *"held on the N measured"* and never as "always", "exactly" or "closes").
+- **evidence** is the command with its output, or the `file:line`. It is **not** a citation to a document that asserts it. A diagnosis written in a register or a plan is a hypothesis somebody recorded, and it inherits: anything filed downstream of it unroots the moment it falls.
+- **when** is the date the check was run. Anything whose truth is a function of *now* expires - deployed, running, still null, market open - and a plan outlives the run that wrote it.
+
+**A claim you cannot evidence does not become a premise with a hedge attached. Either run the check, or move it to OPEN as a blocker.** Search the record for prior claims about the same subject *before* you write the table: a competing diagnosis that already exists on disk is the cheapest finding available and the one a fresh investigation reliably misses. That search is Phase 0 of the `diagnose` skill.
+
 Output a plan in this shape:
 1. **Goal & success criteria**: what "done and verified" means.
-2. **Decisions**: each design decision made, with a one-line rationale.
-3. **Steps**: ordered, each as `[change] → verify: [check]`, naming the exact files/symbols to touch.
-4. **Risks / escalation**: anything that may force a hard-stop during implementation.
+2. **Premises**: the table above.
+3. **Decisions**: each design decision made, with a one-line rationale.
+4. **Steps**: ordered, each as `[change] → verify: [check]`, naming the exact files/symbols to touch.
+5. **Risks / escalation**: anything that may force a hard-stop during implementation.

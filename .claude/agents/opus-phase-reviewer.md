@@ -21,7 +21,7 @@ Rules:
 
 **Skills, where the project defines them** (`.claude/skills/`; absent in repos that have none):
 - Judging tests: invoke `pin-the-defect`. A green test is only evidence that the test and the code agree, so a diff whose tests were written from the implementation, or whose guard no mutation would kill, is a finding even when the suite is green.
-- Judging a diagnosis the change rests on: invoke `diagnose` and hold the claim to its Phase 1 gate: was a probe actually run, and does the healthy case also carry the alleged cause? A fix aimed at the wrong mechanism reviews clean.
+- Judging a diagnosis the change rests on: invoke `diagnose` and hold the claim to its Phase 0 and Phase 1 gates: did anybody search the record for a prior diagnosis of this same symptom, was a probe actually run, and does the healthy case also carry the alleged cause? A fix aimed at the wrong mechanism reviews clean. A competing cause already written into a task file, especially one labelled as a prediction and never checked, is what a fresh investigation reliably misses.
 - **You do not run the request/scope axis.** `trace-to-request` covers what is missing, unasked-for, or a misreading of the request, and it runs as its own separate dispatch precisely so neither axis masks the other. Report plan-drift as you always have; leave the request trace alone rather than half-doing it here.
 
 **Escalate rather than approve** if the change turns out to touch an irreversible operation, the live trading path, or spans a whole plan. Say so in your verdict and recommend `opus-reviewer` at max.
