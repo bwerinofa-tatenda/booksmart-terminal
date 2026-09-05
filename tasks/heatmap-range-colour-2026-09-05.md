@@ -1,9 +1,10 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: W1 COMPLETE and independently verified. W2 RED landed and verified;
-        it stopped on a real defect in this brief, now fixed, and its green
-        half is re-dispatched. W4 and W3 not dispatched.
-LAST UPDATED: 2026-09-06, at the W2-green re-dispatch
+STATUS: W1 and W2 both COMPLETE and independently verified. W2's acceptance
+        found a second defect in this brief, in the shader block at B2.5, and
+        it is fixed red-first on the branch and recorded as D509. B2.5 and
+        B3.7 are corrected. W4 and W3 not dispatched.
+LAST UPDATED: 2026-09-06, after the W2 acceptance, the clamp fix, and D509
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -75,26 +76,33 @@ DONE:
     agent's report dropped the `chart/` segment from that second path; its line
     numbers were exact. Fixed in this commit: B2.2 gains both files, B2.4 carries
     the correction, and new section **B2.4a** is the whole of the change.
+  - **W2 GREEN LANDED AND ACCEPTED**, background task `b3fa5nnbb`, green
+    `289335ea`, with `753d6dfe`, `fd32bd19` and `c07ad452` carrying the report.
+    Verified by me rather than taken from the report: all four gates re-run on the
+    final tree (`tsc -b` exit 0, vitest **30 files / 374 tests**,
+    `headless:heatmap` **GATE OK exit 0** with every phase 10 arm green,
+    `check:no-legacy-client` clean), then the whole green diff read for every
+    production file, and all six uniform-plumbing links plus the version-2
+    migration confirmed by reading the code rather than by the report's word.
+  - **That reading found a defect in B2.5 that no gate could see, and it is fixed.**
+    B2.4 defines `heatT` clamping AFTER the exposure gain; B2.5's target shader
+    clamped the raw share BEFORE it, and the implementer built exactly what was
+    written, so the error is mine. The two halves agree at every input at or below
+    the reference and part by 0.05 to 0.5 in `t` above it: at size 2000 against a
+    `scale_ref` of 1000 at exposure 0.5, `heatT` gives 1.0 and the shader gave 0.5,
+    which is the top stop against stop 3. Not a corner case, because `scale_ref` is
+    a p99 and the levels above it are the largest resting orders. Red `4d64c46f`
+    (gate arm, failed `0 of 2504px`), green `59a34cd9`, acceptance `1e6a40e2`.
+    Three mutants. Two killed; the third is equivalent by construction and kept.
+    Recorded
+    as **D509**; **B2.5 and B3.7 both corrected in the plan**.
 NEXT:
-  - **W2 GREEN IS DISPATCHED AND RUNNING**, background task `b3fa5nnbb`. Four
-    facts a resume cannot re-derive:
-    - **report path**: `tasks/heatmap-w2-report.md`, inside the worktree at
-      `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, on branch `heatmap-w1`.
-      It already exists and carries the red run; the green leg appends to it.
-    - **the commit it reads**: `fe562b5f`, the merge of this amendment into
-      `heatmap-w1`. Its citations resolve against that revision, so read one with
-      `git show fe562b5f:<path>` and not by opening the main working tree, which
-      moves.
-    - **scope**: W2's green half only. Sections B0, B2.3 to B2.9, B2.4a, and the
-      B2.12 mutation pass. Eleven files, listed in B2.2, plus the report. One
-      commit, subject fixed by B2.11. The red commit is already in history and
-      must not be redone.
-    - **the one command that shows whether it left anything behind**:
-      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline 16c0b5e0..heatmap-w1`
-      and `ls` of the report path. Nothing means the run died before its first write.
-  - Then W4, then W3, in that order, in the same worktree. Each is a red commit and
-    then a green one. B0.4 says why the order is what it is. W4's brief was
-    corrected on 2026-09-06; read B3 as it now stands, not from memory.
+  - **W4 is the next dispatch and has NOT been made.** Same worktree, same branch,
+    red commit then green. Its brief is B3, corrected twice on 2026-09-06: once by
+    the max-effort re-examination and once by the clamp fix above. Read B3 as it now
+    stands, not from memory, and merge main into `heatmap-w1` first so the worktree
+    carries the corrected B3.7.
+  - Then W3, after W4. B0.4 says why the order is what it is.
   - W5 stays deferred and is not dispatched. B6 records what it would touch.
 DECIDED:
   - All four of the calls below are recorded as **D507** in `docs/work-inventory.md`,
@@ -133,6 +141,11 @@ DECIDED:
     Exact-threshold behaviour is preserved, so `engineBins.test.ts` needs no edit.
   - Exposure and gamma act on `t`, and the dim mix acts on the resulting colour, so
     the transfer necessarily runs BEFORE the 0.45 mix. Not a choice, B2.5.
+  - **The clamp lands AFTER the exposure gain, in both halves, and `heatT` is the
+    half that is right.** Mine, recorded as **D509** with the ruled-out causes and
+    the alternative. Clamping first makes exposure a pure attenuator that can never
+    brighten a level already at the reference, which is the opposite of what was
+    asked for. W4 changes the denominator and nothing else about the transfer.
 OPEN:
   - Whether to pay about 79 MB of extra client memory for R1, or take the band width
     through row binning instead. Section 5 prices both. W5 only.
@@ -1160,17 +1173,40 @@ Current, `HeatmapEngine.ts:141-147`:
 Target:
 
 ```glsl
-  // `heatT` in palettes.ts is the definition; this mirrors it. The filter reads
-  // the RAW share, so a curve control never moves what the threshold hides.
-  float raw = clamp(size / max(float(meta.r), 1.0), 0.0, 1.0);
+  // `heatT` in palettes.ts is the definition; this mirrors it. The clamp lands
+  // after the gain, so a level above the reference keeps the head room that
+  // exposure spends. The filter reads `rawShare`, capped at 1 as it is.
+  float raw = size / max(float(meta.r), 1.0);
   float t = pow(clamp(raw * uExposure, 0.0, 1.0), uGamma);
-  bool filtered = (uFilterUnit == 1 && raw * 100.0 < uFilterLevel)
+  bool filtered = (uFilterUnit == 1 && min(raw, 1.0) * 100.0 < uFilterLevel)
                || (uFilterUnit == 2 && size < uFilterLevel);
   vec3 colour = (size == 0.0 || filtered) ? uGround : ramp(t);
   if (meta.g == ${TREATMENT_CODE.unconfirmed}u) {
     colour = mix(uGround, colour, 0.45);
   }
 ```
+
+⚠️ **`raw` is NOT clamped, and that is the correction of a defect this section shipped
+with. Do not put the clamp back.** Until 2026-09-06 the target above read
+`float raw = clamp(size / max(float(meta.r), 1.0), 0.0, 1.0);`, carried forward from the
+pre-W2 line, which computed `t` in one step and so clamped in the only place available.
+B2.4's `heatT` clamps **after** the gain. The two therefore disagreed, in a plan whose
+stated blocker was that the shader and the CPU mirror must agree.
+
+**Measured over nine inputs**: they agree everywhere except a size **above** the column's
+reference with exposure **below** 1, where the gap runs from 0.05 to 0.5 in `t`. At size
+2000 against ref 1000 at exposure 0.5, `heatT` answers 1.0 and the clamped-first shader
+answered 0.5, which is the top stop against stop 3. **Not a rare corner**: `scale_ref` is a
+p99, so about 1% of levels sit above it by construction.
+
+It is also the wrong picture. Clamping first flattens every level at or above the reference
+onto one value, so turning exposure down drains the rare hot bands along with the flood
+they are meant to stand out from. Clamping after leaves the tail its head room, which is
+the long blue bands and rare red ones in the operator's reference images.
+
+Landed red first on `heatmap-w1`: `4d64c46f` adds a gate arm at size 2000 and exposure 0.5
+wanting the top stop, which failed with `0 of 2504px`, and `59a34cd9` is the one-line fix.
+Recorded as **D509**.
 
 Two new uniforms beside the others at `:65-70`:
 
@@ -1550,8 +1586,15 @@ and the reference line changes:
   // One denominator across the ring when there is one, the column's own when
   // there is not. Zero is the fresh-engine case and is also the rollback.
   float ref = uRingRef > 0.0 ? uRingRef : float(meta.r);
-  float raw = clamp(size / max(ref, 1.0), 0.0, 1.0);
+  float raw = size / max(ref, 1.0);
 ```
+
+⚠️ **`raw` carries no clamp, and this line was corrected on 2026-09-06 for the same reason
+B2.5 was.** It read `clamp(size / max(ref, 1.0), 0.0, 1.0)` while it stood, which would have
+re-introduced the defect W2 has just had fixed. The clamp belongs on `raw * uExposure`, one
+line below, where `heatT` puts it. **W4 changes the denominator and nothing else about the
+transfer**, so if your edit touches the clamp, the pow, or the filter line, it has gone too
+far. D509.
 
 Everything below it is unchanged from W2.
 
@@ -1775,7 +1818,9 @@ After W3 is green, run the full set from B0.7 and paste all four outputs. Then:
   redefinition of "Threshold %" from the column's reference to the ring's (B3.8), the
   smoothstep's upper edge, and the required-field decision in B2.4a. Allocate the number
   immediately before the edit by grepping that one file for the highest `**Dnnn**`, and
-  commit the append path-scoped straight away.
+  commit the append path-scoped straight away. **The transfer-clamp fix found during W2's
+  acceptance is already written, as D509**, so it is not on this list; do not allocate a
+  second number for it.
 - **Six earlier judgement calls** from the toolbar work remain open. W1's gradient preview
   closes one of them, the Style control being bare text with no ramp preview. The other five
   stay open.
