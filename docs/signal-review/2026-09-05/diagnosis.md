@@ -1,5 +1,17 @@
 # Weekly signal review, 2026-09-05: diagnosis
 
+> **Five numbers in this file are corrected by the council that reviewed it. The authority is
+> `tasks/signal-council-2026-09-05.md` §5.4, and the first three were re-measured against these same
+> artifacts.** Class F is **9 signals**, not 19, since `scores.json` holds 19 field-level
+> disagreements across 9 unique ids. The stored ATR is **14 true ranges over 15-minute buckets, about
+> 3.5 hours** (`geometry.py:29-33`), not hourly, so every line here that reads it as an hourly measure
+> is comparing against a horizon the code does not compute. Removing the ten lag-affected signals
+> moves the T1-first rate to **15 of 35, 42.9%**, and does not leave it unchanged: 8 of those ten
+> reached a target before their stop. The 149.3 R of travel past the last target **includes a
+> manufactured 1 R on each of 20 losing rows**, because the subtraction credits a stopped signal with
+> minus 1 R before subtracting. And the 73% best-path figure is 19 of 26 decided races in one week,
+> so read it against the ledger's large-sample null. Nothing else in the file is withdrawn.
+
 Window: every signal with `generated_at > 2026-09-01T21:15:03Z`, the deploy that closed the last
 signal-and-brief sprint, to the last signal of the week at 09-04 17:10Z. 45 constructed signals
 and 31 `EP` emissions. Scored on the exchange minute bars, not on the live record, by
