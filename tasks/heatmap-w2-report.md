@@ -26,6 +26,24 @@ W1, identifiers exact). HeatmapEngine.ts FRAGMENT lines
 sampleAt :568-572 all match. HeatmapDevPage probe :99-119
 matches. Gate phase 9 present. No STOP condition.
 
+RED (test and gate changes only, no production change):
+- vitest over the three touched files: 14 failed, 39 passed.
+  8 heatT arms fail with `TypeError: (0, heatT) is not a
+  function`; 4 store arms fail with `expected undefined to
+  be ...` (0.5, 0.2, 0.25, 1); 2 popover arms fail throwing
+  from getByLabelText('Contrast'/'Exposure'). All other arms
+  in the three files still pass.
+- npx tsc -b: exactly one error, TS2305 Module palettes
+  has no exported member 'heatT'. Predicted by construction:
+  B2.11 red references the new function with no production
+  change, so the compiler states the red. No other error;
+  the store and popover arms stay type-clean via casts.
+- npm run headless:heatmap: phases 1-9 all ok, then
+  `ok the curve arm came back` and exactly one failure:
+  `the probe exposes setStyle -- no style probe in this
+  build`. Pixel arms skip behind that premise, so red is
+  one assertion and no fatal. All pre-existing phases stay
+  green, including phase 9 stops 3 and 6 exact.
 RED: not yet committed.
 GREEN: not yet committed.
 MUTATIONS: not yet run.
