@@ -140,12 +140,12 @@ void main() {
   }
   // Per column, from that column's own scale_ref. A single current uniform
   // would re-colour the whole visible history every time the p99 moves.
-  // heatT in palettes.ts is the definition; this mirrors it. The filter
-  // reads the RAW share, so a curve control never moves what the threshold
-  // hides.
-  float raw = clamp(size / max(float(meta.r), 1.0), 0.0, 1.0);
+  // heatT in palettes.ts is the definition; this mirrors it. The clamp lands
+  // after the gain, so a level above the reference keeps the head room that
+  // exposure spends. The filter reads rawShare, capped at 1 as it is.
+  float raw = size / max(float(meta.r), 1.0);
   float t = pow(clamp(raw * uExposure, 0.0, 1.0), uGamma);
-  bool filtered = (uFilterUnit == 1 && raw * 100.0 < uFilterLevel)
+  bool filtered = (uFilterUnit == 1 && min(raw, 1.0) * 100.0 < uFilterLevel)
                || (uFilterUnit == 2 && size < uFilterLevel);
   vec3 colour = (size == 0.0 || filtered) ? uGround : ramp(t);
   if (meta.g == ${TREATMENT_CODE.unconfirmed}u) {
