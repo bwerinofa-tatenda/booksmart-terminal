@@ -11,8 +11,10 @@ DONE:
     Verdict Rewrite. 27 raw findings, 19 confirmed (3 blocker, 10 major, 6 minor),
     8 refuted. Dispatched at `87059f3a`, read the tree at `09cd0bd7`. `9f70bfff`.
   - Palette measurement, and the seven-stop values verified against the replacement
-    invariant. Part A section 8. `eae53b02` and this commit.
+    invariant. Part A section 8. `eae53b02`.
   - This document rewritten as an implementation spec. Part B is the deliverable.
+    `c96011b9`.
+  - The review report tracked, so the gate survives a compaction. `9f31f883`.
 NEXT:
   - Dispatch **W1** to opencode. Part B section B1 is the whole brief; B0 is the
     procedure and applies to every item. Nothing is dispatched yet.
@@ -20,6 +22,8 @@ NEXT:
     commit and then a green one. B0.4 says why the order is what it is.
   - W5 stays deferred and is not dispatched. B6 records what it would touch.
 DECIDED:
+  - All four of the calls below are recorded as **D507** in `docs/work-inventory.md`,
+    with the ruled-out alternatives, so a resume does not re-argue them.
   - Operator took C4 plus C1 (a real thermal ramp with orange and red, plus a
     per-product contrast control), and R1 (per-product band width) with R2 held.
   - The recommendation was mine under D298, so section 5's correction is mine to own:
