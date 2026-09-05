@@ -15,6 +15,7 @@ instances:
         signals: 10
         news: 6
         monitoring: 1
+        monitoring_critical: 24088
     features:
       options: true
       news: fetch

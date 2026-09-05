@@ -578,10 +578,11 @@ def test_es_print_threshold_shares_nqs_notional_parity_family(monkeypatch):
 
 
 def test_draft_profiles_load_live_uoa_on():
-    """Both drafts are live, and route exactly the four categories GC routes.
+    """Both drafts are live, and route exactly the five categories GC routes.
 
     ``news`` stays ``fetch`` on purpose: topic 6 is shared by all three products
     and GC already broadcasts there, so flipping these would triplicate news.
+    ``monitoring_critical`` is shared the same way, and carries CRITICALs only.
     """
     es = load_profile("config/profiles/es-draft.yaml").instance
     assert es.product == "ES" and es.mode == "live"
@@ -592,6 +593,7 @@ def test_draft_profiles_load_live_uoa_on():
         "signals": 4,
         "news": 6,
         "monitoring": 1,
+        "monitoring_critical": 24088,
     }
     assert es.features.options is True
     assert es.features.news == "fetch"
@@ -609,6 +611,7 @@ def test_draft_profiles_load_live_uoa_on():
         "signals": 10,
         "news": 6,
         "monitoring": 1,
+        "monitoring_critical": 24088,
     }
     assert nq.features.options is True
     assert nq.features.news == "fetch"
