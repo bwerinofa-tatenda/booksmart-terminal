@@ -67,12 +67,12 @@ class EmissionScore:
     mae_points: float | None
 
 
-def _check_side(side: str) -> None:
+def check_side(side: str) -> None:
     if side not in _SIDES:
         raise ValueError(f"side must be LONG or SHORT, got {side!r}")
 
 
-def _risk(entry: float, stop: float) -> float:
+def risk_points(entry: float, stop: float) -> float:
     """The R of the printed geometry, in points.
 
     Raises ``ValueError`` at zero. Everything downstream divides by it, so a
@@ -85,7 +85,8 @@ def _risk(entry: float, stop: float) -> float:
     return risk
 
 
-def _stop_touched(side: str, bar: Bar, stop: float) -> bool:
+def stop_touched(side: str, bar: Bar, stop: float) -> bool:
+    """Whether this bar reached the stop. The boundary belongs to the touch."""
     return bar.low <= stop if side == "LONG" else bar.high >= stop
 
 
@@ -119,7 +120,7 @@ def _race_target(
     """Whether this one target was reached before the stop."""
     for bar in bars:
         hit_target = _target_touched(side, bar, target)
-        hit_stop = _stop_touched(side, bar, stop)
+        hit_stop = stop_touched(side, bar, stop)
         if hit_target and hit_stop:
             return TargetVerdict.AMBIGUOUS
         if hit_target:
@@ -149,8 +150,8 @@ def excursion_r(
     Raises:
         ValueError: on an unknown side or a zero R.
     """
-    _check_side(side)
-    risk = _risk(entry, stop)
+    check_side(side)
+    risk = risk_points(entry, stop)
     if not bars:
         return Excursion(None, None)
     high = max(bar.high for bar in bars)
@@ -184,8 +185,8 @@ def score_constructed(
     Raises:
         ValueError: on an unknown side or a zero R.
     """
-    _check_side(side)
-    risk = _risk(entry, stop)
+    check_side(side)
+    risk = risk_points(entry, stop)
     ordered = sorted(bars, key=lambda bar: bar.at)
     verdicts = tuple(
         _race_target(side, stop, target, ordered, window_complete=window_complete)
@@ -199,7 +200,7 @@ def score_constructed(
         r_points=risk,
         targets=verdicts,
         target_hit_at=hit_at,
-        stop_hit_at=_first_touch(ordered, lambda bar: _stop_touched(side, bar, stop)),
+        stop_hit_at=_first_touch(ordered, lambda bar: stop_touched(side, bar, stop)),
         excursion=excursion_r(side, entry, stop, ordered),
     )
 
@@ -227,7 +228,7 @@ def score_emission(
     Raises:
         ValueError: on an unknown side, or a non-positive distance.
     """
-    _check_side(side)
+    check_side(side)
     verdict = first_touch_race(
         reference, distance, bars, window_complete=window_complete
     )
