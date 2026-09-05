@@ -41,13 +41,13 @@ Product NQ, 20 constructed signals (424, 439, 440, 441, 442, 444, 445, 446, 447,
 - **Considered.** Trigger LARGE_TRADE:BUY:25 + STACKING_AT_LEVEL:29280.0 + PULLING_AT_LEVEL:29209.25, same side as the LONG signal. Directive CONTINUATION_UP/LONG/WEAK at primary_p 0.45, 0 rules, 1 dimension aligned, dominant side, and flow vote both LONG. Findings: cd LONG/UNREWARDED, svi LONG/TRENDING_LONG, vp/opt/lt/liq neutral, 1 of 6 degraded. Gates H5, H9, and H11 failed; H6 and H7 were skipped; construction stayed SKIPPED.
 - **Confident because.** E1 1.0 + E3 1.0 + E4 0.25 = net 2.25, tier LOW; emit=false SCORE_BELOW_FLOOR, sent under shadow.
 
-### 442 · 020926NY4 · NQ LONG · LOW · 09-02 20:40Z · classes B, D, E
+### 442 · 020926NY4 · NQ LONG · LOW · 09-02 20:40Z · classes B, E
 
 - **Outcome.** T1 and T2 raced HIT_BEFORE_STOP (T1 at 22:14, T2 03:41 the next day), T3 raced STOP_FIRST; the stop touched 09-03 05:19. MFE/MAE ran 0.27/0.36 R at 60 min to 10.91/1.99 R at 1440 min. Live status is INVALIDATED on STOP_HIT plus both target-hit events, agreeing with the tape.
 - **Went wrong or right.** The plan paid to 2R before the eventual stop, roughly nine hours later; T3 never came.
 - **Overestimated.** Nothing: the plan paid to T2, in line with the priced net.
 - **Underestimated.** Nothing measurable beyond the MAE; none of the brief's KEY LEVELS (29195.0 VAH, 29150.0 POC, 29080.0 VAL, 29199.6 call_wall, 29149.6 put_wall) sit beyond T3 (29272.0) on the long side.
-- **Considered.** No trigger is recorded for this signal at all, the special no-large-trade case (class D). Directive CONTINUATION_UP/LONG/WEAK at primary_p 0.45, 0 rules, 1 dimension aligned, dominant side, and flow vote both LONG. Findings match 441's set, 1 of 6 degraded. T1's mechanical placement (29193.0) was clamped to 29187.5 against a ranked-tier level match, but recipe, target, and stop status still show H5_NO_RECIPE, H9_TARGET_UNSOURCED, and SKIPPED. Gates H5, H9, and H11 failed; H6 and H7 were skipped.
+- **Considered.** No trigger is recorded for this signal at all, so class D does not apply to it. Directive CONTINUATION_UP/LONG/WEAK at primary_p 0.45, 0 rules, 1 dimension aligned, dominant side, and flow vote both LONG. Findings match 441's set, 1 of 6 degraded. T1's mechanical placement (29193.0) was clamped to 29187.5 against a ranked-tier level match, but recipe, target, and stop status still show H5_NO_RECIPE, H9_TARGET_UNSOURCED, and SKIPPED. Gates H5, H9, and H11 failed; H6 and H7 were skipped.
 - **Confident because.** E1 1.0 + E3 1.0 + E4 0.25 + P2 -0.5 = net 1.75, tier LOW; emit=false SCORE_BELOW_FLOOR, sent under shadow; second same-side signal in 30 minutes (441 at 20:10).
 
 ### 444 · 030926ASIA1 · NQ LONG · LOW · 09-03 05:20Z · classes B, D
@@ -158,7 +158,7 @@ Product NQ, 20 constructed signals (424, 439, 440, 441, 442, 444, 445, 446, 447,
 - **Considered.** Trigger LARGE_TRADE:SELL:40 + STACKING_AT_LEVEL:29577.5, opposite the LONG signal (class D). Directive CONTINUATION_UP/LONG/WEAK at primary_p 0.45, 0 rules, 1 dimension aligned, dominant side, and flow vote both LONG. Findings match 466's set, 2 of 6 degraded. This is one of the F-status rows: a T3-before-stop tape verdict paired with an INVALIDATED live status, with no lag disagreement recorded for it. Gates H5, H9, and H11 failed; H6 and H7 were skipped; construction stayed SKIPPED despite the clean win.
 - **Confident because.** E1 1.0 + E3 1.0 + E4 0.25 = net 2.25, tier LOW; emit=false SCORE_BELOW_FLOOR, sent under shadow; third same-side signal in 40 minutes (468 at 06:40, 469 at 07:00).
 
-### 486 · 040926NY1 · NQ SHORT · LOW · 09-04 15:10Z · classes A-PAST-T1, C, D, F
+### 486 · 040926NY1 · NQ SHORT · LOW · 09-04 15:10Z · classes A-PAST-T1, C, F
 
 - **Outcome.** The dossier's own targets all show `hit: false`, but the tape races T1, T2 and T3 all HIT_BEFORE_STOP; the live stop fired 09-04 15:10:26, 26 seconds after send, and the bars only reach that level at 15:11, so the two artefacts disagree on all three targets. MFE/MAE ran 8.36/-2.45 R at 60 min to 9.27/2.34 R at 1440 min. Live status is INVALIDATED on a STOP_HIT event alone, and `scores.md` flags the row as not agreeing with the tape.
 - **Went wrong or right.** By send time the exchange was already trading past T1, below the entry, so the plan was stale before it existed; the live tracker then stopped it out within half a minute.

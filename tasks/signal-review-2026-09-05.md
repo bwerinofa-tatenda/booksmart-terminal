@@ -6,9 +6,9 @@ failures by mechanism and put improvement options in front of the operator.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, phase 2 (diagnosis). Synthesis drafted; two legs running (the NQ
-assembly re-dispatch and the capture leg, §6). ES and GC assembly checked and committed.
-**LAST UPDATED:** 2026-09-05 11:05Z, after the GC leg check.
+**STATUS:** IN PROGRESS, phase 3 (close). Every leg has reported and been checked; no agent is
+running. Left: fold the capture findings into `diagnosis.md`, the `Dnnn` row, the gates, the close.
+**LAST UPDATED:** 2026-09-05 11:10Z, once both remaining legs were checked.
 **DONE:**
 - Recon (this file's §2): population, boundary, tape coverage, live lifecycle counts. `2aa86bea`.
 - Four legs dispatched and logged in §6. `52aa0f85`.
@@ -35,7 +35,8 @@ assembly re-dispatch and the capture leg, §6). ES and GC assembly checked and c
 - Capture leg (Opus) dispatched for the operator's second ask, §3.6 and C6.
 - Ledger entries 8.40 to 8.44 written from the diagnosis (lag consequence and tracker, T3 not
   terminal, score restates conviction, re-emission split, plan inside hourly noise with the side
-  split), `85cb8d53`. 8.45 (capture) waits on the leg.
+  split), `85cb8d53`. 8.45 (capture: beyond-T3 travel, the reachable levels, the ladders, the
+  clamp), `dd9e1ade`.
 - ES-and-EP leg reported: `per-signal-es.md` at `779fd880` (7 blocks), `per-emission.md` at
   `7c2dd9bb` (31 rows). Checked against §7 and `scores.md`: lag values and bursts agree; 459's
   T1 stamp differs between tape (13:41) and live (13:44:52) and both are kept, which is the class
@@ -44,16 +45,27 @@ assembly re-dispatch and the capture leg, §6). ES and GC assembly checked and c
   `Google.Headings` was wrong; the leg wrapped its headings in a scoped Vale off/on comment, and
   the GC and NQ legs were told to do the same.
 - GC leg reported: `per-signal-gc.md` at `feff8bc2` (18 blocks). Checked against §4 of the
-  diagnosis, §7 and `scores.md`: outcomes, MFE/MAE, stop stamps and the five lag rows agree. One
+  diagnosis, §7 and `scores.md`: outcomes, MFE/MAE, stop stamps, and the five lag rows agree. One
   fix of mine: the headings of 479, 480, 482 and 485 omitted class F while their own outcome
   lines describe the tape-versus-live disagreement; the four headings now carry F, matching the
   class table.
-**NEXT:** wait for the two legs still running (NQ assembly, capture). On each report: `ls` its path, read the file against §7 and
-`scores.md`, fix or re-dispatch. Then fold the capture findings into `diagnosis.md` (a class K
-row in §3 and the per-signal pointer in §4, the ladder result into the options), write the
-ledger entries (8.40 onward: the lag consequence and tracker replay, the SHORT/LONG asymmetry
-with DE-55, the EP 73% and 66%, re-emission 32% against 70%, the stop at 0.65 ATR, the capture
-figures), allocate the `Dnnn` row, run the three gates, close against C1 to C6, report.
+- NQ leg reported: `per-signal-nq.md` at `7263ff7a` (20 blocks). Checked against §4, §7 and
+  `scores.md`: outcomes, MFE/MAE, stop stamps, the three lag rows and 488's unexplained T2
+  disagreement agree. One fix of mine: two headings carried a class D the table does not, 442
+  (no trigger recorded at all) and 486 (an SVI-regime trigger with no large trade); both now
+  match the table, and 442's body no longer labels the no-trigger case as class D.
+- Capture leg reported: `capture-report.md` at `485c4199`; module `6a509bfd` after the red
+  `00712e68` and the prefactor `1b986ea5`; arms `14a924c2`; driver `d70a02be` and `34de061e`;
+  page `1f799fdc` and `865e47c1`. 19 mutants killed at the seam; the M11 survivor earned two
+  boundary arms. The two `file.py:line` answers were re-read in the working copy and hold:
+  `mech_directive.py:1045` formats `f.primary_level:.1f`, so the level set is a float until the
+  format call; `geometry.py:375` `_target_prices` takes no levels while `orchestrator.py:3760`
+  passes `structural_levels` into the same `plan_trade_geometry` call; the clamp at
+  `orchestrator.py:3822` is one-directional at `:3894-3898`. C6 is met by `capture.md`.
+**NEXT:** fold the capture findings into `diagnosis.md`: the files table, two §1 rows, a class K
+in §3, the §4 footnote, a line under O6 and a new O10 with tradeoffs, a §6 row. Then allocate the
+`Dnnn` row in `docs/work-inventory.md` (re-grep the highest `**D5nn**` first; D505 at the last
+look), run the three gates, close against C1 to C6, set this block to DONE, commit, push, report.
 **DECIDED:**
 - C2 is satisfied by `diagnosis.md` §4 (class per signal) plus the three per-signal files,
   which hold the four-question blocks; the diagnosis file points at them rather than inlining 45
@@ -90,8 +102,9 @@ figures), allocate the `Dnnn` row, run the three gates, close against C1 to C6, 
 - The re-emission split (§7.4, first signal of a thesis 32% against repeats 70%) is one week of
   data. Whether it holds on the prior weeks is a research question for the options, not settled
   here.
-- The second ask (§1, capture beyond the last target) is measured by the capture leg and not
-  yet in; `diagnosis.md` does not carry it until the leg reports.
+- The capture figures are one week. Three of the fourteen T3 payers (446, 469, 472) were stopped
+  hours after T3, so a fourth rung on them is a race against a stop the plan never moved; whether
+  the +11.35 R holds on the prior weeks is a research question, not settled here.
 
 Both items the block carried before are closed: the 48 against 45 is three duplicate attempt
 pairs, each `suppressed_duplicate` true then false (`030926NY4` NQ, `040926NY2` NQ, `040926NY5`
