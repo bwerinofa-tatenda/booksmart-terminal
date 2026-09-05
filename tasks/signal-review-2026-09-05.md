@@ -6,16 +6,27 @@ failures by mechanism and put improvement options in front of the operator.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, phase 1 (scoring and extraction) dispatched.
-**LAST UPDATED:** 2026-09-05, first pass.
+**STATUS:** IN PROGRESS, phase 2 (diagnosis). All four legs are in.
+**LAST UPDATED:** 2026-09-05, after the four legs reported and the orchestrator's own probes.
 **DONE:**
 - Recon (this file's §2): population, boundary, tape coverage, live lifecycle counts. `2aa86bea`.
 - Four legs dispatched and logged in §6. `52aa0f85`.
 - Prior-findings digest (Haiku leg) landed at `8ffb8b6d`; 31 findings, 4 DE rows. Its en dashes
-  swept in the commit that carries this line.
-**NEXT:** three legs still running (scorer, dossiers, reference); see §6. On resume: run the
-four `ls` lines, read whichever reports exist, then re-dispatch only the legs whose report is
-missing. When all three are in, write `docs/signal-review/2026-09-05/diagnosis.md` per §3.5.
+  swept in `8cf289ac`.
+- Dossier leg (Sonnet): `scripts/signal_review_dossiers.py` at `e6904d4f`, report and index at
+  `264b4fe1`. 76 dossiers, every join measured. Keys: `signal_attempts.signal_id` and
+  `signal_events.signal_id` hold `signals.signal_code`, join on `(signal_code, instrument)`.
+- Pipeline reference (Sonnet): `7a11e8ac`. E2 does not exist; the mode split lives in
+  `config/profiles/*.yaml` (GC `enforce`, ES and NQ `shadow`); `archetype_construction: enforce`
+  is refused by code for every product.
+- Scorer leg (Opus): red `b1a427ff`, module `065de57e`, script `3e4d7eb1`, headings `c29f3528`,
+  report and scores `f26af2a1`. T1 first 23 of 45; LONG 56% against SHORT 44%; tier LOW 50%
+  against MEDIUM 53%; EP named side first 73% at 60 min. 19 tape-versus-live disagreements.
+- Orchestrator probes, results in §7 of this file: the 09-04 feed lag, the shadow-floor split,
+  the null-ATR rows, the trigger-side and re-emission splits.
+**NEXT:** write `docs/signal-review/2026-09-05/diagnosis.md` per §3.5. The per-signal blocks
+are assembled by a Sonnet leg from the dossiers, `scores.md` and the §7 tables (dispatch logged
+in §6 when it happens); the synthesis and the options are written here.
 **DECIDED:**
 - The boundary is the batched deploy of `5f29deb4`, stamped `2026-09-01T21:15:03Z`
   (`tasks/deploy-batch-2026-09-01.md`). It is the last window that shipped signal and brief
@@ -36,8 +47,17 @@ missing. When all three are in, write `docs/signal-review/2026-09-05/diagnosis.m
 - No code change to the pipeline in this task. Options go to the operator with tradeoffs; the
   product of this task is text a human reads.
 **OPEN:**
-- 48 `EMITTED` attempt rows against 45 signal rows in the window. The dossier leg names the three.
-- `signal_events.signal_id` did not join on `signals.id`; the scorer leg measures what it keys on.
+- The 09-04 feed lag (§7.1) is upstream of the bridge and identical on all three products. Its
+  root cause is not this review's subject; what is, is that nothing between the bridge and the
+  Telegram send reads the feed age.
+- The re-emission split (§7.4, first signal of a thesis 32% against repeats 70%) is one week of
+  data. Whether it holds on the prior weeks is a research question for the options, not settled
+  here.
+
+Both items the block carried before are closed: the 48 against 45 is three duplicate attempt
+pairs, each `suppressed_duplicate` true then false (`030926NY4` NQ, `040926NY2` NQ, `040926NY5`
+GC), with zero orphans; and `signal_events.signal_id` holds `signals.signal_code`, so the join is
+`(signal_code, instrument)`.
 
 ## 1. The ask
 
@@ -173,3 +193,84 @@ path-scoped and touches only files it creates.
 | dossiers | Sonnet | `docs/signal-review/2026-09-05/dossier-report.md` | §3.2: `scripts/signal_review_dossiers.py`, 76 JSON dossiers, `dossier-index.md`, the 48-vs-45 discrepancy | `ls docs/signal-review/2026-09-05/dossier-report.md docs/signal-review/2026-09-05/dossiers` |
 | reference | Sonnet | `docs/signal-review/2026-09-05/pipeline-reference.md` | §3.3: gates, components, tier and floor, construction, trigger grammar, cadence and dedup, the EP path, live tracking, persisted shape | `ls docs/signal-review/2026-09-05/pipeline-reference.md` |
 | prior findings | Haiku | `docs/signal-review/2026-09-05/prior-findings.md` | §3.4: ledger 8.29 to 8.39, D504 rulings, D494, post-deploy measurements | `ls docs/signal-review/2026-09-05/prior-findings.md` |
+
+## 7. Orchestrator probes, 2026-09-05
+
+Run after the four legs reported, all through the same `psql` route as §2. These are the facts
+the diagnosis turns on that no leg was scoped to measure.
+
+### 7.1 Feed lag at send
+
+`public.system_metrics`, `component='bridge'`, `metric_name='feed_age_seconds'`. The value is the
+same on GC, ES and NQ to within a few seconds at every bucket, so the lag is upstream of any
+per-product handling. `feed.last_tick_age_seconds` read 0.1 to 0.5 s throughout, so the tick
+stream never stopped; it ran behind. `bridge.nats_dropped_ticks` was 0.
+
+Two episodes touch signals. 09-03 13:35 to 14:50: 78 to 496 s. 09-04 13:30 to 16:20: climbing
+about 100 s every five minutes from 102 s to 3,451 s, then snapping to 53 s at 16:25 and climbing
+again to 570 s by 18:00. The 21:00 to 23:00 values on all three days are the CME break and the
+Friday close, not lag.
+
+| signal | sent (UTC) | feed age at send | exchange close at send against the plan |
+| --- | --- | --- | --- |
+| 459 ES LONG | 09-03 13:40 | 298 s | past T1 (close 7720.25, T1 7719.75) |
+| 461 NQ LONG | 09-03 13:50 | 340 s | between stop and T1 |
+| 478 GC LONG | 09-04 14:10 | 1,010 s | between; entry 4471.3 also printed at 13:55 to 13:57 |
+| 479 GC LONG | 09-04 14:20 | 1,181 s | past T1 (close 4478.7, entry 4463.6) |
+| 480 GC LONG | 09-04 14:30 | 1,329 s | past T1 |
+| 482 GC LONG | 09-04 14:40 | 1,530 s | **through the stop** (close 4475.6, stop 4479.8) |
+| 485 GC LONG | 09-04 15:00 | 1,790 s | **through the stop** (close 4473.0, stop 4477.8) |
+| 486 NQ SHORT | 09-04 15:10 | 1,984 s | past T1 (close 29520, entry 29570) |
+| 487 NQ SHORT | 09-04 15:30 | 2,364 s | past T1 |
+| 488 NQ SHORT | 09-04 15:40 | 2,485 s | past T1 |
+| 489 GC LONG | 09-04 17:10 | 275 s | between (marginal, under five minutes) |
+
+EP emissions on 09-04 afternoon carried the same lag between the confirming episode and the
+send: 475 4 min, 476 11, 477 13, 481 24, 483 29, 484 28; 460 on 09-03 7 min. Every other signal
+in the window was sent with the feed under 60 s behind.
+
+### 7.2 Why the ATR was missing on the same rows
+
+`payload.atr_points` and `stop_floor_ticks` are null on exactly 478, 479, 480, 482, 485, 486, 487
+and 488, and present on 489 and on every 09-04 morning row. `geometry.py:246` sets
+`staleness_s = 180.0` and `:281-282` returns `None` when the newest live bar is more than that
+behind the wall clock. So under a lag past three minutes the ATR provider correctly reports the
+tape as stale, and `geometry.py:432-438` then drops the volatility floor rather than the signal.
+The stops that resulted: 482 and 485 at 18 ticks (1.8 points of gold), 487 at 17 ticks (4.25
+NQ points), 479 at 28, 486 at 44, 488 at 41. GC's floor when the ATR is present ran 28 to 70
+ticks in the window.
+
+### 7.3 The shadow floor on ES and NQ
+
+`decision_json.emit` is false with `SCORE_BELOW_FLOOR` on 23 of the 27 ES and NQ rows (423, 424,
+425, 426, 427, 441, 442, 444, 445, 446, 447, 451, 452, 461, 464, 465, 466, 468, 469, 470, 472,
+487, 488), all sent because those profiles run `emission_decision: shadow`. ES and NQ emitted
+with `emit=true` on 439, 440, 459, 486. All 18 GC rows are `emit=true`; GC's enforce mode blocked
+two attempts, 18795 and 18798 on 09-04 07:50 and 08:00, both at net 2.25.
+
+Tape outcome by the flag, from `scores.md`:
+
+| cohort | n | T1 first | T3 first |
+| --- | --- | --- | --- |
+| `emit=false` (sent under shadow) | 23 | 11 (48%) | 7 (30%) |
+| `emit=true` | 22 | 12 (55%) | 7 (32%) |
+
+### 7.4 Trigger side and re-emission
+
+Trigger side against signal side, from the `trigger` column: same 20, opposite 23, no large
+trade in the trigger 2 (442, 486). T1 first: same 9 of 20 (45%), opposite 12 of 23 (52%).
+
+Re-emission, a same-instrument same-side constructed signal in the previous 60 minutes: 23 of 45
+(415, 416, 420, 422, 426, 427, 440, 442, 445, 446, 459, 461, 465, 468, 469, 472, 473, 479, 480,
+482, 485, 487, 488). T1 first: first-of-thesis 7 of 22 (32%), re-emission 16 of 23 (70%).
+
+### 7.5 The 19 tape-versus-live disagreements, resolved
+
+Eighteen are the feed lag: the live tracker reads the same delayed stream, so on 09-04 afternoon
+it was checking each level against prints 17 to 52 minutes old. 478's `STOP_HIT` at 14:18:52
+matches the 13:59 to 14:03 bars, which printed 4459.8 and lower before the signal existed; 488's
+T2 at 15:48 on the tape was 45 minutes ahead of what the tracker was reading; 486 and 487 were
+stopped within 30 s of being sent on prints from about 14:38 and 14:51. The one remaining row is
+426: the 09-02 11:43 ES bar low is 7636.75, exactly T1, and `main.py:6476-6482` samples one
+print per exchange second, so a single-print touch can pass between samples. Not lag (feed age
+was 4 s).
