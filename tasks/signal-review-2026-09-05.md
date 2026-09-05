@@ -6,9 +6,9 @@ failures by mechanism and put improvement options in front of the operator.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, phase 3 (close). Every leg has reported and been checked; no agent is
-running. Left: fold the capture findings into `diagnosis.md`, the `Dnnn` row, the gates, the close.
-**LAST UPDATED:** 2026-09-05 11:10Z, once both remaining legs were checked.
+**STATUS:** DONE. All six criteria met, nothing running, nothing deployed. The next run is next
+weekend, from this file as the template.
+**LAST UPDATED:** 2026-09-05 11:45Z, at the close.
 **DONE:**
 - Recon (this file's §2): population, boundary, tape coverage, live lifecycle counts. `2aa86bea`.
 - Four legs dispatched and logged in §6. `52aa0f85`.
@@ -61,11 +61,23 @@ running. Left: fold the capture findings into `diagnosis.md`, the `Dnnn` row, th
   `mech_directive.py:1045` formats `f.primary_level:.1f`, so the level set is a float until the
   format call; `geometry.py:375` `_target_prices` takes no levels while `orchestrator.py:3760`
   passes `structural_levels` into the same `plan_trade_geometry` call; the clamp at
-  `orchestrator.py:3822` is one-directional at `:3894-3898`. C6 is met by `capture.md`.
-**NEXT:** fold the capture findings into `diagnosis.md`: the files table, two §1 rows, a class K
-in §3, the §4 footnote, a line under O6 and a new O10 with tradeoffs, a §6 row. Then allocate the
-`Dnnn` row in `docs/work-inventory.md` (re-grep the highest `**D5nn**` first; D505 at the last
-look), run the three gates, close against C1 to C6, set this block to DONE, commit, push, report.
+  `orchestrator.py:3822` is one-directional at `:3897`. C6 is met by `capture.md`.
+- Capture folded into `diagnosis.md`, `06fc848d`: the files table, two §1 rows, class K in §3,
+  the §4 footnote, a line under O6, O10 with its tradeoffs, and the §6 row.
+- Gates after the last code landed: `PYTHONPATH=src python -m pytest tests/research tests/scripts
+  -q` 447 passed; `python -m ruff check --no-cache src scripts tests` clean; `python
+  scripts/vale_changed.py` 0 on every commit. `signal_capture` is imported by the script and its
+  test only.
+- **D506** in `docs/work-inventory.md`: the calls taken on the operator's behalf, the ruled-out
+  readings, the gates, and what comes back to the operator.
+- The three operator messages registered in `tasks/operator-rulings.md` under 2026-09-05, with
+  their destinations.
+- Close against §5: C1 `scores.md`; C2 `diagnosis.md` §4 with the three per-signal files; C3
+  `per-emission.md`; C4 `diagnosis.md` §3 and §6; C5 `diagnosis.md` §5, O1 to O10; C6
+  `capture.md`. All six met.
+**NEXT:** none. Next weekend: copy this file's shape, set the boundary at the last deploy that
+shipped signal or brief changes, run `scripts/score_week_signals.py` and
+`scripts/score_week_capture.py` with `--since <boundary>`, and dispatch the legs per §6.
 **DECIDED:**
 - C2 is satisfied by `diagnosis.md` §4 (class per signal) plus the three per-signal files,
   which hold the four-question blocks; the diagnosis file points at them rather than inlining 45

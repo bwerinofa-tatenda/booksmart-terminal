@@ -4268,3 +4268,49 @@ read it.
 **Destinations:** this row; `tasks/cob-regime-followups-2026-09-02.md` §2.2.2 and its STATUS block;
 `docs/prompt-hash-provenance.md`, whose 2026-09-04 entry carries the same warning where a future
 re-pin will find it.
+
+## 2026-09-05 - the weekly signal review exists, and its first run closes
+
+**Verbatim, three messages.** The first, at session start: *"I want us to do some important work
+this morning that is going to be done every weekend, that is the evaluation and improvement of our
+signal generation. this week saw a mixed bag of signals, some doing very well and some doing awfully,
+I want us to work the pipeline such that we have more higher quality signals. I want you to consider
+only signals after the last major signal and brief improvement sprint we did a few days ago. for each
+signal I want you to diagnose what went wrong, what was over estimated and what was under estimated,
+what was considered in the decision and what made the mech pipeline confident. we are doing to
+improve from a deep diagnosis first, followed by exploring potential improvement(which sometimes can
+be simplifications of existing implementations). I want you to use a token efficient approach for
+this, use sonnet, and haiku for the simpler tasks."* The second, mid-task: *"switching to fable at
+xhigh effort"*. The third: *"Continue. its also important to record how much of the move the signal
+captured beyond the last target: how much are we leaving on the table, and knowing if there was a way
+to get these targets at the time the signal was generated"*.
+
+**What was ruled.** Three things, one per message.
+
+1. **A recurring weekend task exists: evaluate and improve signal generation.** Its shape is fixed
+   by the first message: only the signals since the last signal-and-brief sprint, four questions per
+   signal (what went wrong, what was over and under estimated, what was considered, and what made the
+   mech pipeline confident), diagnosis before any improvement, improvements that may be
+   simplifications, and Sonnet and Haiku for the simpler legs. The spec for the first run is
+   `tasks/signal-review-2026-09-05.md`, and it is the template for every later run.
+2. **The orchestrating session runs on Fable at xhigh.** Read with the 2026-08-31 and 2026-09-01
+   routing rulings above, that means Fable orchestrates and synthesises, and every leg that reads,
+   scores, or writes goes to Opus, Sonnet, or Haiku. It did: Opus took the two scoring legs, Sonnet
+   the extraction and the assembly, and Haiku the prior-findings digest.
+3. **The review measures what the tape did past the last target, and whether the price it reached
+   was knowable at generation.** Written into the spec as §3.6 and criterion C6. Answered by
+   `docs/signal-review/2026-09-05/capture.md` and `capture-report.md`, folded into the diagnosis as
+   class K and option O10, and recorded in the market-dynamics ledger as 8.45.
+
+**What is mine, per D298.** The boundary (`generated_at > 2026-09-01T21:15:03Z`, the `5f29deb4`
+deploy, stated to the operator as an assumption); the tape as the authority over the live record;
+reviewing the 31 `EP` emissions alongside the 45 constructed signals; the brief rev 2 after the first
+assembly dispatch failed on all three legs; the capture module's shape and its seven conventions; and
+the decision to change no pipeline code and hand ten options over instead. **D506** carries that list
+with the reasoning and the readings ruled out.
+
+**Destinations:** `tasks/signal-review-2026-09-05.md` §1 (the request, verbatim) and §3.6 with C6
+(the second ask); `docs/signal-review/2026-09-05/diagnosis.md` (the product, with class K and O10);
+`docs/market-dynamics-ledger.md` 8.45; **D506** in `docs/work-inventory.md`; and the machine-local
+memory file `weekly-signal-review.md` for the recurrence, because a weekend task that lives only in a
+dated spec has nothing that fires it next Saturday.
