@@ -6672,3 +6672,52 @@ entry when it lands.
 
 **Convention** the plan is built on: structure stop with a floor of 0.5 hourly ATR, ladder at 1R,
 2R, 3R from the last print.
+
+## 8.45 The tape ran a median 5.8 R past the third target on the fourteen signals that reached it, and the brief already named a reachable level past it on five of them
+
+**Measured** 2026-09-05, class K of the weekly review, on `public.minute_bars`, by
+`scripts/score_week_capture.py` (`d70a02be`, `865e47c1`); the full tables are in
+`docs/signal-review/2026-09-05/capture.md`. Over the 43 constructed signals with a bar before the
+stop (482 and 485 have none), the favourable excursion ran a median 1.32 R past the last target
+reached before the stop, 149.3 R in total. Over the 14 that reached T3 before the stop the median is
+5.80 R and the total 118.2 R, and 10 of the 14 went 3 R or more past T3: 445 went 24.0 R further,
+443 22.7 R, 452 14.1 R, 451 13.8 R, 420 12.4 R. The ceiling, off the unconditional 24-hour
+excursion and so not conditional on the stop, is 338.9 R over the 45, median 5.57 R. By side, LONG
+left 122.7 R of the 149.3 R on the table over 27 rows and SHORT 26.6 R over 18.
+
+**Measured, was there a way at generation.** The brief's `KEY LEVELS & TRIGGERS` block was in the
+payload of all 45. Of 94 key-level candidates on the signal side beyond entry, 39 (41%) were reached
+before the stop; the trigger's stacking or pulling price 19 of 38 (50%); ATR multiples 46 of 148
+(31%); the prior day's and the prior cash session's high and low 13 of 69 (19%), mostly out of
+reach. Past mechanical T3 specifically, 10 of 45 signals carried a candidate of any family that the
+tape reached before the stop, 5 of them a key level the brief named: 420 (VAH and call wall), 421
+(VAL), 443 (call wall), 445 (POC, VAH, and call wall), 451 (call and put wall).
+
+**Measured, the ladders.** Each rung raced against the stop, R credited for the furthest rung
+reached first, R read off the printed price rather than the rung's index. Mechanical 1R/2R/3R: 39.3
+R over the 45 (0.87 per signal). Mechanical plus a fourth rung at the nearest key level past T3:
+50.7 R (1.13), five fourth rungs hit, nothing before T3 moved. ATR multiples 1/2/3: 47.8 R (1.06),
+but 8 rows fell back to the mechanical score for want of an ATR, and it costs the shorts (8.2 R
+against the mechanical 13.0 R). The nearest three key levels alone: 38.3 R, worse, 15 rows fell
+back. **The 11.35 R the fourth rung adds is 8.05 R from one row**, 443's call wall at 4500, reached
+11.05 R out; the other four add between 0.30 R and 1.38 R each. By side the rung adds 11.05 R to
+LONG and 0.29 R to SHORT.
+
+**Mechanism.** A level-aware target placer already exists and already reads the structural set at
+the moment the targets are built. `_clamp_targets_to_blocks` (`ai/orchestrator.py:3822`) pulls a
+rung sitting on or inside a Tier-A or Tier-B heatmap block onto the block's front-run price, and by
+rule only ever toward entry (`:3894-3898`). It moved 11 rungs on 9 rows this week; 5 of the 11
+discarded raw prices were reached before the stop, and the R given up by the move sums to 0.93.
+`_target_prices` (`signals/geometry.py:375`) floors T1 at the product's minimum T1 distance, which
+moved T1 on 11 rows. So the levels are machine-readable where the ladder is built; what the ladder
+lacks is a rung beyond 3R, not the data to place one.
+
+**Convention.** MFE before the stop excludes the bar that touches the stop whatever else that bar
+holds. `beyond_r` is negative when the stop ended the move before T1. A candidate at or behind
+entry is dropped rather than raced. Prior day is the New York calendar day before the signal's;
+prior cash session is the last 09:30 to 16:00 New York session that had closed.
+
+**Not measured and it matters:** one week, and the fourth-rung gain is one signal's. Whether a
+trader holds a fourth rung through the pullbacks that stopped 446, 469, and 472 hours after T3 is a
+behaviour question the tape cannot answer. And the extra rung changes nothing about the 1R/2R/3R
+ladder that decided 31 of the 45 rows before T3 was reached.
