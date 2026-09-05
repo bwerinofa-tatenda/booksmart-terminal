@@ -63,12 +63,23 @@ class TestReverseGeometry:
 
     def test_the_two_stop_rules_name_one_price(self):
         mirrored = rev.reverse_geometry(
+            "SHORT", 4339.8, 4350.2, rev.StopRule.MIRROR_RISK
+        )
+        at_entry = rev.reverse_geometry(
+            "SHORT", 4339.8, 4350.2, rev.StopRule.ORIGINAL_ENTRY
+        )
+        assert mirrored.stop == at_entry.stop == 4339.8
+        assert mirrored.targets == at_entry.targets
+
+    def test_the_two_stop_rules_part_when_the_stop_is_on_the_wrong_side(self):
+        mirrored = rev.reverse_geometry(
             "LONG", 4339.8, 4350.2, rev.StopRule.MIRROR_RISK
         )
         at_entry = rev.reverse_geometry(
             "LONG", 4339.8, 4350.2, rev.StopRule.ORIGINAL_ENTRY
         )
-        assert mirrored.stop == at_entry.stop == 4339.8
+        assert mirrored.stop == 4360.6
+        assert at_entry.stop == 4339.8
         assert mirrored.targets == at_entry.targets
 
     def test_the_prices_are_rounded_off_the_floating_subtraction(self):
