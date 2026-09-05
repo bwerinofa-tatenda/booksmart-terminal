@@ -381,8 +381,16 @@ tests` must print nothing between mutants.
   `tasks/deploy-batch-2026-09-01.md` rather than a deploy of its own. Before any recreate, the
   `.env.prod` staged-deploy check (D340/D305).
 - Topic half: DONE by the operator on 2026-08-31 (topic 24088 created, all three bots in).
-  What remains is the YAML: `monitoring_critical: 24088` under `delivery.threads` in
-  `config/profiles/{gc,es-draft,nq-draft}.yaml`.
+  ✅ **YAML half CLOSED 2026-09-05, and it had been the live defect for four days: the operator
+  reported the topic still dark and the key was absent from all three profiles.** `563760be`
+  writes `monitoring_critical: 24088` under `delivery.threads` in
+  `config/profiles/{gc,es-draft,nq-draft}.yaml`; `82638ac6` is the red test that precedes it.
+  The ordering gate below was checked before the edit, not after: the deployed image
+  (2026-09-04T17:47:43Z) carries the category, `monitoring_critical in DELIVERY_CATEGORIES`
+  is `True` at 16 members. Activated by a restart of the three products at 23:39Z, off-market,
+  all three back up clean and booted on the new file. End to end: one message per product sent
+  to 24088 through the raw Bot API, OK on all three (ids 28453, 28454, 28455), which is the
+  only check that could have caught the bots not being in the topic. Recorded as **D510**.
   **THE ORDER IS LOAD-BEARING: that YAML edit lands strictly AFTER the rebuilt image is
   live.** `_parse_delivery` is STRICT (profiles.py:247-251): an unknown thread category
   raises `ValueError` at profile load. `config/` is a live bind mount and a watchdog

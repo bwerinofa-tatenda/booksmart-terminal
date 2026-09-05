@@ -749,7 +749,9 @@ it goes on this list is not "is it true" but "can it FAIL, at the moment I score
    the heatmap absent unless toggled on. ⚠️ **Read criterion 8 against §3: `cob` is FORCED ON by
    the migration**, so its presence is the migration working, not a preference surviving.
 9. The critical topic 24088 is still EMPTY, and criticals still arrive in the monitoring topic.
-   That is correct until §5 lands.
+   That is correct until §5 lands. ✅ **§5 landed 2026-09-05 (`563760be`, D510), so this criterion
+   is SPENT: 24088 now receives CRITICALs and an empty topic is no longer the expected read.** It
+   stayed empty for four days after this line was written, which is what the operator reported.
 10. Zero emissions is a pass. Do not treat an emission's absence as a failed deploy.
 
 **Read over the first full session rather than at the gate**, because they are rates or are
