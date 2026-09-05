@@ -683,7 +683,7 @@ def render(items: list[Capture], since: str, horizon: int) -> str:
             "`_clamp_targets_to_blocks` at `src/booksmart/ai/orchestrator.py:3822` "
             "already places a target on a structural price: a rung landing on or "
             "inside a Tier-A or Tier-B heatmap block is pulled to that block's "
-            "front-run price. It is one-directional by rule at `:3894`, never "
+            "front-run price. It is one-directional by rule at `:3897`, never "
             "moved away from the entry, and the payload keeps the price it "
             "replaced. `raw race` is that discarded price run against the stop, "
             "so a `HIT_BEFORE_STOP` there is R the clamp gave up.",

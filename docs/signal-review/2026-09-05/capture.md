@@ -177,7 +177,7 @@ Each ladder is scored exactly as the mechanical one is: every rung races the sto
 
 ## 7. Targets the pipeline moved itself
 
-`_clamp_targets_to_blocks` at `src/booksmart/ai/orchestrator.py:3822` already places a target on a structural price: a rung landing on or inside a Tier-A or Tier-B heatmap block is pulled to that block's front-run price. It is one-directional by rule at `:3894`, never moved away from the entry, and the payload keeps the price it replaced. `raw race` is that discarded price run against the stop, so a `HIT_BEFORE_STOP` there is R the clamp gave up.
+`_clamp_targets_to_blocks` at `src/booksmart/ai/orchestrator.py:3822` already places a target on a structural price: a rung landing on or inside a Tier-A or Tier-B heatmap block is pulled to that block's front-run price. It is one-directional by rule at `:3897`, never moved away from the entry, and the payload keeps the price it replaced. `raw race` is that discarded price run against the stop, so a `HIT_BEFORE_STOP` there is R the clamp gave up.
 
 | id | prod | side | rung | raw price | clamped to | raw R | clamped R | raw race | raw first touch |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
