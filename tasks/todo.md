@@ -11,6 +11,11 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### Weekly signal review (2026-09-05) - IN PROGRESS
+
+Spec, STATUS block, dispatch log and decisions live in `tasks/signal-review-2026-09-05.md`. Read
+that file's STATUS block to resume; nothing about this task is tracked here.
+
 ### Remove the follow-through star from the chart (2026-09-04) - COMPLETE
 
 Spec, STATUS block and decisions live in `tasks/ft-star-removal-2026-09-04.md`. Red `0279b97a`,
