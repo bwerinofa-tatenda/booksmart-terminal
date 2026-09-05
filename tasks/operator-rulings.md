@@ -4314,3 +4314,42 @@ with the reasoning and the readings ruled out.
 `docs/market-dynamics-ledger.md` 8.45; **D506** in `docs/work-inventory.md`; and the machine-local
 memory file `weekly-signal-review.md` for the recurrence, because a weekend task that lives only in a
 dated spec has nothing that fires it next Saturday.
+
+## 2026-09-05, later - the council is Codex GPT-6-Astra plus Fable 5.1, both at xhigh; the signal lifecycle is opened
+
+**Verbatim, the parts that rule:** *"since these decisions for the signal gen evaluation are very
+important and require clear objectivity and honesty, where complex reasoning is needed you will use
+a council, codex has a new model called gpt 6 astra xhigh and fable 5.1 xhigh(including the 10
+options already given)"*; and, mid-turn, *"use a token efficient approach as usual from the start of
+this conversation"*. The rest of the message is a question and a proposal, summarised below; it
+comes back to the operator as design and is not ruled.
+
+**What was ruled.**
+
+1. **Complex reasoning on signal-generation evaluation goes to a two-model council: Codex
+   `gpt-6-astra` at xhigh and Fable 5.1 at xhigh.** The model id is verified in
+   `~/.codex/models_cache.json` (`"slug": "gpt-6-astra"`). For this subject it replaces the Opus 5
+   max plus Codex `gpt-5.6-sol` composition in `.claude/agents/opus-reviewer.md`, which stays as it
+   is for everything else until ruled otherwise. The ten options O1 to O10 in
+   `docs/signal-review/2026-09-05/diagnosis.md` §5 go to that council before any is taken, and so
+   does the lifecycle proposal below.
+2. **Token efficiency binds from the first turn of a conversation, not from the turn the operator
+   asks for it.** The standing rule covers the reply; this extends it to the reading. Do not open a
+   file the answer does not need.
+
+**Opened, not ruled: the signal lifecycle proposal.** The operator observes that same-side signals
+in succession are one signal that the analysis counts as several. The proposal: one signal first;
+on a stop, evaluate a re-entry or an entry in the opposite direction, because many stopped signals
+landed where the opposite trade was good; if the entry works, consider adding, including after a
+retracement; if it stalls, re-evaluate the thesis's strength; later, partial exits when weakness
+builds after some targets have paid. The operator asks whether the last three are realistic at a
+quality that performs, what the partial-exit rules would be, and how a retracement is told from a
+reversal. The product is text a human reads, so it goes to the council and back to the operator.
+
+**Attribution, per D298.** The council composition and the token rule are the operator's. The
+reading that O1 and O2 are prerequisites for any lifecycle logic, and that the stop-then-opposite
+claim should be measured before the council sits, are mine.
+
+**Destinations:** this row; the council brief, when written, under `tasks/`; the memory
+`signal-eval-council-composition` for the routing; `.claude/agents/opus-reviewer.md` only if the
+composition is later made standing.
