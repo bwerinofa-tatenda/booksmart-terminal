@@ -194,6 +194,17 @@ path-scoped and touches only files it creates.
 | reference | Sonnet | `docs/signal-review/2026-09-05/pipeline-reference.md` | §3.3: gates, components, tier and floor, construction, trigger grammar, cadence and dedup, the EP path, live tracking, persisted shape | `ls docs/signal-review/2026-09-05/pipeline-reference.md` |
 | prior findings | Haiku | `docs/signal-review/2026-09-05/prior-findings.md` | §3.4: ledger 8.29 to 8.39, D504 rulings, D494, post-deploy measurements | `ls docs/signal-review/2026-09-05/prior-findings.md` |
 
+Phase 2 assembly, three legs dispatched 2026-09-05 in one turn after `6b4d46f7`, all reading
+that commit's artefacts and the brief in the session scratchpad (`assembly-brief.md`, whose
+content is the template in §3.5 plus the class codes from §7). Each writes only its own file and
+commits path-scoped.
+
+| leg | model | report path | scope | left anything behind? |
+| --- | --- | --- | --- | --- |
+| assemble GC | Sonnet | `docs/signal-review/2026-09-05/per-signal-gc.md` | 18 constructed blocks: 414, 415, 416, 418, 420, 421, 422, 443, 463, 471, 473, 474, 478, 479, 480, 482, 485, 489 | `ls docs/signal-review/2026-09-05/per-signal-gc.md` |
+| assemble NQ | Sonnet | `docs/signal-review/2026-09-05/per-signal-nq.md` | 20 constructed blocks: 424, 439, 440, 441, 442, 444, 445, 446, 447, 452, 461, 464, 465, 466, 468, 469, 472, 486, 487, 488 | `ls docs/signal-review/2026-09-05/per-signal-nq.md` |
+| assemble ES and EP | Sonnet | `docs/signal-review/2026-09-05/per-signal-es.md`, `per-emission.md` | 7 constructed blocks (423, 425, 426, 427, 451, 459, 470) and the 31-row EP table across all products | `ls docs/signal-review/2026-09-05/per-signal-es.md docs/signal-review/2026-09-05/per-emission.md` |
+
 ## 7. Orchestrator probes, 2026-09-05
 
 Run after the four legs reported, all through the same `psql` route as §2. These are the facts
