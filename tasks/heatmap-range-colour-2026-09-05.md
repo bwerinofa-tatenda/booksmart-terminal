@@ -76,14 +76,14 @@ DONE:
     numbers were exact. Fixed in this commit: B2.2 gains both files, B2.4 carries
     the correction, and new section **B2.4a** is the whole of the change.
 NEXT:
-  - **W2 GREEN IS DISPATCHED AND RUNNING**, background task `<see the dispatch
-    line below>`. Four facts a resume cannot re-derive:
+  - **W2 GREEN IS DISPATCHED AND RUNNING**, background task `b3fa5nnbb`. Four
+    facts a resume cannot re-derive:
     - **report path**: `tasks/heatmap-w2-report.md`, inside the worktree at
       `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, on branch `heatmap-w1`.
       It already exists and carries the red run; the green leg appends to it.
-    - **the commit it reads**: the merge of this amendment into `heatmap-w1`. Its
-      citations resolve against that revision, so read one with
-      `git show <sha>:<path>` and not by opening the main working tree, which
+    - **the commit it reads**: `fe562b5f`, the merge of this amendment into
+      `heatmap-w1`. Its citations resolve against that revision, so read one with
+      `git show fe562b5f:<path>` and not by opening the main working tree, which
       moves.
     - **scope**: W2's green half only. Sections B0, B2.3 to B2.9, B2.4a, and the
       B2.12 mutation pass. Eleven files, listed in B2.2, plus the report. One
