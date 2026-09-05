@@ -1,52 +1,67 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: UNDER ADVERSARIAL REVIEW, five work items scoped, no code written yet
-LAST UPDATED: 2026-09-05, section 8 written, the review still running
+STATUS: SPEC COMPLETE, reviewed and rewritten, ready to dispatch W1
+LAST UPDATED: 2026-09-05, rewritten against the Fable review, no code written yet
 DONE:
-  - Located both mechanisms and measured them against production. Nothing committed
-    to `src/` or `frontend/` yet. `2c0de33e`.
-  - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md` (far book measured
-    continuously; per-product resting size distributions). `08b0afd0`.
-  - Measured `scale_ref` drift, which the operator asked about after reading the
-    above. Section 4. It moves 2.2x to 2.7x across hourly medians over three days.
-  - Measured the reference images the operator supplied against our own data.
-    Section 7. Persistence is already there, the band is not the blocker, and
-    the colour treatment is the whole of it.
+  - Located both mechanisms and measured them against production. `2c0de33e`.
+  - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
+  - Measured `scale_ref` drift. Part A section 4. 2.2x to 2.7x across hourly medians.
+  - Measured the operator's reference images against our own data. Part A section 7.
+  - Adversarial review on Fable 5.1 at xhigh, complete. `docs/heatmap-plan-review.md`.
+    Verdict Rewrite. 27 raw findings, 19 confirmed (3 blocker, 10 major, 6 minor),
+    8 refuted. Dispatched at `87059f3a`, read the tree at `09cd0bd7`. `9f70bfff`.
+  - Palette measurement, and the seven-stop values verified against the replacement
+    invariant. Part A section 8. `eae53b02` and this commit.
+  - This document rewritten as an implementation spec. Part B is the deliverable.
 NEXT:
-  - RUNNING, dispatched 2026-09-05: an adversarial review of this document on
-    Fable 5.1 at xhigh, before any code is written. Report path
-    `docs/heatmap-plan-review.md`. It is reading this file at `87059f3a` and the
-    tree at `09cd0bd7`, so its line citations resolve with
-    `git show 87059f3a:tasks/heatmap-range-colour-2026-09-05.md`. Scope: the seven
-    attack axes in `.claude/agents/fable-plan-reviewer.md`, aimed at where the plan
-    makes the implementer infer rather than read. Did it leave anything behind:
-    `ls docs/heatmap-plan-review.md`.
-  - Then this document is rewritten as an implementation-grade spec against those
-    findings, because the implementer is `opencode/muse-spark-1.3-contributor-free`
-    at `--variant xhigh`, whose one graded failure was reading the codebase rather
-    than the brief. Every fact it needs has to be in the brief.
-  - Then W1, then W3, then W2 and W4 together, which section 7c shows must not be
-    split.
+  - Dispatch **W1** to opencode. Part B section B1 is the whole brief; B0 is the
+    procedure and applies to every item. Nothing is dispatched yet.
+  - Order is **W1, then W2, then W4, then W3**, one worktree, sequential, each a red
+    commit and then a green one. B0.4 says why the order is what it is.
+  - W5 stays deferred and is not dispatched. B6 records what it would touch.
 DECIDED:
-  - Operator took C4 plus C1 (real thermal ramp with orange and red, plus a per
-    product gamma contrast control), and R1 (per product band width, ES 2,048,
-    GC 4,096, NQ 4,096) with R2 held as the follow on.
-  - The recommendation was mine under D298, so the correction in section 5 is mine
-    to own: R1's cost is client MEMORY, not wire bytes, and it lands at R1 rather
-    than after it.
+  - Operator took C4 plus C1 (a real thermal ramp with orange and red, plus a
+    per-product contrast control), and R1 (per-product band width) with R2 held.
+  - The recommendation was mine under D298, so section 5's correction is mine to own:
+    R1's cost is client MEMORY, not wire bytes.
+  - **The view denominator is the MEDIAN of the drawable columns' `scale_ref`, not a
+    p90.** Mine, B3.2. A median cannot be moved by the 26-second spike the review
+    found, and it makes W4 close to neutral at live zoom rather than darkening.
+  - **The volume filter compares the RAW share, before exposure and before gamma.**
+    Mine, B2.4. It keeps the control's label honest and leaves all five shipped filter
+    tests passing at the default settings.
+  - **The softened filter's smoothstep upper edge IS the threshold.** Mine, B4.2.
+    Exact-threshold behaviour is preserved, so `engineBins.test.ts` needs no edit.
+  - Exposure and gamma act on `t`, and the dim mix acts on the resulting colour, so
+    the transfer necessarily runs BEFORE the 0.45 mix. Not a choice, B2.5.
 OPEN:
-  - Whether to pay ~79 MB of extra client memory for R1 as accepted, or take the
-    band width through row binning instead. Section 5 puts the numbers on both.
-  - Whether `viridis` and `inferno` should be extended past their canonical tops.
-  - The seven-stop colour values themselves, and the replacement palette invariant
-    in section 8. Both are what the operator looks at, so both are the operator's
-    call; section 8 measures only that the shipped test cannot survive W1.
+  - Whether to pay about 79 MB of extra client memory for R1, or take the band width
+    through row binning instead. Section 5 prices both. W5 only.
+  - **Operator decisions, listed with recommended values in "What comes back to the
+    operator" below. None of them blocks: every brief is written against the
+    recommended value and a different answer is a one-line edit.**
 
 ---
 
-## The two questions
+## What this document is, and who implements it
 
-Operator, 2026-09-05:
+Part A is **background**. It records what was measured and why the work items are what
+they are. It is not an instruction to anybody.
+
+Part B is **the deliverable**. Each work item there is a self-contained brief: the files
+it touches, the current code quoted, the target code, the tests that must change, the
+failing test to commit first, the mutation that proves the guard, the commands that
+verify it, and the conditions under which to stop and ask.
+
+The implementer is `opencode/muse-spark-1.3-contributor-free` at `--variant xhigh`. Its
+one graded failure is that **where it must read the codebase rather than the brief, it
+misses**. So every fact a brief depends on is quoted in the brief. Where a brief says a
+file contains something, it contains it as of `09cd0bd7`; if it does not, that is a STOP
+condition and not something to work around.
+
+---
+
+## The operator's questions
 
 > do you see how the range is hurting us? some levels disappear because the displayed
 > ones move with the range that we set, especially for gold, I want us to render the
@@ -58,46 +73,86 @@ Operator, 2026-09-05:
 > i think the color scale is calculated based on the resting orders in the visible
 > range on the chart, or the resting orders in the entire book
 
+> the filtering also seems a little agressive, is there a way to smooth it out ... if
+> its an expensive edit we'll leave it out, its not vital only aesthetic
+
 ---
+
+## What comes back to the operator
+
+Every one of these is a decision whose product is what a human looks at, so it is the
+operator's. Each carries a recommended value, and **each brief is written against the
+recommendation**, so implementation proceeds and a different answer costs one edit.
+
+| | decision | recommended | where it lands |
+|---|---|---|---|
+| **O1** | `thermal`'s top stop: warm (orange then red) or bright (yellow-white) | **warm**, which is the ask | B1.3 |
+| **O2** | the seven stop values for all four palettes | the table in B1.3 | B1.3 |
+| **O3** | replace the monotone-luma test with the three-clause invariant | **yes**, section 8 | B1.5 |
+| **O4** | per-product gamma defaults, whose sign differs by product | GC 0.5, ES 1.5, NQ 0.7 | B2.6 |
+| **O5** | per-product exposure defaults | 1.0 on all three | B2.6 |
+| **O6** | whether `grey` keeps a neutral top or gains a tint | **neutral**, unchanged in kind | B1.3 |
+| **O7** | R1 against R1+R2 for the band width | R1+R2, section 5 | W5, deferred |
+
+**The review's second open question is answered here rather than asked back.** It asked
+whether "gold looks empty" is about the live ring or the tiered history, because the two
+have different populations and W4 is inert at the live zoom. The answer does not need to
+be settled before work starts: **W2 fixes both and ships first**, and W4 only adds the
+cross-view consistency that history needs. Whichever the operator meant, the first thing
+they see after W1 and W2 is the fix.
+
+---
+
+# Part A: what was measured
 
 ## 1. What the colour scale is actually computed over
 
-**Neither of the operator's two candidates.** *Mechanism*, `src/booksmart/heatmap/sampler.py`
-`_recompute_scale_ref`:
+**Neither of the operator's two candidates.** *Mechanism*,
+`src/booksmart/heatmap/sampler.py` `_recompute_scale_ref`:
 
-- The pool is the sampler's **in-band** levels only. `sampler.py:360-366` filters to
-  `base <= tick < base + row_count`, so every level outside the 1,024 tick band is
-  excluded from the pool as well as from the frame.
+- The pool is the sampler's **in-band** levels only. Every level outside the 1,024 tick
+  band is excluded from the pool as well as from the frame.
 - The window is **the last 60 seconds of wall clock**, one observation per second,
-  recomputed every 10 seconds (`scale_window_seconds`, `_scale_recompute_seconds`).
+  recomputed every 10 seconds.
 - The statistic is **p99 of non-zero sizes** over that pool, clamped to `[1, 65535]`.
-- It is computed **server side, once per product**, and stamped into every column
-  header as `scale_ref`. Every column on screen carries whichever value was current
-  when it was sampled.
+- It is computed **server side, once per product**, and stamped into every column header
+  as `scale_ref`. Every column on screen carries whichever value was current when it was
+  sampled.
 
 So the scale does not follow the chart's visible price range, does not follow zoom, and
-does not see the whole book. Zooming changes nothing about the colours. Two columns
-side by side can carry different `scale_ref` values if a recompute fell between them.
+does not see the whole book. Zooming changes nothing about the colours.
 
-The client then maps size to ramp position linearly:
+The client maps size to ramp position linearly, in two places that must agree:
 
-- shader, `frontend/src/features/heatmap/engine/HeatmapEngine.ts:141`
+- shader, `HeatmapEngine.ts:141`
   `float t = clamp(size / max(float(meta.r), 1.0), 0.0, 1.0);`
-- CPU mirror for the hover readout, `:568`
+- CPU mirror for the hover readout, `HeatmapEngine.ts:568`
   `const t = Math.min(1, best / Math.max(slot.scaleRef, 1));`
-
-`t` then indexes a five stop piecewise linear ramp, `frontend/src/features/heatmap/engine/palettes.ts`.
 
 ## 2. Why gold looks empty and the S&P looks full
 
 *Measured* 2026-09-05, decoding 150 recent one-second columns per product out of
 `public.heatmap_columns`. Sizes are contracts at one price level.
 
+**Two things about this population, both found by the review, both of which narrow what
+the table licenses:**
+
+- **The sizes are stored per-second MEANS, not live wire sizes.** `_pack_tier` stores
+  `total // expected` with `expected = 20` for tier 0, and a `PARTIAL` second keeps the
+  divisor at 20 by design, which deflates it further. `scale_ref` is still the p99 of
+  *instantaneous* sizes. So stored `t` is biased low against what the live 50 ms frame
+  draws. The bias is small for GC and large for NQ, every one of whose 150 frames carries
+  `FLAG_PARTIAL`.
+- **The capture time is not recorded**, because the extract carried no timestamp column.
+  It may share the Friday-close window that section 7 is measured over. The conclusion
+  survives it: the gap between GC and ES here is a factor of five in median-over-reference,
+  far larger than any session effect could account for.
+
 | | median | p90 | p99 | p99.9 | max | `scale_ref` (median) |
 |---|---:|---:|---:|---:|---:|---:|
 | `GCZ6` | 2 | 5 | 13 | 197 | 198 | 11 |
 | `ESU6` | 31 | 80 | 110 | 131 | 135 | 121 |
-| `NQU6` | 1 | 5 | 12 | 319 | 463 | 19 |
+| `NQU6` | 2 | 6 | 16 | 364 | 463 | 19 |
 
 Share of drawn cells by ramp position `t = size / scale_ref`:
 
@@ -105,14 +160,19 @@ Share of drawn cells by ramp position `t = size / scale_ref`:
 |---|---:|---:|---:|---:|---:|---:|
 | `ESU6` | 9.1% | 37.8% | 23.9% | 22.5% | 5.6% | 1.08% |
 | `GCZ6` | 45.9% | 21.5% | 24.4% | 4.9% | 1.9% | 1.35% |
-| `NQU6` | 56.8% | 33.1% | 8.4% | 0.9% | 0.2% | 0.57% |
+| `NQU6` | 34.4% | 50.3% | 12.8% | 1.3% | 0.3% | 0.9% |
+
+⚠️ **The `NQU6` rows are corrected from what this document said before the review, and the
+correction is mine to own.** 34.1% of the Nasdaq's entries in that extract are **zero
+size**, against 0% on the other two products, and the original row counted them as drawn
+cells. They are not drawn: the shader paints `size == 0.0` as ground. The old row read
+56.8 / 33.1 / 8.4 / 0.9 / 0.2 / 0.57 and the old percentiles read 1 / 5 / 12 / 319 / 463.
 
 **The complaint is not that the big levels are dark.** Gold's largest levels are 18x
-`scale_ref`, so they clamp to `t = 1.0` and are drawn at the top of the ramp already.
-The problem is that only 1.35% of gold's cells and 0.57% of the Nasdaq's ever get
-there, while 46% and 57% respectively sit below `t = 0.10`, which is the first fifth of
-the first ramp segment and is very close to the ground colour. The map is nearly all
-floor with a scattering of single bright rows.
+`scale_ref`, so they clamp to `t = 1.0` and are already drawn at the top of the ramp. The
+problem is that only 1.35% of gold's cells ever get there while 46% sit below `t = 0.10`,
+which is the first fifth of the first ramp segment and is very close to the ground colour.
+The map is nearly all floor with a scattering of single bright rows.
 
 The S&P is the opposite and for the opposite reason: its book is flat, its median cell
 already sits at `t = 0.26`, and 52% of cells are above `t = 0.25`. One linear transfer
@@ -120,31 +180,52 @@ against one anchor cannot serve both shapes.
 
 ### 2a. `thermal` has no orange in it
 
-*Mechanism*, `palettes.ts:28-34`. The `thermal` stops are
-
-`[0.05,0.11,0.36]` navy, `[0.075,0.415,0.57]` teal, `[0.1,0.72,0.78]` cyan,
-`[0.55,0.83,0.665]` light green, `[1.0,0.94,0.55]` pale yellow.
+*Mechanism*, `palettes.ts:28-34`. The stops are `[0.05,0.11,0.36]` navy,
+`[0.075,0.415,0.57]` teal, `[0.1,0.72,0.78]` cyan, `[0.55,0.83,0.665]` light green,
+`[1.0,0.94,0.55]` pale yellow.
 
 That is a cool ramp ending in pale yellow. There is no orange stop and no red stop
-anywhere in it, so no value of `t` can produce orange. `viridis` is the same shape and
-also ends in yellow. **Only `inferno` carries orange**, at stop 4, `[0.97,0.55,0.04]`.
+anywhere in it, so **no value of `t` can produce orange**. `viridis` is the same shape.
+Only `inferno` carries orange, at stop 4, `[0.97,0.55,0.04]`.
 
-So the operator's expectation is correct and independent of the scaling question: a
-palette called `thermal` conventionally runs dark to red to orange to yellow, and this
-one does not. Fixing the transfer function alone will make gold's mid-range cells
-*brighter* but they will still be cyan and green, never orange.
+So the operator's expectation is correct and independent of the scaling question. Fixing
+the transfer function alone makes gold's mid-range cells brighter but they stay cyan and
+green.
+
+### 2b. A large share of columns are drawn DIMMED, and nothing above accounts for it
+
+*Measured* by the review over 3 days of tier-0 columns, 445,320 of them, masking the
+header flags byte with `0x38` for SUSPECT, DIVERGED and UNCONFIRMED. `renderState.ts` maps
+all three to the dimmed treatment and the shader draws them `mix(uGround, colour, 0.45)`.
+
+| | RTH dimmed | RTH partial | other dimmed | other partial |
+|---|---:|---:|---:|---:|
+| `ESU6` | 2.9% | | 13.9% | |
+| `GCZ6` | **18.6%** | | 10.7% | |
+| `NQU6` | **69.9%** | **26.3%** | 21.9% | 10.9% |
+
+In the 1,800-column gold sample that section 7 is measured over, **1,074 columns, 60% of
+them, carry one of those flags**.
+
+**This is a confound on "gold looks empty" that no part of this plan had named.** A cell
+drawn at 45% of the way up from ground is dark whatever the transfer function does to `t`,
+and on the Nasdaq that is most of the RTH session. `_pack_tier` sets `FLAG_UNCONFIRMED` if
+**any one** of the 20 samples in a second saw the book unseeded or unconfirmed, which is
+what makes the share so high.
+
+**Changing that roll-up rule is out of scope here** and is named as such rather than left
+implied. W2 lifts a dimmed column exactly as much as a clean one, because the transfer
+acts on `t` and the dim acts on the resulting colour, so the 45% ratio is preserved.
 
 ## 3. Why levels disappear from the top and bottom of the chart
 
 *Mechanism*, `src/booksmart/heatmap/column.py:24` `ROW_COUNT = 1024` and `:118`
-`base_tick = mid_tick - ROW_COUNT // 2`. Every column covers exactly 512 ticks either
-side of that column's own mid. Anything outside is discarded at the sampler, before the
-wire, and counted in the header's `dropped` field (`:124-126`, "out of band is dropped
-and counted, never clamped").
+`base_tick = mid_tick - ROW_COUNT // 2`. Every column covers exactly 512 ticks either side
+of that column's own mid. Anything outside is discarded at the sampler, before the wire,
+and counted in the header's `dropped` field.
 
 So the band walks with price, and any part of the chart further than 512 ticks from the
-mid at sampling time is blank because the data was never captured. That is exactly the
-symptom described.
+mid at sampling time is blank because the data was never captured.
 
 *Measured* over two days of production columns:
 
@@ -154,9 +235,7 @@ symptom described.
 | `GCZ6` | 149,839 | 91.6% | 771 | 578.4 |
 | `NQU6` | 149,478 | 90.4% | 1,867 | 659.3 |
 
-Nine columns in ten are throwing levels away. This independently confirms ledger §1.19,
-which measured the same thing from two full-depth snapshots and put 48.6% of gold's book
-and 71.0% of the Nasdaq's outside the band.
+Nine columns in ten are throwing levels away. This confirms ledger §1.19 independently.
 
 ### What band width the operator's ask implies
 
@@ -169,75 +248,12 @@ and 71.0% of the Nasdaq's outside the band.
 | `NQU6` | 0.25 | 1,024 t = 256 pt | 1,124.75 = 4,499 t | 1,760.50 = 7,042 t | 2,029.50 = 8,118 t |
 
 The S&P's band already covers more than its widest day. Gold's covers less than half of
-one, which is why gold is where this hurts most. The Nasdaq's covers less than a quarter.
-
-### What it would cost
-
-- **The wire format is not the limit.** `column.py:38` `_ROW_MASK = 0x7FFF`, so a row
-  offset can address up to 32,767 rows with no format change, and `row_count` is a `u16`
-  in the header. `ROW_COUNT = 1024` is a policy constant.
-- **Bytes.** A frame is `40 + 4 * level_count`. Current means are 2,360 to 3,278 bytes.
-  Widening to 4,096 rows would roughly double gold and the S&P and nearly quadruple the
-  Nasdaq, going by their `dropped` counts.
-- **Storage is cheap here and this is the surprising part.** `heatmap_columns` carries a
-  **7 day** retention policy and the whole hypertable is **1,681 MB** today. Doubling the
-  band takes it to roughly 3.5 GB. It also means any band change fully flushes from
-  history in seven days.
-- **The client texture is the real constraint.** `reDerive.ts:19,22` set
-  `TEX_ROWS = 4096` against `COLUMN_ROWS = 1024`, and `DRIFT_BUDGET = TEX_ROWS -
-  COLUMN_ROWS` is the headroom price has to move before a re-derive. A 4,096 row band
-  needs roughly an 8,192 row texture to keep that headroom, which `HeatmapEngine.ts:201`
-  already gates on `MAX_TEXTURE_SIZE`. 8,192 is safe on desktop GPUs and is not
-  guaranteed everywhere.
-- **Mixed history would throw as the code stands.** `ring.ts:121` raises when a column's
-  row count differs from the ring's. Either the ring learns to centre a narrower column,
-  or the switch tolerates seven days of gaps until retention clears the old width.
-
----
-
-## Options
-
-### Range
-
-- **R1. Raise `ROW_COUNT`, per product.** Smallest change that works end to end. ES 2,048,
-  GC 4,096, NQ 4,096 covers a max week on ES and a max day on the other two. Needs the
-  texture raise and the ring fix above.
-- **R2. Coarser rows at wide zoom**, N ticks per row. Coverage for no extra bytes, loses
-  fine structure far from price where the book is sparse anyway. Fits the zoom-derived
-  granularity work already shipped.
-- **R3. Two resolution band.** Tick resolution near mid, coarse out to a much wider edge.
-  Best information per byte, most work, and the client's row to price mapping stops being
-  linear.
-- **R4. Leave the sampler alone and clamp the chart's zoom to the band.** Honest about
-  what the data supports, and refuses the request.
-
-### Colour
-
-- **C1. A contrast control in the settings popover**, `t' = pow(t, gamma)`, one uniform,
-  per product, persisted. Client only, no wire change, no migration. Gamma below 1 lifts
-  gold and the Nasdaq, above 1 gives the S&P its contrast back. Ships fastest and lets the
-  operator find the right defaults by eye rather than by argument.
-- **C2. Two anchors instead of one.** Ship a floor as well as `scale_ref`, both from the
-  pool the sampler already sorts, and map `t = (size - lo) / (hi - lo)`. Self calibrating
-  across products. Costs one `u16` in the header, which `reserved0` can hold.
-- **C3. Rank transfer.** Ship a handful of quantile breakpoints and interpolate, so every
-  product uses the whole ramp by construction. Makes gold and the S&P look alike, which
-  destroys absolute comparability between a quiet book and a busy one.
-- **C4. Fix the palettes only.** Give `thermal` a real thermal ramp with orange and red in
-  it. Independent of C1 to C3 and needed regardless, since no transfer function can
-  produce a colour that is not in the ramp.
-
----
+one. The Nasdaq's covers less than a quarter.
 
 ## 4. The scale is not stable over time, and it moves by more than a factor of two
 
-Operator question, 2026-09-05: *"does this not make it difficult to track scales over
-periods of time?"* Yes. *Measured*, and it is worse than the per-column wording suggested.
-
-`scale_ref` is decoded straight out of the stored header, little endian at byte offset 26,
-so this needs no frame decode: `get_byte(frame,26) + 256*get_byte(frame,27)`. Taken over
-three days of one-second columns with more than 400 in-band levels, grouped to hourly
-medians so a single spike cannot carry it:
+*Measured* over three days of one-second columns with more than 400 in-band levels,
+grouped to hourly medians so a single spike cannot carry it:
 
 | | hours | quietest hour | typical hour | busiest hour | span |
 |---|---:|---:|---:|---:|---:|
@@ -245,18 +261,16 @@ medians so a single spike cannot carry it:
 | `GCZ6` | 62 | 16 | 25 | 35 | **2.2x** |
 | `NQU6` | 63 | 11 | 17 | 29 | **2.6x** |
 
-**So a resting level of a fixed size draws at about half the ramp position in a busy hour
-that it draws in a quiet one.** On gold a 25 lot level is full brightness at `scale_ref`
-16 and `t = 0.71` at 35; a 10 lot level is `t = 0.63` against `t = 0.29`, which is the
-difference between clearly mid-ramp and almost floor. Colour is not a stable encoding of
-size across a session, and two cells of the same colour an hour apart are not the same
-size.
+⚠️ **This section said "about half the ramp position in a busy hour" and that overstated
+it, corrected from the review.** Half is the *extreme-hour* pair, quietest against busiest,
+which is a ratio of 0.37 to 0.45. The comparison a trader actually makes is typical against
+busy, which is **0.71**. Both are real; the second is the one that describes an ordinary
+session. The `> 400 levels` filter also biases the medians upward, since it selects for
+columns with a full band.
 
-Two independent cross-checks that the drift is real rather than an artefact of the query:
-the 150-column decode in section 2 put gold's median `scale_ref` at **11**, against **25**
-for the three-day median, so it moved more than twofold inside the same week; and the
-minimum over all columns is 1 on every product, which is the empty-pool floor from
-`sampler.py:382`.
+The drift is real rather than a query artefact: the 150-column decode in section 2 put
+gold's median `scale_ref` at **11** against **25** for the three-day median, so it moved
+more than twofold inside one week.
 
 ### The shader already knows about this and chose the other failure
 
@@ -265,115 +279,92 @@ minimum over all columns is 1 on every product, which is the empty-pool floor fr
 > *Per column, from that column's own scale_ref. A single current uniform would re-colour
 > the whole visible history every time the p99 moves.*
 
-That is a correct objection to the obvious alternative, and it means the current design is
-a deliberate trade rather than an oversight. Both options are bad in opposite directions:
+That is a correct objection to the obvious alternative. Both options are bad in opposite
+directions:
 
 - **per column, today:** history is stable frame to frame, and a constant level changes
   colour as the hours pass.
 - **one current uniform:** a level's colour is comparable across the screen, and the whole
-  visible history re-colours every 10 seconds when the p99 recomputes.
+  visible history re-colours every 10 seconds.
 
-### The option neither of those two is: normalise over the VISIBLE columns
+### The option neither of those is: normalise over the drawable columns
 
-The frame carries **raw sizes**; `scale_ref` is only the denominator, and the shader
-already has both (`book.r + book.g` is the size, `meta.r` is the column's scale). So the
-normalisation is entirely a client-side choice and needs no wire change at all.
+The frame carries **raw sizes**; `scale_ref` is only the denominator, and the ring already
+holds one per slot. So the normalisation is entirely a client-side choice and needs no wire
+change. That is W4, and B3 specifies it.
 
-Derive one denominator from the `scale_ref` values of the columns currently on screen (a
-few hundred numbers, so it is free), cache it against the view key the render loop already
-computes at `useChartHeatmap.ts:336`, and hold it until the view changes materially:
+⚠️ **Two findings from the review bound what W4 can claim, and both changed its design:**
 
-- one scale across the whole screen, so colours **are** comparable across the visible
-  window, which is what the operator asked for
-- it does **not** move when the live p99 moves, only when you pan or zoom, which is what
-  the shader comment was protecting
-- a hysteresis band so a new value is only adopted past a set change keeps a pan from
-  strobing
-
-Use a high percentile of the visible columns' `scale_ref` rather than the maximum, so one
-spike column cannot set the exposure for the whole view.
-
-**Note the side effect on the filter:** the percent filter unit is `t * 100`, so once `t`
-is view-relative the percent filter becomes view-relative too. That is arguably the more
-predictable behaviour, but it is a change in what the control means and should be stated
-in the UI.
+- **A percentile tied to the view span is fragile.** A 26-second `scale_ref` spike from 25
+  to 109 at 20:42:15Z is 21.7% of a two-minute live view, so a p90 adopts 109 and the
+  picture darkens 4.4x; the same spike is 1.4% of a thirty-minute view. No hysteresis band
+  can absorb a 4.4x step without also refusing legitimate moves. **The fix is to use the
+  median, which a 21.7% minority cannot move at all.** B3.2.
+- **Per-column references are near constant inside any two-minute window, so W4 changes
+  almost nothing at the live zoom.** Its visible effect is on tiered history, where a view
+  spans hours and the drift in section 4 is what it is correcting. W4 is not the answer to
+  "gold looks empty"; W2 is.
 
 ## 5. Correcting my own R1 cost estimate
 
-**D298: the recommendation was mine and stays mine, so this correction is mine to make
-rather than something for the operator to discover.** I priced R1 in wire bytes and
-storage, both of which are small. The cost that actually binds is **client memory**, and I
-did not measure it before recommending.
+**D298: the recommendation was mine and stays mine, so this correction is mine to make.**
+I priced R1 in wire bytes and storage, both of which are small. The cost that binds is
+**client memory**, and I did not measure it before recommending.
 
-*Measured*, `ring.ts:21-22`: `RING_CAPACITY = 2400` and `COLUMN_PERIOD_MS = 50`. The book
-texture is `TEX_ROWS` wide by `RING_CAPACITY` tall, two `u16` channels, and
-`HeatmapEngine.ts:330` keeps a full CPU mirror of it:
+*Measured*, `ring.ts:21-22`: `RING_CAPACITY = 2400`. The book texture is `TEX_ROWS` wide by
+`RING_CAPACITY` tall, two `u16` channels, and `HeatmapEngine.ts:330` keeps a full CPU
+mirror:
 
 | | rows | GPU texture | CPU mirror | total |
 |---|---:|---:|---:|---:|
 | today | 4,096 | 39.3 MB | 39.3 MB | **78.6 MB** |
-| R1 as accepted | 8,192 | 78.6 MB | 78.6 MB | **157.3 MB** |
+| R1 at 8,192 | 8,192 | 78.6 MB | 78.6 MB | **157.3 MB** |
+| R1 at 7,168 | 7,168 | 68.8 MB | 68.8 MB | **137.6 MB** |
 
-`TEX_ROWS` has to exceed the band by the drift budget (`reDerive.ts:25`,
-`DRIFT_BUDGET = TEX_ROWS - COLUMN_ROWS`), which is how far price may move before the ring
-is re-uploaded. A 4,096 row band against a 4,096 row texture gives a budget of zero and
-re-derives on every tick, so 8,192 is the smallest workable texture and the doubling is
-not avoidable within R1.
+⚠️ **This section said "8,192 is the smallest workable texture" and that is wrong,
+corrected from the review.** Nothing requires a power of two: a 4,096 row band needs
+`TEX_ROWS` to exceed it by whatever drift budget is wanted, and **7,168 keeps a 3,072 row
+budget in the same `MAX_TEXTURE_SIZE` gate class** while costing 20 MB less.
 
-**What makes this worth raising rather than absorbing:** R2 buys the same coverage for
-**zero** extra memory and zero extra bytes. The shader already bins rows by zoom
-(`HeatmapEngine.ts:129-138`, `uBinTicks`), and the plot is at most about 900 pixels tall,
-so at 4,096 ticks of coverage the screen is already showing 4.5 ticks per pixel and tick
-resolution is not visible. The loss is only felt when zoomed in, and it is exactly where
-zoom would ask for the fine band instead.
-
-So the honest ordering is not the one I gave. Three ways forward, priced:
+**What makes this worth raising rather than absorbing:** R2 buys the same coverage for zero
+extra memory and zero extra bytes. The shader already bins rows by zoom, and the plot is at
+most about 900 pixels tall, so at 4,096 ticks of coverage the screen is already showing 4.5
+ticks per pixel and tick resolution is not visible.
 
 | | coverage | client memory | wire bytes | resolution near price |
 |---|---|---:|---:|---|
-| **R1** as accepted | per product band | **+79 MB** | ~2x | full |
-| **R2** binned rows | same, per product | **+0** | ~1x or less | coarse everywhere |
+| **R1** as accepted | per-product band | **+79 MB** | ~2x | full |
+| **R2** binned rows | same | **+0** | ~1x or less | coarse everywhere |
 | **R1+R2** two bands | both | +0 | ~2x | full when zoomed in |
 
-The third is the layered answer and is what the design principles ask for: keep the
-existing 1,024 tick fine band untouched and add a coarse wide band beside it, chosen by
-zoom, with a ticks-per-row shift carried in the header's free `reserved1` byte at offset
-37. It costs about one extra frame per interval and changes no texture, no ring and no
-memory. It is more work than R1 and it does not put a 157 MB WebGL context on the operator's
-machine.
+The third is the layered answer the design principles ask for: keep the 1,024 tick fine
+band and add a coarse wide band beside it, chosen by zoom, with a ticks-per-row shift in
+the header's free `reserved1` byte at offset 37. (C2's proposal to put a second anchor in
+`reserved0` still stands, and `reserved0` is a **u32**, not the u16 this document said.)
 
-## 6. The filter is a hard cut, and softening it is four lines
+## 6. The filter is a hard cut
 
-Operator question: *"the filtering also seems a little aggressive, is there a way to smooth
-it out"*. *Mechanism*, `HeatmapEngine.ts:142-144`:
-
-```glsl
-bool filtered = (uFilterUnit == 1 && t * 100.0 < uFilterLevel)
-             || (uFilterUnit == 2 && size < uFilterLevel);
-vec3 colour = (size == 0.0 || filtered) ? uGround : ramp(t);
-```
-
-It is a step function, so a level oscillating around the threshold snaps between its full
-colour and the ground colour with nothing in between, which is the flicker. Replacing the
-boolean with a `smoothstep` weight and mixing toward ground gives a fade over a band around
-the threshold instead. It is a shader-only change of about four lines with no wire, state or
-API consequence, and it is the cheapest item in this whole document.
-
----
+*Mechanism*, `HeatmapEngine.ts:142-144`. It is a step function, so a level oscillating
+around the threshold snaps between its full colour and the ground colour with nothing in
+between, which is the flicker the operator saw. W3 replaces the boolean with a `smoothstep`
+weight. B4 specifies it.
 
 ## 7. The reference images, and what they actually require
 
 The operator supplied two screenshots of another tool on 2026-09-05 as the target look,
-scoped to the heatmap only, with the note *"notice how the heat lines persist across a long
-time horizon"* and *"i think this is the vol threshold somewhere close to max"*. Three
-things were measured against them, and two of the three came back the opposite way round
-from what the images suggest.
+scoped to the heatmap only, with *"notice how the heat lines persist across a long time
+horizon"* and *"i think this is the vol threshold somewhere close to max"*.
+
+⚠️ **The population for all of section 7 is Friday 2026-09-04, 20:28:50Z to 21:00:14Z**,
+which is 16:28 to 17:00 ET: the last 31 minutes before the CME weekly-close halt, when
+resting depth is at its most static. Found by the review. Every persistence figure and the
+whole of the 7c simulation is measured there, so **the run lengths are an upper bound on an
+ordinary session** rather than a typical value.
 
 ### 7a. The persistence is already in our data. It renders as black.
 
 *Measured*, 1,800 consecutive one-second `GCZ6` columns spanning 31.4 minutes, decoded to
-absolute ticks so a moving `base_tick` cannot break a run. A run is consecutive columns in
-which a price level carries size.
+absolute ticks so a moving `base_tick` cannot break a run.
 
 | cut | levels | runs | median run | longest run | share of drawn cell-seconds in runs >= 5 min |
 |---|---:|---:|---:|---:|---:|
@@ -381,35 +372,23 @@ which a price level carries size.
 | `t >= 0.25` | 201 | 2,269 | 7 s | 905 s | 33.2% |
 | `t >= 0.75`, filter near max | 58 | 99 | 19 s | 732 s | **60.6%** |
 
-**So the property the operator is pointing at is present.** Levels rest for minutes to the
-whole window, the longest run covers all 31.4 minutes, and 95.2 per cent of everything
-drawn belongs to a run of five minutes or more. Under a near-maximum filter the survivors
-still hold their runs, at 60.6 per cent past five minutes. Nothing needs to be built to
+**So the property the operator is pointing at is present.** Nothing needs to be built to
 make heat lines persist. They persist, and then they are painted at the bottom of the ramp
 where the ground colour is.
 
 ### 7b. The band is not what blocks this look
 
-The reference images span **26 dollars** of gold (4536.0 to 4562.0) and **21 dollars**
-(4527 to 4548). At a 0.1 tick that is 260 and 210 ticks, against a band of 1,024. The band
-is roughly four times what those views need.
+The reference images span **26 dollars** of gold and **21 dollars**. At a 0.1 tick that is
+260 and 210 ticks, against a band of 1,024. The band is roughly four times what those views
+need.
 
-The band bites at the **much wider** zoom the operator was using when the range complaint
-was first raised, where the chart spanned about 230 dollars, or 2,300 ticks, and the band
-covers 44 per cent of the pane. Both statements are true and they are about different
-zooms. **W5 is not on the path to the reference look**, and the reference look is reachable
-today at the reference zoom.
-
-One consequence worth stating: part of what makes those images legible is the zoom itself.
-At 21 dollars over about 460 pixels of pane, one tick is 2.2 pixels and individual levels
-resolve. At 230 dollars a tick is a quarter of a pixel and the shader is binning whatever
-the band width is, so a wider band there buys coverage and not texture.
+The band bites at the **much wider** zoom where the range complaint was raised, about 230
+dollars or 2,300 ticks, where the band covers 44% of the pane. **W5 is not on the path to
+the reference look**, and the reference look is reachable today at the reference zoom.
 
 ### 7c. What does block it, simulated on the same 1,800 columns
 
-Share of drawn cells by ramp position. The view-scoped reference is the p90 of the visible
-columns' own `scale_ref`, which for this window is 34 against a per-column median of 20 and
-a range of 11 to 109.
+Share of drawn cells by ramp position.
 
 | | <.10 | .10-.25 | .25-.50 | .50-.75 | .75-1.0 | =1.0 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -419,73 +398,48 @@ a range of 11 to 109.
 | W4 + W2, gamma 0.5 | **0.0%** | 57.5% | 37.9% | 3.5% | 0.3% | 0.8% |
 | W4 + W2, gamma 0.35 | 0.0% | 0.0% | 79.9% | 18.7% | 0.6% | 0.8% |
 
+⚠️ **This table is per LEVEL and the screen is MAX-binned over `uBinTicks` rows**, found by
+the review. At a bin of 5 the below-0.10 share of what is actually drawn is **43.7%, not
+54.8%**, and the saturated share is 3.7% rather than 1.2%. The shape of the argument is
+unchanged and the direction of every row is unchanged; the absolute numbers are the
+zoomed-all-the-way-in case.
+
+⚠️ **The "W4 alone" row was measured with a p90 denominator and is the reason the design
+moved to a median.** With a median denominator W4 is close to neutral rather than darkening
+by 16 points. The row is kept because it is what motivated B3.2.
+
 **Two corrections to what I told the operator, both mine under D298.**
 
-**W4 on its own makes the map darker, not brighter.** A view-scoped reference is the fix for
-consistency, and taking a high percentile of the per-column p99s raises the denominator, so
-55 per cent below `t = 0.10` becomes 70 per cent. W4 and W2 are one change, not two
-independent ones, and W4 must not ship alone.
+**W4 on its own makes the map darker, not brighter**, under the p90 it was specified with.
+That is what forced W2 to ship first rather than alongside.
 
-**A gamma control cannot fill the top of the ramp, because it is monotonic and cannot move
-mass past `t = 1.0`.** At gamma 0.5 the top two bands still hold 1.1 per cent of cells. That
-may well be right, since the reference images carry only four to six hot bands against
-scores of blue ones, but it means **the exposure is a second knob and not the same knob**.
-The pair to expose is the one an image editor exposes: **exposure**, a multiplier on the
-reference, and **contrast**, the gamma. Neither can be picked from first principles here;
-two sliders and a live view settle it in minutes, which was the whole argument for C1.
+**A gamma control cannot fill the top of the ramp**, because it is monotonic and cannot
+move mass past `t = 1.0`. At gamma 0.5 the top two bands still hold 1.1% of cells. That is
+probably right, since the reference images carry four to six hot bands against scores of
+blue ones, but it means **exposure is a second knob and not the same knob**.
 
-**And it tells the ramp what shape to be.** With 95 per cent of cells below `t = 0.5` after
-gamma, the lower half of the ramp carries almost all of the information and the warm top is
-correctly rare. Seven stops with roughly four cool and three warm matches both the measured
-distribution and the reference images, which are mostly blue with a few orange and red
-bands.
+**And it tells the ramp what shape to be.** With 95% of cells below `t = 0.5` after gamma,
+the lower half of the ramp carries almost all of the information and the warm top is
+correctly rare. Seven stops with four cool and three warm matches both the measured
+distribution and the reference images.
 
----
-
-## Work items
-
-| | item | where | depends on | cost |
-|---|---|---|---|---|
-| **W1** | seven-stop ramps with a warm top, plus a gradient preview on the Style control | `palettes.ts`, shader `ramp()`, the toolbar popover | nothing | small |
-| **W2** | exposure and contrast controls, per product, persisted | shader, `heatmapSettings` store, popover | ships with W4 | small |
-| **W3** | soften the volume filter with a `smoothstep` | shader only | nothing | very small |
-| **W4** | view-scoped normalisation with hysteresis | `HeatmapEngine`, `useChartHeatmap` | must ship with W2 | medium |
-| **W5** | wider band, shape to be settled by section 5 | sampler, `column.py`, ring, texture, deploy | operator's call on R1 vs R1+R2 | large |
-
-**W1 to W4 are all client-only**: no wire change, no migration, no backend deploy, and they
-ship through `scripts/deploy.ps1`'s SPA build alone. Section 7 measures that they are also
-the whole of the reference look. W5 is the only item that touches the sampler, the only one
-that needs a container rebuild, and it is **not** required for the images the operator
-supplied; it serves zooming out past about 100 dollars of gold.
-
-The shader change is small in every case. `ramp()` at `HeatmapEngine.ts:77-81` is
-`t * 4.0` over `uniform vec3 uRamp[5]`; seven stops is `t * 6.0`, `min(floor(s), 5.0)` and
-`uRamp[7]`, and `styleUniforms` already flattens the ramp so the `uniform3fv` call is
-unchanged. The store at `heatmapSettings.ts` is already per product with a validating
-`withHeatmapDefaults`, so each new control is one field, one default and one validator.
-
-**Two things that must not be forgotten in W2 and W4**, because both are silent if missed:
-the CPU mirror at `HeatmapEngine.ts:568` computes the same `t` for the hover readout and
-has to use the identical reference and curve or the number disagrees with the picture; and
-the percent filter unit is `t * 100`, so its meaning moves with the reference and the label
-has to say so.
-
----
+⚠️ **"Four cool and three warm" is derived from GOLD and does not describe the S&P**, found
+by the review. 96% of ES cells land at `t >= 0.25`, so a gamma below 1 floods it further
+and it needs a gamma **above** 1. That is why the control's ship default has a different
+sign per product, O4.
 
 ## 8. W1 blocks on a shipped test, and the conflict is real rather than incidental
 
-*Measured* 2026-09-05, while preparing the implementation brief.
-
-`palettes.test.ts:29-36` asserts that every ramp climbs strictly in Rec. 709 luma:
+*Measured* 2026-09-05. `palettes.test.ts:29-36` asserts that every ramp climbs strictly in
+Rec. 709 luma:
 
 ```ts
 expect(luma(stops[i])).toBeGreaterThan(luma(stops[i - 1]));
 ```
 
 **No ramp that ends in red can satisfy it**, because luma weights green at 0.7152 and red
-carries almost none. Every candidate seven-stop ramp with a warm top was measured against
-it and all of them fail at the same place, the step out of the bright cool stop into the
-warm one:
+carries almost none. Every candidate seven-stop ramp with a warm top fails at the same
+place, the step out of the bright cool stop into the warm one:
 
 | candidate | where it breaks | luma before | luma after |
 |---|---|---:|---:|
@@ -493,39 +447,1106 @@ warm one:
 | navy to green then red to orange to yellow | stop 3 to 4 | 0.699 | 0.339 |
 | viridis extended past its yellow | stop 4 to 5 | 0.871 | 0.645 |
 
-Only a ramp with **no green-dominant middle** climbs all the way, which is why `inferno`
-and `grey` pass today and `thermal` cannot once it gains a warm top. So the operator's ask
-and this test cannot both stand, and the test is the thing that has to move. That is not a
-licence to delete it: it encodes a property worth keeping, which is that a hotter level
-must never read as a cooler one.
+So the operator's ask and this test cannot both stand, and the test is the thing that has
+to move. That is not a licence to delete it: it encodes a property worth keeping, which is
+that a hotter level must never read as a cooler one.
 
-**The replacement invariant, measured to hold for all four palettes at seven stops.** Three
-clauses, and the second and third split the ramp at its own brightest stop:
+**The replacement invariant.** Three clauses, and the second and third split the ramp at
+its own brightest stop:
 
 1. every adjacent pair is at least **CIE76 dE 10** apart, so no two stops read as one
 2. luma climbs strictly **up to the brightest stop**
 3. after the brightest stop, Lab `a*` climbs strictly, so the tail gets **redder** as it
    darkens
 
+*Measured* against the seven-stop values proposed in B1.3, all four palettes pass:
+
 | | brightest stop | min adjacent dE | luma climbs to peak | tail reddens |
 |---|---:|---:|---|---|
-| `thermal` | 4 | 29.0 | yes | yes |
-| `inferno` | 6 | 24.8 | yes | vacuous |
-| `viridis` | 4 | 37.6 | yes | yes |
-| `grey` | 6 | 12.6 | yes | vacuous |
+| `thermal` | 4 | 25.0 | yes | yes |
+| `inferno` | 6 | 21.6 | yes | vacuous |
+| `viridis` | 6 | 21.7 | yes | vacuous |
+| `grey` | 6 | 13.4 | yes | vacuous |
 
-Clause 3 is vacuous exactly where it should be, on the two palettes whose brightest stop is
-their last, so those two keep the behaviour they have today. Clause 1 is new and is the part
-that catches a careless ramp: it is the assertion the old test never made.
+Clause 3 is vacuous exactly where it should be, on the three palettes whose brightest stop
+is their last. Clause 1 is new and is what catches a careless ramp: it is the assertion the
+old test never made. The tightest margin is `grey` at 13.4, which is a deliberate property
+of a linear grey ramp cut into seven and is why the threshold is 10 rather than 15.
 
-**This is a UI decision and so it is the operator's**, per the rule that a call whose product
-is what a human looks at comes back. What is measured here is only that the old test cannot
-survive W1 and that this replacement admits the requested look without giving up the property.
+Under the shipped test, `inferno`, `viridis` and `grey` still pass at seven stops and only
+`thermal` fails, at stops 5 and 6, which is exactly where the operator asked for the orange
+and the red.
 
-### Baseline, so a red-first commit means something
+---
 
-*Measured* 2026-09-05 on `09cd0bd7`, both gates green before any work starts:
+# Part B: implementation briefs
 
-- `npx vitest run src/features/heatmap src/store/heatmapSettings.test.ts` gives
-  **30 files, 358 tests, all passing**, 45 s.
-- `npx tsc -b` exits **0**.
+## B0. Ground rules, and they apply to every item
+
+### B0.1 The environment
+
+- Work in a **dedicated git worktree**, not the main tree. Two sessions share the main
+  working tree and a third writer there loses work.
+- **Never run `npm run build` in `frontend/`.** `vite build` writes straight into
+  `frontend/dist`, which is bind-mounted into the live caddy container and served to the
+  public TLS edge, with no image, no restart and no gate in front of it. The next page load
+  gets whatever the build just wrote. Use `npx tsc -b` and `npx vitest run`. Only
+  `scripts/deploy.ps1` is allowed to produce a `dist`.
+- **Never open, copy or print `.env.prod` or `.env.staging`.** Nothing in this work needs
+  them.
+- Read files with the file-reading tool, not with `cat`, `head`, `tail` or `sed -n`. Do not
+  edit with `sed -i`.
+
+### B0.2 What "done" means for one item
+
+Three commits per item, in this order, and the order is the evidence:
+
+1. **prefactor**, only where code has to move before the new behaviour fits. Touches **no
+   test file**. If it forces an edit to an `assert`, stop: that is a change-detector test
+   and it is a finding, not a chore. Following a moved symbol, an import or a constructor
+   call is **not** evidence and is not a reason to stop.
+2. **red**: the failing test, alone, with the code unchanged. Run it and paste the failure.
+   A test committed together with the code that passes it leaves nothing behind to show it
+   ever failed.
+3. **green**: the smallest code change that turns it green.
+
+Then the mutation pass: apply the mutant the brief names, confirm the named test is what
+fails, revert it, and report the result. **Mutate at the seam the user observes, not at the
+line the test names.**
+
+### B0.3 Commit messages
+
+`scripts/hooks/commit-msg` enforces this and rejects anything else:
+
+- subject at most **72** characters, and the summary after the `type(scope):` prefix at
+  most **50**
+- lowercase after the prefix, no trailing period
+- a blank line before the body, body wrapped at 72
+- **no em dash and no prose double hyphen**
+- **no AI attribution footer of any kind.** No `Co-Authored-By`, no "Generated with". The
+  hook rejects them and so does the operator's standing instruction.
+
+Prefixes in use here: `feat(heatmap)`, `fix(heatmap)`, `test(heatmap)`, `refactor(heatmap)`.
+
+Commit **path-scoped**: `git commit --only -- <paths>`. Never `git add -A`, never
+`git stash`, never `git reset`.
+
+### B0.4 The order, and why
+
+**W1, then W2, then W4, then W3.** All four touch the same fragment shader source and the
+same `sampleAt` method, so they are sequential in one worktree rather than parallel.
+
+- **W1 first** because it is pure data plus one arithmetic constant in `ramp()`, and it
+  depends on nothing.
+- **W2 second** because it introduces the shared transfer function that W4 and W3 then
+  reuse, and because it is the item that answers the operator's actual complaint.
+- **W4 third** because it only swaps the denominator inside the function W2 built. Shipped
+  before W2 under the original p90 design it would have made the map darker; the median in
+  B3.2 makes it near-neutral, and after W2 it is safe either way.
+- **W3 last** because it changes only the filter branch and has the smallest blast radius.
+
+### B0.5 STOP and ask, do not work around
+
+- A test was already failing before the work started.
+- A file does not contain what this brief quotes it as containing.
+- The change would need a wire-format change, a sampler change, a migration or a container
+  rebuild. None of W1 to W4 does; if one appears to, the brief is wrong.
+- The change would touch `BaseFeed` or `BaseOptionsFeed`.
+- `npx tsc -b` fails for a reason the brief did not predict.
+
+### B0.6 The one instrument that can see a shader change
+
+**vitest runs under jsdom, which has no WebGL2.** Every engine constructed in a unit test
+takes the null-context path and every draw is a no-op. So **no vitest test can observe a
+change to `FRAGMENT_SRC`.** A green vitest run is not evidence that a shader edit is
+correct.
+
+The only pixel instrument is the Playwright gate:
+
+```
+cd frontend && npm run headless:heatmap
+```
+
+It boots `/dev/heatmap?heat=1` under `VITE_USE_MOCK`, injects BKH2 frames built by
+`frontend/scripts/heatFixture.mjs`, and reads rows of the drawing buffer back off the GPU.
+Fixture facts a new arm needs:
+
+- `SCALE_REF = 1000`, `ROW_COUNT = 1024`, `BASE_TICK = 20000`, `COLUMN_MS = 50`
+- `frameBytes(slot)` fills rows `LEVEL_FIRST = 448` to `LEVEL_LAST = 575` with
+  `size = 100 + ((row * 7 + slot * 13) % 900)`
+- `frameBytesFor(slot, baseTick, levels, flags)` takes an explicit `{ row, size }` list,
+  which is how an arm builds a book of one known level
+- `TOL = 2`, the per-channel tolerance at 8 bits
+- `GROUND = [5,5,8]`, `UNSEEDED = [33,33,41]`, `SCAR = [87,15,31]`,
+  `UNCONFIRMED_MIX = 0.45`
+- the probe is `window.__heatProbe`, with `feed`, `sample(y)`, `sampleRegions`,
+  `setWindow`, `setPriceWindow`, `view`, `clear`, `churn`. It is installed under
+  `import.meta.env.DEV` only, in `HeatmapDevPage.tsx:98-120`.
+
+**The probe has no way to set a palette, an exposure or a gamma.** W1 and W2 both add one,
+and each brief says exactly what to add.
+
+### B0.7 Verification commands, for every item
+
+```
+cd frontend
+npx tsc -b
+npx vitest run src/features/heatmap src/store/heatmapSettings.test.ts
+npm run headless:heatmap
+npm run check:no-legacy-client
+```
+
+*Measured* baseline on `09cd0bd7`, before any work: `npx vitest run` over those paths gives
+**30 files, 358 tests, all passing** in 45 s, and `npx tsc -b` exits 0. A failure in either
+before the first edit is a STOP condition under B0.5.
+
+No Python gate is needed. W1 to W4 touch no `src/` path and no wire format.
+
+---
+
+## B1. W1: seven-stop ramps with a warm top, and a gradient preview
+
+### B1.1 Why this is a blocker rather than a data edit
+
+`HeatRamp` is a **fixed-length tuple** and the shader has **one** stop count for all four
+palettes:
+
+```ts
+// frontend/src/features/heatmap/engine/palettes.ts:16
+export type HeatRamp = readonly [Rgb, Rgb, Rgb, Rgb, Rgb];
+```
+
+```ts
+// palettes.ts:27
+export const HEAT_RAMPS: Record<HeatPalette, HeatRamp> = { ... };
+```
+
+So **all four palettes go to seven stops in the same commit**. There is no intermediate
+state.
+
+⚠️ **If the type is loosened to `readonly Rgb[]` and any one palette is left at five, the
+failure is silent.** `styleUniforms()` calls `.flat()`, `draw()` calls
+`gl.uniform3fv(this.uniforms.ramp, style.ramp)` at `HeatmapEngine.ts:690`, and uploading 15
+floats into a 21-float uniform array **writes only the first five stops and leaves the top
+two holding whatever the previously selected palette left there**. No error, no warning, a
+wrong picture. Keep the tuple length fixed at seven so the type system refuses this.
+
+### B1.2 Files touched, exhaustive
+
+| file | change |
+|---|---|
+| `frontend/src/features/heatmap/engine/palettes.ts` | `HeatRamp` to 7, all four `HEAT_RAMPS`, the docstrings at `:1-7` and `:102` |
+| `frontend/src/features/heatmap/engine/HeatmapEngine.ts` | `uniform vec3 uRamp[5]` at `:65`, `ramp()` at `:77-81`, the comment at `:74-76` |
+| `frontend/src/features/heatmap/engine/palettes.test.ts` | four assertions rewritten, see B1.5 |
+| `frontend/src/features/heatmap/HeatmapPopover.tsx` | the gradient preview, B1.6 |
+| `frontend/src/features/heatmap/HeatmapPopover.test.tsx` | one added assertion, B1.6 |
+| `frontend/scripts/headless-heatmap.mjs` | one added phase, B1.7 |
+
+Nothing else. `styleUniforms()` needs **no change**: `.flat()` and `uniform3fv` are both
+length-agnostic and were verified as correct by the review.
+
+### B1.3 The target values (operator decisions O1, O2, O6)
+
+```ts
+export type Rgb = readonly [number, number, number];
+export type HeatRamp = readonly [Rgb, Rgb, Rgb, Rgb, Rgb, Rgb, Rgb];
+
+export const HEAT_RAMPS: Record<HeatPalette, HeatRamp> = {
+  thermal: [
+    [0.04, 0.09, 0.30],
+    [0.06, 0.30, 0.55],
+    [0.08, 0.55, 0.72],
+    [0.20, 0.75, 0.62],
+    [0.85, 0.88, 0.35],
+    [0.98, 0.58, 0.10],
+    [0.92, 0.16, 0.10],
+  ],
+  inferno: [
+    [0.001, 0.0, 0.014],
+    [0.129, 0.047, 0.291],
+    [0.341, 0.063, 0.430],
+    [0.553, 0.148, 0.372],
+    [0.759, 0.255, 0.246],
+    [0.930, 0.472, 0.098],
+    [0.988, 0.998, 0.645],
+  ],
+  viridis: [
+    [0.267, 0.005, 0.329],
+    [0.269, 0.219, 0.500],
+    [0.190, 0.407, 0.556],
+    [0.128, 0.567, 0.551],
+    [0.209, 0.718, 0.472],
+    [0.565, 0.842, 0.263],
+    [0.993, 0.906, 0.144],
+  ],
+  grey: [
+    [0.10, 0.10, 0.12],
+    [0.22, 0.22, 0.24],
+    [0.35, 0.35, 0.37],
+    [0.48, 0.48, 0.50],
+    [0.63, 0.63, 0.65],
+    [0.79, 0.79, 0.81],
+    [0.96, 0.96, 0.97],
+  ],
+};
+```
+
+`thermal` is the only one that changes character: navy to blue to cyan to teal-green to
+yellow-green, then **orange, then red**. `inferno` and `viridis` are their canonical curves
+resampled at seven points rather than five, so they gain resolution and no new hue.
+`grey` stays neutral (O6).
+
+### B1.4 The shader change
+
+Current, `HeatmapEngine.ts:65` and `:74-81`:
+
+```glsl
+uniform vec3 uRamp[5];
+```
+
+```glsl
+// D18: one intensity ramp on bid + ask, no side hue. Bid and ask never share a
+// price in a book that is not crossed, so one plane carries the information.
+// Five stops rather than three so every palette shares this function (D500).
+vec3 ramp(float t) {
+  float s = t * 4.0;
+  int i = int(min(floor(s), 3.0));
+  return mix(uRamp[i], uRamp[i + 1], s - float(i));
+}
+```
+
+Target:
+
+```glsl
+uniform vec3 uRamp[7];
+```
+
+```glsl
+// D18: one intensity ramp on bid + ask, no side hue. Bid and ask never share a
+// price in a book that is not crossed, so one plane carries the information.
+// Seven stops so thermal can carry a warm top without losing its cool half.
+vec3 ramp(float t) {
+  float s = t * 6.0;
+  int i = int(min(floor(s), 5.0));
+  return mix(uRamp[i], uRamp[i + 1], s - float(i));
+}
+```
+
+Three numbers change: `5` to `7`, `4.0` to `6.0`, `3.0` to `5.0`. The `min` is what keeps
+`t == 1.0` from indexing `uRamp[7]`, which is out of bounds and is undefined behaviour in
+GLSL rather than an error.
+
+`initGl` needs **no change**: `gl.getUniformLocation(this.program, 'uRamp[0]')` at
+`HeatmapEngine.ts:816` already names the array's first element, which is how GLSL ES names
+a uniform array whatever its length.
+
+### B1.5 The four tests that must change, and how
+
+These are **rewrites, not repairs**. Do not try to make the new ramps satisfy the old
+assertions.
+
+**(a) `palettes.test.ts:18`, the length.** `toHaveLength(5)` becomes `toHaveLength(7)`.
+
+**(b) `palettes.test.ts:96`, the flat length.** `toHaveLength(15)` becomes
+`toHaveLength(21)`. This one is load-bearing: it is what catches the silent short-upload
+described in B1.1.
+
+**(c) `palettes.test.ts:38-54`, the exact reproduction of the old three-stop thermal.**
+Delete it. It asserts that thermal's five stops are the midpoints of D18's three, which
+stops being true and stops being a property anybody wants.
+
+**(d) `palettes.test.ts:29-36`, the monotone-luma assertion.** Replace it with the
+three-clause invariant from section 8 (O3). Write it as three separate `it` blocks so a
+failure names which clause broke:
+
+```ts
+it('keeps every adjacent pair visually distinct', () => {
+  for (const [name, stops] of Object.entries(HEAT_RAMPS)) {
+    for (let i = 1; i < stops.length; i += 1) {
+      const d = deltaE76(stops[i - 1], stops[i]);
+      expect(d, `${name} stops ${i - 1}->${i}`).toBeGreaterThanOrEqual(10);
+    }
+  }
+});
+
+it('climbs in luma up to its brightest stop', () => { /* ... */ });
+
+it('reddens after its brightest stop', () => { /* ... */ });
+```
+
+The failure message must name the palette and the stop pair without the reader opening the
+test file; that is why the `expect` carries a message argument.
+
+`deltaE76` and `lab()` are new test helpers. Put them in `palettes.test.ts` itself, not in
+`src/`: they are test instruments and nothing in the product needs them.
+
+**Do not change** `palettes.test.ts:85`, which pins `DEFAULT_STYLE`, nor the `GROUND_SETS`
+assertions, nor the filter-unit coding `[0,0] [1,20] [2,50]`, nor the unknown-palette
+fallback to thermal. W1 touches none of those.
+
+### B1.6 The gradient preview (closes one of the six open judgement calls)
+
+The Style control renders palette names as bare text today. `PALETTE_OPTIONS` in
+`HeatmapPopover.tsx` is `SegOption<HeatPalette>[]` and **`SegOption.label` is a
+`ReactNode`**, so a preview needs no new component.
+
+Target: each option's label is the palette name followed by a swatch, where the swatch is a
+`<span>` whose `background` is a CSS `linear-gradient(to right, ...)` **generated from
+`HEAT_RAMPS[palette]`**, never hand-typed.
+
+```tsx
+const swatch = (p: HeatPalette): string =>
+  `linear-gradient(to right, ${HEAT_RAMPS[p]
+    .map((c) => `rgb(${c.map((v) => Math.round(v * 255)).join(' ')})`)
+    .join(', ')})`;
+```
+
+**The text must stay**, because `HeatmapPopover.test.tsx` queries the palette buttons by
+name and those queries must not be rewritten.
+
+Acceptance: an added assertion that the swatch element for `thermal` has a
+`linear-gradient` background containing **seven** `rgb(` groups. That is the criterion the
+review found missing, and it is what makes "generated, not hand-typed" checkable.
+
+### B1.7 The pixel gate arm
+
+`headless-heatmap.mjs` has no assertion on the ramp at all today. Add a **phase 9**, after
+the existing phase 8, following the shape phase 8 already uses.
+
+The arm exploits two exact points of the seven-stop function. With `SCALE_REF = 1000`:
+
+| fed size | `t` | `s = t*6` | resolves to |
+|---:|---:|---:|---|
+| 500 | 0.5 | 3.0 | exactly `uRamp[3]`, no interpolation |
+| 1000 | 1.0 | 6.0 | exactly `uRamp[6]`, through the `min` clamp |
+
+So:
+
+1. `probe.clear()`, then feed 40 columns of `frameBytesFor(slot, BASE_TICK, [{ row: 512,
+   size: 500 }])`, set a price window that puts row `512 + VIEWPORT_BASE_OFFSET` mid-pane
+   at a `pxPerTick` that bins at 1, and assert the sampled row is within `TOL` of
+   `thermal` stop 3 at 8 bits, which is `[51, 191, 158]`.
+2. Repeat with `size: 1000` and assert stop 6, `[235, 41, 26]`.
+
+**Assertion 2 is the one that matters**: under the shipped five-stop shader, `t = 1.0`
+resolves to the old top stop `[1.0, 0.94, 0.55]`, a pale yellow, which is nowhere near
+`[235, 41, 26]`. It fails red before the change and passes after. Assertion 1 catches an
+off-by-one in the new `min(floor(s), 5.0)`.
+
+Follow phase 8's premise discipline: assert first that the arm's rows map onto pixels at
+all, so a miss cannot pass vacuously.
+
+### B1.8 Red-first ordering for W1
+
+1. **red commit** `test(heatmap): pin the seven-stop warm ramp` — the rewritten
+   `palettes.test.ts` assertions from B1.5, the popover assertion from B1.6, and the gate
+   phase from B1.7, with **no** change to `palettes.ts` or the shader. Run all three and
+   paste the failures.
+2. **green commit** `feat(heatmap): give thermal a warm top at seven stops` — `palettes.ts`,
+   the shader, the popover.
+
+There is no prefactor. Nothing has to move first.
+
+### B1.9 Mutations, applied after green
+
+| mutant | expected to fail |
+|---|---|
+| `float s = t * 6.0;` back to `t * 5.0` | gate phase 9 assertion 1 |
+| `min(floor(s), 5.0)` to `min(floor(s), 4.0)` | gate phase 9 assertion 2 |
+| drop one stop from `thermal`, leaving six | `tsc -b`, then the flat-length test |
+| swap `thermal` stops 5 and 6 | the "reddens after its brightest stop" test |
+
+Each applied, the named failure confirmed, then reverted. Report all four.
+
+---
+
+## B2. W2: exposure and contrast, per product, persisted
+
+### B2.1 What it is
+
+Two new per-product settings that reshape the size-to-ramp mapping:
+
+- **exposure**, a linear gain on the raw share, which is what lets a product whose top
+  never reaches the ramp's top get there
+- **gamma**, a power curve on the clamped result, which is contrast
+
+`t = pow(clamp(rawShare * exposure, 0, 1), gamma)`
+
+Gamma below 1 lifts the mid-tones and brightens; above 1 it pushes them down and restores
+contrast to a flooded book. **The useful default has a different sign on different
+products** (O4), which is why the control is per product.
+
+### B2.2 Files touched, exhaustive
+
+| file | change |
+|---|---|
+| `frontend/src/store/heatmapSettings.ts` | 2 fields, 2 defaults, a **new float validator**, version bump, migrate branch |
+| `frontend/src/store/heatmapSettings.test.ts` | `HEATMAP_DEFAULTS` literal at `:12-21`, plus new validator arms |
+| `frontend/src/features/heatmap/engine/palettes.ts` | `HeatmapStyle`, `DEFAULT_STYLE`, `styleOf`, `StyleUniforms`, `styleUniforms`, and the **new transfer function** |
+| `frontend/src/features/heatmap/engine/palettes.test.ts` | `DEFAULT_STYLE` literal at `:85`, plus the transfer-function value table |
+| `frontend/src/features/heatmap/engine/HeatmapEngine.ts` | 2 uniforms, `ramp` neighbourhood in `FRAGMENT_SRC`, `Uniforms`, `initGl`, `draw`, `sampleAt` |
+| `frontend/src/features/heatmap/HeatmapPopover.tsx` | two sliders |
+| `frontend/src/features/heatmap/HeatmapPopover.test.tsx` | two control assertions |
+| `frontend/src/features/heatmap/HeatmapDevPage.tsx` | one probe method, B2.8 |
+| `frontend/scripts/headless-heatmap.mjs` | one added phase, B2.8 |
+
+### B2.3 The store, and the trap in it
+
+**The shipped validator truncates**, `heatmapSettings.ts:50-53`:
+
+```ts
+function int(v: unknown, fallback: number, lo: number, hi: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+  return Math.min(hi, Math.max(lo, Math.trunc(v)));
+}
+```
+
+⚠️ **Validating gamma with `int()` stores 0.5 as 0, and `pow(t, 0.0)` is 1.0 for every
+non-zero `t`, which paints every drawable cell at the top stop with no error anywhere.**
+Found by the review. This is the single most dangerous line in W2.
+
+Add a **separate** float validator. Do not modify `int()`; the two existing fields want
+truncation.
+
+```ts
+/** Both curve controls reach a shader uniform, and a zero gamma paints the whole
+ *  map at the top stop, so the floor is above zero rather than at it. */
+function num(v: unknown, fallback: number, lo: number, hi: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+  return Math.min(hi, Math.max(lo, v));
+}
+```
+
+Fields, defaults and ranges:
+
+```ts
+  /** Linear gain on the raw share, applied before the clamp. */
+  exposure: number;   // num(v, 1.0, 0.25, 4.0)
+  /** Contrast. Below 1 lifts the mid-tones, above 1 restores a flooded book. */
+  gamma: number;      // num(v, 1.0, 0.2, 3.0)
+```
+
+`HEATMAP_DEFAULTS` gains `exposure: 1.0, gamma: 1.0`. **The defaults are 1.0 and not the
+per-product recommendations in B2.6**: 1.0 is the identity, so a fresh install draws
+exactly what it draws today and the change is opt-in until the operator sets it.
+
+**Version bump is mandatory.** `HEATMAP_SETTINGS_VERSION` goes 1 to 2, and the docstring at
+`:82-84` already says why: zustand's merge is shallow, so a stored `byProduct` replaces the
+default one whole and a missing field rehydrates as `undefined`. `migrateHeatmapSettings`
+needs no new branch beyond routing through `withHeatmapDefaults`, which it already does,
+but the version must move or existing installs get `undefined` into a uniform.
+
+`heatmapSettings.test.ts:12-21` pins `HEATMAP_DEFAULTS` as a literal and must gain the two
+fields. Add arms for the new validator that pin the two failures it exists to prevent: a
+gamma of `0` clamps to `0.2` and not to `0`, and a gamma of `0.5` survives as `0.5` rather
+than truncating.
+
+### B2.4 The transfer function, in ONE place
+
+The review's blocker: the shader and the CPU mirror must agree, and there is no test
+environment that can run both. So the arithmetic lives in **one TypeScript function**, the
+CPU path calls it, and the shader mirrors it line for line.
+
+Add to `palettes.ts`:
+
+```ts
+/**
+ * Size to ramp position, and the only definition of it.
+ *
+ * `FRAGMENT_SRC` mirrors this line for line. jsdom has no WebGL2, so no unit test
+ * can execute the shader copy; the headless gate is what pins the two together.
+ *
+ * The filter is deliberately NOT applied here: it compares the RAW share, so that
+ * the threshold means what its label says whatever the curve controls are set to.
+ */
+export function heatT(size: number, ref: number, exposure: number, gamma: number): number {
+  const raw = size / Math.max(ref, 1);
+  return Math.pow(Math.min(1, Math.max(0, raw * exposure)), gamma);
+}
+
+/** The share the volume filter compares, before either curve control. */
+export function rawShare(size: number, ref: number): number {
+  return Math.min(1, size / Math.max(ref, 1));
+}
+```
+
+**The filter compares `rawShare`, not `heatT`.** This is a decision, it is mine, and the
+reason it is worth stating: the control is labelled "Threshold %" and its docstring at
+`heatmapSettings.ts:18` says "percent of the column's `scale_ref`". If the filter moved
+with exposure and gamma, turning up the brightness would change what is hidden, which no
+user expects. Keeping it on the raw share also means **all five shipped filter tests in
+`engineBins.test.ts:242-324` keep passing unchanged at the default settings**, because at
+exposure 1 and gamma 1 the raw share is exactly today's `t`.
+
+### B2.5 The shader
+
+Current, `HeatmapEngine.ts:141-147`:
+
+```glsl
+  float t = clamp(size / max(float(meta.r), 1.0), 0.0, 1.0);
+  bool filtered = (uFilterUnit == 1 && t * 100.0 < uFilterLevel)
+               || (uFilterUnit == 2 && size < uFilterLevel);
+  vec3 colour = (size == 0.0 || filtered) ? uGround : ramp(t);
+  if (meta.g == ${TREATMENT_CODE.unconfirmed}u) {
+    colour = mix(uGround, colour, 0.45);
+  }
+```
+
+Target:
+
+```glsl
+  // `heatT` in palettes.ts is the definition; this mirrors it. The filter reads
+  // the RAW share, so a curve control never moves what the threshold hides.
+  float raw = clamp(size / max(float(meta.r), 1.0), 0.0, 1.0);
+  float t = pow(clamp(raw * uExposure, 0.0, 1.0), uGamma);
+  bool filtered = (uFilterUnit == 1 && raw * 100.0 < uFilterLevel)
+               || (uFilterUnit == 2 && size < uFilterLevel);
+  vec3 colour = (size == 0.0 || filtered) ? uGround : ramp(t);
+  if (meta.g == ${TREATMENT_CODE.unconfirmed}u) {
+    colour = mix(uGround, colour, 0.45);
+  }
+```
+
+Two new uniforms beside the others at `:65-70`:
+
+```glsl
+uniform float uExposure;
+uniform float uGamma;
+```
+
+**The transfer runs before the 0.45 dim mix, and that is not a choice.** Exposure and gamma
+act on `t`; the mix acts on the colour the ramp returned. There is no ordering in which
+they could swap without deliberately restructuring the shader, and nothing wants that.
+The consequence is worth knowing: a dimmed column brightens exactly as much as a clean one,
+the mix stays a 45% ratio of whatever the transfer produced, and **the gate's existing
+`UNCONFIRMED_MIX` ratio assertion is therefore unaffected by W2**.
+
+### B2.6 Plumbing, all six links
+
+Miss any one and the uniform silently keeps its default of 0.0, which for gamma paints the
+whole map at the top stop.
+
+1. `HeatmapStyle` in `palettes.ts:72-76` gains `exposure: number; gamma: number;`
+2. `DEFAULT_STYLE` at `:79-83` gains `exposure: 1, gamma: 1`
+3. `styleOf(settings)` at `:91-99` passes both through from the stored slice
+4. `StyleUniforms` at `:101-110` gains both
+5. `styleUniforms(style)` at `:115-125` copies both
+6. `Uniforms` at `HeatmapEngine.ts:204-223` gains `exposure` and `gamma`; `initGl` at
+   `:814-821` adds `gl.getUniformLocation(this.program, 'uExposure')` and `'uGamma'`;
+   `draw` at `:689-695` adds `gl.uniform1f(this.uniforms.exposure, style.exposure)` and the
+   same for gamma
+
+`palettes.test.ts:85` pins `DEFAULT_STYLE` as a literal and must gain both fields.
+
+**Per-product recommended ship values (O4, O5), which the operator sets in the UI rather
+than the code shipping them as defaults:**
+
+| | exposure | gamma | why |
+|---|---:|---:|---|
+| `GC` | 1.0 | **0.5** | median cell sits at raw 0.18; gamma 0.5 lifts it to 0.42 |
+| `ES` | 1.0 | **1.5** | 96% of cells at raw >= 0.25, so it needs the opposite sign |
+| `NQ` | 1.0 | **0.7** | corrected p50 raw 0.11, p90 0.32; a milder lift than gold |
+
+Exposure stays 1.0 on all three because every product's p99 raw share is already near or
+past 1.0, so there is no unreachable ramp top to pull down. Exposure is the knob for when
+that stops being true.
+
+### B2.7 The controls
+
+Follow the popover's existing `ov-range` pattern rather than `NumberField`. `NumberField`
+accepts floats but clamps only at `min={0}`, which would let a user type a gamma of 0 and
+hit the failure B2.3 exists to prevent.
+
+```tsx
+<label className="ov-field">
+  <span>Contrast</span>
+  <input
+    className="ov-range"
+    type="range"
+    min={0.2}
+    max={3}
+    step={0.05}
+    value={settings.gamma}
+    onChange={(e) => set(product, { gamma: Number(e.target.value) })}
+  />
+  <b className="mono">{settings.gamma.toFixed(2)}</b>
+</label>
+```
+
+The same shape for Exposure at `min={0.25} max={4} step={0.05}`. A range input cannot
+produce a value outside its bounds, which is the point.
+
+Acceptance: `HeatmapPopover.test.tsx` gains an assertion per control that it renders with
+the stored value and that moving it calls `set` with a number in range.
+
+### B2.8 The pixel gate arm, and the probe change it needs
+
+**`window.__heatProbe` cannot set a style today.** Add one method to
+`HeatmapDevPage.tsx`'s probe object, beside the existing ones at `:99-119`:
+
+```ts
+        setStyle: (style) => engine.setStyle(style),
+```
+
+and its declaration in the `Window` interface at `:34-55`. It is DEV-only like the rest.
+
+Then a **phase 10** in `headless-heatmap.mjs`:
+
+1. feed 40 one-level columns at `size: 250`, `SCALE_REF = 1000`, so raw is 0.25
+2. `probe.setStyle({ palette: 'thermal', lightMode: false, filter: null, exposure: 1,
+   gamma: 1 })` and assert the pixel is `ramp(0.25)`, which at `s = 1.5` is the midpoint of
+   stops 1 and 2, `[18, 108, 162]` at 8 bits
+3. `probe.setStyle({ ..., gamma: 0.5 })` and assert the pixel is `ramp(0.5)`, which is
+   exactly stop 3, `[51, 191, 158]`
+4. `probe.setStyle({ ..., gamma: 1, exposure: 2 })` and assert the pixel is also
+   `ramp(0.5)`, the same `[51, 191, 158]`
+
+**Steps 3 and 4 together are what pin the two knobs as distinct operations** on the same
+input, which a single-knob arm cannot do. Step 2 is the identity control: it must draw
+exactly what the shipped shader draws, and if it does not, the plumbing is wrong rather
+than the curve.
+
+Add a fifth step for the filter decision in B2.4: with `gamma: 0.5` and
+`filter: { unit: 'percent', level: 30 }`, the cell must be **ground**, because the filter
+reads the raw 0.25 and not the transferred 0.5. Under a shader that filtered on the
+post-transfer `t`, it would be drawn.
+
+### B2.9 The CPU mirror
+
+`HeatmapEngine.ts:565-572`, currently:
+
+```ts
+    const t = Math.min(1, best / Math.max(slot.scaleRef, 1));
+    const { filterUnit, filterLevel } = this.style;
+    if ((filterUnit === 1 && t * 100 < filterLevel) || (filterUnit === 2 && best < filterLevel)) {
+      return null;
+    }
+```
+
+Target:
+
+```ts
+    const share = rawShare(best, slot.scaleRef);
+    const { filterUnit, filterLevel } = this.style;
+    if ((filterUnit === 1 && share * 100 < filterLevel) || (filterUnit === 2 && best < filterLevel)) {
+      return null;
+    }
+```
+
+`sampleAt` returns sizes and prices, not colours, so it needs `rawShare` and **not**
+`heatT`. That is why the two are separate exports. The `heatT` call site is the shader
+mirror and the vitest value table; do not add a `heatT` call here looking for symmetry.
+
+### B2.10 The vitest value table
+
+`heatT` is pure TypeScript and jsdom runs it fine. Pin it in `palettes.test.ts` against a
+table, which is the half of the CPU/GPU agreement that a unit test *can* see:
+
+| size | ref | exposure | gamma | expected `t` |
+|---:|---:|---:|---:|---:|
+| 250 | 1000 | 1 | 1 | 0.25 |
+| 250 | 1000 | 1 | 0.5 | 0.5 |
+| 250 | 1000 | 2 | 1 | 0.5 |
+| 1000 | 1000 | 1 | 1 | 1 |
+| 2000 | 1000 | 1 | 1 | 1 |
+| 250 | 1000 | 8 | 1 | 1 |
+| 100 | 0 | 1 | 1 | 1 |
+| 0 | 1000 | 1 | 0.5 | 0 |
+
+The last two are the guards: a zero reference must divide by the clamped 1 rather than
+producing `Infinity`, and a zero size must stay 0 under a fractional gamma rather than
+becoming 1.
+
+### B2.11 Red-first ordering for W2
+
+1. **red commit** `test(heatmap): pin the exposure and contrast curve` — the `heatT` table
+   from B2.10, the store validator arms from B2.3, the popover assertions from B2.7, the
+   gate phase from B2.8. No production change.
+2. **green commit** `feat(heatmap): add per-product exposure and contrast` — everything in
+   B2.3 to B2.9.
+
+### B2.12 Mutations
+
+| mutant | expected to fail |
+|---|---|
+| `pow(clamp(raw * uExposure, 0.0, 1.0), uGamma)` to `pow(raw, uGamma)` | gate phase 10 step 4 |
+| the same to `clamp(raw * uExposure, 0.0, 1.0)` | gate phase 10 step 3 |
+| validate `gamma` with `int()` instead of `num()` | the store arm that pins 0.5 surviving |
+| filter on `t * 100.0` instead of `raw * 100.0` | gate phase 10 step 5 |
+| drop `gl.uniform1f(this.uniforms.gamma, ...)` from `draw` | gate phase 10 step 3 |
+
+---
+
+## B3. W4: one denominator across the drawable columns
+
+### B3.1 The blocker this fixes
+
+The plan's original design cached the view denominator against `regionKey`, computed at
+`useChartHeatmap.ts:336` as `${plot.opens[0]}|${plot.opens.length}|${plot.slots}|${plot.plotW}`.
+The review found that wrong in three separate ways:
+
+- it changes **per bar** on a live chart, so the denominator would be recomputed constantly
+  for a view that did not move
+- on a pan or a zoom it changes **before** the 250 ms debounced fetch lands, and `fetchOnce`
+  calls `engine.clear()` at `:215` and then ingests with the key unchanged, so the
+  denominator would be computed from the **old ring** and never refreshed
+- at mount it changes while the ring is still empty
+
+**So the trigger must be ring state, not view state.** It also must live inside the engine:
+`columnSource.contract.test.ts:125-136` forbids the engine importing anything matching
+`services/ws` or `fetchHeatmapHistory`, and a denominator computed in the fetch hook and
+pushed down would invert that dependency.
+
+### B3.2 The statistic (decided, mine)
+
+**The median of the `scale_ref` values of the drawable columns.**
+
+Not a p90, which is what this plan said before the review. The review measured a 26-second
+`scale_ref` spike from 25 to 109 at 20:42:15Z. That is 21.7% of a two-minute live view, so
+a p90 adopts 109 and the whole picture darkens 4.4x; it is 1.4% of a thirty-minute view, so
+the same spike does nothing there. A statistic whose answer depends that strongly on how
+far the user happens to be zoomed out is not usable, and no hysteresis band can absorb a
+4.4x step without also refusing legitimate moves.
+
+**A median cannot be moved by a 21.7% minority at all.** It also makes W4 close to neutral
+at the live zoom rather than darkening by 16 points, which is what the section 7c row
+measured under the p90 and what forced W2 to ship first.
+
+The cost of a median is that a view split half quiet and half busy adopts the quiet scale
+and the busy half saturates. Saturation is the top of the ramp, which is where the biggest
+levels belong, so that failure is in the acceptable direction.
+
+### B3.3 The trigger and the fallback (decided, mine)
+
+- Recompute **at most once per `ingest()` call**, and only when at least
+  `REF_EVERY_COLUMNS = 20` columns have arrived since the last recompute, or when there is
+  no held value. At the live 50 ms cadence that is once per second, which matches the
+  server's own 10-second recompute being coarser still. **Counter-based, not clock-based**,
+  so it is deterministic and needs no fake timers in a test.
+- `clear()` resets the counter and drops the held value. `setColumnPeriod` already calls
+  `clear()` at `HeatmapEngine.ts:626`, so it is covered and needs no separate hook.
+- **Zero drawable columns**: keep the last held value. A momentary empty ring must not
+  restyle the map.
+- **A fresh engine with no held value**: `viewRef` stays `null` and the uniform uploads as
+  `0.0`, and the shader falls back to the column's own `scale_ref`, which is exactly
+  today's behaviour.
+
+**That fallback is also the rollback.** Forcing `uViewRef` to 0 reproduces the shipped
+picture exactly, with no other edit.
+
+- **Hysteresis**: adopt a newly computed median only when it differs from the held one by
+  more than **15%**. One stored number, one comparison. With a median the value is already
+  stable, so this is against slot-roll jitter rather than against spikes.
+
+### B3.4 Files touched, exhaustive
+
+| file | change |
+|---|---|
+| `frontend/src/features/heatmap/engine/ring.ts` | one read-only accessor, B3.5 |
+| `frontend/src/features/heatmap/engine/ring.test.ts` | arms for it |
+| `frontend/src/features/heatmap/engine/HeatmapEngine.ts` | `uViewRef` uniform, the recompute, `Uniforms`, `initGl`, `draw`, `sampleAt` |
+| `frontend/src/features/heatmap/engine/palettes.ts` | nothing. `heatT` already takes `ref` as a parameter |
+| `frontend/scripts/headless-heatmap.mjs` | one added phase |
+
+**`useChartHeatmap.ts` is not touched.** That is the point of B3.1.
+
+### B3.5 The ring accessor
+
+`ColumnRing` holds `scaleRefs` as a private `Uint16Array(capacity)` at `ring.ts:72` and
+`:91`, written at `:142`. `read(absIdx)` returns a `RingSlot` carrying `scaleRef`, but it
+also allocates an object and a `subarray` view per call, and W4 would call it up to 2,400
+times. Add a purpose-built accessor instead:
+
+```ts
+  /**
+   * The `scale_ref` of every live slot in `[from, to]`, appended to `out`.
+   *
+   * A dedicated reader rather than a loop over `read()`: that allocates a slot
+   * object and a subarray view per column, and the caller wants 2,400 numbers.
+   *
+   * @returns how many it wrote.
+   */
+  collectScaleRefs(from: number, to: number, out: Uint16Array): number {
+    let n = 0;
+    for (let absIdx = from; absIdx <= to && n < out.length; absIdx += 1) {
+      const slot = absIdx % this.capacity;
+      if (this.slotIdx[slot] === absIdx) {
+        out[n] = this.scaleRefs[slot];
+        n += 1;
+      }
+    }
+    return n;
+  }
+```
+
+The `slotIdx` generation check is the same one `read()` makes and is what skips holes. Do
+not drop it: a hole would otherwise contribute a stale reference from two minutes ago.
+
+### B3.6 The engine
+
+New private state beside the fields at `HeatmapEngine.ts:291-301`:
+
+```ts
+  private viewRef: number | null = null;
+  private columnsSinceRef = 0;
+  private readonly refScratch = new Uint16Array(RING_CAPACITY);
+```
+
+The recompute, called **once at the end of `ingest()`**, after the per-column loop:
+
+```ts
+  /**
+   * One denominator for every drawable column, so a level's colour is comparable
+   * across the view instead of against whichever 60-second p99 was current when
+   * its own column was sampled.
+   *
+   * The median, not a high percentile: a 26-second spike is a fifth of a
+   * two-minute view and a fortieth of a thirty-minute one, so a p90 makes the
+   * picture depend on how far the user is zoomed out. A median cannot be moved
+   * by a minority at all.
+   */
+  private refreshViewRef(): void {
+    const first = this.oldestDrawable();
+    if (first === null || this.lastAbsIdx === null) {
+      return; // keep what is held; an empty ring must not restyle the map
+    }
+    const n = this.ring.collectScaleRefs(first, this.lastAbsIdx, this.refScratch);
+    if (n === 0) {
+      return;
+    }
+    const sorted = this.refScratch.slice(0, n).sort();
+    const next = sorted[Math.floor((n - 1) / 2)];
+    if (this.viewRef === null || Math.abs(next - this.viewRef) > this.viewRef * 0.15) {
+      this.viewRef = next;
+    }
+  }
+```
+
+⚠️ **`sort()` on a `Uint16Array` is numeric.** `TypedArray.prototype.sort` sorts numerically
+by default, unlike `Array.prototype.sort`, which sorts as strings. That difference is why
+this uses the typed array's own `slice` rather than converting to a plain array.
+
+The trigger, at the end of `ingest()`:
+
+```ts
+    this.columnsSinceRef += columns.length;
+    if (this.viewRef === null || this.columnsSinceRef >= REF_EVERY_COLUMNS) {
+      this.columnsSinceRef = 0;
+      this.refreshViewRef();
+    }
+```
+
+`clear()` at `:599-607` gains `this.viewRef = null; this.columnsSinceRef = 0;`.
+
+`REF_EVERY_COLUMNS = 20` as a module constant beside `TEX_ROWS`.
+
+### B3.7 The shader
+
+One new uniform beside the others:
+
+```glsl
+uniform float uViewRef;
+```
+
+and the reference line changes:
+
+```glsl
+  // One denominator across the view when there is one, the column's own when
+  // there is not. Zero is the fresh-engine case and is also the rollback.
+  float ref = uViewRef > 0.0 ? uViewRef : float(meta.r);
+  float raw = clamp(size / max(ref, 1.0), 0.0, 1.0);
+```
+
+Everything below it is unchanged from W2.
+
+`draw` uploads `gl.uniform1f(this.uniforms.viewRef, this.viewRef ?? 0)`.
+
+### B3.8 The CPU mirror
+
+`sampleAt` must use the same reference or the hover readout disagrees with the picture:
+
+```ts
+    const share = rawShare(best, this.viewRef ?? slot.scaleRef);
+```
+
+That is the whole change there.
+
+### B3.9 Tests
+
+**vitest**, which can see all of this because none of it is in the shader:
+
+- `ring.test.ts`: `collectScaleRefs` writes only live slots, skips a hole, and stops at the
+  output length.
+- a new `engineViewRef.test.ts`: ingest 40 columns whose `scale_ref` values are 20 except
+  for 8 columns at 109, and assert `sampleAt`'s reported... no. **Assert through the seam
+  the user observes**, which for a CPU-side denominator is `sampleAt`'s filter behaviour: a
+  level that the percent filter hides under the per-column reference and shows under the
+  view median, and the converse. Do not assert on `engine.viewRef`, which is private state
+  and would be a change detector.
+- the same file: after `clear()`, a single re-ingested column falls back to its own
+  reference.
+- the same file: the hysteresis. Ingest a run at reference 20, then a run at 22, which is a
+  10% move, and assert the filter boundary did not shift. Then a run at 30, a 50% move, and
+  assert it did.
+
+**gate**, a phase 11: two runs of columns in one ring with different `scale_ref` values in
+their headers, and an assertion that the same fed size draws the same pixel in both. Under
+the shipped per-column shader it draws two different colours. `frameBytesFor` writes
+`SCALE_REF` at header offset 26, so the fixture needs one added parameter to vary it; add
+it with a default so no existing caller changes.
+
+### B3.10 Red-first ordering, and mutations
+
+1. **red commit** `test(heatmap): pin one denominator across the view`
+2. **green commit** `feat(heatmap): normalise heat across the drawable view`
+
+| mutant | expected to fail |
+|---|---|
+| `max(ref, 1.0)` to bare `ref` | a `heatT` table arm at ref 0 |
+| median index `Math.floor((n - 1) / 2)` to `n - 1`, a max | the spike arm in `engineViewRef.test.ts` |
+| hysteresis `> this.viewRef * 0.15` to `>= 0` | the 10%-move arm |
+| drop the `slotIdx` generation check in `collectScaleRefs` | the hole arm in `ring.test.ts` |
+| `uViewRef > 0.0` to `uViewRef >= 0.0` | gate phase 11 |
+
+---
+
+## B4. W3: soften the volume filter
+
+### B4.1 What the operator asked for
+
+*"the filtering also seems a little agressive, is there a way to smooth it out ... if its an
+expensive edit we'll leave it out, its not vital only aesthetic"*. It is not expensive.
+
+### B4.2 The design (decided, mine)
+
+**A one-sided `smoothstep` whose UPPER edge is the threshold**, and the choice of side is
+what makes this a small change rather than a breaking one:
+
+```glsl
+  float band = uFilterLevel * FILTER_BAND;   // FILTER_BAND = 0.15
+  float pass = (uFilterUnit == 1)
+    ? smoothstep(uFilterLevel - band, uFilterLevel, raw * 100.0)
+    : ((uFilterUnit == 2) ? smoothstep(uFilterLevel - band, uFilterLevel, size) : 1.0);
+  vec3 colour = (size == 0.0) ? uGround : mix(uGround, ramp(t), pass);
+```
+
+Three properties follow, and each answers one of the review's findings:
+
+- **Exact-threshold behaviour is preserved.** At `raw * 100 == uFilterLevel` the smoothstep
+  returns exactly 1.0, so a level sitting on the threshold is drawn at full colour, which is
+  what `engineBins.test.ts:300-324` pins. **Those tests need no edit.**
+- **Level 0 stays the identity.** `smoothstep(0, 0, x)` would be undefined, but `uFilterUnit
+  == 0` short-circuits to `pass = 1.0` before it is reached, and the filter is off at level
+  0 by construction because `styleOf` returns `filter: null`.
+- **"100 hides all but the hottest tier" still holds**, because the fade sits entirely below
+  the threshold rather than straddling it.
+
+⚠️ **GLSL `smoothstep(edge0, edge1, x)` is undefined when `edge0 >= edge1`.** With a band of
+15% of a strictly positive level, `edge0 = 0.85 * level < level = edge1` always. Do not make
+the band an absolute constant, which would invert the edges at a small level.
+
+The fade **mixes toward ground**, not by scaling `t`. Scaling `t` would walk the level down
+the ramp and change its hue, so a level near the threshold would read as a smaller level
+rather than as a fading one.
+
+### B4.3 The CPU mirror
+
+`sampleAt` keeps a hard cut, but at the smoothstep's **lower** edge rather than at the
+threshold, so the hover names anything that is visible at all:
+
+```ts
+    const band = filterLevel * FILTER_BAND;
+    if (
+      (filterUnit === 1 && share * 100 < filterLevel - band) ||
+      (filterUnit === 2 && best < filterLevel - band)
+    ) {
+      return null;
+    }
+```
+
+*Measured against the five shipped arms in `engineBins.test.ts:242-324`*, all five still
+pass with `FILTER_BAND = 0.15`:
+
+| arm | unit | level | size | lower edge | shipped expectation | holds |
+|---|---|---:|---:|---:|---|---|
+| `:242` | percent | 20 | 100 of 1000 | 17% | null | 10% < 17%, yes |
+| `:255` | percent | 5 | 100 of 1000 | 4.25% | 100 | 10% > 5%, yes |
+| `:268` | contracts | 500 | 100 | 425 | null | 100 < 425, yes |
+| `:268` | contracts | 50 | 100 | 42.5 | 100 | yes |
+| `:300` | percent | 25 | 250 of 1000 | 21.25% | 250 | 25% == edge1, yes |
+| `:313` | contracts | 100 | 100 | 85 | 100 | 100 == edge1, yes |
+
+So W3 is additive. **Do not edit `engineBins.test.ts`.** If an arm there fails, the
+implementation is wrong, not the test.
+
+### B4.4 Tests, ordering and mutations
+
+`FILTER_BAND` lives in `palettes.ts` beside `heatT`, exported, so the shader mirror and
+`sampleAt` cannot drift.
+
+New vitest arms in `engineBins.test.ts` for the fade band itself: a level inside the band
+is reported by `sampleAt` (it is partly drawn) and a level just below the band is not.
+
+A gate phase 12: three columns at sizes that put them above, inside and below the band, and
+an assertion that the middle one's distance from ground sits strictly between the other
+two. That is a ratio assertion in the shape phase 1's `UNCONFIRMED_MIX` check already uses,
+and it is the only way to see a partial fade in a pixel.
+
+1. **red commit** `test(heatmap): pin the filter fade band`
+2. **green commit** `feat(heatmap): fade the volume filter across a band`
+
+| mutant | expected to fail |
+|---|---|
+| `smoothstep(level - band, level, x)` to `smoothstep(level, level + band, x)` | `engineBins.test.ts:300`, the exact-threshold arm |
+| `mix(uGround, ramp(t), pass)` to `ramp(t * pass)` | gate phase 12 |
+| `FILTER_BAND` 0.15 to 0 | the in-band arm |
+
+---
+
+## B5. Closing the package
+
+After W3 is green, run the full set from B0.7 and paste all four outputs. Then:
+
+- **Rollback**, if the look is wrong on the live chart: the persisted store is
+  `bs.heatmapSettings.v1`, and a **version bump plus a `migrateHeatmapSettings` branch is
+  the only way to undo a stored field**; clearing the key by hand does not reach a user's
+  browser. Setting exposure and gamma to 1.0 is the zero-risk revert and needs no deploy,
+  because 1.0 is the identity. Forcing `uViewRef` to 0 reverts W4 in one line. W1 and W3
+  have no runtime switch and revert by `git revert` of their green commits.
+- **Deploy** is `scripts/deploy.ps1` and nothing else. It builds into `frontend/dist.next`,
+  aborts there on failure without touching a container, swaps atomically before `up -d`, and
+  keeps the previous build as `frontend/dist.rollback`. Do not take the `dist.next`
+  indirection apart; it is the whole safety property.
+- **Record** a `Dnnn` row in `docs/work-inventory.md` for the decisions taken here on the
+  operator's behalf: the median denominator, the raw-share filter comparison, and the
+  smoothstep's upper edge. Allocate the number immediately before the edit by grepping that
+  one file for the highest `**Dnnn**`, and commit the append path-scoped straight away.
+- **Six earlier judgement calls** from the toolbar work remain open. W1's gradient preview
+  closes one of them, the Style control being bare text with no ramp preview. The other five
+  stay open.
+
+---
+
+## B6. W5, deferred and not dispatched
+
+The band width. It is **not** on the path to the reference look (7b) and it is the only item
+that touches the sampler, needs a container rebuild, and cannot be reverted by a settings
+change. It waits on O7.
+
+**What it would touch**, enumerated because the review found this missing and a partial
+change here breaks the wire:
+
+| | |
+|---|---|
+| Python constant | `src/booksmart/heatmap/column.py:24` `ROW_COUNT = 1024` |
+| Python readers | `repository.py:176-177` and `main.py:1922-1932`, both of which read `ROW_COUNT` for `band_ticks`. `encode_column` has **no** `row_count` parameter, so it reads the module constant |
+| Python tests pinning 1024 | `tests/heatmap/test_column.py`, `tests/heatmap/test_sampler.py`, `tests/websocket/test_heatmap_history_action.py` |
+| client constant | `reDerive.ts:22` `COLUMN_ROWS = 1024`, and `TEX_ROWS = 4096` at `:19` with `DRIFT_BUDGET` at `:25` |
+| client readers | `reDerive.ts`, `mapColumn.ts`, `uploadRange.ts`, `HeatmapEngine.sampleAt` |
+| client tests | **86 occurrences across 16 frontend test files** |
+| the ring | `ring.ts:119-123` throws when a column's row count differs from the ring's, so seven days of stored history at the old width would throw on ingest until retention clears it |
+| the gate | `HeatmapEngine.ts:201` `textureLimitOk` gates on `MAX_TEXTURE_SIZE` |
+| the fixture | `heatFixture.mjs:14` `ROW_COUNT = 1024`, mirrored for a gate that cannot import TypeScript |
+
+The wire format itself is not the limit: `_ROW_MASK = 0x7FFF` addresses 32,767 rows and
+`row_count` is a `u16` in the header. `ROW_COUNT` is a policy constant.
