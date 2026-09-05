@@ -115,12 +115,29 @@ DONE:
     and B3.10 gains the mutant that deletes the guard. The rollback stops being a
     sentence in the plan and becomes a switch with an arm on it.
 NEXT:
-  - **W4 is the next dispatch and has NOT been made.** Same worktree, same branch,
-    red commit then green. Its brief is B3, corrected twice on 2026-09-06: once by
-    the max-effort re-examination and once by the clamp fix above. Read B3 as it now
-    stands, not from memory, and merge main into `heatmap-w1` first so the worktree
-    carries the corrected B3.7.
-  - Then W3, after W4. B0.4 says why the order is what it is.
+  - **W4 RED IS DISPATCHED AND RUNNING**, background task `b1vcz05la`. Four facts a
+    resume cannot re-derive:
+    - **report path**: `tasks/heatmap-w4-report.md`, inside the worktree at
+      `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, on branch `heatmap-w1`.
+      It does not exist yet; the run creates it.
+    - **the commit it reads**: `a33dc8f8`, the merge that carries all four B3
+      corrections into `heatmap-w1`. Its citations resolve against that revision, so
+      read one with `git show a33dc8f8:<path>`, not by opening the main working tree,
+      which moves.
+    - **scope**: W4's red half only. Sections B0 and B3. Four files, and it must
+      touch **no production file**: `engine/ring.test.ts`, the new
+      `engine/engineRingRef.test.ts`, `scripts/heatFixture.mjs` and
+      `scripts/headless-heatmap.mjs`, plus the report. One commit, subject
+      `test(heatmap): pin one denominator across the ring`.
+    - **the one command that shows whether it left anything behind**:
+      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline a33dc8f8..heatmap-w1`
+      and `ls` of the report path. Nothing means the run died before its first write.
+    - **the starting state I measured on `a33dc8f8` myself, immediately before the
+      dispatch, and gave the run as the state it must confirm**: `npx tsc -b` exit 0;
+      scoped vitest 30 files and 376 tests; `headless:heatmap` GATE OK exit 0 with
+      zero console errors; `check:no-legacy-client` CLEAN. The whole frontend suite
+      is 193 files and 2,608 tests.
+  - Then W4 green, then W3. B0.4 says why the order is what it is.
   - W5 stays deferred and is not dispatched. B6 records what it would touch.
 DECIDED:
   - All four of the calls below are recorded as **D507** in `docs/work-inventory.md`,
