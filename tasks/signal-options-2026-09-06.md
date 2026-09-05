@@ -7,19 +7,38 @@ ruled had to run before anything under the construction assessment is touched.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. The O9 audit and the ATR premise are both settled, §1 and §3. No design
-work has started.
-**LAST UPDATED:** 2026-09-06, after §3 landed. Nothing else is written yet.
+**STATUS:** IN PROGRESS. Two design legs are RUNNING. The O9 audit and the ATR premise are settled,
+§1 and §3. The premise doctrine is committed and pushed.
+**LAST UPDATED:** 2026-09-06, in the turn the design legs were dispatched.
 **DONE:**
 - O9 reachability audit, §1. The path observer produces nothing on any mech signal, measured.
 - Peer-session crossover read and its two load-bearing claims re-verified by me, §2.
   Report `docs/signal-review/2026-09-05/peer-session-crossover.md`.
 - The ATR premise, §3. The nightly prediction of 2026-08-24 is confirmed, and it is one of two
   populations. O1's original framing rested on a sample 150 times smaller than the real one.
-**NEXT:** write the premise-audit doctrine the operator asked for on 2026-09-06 (a `## Premises`
-table in `opus-planner`, a record search ahead of `diagnose` Phase 1, a premise axis in both plan
-reviewers), then dispatch two blind design legs on the design questions for O1, O2, and O7.
+- The premise-audit doctrine the operator asked for, `38b34f53`: a `## Premises` table required by
+  `opus-planner`, audited by both plan reviewers, `diagnose` Phase 0 for the record search, and the
+  rule restated at `AGENTS.md` lines 21 and 50.
+- The design brief, `tasks/signal-design-brief-2026-09-06.md`.
+**NEXT:** wait for both design legs, then adjudicate their disagreements TO THE OPERATOR rather than
+averaging them. Dispatched 2026-09-06, both reading commit `38b34f53`, both blind to each other:
+
+| leg | agent | reports to |
+| --- | --- | --- |
+| Opus 5 at max | `opus-planner`, output shape overridden to the brief's | `docs/signal-review/2026-09-06/design-opus.md` |
+| Fable 5.1 at xhigh | `fable-plan-reviewer`, reframed from review to design | `docs/signal-review/2026-09-06/design-fable.md` |
+
+  Scope given to both: the three design questions in the brief and nothing else. They decide what
+  should be true, not how to build it, so neither returns a plan.
+  Whether either got far enough to leave anything behind: `ls docs/signal-review/2026-09-06/`.
+  Their findings cite lines against `38b34f53`, so resolve a citation with
+  `git show 38b34f53:<path>` rather than by opening the working copy, which will have moved.
 **DECIDED:**
+- The Fable leg runs on `fable-plan-reviewer` for THIS session only. `.claude/agents/fable-designer.md`
+  is written and tracked and is the right home for it, but the agent list is fixed at session start,
+  so it does not resolve until the next session. `fable-plan-reviewer` pins the ruled model and
+  effort exactly, `claude-fable-5-1` at `xhigh`; only its instructions are wrong, and the dispatch
+  prompt overrides them. Use `fable-designer` next weekend.
 - The O9 audit runs against the CODE and the live record, not against the peer session's
   documents, so the two are independent and can disagree. They did: §2.
 - O7's remaining work is the READ half on the emission path, not persistence. §2.2.
