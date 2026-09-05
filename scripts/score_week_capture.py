@@ -745,6 +745,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Measure capture past the last target.")
     parser.add_argument("--since", default="2026-09-01T21:15:03Z")
     parser.add_argument("--json", dest="json_path")
+    parser.add_argument("--out", dest="out_path")
     parser.add_argument("--horizon-minutes", type=int, default=1440)
     parser.add_argument("--lookback-days", type=int, default=5)
     args = parser.parse_args()
@@ -762,7 +763,14 @@ def main() -> None:
         for row in rows
         if bars.get(bar_key(row.instrument))
     ]
-    print(render(items, args.since, args.horizon_minutes))
+    page = render(items, args.since, args.horizon_minutes)
+    if args.out_path:
+        # Written here rather than redirected: PowerShell's `>` adds a UTF-8 BOM
+        # on this host and the pre-commit encoding gate refuses the file.
+        with open(args.out_path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(page)
+    else:
+        print(page)
     if args.json_path:
         with open(args.json_path, "w", encoding="utf-8") as handle:
             json.dump(to_json(items, args.since, args.horizon_minutes), handle, indent=2)
