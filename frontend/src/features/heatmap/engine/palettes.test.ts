@@ -96,6 +96,11 @@ describe('heatT', () => {
     [250, 1000, 2, 1, 0.5],
     [1000, 1000, 1, 1, 1],
     [2000, 1000, 1, 1, 1],
+    // Above the reference and turned down. The clamp lands AFTER the gain, so
+    // the head room over 1.0 is what exposure spends. Clamping first answers
+    // 0.5 for the first row and 0.5 for the second, and the shader did.
+    [2000, 1000, 0.5, 1, 1],
+    [1500, 1000, 0.5, 1, 0.75],
     [250, 1000, 8, 1, 1],
     [100, 0, 1, 1, 1],
     [0, 1000, 1, 0.5, 0],

@@ -1160,7 +1160,11 @@ try {
   const CURVE_LEVEL = 512;
   const CURVE_TICK = 0.5;
   const CURVE_SIZE = 250;
+  // Twice the fixture's SCALE_REF, which is the only region where clamping
+  // before the gain and clamping after it give different colours.
+  const OVER_SIZE = 2000;
   const CURVE_ROW = CURVE_LEVEL + VIEWPORT_BASE_OFFSET;
+  const TOP_STOP = [235, 41, 26];
 
   const curveColumns = [];
   for (let slot = 0; slot < CURVE_SLOTS; slot += 1) {
@@ -1287,6 +1291,71 @@ try {
         'a cell below the raw threshold stays ground under gamma 0.5',
         rawFiltered.width > 0 && ground === rawFiltered.width,
         `${ground} of ${rawFiltered.width}px are ground`,
+      );
+    }
+
+    // The one input where the CPU definition and the shader can disagree: a
+    // level ABOVE its column's reference, turned down. heatT clamps after the
+    // gain, so raw 2.0 at exposure 0.5 is 1.0 and stays the top stop; a shader
+    // clamping before the gain flattens it to 0.5 and draws stop 3 instead.
+    const overColumns = [];
+    for (let slot = 0; slot < CURVE_SLOTS; slot += 1) {
+      overColumns.push(toBase64(frameBytesFor(slot, BASE_TICK, [{ row: CURVE_LEVEL, size: OVER_SIZE }])));
+    }
+    const overFed = await page.evaluate(
+      ({ b64s, rowAtBottom, rowSpan, base, offset, tick }) => {
+        const probe = window.__heatProbe;
+        if (probe === undefined) return null;
+        probe.setWindow(null);
+        probe.setPriceWindow(null);
+        probe.clear();
+        probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+        const held = probe.view();
+        probe.setWindow({
+          fromMs: held.firstAbsIdx * 50,
+          toMs: (held.firstAbsIdx + held.count) * 50,
+        });
+        const viewportBase = base - offset;
+        probe.setPriceWindow({
+          loPrice: (viewportBase + rowAtBottom) * tick,
+          hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+          tickSize: tick,
+        });
+        return probe.view().count;
+      },
+      {
+        b64s: overColumns,
+        rowAtBottom: curveSet.rowAtBottom,
+        rowSpan: curveSet.rowSpan,
+        base: BASE_TICK,
+        offset: VIEWPORT_BASE_OFFSET,
+        tick: CURVE_TICK,
+      },
+    );
+    check('the over-reference book is drawn', overFed === CURVE_SLOTS, `${overFed} columns`);
+    const overArm = await curveRead({ ...baseCurve, exposure: 0.5 });
+    check('the over-reference arm came back', overArm !== null);
+    if (overArm !== null) {
+      // Premise, so a miss cannot pass vacuously: the sampled y is the hot row.
+      check(
+        'the over-reference arm samples its own row',
+        overArm.width > 0 && overArm.resolved === CURVE_ROW,
+        `y${overArm.y}->${overArm.resolved} want ${CURVE_ROW}`,
+      );
+      let top = 0;
+      for (let i = 0; i < overArm.width; i += 1) {
+        if (
+          Math.abs(overArm.pixels[i * 4] - TOP_STOP[0]) <= TOL &&
+          Math.abs(overArm.pixels[i * 4 + 1] - TOP_STOP[1]) <= TOL &&
+          Math.abs(overArm.pixels[i * 4 + 2] - TOP_STOP[2]) <= TOL
+        ) {
+          top += 1;
+        }
+      }
+      check(
+        'a level above the reference holds the top stop at exposure 0.5',
+        overArm.width > 0 && top === overArm.width,
+        `${top} of ${overArm.width}px within ${TOL} of [${TOP_STOP}]`,
       );
     }
   }
