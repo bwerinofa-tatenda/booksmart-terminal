@@ -6551,3 +6551,124 @@ than down: the brief prints 0.30 where NQ realises 0.427 and ES 0.379.
 
 **Convention:** quote the ceiling beside any future score of this brief. A skill without the ceiling
 it is measured against reads as a problem to fix when it is often a bound to accept.
+
+## 8.40 A late feed produces signals that are internally consistent and already dead, and the live tracker then judges them on the same late prints
+
+**Measured** 2026-09-05, weekly signal review (`docs/signal-review/2026-09-05/diagnosis.md` class
+A and F, `tasks/signal-review-2026-09-05.md` §7.1 and §7.5). On 2026-09-04 `bridge.feed_age_seconds`
+climbed from 100 s at 13:30Z to 3,451 s at 16:15Z, about 100 s every five minutes, identically on
+GC, ES and NQ, while `feed.last_tick_age_seconds` read 0.1 to 0.5 s and dropped ticks read zero.
+The stream never stopped; it ran late. A smaller episode on 09-03 13:35Z to 14:50Z peaked at 496 s.
+
+Ten of the week's 45 constructed signals and seven of its 31 `EP` emissions were sent inside those
+windows. At the moment each message left, the exchange was already through the stop on two (482,
+485, GC LONG, 25 and 30 minutes late), past T1 on six (459, 479, 480, 486, 487, 488) and between
+the two on two (461, 478). The tape scores five of the ten as T1 before the stop and three as T3
+before the stop; none of those verdicts was reachable at the printed entry.
+
+**Mechanism.** Every consumer between the bridge and the Telegram send reads the same delayed
+stream: directive, panel, specialist findings, trigger, geometry, and the live tracker. Each is
+consistent with the others, so no gate fires. The one component that notices, the hourly ATR
+provider (`geometry.py:246`, staleness 180 s), returns `None`, and `geometry.py:432-438` reads
+that as "no volatility floor" rather than "no signal": `atr_points` and `stop_floor_ticks` are null
+on exactly the eight rows 478, 479, 480, 482, 485, 486, 487, and 488, and present on the other 37. Two
+of those eight shipped an 18-tick stop on gold (1.8 points, against a floor of 28 to 70 ticks where
+present), and those two are the two dead-on-arrival rows.
+
+**Measured, the tracker half.** The live record disagrees with the tape on 19 of 45 signals, 18 of
+them inside the lag windows: signal 478 was stopped at 14:18:52Z on a price the exchange printed at
+13:59 to 14:03Z, before the signal existed; 486 and 487 were stopped within 30 s of being sent on
+14:37 and 14:51 prints. The nineteenth (426) is a one-print touch that a once-per-second sampler
+missed.
+
+**Not measured and it matters:** the cause of the lag itself. It is upstream of the bridge and
+identical on three products, which the 08-24 to 08-28 path-loss episodes already showed. What is
+new here is the consequence: the signal path has no notion of feed age at all.
+
+## 8.41 A T3 payer is recorded as INVALIDATED because nothing terminal happens at T3
+
+**Measured** 2026-09-05, same review, class F. Of the 14 constructed signals whose tape verdict is
+T3 before the stop, 9 carry live `status=INVALIDATED` (416, 421, 446, 469, 472, 479, 480, 486, 487).
+Five of them (416, 421, 446, 469, 472) have no lag disagreement at all: the tracker saw all three
+targets, wrote the `TARGET_HIT` events, kept checking the stop, and wrote `STOP_HIT` when price
+came back through it hours later.
+
+**Mechanism.** `STOP_HIT` sets the terminal status; a T3 hit sets nothing terminal, so the stop
+check continues after the ladder is complete. The record the operator reads calls nine of the
+week's fourteen best trades invalidated, and any live-record hit rate is biased down by exactly
+this.
+
+**Convention:** score outcomes on the tape (`scripts/score_week_signals.py`), not off
+`payload.status`, until the live status is terminal at T3.
+
+## 8.42 The emission score restates the directive's conviction three times, so the tier is the conviction relabelled
+
+**Measured** 2026-09-05 on the 45 `decision_json` rows of the review window. `net = E1 + E3 + E4 +
+P1 + P2 + TRANSITION_ALIGN`. E3 and E4 are functions of the directive's conviction word on all 45
+rows: (1.0, 0.25) under WEAK (28 rows), (1.5, 0.5) under MODERATE (11), (2.0, 1.0) under STRONG
+(6). E1, the aligned minus opposed specialist dimensions, equals the conviction's rank on 41 of 45
+and differs by one on the other four. P1 never fired; `FRESH_FLOW` and `UOA_CONFIRM` are reserved
+at zero; P2 fired on five rows and `TRANSITION_ALIGN` on eight. Net takes eleven distinct values
+and two of them, 2.25 and 4.0, cover 31 of the 45 rows. Tier: every WEAK row is LOW; every STRONG
+row is MEDIUM; HIGH needs four of six dimensions aligned and no cycle this week had four, so 414
+and 443 at net 7.0 were clamped to MEDIUM.
+
+**Measured, the consequence.** Tier LOW reached T1 first on 15 of 30 (50%), MEDIUM on 8 of 15
+(53%). One row moves the MEDIUM cohort by seven points, so the split is no signal, which is what
+a relabelling predicts. The shadow-mode floor on ES and NQ (`SCORE_BELOW_FLOOR`, `net < 2.5`)
+refused 23 signals that were sent anyway: the refused 23 reached T1 first on 11 (48%), the accepted
+22 on 12 (55%). The floor does not separate winners from losers on this evidence.
+
+**Mechanism.** All three components read the same specialist panel, and the conviction word is set
+from that panel. The trigger's side, the feed age, the stop's distance in ATR units and the
+re-emission count are in hand at decision time and none is read.
+
+**Convention:** quote a tier split beside its sample resolution. 8.37 and 8.39 already showed the
+directive's own conviction orders outcomes on thin evidence and does not cross-validate; a score
+that copies the word cannot do better than the word.
+
+## 8.43 Half the week's signals were re-emissions of a thesis already sent, and the repeats outperformed the originals
+
+**Measured** 2026-09-05, class E. 23 of 45 constructed signals had a same-side constructed signal on
+the same instrument in the previous 60 minutes: every cluster in the window is one hourly directive
+re-emitted at the 10-minute loop cadence under a new large-trade trigger. The trigger's side never
+enters the score, and 23 of 45 signals carried a large trade on the side opposite to the signal;
+those reached T1 first at 52% against 45% for the 20 whose trigger agreed, so the trigger decides
+when and not whether.
+
+**Measured, and it points away from a stricter dedup.** First-of-thesis signals reached T1 first on
+7 of 22 (32%); repeats on 16 of 23 (70%). The first signal leaves at the directive flip, the
+earliest and least confirmed moment; the repeats enter after the first hour has moved.
+
+**Mechanism.** The dedup window equals the loop cadence, so the time check never catches a repeat on
+the next slot, and `MECH_POSITION_OPEN` guards only the mechanical-candidate path.
+
+⚠️ **Not measured and it matters:** this is one week, 22 against 23 rows. The live record holds 157
+resolved pairs since 07-08 keyed on `(signal_code, instrument)`, and the same split runs on them
+for the cost of one script. Until that is done the 32% against 70% is a direction, not a rule.
+
+## 8.44 The constructed plan resolves inside one hour's noise: the stop sits at two thirds of an hourly ATR and T1 at the same distance the other way
+
+**Measured** 2026-09-05, class G, on the 37 of 45 rows carrying an ATR. The stop distance R is 0.65
+(GC), 0.68 (NQ) and 0.80 (ES) of the hourly ATR at the median, with a minimum of 0.51 on every
+product, which is the 0.5 ATR floor binding. T1 is one R by construction. The median adverse
+excursion over the following 24 hours is 6.2 R and the median favourable 6.7 R, several hourly
+ATRs each, so the stop and T1 both resolve inside the first hour's oscillation. T1 was reached
+before the stop on 23 of 45 (51%), which is the expected value of a 1:1 race at that distance.
+
+**Measured, the side split, and it is larger than the sample resolution.** SHORT 8 of 18 (44%) T1
+first against LONG 15 of 27 (56%); SHORT median MFE 2.50 R and MAE 9.21 R, LONG 9.65 R and 2.87 R,
+in a window where GC closed up from 4380 to 4480, ES from 7646 to 7726, and NQ from 29134 to
+29540. The directive carries no trend input (DE-55, blocked on `trend_1h` not being persisted), so
+nothing in the pipeline could tell a short in an up week from any other short.
+
+**Mechanism.** The directive was validated at the research T3 distance over 60 minutes (D504 R1);
+the plan measures itself at 0.65 of an hourly ATR either side of the last print. The two horizons
+are not the same instrument, and the plan's is the shorter.
+
+**Not measured and it matters:** how much of the favourable travel a wider geometry would have
+captured before the stop. That is the capture measurement of the same review, and it gets its own
+entry when it lands.
+
+**Convention** the plan is built on: structure stop with a floor of 0.5 hourly ATR, ladder at 1R,
+2R, 3R from the last print.

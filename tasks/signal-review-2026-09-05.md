@@ -25,8 +25,7 @@ assembly re-dispatches and the capture leg, §6).
   against MEDIUM 53%; EP named side first 73% at 60 min. 19 tape-versus-live disagreements.
 - Orchestrator probes, results in §7 of this file: the 09-04 feed lag, the shadow-floor split,
   the null-ATR rows, the trigger-side and re-emission splits.
-- `docs/signal-review/2026-09-05/diagnosis.md` §1 to §6 drafted and committed with this STATUS
-  update: the week in numbers, what made the pipeline confident, ten failure classes A to J with
+- `docs/signal-review/2026-09-05/diagnosis.md` §1 to §6 drafted, `e258adc5`: the week in numbers, what made the pipeline confident, ten failure classes A to J with
   counts, the 45-row class table, options O1 to O9, new against prior. Its numbers were
   re-measured off `dossier-index.md` and the database after a first draft carried five figures
   from memory (219/195/1,176 for the window's 207/183/1,111; net 2.25 on 25 rows for 22; nine
@@ -34,6 +33,9 @@ assembly re-dispatches and the capture leg, §6).
   MEDIUM" when 420 and 478 are LOW).
 - First assembly dispatch FAILED, nothing on disk (§6). Brief rewritten, three legs re-dispatched.
 - Capture leg (Opus) dispatched for the operator's second ask, §3.6 and C6.
+- Ledger entries 8.40 to 8.44 written from the diagnosis (lag consequence and tracker, T3 not
+  terminal, score restates conviction, re-emission split, plan inside hourly noise with the side
+  split), committed with this STATUS update. 8.45 (capture) waits on the leg.
 **NEXT:** wait for the four legs. On each report: `ls` its path, read the file against §7 and
 `scores.md`, fix or re-dispatch. Then fold the capture findings into `diagnosis.md` (a class K
 row in §3 and the per-signal pointer in §4, the ladder result into the options), write the
