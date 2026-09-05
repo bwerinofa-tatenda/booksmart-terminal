@@ -8568,3 +8568,41 @@ half the question.
 you can write both outcomes in one line each. If you cannot write the null-option line, you have not
 worked out what doing nothing costs, and that is the half the reader cannot reconstruct from the
 code.
+
+## 2026-09-05 - A model cache is not a capability list for the binary that reads it
+
+The operator ruled that signal-generation decisions go to a council of Codex `gpt-6-astra` at xhigh
+and Fable 5.1 at xhigh. I checked the model name the way the standing memory says to check a tier,
+by reading `~/.codex/models_cache.json`, found `"slug": "gpt-6-astra"`, and dispatched. The run died
+in about ten seconds at exit 1:
+
+```
+[codex] Codex error: {"type":"error","status":400,"error":{"type":"invalid_request_error",
+"message":"The 'gpt-6-astra' model requires a newer version of Codex. Please upgrade to the latest
+app or CLI and try again."}}
+```
+
+**The cache and the binary have different sources, so they drift.** `models_cache.json` is fetched
+from the service and carries `fetched_at` and an `etag`. The executable comes from npm and changes
+only when somebody upgrades it. Installed here was `codex-cli 0.144.1` against a current release of
+`0.153.4`, nine versions behind, and the cache had already learned about a model that binary cannot
+address. **So the cache answers "does this model exist and what tiers does it have", and it answers
+nothing about whether your client can run it.** That is the same shape as the error-enumeration
+mistake this repo already recorded one paragraph up in the memory file: an object that looks
+authoritative, consulted for a question it does not govern.
+
+**The fix is two steps and the second one is easy to skip.** `npm install -g @openai/codex@latest`,
+then stop the running `codex app-server` process. npm cannot replace a binary that a live process
+holds open. On this host it printed `EPERM: operation not permitted, unlink ... codex.exe` under a
+`npm warn cleanup` header, then reported `changed 2 packages` and exited 0, so the failure is a
+warning inside a successful install. The companion reuses the running app-server, so without the
+kill the next dispatch is answered by the old version and returns the identical 400. Confirm with
+`codex --version` after the kill, never before it.
+
+**What I would do differently: probe the tool, not the registry.** One cheap call with the model
+name settles it, and it is available before any prompt is written. Reading a JSON file that says the
+model exists is the registry equivalent of `echo` as a shell probe, which this file already warns
+about: it comes back positive whether or not anything downstream works.
+
+Related: [[codex-review-effort-routing]], [[feedback-no-claim-without-a-command]],
+[[use-the-existing-instrument]].
