@@ -90,7 +90,8 @@ def stop_touched(side: str, bar: Bar, stop: float) -> bool:
     return bar.low <= stop if side == "LONG" else bar.high >= stop
 
 
-def _target_touched(side: str, bar: Bar, target: float) -> bool:
+def target_touched(side: str, bar: Bar, target: float) -> bool:
+    """Whether this bar reached a level ahead of the trade. Boundary included."""
     return bar.high >= target if side == "LONG" else bar.low <= target
 
 
@@ -119,7 +120,7 @@ def _race_target(
 ) -> TargetVerdict:
     """Whether this one target was reached before the stop."""
     for bar in bars:
-        hit_target = _target_touched(side, bar, target)
+        hit_target = target_touched(side, bar, target)
         hit_stop = stop_touched(side, bar, stop)
         if hit_target and hit_stop:
             return TargetVerdict.AMBIGUOUS
@@ -193,7 +194,7 @@ def score_constructed(
         for target in targets
     )
     hit_at = tuple(
-        _first_touch(ordered, lambda bar, t=target: _target_touched(side, bar, t))
+        _first_touch(ordered, lambda bar, t=target: target_touched(side, bar, t))
         for target in targets
     )
     return ConstructedScore(
