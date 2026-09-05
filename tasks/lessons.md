@@ -8606,3 +8606,44 @@ about: it comes back positive whether or not anything downstream works.
 
 Related: [[codex-review-effort-routing]], [[feedback-no-claim-without-a-command]],
 [[use-the-existing-instrument]].
+
+## 2026-09-05 - A plan whose last step is a config edit leaves a dark path nothing alarms on
+
+The operator reported the Telegram critical topic dead for the second time. The code half of the
+feature shipped on 2026-09-01 and was correct; the remaining step was one line in three profile
+YAMLs, and it never landed. For four days every CRITICAL fell back into the ordinary monitoring
+topic, which is the designed behaviour when the category is unwhitelisted, so nothing logged an
+error, no test failed, and the only symptom was a topic that stayed empty.
+
+**The shape to recognise: a two-halves change where the second half is config.** The code half has
+tests, a red state, a review and a commit. The config half has a bullet in a plan reading *what
+remains is the YAML*. Those are not the same kind of obligation, and the second one is invisible to
+every gate in the repo. Worse, the fallback that makes the half-landed state SAFE is exactly what
+makes it SILENT: a page that reaches the wrong topic looks like a page that arrived.
+
+**The guard that should have caught it could not, and that is the more general lesson.**
+`tests/test_session_profile.py` keeps two hand-written tuples, `_DELIVERED` and
+`_STILL_SUPPRESSED`, and a comment promising that "whitelisting one silently is a failing test
+rather than a silently widened profile". They totalled 15 while `DELIVERY_CATEGORIES` had become
+16. The sixteenth category joined neither tuple, so every test iterating them was blind to the one
+category anybody had just added. **A list that enumerates a set defined elsewhere needs an
+assertion tying it back to that set**, or it silently stops covering the newest member, which is
+always the member most likely to be wrong. One line fixes it:
+`assert set(_DELIVERED) | set(_STILL_SUPPRESSED) == set(DELIVERY_CATEGORIES)`.
+
+**And the check that nearly did not get run is the one that mattered.** Resolution was green,
+routing was unit-tested and mutation-tested, the processes had booted on the new file. All of that
+would still have left the topic dark if the bots were not members of topic 24088, and nothing in
+this repo can verify that. Sending one real message per product through the raw Bot API is the only
+instrument for it. The first attempt returned `False` and that was the PROBE's defect, not the
+product's: `BookSmartBot._bot` is set by `start()`, which a probe must not call, because it opens a
+second `getUpdates` poller against the live process. Use the raw `telegram.Bot` for a reachability
+check.
+
+**What I would do differently: when a plan defers a config edit behind an image, the deferred edit
+gets a row in the work inventory, not a bullet in the plan.** A bullet closes when the plan closes.
+The plan here was marked done with its last step outstanding, and the record said so plainly, in a
+file nobody had reason to reopen. Recorded as D510.
+
+Related: [[telegram-thread-map-lives-in-profiles]], [[feedback-deferred-evaluations-get-a-row]],
+[[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]].
