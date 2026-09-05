@@ -1,21 +1,29 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: INVESTIGATION COMPLETE, no code written, options with the operator
+STATUS: OPTIONS TAKEN, five work items scoped, no code written yet
 LAST UPDATED: 2026-09-05
 DONE:
   - Located both mechanisms and measured them against production. Nothing committed
-    to `src/` or `frontend/` yet.
+    to `src/` or `frontend/` yet. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md` (far book measured
-    continuously; per-product resting size distributions).
+    continuously; per-product resting size distributions). `08b0afd0`.
+  - Measured `scale_ref` drift, which the operator asked about after reading the
+    above. Section 4. It moves 2.2x to 2.7x across hourly medians over three days.
 NEXT:
-  - Operator picks a range option (R1 to R4) and a colour option (C1 to C4) below.
-    Nothing else is blocked on anything.
+  - W1, the palettes, is the only item with no dependency and the only one that is
+    purely a look. Start there: `frontend/src/features/heatmap/engine/palettes.ts`,
+    seven stops, and a gradient preview on the Style control.
 DECIDED:
-  - Nothing yet. Both questions produce something a human reads (palette identity,
-    what the map means), so they come back to the operator rather than being taken here.
+  - Operator took C4 plus C1 (real thermal ramp with orange and red, plus a per
+    product gamma contrast control), and R1 (per product band width, ES 2,048,
+    GC 4,096, NQ 4,096) with R2 held as the follow on.
+  - The recommendation was mine under D298, so the correction in section 5 is mine
+    to own: R1's cost is client MEMORY, not wire bytes, and it lands at R1 rather
+    than after it.
 OPEN:
-  - Range: which band width, per product, and whether to pay the client texture cost.
-  - Colour: which transfer function, and whether `thermal` keeps its current ramp.
+  - Whether to pay ~79 MB of extra client memory for R1 as accepted, or take the
+    band width through row binning instead. Section 5 puts the numbers on both.
+  - Whether `viridis` and `inferno` should be extended past their canonical tops.
 
 ---
 
@@ -201,3 +209,151 @@ one, which is why gold is where this hurts most. The Nasdaq's covers less than a
 - **C4. Fix the palettes only.** Give `thermal` a real thermal ramp with orange and red in
   it. Independent of C1 to C3 and needed regardless, since no transfer function can
   produce a colour that is not in the ramp.
+
+---
+
+## 4. The scale is not stable over time, and it moves by more than a factor of two
+
+Operator question, 2026-09-05: *"does this not make it difficult to track scales over
+periods of time?"* Yes. *Measured*, and it is worse than the per-column wording suggested.
+
+`scale_ref` is decoded straight out of the stored header, little endian at byte offset 26,
+so this needs no frame decode: `get_byte(frame,26) + 256*get_byte(frame,27)`. Taken over
+three days of one-second columns with more than 400 in-band levels, grouped to hourly
+medians so a single spike cannot carry it:
+
+| | hours | quietest hour | typical hour | busiest hour | span |
+|---|---:|---:|---:|---:|---:|
+| `ESU6` | 63 | 53 | 70 | 145 | **2.7x** |
+| `GCZ6` | 62 | 16 | 25 | 35 | **2.2x** |
+| `NQU6` | 63 | 11 | 17 | 29 | **2.6x** |
+
+**So a resting level of a fixed size draws at about half the ramp position in a busy hour
+that it draws in a quiet one.** On gold a 25 lot level is full brightness at `scale_ref`
+16 and `t = 0.71` at 35; a 10 lot level is `t = 0.63` against `t = 0.29`, which is the
+difference between clearly mid-ramp and almost floor. Colour is not a stable encoding of
+size across a session, and two cells of the same colour an hour apart are not the same
+size.
+
+Two independent cross-checks that the drift is real rather than an artefact of the query:
+the 150-column decode in section 2 put gold's median `scale_ref` at **11**, against **25**
+for the three-day median, so it moved more than twofold inside the same week; and the
+minimum over all columns is 1 on every product, which is the empty-pool floor from
+`sampler.py:382`.
+
+### The shader already knows about this and chose the other failure
+
+`HeatmapEngine.ts:139-140`, in the code as it stands:
+
+> *Per column, from that column's own scale_ref. A single current uniform would re-colour
+> the whole visible history every time the p99 moves.*
+
+That is a correct objection to the obvious alternative, and it means the current design is
+a deliberate trade rather than an oversight. Both options are bad in opposite directions:
+
+- **per column, today:** history is stable frame to frame, and a constant level changes
+  colour as the hours pass.
+- **one current uniform:** a level's colour is comparable across the screen, and the whole
+  visible history re-colours every 10 seconds when the p99 recomputes.
+
+### The option neither of those two is: normalise over the VISIBLE columns
+
+The frame carries **raw sizes**; `scale_ref` is only the denominator, and the shader
+already has both (`book.r + book.g` is the size, `meta.r` is the column's scale). So the
+normalisation is entirely a client-side choice and needs no wire change at all.
+
+Derive one denominator from the `scale_ref` values of the columns currently on screen (a
+few hundred numbers, so it is free), cache it against the view key the render loop already
+computes at `useChartHeatmap.ts:336`, and hold it until the view changes materially:
+
+- one scale across the whole screen, so colours **are** comparable across the visible
+  window, which is what the operator asked for
+- it does **not** move when the live p99 moves, only when you pan or zoom, which is what
+  the shader comment was protecting
+- a hysteresis band so a new value is only adopted past a set change keeps a pan from
+  strobing
+
+Use a high percentile of the visible columns' `scale_ref` rather than the maximum, so one
+spike column cannot set the exposure for the whole view.
+
+**Note the side effect on the filter:** the percent filter unit is `t * 100`, so once `t`
+is view-relative the percent filter becomes view-relative too. That is arguably the more
+predictable behaviour, but it is a change in what the control means and should be stated
+in the UI.
+
+## 5. Correcting my own R1 cost estimate
+
+**D298: the recommendation was mine and stays mine, so this correction is mine to make
+rather than something for the operator to discover.** I priced R1 in wire bytes and
+storage, both of which are small. The cost that actually binds is **client memory**, and I
+did not measure it before recommending.
+
+*Measured*, `ring.ts:21-22`: `RING_CAPACITY = 2400` and `COLUMN_PERIOD_MS = 50`. The book
+texture is `TEX_ROWS` wide by `RING_CAPACITY` tall, two `u16` channels, and
+`HeatmapEngine.ts:330` keeps a full CPU mirror of it:
+
+| | rows | GPU texture | CPU mirror | total |
+|---|---:|---:|---:|---:|
+| today | 4,096 | 39.3 MB | 39.3 MB | **78.6 MB** |
+| R1 as accepted | 8,192 | 78.6 MB | 78.6 MB | **157.3 MB** |
+
+`TEX_ROWS` has to exceed the band by the drift budget (`reDerive.ts:25`,
+`DRIFT_BUDGET = TEX_ROWS - COLUMN_ROWS`), which is how far price may move before the ring
+is re-uploaded. A 4,096 row band against a 4,096 row texture gives a budget of zero and
+re-derives on every tick, so 8,192 is the smallest workable texture and the doubling is
+not avoidable within R1.
+
+**What makes this worth raising rather than absorbing:** R2 buys the same coverage for
+**zero** extra memory and zero extra bytes. The shader already bins rows by zoom
+(`HeatmapEngine.ts:129-138`, `uBinTicks`), and the plot is at most about 900 pixels tall,
+so at 4,096 ticks of coverage the screen is already showing 4.5 ticks per pixel and tick
+resolution is not visible. The loss is only felt when zoomed in, and it is exactly where
+zoom would ask for the fine band instead.
+
+So the honest ordering is not the one I gave. Three ways forward, priced:
+
+| | coverage | client memory | wire bytes | resolution near price |
+|---|---|---:|---:|---|
+| **R1** as accepted | per product band | **+79 MB** | ~2x | full |
+| **R2** binned rows | same, per product | **+0** | ~1x or less | coarse everywhere |
+| **R1+R2** two bands | both | +0 | ~2x | full when zoomed in |
+
+The third is the layered answer and is what the design principles ask for: keep the
+existing 1,024 tick fine band untouched and add a coarse wide band beside it, chosen by
+zoom, with a ticks-per-row shift carried in the header's free `reserved1` byte at offset
+37. It costs about one extra frame per interval and changes no texture, no ring and no
+memory. It is more work than R1 and it does not put a 157 MB WebGL context on the operator's
+machine.
+
+## 6. The filter is a hard cut, and softening it is four lines
+
+Operator question: *"the filtering also seems a little aggressive, is there a way to smooth
+it out"*. *Mechanism*, `HeatmapEngine.ts:142-144`:
+
+```glsl
+bool filtered = (uFilterUnit == 1 && t * 100.0 < uFilterLevel)
+             || (uFilterUnit == 2 && size < uFilterLevel);
+vec3 colour = (size == 0.0 || filtered) ? uGround : ramp(t);
+```
+
+It is a step function, so a level oscillating around the threshold snaps between its full
+colour and the ground colour with nothing in between, which is the flicker. Replacing the
+boolean with a `smoothstep` weight and mixing toward ground gives a fade over a band around
+the threshold instead. It is a shader-only change of about four lines with no wire, state or
+API consequence, and it is the cheapest item in this whole document.
+
+---
+
+## Work items
+
+| | item | where | depends on | cost |
+|---|---|---|---|---|
+| **W1** | seven-stop ramps with a warm top, plus a gradient preview on the Style control | `palettes.ts`, the toolbar popover | nothing | small |
+| **W2** | gamma contrast control, per product, persisted | shader, `heatmapSettings` store, popover | nothing | small |
+| **W3** | soften the volume filter with a `smoothstep` | shader only | nothing | very small |
+| **W4** | view-scoped normalisation with hysteresis | `HeatmapEngine`, `useChartHeatmap` | W2 (same shader region) | medium |
+| **W5** | wider band, shape to be settled by section 5 | sampler, `column.py`, ring, texture, deploy | operator's call on R1 vs R1+R2 | large |
+
+W1 to W4 are all client-only: no wire change, no migration, no backend deploy, and they
+ship through `scripts/deploy.ps1`'s SPA build alone. W5 is the only item that touches the
+sampler and the only one that needs a container rebuild.
