@@ -1,9 +1,12 @@
 # W2 report: exposure and contrast, per product, persisted
 
-STATUS: complete
-LAST UPDATED: 2026-09-06, mutation pass done and tree verified clean
+STATUS: complete and accepted. One defect found during acceptance,
+        in the brief rather than in the work, fixed red first. See
+        the acceptance section at the end.
+LAST UPDATED: 2026-09-06, after the mirror fix and its mutation pass
 
-STOP (scope): green exactly as B2.6 specifies needs an
+STOP (scope), raised by the first run and since closed: green exactly
+as B2.6 specifies needs an
 eleventh and a twelfth file, so per the dispatch SCOPE
 paragraph green is not mine to write. What follows is
 finished but unapplied: root cause, the exact change, and
@@ -168,3 +171,72 @@ FINAL (reverted tree, `git status --porcelain` empty before the run):
 
 NOT DONE: nothing. No twelfth file needed, no STOP fired, no
 test-helper bug found. Green sha 289335ea.
+
+---
+
+ACCEPTANCE, and one defect found in it (2026-09-06, by the operator's
+session rather than by this run).
+
+W2's report is accurate. All four gates re-run independently on the
+final tree: tsc exit 0, vitest 30 files and 374 tests, headless GATE OK
+at exit 0 with zero console errors and every phase 10 arm green,
+check:no-legacy-client clean.
+
+THE DEFECT, and it is in the BRIEF rather than in this run's work.
+B2.4 defines heatT with the clamp AFTER the gain. B2.5's target shader
+code clamps the raw share BEFORE it. The implementation matches B2.5
+exactly, so the run built what it was given; the two halves of the
+brief disagree with each other.
+
+Measured over nine inputs with both forms in plain JS: they agree
+everywhere except size above the column's reference with exposure below
+1, where they diverge by 0.05 to 0.5 in t. At size 2000 against ref
+1000 with exposure 0.5, heatT answers 1.0 and the shader answered 0.5,
+which is the top stop against stop 3. The region is not rare by
+construction: scale_ref is a p99, so about 1 percent of levels sit
+above it.
+
+Why it slipped: the pre-W2 line was `float t = clamp(size / max(...))`,
+W2 renamed t to raw and added the pow line under it, and the brief
+carried the rename forward without asking where the clamp then
+belonged. Nothing in the suite looked above the reference with the gain
+turned down. The heatT value table has a row at size 2000 and a row at
+exposure 8, and no row that is both.
+
+FIXED, red first:
+  - red  4d64c46f test(heatmap): pin the transfer above the reference
+    Gate arm: size 2000 against SCALE_REF 1000 at exposure 0.5, wanting
+    the top stop. Failed with `0 of 2504px within 2 of [235,41,26]`,
+    behind three green premises (book drawn, arm came back, sampled y
+    on the hot row). Two heatT rows added in the same commit pass on
+    arrival; they pin the CPU half against a later change in the other
+    direction.
+  - green 59a34cd9 fix(heatmap): clamp the transfer after the gain
+    `float raw = size / max(float(meta.r), 1.0);` and the filter reads
+    `min(raw, 1.0) * 100.0`, mirroring rawShare rather than borrowing a
+    clamp that moved.
+
+MUTATIONS on the fix:
+
+| mutant | what actually failed | verdict |
+|---|---|---|
+| restore `clamp(...)` on raw before the gain | gate: exactly one assertion, `a level above the reference holds the top stop at exposure 0.5` (`0 of 2504px`), every other arm green | killed by the named arm alone |
+| `heatT` clamps early too | vitest: exactly the two new rows, `expected 0.5 to be close to 1` and `expected 0.5 to be close to 0.75`, 21 others pass | killed by the named rows |
+| filter reads `raw * 100.0` instead of `min(raw, 1.0) * 100.0` | nothing: gate OK, engineBins green | SURVIVED, and equivalent |
+
+The survivor is equivalent by construction and no test can kill it.
+`filterPercent` is clamped to [0, 100] at heatmapSettings.ts:75, so for
+a share above 1 both forms compare something at or above 100 against a
+threshold at or below 100 and both answer that the level is not hidden.
+The `min` stays for two reasons: it mirrors rawShare, which sampleAt
+uses for the same comparison, and it is what keeps the two agreeing if
+that upper bound is ever widened.
+
+FINAL, every mutant reverted, `git diff 59a34cd9 -- frontend/` empty
+and `git status --porcelain` empty:
+- npx tsc -b: exit 0, no output.
+- npx vitest run src/features/heatmap src/store/heatmapSettings.test.ts:
+  30 files, 376 tests, all passing.
+- npm run headless:heatmap: HEATMAP GATE OK, exit 0, zero console
+  errors.
+- npm run check:no-legacy-client: CLEAN, exit 0.
