@@ -52,7 +52,7 @@ them.
 - **Considered.** Trigger `LARGE_TRADE:SELL:85`, opposite the LONG side; directive regime CONTINUATION_UP, bias LONG, conviction WEAK, 0 rules; panel 1 dimension aligned, dominant side LONG, flow vote LONG. Findings: svi LONG/DRIFT_LONG, opt NEUTRAL/BALANCE, lt NEUTRAL/TWO_SIDED, vp NEUTRAL/BALANCE (degraded), liq NEUTRAL/BREAKOUT, cd LONG/TRENDING. Gates failed H5, H9, H11; skipped H6, H7; recipe H5_NO_RECIPE, target H9_TARGET_UNSOURCED, stop SKIPPED.
 - **Confident because.** E1 1.0 + E3 1.0 + E4 0.25 = net 2.25, tier LOW; `emit=false SCORE_BELOW_FLOOR, sent under shadow`.
 
-### 459 · 030926NY2 · ES LONG · LOW · 09-03 13:40Z · classes A, E
+### 459 · 030926NY2 · ES LONG · LOW · 09-03 13:40Z · classes A-PAST-T1, E
 
 - **Outcome.** T1 HIT_BEFORE_STOP, T2 HIT_BEFORE_STOP, T3 STOP_FIRST; stop touched 14:01, live status INVALIDATED (STOP_HIT, TARGET_HIT[0], TARGET_HIT[1]). The artefacts disagree on the T1 timestamp: `scores.md` puts the tape's first touch at 13:41, one minute after generation, while the dossier's live `hit_at` reads 13:44:52. MFE/MAE 2.35/2.85 R at 60 min, 10.35/2.95 R at 1440 min.
 - **Went wrong or right.** The plan paid to T1 and T2 within its first minutes, then reversed and stopped at 14:01, 21 minutes after generation, before MFE kept building to 10.35 R by the next day.

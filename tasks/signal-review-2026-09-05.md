@@ -35,7 +35,14 @@ assembly re-dispatches and the capture leg, §6).
 - Capture leg (Opus) dispatched for the operator's second ask, §3.6 and C6.
 - Ledger entries 8.40 to 8.44 written from the diagnosis (lag consequence and tracker, T3 not
   terminal, score restates conviction, re-emission split, plan inside hourly noise with the side
-  split), committed with this STATUS update. 8.45 (capture) waits on the leg.
+  split), `85cb8d53`. 8.45 (capture) waits on the leg.
+- ES-and-EP leg reported: `per-signal-es.md` at `779fd880` (7 blocks), `per-emission.md` at
+  `7c2dd9bb` (31 rows). Checked against §7 and `scores.md`: lag values and bursts agree; 459's
+  T1 stamp differs between tape (13:41) and live (13:44:52) and both are kept, which is the class
+  A disagreement §7.5 already lists. One fix of mine: 459's heading read `A` and now reads
+  `A-PAST-T1`, matching the class table. The brief's claim that the block heading form passes
+  `Google.Headings` was wrong; the leg wrapped its headings in a scoped Vale off/on comment, and
+  the GC and NQ legs were told to do the same.
 **NEXT:** wait for the four legs. On each report: `ls` its path, read the file against §7 and
 `scores.md`, fix or re-dispatch. Then fold the capture findings into `diagnosis.md` (a class K
 row in §3 and the per-signal pointer in §4, the ladder result into the options), write the
