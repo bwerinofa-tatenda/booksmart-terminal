@@ -6,8 +6,9 @@ failures by mechanism and put improvement options in front of the operator.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, phase 2 (diagnosis). All four legs are in.
-**LAST UPDATED:** 2026-09-05, after the four legs reported and the orchestrator's own probes.
+**STATUS:** IN PROGRESS, phase 2 (diagnosis). Synthesis drafted; four legs running (three
+assembly re-dispatches and the capture leg, §6).
+**LAST UPDATED:** 2026-09-05 10:30Z, at the re-dispatch after the first assembly legs failed.
 **DONE:**
 - Recon (this file's §2): population, boundary, tape coverage, live lifecycle counts. `2aa86bea`.
 - Four legs dispatched and logged in §6. `52aa0f85`.
@@ -24,10 +25,32 @@ failures by mechanism and put improvement options in front of the operator.
   against MEDIUM 53%; EP named side first 73% at 60 min. 19 tape-versus-live disagreements.
 - Orchestrator probes, results in §7 of this file: the 09-04 feed lag, the shadow-floor split,
   the null-ATR rows, the trigger-side and re-emission splits.
-**NEXT:** write `docs/signal-review/2026-09-05/diagnosis.md` per §3.5. The per-signal blocks
-are assembled by a Sonnet leg from the dossiers, `scores.md` and the §7 tables (dispatch logged
-in §6 when it happens); the synthesis and the options are written here.
+- `docs/signal-review/2026-09-05/diagnosis.md` §1 to §6 drafted and committed with this STATUS
+  update: the week in numbers, what made the pipeline confident, ten failure classes A to J with
+  counts, the 45-row class table, options O1 to O9, new against prior. Its numbers were
+  re-measured off `dossier-index.md` and the database after a first draft carried five figures
+  from memory (219/195/1,176 for the window's 207/183/1,111; net 2.25 on 25 rows for 22; nine
+  TRANSITION_ALIGN rows for eight; GC 4378 to 4490 for 4380 to 4480; "every MODERATE row is
+  MEDIUM" when 420 and 478 are LOW).
+- First assembly dispatch FAILED, nothing on disk (§6). Brief rewritten, three legs re-dispatched.
+- Capture leg (Opus) dispatched for the operator's second ask, §3.6 and C6.
+**NEXT:** wait for the four legs. On each report: `ls` its path, read the file against §7 and
+`scores.md`, fix or re-dispatch. Then fold the capture findings into `diagnosis.md` (a class K
+row in §3 and the per-signal pointer in §4, the ladder result into the options), write the
+ledger entries (8.40 onward: the lag consequence and tracker replay, the SHORT/LONG asymmetry
+with DE-55, the EP 73% and 66%, re-emission 32% against 70%, the stop at 0.65 ATR, the capture
+figures), allocate the `Dnnn` row, run the three gates, close against C1 to C6, report.
 **DECIDED:**
+- C2 is satisfied by `diagnosis.md` §4 (class per signal) plus the three per-signal files,
+  which hold the four-question blocks; the diagnosis file points at them rather than inlining 45
+  blocks it would then have to keep in step.
+- The assembly brief (rev 2) reads `dossier-index.md`, `scores.md` and §7, and opens a dossier
+  JSON only for its payload block with `limit: 120`. Rev 1 sent each leg to read whole dossiers
+  of 600 to 900 lines, which is what thrashed the GC leg; the JSON is a record, the index is the
+  instrument.
+- The capture measurement goes to Opus, not Sonnet: it is race arithmetic with a convention to
+  hold (MFE before the stop, same-bar pairs, SHORT mirrored), the same reason the scorer went
+  there. It gets its own module, `research/signal_capture.py`, red first, mutation at the seam.
 - The boundary is the batched deploy of `5f29deb4`, stamped `2026-09-01T21:15:03Z`
   (`tasks/deploy-batch-2026-09-01.md`). It is the last window that shipped signal and brief
   changes; the 2026-09-04 evening deploy (`17:48Z`) carried heatmap work and directive
@@ -53,6 +76,8 @@ in §6 when it happens); the synthesis and the options are written here.
 - The re-emission split (§7.4, first signal of a thesis 32% against repeats 70%) is one week of
   data. Whether it holds on the prior weeks is a research question for the options, not settled
   here.
+- The second ask (§1, capture beyond the last target) is measured by the capture leg and not
+  yet in; `diagnosis.md` does not carry it until the leg reports.
 
 Both items the block carried before are closed: the 48 against 45 is three duplicate attempt
 pairs, each `suppressed_duplicate` true then false (`030926NY4` NQ, `040926NY2` NQ, `040926NY5`
@@ -67,6 +92,11 @@ what was underestimated, what was considered in the decision, and what made the 
 confident. Deep diagnosis first, then explore improvements, which can be simplifications. Token
 efficient: Sonnet and Haiku for the simpler legs. This is to be done every weekend.
 
+Second ask, 2026-09-05 about 10:15Z, verbatim in substance: it is also important to record how
+much of the move the signal captured beyond the last target, meaning how much is being left on
+the table, and to know whether there was a way to get those targets at the time the signal was
+generated. Method in §3.6, criterion C6.
+
 ## 2. Population, measured 2026-09-05
 
 All queries through `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql`.
@@ -77,7 +107,7 @@ All queries through `docker compose --env-file .env.prod -p booksmart exec -T ti
 | `booksmart_data.signals` rows | **76**: GC 28, ES 19, NQ 29 |
 | Constructed signals (code `DDMMYY<session>N`) | **45**: 16 on 09-02, 12 on 09-03, 17 on 09-04 |
 | `EP` emissions (`payload.episode_emission = true`, no entry/stop/targets) | **31** |
-| Tier of the 45 | LOW 27, MEDIUM 18 |
+| Tier of the 45 | LOW 30, MEDIUM 15 on the `confidence` column (scorer report §8.6). This row read LOW 27, MEDIUM 18 until the scorer landed; that count is not reproducible from any column and is kept here only so the diagnosis file's 30/15 is not read as a drift |
 | Live status of the 45 (`payload.status`) | INVALIDATED 40, ACTIVE 5 |
 | `signal_events` in window | STOP_HIT 40 events on 30 signals; TARGET_HIT T1 20/18, T2 14/13, T3 11/10 |
 | `signal_attempts` in window | NO_SIGNAL 1176, EMITTED 48, SKIPPED 9, GATED 2 (`SCORE_BELOW_FLOOR`) |
@@ -95,6 +125,10 @@ Two shapes visible before any scoring, both to be tested rather than assumed:
   clusters is INVALIDATED. Whether they are one thesis re-emitted at the 10-minute cadence, or
   independent decisions, is a question for the dossiers.
 - **Net score at the floor.** `emission_decision.net` reads 2.25 on 20 of the 27 LOW rows.
+  Re-measured off `dossier-index.md` once it existed: 2.25 on 22 of the 30 LOW rows, 4.0 on 9,
+  eleven distinct values over the 45. The attempt and directive counts in the table above run to
+  the query time; `diagnosis.md` bounds them at the last emission (09-04 17:10Z) and reads 207
+  directives, 183 WAIT, 1,111 NO_SIGNAL, 47 EMITTED.
 
 ## 3. Method
 
@@ -158,6 +192,34 @@ Then the synthesis: failure classes with counts, each checked against §3.4 so a
 labelled as one. Then options, each tied to the class it addresses and the count behind it, with
 the simplification named where one exists.
 
+### 3.6 Capture beyond the last target (Opus, `research/signal_capture.py`)
+
+The second ask, per constructed signal:
+
+1. **MFE before the stop.** Best excursion on the signal side over the bars strictly after the
+   generation bar, up to but excluding the first bar that touches the stop, or to `tape_end` when
+   nothing does. Points, R, and units of hourly ATR where `atr_points` exists (37 of 45), with the
+   stamp. The scorer's `excursion_r` is unconditional over the window, so this is a new function.
+2. **Last target reached** before the stop, 0 to 3, so the plan captured 1, 2 or 3 R, or -1 when
+   T1 was `STOP_FIRST`. Verdicts from `score_constructed`, not re-raced.
+3. **Left on the table:** `beyond_r = mfe_before_stop_r - last_target_r`, plus the same figure
+   off the unconditional 1440-minute MFE, labelled as what the tape offered regardless of the stop.
+4. **Targets available at generation.** Four candidate families, each level on the signal side
+   beyond entry raced against the stop with the scorer's own race: the `## KEY LEVELS & TRIGGERS`
+   list in `payload.macro_brief` (present on all 45; VAH, POC, VAL, call and put walls, liquidity
+   levels), the trigger's `STACKING_AT_LEVEL` and `PULLING_AT_LEVEL` price, ATR multiples 1, 1.5,
+   2 and 3 where ATR exists, and the prior day's and prior cash session's high and low from
+   `minute_bars` before `generated_at`.
+5. **Ladders scored the way the mechanical one is** (R of the last rung reached, -1 if none):
+   mechanical 1R/2R/3R; the nearest three key levels; mechanical plus a fourth rung at the nearest
+   key level beyond T3; ATR 1/2/3. Total R over the 45 and rung hits per index, split by side.
+6. **The code half of "was there a way":** the function that prints the key-level block and the
+   function that builds the mechanical targets, as `file.py:line`, and whether the level set is
+   machine-readable where the targets are built.
+
+Deliverables: the module red-first with a mutation pass at the seam, `scripts/score_week_capture.py`,
+`docs/signal-review/2026-09-05/capture.md` (generated) and `capture-report.md` (the leg report).
+
 ## 4. Completion criteria
 
 - **C1.** Every one of the 76 rows has a tape verdict or an explicit UNSCORABLE reason, in
@@ -168,6 +230,13 @@ the simplification named where one exists.
 - **C3.** The 31 `EP` emissions have a cohort score and a per-row line in the same file.
 - **C4.** A synthesis section with failure classes and counts, each marked new or prior.
 - **C5.** An options section with tradeoffs, no code change applied.
+- **C6.** Every one of the 45 constructed signals has a beyond-last-target figure (R, points, ATR
+  units where ATR exists, and the whole-day reading) and a list of the levels available at
+  generation that lay beyond the mechanical T3 with a race verdict each, in
+  `docs/signal-review/2026-09-05/capture.md`, reproducible by
+  `PYTHONPATH=src python scripts/score_week_capture.py --since 2026-09-01T21:15:03Z`; a ladder
+  table comparing the mechanical ladder against the key-level and ATR ladders; the two
+  `file.py:line` answers.
 - **Gates.** `python -m pytest tests/research tests/scripts -q`; `python -m ruff check --no-cache
   src scripts tests`; `python scripts/vale_changed.py`; the mutation pass on the scorer per
   `pin-the-defect`, at the seam (the verdict), not the named line.
@@ -204,6 +273,21 @@ commits path-scoped.
 | assemble GC | Sonnet | `docs/signal-review/2026-09-05/per-signal-gc.md` | 18 constructed blocks: 414, 415, 416, 418, 420, 421, 422, 443, 463, 471, 473, 474, 478, 479, 480, 482, 485, 489 | `ls docs/signal-review/2026-09-05/per-signal-gc.md` |
 | assemble NQ | Sonnet | `docs/signal-review/2026-09-05/per-signal-nq.md` | 20 constructed blocks: 424, 439, 440, 441, 442, 444, 445, 446, 447, 452, 461, 464, 465, 466, 468, 469, 472, 486, 487, 488 | `ls docs/signal-review/2026-09-05/per-signal-nq.md` |
 | assemble ES and EP | Sonnet | `docs/signal-review/2026-09-05/per-signal-es.md`, `per-emission.md` | 7 constructed blocks (423, 425, 426, 427, 451, 459, 470) and the 31-row EP table across all products | `ls docs/signal-review/2026-09-05/per-signal-es.md docs/signal-review/2026-09-05/per-emission.md` |
+
+**All three FAILED with nothing on disk, 2026-09-05 about 10:10Z.** NQ and ES-and-EP died on
+the Sonnet session limit (reset 10:10Z). GC died of autocompact thrash, and the cause was the
+brief: it sent the leg to read the dossier JSON per signal, and each dossier inlines the whole
+macro brief, 600 to 900 lines, times 18. The `ls` commands above return nothing. Brief rewritten
+as rev 2 (index and `scores.md` first; a dossier opened only for its payload block with
+`limit: 120`; the degraded flag by a counting `Grep`), and the three legs re-dispatched at
+about 10:30Z with the same report paths and scopes, reading the same `6b4d46f7` artefacts; HEAD
+at dispatch `87059f3a`. The `ls` commands above still show whether they left anything behind.
+
+The capture leg for the second ask was dispatched in the same turn:
+
+| leg | model | report path | scope | left anything behind? |
+| --- | --- | --- | --- | --- |
+| capture | Opus | `docs/signal-review/2026-09-05/capture-report.md` | §3.6: `research/signal_capture.py` red-first, `scripts/score_week_capture.py`, `capture.md`, `capture.json`, the four candidate families, the four ladders, the two `file.py:line` answers, a mutation pass at the seam. Reads HEAD `87059f3a` and the brief in the session scratchpad (`capture-brief.md`) | `ls docs/signal-review/2026-09-05/capture-report.md src/booksmart/research/signal_capture.py` |
 
 ## 7. Orchestrator probes, 2026-09-05
 
