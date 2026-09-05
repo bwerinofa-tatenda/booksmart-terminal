@@ -106,6 +106,7 @@ def test_gc_profile_single_instance_and_shape():
         "signals": 14,
         "news": 6,
         "monitoring": 1,
+        "monitoring_critical": 24088,
     }
     assert inst.features.options is True
     assert inst.features.news == "broadcast"
@@ -317,6 +318,7 @@ def test_profile_delivery_map_is_slim_launch_topology(monkeypatch, tmp_path):
         "signals": 14,
         "news": 6,
         "monitoring": 1,
+        "monitoring_critical": 24088,
     }
 
 
@@ -367,7 +369,7 @@ _NQ_PROFILE = _REPO_ROOT / "config" / "profiles" / "nq-draft.yaml"
 
 # The map GC already runs. ES and NQ match it exactly, modulo their own topic
 # ids, so the three products differ in routing only by which topics they own.
-_DELIVERED = ("briefs", "signals", "news", "monitoring")
+_DELIVERED = ("briefs", "signals", "news", "monitoring", "monitoring_critical")
 
 # Every other canonical category. Listed rather than derived, so whitelisting
 # one silently is a failing test rather than a silently widened profile.
@@ -384,6 +386,15 @@ _STILL_SUPPRESSED = (
     "hedging_0dte",
     "signals_staging",
 )
+
+
+def test_the_two_lists_cover_every_canonical_category():
+    """The lists above are hand-written, so a new category joins neither by
+    default and is asserted by nothing. That is how ``monitoring_critical``
+    shipped unwhitelisted and left topic 24088 dark: every test below iterates
+    a tuple it was missing from.
+    """
+    assert set(_DELIVERED) | set(_STILL_SUPPRESSED) == set(DELIVERY_CATEGORIES)
 
 
 @pytest.mark.parametrize(
@@ -425,3 +436,7 @@ def test_es_nq_send_regime_advisories_to_signals_thread(
         )
     assert resolved["news"] == 6
     assert resolved["monitoring"] == 1
+    assert resolved["monitoring_critical"] == 24088, (
+        f"{product} CRITICALs fall back to the monitoring topic while this is "
+        f"None; it resolves to {resolved['monitoring_critical']!r}"
+    )
