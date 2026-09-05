@@ -1190,6 +1190,76 @@ no CPI print and no FOMC, and GCQ6 contributes nothing, so there is no second go
 against. Finally, this measures where a marker *is*, not how it *behaves*: whether stacking and
 pulling carry information is the episode layer's premise and is untouched by any of it.
 
+## 1.23 The far book is there continuously, not just in a snapshot, and the S&P's is a third the size of the Nasdaq's
+
+**Manual:** trader. **Evidence:** *measured*, over two days of production sampling on all three
+products. **Source:** `public.heatmap_columns` in the production database, 2026-09-05. The heatmap
+sampler writes one column per second per product and records `dropped`, the count of resting price
+levels it had to discard because they sat outside its 1,024 tick band, which is 512 ticks either
+side of the mid. That is the same band §1.19 measures. Query: `select instrument, tier, count(*),
+sum((dropped>0)::int), max(dropped), avg(level_count) from heatmap_columns where ts > now() -
+interval '2 days' group by 1,2`. **Date:** 2026-09-05.
+
+§1.19 measured the far book with two full-depth images, one per product, and said so as its own
+main weakness: one instant, on one product, against a passive baseline. The sampler has been
+counting the same thing every second for as long as it has been running, and nobody had read the
+counter.
+
+| | gold `GCZ6` | S&P `ESU6` | Nasdaq `NQU6` |
+|---|---:|---:|---:|
+| columns sampled, 2 days, 1 s tier | 149,839 | 149,620 | 149,478 |
+| columns discarding at least one level | **91.6%** | **90.1%** | **90.4%** |
+| mean levels kept, in band | 578.4 | 809.5 | 659.3 |
+| most levels discarded in one column | **771** | **405** | **1,867** |
+| implied share of the book outside the band | 57% | **33%** | 74% |
+| §1.19's snapshot figure for the same share | 48.6% | not measured | 71.0% |
+
+**Three things follow, and the third is new.**
+
+The far book is a standing feature of the tape rather than an artefact of when the image was taken.
+Nine columns in ten discard something, in every session, on every product, across 449,000 columns.
+§1.19's snapshot shares survive the move to continuous measurement: gold 57 per cent here against
+48.6 per cent there, the Nasdaq 74 against 71.0. The two methods are close enough that neither is
+carrying a large bias the other does not.
+
+**The S&P now has its answer, and §1.19 said it still owed one.** A third of the S&P's resting book
+sits outside fifty dollars of equivalent travel, against half of gold's and three quarters of the
+Nasdaq's. So the ordering §1.19 found between gold and the Nasdaq extends downward, and the S&P is
+the product whose book a near-price view sees most of. Caveat carried forward unchanged: this is the
+same passive depth stream, so `dropped` counts what the sampler's own book holds, and §1.19's open
+question about whether the extreme far entries are genuine limit orders or feed padding
+(**DE-19**) applies here too.
+
+**The resting size distribution is a per-product shape, not just a per-product scale.** Decoded from
+150 recent one-second columns per product on the same day, sizes are in contracts at one price
+level:
+
+| | median | p90 | p99 | p99.9 | largest seen |
+|---|---:|---:|---:|---:|---:|
+| gold `GCZ6` | 2 | 5 | 13 | 197 | 198 |
+| S&P `ESU6` | 31 | 80 | 110 | 131 | 135 |
+| Nasdaq `NQU6` | 1 | 5 | 12 | 319 | 463 |
+
+The S&P's book is flat: its largest level is about four times its median, and the whole distribution
+lives inside one order of magnitude. Gold and the Nasdaq are heavy tailed: the median level is one
+or two contracts and the largest is a hundred to four hundred times that, so nearly all of the
+resting size sits in a handful of levels. This is the same fact §1.7 reaches from the other side
+when it says gold's book is thinner per level than the Nasdaq's; what is added here is that thinness
+and tail heaviness travel together, and that the S&P has neither.
+
+**What a trader takes from it.** On the S&P, "a big level" is a weak statement, because almost every
+level is a similar size and the read has to come from where the size is rather than how much of it
+there is. On gold and the Nasdaq the opposite holds: a level twenty times the median is common
+enough to look for and rare enough to mean something. A visual tool that scales colour or width
+against a single reference will show the S&P as uniformly loaded and gold as almost empty, and that
+is a property of the two books rather than a fault in the tool.
+
+*Not measured and it matters:* both tables are one two-day window and one 150-column decode per
+product, taken in the same week. Whether the size shapes hold at the open, on a trend day, or across
+a contract roll is unmeasured, and §1.9 has already found that "large" moves between the overnight
+and the open on two of these products in opposite directions, which is a direct reason to expect
+these medians to move too.
+
 # 2. Flow and the volume clock
 
 ## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product
