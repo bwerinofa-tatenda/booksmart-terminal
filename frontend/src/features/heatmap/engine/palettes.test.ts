@@ -25,7 +25,7 @@ function lab([r, g, b]: Rgb): [number, number, number] {
 function deltaE76(a: Rgb, b: Rgb): number {
   const [l1, a1, b1] = lab(a);
   const [l2, a2, b2] = lab(b);
-  return Math.hypot(l1 - l2, a1 - b1, b1 - b2);
+  return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
 }
 
 describe('HEAT_RAMPS', () => {

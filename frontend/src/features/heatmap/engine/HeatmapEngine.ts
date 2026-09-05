@@ -62,7 +62,7 @@ uniform vec2 uResolution;
 uniform float uOriginX;
 uniform int uBinTicks;
 uniform int uBinPhase;
-uniform vec3 uRamp[5];
+uniform vec3 uRamp[7];
 uniform vec3 uGround;
 uniform vec3 uUnseeded;
 uniform vec3 uScar;
@@ -73,10 +73,10 @@ out vec4 fragColor;
 
 // D18: one intensity ramp on bid + ask, no side hue. Bid and ask never share a
 // price in a book that is not crossed, so one plane carries the information.
-// Five stops rather than three so every palette shares this function (D500).
+// Seven stops so thermal can carry a warm top without losing its cool half.
 vec3 ramp(float t) {
-  float s = t * 4.0;
-  int i = int(min(floor(s), 3.0));
+  float s = t * 6.0;
+  int i = int(min(floor(s), 5.0));
   return mix(uRamp[i], uRamp[i + 1], s - float(i));
 }
 

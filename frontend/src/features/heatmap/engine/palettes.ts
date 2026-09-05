@@ -1,9 +1,8 @@
 /**
  * Colour data for the heatmap shader, as uniforms rather than GLSL constants.
  *
- * Five stops instead of D18's three so that all four palettes share one ramp
- * function; thermal's two extra stops are the midpoints of the old segments, so
- * it is the same piecewise-linear function it has always been. D500.
+ * Seven stops so thermal can carry a warm top without losing its cool half;
+ * every palette shares one ramp function (D500).
  */
 
 import type {
@@ -13,7 +12,7 @@ import type {
 } from '../../../store/heatmapSettings';
 
 export type Rgb = readonly [number, number, number];
-export type HeatRamp = readonly [Rgb, Rgb, Rgb, Rgb, Rgb];
+export type HeatRamp = readonly [Rgb, Rgb, Rgb, Rgb, Rgb, Rgb, Rgb];
 
 export interface GroundSet {
   /** A price with no resting size. */
@@ -26,31 +25,39 @@ export interface GroundSet {
 
 export const HEAT_RAMPS: Record<HeatPalette, HeatRamp> = {
   thermal: [
-    [0.05, 0.11, 0.36],
-    [0.075, 0.415, 0.57],
-    [0.1, 0.72, 0.78],
-    [0.55, 0.83, 0.665],
-    [1.0, 0.94, 0.55],
+    [0.04, 0.09, 0.30],
+    [0.06, 0.30, 0.55],
+    [0.08, 0.55, 0.72],
+    [0.20, 0.75, 0.62],
+    [0.85, 0.88, 0.35],
+    [0.98, 0.58, 0.10],
+    [0.92, 0.16, 0.10],
   ],
   inferno: [
-    [0.0, 0.0, 0.02],
-    [0.34, 0.06, 0.42],
-    [0.73, 0.21, 0.33],
-    [0.97, 0.55, 0.04],
-    [0.99, 1.0, 0.64],
+    [0.001, 0.0, 0.014],
+    [0.129, 0.047, 0.291],
+    [0.341, 0.063, 0.430],
+    [0.553, 0.148, 0.372],
+    [0.759, 0.255, 0.246],
+    [0.930, 0.472, 0.098],
+    [0.988, 0.998, 0.645],
   ],
   viridis: [
-    [0.27, 0.0, 0.33],
-    [0.23, 0.32, 0.55],
-    [0.13, 0.57, 0.55],
-    [0.37, 0.79, 0.38],
-    [0.99, 0.91, 0.14],
+    [0.267, 0.005, 0.329],
+    [0.269, 0.219, 0.500],
+    [0.190, 0.407, 0.556],
+    [0.128, 0.567, 0.551],
+    [0.209, 0.718, 0.472],
+    [0.565, 0.842, 0.263],
+    [0.993, 0.906, 0.144],
   ],
   grey: [
-    [0.12, 0.12, 0.14],
-    [0.32, 0.32, 0.34],
-    [0.52, 0.52, 0.54],
-    [0.74, 0.74, 0.76],
+    [0.10, 0.10, 0.12],
+    [0.22, 0.22, 0.24],
+    [0.35, 0.35, 0.37],
+    [0.48, 0.48, 0.50],
+    [0.63, 0.63, 0.65],
+    [0.79, 0.79, 0.81],
     [0.96, 0.96, 0.97],
   ],
 };
@@ -99,7 +106,7 @@ export function styleOf(settings: ProductHeatmapSettings): HeatmapStyle {
 }
 
 export interface StyleUniforms {
-  /** Five stops of three channels, flat, as `uniform3fv` takes them. */
+  /** Seven stops of three channels, flat, as `uniform3fv` takes them. */
   ramp: number[];
   ground: Rgb;
   unseeded: Rgb;

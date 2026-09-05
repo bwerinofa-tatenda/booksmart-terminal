@@ -16,12 +16,50 @@ import {
   useHeatmapSettingsStore,
   type HeatPalette,
 } from '../../store/heatmapSettings';
+import { HEAT_RAMPS } from './engine/palettes';
+
+const swatch = (p: HeatPalette): string =>
+  `linear-gradient(to right, ${HEAT_RAMPS[p]
+    .map((c) => `rgb(${c.map((v) => Math.round(v * 255)).join(' ')})`)
+    .join(', ')})`;
 
 const PALETTE_OPTIONS: readonly SegOption<HeatPalette>[] = [
-  { value: 'thermal', label: 'THERMAL' },
-  { value: 'inferno', label: 'INFERNO' },
-  { value: 'viridis', label: 'VIRIDIS' },
-  { value: 'grey', label: 'GREY' },
+  {
+    value: 'thermal',
+    label: (
+      <>
+        THERMAL
+        <span data-testid="palette-swatch-thermal" style={{ background: swatch('thermal') }} />
+      </>
+    ),
+  },
+  {
+    value: 'inferno',
+    label: (
+      <>
+        INFERNO
+        <span data-testid="palette-swatch-inferno" style={{ background: swatch('inferno') }} />
+      </>
+    ),
+  },
+  {
+    value: 'viridis',
+    label: (
+      <>
+        VIRIDIS
+        <span data-testid="palette-swatch-viridis" style={{ background: swatch('viridis') }} />
+      </>
+    ),
+  },
+  {
+    value: 'grey',
+    label: (
+      <>
+        GREY
+        <span data-testid="palette-swatch-grey" style={{ background: swatch('grey') }} />
+      </>
+    ),
+  },
 ];
 
 export interface HeatmapPopoverProps {

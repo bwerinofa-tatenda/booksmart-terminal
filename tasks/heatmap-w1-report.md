@@ -56,6 +56,32 @@ NEXT:
   - GREEN: palettes.ts seven stops (B1.3), shader uRamp[7] and ramp()
     (B1.4), popover swatches (B1.6).
 
+GREEN (2026-09-05):
+  - palettes.ts: HeatRamp 7-tuple, all four ramps at the B1.3 values,
+    docstrings updated. HeatmapEngine.ts: uRamp[7], s = t * 6.0,
+    min(floor(s), 5.0). HeatmapPopover.tsx: name plus generated swatch
+    per option, text kept so the by-name queries stand.
+  - Test helper fix inside green: deltaE76 read hypot(l1-l2, a1-b1,
+    b1-b2), which tsc refused (unused a2). Corrected to a1-a2. The red
+    evidence stands: the old ramps still pass the corrected distinct
+    clause, and the red failures were the two length pins plus the
+    missing swatch. palettes.test.ts therefore rides in the green
+    commit as a one line correction, noted here.
+  - npx tsc -b: clean, exit 0, no output.
+  - npx vitest run src/features/heatmap
+    src/store/heatmapSettings.test.ts: 30 files, 360 tests, all passing.
+    (358 baseline, minus 1 deleted midpoint test, plus 2 net from the
+    split luma test, plus 1 swatch.)
+  - npm run headless:heatmap: GATE OK, zero console errors. Phase 9:
+    ramp stop 3 every pixel [51,191,158] (2504px), ramp stop 6 every
+    pixel [235,41,26] (2504px). This is the only instrument that
+    executes the shader, and it confirms the edit.
+  - npm run check:no-legacy-client: CLEAN, no residual client refs.
+  - Never ran npm run build.
+
+NEXT:
+  - Green commit, then the B1.9 mutation pass (4 mutants).
+
 BASELINE (before any edit, 2026-09-05):
   - npx tsc -b: clean, exit 0, no output.
   - npx vitest run src/features/heatmap src/store/heatmapSettings.test.ts:
