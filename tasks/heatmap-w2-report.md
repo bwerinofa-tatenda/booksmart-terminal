@@ -1,7 +1,7 @@
 # W2 report: exposure and contrast, per product, persisted
 
-STATUS: green in progress, starting state confirmed
-LAST UPDATED: 2026-09-06, green leg starting state confirmed
+STATUS: green committed, mutation pass running
+LAST UPDATED: 2026-09-06, green leg committed as 289335ea
 
 STOP (scope): green exactly as B2.6 specifies needs an
 eleventh and a twelfth file, so per the dispatch SCOPE
@@ -119,3 +119,29 @@ worktree bs-heatmap-w1 @ fe562b5f, tree clean):
     FAILED ASSERTIONS (1):
       the probe exposes setStyle -- no style probe in this build
   Exit 1. Matches B2.11. This is the expected red, not a STOP.
+
+GREEN (commit 289335ea, subject exactly
+`feat(heatmap): add per-product exposure and contrast`):
+- 9 files changed, 131 insertions, 12 deletions. The other two
+  of the eleven (HeatmapPopover.test.tsx, headless-heatmap.mjs)
+  need no green edit: red already carried their arms.
+- No fix(heatmap) commit: no test-helper bug found.
+- Two placement calls, both in the commit body: slider readouts
+  sit outside their labels so getByLabelText('Contrast') keeps
+  matching, as the Threshold row does (B2.7 sketches the readout
+  inside the label, which would name it "Contrast 1.00"); the
+  shader comment names heatT without backticks because a
+  backtick inside FRAGMENT_SRC closes the template literal
+  (tsc TS1005, caught before verify).
+- Verification, real output:
+  - npx tsc -b: exit 0, no output.
+  - npx vitest run src/features/heatmap
+    src/store/heatmapSettings.test.ts: 30 files, 374 tests,
+    all passing (360 baseline plus the 14 red arms).
+  - npm run headless:heatmap: HEATMAP GATE OK, exit 0, zero
+    console errors. Phase 10 all green: identity draws
+    [18,108,162]; gamma 0.5 and exposure 2 both draw
+    [51,191,158]; the raw-filter cell stays ground under
+    gamma 0.5. Phases 1 to 9 unchanged.
+  - npm run check:no-legacy-client: CLEAN, exit 0.
+- Never ran npm run build.
