@@ -1,7 +1,7 @@
 # W2 report: exposure and contrast, per product, persisted
 
-STATUS: green committed, mutation pass running
-LAST UPDATED: 2026-09-06, green leg committed as 289335ea
+STATUS: complete
+LAST UPDATED: 2026-09-06, mutation pass done and tree verified clean
 
 STOP (scope): green exactly as B2.6 specifies needs an
 eleventh and a twelfth file, so per the dispatch SCOPE
@@ -145,3 +145,26 @@ GREEN (commit 289335ea, subject exactly
     gamma 0.5. Phases 1 to 9 unchanged.
   - npm run check:no-legacy-client: CLEAN, exit 0.
 - Never ran npm run build.
+
+MUTATIONS (B2.12, one at a time, each reverted before the next):
+| mutant | what actually failed | verdict |
+|---|---|---|
+| shader `pow(clamp(raw * uExposure, 0, 1), uGamma)` to `pow(raw, uGamma)` | gate phase 10 step 4 only: both exposure-2 arms (`0 of 2504px within 2 of [51,191,158]`); gamma arm stayed green | killed by the named test |
+| same to `clamp(raw * uExposure, 0, 1)` | gate phase 10 step 3 only: both gamma-0.5 arms; exposure arm stayed green | killed by the named test |
+| `gamma` via `int()` not `num()` | exactly one vitest arm: `keeps a fractional gamma instead of truncating it to zero` (16 passed) | killed by the named test |
+| shader filter on `t * 100.0` not `raw * 100.0` | gate phase 10 step 5 only: `a cell below the raw threshold stays ground under gamma 0.5` (`0 of 2504px are ground`) | killed by the named test |
+| drop `gl.uniform1f(... gamma ...)` from draw | 16 gate assertions incl. phase 10 step 3 (both gamma arms), both exposure arms, and the phase 1 book check (3 distinct colours: the book went solid top stop) | killed; named test among the failures with the wider blast radius B2.6 predicts for a 0.0 gamma |
+
+FINAL (reverted tree, `git status --porcelain` empty before the run):
+- npx tsc -b: exit 0, no output.
+- npx vitest run src/features/heatmap
+  src/store/heatmapSettings.test.ts: 30 files, 374 tests, all passing.
+- npm run headless:heatmap: HEATMAP GATE OK, exit 0, zero console
+  errors; phase 10 identity [18,108,162], gamma and exposure both
+  [51,191,158], raw-filter cell ground. Full tail kept in shell
+  transcript.
+- npm run check:no-legacy-client: CLEAN, exit 0 (from the green run;
+  no file it observes changed since).
+
+NOT DONE: nothing. No twelfth file needed, no STOP fired, no
+test-helper bug found. Green sha 289335ea.
