@@ -7,19 +7,29 @@ lifecycle proposal. Two measurements run first so the council argues from number
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, phase 1 (measurements). Reversal leg running; the position-open query is
-measured (§2.2).
-**LAST UPDATED:** 2026-09-05 15:52Z, after the position-open query.
+**STATUS:** IN PROGRESS, phase 2 (the council sits). Three agents running: the reversal measurement
+and both council legs.
+**LAST UPDATED:** 2026-09-05 15:31Z, after dispatching both council legs.
 **DONE:**
 - This file opened. Operator go-ahead verbatim: *"go ahead with the council, docker restarted"*.
 - §2.2 measured: `MECH_POSITION_OPEN` declined 89 attempts in the window, so the gate fires and
   the 23 repeats passed it because the live record held no open position at the time.
-**NEXT:** the reversal leg (Opus, `general-purpose`) is RUNNING. Report path
-`docs/signal-review/2026-09-05/reversal-report.md`, page `reversal.md`; it reads the tree at
-`052bceab`; scope is §2.1 below and nothing else; `ls docs/signal-review/2026-09-05/reversal*`
-shows whether it left anything behind. Meanwhile run §2.2 once
-`docker compose --env-file .env.prod -p booksmart exec -T timescaledb pg_isready` answers. Then
-dispatch the two council legs (§4) concurrently, each pointed at §3.
+- Both council legs dispatched, concurrently and blind, per §4.
+**NEXT:** three agents are RUNNING and none of their output is on disk in final form yet.
+1. Reversal measurement (Opus, `general-purpose`), report
+   `docs/signal-review/2026-09-05/reversal-report.md`, page `reversal.md`, scope §2.1, tree at
+   dispatch `052bceab` and its own first commit `b7568b32`. Check with
+   `ls docs/signal-review/2026-09-05/reversal*`.
+2. Fable leg (`fable-plan-reviewer`, Fable 5.1 xhigh), report
+   `docs/signal-review/2026-09-05/council-fable.md`, scope §3, tree at dispatch `b7568b32`.
+3. Codex leg (`gpt-6-astra` xhigh, companion CLI, background shell `bd4tqx4re`, after the first
+   dispatch died on an old CLI, see §4), stdout captured to
+   the scratchpad file `codex-out.txt` and copied to `docs/signal-review/2026-09-05/council-codex.md`
+   when it exits, scope §3, tree at dispatch `b7568b32`.
+Then read both council reports, synthesise in §5, commit, and report to the operator.
+**CLOCK:** the `15:50Z` and `15:52Z` stamps below and above were written from a host clock that read
+about twenty minutes fast; `[DateTime]::UtcNow` answered `15:29Z` after the Docker restart. Treat
+them as that day's ordering, not as absolute times.
 **DECIDED:**
 - The Fable leg runs as `.claude/agents/fable-plan-reviewer.md` (Fable 5.1, xhigh, read-only,
   writes its report as it goes). The options set plus the proposal is the "plan" it reviews, and §3
@@ -198,7 +208,18 @@ Findings as [severity] claim -> what is wrong -> evidence. Then the refuted list
 
 | When (UTC) | Leg | Model, effort | Report path | Tree at | Scope |
 | --- | --- | --- | --- | --- | --- |
-| 2026-09-05 15:40Z | Reversal measurement | Opus, session effort | `docs/signal-review/2026-09-05/reversal-report.md`, `reversal.md` | `052bceab` | §2.1 |
+| 2026-09-05 15:40Z (clock fast, see STATUS) | Reversal measurement | Opus, session effort | `docs/signal-review/2026-09-05/reversal-report.md`, `reversal.md` | `052bceab` | §2.1 |
+| 2026-09-05 15:30Z | Council, Fable | Fable 5.1, xhigh, `fable-plan-reviewer` | `docs/signal-review/2026-09-05/council-fable.md` | `b7568b32` | §3 |
+| 2026-09-05 15:30Z | Council, Codex | `gpt-6-astra`, xhigh, companion `task` | scratchpad `codex-out.txt`, copied to `docs/signal-review/2026-09-05/council-codex.md` | `b7568b32` | §3 |
+
+**The first Codex dispatch failed and the failure is worth keeping.** The companion returned
+`{"type":"invalid_request_error","message":"The 'gpt-6-astra' model requires a newer version of
+Codex."}` at 15:30Z, exit 1, after about ten seconds. The installed CLI was `codex-cli 0.144.1` and
+the current release is `0.153.4`. So `~/.codex/models_cache.json` listing a model is **not** evidence
+the installed CLI can run it: the cache is fetched from the service and the binary is not. The fix
+was `npm install -g @openai/codex@latest`, then stopping the running `codex app-server` process,
+which npm cannot replace while it holds the old binary open and which the companion otherwise reuses.
+Relaunched at 15:35Z as background shell `bd4tqx4re`.
 
 ## 5. Synthesis
 
