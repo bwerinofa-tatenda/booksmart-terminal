@@ -9,11 +9,13 @@ failures by mechanism and put improvement options in front of the operator.
 **STATUS:** IN PROGRESS, phase 1 (scoring and extraction) dispatched.
 **LAST UPDATED:** 2026-09-05, first pass.
 **DONE:**
-- Recon (this file's §2): population, boundary, tape coverage, live lifecycle counts.
-**NEXT:** four legs dispatched in parallel; see §6 for the report paths, the commit each reads, the
-scope each was given, and the `ls` that shows whether each left anything behind. On resume: run
-the four `ls` lines, read whichever reports exist, then re-dispatch only the legs whose report is
-missing.
+- Recon (this file's §2): population, boundary, tape coverage, live lifecycle counts. `2aa86bea`.
+- Four legs dispatched and logged in §6. `52aa0f85`.
+- Prior-findings digest (Haiku leg) landed at `8ffb8b6d`; 31 findings, 4 DE rows. Its en dashes
+  swept in the commit that carries this line.
+**NEXT:** three legs still running (scorer, dossiers, reference); see §6. On resume: run the
+four `ls` lines, read whichever reports exist, then re-dispatch only the legs whose report is
+missing. When all three are in, write `docs/signal-review/2026-09-05/diagnosis.md` per §3.5.
 **DECIDED:**
 - The boundary is the batched deploy of `5f29deb4`, stamped `2026-09-01T21:15:03Z`
   (`tasks/deploy-batch-2026-09-01.md`). It is the last window that shipped signal and brief
