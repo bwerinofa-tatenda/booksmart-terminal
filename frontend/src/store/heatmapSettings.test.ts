@@ -68,6 +68,44 @@ describe('withHeatmapDefaults', () => {
       expect(withHeatmapDefaults({ lightMode: bad as never }).lightMode).toBe(false);
     }
   });
+
+  it('keeps a fractional gamma instead of truncating it to zero', () => {
+    // Validating gamma through int() stores 0.5 as 0, and pow(t, 0)
+    // is 1 for every t, painting the whole book at the top stop.
+    const out = withHeatmapDefaults({ gamma: 0.5 } as never) as unknown as { gamma: number };
+    expect(out.gamma).toBe(0.5);
+  });
+
+  it('clamps a zero gamma to the floor above zero', () => {
+    const out = withHeatmapDefaults({ gamma: 0 } as never) as unknown as { gamma: number };
+    expect(out.gamma).toBe(0.2);
+  });
+
+  it('clamps exposure into 0.25..4 and gamma into 0.2..3', () => {
+    const lo = withHeatmapDefaults({ exposure: 0, gamma: 100 } as never) as unknown as {
+      exposure: number;
+      gamma: number;
+    };
+    expect(lo.exposure).toBe(0.25);
+    expect(lo.gamma).toBe(3);
+    const hi = withHeatmapDefaults({ exposure: 9, gamma: -1 } as never) as unknown as {
+      exposure: number;
+      gamma: number;
+    };
+    expect(hi.exposure).toBe(4);
+    expect(hi.gamma).toBe(0.2);
+  });
+
+  it('falls back rather than passing a non-number curve through', () => {
+    for (const bad of ['0.5', null, {}, Number.NaN]) {
+      const out = withHeatmapDefaults({ exposure: bad, gamma: bad } as never) as unknown as {
+        exposure: number;
+        gamma: number;
+      };
+      expect(out.exposure).toBe(1);
+      expect(out.gamma).toBe(1);
+    }
+  });
 });
 
 describe('migrateHeatmapSettings', () => {

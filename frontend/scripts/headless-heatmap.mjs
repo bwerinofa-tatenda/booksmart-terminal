@@ -1150,6 +1150,147 @@ try {
   // old pale-yellow top stop, so this arm fails red and passes green.
   await checkRampArm('ramp stop 6', 1000, [235, 41, 26]);
   await page.screenshot({ path: path.join(outDir, 'p3-heatmap-ramp.png') });
+
+  /* -- phase 10: exposure and gamma reshape the transfer (W2) --------- */
+
+  // No unit test executes the shader copy of the transfer, since jsdom has
+  // no WebGL2. This phase pins the two knobs as distinct operations on the
+  // same input, raw 0.25: gamma 0.5 and exposure 2 both reach ramp(0.5).
+  const CURVE_SLOTS = 40;
+  const CURVE_LEVEL = 512;
+  const CURVE_TICK = 0.5;
+  const CURVE_SIZE = 250;
+  const CURVE_ROW = CURVE_LEVEL + VIEWPORT_BASE_OFFSET;
+
+  const curveColumns = [];
+  for (let slot = 0; slot < CURVE_SLOTS; slot += 1) {
+    curveColumns.push(toBase64(frameBytesFor(slot, BASE_TICK, [{ row: CURVE_LEVEL, size: CURVE_SIZE }])));
+  }
+  const curveSet = await page.evaluate(
+    ({ b64s, base, offset, hotRow, tick }) => {
+      const probe = window.__heatProbe;
+      const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+      if (probe === undefined || canvas === null) return null;
+      probe.setWindow(null);
+      probe.setPriceWindow(null);
+      probe.clear();
+      probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+      const held = probe.view();
+      probe.setWindow({
+        fromMs: held.firstAbsIdx * 50,
+        toMs: (held.firstAbsIdx + held.count) * 50,
+      });
+      const cssHeight = canvas.clientHeight;
+      const rowSpan = Math.round(cssHeight / 8);
+      const rowAtBottom = hotRow - Math.floor(rowSpan / 2);
+      const viewportBase = base - offset;
+      probe.setPriceWindow({
+        loPrice: (viewportBase + rowAtBottom) * tick,
+        hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+        tickSize: tick,
+      });
+      return { cssHeight, rowSpan, rowAtBottom, columns: probe.view().count };
+    },
+    {
+      b64s: curveColumns,
+      base: BASE_TICK,
+      offset: VIEWPORT_BASE_OFFSET,
+      hotRow: CURVE_ROW,
+      tick: CURVE_TICK,
+    },
+  );
+  check('the curve arm came back', curveSet !== null);
+
+  // Premise for every pixel assertion below: without the W2 probe method
+  // there is no style to set, so the arms below cannot run. Fails red.
+  const styleCapable = await page.evaluate(() => typeof window.__heatProbe?.setStyle === 'function');
+  check('the probe exposes setStyle', styleCapable === true, 'no style probe in this build');
+
+  const curveRead = async (style) =>
+    page.evaluate(
+      ({ rowAtBottom, rowSpan, hotRow, st }) => {
+        const probe = window.__heatProbe;
+        const first = probe?.sample(0);
+        if (first == null) return null;
+        probe.setStyle(st);
+        const height = first.height;
+        const rowAt = (y) => Math.floor(rowAtBottom + ((y + 0.5) / height) * rowSpan);
+        const y = Math.round(((hotRow + 0.5 - rowAtBottom) * height) / rowSpan - 0.5);
+        const s = y >= 0 && y < height ? probe.sample(y) : null;
+        if (s === null) return null;
+        return { y, width: s.width, pixels: s.pixels, error: s.error, resolved: rowAt(y) };
+      },
+      { rowAtBottom: curveSet.rowAtBottom, rowSpan: curveSet.rowSpan, hotRow: CURVE_ROW, st: style },
+    );
+
+  const checkCurveArm = async (label, style, want) => {
+    const arm = await curveRead(style);
+    if (arm === null) {
+      check(`${label}: the arm came back`, false);
+      return;
+    }
+    const pxPerTick = curveSet.cssHeight / curveSet.rowSpan;
+    check(
+      `${label}: the pane bins at 1 (${curveSet.cssHeight}px over ${curveSet.rowSpan} rows)`,
+      binFor(pxPerTick) === 1,
+      `${pxPerTick.toFixed(3)} px per tick bins at ${binFor(pxPerTick)}`,
+    );
+    check(
+      `${label}: the book is drawn and the sampled y lands on its own row`,
+      curveSet.columns === CURVE_SLOTS && arm.width > 0 && arm.resolved === CURVE_ROW,
+      `${curveSet.columns} columns, y${arm.y}->${arm.resolved} want ${CURVE_ROW}`,
+    );
+    const near = (i) =>
+      Math.abs(arm.pixels[i * 4] - want[0]) <= TOL &&
+      Math.abs(arm.pixels[i * 4 + 1] - want[1]) <= TOL &&
+      Math.abs(arm.pixels[i * 4 + 2] - want[2]) <= TOL;
+    let hits = 0;
+    for (let i = 0; i < arm.width; i += 1) if (near(i)) hits += 1;
+    check(
+      `${label}: the arm's rows map onto pixels at all`,
+      hits > 0,
+      `${hits} of ${arm.width}px within ${TOL} of [${want}]`,
+    );
+    check(
+      `${label}: every pixel of the row draws [${want}] (${arm.width}px)`,
+      arm.width > 0 && hits === arm.width,
+      `${hits} of ${arm.width}px within ${TOL} of [${want}]`,
+    );
+  };
+
+  if (styleCapable === true && curveSet !== null) {
+    const baseCurve = { palette: 'thermal', lightMode: false, filter: null, exposure: 1, gamma: 1 };
+    // Raw 0.25 at identity: s = 1.5, the midpoint of stops 1 and 2.
+    await checkCurveArm('identity exposure 1 gamma 1', baseCurve, [18, 108, 162]);
+    // The same input lifted to ramp(0.5), exactly stop 3, by the power curve.
+    await checkCurveArm('gamma 0.5 lifts 0.25 to 0.5', { ...baseCurve, gamma: 0.5 }, [51, 191, 158]);
+    // The same pixel by the linear gain instead: the two knobs meet on one
+    // input, which a single-knob arm cannot show.
+    await checkCurveArm('exposure 2 doubles 0.25 to 0.5', { ...baseCurve, exposure: 2 }, [51, 191, 158]);
+    // The filter reads the RAW 0.25 against the 30% threshold, not the
+    // transferred 0.5, so under gamma 0.5 the cell stays ground. Filtering
+    // on the post-transfer t would draw it instead.
+    const rawFiltered = await curveRead({ ...baseCurve, gamma: 0.5, filter: { unit: 'percent', level: 30 } });
+    check('the raw-filter arm came back', rawFiltered !== null);
+    if (rawFiltered !== null) {
+      let ground = 0;
+      for (let i = 0; i < rawFiltered.width; i += 1) {
+        if (
+          Math.abs(rawFiltered.pixels[i * 4] - GROUND[0]) <= TOL &&
+          Math.abs(rawFiltered.pixels[i * 4 + 1] - GROUND[1]) <= TOL &&
+          Math.abs(rawFiltered.pixels[i * 4 + 2] - GROUND[2]) <= TOL
+        ) {
+          ground += 1;
+        }
+      }
+      check(
+        'a cell below the raw threshold stays ground under gamma 0.5',
+        rawFiltered.width > 0 && ground === rawFiltered.width,
+        `${ground} of ${rawFiltered.width}px are ground`,
+      );
+    }
+  }
+  await page.screenshot({ path: path.join(outDir, 'p3-heatmap-curve.png') });
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
 } finally {

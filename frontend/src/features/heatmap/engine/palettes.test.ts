@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_STYLE, GROUND_SETS, HEAT_RAMPS, styleUniforms, type Rgb } from './palettes';
+import { DEFAULT_STYLE, GROUND_SETS, HEAT_RAMPS, heatT, styleUniforms, type Rgb } from './palettes';
 import { HEAT_PALETTES, type HeatPalette } from '../../../store/heatmapSettings';
 
 /** Rec. 709 luma. Only used to say "this stop is brighter than the last one". */
@@ -83,6 +83,31 @@ describe('HEAT_RAMPS', () => {
         expect(lab(stops[i])[1], `${name} stops ${i - 1}->${i}`).toBeGreaterThan(lab(stops[i - 1])[1]);
       }
     }
+  });
+});
+
+describe('heatT', () => {
+  // The only definition of the size-to-ramp transfer. FRAGMENT_SRC mirrors
+  // it line for line; the headless gate pins the two together.
+  const rows: Array<[number, number, number, number, number]> = [
+    // size, ref, exposure, gamma, want
+    [250, 1000, 1, 1, 0.25],
+    [250, 1000, 1, 0.5, 0.5],
+    [250, 1000, 2, 1, 0.5],
+    [1000, 1000, 1, 1, 1],
+    [2000, 1000, 1, 1, 1],
+    [250, 1000, 8, 1, 1],
+    [100, 0, 1, 1, 1],
+    [0, 1000, 1, 0.5, 0],
+  ];
+  it.each(rows)('maps size %s over ref %s at exposure %s gamma %s to t %s', (
+    size,
+    ref,
+    exposure,
+    gamma,
+    want,
+  ) => {
+    expect(heatT(size, ref, exposure, gamma)).toBeCloseTo(want, 10);
   });
 });
 
