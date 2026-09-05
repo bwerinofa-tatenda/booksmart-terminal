@@ -4353,3 +4353,47 @@ claim should be measured before the council sits, are mine.
 **Destinations:** this row; the council brief, when written, under `tasks/`; the memory
 `signal-eval-council-composition` for the routing; `.claude/agents/opus-reviewer.md` only if the
 composition is later made standing.
+
+## 2026-09-06 - unchecked premises get a structure, and Fable judges the design as well as the plan
+
+**Verbatim:** *"1. seems like unchecked premises are affecting the quality of our work, can you
+ensure this never happens again by adding it to claude/agents/memory md files or other relevant
+files? 2. do we need xhigh for the implementation? can we not just have a rigorous plan? motivate
+xhigh - not saying its not necessary I want you to give good reasons as to why it is, 3. yes id want
+fables judgement on the design as well"*, then *"looks good, continue"* on the answers.
+
+**What was ruled.**
+
+1. **Unchecked premises are to be prevented structurally.** The operator named the memory files and
+   the agent definitions as candidate homes. **My answer, which the operator took: a fifth prose rule
+   was the wrong response**, because four already covered the territory and the failure recurred
+   anyway. What shipped instead is a hole a second reader can see, in four places: a **Phase 0** in
+   the `diagnose` skill (one grep for the symptom's own identifier, before the probe); a mandatory
+   **`## Premises` table** in `.claude/agents/opus-planner.md` (claim, label, evidence, date, where
+   the label is one of measured, mechanism, observed); that table as a named **audit target** in
+   `.claude/agents/fable-plan-reviewer.md` and `opus-phase-reviewer.md`, where a load-bearing claim
+   missing from it is a blocker; and the corresponding clauses in `AGENTS.md` under **Plan first**
+   and the `diagnose` bullet. The stated ceiling is part of the ruling: this makes the failure
+   **visible, not impossible**.
+2. **Fable 5.1 xhigh gives judgment on the DESIGN, not only critique of the plan.** So the design
+   phase runs as a two-leg blind council on the design questions alone: Opus 5 `max` and Fable 5.1
+   `xhigh`, same brief, neither reading the other, disagreements adjudicated to the operator rather
+   than averaged. One Opus `max` run then turns the settled design into the implementable plan, and
+   `fable-plan-reviewer` reviews that plan. Fable is spent twice and both times on reasoning, never
+   on transcription. This extends the 2026-09-05 council ruling from review into design.
+3. **The implementation tier is split, not blanket.** O2 at `high`, O1 and O7 at `xhigh`. The
+   operator pushed back on a blanket escalation and asked it be motivated rather than asserted; the
+   motivation given and accepted is that O2 is genuinely self-contained, which is the condition the
+   `high`-beats-`max` benchmark was measured under, while O1 fails **silently** (a wrong gate
+   suppresses live signals, and this repo's worst defects are all silent) and O7 hits two escalation
+   surfaces for real and is coupled to O1 through the null case.
+
+**Attribution, per D298.** The instruction to prevent unchecked premises, the request to motivate
+the tier, and the extension of Fable into design are the operator's. The refusal to answer item 1
+with a fifth memory, the four structural placements, the split tier, and the design-council shape are
+**mine, ratified**. If any of them is wrong, it is my recommendation that was wrong.
+
+**Destinations:** this row; `~/.claude/skills/diagnose/SKILL.md` Phase 0;
+`.claude/agents/opus-planner.md`, `fable-plan-reviewer.md` and `opus-phase-reviewer.md`; `AGENTS.md`
+lines 21 and 50; the memory `feedback-no-claim-without-a-command` (extension 2026-09-06); and
+`tasks/signal-options-2026-09-06.md` for the design-council dispatch and the tier split.

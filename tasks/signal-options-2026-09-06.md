@@ -7,21 +7,52 @@ ruled had to run before anything under the construction assessment is touched.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. The O9 audit is done and it found a live defect, §1. O1 not started.
-**LAST UPDATED:** 2026-09-06, after the O9 audit returned.
+**STATUS:** IN PROGRESS. Two design legs are RUNNING. The O9 audit and the ATR premise are settled,
+§1 and §3. The premise doctrine is committed and pushed.
+**LAST UPDATED:** 2026-09-06, in the turn the design legs were dispatched.
 **DONE:**
 - O9 reachability audit, §1. The path observer produces nothing on any mech signal, measured.
 - Peer-session crossover read and its two load-bearing claims re-verified by me, §2.
   Report `docs/signal-review/2026-09-05/peer-session-crossover.md`.
-**NEXT:** nothing is running. Start O1, whose ATR half is the first thing to build.
+- The ATR premise, §3. The nightly prediction of 2026-08-24 is confirmed, and it is one of two
+  populations. O1's original framing rested on a sample 150 times smaller than the real one.
+- The premise-audit doctrine the operator asked for, `38b34f53`: a `## Premises` table required by
+  `opus-planner`, audited by both plan reviewers, `diagnose` Phase 0 for the record search, and the
+  rule restated at `AGENTS.md` lines 21 and 50.
+- The design brief, `tasks/signal-design-brief-2026-09-06.md`.
+**NEXT:** wait for both design legs, then adjudicate their disagreements TO THE OPERATOR rather than
+averaging them. Dispatched 2026-09-06, both reading commit `38b34f53`, both blind to each other:
+
+| leg | agent | reports to |
+| --- | --- | --- |
+| Opus 5 at max | `opus-planner`, output shape overridden to the brief's | `docs/signal-review/2026-09-06/design-opus.md` |
+| Fable 5.1 at xhigh | `fable-plan-reviewer`, reframed from review to design | `docs/signal-review/2026-09-06/design-fable.md` |
+
+  Scope given to both: the three design questions in the brief and nothing else. They decide what
+  should be true, not how to build it, so neither returns a plan.
+  Whether either got far enough to leave anything behind: `ls docs/signal-review/2026-09-06/`.
+  Their findings cite lines against `38b34f53`, so resolve a citation with
+  `git show 38b34f53:<path>` rather than by opening the working copy, which will have moved.
 **DECIDED:**
+- The Fable leg runs on `fable-plan-reviewer` for THIS session only. `.claude/agents/fable-designer.md`
+  is written and tracked and is the right home for it, but the agent list is fixed at session start,
+  so it does not resolve until the next session. `fable-plan-reviewer` pins the ruled model and
+  effort exactly, `claude-fable-5-1` at `xhigh`; only its instructions are wrong, and the dispatch
+  prompt overrides them. Use `fable-designer` next weekend.
 - The O9 audit runs against the CODE and the live record, not against the peer session's
   documents, so the two are independent and can disagree. They did: §2.
 - O7's remaining work is the READ half on the emission path, not persistence. §2.2.
+- Design runs as a two-leg blind council on the design questions only: Opus 5 at max, Fable 5.1 at
+  xhigh, adjudicated to the operator; one Opus max run then turns the settled design into the
+  plan; `fable-plan-reviewer` reviews that plan. Operator ruling 2026-09-06.
+- Implementation tier is split rather than blanket: O2 at `high`, O1 and O7 at `xhigh`. The plan
+  restates this in its Risks section or the escalation does not happen.
 **OPEN:**
 - Whether `_path_observer_active` is True in the running processes. It does not change §1's
   conclusion, which holds under both branches, but it decides the shape of the fix.
 - Which session the operator means on O9. The peer session holds nothing on it, §2.3.
+- What causes the daytime null-ATR population, §3.3. Two days at 1.2% against 20% to 36% on every
+  other day. This is an input to O1's design, not a blocker on starting it.
 
 ## 2. The peer session, and two corrections to what I told the operator
 
@@ -141,3 +172,89 @@ re-raised:
    cause. It remains possible as a second one and is untested.
 3. *The regex is too strict.* Not the cause. A looser regex still has nothing to match, because
    the text is a directive block.
+
+## 3. The premise under O1, settled before design starts
+
+### 3.1 The prior claim, which was never checked
+
+`tasks/step2-d377-d378-2026-08-24.md:376-382` predicted this, and said so as a prediction:
+
+> `atr_points` should go NULL from about 21:00Z and stay NULL until about 01:45Z, on all three
+> products, every night, independently of any restart.
+
+Its reason: `_trailing_contiguous` needs 15 contiguous 15-minute buckets and looks back only
+`(period + 3)` of them, so the empty 21:00Z CME maintenance hour must break the run. The file
+records that the first chance to check it was the following morning. Nothing checked it, and the
+review of 2026-09-05 assigned a different cause, feed lag, to the same symptom without looking for
+this one.
+
+### 3.2 Measured
+
+`booksmart_data.signal_attempts`, 3,659 rows created on or after 2026-08-25, which is every row
+since migration 0041 added the column.
+
+Null rate by UTC hour, all three products pooled:
+
+| hour | 00 | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| % null | 100.0 | 87.0 | 8.0 | 0.0 | 0.0 | 2.5 | 9.3 | 21.6 | 33.3 | 33.3 | 25.9 | 11.7 |
+
+| hour | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| % null | 14.8 | 22.2 | 31.5 | 35.2 | 27.8 | 21.7 | 21.3 | 22.2 | 41.7 | no rows | 100.0 | 100.0 |
+
+**Hour 21 returns no rows at all**, which is the maintenance break itself.
+
+By product, and by product over daytime hours only (02 through 20):
+
+| instrument | rows | null | % | day rows | day null | day % |
+| --- | --- | --- | --- | --- | --- | --- |
+| ESU6:CME | 1217 | 411 | 33.8 | 1013 | 214 | 21.1 |
+| GCZ6:COMEX | 1226 | 388 | 31.6 | 1022 | 191 | 18.7 |
+| NQU6:CME | 1216 | 404 | 33.2 | 1012 | 207 | 20.5 |
+
+Daytime hours only, by date:
+
+| date | 08-25 | 08-26 | 08-27 | 08-28 | 08-31 | 09-01 | 09-02 | 09-03 | 09-04 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| % null | 27.2 | 24.4 | 21.5 | 22.6 | 26.0 | 20.6 | **1.2** | **1.2** | 36.3 |
+
+Row counts are flat across those days, between 331 and 340, so the denominator is not what moves.
+
+### 3.3 Verdict: the prediction holds for one population and is not the whole cause
+
+**Two populations, and only the first is structural.**
+
+1. **Night, hours 22 through 01 UTC.** 591 of 612 attempts carry no ATR. 100% at 22, 23 and 00,
+   87% at 01, cleared by 03. Every night, all three products. This is the predicted mechanism,
+   **confirmed**, running about an hour later than the prediction's window.
+2. **Day, hours 02 through 20 UTC.** 612 of 3,047 attempts, near 20% on every product. **This one
+   is not structural**, and the discriminator is free: two consecutive days sit at 1.2% while every
+   other day sits between 20.6% and 36.3%. A bucket-contiguity defect cannot switch off for two
+   days and back on. Something changed on 09-02 and changed back on 09-04.
+
+**The cause of the daytime population is OPEN.** Labelled *observed*, not *mechanism*: what is
+measured is a rate and a step change in it, and no code has been read that forces either.
+
+### 3.4 What this does to O1
+
+O1 was framed on 8 null rows attributed to feed lag. The population is 1,203 null rows of 3,659,
+and the dominant block of it is a nightly condition that has nothing to do with staleness.
+
+Emission rate by window and by whether the attempt had an ATR:
+
+| window | has ATR | attempts | emitted | % |
+| --- | --- | --- | --- | --- |
+| day | yes | 2435 | 86 | 3.53 |
+| day | no | 612 | 29 | 4.74 |
+| night | yes | 21 | 1 | 4.76 |
+| night | no | 591 | 35 | 5.92 |
+
+**64 of the window's 151 emitted signals, 42.4%, came from an attempt with no ATR, and 35 of the
+36 night signals did.** So O1 as originally framed, fail closed when the tape is stale, deletes
+about two fifths of signal volume and almost all overnight signals, for a condition that is mostly
+not staleness. That is a different change from gating 8 rows, and the design has to answer it.
+
+Null-ATR attempts also emit at a *higher* rate than attempts with an ATR, in both windows. Recorded
+as **observed** over these counts. No mechanism has been read that would force it and the gap is
+small.

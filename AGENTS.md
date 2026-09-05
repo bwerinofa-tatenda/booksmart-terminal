@@ -18,7 +18,7 @@ These apply to every session, not just one. They override any default that confl
   7. **Live bind mounts still get the ordering check.** `config/` and `skills/` are inside the running containers the instant an `Edit` returns, so an autonomous fix there is a deploy. Measure from inside the container first.
 
   **The line that decides what is yours:** a **coding** decision pertains to the task and is yours to take. A decision that produces **text a human reads as the product** - doctrine, manual prose, chapter wording, a UI design - comes back to the operator.
-- **Plan first.** Enter plan mode for any non-trivial task (3+ steps or architectural decisions). Write a spec to `tasks/todo.md` before implementation. If something goes sideways mid-task, STOP and re-plan. Do not push through.
+- **Plan first.** Enter plan mode for any non-trivial task (3+ steps or architectural decisions). Write a spec to `tasks/todo.md` before implementation. If something goes sideways mid-task, STOP and re-plan. Do not push through. ⚠️ **A plan carries a `## Premises` table, operator instruction 2026-09-06.** Every load-bearing factual claim gets a row: the claim, its label (**measured** / **mechanism** / **observed**), the command or `file:line` that established it, and the date it was run. A claim that cannot be evidenced moves to OPEN as a blocker rather than being softened into prose, and evidence is never a citation to another document, because a diagnosis written in a register is a hypothesis somebody recorded. Both plan reviewers audit the table, and a load-bearing claim absent from it is a **blocker**. Shape in `.claude/agents/opus-planner.md`. **Why a table rather than another rule:** four separate rules already said "check before you assert" and the failure recurred anyway, so what was added is a hole a second reader can see. That second reader is what has actually caught this class here every time; more care from the first one never has.
 - **Verify before done.** Never mark a task complete without proving it works. Run `python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests`. Show the output. Ask: "Would a staff engineer approve this?" ⚠️ **`--no-cache` is not tidiness and dropping it silently voids this gate**, measured 2026-08-25; see the Commands section.
 - **Finish it, don't hand it back.** A task is not done while it carries residue: a trailing "one other thing", an open item, or work re-labelled out of scope once it got expensive. Before reporting done, sort everything you are about to write into three bins. **(1) You could have done it** (in scope, nothing forbids it, you just didn't): go and do it; it never reaches the message, and this bin is empty by construction. **(2) A rule here forbids acting alone** (a STOP condition, a blocked probe, an `.env` write, a decision whose product is prose a human reads): it survives, in the body of the report, as the second half of the deliverable and *finished but unapplied* - root cause, the exact change, the test that pins it - so the operator's decision is one word rather than a new sprint. **A bug is no longer in this bin** unless one of those rules catches it; the bullet above sends it to bin 1. **(3) Outside the request**: one line only if it changes what the operator does next, otherwise `docs/work-inventory.md`. State the completion criteria and the verification command *before* starting, so the close is a binary check against a committed list; a narrative close always grows a tail.
 
@@ -48,9 +48,19 @@ mistake this project has actually made more than once. They live in `~/.claude/s
 every project - the procedure is not BookSmart-specific. The facts each one needs *here* are below it.
 
 - **`diagnose`** - binds the moment something is reported broken, dark, stuck, slow, or wrong,
-  *before* any theory is formed. Its Phase 1 is the gate: name one command you have already run and
+  *before* any theory is formed. ⚠️ **Phase 0, added 2026-09-06, runs before everything else: one
+  grep over `tasks/` and `docs/` for the symptom's OWN identifier** - the column name, the error
+  string, the metric key. Grep the symptom, not your theory, since a theory's vocabulary returns
+  your own reasoning. A prior claim marked *predicted* or *expected* is a competing hypothesis with
+  a head start, so it goes into the Phase 3 ranking rather than being adopted or waved off. Then
+  Phase 1 is the gate: name one command you have already run and
   paste its output. No probe, no hypothesis. Then 3 to 5 ranked falsifiable hypotheses before testing
   any, and **run the control** - does the healthy product also have the cause you are alleging?
+  **The worked example is this repo's own.** On 2026-09-05 a review attributed 8 rows of null
+  `atr_points` to feed lag, while `tasks/step2-d377-d378-2026-08-24.md:376-382` already held an
+  unchecked prediction of a structural nightly cause for that same column. Measured 2026-09-06: the
+  population is 1,203 nulls of 3,659, in two groups, the larger being exactly what that file
+  predicted. One grep would have found it, and 64 of the window's 151 emitted signals turn on it.
 - **`pin-the-defect`** - binds whenever a test is written or judged. A green test is only evidence
   that the test and the code agree. The bar is that changing the behaviour makes *this* test fail.
   Every guard gets a mutation, applied, killed, reverted, and reported.
