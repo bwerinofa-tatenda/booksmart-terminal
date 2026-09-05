@@ -4,7 +4,7 @@ STATUS: W1 and W2 both COMPLETE and independently verified. W2's acceptance
         found a second defect in this brief, in the shader block at B2.5, and
         it is fixed red-first on the branch and recorded as D509. B2.5 and
         B3.7 are corrected. W4 and W3 not dispatched.
-LAST UPDATED: 2026-09-06, after the W2 acceptance, the clamp fix, and D509
+LAST UPDATED: 2026-09-06, at the W4 red dispatch
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -96,6 +96,15 @@ DONE:
     Three mutants. Two killed; the third is equivalent by construction and kept.
     Recorded
     as **D509**; **B2.5 and B3.7 both corrected in the plan**.
+  - **A third defect in this brief, found by reading B3 before dispatching it rather
+    than by the run.** B3.4 calls its file list exhaustive and omitted
+    `frontend/scripts/heatFixture.mjs`, which B3.9 provably needs: `frameBytesFor`
+    writes the module constant `SCALE_REF` into header offset 26, so every frame the
+    gate packs carries the same reference and phase 11 step 1 cannot be written at
+    all without varying it. Same class as the omission that stopped W2. B3.4 gains
+    the file and B3.9 now carries the exact signature, the parameter position, and
+    the instruction not to touch `SCALE_REF` itself, which phases 9 and 10 are
+    calibrated against.
 NEXT:
   - **W4 is the next dispatch and has NOT been made.** Same worktree, same branch,
     red commit then green. Its brief is B3, corrected twice on 2026-09-06: once by
@@ -1469,9 +1478,15 @@ picture exactly, with no other edit.
 | `frontend/src/features/heatmap/engine/engineRingRef.test.ts` | new file, B3.9 |
 | `frontend/src/store/heatmapSettings.ts` | one docstring line, B3.8 |
 | `frontend/src/features/heatmap/engine/palettes.ts` | nothing. `heatT` already takes `ref` as a parameter |
+| `frontend/scripts/heatFixture.mjs` | one added parameter on `frameBytesFor`, B3.9 |
 | `frontend/scripts/headless-heatmap.mjs` | one added phase |
 
 **`useChartHeatmap.ts` is not touched.** That is the point of B3.1.
+
+⚠️ **`heatFixture.mjs` was missing from this table until 2026-09-06 and B3.9 needs it**, which
+is the same defect that stopped W2 at its scope gate: a file the work provably has to touch,
+absent from a list the brief calls exhaustive. Found by me before dispatch this time rather
+than by the run. Nothing else moved; the table is otherwise as it was.
 
 ### B3.5 The ring accessor
 
@@ -1668,8 +1683,25 @@ that file for W4.** The same fact is the reason the new arms need their own fixt
    pixels. This is the fallback path, and it is also the rollback B5 promises, so it is worth
    an arm of its own rather than being taken on trust.
 
-`frameBytesFor` writes `SCALE_REF` at header offset 26, so the gate fixture needs one added
-parameter to vary it; add it with a default so no existing caller changes.
+**The gate fixture needs one added parameter, and it is in a file of its own.**
+`frontend/scripts/heatFixture.mjs:82` writes the constant `SCALE_REF`, declared at `:20` as
+`1000`, into header offset 26, so every frame the gate has ever packed carries the same
+reference and step 1 above cannot be written without this change. The signature at `:72` is
+
+```js
+export function frameBytesFor(slot, baseTick, levels, flags = 0) {
+```
+
+Add the new parameter **last**, so `flags` keeps its position and no existing call site moves:
+
+```js
+export function frameBytesFor(slot, baseTick, levels, flags = 0, scaleRef = SCALE_REF) {
+```
+
+then write `scaleRef` at offset 26 in place of the constant. `frameBytes` at `:109` forwards
+to it at `:117` and needs no change, and neither does any caller in `headless-heatmap.mjs`.
+Do not change the value of `SCALE_REF` itself: phases 9 and 10 are calibrated against 1000,
+and `:1034` and `:1163` say so in the gate's own comments.
 
 ### B3.10 Red-first ordering, and mutations
 
