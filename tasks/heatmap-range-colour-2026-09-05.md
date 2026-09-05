@@ -1,7 +1,8 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: W1 DISPATCHED to opencode and running. W2, W4, W3 not dispatched.
-LAST UPDATED: 2026-09-06, at the W1 dispatch
+STATUS: W1 red and green both landed, mutation pass still running in the worktree.
+        W4's design amended after a max-effort re-examination. W2, W4, W3 not dispatched.
+LAST UPDATED: 2026-09-06, after the W2/W4/W3 re-examination
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -24,8 +25,20 @@ DONE:
     `npm ci` clean, and the B0.7 baseline reproduced there: `npx tsc -b` exit 0,
     and vitest **30 files, 358 tests, all passing**, which is the figure B0.7
     predicted. A different figure would have been a B0.5 STOP.
+  - W1 red `b5c5454b` and green `8e0926cf`, both on branch `heatmap-w1` in the
+    worktree, subjects exactly as B1.8 specifies. Its report records the red
+    failure text, `tsc` clean, vitest 30 files / 360 tests, `headless:heatmap`
+    GATE OK with phase 9 drawing stop 3 and stop 6 exactly, and
+    `check:no-legacy-client` clean. **Not yet reviewed by me, and the four-mutant
+    pass is still running**, so this line is a record of what it reported and not
+    an acceptance.
+  - **Max-effort re-examination of the W2/W4/W3 design, complete.** Six findings,
+    all in W4, all applied to Part B in this commit. Two of my own suspicions were
+    refuted by reading the code: `clear()` was already covered at B3.6, and
+    `ColumnRing` really does hold `scaleRefs`, `slotIdx` and `capacity`, so B3.5's
+    accessor is buildable exactly as written.
 NEXT:
-  - **W1 IS DISPATCHED AND RUNNING.** Four facts a resume cannot re-derive:
+  - **W1 IS DISPATCHED AND MID-MUTATION-PASS.** Four facts a resume cannot re-derive:
     - **report path**: `tasks/heatmap-w1-report.md`, inside the worktree at
       `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, on branch `heatmap-w1`.
     - **the commit it reads**: `6551a607`. Its citations resolve against that
@@ -46,9 +59,21 @@ DECIDED:
     per-product contrast control), and R1 (per-product band width) with R2 held.
   - The recommendation was mine under D298, so section 5's correction is mine to own:
     R1's cost is client MEMORY, not wire bytes.
-  - **The view denominator is the MEDIAN of the drawable columns' `scale_ref`, not a
+  - **The denominator is the MEDIAN of the drawable columns' `scale_ref`, not a
     p90.** Mine, B3.2. A median cannot be moved by the 26-second spike the review
     found, and it makes W4 close to neutral at live zoom rather than darkening.
+  - **It spans the drawable RING, not the window on screen, and the identifiers say
+    ring.** Mine, B3.2, from the re-examination. A denominator tracking the painted
+    window would move on every pan and zoom, repainting the whole book as the user
+    scrolled, which is worse than the flicker W4 removes. `viewRef` and `uViewRef`
+    were renamed `ringRef` and `uRingRef` because the old names invited the wrong
+    implementation and the plan's own commit subjects carried them.
+  - **W4 redefines the shipped "Threshold %" control from percent of the column's
+    reference to percent of the ring's, and the docstring at `heatmapSettings.ts:18`
+    changes with it.** Mine, B3.8, from the re-examination. Intended rather than
+    incidental: a per-column denominator hides a level in one column and draws it in
+    the next purely because the 60-second p99 moved, so the filter flickers along
+    the axis a resting order is supposed to persist on.
   - **The volume filter compares the RAW share, before exposure, and before gamma.**
     Mine, B2.4. It keeps the control's label honest and leaves all five shipped filter
     tests passing at the default settings.
@@ -1241,6 +1266,18 @@ The cost of a median is that a view split half quiet and half busy adopts the qu
 and the busy half saturates. Saturation is the top of the ramp, which is where the biggest
 levels belong, so that failure is in the acceptable direction.
 
+⚠️ **"View" here means the DRAWABLE RING, not the window on screen, and the identifiers are
+named for the ring so that nobody has to infer it.** `oldestDrawable()` at
+`HeatmapEngine.ts:770-775` returns `Math.max(firstAbsIdx, lastAbsIdx - RING_CAPACITY + 1)`,
+so the span is up to 2,400 columns, which is two minutes at the live cadence; the window
+actually painted is a subset of that, clamped by `resolveTimeWindow` in `timeWindow.ts`.
+Computing over the painted subset instead is the obvious reading of the word "view" and it
+is the wrong one, because the denominator would then move on every pan and every zoom, so
+the whole book would repaint as the user scrolled. That is a worse artefact than the
+column-to-column flicker this exists to remove. **So the names are `ringRef`, `uRingRef` and
+`refreshRingRef`**, and an implementation that computes over the painted window is wrong
+however green it tests.
+
 ### B3.3 The trigger and the fallback (decided, mine)
 
 - Recompute **at most once per `ingest()` call**, and only when at least
@@ -1252,11 +1289,11 @@ levels belong, so that failure is in the acceptable direction.
   `clear()` at `HeatmapEngine.ts:626`, so it is covered and needs no separate hook.
 - **Zero drawable columns**: keep the last held value. A momentary empty ring must not
   restyle the map.
-- **A fresh engine with no held value**: `viewRef` stays `null` and the uniform uploads as
+- **A fresh engine with no held value**: `ringRef` stays `null` and the uniform uploads as
   `0.0`, and the shader falls back to the column's own `scale_ref`, which is exactly
   today's behaviour.
 
-**That fallback is also the rollback.** Forcing `uViewRef` to 0 reproduces the shipped
+**That fallback is also the rollback.** Forcing `uRingRef` to 0 reproduces the shipped
 picture exactly, with no other edit.
 
 - **Hysteresis**: adopt a newly computed median only when it differs from the held one by
@@ -1269,7 +1306,9 @@ picture exactly, with no other edit.
 |---|---|
 | `frontend/src/features/heatmap/engine/ring.ts` | one read-only accessor, B3.5 |
 | `frontend/src/features/heatmap/engine/ring.test.ts` | arms for it |
-| `frontend/src/features/heatmap/engine/HeatmapEngine.ts` | `uViewRef` uniform, the recompute, `Uniforms`, `initGl`, `draw`, `sampleAt` |
+| `frontend/src/features/heatmap/engine/HeatmapEngine.ts` | `uRingRef` uniform, the recompute, `Uniforms`, `initGl`, `draw`, `clear`, `sampleAt` |
+| `frontend/src/features/heatmap/engine/engineRingRef.test.ts` | new file, B3.9 |
+| `frontend/src/store/heatmapSettings.ts` | one docstring line, B3.8 |
 | `frontend/src/features/heatmap/engine/palettes.ts` | nothing. `heatT` already takes `ref` as a parameter |
 | `frontend/scripts/headless-heatmap.mjs` | one added phase |
 
@@ -1312,7 +1351,7 @@ not drop it: a hole would otherwise contribute a stale reference from two minute
 New private state beside the fields at `HeatmapEngine.ts:291-301`:
 
 ```ts
-  private viewRef: number | null = null;
+  private ringRef: number | null = null;
   private columnsSinceRef = 0;
   private readonly refScratch = new Uint16Array(RING_CAPACITY);
 ```
@@ -1322,30 +1361,36 @@ The recompute, called **once at the end of `ingest()`**, after the per-column lo
 ```ts
   /**
    * One denominator for every drawable column, so a level's colour is comparable
-   * across the view instead of against whichever 60-second p99 was current when
+   * across the ring instead of against whichever 60-second p99 was current when
    * its own column was sampled.
    *
    * The median, not a high percentile: a 26-second spike is a fifth of a
-   * two-minute view and a fortieth of a thirty-minute one, so a p90 makes the
+   * two-minute ring and a fortieth of a thirty-minute one, so a p90 makes the
    * picture depend on how far the user is zoomed out. A median cannot be moved
    * by a minority at all.
    */
-  private refreshViewRef(): void {
-    const first = this.oldestDrawable();
-    if (first === null || this.lastAbsIdx === null) {
+  private refreshRingRef(): void {
+    if (this.lastAbsIdx === null) {
       return; // keep what is held; an empty ring must not restyle the map
     }
+    const first = this.oldestDrawable();
     const n = this.ring.collectScaleRefs(first, this.lastAbsIdx, this.refScratch);
     if (n === 0) {
       return;
     }
     const sorted = this.refScratch.slice(0, n).sort();
     const next = sorted[Math.floor((n - 1) / 2)];
-    if (this.viewRef === null || Math.abs(next - this.viewRef) > this.viewRef * 0.15) {
-      this.viewRef = next;
+    if (this.ringRef === null || Math.abs(next - this.ringRef) > this.ringRef * 0.15) {
+      this.ringRef = next;
     }
   }
 ```
+
+⚠️ **Do not write that guard as `if (first === null || this.lastAbsIdx === null)`.**
+`oldestDrawable()` is declared `: number` and returns `0` rather than `null` on an unseeded
+engine (`HeatmapEngine.ts:770-775`), so comparing it to `null` is TS2367, "no overlap", and
+`npx tsc -b` fails. `lastAbsIdx` alone is the unseeded signal, and it has to be tested
+before `oldestDrawable()` is used rather than beside it.
 
 ⚠️ **`sort()` on a `Uint16Array` is numeric.** `TypedArray.prototype.sort` sorts numerically
 by default, unlike `Array.prototype.sort`, which sorts as strings. That difference is why
@@ -1355,13 +1400,16 @@ The trigger, at the end of `ingest()`:
 
 ```ts
     this.columnsSinceRef += columns.length;
-    if (this.viewRef === null || this.columnsSinceRef >= REF_EVERY_COLUMNS) {
+    if (this.ringRef === null || this.columnsSinceRef >= REF_EVERY_COLUMNS) {
       this.columnsSinceRef = 0;
-      this.refreshViewRef();
+      this.refreshRingRef();
     }
 ```
 
-`clear()` at `:599-607` gains `this.viewRef = null; this.columnsSinceRef = 0;`.
+It goes **after the `for` loop closes at `HeatmapEngine.ts:389`**, inside the method. The
+early `return` for `disposed` at `:350-352` sits above it and is correct to skip it.
+
+`clear()` at `:599-607` gains `this.ringRef = null; this.columnsSinceRef = 0;`.
 
 `REF_EVERY_COLUMNS = 20` as a module constant beside `TEX_ROWS`.
 
@@ -1370,31 +1418,52 @@ The trigger, at the end of `ingest()`:
 One new uniform beside the others:
 
 ```glsl
-uniform float uViewRef;
+uniform float uRingRef;
 ```
 
 and the reference line changes:
 
 ```glsl
-  // One denominator across the view when there is one, the column's own when
+  // One denominator across the ring when there is one, the column's own when
   // there is not. Zero is the fresh-engine case and is also the rollback.
-  float ref = uViewRef > 0.0 ? uViewRef : float(meta.r);
+  float ref = uRingRef > 0.0 ? uRingRef : float(meta.r);
   float raw = clamp(size / max(ref, 1.0), 0.0, 1.0);
 ```
 
 Everything below it is unchanged from W2.
 
-`draw` uploads `gl.uniform1f(this.uniforms.viewRef, this.viewRef ?? 0)`.
+`draw` uploads `gl.uniform1f(this.uniforms.ringRef, this.ringRef ?? 0)`.
 
-### B3.8 The mirror on the CPU
+### B3.8 The mirror on the CPU, and the control it redefines
 
 `sampleAt` must use the same reference or the hover readout disagrees with the picture:
 
 ```ts
-    const share = rawShare(best, this.viewRef ?? slot.scaleRef);
+    const share = rawShare(best, this.ringRef ?? slot.scaleRef);
 ```
 
-That is the whole change there.
+That is the whole code change there, but it is **not** the whole change, because the filter
+line below it compares `share * 100` and therefore moves with it.
+
+⚠️ **W4 redefines what the shipped "Threshold %" control is a percentage OF, and the
+docstring at `heatmapSettings.ts:18` becomes false the moment it lands.** It reads *"Percent
+of the column's `scale_ref`, so 100 hides all but the hottest tier."* Under W4 it is percent
+of the ring median. **Change that line in W4's green commit** to read *"Percent of the
+drawable ring's median `scale_ref`, so 100 hides all but the hottest tier."* The second
+clause survives unchanged, because the denominator moved but the top of the scale did not.
+
+**The redefinition is an improvement and is intended, not a side effect to be avoided.**
+Under the shipped per-column denominator the same absolute size is hidden in one column and
+drawn in the next purely because the 60-second p99 moved between them, so the filter
+flickers along exactly the axis a resting order is supposed to persist on. One denominator
+across the ring cuts uniformly. It is still a relative threshold either way; W4 only changes
+which relative.
+
+✅ **The five shipped filter arms at `engineBins.test.ts:242-324` survive W4 untouched, and
+for a mechanical reason rather than a hopeful one:** `columnAt` at `:29-55` hardcodes
+`scale_ref: 1000` in every header it builds and exposes no parameter to vary it, so the
+median over any set of those columns is 1000, which is the per-column value. **Do not edit
+that file for W4.** The same fact is the reason the new arms need their own fixture, B3.9.
 
 ### B3.9 Tests
 
@@ -1402,36 +1471,70 @@ That is the whole change there.
 
 - `ring.test.ts`: `collectScaleRefs` writes only live slots, skips a hole, and stops at the
   output length.
-- a new `engineViewRef.test.ts`: ingest 40 columns whose `scale_ref` values are 20 except
+- a new `engineRingRef.test.ts`: ingest 40 columns whose `scale_ref` values are 20 except
   for 8 columns at 109. **Assert through the seam the user observes**, which for a
   CPU-side denominator is `sampleAt`'s filter behaviour: a level that the percent filter
-  hides under the per-column reference and shows under the view median, and the converse.
-  Do not assert on `engine.viewRef`, which is private state and would be a change
+  hides under the per-column reference and shows under the ring median, and the converse.
+  Do not assert on `engine.ringRef`, which is private state and would be a change
   detector.
+  ⚠️ **This file needs its own column fixture and cannot borrow the one in
+  `engineBins.test.ts`**, whose `columnAt` hardcodes `scale_ref: 1000` with no parameter
+  (`:29-55`). A fixture that cannot vary the reference makes every arm here vacuous, because
+  the median and the per-column value coincide and each mutant below is then equivalent. Give
+  the new file's builder a `scaleRef` argument; do not add one to `engineBins.test.ts`, whose
+  arms depend on that constant for the reason in B3.8.
 - the same file: after `clear()`, a single re-ingested column falls back to its own
   reference.
 - the same file: the hysteresis. Ingest a run at reference 20, then a run at 22, which is a
   10% move, and assert the filter boundary did not shift. Then a run at 30, a 50% move, and
   assert it did.
 
-**gate**, a phase 11: two runs of columns in one ring with different `scale_ref` values in
-their headers, and an assertion that the same fed size draws the same pixel in both. Under
-the shipped per-column shader it draws two different colours. `frameBytesFor` writes
-`SCALE_REF` at header offset 26, so the fixture needs one added parameter to vary it; add
-it with a default so no existing caller changes.
+**gate**, a phase 11, in three steps because the third is what pins the documented rollback:
+
+1. two runs of columns in one ring with different `scale_ref` values in their headers, and an
+   assertion that the same fed size draws the same pixel in both. Under the shipped
+   per-column shader it draws two different colours.
+2. a column whose header `scale_ref` is **0**, with `uRingRef` also 0, asserting the row is
+   not saturated. That is the only arm that reaches the shader's `max(ref, 1.0)`: without the
+   clamp the division is `size / 0.0`, which is `Inf` in GLSL, and `clamp(Inf, 0, 1)` is 1, so
+   every drawable row paints at the top stop.
+3. force `uRingRef` to 0 and repeat step 1, asserting the two runs now draw **different**
+   pixels. This is the fallback path, and it is also the rollback B5 promises, so it is worth
+   an arm of its own rather than being taken on trust.
+
+`frameBytesFor` writes `SCALE_REF` at header offset 26, so the gate fixture needs one added
+parameter to vary it; add it with a default so no existing caller changes.
 
 ### B3.10 Red-first ordering, and mutations
 
-1. **red commit** `test(heatmap): pin one denominator across the view`
-2. **green commit** `feat(heatmap): normalise heat across the drawable view`
+1. **red commit** `test(heatmap): pin one denominator across the ring`
+2. **green commit** `feat(heatmap): normalise heat across the drawable ring`
 
-| mutant | expected to fail |
-|---|---|
-| `max(ref, 1.0)` to bare `ref` | a `heatT` table arm at ref 0 |
-| median index `Math.floor((n - 1) / 2)` to `n - 1`, a max | the spike arm in `engineViewRef.test.ts` |
-| hysteresis `> this.viewRef * 0.15` to `>= 0` | the 10%-move arm |
-| drop the `slotIdx` generation check in `collectScaleRefs` | the hole arm in `ring.test.ts` |
-| `uViewRef > 0.0` to `uViewRef >= 0.0` | gate phase 11 |
+| mutant | site | expected to fail |
+|---|---|---|
+| `Math.max(ref, 1)` to bare `ref` | `heatT`, `palettes.ts` | the `heatT` table arm at ref 0 |
+| `max(ref, 1.0)` to bare `ref` | the shader | gate phase 11 step 2 |
+| median index `Math.floor((n - 1) / 2)` to `n - 1`, a max | `refreshRingRef` | the spike arm in `engineRingRef.test.ts` |
+| hysteresis `> this.ringRef * 0.15` to `>= 0` | `refreshRingRef` | the 10%-move arm |
+| drop the `slotIdx` generation check in `collectScaleRefs` | `ring.ts` | the hole arm in `ring.test.ts` |
+| `float ref = uRingRef > 0.0 ? uRingRef : float(meta.r);` to `float ref = float(meta.r);` | the shader | gate phase 11 step 1 |
+
+⚠️ **Two rows there replace mutants this plan carried before, and both replacements matter.**
+
+The first row and the second used to be one row reading *"`max(ref, 1.0)` to bare `ref`"*
+killed by *"a `heatT` table arm at ref 0"*. That names an instrument which cannot see it:
+`max(ref, 1.0)` is GLSL, `heatT` is TypeScript, and vitest runs under jsdom with no WebGL2,
+so the table arm passes whatever the shader says. They are two separate clamps at two
+separate sites and each needs its own killer.
+
+The last row used to read *"`uViewRef > 0.0` to `uViewRef >= 0.0`"*. **That mutant is
+equivalent and cannot be killed by anything.** The two forms differ only at exactly
+`uRingRef == 0.0`, and after any ingest the median of references the server clamps to
+`[1, 65535]` is at least 1; with no ingest at all `draw` returns early at
+`HeatmapEngine.ts:670` and paints nothing. Per the standing rule, an equivalent mutant is a
+prompt rather than a pass: the question it raises is whether the `> 0.0` guard earns its
+place, and it does, because it is the rollback switch. So the guard stays, phase 11 step 3
+tests it directly, and the mutant that actually bites is deleting the ternary outright.
 
 ---
 
@@ -1537,14 +1640,16 @@ After W3 is green, run the full set from B0.7 and paste all four outputs. Then:
   `bs.heatmapSettings.v1`, and a **version bump plus a `migrateHeatmapSettings` branch is
   the only way to undo a stored field**; clearing the key by hand does not reach a user's
   browser. Setting exposure and gamma to 1.0 is the zero-risk revert and needs no deploy,
-  because 1.0 is the identity. Forcing `uViewRef` to 0 reverts W4 in one line. W1 and W3
-  have no runtime switch and revert by `git revert` of their green commits.
+  because 1.0 is the identity. Forcing `uRingRef` to 0 reverts W4 in one line, and gate
+  phase 11 step 3 is the arm that proves it still does. W1 and W3 have no runtime switch and
+  revert by `git revert` of their green commits.
 - **Deploy** is `scripts/deploy.ps1` and nothing else. It builds into `frontend/dist.next`,
   aborts there on failure without touching a container, swaps atomically before `up -d`, and
   keeps the previous build as `frontend/dist.rollback`. Do not take the `dist.next`
   indirection apart; it is the whole safety property.
 - **Record** a `Dnnn` row in `docs/work-inventory.md` for the decisions taken here on the
-  operator's behalf: the median denominator, the raw-share filter comparison, and the
+  operator's behalf: the median denominator, the raw-share filter comparison, the
+  redefinition of "Threshold %" from the column's reference to the ring's (B3.8), and the
   smoothstep's upper edge. Allocate the number immediately before the edit by grepping that
   one file for the highest `**Dnnn**`, and commit the append path-scoped straight away.
 - **Six earlier judgement calls** from the toolbar work remain open. W1's gradient preview
