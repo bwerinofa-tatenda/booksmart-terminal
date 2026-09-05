@@ -11,10 +11,14 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
-### Weekly signal review (2026-09-05) - IN PROGRESS
+### Weekly signal review (2026-09-05) - COMPLETE, options pending a council
 
-Spec, STATUS block, dispatch log and decisions live in `tasks/signal-review-2026-09-05.md`. Read
-that file's STATUS block to resume; nothing about this task is tracked here.
+Spec, STATUS block, dispatch log and decisions live in `tasks/signal-review-2026-09-05.md`; closed
+at `968a4bf9`, D506. The operator then ruled (`09cd0bd7`) that the ten options and the same-side
+lifecycle proposal go to a council of Codex `gpt-6-astra` xhigh plus Fable 5.1 xhigh before any is
+taken; the council brief is not yet written. Housekeeping dispatched 2026-09-05 15:15Z: a Sonnet
+agent compacting the machine-local memory index `MEMORY.md` under 16 KB (hook demanded it at
+19.6 KB); no repo file is in its scope, so nothing to check if it dies.
 
 ### Remove the follow-through star from the chart (2026-09-04) - COMPLETE
 
