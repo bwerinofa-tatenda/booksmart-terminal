@@ -349,9 +349,9 @@ def _variants_disagree(item: Reversal) -> bool:
 
 
 def _conventions(items: list[Reversal], horizon: int) -> str:
-    truncated = sum(
-        1 for i in items for p in i.hypotheticals.values() if not p.complete
-    )
+    plays = [p for i in items for p in i.hypotheticals.values()]
+    short = sum(1 for p in plays if not p.complete)
+    open_at_horizon = sum(1 for p in plays if p.outcome == UNDECIDED)
     disagreed = [i.row.id for i in items if _variants_disagree(i)]
     never_back = sum(
         1 for i in items if i.hypotheticals[RE_ENTRY].outcome == NOT_ENTERED
@@ -379,10 +379,20 @@ def _conventions(items: list[Reversal], horizon: int) -> str:
             f"- **{never_back} rows never traded back through the entry**, so "
             "their re-entry is NOT ENTERED. It is counted, and it is never "
             "scored as a loss.",
-            f"- **{truncated} hypothetical windows ran past the stored tape** "
-            "and are marked incomplete. An untouched incomplete window is "
-            "UNDECIDED rather than a miss, which is the rule the other two "
-            "legs already use.",
+            f"- **{short} of the {len(plays)} hypothetical windows do not "
+            "cover their full horizon, and the cause is the daily break, not "
+            "the end of the stored tape.** The session closes 20:59 to 22:00 "
+            "UTC on all three instruments, a 61-minute hole, so a window this "
+            "long cannot be contiguous wherever it starts. The flag moves no "
+            "number on this page: a touch stands whatever the missing minutes "
+            "hold, and a window that touched nothing scores no R whether it "
+            "was complete or not. It is reported because the coverage is real, "
+            "not because it changed an answer.",
+            "- **UNDECIDED is a trade still open at the horizon**, and "
+            f"{open_at_horizon} of the {len(plays)} hypotheticals ended that "
+            "way. Neither the ladder nor the stop was touched, so there is no "
+            "R to credit and the row is counted rather than folded into a "
+            "rate.",
             "- **Fills are exact and free.** Entry at the stop price for the "
             "opposite trade and at the original entry for the re-entry, with "
             "no slippage and no commission on either.",
