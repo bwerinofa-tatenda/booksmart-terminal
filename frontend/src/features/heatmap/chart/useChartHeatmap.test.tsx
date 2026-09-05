@@ -1062,6 +1062,8 @@ describe('useChartHeatmap, the style', () => {
       palette: 'viridis',
       lightMode: false,
       filter: null,
+      exposure: 1,
+      gamma: 1,
     });
     expect(spies.style.mock.invocationCallOrder[0])
       .toBeLessThan(spies.draw.mock.invocationCallOrder[0]);
@@ -1086,6 +1088,8 @@ describe('useChartHeatmap, the style', () => {
       palette: 'thermal',
       lightMode: false,
       filter: { unit: 'contracts', level: 250 },
+      exposure: 1,
+      gamma: 1,
     });
   });
 
@@ -1137,6 +1141,8 @@ describe('useChartHeatmap, a settings change', () => {
       palette: 'grey',
       lightMode: false,
       filter: null,
+      exposure: 1,
+      gamma: 1,
     });
   });
 });

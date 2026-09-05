@@ -246,6 +246,8 @@ describe('HeatmapEngine.sampleAt', () => {
     engine.setStyle({
       palette: 'thermal',
       lightMode: false,
+      exposure: 1,
+      gamma: 1,
       filter: { unit: 'percent', level: 20 },
     });
 
@@ -259,6 +261,8 @@ describe('HeatmapEngine.sampleAt', () => {
     engine.setStyle({
       palette: 'thermal',
       lightMode: false,
+      exposure: 1,
+      gamma: 1,
       filter: { unit: 'percent', level: 5 },
     });
 
@@ -275,6 +279,8 @@ describe('HeatmapEngine.sampleAt', () => {
     engine.setStyle({
       palette: 'thermal',
       lightMode: false,
+      exposure: 1,
+      gamma: 1,
       filter: { unit: 'contracts', level: 500 },
     });
     expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)).toBeNull();
@@ -282,6 +288,8 @@ describe('HeatmapEngine.sampleAt', () => {
     engine.setStyle({
       palette: 'thermal',
       lightMode: false,
+      exposure: 1,
+      gamma: 1,
       filter: { unit: 'contracts', level: 50 },
     });
     expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)?.bid).toBe(100);
@@ -304,6 +312,8 @@ describe('HeatmapEngine.sampleAt', () => {
     engine.setStyle({
       palette: 'thermal',
       lightMode: false,
+      exposure: 1,
+      gamma: 1,
       filter: { unit: 'percent', level: 25 },
     });
 
@@ -317,6 +327,8 @@ describe('HeatmapEngine.sampleAt', () => {
     engine.setStyle({
       palette: 'thermal',
       lightMode: false,
+      exposure: 1,
+      gamma: 1,
       filter: { unit: 'contracts', level: 100 },
     });
 

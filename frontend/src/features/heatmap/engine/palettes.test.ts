@@ -139,7 +139,13 @@ describe('styleUniforms', () => {
   it('draws the shipped map for a style nobody has set', () => {
     // The default has to be the shipped look: thermal on the dark grounds with
     // no filter, so an engine the toolbar never reaches renders as it does now.
-    expect(DEFAULT_STYLE).toEqual({ palette: 'thermal', lightMode: false, filter: null });
+    expect(DEFAULT_STYLE).toEqual({
+      palette: 'thermal',
+      lightMode: false,
+      filter: null,
+      exposure: 1,
+      gamma: 1,
+    });
 
     const u = styleUniforms(DEFAULT_STYLE);
     expect(u.ramp).toEqual(HEAT_RAMPS.thermal.flat());
@@ -149,14 +155,14 @@ describe('styleUniforms', () => {
 
   it('flattens the chosen ramp in stop order, since the shader indexes it', () => {
     for (const palette of HEAT_PALETTES) {
-      const u = styleUniforms({ palette, lightMode: false, filter: null });
+      const u = styleUniforms({ palette, lightMode: false, filter: null, exposure: 1, gamma: 1 });
       expect(u.ramp).toHaveLength(21);
       expect(u.ramp).toEqual(HEAT_RAMPS[palette].flat());
     }
   });
 
   it('swaps all three grounds together in light mode', () => {
-    const u = styleUniforms({ palette: 'thermal', lightMode: true, filter: null });
+    const u = styleUniforms({ palette: 'thermal', lightMode: true, filter: null, exposure: 1, gamma: 1 });
 
     expect(u.ground).toEqual(GROUND_SETS.light.ground);
     expect(u.unseeded).toEqual(GROUND_SETS.light.unseeded);
@@ -166,12 +172,12 @@ describe('styleUniforms', () => {
   it('codes the filter unit, because the shader compares against a different value', () => {
     // Percent is compared against `t * 100`, contracts against the raw size, so
     // the unit is not a label: the wrong code reads a level in the wrong scale.
-    const off = styleUniforms({ palette: 'thermal', lightMode: false, filter: null });
+    const off = styleUniforms({ palette: 'thermal', lightMode: false, filter: null, exposure: 1, gamma: 1 });
     const percent = styleUniforms({
-      palette: 'thermal', lightMode: false, filter: { unit: 'percent', level: 20 },
+      palette: 'thermal', lightMode: false, filter: { unit: 'percent', level: 20 }, exposure: 1, gamma: 1,
     });
     const contracts = styleUniforms({
-      palette: 'thermal', lightMode: false, filter: { unit: 'contracts', level: 50 },
+      palette: 'thermal', lightMode: false, filter: { unit: 'contracts', level: 50 }, exposure: 1, gamma: 1,
     });
 
     expect([off.filterUnit, off.filterLevel]).toEqual([0, 0]);
@@ -188,6 +194,8 @@ describe('styleUniforms', () => {
       palette: 'plasma' as HeatPalette,
       lightMode: false,
       filter: null,
+      exposure: 1,
+      gamma: 1,
     });
 
     expect(u.ramp).toEqual(HEAT_RAMPS.thermal.flat());

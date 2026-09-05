@@ -80,6 +80,8 @@ export interface HeatmapStyle {
   palette: HeatPalette;
   lightMode: boolean;
   filter: { unit: FilterUnit; level: number } | null;
+  exposure: number;
+  gamma: number;
 }
 
 /** The shipped look, so an engine the toolbar never reaches draws as before. */
@@ -87,6 +89,8 @@ export const DEFAULT_STYLE: HeatmapStyle = {
   palette: 'thermal',
   lightMode: false,
   filter: null,
+  exposure: 1,
+  gamma: 1,
 };
 
 /**
@@ -102,6 +106,8 @@ export function styleOf(settings: ProductHeatmapSettings): HeatmapStyle {
     palette: settings.palette,
     lightMode: settings.lightMode,
     filter: settings.volumeFilter ? { unit: settings.filterUnit, level } : null,
+    exposure: settings.exposure,
+    gamma: settings.gamma,
   };
 }
 
@@ -114,6 +120,8 @@ export interface StyleUniforms {
   /** 0 off, 1 percent of the column's own scale_ref, 2 contracts. */
   filterUnit: number;
   filterLevel: number;
+  exposure: number;
+  gamma: number;
 }
 
 const FILTER_CODE: Record<FilterUnit, number> = { percent: 1, contracts: 2 };
@@ -128,5 +136,27 @@ export function styleUniforms(style: HeatmapStyle): StyleUniforms {
     ...GROUND_SETS[style.lightMode ? 'light' : 'dark'],
     filterUnit: style.filter === null ? 0 : FILTER_CODE[style.filter.unit],
     filterLevel: style.filter?.level ?? 0,
+    exposure: style.exposure,
+    gamma: style.gamma,
   };
+}
+
+/**
+ * Size to ramp position, and the only definition of it.
+ *
+ * `FRAGMENT_SRC` mirrors this line for line. jsdom has no WebGL2, so no unit
+ * test can execute the shader copy; the headless gate pins the two together.
+ *
+ * The filter is deliberately NOT applied here: it compares the RAW share, so
+ * that the threshold means what its label says whatever the curve controls
+ * are set to.
+ */
+export function heatT(size: number, ref: number, exposure: number, gamma: number): number {
+  const raw = size / Math.max(ref, 1);
+  return Math.pow(Math.min(1, Math.max(0, raw * exposure)), gamma);
+}
+
+/** The share the volume filter compares, before either curve control. */
+export function rawShare(size: number, ref: number): number {
+  return Math.min(1, size / Math.max(ref, 1));
 }

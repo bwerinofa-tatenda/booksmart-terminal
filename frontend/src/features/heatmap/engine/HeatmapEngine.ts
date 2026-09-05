@@ -28,7 +28,7 @@ import { MIN_ROW_PX, binIndex, binTicksFor } from '../../chart/engine/priceBins'
 import type { HeatmapHistoryColumn } from '../column';
 import { dirtyRange } from './dirtyRange';
 import { MAX_DRAW_REGIONS, drawableRegions } from './drawableRegions';
-import { DEFAULT_STYLE, styleUniforms, type HeatmapStyle, type StyleUniforms } from './palettes';
+import { DEFAULT_STYLE, rawShare, styleUniforms, type HeatmapStyle, type StyleUniforms } from './palettes';
 import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
 import { TREATMENT_CODE, carriesAnchor, carriesBook, columnTreatment } from './renderState';
 import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOf, absIdxOfClose } from './ring';
@@ -68,6 +68,8 @@ uniform vec3 uUnseeded;
 uniform vec3 uScar;
 uniform int uFilterUnit;
 uniform float uFilterLevel;
+uniform float uExposure;
+uniform float uGamma;
 
 out vec4 fragColor;
 
@@ -138,8 +140,12 @@ void main() {
   }
   // Per column, from that column's own scale_ref. A single current uniform
   // would re-colour the whole visible history every time the p99 moves.
-  float t = clamp(size / max(float(meta.r), 1.0), 0.0, 1.0);
-  bool filtered = (uFilterUnit == 1 && t * 100.0 < uFilterLevel)
+  // heatT in palettes.ts is the definition; this mirrors it. The filter
+  // reads the RAW share, so a curve control never moves what the threshold
+  // hides.
+  float raw = clamp(size / max(float(meta.r), 1.0), 0.0, 1.0);
+  float t = pow(clamp(raw * uExposure, 0.0, 1.0), uGamma);
+  bool filtered = (uFilterUnit == 1 && raw * 100.0 < uFilterLevel)
                || (uFilterUnit == 2 && size < uFilterLevel);
   vec3 colour = (size == 0.0 || filtered) ? uGround : ramp(t);
   if (meta.g == ${TREATMENT_CODE.unconfirmed}u) {
@@ -220,6 +226,8 @@ interface Uniforms {
   scar: WebGLUniformLocation | null;
   filterUnit: WebGLUniformLocation | null;
   filterLevel: WebGLUniformLocation | null;
+  exposure: WebGLUniformLocation | null;
+  gamma: WebGLUniformLocation | null;
 }
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
@@ -565,9 +573,9 @@ export class HeatmapEngine {
     // The same two comparisons the shader makes, against the same column's
     // scale_ref: below the threshold it paints uGround, so there is nothing
     // from a book on that pixel to name.
-    const t = Math.min(1, best / Math.max(slot.scaleRef, 1));
+    const share = rawShare(best, slot.scaleRef);
     const { filterUnit, filterLevel } = this.style;
-    if ((filterUnit === 1 && t * 100 < filterLevel) || (filterUnit === 2 && best < filterLevel)) {
+    if ((filterUnit === 1 && share * 100 < filterLevel) || (filterUnit === 2 && best < filterLevel)) {
       return null;
     }
     return {
@@ -693,6 +701,8 @@ export class HeatmapEngine {
     gl.uniform3f(this.uniforms.scar, ...style.scar);
     gl.uniform1i(this.uniforms.filterUnit, style.filterUnit);
     gl.uniform1f(this.uniforms.filterLevel, style.filterLevel);
+    gl.uniform1f(this.uniforms.exposure, style.exposure);
+    gl.uniform1f(this.uniforms.gamma, style.gamma);
 
     if (regions === undefined) {
       this.drawQuad(gl, 0, width, height);
@@ -819,6 +829,8 @@ export class HeatmapEngine {
       scar: gl.getUniformLocation(this.program, 'uScar'),
       filterUnit: gl.getUniformLocation(this.program, 'uFilterUnit'),
       filterLevel: gl.getUniformLocation(this.program, 'uFilterLevel'),
+      exposure: gl.getUniformLocation(this.program, 'uExposure'),
+      gamma: gl.getUniformLocation(this.program, 'uGamma'),
     };
     gl.useProgram(this.program);
     gl.uniform1i(gl.getUniformLocation(this.program, 'uBook'), 0);

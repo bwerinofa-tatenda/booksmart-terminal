@@ -22,6 +22,10 @@ export interface ProductHeatmapSettings {
   lightMode: boolean;
   /** Hides the price layer, and only while the heatmap is on. */
   hideCandles: boolean;
+  /** Linear gain on the raw share, applied before the clamp. */
+  exposure: number;
+  /** Contrast. Below 1 lifts the mid-tones, above 1 restores a flooded book. */
+  gamma: number;
 }
 
 export const HEATMAP_DEFAULTS: ProductHeatmapSettings = {
@@ -33,6 +37,8 @@ export const HEATMAP_DEFAULTS: ProductHeatmapSettings = {
   hoverInfo: false,
   lightMode: false,
   hideCandles: false,
+  exposure: 1.0,
+  gamma: 1.0,
 };
 
 export const HEAT_PALETTES: readonly HeatPalette[] = ['thermal', 'inferno', 'viridis', 'grey'];
@@ -52,6 +58,13 @@ function int(v: unknown, fallback: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, Math.trunc(v)));
 }
 
+/** Both curve controls reach a shader uniform, and a zero gamma paints the
+ *  whole map at the top stop, so the floor is above zero rather than at it. */
+function num(v: unknown, fallback: number, lo: number, hi: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+  return Math.min(hi, Math.max(lo, v));
+}
+
 /** Coerce a persisted partial into a valid slice; mirrors `withChartDefaults`. */
 export function withHeatmapDefaults(partial?: Partial<ProductHeatmapSettings>): ProductHeatmapSettings {
   const p = partial ?? {};
@@ -64,6 +77,8 @@ export function withHeatmapDefaults(partial?: Partial<ProductHeatmapSettings>): 
     hoverInfo: bool(p.hoverInfo, HEATMAP_DEFAULTS.hoverInfo),
     lightMode: bool(p.lightMode, HEATMAP_DEFAULTS.lightMode),
     hideCandles: bool(p.hideCandles, HEATMAP_DEFAULTS.hideCandles),
+    exposure: num(p.exposure, HEATMAP_DEFAULTS.exposure, 0.25, 4.0),
+    gamma: num(p.gamma, HEATMAP_DEFAULTS.gamma, 0.2, 3.0),
   };
 }
 
@@ -82,7 +97,7 @@ function freshByProduct(): Record<ProductId, ProductHeatmapSettings> {
 /** Bump whenever a FIELD is added: zustand's merge is shallow, so a stored
  *  `byProduct` replaces the default one whole and a missing field rehydrates
  *  `undefined` rather than its default. */
-export const HEATMAP_SETTINGS_VERSION = 1;
+export const HEATMAP_SETTINGS_VERSION = 2;
 
 export function migrateHeatmapSettings(persisted: unknown): Pick<HeatmapSettingsState, 'byProduct'> {
   if (!isObject(persisted) || !isObject(persisted.byProduct)) return { byProduct: freshByProduct() };

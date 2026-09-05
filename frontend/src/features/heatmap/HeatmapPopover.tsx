@@ -137,6 +137,36 @@ export function HeatmapPopover({ product }: HeatmapPopoverProps) {
         checked={s.hoverInfo}
         onChange={(v) => set(product, { hoverInfo: v })}
       />
+      <div className="ov-range">
+        <label className="ov-field">
+          <span>Contrast</span>
+          <input
+            type="range"
+            min={0.2}
+            max={3}
+            step={0.05}
+            value={s.gamma}
+            onChange={(e) => set(product, { gamma: Number(e.target.value) })}
+          />
+        </label>
+        {/* Outside the label: inside, the number would join the field's name. */}
+        <b className="mono">{s.gamma.toFixed(2)}</b>
+      </div>
+      <div className="ov-range">
+        <label className="ov-field">
+          <span>Exposure</span>
+          <input
+            type="range"
+            min={0.25}
+            max={4}
+            step={0.05}
+            value={s.exposure}
+            onChange={(e) => set(product, { exposure: Number(e.target.value) })}
+          />
+        </label>
+        {/* Outside the label: inside, the number would join the field's name. */}
+        <b className="mono">{s.exposure.toFixed(2)}</b>
+      </div>
       <hr className="ov-sep" />
       <Check
         id={id('light')}

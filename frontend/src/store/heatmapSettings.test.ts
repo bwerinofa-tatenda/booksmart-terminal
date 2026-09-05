@@ -18,6 +18,8 @@ describe('HEATMAP_DEFAULTS', () => {
       hoverInfo: false,
       lightMode: false,
       hideCandles: false,
+      exposure: 1.0,
+      gamma: 1.0,
     });
   });
 });
