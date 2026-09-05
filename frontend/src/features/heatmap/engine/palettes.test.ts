@@ -7,15 +7,36 @@ function luma([r, g, b]: Rgb): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** sRGB stop to CIELAB, so adjacent stops can be told apart as colours. */
+function lab([r, g, b]: Rgb): [number, number, number] {
+  const lin = (c: number): number =>
+    c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  const R = lin(r);
+  const G = lin(g);
+  const B = lin(b);
+  const f = (t: number): number => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const fx = f((R * 0.4124564 + G * 0.3575761 + B * 0.1804375) / 0.95047);
+  const fy = f(R * 0.2126729 + G * 0.7151522 + B * 0.072175);
+  const fz = f((R * 0.0193339 + G * 0.119192 + B * 0.9503041) / 1.08883);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+/** CIE76 colour distance between two stops. */
+function deltaE76(a: Rgb, b: Rgb): number {
+  const [l1, a1, b1] = lab(a);
+  const [l2, a2, b2] = lab(b);
+  return Math.hypot(l1 - l2, a1 - b1, b1 - b2);
+}
+
 describe('HEAT_RAMPS', () => {
   it('carries a ramp for every palette the store will accept', () => {
     expect(Object.keys(HEAT_RAMPS).sort()).toEqual([...HEAT_PALETTES].sort());
   });
 
-  it('gives each ramp five stops of three channels inside 0..1', () => {
+  it('gives each ramp seven stops of three channels inside 0..1', () => {
     for (const key of HEAT_PALETTES) {
       const stops = HEAT_RAMPS[key];
-      expect(stops).toHaveLength(5);
+      expect(stops).toHaveLength(7);
       for (const stop of stops) {
         expect(stop).toHaveLength(3);
         for (const channel of stop) {
@@ -26,30 +47,41 @@ describe('HEAT_RAMPS', () => {
     }
   });
 
-  it('climbs in brightness, so a hotter level is never painted darker', () => {
-    for (const key of HEAT_PALETTES) {
-      const stops = HEAT_RAMPS[key];
-      for (let i = 1; i < stops.length; i++) {
-        expect(luma(stops[i])).toBeGreaterThan(luma(stops[i - 1]));
+  it('keeps every adjacent pair visually distinct', () => {
+    for (const [name, stops] of Object.entries(HEAT_RAMPS)) {
+      for (let i = 1; i < stops.length; i += 1) {
+        const d = deltaE76(stops[i - 1], stops[i]);
+        expect(d, `${name} stops ${i - 1}->${i}`).toBeGreaterThanOrEqual(10);
       }
     }
   });
 
-  it('reproduces the shipped three-stop thermal ramp exactly', () => {
-    // The five-stop form is the same piecewise-linear function only if the two
-    // new stops are the midpoints of the old segments. Both halves stay linear,
-    // so equality at these five points is equality everywhere.
-    const low: Rgb = [0.05, 0.11, 0.36];
-    const mid: Rgb = [0.1, 0.72, 0.78];
-    const high: Rgb = [1.0, 0.94, 0.55];
-    const half = (a: Rgb, b: Rgb): Rgb => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-    const t = HEAT_RAMPS.thermal;
-    expect(t[0]).toEqual(low);
-    expect(t[2]).toEqual(mid);
-    expect(t[4]).toEqual(high);
-    for (let c = 0; c < 3; c++) {
-      expect(t[1][c]).toBeCloseTo(half(low, mid)[c], 9);
-      expect(t[3][c]).toBeCloseTo(half(mid, high)[c], 9);
+  it('climbs in luma up to its brightest stop', () => {
+    // A warm top ends in red, which luma reads as dark, so the old
+    // whole-ramp climb cannot hold. What must hold is the climb up to the
+    // brightest stop: below it a hotter level still reads as brighter.
+    for (const [name, stops] of Object.entries(HEAT_RAMPS)) {
+      let peak = 0;
+      for (let i = 1; i < stops.length; i += 1) {
+        if (luma(stops[i]) > luma(stops[peak])) peak = i;
+      }
+      for (let i = 1; i <= peak; i += 1) {
+        expect(luma(stops[i]), `${name} stops ${i - 1}->${i}`).toBeGreaterThan(luma(stops[i - 1]));
+      }
+    }
+  });
+
+  it('reddens after its brightest stop', () => {
+    // Past the peak the tail gets redder as it darkens, so the top still
+    // reads as hotter. Vacuous where the brightest stop is the last one.
+    for (const [name, stops] of Object.entries(HEAT_RAMPS)) {
+      let peak = 0;
+      for (let i = 1; i < stops.length; i += 1) {
+        if (luma(stops[i]) > luma(stops[peak])) peak = i;
+      }
+      for (let i = peak + 1; i < stops.length; i += 1) {
+        expect(lab(stops[i])[1], `${name} stops ${i - 1}->${i}`).toBeGreaterThan(lab(stops[i - 1])[1]);
+      }
     }
   });
 });
@@ -93,7 +125,7 @@ describe('styleUniforms', () => {
   it('flattens the chosen ramp in stop order, since the shader indexes it', () => {
     for (const palette of HEAT_PALETTES) {
       const u = styleUniforms({ palette, lightMode: false, filter: null });
-      expect(u.ramp).toHaveLength(15);
+      expect(u.ramp).toHaveLength(21);
       expect(u.ramp).toEqual(HEAT_RAMPS[palette].flat());
     }
   });

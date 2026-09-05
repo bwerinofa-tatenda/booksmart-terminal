@@ -1026,6 +1026,130 @@ try {
   // a row, neither neighbour draws.
   checkArm('bin 1', await binArm(BASE_TICK, 8), 1, [0], [-1, 1]);
   await page.screenshot({ path: path.join(outDir, 'p3-heatmap-bins.png') });
+
+  /* -- phase 9: the seven-stop ramp resolves its exact stops (W1) --------- */
+
+  // The ramp is data plus one arithmetic constant, and jsdom has no WebGL2,
+  // so this phase is the only instrument that executes `ramp()`. With
+  // SCALE_REF = 1000 a fed size of 500 sits at t = 0.5, which the seven-stop
+  // function resolves to exactly uRamp[3] with no interpolation, and a fed
+  // size of 1000 sits at t = 1.0, which resolves to uRamp[6] through the
+  // `min` clamp. The second arm is the one that matters: under the shipped
+  // five-stop shader t = 1.0 resolves to the old pale-yellow top stop.
+  const RAMP_SLOTS = 40;
+  const RAMP_LEVEL = 512;
+  const RAMP_TICK = 0.5;
+  const RAMP_ROW = RAMP_LEVEL + VIEWPORT_BASE_OFFSET;
+
+  const rampArm = async (size) => {
+    const columns = [];
+    for (let slot = 0; slot < RAMP_SLOTS; slot += 1) {
+      columns.push(toBase64(frameBytesFor(slot, BASE_TICK, [{ row: RAMP_LEVEL, size }])));
+    }
+    const set = await page.evaluate(
+      ({ b64s, base, offset, hotRow, tick }) => {
+        const probe = window.__heatProbe;
+        const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+        if (probe === undefined || canvas === null) return null;
+        probe.setWindow(null);
+        probe.setPriceWindow(null);
+        // The texture base is adopted from the first column of an empty
+        // engine, so the clear lets this arm put the hot row where it wants.
+        probe.clear();
+        probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+        const held = probe.view();
+        // The whole width shows the fed columns, so every pixel of the hot
+        // row draws the same level.
+        probe.setWindow({
+          fromMs: held.firstAbsIdx * 50,
+          toMs: (held.firstAbsIdx + held.count) * 50,
+        });
+        // A bin of one tick per row, the way phase 8's bin-1 arm picks it.
+        const cssHeight = canvas.clientHeight;
+        const rowSpan = Math.round(cssHeight / 8);
+        const rowAtBottom = hotRow - Math.floor(rowSpan / 2);
+        const viewportBase = base - offset;
+        probe.setPriceWindow({
+          loPrice: (viewportBase + rowAtBottom) * tick,
+          hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+          tickSize: tick,
+        });
+        return { cssHeight, rowSpan, rowAtBottom, columns: probe.view().count };
+      },
+      {
+        b64s: columns,
+        base: BASE_TICK,
+        offset: VIEWPORT_BASE_OFFSET,
+        hotRow: RAMP_ROW,
+        tick: RAMP_TICK,
+      },
+    );
+    if (set === null) return null;
+
+    const read = await page.evaluate(
+      ({ rowAtBottom, rowSpan, hotRow }) => {
+        const probe = window.__heatProbe;
+        const first = probe?.sample(0);
+        if (first == null) return null;
+        const height = first.height;
+        const rowAt = (y) => Math.floor(rowAtBottom + ((y + 0.5) / height) * rowSpan);
+        // The y whose centre sits mid-row, so no assertion turns on a
+        // boundary pixel the GPU is entitled to round the other way.
+        const y = Math.round(((hotRow + 0.5 - rowAtBottom) * height) / rowSpan - 0.5);
+        const s = y >= 0 && y < height ? probe.sample(y) : null;
+        if (s === null) return null;
+        return { y, width: s.width, pixels: s.pixels, error: s.error, resolved: rowAt(y) };
+      },
+      { rowAtBottom: set.rowAtBottom, rowSpan: set.rowSpan, hotRow: RAMP_ROW },
+    );
+    return read === null ? null : { ...set, ...read };
+  };
+
+  const checkRampArm = async (label, size, want) => {
+    const arm = await rampArm(size);
+    if (arm === null) {
+      check(`${label}: the arm came back`, false);
+      return;
+    }
+    // Premises. A pane in the wrong bin regime, a y resolving to another
+    // row, or a row with no drawn pixel would satisfy the colour assertion
+    // below while measuring something else, or pass it vacuously.
+    const pxPerTick = arm.cssHeight / arm.rowSpan;
+    check(
+      `${label}: the pane bins at 1 (${arm.cssHeight}px over ${arm.rowSpan} rows)`,
+      binFor(pxPerTick) === 1,
+      `${pxPerTick.toFixed(3)} px per tick bins at ${binFor(pxPerTick)}`,
+    );
+    check(
+      `${label}: the book is drawn and the sampled y lands on its own row`,
+      arm.columns === RAMP_SLOTS && arm.width > 0 && arm.resolved === RAMP_ROW,
+      `${arm.columns} columns, y${arm.y}->${arm.resolved} want ${RAMP_ROW}`,
+    );
+    const near = (i) =>
+      Math.abs(arm.pixels[i * 4] - want[0]) <= TOL &&
+      Math.abs(arm.pixels[i * 4 + 1] - want[1]) <= TOL &&
+      Math.abs(arm.pixels[i * 4 + 2] - want[2]) <= TOL;
+    let hits = 0;
+    for (let i = 0; i < arm.width; i += 1) if (near(i)) hits += 1;
+    check(
+      `${label}: the arm's rows map onto pixels at all`,
+      hits > 0,
+      `${hits} of ${arm.width}px within ${TOL} of [${want}]`,
+    );
+    check(
+      `${label}: every pixel of the row draws stop [${want}] (${arm.width}px)`,
+      arm.width > 0 && hits === arm.width,
+      `${hits} of ${arm.width}px within ${TOL} of [${want}]`,
+    );
+  };
+
+  // t = 0.5 resolves to exactly uRamp[3], thermal [0.20, 0.75, 0.62].
+  await checkRampArm('ramp stop 3', 500, [51, 191, 158]);
+  // t = 1.0 resolves to exactly uRamp[6] through the min clamp, thermal
+  // [0.92, 0.16, 0.10]. Under the shipped five-stop shader this pixel is the
+  // old pale-yellow top stop, so this arm fails red and passes green.
+  await checkRampArm('ramp stop 6', 1000, [235, 41, 26]);
+  await page.screenshot({ path: path.join(outDir, 'p3-heatmap-ramp.png') });
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
 } finally {

@@ -60,6 +60,16 @@ describe('HeatmapPopover - the toggles reach the store', () => {
     expect(screen.getByRole('button', { name: 'THERMAL' })).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('shows a seven-stop gradient swatch for the thermal palette', () => {
+    // The swatch is generated from the ramp, never hand-typed, so counting
+    // the stops is what pins the two together.
+    render(<HeatmapPopover product="gc" />);
+
+    const swatch = screen.getByTestId('palette-swatch-thermal');
+    expect(swatch.style.background).toContain('linear-gradient');
+    expect(swatch.style.background.match(/rgb\(/g)).toHaveLength(7);
+  });
+
   it('writes the three remaining checkboxes to their own fields', () => {
     render(<HeatmapPopover product="gc" />);
 
