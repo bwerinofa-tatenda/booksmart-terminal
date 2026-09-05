@@ -3,10 +3,11 @@
 Window: every signal with `generated_at > 2026-09-01T21:15:03Z`, the deploy that closed the last
 signal-and-brief sprint, to the last signal of the week at 09-04 17:10Z. 45 constructed signals
 and 31 `EP` emissions. Scored on the exchange minute bars, not on the live record, by
-`scripts/score_week_signals.py` (`f26af2a1`). The facts each section rests on are in the four leg
+`scripts/score_week_signals.py` (`f26af2a1`), and past the last target by
+`scripts/score_week_capture.py` (`865e47c1`). The facts each section rests on are in the five leg
 reports beside this file and in `tasks/signal-review-2026-09-05.md` §7.
 
-The diagnosis is five files:
+The diagnosis is six files:
 
 | file | holds |
 | --- | --- |
@@ -14,6 +15,7 @@ The diagnosis is five files:
 | `per-signal-gc.md`, `per-signal-nq.md`, `per-signal-es.md` | the four operator questions answered per constructed signal, in 18, 20, and 7 blocks |
 | `per-emission.md` | the 31 `EP` rows, one line each, with the cohort race |
 | `scores.md` | every tape verdict, race, excursion and live cross-check |
+| `capture.md` | per signal, how far the tape ran past the last target reached, which levels available at generation lay past T3 and whether each was reached, and the four ladders scored against each other |
 
 Evidence labels follow the ledger: **measured**, **mechanism**, **convention**, and **not measured
 and it matters**.
@@ -34,6 +36,8 @@ and it matters**.
 | signals sent while the feed ran five minutes or more behind the exchange | 10 constructed, 7 `EP` |
 | signals sent with `emit=false`, under shadow mode | 23 of the 27 ES and NQ rows |
 | live status INVALIDATED on a signal whose tape verdict is T3 before the stop | 9 of 14 |
+| favourable travel past the last target reached, before the stop, in R | median 1.32 over the 43 measurable rows, 149.3 in sum; on the 14 T3 payers, median 5.80 and 118.2 in sum |
+| a price past the mechanical T3 that was in hand at generation and was reached before the stop | 10 of 45; on 5 of them it was a key level the brief printed (420, 421, 443, 445, 451) |
 
 Read the tier and product splits as no signal: one row moves a 15-row cohort by seven points.
 The side split is larger than the sample resolution and is class H below. For scale, prior
@@ -214,6 +218,56 @@ defect is the shape of the output rather than its direction.
 is refused by `profiles.py:220-225` for every product. So H5 to H11, P3 and P4 are computed,
 persisted, and never read.
 
+### K. The plan stops asking at the third target, and the tape kept going (14 of 45). New; the operator's second ask.
+
+**Measured** (`capture.md` §1, §2, §6). Over the bars strictly after generation and before the
+first bar that touches the stop, the tape's best excursion on the signal side ran past the last
+target reached by a median 1.32 R over the 43 rows that have such a bar (482 and 485 do not: the
+first bar after generation is the stop bar), 149.3 R in sum. On the 14 signals whose T3 was
+reached before the stop the median is 5.80 R and the sum 118.2 R; ten of the fourteen ran 3 R or
+more past T3, and the five largest (445 at 23.95 R, 443 at 22.67, 452 at 14.12, 451 at 13.82,
+420 at 12.36) are 87 R between them. Read against the whole day rather than against the stop, the
+ceiling is 338.9 R, and it is a ceiling: a plan with a resting stop does not get it. By side the
+conditional figure is LONG 122.7 R over 27 rows and SHORT 26.6 R over 18, which is class H seen
+from the far end.
+
+**Measured, was there a way.** Four candidate families were in hand when each signal was
+written: the `## KEY LEVELS & TRIGGERS` block of its own brief (VAH, POC, VAL, the call wall, the
+put wall, and the liquidity levels), the trigger's stacking and pulling prices, ATR multiples, and
+the prior day's and prior cash session's extremes. Every candidate on the signal side past entry was
+raced against the stop with the scorer's own race. Hit rates by family: trigger 19 of 38 (50%),
+key level 39 of 94 (41%), ATR 46 of 148 (31%), prior day and prior cash 13 of 69 (19%). Ten of
+the 45 signals had a candidate past the mechanical T3 that the tape reached before the stop, and
+on five (420, 421, 443, 445, 451) it was a level the brief itself printed: 420 the VAH, 421 the
+VAL, 443 the call wall at 4500, 445 the POC, 451 the call wall, on whose price the put wall also
+sat.
+
+**Measured, the ladders** (`capture.md` §4). Each ladder scored as the mechanical one is, the R
+of the furthest rung reached before the stop and -1 when none was, over the 45: mechanical
+1R/2R/3R 39.3 R; the mechanical three plus a fourth rung at the nearest printed key level past
+T3 50.7 R, falling back on no row; ATR 1/2/3 47.8 R, falling back to mechanical on the 8 rows
+with no ATR; the nearest three key levels alone 38.3 R, falling back on 15. The fourth rung is
+worth 11.35 R over the week, and 8.05 R of it is 443's call wall. By side the fourth rung adds
+11.05 R on LONG and 0.29 R on SHORT.
+
+**Mechanism.** `_target_prices` (`signals/geometry.py:375`) builds the ladder as multiples of the
+stop distance and receives no level at all, while the same `plan_trade_geometry` call at
+`ai/orchestrator.py:3760` already passes the structural level set in for stop selection. The
+level set is machine-readable where the brief prints it (`ai/mech_directive.py:1045` formats a
+float). And the pipeline already moves targets onto levels: `_clamp_targets_to_blocks`
+(`ai/orchestrator.py:3822`) pulls a rung that lands on or inside a Tier-A or Tier-B heatmap block
+to the block's front-run price, only ever toward the entry. It moved 11 rungs on 9 rows this week,
+and 5 of the 11 discarded raw prices were reached before the stop, 0.93 R given up. So the one
+place the pipeline reads a level when placing a target may only shorten the target.
+
+**Not measured and it matters.** One week and 14 rows. Three of the 14 (446, 469, 472) were
+stopped hours after T3, so a fourth rung on them is a race against a stop the plan never moved;
+the ladder table scores that race as it happened. The gain from the fourth rung is concentrated
+in one row.
+
+**Prior.** 8.44 recorded the far end as not measured. Class G is the same finding from the near
+end: the plan resolves inside the first hour's noise on both sides of entry.
+
 ## 4. Per-signal class table
 
 Verdicts are the tape's, per target, `H` for touched before the stop and `S` for stop first. The
@@ -268,7 +322,9 @@ four-question blocks are in the per-product files. Times are UTC.
 | 489 | GC LONG | MEDIUM | 09-04 17:10 | H S S | A-marginal, D |
 
 `F-status` marks a T3 payer the live record calls INVALIDATED without a lag disagreement.
-Classes G and H apply to every row and every SHORT row and are not repeated.
+Classes G and H apply to every row and every SHORT row and are not repeated. Class K applies to
+the 14 rows whose T3 column reads `H` and is not repeated; `capture.md` §1 carries the
+beyond-last-target figure for all 45.
 
 ## 5. Options
 
@@ -361,7 +417,8 @@ measures itself at 0.65 of an hourly ATR either side of entry. Options: raise th
 to 1.0 ATR; set T1 at the research T3 distance rather than at 1R; or keep the geometry and
 accept that the T1 race is a coin. This is a design decision for the operator, and the week's
 excursions say what the tape offered: a median 6.7 R of favourable travel over the day against a
-plan that cashes its first leg at 1 R.
+plan that cashes its first leg at 1 R. Class K puts a number on the far end: a median 5.8 R past
+T3 on the fourteen that reached it.
 
 **Tradeoff.** A wider stop is more risk per contract at the same size, and the risk manual's
 sizing rule binds on that. A further T1 is fewer T1 hits per signal and more that pay.
@@ -395,6 +452,24 @@ never at a recipe anchor because the entry is the last print. Either the recipe 
 the entry (a design change) or H5 to H11, P3 and P4 are removed with the config flag that cannot
 be set. Replace, do not accumulate.
 
+### O10. Add a fourth rung at the nearest printed key level past the third target
+
+Addresses class K: 14 T3 payers, and the 10 signals that had a reachable price past T3 in hand.
+
+The level set is already typed where the targets are built, and the ladder with a fourth rung at
+the nearest key level past T3 scored 50.7 R over the week against the mechanical 39.3 R, falling
+back on no row. The clamp's toward-entry rule stays as it is: it cost 0.93 R this week against the
+11.35 R the extra rung would have taken, and a rung pulled onto a block's front-run price is a
+rung that fills. The change is one more entry in the ladder, sourced from the same structural set
+the stop already reads, so the card carries four targets instead of three.
+
+**Tradeoff.** 8.05 of the 11.35 R is one signal, 443's call wall at 4500, so the week's gain is
+one row and a rule cannot be calibrated on it. The card grows by a line. Three of the fourteen
+(446, 469, 472) were stopped hours after T3, and a fourth rung changes nothing before T3 is
+reached, so it neither helps nor harms the 31 rows that never got there. On SHORT it added 0.29
+R, which is class H again. **Simplification:** no; it adds a rung. It sequences after O6, because
+moving T1 out to the directive's horizon moves T3 and therefore which level is "past" it.
+
 ## 6. New against prior
 
 | class | prior finding | status |
@@ -409,3 +484,4 @@ be set. Replace, do not accumulate.
 | H shorts in an up week | DE-55 | prior, cost now measured |
 | I `EP` bursts | 8.32, 8.34 on thresholds | new shape |
 | J construction inert | none in the digest | new for this review |
+| K plan stops at the third target | 8.44 named the far end as not measured | new, the operator's second ask |
