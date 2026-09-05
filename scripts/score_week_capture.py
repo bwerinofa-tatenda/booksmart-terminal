@@ -80,6 +80,15 @@ LADDERS = ("mechanical", "key levels", "mechanical + key", "ATR")
 
 
 @dataclass(frozen=True)
+class Clamp:
+    """A target the pipeline computed, then pulled back toward the entry."""
+
+    label: str
+    raw_price: float
+    price: float
+
+
+@dataclass(frozen=True)
 class CaptureRow:
     """One constructed signal with everything the capture question needs."""
 
@@ -92,6 +101,7 @@ class CaptureRow:
     entry: float
     stop: float
     targets: tuple[float, ...]
+    clamps: tuple[Clamp, ...]
     atr_points: float | None
     macro_brief: str
     trigger: str
@@ -117,6 +127,7 @@ class Capture:
     beyond_r: float | None
     beyond_day_r: float | None
     races: tuple[CandidateRace, ...]
+    clamp_races: tuple[CandidateRace, ...]
     ladders: dict[str, LadderScore]
     fell_back: tuple[str, ...]
     unparsed: tuple[str, ...]
@@ -131,8 +142,12 @@ def load_rows(since: str) -> list[CaptureRow]:
     rows = []
     for raw in query(CAPTURE_SQL.format(since=since)):
         entry, stop = _float(raw["entry_price"]), _float(raw["stop_loss"])
-        targets = tuple(
-            float(t["price"]) for t in json.loads(raw["targets"] or "[]")
+        printed = json.loads(raw["targets"] or "[]")
+        targets = tuple(float(t["price"]) for t in printed)
+        clamps = tuple(
+            Clamp(t.get("label") or f"T{n}", float(t["raw_price"]), float(t["price"]))
+            for n, t in enumerate(printed, start=1)
+            if t.get("clamped") and t.get("raw_price") is not None
         )
         if entry is None or stop is None or entry == stop or not targets:
             continue
@@ -147,6 +162,7 @@ def load_rows(since: str) -> list[CaptureRow]:
                 entry=entry,
                 stop=stop,
                 targets=targets,
+                clamps=clamps,
                 atr_points=_float(raw["atr_points"]),
                 macro_brief=raw["macro_brief"] or "",
                 trigger=raw["trigger"] or "",
@@ -273,6 +289,15 @@ def measure(row: CaptureRow, series: list[Bar], marks: list[datetime], horizon: 
             row.stop,
             row.targets[-1],
             candidates,
+            window,
+            window_complete=done,
+        ),
+        clamp_races=candidate_races(
+            row.side,
+            row.entry,
+            row.stop,
+            row.targets[-1],
+            [Candidate(c.raw_price, c.label, "clamp") for c in row.clamps],
             window,
             window_complete=done,
         ),
@@ -523,6 +548,37 @@ def family_table(items: list[Capture]) -> str:
     )
 
 
+def clamp_table(items: list[Capture]) -> str:
+    """Every target the pipeline pulled back, against what the tape then did."""
+    rows = []
+    for item in items:
+        by_price = {r.price: r for r in item.clamp_races}
+        for clamp in item.row.clamps:
+            race = by_price.get(clamp.raw_price)
+            risk = item.row.risk
+            rows.append(
+                [
+                    str(item.row.id),
+                    item.row.product,
+                    item.row.side,
+                    clamp.label,
+                    _fmt(clamp.raw_price),
+                    _fmt(clamp.price),
+                    _fmt(abs(clamp.raw_price - item.row.entry) / risk),
+                    _fmt(abs(clamp.price - item.row.entry) / risk),
+                    race.verdict.value if race else "-",
+                    _stamp(race.first_touch_at) if race else "-",
+                ]
+            )
+    if not rows:
+        return "None."
+    return markdown_table(
+        ["id", "prod", "side", "rung", "raw price", "clamped to", "raw R",
+         "clamped R", "raw race", "raw first touch"],
+        rows,
+    )
+
+
 def _reached_past_t3(
     items: list[Capture], family: str | None = None
 ) -> list[Capture]:
@@ -622,11 +678,33 @@ def render(items: list[Capture], since: str, horizon: int) -> str:
             "",
             reachable_table(items),
             "",
-            "## 7. Conventions",
+            "## 7. Targets the pipeline moved itself",
+            "",
+            "`_clamp_targets_to_blocks` at `src/booksmart/ai/orchestrator.py:3822` "
+            "already places a target on a structural price: a rung landing on or "
+            "inside a Tier-A or Tier-B heatmap block is pulled to that block's "
+            "front-run price. It is one-directional by rule at `:3894`, never "
+            "moved away from the entry, and the payload keeps the price it "
+            "replaced. `raw race` is that discarded price run against the stop, "
+            "so a `HIT_BEFORE_STOP` there is R the clamp gave up.",
+            "",
+            clamp_table(items),
+            "",
+            "## 8. Conventions",
             "",
             _conventions(items, horizon),
         ]
     ) + "\n"
+
+
+def _off_nominal(row: CaptureRow) -> int:
+    """Return the 1-based index of the first rung off its nominal R, else 0."""
+    if row.risk <= 0:
+        return 0
+    for n, price in enumerate(row.targets, start=1):
+        if abs(abs(price - row.entry) / row.risk - n) > 0.01:
+            return n
+    return 0
 
 
 def _conventions(items: list[Capture], horizon: int) -> str:
@@ -639,14 +717,22 @@ def _conventions(items: list[Capture], horizon: int) -> str:
     duplicated = sum(
         len(i.races) - len({r.price for r in i.races}) for i in items
     )
+    off_nominal = sum(1 for i in items if _off_nominal(i.row))
+    t1_off = sum(1 for i in items if _off_nominal(i.row) == 1)
+    clamped = sum(1 for i in items if i.row.clamps)
     return "\n".join(
         [
             "- **The stop bar is excluded whatever it holds.** A minute reaching "
             "both the stop and the high of the move cannot be ordered inside "
             "itself, and a plan with a resting stop does not get the better half.",
-            "- **A rung's R is read off its price, not its index.** The shipped "
-            "ladder floors T1 at the product's minimum-T1 distance, so a rung "
-            "labelled 1R is not always 1R away and 11 of the 45 rows carry one.",
+            f"- **A rung's R is read off its price, not its index.** On "
+            f"{off_nominal} of the {len(items)} rows at least one rung sits at a "
+            "distance that is not its nominal multiple of the printed stop. Two "
+            "mechanisms produce that, both measured: `_target_prices` floors T1 "
+            f"at the product's minimum-T1 distance, which moves T1 on {t1_off} "
+            f"rows, and `_clamp_targets_to_blocks` pulls a rung back onto a "
+            f"heatmap block on {clamped} rows. A ladder scored off the index "
+            "would credit those rows with R the printed plan never offered.",
             "- **A candidate at or behind the entry is dropped, not raced.** It is "
             "not a target, and racing it would credit the plan for a price it "
             "started on. `beyond T3` is strict too, so a level exactly on T3 is "
@@ -711,6 +797,22 @@ def to_json(items: list[Capture], since: str, horizon: int) -> dict[str, object]
                 "beyond_atr": _atr_units(beyond_points(i), i.row.atr_points),
                 "beyond_day_r": i.beyond_day_r,
                 "unparsed_level_lines": list(i.unparsed),
+                "clamps": [
+                    {
+                        "label": c.label,
+                        "raw_price": c.raw_price,
+                        "price": c.price,
+                        "raw_verdict": next(
+                            (
+                                r.verdict.value
+                                for r in i.clamp_races
+                                if r.price == c.raw_price
+                            ),
+                            None,
+                        ),
+                    }
+                    for c in i.row.clamps
+                ],
                 "ladders": {
                     name: {
                         "r": s.r,

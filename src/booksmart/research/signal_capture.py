@@ -8,8 +8,10 @@ Two departures from that module, both deliberate. The excursion here stops at
 the stop, which ``excursion_r`` deliberately does not, because the operator's
 question has two readings: what the plan could have taken with its stop in
 place, and what the tape offered regardless. And a rung's R is read off its
-price rather than off its index, because the shipped ladder floors T1 at the
-product's minimum-T1 distance, so a rung labelled 1R is not always 1R away.
+price rather than off its index, because two shipped mechanisms move a rung off
+its nominal multiple: ``_target_prices`` floors T1 at the product's minimum-T1
+distance, and ``_clamp_targets_to_blocks`` pulls a rung back onto a heatmap
+block. A rung labelled 1R is therefore not always 1R away.
 """
 
 from __future__ import annotations

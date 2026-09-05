@@ -175,10 +175,28 @@ Each ladder is scored exactly as the mechanical one is: every rung races the sto
 | 472 | NQ | LONG | atr | 3 ATR | 29693.29 | 5.87 | 3.44 | 09-04 10:46 |
 | 479 | GC | LONG | trigger | PULLING_AT_LEVEL | 4473.40 | 3.50 | 3.07 | 09-04 14:21 |
 
-## 7. Conventions
+## 7. Targets the pipeline moved itself
+
+`_clamp_targets_to_blocks` at `src/booksmart/ai/orchestrator.py:3822` already places a target on a structural price: a rung landing on or inside a Tier-A or Tier-B heatmap block is pulled to that block's front-run price. It is one-directional by rule at `:3894`, never moved away from the entry, and the payload keeps the price it replaced. `raw race` is that discarded price run against the stop, so a `HIT_BEFORE_STOP` there is R the clamp gave up.
+
+| id | prod | side | rung | raw price | clamped to | raw R | clamped R | raw race | raw first touch |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 423 | ES | SHORT | T2 | 7604.00 | 7604.25 | 2.00 | 1.97 | STOP_FIRST | - |
+| 442 | NQ | LONG | T1 | 29193.00 | 29187.50 | 1.00 | 0.86 | HIT_BEFORE_STOP | 09-02 22:21 |
+| 451 | ES | LONG | T2 | 7704.50 | 7703.75 | 2.00 | 1.82 | HIT_BEFORE_STOP | 09-03 13:28 |
+| 451 | ES | LONG | T3 | 7708.75 | 7707.75 | 3.00 | 2.76 | HIT_BEFORE_STOP | 09-03 13:30 |
+| 459 | ES | LONG | T2 | 7724.75 | 7723.75 | 2.00 | 1.80 | HIT_BEFORE_STOP | 09-03 13:45 |
+| 461 | NQ | LONG | T3 | 29445.00 | 29444.00 | 3.00 | 2.97 | STOP_FIRST | 09-03 15:08 |
+| 463 | GC | LONG | T2 | 4552.60 | 4551.80 | 2.00 | 1.92 | STOP_FIRST | - |
+| 474 | GC | LONG | T2 | 4544.10 | 4543.80 | 2.00 | 1.96 | STOP_FIRST | - |
+| 474 | GC | LONG | T3 | 4552.20 | 4551.80 | 3.00 | 2.95 | STOP_FIRST | - |
+| 480 | GC | LONG | T3 | 4486.60 | 4485.80 | 3.00 | 2.83 | HIT_BEFORE_STOP | 09-04 14:32 |
+| 482 | GC | LONG | T3 | 4488.20 | 4487.80 | 3.67 | 3.44 | STOP_FIRST | 09-04 15:14 |
+
+## 8. Conventions
 
 - **The stop bar is excluded whatever it holds.** A minute reaching both the stop and the high of the move cannot be ordered inside itself, and a plan with a resting stop does not get the better half.
-- **A rung's R is read off its price, not its index.** The shipped ladder floors T1 at the product's minimum-T1 distance, so a rung labelled 1R is not always 1R away and 11 of the 45 rows carry one.
+- **A rung's R is read off its price, not its index.** On 18 of the 45 rows at least one rung sits at a distance that is not its nominal multiple of the printed stop. Two mechanisms produce that, both measured: `_target_prices` floors T1 at the product's minimum-T1 distance, which moves T1 on 11 rows, and `_clamp_targets_to_blocks` pulls a rung back onto a heatmap block on 9 rows. A ladder scored off the index would credit those rows with R the printed plan never offered.
 - **A candidate at or behind the entry is dropped, not raced.** It is not a target, and racing it would credit the plan for a price it started on. `beyond T3` is strict too, so a level exactly on T3 is not past it.
 - **`beyond_r` is negative when the stop ended the move before the last target held.** A row whose T1 lost to the stop scores its last target at -1R, so a small positive excursion still reads positive.
 - **349 candidate races, 1 of them undecided.** An undecided race is AMBIGUOUS or UNSCORABLE and is counted, never folded into a rate.
