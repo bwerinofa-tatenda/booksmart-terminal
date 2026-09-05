@@ -1,7 +1,14 @@
 # W1 report: seven-stop ramps with a warm top
 
-STATUS: in progress
-LAST UPDATED: 2026-09-05, before any edit
+STATUS: complete
+LAST UPDATED: 2026-09-05, after the mutation pass, tree clean
+
+COMMITS (in order, the order is the evidence):
+  - red: b5c5454b test(heatmap): pin the seven-stop warm ramp
+    (palettes.test.ts, HeatmapPopover.test.tsx, headless-heatmap.mjs)
+  - green: 8e0926cf feat(heatmap): give thermal a warm top at seven stops
+    (palettes.ts, HeatmapEngine.ts, HeatmapPopover.tsx, plus a one line
+    test helper correction and this report)
 
 DONE:
   - Read B0 (B0.1-B0.7) and B1 (B1.1-B1.9) of tasks/heatmap-range-colour-2026-09-05.md.
@@ -80,7 +87,39 @@ GREEN (2026-09-05):
   - Never ran npm run build.
 
 NEXT:
-  - Green commit, then the B1.9 mutation pass (4 mutants).
+  - Green commit (8e0926cf done), then the B1.9 mutation pass (4 mutants).
+
+MUTATIONS (B1.9), applied one at a time and reverted after each:
+
+  | mutant | predicted | actually failed |
+  |---|---|---|
+  | `t * 6.0` to `t * 5.0` | phase 9 assertion 1 | BOTH phase 9 colour arms (stop 3 and stop 6, 0 of 2504px each). The wrong gain moves both exact points, so the arm the brief names fails plus its sibling. Killed, reverted. |
+  | `min(floor(s), 5.0)` to `min(floor(s), 4.0)` | phase 9 assertion 2 | exactly assertion 2 (stop 6, 0 of 2504px); stop 3 still green. Killed, reverted. |
+  | drop one stop from `thermal`, leaving six | `tsc -b`, then the flat-length test | both, in order: TS2322 (6 elements against a 7-tuple), then flat length 18 against 21. Killed, reverted. |
+  | swap `thermal` stops 5 and 6 | the "reddens after its brightest stop" test | exactly that test and nothing else: "thermal stops 5->6: expected 30.98 to be greater than 70.05". Killed, reverted. |
+
+  All four mutants killed. No mutant survived. Tree verified clean below.
+
+POST-MUTATION CHECK (2026-09-05, every mutant reverted):
+  - git diff 8e0926cf -- frontend/: empty. git status: only this report.
+  - npx tsc -b: clean, exit 0, no output.
+  - npx vitest run palettes.test.ts HeatmapPopover.test.tsx: 26 passed.
+
+NOT DONE / DEVIATIONS:
+  - The green commit carries a one line test-helper fix (deltaE76
+    a1-b1 to a1-a2, which tsc caught) alongside the production files.
+    B1.8 says green carries palettes.ts, the shader and the popover;
+    the helper ships with it rather than in a third code commit, and
+    the red evidence is unaffected (the corrected clause still passes
+    on the old ramps; red failed on the length pins and the swatch).
+  - Mutant 1 (`t * 5.0`) fails both phase 9 colour arms, not only the
+    named assertion 1. Reported as measured; the named arm does fail.
+  - Full headless gate was run red (phase 9 fails, exit non-zero) and
+    green (GATE OK). It was not re-run after the mutation reverts;
+    the post-mutation proof is the empty frontend diff plus tsc plus
+    the unit files, which is the same tree the green gate ran on.
+  - No seventh file needed changing. No wire, sampler, migration or
+    rebuild question arose. tsc never failed unpredicted.
 
 BASELINE (before any edit, 2026-09-05):
   - npx tsc -b: clean, exit 0, no output.
