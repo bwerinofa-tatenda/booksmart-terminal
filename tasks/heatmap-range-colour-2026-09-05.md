@@ -1,8 +1,8 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: W1 red and green both landed, mutation pass still running in the worktree.
-        W4's design amended after a max-effort re-examination. W2, W4, W3 not dispatched.
-LAST UPDATED: 2026-09-06, after the W2/W4/W3 re-examination
+STATUS: W1 COMPLETE and independently verified. W2 DISPATCHED and running.
+        W4 and W3 not dispatched.
+LAST UPDATED: 2026-09-06, at the W2 dispatch
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -25,32 +25,57 @@ DONE:
     `npm ci` clean, and the B0.7 baseline reproduced there: `npx tsc -b` exit 0,
     and vitest **30 files, 358 tests, all passing**, which is the figure B0.7
     predicted. A different figure would have been a B0.5 STOP.
-  - W1 red `b5c5454b` and green `8e0926cf`, both on branch `heatmap-w1` in the
-    worktree, subjects exactly as B1.8 specifies. Its report records the red
-    failure text, `tsc` clean, vitest 30 files / 360 tests, `headless:heatmap`
-    GATE OK with phase 9 drawing stop 3 and stop 6 exactly, and
-    `check:no-legacy-client` clean. **Not yet reviewed by me, and the four-mutant
-    pass is still running**, so this line is a record of what it reported and not
-    an acceptance.
+  - **W1 COMPLETE AND ACCEPTED.** Red `b5c5454b`, green `8e0926cf`, report
+    `31926ad8`, on branch `heatmap-w1`. Subjects exactly as B1.8 specifies, and
+    the tree is clean. Verified by me rather than taken from the report:
+    - the red commit touches **no production file**, only
+      `headless-heatmap.mjs`, `HeatmapPopover.test.tsx`, `palettes.test.ts` and
+      the report, so the red state is real and is in git history
+    - all four palettes match B1.3 digit for digit, and the shader is
+      `uRamp[7]`, `s = t * 6.0`, `min(floor(s), 5.0)`
+    - **I re-ran all four gates on the final tree**, which the report itself
+      flags as not re-run after the mutation reverts: `tsc` exit 0, vitest
+      **30 files / 360 tests**, `check:no-legacy-client` clean, and
+      `headless:heatmap` **GATE OK, exit 0, zero console errors**, phase 9
+      drawing stop 3 `[51,191,158]` and stop 6 `[235,41,26]` across all 2,504 px
+    - four mutants, all killed. The one whose failure text can be checked
+      independently is corroborated: `scratchpad/ramps7.py` puts thermal's a\*
+      tail at 31.0 then 70.1, and the killed swap reported
+      "expected 30.98 to be greater than 70.05"
+    - the distinctness clause's substance is independent of the agent: my own
+      CIE76 run gives thermal 25.0, inferno 21.6, viridis 21.7, grey 13.4,
+      all clear of the `>= 10` assertion
+    - **one declared deviation, accepted**: a real bug in the test helper
+      `deltaE76` (`a1 - b1` for `a1 - a2`, which `tsc` caught on the unused
+      binding) was fixed inside the green commit rather than in its own. It
+      does not touch the three red failures, which were the two length pins and
+      the missing swatch. W2's brief now tells the implementer to give such a
+      fix its own commit.
+  - Worktree branch merged up to the amended plan at `dcd07d6e`, so W2 and W4
+    read the corrected B3 rather than the version W1 was dispatched against.
   - **Max-effort re-examination of the W2/W4/W3 design, complete.** Six findings,
     all in W4, all applied to Part B in this commit. Two of my own suspicions were
     refuted by reading the code: `clear()` was already covered at B3.6, and
     `ColumnRing` really does hold `scaleRefs`, `slotIdx` and `capacity`, so B3.5's
     accessor is buildable exactly as written.
 NEXT:
-  - **W1 IS DISPATCHED AND MID-MUTATION-PASS.** Four facts a resume cannot re-derive:
-    - **report path**: `tasks/heatmap-w1-report.md`, inside the worktree at
+  - **W2 IS DISPATCHED AND RUNNING**, background task `bcmqr1abe`. Four facts a
+    resume cannot re-derive:
+    - **report path**: `tasks/heatmap-w2-report.md`, inside the worktree at
       `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, on branch `heatmap-w1`.
-    - **the commit it reads**: `6551a607`. Its citations resolve against that
-      revision, so read one with `git show 6551a607:<path>` and not by opening the
-      main working tree, which moves.
-    - **scope**: W1 only, sections B0 and B1. Six files, listed in B1.2, plus the
-      report. Two commits, red then green. It was told a seventh file is a STOP.
+    - **the commit it reads**: `dcd07d6e`, which is W1 plus the amended plan. Its
+      citations resolve against that revision, so read one with
+      `git show dcd07d6e:<path>` and not by opening the main working tree, which
+      moves.
+    - **scope**: W2 only. Sections B0 and B2. Nine files, listed in B2.2, plus the
+      report. Two commits, red then green, subjects fixed by B2.11. It was told a
+      tenth file is a STOP, and told to give any test-helper fix its own commit.
     - **the one command that shows whether it left anything behind**:
-      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline 6551a607..heatmap-w1`
+      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline dcd07d6e..heatmap-w1`
       and `ls` of the report path. Nothing means the run died before its first write.
-  - Then W2, then W4, then W3, in that order, in the same worktree. Each is a red
-    commit and then a green one. B0.4 says why the order is what it is.
+  - Then W4, then W3, in that order, in the same worktree. Each is a red commit and
+    then a green one. B0.4 says why the order is what it is. W4's brief was
+    corrected on 2026-09-06; read B3 as it now stands, not from memory.
   - W5 stays deferred and is not dispatched. B6 records what it would touch.
 DECIDED:
   - All four of the calls below are recorded as **D507** in `docs/work-inventory.md`,
