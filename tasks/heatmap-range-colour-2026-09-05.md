@@ -9,10 +9,14 @@ DONE:
     continuously; per-product resting size distributions). `08b0afd0`.
   - Measured `scale_ref` drift, which the operator asked about after reading the
     above. Section 4. It moves 2.2x to 2.7x across hourly medians over three days.
+  - Measured the reference images the operator supplied against our own data.
+    Section 7. Persistence is already there, the band is not the blocker, and
+    the colour treatment is the whole of it.
 NEXT:
   - W1, the palettes, is the only item with no dependency and the only one that is
     purely a look. Start there: `frontend/src/features/heatmap/engine/palettes.ts`,
-    seven stops, and a gradient preview on the Style control.
+    seven stops, and a gradient preview on the Style control. Then W3, then W2 and
+    W4 together, which section 7c shows must not be split.
 DECIDED:
   - Operator took C4 plus C1 (real thermal ramp with orange and red, plus a per
     product gamma contrast control), and R1 (per product band width, ES 2,048,
@@ -344,16 +348,111 @@ API consequence, and it is the cheapest item in this whole document.
 
 ---
 
+## 7. The reference images, and what they actually require
+
+The operator supplied two screenshots of another tool on 2026-09-05 as the target look,
+scoped to the heatmap only, with the note *"notice how the heat lines persist across a long
+time horizon"* and *"i think this is the vol threshold somewhere close to max"*. Three
+things were measured against them, and two of the three came back the opposite way round
+from what the images suggest.
+
+### 7a. The persistence is already in our data. It renders as black.
+
+*Measured*, 1,800 consecutive one-second `GCZ6` columns spanning 31.4 minutes, decoded to
+absolute ticks so a moving `base_tick` cannot break a run. A run is consecutive columns in
+which a price level carries size.
+
+| cut | levels | runs | median run | longest run | share of drawn cell-seconds in runs >= 5 min |
+|---|---:|---:|---:|---:|---:|
+| every level | 555 | 1,702 | 136 s | **1,800 s**, the whole window | **95.2%** |
+| `t >= 0.25` | 201 | 2,269 | 7 s | 905 s | 33.2% |
+| `t >= 0.75`, filter near max | 58 | 99 | 19 s | 732 s | **60.6%** |
+
+**So the property the operator is pointing at is present.** Levels rest for minutes to the
+whole window, the longest run covers all 31.4 minutes, and 95.2 per cent of everything
+drawn belongs to a run of five minutes or more. Under a near-maximum filter the survivors
+still hold their runs, at 60.6 per cent past five minutes. Nothing needs to be built to
+make heat lines persist. They persist, and then they are painted at the bottom of the ramp
+where the ground colour is.
+
+### 7b. The band is not what blocks this look
+
+The reference images span **26 dollars** of gold (4536.0 to 4562.0) and **21 dollars**
+(4527 to 4548). At a 0.1 tick that is 260 and 210 ticks, against a band of 1,024. The band
+is roughly four times what those views need.
+
+The band bites at the **much wider** zoom the operator was using when the range complaint
+was first raised, where the chart spanned about 230 dollars, or 2,300 ticks, and the band
+covers 44 per cent of the pane. Both statements are true and they are about different
+zooms. **W5 is not on the path to the reference look**, and the reference look is reachable
+today at the reference zoom.
+
+One consequence worth stating: part of what makes those images legible is the zoom itself.
+At 21 dollars over about 460 pixels of pane, one tick is 2.2 pixels and individual levels
+resolve. At 230 dollars a tick is a quarter of a pixel and the shader is binning whatever
+the band width is, so a wider band there buys coverage and not texture.
+
+### 7c. What does block it, simulated on the same 1,800 columns
+
+Share of drawn cells by ramp position. The view-scoped reference is the p90 of the visible
+columns' own `scale_ref`, which for this window is 34 against a per-column median of 20 and
+a range of 11 to 109.
+
+| | <.10 | .10-.25 | .25-.50 | .50-.75 | .75-1.0 | =1.0 |
+|---|---:|---:|---:|---:|---:|---:|
+| today, per column, linear | **54.8%** | 29.7% | 12.2% | 1.7% | 0.4% | 1.2% |
+| W4 alone, view ref, linear | **70.5%** | 24.9% | 3.2% | 0.5% | 0.1% | 0.8% |
+| W4 + W2, gamma 0.7 | 36.1% | 43.8% | 18.5% | 0.6% | 0.2% | 0.8% |
+| W4 + W2, gamma 0.5 | **0.0%** | 57.5% | 37.9% | 3.5% | 0.3% | 0.8% |
+| W4 + W2, gamma 0.35 | 0.0% | 0.0% | 79.9% | 18.7% | 0.6% | 0.8% |
+
+**Two corrections to what I told the operator, both mine under D298.**
+
+**W4 on its own makes the map darker, not brighter.** A view-scoped reference is the fix for
+consistency, and taking a high percentile of the per-column p99s raises the denominator, so
+55 per cent below `t = 0.10` becomes 70 per cent. W4 and W2 are one change, not two
+independent ones, and W4 must not ship alone.
+
+**A gamma control cannot fill the top of the ramp, because it is monotonic and cannot move
+mass past `t = 1.0`.** At gamma 0.5 the top two bands still hold 1.1 per cent of cells. That
+may well be right, since the reference images carry only four to six hot bands against
+scores of blue ones, but it means **the exposure is a second knob and not the same knob**.
+The pair to expose is the one an image editor exposes: **exposure**, a multiplier on the
+reference, and **contrast**, the gamma. Neither can be picked from first principles here;
+two sliders and a live view settle it in minutes, which was the whole argument for C1.
+
+**And it tells the ramp what shape to be.** With 95 per cent of cells below `t = 0.5` after
+gamma, the lower half of the ramp carries almost all of the information and the warm top is
+correctly rare. Seven stops with roughly four cool and three warm matches both the measured
+distribution and the reference images, which are mostly blue with a few orange and red
+bands.
+
+---
+
 ## Work items
 
 | | item | where | depends on | cost |
 |---|---|---|---|---|
-| **W1** | seven-stop ramps with a warm top, plus a gradient preview on the Style control | `palettes.ts`, the toolbar popover | nothing | small |
-| **W2** | gamma contrast control, per product, persisted | shader, `heatmapSettings` store, popover | nothing | small |
+| **W1** | seven-stop ramps with a warm top, plus a gradient preview on the Style control | `palettes.ts`, shader `ramp()`, the toolbar popover | nothing | small |
+| **W2** | exposure and contrast controls, per product, persisted | shader, `heatmapSettings` store, popover | ships with W4 | small |
 | **W3** | soften the volume filter with a `smoothstep` | shader only | nothing | very small |
-| **W4** | view-scoped normalisation with hysteresis | `HeatmapEngine`, `useChartHeatmap` | W2 (same shader region) | medium |
+| **W4** | view-scoped normalisation with hysteresis | `HeatmapEngine`, `useChartHeatmap` | must ship with W2 | medium |
 | **W5** | wider band, shape to be settled by section 5 | sampler, `column.py`, ring, texture, deploy | operator's call on R1 vs R1+R2 | large |
 
-W1 to W4 are all client-only: no wire change, no migration, no backend deploy, and they
-ship through `scripts/deploy.ps1`'s SPA build alone. W5 is the only item that touches the
-sampler and the only one that needs a container rebuild.
+**W1 to W4 are all client-only**: no wire change, no migration, no backend deploy, and they
+ship through `scripts/deploy.ps1`'s SPA build alone. Section 7 measures that they are also
+the whole of the reference look. W5 is the only item that touches the sampler, the only one
+that needs a container rebuild, and it is **not** required for the images the operator
+supplied; it serves zooming out past about 100 dollars of gold.
+
+The shader change is small in every case. `ramp()` at `HeatmapEngine.ts:77-81` is
+`t * 4.0` over `uniform vec3 uRamp[5]`; seven stops is `t * 6.0`, `min(floor(s), 5.0)` and
+`uRamp[7]`, and `styleUniforms` already flattens the ramp so the `uniform3fv` call is
+unchanged. The store at `heatmapSettings.ts` is already per product with a validating
+`withHeatmapDefaults`, so each new control is one field, one default and one validator.
+
+**Two things that must not be forgotten in W2 and W4**, because both are silent if missed:
+the CPU mirror at `HeatmapEngine.ts:568` computes the same `t` for the hover readout and
+has to use the identical reference and curve or the number disagrees with the picture; and
+the percent filter unit is `t * 100`, so its meaning moves with the reference and the label
+has to say so.
