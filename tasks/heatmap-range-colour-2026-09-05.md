@@ -1,7 +1,7 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: OPTIONS TAKEN, five work items scoped, no code written yet
-LAST UPDATED: 2026-09-05
+STATUS: UNDER ADVERSARIAL REVIEW, five work items scoped, no code written yet
+LAST UPDATED: 2026-09-05, the adversarial review dispatched
 DONE:
   - Located both mechanisms and measured them against production. Nothing committed
     to `src/` or `frontend/` yet. `2c0de33e`.
@@ -13,10 +13,20 @@ DONE:
     Section 7. Persistence is already there, the band is not the blocker, and
     the colour treatment is the whole of it.
 NEXT:
-  - W1, the palettes, is the only item with no dependency and the only one that is
-    purely a look. Start there: `frontend/src/features/heatmap/engine/palettes.ts`,
-    seven stops, and a gradient preview on the Style control. Then W3, then W2 and
-    W4 together, which section 7c shows must not be split.
+  - RUNNING, dispatched 2026-09-05: an adversarial review of this document on
+    Fable 5.1 at xhigh, before any code is written. Report path
+    `docs/heatmap-plan-review.md`. It is reading this file at `87059f3a` and the
+    tree at `09cd0bd7`, so its line citations resolve with
+    `git show 87059f3a:tasks/heatmap-range-colour-2026-09-05.md`. Scope: the seven
+    attack axes in `.claude/agents/fable-plan-reviewer.md`, aimed at where the plan
+    makes the implementer infer rather than read. Did it leave anything behind:
+    `ls docs/heatmap-plan-review.md`.
+  - Then this document is rewritten as an implementation-grade spec against those
+    findings, because the implementer is `opencode/muse-spark-1.3-contributor-free`
+    at `--variant xhigh`, whose one graded failure was reading the codebase rather
+    than the brief. Every fact it needs has to be in the brief.
+  - Then W1, then W3, then W2 and W4 together, which section 7c shows must not be
+    split.
 DECIDED:
   - Operator took C4 plus C1 (real thermal ramp with orange and red, plus a per
     product gamma contrast control), and R1 (per product band width, ES 2,048,
