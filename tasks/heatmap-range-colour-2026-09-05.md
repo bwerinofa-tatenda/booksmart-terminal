@@ -105,6 +105,15 @@ DONE:
     the file and B3.9 now carries the exact signature, the parameter position, and
     the instruction not to touch `SCALE_REF` itself, which phases 9 and 10 are
     calibrated against.
+  - **A fourth, found the same way and worse than the third: W4's gate arm for the
+    fallback had no way in, and the fallback is the rollback B5 promises.** B3.3
+    recomputes on the first `ingest()` when no value is held, so after any column
+    has arrived there is no ordinary sequence that draws with `uRingRef` at 0, and
+    step 3 said only "force `uRingRef` to 0". B3.6 now specifies a `ringRefEnabled`
+    field with a `setRingRefEnabled` setter, `draw` uploads through it, B3.9 step 3
+    calls it on the probe and then restores it, B3.4 gains `HeatmapDevPage.tsx`,
+    and B3.10 gains the mutant that deletes the guard. The rollback stops being a
+    sentence in the plan and becomes a switch with an arm on it.
 NEXT:
   - **W4 is the next dispatch and has NOT been made.** Same worktree, same branch,
     red commit then green. Its brief is B3, corrected twice on 2026-09-06: once by
@@ -1462,7 +1471,7 @@ however green it tests.
   today's behaviour.
 
 **That fallback is also the rollback.** Forcing `uRingRef` to 0 reproduces the shipped
-picture exactly, with no other edit.
+picture exactly, with no other edit, and B3.6's `ringRefEnabled` is the field that does it.
 
 - **Hysteresis**: adopt a newly computed median only when it differs from the held one by
   more than **15%**. One stored number, one comparison. With a median the value is already
@@ -1478,6 +1487,7 @@ picture exactly, with no other edit.
 | `frontend/src/features/heatmap/engine/engineRingRef.test.ts` | new file, B3.9 |
 | `frontend/src/store/heatmapSettings.ts` | one docstring line, B3.8 |
 | `frontend/src/features/heatmap/engine/palettes.ts` | nothing. `heatT` already takes `ref` as a parameter |
+| `frontend/src/features/heatmap/HeatmapDevPage.tsx` | one added probe method, B3.6 |
 | `frontend/scripts/heatFixture.mjs` | one added parameter on `frameBytesFor`, B3.9 |
 | `frontend/scripts/headless-heatmap.mjs` | one added phase |
 
@@ -1526,9 +1536,37 @@ New private state beside the fields at `HeatmapEngine.ts:291-301`:
 
 ```ts
   private ringRef: number | null = null;
+  private ringRefEnabled = true;
   private columnsSinceRef = 0;
   private readonly refScratch = new Uint16Array(RING_CAPACITY);
 ```
+
+`ringRefEnabled` is the rollback switch B3.3 promises, made real rather than described. Its
+setter is the whole of the public surface W4 adds:
+
+```ts
+  /**
+   * Turn the ring denominator off, which restores the shipped per-column one.
+   *
+   * The documented rollback for this item. Flipping the field's initialiser to
+   * `false` backs W4 out with no other edit, and gate phase 11 step 3 is what
+   * proves that path still draws the shipped picture.
+   */
+  setRingRefEnabled(on: boolean): void {
+    this.ringRefEnabled = on;
+  }
+```
+
+⚠️ **This setter and its probe are not optional extras, and W4 cannot be verified without
+them.** B3.3 makes the fallback unreachable once any column has arrived, because the
+recompute fires on the first `ingest()` when there is no held value, so there is no ordinary
+sequence that draws a column while `uRingRef` is 0. A gate arm for the fallback therefore
+needs a way in, and the fallback is also the rollback, which B5 promises and nothing
+currently tests. It was missing from this brief until 2026-09-06.
+
+`clear()` does **not** touch `ringRefEnabled`. It drops the computed value; the switch is a
+deliberate setting and a `clear()` that reset it would make the gate's step 3 depend on
+whether a fetch happened to run between the call and the draw.
 
 The recompute, called **once at the end of `ingest()`**, after the per-column loop:
 
@@ -1613,7 +1651,14 @@ far. D509.
 
 Everything below it is unchanged from W2.
 
-`draw` uploads `gl.uniform1f(this.uniforms.ringRef, this.ringRef ?? 0)`.
+`draw` uploads
+
+```ts
+    gl.uniform1f(this.uniforms.ringRef, this.ringRefEnabled ? (this.ringRef ?? 0) : 0);
+```
+
+so the switch and the fresh-engine case reach the shader by the same single path, which is
+why the shader needs no second branch.
 
 ### B3.8 The mirror on the CPU, and the control it redefines
 
@@ -1679,9 +1724,14 @@ that file for W4.** The same fact is the reason the new arms need their own fixt
    not saturated. That is the only arm that reaches the shader's `max(ref, 1.0)`: without the
    clamp the division is `size / 0.0`, which is `Inf` in GLSL, and `clamp(Inf, 0, 1)` is 1, so
    every drawable row paints at the top stop.
-3. force `uRingRef` to 0 and repeat step 1, asserting the two runs now draw **different**
-   pixels. This is the fallback path, and it is also the rollback B5 promises, so it is worth
+3. call `window.__heatProbe.setRingRefEnabled(false)` and repeat step 1, asserting the two
+   runs now draw **different** pixels, then set it back to `true` and assert they match
+   again. This is the fallback path, and it is also the rollback B5 promises, so it is worth
    an arm of its own rather than being taken on trust.
+   ⚠️ **The probe method is the only way in and B3.6 is where it is specified**, along with
+   the reason there is no ordinary sequence that reaches `uRingRef == 0` after a column has
+   arrived. Add it to the `__heatProbe` object at `HeatmapDevPage.tsx:102-123` in the same
+   shape as `setStyle` at `:117`, and to the `declare global` type at `:35-58`.
 
 **The gate fixture needs one added parameter, and it is in a file of its own.**
 `frontend/scripts/heatFixture.mjs:82` writes the constant `SCALE_REF`, declared at `:20` as
@@ -1716,6 +1766,7 @@ and `:1034` and `:1163` say so in the gate's own comments.
 | hysteresis `> this.ringRef * 0.15` to `>= 0` | `refreshRingRef` | the 10%-move arm |
 | drop the `slotIdx` generation check in `collectScaleRefs` | `ring.ts` | the hole arm in `ring.test.ts` |
 | `float ref = uRingRef > 0.0 ? uRingRef : float(meta.r);` to `float ref = float(meta.r);` | the shader | gate phase 11 step 1 |
+| drop `this.ringRefEnabled ?` from the upload, keeping `this.ringRef ?? 0` | `draw` | gate phase 11 step 3 |
 
 ⚠️ **Two rows there replace mutants this plan carried before, and both replacements matter.**
 
@@ -1838,8 +1889,9 @@ After W3 is green, run the full set from B0.7 and paste all four outputs. Then:
   `bs.heatmapSettings.v1`, and a **version bump plus a `migrateHeatmapSettings` branch is
   the only way to undo a stored field**; clearing the key by hand does not reach a user's
   browser. Setting exposure and gamma to 1.0 is the zero-risk revert and needs no deploy,
-  because 1.0 is the identity. Forcing `uRingRef` to 0 reverts W4 in one line, and gate
-  phase 11 step 3 is the arm that proves it still does. W1 and W3 have no runtime switch and
+  because 1.0 is the identity. W4 reverts by flipping `ringRefEnabled`'s initialiser to
+  `false`, which is one line and uploads `uRingRef` as 0, and gate phase 11 step 3 is the
+  arm that proves that path still draws the shipped picture. W1 and W3 have no runtime switch and
   revert by `git revert` of their green commits.
 - **Deploy** is `scripts/deploy.ps1` and nothing else. It builds into `frontend/dist.next`,
   aborts there on failure without touching a container, swaps atomically before `up -d`, and
