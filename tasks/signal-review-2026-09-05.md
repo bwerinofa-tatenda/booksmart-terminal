@@ -160,3 +160,14 @@ any call taken on the operator's behalf. Rulings to `tasks/operator-rulings.md` 
 
 Filled in the turn each leg is dispatched. Four facts per leg: report path, the commit the leg
 reads, the scope it was given, the one command that shows whether it left anything behind.
+
+All four dispatched 2026-09-05 in one turn, reading `2aa86bea`. Another session was committing on
+the tree at the time (`08b0afd0` landed between two of this task's commands), so every leg commits
+path-scoped and touches only files it creates.
+
+| leg | model | report path | scope | left anything behind? |
+| --- | --- | --- | --- | --- |
+| scorer | Opus | `docs/signal-review/2026-09-05/scorer-report.md` | §3.1: `research/signal_outcomes.py` red-first, `scripts/score_week_signals.py`, `scores.md`, `scores.json`, the live-record cross-check, a mutation pass at the seam | `ls docs/signal-review/2026-09-05/scorer-report.md src/booksmart/research/signal_outcomes.py` |
+| dossiers | Sonnet | `docs/signal-review/2026-09-05/dossier-report.md` | §3.2: `scripts/signal_review_dossiers.py`, 76 JSON dossiers, `dossier-index.md`, the 48-vs-45 discrepancy | `ls docs/signal-review/2026-09-05/dossier-report.md docs/signal-review/2026-09-05/dossiers` |
+| reference | Sonnet | `docs/signal-review/2026-09-05/pipeline-reference.md` | §3.3: gates, components, tier and floor, construction, trigger grammar, cadence and dedup, the EP path, live tracking, persisted shape | `ls docs/signal-review/2026-09-05/pipeline-reference.md` |
+| prior findings | Haiku | `docs/signal-review/2026-09-05/prior-findings.md` | §3.4: ledger 8.29 to 8.39, D504 rulings, D494, post-deploy measurements | `ls docs/signal-review/2026-09-05/prior-findings.md` |
