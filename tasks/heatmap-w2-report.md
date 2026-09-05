@@ -1,7 +1,7 @@
 # W2 report: exposure and contrast, per product, persisted
 
-STATUS: stopped before green, brief amendment needed
-LAST UPDATED: 2026-09-06, after the red commit landed
+STATUS: green in progress, starting state confirmed
+LAST UPDATED: 2026-09-06, green leg starting state confirmed
 
 STOP (scope): green exactly as B2.6 specifies needs an
 eleventh and a twelfth file, so per the dispatch SCOPE
@@ -100,3 +100,22 @@ RED: not yet committed.
 GREEN: not yet committed.
 MUTATIONS: not yet run.
 OPEN: none yet.
+
+GREEN STARTING STATE (confirmed 2026-09-06 before any green edit,
+worktree bs-heatmap-w1 @ fe562b5f, tree clean):
+- npx tsc -b: exactly one error, no other output:
+    src/features/heatmap/engine/palettes.test.ts(2,50): error TS2305:
+    Module '"./palettes"' has no exported member 'heatT'.
+- npx vitest run src/store/heatmapSettings.test.ts
+  src/features/heatmap/engine/palettes.test.ts
+  src/features/heatmap/HeatmapPopover.test.tsx:
+  Test Files 3 failed (3); Tests 14 failed | 39 passed (53).
+  8 heatT arms fail with `TypeError: (0, heatT) is not a function`;
+  4 store arms fail on undefined exposure/gamma; 2 popover arms
+  fail on getByLabelText('Contrast'/'Exposure'). Matches B2.11.
+- npm run headless:heatmap: phases 1 to 9 all green (ramp stop 3
+  [51,191,158] and stop 6 [235,41,26] exact across 2504px), then
+  `ok the curve arm came back` and exactly one failure:
+    FAILED ASSERTIONS (1):
+      the probe exposes setStyle -- no style probe in this build
+  Exit 1. Matches B2.11. This is the expected red, not a STOP.
