@@ -1,7 +1,59 @@
 # W2 report: exposure and contrast, per product, persisted
 
-STATUS: in progress
-LAST UPDATED: 2026-09-06, W2 dispatch, before any edit
+STATUS: stopped before green, brief amendment needed
+LAST UPDATED: 2026-09-06, after the red commit landed
+
+STOP (scope): green exactly as B2.6 specifies needs an
+eleventh and a twelfth file, so per the dispatch SCOPE
+paragraph green is not mine to write. What follows is
+finished but unapplied: root cause, the exact change, and
+why no compliant green exists.
+
+ROOT CAUSE. B2.6 step 1 makes the fields required:
+`HeatmapStyle gains exposure: number; gamma: number`. Two
+files outside the nine observe the style object and break:
+- engineBins.test.ts: six engine.setStyle({...}) literals
+  (:246, :259, :275, :282, :304, :317) lack the fields.
+  Proven with the repo's own compiler on an equivalent
+  shape in /tmp (no repo writes): `error TS2345 ...
+  is missing the following properties from type
+  'HeatmapStyle': exposure, gamma`. So green breaks
+  `npx tsc -b`, contradicting B2.4's claim that those five
+  filter tests "keep passing unchanged".
+- useChartHeatmap.test.tsx: three assertions observe the
+  style OBJECT shape at runtime, so no typing dodge can
+  save them: toHaveBeenCalledWith at :1061-1065 and
+  :1085-1089, toEqual at :1136-1140. Once styleOf carries
+  the two fields, each gains two keys and all three fail.
+  B2 never names this file.
+
+WHY NO COMPLIANT GREEN EXISTS. Optional fields
+(`exposure?:`) would rescue the six tsc literals but not
+the three spy assertions: styleOf must still EMIT the keys
+for the engine, and vitest deep-equality fails on the extra
+keys whatever the type says. The shape change is the
+feature, so the observers must move. That is a tenth-file
+(and eleventh-file) edit under any reading.
+
+EXACT AMENDMENT ASKED FOR (one-word decision):
+- option 1 (recommended): add engineBins.test.ts and
+  useChartHeatmap.test.tsx to B2.2 scope. The edits are
+  mechanical identity: `exposure: 1, gamma: 1` into the six
+  setStyle literals, and the same two keys into the three
+  expected style objects. No assertion logic changes, so
+  B2.4's intent (filter behavior unchanged at defaults)
+  holds verbatim.
+- option 2: bless optional fields with `?? 1` defaults in
+  styleUniforms. Still needs the useChartHeatmap assertion
+  edits above, so it saves one file and bends B2.6.
+
+NOT DONE: green commit, the four post-green verifications,
+the B2.12 mutation pass, the final headless re-run. None
+was skipped to save time; each is blocked on the amendment.
+
+TREE STATE: red commit 16c0b5e0 plus report commits
+f83461c3, 7628d8a4, 38e03cca. Working tree clean (checked
+with git status --porcelain before writing this).
 
 BASELINE (before any edit, worktree bs-heatmap-w1 @ dcd07d6e):
 - npx tsc -b: exit 0, no output.
