@@ -11,20 +11,70 @@ ruled had to run before anything under the construction assessment is touched.
 **LAST UPDATED:** 2026-09-06, after the O9 audit returned.
 **DONE:**
 - O9 reachability audit, §1. The path observer produces nothing on any mech signal, measured.
-**NEXT:**
-1. **A reader agent is RUNNING** (Sonnet, `general-purpose`), on the peer session
-   "Briefs AI regeneration cost comparison". Report `docs/signal-review/2026-09-05/peer-session-crossover.md`,
-   tree at dispatch `6551a607`, scope: what that session built that overlaps O1, O2 and O7,
-   anything it holds on the construction assessment, measurements that move one of the ten
-   verdicts, the deploy hold, and DE-52 to DE-55. Check with
-   `ls docs/signal-review/2026-09-05/peer-session-crossover.md`.
-2. Then O1, whose ATR half is the first thing to build.
+- Peer-session crossover read and its two load-bearing claims re-verified by me, §2.
+  Report `docs/signal-review/2026-09-05/peer-session-crossover.md`.
+**NEXT:** nothing is running. Start O1, whose ATR half is the first thing to build.
 **DECIDED:**
 - The O9 audit runs against the CODE and the live record, not against the peer session's
-  documents, so the two are independent and can disagree.
+  documents, so the two are independent and can disagree. They did: §2.
+- O7's remaining work is the READ half on the emission path, not persistence. §2.2.
 **OPEN:**
 - Whether `_path_observer_active` is True in the running processes. It does not change §1's
   conclusion, which holds under both branches, but it decides the shape of the fix.
+- Which session the operator means on O9. The peer session holds nothing on it, §2.3.
+
+## 2. The peer session, and two corrections to what I told the operator
+
+### 2.1 The deploy is NOT held. It ran on 2026-09-04, and I said otherwise
+
+**Measured:** image `booksmart-booksmart` created `2026-09-04T17:47:43Z`; the three product
+containers, the watchdog, the bridge and caddy all created `2026-09-04T17:48:2xZ`. So the peer
+session's `src/` work and migration 0044 are **live**, and nothing of theirs is waiting.
+
+I read the `DEPLOY:` line in their STATUS block, which says the operator held the deploy, and
+repeated it. Three lines above it, in the same block, their own DONE records the deploy landing
+with the image timestamp, and I had already quoted that timestamp to myself while reading. The
+stale line is theirs; repeating it without checking the block it sits in is mine. **The
+consequence matters more than the error: O1, O2 and O7 do not queue behind a held deploy**, so
+the deploy argument for merging the two sessions is withdrawn.
+
+### 2.2 O7 is a READ-half problem on the emission path, not a persistence one
+
+There are two snapshot mechanisms under one label, and I had collapsed them:
+
+| | fields | destination | carries `trend_1h` |
+| --- | --- | --- | --- |
+| `SynthInputs` (`mech_inputs.py`) | 22 | `staging_mech_directives.inputs_json`, migration 0044 | **yes**, `mech_inputs.py:346` |
+| `EmissionDecision` snapshot (`emission.py:59-72`) | 12 | `signal_attempts.decision_json` | **no** |
+
+And `trend_1h` is **not** unused: the directive synthesizer already consumes it at
+`mech_directive.py:420-421`. What cannot see it is the **emission score**, because `trend_1h` is
+not an `EmissionInputs` field at all, and `_SNAPSHOT_FIELDS` only stores what is already there
+(`emission.py:56-58` says so).
+
+So O7 as the council framed it, *confirm coverage and let history accumulate*, is wrong. The
+persisted snapshot is already complete and live. The remaining work is threading the trend into
+the score, which is a live emission-path behaviour change and needs red-before-green, not a
+column and not a wait.
+
+### 2.3 O9: the peer session holds nothing on it
+
+The reader searched the whole D504 lineage, about 19 commits, plus `tasks/fix-plan-2026-08-20.md`,
+for the construction assessment, the menu, the eligible set, `build_construction_menu`,
+`_recipe_stops` and `placement_path`, and found no hits. **A search returning zero is weak
+evidence and is not proof of absence**, so this is recorded as "not found where I looked" rather
+than as "does not exist". The operator's belief that a neighbouring session was fixing this is
+either about a different session or about work that was discussed and never written down.
+
+### 2.4 Carried from the reader, NOT verified by me
+
+DE-53 closed with its premise inverted; DE-52 and DE-54 revised the same day against a held-out
+cross-validation showing **negative** skill; DE-55 blocked as written and still not runnable.
+If the negative-skill result holds it strengthens the council's lifecycle answer, which said only
+that directional sources measure near null out of sample. It is the reader's claim and carries
+the reader's evidence bar until I run it.
+
+`docs/prompt-hash-provenance.md` is **not** a peer artifact. My dispatch brief asserted it was.
 
 ## 1. The O9 audit: the construction assessment's evidence collector is dead
 
