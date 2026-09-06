@@ -1967,6 +1967,12 @@ line above the block is `float raw = size / max(ref, 1.0);` after W4 where it wa
 `float raw = size / max(float(meta.r), 1.0);` before it. `raw` itself is unchanged, which is
 all this block reads.
 
+✅ **Re-measured on `heatmap-w1` at the W3 dispatch, and it is exactly the predicted shift of
+one.** `float ref` `:149`, `float raw` `:150`, `float t = pow(...)` `:151`, the `bool
+filtered` declaration `:152-153`, `vec3 colour` `:154`, and the `if (meta.g == unconfirmed)`
+dim mix `:155-157`. So the block to replace is `:152-154` and the two statements are adjacent,
+with `float t` immediately above and the dim mix immediately below.
+
 ⚠️ **Two details in that block are load-bearing and both were corrected on 2026-09-06.**
 
 `min(raw, 1.0)` rather than bare `raw`, because W2's shipped comparison is
