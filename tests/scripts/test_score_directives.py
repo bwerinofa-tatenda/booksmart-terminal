@@ -188,6 +188,36 @@ def test_an_empty_table_decomposes_to_nothing_rather_than_to_zero():
     assert S.decompose([]) is None
 
 
+def test_a_cell_carrying_two_different_forecasts_is_refused():
+    # A mixed cell makes reliability depend on the row order (D513).
+    rows = [_row("a", _A, RaceVerdict.UP), _row("a", _B, RaceVerdict.DOWN)]
+    with pytest.raises(ValueError, match="one forecast"):
+        S.decompose(rows)
+
+
+def test_the_identity_holds_over_directives_that_share_a_label_quadruple():
+    # The seam a reader observes, and it is the pairing of cell_of with
+    # forecast_vector that has to hold rather than either alone (D513).
+    pairs = [
+        (_directive(primary_p=0.30, alt1_p=0.40, alt2_p=0.25), RaceVerdict.UP),
+        (_directive(primary_p=0.30, alt1_p=0.40, alt2_p=0.25), RaceVerdict.DOWN),
+        (_directive(primary_p=0.35, alt1_p=0.35, alt2_p=0.25), RaceVerdict.DOWN),
+        (_directive(primary_p=0.35, alt1_p=0.35, alt2_p=0.25), RaceVerdict.NEITHER),
+    ]
+    rows = [
+        S.ScoredRow(
+            S.cell_of(d),
+            S.forecast_vector(
+                d.bias, d.primary_p, d.alt1_bias, d.alt1_p, d.alt2_bias, d.alt2_p
+            ),
+            S.observed_vector(v),
+        )
+        for d, v in pairs
+    ]
+    d = S.decompose(rows)
+    assert d.brier == pytest.approx(d.reliability - d.resolution + d.uncertainty)
+
+
 # ── The skill score ───────────────────────────────────────────────────────────
 
 
@@ -290,6 +320,22 @@ def test_a_directive_keyed_with_its_exchange_finds_tape_keyed_without_it():
     series.sort(key=lambda b: b.at)
     raced = S.race_all([_directive()], {"GCZ6": series}, timedelta(minutes=60), "t3")
     assert raced[0][1] is RaceVerdict.UP
+
+
+def test_two_directives_differing_only_in_probability_are_different_cells():
+    # Each conviction tier ships two probabilities 0.05 apart (D513).
+    a = _directive(primary_p=0.30, alt1_p=0.40, alt2_p=0.25)
+    b = _directive(primary_p=0.35, alt1_p=0.35, alt2_p=0.25)
+    assert S.cell_of(a) != S.cell_of(b)
+
+
+def test_the_cell_still_reads_as_product_then_side_for_its_consumers():
+    # is_directional and the per-cell table both index the cell positionally,
+    # so the probability goes on the end rather than anywhere more natural.
+    cell = S.cell_of(_directive(bias="LONG"))
+    assert cell[0] == "GCZ6:COMEX"
+    assert S.is_directional(cell) is True
+    assert " ".join(cell).startswith("GCZ6:COMEX LONG MODERATE SHORT")
 
 
 def test_tape_that_is_genuinely_absent_is_still_unscorable():

@@ -6,12 +6,14 @@ ran off identical inputs? This is the question the DeepSeek reintroduction was g
 ## STATUS
 
 **STATUS:** IN PROGRESS. Operator said "run DE-59, effort now high" on 2026-09-06.
-**LAST UPDATED:** 2026-09-06, first pass, at the plan.
+**LAST UPDATED:** 2026-09-06, second pass, red on the cell defect.
 **DONE:**
-- Nothing committed yet.
-**NEXT:** write the red tests for `brain_forecast_vector`, `brain_cell_of` and the pairing filter in
-`tests/scripts/test_score_directives.py`, commit them alone, then implement.
-**DECIDED:** see section 2. The completion rule is the one real design call and it is taken there.
+- `9b2931e6` the plan.
+- Red tests for the cell-key defect found in section 4, three failing.
+**NEXT:** make those three green by adding `primary_p` to `cell_of` and a mixed-cell guard to
+`decompose`, re-run the report and diff it against
+`scratchpad/baseline_before_cellfix.txt`, then start on DE-59's own red tests.
+**DECIDED:** see section 2 for the completion rule and section 4 for the cell key.
 **OPEN:** nothing. The operator's word to run it is the only gate and it was given.
 
 **File claim:** this session owns `scripts/score_directives.py` and
@@ -90,3 +92,40 @@ re-runs this script in four weeks and that run's output has to stay comparable t
 5. `compare()` printing both arms side by side over the identical corpus.
 
 Red first, one commit, then green, then a mutation pass at the seam the reader observes.
+
+## 4. A defect in the shipped scorer, found on the way in and fixed here
+
+`score_directives.py`'s own docstring claims "a cell is an exact forecast bin, so the Murphy
+decomposition is the quantity and not an estimate". **It is not, and it never was.** Measured
+2026-09-06 over all 2,439 stored directives:
+
+| keyed by | distinct |
+|---|---:|
+| `(instrument, bias, conviction, alt1_bias)`, the shipped cell | 19 |
+| the full forecast vector | 48 |
+| the shipped cell plus `primary_p` | 48 |
+
+The mechanism is systematic rather than noise. Every violating cell holds exactly **two** forecasts
+and they differ by one 0.05 step in `primary_p`: WAIT ships 0.30 or 0.35, WEAK 0.40 or 0.45,
+MODERATE 0.55 or 0.60. So conviction names a pair of probabilities, not one.
+
+Two symptoms, both measured on the real corpus at a 60-minute horizon and T3 distance:
+
+- **The identity does not hold.** `brier` 0.680805 against `rel - res + unc` 0.681738, a gap of
+  0.000933. 2,310 of the 2,327 scored rows sit in a mixed cell.
+- **Reliability is not a function of the data.** `decompose` reads `members[0].forecast` as the
+  cell's forecast, so reversing the row order and changing nothing else moves reliability from
+  0.028509 to 0.028795, a 1.0% swing.
+
+`brier`, `resolution` and `uncertainty` never read the forecast of a nominated member, so **skill is
+unaffected** and DE-52's and DE-54's conclusions do not move. The damage is confined to the `rel`
+column and to the exactness claim.
+
+**The fix is the cell key, not the decomposition.** The label quadruple was a proxy for the forecast
+and the forecast itself is available, so `cell_of` carries `primary_p` and the measurement above
+shows that closes it exactly. `decompose` then refuses a cell holding more than one forecast, which
+is what turns the invariant from a belief into something enforced: the next label that stops
+determining the forecast fails loudly instead of quietly returning an order-dependent number.
+
+This has to be fixed before DE-59 rather than after, because a comparison of two arms cannot rest on
+a decomposition whose reliability depends on the order the rows arrived in.
