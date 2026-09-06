@@ -287,9 +287,20 @@ NEXT:
       - Codex `gpt-6-astra` xhigh: `docs/heatmap-council-codex-2026-09-06.md`
       **The absence of a file is the tell that its leg died.** Neither report is read
       until both exist, so that my reading of one cannot colour the other.
-    - **Commit both are reading:** `47472c90`, the tip of `heatmap-w1`. Their citations
-      resolve with `git show 47472c90:<path>`, not against a working copy, which will
-      move under any fix.
+    - **Commit both are reading:** `9bb08d3c`, the tip of `heatmap-w1`. Their citations
+      resolve with `git show 9bb08d3c:<path>`, not against a working copy, which will
+      move under any fix. That tip is a docs-and-tasks merge carrying this close onto the
+      branch, so the branch now holds its own record; `git log 47472c90..9bb08d3c --
+      frontend/` is EMPTY, which is what makes it the same review subject as the tip the
+      gates were measured on.
+    - **Both are running IN THE WORKTREE** `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`
+      and writing their reports into the MAIN checkout's `docs/`, because the negations
+      above are on `main` and a report written under the worktree's `docs/` would be
+      ignored by git at exactly the moment it mattered.
+    - **The Codex leg runs `-s read-only`**, so `npx vitest run` and the Playwright gate
+      may fail there on a cache write rather than on a defect. Its brief says to report
+      that as refused rather than as a finding, and its instruments are `git show`,
+      `git diff`, `git log` and `grep`, which reach all seven axes.
     - **Scope both were given:** the range `6551a607..heatmap-w1` **restricted to
       `frontend/`**, which is 15 files and +1,564/-75. The brief carries one-paragraph
       summaries of W1, W2, W3 and W4, five codebase facts that would otherwise produce
