@@ -5,14 +5,28 @@ are not repeated, put checks in practice to avoid them"*.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS.
-**LAST UPDATED:** 2026-09-06, spec written, nothing built yet.
-**DONE:** nothing yet.
-**NEXT:** write `tests/scripts/test_tape_coverage.py` red, commit it alone, then
-`scripts/tape_coverage.py` green. Then the four doctrine edits in section 4.
-**DECIDED:** section 3.
-**OPEN:** whether the five skills move into the repo, which is a standing question from the signal
-task and not this one's to settle.
+**STATUS:** COMPLETE, pending the operator reading it.
+**LAST UPDATED:** 2026-09-06, after the doctrine edits.
+**DONE:**
+- `f0790c35` the spec and the red tests, five failing.
+- `5100ee8c` a second red test, for the defect the instrument's own first live run exposed: it
+  reported today at 0.0% coverage because it was predicting a Sunday reopen that had not happened.
+- `69b8d6a9` `scripts/tape_coverage.py` green. Seven mutants applied, seven killed. Full suite
+  7,699 passed 1 skipped, `ruff --no-cache` clean.
+- The four doctrine edits, section 3.2, in `AGENTS.md`, `~/.claude/skills/diagnose/SKILL.md` and
+  `tasks/lessons.md`.
+**NEXT:** nothing on this task. The operator's two decisions on `tasks/signal-options-2026-09-06.md`
+are what unblocks the next piece of work, and building there is paused on their instruction.
+**DECIDED:** section 3. Also: the live-write threshold is pinned as a RANGE rather than a value,
+because any figure between one minute and half an hour is equally correct, so asserting the exact
+constant would be a change detector.
+**OPEN:**
+- Whether the five skills move into the repo. The `diagnose` edit here landed in an UNVERSIONED file
+  at `~/.claude/skills/`, so it is invisible to review and lost on a machine change. The binding
+  half is duplicated into `AGENTS.md`, which is the mitigation, not the fix. Standing question from
+  the signal task and not this one's to settle.
+- Why the `source` label flips at persist time, carried over from the diagnosis. It wants a weekday
+  probe of the heal's trigger rate.
 
 **File claim:** this session owns `scripts/tape_coverage.py` and `tests/scripts/test_tape_coverage.py`.
 The peer session owns `scripts/score_directives.py` and `tests/scripts/test_score_directives.py` for

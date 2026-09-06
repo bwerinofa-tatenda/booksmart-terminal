@@ -18,7 +18,7 @@ These apply to every session, not just one. They override any default that confl
   7. **Live bind mounts still get the ordering check.** `config/` and `skills/` are inside the running containers the instant an `Edit` returns, so an autonomous fix there is a deploy. Measure from inside the container first.
 
   **The line that decides what is yours:** a **coding** decision pertains to the task and is yours to take. A decision that produces **text a human reads as the product** - doctrine, manual prose, chapter wording, a UI design - comes back to the operator.
-- **Plan first.** Enter plan mode for any non-trivial task (3+ steps or architectural decisions). Write a spec to `tasks/todo.md` before implementation. If something goes sideways mid-task, STOP and re-plan. Do not push through. ⚠️ **A plan carries a `## Premises` table, operator instruction 2026-09-06.** Every load-bearing factual claim gets a row: the claim, its label (**measured** / **mechanism** / **observed**), the command or `file:line` that established it, and the date it was run. A claim that cannot be evidenced moves to OPEN as a blocker rather than being softened into prose, and evidence is never a citation to another document, because a diagnosis written in a register is a hypothesis somebody recorded. Both plan reviewers audit the table, and a load-bearing claim absent from it is a **blocker**. Shape in `.claude/agents/opus-planner.md`. **Why a table rather than another rule:** four separate rules already said "check before you assert" and the failure recurred anyway, so what was added is a hole a second reader can see. That second reader is what has actually caught this class here every time; more care from the first one never has.
+- **Plan first.** Enter plan mode for any non-trivial task (3+ steps or architectural decisions). Write a spec to `tasks/todo.md` before implementation. If something goes sideways mid-task, STOP and re-plan. Do not push through. ⚠️ **A plan carries a `## Premises` table, operator instruction 2026-09-06.** Every load-bearing factual claim gets a row: the claim, its label (**measured** / **mechanism** / **observed**), the command or `file:line` that established it, and the date it was run. A claim that cannot be evidenced moves to OPEN as a blocker rather than being softened into prose, and evidence is never a citation to another document, because a diagnosis written in a register is a hypothesis somebody recorded. Both plan reviewers audit the table, and a load-bearing claim absent from it is a **blocker**. Shape in `.claude/agents/opus-planner.md`. **Why a table rather than another rule:** four separate rules already said "check before you assert" and the failure recurred anyway, so what was added is a hole a second reader can see. That second reader is what has actually caught this class here every time; more care from the first one never has. ⚠️ **One row, one claim, one label, added 2026-09-06 after the table passed a claim it should have caught.** An inference drawn from a measurement is a SEPARATE claim and cannot inherit that measurement's label. The row that got through was `| minute_bars has no source='live' row after 2026-08-19 | confirmed, and it is an incident | §4 |`: the claim column held an observation, the verdict column held that observation **plus** an untested conclusion, and the evidence column pointed at prose rather than a command. Two claims in one row means the label covers the weaker one, and here the observation was true while the conclusion was false. Split them, and note that the inference's label is almost never **measured**, because what was measured is the observation.
 - **Verify before done.** Never mark a task complete without proving it works. Run `python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests`. Show the output. Ask: "Would a staff engineer approve this?" ⚠️ **`--no-cache` is not tidiness and dropping it silently voids this gate**, measured 2026-08-25; see the Commands section.
 - **Finish it, don't hand it back.** A task is not done while it carries residue: a trailing "one other thing", an open item, or work re-labelled out of scope once it got expensive. Before reporting done, sort everything you are about to write into three bins. **(1) You could have done it** (in scope, nothing forbids it, you just didn't): go and do it; it never reaches the message, and this bin is empty by construction. **(2) A rule here forbids acting alone** (a STOP condition, a blocked probe, an `.env` write, a decision whose product is prose a human reads): it survives, in the body of the report, as the second half of the deliverable and *finished but unapplied* - root cause, the exact change, the test that pins it - so the operator's decision is one word rather than a new sprint. **A bug is no longer in this bin** unless one of those rules catches it; the bullet above sends it to bin 1. **(3) Outside the request**: one line only if it changes what the operator does next, otherwise `docs/work-inventory.md`. State the completion criteria and the verification command *before* starting, so the close is a binary check against a committed list; a narrative close always grows a tail.
 
@@ -37,6 +37,35 @@ These apply to every session, not just one. They override any default that confl
   **The attribution half, and this is the one the operator actually corrected.** A recommendation the operator ratifies is still MINE. Record it as *operator went with a decision I recommended*, never as *the operator decided*, and never describe it back to them as *your* choice. The tell is that attribution flips on contact with failure: while the order still looked right it was "the recommended order", and the moment working it proved it wrong I wrote "**your** recommended order was wrong". That sentence moved authorship of a mistake onto the person who had only agreed to it. Ratifying is not authoring, and it is not review either: the operator agreeing to an order is not a second pair of eyes that checked it, because they are agreeing to the reasoning I claimed to have already done. This binds the decision-log row, the task and plan files, and the reply.
 
   **Why both halves are one rule.** Correct attribution is what makes the diligence bar enforceable. If a ratified recommendation becomes the operator's decision, a bad recommendation costs its author nothing and nothing pushes back on skipping the check. Recorded as **D298**.
+- **An absence is not a finding, and an incident claim carries the query that would refute it.
+  Operator instruction 2026-09-06**, after I made the same error twice inside one diagnosis and
+  reported the first of them as an incident. Both were correct SQL over a live table and both
+  conclusions were false: *live bar persistence stopped 17 days ago*, where a heal had rewritten the
+  `source` label of bars the live path had already delivered, and *zero bars in the last six hours*,
+  where it was Sunday. 🔑 **In both, the healthy case produces EXACTLY the observation that was read
+  as a fault.** That is what makes an absence unreadable on its own, and it is why this is not
+  covered by "no claim without a command" - there was a command, it ran, and its output was true.
+
+  ⚠️ **This repo already had the rule and had it scoped to one instrument, which is the whole
+  lesson.** `CLAUDE.md` says *"a zero from the graph is never evidence of absence"*, and it is
+  correct and it is about graphify. I was reading SQL, so nothing carried it across. **Read it as
+  instrument-independent: a zero from anything is never evidence of absence.**
+
+  Two things follow, and the second is nearly free.
+  1. **Before reporting an absence as a fault, state what the healthy case returns for that same
+     query.** For tape presence that is now one command rather than a judgement:
+     `PYTHONPATH=src python scripts/tape_coverage.py --days 7` prints the minutes the exchange
+     calendar says should be there beside the rows that are, and it reads the schedule off
+     `products.MarketHoursSpec` rather than carrying a second copy. Measured coverage runs 99.9% to
+     100.1% on a trading day, so a real gap is not confusable with a scheduled closure. Its second
+     column counts rows written within three minutes of the minute they cover, which is a property
+     of the row's TIMING and not of its `source` label; that column is what refuted the outage.
+     ⚠️ **Tomorrow, 2026-09-07, is Labor Day and the tape will be near-empty by design.**
+  2. **An incident claim carries its own refuting query and that query's result, in the same
+     message.** Falsifiability as a formatting requirement, because the chat window is the one place
+     in this workflow with no second reader, and a hole a second reader can see is the only thing
+     that has ever caught this class here. Both errors die instantly under it: *were any post-08-19
+     history rows written in real time?* and *was the market open in those six hours?*
 - **Self-improvement log.** After any correction from the operator, record the pattern as a concrete rule in `tasks/lessons.md`. Review `tasks/lessons.md` at session start.
 - **Market dynamics ledger.** Operator instruction 2026-08-13. When a session learns something about how the market behaves - a measured distribution, a mechanism the tape has, a doctrine ruling about what an event means - record it in `docs/market-dynamics-ledger.md` before the context closes. It is a source for the trader and risk manuals, not a chapter, so entries are raw and carry the four evidence labels the manuals use. This is separate from `tasks/lessons.md`, which is about how to work; this is about the market. Both fire on the same session and neither substitutes for the other. The trap it exists to close: the commit records what changed in the code and nothing records what was learned about the market, so the measurement dies with the window.
 - **Respect the STOP conditions** below - they take precedence over autonomous progress.
@@ -61,6 +90,13 @@ every project - the procedure is not BookSmart-specific. The facts each one need
   unchecked prediction of a structural nightly cause for that same column. Measured 2026-09-06: the
   population is 1,203 nulls of 3,659, in two groups, the larger being exactly what that file
   predicted. One grep would have found it, and 64 of the window's 151 emitted signals turn on it.
+  ⚠️ **The trigger includes a symptom YOU discover, added 2026-09-06 because that is exactly how it
+  was missed.** Every trigger in the skill's own `description` is reactive - *the user reports
+  something failing*, *asks why a number looks off*, *says diagnose*. Both of that day's false
+  alarms were found by me while running verification queries during an adjudication, so nothing
+  description-matched and the skill never loaded. **Phase 0 matters MORE for a self-discovered
+  symptom, not less: when there is no reporter, there is nobody who might already know.** The
+  record held the answer to one of them in a file whose D-number I had cited that same week.
 - **`pin-the-defect`** - binds whenever a test is written or judged. A green test is only evidence
   that the test and the code agree. The bar is that changing the behaviour makes *this* test fail.
   Every guard gets a mutation, applied, killed, reverted, and reported.

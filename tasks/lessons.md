@@ -4,6 +4,50 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-09-06: I read an absence as a fault twice in one diagnosis, and the healthy case produced both
+
+**What happened.** Two claims, both from correct SQL over a live table, both false.
+
+1. *"Live bar persistence stopped 17 days ago, so every tape measurement since is contaminated."*
+   `public.minute_bars` really does hold no `source='live'` row after 2026-08-19. But a heal rewrites
+   the provenance of a bar the live path already delivered, so the label moved and the writer never
+   stopped. **48,551 of 48,979 `history` rows since 08-20, 99.1%, were written within three minutes
+   of the minute they cover**, continuously to Friday's close, which no backfill can do.
+2. *"Zero bars written in the last six hours."* It was Sunday. The market was shut.
+
+The first reached the operator as an incident, and I attached urgency to it: three other options were
+declared blocked on a contamination that had not happened.
+
+**Why it is one error and not two.** In both, **the healthy case produces exactly the observation I
+read as a fault.** An absence carries no information until you know what the healthy case returns,
+because a shut market, a relabelled row and a dead feed all give the same empty result.
+
+**Why the four rules that cover this did not fire.** This is the part worth keeping.
+
+| rule | why it missed |
+|---|---|
+| `diagnose` Phase 0, grep the symptom | **The skill never loaded.** Every trigger in its description is reactive - *the user reports*, *asks why a number looks off*. I found both symptoms myself while running verification queries, so nothing description-matched |
+| `diagnose` Phase 3, the control | Phrased comparatively: *does the healthy case also have the alleged cause?* That needs a healthy comparator in hand. For an absence there isn't one, so the control has to be constructed and inverted: *what does this query return when everything is fine?* |
+| "A zero from the graph is never evidence of absence" | **The rule was already right, and scoped to graphify.** I was reading SQL. Nothing generalised it |
+| the `## Premises` table | It passed the claim. The row read `\| no source='live' row after 2026-08-19 \| confirmed, and it is an incident \|` - an observation in the claim column, an untested inference riding along in the verdict column, prose in the evidence column |
+
+**The rules now.** All four are amended in `AGENTS.md`; the load-bearing ones are that an absence is
+never evidence, that a self-discovered symptom binds `diagnose` exactly as a reported one does, that
+a premise row carries one claim and one label, and that an incident claim carries its own refuting
+query and result in the same message.
+
+**And the check that is not prose**, because four prose rules already failed here:
+`scripts/tape_coverage.py` prints the minutes the exchange calendar says should be there beside the
+rows that are, plus a column counting rows written within three minutes of their own minute - the
+row's timing rather than its label. Coverage measures 99.9% to 100.1% on a trading day.
+
+🔑 **The instrument found the same bug in itself on its first run**, reporting today at 0.0% because
+it was predicting a Sunday reopen that had not happened yet. Pinned at `5100ee8c` before the fix.
+Read that as the strongest evidence for the whole entry: this error is easy enough that the tool
+built to prevent it committed it immediately.
+
+---
+
 ## 2026-08-26: I escalated on the weakest of three arguments and never measured the strongest
 
 **What happened.** I put a 39-hour runaway backend, pid 667400, in front of the operator twice as an
