@@ -25,7 +25,8 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         `99f9d2e2`, the headless GPU pixel gate among them, which closes the
         second of Codex's two caveats. Nothing is deployed, and by operator
         instruction of 2026-09-06 nothing deploys until the package is done.
-LAST UPDATED: 2026-09-06 after the council close, `99f9d2e2` and D521
+LAST UPDATED: 2026-09-06 18:10Z, the reopen probe lost with Docker; council closed at
+`99f9d2e2` and D521
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -508,6 +509,16 @@ DONE:
     lower half costs three, which is the sharper result because it says the **upper**
     clamp is what makes it settle.
 NEXT:
+  - 🔴 **THE ONE LIVE ITEM, AND IT HAS A DEADLINE OF 22:00Z TONIGHT: THE REOPEN PROBE
+    IS DEAD AND NEEDS AN EXPLICIT RE-RUN, WHICH NEEDS DOCKER, WHICH IS THE OPERATOR'S
+    CALL.** Docker Desktop was quit cleanly at 12:28 local (10:28Z) by an actor none of
+    the three sessions on this tree claims, and `booksmart-probe-snapshot` carries
+    `--restart=no`, which I set myself, so it stays down when the daemon returns.
+    Full measurement and the re-run form are in the DONE block below, under
+    "NOT RUNNING ANY MORE". Nothing about this is a heatmap decision: it is one
+    container and one deadline. Starting Docker also brings production back, which is
+    why it is not mine to do. **W5's width stays unchosen until that image is read**,
+    per D514, so a missed reopen costs a day rather than a decision.
   - **ADJUDICATION IS COMPLETE. Every confirmed finding from both legs is fixed, six
     in all, and every gate has been re-run on the final tree.** Run on `main` at
     `99f9d2e2`, which is the step the W1 report was caught skipping:
@@ -569,13 +580,41 @@ NEXT:
     operator amended it: NQ widens alongside GC, ES stays at 1024 rows and is not
     exempt in principle. No width is chosen until the reopen confirms what the stored
     week can only bound from below.
-  - **RUNNING RIGHT NOW, and it is the only thing that is:** container
+  - ⚠️ **NOT RUNNING ANY MORE. THE PROBE DIED WITH DOCKER AT 10:28Z AND WILL NOT COME
+    BACK BY ITSELF. IT NEEDS AN EXPLICIT RE-RUN BEFORE 22:00Z TONIGHT.** Measured
+    2026-09-06 18:10Z: `docker version` fails on
+    `npipe:////./pipe/dockerDesktopLinuxEngine`, `Get-Process 'Docker Desktop'`
+    returns nothing and no backend process is up, so no container on this host is
+    running. `docs/heatmap-snapshot-2026-09-06/` exists and is **empty**, which is the
+    healthy state and not a fault, because the image it waits for only arrives at the
+    reopen. Docker Desktop was quit cleanly at 12:28 local by an actor none of the
+    three sessions on this tree claims; my own transcript carries exactly one docker
+    write all session, `docker update --restart=no booksmart-probe-snapshot`, and
+    every other docker call I made is a read.
+    - **the loss is recoverable and the deadline is 22:00Z**, the CME reopen. Any
+      re-run before roughly 21:00Z captures the same image. Starting Docker brings
+      production back up with it, so it is the operator's call and not mine; the
+      whole stack has been dark since 10:28Z and that costs nothing until 22:00Z,
+      when a dark stack stops storing tape.
+    - **the restart policy is mine and it is what turned an outage into a loss.** I
+      set `--restart=no` so the container could not overwrite its own output at the
+      next resync. That is right for a running daemon and wrong for one that stops:
+      `restart=no` means the container stays down when Docker returns. Re-run it with
+      the launch form at `scripts/probe_book_snapshot.py:11-14` rather than expecting
+      `docker start` to be enough, and drop the policy again once it is up.
+    - ⚠️ **the 30 h wait was NOT the problem, and I said it was for a few minutes
+      before checking.** I had the weekday wrong. It started Sunday 05:48Z,
+      `WAIT_SECONDS` defaults to `30 * 3600` at `probe_book_snapshot.py:31`, and the
+      wait is `time.monotonic() - started` at `:118`, so the deadline is Monday
+      11:48Z and the 22:00Z reopen sits inside it with 14 h to spare. A re-run tonight
+      re-arms the full 30 h from its own start.
+  - **What it was doing, and what a re-run must reproduce:** container
     `booksmart-probe-snapshot`, started 2026-09-06 05:48Z, detached on
     `booksmart_default` from image `booksmart-booksmart`, running
     `scripts/probe_book_snapshot.py GCZ6.COMEX ESU6.CME NQU6.CME`. Passive: it
     subscribes to `rithmic.mbp`, writes nothing to production, and waits up to 30 h
-    for the `update_type` 3 image each instrument gets at the CME reopen, about 00:00
-    local on Monday 2026-09-07.
+    for the `update_type` 3 image each instrument gets at the CME reopen, 22:00Z on
+    Sunday 2026-09-06, which is about 00:00 local on Monday 2026-09-07.
     - **report path:** `docs/heatmap-snapshot-2026-09-06/snapshot_<symbol>.json`,
       with the distance histogram in the container's own log
     - **the commit it reads:** none, it reads the wire; the analysis script it pairs
