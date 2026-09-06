@@ -150,16 +150,33 @@ DONE:
     **three** sites, and B3.8 named neither the line `sampleAt` changes at `:576`
     nor that `rawShare` is already imported at `:31`.
 NEXT:
-  - **W4 GREEN IS THE NEXT DISPATCH and it is NOT yet made.** Nothing is running.
-    The branch tip is `671b8bbb` on `heatmap-w1`, in the worktree at
-    `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, and it is RED on purpose:
-    three TS2339, six vitest arms, two gate assertions. A cold reader picks up by
-    merging this file forward into that branch, then dispatching B3's green half
-    against sections B0 and B3, scoped to `engine/ring.ts`, `engine/HeatmapEngine.ts`,
-    `HeatmapDevPage.tsx` and `store/heatmapSettings.ts` plus the report, with the
-    subject `feat(heatmap): normalise heat across the drawable ring`. It must touch
-    none of the four red-half files, and neither `engineBins.test.ts` nor
-    `palettes.ts`.
+  - **W4 GREEN IS DISPATCHED AND RUNNING**, background task `b4zdxogvi`. Four facts a
+    resume cannot re-derive:
+    - **report path**: `tasks/heatmap-w4-green-report.md`, inside the worktree at
+      `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, on branch `heatmap-w1`.
+      It does not exist yet; the run creates it. The red half's report is a separate
+      file, `tasks/heatmap-w4-report.md`, and is already committed.
+    - **the commit it reads**: `2cdf0f0b`, the merge that carries the corrected B3.6,
+      B3.7, B3.8 and B3.10 into `heatmap-w1`. Its citations resolve against that
+      revision, so read one with `git show 2cdf0f0b:<path>`, not by opening the main
+      working tree, which moves.
+    - **scope**: W4's green half only. Sections B0 and B3. Four production files and
+      nothing else: `engine/ring.ts`, `engine/HeatmapEngine.ts`, `HeatmapDevPage.tsx`
+      and `store/heatmapSettings.ts`, plus the report. It is forbidden every test and
+      gate file, and `palettes.ts`, and a test that looks wrong to it is a STOP rather
+      than an edit. One commit, subject
+      `feat(heatmap): normalise heat across the drawable ring`.
+    - **the one command that shows whether it left anything behind**:
+      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline 671b8bbb..heatmap-w1`
+      and `ls` of the report path. Nothing means the run died before its first write.
+    - **the starting state I measured on the branch myself, immediately before the
+      dispatch, and gave the run as the state it must confirm. It is RED on purpose**:
+      `npx tsc -b` exactly three TS2339 on `collectScaleRefs` at `ring.test.ts` `:226`,
+      `:238` and `:251`; scoped vitest **2 files failed / 29 passed, 6 tests failed /
+      378 passed**; `headless:heatmap` phases 1 to 10 green with zero console errors
+      and exactly two failed assertions, `1252 of 2504px differ from the first` and
+      `no ring switch in this build`; `check:no-legacy-client` CLEAN. Green is 31
+      files and 384 tests, `tsc` exit 0, and `HEATMAP GATE OK`.
   - Then W3. B0.4 says why the order is what it is. **W3's brief was audited
     before dispatch this time rather than after**, and four things in B4 are corrected: it
     had no file list at all, B4.3 and B4.4 contradicted each other over
