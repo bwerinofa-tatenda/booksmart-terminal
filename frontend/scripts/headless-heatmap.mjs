@@ -1478,7 +1478,7 @@ try {
     );
   }
   const zeroFed = await page.evaluate(
-    ({ b64s }) => {
+    ({ b64s, base, offset, rowAtBottom, rowSpan, tick }) => {
       const probe = window.__heatProbe;
       if (probe === undefined) return null;
       probe.setWindow(null);
@@ -1490,9 +1490,25 @@ try {
         fromMs: held.firstAbsIdx * 50,
         toMs: (held.firstAbsIdx + held.count) * 50,
       });
+      // The same band the ring arm set, because this arm samples with the ring
+      // arm's row constants. Without it the engine has no price window, the
+      // sampled row is unpainted ground, and every assertion below is vacuous.
+      const viewportBase = base - offset;
+      probe.setPriceWindow({
+        loPrice: (viewportBase + rowAtBottom) * tick,
+        hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+        tickSize: tick,
+      });
       return probe.view().count;
     },
-    { b64s: zeroColumns },
+    {
+      b64s: zeroColumns,
+      base: BASE_TICK,
+      offset: VIEWPORT_BASE_OFFSET,
+      rowAtBottom: ringSet?.rowAtBottom,
+      rowSpan: ringSet?.rowSpan,
+      tick: RING_TICK,
+    },
   );
   check('the zero-reference book is drawn', zeroFed === 20, `${zeroFed} columns`);
   const zeroArm = await page.evaluate(
@@ -1517,21 +1533,25 @@ try {
       zeroArm.width > 0 && zeroArm.resolved === RING_ROW,
       `y${zeroArm.y}->${zeroArm.resolved} want ${RING_ROW}`,
     );
-    const TOP = [235, 41, 26];
-    let top = 0;
+    // The exact colour, not merely "not the top stop". An inequality is also
+    // satisfied by ground, so it passed for as long as this arm painted
+    // nothing, and the mutant it exists to kill survived a full pass.
+    const WANT = [51, 191, 158];
+    let hits = 0;
     for (let i = 0; i < zeroArm.width; i += 1) {
       if (
-        Math.abs(zeroArm.pixels[i * 4] - TOP[0]) <= TOL &&
-        Math.abs(zeroArm.pixels[i * 4 + 1] - TOP[1]) <= TOL &&
-        Math.abs(zeroArm.pixels[i * 4 + 2] - TOP[2]) <= TOL
+        Math.abs(zeroArm.pixels[i * 4] - WANT[0]) <= TOL &&
+        Math.abs(zeroArm.pixels[i * 4 + 1] - WANT[1]) <= TOL &&
+        Math.abs(zeroArm.pixels[i * 4 + 2] - WANT[2]) <= TOL
       ) {
-        top += 1;
+        hits += 1;
       }
     }
     check(
-      'a zero reference does not saturate the row',
-      zeroArm.width > 0 && top === 0,
-      `${top} of ${zeroArm.width}px are the top stop`,
+      'a zero reference draws ramp(0.5), which is the clamp holding',
+      zeroArm.width > 0 && hits === zeroArm.width,
+      `${hits} of ${zeroArm.width}px within ${TOL} of [${WANT}], `
+        + `row 0 is [${zeroArm.pixels[0]},${zeroArm.pixels[1]},${zeroArm.pixels[2]}]`,
     );
     await page.evaluate(() => {
       window.__heatProbe?.setStyle({ palette: 'thermal', lightMode: false, filter: null, exposure: 1, gamma: 1 });
