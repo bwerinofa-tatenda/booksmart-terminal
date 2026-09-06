@@ -17,6 +17,7 @@
  */
 
 import type { HeatmapHistoryColumn } from '../column';
+import { NO_BAND_FLAGS } from './renderState';
 
 export const COLUMN_PERIOD_MS = 50;
 export const RING_CAPACITY = 2400;
@@ -161,10 +162,17 @@ export class ColumnRing {
   }
 
   /**
-   * The `scale_ref` of every live slot in `[from, to]`, appended to `out`.
+   * The `scale_ref` of every live slot in `[from, to]` that measured one,
+   * appended to `out`.
    *
    * A dedicated reader rather than a loop over `read()`: that allocates a slot
    * object and a subarray view per column, and the caller wants 2,400 numbers.
+   *
+   * Columns with no band are skipped, because their `scale_ref` is a literal 1
+   * the encoder packs when there is no book to take a p99 of (`column.py`), not
+   * a measurement. Counting them drags the median to 1 as soon as they are the
+   * majority, which is an ordinary quiet session, and every real level then
+   * divides by 1 and saturates.
    *
    * @returns how many it wrote.
    */
@@ -172,7 +180,7 @@ export class ColumnRing {
     let n = 0;
     for (let absIdx = from; absIdx <= to && n < out.length; absIdx += 1) {
       const slot = absIdx % this.capacity;
-      if (this.slotIdx[slot] === absIdx) {
+      if (this.slotIdx[slot] === absIdx && (this.flags[slot] & NO_BAND_FLAGS) === 0) {
         out[n] = this.scaleRefs[slot];
         n += 1;
       }

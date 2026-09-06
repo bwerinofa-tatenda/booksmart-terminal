@@ -49,8 +49,10 @@ const UNCONFIRMED_FLAGS = FLAG_UNCONFIRMED | FLAG_SUSPECT | FLAG_DIVERGED;
 
 /** Bits that mean the column carries no price band: the sampler had not
  * started, or the book had no mid, in which case the payload is zeros the
- * shader would otherwise paint as an empty book. */
-const NO_BAND_FLAGS = FLAG_UNSEEDED | FLAG_NO_MID;
+ * shader would otherwise paint as an empty book. Exported because the ring
+ * denominator has to skip the same columns, for the same reason: a column with
+ * no band has no measured `scale_ref` either. */
+export const NO_BAND_FLAGS = FLAG_UNSEEDED | FLAG_NO_MID;
 
 /**
  * How the slot should be drawn.

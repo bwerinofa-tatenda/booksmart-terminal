@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Bkh2Header } from '../bkh2';
+import { FLAG_NO_MID, FLAG_UNSEEDED, type Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
 import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOf, absIdxOfClose } from './ring';
 
@@ -43,11 +43,16 @@ const closeOf = (absIdx: number) => (absIdx + 1) * COLUMN_PERIOD_MS;
  * D17 stores five things per slot and each one comes from a different array,
  * so a mark that reached only the payload would pass a ring that mixed up the
  * other four.
+ *
+ * `flags` is the one field the mark cannot always have, because flags mean
+ * something: marks 2 and 3 set FLAG_UNSEEDED, which `collectScaleRefs` now
+ * skips. The arms about liveness pass 0 so that a live slot is what they are
+ * actually varying.
  */
-function columnAt(absIdx: number, mark: number): HeatmapHistoryColumn {
+function columnAt(absIdx: number, mark: number, flags = mark & 0xff): HeatmapHistoryColumn {
   const header: Bkh2Header = {
     version: 2,
-    flags: mark & 0xff,
+    flags,
     symbol_id: 0,
     epoch_ms: closeOf(absIdx),
     base_tick: 20_000 + mark,
@@ -218,9 +223,9 @@ describe('ColumnRing', () => {
 describe('ColumnRing.collectScaleRefs', () => {
   it('writes only live slots in range', () => {
     const r = ring();
-    r.write(columnAt(BASE, 1));
-    r.write(columnAt(BASE + 1, 2));
-    r.write(columnAt(BASE + 2, 3));
+    r.write(columnAt(BASE, 1, 0));
+    r.write(columnAt(BASE + 1, 2, 0));
+    r.write(columnAt(BASE + 2, 3, 0));
 
     const out = new Uint16Array(10);
     const n = r.collectScaleRefs(BASE, BASE + 2, out);
@@ -231,8 +236,8 @@ describe('ColumnRing.collectScaleRefs', () => {
 
   it('skips a hole rather than contributing a stale reference', () => {
     const r = ring();
-    r.write(columnAt(BASE, 1));
-    r.write(columnAt(BASE + 2, 3));
+    r.write(columnAt(BASE, 1, 0));
+    r.write(columnAt(BASE + 2, 3, 0));
 
     const out = new Uint16Array(10);
     const n = r.collectScaleRefs(BASE, BASE + 2, out);
@@ -244,7 +249,7 @@ describe('ColumnRing.collectScaleRefs', () => {
   it('stops at the output length', () => {
     const r = ring();
     for (let i = 0; i < 5; i += 1) {
-      r.write(columnAt(BASE + i, i + 1));
+      r.write(columnAt(BASE + i, i + 1, 0));
     }
 
     const out = new Uint16Array(3);
@@ -252,5 +257,22 @@ describe('ColumnRing.collectScaleRefs', () => {
 
     expect(n).toBe(3);
     expect(Array.from(out)).toEqual([201, 202, 203]);
+  });
+
+  it('skips a column with no band, whose reference is a literal', () => {
+    // Both bits, because they reach the same place by different routes: no mid
+    // to base a book on, and a sampler that had not started. Neither column
+    // measured a p99, so neither has a reference to lend.
+    const r = ring();
+    r.write(columnAt(BASE, 1, 0));
+    r.write(columnAt(BASE + 1, 2, FLAG_NO_MID));
+    r.write(columnAt(BASE + 2, 3, FLAG_UNSEEDED));
+    r.write(columnAt(BASE + 3, 4, 0));
+
+    const out = new Uint16Array(10);
+    const n = r.collectScaleRefs(BASE, BASE + 3, out);
+
+    expect(n).toBe(2);
+    expect(Array.from(out.slice(0, n))).toEqual([201, 204]);
   });
 });
