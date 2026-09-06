@@ -91,6 +91,27 @@ describe('HeatmapEngine.ringRef', () => {
     expect(engine.sampleAt(insideBucketOf(spikeTs), 3400.7)?.bid).toBe(10);
   });
 
+  it('follows the rollback switch, so the readout matches the picture', () => {
+    const engine = engineOn(400);
+    const columns: HeatmapHistoryColumn[] = [];
+    for (let i = 0; i < 40; i += 1) {
+      const scaleRef = i < 32 ? 20 : 109;
+      columns.push(
+        columnAt(BASE_TS + i * COLUMN_PERIOD_MS, new Map([[34_007, [10, 0]]]), scaleRef),
+      );
+    }
+    engine.ingest(columns);
+    engine.setPriceWindow(WINDOW);
+    engine.setStyle(percentStyle(35));
+    engine.setRingRefEnabled(false);
+
+    // Off, draw uploads 0 and the shader divides by the column's own 109, so
+    // 35 hides this level. sampleAt must reach the same verdict or the hover
+    // readout names a level the rolled-back picture does not draw.
+    const spikeTs = BASE_TS + 32 * COLUMN_PERIOD_MS;
+    expect(engine.sampleAt(insideBucketOf(spikeTs), 3400.7)).toBeNull();
+  });
+
   it('still hides a level below the median boundary', () => {
     const engine = engineOn(400);
     const columns: HeatmapHistoryColumn[] = [];
