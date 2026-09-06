@@ -11,9 +11,26 @@ operator. Nothing under `skills/`, `config/` or `src/booksmart/ai/` is edited by
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, four legs running.
-**LAST UPDATED:** 2026-09-06, second pass, legs dispatched.
+**STATUS:** FINDINGS WRITTEN, awaiting the operator's decisions on the change list.
+**LAST UPDATED:** 2026-09-06, fourth pass, adjudication done.
 **DONE:**
+- **`findings.md` written**, `docs/ai-prompt-refresh/2026-09-06/findings.md`: seven cross-leg
+  adjudications (X1 to X7), 34 distinct stale claims ranked, 21 gaps ranked, 3 ledger-versus-prose
+  contradictions, and the change list in three groups: A1 to A6 code-side (mine, on the operator's
+  word, each a pinned-hash change), B1 to B21 prose numerics (a template value transcribed wrong),
+  C1 to C9 doctrine (operator's decision, with a recommendation each). Section 5.0 puts the
+  "what is back online" question first, because it decides whether 2.1 (the dead stop/target
+  contract) is rewritten or left. Committed with this block; sha in the commit that carries it.
+- **OPEN 2 closed: no.** Skills are lazy on every surface, specialists included:
+  `load_specialist_prompt` has two callers, `runtime.py:426` and `:617`, both inside a specialist
+  run; the startup probe is skipped at `main.py:3370-3372`. A-specialists' "parsed at process
+  start" was wrong and is corrected in findings X1. A bad token is a deferred hazard, not a
+  boot crash-loop.
+- **Docker Desktop was quit at 12:28:23 local, actor unknown.** From this session: service
+  `Stopped`, no process, autoheal exits 0 on the weekend skip. From peer `ea`: the backend log
+  shows a clean shutdown sequence with no `[E]` and no exit status, unlike the two prior exits
+  which were crashes; AutoStart is False, so it stays down until started. Nothing started by
+  either session. Findings section 6.
 - Premises measured (section 1), spec written.
 - Dispatched, 2026-09-06, the four legs of section 3 in one turn, all Opus at high, each reading
   this file first. **Commit under review:** `76d6847e`; legs cite `file:line` against it, so
@@ -33,10 +50,20 @@ operator. Nothing under `skills/`, `config/` or `src/booksmart/ai/` is edited by
   `trader_expert.md` is dead against `orchestrator.py:3641` and makes the model refuse to emit on
   geometry the runtime overwrites anyway; and `trader_expert.md:290` states a 20-bucket SVI defer
   against `directional_min_buckets: 5` in all three templates. Unread past the summary.
-**NEXT:** wait for legs A-macro (its file is on disk but the leg has not returned; do not read or
-commit it until it does) and A-specialists. A leg that returns without its file is re-dispatched,
-not resumed. Then adjudicate into `findings.md` in the same directory, section 4, and bring the
-change list to the operator.
+- **Legs A-macro and A-specialists landed as files and died as agents.** Both hit the account's
+  session limit (HTTP 429, reset 19:10 local) on their final summary turn, after writing.
+  `leg-a-macro.md` is 263 lines with all five required sections and a clean tail;
+  `leg-a-specialists.md` is 320 lines with all five plus a reading-order section. Accepted as
+  complete on that check; not re-dispatched, because the deliverable was the file and it exists.
+  Their counts are read off the files during adjudication rather than off a summary.
+- A-macro reported the Docker daemon unreachable during its run (`npipe` connect failure). Checked
+  from this session after the reports landed; result in the adjudication file.
+**NEXT:** the operator reads `findings.md` section 5 and answers 5.0 (which LLM surfaces come back,
+narrative or directive) and marks each of A1-A6, B1-B21, C1-C9 apply / edit / reject. On the first
+"apply", allocate a `Dnnn` (D521 or above, after `grep -o "\*\*D[0-9]*\*\*" docs/work-inventory.md
+| sort -V | tail -1`), then the byte-identity re-pin per `docs/prompt-hash-provenance.md` with one
+provenance row per prose file. `skills/` is a live mount: each edit goes live on the next process
+start per product, so the re-pin and the edit land in one commit.
 **DECIDED:**
 - Read-only. No prose is changed by this task (reason above).
 - Four legs, all Opus at high: three staleness legs split by skill family, one gap leg over the
@@ -50,8 +77,10 @@ change list to the operator.
   measurement does not support that. The operator's call; this task only flags it. The refresh is
   needed either way, because the specialists (`AI_SPECIALIST_ENABLED=false` today) read the same
   prose.
-- Whether the product skills are loaded at boot in `mech` mode (a crash-loop hazard on an unresolved
-  token even when no LLM call fires). Leg A-macro measures it.
+- ~~Whether the product skills are loaded at boot in `mech` mode.~~ Closed: no, see DONE.
+- `AI_VALUE_REJECT_ENABLED` and `AI_MECH_CANDIDATE_ENABLED` in the running containers today. Both
+  need the daemon; the 2026-09-04 diagnosis recorded the mech candidate as `true`, and a session
+  memory says VALUE_REJECT is on. Findings X3, X6, section 7.
 
 ## 1. Premises
 
