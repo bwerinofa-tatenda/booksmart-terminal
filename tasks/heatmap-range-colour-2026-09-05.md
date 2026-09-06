@@ -357,14 +357,35 @@ DONE:
     exhaustive file list, four commits in red-first order, and seven mutants. Two stale rows
     in the old B6 corrected in place rather than quietly: the client test count is 89 across
     18 files, not 86 across 16, and `uploadRange.ts` does not reference the constant at all.
+  - **W5 STEP 1 COMPLETE, the coupling defect.** Red `2e024a71`, green `07c0f4cd`. The red
+    dump carries the whole defect in one line: at `row_count=512` the sampler reported
+    `scale_ref=5`, having excluded the level at 1400 from its pool as out of band, then
+    emitted a frame carrying that same level at size 7 with `base_tick=488` and
+    `row_count=1024`. A denominator of 5 under a level of 7 renders above full scale.
+    Four mutants applied, four killed, and **the third survived its first pass**: restoring
+    the module constant in the no-mid branch alone left all 134 heatmap tests green, because
+    the A-D10 header-only frame has its own pack call and nothing drove it at a non-default
+    width. That prompt is why the green commit carries a second test rather than one.
+  - **W5 STEP 2 COMPLETE, the prefactor.** `bf116587`. `ProductSpec.heatmap_band_rows`,
+    the sampler constructed from it, `band_ticks` off the frame header rather than a
+    constant, and the envelope reporting the product's width. All four are identities at
+    1024, so nothing on the wire or in the table moves. **It edited three test sites and
+    every one is an arrange**, a fake spec attribute and two `ColumnSampler` double
+    signatures; no assert moved, which is D497's resilience half measured rather than
+    asserted. Suite 7,701 passed, ruff clean uncached.
 NEXT:
-  - **BUILDING W5 NOW, per B6.4, at max effort, and in this session.** Four commits in
-    order, the first two behaviour-preserving at 1024 rows: the sampler and encoder
-    coupling defect red first, then the width parameterisation as a prefactor, then the
-    padding rule red first, then GC and NQ to 2048. The design is decided and recorded at
-    B6.2: **the producer's width is per product and the client's is one fixed maximum, with
-    every arriving column re-based into it on ingest.** That is what removes the mixed-width
-    transition, the product switch, and the ring rebuild in one function.
+  - **W5 STEP 3, the padding rule, red first, and it is the client half.** A vitest that
+    ingests a 1024-row column into a 2048-row engine and asserts the levels land at the
+    same prices; today it throws at `ring.ts:120`. Then `widenColumn.ts` and the
+    `COLUMN_ROWS` to `BAND_ROWS` rename. Then step 4, GC and NQ to 2048 in their specs,
+    which is the only commit of the four that changes what production emits.
+  - The design is decided and recorded at B6.2: **the producer's width is per product and
+    the client's is one fixed maximum, with every arriving column re-based into it on
+    ingest.** That is what removes the mixed-width transition, the product switch, and the
+    ring rebuild in one function. Measured while wiring it: the envelope's `row_count` and
+    `band_ticks` are validated on parse and then **consumed by nothing** on the client, and
+    `bkh2.ts` sizes each row plane from that frame's own header, so a page mixing widths is
+    already safe at the decoder and the envelope pair is metadata.
   - **O9 IS RULED AND W5 IS UNBLOCKED. THE NEXT ACTION IS THE REOPEN SNAPSHOT, AND
     IT IS ALREADY WAITING.** The ruling is `tasks/operator-rulings.md`, section
     "2026-09-06 - O9 is ruled as recommended, and NQ joins GC on the range half", and
