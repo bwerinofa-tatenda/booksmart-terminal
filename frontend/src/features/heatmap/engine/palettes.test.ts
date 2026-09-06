@@ -103,6 +103,10 @@ describe('heatT', () => {
     [1500, 1000, 0.5, 1, 0.75],
     [250, 1000, 8, 1, 1],
     [100, 0, 1, 1, 1],
+    // An empty row over a zero reference is ground, not a NaN. The row above
+    // cannot say so: 100 saturates whether the clamp is there or not, so it
+    // is 0 over 0 that separates max(ref, 1) from a bare divide.
+    [0, 0, 1, 1, 0],
     [0, 1000, 1, 0.5, 0],
   ];
   it.each(rows)('maps size %s over ref %s at exposure %s gamma %s to t %s', (
