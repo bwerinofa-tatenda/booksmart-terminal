@@ -19,7 +19,7 @@
  * `getContext('webgl2')`, so every GPU path is guarded and the CPU side keeps
  * working, which is what lets the seam contract run in a unit suite.
  *
- * The view shows all 4096 texture rows rather than the 1024 a column
+ * The view shows all 4096 texture rows rather than the 2048 a column
  * occupies. The extra height is D17's walking room, and a POC that hid it
  * would hide the one thing the re-derive trigger exists to manage.
  */

@@ -419,21 +419,27 @@ describe('HeatmapEngine.sampleAt', () => {
   });
 
   it('skips the rows the column has no band for', () => {
-    // The band ends at tick 35,024 and the bin runs to 35,029, so six of the
-    // ten rows are off the end of the column. Reading them walks past the
-    // slot's dense view into the next one.
+    // The band runs [34000, 36048) and this bin runs to 36,049, so two of its
+    // ten rows are off the end of the column. `ring.read` hands out a subarray,
+    // so reading one is undefined rather than the next column's book.
+    //
+    // This sampled 3502.0 and said the band ended at 35,024, which was the
+    // 1,024-row figure and left the whole bin inside the band after W5. Note
+    // what the arm can and cannot do: past the end there is nothing to find, so
+    // the bound is only got wrong by cutting it SHORT, and the arm for that is
+    // the ask above the mid in engineBandWidth.test.ts.
     const engine = engineOn(400);
     engine.ingest([columnAt(BASE_TS, new Map<number, Level>([
-      [35_020, [1, 1]],
-      [35_022, [3, 4]],
+      [36_044, [3, 4]],
+      [36_046, [1, 1]],
     ]))]);
     engine.setPriceWindow({ loPrice: 3450, hiPrice: 3550, tickSize: TICK });
 
-    const sample = engine.sampleAt(insideBucketOf(BASE_TS), 3502.0);
+    const sample = engine.sampleAt(insideBucketOf(BASE_TS), 3604.8);
 
     expect(sample?.bid).toBe(3);
     expect(sample?.ask).toBe(4);
-    expect(sample?.price).toBeCloseTo(3502.2, 9);
+    expect(sample?.price).toBeCloseTo(3604.4, 9);
   });
 
   it('keeps the bin where it is when the pane pans by a tick', () => {

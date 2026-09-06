@@ -77,4 +77,28 @@ describe('HeatmapEngine band width', () => {
     expect(narrow?.price).toBeCloseTo(3400.7, 6);
     expect(wide?.price).toBeCloseTo(3400.7, 6);
   });
+
+  it('reads an ask in the half of the band only the wide frame reaches', () => {
+    // Every other sampling arm in the suite puts its level below the mid, so
+    // rows 1,024 to 2,047 of the widened band are read by nothing: the council
+    // cut `sampleAt`'s bound from BAND_ROWS to 1,024 and 401 tests stayed
+    // green. That is the whole ask side of a GC column going unnamed on hover
+    // while it draws correctly, which is the operator's complaint with the
+    // picture right and the readout wrong.
+    //
+    // Tick 34,600 is row 1,112 of a band based at 33,488, so it exists only at
+    // the wider width. Ask side for the same reason: it is the half that a
+    // bound left at the old constant drops.
+    const engine = engineOn(400);
+    const column = columnOf(BASE_TS, 2048, 22);
+    column.dense[(34_600 - column.header.base_tick) * 2 + 1] = 33;
+    column.header.level_count = 2;
+    engine.ingest([column]);
+    engine.setPriceWindow(WINDOW);
+
+    const sample = engine.sampleAt(insideBucketOf(BASE_TS), 3460);
+
+    expect(sample?.ask).toBe(33);
+    expect(sample?.price).toBeCloseTo(3460, 6);
+  });
 });
