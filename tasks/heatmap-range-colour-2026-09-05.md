@@ -25,8 +25,8 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         `99f9d2e2`, the headless GPU pixel gate among them, which closes the
         second of Codex's two caveats. Nothing is deployed, and by operator
         instruction of 2026-09-06 nothing deploys until the package is done.
-LAST UPDATED: 2026-09-06 18:10Z, the reopen probe lost with Docker; council closed at
-`99f9d2e2` and D521
+LAST UPDATED: 2026-09-06 22:23Z, the reopen passed uncaptured and O9 is re-planned onto
+a bridge reseed, D523; council closed at `99f9d2e2` and D521
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -509,16 +509,56 @@ DONE:
     lower half costs three, which is the sharper result because it says the **upper**
     clamp is what makes it settle.
 NEXT:
-  - 🔴 **THE ONE LIVE ITEM, AND IT HAS A DEADLINE OF 22:00Z TONIGHT: THE REOPEN PROBE
-    IS DEAD AND NEEDS AN EXPLICIT RE-RUN, WHICH NEEDS DOCKER, WHICH IS THE OPERATOR'S
-    CALL.** Docker Desktop was quit cleanly at 12:28 local (10:28Z) by an actor none of
-    the three sessions on this tree claims, and `booksmart-probe-snapshot` carries
-    `--restart=no`, which I set myself, so it stays down when the daemon returns.
-    Full measurement and the re-run form are in the DONE block below, under
-    "NOT RUNNING ANY MORE". Nothing about this is a heatmap decision: it is one
-    container and one deadline. Starting Docker also brings production back, which is
-    why it is not mine to do. **W5's width stays unchosen until that image is read**,
-    per D514, so a missed reopen costs a day rather than a decision.
+  - 🔴 **THE REOPEN PASSED AT 22:00Z AND NOTHING CAPTURED IT. THE DEADLINE IS GONE,
+    BUT IT WAS THE WRONG DEADLINE, AND O9 IS NOT BLOCKED ON A REOPEN AT ALL.** D523.
+    Measured 2026-09-06 22:23Z, 23 minutes after the open:
+    - `docker version` still fails on `npipe:////./pipe/dockerDesktopLinuxEngine`, so
+      the daemon never came back after the 12:28-local quit. **`docker logs
+      booksmart-probe-snapshot` and `docker rm` cannot run**, because both need the
+      daemon; neither is deferred out of caution, they are unavailable.
+    - `docs/heatmap-snapshot-2026-09-06/` exists and is **empty**.
+    - ⚠️ **This absence needs no interpretation and is not the holiday case.** The
+      rule says a quiet tape is what a holiday looks like too, and that is exactly
+      right for a *listener that ran and heard nothing*. Here the refuting query is
+      *was anything listening?*, and it is answered: there is no daemon, so there was
+      no container, so no process existed that could have written those files whatever
+      the tape did. A holiday-quiet reopen would still have left a running container
+      and its `waiting for snapshots` line in a readable log. There is no log.
+    - **The container itself is presumed gone with the daemon and cannot be confirmed
+      until Docker returns.** `docker rm` is owed and unpaid.
+  - 🔑 **THE FINDING THAT CHANGES THE PLAN: A SNAPSHOT IMAGE CAN BE DEMANDED ON
+    COMMAND, SO THE MEASUREMENT WAS NEVER TIED TO A REOPEN.** *mechanism*, read off
+    the bridge source, not observed on the wire:
+    - `SubscriptionManager.ReseedMarketData` at
+      `services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs:248` drops a
+      market-data stream and immediately re-asks for it, and its docstring at `:221`
+      says the point is that **"Rithmic owes a fresh SNAPSHOT_IMAGE on a symbol this
+      connection is already carrying"**. `:242` records that its `delayMs` exists so
+      "the deciding measurement can be re-run with a gap and no rebuild".
+    - It is reachable from Python: `case "reseed"` at
+      `services/rithmic-bridge/src/Nats/CommandListener.cs:153`, on `rithmic.command`.
+      ⚠️ **AGENTS.md's command list does not name `reseed`** and is stale on this.
+    - **Two premises are NOT established and must not be assumed.** Whether the
+      *deployed* bridge image carries the case, which needs `docker image inspect`
+      against `git log -1 -- services/rithmic-bridge` (last touched `342d568a`,
+      2026-09-01); and whether a reseed actually puts `update_type` 3 on the wire,
+      which is a docstring claim until something observes it. The probe filters on
+      exactly that value at `probe_book_snapshot.py:96`, so if the claim is wrong the
+      probe waits out its 30 h and writes nothing, which is the failure it just had.
+  - ⚠️ **AND THE SESSION THAT JUST OPENED IS A HOLIDAY SESSION, SO IT IS A BAD SAMPLE
+    FOR A PERMANENT WIDTH.** Two independent tables in this repo agree: `date(2026, 9,
+    7)` is in `CME_HOLIDAYS_2026` at `src/booksmart/products/cme_holidays.py:19` and
+    named Labor Day at `:31`, and `src/booksmart/news/calendar.py:159` types Labor Day
+    `CLOSED`. AGENTS.md says the tape is near-empty by design. A resting book measured
+    tonight would answer *how thin is a holiday book* and would be read as *how wide
+    must the band be*, which is the wrong question. **The right capture is a normal
+    session, Tuesday 2026-09-08.** Losing tonight therefore costs close to nothing,
+    and had the probe survived, its image would have needed discarding anyway.
+  - **What is owed, in order, and none of it is mine to start:** Docker up (operator's
+    call, it brings production back with it), then `docker rm
+    booksmart-probe-snapshot`, then confirm the deployed bridge carries `reseed`, then
+    capture on a normal session by reseed rather than by waiting on an open.
+    **W5's width stays unchosen** per D514.
   - **ADJUDICATION IS COMPLETE. Every confirmed finding from both legs is fixed, six
     in all, and every gate has been re-run on the final tree.** Run on `main` at
     `99f9d2e2`, which is the step the W1 report was caught skipping:
