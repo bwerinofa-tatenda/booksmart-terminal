@@ -335,6 +335,42 @@ describe('HeatmapEngine.sampleAt', () => {
     expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)?.bid).toBe(100);
   });
 
+  it('reports a bin inside the filter fade band', () => {
+    // W3 red: 200 of 1000 is 20%, inside [18.7, 22] at level 22, so the
+    // partly drawn level must be reported. Literals, not FILTER_BAND,
+    // which the assertion would otherwise be computed from. Fails red.
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [200, 0] as Level]]))]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+    engine.setStyle({
+      palette: 'thermal',
+      lightMode: false,
+      exposure: 1,
+      gamma: 1,
+      filter: { unit: 'percent', level: 22 },
+    });
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)?.bid).toBe(200);
+  });
+
+  it('reports nothing for a bin below the filter fade band', () => {
+    // Guard: 20% sits below the lower edge 21.25 at level 25, so the level
+    // stays hidden. Passes red and must keep passing green; it stops the
+    // green half widening the band too far.
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [200, 0] as Level]]))]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+    engine.setStyle({
+      palette: 'thermal',
+      lightMode: false,
+      exposure: 1,
+      gamma: 1,
+      filter: { unit: 'percent', level: 25 },
+    });
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)).toBeNull();
+  });
+
   it('reports nothing where the whole bin is empty', () => {
     const engine = engineOn(400);
     engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 900] as Level]]))]);

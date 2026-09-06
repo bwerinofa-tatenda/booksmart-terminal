@@ -1614,6 +1614,220 @@ try {
     check('the runs draw the same pixel with the ring denominator on', (await halvesDiffer()) === false);
   }
   await page.screenshot({ path: path.join(outDir, 'p3-heatmap-ring.png') });
+
+  /* -- phase 12: the volume filter fades across a band (W3) --------- */
+
+  // jsdom has no WebGL2, so no vitest arm executes the shader copy of the
+  // filter. This phase is the only instrument that sees these draws. One
+  // book at one size, fed once, drawn FOUR times at four filter levels
+  // through the setStyle probe W2 added. The size is fixed at 200 against
+  // SCALE_REF 1000, so t is identical in every draw and only pass moves;
+  // varying the size would move pass and t together and the distance from
+  // ground would mix the two effects.
+  const FADE_SLOTS = 40;
+  const FADE_LEVEL = 512;
+  const FADE_TICK = 0.5;
+  const FADE_SIZE = 200;
+  const FADE_ROW = FADE_LEVEL + VIEWPORT_BASE_OFFSET;
+  // An off-book row inside the same price window, whose pixel is the ground
+  // this phase measures against. Ground is read from the frame, never
+  // assumed: asserting against the constant would pass on a uniform
+  // mis-paint of the whole pane.
+  const FADE_GROUND_ROW = FADE_ROW + 24;
+
+  const fadeColumns = [];
+  for (let slot = 0; slot < FADE_SLOTS; slot += 1) {
+    fadeColumns.push(toBase64(frameBytesFor(slot, BASE_TICK, [{ row: FADE_LEVEL, size: FADE_SIZE }])));
+  }
+  const fadeSet = await page.evaluate(
+    ({ b64s, base, offset, hotRow, tick }) => {
+      const probe = window.__heatProbe;
+      const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+      if (probe === undefined || canvas === null) return null;
+      probe.setWindow(null);
+      probe.setPriceWindow(null);
+      probe.clear();
+      probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+      const held = probe.view();
+      probe.setWindow({
+        fromMs: held.firstAbsIdx * 50,
+        toMs: (held.firstAbsIdx + held.count) * 50,
+      });
+      // The same band shape the ring arm sets: without a price window the
+      // sampled rows are unpainted ground and every assertion below passes
+      // vacuously. That exact defect stood in the zero-reference arm until
+      // 80257462.
+      const cssHeight = canvas.clientHeight;
+      const rowSpan = Math.round(cssHeight / 8);
+      const rowAtBottom = hotRow - Math.floor(rowSpan / 2);
+      const viewportBase = base - offset;
+      probe.setPriceWindow({
+        loPrice: (viewportBase + rowAtBottom) * tick,
+        hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+        tickSize: tick,
+      });
+      return { cssHeight, rowSpan, rowAtBottom, columns: probe.view().count };
+    },
+    {
+      b64s: fadeColumns,
+      base: BASE_TICK,
+      offset: VIEWPORT_BASE_OFFSET,
+      hotRow: FADE_ROW,
+      tick: FADE_TICK,
+    },
+  );
+  check('the fade arm came back', fadeSet !== null);
+
+  // One draw: set the filter level, then read the hot row and the ground row
+  // back off the GPU in the same composite.
+  const fadeRead = async (level) =>
+    page.evaluate(
+      ({ rowAtBottom, rowSpan, hotRow, groundRow, lv }) => {
+        const probe = window.__heatProbe;
+        const first = probe?.sample(0);
+        if (first == null) return null;
+        probe.setStyle({
+          palette: 'thermal',
+          lightMode: false,
+          filter: { unit: 'percent', level: lv },
+          exposure: 1,
+          gamma: 1,
+        });
+        const height = first.height;
+        const rowAt = (y) => Math.floor(rowAtBottom + ((y + 0.5) / height) * rowSpan);
+        const readRow = (r) => {
+          const y = Math.round(((r + 0.5 - rowAtBottom) * height) / rowSpan - 0.5);
+          const s = y >= 0 && y < height ? probe.sample(y) : null;
+          if (s === null) return null;
+          return { y, width: s.width, pixels: s.pixels, resolved: rowAt(y) };
+        };
+        const hot = readRow(hotRow);
+        const ground = readRow(groundRow);
+        if (hot === null || ground === null) return null;
+        return { hot, ground };
+      },
+      {
+        rowAtBottom: fadeSet?.rowAtBottom,
+        rowSpan: fadeSet?.rowSpan,
+        hotRow: FADE_ROW,
+        groundRow: FADE_GROUND_ROW,
+        lv: level,
+      },
+    );
+
+  if (fadeSet !== null) {
+    const draws = {};
+    for (const [name, level] of [
+      ['A', 10],
+      ['B', 20],
+      ['C', 22],
+      ['D', 25],
+    ]) {
+      draws[name] = await fadeRead(level);
+      check(`the fade draw ${name} (level ${level}) came back`, draws[name] !== null);
+    }
+
+    if (draws.A !== null && draws.B !== null && draws.C !== null && draws.D !== null) {
+      const pxPerTick = fadeSet.cssHeight / fadeSet.rowSpan;
+      check(
+        `fade: the pane bins at 1 (${fadeSet.cssHeight}px over ${fadeSet.rowSpan} rows)`,
+        binFor(pxPerTick) === 1,
+        `${pxPerTick.toFixed(3)} px per tick bins at ${binFor(pxPerTick)}`,
+      );
+      const rowsOk = [draws.A, draws.B, draws.C, draws.D].every(
+        (d) =>
+          d.hot.width > 0 &&
+          d.hot.resolved === FADE_ROW &&
+          d.ground.width > 0 &&
+          d.ground.resolved === FADE_GROUND_ROW,
+      );
+      check(
+        'fade: the book is drawn and every sampled y lands on its own row',
+        fadeSet.columns === FADE_SLOTS && rowsOk,
+        `${fadeSet.columns} columns, hot y${draws.A.hot.y}->${draws.A.hot.resolved} want ${FADE_ROW},`
+          + ` ground y${draws.A.ground.y}->${draws.A.ground.resolved} want ${FADE_GROUND_ROW}`,
+      );
+      const mean = (row) => {
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        for (let i = 0; i < row.width; i += 1) {
+          r += row.pixels[i * 4];
+          g += row.pixels[i * 4 + 1];
+          b += row.pixels[i * 4 + 2];
+        }
+        return [r / row.width, g / row.width, b / row.width];
+      };
+      const fmt = (c) => `[${c.map((v) => v.toFixed(1)).join(',')}]`;
+      const ground = mean(draws.A.ground);
+      const colour = { A: mean(draws.A.hot), B: mean(draws.B.hot), C: mean(draws.C.hot), D: mean(draws.D.hot) };
+      const dist = (c) => Math.hypot(c[0] - ground[0], c[1] - ground[1], c[2] - ground[2]);
+      const dA = dist(colour.A);
+      const dC = dist(colour.C);
+      const dD = dist(colour.D);
+      // Premises, so nothing below passes vacuously or on a mis-paint: A is
+      // above the band entirely and must draw the full ramp colour, D is
+      // below the band and must be ground.
+      check(
+        'fade: draw A sits off ground (the book draws above the band)',
+        dA > TOL,
+        `A ${fmt(colour.A)} against ground ${fmt(ground)}, distance ${dA.toFixed(1)}`,
+      );
+      check(
+        'fade: draw D sits on ground (below the band the level hides)',
+        dD <= TOL,
+        `D ${fmt(colour.D)} against ground ${fmt(ground)}, distance ${dD.toFixed(1)}`,
+      );
+      // 1. The exact-threshold property, in the shader, where
+      // engineBins.test.ts pins it only on the CPU.
+      const sameAB =
+        Math.abs(colour.A[0] - colour.B[0]) <= TOL &&
+        Math.abs(colour.A[1] - colour.B[1]) <= TOL &&
+        Math.abs(colour.A[2] - colour.B[2]) <= TOL;
+      check(
+        'fade: the threshold draw matches the above-band draw (B == A)',
+        sameAB,
+        `A ${fmt(colour.A)}, B ${fmt(colour.B)}`,
+      );
+      // 2. The fade exists at all. Same shape as phase 1's UNCONFIRMED_MIX
+      // ratio check.
+      check(
+        'fade: the in-band draw sits strictly between ground and full (D < C < A)',
+        dD < dC && dC < dA,
+        `distances from ground ${fmt(ground)}: D ${dD.toFixed(1)}, C ${dC.toFixed(1)}, A ${dA.toFixed(1)}`,
+      );
+      // 3. Mixes toward ground, not by scaling t: C is COLLINEAR with ground
+      // and A, at a ratio strictly inside (0, 1). Scaling t would also land
+      // some distance from ground and so passes assertion 2, but off the
+      // line, at a different hue. The 0.1 spread absorbs 8-bit rounding,
+      // which moves a ratio by at most 0.05 on a channel 10 clear of
+      // ground; every channel here differs by far more than that.
+      const ratios = [];
+      for (let ch = 0; ch < 3; ch += 1) {
+        if (Math.abs(colour.A[ch] - ground[ch]) > TOL) {
+          ratios.push((colour.C[ch] - ground[ch]) / (colour.A[ch] - ground[ch]));
+        }
+      }
+      const lo = Math.min(...ratios);
+      const hi = Math.max(...ratios);
+      check(
+        'fade: the in-band draw is collinear with ground and full at a ratio strictly inside (0, 1)',
+        ratios.length > 0 && hi - lo <= 0.1 && lo > 0 && hi < 1,
+        `C ${fmt(colour.C)} against ground ${fmt(ground)} and A ${fmt(colour.A)},`
+          + ` ratios [${ratios.map((r) => r.toFixed(3)).join(',')}]`,
+      );
+      await page.evaluate(() => {
+        window.__heatProbe?.setStyle({
+          palette: 'thermal',
+          lightMode: false,
+          filter: null,
+          exposure: 1,
+          gamma: 1,
+        });
+      });
+    }
+    await page.screenshot({ path: path.join(outDir, 'p3-heatmap-fade.png') });
+  }
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
 } finally {
