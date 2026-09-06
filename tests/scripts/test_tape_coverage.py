@@ -40,7 +40,7 @@ def _utc_day(year: int, month: int, day: int) -> tuple[datetime, datetime]:
 def _hours(product_id: str):
     from booksmart.products.registry import get_product
 
-    return get_product(product_id).market_hours
+    return get_product(product_id.upper()).market_hours
 
 
 def test_full_weekday_is_the_day_less_the_daily_break():
@@ -70,6 +70,36 @@ def test_sunday_expects_only_the_two_hours_after_the_reopen():
     start, end = _utc_day(2026, 8, 30)  # Sunday, reopen 18:00 ET = 22:00Z
 
     assert mod.expected_open_minutes(_hours("gc"), start, end) == 120
+
+
+def test_minutes_that_have_not_happened_yet_are_not_expected():
+    """The tool's own version of the error it exists to prevent.
+
+    Run on Sunday morning, a whole-day count predicts the evening reopen that
+    has not happened, so today reads 0.0% coverage and a closed market is
+    reported as a total outage. Observed on the first live run, 2026-09-06.
+    """
+    mod = _load("tape_coverage")
+    start, end = _utc_day(2026, 9, 6)  # Sunday, reopen 22:00Z
+    before_the_reopen = datetime(2026, 9, 6, 5, 53, tzinfo=timezone.utc)
+    one_hour_in = datetime(2026, 9, 6, 23, 0, tzinfo=timezone.utc)
+
+    assert mod.expected_open_minutes(_hours("gc"), start, end, now=before_the_reopen) == 0
+    assert mod.expected_open_minutes(_hours("gc"), start, end, now=one_hour_in) == 60
+
+
+def test_the_live_write_threshold_separates_a_live_write_from_a_backfill():
+    """The one guard that carries the finding, so it is pinned as a range not a value.
+
+    Measured 2026-09-06: 48,551 of 48,979 history rows since 08-20 were written
+    within three minutes of the minute they cover, and a backfill is hours or
+    days late. A threshold under a minute would reject real live writes; one at
+    hours would call a backfill live, which is the error this column exists to
+    stop.
+    """
+    mod = _load("tape_coverage")
+
+    assert timedelta(minutes=1) < mod.LIVE_WRITE_LAG < timedelta(minutes=30)
 
 
 def test_a_holiday_still_expects_the_previous_evening_that_bleeds_into_its_utc_day():
