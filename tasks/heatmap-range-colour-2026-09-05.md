@@ -3,9 +3,10 @@
 STATUS: W1, W2, and W4 COMPLETE and independently verified. The W4 mutation pass
         found two mutants alive and both were test defects rather than code
         defects, so two guards are repaired; a third finding was a real
-        production bug in the rollback path, pinned red-first and fixed. W3 not
-        dispatched, but its brief is audited and corrected.
-LAST UPDATED: 2026-09-06, at the W4 green acceptance
+        production bug in the rollback path, pinned red-first and fixed.
+        **W3 RED IS DISPATCHED AND RUNNING**; see the first NEXT bullet for the
+        four facts a resume needs.
+LAST UPDATED: 2026-09-06, at the W3 red dispatch
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -204,10 +205,34 @@ DONE:
       `tsc` exit 0, vitest **31 files / 386 tests**, `HEATMAP GATE OK`,
       `check:no-legacy-client` CLEAN.
 NEXT:
-  - **W3, and nothing is dispatched at this moment.** Before the red half goes out,
-    B4.2's anchors must be re-measured against the post-W4 tree, because W4 inserted
-    `float ref = ...` above the two GLSL statements B4 edits and the plan says so in
-    B4.2 itself. Do that against branch `heatmap-w1`, not against main.
+  - **W3 RED IS DISPATCHED AND RUNNING.** Written here in the turn it happened, per the
+    §11 amendment, because a running agent is the one piece of state a resume cannot
+    rebuild from the tree.
+    - **Report path:** `tasks/heatmap-w3-report.md` in the worktree
+      `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`. Absent means it never got far
+      enough to write anything.
+    - **Commit it is reading:** `fc7725fd` on `heatmap-w1`. Its line citations resolve
+      with `git show fc7725fd:<path>`, not against the working copy, which will have moved.
+    - **Scope it was given:** the red half of W3 only, two files, `engineBins.test.ts`
+      (added arms only, the six shipped ones at `:242-324` forbidden) and
+      `headless-heatmap.mjs` (one added phase), plus its own report. No production file,
+      and one commit whose subject is `test(heatmap): pin the filter fade band`.
+      The prompt is `w3red-prompt.txt` in this session's scratchpad.
+    - **The one command that shows whether it left anything behind:**
+      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline fc7725fd..heatmap-w1`
+      together with `status --porcelain`.
+    - **The starting state I measured on `fc7725fd` before dispatching**, so a partial run
+      can be told from a broken one: `tsc` exit 0, vitest **31 files / 386 tests**,
+      `HEATMAP GATE OK` at exit 0 with zero console errors, `check:no-legacy-client` CLEAN.
+    - **The red state is deliberately mixed, and the prompt says so**, because an
+      implementer who expects every assertion to fail will invent a fourth. Of gate phase
+      12's three assertions, the first passes today (the hard cut already draws B the same
+      as A) and the second and third fail (C is painted to ground). Of the two vitest arms,
+      the in-band one fails and the below-band one already passes, which is the guard
+      against the green half widening the band too far.
+  - B4.2's anchors were re-measured against the post-W4 tree before the dispatch, because
+    W4 inserted `float ref = ...` above the two GLSL statements B4 edits and B4.2 says so
+    itself. `10ccc80e`, and the block to replace is `:152-154`.
     B0.4 says why the order is what it is. **W3's brief was audited
     before dispatch this time rather than after**, and six things in B4 are corrected. Four
     on the first pass: it had no file list at all, B4.3 and B4.4 contradicted each other over
