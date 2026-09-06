@@ -1,16 +1,19 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. THE RANGE
-        HALF IS NOT BUILT AND IS NOW BLOCKED ON A COLLISION WITH D426.** W1,
-        W2, W4 and W3 are in, red before green throughout, councilled by two
-        models, and every confirmed finding is fixed on `heatmap-w1`. Seventeen
-        mutants applied, seventeen killed, each proved to have applied. The
-        package is closed per B5 as **D511** and the council close as **D512**.
-        **W5, the band width, is the range half the operator actually asked
-        for, and it is now a BLOCKER rather than a deferral: R1 as written
-        contradicts D426, which already ruled on this and ruled the other way.**
-        See O7 and O9. Nothing is deployed.
-LAST UPDATED: 2026-09-06, at the merge
+STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
+        RULED, SO THE RANGE HALF IS UNBLOCKED AND MEASURED, AND STILL NOT
+        BUILT.** W1, W2, W4 and W3 are in, red before green throughout,
+        councilled by two models, and every confirmed finding is fixed on
+        `heatmap-w1`. Seventeen mutants applied, seventeen killed, each proved
+        to have applied. The package is closed per B5 as **D511** and the
+        council close as **D512**. **W5, the band width, is the range half the
+        operator actually asked for. The collision with D426 is settled: the
+        operator ruled O9 as I recommended and amended it, so NQ widens
+        alongside GC, ES stays at 1024 rows and is not exempt in principle.
+        D514.** The week's frames are measured, the widths follow from that
+        measurement, and the reopen snapshot is the confirming instrument.
+        Nothing is deployed.
+LAST UPDATED: 2026-09-06 at the O9 ruling and the band measurement
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -334,9 +337,30 @@ DONE:
       tip, and then `npx tsc -b` exit 0, whole-frontend vitest **194 files / 2,627
       tests**, `HEATMAP GATE OK` exit 0, `check:no-legacy-client` CLEAN.
 NEXT:
-  - **THE COLOUR HALF IS DONE AND MERGED. THE NEXT ACTION IS THE OPERATOR'S, NOT
-    MINE, AND IT IS O9.** Everything below O9 is either already ruled or does not
-    block. Nothing is running: no agent, no background job, no gate.
+  - **O9 IS RULED AND W5 IS UNBLOCKED. THE NEXT ACTION IS THE REOPEN SNAPSHOT, AND
+    IT IS ALREADY WAITING.** The ruling is `tasks/operator-rulings.md`, section
+    "2026-09-06 - O9 is ruled as recommended, and NQ joins GC on the range half", and
+    **D514**. It takes my recommendation, so under D298 it stays mine, and the
+    operator amended it: NQ widens alongside GC, ES stays at 1024 rows and is not
+    exempt in principle. No width is chosen until the reopen confirms what the stored
+    week can only bound from below.
+  - **RUNNING RIGHT NOW, and it is the only thing that is:** container
+    `booksmart-probe-snapshot`, started 2026-09-06 05:48Z, detached on
+    `booksmart_default` from image `booksmart-booksmart`, running
+    `scripts/probe_book_snapshot.py GCZ6.COMEX ESU6.CME NQU6.CME`. Passive: it
+    subscribes to `rithmic.mbp`, writes nothing to production, and waits up to 30 h
+    for the `update_type` 3 image each instrument gets at the CME reopen, about 00:00
+    local on Monday 2026-09-07.
+    - **report path:** `docs/heatmap-snapshot-2026-09-06/snapshot_<symbol>.json`,
+      with the distance histogram in the container's own log
+    - **the commit it reads:** none, it reads the wire; the analysis script it pairs
+      with is `scripts/heatmap_band_distance.py` at this commit
+    - **scope:** capture the whole resting book once, so the out-of-band mass that the
+      stored frames can only bound from below is measured directly
+    - **whether it left anything behind:** `docker logs booksmart-probe-snapshot` and
+      `ls docs/heatmap-snapshot-2026-09-06`. Its restart policy was dropped to `no`
+      after it started, so it exits once and cannot overwrite its own output at the
+      next resync; `docker rm` it after the files are read.
   - **O9 IS THE ONE THAT MATTERS, AND IT IS A COLLISION RATHER THAN A PREFERENCE.**
     The operator's first sentence asked to *"render the full book, or expand the
     range"*. That is W5, and W5 was deferred on sequencing. It is now blocked on
@@ -385,6 +409,49 @@ NEXT:
     **The line that stood here, that row binning "does not touch the ceiling", was an
     overclaim and is withdrawn**: N is populated entries, and binning caps it at the row
     count rather than freeing it. None of W5 is started.
+  - ⚠️ **MEASURED 2026-09-06, and it is the number the ruling's first step asked for:
+    where the resting mass sits by distance from mid, per product.**
+    `scripts/heatmap_band_distance.py` over a week of tier-4 frames, 256 s buckets,
+    1,605 to 1,615 frames per instrument carrying a mid, pulled with `psql -A -t -F '|'`.
+    A stored frame holds the band only, so the out-of-band half is inferred from
+    persistence: a level seen at the last in-band frame and again when the band returns
+    is taken to have rested through the gap. **Strict** counts only those bracketed
+    gaps; **carry** adds up to a day of trailing out-of-band frames for a level the band
+    never comes back to. A level that was never once inside a band is invisible to the
+    method, so **every out-of-band figure here is a lower bound**. No frame carries
+    `FLAG_SATURATED`, so no size weight is clipped.
+
+    Share of persistent resting SIZE captured, where persistent is at least an hour,
+    strict / carry:
+
+    | band rows | half-width | ES | GC | NQ |
+    | --- | --- | --- | --- | --- |
+    | 1024, today | +/-512 ticks | 95.1% / 93.5% | 67.4% / 47.9% | 56.8% / 42.0% |
+    | 2048 | +/-1024 ticks | 100% / 100% | 88.4% / 77.1% | 77.2% / 64.9% |
+    | 4096 | +/-2048 ticks | 100% / 100% | 99.9% / 99.9% | 97.6% / 95.3% |
+
+    Nothing at all sits past 4,096 ticks in any product. Mid travel, which the texture
+    union has to hold on top of the band: ES 578 ticks over the week and 408 in its
+    worst day, GC 2,249 and 1,644, NQ 3,025 and 2,346.
+
+    **What it says, and it reproduces the operator's ordering exactly.** ES is already
+    served, since today's band holds 95% of its persistent resting size, which is why
+    the pane in his ES screenshot is covered. GC at 2048 rows goes from 67% to 88%
+    strict and from 48% to 77% carry, and carry is the half he is looking at when a
+    level disappears as the band walks away from it. NQ is worst on both measures and is
+    the one case this probe does not settle: 2048 takes it to 77% / 65% and only 4096
+    reaches 98% / 95%, which is the 4x the ruling declines. **So NQ's width is the
+    residue.** It is also where the texture bites: GC's 2048 plus 1,644 ticks of daily
+    mid travel still fits the existing `TEX_ROWS` 4096, while NQ's 4096 plus 2,346 needs
+    8192, the device maximum.
+  - **A cheaper route for NQ exists and the same run measured it.** Persistent resting
+    size by tick residue, which is what a row bin would merge: NQ puts **59.8%** of it on
+    `tick % 4 == 0`, the whole-point levels, against 12.8, 15.9 and 11.6 on the other
+    three; GC puts **45.1%** on `tick % 10 == 0`, the whole-dollar levels, against 4 to
+    13 on the other nine. So a 2-tick bin merges a dominant level with a much smaller
+    neighbour rather than two comparable ones, and NQ could carry a 4,096-tick span in
+    2,048 rows against the texture it already has. A W5 design option with a measurement
+    behind it, not a decision taken here.
   - **O8 is new and also wants a ruling**, though it blocks nothing: `clear()` recomputes
     the ring median on every history page, which B3.2 and B3.3 describe differently from
     each other. Confirmed by both council legs, deliberately not changed by me, because
@@ -432,34 +499,34 @@ DECIDED:
     the alternative. Clamping first makes exposure a pure attenuator that can never
     brighten a level already at the reference, which is the opposite of what was
     asked for. W4 changes the denominator and nothing else about the transfer.
+  - **O9 IS RULED, 2026-09-06, and under D298 it stays MINE because the operator took
+    my recommendation.** The ruling: take no uniform 4x anywhere, measure where the
+    resting mass sits before choosing any width, then set the width per product from
+    that measurement. **The operator amended it in the same message**: NQ is a widening
+    candidate alongside GC, and ES stays at 1024 rows on today's range while not being
+    exempt in principle, his words being that if the range widens *"we could be in
+    trouble"*. That amendment corrects a narrowing I made without having looked at the
+    panes. Verbatim, screenshots and destinations in `tasks/operator-rulings.md`; the
+    row is **D514**. The collision with D426 that O9 was raised over stands as recorded
+    in NEXT: the storage half is retired by measurement, the texture half survives, and
+    "render the full book" remains off by 576x at the operator's own device maximum.
 OPEN:
-  - **O9. THE ONLY BLOCKER, and it is the operator's original request. R1 collides
-    with D426, which already ruled the band width on measurement and ruled the other
-    way.** Full statement in NEXT, with D426's four facts re-verified against the tree
-    rather than quoted. The short form: "render the full book" is off by 576x at the
-    operator's own device maximum, R1 is a 4x widening where D426 priced a doubling,
-    and NQ needs only 213 of its 1,574 out-of-band levels to move inside to cross the
-    8 GiB per-table ceiling. **W5 does not start until this is ruled.** The
-    recommendation was mine under D298, so the error is mine.
-    ⚠️ **Re-measured the same day and the storage half of that is RETIRED**: the table
-    is compressed 4.8x and sits at 1,203 MB against the 8 GiB alarm, ES already runs
-    N=902 past the 855 breach, and the worst case at any width is ~2.4 GB compressed.
-    Numbers and the query in NEXT. What still decides the width is the texture (a 2048
-    band fits `TEX_ROWS` 4096 at zero memory with a halved drift budget; 4096 needs
-    8192, the device maximum) and the one number nobody has collected: **where the
-    `dropped` levels sit by distance from mid**, per product. GC drops a p50 of 652 of
-    1,214 levels (54%), NQ 1,434 of 2,095 (68%), ES 324 of 1,226 (26%). A 2x band is
-    worth building only if a large share of that mass sits inside 512 to 1,024 ticks,
-    and that is a five-minute probe against the live book, no deploy.
-    **My recommendation:** run that probe first; then widen GC alone to the width the
-    probe supports, NQ and ES staying at 1024; and do not take R1's 4x anywhere.
+  - **O9 is ruled, and what is left open is NQ's width alone.** The ruling and the
+    amendment are in DECIDED, and the measurement that discharges its first step is in
+    NEXT. On those numbers ES stays at 1024 rows and GC goes to 2048. NQ is the residue:
+    2048 leaves about a quarter of its persistent resting size outside the band, 4096 is
+    the 4x the ruling declines and needs `TEX_ROWS` 8192 once its 2,346 ticks of daily
+    mid travel join the union, and a 2-tick row bin would buy the same span inside the
+    texture that already exists. The reopen snapshot is what decides between them,
+    because the stored-frame figures are lower bounds, and it is waiting.
   - **O8. `clear()` recomputes the ring median on every history page**, and B3.2 and
     B3.3 describe that differently from each other. Both council legs found it and I
     confirmed it; deliberately not changed, because which behaviour is right is a
     question about what the trader sees rather than a coding decision. Blocks nothing.
   - Whether to pay about 79 MB of extra client memory for R1, or take the band width
-    through row binning instead. Section 5 prices both. W5 only, and now subordinate
-    to O9. ⚠️ The sentence that stood here, that row binning "does not touch D426's
+    through row binning instead. Section 5 prices both. W5 only, and now the NQ half of
+    the ruled O9 rather than a free-standing question: the 2026-09-06 residue
+    measurement is the argument for binning and is in NEXT. ⚠️ The sentence that stood here, that row binning "does not touch D426's
     ceiling at all", was an overclaim and is withdrawn: N is populated entries and
     binning caps it rather than freeing it. Moot in any case, since the ceiling is
     retired by measurement; and the +79 MB applies only to `TEX_ROWS` 8192, which a

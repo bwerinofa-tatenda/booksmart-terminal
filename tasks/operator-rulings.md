@@ -4478,3 +4478,41 @@ error, and the cost of the wrong premise fell where D298 says it should.
 
 **Destinations:** this row; `tasks/signal-options-2026-09-06.md` STATUS, whose OPEN list carried the
 three questions and now carries the answers; the diagnosis under `docs/signal-review/2026-09-06/`.
+
+## 2026-09-06 - O9 is ruled as recommended, and NQ joins GC on the range half
+
+**Verbatim.** *"ill go with your recommendation on 09, but fyi nq also has the same range issue, es
+is somewhat acceptable in the view I can see today but if the range widens we could be in trouble."*
+With two screenshots: `docs/Screenshots/Screenshot 2026-09-06 073619.png` (ES, 5M, 1 to 4 Sept) and
+one under the operator's Pictures folder (NQ, 1M, the same week).
+
+**What it settles.**
+
+1. **O9 is ruled as I recommended.** R1's 4x band is taken nowhere; the distance distribution of
+   the dropped levels is measured before any width is chosen; the width is then set per product
+   from that measurement, not from the row-count table in section 5 of the spec.
+2. **NQ is a widening candidate alongside GC**, which amends the "GC alone" half of what I
+   recommended. The screenshots show why. The ES pane spans 155 points against a 256-point band, so
+   the band covers the pane and only the corners go black where price travelled more than 128
+   points. The NQ pane spans 900 points against the same 256-point band, a ribbon covering 28% of
+   it. In percent of price at Friday's close the band is NQ ±0.43%, GC ±1.14%, ES ±1.66%, which is
+   the operator's ordering exactly.
+3. **ES is acceptable at today's range and is not exempt in principle.** The operator's words: *"if
+   the range widens we could be in trouble."*
+
+**How the measurement had to run**, because the ruling's first step turned out to need two
+instruments rather than one. The live-book probe cannot run until the reopen: the MBP snapshot
+capture is off (`public.mbp_snapshots` holds zero rows in 8 days), and the weekend books are cleared
+and unseeded (every tier-0 frame since Friday's close is header-only, flags `0x82`). So the
+distribution came from the stored week through `scripts/heatmap_band_distance.py`, which infers the
+out-of-band frames from persistence and is a lower bound; and a passive listener,
+`scripts/probe_book_snapshot.py` running as container `booksmart-probe-snapshot` on the compose
+network, waits for the reopen's snapshot images and writes them under
+`docs/heatmap-snapshot-2026-09-06/`. The numbers are in the spec's O9 and in D514.
+
+**Attribution, per D298.** The ruling on O9 is the operator's and it ratifies MY recommendation, so
+any failure of it is mine. The NQ amendment is the operator's own observation and corrects a
+narrowing I made without having looked at the panes.
+
+**Destinations:** this row; `tasks/heatmap-range-colour-2026-09-05.md` STATUS, O9 and NEXT;
+`docs/work-inventory.md` D514.
