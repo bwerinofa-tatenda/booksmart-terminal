@@ -7,9 +7,9 @@ ruled had to run before anything under the construction assessment is touched.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Two design legs are RUNNING. The O9 audit and the ATR premise are settled,
-§1 and §3. The premise doctrine is committed and pushed.
-**LAST UPDATED:** 2026-09-06, in the turn the design legs were dispatched.
+**STATUS:** IN PROGRESS. Both design legs are IN and adjudicated. Waiting on the operator for three
+decisions, listed under OPEN.
+**LAST UPDATED:** 2026-09-06, after the adjudication landed.
 **DONE:**
 - O9 reachability audit, §1. The path observer produces nothing on any mech signal, measured.
 - Peer-session crossover read and its two load-bearing claims re-verified by me, §2.
@@ -20,25 +20,34 @@ ruled had to run before anything under the construction assessment is touched.
   `opus-planner`, audited by both plan reviewers, `diagnose` Phase 0 for the record search, and the
   rule restated at `AGENTS.md` lines 21 and 50.
 - The design brief, `tasks/signal-design-brief-2026-09-06.md`.
-**NEXT:** wait for both design legs, then adjudicate their disagreements TO THE OPERATOR rather than
-averaging them. Dispatched 2026-09-06, both reading commit `38b34f53`, both blind to each other:
-
-| leg | agent | reports to |
-| --- | --- | --- |
-| Opus 5 at max | `opus-planner`, output shape overridden to the brief's | `docs/signal-review/2026-09-06/design-opus.md` |
-| Fable 5.1 at xhigh | `fable-plan-reviewer`, reframed from review to design | `docs/signal-review/2026-09-06/design-fable.md` |
-
-  Scope given to both: the three design questions in the brief and nothing else. They decide what
-  should be true, not how to build it, so neither returns a plan.
-  Whether either got far enough to leave anything behind: `ls docs/signal-review/2026-09-06/`.
-  Their findings cite lines against `38b34f53`, so resolve a citation with
-  `git show 38b34f53:<path>` rather than by opening the working copy, which will have moved.
+**NEXT:** the operator answers the three questions under OPEN. Nothing is implementable until the
+first is settled, because it decides what the first commit is.
+Both legs are complete and their reports are committed, read against `38b34f53`:
+`docs/signal-review/2026-09-06/design-opus.md`, `design-fable.md`, and the caller's
+`adjudication.md`. Resolve any line citation in them with `git show 38b34f53:<path>`, not against
+the working copy.
 **DECIDED:**
-- The Fable leg runs on `fable-plan-reviewer` for THIS session only. `.claude/agents/fable-designer.md`
-  is written and tracked and is the right home for it, but the agent list is fixed at session start,
-  so it does not resolve until the next session. `fable-plan-reviewer` pins the ruled model and
-  effort exactly, `claude-fable-5-1` at `xhigh`; only its instructions are wrong, and the dispatch
-  prompt overrides them. Use `fable-designer` next weekend.
+- Q1 is repair, not gate. Both legs reached it blind and I confirmed both mechanisms myself:
+  `atr_points()` collapses five distinct `None` causes at `geometry.py:260-292`, so staleness is
+  not observable where the decision is taken, and ES and NQ are `emission_decision: shadow`, so an
+  emission gate is inert on two of three products. Which repair is still open.
+- Q2's predicate is "a non-empty ladder with no unhit target", not keyed on the index 3, and the
+  value written is `SignalStatus.CLOSED`, which is declared at `core/types.py:50` and written
+  nowhere. Fable's `HIT` is not a `SignalStatus` member.
+- Q2's population is 22 of 126 `INVALIDATED` plus 7 dangling `ACTIVE`, measured. The council's
+  "5 of 9" is refuted.
+- The order is O2 first, then the recording halves, then O1. Instruments before the change they
+  are used to judge, and Q1's own first step is an instrument.
+- `fable-designer` resolves without a session restart. Use it directly next weekend; the
+  reframing prompt on `fable-plan-reviewer` is not needed.
+- The two leg reports stay verbatim, including the 33 Vale alerts in the Opus one. They are the
+  record of what each leg said and editing them corrupts the evidence.
+- The Fable leg ran on `fable-plan-reviewer` reframed by prompt, because `fable-designer` did not
+  exist when the dispatch went out. It pins the ruled model and effort exactly, `claude-fable-5-1`
+  at `xhigh`, and only its instructions needed overriding. ⚠️ **I predicted `fable-designer` would
+  need a session restart, citing AGENTS.md's warning about `.claude/agents/`, and that was wrong:
+  it resolved minutes later with no restart.** The watcher does pick up a new file in a directory
+  it was already watching. What AGENTS.md describes is the directory not existing at session start.
 - The O9 audit runs against the CODE and the live record, not against the peer session's
   documents, so the two are independent and can disagree. They did: §2.
 - O7's remaining work is the READ half on the emission path, not persistence. §2.2.
@@ -47,12 +56,28 @@ averaging them. Dispatched 2026-09-06, both reading commit `38b34f53`, both blin
   plan; `fable-plan-reviewer` reviews that plan. Operator ruling 2026-09-06.
 - Implementation tier is split rather than blanket: O2 at `high`, O1 and O7 at `xhigh`. The plan
   restates this in its Risks section or the escalation does not happen.
-**OPEN:**
+**OPEN, and the first three are the operator's:**
+- **Which repair for Q1.** Fable pools both tapes, which fixes the restart population that Opus's
+  does not; Opus keeps live-only and adds a reason column, which cannot fabricate a number where
+  pooling can. My recommendation is the reason column first and alone, because it is the
+  instrument that makes the pooling question answerable instead of arguable.
+- **Whether O7's score half happens at all.** Both legs say no, blind, on the same two grounds:
+  the synthesizer already consumes `trend_1h`, so a score term double counts it, and no weight is
+  derivable because no join between the label and an outcome exists. That contradicts O7 as taken
+  and my own §2.2. Both would record it at zero weight now and activate on evidence.
+- **Whether the live-bar persistence finding gets its own diagnosis**, and my recommendation is
+  yes, before any of this ships. `public.minute_bars` holds 59,325 rows of `source='live'` ending
+  2026-08-19 20:30Z and nothing since; the relabel control passed, only two source values have
+  ever existed. The ATR reads live-only at `main.py:2453`, so a restarted process rebuilds from a
+  store with no live bars in it and cannot compute an ATR until it has accumulated 3.75 hours of
+  fresh frames. That is the mechanism under the restart population, and neither leg joined the two
+  halves.
+- What causes the daytime null population, §3.3, is now largely answered rather than open: Fable
+  measured restarts at about 38% of nulls and two bar-stream holes at about 9%, and 09-02 and
+  09-03 are the two days with no restart. Not independently re-run by me.
 - Whether `_path_observer_active` is True in the running processes. It does not change §1's
   conclusion, which holds under both branches, but it decides the shape of the fix.
 - Which session the operator means on O9. The peer session holds nothing on it, §2.3.
-- What causes the daytime null-ATR population, §3.3. Two days at 1.2% against 20% to 36% on every
-  other day. This is an input to O1's design, not a blocker on starting it.
 
 ## 2. The peer session, and two corrections to what I told the operator
 
