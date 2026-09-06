@@ -25,8 +25,11 @@ operator. Nothing under `skills/`, `config/` or `src/booksmart/ai/` is edited by
   edits to `orchestrator.py` are coming from its signal Q1/Q2 implementer (`d284cbac` base), so a
   working-copy line in that file may drift from `76d6847e`; and it is allocating **D519 and D520**,
   so any row this task takes is D521 or above, after the usual grep.
-**NEXT:** wait for the four reports (a leg that returns without its file on disk is re-dispatched,
-not resumed). Then adjudicate into `findings.md` in the same directory, section 4, and bring the
+- **Leg B landed**, `leg-b-ledger-gaps.md`, 408 lines, not ignored (`git check-ignore` exit 1).
+  Its own count: 29 of 46 entries prompt-relevant; taught 5, partly 8, gap 14, contradicted 2.
+  Unread past the summary until the other three land.
+**NEXT:** wait for legs A-macro, A-trader, A-specialists (a leg that returns without its file on
+disk is re-dispatched, not resumed). Then adjudicate into `findings.md` in the same directory, section 4, and bring the
 change list to the operator.
 **DECIDED:**
 - Read-only. No prose is changed by this task (reason above).
