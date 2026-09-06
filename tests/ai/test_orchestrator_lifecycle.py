@@ -535,3 +535,82 @@ async def test_rehydrate_skips_payload_without_str_id(_init_bd):
 
     assert count == 1
     assert set(orch._active_signals.keys()) == {"050626NY9"}
+
+
+# check_signal_levels: the terminal status on a completed ladder
+
+
+async def test_a_fully_hit_ladder_closes_in_the_same_pass():
+    """A print clearing every rung closes the signal in that same pass."""
+    orch, captured = _make_orchestrator()
+    sig = _long_signal()
+    orch._active_signals[sig["id"]] = sig
+
+    # 4456.00 clears T1 (4453) and T2 (4456), so no rung is left unhit.
+    await orch.check_signal_levels("GCM6", 4456.00)
+    await _drain()
+
+    assert [e.update_type for e in captured] == ["TARGET_HIT", "TARGET_HIT"]
+    assert [e.target_index for e in captured] == [0, 1]
+    assert sig["status"] == "CLOSED"
+
+
+async def test_a_closed_signal_does_not_publish_a_later_stop_hit():
+    """The defect itself, at the seam the trader observes: a trade that took
+    its last target must never report a stop afterwards."""
+    orch, captured = _make_orchestrator()
+    sig = _long_signal()
+    orch._active_signals[sig["id"]] = sig
+
+    await orch.check_signal_levels("GCM6", 4456.00)
+    await _drain()
+    captured.clear()
+
+    # Far through the stop (4447.00), long after the ladder completed.
+    await orch.check_signal_levels("GCM6", 4400.00)
+    await _drain()
+
+    assert captured == []
+    assert sig["status"] == "CLOSED"
+
+
+async def test_a_closed_signal_is_not_rehydrated(_init_bd):
+    """The close is persisted, so a restart does not resume a finished trade."""
+    from booksmart.signals import repository
+
+    await repository.save_signal(_long_signal(id="050626NY13"))
+
+    orch, _ = _make_orchestrator()
+    await orch.rehydrate_active_signals()
+    await orch.check_signal_levels("GCM6", 4456.00)
+    await _drain()
+
+    orch2, captured2 = _make_orchestrator()
+    assert await orch2.rehydrate_active_signals() == 0
+
+    await orch2.check_signal_levels("GCM6", 4400.00)
+    await _drain()
+    assert captured2 == []
+
+
+async def test_a_rehydrated_complete_ladder_is_closed_and_persisted(_init_bd):
+    """The existing dangling population: an ACTIVE payload whose ladder is
+    already complete is closed on the first tick that reaches it, with no
+    target flipping and nothing published."""
+    from booksmart.signals import repository
+
+    done = _long_signal(id="050626NY14")
+    for target in done["targets"]:
+        target["hit"] = True
+    await repository.save_signal(done)
+
+    orch, captured = _make_orchestrator()
+    await orch.rehydrate_active_signals()
+
+    # Above the stop (4447.00) and no rung left to reach, so nothing mutates.
+    await orch.check_signal_levels("GCM6", 4451.00)
+    await _drain()
+    assert captured == []
+
+    orch2, _ = _make_orchestrator()
+    assert await orch2.rehydrate_active_signals() == 0

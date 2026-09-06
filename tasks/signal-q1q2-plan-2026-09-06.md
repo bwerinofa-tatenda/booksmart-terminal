@@ -1,23 +1,112 @@
 # Signal sprint Q1/Q2 implementation plan (2026-09-06)
 
 ```
-STATUS: complete
-LAST UPDATED: every section is on disk: Goal & success criteria, Premises,
-              Working notes (N1-N9 plus the ruled-out list), Decisions (C1-C32),
-              Steps (S0-S10, nine commits) and Risks / escalation. Nothing in
-              this file is a placeholder.
-DECIDED: C1-C32 are locked, and so is the "Ruled out, with reasons" list under
-         ## Working notes. Do not re-propose any of it. The five unmeasured
-         questions from the brief are answered at N1-N5. The commit order is
-         fixed at S1-S9: W0, P1, R1, G1, R2, G2, R3, G3, W1. Implementation runs
-         at xhigh, which SUPERSEDES the "build at high" line at
-         tasks/signal-options-2026-09-06.md:90.
-OPEN: nothing in the plan. Two things belong to the operator and are named under
-      ## Risks: the Telegram card can now read "Status: CLOSED", which is text a
-      trader reads; and the session-level instruction to add a Claude
-      co-author footer is refused mechanically by
-      scripts/hooks/commit_msg_check.py, so no footer is written.
-      The deploy (S10) is a separate decision and is not part of the build.
+STATUS: implementing. The PLAN itself is complete and locked; this block now
+        tracks the BUILD. Every section below is on disk: Goal & success
+        criteria, Premises, Working notes (N1-N9 plus the ruled-out list),
+        Decisions (C1-C32), Steps (S0-S10, nine commits) and Risks /
+        escalation. Nothing below this block is a placeholder.
+LAST UPDATED: 2026-09-06T17:40Z (host clock is UTC+2; this is [DateTime]::UtcNow)
+DONE:
+  S0 preflight, no commit.
+    - Bash EXECUTES on this host. Side-effect probe per S0 step 1: Bash wrote
+      bashprobe.txt into the scratchpad, PowerShell Test-Path found it. So a
+      green gate from Bash is not a false clean.
+    - Baseline suite GREEN: "7732 passed, 1 skipped, 26 deselected, 242
+      warnings in 202.83s (0:03:22)", exit 0, run as
+      $env:PYTHONPATH="src"; python -m pytest tests -q -p no:cacheprovider.
+      ZERO baseline failures, so no failure id is inherited and every failure
+      from here is mine. The STOP condition on a red baseline does not fire.
+    - Baseline ruff GREEN: python -m ruff check --no-cache src scripts tests
+      returned "All checks passed!", exit 0.
+    - git status --short: the other sessions hold frontend heatmap TypeScript
+      files, several staged docs and archives, and two untracked files under
+      docs/ai-prompt-refresh/2026-09-06/. No commit here goes near any of them.
+  S1 W0  36b1da77  docs(inventory): allocate D519 and D520 for the Q1/Q2 build
+    - D519 is item 1 (Q2/O2, terminal status), D520 is item 2 (Q1/O1, ATR
+      reason). D518 was the highest at the grep, taken seconds before the edit.
+    - git show --stat names exactly docs/work-inventory.md, 2 insertions.
+    - python scripts/vale_changed.py: two Google.OxfordComma alerts on the new
+      rows, both fixed before the commit. The remaining 72 alerts are in
+      another session's untracked docs/ai-prompt-refresh/ files and are not
+      mine to touch.
+  S2 P1  aed11688  refactor(signals): extract the unhit-target predicate
+    - All FOUR required verifies pass. Full suite 7732 passed, 1 skipped,
+      26 deselected, identical to the S0 baseline. git show --stat names
+      exactly one file (src/booksmart/ai/orchestrator.py, 10 insertions,
+      8 deletions). git diff HEAD^ HEAD -- tests/ is EMPTY, 0 lines.
+      Uncached ruff clean.
+    - Behaviour-preservation was established BEFORE the empty-diff was read as
+      evidence, per D497: the two expressions at the old :1138-1141 and
+      :1195-1198 were read side by side and are character-identical, and the
+      helper is that expression verbatim with the isinstance guard intact.
+    - RESULT: no change detector found in this neighbourhood.
+  S3 R1  <sha>  test(signals): pin the terminal status on a full ladder
+    - Four failing tests in tests/ai/test_orchestrator_lifecycle.py, committed
+      alone so the red state is in git history. Red run:
+      "4 failed, 20 passed in 11.28s", exactly the four new ones.
+      * test_a_fully_hit_ladder_closes_in_the_same_pass
+        AssertionError: assert 'ACTIVE' == 'CLOSED'
+      * test_a_closed_signal_does_not_publish_a_later_stop_hit
+        AssertionError: assert [SignalUpdate...fidence=None)] == []
+        (the stale STOP_HIT, which is the defect itself)
+      * test_a_closed_signal_is_not_rehydrated
+        AssertionError: assert 1 == 0
+      * test_a_rehydrated_complete_ladder_is_closed_and_persisted
+        AssertionError: assert 1 == 0
+    - No new assert reads a private attribute (C30). The two controls,
+      test_long_target_hit_publishes_with_index_and_sets_hit and
+      test_signal_without_targets_or_stop_skipped_silently, were NOT edited.
+NEXT: S4, G1, the terminal status. Two files:
+      src/booksmart/ai/orchestrator.py and src/booksmart/core/types.py.
+      In check_signal_levels, between the close of the target loop and the
+      "Persist the hit flag(s)" comment at :4010, add exactly:
+          if targets and not self._has_unhit_target(targets):
+              signal["status"] = "CLOSED"
+              mutated = True
+      Nothing else: no SignalUpdated, no observe_terminal, no new UpdateType
+      (C5, C6). Then correct the comment at core/types.py:854 to name the four
+      real SignalStatus members (C10) and change nothing else in that file.
+      Verify: the four new tests pass, full suite is baseline plus four (7736),
+      uncached ruff clean, then the six-mutant table at S4.
+      Commit: git commit --only -F <msgfile> -- src/booksmart/ai/orchestrator.py
+      src/booksmart/core/types.py tasks/signal-q1q2-plan-2026-09-06.md
+      Subject: fix(signals): close a signal whose ladder has no unhit target
+DECIDED:
+  - C1-C32 are locked, and so is the "Ruled out, with reasons" list under
+    ## Working notes. Do not re-propose any of it. The five unmeasured
+    questions from the brief are answered at N1-N5. The commit order is fixed
+    at S1-S9: W0, P1, R1, G1, R2, G2, R3, G3, W1. Implementation runs at
+    xhigh, which SUPERSEDES the "build at high" line at
+    tasks/signal-options-2026-09-06.md:90.
+  - This STATUS block does NOT ride in the S1 or S2 commits, and that is
+    deliberate rather than an omission. Both steps carry an explicit
+    single-file verify ("names exactly docs/work-inventory.md" at S1, "names
+    exactly one file" at S2), and at S2 that verify is the resilience probe
+    itself. The block is written to disk as each step closes and is committed
+    with S3, whose path scope tolerates it; from S3 on it rides with every
+    commit. The shas are in git log either way, so the resume risk is one
+    commit wide.
+  - Two line-number drifts from the plan text, both cosmetic, both re-anchored
+    on the identifier per AGENTS.md:
+      * C25/S8 calls the mapper _to_record; the real name is _row_to_record,
+        at src/booksmart/signals/attempts.py:391, mapping atr_points at :416.
+      * The brief names HEAD at dispatch as 17530c68; the actual HEAD when this
+        build started was f66064a4, one tasks-file commit later, and two more
+        heatmap commits from another session landed before S1 (982bd6f4).
+        No plan citation is affected.
+  - A third comment stating the retired "emission is conditional on the ATR"
+    premise sits at src/booksmart/ai/orchestrator.py:2056-2058. C27 names only
+    core/booksmart_data_models.py:130-135 and research/signal_capture.py:285-288,
+    so this one is left as written and recorded in the D520 row instead. The
+    plan is locked and widening it is not the implementer's call.
+OPEN:
+  - Nothing in the plan. Two things belong to the operator and are named under
+    ## Risks: the Telegram card can now read "Status: CLOSED", which is text a
+    trader reads; and the session-level instruction to add a Claude co-author
+    footer is refused mechanically by scripts/hooks/commit_msg_check.py, so no
+    footer is written.
+  - The deploy (S10) is a separate decision and is not part of the build.
 ```
 
 Two items of the weekend signal sprint, both settled at design level by the
