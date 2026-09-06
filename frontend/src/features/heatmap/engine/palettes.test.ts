@@ -212,6 +212,22 @@ describe('styleUniforms', () => {
     expect([contracts.filterUnit, contracts.filterLevel]).toEqual([2, 50]);
   });
 
+  it('carries both curve controls into the uniforms', () => {
+    // The second half of council A3. Every other arm here arranges 1 and 1, so
+    // a hardcode or a swap on this hop was invisible too. Different values in
+    // each field, for the same reason as the styleOf arm.
+    const u = styleUniforms({
+      palette: 'thermal',
+      lightMode: false,
+      filter: null,
+      exposure: 2.5,
+      gamma: 0.4,
+    });
+
+    expect(u.exposure).toBeCloseTo(2.5);
+    expect(u.gamma).toBeCloseTo(0.4);
+  });
+
   it('falls back to thermal for a palette this build has never heard of', () => {
     // The rollback vector: a build adds a fifth palette without bumping the
     // store version, the user picks it, deploy.ps1 swaps dist.rollback back in,
@@ -242,5 +258,32 @@ describe('styleOf', () => {
       settings({ volumeFilter: true, filterUnit: 'contracts', filterContracts: 0 }),
     );
     expect(contracts.filter).toBeNull();
+  });
+
+  it('carries both curve controls through to the style', () => {
+    // Council A3, and it is the W2 failure the plan itself ranked highest: this
+    // is the ONLY hop between the stored slice and the uniforms, and nothing
+    // held it. Hardcoding gamma to 1, or swapping the two fields, survived tsc,
+    // the whole suite and the pixel gate, leaving both sliders inert. The
+    // values are deliberately non-identity and different from each other, since
+    // 1 and 1 cannot tell a swap from a pass-through.
+    const style = styleOf(settings({ exposure: 2.5, gamma: 0.4 }));
+
+    expect(style.exposure).toBeCloseTo(2.5);
+    expect(style.gamma).toBeCloseTo(0.4);
+  });
+
+  it('reads the threshold belonging to the unit in force', () => {
+    // Both persist so switching units keeps the other one, which means picking
+    // the wrong field reads a percent as a contract count or the reverse.
+    const pct = styleOf(
+      settings({ volumeFilter: true, filterUnit: 'percent', filterPercent: 30, filterContracts: 70 }),
+    );
+    const ctr = styleOf(
+      settings({ volumeFilter: true, filterUnit: 'contracts', filterPercent: 30, filterContracts: 70 }),
+    );
+
+    expect(pct.filter).toEqual({ unit: 'percent', level: 30 });
+    expect(ctr.filter).toEqual({ unit: 'contracts', level: 70 });
   });
 });

@@ -144,10 +144,13 @@ export function styleUniforms(style: HeatmapStyle): StyleUniforms {
 }
 
 /**
- * Size to ramp position, and the only definition of it.
+ * Size to ramp position, and the reference definition of it.
  *
- * `FRAGMENT_SRC` mirrors this line for line. jsdom has no WebGL2, so no unit
- * test can execute the shader copy; the headless gate pins the two together.
+ * `FRAGMENT_SRC` mirrors this line for line, and B2.9 keeps `sampleAt` off it,
+ * so nothing in production calls this. jsdom has no WebGL2, so no unit test can
+ * execute the shader copy either; the headless gate compares the shader against
+ * colours computed independently, which is not the same as pinning the two
+ * together, and an edit here alone would be caught by this file's arms only.
  *
  * The filter is deliberately NOT applied here: it compares the RAW share, so
  * that the threshold means what its label says whatever the curve controls

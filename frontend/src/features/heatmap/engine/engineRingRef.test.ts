@@ -150,6 +150,13 @@ describe('HeatmapEngine.ringRef', () => {
   });
 
   it('holds the boundary on a 10 percent move', () => {
+    // The threshold is the readout for WHICH denominator is in force, so it has
+    // to separate the two candidate shares. Held ring ref 20 gives 10/20 = 50%,
+    // the mutant that recomputes gives 10/22 = 45.45%, and W3's fade band means
+    // the cut is now level minus 15% of it. 56 cuts at 47.6, which sits between
+    // them; the 48 this arm shipped with cuts at 40.8, which sits under both and
+    // let the mutant live. Council A1, and literals rather than FILTER_BAND
+    // because the assertion would otherwise move with the thing it measures.
     const engine = engineOn(400);
     const first: HeatmapHistoryColumn[] = [];
     for (let i = 0; i < 20; i += 1) {
@@ -166,7 +173,7 @@ describe('HeatmapEngine.ringRef', () => {
     }
     engine.ingest(second);
     engine.setPriceWindow(WINDOW);
-    engine.setStyle(percentStyle(48));
+    engine.setStyle(percentStyle(56));
 
     const spikeTs = BASE_TS + 20 * COLUMN_PERIOD_MS;
     expect(engine.sampleAt(insideBucketOf(spikeTs), 3400.7)?.bid).toBe(10);

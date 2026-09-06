@@ -1460,6 +1460,19 @@ try {
       for (let i = 1; i < arm.width; i += 1) {
         if (!same(0, i)) mismatched += 1;
       }
+      // Council A8: the arm below asks only that every pixel AGREE, which a run
+      // that painted ground everywhere satisfies for free. So state the premise
+      // first, the same way phase 12 does with its own ground row.
+      const offGround =
+        Math.abs(arm.pixels[0] - GROUND[0]) > TOL ||
+        Math.abs(arm.pixels[1] - GROUND[1]) > TOL ||
+        Math.abs(arm.pixels[2] - GROUND[2]) > TOL;
+      check(
+        'ring denominator: the sampled row is drawn, not ground',
+        arm.width > 0 && offGround,
+        `first px rgb(${arm.pixels[0]} ${arm.pixels[1]} ${arm.pixels[2]})`
+          + ` against ground rgb(${GROUND.join(' ')})`,
+      );
       check(
         'the same fed size draws the same pixel in both runs',
         arm.width > 0 && mismatched === 0,
@@ -1680,16 +1693,16 @@ try {
 
   // One draw: set the filter level, then read the hot row and the ground row
   // back off the GPU in the same composite.
-  const fadeRead = async (level) =>
+  const fadeRead = async (level, unit = 'percent') =>
     page.evaluate(
-      ({ rowAtBottom, rowSpan, hotRow, groundRow, lv }) => {
+      ({ rowAtBottom, rowSpan, hotRow, groundRow, lv, un }) => {
         const probe = window.__heatProbe;
         const first = probe?.sample(0);
         if (first == null) return null;
         probe.setStyle({
           palette: 'thermal',
           lightMode: false,
-          filter: { unit: 'percent', level: lv },
+          filter: { unit: un, level: lv },
           exposure: 1,
           gamma: 1,
         });
@@ -1712,6 +1725,7 @@ try {
         hotRow: FADE_ROW,
         groundRow: FADE_GROUND_ROW,
         lv: level,
+        un: unit,
       },
     );
 
@@ -1816,6 +1830,53 @@ try {
         `C ${fmt(colour.C)} against ground ${fmt(ground)} and A ${fmt(colour.A)},`
           + ` ratios [${ratios.map((r) => r.toFixed(3)).join(',')}]`,
       );
+      // Council A5: everything above draws the PERCENT branch, and `contracts`
+      // appeared nowhere in this file, so the second smoothstep in the shader
+      // was drawn by no instrument at all and a hard cut on it survived
+      // everything. The same four positions against the fed size of 200
+      // itself: 100 is above the band, 200 is the threshold, 220 puts the size
+      // inside [187, 220], and 250 puts it under the lower edge of 212.5.
+      const ctr = {};
+      for (const [name, level] of [
+        ['A', 100],
+        ['B', 200],
+        ['C', 220],
+        ['D', 250],
+      ]) {
+        ctr[name] = await fadeRead(level, 'contracts');
+        check(`the contract fade draw ${name} (level ${level}) came back`, ctr[name] !== null);
+      }
+      if (ctr.A !== null && ctr.B !== null && ctr.C !== null && ctr.D !== null) {
+        const cg = mean(ctr.A.ground);
+        const cd = (c) => Math.hypot(c[0] - cg[0], c[1] - cg[1], c[2] - cg[2]);
+        const cA = mean(ctr.A.hot);
+        const cB = mean(ctr.B.hot);
+        const cC = mean(ctr.C.hot);
+        const cDd = cd(mean(ctr.D.hot));
+        check(
+          'contract fade: draw A sits off ground (the book draws above the band)',
+          cd(cA) > TOL,
+          `A ${fmt(cA)} against ground ${fmt(cg)}, distance ${cd(cA).toFixed(1)}`,
+        );
+        check(
+          'contract fade: draw D sits on ground (below the band the level hides)',
+          cDd <= TOL,
+          `D ${fmt(mean(ctr.D.hot))} against ground ${fmt(cg)}, distance ${cDd.toFixed(1)}`,
+        );
+        check(
+          'contract fade: the threshold draw matches the above-band draw (B == A)',
+          Math.abs(cA[0] - cB[0]) <= TOL &&
+            Math.abs(cA[1] - cB[1]) <= TOL &&
+            Math.abs(cA[2] - cB[2]) <= TOL,
+          `A ${fmt(cA)}, B ${fmt(cB)}`,
+        );
+        check(
+          'contract fade: the in-band draw sits strictly between ground and full (D < C < A)',
+          cDd < cd(cC) && cd(cC) < cd(cA),
+          `distances from ground ${fmt(cg)}: D ${cDd.toFixed(1)}, C ${cd(cC).toFixed(1)},`
+            + ` A ${cd(cA).toFixed(1)}`,
+        );
+      }
       await page.evaluate(() => {
         window.__heatProbe?.setStyle({
           palette: 'thermal',

@@ -179,31 +179,32 @@ describe('HeatmapPopover - the volume filter', () => {
 });
 
 describe('HeatmapPopover - the curve controls', () => {
-  it('renders the contrast slider at the stored value and writes back a number in range', () => {
-    useHeatmapSettingsStore.getState().set('gc', { gamma: 0.5 } as never);
+  // Council A2, both legs: these two asserted a type and a range, and the
+  // arranged value already satisfied both, so deleting either onChange left
+  // them green. Codex replayed it with each handler stubbed to a no-op and got
+  // 2 passed, 0 failed. Assert the value the slider wrote instead, which is the
+  // only thing that distinguishes a live handler from a dead one. The `as
+  // never` casts went with them: both fields are on ProductHeatmapSettings, so
+  // the cast bought nothing and would have hidden a typo'd field name.
+  it('renders the contrast slider at the stored value and writes the new one back', () => {
+    useHeatmapSettingsStore.getState().set('gc', { gamma: 0.5 });
     render(<HeatmapPopover product="gc" />);
 
     const slider = screen.getByLabelText('Contrast');
     expect(Number((slider as HTMLInputElement).value)).toBeCloseTo(0.5);
 
     fireEvent.change(slider, { target: { value: '1.5' } });
-    const g = (heat() as unknown as { gamma: unknown }).gamma;
-    expect(typeof g).toBe('number');
-    expect(g as number).toBeGreaterThanOrEqual(0.2);
-    expect(g as number).toBeLessThanOrEqual(3);
+    expect(heat().gamma).toBeCloseTo(1.5);
   });
 
-  it('renders the exposure slider at the stored value and writes back a number in range', () => {
-    useHeatmapSettingsStore.getState().set('gc', { exposure: 2 } as never);
+  it('renders the exposure slider at the stored value and writes the new one back', () => {
+    useHeatmapSettingsStore.getState().set('gc', { exposure: 2 });
     render(<HeatmapPopover product="gc" />);
 
     const slider = screen.getByLabelText('Exposure');
     expect(Number((slider as HTMLInputElement).value)).toBeCloseTo(2);
 
     fireEvent.change(slider, { target: { value: '0.5' } });
-    const e = (heat() as unknown as { exposure: unknown }).exposure;
-    expect(typeof e).toBe('number');
-    expect(e as number).toBeGreaterThanOrEqual(0.25);
-    expect(e as number).toBeLessThanOrEqual(4);
+    expect(heat().exposure).toBeCloseTo(0.5);
   });
 });
