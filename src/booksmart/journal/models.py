@@ -32,6 +32,11 @@ from ..core.database import Base
 _SCHEMA = {"schema": "booksmart_data"}
 
 
+def _now() -> datetime:
+    """The clock ``derived_at`` is stamped from, as a seam a test can drive."""
+    return datetime.now(timezone.utc)
+
+
 class JournalDealModel(Base):
     """One MT5 deal. Includes balance operations, which are not trades.
 
@@ -134,10 +139,12 @@ class JournalPositionModel(Base):
     # ``onupdate`` as well as ``default``: a rebuild reaches these rows through
     # merge, which issues an UPDATE, and without it the one column that says
     # which rows a rebuild moved stays frozen at first derivation.
+    # The lambdas are not redundant: ``default=_now`` binds the function object
+    # at import, so a test that replaces the module attribute never reaches it.
     derived_at = Column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: _now(),
+        onupdate=lambda: _now(),
     )
 
     __table_args__ = (
