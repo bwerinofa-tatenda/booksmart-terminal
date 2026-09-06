@@ -1915,7 +1915,7 @@ def _heatmap_emit(writer, instrument: str):
     """Return the sampler's ``emit(frame, ts_ms, tier)`` for one instrument.
 
     Only the 40-byte header is decoded. The alternative reads the same two
-    counters by walking up to 1024 payload entries, 1.332 times a second: the
+    counters by walking the frame's whole payload, 1.332 times a second: the
     five tier periods are (1, 4, 16, 64, 256) seconds and every tier emits on
     its own, so the rate is their reciprocals summed.
     """

@@ -1215,7 +1215,9 @@ def test_emit_row_carries_the_frame_and_its_header_counters() -> None:
         assert row["frame"] == frame
         assert row["instrument"] == "GCZ6"
         assert row["tier"] == tier
-        assert row["band_ticks"] == 1024
+        # Vacuous here, and deliberately left that way: both frames are at the
+        # codec default. The arm below is where the width is pinned.
+        assert row["band_ticks"] == decoded.row_count
         assert row["level_count"] == decoded.level_count
         assert row["dropped"] == decoded.dropped
         assert row["ts"].timestamp() == pytest.approx(ts_ms / 1000.0)
@@ -1227,3 +1229,36 @@ def test_emit_row_carries_the_frame_and_its_header_counters() -> None:
     assert rows[0][1]["ts"] != rows[1][1]["ts"]
     # And neither row's ts is the frame's own stamp, which is the epoch.
     assert decode_column(two_levels_one_dropped).epoch_ms == 0
+
+
+def test_the_stored_band_is_each_frames_own_width() -> None:
+    """One narrow row and one wide row, so no constant satisfies both.
+
+    W5 gave GC and NQ a 2,048-row band while ES keeps 1,024, so the archive
+    holds both widths and ``band_ticks`` is the index saying which one a
+    row's bytes are in. The arm above cannot pin that: both of its frames sit
+    at the codec default, so asserting the default is vacuous there and
+    writing the module constant back into ``_heatmap_emit`` passes it.
+    """
+    from booksmart import main
+
+    rows: list[tuple[str, dict]] = []
+    writer = SimpleNamespace(add=lambda table, row: rows.append((table, row)))
+
+    narrow = encode_column(
+        epoch_ms=0, mid_tick=20_000, levels=[(0, 20_000, 7)], row_count=1024
+    )
+    wide = encode_column(
+        epoch_ms=0, mid_tick=20_000, levels=[(0, 20_000, 7)], row_count=2048
+    )
+
+    emit = main._heatmap_emit(writer, "GCZ6")
+    emit(narrow, 1_700_000_000_000, 0)
+    emit(wide, 1_700_000_001_000, 0)
+
+    assert [row["band_ticks"] for _, row in rows] == [
+        decode_column(narrow).row_count,
+        decode_column(wide).row_count,
+    ]
+    # The two disagree, which is what the arm above cannot do at one width.
+    assert rows[0][1]["band_ticks"] != rows[1][1]["band_ticks"]
