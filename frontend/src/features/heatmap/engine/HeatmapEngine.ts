@@ -36,6 +36,8 @@ import { viewForPrices, type PriceWindow, type PriceWindowView } from './priceWi
 import { viewForRing, type TimeWindowView } from './timeWindow';
 import { uploadRange, type ColumnStaging } from './uploadRange';
 
+const REF_EVERY_COLUMNS = 20;
+
 const VERTEX_SRC = `#version 300 es
 void main() {
   // Three vertices covering the clip cube, so the draw needs no buffers.
@@ -70,6 +72,7 @@ uniform int uFilterUnit;
 uniform float uFilterLevel;
 uniform float uExposure;
 uniform float uGamma;
+uniform float uRingRef;
 
 out vec4 fragColor;
 
@@ -138,12 +141,13 @@ void main() {
     uvec4 book = texelFetch(uBook, ivec2(r, col), 0);
     size = max(size, float(book.r) + float(book.g));
   }
-  // Per column, from that column's own scale_ref. A single current uniform
-  // would re-colour the whole visible history every time the p99 moves.
+  // One denominator across the ring when there is one, the column's own when
+  // there is not. Zero is the fresh-engine case and is also the rollback.
   // heatT in palettes.ts is the definition; this mirrors it. The clamp lands
   // after the gain, so a level above the reference keeps the head room that
   // exposure spends. The filter reads rawShare, capped at 1 as it is.
-  float raw = size / max(float(meta.r), 1.0);
+  float ref = uRingRef > 0.0 ? uRingRef : float(meta.r);
+  float raw = size / max(ref, 1.0);
   float t = pow(clamp(raw * uExposure, 0.0, 1.0), uGamma);
   bool filtered = (uFilterUnit == 1 && min(raw, 1.0) * 100.0 < uFilterLevel)
                || (uFilterUnit == 2 && size < uFilterLevel);
@@ -228,6 +232,7 @@ interface Uniforms {
   filterLevel: WebGLUniformLocation | null;
   exposure: WebGLUniformLocation | null;
   gamma: WebGLUniformLocation | null;
+  ringRef: WebGLUniformLocation | null;
 }
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
@@ -295,6 +300,11 @@ export class HeatmapEngine {
   private metaTexture: WebGLTexture | null = null;
   private vao: WebGLVertexArrayObject | null = null;
   private uniforms: Uniforms | null = null;
+
+  private ringRef: number | null = null;
+  private ringRefEnabled = true;
+  private columnsSinceRef = 0;
+  private readonly refScratch = new Uint16Array(RING_CAPACITY);
 
   private window: { fromMs: number; toMs: number } | null = null;
   private priceWindow: PriceWindow | null = null;
@@ -394,6 +404,48 @@ export class HeatmapEngine {
         rebuild,
       });
       this.upload(range.first, range.last);
+    }
+    this.columnsSinceRef += columns.length;
+    if (this.ringRef === null || this.columnsSinceRef >= REF_EVERY_COLUMNS) {
+      this.columnsSinceRef = 0;
+      this.refreshRingRef();
+    }
+  }
+
+  /**
+   * Turn the ring denominator off, which restores the shipped per-column one.
+   *
+   * The documented rollback for this item. Flipping the field's initialiser to
+   * `false` backs W4 out with no other edit, and gate phase 11 step 3 is what
+   * proves that path still draws the shipped picture.
+   */
+  setRingRefEnabled(on: boolean): void {
+    this.ringRefEnabled = on;
+  }
+
+  /**
+   * One denominator for every drawable column, so a level's colour is comparable
+   * across the ring instead of against whichever 60-second p99 was current when
+   * its own column was sampled.
+   *
+   * The median, not a high percentile: a 26-second spike is a fifth of a
+   * two-minute ring and a fortieth of a thirty-minute one, so a p90 makes the
+   * picture depend on how far the user is zoomed out. A median cannot be moved
+   * by a minority at all.
+   */
+  private refreshRingRef(): void {
+    if (this.lastAbsIdx === null) {
+      return; // keep what is held; an empty ring must not restyle the map
+    }
+    const first = this.oldestDrawable();
+    const n = this.ring.collectScaleRefs(first, this.lastAbsIdx, this.refScratch);
+    if (n === 0) {
+      return;
+    }
+    const sorted = this.refScratch.slice(0, n).sort();
+    const next = sorted[Math.floor((n - 1) / 2)];
+    if (this.ringRef === null || Math.abs(next - this.ringRef) > this.ringRef * 0.15) {
+      this.ringRef = next;
     }
   }
 
@@ -573,7 +625,7 @@ export class HeatmapEngine {
     // The same two comparisons the shader makes, against the same column's
     // scale_ref: below the threshold it paints uGround, so there is nothing
     // from a book on that pixel to name.
-    const share = rawShare(best, slot.scaleRef);
+    const share = rawShare(best, this.ringRef ?? slot.scaleRef);
     const { filterUnit, filterLevel } = this.style;
     if ((filterUnit === 1 && share * 100 < filterLevel) || (filterUnit === 2 && best < filterLevel)) {
       return null;
@@ -612,6 +664,8 @@ export class HeatmapEngine {
     // whose prices happen to fall inside the old drift band never re-derives,
     // and the texture stays centred on the page before it.
     this.viewportBaseTick = null;
+    this.ringRef = null;
+    this.columnsSinceRef = 0;
   }
 
   /** The grid period columns are placed on, in milliseconds. */
@@ -703,6 +757,7 @@ export class HeatmapEngine {
     gl.uniform1f(this.uniforms.filterLevel, style.filterLevel);
     gl.uniform1f(this.uniforms.exposure, style.exposure);
     gl.uniform1f(this.uniforms.gamma, style.gamma);
+    gl.uniform1f(this.uniforms.ringRef, this.ringRefEnabled ? (this.ringRef ?? 0) : 0);
 
     if (regions === undefined) {
       this.drawQuad(gl, 0, width, height);
@@ -831,6 +886,7 @@ export class HeatmapEngine {
       filterLevel: gl.getUniformLocation(this.program, 'uFilterLevel'),
       exposure: gl.getUniformLocation(this.program, 'uExposure'),
       gamma: gl.getUniformLocation(this.program, 'uGamma'),
+      ringRef: gl.getUniformLocation(this.program, 'uRingRef'),
     };
     gl.useProgram(this.program);
     gl.uniform1i(gl.getUniformLocation(this.program, 'uBook'), 0);

@@ -52,6 +52,8 @@ declare global {
       clear: () => void;
       /** Paint with a style, so the gate can move the curve controls. */
       setStyle: (style: HeatmapStyle) => void;
+      /** Flip the ring denominator, so the gate can draw the fallback. */
+      setRingRefEnabled: (on: boolean) => void;
       /** Build and dispose `count` engines, which is what a remount cycle does.
        *  The gate uses it to ask whether this page's own context survived. */
       churn: (count: number) => void;
@@ -115,6 +117,7 @@ export function HeatmapDevPage() {
         view: () => engine.view,
         clear: () => engine.clear(),
         setStyle: (style) => engine.setStyle(style),
+        setRingRefEnabled: (on) => engine.setRingRefEnabled(on),
         churn: (count) => {
           for (let i = 0; i < count; i += 1) {
             new HeatmapEngine().dispose();

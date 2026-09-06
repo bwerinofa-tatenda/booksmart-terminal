@@ -15,7 +15,7 @@ export interface ProductHeatmapSettings {
   palette: HeatPalette;
   volumeFilter: boolean;
   filterUnit: FilterUnit;
-  /** Percent of the column's `scale_ref`, so 100 hides all but the hottest tier. */
+  /** Percent of the drawable ring's median `scale_ref`, so 100 hides all but the hottest tier. */
   filterPercent: number;
   filterContracts: number;
   hoverInfo: boolean;
