@@ -379,3 +379,33 @@ in this report changed any production code.
   documents for that.
 - **The 2 AMBIGUOUS rows** are excluded from every denominator, per the scorer's convention. Both
   are cases where one minute bar holds the target and the stop, and minute bars cannot order them.
+
+## 9. The gate predicate, read after the report was filed
+
+The leg could not read `src/booksmart/ai/orchestrator.py`; I had fenced it off because another
+agent was planning against it. Reading it is what the verdict was waiting on, so it is done here
+rather than carried as an open item.
+
+**The gate keys on a tracked signal row, not on a sent signal.** Measured 2026-09-06:
+
+| claim | label | evidence |
+|---|---|---|
+| `MECH_POSITION_OPEN` fires off `_select_active_position(instrument)` | mechanism | `orchestrator.py:3545-3549` |
+| That selector filters on status, instrument, side and at least one unhit target, and reads nothing about delivery | mechanism | `orchestrator.py:1123-1145` |
+| A signal enters `_active_signals` before the event that drives delivery | mechanism | `orchestrator.py:1757` insert, `:1760` `SignalGenerated` publish, `:1782` attempt recorded as emitted |
+| The dict is rehydrated from persisted payloads, which carry no send status | mechanism | `orchestrator.py:4157-4161` |
+
+So the counterfactual in section 8 holds as written, and the verdict moves to **ADOPT on the
+numbers**, with one constraint the implementation must carry.
+
+**The constraint.** "Records and does not send" has to keep the `:1757` insertion and suppress only
+the delivery leg. If it is implemented by skipping `:1757`, the gate stops seeing the suppressed
+head, the 273 clustered `MECH_POSITION_OPEN` candidates become reachable, and the counterfactual
+breaks in a direction nobody has measured. The existing ordering makes this cheap rather than
+awkward: the insertion already precedes the publish, so the suppression point is the delivery
+subscriber or a flag on the event, never the dict write.
+
+**What is still the operator's call.** Adoption changes what the system sends to a trader, so the
+decision is theirs even though the blocker is closed. Section 8's sizing advice stands: size the
+expectation off the out-of-sample +18.0 pp and the bootstrap's +8.4 lower bound, not the discovery
+week's +37.7.
