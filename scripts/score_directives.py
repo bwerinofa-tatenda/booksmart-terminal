@@ -287,6 +287,9 @@ def decompose(rows: list[ScoredRow]) -> Decomposition | None:
     Returns:
         The decomposition, or None on an empty table. Zero would read as a
         perfect forecast on a cell nobody traded.
+
+    Raises:
+        ValueError: on a cell holding more than one forecast (D513).
     """
     if not rows:
         return None
@@ -297,13 +300,15 @@ def decompose(rows: list[ScoredRow]) -> Decomposition | None:
         by_cell[row.cell].append(row)
 
     reliability = resolution = 0.0
-    for members in by_cell.values():
+    for cell, members in by_cell.items():
         weight = len(members) / n
         rate = {
             name: sum(r.observed[name] for r in members) / len(members)
             for name in CLASSES
         }
         forecast = members[0].forecast
+        if any(m.forecast != forecast for m in members):
+            raise ValueError(f"cell {cell!r} holds more than one forecast")
         reliability += weight * sum(
             (forecast.get(name, 0.0) - rate[name]) ** 2 for name in CLASSES
         )
@@ -434,13 +439,14 @@ def load() -> tuple[list[Directive], dict[str, list[Bar]]]:
     return directives, dict(bars)
 
 
-def cell_of(directive: Directive) -> tuple[str, str, str, str]:
-    """Product, bias, conviction and alternative ordering: one forecast bin."""
+def cell_of(directive: Directive) -> tuple[str, str, str, str, str]:
+    """Product, bias, conviction, alt ordering and probability: one bin (D513)."""
     return (
         directive.instrument,
         directive.bias,
         directive.conviction or "UNKNOWN",
         directive.alt1_bias or "UNKNOWN",
+        f"p={directive.primary_p:.2f}",
     )
 
 

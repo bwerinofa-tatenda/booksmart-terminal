@@ -6,13 +6,15 @@ ran off identical inputs? This is the question the DeepSeek reintroduction was g
 ## STATUS
 
 **STATUS:** IN PROGRESS. Operator said "run DE-59, effort now high" on 2026-09-06.
-**LAST UPDATED:** 2026-09-06, second pass, red on the cell defect.
+**LAST UPDATED:** 2026-09-06, third pass, green on the cell defect.
 **DONE:**
 - `9b2931e6` the plan.
-- Red tests for the cell-key defect found in section 4, three failing.
-**NEXT:** make those three green by adding `primary_p` to `cell_of` and a mixed-cell guard to
-`decompose`, re-run the report and diff it against
-`scratchpad/baseline_before_cellfix.txt`, then start on DE-59's own red tests.
+- `6799a291` red, three failing tests for the cell-key defect of section 4, plus D513.
+- Green: `cell_of` carries `primary_p`, `decompose` refuses a mixed cell. 48 cells against 48
+  forecasts, identity gap 0.0, reliability identical forwards and reversed. Five mutants, five
+  killed. Suite 7,682 passed 1 skipped; ruff clean on both files.
+**NEXT:** write DE-59's own red tests for `brain_forecast_vector`, `brain_cell_of` and the pairing
+filter in `tests/scripts/test_score_directives.py`, commit them alone, then implement.
 **DECIDED:** see section 2 for the completion rule and section 4 for the cell key.
 **OPEN:** nothing. The operator's word to run it is the only gate and it was given.
 
