@@ -566,9 +566,13 @@ def test_the_arms_score_the_same_rows_or_neither_arm_scores_them():
     both = _directive(id=1, brain_bias="LONG", brain_primary_p=0.55)
     no_tape = _directive(id=2, brain_bias="LONG", brain_primary_p=0.55)
     no_brain = _directive(id=3, brain_bias=None, brain_primary_p=None)
+    # One stored row has a bias and no probability, and it is the only shape
+    # that reaches brain_forecast_vector with a None and raises there.
+    half_brain = _directive(id=4, brain_bias="LONG", brain_primary_p=None)
     raced = [
         (both, RaceVerdict.UP, "NEW_YORK"),
         (no_tape, RaceVerdict.UNSCORABLE, "NEW_YORK"),
         (no_brain, RaceVerdict.DOWN, "NEW_YORK"),
+        (half_brain, RaceVerdict.DOWN, "NEW_YORK"),
     ]
     assert [d.id for d, _v, _s in S.brain_paired(raced)] == [1]

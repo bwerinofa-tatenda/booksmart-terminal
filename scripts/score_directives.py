@@ -62,7 +62,8 @@ PSQL = [
 DIRECTIVES_SQL = """
 COPY (
     SELECT id, created_at, instrument, brief_mode, regime, bias, conviction,
-           primary_p, alt1_bias, alt1_p, alt2_bias, alt2_p
+           primary_p, alt1_bias, alt1_p, alt2_bias, alt2_p,
+           brain_bias, brain_conviction, brain_primary_p, brain_malformed
     FROM booksmart_data.staging_mech_directives
     WHERE bias IS NOT NULL AND primary_p IS NOT NULL
     ORDER BY created_at
@@ -129,6 +130,10 @@ class Directive:
     alt1_p: float | None
     alt2_bias: str | None
     alt2_p: float | None
+    brain_bias: str | None = None
+    brain_conviction: str | None = None
+    brain_primary_p: float | None = None
+    brain_malformed: bool = False
 
 
 @dataclass(frozen=True)
@@ -184,6 +189,77 @@ def forecast_vector(
         # mass and report a better score than the brief earned.
         vector[_CLASS_OF_BIAS[side]] += p
     return vector
+
+
+BRAIN_RULES = ("equal", "neither")
+
+PUBLISHED_TOTAL = 0.95
+"""The mass the synthesizer assigns, given to the brain arm as well (DE-59).
+
+Matching it means the unassigned residual DE-53 measures is identical on both
+arms and cannot contaminate the difference between them.
+"""
+
+
+def brain_forecast_vector(
+    bias: str, primary_p: float, rule: str, total: float = PUBLISHED_TOTAL
+) -> dict[str, float]:
+    """The brain's headline call completed to three classes (DE-59).
+
+    Args:
+        bias: the brain's side, one of LONG, SHORT, NEUTRAL.
+        primary_p: its probability, the only one it publishes.
+        rule: ``equal`` splits the remainder over the two unnamed classes;
+            ``neither`` gives it to NEITHER, or splits evenly on NEUTRAL.
+        total: the mass to assign, matched to the synthesizer's.
+
+    Returns:
+        Mass per class, summing to ``total``.
+
+    Raises:
+        ValueError: on a bad bias, rule, or a probability above ``total``.
+    """
+    if bias not in _CLASS_OF_BIAS:
+        raise ValueError(f"unrecognised bias {bias!r}")
+    if rule not in BRAIN_RULES:
+        raise ValueError(f"unrecognised completion rule {rule!r}")
+    if primary_p > total:
+        raise ValueError(f"probability {primary_p} above the published {total}")
+
+    named = _CLASS_OF_BIAS[bias]
+    vector = dict.fromkeys(CLASSES, 0.0)
+    vector[named] = primary_p
+    rest = total - primary_p
+    if rule == "neither" and named != "NEITHER":
+        vector["NEITHER"] += rest
+    else:
+        for name in CLASSES:
+            if name != named:
+                vector[name] += rest / 2
+    return vector
+
+
+def brain_cell_of(directive: Directive) -> tuple[str, str, str, str]:
+    """Product, brain side, brain conviction and probability: one bin (DE-59)."""
+    return (
+        directive.instrument,
+        directive.brain_bias or "UNKNOWN",
+        directive.brain_conviction or "UNKNOWN",
+        f"p={directive.brain_primary_p:.2f}",
+    )
+
+
+def brain_paired(
+    raced: list[tuple[Directive, RaceVerdict, str]],
+) -> list[tuple[Directive, RaceVerdict, str]]:
+    """The rows both engines can be scored on: one corpus or neither (DE-59)."""
+    return [
+        row
+        for row in raced
+        if observed_vector(row[1]) is not None
+        and row[0].brain_bias is not None
+        and row[0].brain_primary_p is not None
+    ]
 
 
 def observed_vector(verdict: RaceVerdict) -> dict[str, float] | None:
@@ -417,6 +493,10 @@ def load() -> tuple[list[Directive], dict[str, list[Bar]]]:
             alt1_p=_float(row["alt1_p"]),
             alt2_bias=row["alt2_bias"] or None,
             alt2_p=_float(row["alt2_p"]),
+            brain_bias=row["brain_bias"] or None,
+            brain_conviction=row["brain_conviction"] or None,
+            brain_primary_p=_float(row["brain_primary_p"]),
+            brain_malformed=row["brain_malformed"] == "t",
         )
         for row in query(DIRECTIVES_SQL)
         if row["instrument"]
@@ -635,6 +715,90 @@ def report(
     print(table(cell_body, ["cell", "n", "forecast", "observed", "brier"]))
 
 
+def _arm_rows(
+    paired: list[tuple[Directive, RaceVerdict, str]], arm: str
+) -> list[tuple[str, ScoredRow]]:
+    out = []
+    for directive, verdict, _session in paired:
+        observed = observed_vector(verdict)
+        if arm == "MECH":
+            cell = cell_of(directive)
+            forecast = forecast_vector(
+                directive.bias,
+                directive.primary_p,
+                directive.alt1_bias,
+                directive.alt1_p,
+                directive.alt2_bias,
+                directive.alt2_p,
+            )
+        else:
+            cell = brain_cell_of(directive)
+            forecast = brain_forecast_vector(
+                directive.brain_bias, directive.brain_primary_p, arm
+            )
+        out.append((directive.instrument, ScoredRow(cell, forecast, observed)))
+    return out
+
+
+def compare(raced: list[tuple[Directive, RaceVerdict, str]], label: str) -> None:
+    """Both engines over the rows each of them can be scored on (DE-59).
+
+    Args:
+        raced: every directive with its verdict, as ``report`` receives it.
+        label: the distance and horizon this run used.
+    """
+    paired = brain_paired(raced)
+    with_brain = [
+        r for r in raced if r[0].brain_bias and r[0].brain_primary_p is not None
+    ]
+    print(f"\n=== DE-59 brain against mech, {label} ===")
+    print(
+        f"paired {len(paired)} of {len(raced)} raced: "
+        f"{len(raced) - len(with_brain)} carry no brain forecast, "
+        f"{len(with_brain) - len(paired)} of the rest have no scorable tape"
+    )
+    print(
+        f"of the paired rows, {sum(1 for d, _v, _s in paired if d.brain_malformed)} "
+        "are flagged brain_malformed"
+    )
+
+    body = []
+    for arm in ("MECH", *BRAIN_RULES):
+        rows = _arm_rows(paired, arm)
+        groups: dict[str, list[ScoredRow]] = defaultdict(list)
+        for product, row in rows:
+            groups[product].append(row)
+        groups["ALL"] = [row for _p, row in rows]
+        for name in sorted(groups):
+            members = groups[name]
+            d = decompose(members)
+            if d is None:
+                continue
+            held = leave_one_out(members)
+            body.append(
+                [
+                    arm,
+                    name,
+                    str(d.n),
+                    str(len({row.cell for row in members})),
+                    _fmt(d.brier),
+                    _fmt(d.reliability),
+                    _fmt(d.resolution),
+                    _fmt(d.skill, 3),
+                    _fmt(decompose(recalibrated(members)).skill, 3),
+                    _fmt(skill_score(mean_brier(held), d.uncertainty) if held else None, 3),
+                ]
+            )
+    print()
+    print(
+        table(
+            body,
+            ["arm", "group", "n", "cells", "brier", "rel", "res", "skill",
+             "ceiling", "loo"],
+        )
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--horizon-minutes", type=int, default=60)
@@ -644,16 +808,22 @@ def main() -> None:
         default="both",
         help="the half-width of the race",
     )
+    parser.add_argument(
+        "--compare-brain",
+        action="store_true",
+        help="also score the reference LLM against the synthesizer (DE-59)",
+    )
     args = parser.parse_args()
 
     horizon = timedelta(minutes=args.horizon_minutes)
     directives, bars = load()
     modes = ("t3", "atr") if args.distance == "both" else (args.distance,)
     for mode in modes:
-        report(
-            race_all(directives, bars, horizon, mode),
-            f"{mode.upper()} distance, {args.horizon_minutes}-minute horizon",
-        )
+        raced = race_all(directives, bars, horizon, mode)
+        label = f"{mode.upper()} distance, {args.horizon_minutes}-minute horizon"
+        report(raced, label)
+        if args.compare_brain:
+            compare(raced, label)
 
 
 if __name__ == "__main__":
