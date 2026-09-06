@@ -431,6 +431,37 @@ DONE:
       literal and says in place that it is vacuous. Suite 7,732 passed, ruff clean
       uncached.
 NEXT:
+  - **THE COUNCIL IS RUNNING RIGHT NOW, both legs, dispatched 2026-09-06 at 10:59 local
+    on the operator's instruction that the package gets a council once it is done.**
+    Two models, launched concurrently and blind to each other, reading the same commit
+    and the same brief.
+    - **report paths:** `docs/heatmap-package-council-fable.md`, written by the agent
+      itself, and `docs/heatmap-package-council-codex.md`, which is the Codex leg's
+      captured stdout and so holds the whole streamed session with the report at the
+      end rather than a clean document.
+    - **the commit both are reading:** `dc5dab7e`. Their findings cite line numbers
+      against that revision, so resolve a citation with `git show dc5dab7e:<path>` and
+      not by opening the working copy, which two sessions are still moving.
+    - **scope:** the whole package, `2c0de33e~1..dc5dab7e`, 27 commits and 33 files
+      across `frontend/src/features/heatmap`, `src/booksmart/heatmap`,
+      `src/booksmart/products`, `src/booksmart/main.py`, `tests/heatmap`,
+      `tests/websocket/test_heatmap_history_action.py` and `frontend/scripts`. The
+      brief names six attack surfaces, tells both legs to judge the code against the
+      operator's own words rather than only against Part B, and asks each for a
+      "checked and clean" list so coverage is legible and not only hits.
+    - **the command that says whether anything was left behind:**
+      `ls docs/heatmap-package-council-*.md`
+    - **Fable 5.1 xhigh** is the `fable-code-reviewer` agent. **Codex is
+      `gpt-6-astra` at xhigh**, run as
+      `codex exec --model gpt-6-astra -c model_reasoning_effort=xhigh --sandbox
+      read-only -` with the prompt on stdin, backgrounded. The companion CLI is NOT
+      used: it wedged on 2026-09-05 and `codex exec` is the working shape. Confirmed
+      started rather than wedged, which look identical for the first minute: a live
+      `codex` process at PID 23848, started 10:59:01, burning CPU. A second `codex`
+      process at PID 18884 belongs to the other session, so do not kill by name.
+    - **when both land:** track both reports, which needs a `!docs/...` line each
+      because `docs/` is gitignored, then adjudicate the disagreements. Confirmed
+      findings are fixed by Opus at xhigh, per the operator.
   - The design is decided and recorded at B6.2: **the producer's width is per product and
     the client's is one fixed maximum, with every arriving column re-based into it on
     ingest.** That is what removes the mixed-width transition, the product switch, and the
