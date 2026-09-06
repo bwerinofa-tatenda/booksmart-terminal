@@ -193,3 +193,39 @@ rather than fixed, deliberately, and it is in the council's scope.
 ### Deviations from the brief
 
 None in the code. The same one in the process: the run was killed and I finished the job.
+
+### Mutation pass, all four of B4.4's mutants, applied and reverted one at a time
+
+**All four died, each on the instrument B4.4 names.** The tree is clean after every revert,
+which `git status --porcelain` returning nothing confirms.
+
+| mutant | site | killed by | evidence |
+| - | - | - | - |
+| edges moved to `[level, level + band]` | shader | phase 12 assertion 1 | `A [16,89,149], B [5,5,8]` |
+| `mix(uGround, ramp(t), pass)` to `ramp(t * pass)` | shader | phase 12 assertion 3 | `ratios [0.636,0.476,0.674]` |
+| `FILTER_BAND` 0.15 to 0 | `palettes.ts` | the in-band arm | `expected undefined to be 200` |
+| `- band` dropped from `sampleAt` | `HeatmapEngine.ts` | the in-band arm | `expected undefined to be 200` |
+
+Three things the pass turned up that the table did not predict.
+
+- **The second mutant is killed three times over, and one of the three killers is W2's**, not
+  W3's: `a cell below the raw threshold stays ground under gamma 0.5` fails with
+  `0 of 2504px are ground`, because `ramp(t * 0)` is `ramp(0)`, which is the bottom of the
+  ramp rather than ground. So a level below the band would still paint colour under that
+  mutant, and the phase W2 wrote already objected to it. That is the answer to whether W3
+  unpinned anything W2 or W4 had pinned: it did not, and the evidence is a W2 assertion
+  firing on a W3 mutant.
+- **The first mutant is killed three times too**, by assertions 1, 2 and 3 together. B4.4
+  predicted assertion 1 alone. Assertion 1 is still the one that has to exist: it is the only
+  one that fails on a mutant which moves the edges while keeping a fade, and the other two
+  fire here only because moving both edges above the threshold happens to hide C as well.
+- **Every other gate phase passed under both shader mutants.** Only the named assertions
+  failed, so nothing outside the filter path moved.
+
+### Full B0.7 set on the accepted branch
+
+- `npx tsc -b` -> exit 0
+- `npx vitest run`, the whole frontend suite rather than the heatmap subset
+  -> `Test Files 194 passed (194)`, `Tests 2620 passed (2620)`
+- `npm run headless:heatmap` -> `HEATMAP GATE OK`, exit 0, zero console errors
+- `npm run check:no-legacy-client` -> `CLEAN`
