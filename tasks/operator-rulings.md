@@ -3585,7 +3585,7 @@ recommendation stays mine, not theirs.
 satisfied by turning something off, and turning it off always scores well against a null: it
 cannot be wrong in the direction the measurement warned about. It also produces no evidence, so
 the row it was meant to unblock stays blocked forever, which is exactly the starvation
-`tasks/mech-switch-checkpoint-starved.md` records one layer down. **Read a disarm proposal as an
+memory `mech-switch-checkpoint-starved` records one layer down. **Read a disarm proposal as an
 admission that the question was posed wrongly.** The question is not whether to emit; it is what
 to emit and on what evidence.
 
