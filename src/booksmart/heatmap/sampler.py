@@ -188,6 +188,7 @@ class ColumnSampler:
             tier=0,
             source_count=1,
             flags=flags,
+            row_count=self._row_count,
         )
 
         # Council major M5. With no store consumer this whole ladder is work
@@ -472,4 +473,5 @@ class ColumnSampler:
             tier=tier,
             source_count=min(tier_state.sources, MAX_U16),
             flags=flags,
+            row_count=self._row_count,
         )

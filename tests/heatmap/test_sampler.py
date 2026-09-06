@@ -824,6 +824,24 @@ def test_sampler_band_width_reaches_the_frame() -> None:
     assert column.dropped == 1, f"the out-of-band level is counted, got {column.dropped}"
 
 
+def test_header_only_frame_carries_the_sampler_band_too() -> None:
+    """The A-D10 frame has its own pack call, and it was unpinned.
+
+    Found by a surviving mutant rather than by reading: restoring the module
+    constant in the no-mid branch alone left the whole suite green. A no-mid
+    frame declaring a band its neighbours do not is a lie about the wire, and
+    the client sizes its row plane from that field.
+    """
+    sampler = _sampler(_StubBook([]), row_count=512)
+
+    column = decode_column(sampler.sample(0))
+
+    assert column.flags & FLAG_NO_MID, "an empty book with no bbo has no mid"
+    assert column.row_count == 512, (
+        f"the header-only frame declares the sampler's band, got {column.row_count}"
+    )
+
+
 @pytest.mark.parametrize(
     ("state", "bit"),
     [(SeedState.SEEDED, 0), (SeedState.UNCONFIRMED, FLAG_UNCONFIRMED),

@@ -102,25 +102,30 @@ def encode_column(
     tier: int = 0,
     source_count: int = 1,
     flags: int = 0,
+    row_count: int = ROW_COUNT,
 ) -> bytes:
     """Pack one column into a BKH2 frame.
 
     ``levels`` is ``(side, abs_tick, size)`` with side 0 for bid and 1 for ask,
     in any order. ``mid_tick`` of ``None`` means no mid was available and
     produces the header-only frame A-D10 defines.
+
+    ``row_count`` is the band, and it is a parameter rather than the module
+    constant because the sampler already had its own and the two could not be
+    made to agree; W5.
     """
     if mid_tick is None:
         return _HEADER.pack(
             MAGIC, VERSION, flags | FLAG_NO_MID, 0, 0, epoch_ms,
-            0, ROW_COUNT, 1, 0, 0, 0, tier, 0, source_count,
+            0, row_count, 1, 0, 0, 0, tier, 0, source_count,
         )
 
-    base_tick = mid_tick - ROW_COUNT // 2
+    base_tick = mid_tick - row_count // 2
     entries: list[tuple[int, int]] = []
     dropped = 0
     for side, abs_tick, size in levels:
         row_offset = abs_tick - base_tick
-        if not 0 <= row_offset < ROW_COUNT:
+        if not 0 <= row_offset < row_count:
             # A-D8: out of band is dropped and counted, never clamped to an
             # edge row, because clamping paints a wall that does not exist.
             dropped += 1
@@ -135,7 +140,7 @@ def encode_column(
     entries.sort(key=lambda entry: entry[0])
     header = _HEADER.pack(
         MAGIC, VERSION, flags, 0, 0, epoch_ms,
-        base_tick, ROW_COUNT, min(max(scale_ref, 1), MAX_U16), mid_tick,
+        base_tick, row_count, min(max(scale_ref, 1), MAX_U16), mid_tick,
         len(entries), min(dropped, MAX_U16), tier, 0, source_count,
     )
     return header + b"".join(_ENTRY.pack(addr, size) for addr, size in entries)
