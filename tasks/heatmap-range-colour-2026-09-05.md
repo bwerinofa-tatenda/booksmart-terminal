@@ -13,7 +13,7 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         D514.** The week's frames are measured, the widths follow from that
         measurement, and the reopen snapshot is the confirming instrument.
         Nothing is deployed.
-LAST UPDATED: 2026-09-06 at the O9 ruling and the band measurement
+LAST UPDATED: 2026-09-06 at section 9, the W5 cost read from the code
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -336,6 +336,14 @@ DONE:
       frontend/` is **EMPTY**, so main's frontend is byte-identical to the reviewed
       tip, and then `npx tsc -b` exit 0, whole-frontend vitest **194 files / 2,627
       tests**, `HEATMAP GATE OK` exit 0, `check:no-legacy-client` CLEAN.
+  - **O9 ruled, recorded, and measured.** Register section and **D514**, the week of
+    tier-4 frames analysed by `scripts/heatmap_band_distance.py`, and the reopen listener
+    started and its restart policy dropped so it cannot overwrite its own output.
+    `73f57d59`.
+  - **W5 costed from the code, section 9.** No migration and no format version bump; a
+    2048-row band is +9.8 MB and a 4096-row band is +108.1 MB, which corrects section 5's
+    +79 MB in the direction that matters. A latent producer coupling found and a mixed-width
+    page named as the transition risk.
 NEXT:
   - **O9 IS RULED AND W5 IS UNBLOCKED. THE NEXT ACTION IS THE REOPEN SNAPSHOT, AND
     IT IS ALREADY WAITING.** The ruling is `tasks/operator-rulings.md`, section
@@ -452,6 +460,18 @@ NEXT:
     neighbour rather than two comparable ones, and NQ could carry a 4,096-tick span in
     2,048 rows against the texture it already has. A W5 design option with a measurement
     behind it, not a decision taken here.
+  - **W5 is now costed from the code rather than from section 5's one number, and section 9
+    holds the reading.** The short form, because it changes what W5 is: the wire format is
+    already variable and `band_ticks` is already a row column, so **no migration and no
+    format version bump**; a 2048-row band costs **+9.8 MB** of client memory and no device
+    capability beyond what already renders, while a 4096-row band costs **+108.1 MB** and
+    the operator's own device maximum. Three things W5 has to carry that were not visible
+    before: the sampler and the encoder each hold their own band width and nothing makes
+    them agree, so that seam is pinned red-first before any width moves; two widths coexist
+    across the deploy and `fetchHeatmapHistory.ts:178` reads `band_ticks` off the first
+    frame of a page, so a mixed page needs a rule; and the width belongs in a `config/`
+    template, which is a live bind mount, so the code that tolerates the key ships before
+    the key.
   - **O8 is new and also wants a ruling**, though it blocks nothing: `clear()` recomputes
     the ring median on every history page, which B3.2 and B3.3 describe differently from
     each other. Confirmed by both council legs, deliberately not changed by me, because
@@ -530,7 +550,9 @@ OPEN:
     ceiling at all", was an overclaim and is withdrawn: N is populated entries and
     binning caps it rather than freeing it. Moot in any case, since the ceiling is
     retired by measurement; and the +79 MB applies only to `TEX_ROWS` 8192, which a
-    2048 band does not need.
+    2048 band does not need. ⚠️ **Section 9 re-prices both from the code: the texture
+    doubling is +78.6 MB and the ring's own growth is another +29.5 MB on top, so the
+    4096-row case is +108.1 MB rather than +79 MB, and the 2048-row case is +9.8 MB.**
   - **Operator decisions, listed with recommended values in "What comes back to the
     operator" below. None of them blocks except O9: every other brief is written
     against the recommended value and a different answer is a one-line edit.**
@@ -971,6 +993,77 @@ of a linear grey ramp cut into seven and is why the threshold is 10 rather than 
 Under the shipped test, `inferno`, `viridis` and `grey` still pass at seven stops and only
 `thermal` fails, at stops 5 and 6, which is exactly where the operator asked for the orange
 and the red.
+
+## 9. What a per-product band width costs, read from the code
+
+Section 5 priced R1 against `TEX_ROWS` alone. This prices the whole change, in both
+languages, read from the tree at `73f57d59`. It is background for W5, not a brief.
+
+**The wire format is already variable, and the storage column was put there for exactly
+this.** `row_count` is a `H` field in the 40-byte header (`column.py:42`), `decode_column`
+reads it (`:148`), and the client sizes its dense plane from it and rejects only a zero or
+a level addressed outside it (`bkh2.ts:94-112`); a 512-row frame decodes today
+(`bkh2.test.ts:367-373`). `band_ticks` has been a NOT NULL row column since migration 0035,
+and `bkh2.test.ts:353` records that A-D12 made it one "precisely so a later widening is"
+possible. **So W5 needs no migration and no format version bump.**
+
+**What is hardcoded is the producer and the client's ring, not the format.**
+
+| site | what it holds | what W5 does to it |
+| --- | --- | --- |
+| `column.py:24` | `ROW_COUNT = 1024` | a parameter of `encode_column`, default unchanged |
+| `column.py:118,123,138` | `base_tick`, the bounds check, the header field | read that parameter |
+| `sampler.py:81,103` | `row_count`, already a constructor parameter | wire it through to the encoder |
+| `repository.py:176-177`, `main.py:1932` | publish `row_count` and `band_ticks` as the constant | publish the instrument's value |
+| `reDerive.ts:22,25,30` | `COLUMN_ROWS`, `DRIFT_BUDGET`, `MIN_HEADROOM` | derived per instrument, not module constants |
+| `HeatmapEngine.ts:328,507,509,537,624` | the ring construction and every `tick - baseTick` bound | read the ring's own row count |
+| `ring.ts:78,121` | a `rowCount = 1024` default and the throw on a mismatch | constructed from the envelope's `band_ticks` |
+
+⚠️ **There is a latent coupling defect in the producer and W5 walks straight into it: the
+sampler and the encoder each hold their own band width and nothing makes them agree.**
+`sampler.py:361-365` filters the `scale_ref` pool to `mid +/- self._row_count // 2` while
+`encode_column` computes `base_tick` from the module `ROW_COUNT`. Both are 1024 today, so
+the disagreement is invisible. Set the sampler's parameter alone and the p99 denominator is
+computed over a band the frame does not carry, which dims every level in it and raises
+nothing. **Red before green on that seam before any width moves.**
+
+**The memory, exactly, because section 5 gave one number for one case.** `RING_CAPACITY` is
+2400 (`ring.ts:22`), the ring's dense plane is `capacity x rowCount x 2` u16 (`ring.ts:84`),
+the CPU staging plane is `RING_CAPACITY x TEX_ROWS x 2` u16 (`HeatmapEngine.ts:350`), and
+the GPU texture is `RG16UI`, so 4 bytes a texel, at `TEX_ROWS x RING_CAPACITY` (`:285`,
+`:881`).
+
+| configuration | ring, CPU | staging, CPU | texture, GPU | delta |
+| --- | --- | --- | --- | --- |
+| today: 1024 rows in a 4096 texture | 9.8 MB | 39.3 MB | 39.3 MB | 88.4 MB total |
+| a 2048-row band, texture unchanged | 19.7 MB | 39.3 MB | 39.3 MB | **+9.8 MB** |
+| a 4096-row band, `TEX_ROWS` 8192 | 39.3 MB | 78.6 MB | 78.6 MB | **+108.1 MB** |
+
+Section 5's "about 79 MB" is the texture doubling alone, 39.3 MB on each side of it, and it
+is right about that half; the ring's own growth sits on top. **A 2048-row band is nearly
+free and needs no device capability beyond what already renders. A 4096-row band is neither.**
+
+**Row binning, priced the same way.** Keeping 2048 rows and making each row two ticks buys a
+4,096-tick span for the +9.8 MB rather than the +108.1 MB, and it stays inside the
+guaranteed WebGL2 texture floor instead of the operator's device maximum. It costs a
+`ticks_per_row` field, which fits the spare `reserved1` byte at no change in frame size, and
+a division at every `tick - base_tick` site in the table above plus `mapColumn.ts` and
+`sampleAt`. **What makes it cheap for NQ in particular is the residue measurement in NEXT**:
+59.8% of NQ's persistent resting size sits on `tick % 4 == 0`, so a 2-tick bin merges a
+dominant level with a much smaller neighbour rather than two comparable ones.
+
+🔑 **The transition is the risk, not the steady state, and it is the one thing here that can
+break a dashboard that is running.** Two widths coexist the moment one changes: the ring
+holds columns encoded on both sides of the deploy, and a history page can span it.
+`ring.ts:121` throws on a column whose row count is not the ring's, and
+`fetchHeatmapHistory.ts:178` takes `band_ticks` from the FIRST frame of a page and applies
+it to every frame in it. So W5 needs a rule for a mixed page, and that loud throw is
+something to build on rather than to remove.
+
+⚠️ **The config half is a live-mount ordering hazard.** A per-product width belongs in
+`config/templates/<product>-*.yaml`, which is bind-mounted into the running containers, so a
+key the deployed image cannot parse crash-loops all three products at their next process
+start. Ship the code that tolerates the key, then the key.
 
 ---
 
