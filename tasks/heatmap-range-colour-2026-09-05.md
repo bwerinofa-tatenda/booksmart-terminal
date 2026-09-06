@@ -12,13 +12,14 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         alongside GC, ES stays at 1024 rows and is not exempt in principle.
         D514.** The week's frames are measured, the widths follow from that
         measurement, and the reopen snapshot is the confirming instrument.
-        **W5 IS BUILT: all four commits are in, red before green throughout, on
-        `main`.** The producer emits 2,048 rows on GC and NQ, the client re-bases
-        every arriving column into one 2,048-row band, and ES is unchanged. What
-        is left of W5 is the B6.5 mutation pass. Nothing is deployed, and by
-        operator instruction of 2026-09-06 nothing deploys until the whole
-        package is done.
-LAST UPDATED: 2026-09-06 after W5 step 4, `46520b6e`
+        **W5 IS COMPLETE: five commits, red before green throughout, and the
+        B6.5 mutation pass run, on `main`.** The producer emits 2,048 rows on GC
+        and NQ, the client re-bases every arriving column into one 2,048-row
+        band, and ES is unchanged. Six mutants applied, five killed on the spot
+        and the sixth killed by an arm written for it. **The whole package is
+        now ready for the council.** Nothing is deployed, and by operator
+        instruction of 2026-09-06 nothing deploys until the package is done.
+LAST UPDATED: 2026-09-06 after the W5 mutation pass, `b24ebb45`
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -398,16 +399,38 @@ DONE:
     `tests/websocket/test_heatmap_history_action.py` now assert `GC.heatmap_band_rows`
     rather than the codec default, since the two no longer coincide. Suite 7,731 passed,
     ruff clean uncached.
+  - **W5 MUTATION PASS COMPLETE, B6.5's M3 to M7.** Six mutants, each applied, proved to
+    have applied by its failure text, then reverted; the tree was checked clean against
+    `HEAD` afterwards. The arm written for M6 is `b24ebb45`.
+    - **M3**, `offset` forced to zero in `widenColumn`: killed by `widenColumn.test.ts`,
+      two arms. **B6.5 named the wrong killer and the reason is worth keeping.** It
+      predicted the step 3 price assertion, and that assertion PASSED: with the offset
+      zeroed, `base_tick - offset` and `dense.set(..., offset * 2)` are both no-ops, so
+      the two moves still cancel and every level keeps its price. What the mutant
+      actually breaks is where the band sits inside the widened frame, which puts the
+      mid a quarter of the way up rather than at the centre and so skews the union
+      `viewportBaseFor` centres on. Only the `base_tick` assertion sees it. Price
+      preservation is a weaker property than centring, and the plan had conflated them.
+    - **M4**, `base_tick` left alone while the payload moves: killed by three arms,
+      including `engineBandWidth.test.ts` reading the level 512 ticks off its price.
+      That is the pair B6.5 was right about: M3 and M4 are each individually invisible
+      to the ring, which accepts any column of the right length.
+    - **M5**, `widenColumn` returning its input at any width: killed by **23 tests
+      across 5 files**, at `ring.ts:119` refusing the stride by name.
+    - **M7**, split in two because the envelope carries two fields. `row_count` pinned
+      to 1,024 kills both envelope arms; `band_ticks` pinned to 1,024 kills one. Neither
+      half is unpinned.
+    - **M6 SURVIVED, exactly as predicted, and the prediction was recorded before the
+      run.** `_heatmap_emit` writing 1,024 back left all 473 heatmap and websocket tests
+      green. The cause is this test's own documented defect one column further along: an
+      assertion cannot kill a hardcode when the fixture's value IS the hardcode, and
+      both frames in `test_emit_row_carries_the_frame_and_its_header_counters` are at
+      the codec default. The new arm emits a 1,024-row and a 2,048-row frame and reads
+      each row against its own frame's header. Red under the mutant at
+      `[1024, 1024] == [1024, 2048]`, green reverted. The old assertion moves off the
+      literal and says in place that it is vacuous. Suite 7,732 passed, ruff clean
+      uncached.
 NEXT:
-  - **W5 MUTATIONS M3 to M7, from B6.5.** M3, M4 and M5 are client-side and run against
-    `frontend/src/features/heatmap/engine/widenColumn.ts` with
-    `npx vitest run src/features/heatmap`. M7 is `repository.py` publishing 1,024 for a
-    2,048 product, killed by the envelope arms above. **M6 is expected to SURVIVE as
-    things stand and that is a finding, not a pass**: it wants a stored row's
-    `band_ticks` asserted at a non-default sampler width, and
-    `tests/heatmap/test_store_wiring.py:1218` asserts 1,024 against a fake spec that is
-    itself 1,024, so writing the module constant back into `_heatmap_emit` changes
-    nothing there. Give it the missing arm rather than recording a survivor.
   - The design is decided and recorded at B6.2: **the producer's width is per product and
     the client's is one fixed maximum, with every arriving column re-based into it on
     ingest.** That is what removes the mixed-width transition, the product switch, and the
@@ -2746,7 +2769,7 @@ before any width moves.
 |---|---|---|
 | M1 | `encode_column`'s `row_count` parameter ignored, module constant restored at `:118` | the step 1 test |
 | M2 | the same at `:123`, the band filter only | the step 1 test, because levels outside 512 rows would be kept |
-| M3 | `offset` in `widenColumn` set to zero, so the old rows land at the bottom | the step 3 price assertion |
+| M3 | `offset` in `widenColumn` set to zero, so the old rows land at the bottom | ~~the step 3 price assertion~~ WRONG, see below: `widenColumn.test.ts`'s `base_tick` assertion |
 | M4 | `newBase` left as the column's own `base_tick` while the rows move | the step 3 price assertion |
 | M5 | `widenColumn` returns the input unchanged whatever the width | `ring.write`'s throw, through the step 3 test |
 | M6 | `_heatmap_emit` writes the module constant again | a test asserting a stored row's `band_ticks` against a non-default sampler width |
@@ -2755,6 +2778,14 @@ before any width moves.
 M3 and M4 are the pair that matters: either one alone still produces a column of the right
 length, which the ring accepts, so only an assertion on where a level lands can tell them apart.
 That is the seam the user observes, which is where D497 says to aim.
+
+⚠️ **Measured 2026-09-06, and the paragraph above is right about M4 and wrong about M3.** Zeroing
+`offset` does not move any level: `base_tick - offset` and `dense.set(..., offset * 2)` both become
+no-ops, so the two moves still cancel and the price assertion passes. What it breaks is the
+placement of the band inside the widened frame, which leaves the mid a quarter of the way up
+instead of centred and skews the union `viewportBaseFor` centres the texture on. Only the
+`base_tick` assertion in `widenColumn.test.ts` sees it. **Price preservation and centring are two
+properties and this plan had them as one**; M4 breaks both, M3 breaks only the second.
 
 ### B6.6 Stop and ask
 
