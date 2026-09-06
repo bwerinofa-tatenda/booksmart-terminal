@@ -1,11 +1,16 @@
 # Signal sprint Q1/Q2 implementation plan (2026-09-06)
 
 ```
-STATUS: implementing. The PLAN itself is complete and locked; this block now
-        tracks the BUILD. Every section below is on disk: Goal & success
-        criteria, Premises, Working notes (N1-N9 plus the ruled-out list),
-        Decisions (C1-C32), Steps (S0-S10, nine commits) and Risks /
-        escalation. Nothing below this block is a placeholder.
+STATUS: COMPLETE, NOT DEPLOYED. All nine commits landed on main in the planned
+        order: W0, P1, R1, G1, R2, G2, R3, G3, W1. The PLAN itself was complete
+        and locked before the build started; every section below is on disk:
+        Goal & success criteria, Premises, Working notes (N1-N9 plus the
+        ruled-out list), Decisions (C1-C32), Steps (S0-S10, nine commits) and
+        Risks / escalation. Nothing below this block is a placeholder.
+        ⚠️ S10, the deploy, is deliberately NOT part of this build and is the
+        operator's decision. Until it runs the stale STOP_HIT is still live and
+        atr_reason is written nowhere, so no production read of the column
+        means anything yet.
 LAST UPDATED: 2026-09-06T18:15Z (host clock is UTC+2; this is [DateTime]::UtcNow).
         ⚠️ A stamp this line carried earlier, 18:20Z, was AHEAD of the clock,
         as was the 18:05Z before it: [DateTime]::UtcNow read 17:50:23Z while
@@ -171,7 +176,7 @@ DONE:
       atr_points and would record UNATTRIBUTED either way.
     - Private state is ARRANGED, never asserted: orchestrator._atr_provider is
       set, following the three existing tests in that file.
-  S8 G3  <sha>  feat(signals): persist the ATR reason beside the value
+  S8 G3  8adc7df4  feat(signals): persist the ATR reason beside the value
     - Seven files, exactly the S8 list. The new migration 0045 adds the
       nullable column to both tables with ADD COLUMN IF NOT EXISTS; both
       models gain it; attempts.py mirrors atr_points at all six sites with NO
@@ -216,26 +221,33 @@ DONE:
         exactly both test_mechanical_geometry.py arms |
       All eight killed. Tree re-verified clean after the last revert: 61
       passed, uncached ruff clean.
-NEXT: S9, W1, fill the two decision rows and close the plan. TWO files only:
-      docs/work-inventory.md (write D519 and D520 over the W0 placeholders)
-      and tasks/signal-q1q2-plan-2026-09-06.md (set this STATUS to complete).
-      D519 carries the terminal-status build, its four red tests and the
-      SURVIVING isinstance mutant with the reason it is a pre-existing untested
-      guard rather than a defect in this change. D520 carries the nine-reason
-      vocabulary, the seven files, the migration, the eight kills, the
-      _atr_points census, and the two false-premise comments left as written
-      (orchestrator.py:2056-2058 and the docstring at
-      tests/ai/test_orchestrator_attempts.py:953).
-      ⚠️ Neither row may claim the column is populated in production: 0045 is
-      unapplied and the image is unbuilt, so every existing row reads NULL and
-      cannot be backfilled. The deploy is S10 and is the operator's call.
-      Verify: python scripts/vale_changed.py clean on my own lines, then
-      git show --stat HEAD names exactly those two files and
-      git log --oneline -9 reads W0, P1, R1, G1, R2, G2, R3, G3, W1 in order
-      once the other sessions' commits are filtered out.
-      Commit: git commit --only -F <msgfile> -- docs/work-inventory.md
-      tasks/signal-q1q2-plan-2026-09-06.md
-      Subject: docs(inventory): record the Q1/Q2 rulings and close the plan
+  S9 W1  this commit  docs(inventory): record the Q1/Q2 rulings and close the
+      plan. The sha cannot be written into the commit that creates it; read it
+      as the HEAD of the nine, or as git log --oneline -1 at the time of the
+      close.
+    - docs/work-inventory.md and this file only. All six IN FLIGHT placeholders
+      in D519 and D520 are replaced with what shipped: the nine shas, the red
+      evidence for all three R commits, the twenty-one mutants (six at G1 with
+      one survivor, seven at G2, eight at G3), the _atr_points census, and the
+      deploy state.
+    - Both rows say NOT DEPLOYED in every column that could be read as a
+      production claim, and D520 says the column is EMPTY in production because
+      0045 is unapplied and the image is unbuilt.
+NEXT: NOTHING IN THE PLAN. All nine commits are landed and the build is
+      closed. What remains is not the implementer's:
+      * S10, the deploy, is the operator's decision. It is a rebuild plus a
+        recreate plus the 0045 migration, in scripts/deploy.ps1's own order,
+        which must not be taken apart. Until it runs, the stale STOP_HIT is
+        still live and atr_reason is written nowhere.
+      * The Telegram card can now read "Status: CLOSED" once deployed. That is
+        text a trader reads, so the wording is the operator's call.
+      * The STALE emission gate stays deferred behind a week of atr_reason
+        data, per tasks/signal-options-2026-09-06.md:48-53. It re-enters after
+        the first weekly review that can read the column, which is the first
+        review after a deploy rather than the next one.
+      * scripts/score_week_signals.py:387 keys off the literal INVALIDATED, so
+        the weekly review's invalidated count drops at the deploy boundary.
+        That is the analysis discontinuity D519 names, not a regression.
 DECIDED:
   - C1-C32 are locked, and so is the "Ruled out, with reasons" list under
     ## Working notes. Do not re-propose any of it. The five unmeasured
