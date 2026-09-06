@@ -70,6 +70,21 @@ describe('HeatmapPopover - the toggles reach the store', () => {
     expect(swatch.style.background.match(/rgb\(/g)).toHaveLength(7);
   });
 
+  it('gives every swatch a painted area, not just a background', () => {
+    // Council A7, both legs. The spans are empty flex items inside `.seg
+    // button`, which is `display:flex;align-items:center`, so with no size of
+    // their own they collapse to 0 by 0 and the gradient paints nothing. The
+    // arm above passes on an element the user cannot see, which is why the
+    // size is asserted here rather than folded into it.
+    render(<HeatmapPopover product="gc" />);
+
+    for (const palette of ['thermal', 'inferno', 'viridis', 'grey']) {
+      const el = screen.getByTestId(`palette-swatch-${palette}`);
+      expect(parseFloat(el.style.width)).toBeGreaterThan(0);
+      expect(parseFloat(el.style.height)).toBeGreaterThan(0);
+    }
+  });
+
   it('writes the three remaining checkboxes to their own fields', () => {
     render(<HeatmapPopover product="gc" />);
 

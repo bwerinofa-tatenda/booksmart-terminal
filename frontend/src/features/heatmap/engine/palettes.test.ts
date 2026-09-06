@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_STYLE, GROUND_SETS, HEAT_RAMPS, heatT, styleUniforms, type Rgb } from './palettes';
-import { HEAT_PALETTES, type HeatPalette } from '../../../store/heatmapSettings';
+import {
+  DEFAULT_STYLE,
+  GROUND_SETS,
+  HEAT_RAMPS,
+  heatT,
+  styleOf,
+  styleUniforms,
+  type Rgb,
+} from './palettes';
+import {
+  HEAT_PALETTES,
+  HEATMAP_DEFAULTS,
+  type HeatPalette,
+  type ProductHeatmapSettings,
+} from '../../../store/heatmapSettings';
+
+const settings = (over: Partial<ProductHeatmapSettings> = {}): ProductHeatmapSettings => ({
+  ...HEATMAP_DEFAULTS,
+  ...over,
+});
 
 /** Rec. 709 luma. Only used to say "this stop is brighter than the last one". */
 function luma([r, g, b]: Rgb): number {
@@ -208,5 +226,21 @@ describe('styleUniforms', () => {
     });
 
     expect(u.ramp).toEqual(HEAT_RAMPS.thermal.flat());
+  });
+});
+
+describe('styleOf', () => {
+  it('drops the filter at a threshold of zero, which the shader cannot express', () => {
+    // Council A6, both legs. `smoothstep(edge0, edge1, x)` is UNDEFINED when
+    // edge0 >= edge1, and level 0 gives a band of 0, so both edges are 0.0. The
+    // slider's min is 0 and the store keeps it, so this is reachable from the
+    // panel rather than only from a hand-written style.
+    const off = styleOf(settings({ volumeFilter: true, filterUnit: 'percent', filterPercent: 0 }));
+    expect(off.filter).toBeNull();
+
+    const contracts = styleOf(
+      settings({ volumeFilter: true, filterUnit: 'contracts', filterContracts: 0 }),
+    );
+    expect(contracts.filter).toBeNull();
   });
 });

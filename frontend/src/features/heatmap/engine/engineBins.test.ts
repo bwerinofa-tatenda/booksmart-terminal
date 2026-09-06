@@ -335,6 +335,44 @@ describe('HeatmapEngine.sampleAt', () => {
     expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)?.bid).toBe(100);
   });
 
+  it('hides a bin sitting exactly on the fade band lower edge', () => {
+    // Council A4, Codex. The shader is `smoothstep(85.0, 100.0, size)`, which is
+    // exactly 0.0 at 85, so that bin is painted pure ground; a hover naming it
+    // reports a level nothing drew. Contracts, deliberately: every number here
+    // is an exact integer, so this is a real off-by-one and not the float
+    // disagreement the percent boundary has.
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [85, 0] as Level]]))]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+    engine.setStyle({
+      palette: 'thermal',
+      lightMode: false,
+      exposure: 1,
+      gamma: 1,
+      filter: { unit: 'contracts', level: 100 },
+    });
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)).toBeNull();
+  });
+
+  it('reports a bin one contract above the fade band lower edge', () => {
+    // The positive control for the arm above. Hiding on `<=` alone could be a
+    // panel that hides everything under the threshold, which is the pre-W3
+    // hard cut and would take the whole fade band with it.
+    const engine = engineOn(400);
+    engine.ingest([columnAt(BASE_TS, new Map([[34_007, [86, 0] as Level]]))]);
+    engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+    engine.setStyle({
+      palette: 'thermal',
+      lightMode: false,
+      exposure: 1,
+      gamma: 1,
+      filter: { unit: 'contracts', level: 100 },
+    });
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)?.bid).toBe(86);
+  });
+
   it('reports a bin inside the filter fade band', () => {
     // W3 red: 200 of 1000 is 20%, inside [18.7, 22] at level 22, so the
     // partly drawn level must be reported. Literals, not FILTER_BAND,
