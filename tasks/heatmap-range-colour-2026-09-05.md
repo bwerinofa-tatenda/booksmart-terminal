@@ -257,9 +257,22 @@ DONE:
     - **The `ramp(t * pass)` mutant is killed three times, and one killer is a phase W2
       wrote:** `a cell below the raw threshold stays ground under gamma 0.5` fails with
       `0 of 2504px are ground`, because `ramp(0)` is the bottom of the ramp and not
-      ground, so a level below the band would still paint colour. **That is the evidence
-      that W3 unpinned nothing W2 and W4 had pinned**, and reading alone could not have
-      settled it.
+      ground, so a level below the band would still paint colour.
+    - ⚠️ **I wrote that this was "the evidence that W3 unpinned nothing W2 and W4 had
+      pinned", and that sentence is FALSE. It is corrected here rather than quietly,
+      because the error is in the DIRECTION the pass was run, not in the result.** What
+      the pass shows is that a **W3 mutant** is caught by a **W2 phase**. The question it
+      does not ask is the reverse and it is the one that matters: after W3, does each
+      **W4 mutant** still die on the arm that killed it before? The Fable council leg
+      asked it and the answer is no for one of them. Confirmed by my own arithmetic, not
+      taken from the report: `engineRingRef.test.ts:152-173` ingests 20 columns at
+      `scale_ref` 20 then 40 at 22, so the shipped ring ref holds 20 while the
+      always-adopt hysteresis mutant takes the median 22, and a size of 10 gives shares
+      of **50%** and **45.45%**. At `percentStyle(48)` the pre-W3 cut was the bare
+      threshold, which separates them; W3 moved the CPU cut to `48 - 48*0.15 = 40.8`,
+      which both clear, so the arm now returns `bid 10` under the mutant as well and
+      kills nothing. **A mutation pass is directional, and running it one way is not
+      running it.**
     - **The edge-shift mutant is killed three times too**, where B4.4 predicted assertion
       1 alone. Assertion 1 is still the one that has to exist: it is the only one that
       fails on a mutant which moves the edges while KEEPING a fade, and the other two
@@ -315,6 +328,28 @@ NEXT:
     - **What happens to the findings.** Adjudication is mine under D298; both legs are
       hypotheses until a command confirms them. **Final fixes go to Opus at xhigh**, and
       the council runs BEFORE the merge on purpose, so a blocker never reaches main.
+    - ✅ **The Fable leg has LANDED**, report at `docs/heatmap-council-fable-2026-09-06.md`,
+      verdict *merge after fixes*, no defect found in the shipped arithmetic. **The Codex
+      leg is still running**, so the report is not opened yet and the adjudication has not
+      started; the one finding below was settled on its own because it contradicts a claim
+      already committed, and settling it needed arithmetic rather than the report.
+  - **CONFIRMED BLOCKER, and it is mine: W3 unpinned W4's hysteresis guard.** The
+    arithmetic is in the DONE entry above. The arm at `engineRingRef.test.ts:152-173`
+    stopped discriminating the moment the CPU cut moved from 48 to 40.8, so the W4
+    mutant set as reported is no longer a true statement about the tree.
+    - **The fix is `percentStyle(56)` rather than 48, with the two shares written into a
+      comment beside it.** The window that separates them is `0.85 * level > 45.4545` and
+      `0.85 * level <= 50`, so the level has to land in `(53.48, 58.82]`. 56 puts the cut
+      at 47.6, which is 2.15 above the mutant's share and 2.4 below the shipped one; the
+      leg suggested 55, which works and is lopsided at 1.30 and 3.25. **The literals go in
+      as literals**, not derived from `FILTER_BAND`, because an assertion computed from the
+      constant it is meant to constrain cannot disagree with it.
+    - ⚠️ **It waits on the worktree.** The Codex leg is reading `bs-heatmap-w1` under a
+      read-only sandbox right now, and editing a file underneath it produces a finding
+      about code that has moved. Nothing is applied there until that leg reports.
+    - **Then re-run the WHOLE W4 mutant set, all eight, not this one.** Every arm that uses
+      the filter threshold as a readout of something else has the same coupling, and the
+      only reason to believe the other seven survive is that a leg said so.
   - B4.2's anchors were re-measured against the post-W4 tree before the W3 dispatch, because
     W4 inserted `float ref = ...` above the two GLSL statements B4 edits and B4.2 says so
     itself. `10ccc80e`, and the block to replace is `:152-154`.
