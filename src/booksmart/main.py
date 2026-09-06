@@ -1919,7 +1919,7 @@ def _heatmap_emit(writer, instrument: str):
     five tier periods are (1, 4, 16, 64, 256) seconds and every tier emits on
     its own, so the rate is their reciprocals summed.
     """
-    from .heatmap.column import ROW_COUNT, decode_header
+    from .heatmap.column import decode_header
 
     def emit(frame: bytes, ts_ms: int, tier: int) -> None:
         header = decode_header(frame)
@@ -1929,7 +1929,10 @@ def _heatmap_emit(writer, instrument: str):
                 "ts": datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc),
                 "instrument": instrument,
                 "tier": tier,
-                "band_ticks": ROW_COUNT,
+                # Off the frame, not off a constant: the row is the index for
+                # the bytes beside it, so a width change must not leave the two
+                # describing different bands.
+                "band_ticks": header.row_count,
                 "level_count": header.level_count,
                 "dropped": header.dropped,
                 "frame": frame,
@@ -1990,6 +1993,7 @@ def _start_column_sampler(
         sampler = ColumnSampler(
             order_book,
             product_spec.tick_size,
+            row_count=product_spec.heatmap_band_rows,
             interval_ms=interval_ms,
             extra_flags=monitor.check,
         )

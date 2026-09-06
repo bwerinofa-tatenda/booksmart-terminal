@@ -24,7 +24,6 @@ from sqlalchemy import select
 from ..core.models import HeatmapColumnModel
 from ..products.registry import get_product_for_symbol
 from ..websocket.history_api import BadRequestError
-from .column import ROW_COUNT
 from .sampler import TIER_SECONDS
 
 #: A-D24. 2,600 is a 2,560-pixel plot with a little slack. The clamp is what
@@ -173,8 +172,11 @@ async def get_heatmap_columns(msg: dict[str, Any], repo: Any) -> dict[str, Any]:
         # Gate 2 M3: in the envelope, so the decoder never resolves the product
         # a second time on the client.
         "tick_size": spec.tick_size,
-        "row_count": ROW_COUNT,
-        "band_ticks": ROW_COUNT,
+        # The product's CURRENT width. Stored frames older than a width change
+        # carry their own in each header, which is what every client consumer
+        # reads; this pair is metadata about the product, not about the page.
+        "row_count": spec.heatmap_band_rows,
+        "band_ticks": spec.heatmap_band_rows,
         "truncated": False,
         "next_before": None,
         "columns": [],

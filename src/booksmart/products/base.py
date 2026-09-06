@@ -667,3 +667,8 @@ class ProductSpec:
     # Emission-decision H3 entry-distance gate (Plan 1). Placeholder 9999.0 (H3
     # effectively off) until a product's 5m drift rung is set from its regime CDF.
     emission_entry_distance_pts: float = 9999.0
+
+    # Rows in one heatmap column, so the band is this many ticks either side of
+    # the mid halved. Per product because how far resting size sits from the mid
+    # is an instrument fact; measured per product in D514.
+    heatmap_band_rows: int = 1024
