@@ -1,11 +1,15 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: W1, W2, and W4 COMPLETE and independently verified. The W4 mutation pass
-        found two mutants alive and both were test defects rather than code
-        defects, so two guards are repaired; a third finding was a real
-        production bug in the rollback path, pinned red-first and fixed. W3 not
-        dispatched, but its brief is audited and corrected.
-LAST UPDATED: 2026-09-06, at the W4 green acceptance
+STATUS: **ALL FOUR WORK ITEMS ARE COMPLETE, VERIFIED AND GATED GREEN.** W1, W2,
+        W4 and W3 are in, red before green throughout, on branch `heatmap-w1`
+        at `47472c90`. Twelve mutants were applied across the package and the
+        two that survived were both blind guards rather than code defects, so
+        both are repaired; a third finding was a real production bug in the
+        rollback path, pinned red-first and fixed. The package is closed per
+        B5 and recorded as **D511**. **THE TWO-MODEL COUNCIL IS DISPATCHED AND
+        RUNNING**; see the first NEXT bullet for the facts a resume needs.
+        Nothing is merged and nothing is deployed.
+LAST UPDATED: 2026-09-06, at the council dispatch
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -203,11 +207,106 @@ DONE:
     - Tree clean after every revert, and the full set re-run green at the end:
       `tsc` exit 0, vitest **31 files / 386 tests**, `HEATMAP GATE OK`,
       `check:no-legacy-client` CLEAN.
+  - **W3 red accepted and committed. `52947b20`.** Five new assertions across the two
+    instruments, two failing and three passing, which is the mixed red B4.4 asks for.
+    Both files are pure insertions, `214 0` and `36 0` by `git diff --numstat`, so the
+    zero on the deletion side is the proof that the six shipped filter arms were not
+    touched. The in-band vitest arm fails with `expected undefined to be 200`; gate phase
+    12's distance and collinearity assertions fail with C reading `[5,5,8]`, which is
+    exactly ground, so the hard cut is painting the in-band level out. The three that pass
+    are guards rather than misses: the below-band arm, the exact-threshold draw, and the
+    four premise checks that stop the two failures being a blank pane.
+    - ⚠️ **The dispatched run was KILLED by the host, low on memory, after writing both
+      files and before running one gate, committing, or finishing its report.** So the
+      code is the run's, unmodified, and the verification and the commit are mine. I ran
+      all four gates against its edits and confirmed the red matches what I had predicted
+      before dispatching, assertion for assertion. The report says which half is whose in
+      its first section, because a report that quietly claims the whole job is worse than
+      one that reports a kill.
+    - **Why not re-dispatch fresh, which is the standing rule for a dead agent.** That
+      rule exists because a resume replays a context that already failed. This was not a
+      resume: the work was finished and in the tree, the host killed the process rather
+      than the model losing the thread, and the alternative was to discard 250 correct
+      lines and re-run a memory-hungry process on a host with 4.5 GB free. Verifying the
+      red line by line was work I owed the task either way.
+  - **W3 green accepted and committed. `06bbf47d`.** Two files, `11 5` and `3 0`, no
+    test file and not the gate script, which `git status` confirmed were the only two
+    modified paths. `FILTER_BAND = 0.15` sits beside `heatT` in `palettes.ts`; the
+    shader's hard cut becomes a one-sided `smoothstep` whose UPPER edge is the
+    threshold, mixing toward `uGround` rather than scaling `t`; `sampleAt`'s cut moves
+    down to the smoothstep's lower edge. Gates: `tsc` exit 0, **388 tests** up from
+    386, `HEATMAP GATE OK` with all five phase 12 assertions green, `check:no-legacy-client`
+    CLEAN. The six shipped filter arms pass untouched, which is what B4.3's table
+    predicts at 0.15.
+    - Two details no test can see were checked by hand against B4.2 and B4.3, and both
+      are right: `min(raw, 1.0)` is present rather than bare `raw`, and the band
+      interpolates as `${FILTER_BAND.toFixed(2)}`, which is what stops GLSL ES 3.00
+      reading a TS number as an int and failing to compile at runtime.
+    - ⚠️ **The green run was killed by the host too, at the same point in the same
+      way.** Two kills in a row is a fact about the host and not about the work: 4.6 GB
+      free of 16, `vmmemWSL` holding 2.4. Handled as the red was, and `tasks/heatmap-w3-report.md`
+      says which half is whose in both sections.
+    - **One boundary the mirror does not reproduce, recorded rather than fixed.** At a
+      share exactly on the lower edge the shader paints ground while `sampleAt` reports
+      the level. The shader is float32 and `sampleAt` float64, so the two do not agree
+      on where that edge is to better than about one part in 10^7, which puts a one-ULP
+      operator change below the noise floor of what it would correct. It is in the
+      council's scope rather than closed by me.
+  - **B4.4's mutation pass run in full, four mutants, four kills, tree clean after every
+    revert. `47472c90`.** Two findings the table did not predict.
+    - **The `ramp(t * pass)` mutant is killed three times, and one killer is a phase W2
+      wrote:** `a cell below the raw threshold stays ground under gamma 0.5` fails with
+      `0 of 2504px are ground`, because `ramp(0)` is the bottom of the ramp and not
+      ground, so a level below the band would still paint colour. **That is the evidence
+      that W3 unpinned nothing W2 and W4 had pinned**, and reading alone could not have
+      settled it.
+    - **The edge-shift mutant is killed three times too**, where B4.4 predicted assertion
+      1 alone. Assertion 1 is still the one that has to exist: it is the only one that
+      fails on a mutant which moves the edges while KEEPING a fade, and the other two
+      fire here only because moving both edges above the threshold hides C as well.
+  - **Package closed per B5 and recorded as D511.** `b8333a02`, path-scoped, the number
+    allocated immediately before the edit. It cites D507 for the five design calls and
+    D509 for the transfer clamp rather than allocating a second number for a shipped
+    decision, which is the D431 failure; what it adds is the B2.4a required-field call,
+    the rollback defect and its shared accessor, the float-precision boundary, and the
+    call to accept two host-killed runs.
+  - **Full B0.7 set on the accepted branch:** `npx tsc -b` exit 0; `npx vitest run` over
+    the WHOLE frontend rather than the heatmap subset, **194 files / 2,620 tests passed**;
+    `npm run headless:heatmap` `HEATMAP GATE OK`, exit 0, zero console errors;
+    `npm run check:no-legacy-client` CLEAN.
 NEXT:
-  - **W3, and nothing is dispatched at this moment.** Before the red half goes out,
-    B4.2's anchors must be re-measured against the post-W4 tree, because W4 inserted
-    `float ref = ...` above the two GLSL statements B4 edits and the plan says so in
-    B4.2 itself. Do that against branch `heatmap-w1`, not against main.
+  - **THE TWO-MODEL COUNCIL IS DISPATCHED AND RUNNING, both legs launched in one
+    message so neither can read the other.** Written here in the turn it happened, per
+    the §11 amendment, because a running agent is the one piece of state a resume cannot
+    rebuild from the tree. Operator, 2026-09-06: *"council will be fable xhigh and codex
+    gpt 6 astra(the current codex model)"*.
+    - **Report paths**, both un-ignored in `.gitignore` in the same commit as this block,
+      because `docs/*` is ignored and a gate report that exists only in a context window
+      is the failure that rule was written for:
+      - Fable 5.1 xhigh, the `fable-code-reviewer` agent: `docs/heatmap-council-fable-2026-09-06.md`
+      - Codex `gpt-6-astra` xhigh: `docs/heatmap-council-codex-2026-09-06.md`
+      **The absence of a file is the tell that its leg died.** Neither report is read
+      until both exist, so that my reading of one cannot colour the other.
+    - **Commit both are reading:** `47472c90`, the tip of `heatmap-w1`. Their citations
+      resolve with `git show 47472c90:<path>`, not against a working copy, which will
+      move under any fix.
+    - **Scope both were given:** the range `6551a607..heatmap-w1` **restricted to
+      `frontend/`**, which is 15 files and +1,564/-75. The brief carries one-paragraph
+      summaries of W1, W2, W3 and W4, five codebase facts that would otherwise produce
+      false findings (jsdom has no WebGL2, the shader mirrors `heatT` by hand, `docs/`
+      is gitignored, the clamp lands after the gain per D509, and a bare `npm run build`
+      is forbidden), seven attack axes, and the rule that a finding names a file, a line
+      and a way to fail. The prompt is `council-prompt.txt` in this session's scratchpad
+      and is identical for both legs.
+    - **The one command that shows whether they left anything behind:**
+      `ls docs/heatmap-council-*-2026-09-06.md`, and for the Codex leg additionally that
+      its `-o` output file is non-empty.
+    - **What happens to the findings.** Adjudication is mine under D298; both legs are
+      hypotheses until a command confirms them. **Final fixes go to Opus at xhigh**, and
+      the council runs BEFORE the merge on purpose, so a blocker never reaches main.
+  - B4.2's anchors were re-measured against the post-W4 tree before the W3 dispatch, because
+    W4 inserted `float ref = ...` above the two GLSL statements B4 edits and B4.2 says so
+    itself. `10ccc80e`, and the block to replace is `:152-154`.
     B0.4 says why the order is what it is. **W3's brief was audited
     before dispatch this time rather than after**, and six things in B4 are corrected. Four
     on the first pass: it had no file list at all, B4.3 and B4.4 contradicted each other over
@@ -230,10 +329,15 @@ NEXT:
       name, because W4 inserts a line above them, and B4.3's table is confirmed to survive
       W4 for the reason B3.8 gives: `columnAt` hardcodes `scale_ref: 1000`, so the ring
       median equals the per-column value and every percentage in it is unchanged.
-  - Then the close, B5. **The council is Fable 5.1 xhigh plus Codex `gpt-6-astra` xhigh**,
-    both launched in one message, reports written to tracked files before either is read.
-    **Final fixes go to Opus at xhigh.** Operator, 2026-09-06.
+  - **After the council, in this order.** Read both reports only once both exist; write
+    the adjudication to `docs/heatmap-council-adjudication-2026-09-06.md`, un-ignored the
+    same way, saying for every finding whether it is confirmed, refuted or accepted, with
+    the command that settled it. Dispatch the confirmed ones to Opus at xhigh, red before
+    green, and re-run the full B0.7 set. Only then merge `heatmap-w1` into main.
+  - **B5's close is otherwise done:** D511 is written at `b8333a02`, the rollback notes are
+    in its third column, and the deploy remains `scripts/deploy.ps1` alone.
   - W5 stays deferred and is not dispatched. B6 records what it would touch.
+  - O1 to O7 still want a ruling and none of them blocks the merge.
 DECIDED:
   - All four of the calls below are recorded as **D507** in `docs/work-inventory.md`,
     with the ruled-out alternatives, so a resume does not re-argue them.
