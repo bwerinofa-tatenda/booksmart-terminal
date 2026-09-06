@@ -8,14 +8,19 @@ ruled had to run before anything under the construction assessment is touched.
 ## STATUS
 
 **STATUS:** DESIGN SETTLED, ready to plan. Both operator decisions are in: Q1 is the reason column,
-and Q2 is retired by measurement rather than by ruling. Nothing is now waiting on the operator, and
+and Q3 is retired by measurement rather than by ruling. Nothing is now waiting on the operator, and
 the next step is the plan run their 2026-09-06 ruling requires before any build.
-**LAST UPDATED:** 2026-09-06, after the DE-59/O7 check closed Q2.
+⚠️ **Naming, because I collided two schemes in this file for about an hour and the commit message of
+`205ad546` still carries the error.** This file and the adjudication use **Q1 the volatility read
+(O1), Q2 the terminal status (O2), Q3 the `trend_1h` term (O7)**. In conversation I numbered the
+operator's two open questions 1 and 2, and their "question 2" is **Q3**, not Q2. **Q2 is not
+retired; it is one of the two things being built.**
+**LAST UPDATED:** 2026-09-06, after the DE-59/O7 check closed Q3.
 **DONE:**
 - **Q1 settled.** The operator went with a decision I recommended (D298): the reason column first
   and alone, not Fable's pooling. The column is the instrument that makes the pooling question
   answerable instead of arguable, so pooling is not rejected, it is sequenced behind evidence.
-- **Q2 settled, and by measurement.** `docs/work-inventory.md` **D516**. O7's score half does not
+- **Q3 settled, and by measurement.** `docs/work-inventory.md` **D516**. O7's score half does not
   happen now and needs no code: `trend_1h` is already persisted on every cycle, so the zero-weight
   recording both legs asked for went live at the 2026-09-04 deploy. **Both legs were right about the
   action and wrong about the reason** - the join they said did not exist is DE-59's
