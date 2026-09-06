@@ -6,7 +6,7 @@ STATUS: implementing. The PLAN itself is complete and locked; this block now
         criteria, Premises, Working notes (N1-N9 plus the ruled-out list),
         Decisions (C1-C32), Steps (S0-S10, nine commits) and Risks /
         escalation. Nothing below this block is a placeholder.
-LAST UPDATED: 2026-09-06T17:50Z (host clock is UTC+2; this is [DateTime]::UtcNow).
+LAST UPDATED: 2026-09-06T18:00Z (host clock is UTC+2; this is [DateTime]::UtcNow).
         ⚠️ The stamp this line carried before, 18:05Z, was AHEAD of the clock:
         [DateTime]::UtcNow read 17:50:23Z while writing S5, with local time
         19:50:23+02:00. Do not order the steps by these stamps; order them by
@@ -96,7 +96,7 @@ DONE:
         so it is a PRE-EXISTING UNTESTED GUARD, recorded in D519, and NO arm
         is added for it: that would be new coverage for old behaviour on a
         path this change did not alter. |
-  S5 R2  <sha>  test(geometry): pin the reason an ATR read is absent
+  S5 R2  588ccaf7  test(geometry): pin the reason an ATR read is absent
     - One helper and nine tests appended to
       tests/signals/test_minute_bar_atr_sources.py, no source file touched.
       Every reason is asserted as a STRING LITERAL, per that file's own
@@ -114,26 +114,51 @@ DONE:
         cannot satisfy it.
       * The delegate test asserts "is not None" on the healthy arm before
         comparing, so an all-None pair cannot pass it vacuously.
-NEXT: S6, G2, the reason vocabulary and the reading.
-      src/booksmart/signals/geometry.py ONLY. Exactly C12, C13, C17 and C18:
-      the nine constants plus ATR_REASONS beside STOP_SOURCE_* at :51-54, the
-      frozen slotted ATRReading, atr_reading_from_minute_bars carrying the
-      classification, atr_from_minute_bars reduced to a one-line delegate
-      returning .points, MinuteBarATR.atr_reading holding today's atr_points
-      body, and atr_points reduced to a one-line delegate keeping its
-      docstring verbatim. ⚠️ Leave the "# pragma: no cover" comment on the
-      except line exactly as it is. ⚠️ Keep every new docstring to 3 lines or
-      fewer so comment_budget never engages its share cap.
-      ⚠️ If ANY pre-existing test in tests/signals/test_geometry_atr.py or
-      tests/signals/test_minute_bar_atr_sources.py needs an edit, the
-      delegation is not behaviour-preserving: stop and re-derive it.
-      Verify: the nine new tests pass, full suite matches the S0 baseline plus
-      thirteen (re-derive the denominator, another session is committing), and
-      the seven-mutant table at S6 runs with every mutant killed.
-      Commit: git commit --only -F <msgfile> --
-      src/booksmart/signals/geometry.py
+  S6 G2  <sha>  feat(geometry): record why the ATR is absent
+    - src/booksmart/signals/geometry.py only, 78 insertions, 12 deletions.
+      Nine constants plus ATR_REASONS beside STOP_SOURCE_*, the frozen slotted
+      ATRReading, atr_reading_from_minute_bars, and MinuteBarATR.atr_reading
+      holding what atr_points held. Both old entry points are now one-line
+      delegates returning .points, and atr_points keeps its docstring verbatim.
+    - RESILIENCE: NO pre-existing test needed an edit. All 28 tests in
+      tests/signals/test_minute_bar_atr_sources.py and
+      tests/signals/test_geometry_atr.py pass untouched, which is the check S6
+      names as the proof that the delegation is behaviour-preserving.
+    - Full suite 7746 passed, 1 skipped, 26 deselected, in 188.80s. The delta
+      from the last measured state, the 7737 at the S4 mutation pass, is
+      exactly the nine tests added at S5. Uncached ruff clean.
+    - MUTATION PASS, seven mutants, each applied, run, and reverted by Edit
+      rather than by git checkout, because the fix was uncommitted:
+      | mutant | result |
+      | swap ATR_GAP and ATR_THIN in the classifier | KILLED by exactly the
+        two named tests, test_too_few_buckets_report_thin and
+        test_a_hole_in_a_sufficient_window_reports_gap, 2 failed |
+      | len(buckets) >= period + 1 weakened to > | KILLED by exactly
+        test_a_hole_in_a_sufficient_window_reports_gap, 1 failed, reason read
+        THIN. This is what the boundary construction buys |
+      | staleness branch deleted | KILLED, 3 failed, the named
+        test_a_stale_live_tape_reports_stale_and_not_thin plus the two
+        pre-existing staleness tests |
+      | ATR_NO_BARS returned where ATR_NO_SERIES is | KILLED by exactly
+        test_an_empty_series_reports_no_series, 1 failed |
+      | invert "if atr is not None" | KILLED, 9 failed, including the named
+        test_a_flat_series_reports_degenerate |
+      | atr_points delegating to .reason | KILLED, 6 failed: the delegate
+        test, the wedged-series test, and four pre-existing atr_points tests |
+      | except Exception returning ATRReading(None, None) | KILLED by exactly
+        test_a_wedged_series_reports_error_and_does_not_raise, 1 failed |
+      All seven killed. Tree re-verified clean after the last revert: 28
+      passed, ruff clean.
+NEXT: S7, R3, the red tests for persisting the reason. Three TEST files, no
+      source file: tests/test_signal_attempts_repo.py,
+      tests/ai/test_orchestrator_attempts.py and
+      tests/ai/test_mechanical_geometry.py. Read S7 in full before writing
+      any of them; it names each arm and what it must assert.
+      ⚠️ Red before green: this commit carries failing tests ALONE, and the
+      red run is pasted here before S8 starts.
+      Commit: git commit --only -F <msgfile> -- <the three test files>
       tasks/signal-q1q2-plan-2026-09-06.md
-      Subject: feat(geometry): record why the ATR is absent
+      Subject: test(signals): pin the persisted ATR reason
 DECIDED:
   - C1-C32 are locked, and so is the "Ruled out, with reasons" list under
     ## Working notes. Do not re-propose any of it. The five unmeasured

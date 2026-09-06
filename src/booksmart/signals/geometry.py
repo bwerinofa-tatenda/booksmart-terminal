@@ -53,6 +53,32 @@ STOP_SOURCE_RECIPE = "recipe"
 STOP_SOURCE_STRUCTURE = "structure"
 STOP_SOURCE_ATR = "atr"
 
+# Why an ATR read produced no number, persisted on the attempt row as
+# ``atr_reason``. A closed vocabulary with one home, so a count over the
+# column keeps its meaning. D520.
+ATR_NO_SERIES = "NO_SERIES"
+ATR_NO_BARS = "NO_BARS"
+ATR_STALE = "STALE"
+ATR_THIN = "THIN"
+ATR_GAP = "GAP"
+ATR_DEGENERATE = "DEGENERATE"
+ATR_ERROR = "ERROR"
+ATR_NO_PROVIDER = "NO_PROVIDER"
+ATR_UNATTRIBUTED = "UNATTRIBUTED"
+ATR_REASONS: frozenset[str] = frozenset(
+    {
+        ATR_NO_SERIES,
+        ATR_NO_BARS,
+        ATR_STALE,
+        ATR_THIN,
+        ATR_GAP,
+        ATR_DEGENERATE,
+        ATR_ERROR,
+        ATR_NO_PROVIDER,
+        ATR_UNATTRIBUTED,
+    }
+)
+
 _TIER_CAPPED = "LOW"
 # Tick-count comparisons are made on values already rounded to the persisted
 # precision, so this only absorbs binary-float dust, never a real tick.
@@ -107,6 +133,19 @@ class TradePlan:
 
 
 # ── averaged true range ──────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True, slots=True)
+class ATRReading:
+    """An ATR in points, or ``None`` with the reason it is absent.
+
+    Invariant, pinned by a test rather than by a ``__post_init__`` raise:
+    ``points is None`` if and only if ``reason is not None``. A raise here
+    would be swallowed by the edge below into ``ATR_ERROR`` and hide itself.
+    """
+
+    points: float | None
+    reason: str | None
 
 
 def aggregate_minute_bars(
@@ -198,15 +237,19 @@ def average_true_range(bars: Sequence[RangeBar], period: int) -> float | None:
     return atr
 
 
-def atr_from_minute_bars(
+def atr_reading_from_minute_bars(
     bars: Sequence[_MinuteBar],
     *,
     now_epoch: int,
     period: int = ATR_PERIOD,
     bucket_minutes: int = ATR_BUCKET_MINUTES,
     min_bucket_bars: int = ATR_MIN_BUCKET_BARS,
-) -> float | None:
-    """ATR in points from raw minute bars, or ``None`` on thin/gapped history."""
+) -> ATRReading:
+    """ATR in points from raw minute bars, with the reason when there is none.
+
+    A window that will not form is ``ATR_THIN`` when the buckets are too few and
+    ``ATR_GAP`` when there are enough of them but the newest run is broken.
+    """
     step = bucket_minutes * 60
     buckets = aggregate_minute_bars(
         bars,
@@ -216,8 +259,27 @@ def atr_from_minute_bars(
     )
     window = _trailing_contiguous(buckets, step=step, count=period + 1)
     if not window:
-        return None
-    return average_true_range(window, period)
+        return ATRReading(None, ATR_GAP if len(buckets) >= period + 1 else ATR_THIN)
+    atr = average_true_range(window, period)
+    return ATRReading(atr, None) if atr is not None else ATRReading(None, ATR_DEGENERATE)
+
+
+def atr_from_minute_bars(
+    bars: Sequence[_MinuteBar],
+    *,
+    now_epoch: int,
+    period: int = ATR_PERIOD,
+    bucket_minutes: int = ATR_BUCKET_MINUTES,
+    min_bucket_bars: int = ATR_MIN_BUCKET_BARS,
+) -> float | None:
+    """ATR in points from raw minute bars, or ``None`` on thin/gapped history."""
+    return atr_reading_from_minute_bars(
+        bars,
+        now_epoch=now_epoch,
+        period=period,
+        bucket_minutes=bucket_minutes,
+        min_bucket_bars=min_bucket_bars,
+    ).points
 
 
 class MinuteBarATR:
@@ -257,13 +319,13 @@ class MinuteBarATR:
         self._min_bucket_bars = min_bucket_bars
         self._staleness_s = staleness_s
 
-    def atr_points(self, *, now_epoch: int | None = None) -> float | None:
-        """ATR in points, or ``None`` when the feed is stale/thin. Never raises."""
+    def atr_reading(self, *, now_epoch: int | None = None) -> ATRReading:
+        """ATR in points, or ``None`` with why it is absent. Never raises."""
         try:
             now = int(time.time()) if now_epoch is None else now_epoch
             latest = self._series.latest()
             if latest is None:
-                return None
+                return ATRReading(None, ATR_NO_SERIES)
             step = self._bucket_minutes * 60
             # Two extra buckets of slack so the oldest needed bucket is whole
             # even when the window boundary lands mid-bucket.
@@ -274,13 +336,13 @@ class MinuteBarATR:
                 if bar.source in self._sources
             ]
             if not bars:
-                return None
+                return ATRReading(None, ATR_NO_BARS)
             # Staleness is measured on the tape being computed over, not on
             # the series as a whole, so a heal writing at ``now`` cannot
             # certify a stale live tape. A bar keyed ``e`` covers ``[e, e+60)``.
             if now - (bars[-1].epoch + 60) > self._staleness_s:
-                return None
-            return atr_from_minute_bars(
+                return ATRReading(None, ATR_STALE)
+            return atr_reading_from_minute_bars(
                 bars,
                 now_epoch=now,
                 period=self._period,
@@ -289,7 +351,11 @@ class MinuteBarATR:
             )
         except Exception:  # pragma: no cover — must never break the signal path
             logger.warning("geometry.atr_read_failed", exc_info=True)
-            return None
+            return ATRReading(None, ATR_ERROR)
+
+    def atr_points(self, *, now_epoch: int | None = None) -> float | None:
+        """ATR in points, or ``None`` when the feed is stale/thin. Never raises."""
+        return self.atr_reading(now_epoch=now_epoch).points
 
 
 # ── trade plan ───────────────────────────────────────────────────────────────
