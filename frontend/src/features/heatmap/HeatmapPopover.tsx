@@ -23,13 +23,23 @@ const swatch = (p: HeatPalette): string =>
     .map((c) => `rgb(${c.map((v) => Math.round(v * 255)).join(' ')})`)
     .join(', ')})`;
 
+// `.seg button` is a centred flex row, so an empty span with only a background
+// collapses to 0 by 0 and the gradient paints nothing at all.
+const SWATCH_SIZE = {
+  flex: '0 0 auto',
+  width: 14,
+  height: 6,
+  marginLeft: 5,
+  borderRadius: 2,
+} as const;
+
 const PALETTE_OPTIONS: readonly SegOption<HeatPalette>[] = [
   {
     value: 'thermal',
     label: (
       <>
         THERMAL
-        <span data-testid="palette-swatch-thermal" style={{ background: swatch('thermal') }} />
+        <span data-testid="palette-swatch-thermal" style={{ ...SWATCH_SIZE, background: swatch('thermal') }} />
       </>
     ),
   },
@@ -38,7 +48,7 @@ const PALETTE_OPTIONS: readonly SegOption<HeatPalette>[] = [
     label: (
       <>
         INFERNO
-        <span data-testid="palette-swatch-inferno" style={{ background: swatch('inferno') }} />
+        <span data-testid="palette-swatch-inferno" style={{ ...SWATCH_SIZE, background: swatch('inferno') }} />
       </>
     ),
   },
@@ -47,7 +57,7 @@ const PALETTE_OPTIONS: readonly SegOption<HeatPalette>[] = [
     label: (
       <>
         VIRIDIS
-        <span data-testid="palette-swatch-viridis" style={{ background: swatch('viridis') }} />
+        <span data-testid="palette-swatch-viridis" style={{ ...SWATCH_SIZE, background: swatch('viridis') }} />
       </>
     ),
   },
@@ -56,7 +66,7 @@ const PALETTE_OPTIONS: readonly SegOption<HeatPalette>[] = [
     label: (
       <>
         GREY
-        <span data-testid="palette-swatch-grey" style={{ background: swatch('grey') }} />
+        <span data-testid="palette-swatch-grey" style={{ ...SWATCH_SIZE, background: swatch('grey') }} />
       </>
     ),
   },

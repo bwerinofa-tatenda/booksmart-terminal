@@ -636,14 +636,14 @@ export class HeatmapEngine {
       return null;
     }
     // The same two comparisons the shader makes, against the same column's
-    // scale_ref: below the threshold it paints uGround, so there is nothing
-    // from a book on that pixel to name.
+    // scale_ref: at or below the fade band's lower edge smoothstep returns
+    // exactly 0.0 and it paints uGround, so there is nothing to name.
     const share = rawShare(best, this.activeRingRef() ?? slot.scaleRef);
     const { filterUnit, filterLevel } = this.style;
     const band = filterLevel * FILTER_BAND;
     if (
-      (filterUnit === 1 && share * 100 < filterLevel - band) ||
-      (filterUnit === 2 && best < filterLevel - band)
+      (filterUnit === 1 && share * 100 <= filterLevel - band) ||
+      (filterUnit === 2 && best <= filterLevel - band)
     ) {
       return null;
     }

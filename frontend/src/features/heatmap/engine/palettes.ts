@@ -105,7 +105,9 @@ export function styleOf(settings: ProductHeatmapSettings): HeatmapStyle {
   return {
     palette: settings.palette,
     lightMode: settings.lightMode,
-    filter: settings.volumeFilter ? { unit: settings.filterUnit, level } : null,
+    // Level 0 is off, not a threshold: the shader's fade band would be
+    // smoothstep(0.0, 0.0, x), which GLSL leaves undefined (D507, W3).
+    filter: settings.volumeFilter && level > 0 ? { unit: settings.filterUnit, level } : null,
     exposure: settings.exposure,
     gamma: settings.gamma,
   };
