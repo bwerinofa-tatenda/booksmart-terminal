@@ -67,6 +67,8 @@ So:
 
 **A claim you cannot evidence does not become a premise with a hedge attached. Either run the check, or move it to OPEN as a blocker.** Search the record for prior claims about the same subject *before* you write the table: a competing diagnosis that already exists on disk is the cheapest finding available and the one a fresh investigation reliably misses. That search is Phase 0 of the `diagnose` skill.
 
+**A reason for NOT doing work is a load-bearing claim and gets a row, same labels and same evidence bar.** *We will not need it*, *that case cannot happen*, *it costs about two of these*: each one carries a decision as hard as any claim that supports work, and each evades the table by construction rather than by oversight, because an unbuilt thing leaves a reviewer nothing to read. **D480 is the worked example.** A plan rejected a batch pre-pass as YAGNI on the assertion that a monotone 3,000-tick trend costs about two rebuilds; the Codex council leg measured **five** on the live engine path, and the pre-pass shipped. An estimate nobody ran is not **measured**.
+
 Output a plan in this shape:
 1. **Goal & success criteria**: what "done and verified" means.
 2. **Premises**: the table above.

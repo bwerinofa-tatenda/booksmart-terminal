@@ -4558,3 +4558,42 @@ superseded, because both items the `xhigh` was for are gone.
 
 **Destinations:** this section; `docs/work-inventory.md` D516;
 `tasks/signal-options-2026-09-06.md` STATUS, DONE, NEXT, DECIDED and OPEN.
+
+## 2026-09-06 - a reason for NOT doing work is a load-bearing claim and gets a premises row
+
+**Verbatim:**
+
+> *"Take the one clause we don't have, as a one-row amendment to the Premises rule: when "we won't
+> need it" is the reason for rejecting work, that is a load-bearing claim and gets a row with a
+> label, same as a claim supporting work. D480 is the worked example - cost of getting it wrong was
+> a council leg, and the leg is what caught it." - should be a small change*
+
+⚠️ **Per D298 this ruling is MINE.** It ratifies a recommendation I made when the operator asked
+whether YAGNI would improve the implementation work here, so it is recorded as *operator went with a
+decision I recommended*, never as their choice.
+
+**What it amends.** The `## Premises` table ruled earlier today audits claims that SUPPORT work. A
+rejection rationale carries a decision just as hard and sat outside it, and it does so **by
+construction rather than by oversight**: an unbuilt thing leaves a reviewer nothing to read, so the
+premise is invisible unless the row exists. Same labels, same evidence bar, same OPEN-as-a-blocker
+fallback.
+
+**The worked example is D480**, and it is why this is a clause rather than an instruction to take
+more care. A plan rejected a batch pre-pass as YAGNI on the assertion that a monotone 3,000-tick
+trend costs about two rebuilds. The Codex council leg measured **five** on the live engine path,
+because each rebuild spends half the remaining headroom, and the pre-pass shipped as C1c. The
+estimate was never run. What caught it was a second reader, which is the same finding as the
+premises ruling itself.
+
+**Not adopted: YAGNI as a named rule.** It is already in the rules three times, as the global
+instructions' §2 *"Nothing speculative"*, as `AGENTS.md`'s design principles *"No speculative
+abstraction, configuration, or indirection"*, and as the `trace-to-request` skill's
+what-nobody-asked-for axis. A fourth statement of a rule already stated three times is the failure
+YAGNI names.
+
+**No reviewer definition needed an edit.** `.claude/agents/fable-plan-reviewer.md` already blocks on
+*"a load-bearing claim that carries a decision and is absent from the table"*, so classifying a
+rejection rationale as load-bearing is what makes the second reader audit it.
+
+**Destinations:** this section; `AGENTS.md` "Plan first" bullet; `.claude/agents/opus-planner.md`
+premises section.
