@@ -80,6 +80,105 @@ refusal and not a failing gate. So **no leg measured a pixel**, and every pixel-
 both reports is arithmetic over the shader source. I ran the gate myself as part of the fixes
 below; that is the only pixel evidence in this package after the fixes.
 
+## What was applied
+
+Three commits on `heatmap-w1`, red before green for the two that change behaviour.
+
+| commit | what |
+|---|---|
+| `66c3b61e` | red: A4, A6, A7, each failing for its own reason |
+| `224e49d1` | green: the three production fixes |
+| `7ebc7416` | the guard repairs, A1, A2, A3, A5, A8 and the `heatT` docstring. No production change |
+
+A7's dimensions, 14 by 6 with a 5px gutter, are my call and not a plan requirement. The
+defect is that the element painted nothing; what it should look like now that it paints is
+the operator's, and it is the one line in these three commits they may want different.
+
+## Mutation, seventeen mutants, seventeen killed
+
+The W4 set was re-run **in full**, which is the point of A1: W3 widened what `sampleAt`
+reports, so every earlier guard reading through it had to be re-measured, not just the one
+that failed. Each mutant was applied, the applied state proved by hashing the file before
+and after, the named instrument run, and the file reverted. Tree clean after every one.
+
+| # | mutant | site | killed by |
+|---|---|---|---|
+| M1 | `Math.max(ref, 1)` to bare `ref` | `heatT` | `heatT` ref-0 arm |
+| M2 | median index to `n - 1` | `refreshRingRef` | spike arm |
+| M3 | median to arithmetic mean | `refreshRingRef` | spike arm, and the 50%-move arm |
+| M4 | hysteresis to always adopt | `refreshRingRef` | **the 10%-move arm, repaired to 56** |
+| M5 | drop the `slotIdx` generation check | `collectScaleRefs` | hole arm |
+| M6 | shader `max(ref, 1.0)` to bare `ref` | GLSL | gate phase 11 step 2 |
+| M7 | shader drops the ring ref | GLSL | gate phase 11 step 1 |
+| M8 | upload bypasses the rollback switch | `draw` | gate phase 11 step 3 |
+| M9 | `styleOf` drops `level > 0` | `styleOf` | the A6 arm |
+| M10 | `sampleAt` back to `<` | `sampleAt` | the A4 arm |
+| M11 | `styleOf` hardcodes `gamma: 1` | `styleOf` | the A3 arm |
+| M12 | `styleUniforms` swaps exposure and gamma | `styleUniforms` | the A3 arm |
+| M13 | drop the swatch size | `HeatmapPopover` | the A7 arm |
+| M14 | contrast `onChange` to a no-op | `HeatmapPopover` | the A2 contrast arm |
+| M15 | exposure `onChange` to a no-op | `HeatmapPopover` | the A2 exposure arm |
+| M16 | contracts branch to a hard cut | GLSL | **the new contract fade block only** |
+| M17 | the ring arm paints no book | the gate | **the new off-ground premise only** |
+
+M16 and M17 are the two that prove A5 and A8 were real holes rather than tidiness: before
+this commit each had no killer anywhere. M16's failure reads `D 0.0, C 0.0, A 164.5`, the
+in-band draw collapsed onto ground, which is exactly what a hard cut does.
+
+M12 first reported NOT-APPLIED because the pattern spanned a line ending and the file is
+CRLF. That is why the harness hashes the file: a mutant that silently fails to apply
+reports as a survivor under a naive harness, or worse, as a pass.
+
+## Full B0.7 on the fixed branch
+
+| command | result |
+|---|---|
+| `npx tsc -b` | exit 0 |
+| `npx vitest run src/features/heatmap src/store/heatmapSettings.test.ts` | 31 files, 395 tests, all pass (baseline 30 / 358) |
+| `npm run headless:heatmap` | exit 0, 129 assertions ok |
+| `npm run check:no-legacy-client` | CLEAN |
+| `npx vitest run` (whole frontend) | 194 files, 2,627 tests, all pass |
+
+One eslint error stands on the branch, `set-state-in-effect` at
+`useChartHeatmap.ts:121`. It predates the package: that file has no commit in
+`6551a607..HEAD` and the error dates to `3e4f347d`, 2026-09-04. Left alone.
+
+## The blocker the council was not looking at, and it is the operator's own request
+
+O7 is the last open question and it decides the band width, which is the range half of what
+the operator asked for. **The spec proposes R1, ES 2,048 and GC and NQ 4,096, and never
+cites D426, which already ruled on exactly this and ruled the other way.** `grep -n "D426"`
+over the spec returns nothing.
+
+D426's findings, re-verified against the tree today rather than quoted:
+
+| claim | verified |
+|---|---|
+| `ROW_COUNT = 1024` stands | `src/booksmart/heatmap/column.py:24` |
+| the client mirrors it at double for drift | `reDerive.ts:22` `COLUMN_ROWS = 1024`, `:19` `TEX_ROWS = 4096` |
+| the texture is gated on the device limit | `HeatmapEngine.ts:212` `textureLimitOk`, read from `MAX_TEXTURE_SIZE` |
+| storage `(136 + 4N) x 0.00225088` GiB crosses 8 GiB at N = 855 | recomputed: N=854 is 7.995, N=855 is 8.004, NQ's measured N=642 is 6.086 |
+
+Two things follow, and neither is a coding decision:
+
+1. **"Render the full book" is not achievable at any width.** NQ's seeded image spans
+   1,179,480 ticks. The WebGL2 guaranteed maximum texture dimension is 2,048 and the
+   operator's own device gives 8,192, so covering it is off by 576x at the device maximum.
+   D426's conclusion is that the band is necessarily a window on the book, and that levels
+   falling outside it is not a defect a width repairs.
+2. **R1 is a 4x widening on GC and NQ, which is larger than the doubling D426 priced.** It
+   implies `TEX_ROWS = 8192`, exactly the operator's device maximum and 4x above the
+   guaranteed floor, so the POC becomes device-dependent. And widening raises N, because
+   more levels fall inside: NQ sits at 642 against a breach at 855, and its out-of-band
+   mass is 1,574 levels, so only 213 of them need to move inside to cross the ceiling.
+
+**So O7 is not a preference between two widths. It is a collision between a recommendation
+in this plan and a measured ruling in the register, and R1 as written is the losing side.**
+W5 stays deferred, and it now has a reason stronger than sequencing.
+
+This is the `diagnose` Phase 0 failure in a plan rather than a diagnosis: one grep for the
+subject's own identifier, run before recommending, would have found D426. I did not run it.
+
 ## Method note worth keeping
 
 The one finding both legs ranked highest is the one my own mutation pass could not see, and the

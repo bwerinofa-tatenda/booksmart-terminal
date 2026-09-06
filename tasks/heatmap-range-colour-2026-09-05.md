@@ -1,15 +1,16 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: **ALL FOUR WORK ITEMS ARE COMPLETE, VERIFIED AND GATED GREEN.** W1, W2,
-        W4 and W3 are in, red before green throughout, on branch `heatmap-w1`
-        at `47472c90`. Twelve mutants were applied across the package and the
-        two that survived were both blind guards rather than code defects, so
-        both are repaired; a third finding was a real production bug in the
-        rollback path, pinned red-first and fixed. The package is closed per
-        B5 and recorded as **D511**. **THE TWO-MODEL COUNCIL IS DISPATCHED AND
-        RUNNING**; see the first NEXT bullet for the facts a resume needs.
-        Nothing is merged and nothing is deployed.
-LAST UPDATED: 2026-09-06, at the council dispatch
+STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. THE RANGE
+        HALF IS NOT BUILT AND IS NOW BLOCKED ON A COLLISION WITH D426.** W1,
+        W2, W4 and W3 are in, red before green throughout, councilled by two
+        models, and every confirmed finding is fixed on `heatmap-w1`. Seventeen
+        mutants applied, seventeen killed, each proved to have applied. The
+        package is closed per B5 as **D511** and the council close as **D512**.
+        **W5, the band width, is the range half the operator actually asked
+        for, and it is now a BLOCKER rather than a deferral: R1 as written
+        contradicts D426, which already ruled on this and ruled the other way.**
+        See O7 and O9. Nothing is deployed.
+LAST UPDATED: 2026-09-06, at the merge
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -287,103 +288,78 @@ DONE:
     the WHOLE frontend rather than the heatmap subset, **194 files / 2,620 tests passed**;
     `npm run headless:heatmap` `HEATMAP GATE OK`, exit 0, zero console errors;
     `npm run check:no-legacy-client` CLEAN.
+  - **BOTH COUNCIL LEGS LANDED AND ARE ADJUDICATED.** Reports at
+    `docs/heatmap-council-fable-2026-09-06.md` and
+    `docs/heatmap-council-codex-2026-09-06.md`, adjudication at
+    `docs/heatmap-council-adjudication-2026-09-06.md`, all three tracked. Fable said
+    *merge after fixes*, Codex said *REVISE*. Written before any fix was applied, per
+    the gate-report rule. Eight findings survived as A1 to A8; the refuted ones and the
+    two confirmed-but-not-changed are in the adjudication with the command that settled
+    each. **Neither leg measured a pixel**, which is a property of the harness rather
+    than of either model: the Codex leg ran `-s read-only` and the Fable leg reviewed by
+    reading, so every claim about drawn output was mine to check.
+  - **All eight fixes applied, red before green.** Red `66c3b61e` (A4, A6, A7, each
+    failing for its own reason, no production file touched), green `224e49d1` (the three
+    production fixes), guard repairs `7ebc7416` (A1, A2, A3, A5, A8 and the `heatT`
+    docstring, no production change). A7's swatch dimensions are my call rather than a
+    plan requirement, and they are the one line in the three the operator may want
+    different.
+  - **Seventeen mutants, seventeen killed, every one proved to have applied** by hashing
+    the file before and after. The full W4 set was re-run rather than only the arm that
+    failed, which is the whole point of A1: W3 widened what `sampleAt` reports, so every
+    guard reading through it had to be re-measured. M16 and M17 are the two that prove
+    A5 and A8 were real holes, each failing only its own new assertion. **M12 first
+    reported NOT-APPLIED because the pattern spanned a CRLF line ending**; under a
+    harness that did not hash, it would have read as a survivor. Table in the
+    adjudication.
+  - **Full B0.7 on the fixed branch:** `npx tsc -b` exit 0; heatmap vitest **31 files /
+    395 tests** against a 30/358 baseline; `npm run headless:heatmap` exit 0 with **129
+    ok assertions**; `check:no-legacy-client` CLEAN; whole-frontend vitest **194 files /
+    2,627 tests**. One eslint error stands, `set-state-in-effect` at
+    `useChartHeatmap.ts:121`, and it predates the package: that file has no commit in
+    `6551a607..HEAD` and the error dates to `3e4f347d`, 2026-09-04. Left alone under §3.
 NEXT:
-  - **THE TWO-MODEL COUNCIL IS DISPATCHED AND RUNNING, both legs launched in one
-    message so neither can read the other.** Written here in the turn it happened, per
-    the §11 amendment, because a running agent is the one piece of state a resume cannot
-    rebuild from the tree. Operator, 2026-09-06: *"council will be fable xhigh and codex
-    gpt 6 astra(the current codex model)"*.
-    - **Report paths**, both un-ignored in `.gitignore` in the same commit as this block,
-      because `docs/*` is ignored and a gate report that exists only in a context window
-      is the failure that rule was written for:
-      - Fable 5.1 xhigh, the `fable-code-reviewer` agent: `docs/heatmap-council-fable-2026-09-06.md`
-      - Codex `gpt-6-astra` xhigh: `docs/heatmap-council-codex-2026-09-06.md`
-      **The absence of a file is the tell that its leg died.** Neither report is read
-      until both exist, so that my reading of one cannot colour the other.
-    - **Commit both are reading:** `9bb08d3c`, the tip of `heatmap-w1`. Their citations
-      resolve with `git show 9bb08d3c:<path>`, not against a working copy, which will
-      move under any fix. That tip is a docs-and-tasks merge carrying this close onto the
-      branch, so the branch now holds its own record; `git log 47472c90..9bb08d3c --
-      frontend/` is EMPTY, which is what makes it the same review subject as the tip the
-      gates were measured on.
-    - **Both are running IN THE WORKTREE** `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`
-      and writing their reports into the MAIN checkout's `docs/`, because the negations
-      above are on `main` and a report written under the worktree's `docs/` would be
-      ignored by git at exactly the moment it mattered.
-    - **The Codex leg runs `-s read-only`**, so `npx vitest run` and the Playwright gate
-      may fail there on a cache write rather than on a defect. Its brief says to report
-      that as refused rather than as a finding, and its instruments are `git show`,
-      `git diff`, `git log` and `grep`, which reach all seven axes.
-    - **Scope both were given:** the range `6551a607..heatmap-w1` **restricted to
-      `frontend/`**, which is 15 files and +1,564/-75. The brief carries one-paragraph
-      summaries of W1, W2, W3 and W4, five codebase facts that would otherwise produce
-      false findings (jsdom has no WebGL2, the shader mirrors `heatT` by hand, `docs/`
-      is gitignored, the clamp lands after the gain per D509, and a bare `npm run build`
-      is forbidden), seven attack axes, and the rule that a finding names a file, a line
-      and a way to fail. The prompt is `council-prompt.txt` in this session's scratchpad
-      and is identical for both legs.
-    - **The one command that shows whether they left anything behind:**
-      `ls docs/heatmap-council-*-2026-09-06.md`, and for the Codex leg additionally that
-      its `-o` output file is non-empty.
-    - **What happens to the findings.** Adjudication is mine under D298; both legs are
-      hypotheses until a command confirms them. **Final fixes go to Opus at xhigh**, and
-      the council runs BEFORE the merge on purpose, so a blocker never reaches main.
-    - ✅ **The Fable leg has LANDED**, report at `docs/heatmap-council-fable-2026-09-06.md`,
-      verdict *merge after fixes*, no defect found in the shipped arithmetic. **The Codex
-      leg is still running**, so the report is not opened yet and the adjudication has not
-      started; the one finding below was settled on its own because it contradicts a claim
-      already committed, and settling it needed arithmetic rather than the report.
-  - **CONFIRMED BLOCKER, and it is mine: W3 unpinned W4's hysteresis guard.** The
-    arithmetic is in the DONE entry above. The arm at `engineRingRef.test.ts:152-173`
-    stopped discriminating the moment the CPU cut moved from 48 to 40.8, so the W4
-    mutant set as reported is no longer a true statement about the tree.
-    - **The fix is `percentStyle(56)` rather than 48, with the two shares written into a
-      comment beside it.** The window that separates them is `0.85 * level > 45.4545` and
-      `0.85 * level <= 50`, so the level has to land in `(53.48, 58.82]`. 56 puts the cut
-      at 47.6, which is 2.15 above the mutant's share and 2.4 below the shipped one; the
-      leg suggested 55, which works and is lopsided at 1.30 and 3.25. **The literals go in
-      as literals**, not derived from `FILTER_BAND`, because an assertion computed from the
-      constant it is meant to constrain cannot disagree with it.
-    - ⚠️ **It waits on the worktree.** The Codex leg is reading `bs-heatmap-w1` under a
-      read-only sandbox right now, and editing a file underneath it produces a finding
-      about code that has moved. Nothing is applied there until that leg reports.
-    - **Then re-run the WHOLE W4 mutant set, all eight, not this one.** Every arm that uses
-      the filter threshold as a readout of something else has the same coupling, and the
-      only reason to believe the other seven survive is that a leg said so.
-  - B4.2's anchors were re-measured against the post-W4 tree before the W3 dispatch, because
-    W4 inserted `float ref = ...` above the two GLSL statements B4 edits and B4.2 says so
-    itself. `10ccc80e`, and the block to replace is `:152-154`.
-    B0.4 says why the order is what it is. **W3's brief was audited
-    before dispatch this time rather than after**, and six things in B4 are corrected. Four
-    on the first pass: it had no file list at all, B4.3 and B4.4 contradicted each other over
-    `engineBins.test.ts`, the shader block dropped the `min(raw, 1.0)` cap and interpolated
-    `FILTER_BAND` without forcing a float literal, and gate phase 12 varied the size, which
-    moves `pass` and `t` together and so could not measure the fade it exists to measure.
-    Two more while W4 green was running:
-    - **B4.4's first mutant named an instrument that cannot see it**, which is the same
-      error B3.10 corrects one section up. The mutant is GLSL and the named killer,
-      `engineBins.test.ts:300`, runs under jsdom and exercises `sampleAt`, whose cut that
-      mutant does not touch. The exact-threshold property therefore had no killer in the
-      shader at all. Phase 12 gains a fourth draw, exactly on the threshold, and the rule
-      is stated generally: a mutant in the shader is killed by a gate phase, never by a
-      vitest arm.
-    - **Phase 12's ratio assertion did not distinguish the two fades.** `ramp(t * pass)`
-      also lands some distance from ground; it lands off the line, at a different hue. So
-      the phase gains a collinearity assertion, which is the direct statement of B4.2's
-      "mixes toward ground, not by scaling `t`", and it is what kills that mutant.
-    - Anchors in B4.2 and B4.3a moved from line numbers to the two GLSL statements they
-      name, because W4 inserts a line above them, and B4.3's table is confirmed to survive
-      W4 for the reason B3.8 gives: `columnAt` hardcodes `scale_ref: 1000`, so the ring
-      median equals the per-column value and every percentage in it is unchanged.
-  - **After the council, in this order.** Read both reports only once both exist; write
-    the adjudication to `docs/heatmap-council-adjudication-2026-09-06.md`, un-ignored the
-    same way, saying for every finding whether it is confirmed, refuted or accepted, with
-    the command that settled it. Dispatch the confirmed ones to Opus at xhigh, red before
-    green, and re-run the full B0.7 set. Only then merge `heatmap-w1` into main.
-  - **B5's close is otherwise done:** D511 is written at `b8333a02`, the rollback notes are
-    in its third column, and the deploy remains `scripts/deploy.ps1` alone.
-  - W5 stays deferred and is not dispatched. B6 records what it would touch.
-  - O1 to O7 still want a ruling and none of them blocks the merge.
+  - **THE COLOUR HALF IS DONE AND MERGED. THE NEXT ACTION IS THE OPERATOR'S, NOT
+    MINE, AND IT IS O9.** Everything below O9 is either already ruled or does not
+    block. Nothing is running: no agent, no background job, no gate.
+  - **O9 IS THE ONE THAT MATTERS, AND IT IS A COLLISION RATHER THAN A PREFERENCE.**
+    The operator's first sentence asked to *"render the full book, or expand the
+    range"*. That is W5, and W5 was deferred on sequencing. It is now blocked on
+    something stronger: **`docs/work-inventory.md` already carries D426, which ruled
+    that `ROW_COUNT = 1024` STANDS, on measurement, and this spec cites it nowhere.**
+    `grep -n "D426" tasks/heatmap-range-colour-2026-09-05.md` returns nothing.
+    D426's four load-bearing facts, re-verified against the tree on 2026-09-06 rather
+    than quoted from the row:
+    - `ROW_COUNT = 1024` at `src/booksmart/heatmap/column.py:24`
+    - `COLUMN_ROWS = 1024` at `reDerive.ts:22`, `TEX_ROWS = 4096` at `:19`
+    - the texture is gated on the device at `HeatmapEngine.ts:212` (`textureLimitOk`),
+      reading `MAX_TEXTURE_SIZE`
+    - storage `(136 + 4N) x 0.00225088` GiB crosses the 8 GiB per-table ceiling at
+      **N = 855**; recomputed, N=854 is 7.995 and N=855 is 8.004, and NQ's measured
+      N is **642**
+    Two consequences, and neither is a coding decision:
+    1. **"Render the full book" is not achievable at any band width.** NQ's seeded
+       image spans 1,179,480 ticks against a WebGL2 guaranteed maximum texture
+       dimension of 2,048 and 8,192 on the operator's own device, so it is off by
+       **576x at the device maximum**. D426's conclusion is that the band is
+       necessarily a window on the book.
+    2. **R1 is a 4x widening on GC and NQ, larger than the doubling D426 priced.** It
+       implies `TEX_ROWS = 8192`, exactly the operator's device maximum and 4x above
+       the guaranteed floor, so the POC becomes device-dependent. And widening raises
+       N, because more levels fall inside the band: NQ sits at 642 against a breach at
+       855, and its out-of-band mass is 1,574 levels, so only **213** of them need to
+       move inside to cross the storage ceiling.
+    **So R1 as written is the losing side of a measured ruling, and I recommended it.**
+    Under D298 that recommendation stays mine. The `diagnose` Phase 0 grep for the
+    subject's own identifier, run before recommending rather than after, would have
+    found D426; I did not run it.
+  - **If the operator wants the range half, the options are in section 5 and O7, and
+    row binning is the one that does not touch the ceiling.** None of it is started.
+  - **O8 is new and also wants a ruling**, though it blocks nothing: `clear()` recomputes
+    the ring median on every history page, which B3.2 and B3.3 describe differently from
+    each other. Confirmed by both council legs, deliberately not changed by me, because
+    which behaviour is right is a question about what the trader sees.
+  - O1 to O6 still want a ruling and none of them blocks anything.
 DECIDED:
   - All four of the calls below are recorded as **D507** in `docs/work-inventory.md`,
     with the ruled-out alternatives, so a resume does not re-argue them.
@@ -427,11 +403,24 @@ DECIDED:
     brighten a level already at the reference, which is the opposite of what was
     asked for. W4 changes the denominator and nothing else about the transfer.
 OPEN:
+  - **O9. THE ONLY BLOCKER, and it is the operator's original request. R1 collides
+    with D426, which already ruled the band width on measurement and ruled the other
+    way.** Full statement in NEXT, with D426's four facts re-verified against the tree
+    rather than quoted. The short form: "render the full book" is off by 576x at the
+    operator's own device maximum, R1 is a 4x widening where D426 priced a doubling,
+    and NQ needs only 213 of its 1,574 out-of-band levels to move inside to cross the
+    8 GiB per-table ceiling. **W5 does not start until this is ruled.** The
+    recommendation was mine under D298, so the error is mine.
+  - **O8. `clear()` recomputes the ring median on every history page**, and B3.2 and
+    B3.3 describe that differently from each other. Both council legs found it and I
+    confirmed it; deliberately not changed, because which behaviour is right is a
+    question about what the trader sees rather than a coding decision. Blocks nothing.
   - Whether to pay about 79 MB of extra client memory for R1, or take the band width
-    through row binning instead. Section 5 prices both. W5 only.
+    through row binning instead. Section 5 prices both. W5 only, and now subordinate
+    to O9: **row binning is the option that does not touch D426's ceiling at all.**
   - **Operator decisions, listed with recommended values in "What comes back to the
-    operator" below. None of them blocks: every brief is written against the
-    recommended value and a different answer is a one-line edit.**
+    operator" below. None of them blocks except O9: every other brief is written
+    against the recommended value and a different answer is a one-line edit.**
 
 ---
 
