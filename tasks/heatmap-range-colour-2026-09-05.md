@@ -318,6 +318,21 @@ DONE:
     2,627 tests**. One eslint error stands, `set-state-in-effect` at
     `useChartHeatmap.ts:121`, and it predates the package: that file has no commit in
     `6551a607..HEAD` and the error dates to `3e4f347d`, 2026-09-04. Left alone under §3.
+  - **MERGED to main at `00445d98`**, `--no-ff`, 20 files and +2,650/-79. Recorded as
+    **D512**, allocated immediately before the edit.
+    - ⚠️ **The merge had to be made in a THROWAWAY WORKTREE and then fast-forwarded,
+      because the other session holds nine STAGED files and the `ort` strategy verifies
+      the whole index against HEAD rather than only the paths it touches.** It refused
+      naming files the merge does not touch. `git stash` and `git reset` are both
+      forbidden here for the obvious reason, so: `git worktree add --detach`, merge
+      there, then `git merge --ff-only <sha>` in the primary tree, which uses checkout
+      semantics and so only inspects the paths that actually differ. The nine staged
+      files are still staged and untouched; `git status --porcelain` confirms it.
+    - **Verified on the MERGED tree rather than assumed from the branch**, since a
+      merge produces a tree neither parent had: `git diff --stat heatmap-w1 main --
+      frontend/` is **EMPTY**, so main's frontend is byte-identical to the reviewed
+      tip, and then `npx tsc -b` exit 0, whole-frontend vitest **194 files / 2,627
+      tests**, `HEATMAP GATE OK` exit 0, `check:no-legacy-client` CLEAN.
 NEXT:
   - **THE COLOUR HALF IS DONE AND MERGED. THE NEXT ACTION IS THE OPERATOR'S, NOT
     MINE, AND IT IS O9.** Everything below O9 is either already ruled or does not
