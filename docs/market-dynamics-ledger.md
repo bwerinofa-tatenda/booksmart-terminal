@@ -6751,3 +6751,36 @@ today's synthesizer. The 214 shadow rows carrying no probability are reference f
 missing data, so excluding them drops the LLM's worst cases. Both limits flatter the LLM. No later
 window can reproduce this: `mech` mode fires no reference call, so 0 of 1,753 rows since 08-05 carry
 one.
+
+## 8.47 The first signal at a directive flip loses; the repeat over a stopped prior does not
+
+**Measured** 2026-09-06, D517, on mech-produced signal rows 2026-08-14 to 2026-09-05 (n=175, 173
+scored: GC 71, NQ 67, ES 37); full report in `docs/signal-review/2026-09-06/o4-reemission-split.md`,
+pre-registration `docs/signal-review/2026-09-06/o4-o8-preregistration.md`. On a 1:1 race of
+T1-before-stop, the first emission after a directive flip wins 25 of 77 (32.5%) and a repeat wins 53
+of 96 (55.2%), a gap of +22.7 pp; per instrument ES +27.8, GC +18.5, NQ +25.6. Two-proportion
+z=2.99, p=0.0028; within-cluster permutation p=0.0001; cluster bootstrap 95% CI [+8.4, +37.7] pp;
+out-of-sample slice +18.0 pp, p=0.0487. Repeats are indistinguishable from a coin (p=0.36); firsts
+are significantly worse than one.
+
+**Measured, the mechanism.** 77 of 98 repeats fired over a prior the tape had already stopped,
+median 6.0 min from prior to stop; a first that goes on to be a prior is stopped in a median 7.0 min
+against 19.0 min for the population. Firsts carry the wider stop (55.0 against 41.5 ticks) and MAE
+at 60 min is 2.34 R against 0.72 R, so R-size and fill are ruled out.
+
+⚠️ **Not measured and it matters:** whether the gap survives once the first emission is recorded and
+not sent, because the rule deletes the cohort that was measured; and whether 60 minutes is the right
+boundary for a repeat.
+
+## 8.48 Same-level re-emission bursts within an hour were the direction paying, not noise
+
+**Measured** 2026-09-06, D518, in the week 2026-08-31 to 2026-09-05; full report in
+`docs/signal-review/2026-09-06/o8-dedup-replay.md`. 31 emissions scored R +18 on the 60-minute race;
+the six bursts (repeat emissions at one level and side inside an hour) produced 15 R of that 18, and
+every burst was net profitable; 5 of the 6 bursts are same-side repeats. A level-and-side
+one-per-hour rule leaves 24 emissions at R +13; a 5-minute side-hold leaves 31 at R +16; the union
+leaves 24 at R +13 with zero bursts.
+
+⚠️ **Not measured and it matters:** six bursts in one week is the whole sample; whether a burst set
+is net-positive in other weeks is unknown, and the harness `scripts/replay_episode_dedup.py`
+re-runs the measurement over any window.
