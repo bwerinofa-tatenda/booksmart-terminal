@@ -1,10 +1,11 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: W1 and W2 both COMPLETE and independently verified. W2's acceptance
-        found a second defect in this brief, in the shader block at B2.5, and
-        it is fixed red-first on the branch and recorded as D509. B2.5 and
-        B3.7 are corrected. W4 and W3 not dispatched.
-LAST UPDATED: 2026-09-06, at the W4 red dispatch
+STATUS: W1 and W2 COMPLETE and independently verified. W4 RED landed, verified
+        on all three instruments, and strengthened by me: the fixture B3.9
+        specifies could not tell a median from a mean, so the spike arm's
+        filter level moved and B3.10 gains the mutant. W4 green not yet
+        dispatched. W3 not dispatched, but its brief is audited and corrected.
+LAST UPDATED: 2026-09-06, at the W4 red acceptance
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -114,30 +115,60 @@ DONE:
     calls it on the probe and then restores it, B3.4 gains `HeatmapDevPage.tsx`,
     and B3.10 gains the mutant that deletes the guard. The rollback stops being a
     sentence in the plan and becomes a switch with an arm on it.
+  - **W4 RED LANDED AND ACCEPTED**, background task `b1vcz05la`, exit 0. Red
+    `319403af`, with `439b207f` carrying the report. It touches **exactly** the four
+    files B3.4 scopes to the red half and **no production file**, so the red state
+    is real and is in git history. Verified by me rather than taken from the report,
+    on all three instruments:
+    - `npx tsc -b` fails with exactly three TS2339 on the missing
+      `collectScaleRefs`, at `ring.test.ts` `:226`, `:238` and `:251`
+    - scoped vitest is **2 files failed / 29 passed, 6 tests failed / 378 passed**,
+      and the two failed files are the two the red commit touches
+    - `headless:heatmap` runs to completion with **phases 1 to 10 green and zero
+      console errors**, and fails exactly the two phase 11 arms it should: `1252 of
+      2504px differ from the first`, and `no ring switch in this build`
+    - the run declared one deviation from B3.9 and was right to. The converse arm
+      B3.9 asks for is unreachable on the fixture B3.9 specifies, and it said so
+      rather than writing a vacuous arm.
+  - **A fifth defect in this brief, found by reading the arms the run wrote against
+    the design they are supposed to pin.** B3.9's fixture is 32 columns at 20 with 8
+    at 109, whose median equals its **minimum**, so the arithmetic **mean** of the
+    same columns, 37.8, still shows the level at the filter level B3.9 implied. A
+    mean denominator therefore passed every arm, while abandoning the whole of
+    B3.2's reason for choosing a median: that a minority of columns must not move
+    the denominator. Fixed in `671b8bbb`, a second red commit touching only the test
+    file: the spike arm's level moves from 20 to **35**, between the median share of
+    50% and the mean share of 26.5%, with the column's own share still 9.2% so the
+    arm fails red for its original reason. B3.10 gains the mutant. The gate cannot
+    substitute, because phase 11 asserts one colour across two runs and any single
+    denominator satisfies that.
+  - **B3.6, B3.7 and B3.8 corrected before the green dispatch**, all found by
+    reading the code rather than the brief: four line anchors had drifted by W2's
+    own additions (`oldestDrawable` `:770-775` to `:780-785`, the `ingest` loop
+    `:389` to `:397`, the `disposed` return `:350-352` to `:358-360`, `clear`
+    `:599-607` to `:607-615`), B3.7 showed only the GLSL half of a uniform that has
+    **three** sites, and B3.8 named neither the line `sampleAt` changes at `:576`
+    nor that `rawShare` is already imported at `:31`.
 NEXT:
-  - **W4 RED IS DISPATCHED AND RUNNING**, background task `b1vcz05la`. Four facts a
-    resume cannot re-derive:
-    - **report path**: `tasks/heatmap-w4-report.md`, inside the worktree at
-      `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, on branch `heatmap-w1`.
-      It does not exist yet; the run creates it.
-    - **the commit it reads**: `a33dc8f8`, the merge that carries all four B3
-      corrections into `heatmap-w1`. Its citations resolve against that revision, so
-      read one with `git show a33dc8f8:<path>`, not by opening the main working tree,
-      which moves.
-    - **scope**: W4's red half only. Sections B0 and B3. Four files, and it must
-      touch **no production file**: `engine/ring.test.ts`, the new
-      `engine/engineRingRef.test.ts`, `scripts/heatFixture.mjs` and
-      `scripts/headless-heatmap.mjs`, plus the report. One commit, subject
-      `test(heatmap): pin one denominator across the ring`.
-    - **the one command that shows whether it left anything behind**:
-      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline a33dc8f8..heatmap-w1`
-      and `ls` of the report path. Nothing means the run died before its first write.
-    - **the starting state I measured on `a33dc8f8` myself, immediately before the
-      dispatch, and gave the run as the state it must confirm**: `npx tsc -b` exit 0;
-      scoped vitest 30 files and 376 tests; `headless:heatmap` GATE OK exit 0 with
-      zero console errors; `check:no-legacy-client` CLEAN. The whole frontend suite
-      is 193 files and 2,608 tests.
-  - Then W4 green, then W3. B0.4 says why the order is what it is.
+  - **W4 GREEN IS THE NEXT DISPATCH and it is NOT yet made.** Nothing is running.
+    The branch tip is `671b8bbb` on `heatmap-w1`, in the worktree at
+    `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, and it is RED on purpose:
+    three TS2339, six vitest arms, two gate assertions. A cold reader picks up by
+    merging this file forward into that branch, then dispatching B3's green half
+    against sections B0 and B3, scoped to `engine/ring.ts`, `engine/HeatmapEngine.ts`,
+    `HeatmapDevPage.tsx` and `store/heatmapSettings.ts` plus the report, with the
+    subject `feat(heatmap): normalise heat across the drawable ring`. It must touch
+    none of the four red-half files, and neither `engineBins.test.ts` nor
+    `palettes.ts`.
+  - Then W3. B0.4 says why the order is what it is. **W3's brief was audited
+    before dispatch this time rather than after**, and four things in B4 are corrected: it
+    had no file list at all, B4.3 and B4.4 contradicted each other over
+    `engineBins.test.ts`, the shader block dropped the `min(raw, 1.0)` cap and interpolated
+    `FILTER_BAND` without forcing a float literal, and gate phase 12 varied the size, which
+    moves `pass` and `t` together and so could not measure the fade it exists to measure.
+  - Then the close, B5. **The council is Fable 5.1 xhigh plus Codex `gpt-6-astra` xhigh**,
+    both launched in one message, reports written to tracked files before either is read.
+    **Final fixes go to Opus at xhigh.** Operator, 2026-09-06.
   - W5 stays deferred and is not dispatched. B6 records what it would touch.
 DECIDED:
   - All four of the calls below are recorded as **D507** in `docs/work-inventory.md`,
@@ -1549,7 +1580,9 @@ not drop it: a hole would otherwise contribute a stale reference from two minute
 
 ### B3.6 The engine
 
-New private state beside the fields at `HeatmapEngine.ts:291-301`:
+New private state in the private field block, beside `private uniforms` and
+`private lastAbsIdx`, around `HeatmapEngine.ts:297-306`. `RING_CAPACITY` is already imported
+at `:34`, so the scratch array needs no new import:
 
 ```ts
   private ringRef: number | null = null;
@@ -1617,7 +1650,7 @@ The recompute, called **once at the end of `ingest()`**, after the per-column lo
 
 ⚠️ **Do not write that guard as `if (first === null || this.lastAbsIdx === null)`.**
 `oldestDrawable()` is declared `: number` and returns `0` rather than `null` on an unseeded
-engine (`HeatmapEngine.ts:770-775`), so comparing it to `null` is TS2367, "no overlap", and
+engine (`HeatmapEngine.ts:780-785`), so comparing it to `null` is TS2367, "no overlap", and
 `npx tsc -b` fails. `lastAbsIdx` alone is the unseeded signal, and it has to be tested
 before `oldestDrawable()` is used rather than beside it.
 
@@ -1635,10 +1668,11 @@ The trigger, at the end of `ingest()`:
     }
 ```
 
-It goes **after the `for` loop closes at `HeatmapEngine.ts:389`**, inside the method. The
-early `return` for `disposed` at `:350-352` sits above it and is correct to skip it.
+It goes **after the `for` loop closes at `HeatmapEngine.ts:397`**, on the last line of
+`ingest()` before its closing brace. The early `return` for `disposed` at `:358-360` sits
+above it and is correct to skip it.
 
-`clear()` at `:599-607` gains `this.ringRef = null; this.columnsSinceRef = 0;`.
+`clear()` at `:607-615` gains `this.ringRef = null; this.columnsSinceRef = 0;`.
 
 `REF_EVERY_COLUMNS = 20` as a module constant beside `TEX_ROWS`.
 
@@ -1649,6 +1683,13 @@ One new uniform beside the others:
 ```glsl
 uniform float uRingRef;
 ```
+
+⚠️ **A uniform is three sites here, not one, and the GLSL line above is only the first.**
+The `Uniforms` type around `HeatmapEngine.ts:229` gains
+`ringRef: WebGLUniformLocation | null;`, and the object literal built at `:812` gains
+`ringRef: gl.getUniformLocation(this.program, 'uRingRef'),`. Miss either and `tsc` fails on
+the upload line below, which is the cheap failure; what it is worth naming for is that the
+upload reads as the whole change and is not.
 
 and the reference line changes:
 
@@ -1679,7 +1720,9 @@ why the shader needs no second branch.
 
 ### B3.8 The mirror on the CPU, and the control it redefines
 
-`sampleAt` must use the same reference or the hover readout disagrees with the picture:
+`sampleAt` must use the same reference or the hover readout disagrees with the picture. The
+line is `HeatmapEngine.ts:576`, it currently reads `const share = rawShare(best,
+slot.scaleRef);`, and `rawShare` is already imported at `:31`:
 
 ```ts
     const share = rawShare(best, this.ringRef ?? slot.scaleRef);
@@ -1780,6 +1823,7 @@ and `:1034` and `:1163` say so in the gate's own comments.
 | `Math.max(ref, 1)` to bare `ref` | `heatT`, `palettes.ts` | the `heatT` table arm at ref 0 |
 | `max(ref, 1.0)` to bare `ref` | the shader | gate phase 11 step 2 |
 | median index `Math.floor((n - 1) / 2)` to `n - 1`, a max | `refreshRingRef` | the spike arm in `engineRingRef.test.ts` |
+| the median to the arithmetic mean | `refreshRingRef` | the spike arm in `engineRingRef.test.ts` |
 | hysteresis `> this.ringRef * 0.15` to `>= 0` | `refreshRingRef` | the 10%-move arm |
 | drop the `slotIdx` generation check in `collectScaleRefs` | `ring.ts` | the hole arm in `ring.test.ts` |
 | `float ref = uRingRef > 0.0 ? uRingRef : float(meta.r);` to `float ref = float(meta.r);` | the shader | gate phase 11 step 1 |
@@ -1802,6 +1846,26 @@ prompt rather than a pass: the question it raises is whether the `> 0.0` guard e
 place, and it does, because it is the rollback switch. So the guard stays, phase 11 step 3
 tests it directly, and the mutant that actually bites is deleting the ternary outright.
 
+⚠️ **The mean row is added on 2026-09-06, after the red half landed, and it is here because
+the fixture B3.9 specifies cannot see the statistic at all.** 32 columns at 20 and 8 at 109
+have a median of 20, which is also the **minimum**, so every column's own reference is at or
+above it. Two things follow and the second is the one that bites. The *converse* arm B3.9
+asks for, a level the ring hides and the column shows, is unreachable on that fixture, which
+the red run found and said so plainly instead of writing a vacuous arm; that half is
+harmless, because the 50%-move arm already pins the same direction with a ring reference of
+30 against a column's own 20. The half that is not harmless is that the arithmetic mean of
+the same fixture is **37.8**, and at the filter level B3.9 implied, 20, a mean implementation
+still shows the level, so it survives every arm. **The median over a percentile is the whole
+of B3.2's reasoning**, that a minority of columns must not move the denominator, and a mean
+is moved by a minority exactly as a percentile is. So the test set was green on an
+implementation that abandons the design.
+
+The fix is one number, and it costs nothing: the spike arm's filter level moves from 20 to
+**35**, which sits between the median share of 50% and the mean share of 26.5%, while the
+column's own share stays 9.2% so the arm still fails red for its original reason. **The gate
+cannot substitute for it.** Phase 11 asserts that one fed size draws one colour across two
+runs, and any single denominator satisfies that, mean included.
+
 ---
 
 ## B4. W3: soften the volume filter
@@ -1818,12 +1882,28 @@ expensive.
 what makes this a small change rather than a breaking one:
 
 ```glsl
-  float band = uFilterLevel * FILTER_BAND;   // FILTER_BAND = 0.15
+  float band = uFilterLevel * ${FILTER_BAND.toFixed(2)};
   float pass = (uFilterUnit == 1)
-    ? smoothstep(uFilterLevel - band, uFilterLevel, raw * 100.0)
+    ? smoothstep(uFilterLevel - band, uFilterLevel, min(raw, 1.0) * 100.0)
     : ((uFilterUnit == 2) ? smoothstep(uFilterLevel - band, uFilterLevel, size) : 1.0);
   vec3 colour = (size == 0.0) ? uGround : mix(uGround, ramp(t), pass);
 ```
+
+It replaces `HeatmapEngine.ts:148-150` exactly, and nothing else in the shader moves. The
+`if (meta.g == unconfirmed)` dim mix at `:151-153` stays below it and composes correctly,
+because it mixes the colour this line produced rather than reading `t`.
+
+⚠️ **Two details in that block are load-bearing and both were corrected on 2026-09-06.**
+
+`min(raw, 1.0)` rather than bare `raw`, because W2's shipped comparison is
+`min(raw, 1.0) * 100.0` and `rawShare` in `palettes.ts` caps at 1. Above the reference the
+two forms give the same `pass` of 1.0, so no arm can tell them apart, which is exactly why
+the wrong one would survive: it is the same drift that produced **D509**, one line apart.
+
+`${FILTER_BAND.toFixed(2)}` rather than `FILTER_BAND`, because `FRAGMENT_SRC` is a
+TypeScript template literal and GLSL ES 3.00 forbids the implicit int-to-float conversion.
+A value that stringifies without a decimal point compiles to `uFilterLevel * 0`, which is an
+error, and a shader compile error surfaces at runtime rather than at `tsc`.
 
 Three properties follow, and each answers one of the review's findings:
 
@@ -1871,8 +1951,31 @@ pass with `FILTER_BAND = 0.15`:
 | `:300` | percent | 25 | 250 of 1000 | 21.25% | 250 | 25% == edge1, yes |
 | `:313` | contracts | 100 | 100 | 85 | 100 | 100 == edge1, yes |
 
-So W3 is additive. **Do not edit `engineBins.test.ts`.** If an arm there fails, the
-implementation is wrong, not the test.
+So W3 is additive. **Do not edit any of the six arms in that table.** If one of them fails,
+the implementation is wrong and the test is right.
+
+⚠️ **Read that as the six arms, not as the file, and this sentence is a correction of
+2026-09-06.** It said *"do not edit `engineBins.test.ts`"* while B4.4 below tells you to add
+new arms to that same file, which is a flat contradiction and the kind an implementer
+resolves by picking one at random. **Adding arms is required; editing the shipped six is
+forbidden.**
+
+### B4.3a Files touched, exhaustive
+
+| file | change |
+|---|---|
+| `frontend/src/features/heatmap/engine/palettes.ts` | `FILTER_BAND`, exported, beside `heatT` |
+| `frontend/src/features/heatmap/engine/HeatmapEngine.ts` | the shader block at `:148-150`, and `sampleAt`'s cut |
+| `frontend/src/features/heatmap/engine/engineBins.test.ts` | new arms only, B4.4 |
+| `frontend/scripts/headless-heatmap.mjs` | one added phase |
+
+Nothing else. No store change, so no settings version bump; no fixture change, because
+phase 12 varies the threshold rather than the packed sizes; no probe method, because
+`setStyle` already carries the filter and W2 added it.
+
+⚠️ **W3 had no file list at all until 2026-09-06.** W2's list omitted two files and W4's
+omitted two more, each caught late; this one was simply absent, which is the same defect
+with nothing to catch it against.
 
 ### B4.4 Tests, ordering, and mutations
 
@@ -1882,10 +1985,20 @@ implementation is wrong, not the test.
 New vitest arms in `engineBins.test.ts` for the fade band itself: a level inside the band
 is reported by `sampleAt` (it is partly drawn) and a level just below the band is not.
 
-A gate phase 12: three columns at sizes that put them above, inside and below the band, and
-an assertion that the middle one's distance from ground sits strictly between the other
-two. That is a ratio assertion in the shape phase 1's `UNCONFIRMED_MIX` check already uses,
-and it is the only way to see a partial fade in a pixel.
+A gate phase 12: **one book at one size, drawn three times at three filter levels** that put
+that size above the band, inside it and below it, with an assertion that the middle draw's
+distance from ground sits strictly between the other two. That is a ratio assertion in the
+shape phase 1's `UNCONFIRMED_MIX` check already uses, and it is the only way to see a
+partial fade in a pixel. Move the threshold with the `setStyle` probe W2 added; the book is
+fed once and never changes.
+
+⚠️ **This read "three columns at sizes that put them above, inside and below the band" until
+2026-09-06, and that arm cannot measure what it claims to.** Size drives `pass` and `t` at
+once, so three sizes give three different ramp colours as well as three different fades, and
+the distance from ground then mixes the two effects; the assertion would pass on a build
+whose smoothstep did nothing at all, purely because a bigger level sits further up the ramp.
+Holding the size fixed and moving the threshold isolates `pass`, because `t` is then
+identical in all three draws. It also needs no fixture change, which the old form did.
 
 1. **red commit** `test(heatmap): pin the filter fade band`
 2. **green commit** `feat(heatmap): fade the volume filter across a band`
@@ -1895,6 +2008,14 @@ and it is the only way to see a partial fade in a pixel.
 | `smoothstep(level - band, level, x)` to `smoothstep(level, level + band, x)` | `engineBins.test.ts:300`, the exact-threshold arm |
 | `mix(uGround, ramp(t), pass)` to `ramp(t * pass)` | gate phase 12 |
 | `FILTER_BAND` 0.15 to 0 | the in-band arm |
+| drop the `- band` from `sampleAt`'s cut, leaving the hard threshold | the in-band arm |
+
+⚠️ **The third mutant is killed on the CPU, not in the shader, and that is not a defect in
+it.** A band of 0 makes the shader's `smoothstep(level, level, x)` undefined by the GLSL
+rule B4.2 states, so the pixel it draws is not a claim about anything. `sampleAt` has no
+such problem: the lower edge collapses onto the threshold and the in-band level stops being
+reported, which is a definite failure. The fourth row is the same guard from the other
+side, so neither half of the mirror is left unpinned.
 
 ---
 
@@ -1922,6 +2043,21 @@ After W3 is green, run the full set from B0.7 and paste all four outputs. Then:
   commit the append path-scoped straight away. **The transfer-clamp fix found during W2's
   acceptance is already written, as D509**, so it is not on this list; do not allocate a
   second number for it.
+- **Review at the close is a two-model COUNCIL, and the operator composed it on 2026-09-06:
+  Fable 5.1 at xhigh, and Codex `gpt-6-astra` at xhigh, which is the current Codex model.**
+  Launch both legs in ONE message so neither can read the other, and write each report to a
+  tracked file **before** either is read for anything, per the gate-report rule. Their scope
+  is the whole branch, `6551a607..heatmap-w1`, which is W1, W2, W4, and W3 together with the
+  clamp fix. **Adjudicating a disagreement between the legs is mine under D298**; the
+  operator authorized the council, not a verdict. **Final fixes are applied by Opus at
+  xhigh**, also the operator's, so a finding that survives goes to an Opus subagent rather
+  than being fixed by whichever leg found it.
+  ⚠️ **Give the two legs unlike instruments on purpose.** D508's council recorded that its
+  two legs barely overlapped in evidence and that this was a property of the harness rather
+  than of the models, so state plainly in each brief which instruments that leg has: whether
+  it can run `npx vitest`, whether it can run the Playwright gate, and whether it can reach a
+  browser at all. A leg that can only read will file deployment and contract findings; a leg
+  that can run the gate will file pixel findings. Neither is the whole review.
 - **Six earlier judgement calls** from the toolbar work remain open. W1's gradient preview
   closes one of them, the Style control being bare text with no ramp preview. The other five
   stay open.

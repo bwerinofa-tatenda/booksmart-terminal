@@ -4397,3 +4397,37 @@ with a fifth memory, the four structural placements, the split tier, and the des
 `.claude/agents/opus-planner.md`, `fable-plan-reviewer.md` and `opus-phase-reviewer.md`; `AGENTS.md`
 lines 21 and 50; the memory `feedback-no-claim-without-a-command` (extension 2026-09-06); and
 `tasks/signal-options-2026-09-06.md` for the design-council dispatch and the tier split.
+
+---
+
+## 2026-09-06 - the heatmap package runs to completion, then a Fable plus Codex council, with Opus applying the fixes
+
+**Verbatim, two messages.** *"i want you to continue until this task is fully done, then launch a
+council to review at the end, final fixes will be applied by opus xhigh. also set a background timer
+to continue this task in 2 hrs and 12 minutes"*, then *"council will be fable xhigh and codex gpt 6
+astra(the current codex model)"*.
+
+**What it settles.** Three things, and none of them was open to me.
+
+1. **The heatmap range-and-colour package runs to the end without a check-in.** W4 red and green,
+   then W3 red and green, then the B5 close. I dispatch, I verify each half myself rather than
+   taking the run's report, and I do not stop between items to ask.
+2. **The close is a two-model blind COUNCIL**, and the operator named both legs: **Fable 5.1 at
+   xhigh** and **Codex `gpt-6-astra` at xhigh**, which is the current Codex model. Same composition
+   as the 2026-09-05 signal council one row up, so this is a second use of a shape that has now
+   been ruled twice rather than a fresh call.
+3. **Final fixes are applied by Opus at xhigh**, not by whichever leg found the finding. A leg
+   returns findings; the fix is a separate dispatch.
+
+**Per D298 the adjudication stays mine.** The operator authorized the council and named its legs.
+Choosing between two legs that disagree is not covered by that authorization, and neither is the
+disposition of any single finding.
+
+**A background timer is set for 04:10 local, 2 hours and 12 minutes from the instruction**, one-shot,
+carrying enough context to resume from the STATUS block alone. It is session-only and dies with this
+session, which is why the resume instruction is in the plan file as well.
+
+**Destinations:** this row; `tasks/heatmap-range-colour-2026-09-05.md` section B5, which now carries
+the council composition, the blind-launch requirement, the branch range the legs review, and the
+instruction to state each leg's instruments; the same file's `NEXT` block, which carries the timer
+and the order of the remaining work.
