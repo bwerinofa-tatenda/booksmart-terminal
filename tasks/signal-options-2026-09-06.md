@@ -43,9 +43,26 @@ retired; it is one of the two things being built.**
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-**NEXT:** one Opus 5 run at `max` turns the settled design into the plan, which is what the
-operator's own ruling of 2026-09-06 requires between a settled design and any build; then
-`fable-plan-reviewer` at `xhigh` reviews it. **The plan is materially SMALLER than that ruling
+**NEXT: TWO AGENTS IN FLIGHT, dispatched 2026-09-06 against `d284cbac`.** Resolve any citation
+they return with `git show d284cbac:<path>`.
+- **The build.** One Opus 5 `general-purpose` implementer, `model: opus` explicit, effort `xhigh`
+  inherited from this Fable session, which writes no code. Scope: the nine commits of
+  `tasks/signal-q1q2-plan-2026-09-06.md`, W0 to W1, as written, no redesign, no review dispatch, no
+  deploy. **Report path: the plan file's own STATUS block**, which it commits path-scoped after every
+  step; W0 appends D519 and D520 to `docs/work-inventory.md`. Baseline is two failures from another
+  session's uncommitted `src/booksmart/heatmap/`; it records the ids and owns only new ones. The
+  one command that shows whether it left anything behind: `git log --oneline d284cbac..HEAD`.
+- **The ledger.** One Sonnet transcriber appending the O4 and O8 market findings to
+  `docs/market-dynamics-ledger.md` with labels I assigned, one path-scoped commit; check with
+  `git log --oneline -1 -- docs/market-dynamics-ledger.md`.
+- A peer session (`booksmart-terminal-e9`) is reading `skills/`, `src/booksmart/ai/` and
+  `config/templates/` read-only, pinned to `76d6847e`; told it in-place edits are coming and no moves.
+- **After the build returns:** whole-sprint review by Codex `gpt-6-astra` at `xhigh` (its single
+  budget is reserved for this), then deploy is a separate decision, plan step S10.
+
+*(Superseded, kept for the record:)* one Opus 5 run at `max` turns the settled design into the
+plan, which is what the operator's own ruling of 2026-09-06 requires between a settled design and
+any build; then `fable-plan-reviewer` at `xhigh` reviews it. **The plan is materially SMALLER than that ruling
 anticipated**, and the scope is now two changes rather than three: O2's `CLOSED` status recording,
 and Q1's reason column on the ATR. O7 is out by D516, and **O1's staleness gate is not buildable at
 any effort yet**, because the reason column is what tells us which of the five `None` causes the
