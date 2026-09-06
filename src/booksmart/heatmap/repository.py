@@ -193,7 +193,8 @@ async def get_heatmap_columns(msg: dict[str, Any], repo: Any) -> dict[str, Any]:
     for epoch_ms, frame in rows:
         # `kept and` keeps the first column whatever it costs. A page that
         # returns nothing would leave the client asking for the same window
-        # forever, and one frame over budget is bounded at 4 + 4*1024 bytes.
+        # forever, and one frame over budget is bounded by its own band, at
+        # 40 + 8*row_count bytes.
         if kept and spent + len(frame) > budget:
             byte_capped = True
             break

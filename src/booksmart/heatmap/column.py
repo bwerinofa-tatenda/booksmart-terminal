@@ -19,8 +19,9 @@ MAGIC = b"BKH2"
 VERSION = 2
 HEADER_SIZE = 40
 ENTRY_SIZE = 4
-#: A-D8: the band is exactly 1024 rows and ``row_count`` is 1024 on every
-#: frame, header-only ones included (A-D9).
+#: A-D8's band, as the default a caller naming no width gets. Per product since
+#: W5 (``ProductSpec.heatmap_band_rows``, 2048 on GC and NQ), and every frame
+#: carries its own ``row_count``, header-only ones included (A-D9).
 ROW_COUNT = 1024
 #: Both a level size and ``dropped`` are u16, so both saturate here.
 MAX_U16 = 65_535
@@ -45,7 +46,7 @@ _ENTRY = struct.Struct("<HH")
 
 @dataclass(frozen=True)
 class DecodedHeader:
-    """The 40-byte header alone, without walking up to 1024 payload entries.
+    """The 40-byte header alone, without walking the payload entries.
 
     The store's write path needs exactly two of these fields (``level_count``
     and ``dropped``) to fill the row's counter columns, and decoding the

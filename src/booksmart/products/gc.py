@@ -101,4 +101,7 @@ GC = ProductSpec(
     # side effect of a display calibration. Which signals may emit is its own
     # ruling with its own control; this value stays until that runs.
     emission_entry_distance_pts=10.0,
+    # W5/D514: gold rests size well outside the mid plus or minus 512 ticks a
+    # 1,024-row band gave it, so the band doubles. ES keeps the 1,024 default.
+    heatmap_band_rows=2048,
 )

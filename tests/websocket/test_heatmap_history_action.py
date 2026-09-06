@@ -23,7 +23,7 @@ import pytest
 
 from booksmart.config import WebSocketAuthConfig
 from booksmart.core.event_bus import EventBus
-from booksmart.heatmap.column import ROW_COUNT, encode_column
+from booksmart.heatmap.column import encode_column
 from booksmart.heatmap.repository import (
     DEFAULT_MAX_COLUMNS,
     DEFAULT_MAX_READ_BYTES,
@@ -31,6 +31,7 @@ from booksmart.heatmap.repository import (
     MIN_MAX_COLUMNS,
 )
 from booksmart.heatmap.sampler import TIER_SECONDS
+from booksmart.products.gc import GC
 from booksmart.websocket import auth as ws_auth
 from booksmart.websocket.history_api import BadRequestError
 from booksmart.websocket.server import WebSocketServer
@@ -356,7 +357,7 @@ async def test_a_server_without_a_repository_answers_an_empty_page() -> None:
     # The envelope is still complete, because the client reads the price axis
     # off it and has no product lookup of its own.
     assert reply["tick_size"] == pytest.approx(0.10)
-    assert reply["row_count"] == ROW_COUNT
+    assert reply["row_count"] == GC.heatmap_band_rows
 
 
 async def test_rejects_unresolvable_instrument_root() -> None:
@@ -414,8 +415,10 @@ async def test_tick_size_and_row_count_are_in_the_reply() -> None:
 
     assert reply["instrument"] == "GCZ6"
     assert reply["tick_size"] == pytest.approx(0.10)
-    assert reply["row_count"] == ROW_COUNT
-    assert reply["band_ticks"] == ROW_COUNT
+    # The product's own width, not the codec default: since W5 they differ, and
+    # `tests/heatmap/test_band_width.py` is where the number itself is pinned.
+    assert reply["row_count"] == GC.heatmap_band_rows
+    assert reply["band_ticks"] == GC.heatmap_band_rows
 
     nq_reply = await _ask(
         _make_server(repo), instrument="NQZ6", from_ms=0, to_ms=10_000
