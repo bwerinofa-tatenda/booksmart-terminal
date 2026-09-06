@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DRIFT_BUDGET, MIN_HEADROOM, needsReDerive, viewportBaseFor } from './reDerive';
+import {
+  DRIFT_BUDGET,
+  MIN_HEADROOM,
+  TEX_ROWS,
+  needsReDerive,
+  viewportBaseFor,
+} from './reDerive';
 
 /**
  * Step 3.3a of `docs/heatmap-poc-plan.md`: D17's re-derive trigger, as a pure
@@ -154,6 +160,47 @@ describe('viewportBaseFor', () => {
         expect(offset).toBeGreaterThanOrEqual(512);
         expect(offset).toBeLessThanOrEqual(2048 - 512);
       }
+    }
+  });
+
+  it('arm 11: a union that fits the texture is held whole', () => {
+    // Newest base 35488, so its own band is [35488, 37536) and the union runs
+    // [33488, 37536): 4048 rows inside a 4096-row texture, with 48 to spare.
+    // It fits, so every column the ring holds is drawable and nothing has to
+    // disappear.
+    //
+    // The headroom clamp took it apart anyway. Centring gives 33488 - 24 =
+    // 33464, an offset of 2024, which the clamp cuts to 1536 and puts the base
+    // at 33952: the texture then runs [33952, 38048) and the bottom 464 rows of
+    // the union fall off it. That is the operator's own complaint, arrived at
+    // from the other direction. Levels disappear, and here they disappear
+    // while there is room on the texture for them.
+    const base = viewportBaseFor(35_488, 33_488, 37_536);
+    expect(base).toBeLessThanOrEqual(33_488);
+    expect(base + TEX_ROWS).toBeGreaterThanOrEqual(37_536);
+    // Which of the feasible bases: the highest one, because that is the
+    // closest to the headroom the clamp asked for.
+    expect(base).toBe(33_488);
+  });
+
+  it('arm 12: two mids the texture can hold at once do not rebuild each other', () => {
+    // Mids 34512 and 36049 alternating, which is 1537 ticks apart and well
+    // inside a 4096-row texture: bases 33488 and 35025, a union of [33488,
+    // 37073) spanning 3585. A single base holds both bands whole, so the
+    // correct rebuild count over any number of alternations is one.
+    //
+    // The clamp made the base a function of the newest column instead of the
+    // union, so it alternated too: 32976 when the low mid arrived and 33489
+    // when the high one did. Each of those is outside the other band by one
+    // row, so every single arrival re-derived and uploaded 39.3 MB. The two
+    // guards were fighting: the headroom the clamp was protecting is what
+    // pushed the other band off the texture.
+    const unionLo = 33_488;
+    const unionHi = 37_073;
+    for (const newest of [33_488, 35_025]) {
+      const viewport = viewportBaseFor(newest, unionLo, unionHi);
+      expect(needsReDerive(33_488, viewport)).toBe(false);
+      expect(needsReDerive(35_025, viewport)).toBe(false);
     }
   });
 });
