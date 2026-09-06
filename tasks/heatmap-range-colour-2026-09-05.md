@@ -12,8 +12,11 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         alongside GC, ES stays at 1024 rows and is not exempt in principle.
         D514.** The week's frames are measured, the widths follow from that
         measurement, and the reopen snapshot is the confirming instrument.
-        Nothing is deployed.
-LAST UPDATED: 2026-09-06 at section 9, the W5 cost read from the code
+        **W5 IS BRIEFED AT B6 AND IS BEING BUILT NOW**, at max effort, in this
+        session rather than dispatched. Nothing is deployed, and by operator
+        instruction of 2026-09-06 nothing deploys until the whole package is
+        done.
+LAST UPDATED: 2026-09-06 at B6, the W5 brief
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -344,7 +347,24 @@ DONE:
     2048-row band is +9.8 MB and a 4096-row band is +108.1 MB, which corrects section 5's
     +79 MB in the direction that matters. A latent producer coupling found and a mixed-width
     page named as the transition risk.
+  - **The last unmeasured W5 premise is measured, and it is benign.** Widening the band
+    spends the texture's walking room, so `scripts/heatmap_rederive_rate.py` replays five
+    days of stored mids through the client's own `needsReDerive` and `viewportBaseFor` at
+    each candidate width. At 2048 rows the worst cell is **NQ at 1.2 texture rebuilds per
+    day**, against 0.6 to 0.8 today, and ES stays at 0.0. A 39.3 MB rebuild once a day more
+    is not a cost worth designing around, so the last risk on the widening is closed.
+  - **W5 BRIEFED at B6**, with a 23-row premise table, the design decided under D298, an
+    exhaustive file list, four commits in red-first order, and seven mutants. Two stale rows
+    in the old B6 corrected in place rather than quietly: the client test count is 89 across
+    18 files, not 86 across 16, and `uploadRange.ts` does not reference the constant at all.
 NEXT:
+  - **BUILDING W5 NOW, per B6.4, at max effort, and in this session.** Four commits in
+    order, the first two behaviour-preserving at 1024 rows: the sampler and encoder
+    coupling defect red first, then the width parameterisation as a prefactor, then the
+    padding rule red first, then GC and NQ to 2048. The design is decided and recorded at
+    B6.2: **the producer's width is per product and the client's is one fixed maximum, with
+    every arriving column re-based into it on ingest.** That is what removes the mixed-width
+    transition, the product switch, and the ring rebuild in one function.
   - **O9 IS RULED AND W5 IS UNBLOCKED. THE NEXT ACTION IS THE REOPEN SNAPSHOT, AND
     IT IS ALREADY WAITING.** The ruling is `tasks/operator-rulings.md`, section
     "2026-09-06 - O9 is ruled as recommended, and NQ joins GC on the range half", and
@@ -2518,26 +2538,187 @@ After W3 is green, run the full set from B0.7 and paste all four outputs. Then:
 
 ---
 
-## B6. W5, deferred, and not dispatched
+## B6. W5: the band width, per product
 
-The band width. It is **not** on the path to the reference look (7b) and it is the only item
-that touches the sampler, needs a container rebuild, and cannot be reverted by a settings
-change. It waits on O7.
+O9 is ruled (D514), so this item is live. It is the only one in the package that touches the
+sampler and needs a container rebuild, and it is the only one that cannot be reverted by a
+settings change. Section 9 priced it; this section is the brief.
 
-**What it would touch**, enumerated because the review found this missing and a partial
-change here breaks the wire:
+### B6.1 Premises
 
-| | |
+Every load-bearing claim, one claim per row, with the command that established it. A row
+labelled **measured** was run; **mechanism** was read out of the code; **observed** was seen
+once and not repeated.
+
+| # | claim | label | evidence | date |
+|---|---|---|---|---|
+| P1 | The BKH2 wire format already carries a variable width: `row_count` is a `u16` header field and `decode_column` reads it | mechanism | `column.py:138`, `:148`, `bkh2.ts` sizes the plane as `row_count * 2` | 2026-09-06 |
+| P2 | A 512-row frame decodes on the client today | measured | `frontend/src/features/heatmap/bkh2.test.ts:367-373` | 2026-09-06 |
+| P3 | `band_ticks` is a NOT NULL row column in `heatmap_columns`, added so a later widening needs no migration | mechanism | migration 0035; `bkh2.test.ts:353` records A-D12 | 2026-09-06 |
+| P4 | `_ROW_MASK = 0x7FFF` addresses 32,767 rows, so 2,048 and 4,096 both fit the entry encoding | mechanism | `column.py:32` | 2026-09-06 |
+| P5 | The sampler and the encoder each hold their own band width, and nothing makes them agree | mechanism | `sampler.py:103`, `:361-365` use `self._row_count`; `encode_column` uses the module `ROW_COUNT` at `column.py:115`, `:118`, `:123`, `:138` | 2026-09-06 |
+| P6 | `encode_column` has no `row_count` parameter | mechanism | `column.py:96-105` | 2026-09-06 |
+| P7 | Both `band_ticks` publishers read the module constant rather than the frame | mechanism | `repository.py:176-177`, `main.py:1932` | 2026-09-06 |
+| P8 | `main.py`'s publisher already decodes the header, so the true width is free there | mechanism | `main.py:1925` `header = decode_header(frame)` | 2026-09-06 |
+| P9 | `ring.write` throws when a column's row count differs from the ring's | mechanism | `ring.ts:118-123` | 2026-09-06 |
+| P10 | `ColumnRing` already takes `rowCount` as a constructor option | mechanism | `ring.ts:78` | 2026-09-06 |
+| P11 | `ring.write` is called from exactly one place | measured | grep `ring\.write` over `frontend/src`, one non-test hit at `HeatmapEngine.ts:387` | 2026-09-06 |
+| P12 | `ingest()` is the single entry for live and history alike, and it positions the viewport before writing | mechanism | `HeatmapEngine.ts:369-387` | 2026-09-06 |
+| P13 | `mapColumn` already derives the row count from the payload | mechanism | `mapColumn.ts:41` `const rowCount = column.dense.length / 2` | 2026-09-06 |
+| P14 | The rendered price range comes from the chart's own low and high, not from the band | mechanism | `priceWindow.ts:46-61`, `viewForPrices` | 2026-09-06 |
+| P15 | The shader already merges tick rows to pixels when the pane is zoomed out | mechanism | `HeatmapEngine.ts:572-575` `binTicksFor(clientHeight / rowSpan, MIN_ROW_PX)`, uniform at `:765` | 2026-09-06 |
+| P16 | A 2,048-row band costs +9.8 MB of client memory and nothing else: only the ring is keyed on the band, the staging buffer and the texture are keyed on `TEX_ROWS` | mechanism | ring `capacity * rowCount * 2` u16 (`ring.ts:84`); staging `RING_CAPACITY * TEX_ROWS * 2` (`HeatmapEngine.ts:350`); texture `RG16UI` at `TEX_ROWS x RING_CAPACITY` (`:285`, `:881`) | 2026-09-06 |
+| P17 | `TEX_ROWS` is unchanged by this work, so no new device capability is required | mechanism | `textureLimitOk` gates `TEX_ROWS` against `MAX_TEXTURE_SIZE` (`HeatmapEngine.ts:200-211`); 4,096 already ships | 2026-09-06 |
+| P18 | At 2,048 rows the texture rebuild rate is 1.2 per day at worst, against 0.6 to 0.8 today | measured | `python scripts/heatmap_rederive_rate.py mids.psv` over 5 days of stored mids at tiers 2, 3, and 4; NQ is the worst cell | 2026-09-06 |
+| P19 | Share of persistent resting size inside the band, strict/carry: ES 95.1/93.5, GC 67.4/47.9, NQ 56.8/42.0 at 1,024 rows; 100/100, 88.4/77.1, 77.2/64.9 at 2,048 | measured | `python scripts/heatmap_band_distance.py tier4_frames.psv 256`, one week of tier-4 frames. Every figure is a lower bound | 2026-09-05 |
+| P20 | Nothing rests past 4,096 ticks from the mid on any of the three | measured | same run, the `4096+` bin is empty for all three | 2026-09-05 |
+| P21 | A 4,096-row band drives `DRIFT_BUDGET` to zero, so the re-derive rule degenerates and every column rebuilds | mechanism | `DRIFT_BUDGET = TEX_ROWS - COLUMN_ROWS` (`reDerive.ts:25`) is `4096 - 4096` | 2026-09-06 |
+| P22 | `ProductSpec` is a frozen dataclass that already carries a per-product numeric with a safe default | mechanism | `products/base.py:637-669`, `emission_entry_distance_pts: float = 9999.0` | 2026-09-06 |
+| P23 | The sampler is constructed with the product spec in hand, and leaves `row_count` at its default | mechanism | `main.py:1990-1995` passes `product_spec.tick_size` and no width | 2026-09-06 |
+
+Two rows in the old B6 were **stale and are corrected here**, which is why they are called out
+rather than quietly rewritten:
+
+| old claim | corrected | how |
+|---|---|---|
+| client tests: 86 occurrences across 16 files | **89 across 18** | grep `COLUMN_ROWS\|ROW_COUNT\|row_count\|rowCount\|1024` over `frontend/**/*.test.*`. The count includes bare `1024` literals, so it is an upper bound on the assertions that move, not a work estimate |
+| client readers include `uploadRange.ts` | **it does not reference the constant** | grep `COLUMN_ROWS` over `frontend/src` excluding tests returns `reDerive.ts`, `HeatmapEngine.ts`, and nothing else. Only `uploadRange.test.ts` names it |
+
+### B6.2 The design, decided, mine under D298
+
+**Two widths, and they are independent.**
+
+1. **The producer's width** is how much of the book a frame captures. It is per product, it
+   lives in `ProductSpec`, and it ships with the image.
+2. **The client's width** is how many rows the CPU ring holds. It is one number for every
+   product, it is the widest band the client supports, and every arriving column is re-based
+   into it on ingest.
+
+The second is the whole of the design. It is what makes the first free.
+
+**Why the client stops having a per-product width.** The client cannot hold two widths at once:
+`ring.write` throws on a mismatch (P9), and seven days of stored 1,024-row history would throw
+on ingest until retention cleared it. Any solution therefore has to normalise the width
+somewhere. Once you are normalising anyway, normalising to a fixed maximum costs one function
+and removes the problem entirely: the deploy transition, the product switch, and the mixed
+history page all stop existing, because there is only ever one width in the ring.
+
+**The widening is centre-preserving and does not need the mid.** A column's band is centred on
+its own `base_tick`, so re-basing to a wider band is
+
+```
+offset  = (rows - column.row_count) / 2
+newBase = column.header.base_tick - offset
+```
+
+with the old rows placed at `offset`. Both widths are powers of two, so the offset is exact.
+This holds for a `FLAG_NO_MID` frame too, which has no usable mid but does have a base.
+
+**Why ES is not visibly charged for it.** The rendered price range comes from the chart's low
+and high (P14), not from the band, so a wider ring does not widen what is drawn. ES's extra
+rows are zeros, which read as no liquidity, and they are only reachable at all if the chart's
+price axis is scrolled past 512 ticks of the mid; ES's whole week of travel is 578 ticks. The
+shader also already merges rows to pixels when zoomed out (P15), so a wider band is more data
+at the same zoom rather than more pixels.
+
+**The widths this lands.**
+
+| product | producer rows | why |
+|---|---|---|
+| ES | 1,024, unchanged | 95.1% captured today, 100% at 2,048. D514 ruled it acceptable and explicitly not exempt in principle; under this design widening it later is a one-line spec change with no client cost |
+| GC | 2,048 | 67.4% to 88.4% captured, and the operator's own screenshot is the gold case |
+| NQ | 2,048 | 56.8% to 77.2%. D514's amendment says NQ widens alongside GC. 4,096 is refused here on P21 |
+| client ring | 2,048 | the maximum any producer emits, plus the padding rule |
+
+**Rejected, with the reason:**
+
+- **A client ring keyed on the envelope's `band_ticks`.** It splits the chart at the deploy,
+  needs a ring rebuild on every product switch, and still needs the padding function for the
+  history page. Strictly more machinery for strictly less.
+- **Dropping pre-change history.** Costs a week of chart to save fifteen lines.
+- **NQ at 4,096 rows.** P21: the drift budget goes to zero and the re-derive rule degenerates.
+  Recovering it means `TEX_ROWS` at 8,192, which is +78.6 MB and puts the texture at four times
+  WebGL2's guaranteed floor. Out of scope, and the reopen snapshot informs it.
+- **A producer-side row bin for NQ**, which buys a 4,096-tick span in 2,048 rows. NQ puts 59.8%
+  of persistent size on `tick % 4 == 0`, so the merge loses little. It is a real option and it
+  is a separate package: it changes the row-to-tick mapping in the codec, the client, and
+  `priceWindow.ts`, none of which this item touches.
+- **The width in a `config/` template.** `config/` is a live bind mount, so a width there is
+  live on the next process start with no gate, and a template naming a width the deployed image
+  cannot read crash-loops all three products. `ProductSpec` ships with the image instead.
+
+### B6.3 Files touched, exhaustive
+
+**Python, producer:**
+
+| file | change |
 |---|---|
-| Python constant | `src/booksmart/heatmap/column.py:24` `ROW_COUNT = 1024` |
-| Python readers | `repository.py:176-177` and `main.py:1922-1932`, both of which read `ROW_COUNT` for `band_ticks`. `encode_column` has **no** `row_count` parameter, so it reads the module constant |
-| Python tests pinning 1024 | `tests/heatmap/test_column.py`, `tests/heatmap/test_sampler.py`, `tests/websocket/test_heatmap_history_action.py` |
-| client constant | `reDerive.ts:22` `COLUMN_ROWS = 1024`, and `TEX_ROWS = 4096` at `:19` with `DRIFT_BUDGET` at `:25` |
-| client readers | `reDerive.ts`, `mapColumn.ts`, `uploadRange.ts`, `HeatmapEngine.sampleAt` |
-| client tests | **86 occurrences across 16 frontend test files** |
-| the ring | `ring.ts:119-123` throws when a column's row count differs from the ring's, so seven days of stored history at the old width would throw on ingest until retention clears it |
-| the gate | `HeatmapEngine.ts:201` `textureLimitOk` gates on `MAX_TEXTURE_SIZE` |
-| the fixture | `heatFixture.mjs:14` `ROW_COUNT = 1024`, mirrored for a gate that cannot import TypeScript |
+| `src/booksmart/heatmap/column.py` | `encode_column` gains `row_count: int = ROW_COUNT`, replacing the module constant at `:115`, `:118`, `:123`, and `:138` |
+| `src/booksmart/heatmap/sampler.py` | pass `self._row_count` to both `encode_column` calls, `:183` and `:467` |
+| `src/booksmart/products/base.py` | `ProductSpec` gains `heatmap_band_ticks: int = 1024` |
+| `src/booksmart/products/gc.py`, `nq.py` | set it to 2,048. `es.py` is untouched and keeps the default |
+| `src/booksmart/main.py` | `_start_column_sampler` passes `product_spec.heatmap_band_ticks`; `_heatmap_emit` writes `header.row_count` instead of the constant |
+| `src/booksmart/heatmap/repository.py` | the envelope's `row_count` and `band_ticks` come from `spec.heatmap_band_ticks` |
 
-The wire format itself is not the limit: `_ROW_MASK = 0x7FFF` addresses 32,767 rows and
-`row_count` is a `u16` in the header. `ROW_COUNT` is a policy constant.
+**TypeScript, client:**
+
+| file | change |
+|---|---|
+| `frontend/src/features/heatmap/engine/widenColumn.ts` | new. One pure function, returns the input unchanged when the width already matches |
+| `frontend/src/features/heatmap/engine/reDerive.ts` | `COLUMN_ROWS` becomes 2,048 and is renamed `BAND_ROWS`, since it is now the ring's width rather than a column's |
+| `frontend/src/features/heatmap/engine/HeatmapEngine.ts` | widen at the top of `ingest` before `position`; the four `COLUMN_ROWS` uses at `:507`, `:509`, `:537`, and `:624` follow the rename |
+| `frontend/tests/.../heatFixture.mjs` | `ROW_COUNT` stays 1,024. The fixture emits a producer frame, and a 1,024-row frame arriving at a 2,048-row ring is exactly the case the padding exists for, so leaving it alone makes the pixel gate carry that case |
+
+### B6.4 Red-first ordering
+
+Four commits, in this order. The first two are behaviour-preserving at 1,024 rows and can land
+before any width moves.
+
+1. **The coupling defect, red first.** A test that constructs `ColumnSampler(row_count=512)`,
+   drives one sample, and decodes the frame. Today it fails: the sampler filters to a 512-row
+   band while `encode_column` writes a 1,024-row header and re-bases against it, so the frame's
+   `row_count` disagrees with the band the sampler selected and `scale_ref` is computed over a
+   different set of levels than the frame carries. Commit the failing test alone. Then P6's
+   parameter, which turns it green.
+2. **The prefactor.** Wire the width through `ProductSpec`, `_start_column_sampler`,
+   `_heatmap_emit`, and `repository.py`, with every value still 1,024. Behaviour-preserving, so
+   it touches **no test assert**; per D497 an edit to an assert here is evidence of a change
+   detector and the edit is the finding, while following a renamed symbol is not.
+3. **The padding rule, red first.** A vitest that ingests a 1,024-row column into a 2,048-row
+   engine and asserts the levels land at the same prices. Today it throws at `ring.ts:120`.
+   Then `widenColumn` and the `BAND_ROWS` rename.
+4. **The widths.** GC and NQ to 2,048 in their specs. One line each, and the only commit in the
+   four that changes what production emits.
+
+### B6.5 Mutations, applied after green
+
+| # | mutant | must fail |
+|---|---|---|
+| M1 | `encode_column`'s `row_count` parameter ignored, module constant restored at `:118` | the step 1 test |
+| M2 | the same at `:123`, the band filter only | the step 1 test, because levels outside 512 rows would be kept |
+| M3 | `offset` in `widenColumn` set to zero, so the old rows land at the bottom | the step 3 price assertion |
+| M4 | `newBase` left as the column's own `base_tick` while the rows move | the step 3 price assertion |
+| M5 | `widenColumn` returns the input unchanged whatever the width | `ring.write`'s throw, through the step 3 test |
+| M6 | `_heatmap_emit` writes the module constant again | a test asserting a stored row's `band_ticks` against a non-default sampler width |
+| M7 | `repository.py` publishes 1,024 for a 2,048 product | the envelope test |
+
+M3 and M4 are the pair that matters: either one alone still produces a column of the right
+length, which the ring accepts, so only an assertion on where a level lands can tell them apart.
+That is the seam the user observes, which is where D497 says to aim.
+
+### B6.6 Stop and ask
+
+- The sampler is on the emission path for all three products. If step 1's red test turns out to
+  fail for a reason other than the stated one, stop: `diagnose` Phase 1 binds and the theory
+  here is mine, not measured.
+- Do not touch `TEX_ROWS`. Raising it is the +78.6 MB decision and it is the operator's.
+- Do not put the width in a `config/` template.
+- The deploy is deferred by operator instruction of 2026-09-06: everything in this package ships
+  together once the work is done.
+
+### B6.7 What this leaves open
+
+NQ still leaves about a quarter of its persistent resting size outside a 2,048-row band (P19).
+The two candidates are a producer-side row bin and `TEX_ROWS` at 8,192, and the reopen snapshot
+is what tells them apart, because it sees the levels the stored frames cannot. That is the next
+decision, not part of this one.
