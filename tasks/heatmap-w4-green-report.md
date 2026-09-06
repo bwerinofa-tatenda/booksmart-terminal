@@ -1,7 +1,7 @@
 # W4 green report: normalise heat across the drawable ring
 
-STATUS: starting state confirmed, edits not yet made
-LAST UPDATED: 2026-09-06, before any edit
+STATUS: green complete
+LAST UPDATED: 2026-09-06, after the final gates
 
 ## Starting state (confirmed before any edit)
 
@@ -86,8 +86,59 @@ brief itself (lines 157 to 160) predicts this merge.
 
 ## Green commit
 
-Not yet made.
+`95f654b9`, subject exactly `feat(heatmap): normalise heat across
+the drawable ring`. Four files, 84 insertions, 5 deletions:
 
-## Final gates
+- `frontend/src/features/heatmap/engine/ring.ts` (B3.5, accessor)
+- `frontend/src/features/heatmap/engine/HeatmapEngine.ts`
+  (B3.6 fields, setter, recompute, trigger, clear; B3.7 uniform
+  at all three sites plus the draw upload; B3.8 sampleAt line)
+- `frontend/src/features/heatmap/HeatmapDevPage.tsx` (B3.6 probe,
+  type entry plus object entry)
+- `frontend/src/store/heatmapSettings.ts` (B3.8 docstring line)
 
-Not yet run.
+No test or gate file touched. No fifth file needed.
+
+## Final gates (run on the final tree, after the last edit)
+
+All four commands green:
+
+```text
+npx tsc -b
+  exit 0, no output
+
+npx vitest run src/features/heatmap src/store/heatmapSettings.test.ts
+  Test Files  31 passed (31)
+  Tests  384 passed (384)
+
+npm run headless:heatmap
+  HEATMAP GATE OK, exit 0, zero console errors, including the
+  three phase 11 arms:
+    ok  the same fed size draws the same pixel in both runs
+    ok  the probe exposes setRingRefEnabled
+    ok  the runs draw different pixels with the ring denominator off
+    ok  the runs draw the same pixel with the ring denominator on
+    ok  a zero reference does not saturate the row
+
+npm run check:no-legacy-client
+  check-no-legacy-client: CLEAN
+```
+
+The two message-only amends after the runs changed no tree
+content (`git status` clean throughout), so these figures stand
+for the committed tree.
+
+## Deviations from the brief
+
+One, accepted before any edit: the branch tip is `2cdf0f0b`
+rather than `671b8bbb`, a docs and tasks only merge with an
+empty `git log 671b8bbb..HEAD` over `frontend/`. Red state
+confirmed exactly as dispatched.
+
+## Not done
+
+Nothing. No STOP fired: every quoted block was present as
+quoted, no committed test looked wrong, and no fifth file,
+wire change, sampler change, migration, or rebuild was needed.
+
+`npm run build` was never run.
