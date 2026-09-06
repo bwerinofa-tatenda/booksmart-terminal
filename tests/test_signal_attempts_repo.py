@@ -55,6 +55,9 @@ class TestSignalAttemptsTableCreation:
             # D377(1). Availability of the volatility floor, recorded on the
             # ATTEMPT rather than only on the emitted signal.
             "atr_points",
+            # D520. WHY the value is absent, beside the value, so a NULL is
+            # readable without going to a log that has already rotated.
+            "atr_reason",
         }
         missing = required - columns
         assert not missing, f"missing columns: {missing}"
@@ -241,6 +244,25 @@ class TestAttemptRecordsATR:
         assert rows[0].id == attempt_id
         assert rows[0].atr_points == pytest.approx(1.2345)
 
+    async def test_atr_reason_round_trips(self, bd_session):
+        """The reason is stored beside the value and read back unchanged.
+
+        Deliberately no validation on this column: a reason nobody has seen
+        before is the finding, and raising on the emission path to reject one
+        would cost the signal rather than the label.
+        """
+        from booksmart.signals import attempts
+
+        attempt_id = await attempts.record_attempt(
+            instrument="GCM6",
+            outcome=attempts.OUTCOME_NO_SIGNAL,
+            atr_reason="THIN",
+        )
+        rows = await attempts.list_attempts()
+        assert rows[0].id == attempt_id
+        assert rows[0].atr_reason == "THIN"
+        assert rows[0].atr_points is None
+
     async def test_atr_points_defaults_to_null(self, bd_session):
         """Absent means absent. NULL is the finding, not a value to fill in.
 
@@ -307,6 +329,7 @@ class TestAttemptRecordsATR:
             instrument="GCM6",
             outcome=attempts.OUTCOME_NO_SIGNAL,
             atr_points=3.25,
+            atr_reason="STALE",
         )
         assert row_id > 0
 
@@ -319,6 +342,7 @@ class TestAttemptRecordsATR:
                 )
             ).scalar_one()
             assert stored.atr_points == pytest.approx(3.25)
+            assert stored.atr_reason == "STALE"
 
 
 # Summary aggregation

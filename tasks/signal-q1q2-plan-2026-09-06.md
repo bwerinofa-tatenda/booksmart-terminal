@@ -6,7 +6,7 @@ STATUS: implementing. The PLAN itself is complete and locked; this block now
         criteria, Premises, Working notes (N1-N9 plus the ruled-out list),
         Decisions (C1-C32), Steps (S0-S10, nine commits) and Risks /
         escalation. Nothing below this block is a placeholder.
-LAST UPDATED: 2026-09-06T18:00Z (host clock is UTC+2; this is [DateTime]::UtcNow).
+LAST UPDATED: 2026-09-06T18:20Z (host clock is UTC+2; this is [DateTime]::UtcNow).
         ⚠️ The stamp this line carried before, 18:05Z, was AHEAD of the clock:
         [DateTime]::UtcNow read 17:50:23Z while writing S5, with local time
         19:50:23+02:00. Do not order the steps by these stamps; order them by
@@ -114,7 +114,7 @@ DONE:
         cannot satisfy it.
       * The delegate test asserts "is not None" on the healthy arm before
         comparing, so an all-None pair cannot pass it vacuously.
-  S6 G2  <sha>  feat(geometry): record why the ATR is absent
+  S6 G2  1c266c20  feat(geometry): record why the ATR is absent
     - src/booksmart/signals/geometry.py only, 78 insertions, 12 deletions.
       Nine constants plus ATR_REASONS beside STOP_SOURCE_*, the frozen slotted
       ATRReading, atr_reading_from_minute_bars, and MinuteBarATR.atr_reading
@@ -149,16 +149,49 @@ DONE:
         test_a_wedged_series_reports_error_and_does_not_raise, 1 failed |
       All seven killed. Tree re-verified clean after the last revert: 28
       passed, ruff clean.
-NEXT: S7, R3, the red tests for persisting the reason. Three TEST files, no
-      source file: tests/test_signal_attempts_repo.py,
-      tests/ai/test_orchestrator_attempts.py and
-      tests/ai/test_mechanical_geometry.py. Read S7 in full before writing
-      any of them; it names each arm and what it must assert.
-      ⚠️ Red before green: this commit carries failing tests ALONE, and the
-      red run is pasted here before S8 starts.
-      Commit: git commit --only -F <msgfile> -- <the three test files>
+  S7 R3  <sha>  test(signals): pin the ATR reason onto the attempt row
+    - Three test files, no source file. Ten failing tests, committed alone.
+      Uncached ruff clean.
+    - Red run, each file alone, with its stated reason:
+      * tests/test_signal_attempts_repo.py, 3 failed 22 passed:
+        test_table_columns, test_atr_reason_round_trips and
+        test_staging_attempt_stores_the_atr_too, on
+        "TypeError: record_staging_attempt() got an unexpected keyword
+         argument 'atr_reason'" and the missing column.
+      * tests/ai/test_orchestrator_attempts.py, 5 failed 17 passed:
+        the three existing seam tests plus the two new ones, on
+        "AttributeError: 'AttemptRecord' object has no attribute
+         'atr_reason'".
+      * tests/ai/test_mechanical_geometry.py, 2 failed 12 passed:
+        both named arms, on "KeyError: 'atr_reason'".
+    - _ReadingATR is the double that exposes atr_reading, and
+      test_a_providers_own_reason_reaches_the_attempt_row is the ONLY arm that
+      can kill the mutant where _atr_reading ignores it and falls through to
+      atr_points, because all three pre-existing doubles expose only
+      atr_points and would record UNATTRIBUTED either way.
+    - Private state is ARRANGED, never asserted: orchestrator._atr_provider is
+      set, following the three existing tests in that file.
+NEXT: S8, G3, persist the reason. SEVEN files, listed at S8:
+      alembic/versions/0045_signal_attempts_atr_reason.py (new, docstring at
+      most 8 lines), src/booksmart/core/booksmart_data_models.py (both
+      models, plus the C27 comment correction),
+      src/booksmart/signals/attempts.py (SIX sites mirroring atr_points, and
+      NO validation), src/booksmart/ai/orchestrator.py (extend the import at
+      :27, add _atr_reading per C19, DELETE _atr_points, rewrite both call
+      sites, write signal["atr_reason"] beside signal["atr_points"]),
+      src/booksmart/research/signal_capture.py (C27 docstring correction) and
+      scripts/signal_review_dossiers.py (append the column at :33).
+      ⚠️ websocket/serializers.py _PASSTHROUGH_KEYS is NOT touched (C24).
+      ⚠️ Before deleting _atr_points, run the Select-String count over src,
+      tests and scripts and record it. The only expected non-src hit is the
+      prose docstring mention in tests/ai/test_orchestrator_attempts.py.
+      Verify: all of R3 passes, full suite green, uncached ruff clean, ONE
+      alembic head and it is 0045, then the eight-mutant table at S8.
+      Commit: git commit --only -F <msgfile> -- <the six existing files>
+      alembic/versions/0045_signal_attempts_atr_reason.py
       tasks/signal-q1q2-plan-2026-09-06.md
-      Subject: test(signals): pin the persisted ATR reason
+      ⚠️ The new migration needs a single-path git add before the --only.
+      Subject: feat(signals): persist the ATR reason beside the value
 DECIDED:
   - C1-C32 are locked, and so is the "Ruled out, with reasons" list under
     ## Working notes. Do not re-propose any of it. The five unmeasured

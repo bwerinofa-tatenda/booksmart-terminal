@@ -17,6 +17,7 @@ import pytest
 from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
+from booksmart.signals.geometry import ATRReading
 
 # Stubs
 
@@ -884,6 +885,16 @@ class _StubATR:
         return self._value
 
 
+class _ReadingATR:
+    """A provider that attributes its own absent reading."""
+
+    def atr_points(self) -> float | None:
+        return None
+
+    def atr_reading(self) -> ATRReading:
+        return ATRReading(None, "STALE")
+
+
 async def test_no_signal_attempt_carries_the_atr(_init_bd):
     """A NO_SIGNAL attempt records the ATR, which is the point of D377(1).
 
@@ -908,6 +919,7 @@ async def test_no_signal_attempt_carries_the_atr(_init_bd):
     assert len(rows) == 1
     assert rows[0].outcome == attempts.OUTCOME_NO_SIGNAL
     assert rows[0].atr_points == pytest.approx(2.5)
+    assert rows[0].atr_reason is None
 
 
 async def test_attempt_records_a_null_atr_when_the_provider_has_none(_init_bd):
@@ -932,6 +944,7 @@ async def test_attempt_records_a_null_atr_when_the_provider_has_none(_init_bd):
     rows = await attempts.list_attempts()
     assert len(rows) == 1
     assert rows[0].atr_points is None
+    assert rows[0].atr_reason == "UNATTRIBUTED"
 
 
 async def test_a_failing_atr_provider_does_not_break_the_attempt(_init_bd):
@@ -961,3 +974,54 @@ async def test_a_failing_atr_provider_does_not_break_the_attempt(_init_bd):
     assert len(rows) == 1
     assert rows[0].outcome == attempts.OUTCOME_NO_SIGNAL
     assert rows[0].atr_points is None
+    assert rows[0].atr_reason == "ERROR"
+
+
+async def test_a_providers_own_reason_reaches_the_attempt_row(_init_bd):
+    """A provider that attributes its own absent reading is believed.
+
+    The three doubles above expose only ``atr_points``, so this is the only arm
+    that can see whether the orchestrator asks for the richer reading at all. A
+    reader that ignored ``atr_reading`` and fell through would record
+    UNATTRIBUTED here and look correct everywhere else.
+    """
+    from booksmart.signals import attempts
+
+    orchestrator = _build_orchestrator(
+        brief_responses=["macro brief"],
+        deepseek_responses=["SIGNAL TYPE: NO SIGNAL\nNothing here."],
+        signal_veto_enabled=False,
+    )
+    orchestrator._atr_provider = _ReadingATR()
+
+    assert await orchestrator.generate_signal("GCM6") is None
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    assert rows[0].atr_points is None
+    assert rows[0].atr_reason == "STALE"
+
+
+async def test_an_attempt_with_no_provider_records_no_provider(_init_bd):
+    """No provider at all is a different fault from one with nothing to say.
+
+    NO_PROVIDER means the ATR was never wired at this construction site, which
+    is a deployment defect. UNATTRIBUTED means it was asked and declined to
+    answer, which is a feed condition. One NULL cannot separate the two, and
+    separating them is what this column is for.
+    """
+    from booksmart.signals import attempts
+
+    orchestrator = _build_orchestrator(
+        brief_responses=["macro brief"],
+        deepseek_responses=["SIGNAL TYPE: NO SIGNAL\nNothing here."],
+        signal_veto_enabled=False,
+    )
+    orchestrator._atr_provider = None
+
+    assert await orchestrator.generate_signal("GCM6") is None
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    assert rows[0].atr_points is None
+    assert rows[0].atr_reason == "NO_PROVIDER"

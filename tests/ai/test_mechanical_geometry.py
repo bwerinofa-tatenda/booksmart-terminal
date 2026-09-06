@@ -241,6 +241,7 @@ def test_the_atr_provider_is_the_fallback_when_no_structure_exists():
     assert signal["signal_type"] == "LONG"
     assert signal["stop_source"] == STOP_SOURCE_ATR
     assert signal["atr_points"] == 2.0
+    assert signal["atr_reason"] is None
     # 1.5 x 2.0 = 3.0 points of risk.
     assert signal["stop_loss"] == 1997.0
 
@@ -301,6 +302,7 @@ def test_an_absent_atr_records_a_null_floor_and_still_emits():
 
     assert signal["stop_floor_ticks"] is None
     assert signal["atr_points"] is None
+    assert signal["atr_reason"] == "NO_PROVIDER"
     assert signal["stop_source"] == STOP_SOURCE_STRUCTURE
     assert signal["stop_loss"] == round(2000.0 - 5 * GC.tick, 2)
 
