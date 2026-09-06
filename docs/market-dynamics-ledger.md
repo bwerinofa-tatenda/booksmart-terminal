@@ -6721,3 +6721,33 @@ prior cash session is the last 09:30 to 16:00 New York session that had closed.
 trader holds a fourth rung through the pullbacks that stopped 446, 469, and 472 hours after T3 is a
 behaviour question the tape cannot answer. And the extra rung changes nothing about the 1R/2R/3R
 ladder that decided 31 of the 45 rows before T3 was reached.
+
+## 8.46 The reference LLM call had no directional edge over the mech synthesizer, and its apparent edge was bin count
+
+**Measured** 2026-09-06, DE-59, by `scripts/score_directives.py --compare-brain` (`3320e08a`) over
+`booksmart_data.staging_mech_directives`; full report in `docs/de59-brain-vs-mech-2026-09-06.md`.
+While `AI_BRIEF_MODE=mech_shadow` ran, 2026-07-19 to 2026-08-05, one reference LLM call fired
+alongside the synthesizer on the same inputs and persisted its own directive on the same row. 433 of
+those rows score on both engines at the T3 distance and a 60-minute horizon. **Held-out skill is
+negative for both and worse for the LLM: mech -0.050, brain -0.119 under an even completion of the
+unpublished mass and -0.119 under a NEITHER completion.** The brain trails on every product except
+NQ, where it leads by 0.002 on 152 rows and then trails by 0.331 at the ATR distance on 41.
+
+**Mechanism, and it is the part that generalises past this pair.** The brain's in-sample resolution
+is 0.1303 against mech's 0.0376, 3.5 times, which read alone says the LLM separates outcomes far
+better. It does not. Its forecasts fall into **85 cells against mech's 24 over the identical rows**,
+and resolution rises mechanically with cell count, so a forecaster that emits more distinct
+probabilities scores higher resolution before it has predicted anything. Leave-one-out prices it,
+and held out the LLM loses more than twice the skill mech does. **Read `res` next to `cells` or not
+at all.**
+
+**Convention.** The brain publishes a headline call and one probability with no alternatives, so the
+remaining mass was supplied under two rules and both are reported. Both were given the synthesizer's
+own 0.95 total, so the unassigned residual is identical on both arms.
+
+**Not measured and it matters:** the window closes 2026-08-05, so the mech side of every pair is the
+pre-D378 engine and this answers whether the LLM produced resolution at all, not whether it beats
+today's synthesizer. The 214 shadow rows carrying no probability are reference failures rather than
+missing data, so excluding them drops the LLM's worst cases. Both limits flatter the LLM. No later
+window can reproduce this: `mech` mode fires no reference call, so 0 of 1,753 rows since 08-05 carry
+one.

@@ -424,5 +424,6 @@ docs/archive/*
 !docs/heatmap-council-fable-2026-09-06.md
 !docs/heatmap-council-codex-2026-09-06.md
 !docs/heatmap-council-adjudication-2026-09-06.md
+!docs/de59-brain-vs-mech-2026-09-06.md
 docs/signal-review/**/dossiers/
 docs/signal-review/**/*.json
