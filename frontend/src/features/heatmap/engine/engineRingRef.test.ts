@@ -82,7 +82,10 @@ describe('HeatmapEngine.ringRef', () => {
     }
     engine.ingest(columns);
     engine.setPriceWindow(WINDOW);
-    engine.setStyle(percentStyle(20));
+    // 35 sits between the median share (10/20, 50%) and the mean one
+    // (10/37.8, 26%), so this arm separates the two statistics as well as
+    // separating the ring reference from the column's own 10/109.
+    engine.setStyle(percentStyle(35));
 
     const spikeTs = BASE_TS + 32 * COLUMN_PERIOD_MS;
     expect(engine.sampleAt(insideBucketOf(spikeTs), 3400.7)?.bid).toBe(10);
