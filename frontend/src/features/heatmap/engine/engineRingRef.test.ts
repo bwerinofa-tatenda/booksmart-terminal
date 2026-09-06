@@ -70,6 +70,21 @@ function percentStyle(level: number) {
   };
 }
 
+/**
+ * Columns one at a time, the first at 20 and the rest at 109.
+ *
+ * Live columns arrive singly, so `columnsSinceRef` counts arrivals rather than
+ * batches and the cadence is only observable this way. The first column is what
+ * seeds the reference, since a null one refreshes whatever the count says.
+ */
+function arriveSingly(engine: HeatmapEngine, count: number): void {
+  for (let i = 0; i < count; i += 1) {
+    engine.ingest([
+      columnAt(BASE_TS + i * COLUMN_PERIOD_MS, new Map([[34_007, [10, 0]]]), i === 0 ? 20 : 109),
+    ]);
+  }
+}
+
 describe('HeatmapEngine.ringRef', () => {
   it('shows a spike-column level under the ring median it hides per column', () => {
     const engine = engineOn(400);
@@ -206,6 +221,36 @@ describe('HeatmapEngine.ringRef', () => {
     engine.setStyle(percentStyle(40));
 
     expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)).toBeNull();
+  });
+
+  it('holds the reference through the twentieth arrival', () => {
+    // The cadence was unpinned in both directions: REF_EVERY_COLUMNS 20 to 1
+    // left all six arms green, because every one of them ingests its columns in
+    // a single batch and a batch refreshes once whatever the constant says.
+    //
+    // This arm and the next are the pair. Twenty arrivals is one short of the
+    // boundary, so the reference is still the 20 the first column seeded and
+    // 10 of it is 50 percent, above the 35 the trader set. Refreshing sooner
+    // moves it to 109 and hides the level.
+    const engine = engineOn(400);
+    arriveSingly(engine, 20);
+    engine.setPriceWindow(WINDOW);
+    engine.setStyle(percentStyle(35));
+
+    const lastTs = BASE_TS + 19 * COLUMN_PERIOD_MS;
+    expect(engine.sampleAt(insideBucketOf(lastTs), 3400.7)?.bid).toBe(10);
+  });
+
+  it('refreshes on the twenty first, so the reference cannot stick', () => {
+    // The other half. A cadence stretched past 20 never picks the move up at
+    // all, and the map keeps dividing by a denominator the tape left behind.
+    const engine = engineOn(400);
+    arriveSingly(engine, 21);
+    engine.setPriceWindow(WINDOW);
+    engine.setStyle(percentStyle(35));
+
+    const lastTs = BASE_TS + 20 * COLUMN_PERIOD_MS;
+    expect(engine.sampleAt(insideBucketOf(lastTs), 3400.7)).toBeNull();
   });
 
   it('takes no denominator from a column that has no book', () => {
