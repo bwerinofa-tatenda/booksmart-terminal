@@ -55,6 +55,21 @@ Both legs are complete and their reports are committed, read against `38b34f53`:
 `docs/signal-review/2026-09-06/design-opus.md`, `design-fable.md`, and the caller's
 `adjudication.md`. Resolve any line citation in them with `git show 38b34f53:<path>`, not against
 the working copy.
+**IN FLIGHT (three agents dispatched 2026-09-06, all reading `8b57651f`):** resolve any line
+citation in their reports with `git show 8b57651f:<path>`, not against the working copy, which
+will have moved. Check all three with
+`ls tasks/signal-q1q2-plan-2026-09-06.md docs/signal-review/2026-09-06/o4-reemission-split.md docs/signal-review/2026-09-06/o8-dedup-replay.md`.
+- **The plan**, Opus 5 at `max`, `opus-planner`. Report `tasks/signal-q1q2-plan-2026-09-06.md`.
+  Scope: O2's terminal status and Q1's ATR reason column, nothing else. It carries the measured
+  site census so it does not re-derive it, and five named unknowns it must settle by measuring.
+  There is no plan review, so its ambiguity ships.
+- **O4's re-emission split**, `general-purpose`. Report
+  `docs/signal-review/2026-09-06/o4-reemission-split.md`. Scope: measurement only, no production
+  code. The decision rule is pre-registered in the dispatch and the agent may not alter it.
+- **O8's dedup replay**, `general-purpose`. Report
+  `docs/signal-review/2026-09-06/o8-dedup-replay.md`. Scope: measurement only, no production code.
+  Gated on a null-arm control that must reproduce the 31 actual emissions before any other arm is
+  readable.
 **DECIDED:**
 - Q1 is repair, not gate. Both legs reached it blind and I confirmed both mechanisms myself:
   `atr_points()` collapses five distinct `None` causes at `geometry.py:260-292`, so staleness is
