@@ -60,8 +60,8 @@ operator. Nothing under `skills/`, `config/` or `src/booksmart/ai/` is edited by
   from this session after the reports landed; result in the adjudication file.
 **NEXT:** the operator reads `findings.md` section 5 and answers 5.0 (which LLM surfaces come back,
 narrative or directive) and marks each of A1-A6, B1-B21, C1-C9 apply / edit / reject. On the first
-"apply", allocate a `Dnnn` (D521 or above, after `grep -o "\*\*D[0-9]*\*\*" docs/work-inventory.md
-| sort -V | tail -1`), then the byte-identity re-pin per `docs/prompt-hash-provenance.md` with one
+"apply", allocate a `Dnnn` (D522 or above: `ea` took D519 and D520, `99` took D521; grep again
+first with `grep -o "\*\*D[0-9]*\*\*" docs/work-inventory.md | sort -V | tail -1`), then the byte-identity re-pin per `docs/prompt-hash-provenance.md` with one
 provenance row per prose file. `skills/` is a live mount: each edit goes live on the next process
 start per product, so the re-pin and the edit land in one commit.
 **DECIDED:**
