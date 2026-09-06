@@ -792,6 +792,38 @@ def test_scale_ref_is_the_p99_and_not_some_other_quantile() -> None:
     )
 
 
+def test_sampler_band_width_reaches_the_frame() -> None:
+    """W5 B6.4 step 1: the sampler's band and the encoder's are two constants.
+
+    ColumnSampler takes a row_count and filters scale_ref's pool by it, while
+    encode_column re-bases and drops against the module constant. A sampler
+    built at any other width therefore emits a frame describing a band it never
+    selected, and its scale_ref denominator covers a different set of levels
+    than the frame carries.
+
+    Read through the decoded frame rather than off the attribute, because the
+    frame is what the browser lays out its rows from.
+    """
+    book = _StubBook(
+        [(1000.0, "BUY", 5), (1400.0, "BUY", 7)],
+        bbo=_BBO(999.0, 1001.0),
+    )
+    sampler = _sampler(book, row_count=512)
+
+    column = decode_column(sampler.sample(0))
+
+    assert column.row_count == 512, (
+        f"the frame must describe the band the sampler filtered to, got {column.row_count}"
+    )
+    assert column.base_tick == 744, (
+        f"base_tick is the mid 1000 less half a 512-row band, got {column.base_tick}"
+    )
+    assert (0, 1400) not in column.levels, (
+        "1400 is 144 ticks outside a 512-row band centred on 1000 and must be dropped"
+    )
+    assert column.dropped == 1, f"the out-of-band level is counted, got {column.dropped}"
+
+
 @pytest.mark.parametrize(
     ("state", "bit"),
     [(SeedState.SEEDED, 0), (SeedState.UNCONFIRMED, FLAG_UNCONFIRMED),
