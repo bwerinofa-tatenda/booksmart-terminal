@@ -52,9 +52,9 @@ they return with `git show d284cbac:<path>`.
   step; W0 appends D519 and D520 to `docs/work-inventory.md`. Baseline is two failures from another
   session's uncommitted `src/booksmart/heatmap/`; it records the ids and owns only new ones. The
   one command that shows whether it left anything behind: `git log --oneline d284cbac..HEAD`.
-- **The ledger.** One Sonnet transcriber appending the O4 and O8 market findings to
-  `docs/market-dynamics-ledger.md` with labels I assigned, one path-scoped commit; check with
-  `git log --oneline -1 -- docs/market-dynamics-ledger.md`.
+- **The ledger: RETURNED, `5700b69f`.** One file, 33 lines added, no footer, vale 0 on changed
+  lines. The O4 and O8 market findings are in `docs/market-dynamics-ledger.md` with the labels I
+  assigned.
 - A peer session (`booksmart-terminal-e9`) is reading `skills/`, `src/booksmart/ai/` and
   `config/templates/` read-only, pinned to `76d6847e`; told it in-place edits are coming and no moves.
 - **After the build returns:** whole-sprint review by Codex `gpt-6-astra` at `xhigh` (its single
