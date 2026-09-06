@@ -56,6 +56,22 @@ they return with `git show d284cbac:<path>`.
   (clock advances in 15.6 ms steps, 199,995 of 199,999 consecutive calls equal; NOT in the baseline,
   needs its own `Dnnn`), three stale prose sites the locked plan did not name (D520), and S10 the
   deploy.
+- **CODEX LEG RETURNED 20:47 local, `gpt-6-astra` at `xhigh` confirmed from the transcript header:
+  FIX-FIRST, two MAJOR, one MINOR**, `docs/signal-review/2026-09-06/build-review-codex.md`.
+  (1) MAJOR: a rehydrated ladder whose targets were ALL already hit under the old code, given a first
+  tick beyond the stop, publishes `STOP_HIT` and persists `INVALIDATED`, because C2 placed closure
+  after the stop-first check; reproduced on the real orchestrator over in-memory SQLite (tick 4451
+  → `CLOSED`, tick 4400 → `STOP_HIT`); the existing regression test picks the safe-price case. This
+  is the legacy population the plan promised to repair, on the first restart after deploy.
+  (2) MAJOR: the richer `atr_reading` seam has no positive-value guard; a mutant returning
+  `ATRReading(None, reason)` survives all 113 focused tests, the only richer double being
+  `(None, "STALE")`; a control with a real `MinuteBarATR` shows the mutant turning a `LONG` into
+  `NO_SIGNAL`. (3) MINOR: five new `bd_session` tests classified small per C29. Also: all 20 claimed
+  kills reproduced and both "only arm" claims; the `isinstance` survivor's "unreachable" explanation
+  in D519 is WRONG, it is reachable through `_select_active_position` with a `None` target element;
+  my brief's file list omitted `scripts/signal_review_dossiers.py` (C26) and Codex reviewed it
+  anyway; Codex could NOT run the full suite (its sandbox has no temp dir), so full-suite
+  certification rests on the implementer's 7,749 and the heatmap session's independent 7,746.
 - **COUNCIL DISPATCHED 2026-09-06, two blind legs on one brief, both reading `7f3908ca`.** Brief:
   the nine shas, four axes (live-path correctness, both test axes with the mutation table re-derived,
   trace to request, the unapplied items). Fable leg: `fable-code-reviewer` at `xhigh`, report
