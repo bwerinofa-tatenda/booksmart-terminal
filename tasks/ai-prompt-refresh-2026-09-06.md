@@ -28,8 +28,14 @@ operator. Nothing under `skills/`, `config/` or `src/booksmart/ai/` is edited by
 - **Leg B landed**, `leg-b-ledger-gaps.md`, 408 lines, not ignored (`git check-ignore` exit 1).
   Its own count: 29 of 46 entries prompt-relevant; taught 5, partly 8, gap 14, contradicted 2.
   Unread past the summary until the other three land.
-**NEXT:** wait for legs A-macro, A-trader, A-specialists (a leg that returns without its file on
-disk is re-dispatched, not resumed). Then adjudicate into `findings.md` in the same directory, section 4, and bring the
+- **Leg A-trader landed**, `leg-a-trader.md`, 212 lines, not ignored. Its own count: 14 stale,
+  11 true, 3 unverifiable. Worst two by its ranking: the whole stop/target authoring contract in
+  `trader_expert.md` is dead against `orchestrator.py:3641` and makes the model refuse to emit on
+  geometry the runtime overwrites anyway; and `trader_expert.md:290` states a 20-bucket SVI defer
+  against `directional_min_buckets: 5` in all three templates. Unread past the summary.
+**NEXT:** wait for legs A-macro (its file is on disk but the leg has not returned; do not read or
+commit it until it does) and A-specialists. A leg that returns without its file is re-dispatched,
+not resumed. Then adjudicate into `findings.md` in the same directory, section 4, and bring the
 change list to the operator.
 **DECIDED:**
 - Read-only. No prose is changed by this task (reason above).
