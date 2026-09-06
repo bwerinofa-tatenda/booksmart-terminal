@@ -4431,3 +4431,50 @@ session, which is why the resume instruction is in the plan file as well.
 the council composition, the blind-launch requirement, the branch range the legs review, and the
 instruction to state each leg's instruments; the same file's `NEXT` block, which carries the timer
 and the order of the remaining work.
+
+## 2026-09-06 - the three design recommendations are taken, and the persistence gap is diagnosed first
+
+**Verbatim, across three messages.** *"why did you recommend those 3 before we go further"*, then
+*"diagnose then go with the recommendations"*, then *"continue, pause before building"*.
+
+**What it settles.** The operator asked for the reasoning behind the three recommendations, received
+it, and then took all three. The order is fixed: the diagnosis runs first, the recommendations are
+then implemented, and there is a **hard stop before any building begins**.
+
+1. **The live-bar persistence gap gets its own diagnosis, and it runs BEFORE the design work.**
+   ⚠️ **It ran, and it refuted the premise I gave for it. The ruling stands and my finding does
+   not.** What I told the operator: `public.minute_bars` holds 59,325 rows of `source='live'`
+   ending `2026-08-19 20:30Z` and nothing in the 17 days since, so every bar since is a heal and
+   O4, O6 and O10 are contaminated. The query was right and the conclusion was wrong. **48,551 of
+   the 48,979 `history` rows since 08-20, 99.1%, were written within three minutes of the minute
+   they cover**, continuously to Friday's close, which a backfill cannot do. D377 had already
+   recorded that a heal relabels a live bar. The tape is complete and current; only the `source`
+   label is wrong, and O4, O6 and O10 are not blocked. What survives is the restart mechanism: the
+   ATR reads live-only, a reseed returns only `history`, so a restarted process is null for 3.75
+   hours. `docs/signal-review/2026-09-06/diagnosis-bar-source.md`.
+2. **Q1 is the reason column first and alone**, not pooling. The deciding argument is the failure
+   direction rather than the population size: a null ATR fails conservative, since the geometry
+   falls to its floor and the signal ships a wider stop, while a pooled ATR that is wrong fails
+   confident and nothing downstream can tell. The reason column then converts the pooling question
+   from an argument into a measurement.
+3. **O7's score half does not happen.** Both legs said so blind, on the same two grounds: the
+   synthesizer already reads `trend_1h`, so a score term double counts it against terms calibrated
+   without it, and no weight is derivable because no join between the label and an outcome exists.
+   Recording at zero weight is the step that creates that join.
+4. **Pause before building.** The diagnosis completes and reports; implementation does not start on
+   its own momentum.
+
+**Attribution, per D298.** The instruction to diagnose first and the stop before building are the
+operator's. **All three recommendations are MINE, ratified** - the reason column over pooling, the
+refusal of O7's score half, and the persistence diagnosis. The operator agreed to reasoning I
+claimed to have already done; that is ratification, not authorship, and not a second review either.
+Record any failure of these as mine.
+
+**And one of them failed the same day, which is what the clause above is for.** The third
+recommendation rested on a premise I had not checked, the operator took it on my reasoning, and the
+diagnosis it authorised is what refuted it. Read that as evidence for the rule rather than against
+it: the recommendation was still worth taking, because running the diagnosis is what surfaced the
+error, and the cost of the wrong premise fell where D298 says it should.
+
+**Destinations:** this row; `tasks/signal-options-2026-09-06.md` STATUS, whose OPEN list carried the
+three questions and now carries the answers; the diagnosis under `docs/signal-review/2026-09-06/`.
