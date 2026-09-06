@@ -67,7 +67,9 @@ def _product_spec():
         exchange="COMEX",
         root_symbol="GC",
         tick_size=0.1,
-        heatmap_band_rows=1024,
+        # Neither the codec default 1024, which is also the double's, nor the
+        # 2048 GC and NQ ship: a fixture equal to either is vacuous (W5 M6).
+        heatmap_band_rows=1536,
     )
 
 
@@ -280,10 +282,11 @@ async def test_started_sampler_runs_and_carries_both_of_its_live_arguments(
     rows: list[tuple[str, dict]] = []
     writer = SimpleNamespace(add=lambda table, row: rows.append((table, row)))
     book = object()
+    spec = _product_spec()
 
     task = main._start_column_sampler(
         order_book=book,
-        product_spec=_product_spec(),
+        product_spec=spec,
         heatmap_writer=writer,
     )
     await task
@@ -293,6 +296,9 @@ async def test_started_sampler_runs_and_carries_both_of_its_live_arguments(
     assert built.order_book is book
     # _product_spec() is 0.1. A hardcoded 0.25 passes every other assertion.
     assert built.tick_size == 0.1
+    # Dropping this argument leaves the sampler on its own 1024 default, which
+    # stores every GC frame at half the band and says so nowhere.
+    assert built.row_count == spec.heatmap_band_rows
     assert built.emit is not None, "run() was never given the emit callable"
 
     assert len(rows) == 1, "the sampler ran but no row reached the writer"

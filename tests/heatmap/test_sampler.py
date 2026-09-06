@@ -824,6 +824,27 @@ def test_sampler_band_width_reaches_the_frame() -> None:
     assert column.dropped == 1, f"the out-of-band level is counted, got {column.dropped}"
 
 
+def test_rolled_up_frames_carry_the_sampler_band_too() -> None:
+    """The third pack call, and it was unpinned as well.
+
+    Both arms above read ``sample()``, the live pack. ``_pack_tier`` has its own
+    ``encode_column``, so a sampler at 512 archived live frames at 512 and every
+    tier above at 1024, and the client lays each frame out from its own header.
+    Two tiers, because tier 1 rolls up tier 0.
+    """
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    emissions = _emitted(_sampler(book, row_count=512), [0, 1, 2, 3])
+
+    for tier in (0, 1):
+        frames = _by_tier(emissions, tier)
+        assert frames, f"tier {tier} never closed, so this arm asserts nothing"
+        for column, ts in frames:
+            assert column.row_count == 512, (
+                f"tier {tier} frame at ts {ts} declares a {column.row_count}-row "
+                "band, the sampler filtered to 512"
+            )
+
+
 def test_header_only_frame_carries_the_sampler_band_too() -> None:
     """The A-D10 frame has its own pack call, and it was unpinned.
 

@@ -4,8 +4,11 @@ How far resting size sits from the mid is an instrument fact, so the band is
 per product (D514). Gold and NQ carry 2,048 rows; ES keeps 1,024, where the
 book is dense enough near the mid that a wider band buys almost nothing.
 
-The arms go through ``encode_column``, which is what ``main.py`` calls with the
-spec's own width, so a spec that widened without reaching the wire fails here.
+The arms pin the three SPEC values, read off the decoded header rather than off
+the attribute. They do NOT reach the production wiring, which this file once
+claimed they did: ``_column`` passes the width to ``encode_column`` itself. The
+wiring is pinned in ``test_store_wiring`` and ``test_sampler``, one arm per pack
+call.
 """
 
 from booksmart.heatmap.column import DecodedColumn, decode_column, encode_column
