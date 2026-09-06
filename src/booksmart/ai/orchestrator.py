@@ -1120,6 +1120,14 @@ class AIOrchestrator:
             logger.warning("active_position build failed", exc_info=True)
             return "", None
 
+    @staticmethod
+    def _has_unhit_target(targets: object) -> bool:
+        """True while the ladder still holds a target nothing has hit."""
+        return any(
+            isinstance(t, dict) and not t.get("hit")
+            for t in (targets or [])
+        )
+
     def _select_active_position(self, instrument: str) -> dict | None:
         """Pick the LIVE directional position on ``instrument`` (P5 selection).
 
@@ -1135,10 +1143,7 @@ class AIOrchestrator:
             if s.get("status") == "ACTIVE"
             and s.get("instrument") == instrument
             and s.get("signal_type") in ("LONG", "SHORT")
-            and any(
-                isinstance(t, dict) and not t.get("hit")
-                for t in (s.get("targets") or [])
-            )
+            and self._has_unhit_target(s.get("targets"))
         ]
         if not candidates:
             return None
@@ -1192,10 +1197,7 @@ class AIOrchestrator:
                 continue
             if prior.get("signal_type") != opposite:
                 continue
-            if not any(
-                isinstance(t, dict) and not t.get("hit")
-                for t in (prior.get("targets") or [])
-            ):
+            if not self._has_unhit_target(prior.get("targets")):
                 # Fully-hit or target-less ladder = a CLOSED position record
                 # (mirrors _select_active_position) — a completed trade must not
                 # be relabelled INVALIDATED/REVERSED by a later opposing emit.
