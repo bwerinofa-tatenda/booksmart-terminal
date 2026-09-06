@@ -427,3 +427,5 @@ docs/archive/*
 !docs/de59-brain-vs-mech-2026-09-06.md
 docs/signal-review/**/dossiers/
 docs/signal-review/**/*.json
+!docs/heatmap-council-codex.md
+!docs/heatmap-council-fable.md
