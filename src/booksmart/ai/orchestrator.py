@@ -4007,6 +4007,9 @@ class AIOrchestrator:
                             confidence=signal.get("confidence"),
                         )
                     )
+                if targets and not self._has_unhit_target(targets):
+                    signal["status"] = "CLOSED"
+                    mutated = True
                 # Persist the hit flag(s) so a restart does not rehydrate them as
                 # unhit and re-fire TARGET_HIT for already-hit targets.
                 if mutated:

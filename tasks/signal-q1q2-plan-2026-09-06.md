@@ -6,7 +6,7 @@ STATUS: implementing. The PLAN itself is complete and locked; this block now
         criteria, Premises, Working notes (N1-N9 plus the ruled-out list),
         Decisions (C1-C32), Steps (S0-S10, nine commits) and Risks /
         escalation. Nothing below this block is a placeholder.
-LAST UPDATED: 2026-09-06T17:40Z (host clock is UTC+2; this is [DateTime]::UtcNow)
+LAST UPDATED: 2026-09-06T18:05Z (host clock is UTC+2; this is [DateTime]::UtcNow)
 DONE:
   S0 preflight, no commit.
     - Bash EXECUTES on this host. Side-effect probe per S0 step 1: Bash wrote
@@ -57,21 +57,58 @@ DONE:
     - No new assert reads a private attribute (C30). The two controls,
       test_long_target_hit_publishes_with_index_and_sets_hit and
       test_signal_without_targets_or_stop_skipped_silently, were NOT edited.
-NEXT: S4, G1, the terminal status. Two files:
-      src/booksmart/ai/orchestrator.py and src/booksmart/core/types.py.
-      In check_signal_levels, between the close of the target loop and the
-      "Persist the hit flag(s)" comment at :4010, add exactly:
-          if targets and not self._has_unhit_target(targets):
-              signal["status"] = "CLOSED"
-              mutated = True
-      Nothing else: no SignalUpdated, no observe_terminal, no new UpdateType
-      (C5, C6). Then correct the comment at core/types.py:854 to name the four
-      real SignalStatus members (C10) and change nothing else in that file.
-      Verify: the four new tests pass, full suite is baseline plus four (7736),
-      uncached ruff clean, then the six-mutant table at S4.
-      Commit: git commit --only -F <msgfile> -- src/booksmart/ai/orchestrator.py
-      src/booksmart/core/types.py tasks/signal-q1q2-plan-2026-09-06.md
-      Subject: fix(signals): close a signal whose ladder has no unhit target
+  S4 G1  <sha>  fix(signals): close a signal whose ladder has no unhit target
+    - Three lines in check_signal_levels plus the one-line comment correction
+      at core/types.py:854. Nothing else: no SignalUpdated, no
+      observe_terminal, no new UpdateType.
+    - Full suite 7737 passed, 1 skipped, 26 deselected. Uncached ruff clean.
+      ⚠️ The baseline denominator MOVED under this run and it is not mine:
+      another session landed 228d43cb "fix(heatmap): take no denominator from
+      a bookless column" between the G1 suite run and the mutation pass, which
+      adds one heatmap test. So 7732 baseline plus my 4 plus their 1 is 7737,
+      and the earlier 7736 reading was taken before their commit. Re-derive
+      the denominator rather than quoting either number.
+    - MUTATION PASS, six mutants, each applied, run, and reverted by Edit
+      rather than by git checkout, because the fix was uncommitted and a
+      checkout would have deleted it:
+      | mutant | result |
+      | drop "targets and " | KILLED by exactly
+        test_signal_without_targets_or_stop_skipped_silently, 1 failed |
+      | drop the "not" | KILLED, 7 failed, including the named control
+        test_long_target_hit_publishes_with_index_and_sets_hit |
+      | drop "mutated = True" | KILLED by exactly
+        test_a_rehydrated_complete_ladder_is_closed_and_persisted, 1 failed,
+        which confirms the plan's claim that it is the ONLY arm that can see
+        this one, since no target flips in the closing pass |
+      | "CLOSED" to "ACTIVE" | KILLED, 4 failed, including the named
+        test_a_fully_hit_ladder_closes_in_the_same_pass |
+      | move the branch below the "if mutated:" persist | KILLED, 2 failed,
+        including the named test_a_closed_signal_is_not_rehydrated |
+      | drop "isinstance(t, dict)" from _has_unhit_target | SURVIVED the
+        WHOLE suite, 7737 passed. Expected and not a defect in this change,
+        per S4's own note: a non-dict target aborts the per-signal body one
+        line earlier at target.get("hit"), so the guard is unreachable from
+        check_signal_levels. It survives from the other two call sites too,
+        so it is a PRE-EXISTING UNTESTED GUARD, recorded in D519, and NO arm
+        is added for it: that would be new coverage for old behaviour on a
+        path this change did not alter. |
+NEXT: S5, R2, the red tests for the ATR reason.
+      tests/signals/test_minute_bar_atr_sources.py ONLY, no source file.
+      Add the _series_with_missing helper beside _series exactly as S5 gives
+      it, then the nine tests in S5's table, one per reason plus the delegate
+      test and the closed-vocabulary test. ⚠️ Assert reason values as STRING
+      LITERALS, never by importing the constant: the file's own docstring at
+      :25-27 requires it, and importing the constant makes the arm pass even
+      when the constant is changed to the wrong word. ⚠️ The GAP arm must hold
+      EXACTLY ATR_PERIOD + 1 buckets, built from 16 slots with ONE hole, so it
+      sits on the boundary where the ">=" to ">" mutant flips it to THIN.
+      ⚠️ The STALE arm's tolerant control is not optional.
+      Expected red: ImportError on ATRReading / ATR_REASONS at collection,
+      which takes the whole file down. Paste it.
+      Commit: git commit --only -F <msgfile> --
+      tests/signals/test_minute_bar_atr_sources.py
+      tasks/signal-q1q2-plan-2026-09-06.md
+      Subject: test(geometry): pin the reason an ATR read is absent
 DECIDED:
   - C1-C32 are locked, and so is the "Ruled out, with reasons" list under
     ## Working notes. Do not re-propose any of it. The five unmeasured

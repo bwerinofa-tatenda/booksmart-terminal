@@ -851,7 +851,7 @@ class SignalModel:
     entry_price: float
     targets: list[dict]  # [{label, price, hit}]
     stop_loss: float
-    status: str  # ACTIVE / WAITING / INVALIDATED
+    status: str  # ACTIVE / CONFIRMED / INVALIDATED / CLOSED
     bias_reasoning: str
     ai_provider: str
     ai_model: str
