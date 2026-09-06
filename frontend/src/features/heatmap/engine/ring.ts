@@ -159,4 +159,24 @@ export class ColumnRing {
       dense: this.dense.subarray(start, start + this.stride),
     };
   }
+
+  /**
+   * The `scale_ref` of every live slot in `[from, to]`, appended to `out`.
+   *
+   * A dedicated reader rather than a loop over `read()`: that allocates a slot
+   * object and a subarray view per column, and the caller wants 2,400 numbers.
+   *
+   * @returns how many it wrote.
+   */
+  collectScaleRefs(from: number, to: number, out: Uint16Array): number {
+    let n = 0;
+    for (let absIdx = from; absIdx <= to && n < out.length; absIdx += 1) {
+      const slot = absIdx % this.capacity;
+      if (this.slotIdx[slot] === absIdx) {
+        out[n] = this.scaleRefs[slot];
+        n += 1;
+      }
+    }
+    return n;
+  }
 }

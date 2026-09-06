@@ -22,6 +22,7 @@ import { useLocation } from 'react-router';
 import { useProduct } from '../../products/productContext';
 import { liveHeatRequested } from '../../services/ws/topics';
 import { HeatmapEngine, type DrawRegion, type HeatmapSample } from './engine/HeatmapEngine';
+import type { HeatmapStyle } from './engine/palettes';
 import type { PriceWindow } from './engine/priceWindow';
 import type { TimeWindowView } from './engine/timeWindow';
 import { heatMailboxes } from './heatMailboxes';
@@ -49,6 +50,10 @@ declare global {
       /** Empty the ring, which is what the fetch loop does before every reply.
        *  The gate uses it to ask what a drawn canvas holds afterwards. */
       clear: () => void;
+      /** Paint with a style, so the gate can move the curve controls. */
+      setStyle: (style: HeatmapStyle) => void;
+      /** Flip the ring denominator, so the gate can draw the fallback. */
+      setRingRefEnabled: (on: boolean) => void;
       /** Build and dispose `count` engines, which is what a remount cycle does.
        *  The gate uses it to ask whether this page's own context survived. */
       churn: (count: number) => void;
@@ -111,6 +116,8 @@ export function HeatmapDevPage() {
         setPriceWindow: (window) => engine.setPriceWindow(window),
         view: () => engine.view,
         clear: () => engine.clear(),
+        setStyle: (style) => engine.setStyle(style),
+        setRingRefEnabled: (on) => engine.setRingRefEnabled(on),
         churn: (count) => {
           for (let i = 0; i < count; i += 1) {
             new HeatmapEngine().dispose();

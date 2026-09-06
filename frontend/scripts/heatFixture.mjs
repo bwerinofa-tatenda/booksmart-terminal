@@ -67,9 +67,10 @@ export const UNSEEDED = [33, 33, 41];
  * @param baseTick the column's own base tick.
  * @param levels `{ row, size }` each, `row` counted from `baseTick`.
  * @param flags the BKH2 header flag byte.
+ * @param scaleRef the BKH2 header scale_ref. Last so no caller moves.
  * @returns the frame as bytes.
  */
-export function frameBytesFor(slot, baseTick, levels, flags = 0) {
+export function frameBytesFor(slot, baseTick, levels, flags = 0, scaleRef = SCALE_REF) {
   const bytes = new Uint8Array(HEADER_SIZE + levels.length * ENTRY_SIZE);
   const view = new DataView(bytes.buffer);
   for (let i = 0; i < 4; i += 1) bytes[i] = 'BKH2'.charCodeAt(i);
@@ -79,7 +80,7 @@ export function frameBytesFor(slot, baseTick, levels, flags = 0) {
   view.setBigUint64(12, BigInt(EPOCH0 + slot * COLUMN_MS), true);
   view.setInt32(20, baseTick, true);
   view.setUint16(24, ROW_COUNT, true);
-  view.setUint16(26, SCALE_REF, true);
+  view.setUint16(26, scaleRef, true);
   view.setInt32(28, baseTick + 512, true); // mid_tick
   view.setUint16(32, levels.length, true); // level_count
   view.setUint16(34, 0, true); // dropped

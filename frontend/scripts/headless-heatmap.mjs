@@ -1026,6 +1026,869 @@ try {
   // a row, neither neighbour draws.
   checkArm('bin 1', await binArm(BASE_TICK, 8), 1, [0], [-1, 1]);
   await page.screenshot({ path: path.join(outDir, 'p3-heatmap-bins.png') });
+
+  /* -- phase 9: the seven-stop ramp resolves its exact stops (W1) --------- */
+
+  // The ramp is data plus one arithmetic constant, and jsdom has no WebGL2,
+  // so this phase is the only instrument that executes `ramp()`. With
+  // SCALE_REF = 1000 a fed size of 500 sits at t = 0.5, which the seven-stop
+  // function resolves to exactly uRamp[3] with no interpolation, and a fed
+  // size of 1000 sits at t = 1.0, which resolves to uRamp[6] through the
+  // `min` clamp. The second arm is the one that matters: under the shipped
+  // five-stop shader t = 1.0 resolves to the old pale-yellow top stop.
+  const RAMP_SLOTS = 40;
+  const RAMP_LEVEL = 512;
+  const RAMP_TICK = 0.5;
+  const RAMP_ROW = RAMP_LEVEL + VIEWPORT_BASE_OFFSET;
+
+  const rampArm = async (size) => {
+    const columns = [];
+    for (let slot = 0; slot < RAMP_SLOTS; slot += 1) {
+      columns.push(toBase64(frameBytesFor(slot, BASE_TICK, [{ row: RAMP_LEVEL, size }])));
+    }
+    const set = await page.evaluate(
+      ({ b64s, base, offset, hotRow, tick }) => {
+        const probe = window.__heatProbe;
+        const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+        if (probe === undefined || canvas === null) return null;
+        probe.setWindow(null);
+        probe.setPriceWindow(null);
+        // The texture base is adopted from the first column of an empty
+        // engine, so the clear lets this arm put the hot row where it wants.
+        probe.clear();
+        probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+        const held = probe.view();
+        // The whole width shows the fed columns, so every pixel of the hot
+        // row draws the same level.
+        probe.setWindow({
+          fromMs: held.firstAbsIdx * 50,
+          toMs: (held.firstAbsIdx + held.count) * 50,
+        });
+        // A bin of one tick per row, the way phase 8's bin-1 arm picks it.
+        const cssHeight = canvas.clientHeight;
+        const rowSpan = Math.round(cssHeight / 8);
+        const rowAtBottom = hotRow - Math.floor(rowSpan / 2);
+        const viewportBase = base - offset;
+        probe.setPriceWindow({
+          loPrice: (viewportBase + rowAtBottom) * tick,
+          hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+          tickSize: tick,
+        });
+        return { cssHeight, rowSpan, rowAtBottom, columns: probe.view().count };
+      },
+      {
+        b64s: columns,
+        base: BASE_TICK,
+        offset: VIEWPORT_BASE_OFFSET,
+        hotRow: RAMP_ROW,
+        tick: RAMP_TICK,
+      },
+    );
+    if (set === null) return null;
+
+    const read = await page.evaluate(
+      ({ rowAtBottom, rowSpan, hotRow }) => {
+        const probe = window.__heatProbe;
+        const first = probe?.sample(0);
+        if (first == null) return null;
+        const height = first.height;
+        const rowAt = (y) => Math.floor(rowAtBottom + ((y + 0.5) / height) * rowSpan);
+        // The y whose centre sits mid-row, so no assertion turns on a
+        // boundary pixel the GPU is entitled to round the other way.
+        const y = Math.round(((hotRow + 0.5 - rowAtBottom) * height) / rowSpan - 0.5);
+        const s = y >= 0 && y < height ? probe.sample(y) : null;
+        if (s === null) return null;
+        return { y, width: s.width, pixels: s.pixels, error: s.error, resolved: rowAt(y) };
+      },
+      { rowAtBottom: set.rowAtBottom, rowSpan: set.rowSpan, hotRow: RAMP_ROW },
+    );
+    return read === null ? null : { ...set, ...read };
+  };
+
+  const checkRampArm = async (label, size, want) => {
+    const arm = await rampArm(size);
+    if (arm === null) {
+      check(`${label}: the arm came back`, false);
+      return;
+    }
+    // Premises. A pane in the wrong bin regime, a y resolving to another
+    // row, or a row with no drawn pixel would satisfy the colour assertion
+    // below while measuring something else, or pass it vacuously.
+    const pxPerTick = arm.cssHeight / arm.rowSpan;
+    check(
+      `${label}: the pane bins at 1 (${arm.cssHeight}px over ${arm.rowSpan} rows)`,
+      binFor(pxPerTick) === 1,
+      `${pxPerTick.toFixed(3)} px per tick bins at ${binFor(pxPerTick)}`,
+    );
+    check(
+      `${label}: the book is drawn and the sampled y lands on its own row`,
+      arm.columns === RAMP_SLOTS && arm.width > 0 && arm.resolved === RAMP_ROW,
+      `${arm.columns} columns, y${arm.y}->${arm.resolved} want ${RAMP_ROW}`,
+    );
+    const near = (i) =>
+      Math.abs(arm.pixels[i * 4] - want[0]) <= TOL &&
+      Math.abs(arm.pixels[i * 4 + 1] - want[1]) <= TOL &&
+      Math.abs(arm.pixels[i * 4 + 2] - want[2]) <= TOL;
+    let hits = 0;
+    for (let i = 0; i < arm.width; i += 1) if (near(i)) hits += 1;
+    check(
+      `${label}: the arm's rows map onto pixels at all`,
+      hits > 0,
+      `${hits} of ${arm.width}px within ${TOL} of [${want}]`,
+    );
+    check(
+      `${label}: every pixel of the row draws stop [${want}] (${arm.width}px)`,
+      arm.width > 0 && hits === arm.width,
+      `${hits} of ${arm.width}px within ${TOL} of [${want}]`,
+    );
+  };
+
+  // t = 0.5 resolves to exactly uRamp[3], thermal [0.20, 0.75, 0.62].
+  await checkRampArm('ramp stop 3', 500, [51, 191, 158]);
+  // t = 1.0 resolves to exactly uRamp[6] through the min clamp, thermal
+  // [0.92, 0.16, 0.10]. Under the shipped five-stop shader this pixel is the
+  // old pale-yellow top stop, so this arm fails red and passes green.
+  await checkRampArm('ramp stop 6', 1000, [235, 41, 26]);
+  await page.screenshot({ path: path.join(outDir, 'p3-heatmap-ramp.png') });
+
+  /* -- phase 10: exposure and gamma reshape the transfer (W2) --------- */
+
+  // No unit test executes the shader copy of the transfer, since jsdom has
+  // no WebGL2. This phase pins the two knobs as distinct operations on the
+  // same input, raw 0.25: gamma 0.5 and exposure 2 both reach ramp(0.5).
+  const CURVE_SLOTS = 40;
+  const CURVE_LEVEL = 512;
+  const CURVE_TICK = 0.5;
+  const CURVE_SIZE = 250;
+  // Twice the fixture's SCALE_REF, which is the only region where clamping
+  // before the gain and clamping after it give different colours.
+  const OVER_SIZE = 2000;
+  const CURVE_ROW = CURVE_LEVEL + VIEWPORT_BASE_OFFSET;
+  const TOP_STOP = [235, 41, 26];
+
+  const curveColumns = [];
+  for (let slot = 0; slot < CURVE_SLOTS; slot += 1) {
+    curveColumns.push(toBase64(frameBytesFor(slot, BASE_TICK, [{ row: CURVE_LEVEL, size: CURVE_SIZE }])));
+  }
+  const curveSet = await page.evaluate(
+    ({ b64s, base, offset, hotRow, tick }) => {
+      const probe = window.__heatProbe;
+      const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+      if (probe === undefined || canvas === null) return null;
+      probe.setWindow(null);
+      probe.setPriceWindow(null);
+      probe.clear();
+      probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+      const held = probe.view();
+      probe.setWindow({
+        fromMs: held.firstAbsIdx * 50,
+        toMs: (held.firstAbsIdx + held.count) * 50,
+      });
+      const cssHeight = canvas.clientHeight;
+      const rowSpan = Math.round(cssHeight / 8);
+      const rowAtBottom = hotRow - Math.floor(rowSpan / 2);
+      const viewportBase = base - offset;
+      probe.setPriceWindow({
+        loPrice: (viewportBase + rowAtBottom) * tick,
+        hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+        tickSize: tick,
+      });
+      return { cssHeight, rowSpan, rowAtBottom, columns: probe.view().count };
+    },
+    {
+      b64s: curveColumns,
+      base: BASE_TICK,
+      offset: VIEWPORT_BASE_OFFSET,
+      hotRow: CURVE_ROW,
+      tick: CURVE_TICK,
+    },
+  );
+  check('the curve arm came back', curveSet !== null);
+
+  // Premise for every pixel assertion below: without the W2 probe method
+  // there is no style to set, so the arms below cannot run. Fails red.
+  const styleCapable = await page.evaluate(() => typeof window.__heatProbe?.setStyle === 'function');
+  check('the probe exposes setStyle', styleCapable === true, 'no style probe in this build');
+
+  const curveRead = async (style) =>
+    page.evaluate(
+      ({ rowAtBottom, rowSpan, hotRow, st }) => {
+        const probe = window.__heatProbe;
+        const first = probe?.sample(0);
+        if (first == null) return null;
+        probe.setStyle(st);
+        const height = first.height;
+        const rowAt = (y) => Math.floor(rowAtBottom + ((y + 0.5) / height) * rowSpan);
+        const y = Math.round(((hotRow + 0.5 - rowAtBottom) * height) / rowSpan - 0.5);
+        const s = y >= 0 && y < height ? probe.sample(y) : null;
+        if (s === null) return null;
+        return { y, width: s.width, pixels: s.pixels, error: s.error, resolved: rowAt(y) };
+      },
+      { rowAtBottom: curveSet.rowAtBottom, rowSpan: curveSet.rowSpan, hotRow: CURVE_ROW, st: style },
+    );
+
+  const checkCurveArm = async (label, style, want) => {
+    const arm = await curveRead(style);
+    if (arm === null) {
+      check(`${label}: the arm came back`, false);
+      return;
+    }
+    const pxPerTick = curveSet.cssHeight / curveSet.rowSpan;
+    check(
+      `${label}: the pane bins at 1 (${curveSet.cssHeight}px over ${curveSet.rowSpan} rows)`,
+      binFor(pxPerTick) === 1,
+      `${pxPerTick.toFixed(3)} px per tick bins at ${binFor(pxPerTick)}`,
+    );
+    check(
+      `${label}: the book is drawn and the sampled y lands on its own row`,
+      curveSet.columns === CURVE_SLOTS && arm.width > 0 && arm.resolved === CURVE_ROW,
+      `${curveSet.columns} columns, y${arm.y}->${arm.resolved} want ${CURVE_ROW}`,
+    );
+    const near = (i) =>
+      Math.abs(arm.pixels[i * 4] - want[0]) <= TOL &&
+      Math.abs(arm.pixels[i * 4 + 1] - want[1]) <= TOL &&
+      Math.abs(arm.pixels[i * 4 + 2] - want[2]) <= TOL;
+    let hits = 0;
+    for (let i = 0; i < arm.width; i += 1) if (near(i)) hits += 1;
+    check(
+      `${label}: the arm's rows map onto pixels at all`,
+      hits > 0,
+      `${hits} of ${arm.width}px within ${TOL} of [${want}]`,
+    );
+    check(
+      `${label}: every pixel of the row draws [${want}] (${arm.width}px)`,
+      arm.width > 0 && hits === arm.width,
+      `${hits} of ${arm.width}px within ${TOL} of [${want}]`,
+    );
+  };
+
+  if (styleCapable === true && curveSet !== null) {
+    const baseCurve = { palette: 'thermal', lightMode: false, filter: null, exposure: 1, gamma: 1 };
+    // Raw 0.25 at identity: s = 1.5, the midpoint of stops 1 and 2.
+    await checkCurveArm('identity exposure 1 gamma 1', baseCurve, [18, 108, 162]);
+    // The same input lifted to ramp(0.5), exactly stop 3, by the power curve.
+    await checkCurveArm('gamma 0.5 lifts 0.25 to 0.5', { ...baseCurve, gamma: 0.5 }, [51, 191, 158]);
+    // The same pixel by the linear gain instead: the two knobs meet on one
+    // input, which a single-knob arm cannot show.
+    await checkCurveArm('exposure 2 doubles 0.25 to 0.5', { ...baseCurve, exposure: 2 }, [51, 191, 158]);
+    // The filter reads the RAW 0.25 against the 30% threshold, not the
+    // transferred 0.5, so under gamma 0.5 the cell stays ground. Filtering
+    // on the post-transfer t would draw it instead.
+    const rawFiltered = await curveRead({ ...baseCurve, gamma: 0.5, filter: { unit: 'percent', level: 30 } });
+    check('the raw-filter arm came back', rawFiltered !== null);
+    if (rawFiltered !== null) {
+      let ground = 0;
+      for (let i = 0; i < rawFiltered.width; i += 1) {
+        if (
+          Math.abs(rawFiltered.pixels[i * 4] - GROUND[0]) <= TOL &&
+          Math.abs(rawFiltered.pixels[i * 4 + 1] - GROUND[1]) <= TOL &&
+          Math.abs(rawFiltered.pixels[i * 4 + 2] - GROUND[2]) <= TOL
+        ) {
+          ground += 1;
+        }
+      }
+      check(
+        'a cell below the raw threshold stays ground under gamma 0.5',
+        rawFiltered.width > 0 && ground === rawFiltered.width,
+        `${ground} of ${rawFiltered.width}px are ground`,
+      );
+    }
+
+    // The one input where the CPU definition and the shader can disagree: a
+    // level ABOVE its column's reference, turned down. heatT clamps after the
+    // gain, so raw 2.0 at exposure 0.5 is 1.0 and stays the top stop; a shader
+    // clamping before the gain flattens it to 0.5 and draws stop 3 instead.
+    const overColumns = [];
+    for (let slot = 0; slot < CURVE_SLOTS; slot += 1) {
+      overColumns.push(toBase64(frameBytesFor(slot, BASE_TICK, [{ row: CURVE_LEVEL, size: OVER_SIZE }])));
+    }
+    const overFed = await page.evaluate(
+      ({ b64s, rowAtBottom, rowSpan, base, offset, tick }) => {
+        const probe = window.__heatProbe;
+        if (probe === undefined) return null;
+        probe.setWindow(null);
+        probe.setPriceWindow(null);
+        probe.clear();
+        probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+        const held = probe.view();
+        probe.setWindow({
+          fromMs: held.firstAbsIdx * 50,
+          toMs: (held.firstAbsIdx + held.count) * 50,
+        });
+        const viewportBase = base - offset;
+        probe.setPriceWindow({
+          loPrice: (viewportBase + rowAtBottom) * tick,
+          hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+          tickSize: tick,
+        });
+        return probe.view().count;
+      },
+      {
+        b64s: overColumns,
+        rowAtBottom: curveSet.rowAtBottom,
+        rowSpan: curveSet.rowSpan,
+        base: BASE_TICK,
+        offset: VIEWPORT_BASE_OFFSET,
+        tick: CURVE_TICK,
+      },
+    );
+    check('the over-reference book is drawn', overFed === CURVE_SLOTS, `${overFed} columns`);
+    const overArm = await curveRead({ ...baseCurve, exposure: 0.5 });
+    check('the over-reference arm came back', overArm !== null);
+    if (overArm !== null) {
+      // Premise, so a miss cannot pass vacuously: the sampled y is the hot row.
+      check(
+        'the over-reference arm samples its own row',
+        overArm.width > 0 && overArm.resolved === CURVE_ROW,
+        `y${overArm.y}->${overArm.resolved} want ${CURVE_ROW}`,
+      );
+      let top = 0;
+      for (let i = 0; i < overArm.width; i += 1) {
+        if (
+          Math.abs(overArm.pixels[i * 4] - TOP_STOP[0]) <= TOL &&
+          Math.abs(overArm.pixels[i * 4 + 1] - TOP_STOP[1]) <= TOL &&
+          Math.abs(overArm.pixels[i * 4 + 2] - TOP_STOP[2]) <= TOL
+        ) {
+          top += 1;
+        }
+      }
+      check(
+        'a level above the reference holds the top stop at exposure 0.5',
+        overArm.width > 0 && top === overArm.width,
+        `${top} of ${overArm.width}px within ${TOL} of [${TOP_STOP}]`,
+      );
+    }
+  }
+  await page.screenshot({ path: path.join(outDir, 'p3-heatmap-curve.png') });
+
+  /* -- phase 11: one denominator across the drawable ring (W4) --------- */
+
+  // vitest runs under jsdom with no WebGL2, so no unit test executes the
+  // shader copy of the denominator. This phase is the only instrument that
+  // sees it. Two runs in one ring share one fed size: under the shipped
+  // per-column shader they draw two colours, under the ring median one.
+  const RING_SLOTS = 40;
+  const RING_LEVEL = 512;
+  const RING_TICK = 0.5;
+  const RING_ROW = RING_LEVEL + VIEWPORT_BASE_OFFSET;
+  const RING_SIZE = 20;
+  const QUIET_REF = 20;
+  const SPIKE_REF = 109;
+
+  const ringColumns = [];
+  for (let slot = 0; slot < RING_SLOTS; slot += 1) {
+    const scaleRef = slot < RING_SLOTS / 2 ? QUIET_REF : SPIKE_REF;
+    ringColumns.push(
+      toBase64(frameBytesFor(slot, BASE_TICK, [{ row: RING_LEVEL, size: RING_SIZE }], 0, scaleRef)),
+    );
+  }
+
+  const ringSet = await page.evaluate(
+    ({ b64s, base, offset, hotRow, tick }) => {
+      const probe = window.__heatProbe;
+      const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+      if (probe === undefined || canvas === null) return null;
+      probe.setWindow(null);
+      probe.setPriceWindow(null);
+      probe.clear();
+      probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+      const held = probe.view();
+      probe.setWindow({
+        fromMs: held.firstAbsIdx * 50,
+        toMs: (held.firstAbsIdx + held.count) * 50,
+      });
+      const cssHeight = canvas.clientHeight;
+      const rowSpan = Math.round(cssHeight / 8);
+      const rowAtBottom = hotRow - Math.floor(rowSpan / 2);
+      const viewportBase = base - offset;
+      probe.setPriceWindow({
+        loPrice: (viewportBase + rowAtBottom) * tick,
+        hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+        tickSize: tick,
+      });
+      return { cssHeight, rowSpan, rowAtBottom, columns: probe.view().count };
+    },
+    {
+      b64s: ringColumns,
+      base: BASE_TICK,
+      offset: VIEWPORT_BASE_OFFSET,
+      hotRow: RING_ROW,
+      tick: RING_TICK,
+    },
+  );
+  check('the ring arm came back', ringSet !== null);
+
+  const ringRead = () =>
+    page.evaluate(
+      ({ rowAtBottom, rowSpan, hotRow }) => {
+        const probe = window.__heatProbe;
+        const first = probe?.sample(0);
+        if (first == null) return null;
+        const height = first.height;
+        const rowAt = (y) => Math.floor(rowAtBottom + ((y + 0.5) / height) * rowSpan);
+        const y = Math.round(((hotRow + 0.5 - rowAtBottom) * height) / rowSpan - 0.5);
+        const s = y >= 0 && y < height ? probe.sample(y) : null;
+        if (s === null) return null;
+        return { y, width: s.width, pixels: s.pixels, error: s.error, resolved: rowAt(y) };
+      },
+      { rowAtBottom: ringSet?.rowAtBottom, rowSpan: ringSet?.rowSpan, hotRow: RING_ROW },
+    );
+
+  if (ringSet !== null) {
+    const arm = await ringRead();
+    check('the ring arm read back', arm !== null);
+    if (arm !== null) {
+      const pxPerTick = ringSet.cssHeight / ringSet.rowSpan;
+      check(
+        `ring denominator: the pane bins at 1 (${ringSet.cssHeight}px over ${ringSet.rowSpan} rows)`,
+        binFor(pxPerTick) === 1,
+        `${pxPerTick.toFixed(3)} px per tick bins at ${binFor(pxPerTick)}`,
+      );
+      check(
+        'ring denominator: the book is drawn and the sampled y lands on its own row',
+        ringSet.columns === RING_SLOTS && arm.width > 0 && arm.resolved === RING_ROW,
+        `${ringSet.columns} columns, y${arm.y}->${arm.resolved} want ${RING_ROW}`,
+      );
+      // One fed size in two runs with different references. Under the ring
+      // median every pixel draws the same colour; under the shipped
+      // per-column shader the halves differ. Fails red, passes green.
+      const same = (a, b) =>
+        Math.abs(arm.pixels[a * 4] - arm.pixels[b * 4]) <= TOL &&
+        Math.abs(arm.pixels[a * 4 + 1] - arm.pixels[b * 4 + 1]) <= TOL &&
+        Math.abs(arm.pixels[a * 4 + 2] - arm.pixels[b * 4 + 2]) <= TOL;
+      let mismatched = 0;
+      for (let i = 1; i < arm.width; i += 1) {
+        if (!same(0, i)) mismatched += 1;
+      }
+      // Council A8: the arm below asks only that every pixel AGREE, which a run
+      // that painted ground everywhere satisfies for free. So state the premise
+      // first, the same way phase 12 does with its own ground row.
+      const offGround =
+        Math.abs(arm.pixels[0] - GROUND[0]) > TOL ||
+        Math.abs(arm.pixels[1] - GROUND[1]) > TOL ||
+        Math.abs(arm.pixels[2] - GROUND[2]) > TOL;
+      check(
+        'ring denominator: the sampled row is drawn, not ground',
+        arm.width > 0 && offGround,
+        `first px rgb(${arm.pixels[0]} ${arm.pixels[1]} ${arm.pixels[2]})`
+          + ` against ground rgb(${GROUND.join(' ')})`,
+      );
+      check(
+        'the same fed size draws the same pixel in both runs',
+        arm.width > 0 && mismatched === 0,
+        `${mismatched} of ${arm.width}px differ from the first`,
+      );
+    }
+  }
+
+  // The zero-reference arm, the only one reaching `max(ref, 1.0)`. A fed size
+  // of 1 at exposure 0.5 is ramp(0.5) through the clamp and the top stop
+  // without it, so without the clamp the row saturates.
+  const zeroColumns = [];
+  for (let slot = 0; slot < 20; slot += 1) {
+    zeroColumns.push(
+      toBase64(frameBytesFor(slot, BASE_TICK, [{ row: RING_LEVEL, size: 1 }], 0, 0)),
+    );
+  }
+  const zeroFed = await page.evaluate(
+    ({ b64s, base, offset, rowAtBottom, rowSpan, tick }) => {
+      const probe = window.__heatProbe;
+      if (probe === undefined) return null;
+      probe.setWindow(null);
+      probe.setPriceWindow(null);
+      probe.clear();
+      probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+      const held = probe.view();
+      probe.setWindow({
+        fromMs: held.firstAbsIdx * 50,
+        toMs: (held.firstAbsIdx + held.count) * 50,
+      });
+      // The same band the ring arm set, because this arm samples with the ring
+      // arm's row constants. Without it the engine has no price window, the
+      // sampled row is unpainted ground, and every assertion below is vacuous.
+      const viewportBase = base - offset;
+      probe.setPriceWindow({
+        loPrice: (viewportBase + rowAtBottom) * tick,
+        hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+        tickSize: tick,
+      });
+      return probe.view().count;
+    },
+    {
+      b64s: zeroColumns,
+      base: BASE_TICK,
+      offset: VIEWPORT_BASE_OFFSET,
+      rowAtBottom: ringSet?.rowAtBottom,
+      rowSpan: ringSet?.rowSpan,
+      tick: RING_TICK,
+    },
+  );
+  check('the zero-reference book is drawn', zeroFed === 20, `${zeroFed} columns`);
+  const zeroArm = await page.evaluate(
+    ({ rowAtBottom, rowSpan, hotRow }) => {
+      const probe = window.__heatProbe;
+      const first = probe?.sample(0);
+      if (first == null) return null;
+      probe.setStyle({ palette: 'thermal', lightMode: false, filter: null, exposure: 0.5, gamma: 1 });
+      const height = first.height;
+      const rowAt = (y) => Math.floor(rowAtBottom + ((y + 0.5) / height) * rowSpan);
+      const y = Math.round(((hotRow + 0.5 - rowAtBottom) * height) / rowSpan - 0.5);
+      const s = y >= 0 && y < height ? probe.sample(y) : null;
+      if (s === null) return null;
+      return { y, width: s.width, pixels: s.pixels, resolved: rowAt(y) };
+    },
+    { rowAtBottom: ringSet?.rowAtBottom, rowSpan: ringSet?.rowSpan, hotRow: RING_ROW },
+  );
+  check('the zero-reference arm came back', zeroArm !== null);
+  if (zeroArm !== null) {
+    check(
+      'the zero-reference arm samples its own row',
+      zeroArm.width > 0 && zeroArm.resolved === RING_ROW,
+      `y${zeroArm.y}->${zeroArm.resolved} want ${RING_ROW}`,
+    );
+    // The exact colour, not merely "not the top stop". An inequality is also
+    // satisfied by ground, so it passed for as long as this arm painted
+    // nothing, and the mutant it exists to kill survived a full pass.
+    const WANT = [51, 191, 158];
+    let hits = 0;
+    for (let i = 0; i < zeroArm.width; i += 1) {
+      if (
+        Math.abs(zeroArm.pixels[i * 4] - WANT[0]) <= TOL &&
+        Math.abs(zeroArm.pixels[i * 4 + 1] - WANT[1]) <= TOL &&
+        Math.abs(zeroArm.pixels[i * 4 + 2] - WANT[2]) <= TOL
+      ) {
+        hits += 1;
+      }
+    }
+    check(
+      'a zero reference draws ramp(0.5), which is the clamp holding',
+      zeroArm.width > 0 && hits === zeroArm.width,
+      `${hits} of ${zeroArm.width}px within ${TOL} of [${WANT}], `
+        + `row 0 is [${zeroArm.pixels[0]},${zeroArm.pixels[1]},${zeroArm.pixels[2]}]`,
+    );
+    await page.evaluate(() => {
+      window.__heatProbe?.setStyle({ palette: 'thermal', lightMode: false, filter: null, exposure: 1, gamma: 1 });
+    });
+  }
+
+  // The rollback. Without the probe method there is no way to reach
+  // `uRingRef == 0` after a column has arrived, so this fails red. Fails red.
+  const ringCapable = await page.evaluate(() => typeof window.__heatProbe?.setRingRefEnabled === 'function');
+  check('the probe exposes setRingRefEnabled', ringCapable === true, 'no ring switch in this build');
+  if (ringCapable === true && ringSet !== null) {
+    const halvesDiffer = async () => {
+      const arm = await ringRead();
+      if (arm === null || arm.width === 0) return null;
+      const same = (a, b) =>
+        Math.abs(arm.pixels[a * 4] - arm.pixels[b * 4]) <= TOL &&
+        Math.abs(arm.pixels[a * 4 + 1] - arm.pixels[b * 4 + 1]) <= TOL &&
+        Math.abs(arm.pixels[a * 4 + 2] - arm.pixels[b * 4 + 2]) <= TOL;
+      let mismatched = 0;
+      for (let i = 1; i < arm.width; i += 1) {
+        if (!same(0, i)) mismatched += 1;
+      }
+      return mismatched > 0;
+    };
+    await page.evaluate(
+      ({ b64s, base, offset, hotRow, tick }) => {
+        const probe = window.__heatProbe;
+        if (probe === undefined) return;
+        probe.setWindow(null);
+        probe.setPriceWindow(null);
+        probe.clear();
+        probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+        const held = probe.view();
+        probe.setWindow({
+          fromMs: held.firstAbsIdx * 50,
+          toMs: (held.firstAbsIdx + held.count) * 50,
+        });
+        const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+        const cssHeight = canvas?.clientHeight ?? 1362;
+        const rowSpan = Math.round(cssHeight / 8);
+        const rowAtBottom = hotRow - Math.floor(rowSpan / 2);
+        const viewportBase = base - offset;
+        probe.setPriceWindow({
+          loPrice: (viewportBase + rowAtBottom) * tick,
+          hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+          tickSize: tick,
+        });
+      },
+      {
+        b64s: ringColumns,
+        base: BASE_TICK,
+        offset: VIEWPORT_BASE_OFFSET,
+        hotRow: RING_ROW,
+        tick: RING_TICK,
+      },
+    );
+    await page.evaluate(() => window.__heatProbe?.setRingRefEnabled(false));
+    check('the runs draw different pixels with the ring denominator off', (await halvesDiffer()) === true);
+    await page.evaluate(() => window.__heatProbe?.setRingRefEnabled(true));
+    check('the runs draw the same pixel with the ring denominator on', (await halvesDiffer()) === false);
+  }
+  await page.screenshot({ path: path.join(outDir, 'p3-heatmap-ring.png') });
+
+  /* -- phase 12: the volume filter fades across a band (W3) --------- */
+
+  // jsdom has no WebGL2, so no vitest arm executes the shader copy of the
+  // filter. This phase is the only instrument that sees these draws. One
+  // book at one size, fed once, drawn FOUR times at four filter levels
+  // through the setStyle probe W2 added. The size is fixed at 200 against
+  // SCALE_REF 1000, so t is identical in every draw and only pass moves;
+  // varying the size would move pass and t together and the distance from
+  // ground would mix the two effects.
+  const FADE_SLOTS = 40;
+  const FADE_LEVEL = 512;
+  const FADE_TICK = 0.5;
+  const FADE_SIZE = 200;
+  const FADE_ROW = FADE_LEVEL + VIEWPORT_BASE_OFFSET;
+  // An off-book row inside the same price window, whose pixel is the ground
+  // this phase measures against. Ground is read from the frame, never
+  // assumed: asserting against the constant would pass on a uniform
+  // mis-paint of the whole pane.
+  const FADE_GROUND_ROW = FADE_ROW + 24;
+
+  const fadeColumns = [];
+  for (let slot = 0; slot < FADE_SLOTS; slot += 1) {
+    fadeColumns.push(toBase64(frameBytesFor(slot, BASE_TICK, [{ row: FADE_LEVEL, size: FADE_SIZE }])));
+  }
+  const fadeSet = await page.evaluate(
+    ({ b64s, base, offset, hotRow, tick }) => {
+      const probe = window.__heatProbe;
+      const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+      if (probe === undefined || canvas === null) return null;
+      probe.setWindow(null);
+      probe.setPriceWindow(null);
+      probe.clear();
+      probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+      const held = probe.view();
+      probe.setWindow({
+        fromMs: held.firstAbsIdx * 50,
+        toMs: (held.firstAbsIdx + held.count) * 50,
+      });
+      // The same band shape the ring arm sets: without a price window the
+      // sampled rows are unpainted ground and every assertion below passes
+      // vacuously. That exact defect stood in the zero-reference arm until
+      // 80257462.
+      const cssHeight = canvas.clientHeight;
+      const rowSpan = Math.round(cssHeight / 8);
+      const rowAtBottom = hotRow - Math.floor(rowSpan / 2);
+      const viewportBase = base - offset;
+      probe.setPriceWindow({
+        loPrice: (viewportBase + rowAtBottom) * tick,
+        hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+        tickSize: tick,
+      });
+      return { cssHeight, rowSpan, rowAtBottom, columns: probe.view().count };
+    },
+    {
+      b64s: fadeColumns,
+      base: BASE_TICK,
+      offset: VIEWPORT_BASE_OFFSET,
+      hotRow: FADE_ROW,
+      tick: FADE_TICK,
+    },
+  );
+  check('the fade arm came back', fadeSet !== null);
+
+  // One draw: set the filter level, then read the hot row and the ground row
+  // back off the GPU in the same composite.
+  const fadeRead = async (level, unit = 'percent') =>
+    page.evaluate(
+      ({ rowAtBottom, rowSpan, hotRow, groundRow, lv, un }) => {
+        const probe = window.__heatProbe;
+        const first = probe?.sample(0);
+        if (first == null) return null;
+        probe.setStyle({
+          palette: 'thermal',
+          lightMode: false,
+          filter: { unit: un, level: lv },
+          exposure: 1,
+          gamma: 1,
+        });
+        const height = first.height;
+        const rowAt = (y) => Math.floor(rowAtBottom + ((y + 0.5) / height) * rowSpan);
+        const readRow = (r) => {
+          const y = Math.round(((r + 0.5 - rowAtBottom) * height) / rowSpan - 0.5);
+          const s = y >= 0 && y < height ? probe.sample(y) : null;
+          if (s === null) return null;
+          return { y, width: s.width, pixels: s.pixels, resolved: rowAt(y) };
+        };
+        const hot = readRow(hotRow);
+        const ground = readRow(groundRow);
+        if (hot === null || ground === null) return null;
+        return { hot, ground };
+      },
+      {
+        rowAtBottom: fadeSet?.rowAtBottom,
+        rowSpan: fadeSet?.rowSpan,
+        hotRow: FADE_ROW,
+        groundRow: FADE_GROUND_ROW,
+        lv: level,
+        un: unit,
+      },
+    );
+
+  if (fadeSet !== null) {
+    const draws = {};
+    for (const [name, level] of [
+      ['A', 10],
+      ['B', 20],
+      ['C', 22],
+      ['D', 25],
+    ]) {
+      draws[name] = await fadeRead(level);
+      check(`the fade draw ${name} (level ${level}) came back`, draws[name] !== null);
+    }
+
+    if (draws.A !== null && draws.B !== null && draws.C !== null && draws.D !== null) {
+      const pxPerTick = fadeSet.cssHeight / fadeSet.rowSpan;
+      check(
+        `fade: the pane bins at 1 (${fadeSet.cssHeight}px over ${fadeSet.rowSpan} rows)`,
+        binFor(pxPerTick) === 1,
+        `${pxPerTick.toFixed(3)} px per tick bins at ${binFor(pxPerTick)}`,
+      );
+      const rowsOk = [draws.A, draws.B, draws.C, draws.D].every(
+        (d) =>
+          d.hot.width > 0 &&
+          d.hot.resolved === FADE_ROW &&
+          d.ground.width > 0 &&
+          d.ground.resolved === FADE_GROUND_ROW,
+      );
+      check(
+        'fade: the book is drawn and every sampled y lands on its own row',
+        fadeSet.columns === FADE_SLOTS && rowsOk,
+        `${fadeSet.columns} columns, hot y${draws.A.hot.y}->${draws.A.hot.resolved} want ${FADE_ROW},`
+          + ` ground y${draws.A.ground.y}->${draws.A.ground.resolved} want ${FADE_GROUND_ROW}`,
+      );
+      const mean = (row) => {
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        for (let i = 0; i < row.width; i += 1) {
+          r += row.pixels[i * 4];
+          g += row.pixels[i * 4 + 1];
+          b += row.pixels[i * 4 + 2];
+        }
+        return [r / row.width, g / row.width, b / row.width];
+      };
+      const fmt = (c) => `[${c.map((v) => v.toFixed(1)).join(',')}]`;
+      const ground = mean(draws.A.ground);
+      const colour = { A: mean(draws.A.hot), B: mean(draws.B.hot), C: mean(draws.C.hot), D: mean(draws.D.hot) };
+      const dist = (c) => Math.hypot(c[0] - ground[0], c[1] - ground[1], c[2] - ground[2]);
+      const dA = dist(colour.A);
+      const dC = dist(colour.C);
+      const dD = dist(colour.D);
+      // Premises, so nothing below passes vacuously or on a mis-paint: A is
+      // above the band entirely and must draw the full ramp colour, D is
+      // below the band and must be ground.
+      check(
+        'fade: draw A sits off ground (the book draws above the band)',
+        dA > TOL,
+        `A ${fmt(colour.A)} against ground ${fmt(ground)}, distance ${dA.toFixed(1)}`,
+      );
+      check(
+        'fade: draw D sits on ground (below the band the level hides)',
+        dD <= TOL,
+        `D ${fmt(colour.D)} against ground ${fmt(ground)}, distance ${dD.toFixed(1)}`,
+      );
+      // 1. The exact-threshold property, in the shader, where
+      // engineBins.test.ts pins it only on the CPU.
+      const sameAB =
+        Math.abs(colour.A[0] - colour.B[0]) <= TOL &&
+        Math.abs(colour.A[1] - colour.B[1]) <= TOL &&
+        Math.abs(colour.A[2] - colour.B[2]) <= TOL;
+      check(
+        'fade: the threshold draw matches the above-band draw (B == A)',
+        sameAB,
+        `A ${fmt(colour.A)}, B ${fmt(colour.B)}`,
+      );
+      // 2. The fade exists at all. Same shape as phase 1's UNCONFIRMED_MIX
+      // ratio check.
+      check(
+        'fade: the in-band draw sits strictly between ground and full (D < C < A)',
+        dD < dC && dC < dA,
+        `distances from ground ${fmt(ground)}: D ${dD.toFixed(1)}, C ${dC.toFixed(1)}, A ${dA.toFixed(1)}`,
+      );
+      // 3. Mixes toward ground, not by scaling t: C is COLLINEAR with ground
+      // and A, at a ratio strictly inside (0, 1). Scaling t would also land
+      // some distance from ground and so passes assertion 2, but off the
+      // line, at a different hue. The 0.1 spread absorbs 8-bit rounding,
+      // which moves a ratio by at most 0.05 on a channel 10 clear of
+      // ground; every channel here differs by far more than that.
+      const ratios = [];
+      for (let ch = 0; ch < 3; ch += 1) {
+        if (Math.abs(colour.A[ch] - ground[ch]) > TOL) {
+          ratios.push((colour.C[ch] - ground[ch]) / (colour.A[ch] - ground[ch]));
+        }
+      }
+      const lo = Math.min(...ratios);
+      const hi = Math.max(...ratios);
+      check(
+        'fade: the in-band draw is collinear with ground and full at a ratio strictly inside (0, 1)',
+        ratios.length > 0 && hi - lo <= 0.1 && lo > 0 && hi < 1,
+        `C ${fmt(colour.C)} against ground ${fmt(ground)} and A ${fmt(colour.A)},`
+          + ` ratios [${ratios.map((r) => r.toFixed(3)).join(',')}]`,
+      );
+      // Council A5: everything above draws the PERCENT branch, and `contracts`
+      // appeared nowhere in this file, so the second smoothstep in the shader
+      // was drawn by no instrument at all and a hard cut on it survived
+      // everything. The same four positions against the fed size of 200
+      // itself: 100 is above the band, 200 is the threshold, 220 puts the size
+      // inside [187, 220], and 250 puts it under the lower edge of 212.5.
+      const ctr = {};
+      for (const [name, level] of [
+        ['A', 100],
+        ['B', 200],
+        ['C', 220],
+        ['D', 250],
+      ]) {
+        ctr[name] = await fadeRead(level, 'contracts');
+        check(`the contract fade draw ${name} (level ${level}) came back`, ctr[name] !== null);
+      }
+      if (ctr.A !== null && ctr.B !== null && ctr.C !== null && ctr.D !== null) {
+        const cg = mean(ctr.A.ground);
+        const cd = (c) => Math.hypot(c[0] - cg[0], c[1] - cg[1], c[2] - cg[2]);
+        const cA = mean(ctr.A.hot);
+        const cB = mean(ctr.B.hot);
+        const cC = mean(ctr.C.hot);
+        const cDd = cd(mean(ctr.D.hot));
+        check(
+          'contract fade: draw A sits off ground (the book draws above the band)',
+          cd(cA) > TOL,
+          `A ${fmt(cA)} against ground ${fmt(cg)}, distance ${cd(cA).toFixed(1)}`,
+        );
+        check(
+          'contract fade: draw D sits on ground (below the band the level hides)',
+          cDd <= TOL,
+          `D ${fmt(mean(ctr.D.hot))} against ground ${fmt(cg)}, distance ${cDd.toFixed(1)}`,
+        );
+        check(
+          'contract fade: the threshold draw matches the above-band draw (B == A)',
+          Math.abs(cA[0] - cB[0]) <= TOL &&
+            Math.abs(cA[1] - cB[1]) <= TOL &&
+            Math.abs(cA[2] - cB[2]) <= TOL,
+          `A ${fmt(cA)}, B ${fmt(cB)}`,
+        );
+        check(
+          'contract fade: the in-band draw sits strictly between ground and full (D < C < A)',
+          cDd < cd(cC) && cd(cC) < cd(cA),
+          `distances from ground ${fmt(cg)}: D ${cDd.toFixed(1)}, C ${cd(cC).toFixed(1)},`
+            + ` A ${cd(cA).toFixed(1)}`,
+        );
+      }
+      await page.evaluate(() => {
+        window.__heatProbe?.setStyle({
+          palette: 'thermal',
+          lightMode: false,
+          filter: null,
+          exposure: 1,
+          gamma: 1,
+        });
+      });
+    }
+    await page.screenshot({ path: path.join(outDir, 'p3-heatmap-fade.png') });
+  }
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
 } finally {

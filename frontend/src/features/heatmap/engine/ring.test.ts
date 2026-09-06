@@ -214,3 +214,43 @@ describe('ColumnRing', () => {
     expect(() => r.write(columnAt(BASE, 1))).toThrow(/rows/);
   });
 });
+
+describe('ColumnRing.collectScaleRefs', () => {
+  it('writes only live slots in range', () => {
+    const r = ring();
+    r.write(columnAt(BASE, 1));
+    r.write(columnAt(BASE + 1, 2));
+    r.write(columnAt(BASE + 2, 3));
+
+    const out = new Uint16Array(10);
+    const n = r.collectScaleRefs(BASE, BASE + 2, out);
+
+    expect(n).toBe(3);
+    expect(Array.from(out.slice(0, n))).toEqual([201, 202, 203]);
+  });
+
+  it('skips a hole rather than contributing a stale reference', () => {
+    const r = ring();
+    r.write(columnAt(BASE, 1));
+    r.write(columnAt(BASE + 2, 3));
+
+    const out = new Uint16Array(10);
+    const n = r.collectScaleRefs(BASE, BASE + 2, out);
+
+    expect(n).toBe(2);
+    expect(Array.from(out.slice(0, n))).toEqual([201, 203]);
+  });
+
+  it('stops at the output length', () => {
+    const r = ring();
+    for (let i = 0; i < 5; i += 1) {
+      r.write(columnAt(BASE + i, i + 1));
+    }
+
+    const out = new Uint16Array(3);
+    const n = r.collectScaleRefs(BASE, BASE + 4, out);
+
+    expect(n).toBe(3);
+    expect(Array.from(out)).toEqual([201, 202, 203]);
+  });
+});

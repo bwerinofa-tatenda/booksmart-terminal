@@ -16,12 +16,60 @@ import {
   useHeatmapSettingsStore,
   type HeatPalette,
 } from '../../store/heatmapSettings';
+import { HEAT_RAMPS } from './engine/palettes';
+
+const swatch = (p: HeatPalette): string =>
+  `linear-gradient(to right, ${HEAT_RAMPS[p]
+    .map((c) => `rgb(${c.map((v) => Math.round(v * 255)).join(' ')})`)
+    .join(', ')})`;
+
+// `.seg button` is a centred flex row, so an empty span with only a background
+// collapses to 0 by 0 and the gradient paints nothing at all.
+const SWATCH_SIZE = {
+  flex: '0 0 auto',
+  width: 14,
+  height: 6,
+  marginLeft: 5,
+  borderRadius: 2,
+} as const;
 
 const PALETTE_OPTIONS: readonly SegOption<HeatPalette>[] = [
-  { value: 'thermal', label: 'THERMAL' },
-  { value: 'inferno', label: 'INFERNO' },
-  { value: 'viridis', label: 'VIRIDIS' },
-  { value: 'grey', label: 'GREY' },
+  {
+    value: 'thermal',
+    label: (
+      <>
+        THERMAL
+        <span data-testid="palette-swatch-thermal" style={{ ...SWATCH_SIZE, background: swatch('thermal') }} />
+      </>
+    ),
+  },
+  {
+    value: 'inferno',
+    label: (
+      <>
+        INFERNO
+        <span data-testid="palette-swatch-inferno" style={{ ...SWATCH_SIZE, background: swatch('inferno') }} />
+      </>
+    ),
+  },
+  {
+    value: 'viridis',
+    label: (
+      <>
+        VIRIDIS
+        <span data-testid="palette-swatch-viridis" style={{ ...SWATCH_SIZE, background: swatch('viridis') }} />
+      </>
+    ),
+  },
+  {
+    value: 'grey',
+    label: (
+      <>
+        GREY
+        <span data-testid="palette-swatch-grey" style={{ ...SWATCH_SIZE, background: swatch('grey') }} />
+      </>
+    ),
+  },
 ];
 
 export interface HeatmapPopoverProps {
@@ -99,6 +147,36 @@ export function HeatmapPopover({ product }: HeatmapPopoverProps) {
         checked={s.hoverInfo}
         onChange={(v) => set(product, { hoverInfo: v })}
       />
+      <div className="ov-range">
+        <label className="ov-field">
+          <span>Contrast</span>
+          <input
+            type="range"
+            min={0.2}
+            max={3}
+            step={0.05}
+            value={s.gamma}
+            onChange={(e) => set(product, { gamma: Number(e.target.value) })}
+          />
+        </label>
+        {/* Outside the label: inside, the number would join the field's name. */}
+        <b className="mono">{s.gamma.toFixed(2)}</b>
+      </div>
+      <div className="ov-range">
+        <label className="ov-field">
+          <span>Exposure</span>
+          <input
+            type="range"
+            min={0.25}
+            max={4}
+            step={0.05}
+            value={s.exposure}
+            onChange={(e) => set(product, { exposure: Number(e.target.value) })}
+          />
+        </label>
+        {/* Outside the label: inside, the number would join the field's name. */}
+        <b className="mono">{s.exposure.toFixed(2)}</b>
+      </div>
       <hr className="ov-sep" />
       <Check
         id={id('light')}
