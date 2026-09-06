@@ -6,7 +6,11 @@ STATUS: implementing. The PLAN itself is complete and locked; this block now
         criteria, Premises, Working notes (N1-N9 plus the ruled-out list),
         Decisions (C1-C32), Steps (S0-S10, nine commits) and Risks /
         escalation. Nothing below this block is a placeholder.
-LAST UPDATED: 2026-09-06T18:05Z (host clock is UTC+2; this is [DateTime]::UtcNow)
+LAST UPDATED: 2026-09-06T17:50Z (host clock is UTC+2; this is [DateTime]::UtcNow).
+        ⚠️ The stamp this line carried before, 18:05Z, was AHEAD of the clock:
+        [DateTime]::UtcNow read 17:50:23Z while writing S5, with local time
+        19:50:23+02:00. Do not order the steps by these stamps; order them by
+        the shas.
 DONE:
   S0 preflight, no commit.
     - Bash EXECUTES on this host. Side-effect probe per S0 step 1: Bash wrote
@@ -41,7 +45,7 @@ DONE:
       :1195-1198 were read side by side and are character-identical, and the
       helper is that expression verbatim with the isinstance guard intact.
     - RESULT: no change detector found in this neighbourhood.
-  S3 R1  <sha>  test(signals): pin the terminal status on a full ladder
+  S3 R1  b81655a6  test(signals): pin the terminal status on a full ladder
     - Four failing tests in tests/ai/test_orchestrator_lifecycle.py, committed
       alone so the red state is in git history. Red run:
       "4 failed, 20 passed in 11.28s", exactly the four new ones.
@@ -57,7 +61,7 @@ DONE:
     - No new assert reads a private attribute (C30). The two controls,
       test_long_target_hit_publishes_with_index_and_sets_hit and
       test_signal_without_targets_or_stop_skipped_silently, were NOT edited.
-  S4 G1  <sha>  fix(signals): close a signal whose ladder has no unhit target
+  S4 G1  4af71ce2  fix(signals): close a signal whose ladder has no unhit target
     - Three lines in check_signal_levels plus the one-line comment correction
       at core/types.py:854. Nothing else: no SignalUpdated, no
       observe_terminal, no new UpdateType.
@@ -92,23 +96,44 @@ DONE:
         so it is a PRE-EXISTING UNTESTED GUARD, recorded in D519, and NO arm
         is added for it: that would be new coverage for old behaviour on a
         path this change did not alter. |
-NEXT: S5, R2, the red tests for the ATR reason.
-      tests/signals/test_minute_bar_atr_sources.py ONLY, no source file.
-      Add the _series_with_missing helper beside _series exactly as S5 gives
-      it, then the nine tests in S5's table, one per reason plus the delegate
-      test and the closed-vocabulary test. ⚠️ Assert reason values as STRING
-      LITERALS, never by importing the constant: the file's own docstring at
-      :25-27 requires it, and importing the constant makes the arm pass even
-      when the constant is changed to the wrong word. ⚠️ The GAP arm must hold
-      EXACTLY ATR_PERIOD + 1 buckets, built from 16 slots with ONE hole, so it
-      sits on the boundary where the ">=" to ">" mutant flips it to THIN.
-      ⚠️ The STALE arm's tolerant control is not optional.
-      Expected red: ImportError on ATRReading / ATR_REASONS at collection,
-      which takes the whole file down. Paste it.
+  S5 R2  <sha>  test(geometry): pin the reason an ATR read is absent
+    - One helper and nine tests appended to
+      tests/signals/test_minute_bar_atr_sources.py, no source file touched.
+      Every reason is asserted as a STRING LITERAL, per that file's own
+      docstring rule at :25-27, so renaming a constant to the wrong word
+      still fails.
+    - Red run, the whole file down at collection, which is the expected shape
+      for a new API:
+      "ImportError: cannot import name 'ATR_REASONS' from
+       booksmart.signals.geometry", 1 error in 0.62s, exit 2.
+    - Uncached ruff clean over src, scripts and tests.
+    - The three arms that have to sit on a boundary do:
+      * GAP holds EXACTLY ATR_PERIOD + 1 buckets, built from 16 slots with
+        slot 5 missing, so the ">=" to ">" mutant flips it to THIN.
+      * STALE carries the tolerant control, so a None from insufficiency
+        cannot satisfy it.
+      * The delegate test asserts "is not None" on the healthy arm before
+        comparing, so an all-None pair cannot pass it vacuously.
+NEXT: S6, G2, the reason vocabulary and the reading.
+      src/booksmart/signals/geometry.py ONLY. Exactly C12, C13, C17 and C18:
+      the nine constants plus ATR_REASONS beside STOP_SOURCE_* at :51-54, the
+      frozen slotted ATRReading, atr_reading_from_minute_bars carrying the
+      classification, atr_from_minute_bars reduced to a one-line delegate
+      returning .points, MinuteBarATR.atr_reading holding today's atr_points
+      body, and atr_points reduced to a one-line delegate keeping its
+      docstring verbatim. ⚠️ Leave the "# pragma: no cover" comment on the
+      except line exactly as it is. ⚠️ Keep every new docstring to 3 lines or
+      fewer so comment_budget never engages its share cap.
+      ⚠️ If ANY pre-existing test in tests/signals/test_geometry_atr.py or
+      tests/signals/test_minute_bar_atr_sources.py needs an edit, the
+      delegation is not behaviour-preserving: stop and re-derive it.
+      Verify: the nine new tests pass, full suite matches the S0 baseline plus
+      thirteen (re-derive the denominator, another session is committing), and
+      the seven-mutant table at S6 runs with every mutant killed.
       Commit: git commit --only -F <msgfile> --
-      tests/signals/test_minute_bar_atr_sources.py
+      src/booksmart/signals/geometry.py
       tasks/signal-q1q2-plan-2026-09-06.md
-      Subject: test(geometry): pin the reason an ATR read is absent
+      Subject: feat(geometry): record why the ATR is absent
 DECIDED:
   - C1-C32 are locked, and so is the "Ruled out, with reasons" list under
     ## Working notes. Do not re-propose any of it. The five unmeasured

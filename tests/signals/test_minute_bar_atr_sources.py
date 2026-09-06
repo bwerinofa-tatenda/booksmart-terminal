@@ -32,7 +32,7 @@ from __future__ import annotations
 import pytest
 
 from booksmart.feeds.bars.series import Bar, BarSeries
-from booksmart.signals.geometry import ATR_PERIOD, MinuteBarATR
+from booksmart.signals.geometry import ATR_PERIOD, ATR_REASONS, MinuteBarATR
 
 BUCKET_SECONDS = 15 * 60
 BARS_PER_BUCKET = 15
@@ -103,6 +103,25 @@ def _series(sources: list[str], *, newest_end: int = NOW) -> BarSeries:
         base = 2000.0 + index
         for bar in _bucket(
             end, source=source, high=base + 3 + index * 0.1, low=base - 3, close=base
+        ):
+            series.upsert(bar)
+    return series
+
+
+def _series_with_missing(present: list[int], *, newest_end: int = NOW) -> BarSeries:
+    """Live buckets at the given slot offsets back from ``newest_end``.
+
+    Slot 0 ends at ``newest_end``; a slot absent from ``present`` is a hole.
+    """
+    series = BarSeries(maxlen=10_000)
+    for slot in present:
+        base = 2000.0 + slot
+        for bar in _bucket(
+            newest_end - slot * BUCKET_SECONDS,
+            source="live",
+            high=base + 3 + slot * 0.1,
+            low=base - 3,
+            close=base,
         ):
             series.upsert(bar)
     return series
@@ -250,3 +269,158 @@ def test_empty_sources_is_rejected_rather_than_silently_returning_nothing():
     """
     with pytest.raises(ValueError):
         MinuteBarATR(_series(["live"]), sources=())
+
+
+# atr_reading: which fault produced the absent number (D520).
+
+
+def test_an_empty_series_reports_no_series():
+    """An empty series is a different fault from a tape with no matching bar.
+
+    NO_SERIES says the feed has delivered nothing at all. NO_BARS below says it
+    has delivered, but nothing from the tape this reader asked for, which is a
+    filter result rather than a feed outage.
+    """
+    reading = MinuteBarATR(BarSeries(maxlen=10), sources=("live",)).atr_reading(now_epoch=NOW)
+
+    assert reading.points is None
+    assert reading.reason == "NO_SERIES"
+
+
+def test_a_history_only_series_reports_no_bars_for_a_live_read():
+    """The tape filter, not the feed, is what emptied the window.
+
+    This is the NQ case of 2026-08-10 reduced to the healed bars alone: the
+    series is full and a live-only reader still has nothing to average.
+    """
+    series = _series(["history"] * (ATR_PERIOD + 4))
+
+    reading = MinuteBarATR(series, sources=("live",)).atr_reading(now_epoch=NOW)
+
+    assert reading.points is None
+    assert reading.reason == "NO_BARS"
+
+
+def test_a_stale_live_tape_reports_stale_and_not_thin():
+    """A lagging live tape reports STALE, and the control proves the guard ran.
+
+    Same construction as ``test_staleness_is_measured_on_the_requested_tape``
+    and for the reason its docstring gives: without the tolerant arm a ``None``
+    caused by too few buckets satisfies the strict assertion, the guard is never
+    reached, and the reason would read THIN.
+    """
+    series = _series(["live"] * (ATR_PERIOD + 4), newest_end=NOW - STALE_BY)
+    for bar in _bucket(NOW, source="history", high=2100.0, low=2094.0, close=2097.0):
+        series.upsert(bar)
+
+    strict = MinuteBarATR(series, sources=("live",), staleness_s=180.0)
+    tolerant = MinuteBarATR(series, sources=("live",), staleness_s=STALE_BY * 2)
+
+    strict_reading = strict.atr_reading(now_epoch=NOW)
+    tolerant_reading = tolerant.atr_reading(now_epoch=NOW)
+
+    assert strict_reading.points is None
+    assert strict_reading.reason == "STALE"
+    assert tolerant_reading.points is not None
+    assert tolerant_reading.reason is None
+
+
+def test_too_few_buckets_report_thin():
+    """One bucket short of what the average needs, with nothing missing.
+
+    THIN is the sufficiency fault: every bucket the tape holds is contiguous and
+    current, there are simply not enough of them.
+    """
+    series = _series(["live"] * ATR_PERIOD)
+
+    reading = MinuteBarATR(series, sources=("live",)).atr_reading(now_epoch=NOW)
+
+    assert reading.points is None
+    assert reading.reason == "THIN"
+
+
+def test_a_hole_in_a_sufficient_window_reports_gap():
+    """Enough buckets, but the newest run is broken, so the average is refused.
+
+    Exactly ``ATR_PERIOD + 1`` buckets are present, which is the boundary the
+    two reasons meet on: one fewer and the same series is honestly THIN, so a
+    count comparison weakened from ``>=`` to ``>`` mislabels this case.
+    """
+    series = _series_with_missing([slot for slot in range(16) if slot != 5])
+
+    reading = MinuteBarATR(series, sources=("live",)).atr_reading(now_epoch=NOW)
+
+    assert reading.points is None
+    assert reading.reason == "GAP"
+
+
+def test_a_flat_series_reports_degenerate():
+    """A tape that never moved averages to zero, which is not a stop distance.
+
+    The window is complete, contiguous and current. What fails is the number, so
+    the reason has to separate a read that could not run from one that ran and
+    produced nothing usable.
+    """
+    series = BarSeries(maxlen=10_000)
+    for slot in range(ATR_PERIOD + 1):
+        for bar in _bucket(
+            NOW - slot * BUCKET_SECONDS,
+            source="live",
+            high=2000.0,
+            low=2000.0,
+            close=2000.0,
+        ):
+            series.upsert(bar)
+
+    reading = MinuteBarATR(series, sources=("live",)).atr_reading(now_epoch=NOW)
+
+    assert reading.points is None
+    assert reading.reason == "DEGENERATE"
+
+
+class _WedgedSeries:
+    """A series whose read raises, standing in for a torn or swapped buffer."""
+
+    def latest(self):
+        raise RuntimeError("series read failed")
+
+
+def test_a_wedged_series_reports_error_and_does_not_raise():
+    """The edge still never raises, and it says that it swallowed something.
+
+    ERROR is the one reason that is about this module rather than about the
+    tape, so a run of it in the record is a defect report and not a feed report.
+    """
+    atr = MinuteBarATR(_WedgedSeries(), sources=("live",))
+
+    reading = atr.atr_reading(now_epoch=NOW)
+
+    assert reading.points is None
+    assert reading.reason == "ERROR"
+    assert atr.atr_points(now_epoch=NOW) is None
+
+
+def test_atr_points_returns_exactly_the_reading_points():
+    """The old seam is the new one's ``points`` and nothing else.
+
+    Three test doubles and every shipped caller still read ``atr_points``, and
+    the orchestrator swallows whatever it raises, so a delegate returning the
+    reason instead would take the ATR dark with no error anywhere.
+    """
+    healthy = MinuteBarATR(_series(["live"] * (ATR_PERIOD + 4)), sources=("live",))
+    no_tape = MinuteBarATR(_series(["history"] * (ATR_PERIOD + 4)), sources=("live",))
+
+    assert healthy.atr_points(now_epoch=NOW) is not None
+    assert healthy.atr_points(now_epoch=NOW) == healthy.atr_reading(now_epoch=NOW).points
+    assert no_tape.atr_points(now_epoch=NOW) is None
+    assert no_tape.atr_points(now_epoch=NOW) == no_tape.atr_reading(now_epoch=NOW).points
+
+
+def test_every_atr_reason_is_a_distinct_string():
+    """Nine reasons in one home, so a query over the persisted column keeps meaning.
+
+    A tenth value appearing, or two constants collapsing onto one string, changes
+    what every count over that column says without changing any caller.
+    """
+    assert len(ATR_REASONS) == 9, f"ATR_REASONS holds {sorted(ATR_REASONS)}"
+    assert all(isinstance(reason, str) and reason for reason in ATR_REASONS)
