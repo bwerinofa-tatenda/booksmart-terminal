@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Bkh2Header } from '../bkh2';
+import { FLAG_NO_MID, type Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
 import { HeatmapEngine } from './HeatmapEngine';
 import { BAND_ROWS } from './reDerive';
@@ -206,5 +206,38 @@ describe('HeatmapEngine.ringRef', () => {
     engine.setStyle(percentStyle(40));
 
     expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)).toBeNull();
+  });
+
+  it('takes no denominator from a column that has no book', () => {
+    // A no-mid frame carries `scale_ref = 1` on the wire, because there was no
+    // book to take a p99 of and the encoder packs a literal (column.py). It is
+    // a placeholder, not a measurement, and averaging it in makes the ring
+    // denominator 1 the moment those frames are the majority. Every real level
+    // then divides by 1, saturates the shader, and walks straight through
+    // whatever percent filter the trader set.
+    //
+    // Thirty-two empty frames then eight real ones is a book that went away and
+    // came back, which is the ordinary shape of a thin overnight session, so
+    // this is the case the widened band exists to draw.
+    const engine = engineOn(400);
+    const columns: HeatmapHistoryColumn[] = [];
+    for (let i = 0; i < 32; i += 1) {
+      columns.push(columnAt(BASE_TS + i * COLUMN_PERIOD_MS, new Map(), 1, FLAG_NO_MID));
+    }
+    for (let i = 32; i < 40; i += 1) {
+      columns.push(
+        columnAt(BASE_TS + i * COLUMN_PERIOD_MS, new Map([[34_007, [10, 0]]]), 1000),
+      );
+    }
+    engine.ingest(columns);
+    engine.setPriceWindow(WINDOW);
+    engine.setStyle(percentStyle(20));
+
+    // 10 against the real 1,000 is 1%, well under the 20 the trader asked for.
+    // Against the placeholder it is 1,000%, so the level is painted at full
+    // intensity and named on hover, which is the ES complaint exactly: a book
+    // that is lit end to end.
+    const resumedTs = BASE_TS + 32 * COLUMN_PERIOD_MS;
+    expect(engine.sampleAt(insideBucketOf(resumedTs), 3400.7)).toBeNull();
   });
 });
