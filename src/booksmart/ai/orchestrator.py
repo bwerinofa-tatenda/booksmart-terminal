@@ -24,7 +24,13 @@ from ..signals import attempts as signal_attempts
 from ..signals import bias_tracker
 from ..signals import repository as signal_repository
 from ..signals.bias_tracker import CONVICTION_VOCABULARY, BiasStatus, ParsedBrief
-from ..signals.geometry import TARGET_R_MULTIPLES
+from ..signals.geometry import (
+    ATR_ERROR,
+    ATR_NO_PROVIDER,
+    ATR_UNATTRIBUTED,
+    TARGET_R_MULTIPLES,
+    ATRReading,
+)
 from ..signals.path_metrics import FLUSH_SECONDS, SignalPathSampler
 from ..signals.signal_code import build_signal_code, session_abbrev, source_date_for
 from ..signals.trigger import extract_trigger
@@ -2020,6 +2026,7 @@ class AIOrchestrator:
         """Best-effort persistence of an attempt row. Never raises."""
         try:
             signal = signal or {}
+            reading = self._atr_reading()
             attempt_id = await self._repo.record_attempt(
                 instrument=instrument,
                 outcome=outcome,
@@ -2058,7 +2065,8 @@ class AIOrchestrator:
                 # D377(1). Stamped here, not at the seven call sites, so EVERY outcome
                 # carries it: emission is conditional on the ATR, so emitted rows
                 # sample exactly the instants where it was present.
-                atr_points=self._atr_points(),
+                atr_points=reading.points,
+                atr_reason=reading.reason,
                 # Lineage kwargs are passed ONLY when set, by the specialist shadow
                 # cycle. Prod has none, so its record_attempt signature is untouched.
                 **(self._pending_signal_lineage or {}),
@@ -3754,6 +3762,7 @@ class AIOrchestrator:
                 signal["targets"] = []
                 return False
 
+            reading = self._atr_reading()
             plan = plan_trade_geometry(
                 direction=direction,
                 entry=float(entry),
@@ -3761,7 +3770,7 @@ class AIOrchestrator:
                 params=params,
                 structural_levels=structural_levels(ctx, params),
                 recipe_stops=self._recipe_stops(ctx, direction, params),
-                atr_points=self._atr_points(),
+                atr_points=reading.points,
             )
             if plan is None:
                 signal["stop_loss"] = None
@@ -3787,6 +3796,7 @@ class AIOrchestrator:
             signal["atr_points"] = (
                 round(plan.atr_points, 4) if plan.atr_points is not None else None
             )
+            signal["atr_reason"] = reading.reason
             signal["stop_cap_ticks"] = plan.cap_ticks
             signal["stop_cap_exceeded"] = plan.cap_exceeded
             # None here means the volatility floor failed open for want of an
@@ -3810,16 +3820,25 @@ class AIOrchestrator:
             signal["targets"] = []
             return False
 
-    def _atr_points(self) -> float | None:
-        """Averaged true range in points from the injected provider, or None."""
+    def _atr_reading(self) -> ATRReading:
+        """The ATR in points from the injected provider, with why it is absent.
+
+        The richer method is reached through getattr, never as a required one:
+        an AttributeError from a required call lands in the except below and is
+        indistinguishable from a provider that raised.
+        """
         provider = getattr(self, "_atr_provider", None)
         if provider is None:
-            return None
+            return ATRReading(None, ATR_NO_PROVIDER)
         try:
-            return provider.atr_points()
+            reading = getattr(provider, "atr_reading", None)
+            if reading is not None:
+                return reading()
+            points = provider.atr_points()
         except Exception:  # pragma: no cover — defensive
             logger.debug("ATR provider failed", exc_info=True)
-            return None
+            return ATRReading(None, ATR_ERROR)
+        return ATRReading(points, None if points is not None else ATR_UNATTRIBUTED)
 
     def _clamp_targets_to_blocks(self, signal: dict, context: dict) -> None:
         """Pull any target sitting at/inside a Tier-A/B block to its front-run price.

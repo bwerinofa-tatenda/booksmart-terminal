@@ -283,8 +283,9 @@ def atr_candidates(
     """Multiples of the hourly average true range, measured from the entry.
 
     Empty when no range was recorded. Eight of the 45 rows in the review window
-    carry a null ``atr_points`` because the feed was stale, and a substituted
-    default would report a candidate the pipeline could not have placed.
+    carry a null ``atr_points``, and a substituted default would report a
+    candidate the pipeline could not have placed. Which cause produced each
+    null is now on the row as ``atr_reason`` (D520).
     """
     check_side(side)
     if not atr_points or atr_points <= 0:

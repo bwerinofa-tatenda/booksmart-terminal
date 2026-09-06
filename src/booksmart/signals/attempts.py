@@ -137,6 +137,7 @@ class AttemptRecord:
     macro_brief_failure_reason: str | None
     suppressed_duplicate: bool | None
     atr_points: float | None = None
+    atr_reason: str | None = None
 
 
 async def record_attempt(
@@ -164,6 +165,7 @@ async def record_attempt(
     suppressed_duplicate: bool | None = None,
     decision_json: str | None = None,
     atr_points: float | None = None,
+    atr_reason: str | None = None,
     created_at: datetime | None = None,
 ) -> int:
     """Persist one signal-pipeline attempt and return its row id.
@@ -174,7 +176,9 @@ async def record_attempt(
 
     ``atr_points`` is the volatility floor's availability at this attempt
     (D377). None means the ATR could not be computed, which is the finding
-    rather than an omission.
+    rather than an omission, and ``atr_reason`` says which of the nine reasons
+    in ``signals.geometry`` produced it (D520). The reason is stored as given:
+    an unknown value must reach the column rather than raise on this path.
     """
     _validate_outcome(outcome)
     payload, size = _compress_context(context)
@@ -213,6 +217,7 @@ async def record_attempt(
                 suppressed_duplicate=suppressed_duplicate,
                 decision_json=decision_json,
                 atr_points=atr_points,
+                atr_reason=atr_reason,
             )
             db.add(row)
             await db.flush()
@@ -414,6 +419,7 @@ def _row_to_record(row: SignalAttemptModel) -> AttemptRecord:
         macro_brief_failure_reason=row.macro_brief_failure_reason,
         suppressed_duplicate=row.suppressed_duplicate,
         atr_points=row.atr_points,
+        atr_reason=row.atr_reason,
     )
 
 
@@ -451,6 +457,7 @@ async def record_staging_attempt(
     panel_id: str | None = None,
     signal_stream: str | None = None,
     atr_points: float | None = None,
+    atr_reason: str | None = None,
     created_at: datetime | None = None,
 ) -> int:
     """Persist one shadow-pipeline attempt to ``staging_signal_attempts``.
@@ -461,10 +468,10 @@ async def record_staging_attempt(
     attempt was produced inside a specialist shadow cycle; all default ``None``
     so the plain shadow path is unchanged. Never raises.
 
-    ``atr_points`` mirrors :func:`record_attempt` (D377) and is not optional to
-    accept: the shadow orchestrator reaches this function through the same
-    ``_record_attempt_safely`` choke point, so the value arrives here whether
-    or not the shadow path wanted it.
+    ``atr_points`` and ``atr_reason`` mirror :func:`record_attempt` (D377,
+    D520) and are not optional to accept: the shadow orchestrator reaches this
+    function through the same ``_record_attempt_safely`` choke point, so both
+    arrive here whether or not the shadow path wanted them.
     """
     _validate_outcome(outcome)
     payload, size = _compress_context(context)
@@ -506,6 +513,7 @@ async def record_staging_attempt(
                 panel_id=panel_id,
                 signal_stream=signal_stream,
                 atr_points=atr_points,
+                atr_reason=atr_reason,
             )
             db.add(row)
             await db.flush()

@@ -6,11 +6,11 @@ STATUS: implementing. The PLAN itself is complete and locked; this block now
         criteria, Premises, Working notes (N1-N9 plus the ruled-out list),
         Decisions (C1-C32), Steps (S0-S10, nine commits) and Risks /
         escalation. Nothing below this block is a placeholder.
-LAST UPDATED: 2026-09-06T18:20Z (host clock is UTC+2; this is [DateTime]::UtcNow).
-        ⚠️ The stamp this line carried before, 18:05Z, was AHEAD of the clock:
-        [DateTime]::UtcNow read 17:50:23Z while writing S5, with local time
-        19:50:23+02:00. Do not order the steps by these stamps; order them by
-        the shas.
+LAST UPDATED: 2026-09-06T18:15Z (host clock is UTC+2; this is [DateTime]::UtcNow).
+        ⚠️ A stamp this line carried earlier, 18:20Z, was AHEAD of the clock,
+        as was the 18:05Z before it: [DateTime]::UtcNow read 17:50:23Z while
+        writing S5, with local time 19:50:23+02:00. Do not order the steps by
+        these stamps; order them by the shas.
 DONE:
   S0 preflight, no commit.
     - Bash EXECUTES on this host. Side-effect probe per S0 step 1: Bash wrote
@@ -149,7 +149,7 @@ DONE:
         test_a_wedged_series_reports_error_and_does_not_raise, 1 failed |
       All seven killed. Tree re-verified clean after the last revert: 28
       passed, ruff clean.
-  S7 R3  <sha>  test(signals): pin the ATR reason onto the attempt row
+  S7 R3  f9920705  test(signals): pin the ATR reason onto the attempt row
     - Three test files, no source file. Ten failing tests, committed alone.
       Uncached ruff clean.
     - Red run, each file alone, with its stated reason:
@@ -171,27 +171,71 @@ DONE:
       atr_points and would record UNATTRIBUTED either way.
     - Private state is ARRANGED, never asserted: orchestrator._atr_provider is
       set, following the three existing tests in that file.
-NEXT: S8, G3, persist the reason. SEVEN files, listed at S8:
-      alembic/versions/0045_signal_attempts_atr_reason.py (new, docstring at
-      most 8 lines), src/booksmart/core/booksmart_data_models.py (both
-      models, plus the C27 comment correction),
-      src/booksmart/signals/attempts.py (SIX sites mirroring atr_points, and
-      NO validation), src/booksmart/ai/orchestrator.py (extend the import at
-      :27, add _atr_reading per C19, DELETE _atr_points, rewrite both call
-      sites, write signal["atr_reason"] beside signal["atr_points"]),
-      src/booksmart/research/signal_capture.py (C27 docstring correction) and
-      scripts/signal_review_dossiers.py (append the column at :33).
-      ⚠️ websocket/serializers.py _PASSTHROUGH_KEYS is NOT touched (C24).
-      ⚠️ Before deleting _atr_points, run the Select-String count over src,
-      tests and scripts and record it. The only expected non-src hit is the
-      prose docstring mention in tests/ai/test_orchestrator_attempts.py.
-      Verify: all of R3 passes, full suite green, uncached ruff clean, ONE
-      alembic head and it is 0045, then the eight-mutant table at S8.
-      Commit: git commit --only -F <msgfile> -- <the six existing files>
-      alembic/versions/0045_signal_attempts_atr_reason.py
+  S8 G3  <sha>  feat(signals): persist the ATR reason beside the value
+    - Seven files, exactly the S8 list. The new migration 0045 adds the
+      nullable column to both tables with ADD COLUMN IF NOT EXISTS; both
+      models gain it; attempts.py mirrors atr_points at all six sites with NO
+      validation; orchestrator.py gains _atr_reading and DELETES _atr_points;
+      signal_capture.py and signal_review_dossiers.py take the C27 and column
+      corrections. websocket/serializers.py was NOT touched (C24).
+    - All of R3 green: 61 passed over the three files. Full suite 7749 passed,
+      1 skipped, 26 deselected, 242 warnings in 189.55s. The delta from the
+      7746 at S6 is exactly the three tests added at S7; the two heatmap
+      commits that landed between the runs add none to pytest, since 02e6ba44
+      touches only a frontend .test.ts file. Re-derive rather than quote.
+    - Uncached ruff clean. python -m alembic heads prints exactly
+      "0045 (head)", one head, so the chain did not fork under the other
+      sessions.
+    - _atr_points census, run before the delete and re-run after: ZERO hits in
+      src/. The five remaining hits are four test NAMES that merely start with
+      test_atr_points_ and one prose docstring at
+      tests/ai/test_orchestrator_attempts.py:953. The plan's NEXT predicted a
+      single non-src hit; the four name matches are substring noise, not
+      references, so nothing is left pointing at the deleted method except
+      that one docstring sentence.
+    - MUTATION PASS, eight mutants, each applied, run, and reverted by Edit
+      rather than by git checkout, because the fix was uncommitted:
+      | mutant | result |
+      | _atr_reading ignores the provider's atr_reading | KILLED by exactly
+        test_a_providers_own_reason_reaches_the_attempt_row, 1 failed |
+      | drop the "provider is None" branch | KILLED, 2 failed, the named
+        test_an_attempt_with_no_provider_records_no_provider plus
+        test_an_absent_atr_records_a_null_floor_and_still_emits |
+      | ATR_UNATTRIBUTED returned as None | KILLED by exactly
+        test_attempt_records_a_null_atr_when_the_provider_has_none, 1 failed |
+      | ATR_ERROR to ATR_UNATTRIBUTED in the except | KILLED by exactly
+        test_a_failing_atr_provider_does_not_break_the_attempt, 1 failed |
+      | drop atr_reason= from the record_attempt call | KILLED, 4 failed, the
+        three seam tests the plan names plus the NO_PROVIDER arm |
+      | drop the atr_reason mapping in _row_to_record | KILLED, 5 failed, the
+        same four plus test_atr_reason_round_trips |
+      | drop the staging column | KILLED, 2 failed, the named
+        test_staging_attempt_stores_the_atr_too plus one collateral staging
+        test, on "TypeError: 'atr_reason' is an invalid keyword argument" |
+      | drop signal["atr_reason"] in the geometry path | KILLED, 2 failed,
+        exactly both test_mechanical_geometry.py arms |
+      All eight killed. Tree re-verified clean after the last revert: 61
+      passed, uncached ruff clean.
+NEXT: S9, W1, fill the two decision rows and close the plan. TWO files only:
+      docs/work-inventory.md (write D519 and D520 over the W0 placeholders)
+      and tasks/signal-q1q2-plan-2026-09-06.md (set this STATUS to complete).
+      D519 carries the terminal-status build, its four red tests and the
+      SURVIVING isinstance mutant with the reason it is a pre-existing untested
+      guard rather than a defect in this change. D520 carries the nine-reason
+      vocabulary, the seven files, the migration, the eight kills, the
+      _atr_points census, and the two false-premise comments left as written
+      (orchestrator.py:2056-2058 and the docstring at
+      tests/ai/test_orchestrator_attempts.py:953).
+      ⚠️ Neither row may claim the column is populated in production: 0045 is
+      unapplied and the image is unbuilt, so every existing row reads NULL and
+      cannot be backfilled. The deploy is S10 and is the operator's call.
+      Verify: python scripts/vale_changed.py clean on my own lines, then
+      git show --stat HEAD names exactly those two files and
+      git log --oneline -9 reads W0, P1, R1, G1, R2, G2, R3, G3, W1 in order
+      once the other sessions' commits are filtered out.
+      Commit: git commit --only -F <msgfile> -- docs/work-inventory.md
       tasks/signal-q1q2-plan-2026-09-06.md
-      ⚠️ The new migration needs a single-path git add before the --only.
-      Subject: feat(signals): persist the ATR reason beside the value
+      Subject: docs(inventory): record the Q1/Q2 rulings and close the plan
 DECIDED:
   - C1-C32 are locked, and so is the "Ruled out, with reasons" list under
     ## Working notes. Do not re-propose any of it. The five unmeasured
@@ -220,6 +264,13 @@ DECIDED:
     core/booksmart_data_models.py:130-135 and research/signal_capture.py:285-288,
     so this one is left as written and recorded in the D520 row instead. The
     plan is locked and widening it is not the implementer's call.
+  - The docstring at tests/ai/test_orchestrator_attempts.py:953 names
+    ``_atr_points``, which S8 deleted, so that one sentence is now stale prose.
+    It is left as written for the same reason: S8's path scope is the seven
+    source files, a test-file edit inside a G commit muddies the red-green
+    evidence, and the plan anticipated this exact hit in its own census note
+    without asking for a fix. Recorded in the D520 row. Nothing reads it at
+    runtime and no assertion turns on it.
 OPEN:
   - Nothing in the plan. Two things belong to the operator and are named under
     ## Risks: the Telegram card can now read "Status: CLOSED", which is text a

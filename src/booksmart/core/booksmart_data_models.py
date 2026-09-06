@@ -128,12 +128,12 @@ class SignalAttemptModel(Base):
     # when the emission decision ran in shadow/enforce mode).
     decision_json = Column(Text, nullable=True)
     # D377(1): averaged true range in points at the moment of the attempt, or
-    # NULL when the ATR was unavailable. Nullable with no server default on
-    # purpose: NULL is the measurement, not a missing value to fill in, and 0.0
-    # is a legal reading. Recorded here rather than only on emitted signals
-    # because emission is itself conditional on the ATR, so the emitted rows
-    # over-represent the instants where it was present.
+    # NULL when it was unavailable. NULL is the measurement rather than a value
+    # to fill in, and 0.0 is a legal reading, so there is no server default.
     atr_points = Column(Float, nullable=True)
+    # D520: which of the nine reasons in signals.geometry made atr_points NULL.
+    # Unvalidated on purpose, so an unknown reason reaches the column.
+    atr_reason = Column(Text, nullable=True)
 
     __table_args__ = (
         Index("ix_signal_attempts_created_at", "created_at"),
@@ -183,6 +183,8 @@ class StagingSignalAttemptModel(Base):
     # either way; storing it keeps a prod-versus-shadow parity read on this
     # column honest instead of reporting the shadow never had an ATR.
     atr_points = Column(Float, nullable=True)
+    # D520, mirroring the prod table for the same parity reason.
+    atr_reason = Column(Text, nullable=True)
 
     __table_args__ = (
         Index("ix_staging_signal_attempts_created_at", "created_at"),
