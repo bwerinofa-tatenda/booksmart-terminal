@@ -55,21 +55,32 @@ Both legs are complete and their reports are committed, read against `38b34f53`:
 `docs/signal-review/2026-09-06/design-opus.md`, `design-fable.md`, and the caller's
 `adjudication.md`. Resolve any line citation in them with `git show 38b34f53:<path>`, not against
 the working copy.
-**IN FLIGHT (three agents dispatched 2026-09-06, all reading `8b57651f`):** resolve any line
-citation in their reports with `git show 8b57651f:<path>`, not against the working copy, which
-will have moved. Check all three with
-`ls tasks/signal-q1q2-plan-2026-09-06.md docs/signal-review/2026-09-06/o4-reemission-split.md docs/signal-review/2026-09-06/o8-dedup-replay.md`.
-- **The plan**, Opus 5 at `max`, `opus-planner`. Report `tasks/signal-q1q2-plan-2026-09-06.md`.
-  Scope: O2's terminal status and Q1's ATR reason column, nothing else. It carries the measured
-  site census so it does not re-derive it, and five named unknowns it must settle by measuring.
-  There is no plan review, so its ambiguity ships.
-- **O4's re-emission split**, `general-purpose`. Report
-  `docs/signal-review/2026-09-06/o4-reemission-split.md`. Scope: measurement only, no production
-  code. The decision rule is pre-registered in the dispatch and the agent may not alter it.
-- **O8's dedup replay**, `general-purpose`. Report
-  `docs/signal-review/2026-09-06/o8-dedup-replay.md`. Scope: measurement only, no production code.
-  Gated on a null-arm control that must reproduce the 31 actual emissions before any other arm is
-  readable.
+**ALL THREE AGENTS RETURNED 2026-09-06**, dispatched against `8b57651f`. Resolve any line citation
+in their reports with `git show 8b57651f:<path>`, not against the working copy, which has moved.
+The pre-registered decision rules are `docs/signal-review/2026-09-06/o4-o8-preregistration.md`,
+committed `5cf6f5ab` before either query ran.
+- **The plan**, Opus 5 at `max`. `tasks/signal-q1q2-plan-2026-09-06.md`, committed `d46ac336`.
+  Nine commits in three prefactor-red-green triples. It supersedes this file's `high` tier and asks
+  for `xhigh`: the live lifecycle path on the hot feed loop plus migration 0045. I went with that.
+- **O4, ADOPT on the numbers**, `docs/signal-review/2026-09-06/o4-reemission-split.md`. All three
+  clauses pass; population is 175, not the 130 the council estimated. ⚠️ **My pre-registered
+  survivorship confound was refuted in DIRECTION**, which is the whole value of having written it
+  down first: firsts that later drew a repeat scored 26.4% against 45.8% for those that never did.
+  The real mechanism is the reverse, 77 of 98 repeats firing over a prior the tape had already
+  stopped. And the framing inverts too - repeats carry no edge at p=0.36, while firsts are
+  significantly WORSE than random, so the rule deletes a negative-edge cohort rather than
+  harvesting an edge. Blocker closed by me at `83145010`: `MECH_POSITION_OPEN` keys on a tracked
+  row, not a sent one, so the counterfactual holds. **Constraint for any implementation:** keep the
+  `orchestrator.py:1757` insertion and suppress the delivery leg alone.
+- **O8, REJECT both rules**, `docs/signal-review/2026-09-06/o8-dedup-replay.md`, `e803806a`. Null
+  arm reproduced all 31 emissions exactly. Both rules fail both clauses **because every one of the
+  six bursts was profitable**, 15 R of the null's 18, so dedup removes the returns. ⚠️ **The
+  diagnosis's own claim at `:450-453` that side-hold "covers both" is FALSE**: it covers one burst
+  of six, because five of six are same-side and a hold rule can only see an opposite-side arm. The
+  replay was genuinely required rather than fastidious - a filter over the 31 rows understates rule
+  (i) by 38%. The union of (i) and (ii) is the only arm with zero bursts remaining, at 24 emissions
+  and R +13; recorded as an observation, deliberately not adopted, because whether output shape is
+  worth 5 R of a weekly 18 is the operator's judgement.
 **DECIDED:**
 - Q1 is repair, not gate. Both legs reached it blind and I confirmed both mechanisms myself:
   `atr_points()` collapses five distinct `None` causes at `geometry.py:260-292`, so staleness is
