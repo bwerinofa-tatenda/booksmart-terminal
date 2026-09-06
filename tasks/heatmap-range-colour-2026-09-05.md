@@ -368,8 +368,23 @@ NEXT:
     Under D298 that recommendation stays mine. The `diagnose` Phase 0 grep for the
     subject's own identifier, run before recommending rather than after, would have
     found D426; I did not run it.
-  - **If the operator wants the range half, the options are in section 5 and O7, and
-    row binning is the one that does not touch the ceiling.** None of it is started.
+  - ⚠️ **MEASURED 2026-09-06 after the merge, and it moves O9: D426's STORAGE premise
+    is RETIRED.** `public.heatmap_columns` is compressed (`policy_compression` after 12 h,
+    27 of 30 chunks), **5,637 MB before against 1,174 MB after, 1,203 MB on disk against
+    the 8 GiB A-D21 alarm**, and A-D21 reads `hypertable_size`, so it reads the compressed
+    figure (`monitoring/service.py:396-400`). ES already carries a p50 `level_count` of
+    **902**, past D426's breach point of 855, without incident. The worst case at ANY
+    width is every `dropped` level moving inside: per column ES 902+324, GC 562+652,
+    NQ 661+1,434 (p50, last 3 days), about 2.1x today's bytes, so roughly 2.4 GB
+    compressed at today's ratio. **Storage no longer decides the width.** What survives
+    of D426 is the texture arithmetic: the full book is impossible and 4x is the device
+    maximum. Section 5's +79 MB is for `TEX_ROWS` 8192; a 2048 band fits the existing
+    4096 texture at zero memory, with the drift budget halved from 3,072 to 2,048 and,
+    derived from the 08-30 union measurement of 2,568 ticks over a GC day at 1024, the
+    two coarsest tiers' ring unions likely exceeding 4,096 and clipping.
+    **The line that stood here, that row binning "does not touch the ceiling", was an
+    overclaim and is withdrawn**: N is populated entries, and binning caps it at the row
+    count rather than freeing it. None of W5 is started.
   - **O8 is new and also wants a ruling**, though it blocks nothing: `clear()` recomputes
     the ring median on every history page, which B3.2 and B3.3 describe differently from
     each other. Confirmed by both council legs, deliberately not changed by me, because
@@ -426,13 +441,29 @@ OPEN:
     and NQ needs only 213 of its 1,574 out-of-band levels to move inside to cross the
     8 GiB per-table ceiling. **W5 does not start until this is ruled.** The
     recommendation was mine under D298, so the error is mine.
+    ⚠️ **Re-measured the same day and the storage half of that is RETIRED**: the table
+    is compressed 4.8x and sits at 1,203 MB against the 8 GiB alarm, ES already runs
+    N=902 past the 855 breach, and the worst case at any width is ~2.4 GB compressed.
+    Numbers and the query in NEXT. What still decides the width is the texture (a 2048
+    band fits `TEX_ROWS` 4096 at zero memory with a halved drift budget; 4096 needs
+    8192, the device maximum) and the one number nobody has collected: **where the
+    `dropped` levels sit by distance from mid**, per product. GC drops a p50 of 652 of
+    1,214 levels (54%), NQ 1,434 of 2,095 (68%), ES 324 of 1,226 (26%). A 2x band is
+    worth building only if a large share of that mass sits inside 512 to 1,024 ticks,
+    and that is a five-minute probe against the live book, no deploy.
+    **My recommendation:** run that probe first; then widen GC alone to the width the
+    probe supports, NQ and ES staying at 1024; and do not take R1's 4x anywhere.
   - **O8. `clear()` recomputes the ring median on every history page**, and B3.2 and
     B3.3 describe that differently from each other. Both council legs found it and I
     confirmed it; deliberately not changed, because which behaviour is right is a
     question about what the trader sees rather than a coding decision. Blocks nothing.
   - Whether to pay about 79 MB of extra client memory for R1, or take the band width
     through row binning instead. Section 5 prices both. W5 only, and now subordinate
-    to O9: **row binning is the option that does not touch D426's ceiling at all.**
+    to O9. ⚠️ The sentence that stood here, that row binning "does not touch D426's
+    ceiling at all", was an overclaim and is withdrawn: N is populated entries and
+    binning caps it rather than freeing it. Moot in any case, since the ceiling is
+    retired by measurement; and the +79 MB applies only to `TEX_ROWS` 8192, which a
+    2048 band does not need.
   - **Operator decisions, listed with recommended values in "What comes back to the
     operator" below. None of them blocks except O9: every other brief is written
     against the recommended value and a different answer is a one-line edit.**
