@@ -2,7 +2,7 @@
 
 STATUS: COMPLETE
 LAST UPDATED: 2026-09-06
-DONE: harness written (`scripts/replay_episode_dedup.py`), null arm reproduces the record exactly,
+DONE: `b3f08b1b` harness (`scripts/replay_episode_dedup.py`), null arm reproduces the record exactly,
 both pre-registered rules run and scored, 27-test guard at `tests/scripts/test_replay_episode_dedup.py`
 with 16 of 16 mutants killed
 NEXT: nothing. The verdict is REJECT for both rules; no production code was changed and none should
