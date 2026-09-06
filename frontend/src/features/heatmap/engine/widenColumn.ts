@@ -15,7 +15,9 @@ import type { HeatmapHistoryColumn } from '../column';
  * Pad `column` to `rows`, centred, so no level changes price.
  *
  * The payload moves up by half the difference and `base_tick` moves down by
- * the same, which is the only pair that cancels. A column already at or past
+ * the same, so the two cancel and no level changes price. Any equal pair
+ * cancels, zero included; half is the one that also leaves the mid centred,
+ * which is the band `viewportBaseFor` reads. A column already at or past
  * `rows` is returned as it is: equal is the live path 20 times a second, and
  * wider is a product emitting past what the client can hold, which `ring.write`
  * refuses by name rather than being cropped into silence here.

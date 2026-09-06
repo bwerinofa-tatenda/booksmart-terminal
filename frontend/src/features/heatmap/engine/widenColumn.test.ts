@@ -51,7 +51,7 @@ function tickOfLevel(column: HeatmapHistoryColumn, size: number): number | null 
 }
 
 describe('widenColumn', () => {
-  it('keeps every level at its own price', () => {
+  it('keeps every level at its own price, centred in the wider band', () => {
     // The whole of it. The payload moves up by half the difference and the base
     // moves down by the same, so a level's absolute tick is unchanged. Either
     // move alone puts resting liquidity 512 ticks from where it rests, which
@@ -61,6 +61,8 @@ describe('widenColumn', () => {
 
     expect(tickOfLevel(narrow, 41)).toBe(LEVEL_TICK);
     expect(tickOfLevel(wide, 41)).toBe(LEVEL_TICK);
+    // Skipping BOTH moves also preserves price, so this is the assertion that
+    // catches a pad which is not centred and leaves the mid off the middle.
     expect(wide.header.base_tick).toBe(32_976);
     expect(wide.header.row_count).toBe(2048);
     expect(wide.dense.length / 2).toBe(2048);
