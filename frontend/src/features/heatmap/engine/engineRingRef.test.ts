@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+
+import type { Bkh2Header } from '../bkh2';
+import type { HeatmapHistoryColumn } from '../column';
+import { HeatmapEngine } from './HeatmapEngine';
+import { COLUMN_ROWS } from './reDerive';
+import { COLUMN_PERIOD_MS } from './ring';
+
+/**
+ * One denominator across the drawable ring, pinned through `sampleAt`.
+ *
+ * The builder takes `scaleRef` so the median and the per-column value can
+ * differ. Borrowing `engineBins.test.ts`'s builder would make every arm
+ * vacuous there, since it hardcodes 1000 and the two coincide.
+ */
+
+const BASE_TS = 1_800_000_000_000;
+const TICK = 0.1;
+const MID_TICK = 34_512;
+const BASE_TICK = MID_TICK - 512;
+
+type Level = readonly [bid: number, ask: number];
+
+function columnAt(
+  ts: number,
+  levels: ReadonlyMap<number, Level>,
+  scaleRef: number,
+  flags = 0,
+): HeatmapHistoryColumn {
+  const dense = new Uint16Array(COLUMN_ROWS * 2);
+  for (const [tick, [bid, ask]] of levels) {
+    const row = tick - BASE_TICK;
+    dense[row * 2] = bid;
+    dense[row * 2 + 1] = ask;
+  }
+  const header: Bkh2Header = {
+    version: 2,
+    flags,
+    symbol_id: 0,
+    epoch_ms: ts,
+    base_tick: BASE_TICK,
+    row_count: COLUMN_ROWS,
+    scale_ref: scaleRef,
+    mid_tick: MID_TICK,
+    level_count: levels.size,
+    dropped: 0,
+    tier: 1,
+    source_count: 1,
+  };
+  return { ts, header, dense };
+}
+
+function engineOn(heightPx: number): HeatmapEngine {
+  const canvas = document.createElement('canvas');
+  Object.defineProperty(canvas, 'clientHeight', { value: heightPx });
+  return new HeatmapEngine(canvas);
+}
+
+const insideBucketOf = (ts: number): number => ts - COLUMN_PERIOD_MS / 2;
+
+const WINDOW = { loPrice: 3400, hiPrice: 3410, tickSize: TICK };
+
+function percentStyle(level: number) {
+  return {
+    palette: 'thermal' as const,
+    lightMode: false,
+    exposure: 1,
+    gamma: 1,
+    filter: { unit: 'percent' as const, level },
+  };
+}
+
+describe('HeatmapEngine.ringRef', () => {
+  it('shows a spike-column level under the ring median it hides per column', () => {
+    const engine = engineOn(400);
+    const columns: HeatmapHistoryColumn[] = [];
+    for (let i = 0; i < 40; i += 1) {
+      const scaleRef = i < 32 ? 20 : 109;
+      columns.push(
+        columnAt(BASE_TS + i * COLUMN_PERIOD_MS, new Map([[34_007, [10, 0]]]), scaleRef),
+      );
+    }
+    engine.ingest(columns);
+    engine.setPriceWindow(WINDOW);
+    engine.setStyle(percentStyle(20));
+
+    const spikeTs = BASE_TS + 32 * COLUMN_PERIOD_MS;
+    expect(engine.sampleAt(insideBucketOf(spikeTs), 3400.7)?.bid).toBe(10);
+  });
+
+  it('still hides a level below the median boundary', () => {
+    const engine = engineOn(400);
+    const columns: HeatmapHistoryColumn[] = [];
+    for (let i = 0; i < 40; i += 1) {
+      const scaleRef = i < 32 ? 20 : 109;
+      columns.push(
+        columnAt(BASE_TS + i * COLUMN_PERIOD_MS, new Map([[34_007, [2, 0]]]), scaleRef),
+      );
+    }
+    engine.ingest(columns);
+    engine.setPriceWindow(WINDOW);
+    engine.setStyle(percentStyle(20));
+
+    const spikeTs = BASE_TS + 32 * COLUMN_PERIOD_MS;
+    expect(engine.sampleAt(insideBucketOf(spikeTs), 3400.7)).toBeNull();
+  });
+
+  it('falls back to the column reference after clear', () => {
+    const engine = engineOn(400);
+    const columns: HeatmapHistoryColumn[] = [];
+    for (let i = 0; i < 40; i += 1) {
+      const scaleRef = i < 32 ? 20 : 109;
+      columns.push(
+        columnAt(BASE_TS + i * COLUMN_PERIOD_MS, new Map([[34_007, [10, 0]]]), scaleRef),
+      );
+    }
+    engine.ingest(columns);
+    engine.clear();
+
+    const ts = BASE_TS + 200 * COLUMN_PERIOD_MS;
+    engine.ingest([columnAt(ts, new Map([[34_007, [10, 0]]]), 109)]);
+    engine.setPriceWindow(WINDOW);
+    engine.setStyle(percentStyle(20));
+
+    expect(engine.sampleAt(insideBucketOf(ts), 3400.7)).toBeNull();
+  });
+
+  it('holds the boundary on a 10 percent move', () => {
+    const engine = engineOn(400);
+    const first: HeatmapHistoryColumn[] = [];
+    for (let i = 0; i < 20; i += 1) {
+      first.push(
+        columnAt(BASE_TS + i * COLUMN_PERIOD_MS, new Map([[34_007, [10, 0]]]), 20),
+      );
+    }
+    engine.ingest(first);
+    const second: HeatmapHistoryColumn[] = [];
+    for (let i = 0; i < 40; i += 1) {
+      second.push(
+        columnAt(BASE_TS + (20 + i) * COLUMN_PERIOD_MS, new Map([[34_007, [10, 0]]]), 22),
+      );
+    }
+    engine.ingest(second);
+    engine.setPriceWindow(WINDOW);
+    engine.setStyle(percentStyle(48));
+
+    const spikeTs = BASE_TS + 20 * COLUMN_PERIOD_MS;
+    expect(engine.sampleAt(insideBucketOf(spikeTs), 3400.7)?.bid).toBe(10);
+  });
+
+  it('moves the boundary on a 50 percent move', () => {
+    const engine = engineOn(400);
+    const first: HeatmapHistoryColumn[] = [];
+    for (let i = 0; i < 20; i += 1) {
+      first.push(
+        columnAt(BASE_TS + i * COLUMN_PERIOD_MS, new Map([[34_007, [10, 0]]]), 20),
+      );
+    }
+    engine.ingest(first);
+    const second: HeatmapHistoryColumn[] = [];
+    for (let i = 0; i < 40; i += 1) {
+      second.push(
+        columnAt(BASE_TS + (20 + i) * COLUMN_PERIOD_MS, new Map([[34_007, [10, 0]]]), 22),
+      );
+    }
+    engine.ingest(second);
+    const third: HeatmapHistoryColumn[] = [];
+    for (let i = 0; i < 80; i += 1) {
+      third.push(
+        columnAt(BASE_TS + (60 + i) * COLUMN_PERIOD_MS, new Map([[34_007, [10, 0]]]), 30),
+      );
+    }
+    engine.ingest(third);
+    engine.setPriceWindow(WINDOW);
+    engine.setStyle(percentStyle(40));
+
+    expect(engine.sampleAt(insideBucketOf(BASE_TS), 3400.7)).toBeNull();
+  });
+});

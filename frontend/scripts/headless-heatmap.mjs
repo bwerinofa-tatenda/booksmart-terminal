@@ -1360,6 +1360,240 @@ try {
     }
   }
   await page.screenshot({ path: path.join(outDir, 'p3-heatmap-curve.png') });
+
+  /* -- phase 11: one denominator across the drawable ring (W4) --------- */
+
+  // vitest runs under jsdom with no WebGL2, so no unit test executes the
+  // shader copy of the denominator. This phase is the only instrument that
+  // sees it. Two runs in one ring share one fed size: under the shipped
+  // per-column shader they draw two colours, under the ring median one.
+  const RING_SLOTS = 40;
+  const RING_LEVEL = 512;
+  const RING_TICK = 0.5;
+  const RING_ROW = RING_LEVEL + VIEWPORT_BASE_OFFSET;
+  const RING_SIZE = 20;
+  const QUIET_REF = 20;
+  const SPIKE_REF = 109;
+
+  const ringColumns = [];
+  for (let slot = 0; slot < RING_SLOTS; slot += 1) {
+    const scaleRef = slot < RING_SLOTS / 2 ? QUIET_REF : SPIKE_REF;
+    ringColumns.push(
+      toBase64(frameBytesFor(slot, BASE_TICK, [{ row: RING_LEVEL, size: RING_SIZE }], 0, scaleRef)),
+    );
+  }
+
+  const ringSet = await page.evaluate(
+    ({ b64s, base, offset, hotRow, tick }) => {
+      const probe = window.__heatProbe;
+      const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+      if (probe === undefined || canvas === null) return null;
+      probe.setWindow(null);
+      probe.setPriceWindow(null);
+      probe.clear();
+      probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+      const held = probe.view();
+      probe.setWindow({
+        fromMs: held.firstAbsIdx * 50,
+        toMs: (held.firstAbsIdx + held.count) * 50,
+      });
+      const cssHeight = canvas.clientHeight;
+      const rowSpan = Math.round(cssHeight / 8);
+      const rowAtBottom = hotRow - Math.floor(rowSpan / 2);
+      const viewportBase = base - offset;
+      probe.setPriceWindow({
+        loPrice: (viewportBase + rowAtBottom) * tick,
+        hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+        tickSize: tick,
+      });
+      return { cssHeight, rowSpan, rowAtBottom, columns: probe.view().count };
+    },
+    {
+      b64s: ringColumns,
+      base: BASE_TICK,
+      offset: VIEWPORT_BASE_OFFSET,
+      hotRow: RING_ROW,
+      tick: RING_TICK,
+    },
+  );
+  check('the ring arm came back', ringSet !== null);
+
+  const ringRead = () =>
+    page.evaluate(
+      ({ rowAtBottom, rowSpan, hotRow }) => {
+        const probe = window.__heatProbe;
+        const first = probe?.sample(0);
+        if (first == null) return null;
+        const height = first.height;
+        const rowAt = (y) => Math.floor(rowAtBottom + ((y + 0.5) / height) * rowSpan);
+        const y = Math.round(((hotRow + 0.5 - rowAtBottom) * height) / rowSpan - 0.5);
+        const s = y >= 0 && y < height ? probe.sample(y) : null;
+        if (s === null) return null;
+        return { y, width: s.width, pixels: s.pixels, error: s.error, resolved: rowAt(y) };
+      },
+      { rowAtBottom: ringSet?.rowAtBottom, rowSpan: ringSet?.rowSpan, hotRow: RING_ROW },
+    );
+
+  if (ringSet !== null) {
+    const arm = await ringRead();
+    check('the ring arm read back', arm !== null);
+    if (arm !== null) {
+      const pxPerTick = ringSet.cssHeight / ringSet.rowSpan;
+      check(
+        `ring denominator: the pane bins at 1 (${ringSet.cssHeight}px over ${ringSet.rowSpan} rows)`,
+        binFor(pxPerTick) === 1,
+        `${pxPerTick.toFixed(3)} px per tick bins at ${binFor(pxPerTick)}`,
+      );
+      check(
+        'ring denominator: the book is drawn and the sampled y lands on its own row',
+        ringSet.columns === RING_SLOTS && arm.width > 0 && arm.resolved === RING_ROW,
+        `${ringSet.columns} columns, y${arm.y}->${arm.resolved} want ${RING_ROW}`,
+      );
+      // One fed size in two runs with different references. Under the ring
+      // median every pixel draws the same colour; under the shipped
+      // per-column shader the halves differ. Fails red, passes green.
+      const same = (a, b) =>
+        Math.abs(arm.pixels[a * 4] - arm.pixels[b * 4]) <= TOL &&
+        Math.abs(arm.pixels[a * 4 + 1] - arm.pixels[b * 4 + 1]) <= TOL &&
+        Math.abs(arm.pixels[a * 4 + 2] - arm.pixels[b * 4 + 2]) <= TOL;
+      let mismatched = 0;
+      for (let i = 1; i < arm.width; i += 1) {
+        if (!same(0, i)) mismatched += 1;
+      }
+      check(
+        'the same fed size draws the same pixel in both runs',
+        arm.width > 0 && mismatched === 0,
+        `${mismatched} of ${arm.width}px differ from the first`,
+      );
+    }
+  }
+
+  // The zero-reference arm, the only one reaching `max(ref, 1.0)`. A fed size
+  // of 1 at exposure 0.5 is ramp(0.5) through the clamp and the top stop
+  // without it, so without the clamp the row saturates.
+  const zeroColumns = [];
+  for (let slot = 0; slot < 20; slot += 1) {
+    zeroColumns.push(
+      toBase64(frameBytesFor(slot, BASE_TICK, [{ row: RING_LEVEL, size: 1 }], 0, 0)),
+    );
+  }
+  const zeroFed = await page.evaluate(
+    ({ b64s }) => {
+      const probe = window.__heatProbe;
+      if (probe === undefined) return null;
+      probe.setWindow(null);
+      probe.setPriceWindow(null);
+      probe.clear();
+      probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+      const held = probe.view();
+      probe.setWindow({
+        fromMs: held.firstAbsIdx * 50,
+        toMs: (held.firstAbsIdx + held.count) * 50,
+      });
+      return probe.view().count;
+    },
+    { b64s: zeroColumns },
+  );
+  check('the zero-reference book is drawn', zeroFed === 20, `${zeroFed} columns`);
+  const zeroArm = await page.evaluate(
+    ({ rowAtBottom, rowSpan, hotRow }) => {
+      const probe = window.__heatProbe;
+      const first = probe?.sample(0);
+      if (first == null) return null;
+      probe.setStyle({ palette: 'thermal', lightMode: false, filter: null, exposure: 0.5, gamma: 1 });
+      const height = first.height;
+      const rowAt = (y) => Math.floor(rowAtBottom + ((y + 0.5) / height) * rowSpan);
+      const y = Math.round(((hotRow + 0.5 - rowAtBottom) * height) / rowSpan - 0.5);
+      const s = y >= 0 && y < height ? probe.sample(y) : null;
+      if (s === null) return null;
+      return { y, width: s.width, pixels: s.pixels, resolved: rowAt(y) };
+    },
+    { rowAtBottom: ringSet?.rowAtBottom, rowSpan: ringSet?.rowSpan, hotRow: RING_ROW },
+  );
+  check('the zero-reference arm came back', zeroArm !== null);
+  if (zeroArm !== null) {
+    check(
+      'the zero-reference arm samples its own row',
+      zeroArm.width > 0 && zeroArm.resolved === RING_ROW,
+      `y${zeroArm.y}->${zeroArm.resolved} want ${RING_ROW}`,
+    );
+    const TOP = [235, 41, 26];
+    let top = 0;
+    for (let i = 0; i < zeroArm.width; i += 1) {
+      if (
+        Math.abs(zeroArm.pixels[i * 4] - TOP[0]) <= TOL &&
+        Math.abs(zeroArm.pixels[i * 4 + 1] - TOP[1]) <= TOL &&
+        Math.abs(zeroArm.pixels[i * 4 + 2] - TOP[2]) <= TOL
+      ) {
+        top += 1;
+      }
+    }
+    check(
+      'a zero reference does not saturate the row',
+      zeroArm.width > 0 && top === 0,
+      `${top} of ${zeroArm.width}px are the top stop`,
+    );
+    await page.evaluate(() => {
+      window.__heatProbe?.setStyle({ palette: 'thermal', lightMode: false, filter: null, exposure: 1, gamma: 1 });
+    });
+  }
+
+  // The rollback. Without the probe method there is no way to reach
+  // `uRingRef == 0` after a column has arrived, so this fails red. Fails red.
+  const ringCapable = await page.evaluate(() => typeof window.__heatProbe?.setRingRefEnabled === 'function');
+  check('the probe exposes setRingRefEnabled', ringCapable === true, 'no ring switch in this build');
+  if (ringCapable === true && ringSet !== null) {
+    const halvesDiffer = async () => {
+      const arm = await ringRead();
+      if (arm === null || arm.width === 0) return null;
+      const same = (a, b) =>
+        Math.abs(arm.pixels[a * 4] - arm.pixels[b * 4]) <= TOL &&
+        Math.abs(arm.pixels[a * 4 + 1] - arm.pixels[b * 4 + 1]) <= TOL &&
+        Math.abs(arm.pixels[a * 4 + 2] - arm.pixels[b * 4 + 2]) <= TOL;
+      let mismatched = 0;
+      for (let i = 1; i < arm.width; i += 1) {
+        if (!same(0, i)) mismatched += 1;
+      }
+      return mismatched > 0;
+    };
+    await page.evaluate(
+      ({ b64s, base, offset, hotRow, tick }) => {
+        const probe = window.__heatProbe;
+        if (probe === undefined) return;
+        probe.setWindow(null);
+        probe.setPriceWindow(null);
+        probe.clear();
+        probe.feed(b64s.map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer));
+        const held = probe.view();
+        probe.setWindow({
+          fromMs: held.firstAbsIdx * 50,
+          toMs: (held.firstAbsIdx + held.count) * 50,
+        });
+        const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+        const cssHeight = canvas?.clientHeight ?? 1362;
+        const rowSpan = Math.round(cssHeight / 8);
+        const rowAtBottom = hotRow - Math.floor(rowSpan / 2);
+        const viewportBase = base - offset;
+        probe.setPriceWindow({
+          loPrice: (viewportBase + rowAtBottom) * tick,
+          hiPrice: (viewportBase + rowAtBottom + rowSpan) * tick,
+          tickSize: tick,
+        });
+      },
+      {
+        b64s: ringColumns,
+        base: BASE_TICK,
+        offset: VIEWPORT_BASE_OFFSET,
+        hotRow: RING_ROW,
+        tick: RING_TICK,
+      },
+    );
+    await page.evaluate(() => window.__heatProbe?.setRingRefEnabled(false));
+    check('the runs draw different pixels with the ring denominator off', (await halvesDiffer()) === true);
+    await page.evaluate(() => window.__heatProbe?.setRingRefEnabled(true));
+    check('the runs draw the same pixel with the ring denominator on', (await halvesDiffer()) === false);
+  }
+  await page.screenshot({ path: path.join(outDir, 'p3-heatmap-ring.png') });
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
 } finally {
