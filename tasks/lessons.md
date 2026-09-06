@@ -7038,6 +7038,31 @@ commit. So carry the date in the CONTENT, which the DE-8 row does: it opens "Mea
 
 Related: [[two-sessions-one-working-tree]], [[feedback-commit-and-push-each-task]].
 
+## 2026-09-06 - An agent that dies after writing its report has delivered; check the file, not the exit
+
+Two of four Opus legs on the AI prompt refresh died with HTTP 429 (the account's session limit) on
+their final turn, the one that writes the five-line summary back. Both had already written their
+report file in full: `leg-a-macro.md` at 263 lines and `leg-a-specialists.md` at 320, each with
+every section the brief required and a clean tail. The reflex is to re-dispatch, because the harness
+reports a failed agent and returns no summary.
+
+**The deliverable was the file, and the file existed, so the leg was done.** Re-dispatching would
+have cost two more full reads of the same trees for the same findings, and a resumed agent replays
+its whole context into the same limit ([[resume-a-dead-agent-or-dispatch-fresh]]).
+
+**What "accepted as complete" has to mean, or it is wishful.** Open the file. Count the sections the
+brief asked for and confirm each is present. Read the last twenty lines: a report cut off mid-write
+ends in a half table or a sentence with no full stop, and a finished one ends in its closing section.
+Then take the counts (stale / true / unverifiable) off the file during adjudication rather than off
+the summary that never arrived, and say in the STATUS block that the agent died and the file was
+accepted on that check, so a cold reader knows the summary is missing on purpose.
+
+**The reverse failure is the one to fear.** A file that is present and truncated looks like a
+finished report to `ls`, and its counts are wrong in the direction of "fewer findings". So the check
+is the tail and the section list, never the existence of the path.
+
+Related: [[feedback-log-progress-for-resume]], [[resume-a-dead-agent-or-dispatch-fresh]].
+
 ## 2026-08-27 - A background script exits 0 while every line of its report fails to write
 
 **A `Push-Location` plus a relative output path silently redirects the report into a directory that
