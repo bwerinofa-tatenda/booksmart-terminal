@@ -7,11 +7,22 @@ ruled had to run before anything under the construction assessment is touched.
 
 ## STATUS
 
-**STATUS:** PAUSED BEFORE BUILDING, on the operator's instruction. Both design legs are in and
-adjudicated, and the bar-source diagnosis has run. Waiting on the operator for two decisions,
-listed under OPEN.
-**LAST UPDATED:** 2026-09-06, after the bar-source diagnosis.
+**STATUS:** DESIGN SETTLED, ready to plan. Both operator decisions are in: Q1 is the reason column,
+and Q2 is retired by measurement rather than by ruling. Nothing is now waiting on the operator, and
+the next step is the plan run their 2026-09-06 ruling requires before any build.
+**LAST UPDATED:** 2026-09-06, after the DE-59/O7 check closed Q2.
 **DONE:**
+- **Q1 settled.** The operator went with a decision I recommended (D298): the reason column first
+  and alone, not Fable's pooling. The column is the instrument that makes the pooling question
+  answerable instead of arguable, so pooling is not rejected, it is sequenced behind evidence.
+- **Q2 settled, and by measurement.** `docs/work-inventory.md` **D516**. O7's score half does not
+  happen now and needs no code: `trend_1h` is already persisted on every cycle, so the zero-weight
+  recording both legs asked for went live at the 2026-09-04 deploy. **Both legs were right about the
+  action and wrong about the reason** - the join they said did not exist is DE-59's
+  `score_directives.py`, and what is missing is rows, not plumbing. 12 rows carry `inputs_json`, all
+  12 carry `trend_1h`, and 12 is exactly right: four brief cycles times three instruments between
+  the deploy and Friday's close, with the weekend correctly empty. Accrual is 72 rows per trading
+  day. Gated to DE-54's re-run at about 2026-10-04.
 - O9 reachability audit, §1. The path observer produces nothing on any mech signal, measured.
 - Peer-session crossover read and its two load-bearing claims re-verified by me, §2.
   Report `docs/signal-review/2026-09-05/peer-session-crossover.md`.
@@ -27,9 +38,14 @@ listed under OPEN.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-**NEXT:** the operator answers the two questions under OPEN. Nothing is implementable until the
-first is settled, because it decides what the first commit is. The operator's standing instruction
-is to pause before building, so the pause is here and not after a first commit.
+**NEXT:** one Opus 5 run at `max` turns the settled design into the plan, which is what the
+operator's own ruling of 2026-09-06 requires between a settled design and any build; then
+`fable-plan-reviewer` at `xhigh` reviews it. **The plan is materially SMALLER than that ruling
+anticipated**, and the scope is now two changes rather than three: O2's `CLOSED` status recording,
+and Q1's reason column on the ATR. O7 is out by D516, and **O1's staleness gate is not buildable at
+any effort yet**, because the reason column is what tells us which of the five `None` causes the
+gate would actually be firing on. Sequence: O2, then the reason column, then O1's gate once the
+column has a week of data.
 Both legs are complete and their reports are committed, read against `38b34f53`:
 `docs/signal-review/2026-09-06/design-opus.md`, `design-fable.md`, and the caller's
 `adjudication.md`. Resolve any line citation in them with `git show 38b34f53:<path>`, not against
@@ -62,17 +78,23 @@ the working copy.
 - Design runs as a two-leg blind council on the design questions only: Opus 5 at max, Fable 5.1 at
   xhigh, adjudicated to the operator; one Opus max run then turns the settled design into the
   plan; `fable-plan-reviewer` reviews that plan. Operator ruling 2026-09-06.
-- Implementation tier is split rather than blanket: O2 at `high`, O1 and O7 at `xhigh`. The plan
-  restates this in its Risks section or the escalation does not happen.
-**OPEN, and the first two are the operator's:**
-- **Which repair for Q1.** Fable pools both tapes, which fixes the restart population that Opus's
-  does not; Opus keeps live-only and adds a reason column, which cannot fabricate a number where
-  pooling can. My recommendation is the reason column first and alone, because it is the
-  instrument that makes the pooling question answerable instead of arguable.
-- **Whether O7's score half happens at all.** Both legs say no, blind, on the same two grounds:
-  the synthesizer already consumes `trend_1h`, so a score term double counts it, and no weight is
-  derivable because no join between the label and an outcome exists. That contradicts O7 as taken
-  and my own §2.2. Both would record it at zero weight now and activate on evidence.
+- ~~Implementation tier is split rather than blanket: O2 at `high`, O1 and O7 at `xhigh`.~~
+  **SUPERSEDED 2026-09-06, and the reason is that the two items the `xhigh` was FOR are both gone.**
+  It bought judgement on O1's staleness gate and on O7's score term. O7 is out by D516, and O1's
+  gate is deferred behind its own instrument, so the escalation now has nothing to escalate.
+  **Recommended tier: plan at `max`, build at `high`, review at `xhigh`**, which is the standing
+  routing policy rather than an exception to it. What remains to build is bounded and settled: O2's
+  predicate is ruled and its population measured, and the reason column's five causes are already
+  enumerated in code at `geometry.py:260-292`. ⚠️ **The one judgement left is a plan-phase call, not
+  a build-phase one, which is why it does not lift the build tier: a reason recorded at the wrong
+  seam records the wrong reason, and an enum that merges two of the five causes is worse than no
+  column at all.** That belongs in the `max` plan and gets pinned by red-before-green.
+**OPEN, and nothing here is the operator's any more:**
+- ~~**Which repair for Q1.**~~ **CLOSED 2026-09-06, the reason column.** See DONE.
+- ~~**Whether O7's score half happens at all.**~~ **CLOSED 2026-09-06 by measurement, D516.** No,
+  and it needs no code. ⚠️ **Their second ground was false and is not to be re-quoted**: the join
+  exists, it is DE-59's `score_directives.py`, and §2.2 of this file should be read against D516
+  rather than on its own.
 - ~~**Whether the live-bar persistence finding gets its own diagnosis.**~~ **CLOSED, it ran, and it
   refuted the finding.** See DONE and `docs/signal-review/2026-09-06/diagnosis-bar-source.md`.
 - What causes the daytime null population, §3.3, is now largely answered rather than open: Fable

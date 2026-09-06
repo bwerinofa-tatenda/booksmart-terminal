@@ -4516,3 +4516,45 @@ narrowing I made without having looked at the panes.
 
 **Destinations:** this row; `tasks/heatmap-range-colour-2026-09-05.md` STATUS, O9 and NEXT;
 `docs/work-inventory.md` D514.
+
+## 2026-09-06 - Q1 takes my recommendation, and the O7 check runs before the O7 ruling
+
+**Two messages, verbatim:**
+
+> *"ill go with your recommendations for 1, what effort do you need for building?"*
+
+> *"also: run the DE-59/O7 check first instead, since it could retire question 2 outright"*
+
+**Ruling 1. Q1 is the reason column, first and alone.** Fable's repair pooled both tapes; mine kept
+the ATR live-only and added a column recording WHY it is null. The pooling question is not rejected,
+it is sequenced behind the evidence that would settle it.
+
+⚠️ **Per D298 this ruling is MINE.** It ratifies my recommendation, so it is recorded as *operator
+went with a decision I recommended*, never as their choice. Ratifying is not authoring and it is not
+review either, because they are agreeing to reasoning I claimed to have already done. The same
+applies to ruling 2, which ratifies my own suggested next step from the previous turn.
+
+**Ruling 2, and it is a procedural one worth more than the answer it produced: check before you
+rule.** I had offered the DE-59/O7 check as an alternative to the operator ruling on Q2, and they
+took it. **It retired Q2 outright, and it also refuted the premise both design legs had used**, so
+had they simply ruled on the question as put, the record would now carry a correct decision resting
+on a false reason. Substance in `docs/work-inventory.md` **D516**.
+
+**What the check found.** `trend_1h` is already persisted on every brief cycle, so the zero-weight
+recording both legs asked for went live at the 2026-09-04 deploy and needs no code. Their first
+ground stands: the synthesizer already consumes the label. Their second, *no join between the label
+and an outcome exists*, is false: DE-59 built that join. What is missing is rows, not plumbing, at a
+measured 72 per trading day from a base of 12.
+
+🔑 **And the check nearly produced the week's third false alarm.** 12 rows out of 2,439 reads as a
+broken write path. It is not: four brief cycles times three instruments between the deploy and
+Friday's close is exactly 12, and the weekend is correctly empty. **The instrument and the doctrine
+written yesterday under the absence rule are what caught it**, which is the first time that work has
+paid out on something other than itself.
+
+**Effort, answered rather than ruled**, since the operator asked and did not prescribe: plan at
+`max`, build at `high`, review at `xhigh`. The earlier split tier (O2 `high`, O1 and O7 `xhigh`) is
+superseded, because both items the `xhigh` was for are gone.
+
+**Destinations:** this section; `docs/work-inventory.md` D516;
+`tasks/signal-options-2026-09-06.md` STATUS, DONE, NEXT, DECIDED and OPEN.
