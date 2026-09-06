@@ -12,11 +12,13 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         alongside GC, ES stays at 1024 rows and is not exempt in principle.
         D514.** The week's frames are measured, the widths follow from that
         measurement, and the reopen snapshot is the confirming instrument.
-        **W5 IS BRIEFED AT B6 AND IS BEING BUILT NOW**, at max effort, in this
-        session rather than dispatched. Nothing is deployed, and by operator
-        instruction of 2026-09-06 nothing deploys until the whole package is
-        done.
-LAST UPDATED: 2026-09-06 at B6, the W5 brief
+        **W5 IS BUILT: all four commits are in, red before green throughout, on
+        `main`.** The producer emits 2,048 rows on GC and NQ, the client re-bases
+        every arriving column into one 2,048-row band, and ES is unchanged. What
+        is left of W5 is the B6.5 mutation pass. Nothing is deployed, and by
+        operator instruction of 2026-09-06 nothing deploys until the whole
+        package is done.
+LAST UPDATED: 2026-09-06 after W5 step 4, `46520b6e`
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -373,12 +375,39 @@ DONE:
     every one is an arrange**, a fake spec attribute and two `ColumnSampler` double
     signatures; no assert moved, which is D497's resilience half measured rather than
     asserted. Suite 7,701 passed, ruff clean uncached.
+  - **W5 STEP 3 COMPLETE, the padding rule.** Red `f241984f`, green `edbe16b3`. The red is
+    a MIXED batch, a 1024-row and a 2048-row column in one `ingest`, because a narrow
+    column alone still fits a 1024-wide ring and would not have been red; it failed at
+    `ring.ts:120` with "column has 2048 rows, ring holds 1024", which is the predicted
+    reason. `widenColumn` pads centred, `COLUMN_ROWS` becomes `BAND_ROWS = 2048`, and
+    `TEX_ROWS` stays at 4096. **Five of the eight touched test files took arrange-only
+    edits** and three moved assertions, each because the geometry it names really did
+    move. `reDerive.test.ts` arm 6's `unionLo` and `regions.test.ts`'s second page were
+    moved so those arms still exercise the situation their names describe rather than
+    degenerating into duplicates. Frontend suite 196 files / 2,633 tests green, `tsc -b`
+    exit 0, and `COLUMN_ROWS` now appears nowhere outside `docs/` and `tasks/`.
+  - **W5 STEP 4 COMPLETE, the widths.** Red `c60fb553`, green `46520b6e`. The red arm is
+    a bid 900 ticks off the mid, packed at each product's own width and read back off the
+    decoded frame, so a spec that widened without reaching `encode_column` still fails.
+    **The ES arm was green before the change and stayed green**, which is the control that
+    says the widening is per product rather than global. Two spec lines were the whole
+    change; everything downstream already read the spec after step 2. Three claims the
+    change falsified went with it: `ROW_COUNT`'s comment, `DecodedHeader`'s docstring and
+    the read budget's byte bound, that last one rewritten relative to the band so it
+    cannot go stale again. The two envelope arms in
+    `tests/websocket/test_heatmap_history_action.py` now assert `GC.heatmap_band_rows`
+    rather than the codec default, since the two no longer coincide. Suite 7,731 passed,
+    ruff clean uncached.
 NEXT:
-  - **W5 STEP 3, the padding rule, red first, and it is the client half.** A vitest that
-    ingests a 1024-row column into a 2048-row engine and asserts the levels land at the
-    same prices; today it throws at `ring.ts:120`. Then `widenColumn.ts` and the
-    `COLUMN_ROWS` to `BAND_ROWS` rename. Then step 4, GC and NQ to 2048 in their specs,
-    which is the only commit of the four that changes what production emits.
+  - **W5 MUTATIONS M3 to M7, from B6.5.** M3, M4 and M5 are client-side and run against
+    `frontend/src/features/heatmap/engine/widenColumn.ts` with
+    `npx vitest run src/features/heatmap`. M7 is `repository.py` publishing 1,024 for a
+    2,048 product, killed by the envelope arms above. **M6 is expected to SURVIVE as
+    things stand and that is a finding, not a pass**: it wants a stored row's
+    `band_ticks` asserted at a non-default sampler width, and
+    `tests/heatmap/test_store_wiring.py:1218` asserts 1,024 against a fake spec that is
+    itself 1,024, so writing the module constant back into `_heatmap_emit` changes
+    nothing there. Give it the missing arm rather than recording a survivor.
   - The design is decided and recorded at B6.2: **the producer's width is per product and
     the client's is one fixed maximum, with every arriving column re-based into it on
     ingest.** That is what removes the mixed-width transition, the product switch, and the
