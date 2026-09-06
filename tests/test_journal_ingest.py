@@ -1611,7 +1611,13 @@ class TestNothingIsWrittenBeforeARejectingCheck:
 
 
 class TestARebuildSaysWhichRowsItTouched:
-    async def test_derived_at_moves_when_a_position_is_rebuilt(self, bd_session):
+    async def test_derived_at_moves_when_a_position_is_rebuilt(
+        self, bd_session, monkeypatch
+    ):
+        from datetime import datetime, timedelta, timezone
+        from itertools import count
+
+        from booksmart.journal import models
         from booksmart.journal.config import JournalConfig
         from booksmart.journal.ingest import JournalIngestor
         from booksmart.journal.rebuild import rebuild_journal
@@ -1620,6 +1626,16 @@ class TestARebuildSaysWhichRowsItTouched:
         # `default=` is insert-only and merge issues an UPDATE, so the one
         # column that identifies rows a rebuild moved stayed frozen at first
         # derivation.
+        # The clock is driven, not waited on: this host advances datetime.now
+        # in steps of up to 16 ms, so two real writes share a stamp (D522).
+        ticks = count()
+        monkeypatch.setattr(
+            models,
+            "_now",
+            lambda: datetime(2026, 8, 9, 12, tzinfo=timezone.utc)
+            + timedelta(seconds=next(ticks)),
+        )
+
         ingestor = _ingestor(bd_session, JournalConfig, JournalIngestor)
         await ingestor.ingest_text(
             _export(
