@@ -45,7 +45,33 @@ retired; it is one of the two things being built.**
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
 **NEXT: TWO AGENTS IN FLIGHT, dispatched 2026-09-06 against `d284cbac`.** Resolve any citation
 they return with `git show d284cbac:<path>`.
-- **The build, FIRST DISPATCH DIED at 17:10Z, re-dispatched FRESH against `17530c68`.** The first
+- **THE BUILD RETURNED 2026-09-06 20:24 local: nine commits, nothing deployed.** `36b1da77` W0,
+  `aed11688` P1, `b81655a6` R1, `4af71ce2` G1, `588ccaf7` R2, `1c266c20` G2, `f9920705` R3,
+  `8adc7df4` G3, `7f3908ca` W1, all path-scoped, no footer, no residue; verified from this session
+  by resolving each sha, P1's test diff at 0 lines, and `git status` on the build paths. Baseline
+  had ZERO failures (7,732 passed), so the heatmap caveat never fired; final suite 7,749 passed,
+  ruff clean, `alembic heads` exactly `0045`. Mutation 21 at the seam, 20 killed, one survivor on a
+  pre-existing `isinstance` guard unreachable from all call sites, recorded in D519. Left unapplied
+  by the implementer, correctly: a flaky strict `>` on `derived_at` in `tests/test_journal_ingest.py`
+  (clock advances in 15.6 ms steps, 199,995 of 199,999 consecutive calls equal; NOT in the baseline,
+  needs its own `Dnnn`), three stale prose sites the locked plan did not name (D520), and S10 the
+  deploy.
+- **COUNCIL DISPATCHED 2026-09-06, two blind legs on one brief, both reading `7f3908ca`.** Brief:
+  the nine shas, four axes (live-path correctness, both test axes with the mutation table re-derived,
+  trace to request, the unapplied items). Fable leg: `fable-code-reviewer` at `xhigh`, report
+  `docs/signal-review/2026-09-06/build-review-fable.md`. Codex leg: background PowerShell,
+  `codex exec -m gpt-6-astra -c model_reasoning_effort=xhigh -s read-only -o
+  docs/signal-review/2026-09-06/build-review-codex.md -` with the brief on stdin, transcript in the
+  scratchpad; this is the Astra single-task budget the operator reserved for the sprint close. The
+  one command that shows whether either got far enough:
+  `ls docs/signal-review/2026-09-06/build-review-*.md`. Both files are tracked by the existing
+  `!docs/signal-review/` negation.
+- **FLAKY-TEST FIX DISPATCHED 2026-09-06 against `7f3908ca`**, Opus `general-purpose` at `xhigh`.
+  Scope: `src/booksmart/journal/models.py` (an injectable `_now` seam) and
+  `tests/test_journal_ingest.py` (the strict `>` test drives the seam instead of racing the clock),
+  a `Dnnn` allocated by grep at the edit, the mutant "drop `onupdate`" shown killed. Check with
+  `git log --oneline 7f3908ca..HEAD -- src/booksmart/journal tests/test_journal_ingest.py`.
+- *(History:)* **The build, FIRST DISPATCH DIED at 17:10Z, re-dispatched FRESH against `17530c68`.** The first
   Opus implementer hit the account's session rate limit (HTTP 429, resets 19:10 Africa/Harare)
   while still on the baseline run, which it reported as a pytest timeout with truncated capture.
   Measured after the death: zero commits of its own, the plan file unmodified, no untracked residue
