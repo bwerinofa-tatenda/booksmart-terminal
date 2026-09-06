@@ -491,3 +491,84 @@ def test_the_held_out_fit_scores_worse_than_the_ceiling_it_is_measured_against()
     held = S.skill_score(S.mean_brier(S.leave_one_out(rows)), unc)
     assert held < ceiling
     assert held == pytest.approx(-1 / 3)
+
+
+# -- DE-59, the reference LLM against the synthesizer ---------------------------
+
+
+def test_the_brain_keeps_its_own_probability_on_the_class_it_named():
+    # Completing the vector may not move the one number the brain published.
+    for rule in ("equal", "neither"):
+        assert S.brain_forecast_vector("LONG", 0.55, rule)["UP"] == pytest.approx(0.55)
+        assert S.brain_forecast_vector("SHORT", 0.65, rule)["DOWN"] == pytest.approx(
+            0.65
+        )
+
+
+def test_the_equal_rule_splits_the_rest_over_the_two_classes_it_did_not_name():
+    # Maximum entropy given what the brain published, which is nothing at all
+    # about the other two: it ships a headline call and one probability.
+    v = S.brain_forecast_vector("LONG", 0.55, "equal")
+    assert v == pytest.approx({"UP": 0.55, "DOWN": 0.20, "NEITHER": 0.20})
+
+
+def test_the_neither_rule_reads_a_directional_call_as_the_rest_standing_aside():
+    v = S.brain_forecast_vector("SHORT", 0.55, "neither")
+    assert v == pytest.approx({"UP": 0.0, "DOWN": 0.55, "NEITHER": 0.40})
+
+
+def test_the_neither_rule_splits_a_neutral_call_because_there_is_no_third():
+    # NEUTRAL is already the class the rest would go to, so this rule has to
+    # fall back or it would return the equal rule's answer under another name.
+    v = S.brain_forecast_vector("NEUTRAL", 0.55, "neither")
+    assert v == pytest.approx({"UP": 0.20, "DOWN": 0.20, "NEITHER": 0.55})
+
+
+def test_both_rules_carry_the_total_the_synthesizer_publishes():
+    # DE-53 measured the unassigned 0.05 as worth 0.0006 to 0.0014 of Brier.
+    # Matching it on both arms takes it out of the difference entirely.
+    for rule in ("equal", "neither"):
+        for bias in ("LONG", "SHORT", "NEUTRAL"):
+            v = S.brain_forecast_vector(bias, 0.45, rule)
+            assert sum(v.values()) == pytest.approx(0.95)
+
+
+def test_an_unrecognised_brain_bias_raises_rather_than_being_dropped():
+    with pytest.raises(ValueError, match="SIDEWAYS"):
+        S.brain_forecast_vector("SIDEWAYS", 0.55, "equal")
+
+
+def test_an_unrecognised_completion_rule_raises_rather_than_choosing_one():
+    with pytest.raises(ValueError, match="midpoint"):
+        S.brain_forecast_vector("LONG", 0.55, "midpoint")
+
+
+def test_a_probability_above_the_total_raises_rather_than_going_negative():
+    # The stored maximum is 0.90, so this is a guard and not a live case. An
+    # even split of a negative remainder is a forecast nobody could publish.
+    with pytest.raises(ValueError, match="0.95"):
+        S.brain_forecast_vector("LONG", 0.99, "equal")
+
+
+def test_two_brain_rows_sharing_a_label_pair_still_differ_by_probability():
+    # brain_primary_p is not determined by brain_conviction the way the
+    # synthesizer's is: NEUTRAL/WAIT alone spans 0.30 to 0.90 over 372 rows.
+    a = _directive(brain_bias="NEUTRAL", brain_conviction="WAIT", brain_primary_p=0.45)
+    b = _directive(brain_bias="NEUTRAL", brain_conviction="WAIT", brain_primary_p=0.55)
+    assert S.brain_cell_of(a) != S.brain_cell_of(b)
+    assert S.is_directional(S.brain_cell_of(a)) is False
+
+
+def test_the_arms_score_the_same_rows_or_neither_arm_scores_them():
+    # The comparison is worthless if the two arms run over different corpora.
+    # 214 of the 680 shadow rows carry no brain probability at all, and they
+    # are reference failures rather than absent data.
+    both = _directive(id=1, brain_bias="LONG", brain_primary_p=0.55)
+    no_tape = _directive(id=2, brain_bias="LONG", brain_primary_p=0.55)
+    no_brain = _directive(id=3, brain_bias=None, brain_primary_p=None)
+    raced = [
+        (both, RaceVerdict.UP, "NEW_YORK"),
+        (no_tape, RaceVerdict.UNSCORABLE, "NEW_YORK"),
+        (no_brain, RaceVerdict.DOWN, "NEW_YORK"),
+    ]
+    assert [d.id for d, _v, _s in S.brain_paired(raced)] == [1]

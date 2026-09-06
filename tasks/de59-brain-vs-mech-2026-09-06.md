@@ -6,15 +6,19 @@ ran off identical inputs? This is the question the DeepSeek reintroduction was g
 ## STATUS
 
 **STATUS:** IN PROGRESS. Operator said "run DE-59, effort now high" on 2026-09-06.
-**LAST UPDATED:** 2026-09-06, third pass, green on the cell defect.
+**LAST UPDATED:** 2026-09-06, fourth pass, red on DE-59 itself.
 **DONE:**
 - `9b2931e6` the plan.
 - `6799a291` red, three failing tests for the cell-key defect of section 4, plus D513.
 - Green: `cell_of` carries `primary_p`, `decompose` refuses a mixed cell. 48 cells against 48
   forecasts, identity gap 0.0, reliability identical forwards and reversed. Five mutants, five
   killed. Suite 7,682 passed 1 skipped; ruff clean on both files.
-**NEXT:** write DE-59's own red tests for `brain_forecast_vector`, `brain_cell_of` and the pairing
-filter in `tests/scripts/test_score_directives.py`, commit them alone, then implement.
+- `589d2499` green on the cell defect.
+- Ten red for DE-59: both completion rules, both guards, the rule guard, `brain_cell_of` separating
+  two probabilities under one label pair, and the pairing filter.
+**NEXT:** implement the five items of section 3 in `scripts/score_directives.py`, make the ten
+green, then run `PYTHONPATH=src python scripts/score_directives.py --compare-brain` and write the
+result to `docs/de59-brain-vs-mech-2026-09-06.md` with its `!docs/` line in `.gitignore`.
 **DECIDED:** see section 2 for the completion rule and section 4 for the cell key.
 **OPEN:** nothing. The operator's word to run it is the only gate and it was given.
 
