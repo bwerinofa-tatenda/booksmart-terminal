@@ -1,11 +1,11 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: W1 and W2 COMPLETE and independently verified. W4 RED landed, verified
-        on all three instruments, and strengthened by me: the fixture B3.9
-        specifies could not tell a median from a mean, so the spike arm's
-        filter level moved and B3.10 gains the mutant. W4 green not yet
-        dispatched. W3 not dispatched, but its brief is audited and corrected.
-LAST UPDATED: 2026-09-06, at the W4 red acceptance
+STATUS: W1, W2, and W4 COMPLETE and independently verified. The W4 mutation pass
+        found two mutants alive and both were test defects rather than code
+        defects, so two guards are repaired; a third finding was a real
+        production bug in the rollback path, pinned red-first and fixed. W3 not
+        dispatched, but its brief is audited and corrected.
+LAST UPDATED: 2026-09-06, at the W4 green acceptance
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -149,23 +149,87 @@ DONE:
     `:599-607` to `:607-615`), B3.7 showed only the GLSL half of a uniform that has
     **three** sites, and B3.8 named neither the line `sampleAt` changes at `:576`
     nor that `rawShare` is already imported at `:31`.
+  - **W4 GREEN COMPLETE AND ACCEPTED.** Green `95f654b9`, reports `b0255994` and
+    `a6ce6894`. Verified by me rather than taken from the report:
+    - the commit touches exactly the four allowed production files, 84 insertions
+      and 5 deletions, and `git show --name-only` matched against
+      `test|gate|headless|fixture` returns nothing, so no test moved
+    - I re-ran all four gates on the final tree: `tsc` exit 0, vitest **31 files
+      / 384 tests**, `HEATMAP GATE OK` with zero console errors and all five new
+      phase 11 arms green, `check:no-legacy-client` CLEAN
+    - the transfer is untouched, which was the D509 trap: the shader still reads
+      `float t = pow(clamp(raw * uExposure, 0.0, 1.0), uGamma);` with the clamp
+      after the gain, and W4 changed only the denominator above it
+    - the run declared one deviation, that the tip was `2cdf0f0b` rather than
+      `671b8bbb`, and it is correct: that merge is docs and tasks only and
+      `git log 671b8bbb..HEAD` over `frontend/` is empty
+  - **A production defect found while accepting it, fixed red-first.** B3.8 states
+    the invariant that `sampleAt` must divide by the same reference the picture
+    does, then quotes a line that ignores the rollback switch, and the
+    implementation transcribed the quote faithfully. So with the switch off,
+    `draw` uploads zero and the shader falls back to the column's own reference
+    while `sampleAt` keeps the ring median, and the hover readout names a level
+    the rolled-back picture does not draw. **The plan defect is mine.** Red
+    `7f3972e2`, a sixth arm asserting through `sampleAt` on the first arm's
+    fixture; green `5c429e53`, one private `activeRingRef()` that both `draw` and
+    `sampleAt` read, because holding the switch in two places is what let the two
+    disagree.
+  - **B3.10's mutation pass run in full, eight mutants. Six killed as predicted,
+    two survived, and NEITHER survivor was a code defect.** Both were guards that
+    could not see what they were named to catch, which is the same class B3.10
+    and B4.4 were already corrected for.
+    - **`heatT`'s clamp, `Math.max(ref, 1)` to bare `ref`: survived the whole
+      suite.** B3.10 names the table's ref-0 row as the killer and that row is
+      `[100, 0, 1, 1, 1]`, whose size saturates to 1 through either path, so the
+      two implementations agree exactly there. `[0, 0, 1, 1, 0]` separates them:
+      the clamp answers 0, a bare divide answers NaN. Fixed in `2401edf2`, and the
+      mutant then fails on that row.
+    - **The shader's clamp, `max(ref, 1.0)` to bare `ref`: survived, and its gate
+      arm was vacuous.** The zero-reference arm never set a price window, so the
+      engine painted nothing in the band it sampled and the row it read was
+      ground; its assertion was that the row is not the top stop, which unpainted
+      ground satisfies. It had therefore been passing while testing nothing. Fixed
+      in `80257462`: it now sets the same band the ring arm sets, and asserts the
+      colour rather than an inequality, since a fed size of 1 at exposure 0.5 over
+      a zero reference is ramp(0.5), `[51,191,158]`. With the mutant applied the
+      row reads `[235,41,26]` and the arm fails.
+    - The six killed: the median index to a max, and the median to the arithmetic
+      mean, both by the spike arm, which confirms the level-35 fix above does what
+      it was written for; the hysteresis to `>= 0` by the 10%-move arm; the
+      `slotIdx` generation check by the hole arm; the shader ternary by phase 11
+      step 1; and the rollback switch by phase 11 step 3 **and** the new sixth
+      vitest arm, which is stronger than B3.10 predicted because the fix put the
+      switch behind one accessor.
+    - Tree clean after every revert, and the full set re-run green at the end:
+      `tsc` exit 0, vitest **31 files / 386 tests**, `HEATMAP GATE OK`,
+      `check:no-legacy-client` CLEAN.
 NEXT:
-  - **W4 GREEN IS THE NEXT DISPATCH and it is NOT yet made.** Nothing is running.
-    The branch tip is `671b8bbb` on `heatmap-w1`, in the worktree at
-    `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, and it is RED on purpose:
-    three TS2339, six vitest arms, two gate assertions. A cold reader picks up by
-    merging this file forward into that branch, then dispatching B3's green half
-    against sections B0 and B3, scoped to `engine/ring.ts`, `engine/HeatmapEngine.ts`,
-    `HeatmapDevPage.tsx` and `store/heatmapSettings.ts` plus the report, with the
-    subject `feat(heatmap): normalise heat across the drawable ring`. It must touch
-    none of the four red-half files, and neither `engineBins.test.ts` nor
-    `palettes.ts`.
-  - Then W3. B0.4 says why the order is what it is. **W3's brief was audited
-    before dispatch this time rather than after**, and four things in B4 are corrected: it
-    had no file list at all, B4.3 and B4.4 contradicted each other over
+  - **W3, and nothing is dispatched at this moment.** Before the red half goes out,
+    B4.2's anchors must be re-measured against the post-W4 tree, because W4 inserted
+    `float ref = ...` above the two GLSL statements B4 edits and the plan says so in
+    B4.2 itself. Do that against branch `heatmap-w1`, not against main.
+    B0.4 says why the order is what it is. **W3's brief was audited
+    before dispatch this time rather than after**, and six things in B4 are corrected. Four
+    on the first pass: it had no file list at all, B4.3 and B4.4 contradicted each other over
     `engineBins.test.ts`, the shader block dropped the `min(raw, 1.0)` cap and interpolated
     `FILTER_BAND` without forcing a float literal, and gate phase 12 varied the size, which
     moves `pass` and `t` together and so could not measure the fade it exists to measure.
+    Two more while W4 green was running:
+    - **B4.4's first mutant named an instrument that cannot see it**, which is the same
+      error B3.10 corrects one section up. The mutant is GLSL and the named killer,
+      `engineBins.test.ts:300`, runs under jsdom and exercises `sampleAt`, whose cut that
+      mutant does not touch. The exact-threshold property therefore had no killer in the
+      shader at all. Phase 12 gains a fourth draw, exactly on the threshold, and the rule
+      is stated generally: a mutant in the shader is killed by a gate phase, never by a
+      vitest arm.
+    - **Phase 12's ratio assertion did not distinguish the two fades.** `ramp(t * pass)`
+      also lands some distance from ground; it lands off the line, at a different hue. So
+      the phase gains a collinearity assertion, which is the direct statement of B4.2's
+      "mixes toward ground, not by scaling `t`", and it is what kills that mutant.
+    - Anchors in B4.2 and B4.3a moved from line numbers to the two GLSL statements they
+      name, because W4 inserts a line above them, and B4.3's table is confirmed to survive
+      W4 for the reason B3.8 gives: `columnAt` hardcodes `scale_ref: 1000`, so the ring
+      median equals the per-column value and every percentage in it is unchanged.
   - Then the close, B5. **The council is Fable 5.1 xhigh plus Codex `gpt-6-astra` xhigh**,
     both launched in one message, reports written to tracked files before either is read.
     **Final fixes go to Opus at xhigh.** Operator, 2026-09-06.
@@ -1889,9 +1953,19 @@ what makes this a small change rather than a breaking one:
   vec3 colour = (size == 0.0) ? uGround : mix(uGround, ramp(t), pass);
 ```
 
-It replaces `HeatmapEngine.ts:148-150` exactly, and nothing else in the shader moves. The
-`if (meta.g == unconfirmed)` dim mix at `:151-153` stays below it and composes correctly,
-because it mixes the colour this line produced rather than reading `t`.
+It replaces the `bool filtered` declaration together with the `vec3 colour` line that reads
+it, and nothing else in the shader moves. The `if (meta.g == unconfirmed)` dim mix stays
+below it and composes correctly, because it mixes the colour this line produced rather than
+reading `t`.
+
+⚠️ **Anchor on those two statements, not on a line number, because W4 lands between this
+being written and W3 being dispatched and it inserts a line above them.** The pre-W4 numbers
+were `:148-150` for the block and `:151-153` for the dim mix; W4 adds `float ref = uRingRef >
+0.0 ? uRingRef : float(meta.r);` above `float raw`, so both move down by one. **Re-measure
+before dispatching W3** rather than transcribing either set of numbers, and note that the
+line above the block is `float raw = size / max(ref, 1.0);` after W4 where it was
+`float raw = size / max(float(meta.r), 1.0);` before it. `raw` itself is unchanged, which is
+all this block reads.
 
 ⚠️ **Two details in that block are load-bearing and both were corrected on 2026-09-06.**
 
@@ -1954,6 +2028,11 @@ pass with `FILTER_BAND = 0.15`:
 So W3 is additive. **Do not edit any of the six arms in that table.** If one of them fails,
 the implementation is wrong and the test is right.
 
+✅ **The table survives W4 as well, and for the reason B3.8 already gives:** `columnAt` in
+that file hardcodes `scale_ref: 1000` in every header, so the ring median over any set of
+those columns is 1000, which is the per-column value. `share` is the same number before and
+after W4, and every percentage in the table holds unchanged.
+
 ⚠️ **Read that as the six arms, not as the file, and this sentence is a correction of
 2026-09-06.** It said *"do not edit `engineBins.test.ts`"* while B4.4 below tells you to add
 new arms to that same file, which is a flat contradiction and the kind an implementer
@@ -1965,7 +2044,7 @@ forbidden.**
 | file | change |
 |---|---|
 | `frontend/src/features/heatmap/engine/palettes.ts` | `FILTER_BAND`, exported, beside `heatT` |
-| `frontend/src/features/heatmap/engine/HeatmapEngine.ts` | the shader block at `:148-150`, and `sampleAt`'s cut |
+| `frontend/src/features/heatmap/engine/HeatmapEngine.ts` | the `bool filtered` and `vec3 colour` shader lines, and `sampleAt`'s cut |
 | `frontend/src/features/heatmap/engine/engineBins.test.ts` | new arms only, B4.4 |
 | `frontend/scripts/headless-heatmap.mjs` | one added phase |
 
@@ -1985,30 +2064,54 @@ with nothing to catch it against.
 New vitest arms in `engineBins.test.ts` for the fade band itself: a level inside the band
 is reported by `sampleAt` (it is partly drawn) and a level just below the band is not.
 
-A gate phase 12: **one book at one size, drawn three times at three filter levels** that put
-that size above the band, inside it and below it, with an assertion that the middle draw's
-distance from ground sits strictly between the other two. That is a ratio assertion in the
-shape phase 1's `UNCONFIRMED_MIX` check already uses, and it is the only way to see a
-partial fade in a pixel. Move the threshold with the `setStyle` probe W2 added; the book is
-fed once and never changes.
+A gate phase 12: **one book at one size, fed once, drawn FOUR times at four filter levels**.
+The size is fixed so `t` is identical in every draw and only `pass` moves; the threshold
+moves through the `setStyle` probe W2 added. Pack the level at `size = 200` against the
+fixture's `SCALE_REF = 1000`, so the raw share is 20%, and draw at these levels:
 
-⚠️ **This read "three columns at sizes that put them above, inside and below the band" until
-2026-09-06, and that arm cannot measure what it claims to.** Size drives `pass` and `t` at
-once, so three sizes give three different ramp colours as well as three different fades, and
-the distance from ground then mixes the two effects; the assertion would pass on a build
-whose smoothstep did nothing at all, purely because a bigger level sits further up the ramp.
-Holding the size fixed and moving the threshold isolates `pass`, because `t` is then
-identical in all three draws. It also needs no fixture change, which the old form did.
+| draw | level | where 20% sits | `pass` | what the pixel must be |
+|---|---:|---|---|---|
+| A | 10 | above the band entirely | 1 | the full ramp colour |
+| B | 20 | exactly on the threshold | 1 | the same pixel as A |
+| C | 22 | inside the band, edges `[18.7, 22]` | strictly between 0 and 1 | a partial mix |
+| D | 25 | below the band, lower edge 21.25 | 0 | ground |
+
+Three assertions, and each one is the only killer of a different mutant:
+
+1. **B draws the same pixel as A.** That is the exact-threshold property, in the shader,
+   where `engineBins.test.ts:300` pins it only on the CPU.
+2. **C's distance from ground sits strictly between D's and A's.** The fade exists at all.
+   Same shape as phase 1's `UNCONFIRMED_MIX` ratio check.
+3. **C is COLLINEAR with ground and A.** For each channel where `A != ground`, the ratio
+   `(C - ground) / (A - ground)` is the same number, and that number is strictly inside
+   `(0, 1)`. This is the direct statement of B4.2's "mixes toward ground, not by scaling
+   `t`", and assertion 2 alone does not make it: `ramp(t * pass)` also lands some distance
+   from ground, it just lands off the line, at a different hue.
+
+⚠️ **The three-draw form this replaced varied the SIZE, and that arm could not measure what
+it claimed to.** Size drives `pass` and `t` at once, so three sizes give three ramp colours
+as well as three fades, and the distance from ground then mixes the two effects; the
+assertion would have passed on a build whose smoothstep did nothing, purely because a bigger
+level sits further up the ramp. Holding the size fixed isolates `pass`. It also needs no
+fixture change, which the old form did. Corrected 2026-09-06, and the fourth draw and the
+collinearity assertion were added the same day with the mutant table below.
 
 1. **red commit** `test(heatmap): pin the filter fade band`
 2. **green commit** `feat(heatmap): fade the volume filter across a band`
 
-| mutant | expected to fail |
-|---|---|
-| `smoothstep(level - band, level, x)` to `smoothstep(level, level + band, x)` | `engineBins.test.ts:300`, the exact-threshold arm |
-| `mix(uGround, ramp(t), pass)` to `ramp(t * pass)` | gate phase 12 |
-| `FILTER_BAND` 0.15 to 0 | the in-band arm |
-| drop the `- band` from `sampleAt`'s cut, leaving the hard threshold | the in-band arm |
+| mutant | site | expected to fail |
+|---|---|---|
+| `smoothstep(level - band, level, x)` to `smoothstep(level, level + band, x)` | the shader | gate phase 12, assertion 1 |
+| `mix(uGround, ramp(t), pass)` to `ramp(t * pass)` | the shader | gate phase 12, assertion 3 |
+| `FILTER_BAND` 0.15 to 0 | `palettes.ts` | the in-band arm in `engineBins.test.ts` |
+| drop the `- band` from `sampleAt`'s cut, leaving the hard threshold | `HeatmapEngine.ts` | the in-band arm |
+
+⚠️ **The first row named `engineBins.test.ts:300` until 2026-09-06 and that was the same
+instrument error B3.10 corrects one section up.** The mutant is GLSL; the arm at `:300` runs
+under jsdom, which has no WebGL2, and it exercises `sampleAt`, whose cut that mutant does
+not touch. It would have passed on the mutated shader, so the exact-threshold property had
+no killer in the shader at all. Assertion 1 is what closes it. **Whenever a mutant's site is
+the shader, its killer is a gate phase, never a vitest arm.**
 
 ⚠️ **The third mutant is killed on the CPU, not in the shader, and that is not a defect in
 it.** A band of 0 makes the shader's `smoothstep(level, level, x)` undefined by the GLSL
