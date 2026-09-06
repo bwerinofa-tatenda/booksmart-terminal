@@ -28,7 +28,7 @@ import { MIN_ROW_PX, binIndex, binTicksFor } from '../../chart/engine/priceBins'
 import type { HeatmapHistoryColumn } from '../column';
 import { dirtyRange } from './dirtyRange';
 import { MAX_DRAW_REGIONS, drawableRegions } from './drawableRegions';
-import { DEFAULT_STYLE, rawShare, styleUniforms, type HeatmapStyle, type StyleUniforms } from './palettes';
+import { DEFAULT_STYLE, FILTER_BAND, rawShare, styleUniforms, type HeatmapStyle, type StyleUniforms } from './palettes';
 import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
 import { TREATMENT_CODE, carriesAnchor, carriesBook, columnTreatment } from './renderState';
 import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOf, absIdxOfClose } from './ring';
@@ -149,9 +149,11 @@ void main() {
   float ref = uRingRef > 0.0 ? uRingRef : float(meta.r);
   float raw = size / max(ref, 1.0);
   float t = pow(clamp(raw * uExposure, 0.0, 1.0), uGamma);
-  bool filtered = (uFilterUnit == 1 && min(raw, 1.0) * 100.0 < uFilterLevel)
-               || (uFilterUnit == 2 && size < uFilterLevel);
-  vec3 colour = (size == 0.0 || filtered) ? uGround : ramp(t);
+  float band = uFilterLevel * ${FILTER_BAND.toFixed(2)};
+  float pass = (uFilterUnit == 1)
+    ? smoothstep(uFilterLevel - band, uFilterLevel, min(raw, 1.0) * 100.0)
+    : ((uFilterUnit == 2) ? smoothstep(uFilterLevel - band, uFilterLevel, size) : 1.0);
+  vec3 colour = (size == 0.0) ? uGround : mix(uGround, ramp(t), pass);
   if (meta.g == ${TREATMENT_CODE.unconfirmed}u) {
     colour = mix(uGround, colour, 0.45);
   }
@@ -638,7 +640,11 @@ export class HeatmapEngine {
     // from a book on that pixel to name.
     const share = rawShare(best, this.activeRingRef() ?? slot.scaleRef);
     const { filterUnit, filterLevel } = this.style;
-    if ((filterUnit === 1 && share * 100 < filterLevel) || (filterUnit === 2 && best < filterLevel)) {
+    const band = filterLevel * FILTER_BAND;
+    if (
+      (filterUnit === 1 && share * 100 < filterLevel - band) ||
+      (filterUnit === 2 && best < filterLevel - band)
+    ) {
       return null;
     }
     return {

@@ -156,6 +156,9 @@ export function heatT(size: number, ref: number, exposure: number, gamma: number
   return Math.pow(Math.min(1, Math.max(0, raw * exposure)), gamma);
 }
 
+// Fade width as a fraction of the threshold.
+export const FILTER_BAND = 0.15;
+
 /** The share the volume filter compares, before either curve control. */
 export function rawShare(size: number, ref: number): number {
   return Math.min(1, size / Math.max(ref, 1));

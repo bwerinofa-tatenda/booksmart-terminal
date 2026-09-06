@@ -118,3 +118,78 @@ None in the code. One in the process, above: the run was killed and I finished t
 ## Not done here
 
 The green half. It is a separate dispatch and a separate commit.
+
+## W3 green
+
+STATUS: green complete
+
+### Who wrote what, again
+
+**The green run was killed by the host too**, at the same point in the same way: both files
+edited, nothing committed, no report section written. So again the code below is the run's,
+unmodified, and the four gates and the commit are mine.
+
+Two kills in a row on one host is a fact about the host, not about the work. `vmmemWSL` holds
+2.4 GB of the 16 GB and free memory sat at 4.6 GB both times.
+
+### Starting state (branch `heatmap-w1`, commit `52947b20`), and it is RED
+
+- `npx tsc -b` -> exit 0
+- `npx vitest run src/features/heatmap/engine/engineBins.test.ts`
+  -> `Tests 1 failed | 23 passed (24)`, the failure being
+  "reports a bin inside the filter fade band"
+- `npm run headless:heatmap` -> exit 1, `FAILED ASSERTIONS (2)`, both beginning `fade:`
+- `npm run check:no-legacy-client` -> `CLEAN`
+
+### Scope
+
+Two files, `11 5` and `3 0` by `git diff --numstat`. No test file and not the gate script,
+which `git status` showed as the only two modified paths.
+
+- `palettes.ts`, `FILTER_BAND = 0.15` exported beside `heatT`, one line of comment.
+- `HeatmapEngine.ts`, three sites: `FILTER_BAND` added to the existing `from './palettes'`
+  import, the shader's `bool filtered` and `vec3 colour` lines replaced by the `band`, `pass`
+  and `mix` block, and `sampleAt`'s cut moved to the smoothstep's lower edge.
+
+Checked by hand against B4.2 and B4.3, because both details are ones no test can see:
+`min(raw, 1.0)` is present rather than bare `raw`, and the band interpolates as
+`${FILTER_BAND.toFixed(2)}` rather than bare, which is what keeps GLSL from reading it as an
+int. The `if (meta.g == unconfirmed)` dim mix below is untouched and still composes on the
+colour the new line produces.
+
+### Gates on the green commit
+
+- `npx tsc -b` -> exit 0
+- `npx vitest run src/features/heatmap src/store/heatmapSettings.test.ts`
+  -> `Test Files 31 passed (31)`, `Tests 388 passed (388)`, up from 386
+- `npm run headless:heatmap` -> `HEATMAP GATE OK`, exit 0, zero console errors. All five new
+  assertions pass, including the two that were red:
+
+  ```
+  ok  fade: the threshold draw matches the above-band draw (B == A)
+  ok  fade: the in-band draw sits strictly between ground and full (D < C < A)
+  ok  fade: the in-band draw is collinear with ground and full at a ratio
+      strictly inside (0, 1)
+  ```
+
+- `npm run check:no-legacy-client` -> `CLEAN`
+
+The six shipped filter arms at `engineBins.test.ts:242-324` pass untouched, which is what
+B4.3's table predicts at `FILTER_BAND = 0.15`.
+
+### One boundary the mirror does not reproduce, and why it is left alone
+
+At a share sitting **exactly** on the lower edge, the shader returns `pass` of 0 and paints
+ground, while `sampleAt`'s `<` reports the level. Read against B4.3's stated intent, "the
+hover names anything that is visible at all", the strictly correct mirror is `<=`.
+
+It stays as the plan quotes it, and the reason is not that the case is rare. **The shader
+computes in float32 and `sampleAt` in float64, so the two sides do not agree on where the
+lower edge IS**, to somewhere around one part in 10^7. A one-ULP difference in the comparison
+operator is therefore below the noise floor of the thing it would be correcting, and a test
+written to pin it would be pinning the host's rounding rather than the behaviour. Recorded
+rather than fixed, deliberately, and it is in the council's scope.
+
+### Deviations from the brief
+
+None in the code. The same one in the process: the run was killed and I finished the job.
