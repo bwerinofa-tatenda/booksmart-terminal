@@ -4,9 +4,11 @@ STATUS: W1, W2, and W4 COMPLETE and independently verified. The W4 mutation pass
         found two mutants alive and both were test defects rather than code
         defects, so two guards are repaired; a third finding was a real
         production bug in the rollback path, pinned red-first and fixed.
-        **W3 RED IS DISPATCHED AND RUNNING**; see the first NEXT bullet for the
-        four facts a resume needs.
-LAST UPDATED: 2026-09-06, at the W3 red dispatch
+        **W3 RED IS IN, at `52947b20`**, and its run was killed by the host
+        before it could commit, so I verified and committed its work myself.
+        **W3 GREEN IS DISPATCHED AND RUNNING**; see the first NEXT bullet for
+        the four facts a resume needs.
+LAST UPDATED: 2026-09-06, at the W3 green dispatch
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -204,32 +206,50 @@ DONE:
     - Tree clean after every revert, and the full set re-run green at the end:
       `tsc` exit 0, vitest **31 files / 386 tests**, `HEATMAP GATE OK`,
       `check:no-legacy-client` CLEAN.
+  - **W3 red accepted and committed. `52947b20`.** Five new assertions across the two
+    instruments, two failing and three passing, which is the mixed red B4.4 asks for.
+    Both files are pure insertions, `214 0` and `36 0` by `git diff --numstat`, so the
+    zero on the deletion side is the proof that the six shipped filter arms were not
+    touched. The in-band vitest arm fails with `expected undefined to be 200`; gate phase
+    12's distance and collinearity assertions fail with C reading `[5,5,8]`, which is
+    exactly ground, so the hard cut is painting the in-band level out. The three that pass
+    are guards rather than misses: the below-band arm, the exact-threshold draw, and the
+    four premise checks that stop the two failures being a blank pane.
+    - ⚠️ **The dispatched run was KILLED by the host, low on memory, after writing both
+      files and before running one gate, committing, or finishing its report.** So the
+      code is the run's, unmodified, and the verification and the commit are mine. I ran
+      all four gates against its edits and confirmed the red matches what I had predicted
+      before dispatching, assertion for assertion. The report says which half is whose in
+      its first section, because a report that quietly claims the whole job is worse than
+      one that reports a kill.
+    - **Why not re-dispatch fresh, which is the standing rule for a dead agent.** That
+      rule exists because a resume replays a context that already failed. This was not a
+      resume: the work was finished and in the tree, the host killed the process rather
+      than the model losing the thread, and the alternative was to discard 250 correct
+      lines and re-run a memory-hungry process on a host with 4.5 GB free. Verifying the
+      red line by line was work I owed the task either way.
 NEXT:
-  - **W3 RED IS DISPATCHED AND RUNNING.** Written here in the turn it happened, per the
+  - **W3 GREEN IS DISPATCHED AND RUNNING.** Written here in the turn it happened, per the
     §11 amendment, because a running agent is the one piece of state a resume cannot
     rebuild from the tree.
     - **Report path:** `tasks/heatmap-w3-report.md` in the worktree
-      `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`. Absent means it never got far
-      enough to write anything.
-    - **Commit it is reading:** `fc7725fd` on `heatmap-w1`. Its line citations resolve
-      with `git show fc7725fd:<path>`, not against the working copy, which will have moved.
-    - **Scope it was given:** the red half of W3 only, two files, `engineBins.test.ts`
-      (added arms only, the six shipped ones at `:242-324` forbidden) and
-      `headless-heatmap.mjs` (one added phase), plus its own report. No production file,
-      and one commit whose subject is `test(heatmap): pin the filter fade band`.
-      The prompt is `w3red-prompt.txt` in this session's scratchpad.
+      `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, appended to under a
+      `## W3 green` heading. The file already exists and holds the red half's record, so
+      **the absence of that heading**, not the absence of the file, is the tell.
+    - **Commit it is reading:** `52947b20` on `heatmap-w1`. Its line citations resolve
+      with `git show 52947b20:<path>`, not against the working copy, which will have moved.
+    - **Scope it was given:** the green half of W3 only, two files, `palettes.ts`
+      (`FILTER_BAND`) and `HeatmapEngine.ts` (the shader block and `sampleAt`'s cut), plus
+      the report. **No test file and not the gate script**, and one commit whose subject is
+      `feat(heatmap): fade the volume filter across a band`. The prompt is
+      `w3green-prompt.txt` in this session's scratchpad.
     - **The one command that shows whether it left anything behind:**
-      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline fc7725fd..heatmap-w1`
+      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline 52947b20..heatmap-w1`
       together with `status --porcelain`.
-    - **The starting state I measured on `fc7725fd` before dispatching**, so a partial run
-      can be told from a broken one: `tsc` exit 0, vitest **31 files / 386 tests**,
-      `HEATMAP GATE OK` at exit 0 with zero console errors, `check:no-legacy-client` CLEAN.
-    - **The red state is deliberately mixed, and the prompt says so**, because an
-      implementer who expects every assertion to fail will invent a fourth. Of gate phase
-      12's three assertions, the first passes today (the hard cut already draws B the same
-      as A) and the second and third fail (C is painted to ground). Of the two vitest arms,
-      the in-band one fails and the below-band one already passes, which is the guard
-      against the green half widening the band too far.
+    - **The starting state is RED and I measured it**, so a partial run can be told from a
+      broken one: `tsc` exit 0, `engineBins.test.ts` 1 failed of 24, the headless gate at
+      exit 1 with two failing assertions both beginning `fade:`, `check:no-legacy-client`
+      CLEAN. Green is all four passing, at **388 tests** rather than 386.
   - B4.2's anchors were re-measured against the post-W4 tree before the dispatch, because
     W4 inserted `float ref = ...` above the two GLSL statements B4 edits and B4.2 says so
     itself. `10ccc80e`, and the block to replace is `:152-154`.
