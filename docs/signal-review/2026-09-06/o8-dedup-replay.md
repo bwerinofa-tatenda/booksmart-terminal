@@ -11,6 +11,15 @@ DECIDED: replay source is the recorded gate decisions, not a re-drive of `BiasLe
 for rule (ii) is 5 minutes; primary scoring anchor is the gate stamp
 OPEN: none in this leg. The observation in the last section is for whoever plans next, not a verdict.
 
+## The control, first
+
+**PASSED** (**measured**). Run with dedup disabled, the replay reproduces all 31 actual emissions
+exactly, with no row missing, none invented, and no level mismatch. The other arms are therefore
+readable. Full detail, and a second control that pins the scorer separately from the emission set,
+in `## 1. The null-arm control` below. This is stated here as well as there because the
+pre-registration requires the control to be read before any verdict is; had it failed, this document
+would report that and stop.
+
 ## Verdict
 
 | Rule | Emissions | Total R | vs null | Bursts left | Verdict |
