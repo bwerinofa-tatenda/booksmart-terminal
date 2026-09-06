@@ -16,10 +16,13 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         B6.5 mutation pass run, on `main`.** The producer emits 2,048 rows on GC
         and NQ, the client re-bases every arriving column into one 2,048-row
         band, and ES is unchanged. Six mutants applied, five killed on the spot
-        and the sixth killed by an arm written for it. **The whole package is
-        now ready for the council.** Nothing is deployed, and by operator
-        instruction of 2026-09-06 nothing deploys until the package is done.
-LAST UPDATED: 2026-09-06 after the W5 mutation pass, `b24ebb45`
+        and the sixth killed by an arm written for it. **THE COUNCIL HAS
+        REPORTED AND ADJUDICATION IS UNDER WAY: three findings fixed, three
+        left.** Both legs independently found two of them, which is the
+        strongest signal the council produced. Nothing is deployed, and by
+        operator instruction of 2026-09-06 nothing deploys until the package is
+        done.
+LAST UPDATED: 2026-09-06 after council fix 3, `228d43cb`
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -430,16 +433,68 @@ DONE:
       `[1024, 1024] == [1024, 2048]`, green reverted. The old assertion moves off the
       literal and says in place that it is vacuous. Suite 7,732 passed, ruff clean
       uncached.
+  - **THE COUNCIL HAS REPORTED, both legs, and adjudication is under way.** Both read
+    `dc5dab7e`, so resolve any citation with `git show dc5dab7e:<path>` rather than by
+    opening the working copy. Reports tracked at `docs/heatmap-council-codex.md` and
+    `docs/heatmap-council-fable-2.md`, each with its own `!docs/...` line.
+    - **The Fable leg died twice on the API session limit**, at the quota that resets
+      19:10 local. It wrote its report before dying the second time, so nothing was
+      lost, but it covers S1 and F1 to F2 rather than the whole brief. It was not
+      re-dispatched a third time. The Codex leg completed and returned five findings
+      plus its "checked and clean" list.
+    - **Two findings were reached independently by both legs**, which is the strongest
+      signal the council produced: the `sampleAt` row bound (Fable F2 major, Codex 3
+      minor) and the producer-width pin (Fable F1, Codex 4).
+    - **S1 is resolved, not a defect.** The headless pixel gate's 129 assertions all
+      pass; its exit 1 is five font 403s from vite's fs allow list, which the junctioned
+      `node_modules` puts outside the served root.
+  - **COUNCIL FIX 1, Codex finding 1 (MAJOR), the headroom clamp dropping the union.**
+    Red `6acff58c`, green `71f877cb`. `viewportBaseFor` centred the union and then
+    pulled the base back to buy headroom, which could push the base above `unionLo` and
+    clip the oldest bands off the texture. It now clamps the headroom target into
+    `[unionHi - TEX_ROWS, unionLo]`, so the union wins and headroom is taken from what
+    is left. Two properties proved before the edit and pinned by arms 10 to 12: the
+    newest column is always whole, and headroom holds whenever the union span is within
+    `TEX_ROWS - 2 * MIN_HEADROOM`. The engine seam arm moved with it, from
+    `rowAtBottom === -464` to `0`, and that arm had been asserting the clipping: row
+    -464 is the operator's disappearing levels. Three mutants, all killed, and the
+    lower clamp is guarded by arm 12 alone.
+  - **COUNCIL FIX 2, Fable F2 and Codex 3, the unread half of the band.** `274dc38a`.
+    Cutting `sampleAt`'s row bound from `BAND_ROWS` back to 1,024 left the whole suite
+    green, because every sampling arm in it put its level below the mid. That is the
+    entire ask side of a GC column going unnamed on hover while it draws correctly. The
+    arm was written with the mutant applied so it went red first. The end-of-band arm in
+    `engineBins.test.ts` moved with it: it named 35,024, a 1,024-row figure, so after W5
+    its bin sat wholly inside the band and the guard it names never fired.
+  - **COUNCIL FIX 3, Codex finding 2 (MAJOR), the placeholder reference.** Red
+    `40860eae`, green `228d43cb`. `collectScaleRefs` filtered on slot identity alone, so
+    a column with no band lent its `scale_ref` to the ring median. That value is a
+    literal 1 the encoder packs when there is no book to take a p99 of, so once such
+    columns are the majority the median is 1 and every real level divides by 1,
+    saturates, and passes the percent filter. `NO_BAND_FLAGS` is exported from
+    `renderState` rather than restated, keeping one definition across its three
+    consumers. Three mutants, all killed; the ring arm is what kills the half-filter
+    that leaves only `FLAG_NO_MID` guarded.
 NEXT:
-  - **THE COUNCIL IS RUNNING RIGHT NOW, both legs, dispatched 2026-09-06 at 10:59 local
-    on the operator's instruction that the package gets a council once it is done.**
-    Two models, launched concurrently and blind to each other, reading the same commit
-    and the same brief.
-    - **report paths:** `docs/heatmap-package-council-fable.md`, written by the agent
-      itself, and `docs/heatmap-package-council-codex.md`, which is the Codex leg's
-      captured stdout and so holds the whole streamed session with the report at the
-      end rather than a clean document.
-    - **the commit both are reading:** `dc5dab7e`. Their findings cite line numbers
+  - **ADJUDICATION IN PROGRESS. Three findings are fixed, three remain.** In order:
+    - **Fable F1 and Codex 4 (MAJOR), the producer width is unpinned, two sites.**
+      `src/booksmart/main.py:1996` passes `row_count=product_spec.heatmap_band_rows`
+      and deleting that argument leaves 159 tests green; `src/booksmart/heatmap/
+      sampler.py:476` is the same shape, and removing `_pack_tier`'s width argument
+      leaves both new sampler tests green. The fix for the first is to give
+      `_product_spec()` in `tests/heatmap/test_store_wiring.py:70` a non-default width
+      and assert the constructed double's `row_count`. **And a claim I wrote is false
+      and goes with it**: `tests/heatmap/test_band_width.py`'s docstring says "a spec
+      that widened without reaching the wire fails here", which the M6 survivor already
+      disproved.
+    - **Codex 5 (MINOR), the refresh cadence is unpinned.** `REF_EVERY_COLUMNS` 20 to 1
+      leaves all six reference tests passing. Add singleton-arrival arms immediately
+      before and at the refresh boundary.
+    - **Then re-run every gate on the final tree**, which is the step the W1 report was
+      caught skipping: `npx tsc -b`, `npx vitest run`, `npm run check:no-legacy-client`,
+      `npm run headless:heatmap`, `PYTHONPATH=src python -m pytest tests -q` and
+      `python -m ruff check --no-cache src scripts tests`.
+    - **the commit both legs read:** `dc5dab7e`. Their findings cite line numbers
       against that revision, so resolve a citation with `git show dc5dab7e:<path>` and
       not by opening the working copy, which two sessions are still moving.
     - **scope:** the whole package, `2c0de33e~1..dc5dab7e`, 27 commits and 33 files
