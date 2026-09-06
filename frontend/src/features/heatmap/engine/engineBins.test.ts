@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FLAG_UNSEEDED, type Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
 import { HeatmapEngine } from './HeatmapEngine';
-import { COLUMN_ROWS } from './reDerive';
+import { BAND_ROWS } from './reDerive';
 import { COLUMN_PERIOD_MS } from './ring';
 
 /**
@@ -18,11 +18,11 @@ import { COLUMN_PERIOD_MS } from './ring';
 
 const BASE_TS = 1_800_000_000_000;
 const TICK = 0.1;
-const MID_TICK = 34_512;
-/** `base_tick = mid_tick - 512`, so the column's band is [34000, 35024). */
-const BASE_TICK = MID_TICK - 512;
-/** One column centres the texture, leaving 1,536 spare rows below its band. */
-const VIEWPORT_BASE = 32_464;
+/** `base_tick = mid_tick - row_count / 2`, so the band is [34000, 36048). */
+const BASE_TICK = 34_000;
+const MID_TICK = BASE_TICK + BAND_ROWS / 2;
+/** One column centres the texture, leaving 1,024 spare rows below its band. */
+const VIEWPORT_BASE = 32_976;
 
 type Level = readonly [bid: number, ask: number];
 
@@ -31,7 +31,7 @@ function columnAt(
   levels: ReadonlyMap<number, Level> = new Map(),
   flags = 0,
 ): HeatmapHistoryColumn {
-  const dense = new Uint16Array(COLUMN_ROWS * 2);
+  const dense = new Uint16Array(BAND_ROWS * 2);
   for (const [tick, [bid, ask]] of levels) {
     const row = tick - BASE_TICK;
     dense[row * 2] = bid;
@@ -43,7 +43,7 @@ function columnAt(
     symbol_id: 0,
     epoch_ms: ts,
     base_tick: BASE_TICK,
-    row_count: COLUMN_ROWS,
+    row_count: BAND_ROWS,
     scale_ref: 1000,
     mid_tick: MID_TICK,
     level_count: levels.size,
@@ -128,8 +128,8 @@ describe('HeatmapEngine.binPhase', () => {
 
     // The shader takes `binStart = row - ((row + phase) % binTicks)`, and row r
     // is absolute tick VIEWPORT_BASE + r. A bin boundary therefore has to land
-    // on tick 34,000, which is row 1,536: (1536 + 4) % 10 is 0.
-    expect(engine.binPhase).toBe(4);
+    // on tick 34,000, which is row 1,024: (1024 + 6) % 10 is 0.
+    expect(engine.binPhase).toBe(6);
     expect((BASE_TICK - VIEWPORT_BASE + engine.binPhase) % engine.binTicks).toBe(0);
   });
 

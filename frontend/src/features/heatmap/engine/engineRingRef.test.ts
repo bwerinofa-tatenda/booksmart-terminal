@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
 import { HeatmapEngine } from './HeatmapEngine';
-import { COLUMN_ROWS } from './reDerive';
+import { BAND_ROWS } from './reDerive';
 import { COLUMN_PERIOD_MS } from './ring';
 
 /**
@@ -16,8 +16,8 @@ import { COLUMN_PERIOD_MS } from './ring';
 
 const BASE_TS = 1_800_000_000_000;
 const TICK = 0.1;
-const MID_TICK = 34_512;
-const BASE_TICK = MID_TICK - 512;
+const BASE_TICK = 34_000;
+const MID_TICK = BASE_TICK + BAND_ROWS / 2;
 
 type Level = readonly [bid: number, ask: number];
 
@@ -27,7 +27,7 @@ function columnAt(
   scaleRef: number,
   flags = 0,
 ): HeatmapHistoryColumn {
-  const dense = new Uint16Array(COLUMN_ROWS * 2);
+  const dense = new Uint16Array(BAND_ROWS * 2);
   for (const [tick, [bid, ask]] of levels) {
     const row = tick - BASE_TICK;
     dense[row * 2] = bid;
@@ -39,7 +39,7 @@ function columnAt(
     symbol_id: 0,
     epoch_ms: ts,
     base_tick: BASE_TICK,
-    row_count: COLUMN_ROWS,
+    row_count: BAND_ROWS,
     scale_ref: scaleRef,
     mid_tick: MID_TICK,
     level_count: levels.size,

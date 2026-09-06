@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
 import { HeatmapEngine, textureLimitOk } from './HeatmapEngine';
-import { COLUMN_ROWS, TEX_ROWS } from './reDerive';
+import { BAND_ROWS, TEX_ROWS } from './reDerive';
 import { RING_CAPACITY } from './ring';
 
 /**
@@ -35,15 +35,15 @@ function columnAt(ts: number, baseTick = 20_000): HeatmapHistoryColumn {
     symbol_id: 0,
     epoch_ms: ts,
     base_tick: baseTick,
-    row_count: COLUMN_ROWS,
+    row_count: BAND_ROWS,
     scale_ref: 200,
-    mid_tick: baseTick + 512,
+    mid_tick: baseTick + BAND_ROWS / 2,
     level_count: 0,
     dropped: 0,
     tier: 0,
     source_count: 1,
   };
-  return { ts, header, dense: new Uint16Array(COLUMN_ROWS * 2).fill(7) };
+  return { ts, header, dense: new Uint16Array(BAND_ROWS * 2).fill(7) };
 }
 
 /** An engine on a 100 ms grid holding a column at each of `stamps`.
@@ -82,7 +82,7 @@ describe('HeatmapEngine.ingest, positioning a whole batch', () => {
     // The live drain is a batch as well, two to four columns twenty times a
     // second, so a pre-pass that re-derives unconditionally would both restage
     // and walk the whole ring on every frame. The first page centres on
-    // 20,100 - 1,586 = 18,514; the second sits 1,686 and 1,786 above that,
+    // 20,100 - 1,074 = 19,026; the second sits 1,174 and 1,274 above that,
     // inside the band, so neither the walk nor the restage is owed.
     const engine = new HeatmapEngine();
     engine.setColumnPeriod(PERIOD);
@@ -95,24 +95,24 @@ describe('HeatmapEngine.ingest, positioning a whole batch', () => {
   });
 
   it('holds the bands the ring already carries', () => {
-    // The batch's own union is not the whole union. The second page is 3,486
+    // The batch's own union is not the whole union. The second page is 2,274
     // above the base, so it does re-derive, and the bands at 20,000 have to
-    // survive it: union [20,000, 23,124) is 3,124 wide, the newest column
-    // takes the 2,304 cap, and the base is 22,100 - 2,304 = 19,796, which
-    // puts tick 20,000 at row 204. Off the page's own union alone the base
-    // would be 20,514 and the same tick would fall 514 rows below the texture.
+    // survive it: union [20,000, 23,348) is 3,348 wide, the newest column
+    // takes the 1,536 cap, and the base is 21,300 - 1,536 = 19,764, which
+    // puts tick 20,000 at row 236. Off the page's own union alone the base
+    // would be 20,226 and the same tick would fall 226 rows below the texture.
     const engine = new HeatmapEngine();
     engine.setColumnPeriod(PERIOD);
     engine.ingest([columnAt(1000, 20_000), columnAt(1100, 20_100)]);
-    engine.ingest([columnAt(1200, 22_000), columnAt(1300, 22_100)]);
+    engine.ingest([columnAt(1200, 21_200), columnAt(1300, 21_300)]);
     engine.setPriceWindow({ loPrice: 20_000, hiPrice: 20_010, tickSize: 1 });
 
-    expect(engine.priceView.rowAtBottom).toBe(204);
+    expect(engine.priceView.rowAtBottom).toBe(236);
   });
 
   it('does not widen the union with a column it is about to drop', () => {
     // A backwards column never reaches the ring, so its band must not reach
-    // the union either. Counted in, base 5,000 drags the union to 16,324 wide
+    // the union either. Counted in, base 5,000 drags the union to 17,348 wide
     // and forces a restage the page does not need.
     const engine = new HeatmapEngine();
     engine.setColumnPeriod(PERIOD);
@@ -125,7 +125,7 @@ describe('HeatmapEngine.ingest, positioning a whole batch', () => {
 
   it('does not restage when the walk lands where the texture already was', () => {
     // Forcing the walk is not the same as moving the base. With the newest
-    // column already at the 2,304 cap, a band arriving below the base widens
+    // column already at the 1,536 cap, a band arriving below the base widens
     // the union downward only, and the cap gives back the same answer. Nothing
     // staged is invalidated, so nothing is owed a restage.
     const engine = new HeatmapEngine();
@@ -138,9 +138,9 @@ describe('HeatmapEngine.ingest, positioning a whole batch', () => {
     ]);
     expect(engine.rebuilds).toBe(1);
 
-    // 21,000 is 1,196 below the base 22,196, so it cannot sit where the
+    // 21,000 is 1,964 below the base 22,964, so it cannot sit where the
     // texture is and the pre-pass has to walk. What it finds is the union it
-    // already had, [20,000, 25,524), and 24,500 - 2,304 is 22,196 again.
+    // already had, [20,000, 26,548), and 24,500 - 1,536 is 22,964 again.
     engine.ingest([columnAt(1400, 21_000), columnAt(1500, 24_500)]);
 
     expect(engine.rebuilds).toBe(1);
@@ -148,9 +148,9 @@ describe('HeatmapEngine.ingest, positioning a whole batch', () => {
 
   it('lands on the base the whole page asks for', () => {
     // The control on the arm above, and the reason one restage is enough. The
-    // page's union is [20,000, 25,524), which is 5,524 wide and cannot fit, so
-    // the newest column takes the 2,304 cap and the base is 24,500 - 2,304 =
-    // 22,196. That is also where the per-column walk ends up, after paying for
+    // page's union is [20,000, 26,548), which is 6,548 wide and cannot fit, so
+    // the newest column takes the 1,536 cap and the base is 24,500 - 1,536 =
+    // 22,964. That is also where the per-column walk ends up, after paying for
     // three restages to get there.
     const engine = new HeatmapEngine();
     engine.setColumnPeriod(PERIOD);
@@ -162,7 +162,7 @@ describe('HeatmapEngine.ingest, positioning a whole batch', () => {
     ]);
     engine.setPriceWindow({ loPrice: 24_500, hiPrice: 24_510, tickSize: 1 });
 
-    expect(engine.priceView.rowAtBottom).toBe(2304);
+    expect(engine.priceView.rowAtBottom).toBe(1536);
   });
 });
 
@@ -194,20 +194,22 @@ describe('HeatmapEngine.clear', () => {
 
   it('drops the viewport base, so the next page centres on its own prices', () => {
     // The council's Opus N3. A clear that leaves the base set lets the next
-    // page land inside the stale 3,072-tick band and never re-derive, so the
+    // page land inside the stale 2,048-tick band and never re-derive, so the
     // texture stays centred on the prices of the page before it. Base 21,000
-    // is 1,000 above the old 20,000, which is well inside that band, so
-    // nothing in `needsReDerive` fires and only the null can force the walk.
+    // is 1,000 above the old 20,000, an offset of 2,024 from the stale base
+    // 18,976, so nothing in `needsReDerive` fires and only the null can force
+    // the walk. W5 narrowed that margin from 1,048 rows to 24 and the arm
+    // still holds, which is what says it tests the clear and not the band.
     //
-    // Cleared, the arriving column is its own union: 21,000 - 1,536 = 19,464,
-    // so a pane opening at tick 20,000 is row 536. Holding the stale base
-    // 18,464 the same pane reads row 1,536.
+    // Cleared, the arriving column is its own union: 21,000 - 1,024 = 19,976,
+    // so a pane opening at tick 20,000 is row 24. Holding the stale base
+    // 18,976 the same pane reads row 1,024.
     const engine = engineWith(1000, 1100);
     engine.clear();
     engine.ingest([columnAt(1200, 21_000)]);
     engine.setPriceWindow({ loPrice: 20_000, hiPrice: 20_010, tickSize: 1 });
 
-    expect(engine.priceView.rowAtBottom).toBe(536);
+    expect(engine.priceView.rowAtBottom).toBe(24);
   });
 
   it('leaves no base for a price window to resolve against', () => {

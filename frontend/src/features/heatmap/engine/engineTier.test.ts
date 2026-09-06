@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bkh2Header } from '../bkh2';
 import type { HeatmapHistoryColumn } from '../column';
 import { HeatmapEngine } from './HeatmapEngine';
-import { COLUMN_ROWS } from './reDerive';
+import { BAND_ROWS } from './reDerive';
 import { COLUMN_PERIOD_MS } from './ring';
 
 /**
@@ -29,15 +29,15 @@ function columnAt(ts: number, tier: number): HeatmapHistoryColumn {
     symbol_id: 0,
     epoch_ms: ts,
     base_tick: 20_000,
-    row_count: COLUMN_ROWS,
+    row_count: BAND_ROWS,
     scale_ref: 200,
-    mid_tick: 20_512,
+    mid_tick: 21_024,
     level_count: 0,
     dropped: 0,
     tier,
     source_count: 1,
   };
-  return { ts, header, dense: new Uint16Array(COLUMN_ROWS * 2).fill(7) };
+  return { ts, header, dense: new Uint16Array(BAND_ROWS * 2).fill(7) };
 }
 
 /** `n` columns ending at `BASE_TS`, `periodMs` apart, oldest first. */

@@ -29,12 +29,13 @@ import type { HeatmapHistoryColumn } from '../column';
 import { dirtyRange } from './dirtyRange';
 import { MAX_DRAW_REGIONS, drawableRegions } from './drawableRegions';
 import { DEFAULT_STYLE, FILTER_BAND, rawShare, styleUniforms, type HeatmapStyle, type StyleUniforms } from './palettes';
-import { COLUMN_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
+import { BAND_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive';
 import { TREATMENT_CODE, carriesAnchor, carriesBook, columnTreatment } from './renderState';
 import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOf, absIdxOfClose } from './ring';
 import { viewForPrices, type PriceWindow, type PriceWindowView } from './priceWindow';
 import { viewForRing, type TimeWindowView } from './timeWindow';
 import { uploadRange, type ColumnStaging } from './uploadRange';
+import { widenColumn } from './widenColumn';
 
 const REF_EVERY_COLUMNS = 20;
 
@@ -325,7 +326,7 @@ export class HeatmapEngine {
   // pins because nothing else here can see it.
   constructor(canvas: HTMLCanvasElement = document.createElement('canvas')) {
     this.canvas = canvas;
-    this.ring = new ColumnRing({ capacity: RING_CAPACITY, rowCount: COLUMN_ROWS });
+    this.ring = new ColumnRing({ capacity: RING_CAPACITY, rowCount: BAND_ROWS });
 
     const gl = canvas.getContext('webgl2', { antialias: false, depth: false });
     const limit = gl === null ? 0 : Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
@@ -370,12 +371,16 @@ export class HeatmapEngine {
     if (this.disposed) {
       return;
     }
+    // Normalised at the door, so nothing past this line asks how wide a stored
+    // frame was. Positioning reads `base_tick`, which widening moves, so it
+    // has to see the banded columns rather than the arriving ones.
+    const banded = columns.map((column) => widenColumn(column, BAND_ROWS));
     // An ingest is positioned once, up front, off the union of what it carries
     // and what the ring holds. Asking per column whether the arriving band fits
     // makes a trending page restage on headroom each restage has just spent.
-    let restage = this.position(columns);
+    let restage = this.position(banded);
 
-    for (const column of columns) {
+    for (const column of banded) {
       const absIdx = absIdxOfClose(column.ts, this.periodMs);
       // A late column must never reach `ring.write`, whose backwards branch
       // wipes every slot; through this loop that also inverts the drawn span,
@@ -504,9 +509,9 @@ export class HeatmapEngine {
     if (this.lastAbsIdx !== null) {
       const held = this.anchorUnion();
       lo = Math.min(lo, held.lo);
-      maxBase = Math.max(maxBase, held.hi - COLUMN_ROWS);
+      maxBase = Math.max(maxBase, held.hi - BAND_ROWS);
     }
-    const next = viewportBaseFor(newestBase, lo, maxBase + COLUMN_ROWS);
+    const next = viewportBaseFor(newestBase, lo, maxBase + BAND_ROWS);
     // Walking is not the same as moving. A band that cannot sit where the
     // texture is can still re-derive to the base it already had, and nothing
     // staged is invalidated when it does.
@@ -534,7 +539,7 @@ export class HeatmapEngine {
       lo = Math.min(lo, slot.baseTick);
       maxBase = Math.max(maxBase, slot.baseTick);
     }
-    return { lo, hi: maxBase + COLUMN_ROWS };
+    return { lo, hi: maxBase + BAND_ROWS };
   }
 
   /** The window `draw()` will render, as the four integers the shader takes. */
@@ -621,7 +626,7 @@ export class HeatmapEngine {
     let ask = 0;
     for (let tick = first; tick < first + bin; tick += 1) {
       const row = tick - slot.baseTick;
-      if (row < 0 || row >= COLUMN_ROWS) {
+      if (row < 0 || row >= BAND_ROWS) {
         continue;
       }
       const size = slot.dense[row * 2] + slot.dense[row * 2 + 1];

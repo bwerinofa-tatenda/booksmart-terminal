@@ -1,32 +1,46 @@
 /**
  * D17's re-derive trigger: when the newest column stops fitting the texture.
  *
- * `base_tick = mid_tick - 512` is recomputed every column, so the band a
- * column covers walks with price. The texture is four times a column's
- * height, and the extra height is walking room: a column at offset 0 fills
- * the bottom quarter, one at offset `DRIFT_BUDGET` fills the top quarter,
- * and anywhere between the two it is placed whole by `mapColumnIntoScratch`.
- * Outside that band part of the column would be clipped, so the texture is
- * rebuilt from the CPU ring and re-centred.
+ * `base_tick = mid_tick - row_count / 2` is recomputed every column, so the
+ * band a column covers walks with price. The texture is twice the band, and
+ * the extra height is walking room: a column at offset 0 fills the bottom
+ * half, one at offset `DRIFT_BUDGET` fills the top half, and anywhere between
+ * the two it is placed whole by `mapColumnIntoScratch`. Outside that band part
+ * of the column would be clipped, so the texture is rebuilt from the CPU ring
+ * and re-centred.
  *
  * The comparison is strict at both ends because both ends are positions the
  * column still renders perfectly from, and a rebuild is 39.3 MB.
  */
 
-/** Rows in the ring texture. D426 set this at double `COLUMN_ROWS`; the fix
- * cycle of 2026-08-30 doubled it again, because the measured union of bands
- * the ring holds over a GC day is 2,568 ticks and 2048 clipped them. */
+/** Rows in the ring texture. D426 set this at double the band; the fix cycle
+ * of 2026-08-30 doubled it again, because the measured union of bands the ring
+ * holds over a GC day is 2,568 ticks and 2048 clipped them. W5 doubles the
+ * band into that headroom rather than raising this: a wider texture costs
+ * `RING_CAPACITY` times the rows in both the staging copy and VRAM, so 8192
+ * would be another 78.6 MB for room the measured union does not use. */
 export const TEX_ROWS = 4096;
 
-/** Rows in one column, which is BKH2's `row_count`. D426. */
-export const COLUMN_ROWS = 1024;
+/**
+ * Rows in one column of the ring, and the width every column is re-based into.
+ *
+ * NOT a frame's `row_count`, which is a header field the producer sets per
+ * product and the archive keeps at whatever width each frame was written at.
+ * This is the client's single stride, so it is the widest any product emits
+ * (`ProductSpec.heatmap_band_rows`, W5) and `widenColumn` pads the rest up to
+ * it. D426 set it at 1024; W5 doubled it because GC's resting size sits
+ * further from the mid than 512 ticks either way.
+ */
+export const BAND_ROWS = 2048;
 
 /** How far the newest `base_tick` may walk from the texture base, in ticks. */
-export const DRIFT_BUDGET = TEX_ROWS - COLUMN_ROWS;
+export const DRIFT_BUDGET = TEX_ROWS - BAND_ROWS;
 
 /** Ticks of walking room the newest column keeps at each end of the texture.
- * A quarter of the budget is 768 ticks, which is 76.8 GC points, about half
- * the whole mid travel of the 36 hours the fix cycle measured. */
+ * A quarter of the budget is 512 ticks, which is 51.2 GC points. Replaying
+ * five days of stored mids through this rule costs 1.2 rebuilds a day at the
+ * wider band against 0.8 at the narrow one (`scripts/heatmap_rederive_rate.py`,
+ * 2026-09-06). */
 export const MIN_HEADROOM = DRIFT_BUDGET / 4;
 
 /** Whether `baseTick` has left the band the texture can hold whole. */
@@ -52,7 +66,7 @@ export function needsReDerive(baseTick: number, viewportBaseTick: number): boole
 export function viewportBaseFor(
   newestBase: number,
   unionLo = newestBase,
-  unionHi = newestBase + COLUMN_ROWS,
+  unionHi = newestBase + BAND_ROWS,
 ): number {
   const centred = unionLo - Math.floor((TEX_ROWS - (unionHi - unionLo)) / 2);
   const offset = Math.min(
