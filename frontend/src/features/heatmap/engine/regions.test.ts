@@ -164,6 +164,30 @@ describe('HeatmapEngine.ingest, positioning a whole batch', () => {
 
     expect(engine.priceView.rowAtBottom).toBe(1536);
   });
+
+  it('settles instead of rebuilding on every alternation', () => {
+    // Codex council finding 1, second half. Mids alternating between 34,512 and
+    // 36,049 are an ordinary two-sided session, and before the clamp the base
+    // alternated with them, 33,489 then 32,976, because the headroom target
+    // chases the newest column. Every one of those is a full-ring rebuild.
+    //
+    // The union of the two bands is 3,585 rows against a 4,096-row texture, so
+    // one base draws both, and an arrival from inside the union is owed nothing
+    // at all: it leaves at the early-out, before the ring walk. Two rebuilds,
+    // the seed and the single move that covers both, however long it runs.
+    const engine = new HeatmapEngine();
+    engine.setColumnPeriod(PERIOD);
+    engine.ingest([columnAt(1000, 33_488)]);
+    expect(engine.rebuilds).toBe(1);
+
+    // Singly, because a batch is positioned once and would hide the per-arrival
+    // trigger this pins.
+    for (let i = 0; i < 6; i += 1) {
+      engine.ingest([columnAt(1100 + i * PERIOD, i % 2 === 0 ? 35_025 : 33_488)]);
+    }
+
+    expect(engine.rebuilds).toBe(2);
+  });
 });
 
 describe('HeatmapEngine.clear', () => {
