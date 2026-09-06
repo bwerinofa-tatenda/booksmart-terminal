@@ -17,12 +17,15 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         and NQ, the client re-bases every arriving column into one 2,048-row
         band, and ES is unchanged. Six mutants applied, five killed on the spot
         and the sixth killed by an arm written for it. **THE COUNCIL HAS
-        REPORTED AND ADJUDICATION IS UNDER WAY: three findings fixed, three
-        left.** Both legs independently found two of them, which is the
-        strongest signal the council produced. Nothing is deployed, and by
-        operator instruction of 2026-09-06 nothing deploys until the package is
-        done.
-LAST UPDATED: 2026-09-06 after council fix 3, `228d43cb`
+        REPORTED, ADJUDICATION IS COMPLETE, AND THE PACKAGE IS CLOSED AS D521:
+        seven raw findings, six confirmed and all six fixed, one resolved as
+        not a defect.** Both legs independently found two of them, which is the
+        strongest signal the council produced. Twelve mutants across the six
+        fixes, twelve killed, and every gate re-run on the final tree at
+        `99f9d2e2`, the headless GPU pixel gate among them, which closes the
+        second of Codex's two caveats. Nothing is deployed, and by operator
+        instruction of 2026-09-06 nothing deploys until the package is done.
+LAST UPDATED: 2026-09-06 after the council close, `99f9d2e2` and D521
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -475,25 +478,60 @@ DONE:
     `renderState` rather than restated, keeping one definition across its three
     consumers. Three mutants, all killed; the ring arm is what kills the half-filter
     that leaves only `FLAG_NO_MID` guarded.
+  - **COUNCIL FIX 4, Fable F1 and Codex 4, the producer width at both pack calls.**
+    `1ea339de`. The two sites are on different pack paths, which is why no existing arm
+    could see either mutant: every width arm in the suite reads `sample()`, the live
+    pack, and `_pack_tier` has its own `encode_column`. `_product_spec()` now carries
+    1536, which is neither the codec default nor the double's, so a fixture equal to
+    either is no longer vacuous, and the store-wiring arm asserts the constructed
+    double's `row_count` against the spec. A second arm walks tiers 0 and 1 of the
+    rollup and asserts each frame's declared band, with the tier named in the failure
+    message and an emptiness guard so a tier that never closed cannot pass silently.
+    Two mutants, both killed. **The false claim went with it**: `test_band_width.py`'s
+    docstring said the file catches a spec that widened without reaching the wire, and
+    it does not, because `_column` passes the width to `encode_column` itself.
+  - **COUNCIL FIX 5, Codex finding 5, the reference refresh cadence.** `02e6ba44`.
+    `REF_EVERY_COLUMNS` 20 to 1 left all six reference arms green, because each ingests
+    its columns in a single batch and a batch refreshes once whatever the constant says.
+    Live columns arrive singly, so the cadence is only observable that way. Two arms,
+    one either side of the boundary, because the constant can go wrong in both
+    directions: a cadence of 1 fails the twentieth-arrival arm, a cadence of 40 fails
+    the twenty-first. Both mutants killed, and the counts are literals rather than the
+    constant itself.
+  - **COUNCIL FIX 6, Codex finding 1's second half, the rebuild oscillation.**
+    `99f9d2e2`. The clamp of fix 1 closes this as well as the clipping, and nothing was
+    reading it at the seam that costs money. Mids alternating between 34,512 and 36,049
+    are an ordinary two-sided session; the union of the two bands is 3,585 rows against
+    a 4,096-row texture, so one base draws both and each arrival leaves at the
+    early return in `position()`. Seven arrivals, two rebuilds. Two mutants, both killed:
+    dropping the clamp rebuilds on all seven at 39.3 MB each, and keeping only its
+    lower half costs three, which is the sharper result because it says the **upper**
+    clamp is what makes it settle.
 NEXT:
-  - **ADJUDICATION IN PROGRESS. Three findings are fixed, three remain.** In order:
-    - **Fable F1 and Codex 4 (MAJOR), the producer width is unpinned, two sites.**
-      `src/booksmart/main.py:1996` passes `row_count=product_spec.heatmap_band_rows`
-      and deleting that argument leaves 159 tests green; `src/booksmart/heatmap/
-      sampler.py:476` is the same shape, and removing `_pack_tier`'s width argument
-      leaves both new sampler tests green. The fix for the first is to give
-      `_product_spec()` in `tests/heatmap/test_store_wiring.py:70` a non-default width
-      and assert the constructed double's `row_count`. **And a claim I wrote is false
-      and goes with it**: `tests/heatmap/test_band_width.py`'s docstring says "a spec
-      that widened without reaching the wire fails here", which the M6 survivor already
-      disproved.
-    - **Codex 5 (MINOR), the refresh cadence is unpinned.** `REF_EVERY_COLUMNS` 20 to 1
-      leaves all six reference tests passing. Add singleton-arrival arms immediately
-      before and at the refresh boundary.
-    - **Then re-run every gate on the final tree**, which is the step the W1 report was
-      caught skipping: `npx tsc -b`, `npx vitest run`, `npm run check:no-legacy-client`,
-      `npm run headless:heatmap`, `PYTHONPATH=src python -m pytest tests -q` and
-      `python -m ruff check --no-cache src scripts tests`.
+  - **ADJUDICATION IS COMPLETE. Every confirmed finding from both legs is fixed, six
+    in all, and every gate has been re-run on the final tree.** Run on `main` at
+    `99f9d2e2`, which is the step the W1 report was caught skipping:
+    - `npx tsc -b` exit 0
+    - `npx vitest run` **196 files, 2,641 tests, all passing**
+    - `npm run check:no-legacy-client` CLEAN
+    - `npm run headless:heatmap` **GATE OK, exit 0, zero console errors**. This is the
+      instrument Codex declared it could not run, and it is the one that reads the
+      shader rather than the placement code.
+    - `PYTHONPATH=src python -m pytest tests -q` **7,746 passed, 1 skipped,
+      26 deselected in 187.76s**
+    - `python -m ruff check --no-cache src scripts tests` All checks passed
+    - `python scripts/vale_changed.py` clean, no changed Markdown lines
+    - ⚠️ **One transient to recognise rather than chase, because it looked exactly like
+      a break of mine.** A first full run returned `ERROR
+      tests/signals/test_minute_bar_atr_sources.py` and `Interrupted: 1 error during
+      collection`, and running that file alone then returned 8 failures on a missing
+      `atr_reading`. Neither was mine and neither survived: the peer session was mid
+      red-before-green on `588ccaf7`, so the first run caught a torn read of a file
+      being written and the second caught the committed red state between its red and
+      green commits. The next collection was clean at 7,747 and the suite is green.
+      **This is the two-sessions-one-tree hazard in its most confusing shape**, because
+      a concurrent red commit is indistinguishable from a regression until you read
+      `git log` on the failing path.
     - **the commit both legs read:** `dc5dab7e`. Their findings cite line numbers
       against that revision, so resolve a citation with `git show dc5dab7e:<path>` and
       not by opening the working copy, which two sessions are still moving.
