@@ -14,7 +14,9 @@ the DE-52 to DE-55 sweep, and two ledger entries (§7.2).
 WITHDREW that recommendation: 129 directional rows cannot support a specific subtraction, and the
 change worth making is the stand-aside constant instead.** That same measurement is what decided
 ruling 2 against itself.
-**LAST UPDATED:** 2026-09-04, eighth pass, after ruling 2 was dropped and the held mutation pass ran
+**LAST UPDATED:** 2026-09-06, ninth pass. The plan stays CLOSED; this pass corrected two STATUS
+fields that had gone stale against the file's own later edits (DEPLOY and OPEN, each marked in place)
+and opened **DE-59** for the one finding this thread produced and never wrote down.
 **DONE:**
 - `docs/work-inventory.md`: D504 allocated for this diagnosis, `106aa3cb`.
 - This file, `docs/market-dynamics-ledger.md` §8.36, `tasks/lessons.md` 2026-09-04 entry and the
@@ -60,7 +62,11 @@ ruling 2 against itself.
   new guards, and the **whole** set re-run rather than only the additions, because a guard added in
   front of an existing one can revive its mutant. **34 applied, 34 killed, all 34 restored**, and
   the original 26 still kill. `scripts/` and `src/` verified clean afterwards.
-**NEXT:** **Nothing. This plan is closed and nothing is running or dispatched.**
+**NEXT:** **Nothing is running or dispatched, and this plan stays closed. One thing is OFFERED and
+unanswered:** scoring DE-59's 466 paired rows, which needs the operator's word rather than a gate,
+because it is new work rather than the completion of anything here. It is the cheapest item in the
+thread: extend `scripts/score_directives.py` to read the four `brain_*` columns, at `high` on Opus,
+no spec, no schema change, no deploy.
 Both items that stood here are resolved: the mutation pass ran (see DONE, 34 of 34), and ruling 2
 was dropped (§5.8). Item 3 closed at `38084bfe`. The three things it opened, each already recorded
 where it belongs rather than carried here: the directional
@@ -79,13 +85,25 @@ Standing note for any successor: `signal_attempts`
 carries no `cycle_id`, so a signal still cannot be joined to the directive that produced it, and that
 absence is what let §3.6's bad join stand. Item 2 did not close that; it made each side
 self-describing instead.
-**DEPLOY:** rulings 3 and 5 and all of item 2 are in `src/`, so they need the image and are not live;
-**migration 0044 now means a deploy also runs a schema change**, additive, nullable, unindexed,
-idempotent, with a real down. The operator held the deploy on 2026-09-04, verbatim "we'll hold the
-deployment until the other sessions are done", recorded by the peer session at `c1764a7a` and
-corrected at `66bc32bc` once 0044 existed. The standing blocker is the COB session's pre-deploy
-council REJECT (`docs/cob-predeploy-council.md`, a frame-clock blocker in `heatmap.py`). Nothing here
-depends on going out first. Verification queries after the deploy are in §6.
+**DEPLOY: SHIPPED 2026-09-04, and the sentence that stood here until 2026-09-06 was STALE.** It read
+*"rulings 3 and 5 and all of item 2 are in `src/`, so they need the image and are not live"*, which
+described the state at this file's first commit (`eed28d5d`, 09:52Z) and was never updated, even
+though the DONE block above it cites the image that superseded it. Read it as history. The hold
+("we'll hold the deployment until the other sessions are done", peer session `c1764a7a`, corrected
+`66bc32bc` once 0044 existed) was LIFTED the same day, and the COB pre-deploy REJECT that was the
+standing blocker cleared with it. Everything here is live: image Created `2026-09-04T17:47:43Z`,
+products started `17:48:38Z`, which is the same build the held mutation pass waited on.
+
+**§6's verification queries, run 2026-09-06, and they answer differently.** The DIRECTIVE half is
+confirmed working: of the staging rows created after `17:53Z`, **9 of 9 carry `inputs_json`**, and the
+first populated row is `17:49:29Z`, inside the deploy window itself. The EMISSION half is deployed
+and **unexercised**: of 52 `signal_attempts` since `17:53Z`, **zero carry `decision_json` at all**, so
+none of them carries the new `inputs` key either. That is not a refutation, it is §2.1's own rule
+holding (`NO_SIGNAL` rows carry no decision payload, 0 of 4,018 in the earlier window) together with
+§3.6's funnel: nothing has reached EMITTED or GATED in about 36 hours of tape. **So the emission
+snapshot has had no production exercise, and its query stays unanswered until an attempt reaches a
+decision.** Anyone re-running it should check the attempt count first, or a true zero reads as a
+broken writer.
 **DECIDED:**
 - All five doctrine questions, §5, 2026-09-04, every one as I recommended: score the primary
   hypothesis's bar first over 60 minutes; the cascade honours F1; the BALANCE sentence reports what
@@ -113,11 +131,24 @@ depends on going out first. Verification queries after the deploy are in §6.
 - Rulings 3 and 5 are pure `_build_digest` prose and cannot reach emission, which is why they were
   taken alone. `primary_p` is untouched on the object and in `staging_mech_directives`, so item 3
   scores exactly what it would have scored.
-**OPEN:** **ruling 2, and it is the only thing for the operator.** Four evaluations are deferred to
-item 3's first report and are rows rather than open items here: **DE-52** the neutral quantile,
-**DE-53** the 0.05 of unassigned probability mass, **DE-54** replacing the removed stand-aside
-probability with a measured rate, **DE-55** whether a price trend may carry a regime instead of only
-vetoing one.
+**OPEN: nothing.** This field said *"ruling 2, and it is the only thing for the operator"* until
+2026-09-06 and was stale from the moment §5.8 dropped that ruling; the STATUS line at the top of this
+block already said so, so the two contradicted each other for two days. Five evaluations are deferred
+and every one is a row rather than an open item here: **DE-52** the neutral quantile, which also
+carries ruling 2's reopen trigger, **DE-53** the 0.05 of unassigned probability mass (CLOSED),
+**DE-54** replacing the removed stand-aside probability with a measured rate, **DE-55** whether a
+price trend may carry a regime instead of only vetoing one, and **DE-59**, opened 2026-09-06, which
+is the one thing this thread learned and had not written down.
+
+**DE-59 is the reason this file was reopened after it closed, and it is worth the paragraph.** The
+DeepSeek reintroduction question that started this whole thread was gated on knowing mech's real
+Brier, which item 3 then produced. What was never recorded is that the CONTROL for the follow-on
+question already exists in the database: **466 rows carry both engines' directives off identical
+inputs**, from the `mech_shadow` era of 2026-07-19 to 08-05, where the synthesizer was canonical and
+one reference LLM call fired alongside it. Measured 2026-09-06, and all 466 have `minute_bars` inside
+their 60-minute forward window, so item 3's machinery scores them with no new column and no deploy.
+No later window can reproduce it: `mech` mode fires no reference call, 0 of 1,753 rows since 08-05.
+The two limits are in the row, and both cut against flattering the LLM.
 
 ## 1. The question
 
