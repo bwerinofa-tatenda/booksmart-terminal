@@ -66,11 +66,14 @@ they return with `git show d284cbac:<path>`.
   one command that shows whether either got far enough:
   `ls docs/signal-review/2026-09-06/build-review-*.md`. Both files are tracked by the existing
   `!docs/signal-review/` negation.
-- **FLAKY-TEST FIX DISPATCHED 2026-09-06 against `7f3908ca`**, Opus `general-purpose` at `xhigh`.
-  Scope: `src/booksmart/journal/models.py` (an injectable `_now` seam) and
-  `tests/test_journal_ingest.py` (the strict `>` test drives the seam instead of racing the clock),
-  a `Dnnn` allocated by grep at the edit, the mutant "drop `onupdate`" shown killed. Check with
-  `git log --oneline 7f3908ca..HEAD -- src/booksmart/journal tests/test_journal_ingest.py`.
+- **FLAKY-TEST FIX RETURNED: `1f205812` (prefactor, `_now` seam, test diff empty) and `70a4f27b`
+  (the test drives the seam), D522.** Mutant "drop `onupdate`" killed on the strict `>` with the two
+  stamps EQUAL, which also proves the rebuild is an UPDATE rather than a delete-and-reinsert; 20 of
+  20 single-test runs pass; ruff and vale clean. ⚠️ **The 15.6 ms figure I passed in was the clock's
+  MAXIMUM step, not its tick**: re-measured by the agent as a 2.002 ms median and a 16.206 ms
+  maximum over 2 s, 199,991 of 199,999 consecutive calls equal; the D-row carries the corrected
+  numbers. Left as a rejected option in D522: `journal_deals.ingested_at` still stamps inline
+  rather than through the seam, since no test needs it.
 - *(History:)* **The build, FIRST DISPATCH DIED at 17:10Z, re-dispatched FRESH against `17530c68`.** The first
   Opus implementer hit the account's session rate limit (HTTP 429, resets 19:10 Africa/Harare)
   while still on the baseline run, which it reported as a pytest timeout with truncated capture.
