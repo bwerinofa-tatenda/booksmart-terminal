@@ -21,6 +21,10 @@ operator. Nothing under `skills/`, `config/` or `src/booksmart/ai/` is edited by
   `docs/ai-prompt-refresh/2026-09-06/leg-a-macro.md`, `leg-a-trader.md`, `leg-a-specialists.md`,
   `leg-b-ledger-gaps.md`. **Did a leg leave anything behind:**
   `ls docs/ai-prompt-refresh/2026-09-06/`. Peers `ea` and `99` told the trees are being read.
+  `ea` answered: no moves under `skills/`, `src/booksmart/ai/` or `config/templates/`; in-place
+  edits to `orchestrator.py` are coming from its signal Q1/Q2 implementer (`d284cbac` base), so a
+  working-copy line in that file may drift from `76d6847e`; and it is allocating **D519 and D520**,
+  so any row this task takes is D521 or above, after the usual grep.
 **NEXT:** wait for the four reports (a leg that returns without its file on disk is re-dispatched,
 not resumed). Then adjudicate into `findings.md` in the same directory, section 4, and bring the
 change list to the operator.
