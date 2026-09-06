@@ -424,6 +424,17 @@ export class HeatmapEngine {
   }
 
   /**
+   * The ring denominator when it is in force, null when it is not.
+   *
+   * One reader for both consumers: the picture and the hover readout have to
+   * divide by the same number, and holding the switch in two places is what
+   * let the rollback path disagree with itself.
+   */
+  private activeRingRef(): number | null {
+    return this.ringRefEnabled ? this.ringRef : null;
+  }
+
+  /**
    * One denominator for every drawable column, so a level's colour is comparable
    * across the ring instead of against whichever 60-second p99 was current when
    * its own column was sampled.
@@ -625,7 +636,7 @@ export class HeatmapEngine {
     // The same two comparisons the shader makes, against the same column's
     // scale_ref: below the threshold it paints uGround, so there is nothing
     // from a book on that pixel to name.
-    const share = rawShare(best, this.ringRef ?? slot.scaleRef);
+    const share = rawShare(best, this.activeRingRef() ?? slot.scaleRef);
     const { filterUnit, filterLevel } = this.style;
     if ((filterUnit === 1 && share * 100 < filterLevel) || (filterUnit === 2 && best < filterLevel)) {
       return null;
@@ -757,7 +768,7 @@ export class HeatmapEngine {
     gl.uniform1f(this.uniforms.filterLevel, style.filterLevel);
     gl.uniform1f(this.uniforms.exposure, style.exposure);
     gl.uniform1f(this.uniforms.gamma, style.gamma);
-    gl.uniform1f(this.uniforms.ringRef, this.ringRefEnabled ? (this.ringRef ?? 0) : 0);
+    gl.uniform1f(this.uniforms.ringRef, this.activeRingRef() ?? 0);
 
     if (regions === undefined) {
       this.drawQuad(gl, 0, width, height);
