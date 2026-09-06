@@ -72,11 +72,16 @@ describe('HeatmapEngine.priceView', () => {
     // to different rows. A mount holding its own base would be stale here.
     //
     // The rebuild centres what the RING holds, not the arriving column alone:
-    // union [33,488, 37,536) spans 4,048, so the centring wants 33,488 - 24 =
-    // 33,464. That is an offset of 2,024 from the newest base, past the 1,536
-    // the headroom floor allows, so the base is 35,488 - 1,536 = 33,952 and the
-    // pane's tick 33,488 is row -464. Centring on the newest column alone would
-    // give 34,464 and drop the older band off the bottom.
+    // union [33,488, 37,536) spans 4,048 inside a 4,096-row texture, so it
+    // fits whole and the base that holds it is 33,488. The pane's tick 33,488
+    // is then row 0. Centring on the newest column alone would give 34,464 and
+    // drop the older band off the bottom.
+    //
+    // This asserted -464 until the council. The headroom floor capped the
+    // offset at 1,536 whatever the union cost, which put the base at 35,488 -
+    // 1,536 = 33,952 and pushed the bottom 464 rows off the texture to buy
+    // walking room out of the 48 the union had spare. Row -464 is the
+    // operator's disappearing levels, sitting in an arm that called it right.
     const engine = new HeatmapEngine();
     engine.ingest([columnAt(BASE_TS, 34_512)]);
     engine.setPriceWindow({ loPrice: 3348.8, hiPrice: 3358.8, tickSize: TICK });
@@ -86,14 +91,14 @@ describe('HeatmapEngine.priceView', () => {
     engine.ingest([columnAt(BASE_TS + COLUMN_PERIOD_MS, 36_512)]);
 
     expect(before).toBe(1024);
-    expect(engine.priceView.rowAtBottom).toBe(-464);
+    expect(engine.priceView.rowAtBottom).toBe(0);
 
-    // A negative row is a pane below everything the ring holds, and the shader
-    // paints those rows unseeded. Most of the union is still on the texture: a
-    // pane opening at price 3400, 512 ticks up into the older band, is row 48.
+    // The whole union is on the texture, so a pane opening at price 3400, 512
+    // ticks up into the older band, is row 512. It was row 48 while the bottom
+    // 464 rows were off the texture, which is the same 464 twice.
     engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
 
-    expect(engine.priceView.rowAtBottom).toBe(48);
+    expect(engine.priceView.rowAtBottom).toBe(512);
   });
 
   it('a union wider than the texture keeps the live edge and loses both far ends', () => {

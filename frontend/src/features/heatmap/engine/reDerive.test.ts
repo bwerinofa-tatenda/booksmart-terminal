@@ -147,18 +147,31 @@ describe('viewportBaseFor', () => {
     expect(viewportBaseFor(5000)).toBe(3976);
   });
 
-  it('arm 10: the newest column keeps room on both sides of any union', () => {
-    // The property arms 6 to 8 are three instances of, stated once. The
-    // shipped code guaranteed only that the newest band was WHOLE, which at
-    // the extremes it satisfied by pinning that band against an edge, so
-    // every subsequent tick in the direction of the edge rebuilt. What the
-    // texture is for is the walk, and a walk needs room at both ends.
+  it('arm 10: the newest column is whole in every union, and clear of both edges in one that leaves room', () => {
+    // The property arms 6 to 9 and 11 are instances of, stated once. Two
+    // properties, because the two guarantees have different reach. Whole is
+    // unconditional: a clipped live column is a wrong picture. Headroom is a
+    // guess about the next tick, so it yields when holding the union costs it,
+    // and 3072 is where it starts to: 4096 rows of texture less 512 at each
+    // end is the widest union that leaves the newest column somewhere legal
+    // to sit.
+    //
+    // This asserted the headroom unconditionally and swept unions with `hi` at
+    // 41024, which is below the newest column's own band end of 42048 and so
+    // is not a union `position` can pass. That figure was the 1024-row band's
+    // and survived W5's doubling. At the realizable widths the unconditional
+    // form is simply false: a union of 4048 rows inside a 4096-row texture has
+    // 48 rows of slack, and 1024 of headroom does not come out of 48.
     const newest = 40_000;
-    for (const lo of [39_000, 38_000, 36_000, 30_000, 10_000]) {
-      for (const hi of [41_024, 45_000, 60_000]) {
+    for (const lo of [40_000, 39_500, 39_000, 38_500, 38_000, 36_000, 30_000, 10_000]) {
+      for (const hi of [42_048, 45_000, 60_000]) {
         const offset = newest - viewportBaseFor(newest, lo, hi);
-        expect(offset).toBeGreaterThanOrEqual(512);
-        expect(offset).toBeLessThanOrEqual(2048 - 512);
+        expect(offset).toBeGreaterThanOrEqual(0);
+        expect(offset).toBeLessThanOrEqual(2048);
+        if (hi - lo <= 3072) {
+          expect(offset).toBeGreaterThanOrEqual(512);
+          expect(offset).toBeLessThanOrEqual(2048 - 512);
+        }
       }
     }
   });

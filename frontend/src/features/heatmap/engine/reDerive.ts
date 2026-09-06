@@ -51,13 +51,19 @@ export function needsReDerive(baseTick: number, viewportBaseTick: number): boole
 
 /**
  * The texture base a rebuild adopts: the union of the bands the ring can still
- * draw, centred, then held off both texture edges.
+ * draw, centred, then held off both texture edges where the union leaves room.
  *
- * The offset is what every guarantee here is about, so all of them are made on
- * it. Inside `[MIN_HEADROOM, DRIFT_BUDGET - MIN_HEADROOM]` the newest column
- * is whole and has room to walk in both directions; outside it the column
- * renders but the next tick rebuilds 39.3 MB. A union wider than what is left
- * loses its far end rather than the live edge.
+ * Two guarantees compete. A base inside `[unionHi - TEX_ROWS, unionLo]` draws
+ * every band the ring holds, so nothing arriving from inside the union
+ * re-derives at all. A base keeping the newest column `MIN_HEADROOM` off both
+ * edges stops the next tick in either direction rebuilding 39.3 MB.
+ *
+ * The union wins, and the headroom offset is the target clamped into it: the
+ * union is a guarantee about what is drawn where the headroom is a guess about
+ * where price goes next, and a base that moves with the newest column
+ * re-derives on every alternation. They only compete once the union comes
+ * within 1024 rows of the texture. A union wider than the texture cannot be
+ * had at all, and there the far end of the history is lost, not the live edge.
  *
  * @param newestBase the arriving column's base tick, whose band is held whole.
  * @param unionLo lowest base tick the ring holds a drawable book for.
@@ -69,9 +75,14 @@ export function viewportBaseFor(
   unionHi = newestBase + BAND_ROWS,
 ): number {
   const centred = unionLo - Math.floor((TEX_ROWS - (unionHi - unionLo)) / 2);
-  const offset = Math.min(
+  const preferred = newestBase - Math.min(
     Math.max(newestBase - centred, MIN_HEADROOM),
     DRIFT_BUDGET - MIN_HEADROOM,
   );
-  return newestBase - offset;
+  const lowest = unionHi - TEX_ROWS;
+  const highest = unionLo;
+  if (lowest > highest) {
+    return preferred;
+  }
+  return Math.min(Math.max(preferred, lowest), highest);
 }
