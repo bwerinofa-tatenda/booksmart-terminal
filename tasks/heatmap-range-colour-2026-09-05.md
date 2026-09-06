@@ -1,11 +1,11 @@
 # Heatmap: vertical range and colour scaling
 
-STATUS: W1 and W2 COMPLETE and independently verified. W4 RED landed, verified
-        on all three instruments, and strengthened by me: the fixture B3.9
-        specifies could not tell a median from a mean, so the spike arm's
-        filter level moved and B3.10 gains the mutant. W4 green not yet
-        dispatched. W3 not dispatched, but its brief is audited and corrected.
-LAST UPDATED: 2026-09-06, at the W4 red acceptance
+STATUS: W1, W2, and W4 COMPLETE and independently verified. The W4 mutation pass
+        found two mutants alive and both were test defects rather than code
+        defects, so two guards are repaired; a third finding was a real
+        production bug in the rollback path, pinned red-first and fixed. W3 not
+        dispatched, but its brief is audited and corrected.
+LAST UPDATED: 2026-09-06, at the W4 green acceptance
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -149,35 +149,66 @@ DONE:
     `:599-607` to `:607-615`), B3.7 showed only the GLSL half of a uniform that has
     **three** sites, and B3.8 named neither the line `sampleAt` changes at `:576`
     nor that `rawShare` is already imported at `:31`.
+  - **W4 GREEN COMPLETE AND ACCEPTED.** Green `95f654b9`, reports `b0255994` and
+    `a6ce6894`. Verified by me rather than taken from the report:
+    - the commit touches exactly the four allowed production files, 84 insertions
+      and 5 deletions, and `git show --name-only` matched against
+      `test|gate|headless|fixture` returns nothing, so no test moved
+    - I re-ran all four gates on the final tree: `tsc` exit 0, vitest **31 files
+      / 384 tests**, `HEATMAP GATE OK` with zero console errors and all five new
+      phase 11 arms green, `check:no-legacy-client` CLEAN
+    - the transfer is untouched, which was the D509 trap: the shader still reads
+      `float t = pow(clamp(raw * uExposure, 0.0, 1.0), uGamma);` with the clamp
+      after the gain, and W4 changed only the denominator above it
+    - the run declared one deviation, that the tip was `2cdf0f0b` rather than
+      `671b8bbb`, and it is correct: that merge is docs and tasks only and
+      `git log 671b8bbb..HEAD` over `frontend/` is empty
+  - **A production defect found while accepting it, fixed red-first.** B3.8 states
+    the invariant that `sampleAt` must divide by the same reference the picture
+    does, then quotes a line that ignores the rollback switch, and the
+    implementation transcribed the quote faithfully. So with the switch off,
+    `draw` uploads zero and the shader falls back to the column's own reference
+    while `sampleAt` keeps the ring median, and the hover readout names a level
+    the rolled-back picture does not draw. **The plan defect is mine.** Red
+    `7f3972e2`, a sixth arm asserting through `sampleAt` on the first arm's
+    fixture; green `5c429e53`, one private `activeRingRef()` that both `draw` and
+    `sampleAt` read, because holding the switch in two places is what let the two
+    disagree.
+  - **B3.10's mutation pass run in full, eight mutants. Six killed as predicted,
+    two survived, and NEITHER survivor was a code defect.** Both were guards that
+    could not see what they were named to catch, which is the same class B3.10
+    and B4.4 were already corrected for.
+    - **`heatT`'s clamp, `Math.max(ref, 1)` to bare `ref`: survived the whole
+      suite.** B3.10 names the table's ref-0 row as the killer and that row is
+      `[100, 0, 1, 1, 1]`, whose size saturates to 1 through either path, so the
+      two implementations agree exactly there. `[0, 0, 1, 1, 0]` separates them:
+      the clamp answers 0, a bare divide answers NaN. Fixed in `2401edf2`, and the
+      mutant then fails on that row.
+    - **The shader's clamp, `max(ref, 1.0)` to bare `ref`: survived, and its gate
+      arm was vacuous.** The zero-reference arm never set a price window, so the
+      engine painted nothing in the band it sampled and the row it read was
+      ground; its assertion was that the row is not the top stop, which unpainted
+      ground satisfies. It had therefore been passing while testing nothing. Fixed
+      in `80257462`: it now sets the same band the ring arm sets, and asserts the
+      colour rather than an inequality, since a fed size of 1 at exposure 0.5 over
+      a zero reference is ramp(0.5), `[51,191,158]`. With the mutant applied the
+      row reads `[235,41,26]` and the arm fails.
+    - The six killed: the median index to a max, and the median to the arithmetic
+      mean, both by the spike arm, which confirms the level-35 fix above does what
+      it was written for; the hysteresis to `>= 0` by the 10%-move arm; the
+      `slotIdx` generation check by the hole arm; the shader ternary by phase 11
+      step 1; and the rollback switch by phase 11 step 3 **and** the new sixth
+      vitest arm, which is stronger than B3.10 predicted because the fix put the
+      switch behind one accessor.
+    - Tree clean after every revert, and the full set re-run green at the end:
+      `tsc` exit 0, vitest **31 files / 386 tests**, `HEATMAP GATE OK`,
+      `check:no-legacy-client` CLEAN.
 NEXT:
-  - **W4 GREEN IS DISPATCHED AND RUNNING**, background task `b4zdxogvi`. Four facts a
-    resume cannot re-derive:
-    - **report path**: `tasks/heatmap-w4-green-report.md`, inside the worktree at
-      `C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1`, on branch `heatmap-w1`.
-      It does not exist yet; the run creates it. The red half's report is a separate
-      file, `tasks/heatmap-w4-report.md`, and is already committed.
-    - **the commit it reads**: `2cdf0f0b`, the merge that carries the corrected B3.6,
-      B3.7, B3.8 and B3.10 into `heatmap-w1`. Its citations resolve against that
-      revision, so read one with `git show 2cdf0f0b:<path>`, not by opening the main
-      working tree, which moves.
-    - **scope**: W4's green half only. Sections B0 and B3. Four production files and
-      nothing else: `engine/ring.ts`, `engine/HeatmapEngine.ts`, `HeatmapDevPage.tsx`
-      and `store/heatmapSettings.ts`, plus the report. It is forbidden every test and
-      gate file, and `palettes.ts`, and a test that looks wrong to it is a STOP rather
-      than an edit. One commit, subject
-      `feat(heatmap): normalise heat across the drawable ring`.
-    - **the one command that shows whether it left anything behind**:
-      `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-heatmap-w1" log --oneline 671b8bbb..heatmap-w1`
-      and `ls` of the report path. Nothing means the run died before its first write.
-    - **the starting state I measured on the branch myself, immediately before the
-      dispatch, and gave the run as the state it must confirm. It is RED on purpose**:
-      `npx tsc -b` exactly three TS2339 on `collectScaleRefs` at `ring.test.ts` `:226`,
-      `:238` and `:251`; scoped vitest **2 files failed / 29 passed, 6 tests failed /
-      378 passed**; `headless:heatmap` phases 1 to 10 green with zero console errors
-      and exactly two failed assertions, `1252 of 2504px differ from the first` and
-      `no ring switch in this build`; `check:no-legacy-client` CLEAN. Green is 31
-      files and 384 tests, `tsc` exit 0, and `HEATMAP GATE OK`.
-  - Then W3. B0.4 says why the order is what it is. **W3's brief was audited
+  - **W3, and nothing is dispatched at this moment.** Before the red half goes out,
+    B4.2's anchors must be re-measured against the post-W4 tree, because W4 inserted
+    `float ref = ...` above the two GLSL statements B4 edits and the plan says so in
+    B4.2 itself. Do that against branch `heatmap-w1`, not against main.
+    B0.4 says why the order is what it is. **W3's brief was audited
     before dispatch this time rather than after**, and six things in B4 are corrected. Four
     on the first pass: it had no file list at all, B4.3 and B4.4 contradicted each other over
     `engineBins.test.ts`, the shader block dropped the `min(raw, 1.0)` cap and interpolated
