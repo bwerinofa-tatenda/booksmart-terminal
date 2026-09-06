@@ -4597,3 +4597,32 @@ rejection rationale as load-bearing is what makes the second reader audit it.
 
 **Destinations:** this section; `AGENTS.md` "Plan first" bullet; `.claude/agents/opus-planner.md`
 premises section.
+
+## 2026-09-06 - O4 adopts, O8 rejects, and the build runs on Opus at xhigh
+
+**Operator, verbatim:** *"Ill go with your recommendations on the decisions, confirm you meant
+fable at xhigh effort? switching to it now"*, followed by a `/model` switch of the session to
+Fable 5.1 at `xhigh` and *"continue"*.
+
+**What "your recommendations" resolved to, stated back so a wrong reading is caught now rather
+than after the build.** Per D298 all three are MINE and the operator ratified them; record each as
+*operator went with a decision I recommended*.
+
+| Decision | Resolves to | Destination |
+|---|---|---|
+| O4 | ADOPT the record-and-do-not-send rule, sized off +18.0 pp out of sample and the +8.4 bootstrap floor, never the discovery week's +37.7. Constraint: keep the `orchestrator.py:1757` insertion, suppress only delivery | **D517** |
+| O8 | REJECT both pre-registered rules AND the union. Every burst was profitable, 15 R of 18; the union buys shape for 28% of the week's return, and shape was the wrong diagnosis | **D518** |
+| Build tier | Opus 5 at `xhigh`, one implementer, the plan as written | `tasks/signal-q1q2-plan-2026-09-06.md`; supersedes the `high` at `tasks/signal-options-2026-09-06.md` |
+
+**The model question, answered.** No: `xhigh` was the EFFORT, and the model I meant was Opus,
+because the routing table the operator set on 2026-07-24 puts implementation on Opus 5 at `high`
+escalating to `xhigh` on the live emission path and on schema migrations, both of which this plan
+touches. Fable's roles are orchestration and review. The 2026-08-31 ruling forbids implementing on
+Fable at all, and the 2026-09-04 ruling makes a Fable session the orchestrator only. **The switch
+the operator made is therefore the right shape and nothing is undone**: this session dispatches
+the nine commits to an Opus `general-purpose` subagent with `model: opus` set explicitly, effort
+inherited from the session at `xhigh`, and writes no code itself.
+
+**Why the answer is recorded at all.** The question was one line and the answer is one word, and
+that is exactly the shape the register exists for: a one-word answer leaves no artifact. Had "yes"
+been the answer, the build would have run on the model the operator has twice ruled out for it.

@@ -82,6 +82,15 @@ committed `5cf6f5ab` before either query ran.
   and R +13; recorded as an observation, deliberately not adopted, because whether output shape is
   worth 5 R of a weekly 18 is the operator's judgement.
 **DECIDED:**
+- **2026-09-06, three rulings in one message, all mine and ratified (D298).** Register entry
+  `tasks/operator-rulings.md` "O4 adopts, O8 rejects, and the build runs on Opus at xhigh".
+  - **O4 ADOPTED on the numbers, D517.** Not yet planned; enters the next plan after the current
+    two items ship. Constraint: keep the `orchestrator.py:1757` insertion, suppress delivery alone.
+  - **O8 REJECTED, both rules and the union, D518.** Closed, not deferred. The harness re-runs it in
+    one command if a later review finds a net-negative burst set.
+  - **Build tier is Opus 5 at `xhigh`**, one implementer, plan as written. ⚠️ The operator asked
+    whether `xhigh` meant Fable; it did not. Fable orchestrates, Opus implements, per the 07-24 table
+    and the 08-31 and 09-04 rulings. The session now runs on Fable and writes no code.
 - Q1 is repair, not gate. Both legs reached it blind and I confirmed both mechanisms myself:
   `atr_points()` collapses five distinct `None` causes at `geometry.py:260-292`, so staleness is
   not observable where the decision is taken, and ES and NQ are `emission_decision: shadow`, so an
