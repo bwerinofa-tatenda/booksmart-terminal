@@ -7,9 +7,10 @@ ruled had to run before anything under the construction assessment is touched.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Both design legs are IN and adjudicated. Waiting on the operator for three
-decisions, listed under OPEN.
-**LAST UPDATED:** 2026-09-06, after the adjudication landed.
+**STATUS:** PAUSED BEFORE BUILDING, on the operator's instruction. Both design legs are in and
+adjudicated, and the bar-source diagnosis has run. Waiting on the operator for two decisions,
+listed under OPEN.
+**LAST UPDATED:** 2026-09-06, after the bar-source diagnosis.
 **DONE:**
 - O9 reachability audit, §1. The path observer produces nothing on any mech signal, measured.
 - Peer-session crossover read and its two load-bearing claims re-verified by me, §2.
@@ -20,8 +21,15 @@ decisions, listed under OPEN.
   `opus-planner`, audited by both plan reviewers, `diagnose` Phase 0 for the record search, and the
   rule restated at `AGENTS.md` lines 21 and 50.
 - The design brief, `tasks/signal-design-brief-2026-09-06.md`.
-**NEXT:** the operator answers the three questions under OPEN. Nothing is implementable until the
-first is settled, because it decides what the first commit is.
+- The bar `source` diagnosis, `docs/signal-review/2026-09-06/diagnosis-bar-source.md`. **It refuted
+  my own 17-day persistence-outage finding**, which had already reached the operator. Phase 0 found
+  D377 recording that a heal relabels a live bar, and the control settled it: 48,551 of 48,979
+  `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
+  continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
+  mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
+**NEXT:** the operator answers the two questions under OPEN. Nothing is implementable until the
+first is settled, because it decides what the first commit is. The operator's standing instruction
+is to pause before building, so the pause is here and not after a first commit.
 Both legs are complete and their reports are committed, read against `38b34f53`:
 `docs/signal-review/2026-09-06/design-opus.md`, `design-fable.md`, and the caller's
 `adjudication.md`. Resolve any line citation in them with `git show 38b34f53:<path>`, not against
@@ -56,7 +64,7 @@ the working copy.
   plan; `fable-plan-reviewer` reviews that plan. Operator ruling 2026-09-06.
 - Implementation tier is split rather than blanket: O2 at `high`, O1 and O7 at `xhigh`. The plan
   restates this in its Risks section or the escalation does not happen.
-**OPEN, and the first three are the operator's:**
+**OPEN, and the first two are the operator's:**
 - **Which repair for Q1.** Fable pools both tapes, which fixes the restart population that Opus's
   does not; Opus keeps live-only and adds a reason column, which cannot fabricate a number where
   pooling can. My recommendation is the reason column first and alone, because it is the
@@ -65,13 +73,8 @@ the working copy.
   the synthesizer already consumes `trend_1h`, so a score term double counts it, and no weight is
   derivable because no join between the label and an outcome exists. That contradicts O7 as taken
   and my own §2.2. Both would record it at zero weight now and activate on evidence.
-- **Whether the live-bar persistence finding gets its own diagnosis**, and my recommendation is
-  yes, before any of this ships. `public.minute_bars` holds 59,325 rows of `source='live'` ending
-  2026-08-19 20:30Z and nothing since; the relabel control passed, only two source values have
-  ever existed. The ATR reads live-only at `main.py:2453`, so a restarted process rebuilds from a
-  store with no live bars in it and cannot compute an ATR until it has accumulated 3.75 hours of
-  fresh frames. That is the mechanism under the restart population, and neither leg joined the two
-  halves.
+- ~~**Whether the live-bar persistence finding gets its own diagnosis.**~~ **CLOSED, it ran, and it
+  refuted the finding.** See DONE and `docs/signal-review/2026-09-06/diagnosis-bar-source.md`.
 - What causes the daytime null population, §3.3, is now largely answered rather than open: Fable
   measured restarts at about 38% of nulls and two bar-stream holes at about 9%, and 09-02 and
   09-03 are the two days with no restart. Not independently re-run by me.

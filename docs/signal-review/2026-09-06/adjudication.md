@@ -111,30 +111,41 @@ window shown as a loss when the full ladder completed.
 So Q2 repairs a live, user-visible defect on the dashboard, not only a column. That raises it above
 where the council put it.
 
-## 4. Not a design question, an incident: live bar persistence stopped 17 days ago
+## 4. Not a design question: the bar `source` label, and my own false alarm
 
-Measured today over `public.minute_bars`, all time, and with the relabel control run:
+⚠️ **This section read "an incident: live bar persistence stopped 17 days ago" until the diagnosis
+ran. That was WRONG and it is corrected here rather than quietly, because it reached the operator.**
+The diagnosis is `diagnosis-bar-source.md`; the short form follows.
+
+The query behind the alarm was correct:
 
 | source | rows | first bar | last bar |
 |---|---|---|---|
 | history | 361,708 | 2026-02-12 19:58Z | 2026-09-04 20:59Z |
 | live | 59,325 | 2026-07-08 12:42Z | **2026-08-19 20:30Z** |
 
-Only two `source` values have ever existed, so this is not a writer that was renamed. The live
-minute-bar writer wrote 59,325 rows and then stopped on 2026-08-19, and every bar persisted in the
-17 days since is a heal or a backfill.
+The conclusion drawn from it was not. **48,551 of the 48,979 `history` rows since 08-20, 99.1%,
+were written within three minutes of the minute they cover**, continuously to Friday's 20:59Z
+close. A backfill cannot write a bar 60 seconds after its own minute, so those bars were recorded
+in real time and **relabelled**. `feeds/bars/feed.py:322` writes every healed bar as
+`SOURCE_HISTORY` and the upsert replaces the held bar's provenance, which D377 had already recorded
+in `tasks/fix-plan-2026-08-20.md:28-29`: "`minute_bars.source` records the last writer and a heal
+relabels a live bar".
 
-**Why it belongs in this file rather than in a backlog.** The ATR reads live-only
-(`main.py:2453`), and a process that restarts rebuilds its series from what is persisted. What is
-persisted contains no live bars at all, so a restarted process cannot compute an ATR from history
-however long it waits: it has to accumulate 3.75 hours of fresh in-memory live frames first. That
-is the mechanism under Fable's restart population, and neither leg connected the two halves.
+**So nothing stopped writing. The tape is complete and current. Only the label is wrong.**
 
-It also has a precedent with the same shape: a 30-hour tape-persistence outage where the readiness
-probe failed open and was never re-probed, and every signal reported green throughout.
+**What survives, and it is still the finding this section was worth having for.** The ATR reads
+live-only (`main.py:2453`) and a restarted process reseeds from the store, where every bar now
+carries `history`. It accepts none of them and stays null until 3.75 hours of fresh in-memory live
+frames accumulate. That is the mechanism under Fable's roughly 38% restart population, and neither
+leg connected the two halves. The consequence is unchanged; the cause is a label, not an outage.
 
-This is a diagnosis, not a design decision, and it is not in the brief's scope. It should be run as
-one, on its own.
+**What does not survive is the urgency.** I told the operator this should run before anything else
+shipped, because a 17-day outage would contaminate every tape measurement in the window. It would
+have. It did not happen, so O4, O6 and O10 are not blocked on it.
+
+The precedent I cited, the 30-hour tape-persistence outage with a readiness probe that failed open,
+is a real event and a different one. Citing it made a false alarm sound corroborated.
 
 ## 5. Q3, `trend_1h`. Both legs say no, which contradicts the option as taken
 
@@ -168,5 +179,6 @@ while Q1's correct first step is itself an instrument, the reason column.
 1. Q1 is repair, not gate, and that is settled by both legs plus my own checks. **Open: which
    repair**, and my recommendation is the reason column alone first.
 2. Q3's score half should not be done. That contradicts O7 as taken.
-3. Live bar persistence has been dead for 17 days. Separate diagnosis.
+3. ~~Live bar persistence has been dead for 17 days.~~ **Withdrawn, it was my error.** The tape is
+   complete; the `source` label is wrong. `diagnosis-bar-source.md`, and §4 above.
 4. The order should be O2 first.
