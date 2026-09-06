@@ -421,5 +421,8 @@ docs/archive/*
 # DE-52 to DE-55, so it has to be readable from git rather than from one tree.
 !docs/brief-brier-2026-09-04.md
 !docs/signal-review/
+!docs/heatmap-council-fable-2026-09-06.md
+!docs/heatmap-council-codex-2026-09-06.md
+!docs/heatmap-council-adjudication-2026-09-06.md
 docs/signal-review/**/dossiers/
 docs/signal-review/**/*.json
