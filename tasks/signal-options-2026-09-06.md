@@ -45,13 +45,20 @@ retired; it is one of the two things being built.**
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
 **NEXT: TWO AGENTS IN FLIGHT, dispatched 2026-09-06 against `d284cbac`.** Resolve any citation
 they return with `git show d284cbac:<path>`.
-- **The build.** One Opus 5 `general-purpose` implementer, `model: opus` explicit, effort `xhigh`
+- **The build, FIRST DISPATCH DIED at 17:10Z, re-dispatched FRESH against `17530c68`.** The first
+  Opus implementer hit the account's session rate limit (HTTP 429, resets 19:10 Africa/Harare)
+  while still on the baseline run, which it reported as a pytest timeout with truncated capture.
+  Measured after the death: zero commits of its own, the plan file unmodified, no untracked residue
+  under `src`, `tests`, `alembic` or `tasks`. Per the standing rule a dead agent is re-dispatched,
+  not resumed, and the fresh brief adds an explicit 600 s tool timeout on the suite. Same shape
+  otherwise: one Opus 5 `general-purpose` implementer, `model: opus` explicit, effort `xhigh`
   inherited from this Fable session, which writes no code. Scope: the nine commits of
   `tasks/signal-q1q2-plan-2026-09-06.md`, W0 to W1, as written, no redesign, no review dispatch, no
   deploy. **Report path: the plan file's own STATUS block**, which it commits path-scoped after every
-  step; W0 appends D519 and D520 to `docs/work-inventory.md`. Baseline is two failures from another
-  session's uncommitted `src/booksmart/heatmap/`; it records the ids and owns only new ones. The
-  one command that shows whether it left anything behind: `git log --oneline d284cbac..HEAD`.
+  step; W0 appends D519 and D520 to `docs/work-inventory.md`. Baseline failures under
+  `src/booksmart/heatmap/` belong to another session, which committed `6acff58c` meanwhile, so the
+  count may no longer be two; it records the ids and owns only new ones. The one command that shows
+  whether it left anything behind: `git log --oneline 17530c68..HEAD`.
 - **The ledger: RETURNED, `5700b69f`.** One file, 33 lines added, no footer, vale 0 on changed
   lines. The O4 and O8 market findings are in `docs/market-dynamics-ledger.md` with the labels I
   assigned.
