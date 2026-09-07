@@ -1,10 +1,14 @@
 # Prompt audit, 2026-09-07, second pass
 
 ```
-STATUS: complete (report and proposed diff; nothing applied)
-LAST UPDATED: proposed diff written
+STATUS: complete; R1 to R8 APPLIED on operator instruction, R9 to R12 left as flags
+LAST UPDATED: the eight High and Medium hunks applied and verified
 SCOPE: .claude/agents/*.md (12) + ~/.claude/skills/{design-sync,diagnose,pin-the-defect,trace-to-request}/SKILL.md
-REVISION: agents at 91d59dea; skills are untracked, read as on disk (mtimes 08-07 to 09-06)
+REVISION: audited at 91d59dea; skills are untracked, read as on disk (mtimes 08-07 to 09-06)
+APPLIED: 7 agent files under .claude/agents/ plus ~/.claude/skills/diagnose/SKILL.md
+VERIFIED: yaml.safe_load 12 of 12 OK; vale_changed 0 on changed lines across 7 files;
+  residue scan for the seven retired phrases returns nothing; git check-ignore exits 1 on
+  docs/trader-manual/reviews/zzz-doctrine-review.md, so R1's new sentence is true
 ```
 
 Redo of `docs/prompt-audit-2026-09-07.md` on Fable 5.1, token-efficient: 16 files read whole, no
@@ -28,7 +32,7 @@ Ordered by confidence. Groups: 1a pressure, 1b API-replaced scaffolds, 1c over-s
 
 | id | location | evidence (quoted) | pattern | why obsolete for the target | conf | action |
 |---|---|---|---|---|---|---|
-| R1 | `.claude/agents/manual-doctrine-reviewer.md:52-53` | `Note that docs/ is gitignored on this project, so say in your report that a matching !docs/... exception is needed for the file to be tracked` | 2, volatile specific that is false | `git check-ignore -v docs/trader-manual/reviews/zzz-doctrine-review.md` returns nothing: `.gitignore:105` is `!docs/trader-manual/`, added `73e1a0c5` on 2026-08-05, nine days before the sentence was written (`d06468ad`, 2026-08-14). False on arrival. Every doctrine review reports a `.gitignore` action nobody needs to take. | High | rewrite |
+| R1 | `.claude/agents/manual-doctrine-reviewer.md:52-53` | `Note that docs/ is gitignored on this project, so say in your report that a matching !docs/... exception is needed for the file to be tracked` | 2, volatile specific that is false | `git check-ignore -v docs/trader-manual/reviews/zzz-doctrine-review.md` returns nothing: `.gitignore:106` is `!docs/trader-manual/`, added `73e1a0c5` on 2026-08-05, nine days before the sentence was written (`d06468ad`, 2026-08-14). False on arrival. Every doctrine review reports a `.gitignore` action nobody needs to take. | High | rewrite |
 | R2 | `opus-reviewer.md:24`, `opus-phase-reviewer.md:58`, `manual-doctrine-reviewer.md:31` | `a separate tool on this host and the missing half until 2026-08-31` | 1d, migration-relative phrasing | Tells the model about a past absence of a tool it now has. Nothing in the clause is actionable; the instruction is "fall back to PowerShell", which the sentence already carries. | High | remove clause |
 | R3 | `~/.claude/skills/diagnose/SKILL.md:89-92` | `Some probes cannot run: production database reads, deploy scripts, and scheduled-task registration are refused by the permission layer.` | 2, volatile specific refuted in the record | `AGENTS.md:412` "Blocked probes, RE-MEASURED 2026-08-13, and this list was two-thirds wrong": `docker compose exec psql` is NOT blocked (`:415`), `scripts/deploy.ps1` is NOT blocked (`:448`), `schtasks /Query` is not blocked. The skill is global and steers every project toward handing over probes it can run. The durable rule is the one `AGENTS.md` carries: a refusal is unstable, so re-test before repeating "blocked". | High | rewrite |
 | R4 | `opus-reviewer.md:20`, `opus-phase-reviewer.md:54`, `manual-doctrine-reviewer.md:31`, `manual-harvester.md:38`, `manual-voice-sweep.md:149-151` | `four review legs, two on 2026-08-28 and two on 2026-08-31` (and the `four agent legs across` variant) | 2, dated measurement in a standing instruction | `AGENTS.md:544` records the fault recurring on 2026-09-07 and rules that "both dated sentences above are records rather than facts and neither may be quoted at anyone". The procedure stays (demonstrated, current failure); the dates are what go. `fable-code-reviewer.md:15` already carries the undated form to converge on. | Medium | rewrite |
@@ -67,9 +71,25 @@ together are the dead-shell block: the procedure is right and stays, and the dat
 | all 12 agents | `MUST|NEVER|ALWAYS|CRITICAL|IMPORTANT` | 0 matches (grep, count mode) |
 | `trace-to-request`, `design-sync` | whole file | nothing found |
 
-## Proposed diff
+## Applied
 
-High and Medium only, one finding per hunk, against `91d59dea` for the agents. Not applied.
+The operator instructed "apply medium and high fixes" after reading the report, so R1 to R8 are
+applied as the hunks below. R9 to R12 stay as flags. Two departures from the diff as proposed, both
+recorded here rather than made silently:
+
+- **R4 reached a sixth file.** The diff named `fable-code-reviewer.md:15` as the undated form to
+  converge on, and it read `Four review legs ran with a dead Bash tool`. That count is itself a
+  running tally which the 2026-09-07 recurrence makes wrong, so leaving it would have finished R4
+  with five files saying "more than once" and one saying "four". It now reads the same as the other
+  five. One line, no other change to that file.
+- **A line number in R1's evidence moved.** The exception is at `.gitignore:106`, not `:105`; adding
+  `!docs/prompt-audit-2026-09-07-redo.md` at line 99 for this report shifted it by one. The claim is
+  unchanged and was re-confirmed after the edit: `git check-ignore -v
+  docs/trader-manual/reviews/zzz-doctrine-review.md` exits 1 and names no rule.
+
+## The hunks
+
+High and Medium only, one finding per hunk, against `91d59dea` for the agents.
 
 **R1** `.claude/agents/manual-doctrine-reviewer.md:51-53`
 
@@ -107,12 +127,12 @@ High and Medium only, one finding per hunk, against `91d59dea` for the agents. N
 -`exec` against the app's own code, stored history rather than live state) or hand the command to the
 -operator.
 +Some probes are refused by the permission layer, and which ones is a property of the host and the
-+moment rather than of the command: a refusal here has been measured to lift on an identical retry, and
-+a wrong database name, a shell path rewrite or a silent no-op shell all look like a refusal from the
-+error text alone. Re-test before repeating that a probe is blocked. When it is, **say so and name the
-+blocked command**, then either find a reachable substitute that answers the same question (container
-+logs, an `exec` against the app's own code, stored history rather than live state) or hand the command
-+to the operator.
++moment rather than of the command: a refusal has been measured to lift on an identical retry, and a
++wrong database name, a shell path rewrite or a silently no-op shell all look like a refusal from the
++error text alone. Re-test before repeating that a probe is blocked. When one really is, **say so and
++name the blocked command**, then either find a reachable substitute that answers the same question
++(container logs, an `exec` against the app's own code, stored history rather than live state) or hand
++the command to the operator.
 ```
 
 **R4** five files, converge on the `fable-code-reviewer.md:15` form
@@ -141,6 +161,10 @@ High and Medium only, one finding per hunk, against `91d59dea` for the agents. N
 +   nothing executed, and you **fall back to `PowerShell`**, a separate tool on this host. Measured
 +   on this project, more than once: agent legs have run with a `Bash` tool that returned nothing,
 +   created no file, and reported exit 0.
+
+ .claude/agents/fable-code-reviewer.md:15   (the sixth copy; see "Applied" above)
+-Measured on this project. Four review legs ran with a **dead `Bash` tool** that returned nothing, created no file, and reported exit 0.
++Measured on this project, more than once. Review legs have run with a **dead `Bash` tool** that returned nothing, created no file, and reported exit 0.
 ```
 
 **R5** `.claude/agents/opus-reviewer.md:93-94`
@@ -170,10 +194,10 @@ High and Medium only, one finding per hunk, against `91d59dea` for the agents. N
 -said the structure was "usually a numbered list of layers", and every opener obeyed it: all nineteen
 -openings of the risk manual arrived with a numbered list and eighteen with exactly four items. Read
 -end to end, the manual opened the same way nineteen times.
-+**This instruction exists because the default produced a defect, twice over.** Told that the
-+structure was "usually a numbered list of layers", every opener obeyed: all nineteen openings of the
-+risk manual arrived with a numbered list and eighteen with exactly four items. Read end to end, the
-+manual opened the same way nineteen times.
++**This instruction exists because the numbered-list default produced a defect, twice over.** Told
++that the structure was "usually a numbered list of layers", every opener obeyed: all nineteen
++openings of the risk manual arrived with a numbered list and eighteen with exactly four items. Read
++end to end, the manual opened the same way nineteen times.
 ```
 
 **R8** `.claude/agents/manual-doctrine-reviewer.md:27`
@@ -183,10 +207,17 @@ High and Medium only, one finding per hunk, against `91d59dea` for the agents. N
 +**7. Contradiction with the running system.** Where the manual describes a feature, verify against the code and the running configuration that the feature exists, is switched on, and behaves as described. Check the AI specialists and the LLM signal path in particular, which have been switched off for long stretches; a chapter describing switched-off behaviour as live is a defect. Use the shell and the code to check rather than assuming.
 ```
 
-## Verification, if applied
+## Verification, as run
 
-- `python scripts/vale_changed.py` over the six agent files (tier C).
-- YAML: the twelve-file `yaml.safe_load` loop in `tasks/prompt-audit-fixes-2026-09-07.md`.
-- R3 lives outside the repo, so nothing gates it; re-read the file after the edit.
-- No test, build or deploy is touched. `.claude/agents/` is project-scoped and loads on the next
-  session start; `~/.claude/skills/` loads on the next invocation.
+| check | result |
+|---|---|
+| `yaml.safe_load` over `.claude/agents/*.md` (the loop in `tasks/prompt-audit-fixes-2026-09-07.md`) | 12 files, 12 OK, 0 FAIL |
+| `python scripts/vale_changed.py` | 0 on changed lines, 20 suppressed as pre-existing, across 7 files |
+| residue scan for the seven retired phrases across `.claude/agents/*.md` | no hits |
+| `git check-ignore -v docs/trader-manual/reviews/zzz-doctrine-review.md` | exit 1, no rule named, so R1's new sentence is true |
+| `git diff --stat -- .claude/agents` | 7 files, 21 insertions, 22 deletions |
+
+No test, build or deploy is touched, and no product code changed, so the suite and ruff are not
+instruments here. `.claude/agents/` is project-scoped and loads at the next session start;
+`~/.claude/skills/diagnose/SKILL.md` is outside the repo, gated by nothing, and loads at its next
+invocation.
