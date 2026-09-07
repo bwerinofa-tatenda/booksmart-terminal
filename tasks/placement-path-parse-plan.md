@@ -179,9 +179,11 @@ low, high = bounds
 
 2c. No emoji, no history in the docstring, no comment block over 3 lines.
 
--> verify: `python -m pytest tests/ai/test_mech_candidate.py tests/signals/test_construction_wiring.py -q` all green. Then Step 3 before committing. Commit `src/booksmart/ai/orchestrator.py` only.
+-> verify: `python -m pytest tests/ai/test_mech_candidate.py tests/signals/test_construction_wiring.py -q` all green. Commit `src/booksmart/ai/orchestrator.py` only, then run Step 3.
 
-### Step 3 (pin the defect): mutations, applied, killed, reverted, before the green commit lands
+### Step 3 (pin the defect): mutations, applied, killed, reverted, after the green commit lands
+
+⚠️ **Caller's correction, 2026-09-07.** This heading read "before the green commit lands" as delivered, which contradicts the ordering the step's own body recommends two lines down and which the body is right about. Mutating an uncommitted fix means `git checkout --` deletes the fix rather than the mutant, so the green is committed first and the mutants are applied on top of it. Step 2's verify line is corrected to match. Nothing else in the step changes.
 
 Each mutant is applied to the working copy of `orchestrator.py`, the two test files run, the killing test named, and the mutant reverted with `git checkout -- src/booksmart/ai/orchestrator.py` **only if the fix is already committed**; while the fix is uncommitted, revert by re-applying the edit, because a checkout deletes the fix (this repo's own recorded trap). Recommended order: commit the green fix first, then mutate, then record the kills in the D row.
 
