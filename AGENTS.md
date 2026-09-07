@@ -536,14 +536,27 @@ anything.
     definitions, and the toolset preflight is in all five rather than one. **Probe with a side
     effect, never with `echo` alone** - empty output is ambiguous and a written file is not.
 
-    ✅ **RE-MEASURED 2026-09-02: Bash EXECUTES on this host again, so the entry above is a record of
-    a past outage rather than a live constraint.** The probe was the side-effect one this bullet
-    demands: a Bash `echo` redirected into the scratchpad, then the file read back through
-    `PowerShell`, which found it. Bash has since run `git rev-list` loops, `git commit` and
-    `grep -c` pipelines here with real output. **What does NOT change is the preflight**, because
-    the failure is silent and makes every gate report false-clean; and note that this entry expired
-    without anything being done to it, which is the shape D484 was written for. Re-probe, do not
-    quote either sentence.
+    🔁 **RE-MEASURED 2026-09-02: Bash EXECUTED on this host again.** The probe was the side-effect
+    one this bullet demands: a Bash `echo` redirected into the scratchpad, then the file read back
+    through `PowerShell`, which found it. Bash then ran `git rev-list` loops, `git commit` and
+    `grep -c` pipelines here with real output.
+
+    ⛔ **AND IT RECURRED ON 2026-09-07, so BOTH dated sentences above are records rather than facts
+    and neither may be quoted at anyone.** Measured mid-deploy: a `docker inspect` hash-check over
+    the two infrastructure services was accepted, returned empty, and a side-effect probe
+    (`echo probe > <scratchpad>/bashprobe2.txt`) left **no file**, confirmed by a `PowerShell`
+    `Test-Path` returning `False`. The check was re-run in `PowerShell` and both services were
+    fine, so the empty return was pure fabrication risk and nothing else.
+
+    🔑 **The shape to carry, and it is why this entry is now written as a cycle rather than as a
+    verdict: the fault INTERMITTS, and it is silent in the direction that makes a gate report
+    false-clean.** What it swallowed on 2026-09-07 was a preflight guarding a **Postgres recreate**,
+    and that preflight's PASS is also empty output, so an agent reading the empty return as "both
+    services match" would have had no signal at all. Two probes in five days disagreeing means the
+    answer is not a property of the host you can look up. **Probe with a side effect at the start of
+    any session that will run gates through Bash, never with an `echo` alone, and re-probe after any
+    empty return from a command whose pass is empty.** The preflight in the five Bash-carrying agent
+    definitions (D484) is the standing mitigation and is unaffected either way.
 
   Name the blocked command and hand it to the operator. Never substitute inference for it silently.
   **And re-test a "blocked" probe before repeating that it is blocked**: a wrong database name, an
