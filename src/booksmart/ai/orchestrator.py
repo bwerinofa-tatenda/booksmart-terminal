@@ -4164,7 +4164,8 @@ class AIOrchestrator:
         re-fire, and the latest persisted directional signal restores the cooldown
         anchor even when its lifecycle is no longer ACTIVE.
 
-        Returns the count restored, or 0 with a warning on any load error.
+        A payload arriving with every target already hit is closed here, not
+        restored. Returns the count restored, or 0 with a warning on a load error.
         """
         try:
             payloads = await self._repo.load_active_signals(max_age_hours=24)
@@ -4182,8 +4183,17 @@ class AIOrchestrator:
                         payload.get("id"),
                     )
                     continue
+                targets = payload.get("targets") or []
+                complete = bool(targets) and not self._has_unhit_target(targets)
+                if complete:
+                    # Persisted ACTIVE by the code that ran before C2 wrote the
+                    # close, so a first tick beyond the stop would report a
+                    # STOP_HIT on a ladder that had already finished.
+                    payload["status"] = "CLOSED"
+                    await self._persist_signal_mutation(payload)
                 self._active_signals[signal_id] = payload
-                restored += 1
+                if not complete:
+                    restored += 1
             except Exception:  # pragma: no cover — skip malformed payload
                 logger.warning("rehydrate_active_signals: skipping malformed payload", exc_info=True)
                 continue
