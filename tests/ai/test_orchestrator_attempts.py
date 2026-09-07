@@ -1025,3 +1025,63 @@ async def test_an_attempt_with_no_provider_records_no_provider(_init_bd):
     assert len(rows) == 1
     assert rows[0].atr_points is None
     assert rows[0].atr_reason == "NO_PROVIDER"
+
+
+class _HealthyReadingATR:
+    """Production's shape: the value arrives through the richer method.
+
+    ``atr_points`` answers a DIFFERENT number so a reader that fell through to
+    the legacy branch is a wrong answer here rather than an absent one.
+    """
+
+    def atr_points(self) -> float | None:
+        return 2.5
+
+    def atr_reading(self) -> ATRReading:
+        return ATRReading(12.0, None)
+
+
+async def test_a_healthy_reading_survives_the_richer_atr_seam(_init_bd):
+    """A present ATR has to reach the row and the stop through ``atr_reading``.
+
+    Production wires ``MinuteBarATR``, which exposes the richer method, so every
+    live read takes that branch; every other healthy-value arm in this suite goes
+    through the legacy ``atr_points`` one, and the only double exposing the
+    richer method returns an empty reading. So nothing saw a value crossing the
+    branch production actually uses, and nulling it there was invisible.
+
+    The 12.0 reading puts the volatility floor at 60 ticks, which drops the
+    5-tick structural stop and leaves the ATR candidate, so the value is legible
+    in the product as well as in the column: 3354.50 through the richer method,
+    3368.75 if the legacy 2.5 were read instead, 3372.00 if it were nulled.
+    """
+    from booksmart.signals import attempts
+
+    orchestrator = _build_orchestrator(
+        brief_responses=["macro brief"],
+        deepseek_responses=[
+            "SIGNAL TYPE: LONG\n"
+            "CONFIDENCE: HIGH\n"
+            "Entry Zone: 3372.00 - 3373.00\n"
+            "Stop Loss: 3369.00 (inert prose, geometry writes the plan)\n"
+            "Targets:\n"
+            "  T1: 3375.00 (tier:B, prior VAH)\n"
+        ],
+        signal_veto_enabled=False,
+    )
+    orchestrator._atr_provider = _HealthyReadingATR()
+
+    signal = await orchestrator.generate_signal("GCM6")
+
+    assert signal is not None
+    assert signal["stop_loss"] == pytest.approx(3354.50, abs=0.005)
+    assert isinstance(signal["stop_loss"], float)
+    assert signal["stop_source"] == "atr"
+    assert signal["atr_points"] == pytest.approx(12.0, abs=0.0001)
+    assert signal["atr_reason"] is None
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    assert rows[0].outcome == attempts.OUTCOME_EMITTED
+    assert rows[0].atr_points == pytest.approx(12.0, abs=0.0001)
+    assert rows[0].atr_reason is None
