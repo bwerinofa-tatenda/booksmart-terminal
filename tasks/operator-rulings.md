@@ -4767,3 +4767,26 @@ message. The shorter the reply, the more likely it dies unrecorded.
 carrying the answer); `docs/signal-review/2026-09-06/build-fix-report.md`, "Left unapplied" (the
 same, inside the council's own report); `docs/work-inventory.md` D525 item C (the decision row that
 already records why the alternative was rejected); this row.
+
+## 2026-09-07, the placement-path parse is planned on fable at xhigh
+
+Given after `/effort` set this session to `max`, verbatim: *"fix the stale STATUS line in the Q1/Q2
+plan, then plan the placement-path parse using fable at xhigh effort"*.
+
+**Ruled: the planning leg for the placement-path parse runs on Fable 5.1 at `xhigh`.** The standing
+routing sends planning to Opus 5 at `max`, so this is an instruction for this task and is recorded
+as one. It is deliberately NOT read as a change to the routing memory, and the next plan goes back
+to Opus at `max` unless the operator says otherwise.
+
+**No such agent existed, so one was written.** The `fable-*` family held a designer, a plan reviewer
+and a code reviewer, all Fable 5.1 at `xhigh`, and no planner. `.claude/agents/fable-planner.md`,
+committed `f8a219a1`, carries the planning contract from `opus-planner` on Fable at `xhigh`, plus
+the toolset preflight that the Bash-carrying definitions run. ⚠️ **The alternative considered and
+rejected was `Agent(subagent_type: "opus-planner", model: "fable")`**: the model override wins over
+the definition's model but not over its `effort: max`, so it would have delivered Fable at `max`,
+which is a larger spend than the one asked for, on the day the operator's budget was already
+exhausted once.
+
+**Destination:** `.claude/agents/fable-planner.md` (the agent itself); the plan file the leg writes;
+`tasks/signal-options-2026-09-06.md` NEXT (the dispatch record, per the rule that a running agent is
+state a resume cannot rebuild); this row.
