@@ -4793,14 +4793,28 @@ the definition's model but not over its `effort: max`, so it would have delivere
 which is a larger spend than the one asked for, on the day the operator's budget was already
 exhausted once.
 
-⛔ **The agent is committed and the harness will not load it until the session restarts.** Two
-dispatch attempts, several minutes apart, both returned `Agent type 'fable-planner' not found` with
-a list that holds the other three `fable-*` definitions and not this one. This is the watcher
-limitation AGENTS.md already records for `.claude/agents/`, and it applies to a new FILE in the
-directory and not only to the directory itself. So a new agent definition is usable by the NEXT
-session, never by the one that wrote it. Worth knowing before writing one mid-task.
+⚠️ **This row claimed for about an hour that the harness would not load the agent until a session
+restart, and that claim was FALSE. Corrected here rather than deleted, because the error is more
+useful than the row.** Two dispatch attempts, several minutes apart, both returned `Agent type
+'fable-planner' not found` with a list holding the other three `fable-*` definitions and not this
+one. From two failures I inferred a mechanism, told the operator a restart was required, and wrote
+that into four files. The agent then registered on its own, in the same session, with nothing done
+to it, and the leg was dispatched at 19:38Z.
+
+🔑 **It is the second time I have made this exact prediction, and the refutation of the first was
+already written down before I repeated it.** `tasks/signal-options-2026-09-06.md` DECIDED records
+`fable-designer` resolving with no restart on 2026-09-06, together with the correct mechanism: the
+watcher does pick up a new FILE in a directory it is already watching, and what AGENTS.md warns
+about is the DIRECTORY not existing at session start. **Registration is LATENT, not gated.** Two
+failed attempts measure latency and nothing else; retry and wait before inferring a structure. The
+real lesson is not about the watcher at all, it is that a Phase 0 search of my own records would
+have returned the answer, and that a rule I wrote for diagnosing code did not fire on a claim about
+the harness.
+
+**What still stands:** writing the brief to disk was right on its own merits, since a dispatch
+should cost one call whether or not the context that composed it survives.
 
 **Destination:** `.claude/agents/fable-planner.md` (the agent itself); the plan file the leg writes;
-`tasks/placement-path-parse-brief.md` (the dispatch brief, written to disk so the restart costs
-nothing); `tasks/signal-options-2026-09-06.md` NEXT (the resume record, per the rule that a running
-or pending agent is state a resume cannot rebuild); the routing memory; this row.
+`tasks/placement-path-parse-brief.md` (the dispatch brief); `tasks/signal-options-2026-09-06.md`
+NEXT (the resume record, per the rule that a running agent is state a resume cannot rebuild);
+`tasks/lessons.md` (the repeated inference); the routing memory; this row.

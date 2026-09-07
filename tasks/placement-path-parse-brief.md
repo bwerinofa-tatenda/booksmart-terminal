@@ -1,17 +1,25 @@
 # Dispatch brief: repair the placement-path entry-zone parse
 
 ```
-STATUS: READY TO DISPATCH. Nothing is running.
-LAST UPDATED: 2026-09-07T18:55Z (host clock is UTC+2; this is [DateTime]::UtcNow).
-WHY THIS FILE EXISTS: the leg is routed to `fable-planner`, which was created at
-        f8a219a1 and which the harness will not load until the session restarts.
-        Two dispatch attempts in the writing session both returned
-        "Agent type 'fable-planner' not found". So the brief is on disk and the
-        next session dispatches in one call instead of re-deriving it.
+STATUS: DISPATCHED 2026-09-07, on `fable-planner`, reading `5dc1f3b0`.
+LAST UPDATED: 2026-09-07T19:41Z (host clock is UTC+2; this is [DateTime]::UtcNow).
+WHY THIS FILE EXISTS: the brief is on disk so a dispatch costs one call rather
+        than a re-derivation, which is worth having whether or not the context
+        that wrote it survives.
+        CORRECTED: this block claimed the harness would not load `fable-planner`
+        until a session restart, because two attempts minutes apart returned
+        "Agent type 'fable-planner' not found". That was WRONG. It registered
+        later in the same session with no restart, and the dispatch ran. The
+        watcher does pick up a new FILE in a directory it already watches; what
+        AGENTS.md warns about is the DIRECTORY not existing at session start.
+        This is the second time I have made this prediction and been refuted by
+        the same mechanism; see `tasks/signal-options-2026-09-06.md` DECIDED,
+        which already recorded the `fable-designer` case before I repeated it.
 DISPATCH: Agent(subagent_type="fable-planner", description="Plan the
         placement-path parse repair", prompt=<the whole of "The brief" below>).
-        If it is still not found, the restart did not take; say so rather than
-        silently substituting opus-planner, because the effort differs.
+        If it ever comes back not found, WAIT AND RETRY rather than silently
+        substituting opus-planner, because the effort differs: the model
+        override wins over the definition's model and not over its `effort`.
 DELIVERABLE: tasks/placement-path-parse-plan.md, written by the leg, committed
         by the caller. The leg commits nothing.
 AFTER IT RETURNS: commit the plan path-scoped, then gate it. Both plan reviewers
