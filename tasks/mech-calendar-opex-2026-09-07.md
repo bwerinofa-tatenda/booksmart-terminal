@@ -18,11 +18,58 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** RESEARCH REOPENED. Legs 1 to 4 landed; **leg 5 of 5 added and running** (our own ES and
-NQ options history, Opus). The council's second model is SETTLED: Fable is back, so the 2026-09-06
+**STATUS:** RESEARCH CLOSED, all five legs landed. **Leg 5 killed or rewrote three of leg 4's four
+candidate rules**, which is why it was run. Next action is the council brief rewrite, then the blind
+two-leg design council. The council's second model is SETTLED: Fable is back, so the 2026-09-06
 ruling stands as written and the Codex substitution is off.
-**LAST UPDATED:** 2026-09-07 17:20 local, at the leg-5 dispatch.
+**LAST UPDATED:** 2026-09-07, at the leg-5 landing.
 **DONE:**
+- ✅ **LEG 5 LANDED, `5f46490b`, 983 lines, `docs/mech-calendar/2026-09-07/options-history.md`.** It
+  ends with `## What a rule may claim` as required, so it is complete rather than truncated. It cites
+  `5c223e56` as the commit it read, six commits behind the brief's `70538ad7`; the difference is
+  `tasks/` and `docs/` only, so no code citation moves.
+  🔑 **What it changed, and this is the return on the operator's challenge: of leg 4's four-rule
+  shortlist, ONE survives as written.**
+  1. **Tenor-weighted expiring notional: KILLED.** Flat and 1/sqrt(T) weighting rank the same days
+     heavy, Spearman rho 0.930 ES, 0.949 NQ, 0.906 GC, mean rank shift under 2.2 places. It also adds
+     nothing over the persisted `abs(gex_oi)` (0.805 against 0.788 on ES) and is **worse** on GC
+     (0.874 against 0.889). The arithmetic premise is sound, DTE1/DTE30 gamma ratio 5.1 ES and 5.8 NQ
+     against a predicted 5.5, but about 40 percent of chain notional sits at DTE 15 to 30 on both
+     index products and that block is the same monthly on consecutive days, so a monotone discount
+     scales every day alike and the ranking survives. **What does move the ranking is whole chain
+     against front-only, rho 0.27 to 0.39**, which is a choice about what to count rather than how to
+     discount it.
+  2. **The settlement flag, live only: SURVIVES, and is sharpened from PARTIAL to absent.** No
+     per-strike root is persisted anywhere and ES and NQ store no settlement time, so AM against PM
+     needs a schema change.
+  3. **The suppressions: STRENGTHENED**, and leg 5 adds four more prohibitions of its own (below).
+  4. **The GC-only day-of-week line: KILLED as written.** All three products list expirations
+     uniformly across the five weekdays, ES 12/13/13/12/13, NQ 11/12/13/12/13, GC 14/16/14/15/14.
+- ⚠️ **Two leg-4 facts did not survive, and I verified both against the source myself rather than at
+  leg 5's label.** **Fact 12 is already implemented**: `total_gex_weighted` is not a tenor weighting,
+  it is a byte-identical copy of `total_gex` at `engine.py:326`, and the "weighted" it refers to is
+  the OI-versus-volume choice at `engine.py:507-510` under `DTE_VOLUME_PREFERRED_MAX = 1`
+  (`engine.py:69`, comment `DTE<=1 weights by volume (OI is structurally stale)`). Confirmed by grep
+  on the identifiers, not the line numbers. **Fact 15 is refuted**: GC carries a same-day expiration
+  on 92.9 percent of weekdays measured **before** its 17:30 UTC termination, and the original claim
+  came from reading a post-termination snapshot. Leg 5 ran the healthy-case control on that one,
+  which is what the absence rule requires.
+- 🔑 **Four new prohibitions, each measured, each cheaper to obey than to discover later.** No rule
+  may read the 0DTE share of OPEN INTEREST: it is a prior-night figure and it reads 6.4 percent at
+  14:30 against 3.5 percent at 19:00 purely from vendor strike trimming, proven by a paired
+  ladder-grid join showing retained-strike OI changing 0.0 percent on mean and median. No rule may
+  key off M/W/F. No rule may track a strike across snapshots on ES or NQ without rounding to the
+  ladder grid, since `strike` drifts intraday with the basis, 4,030 distinct values for a 122-strike
+  ladder against GC's 80 reused across all 35 snapshots. No rule may read a small NQ gamma difference
+  past about DTE 20, since NQ gamma is quantised to four decimals with only 91 distinct near-ATM
+  values.
+- **The 0DTE prompt number is wrong in the other direction and sits in TWO files, not one.** Median
+  0DTE share of chain volume is 0.751 ES and 0.848 NQ, stable across the cash session, against the
+  prompt's "~60%". **I reported this to the operator as one file and it is two**: the sentence is
+  verbatim identical at `skills/es/market_macro.md:868` and `skills/es/trader_expert.md:1041`,
+  confirmed by my own grep. `skills/es/options_flow.md:86`'s "SPX lists M/W/F + daily expiries" is
+  refuted by the weekday counts above. All three are prose a trader-facing model reads and all three
+  sit on the live `skills/` bind mount, so all three are the operator's call and none was touched.
 - ⛔ **LEG 5 ADDED ON AN OPERATOR CHALLENGE THAT WAS CORRECT, and the gap it names is worse than
   the one they named.** The operator asked whether the research had only covered gold, since the
   options complex matters far more on ES and NQ. Checked rather than defended, and the answer splits
@@ -224,17 +271,34 @@ ruling stands as written and the Codex substitution is off.
   review:** each leg records `git rev-parse HEAD` in its header; resolve citations with
   `git show <that sha>:<path>`. **Did a leg leave anything behind:**
   `ls docs/mech-calendar/2026-09-07/`.
-**NEXT:** wait on leg 5, then commit its report path-scoped the moment it lands, verify its
-load-bearing claims rather than taking them at its label, and update section 1. **Leg 5 may change
-what there is to design**, which is why the council waits on it: if `total_gex_weighted` is already
-a tenor weighting, or if the weighting does not change the ranking of days, leg 4's first rule
-shrinks or disappears.
+**NEXT:** rewrite the council brief, at `docs/mech-calendar/2026-09-07/briefs/design-council-brief.md`,
+BEFORE launching anything. The current one was written before any leg landed and would send two
+expensive models to re-derive settled questions. **Leg 5 shrank the council's job further**: whether
+leg 4's four rules are the right four is now largely answered, so drop it as an open question and
+hand the council the surviving set as a premise instead.
 
-Then rewrite the council brief BEFORE launching it. The current one was written before any leg
-landed and would send two expensive models to re-derive settled questions. What is genuinely still
-open and worth two models: where the per-expiration aggregate lives, what becomes the single
-authoritative RTH source, how narrative-only mode is delivered and parsed, what the shadow field
-records, and whether leg 4's four candidate rules are the right four.
+What is genuinely still open and worth two models, after five legs:
+- Where the per-expiration aggregate lives. It does not exist anywhere today and it is a `GROUP BY`
+  over an already-persisted column, about 3.5 seconds over 12.3M rows, so the question is placement
+  and caching rather than feasibility.
+- **Whole chain against front expiration only**, which leg 5 promoted from nothing to the
+  load-bearing choice: it moves the day ranking three to six times as much as any discounting does.
+- What becomes the single authoritative RTH source, given the three-way disagreement at
+  `cboe_feed.py:63-64`, `research/signal_capture.py:34-35` and `prompt_builder.py:134`.
+- How narrative-only mode is delivered and parsed, and what the shadow field records.
+- Whether "is a monthly in the chain and how big" is the right shape for the surviving calendar rule.
+  Leg 5 measures the block at 10 to 23 times a median expiration at settlement and visible 45 days
+  out, so it is stateable every day, unlike "what happens on the third Friday" which is n=1 on ES and
+  n=0 on NQ.
+
+Two things to write once the other session commits its ledger entry 8.53, which is uncommitted in the
+working tree right now and must not be swept into a path-scoped commit of mine: **the gold
+mid-week entry, as 8.54**, narrowed by leg 5 from leg 3's five terminations to the full sample. The
+narrowing matters and the entry should carry it: GC's weeklies are uniform across weekdays, and only
+its **two monthly terminations** are mid-week, a Tuesday and a Thursday, at 5 to 7 times its largest
+weekly. So gold is identified by size or by the COMEX calendar rule, never by weekday. Leg 3's
+finding that gold's expiry days are *quieter* (0.86 volume, 0.74 range) stands beside it and is not
+contradicted.
 
 ✅ **The council's second model is SETTLED and no longer blocks anything.** Fable is back, so the
 2026-09-06 ruling stands exactly as written, Opus 5 at max plus `fable-designer` at xhigh, blind,
@@ -266,12 +330,26 @@ The `.gitignore` negation `!docs/mech-calendar/` is in, before the legs started.
   is written; `market_macro.md`'s Contract-1 paragraphs are rewritten for narrative-only.
 - Read-only until the plan is reviewed. No edits under `src/`, `skills/` or `config/` by the legs.
 **OPEN:**
-- ✅ **CLOSED by leg 1 and carried into leg 4's table as facts 14 and 15:** ES and NQ do carry a
-  0DTE expiration on every weekday, and GC carries 11 distinct expirations with no same-day expiry
-  every weekday. The consequence is a rule, not a question: for ES and NQ, "options expire today"
-  must be COMPARATIVE (today's expiring notional against a trailing typical day) because the binary
-  form is true every single day and therefore says nothing. For GC the binary form still
-  discriminates. **The two products get separately written calendar rules.**
+- ⛔ **CLOSED WRONG, and leg 5 measured the correction. Do not build on the version of this bullet
+  that stood from leg 1 until 2026-09-07.** It read: *"ES and NQ do carry a 0DTE expiration on every
+  weekday, and GC carries 11 distinct expirations with no same-day expiry every weekday ... For GC
+  the binary form still discriminates. The two products get separately written calendar rules."*
+  **The first clause is right and everything after it is wrong.** GC carries a same-day expiration on
+  **92.9 percent** of weekdays measured before its 17:30 UTC termination (leg 5 section 5.1), so the
+  binary form is as uninformative for gold as for the index products. The original reading came from
+  a snapshot taken **after** GC's options had terminated, where the same-day bucket is legitimately
+  gone; leg 5 caught it by running the healthy-case control the absence rule requires.
+  **What survives:** "options expire today" must be COMPARATIVE for all three products, today's
+  expiring notional against a trailing typical day.
+  **What is reversed:** the two-rule split. All three carry about four expirations inside the next
+  five days (ES 4.07, NQ 4.07, GC 3.66) and something expiring today or tomorrow, so the near horizon
+  a calendar rule acts on is the same shape. **One rule with per-product thresholds**, which is how
+  `config/templates/{gc,es,nq}-*.yaml` is already structured. What differs is the level of the 0DTE
+  share (0.75 ES, 0.85 NQ, 0.36 GC) and the monthly-to-weekly ratio, and those are numbers a shared
+  rule carries per product rather than a reason to write the logic twice.
+  🔑 **The lesson, since this is the second time in this task a leg-4 fact fell to a clock:** an
+  options chain read after its own termination reports a structural absence that is really a time of
+  day. Both refuted facts, 15 here and the 0DTE OI share in leg 5 section 2.5, are the same error.
 - **The one measurement leg 4 could not run, and it gates its own highest-value recommendation:**
   confirm that a third-Friday payload actually contains BOTH roots (the AM-settled standard monthly
   as well as the PM-settled weekly), rather than the weeklies alone. Leg 1's every-weekday 0DTE
@@ -284,8 +362,13 @@ The `.gitignore` negation `!docs/mech-calendar/` is in, before the legs started.
   reached on any live path that feeds a brief. Both are measurements for the plan. Leg 4 asserts
   the fallback IS live-reachable at `config.py:204` and `uoa/adv_fetcher.py:458`; that citation is
   read but the reachability is not yet traced to an emission.
-- Whether the COMEX gold chain's expirations let the OG monthly expiry date be read off the chain
-  rather than computed from the exchange rule. Same leg.
+- ✅ **CLOSED by leg 5 section 5.3: yes, the OG monthly is readable off the chain, by SIZE.** Of GC's
+  73 distinct expirations, two dominate completely: 2026-07-28 peaked at 56,174 open interest and
+  $23.4bn, 2026-09-24 at 70,395 and $31.7bn, while every other GC expiration peaked between 252 and
+  10,771. That is a 5 to 7 times separation from the largest weekly, which is wide enough to identify
+  the monthly without computing the COMEX fourth-to-last-business-day rule. **Identify it by size or
+  by the calendar rule, never by weekday**, since GC's weeklies cover every weekday uniformly. The
+  exchange rule is still worth carrying as a cross-check, not as the primary path.
 - How the narrative-only mode is delivered: a new `brief_mode` value, or a flag beside `mech`. The
   planner decides after the code map shows how `mech` delivers the digest today.
 - What the feed-age item (findings A6) needs, which is a separate plan and is not folded in here.
@@ -295,6 +378,20 @@ The `.gitignore` negation `!docs/mech-calendar/` is in, before the legs started.
 | claim | label | evidence | date |
 |---|---|---|---|
 | The mech synthesizer has no clock input of any kind | measured | `SynthInputs` fields at `mech_directive.py:246-282`: fusion, findings, price and value area, events, options regime with two walls, `value_reject_active`, `calendar_next`, three ladder trends; `grep -in "opex\|expir\|weekday\|day_of_week\|hour_of_day\|dte" src/booksmart/ai/mech_*.py` returns nothing | 2026-09-07 |
+| `total_gex_weighted` is a byte-identical copy of `total_gex`, so no tenor weighting exists anywhere in the system | measured | `grep -n "total_gex_weighted" src/booksmart/options/`: `engine.py:325` is `"total_gex": snapshot.get("total_gex", 0.0)` and `:326` is `"total_gex_weighted": snapshot.get("total_gex", 0.0)`. Verified by me on the identifier, not taken from leg 5 | 2026-09-07 |
+| The "weighted" in that column name means the OI-versus-volume choice, not tenor | measured | `engine.py:69` `DTE_VOLUME_PREFERRED_MAX: int = 1`, comment `DTE<=1 weights by volume (OI is structurally stale)`; branch at `engine.py:507-510`; `repository.py:105-112` says the same in prose | 2026-09-07 |
+| Leg 4 fact 12, prefer `gex_vol` on the front expiration, is already implemented at chain level | mechanism, from the two rows above | Same grep. This is an inference from the measured branch, not a separate measurement, and it is labelled accordingly | 2026-09-07 |
+| The 1/sqrt(T) tenor weighting does not change which days rank heavy | measured | Leg 5 section 3.3, Spearman rho 0.930 ES / 0.949 NQ / 0.906 GC over 29 / 27 / 47 retained days; mean rank shift 1.93 / 2.11 / 4.28 places. NOT re-verified by me: it is a 12.3M-row aggregate and re-running it is a leg, not a check | 2026-09-07 |
+| The gamma ratio the weighting models is nonetheless real on our chains | measured | Leg 5 section 3.2, DTE1/DTE30 median gamma ratio 5.11 ES and 5.80 NQ against 1/sqrt(T)'s predicted 5.48. So the rule is rejected as a day-ranking device, not as arithmetic | 2026-09-07 |
+| The "~60% of SPX volume is 0DTE" sentence is in TWO prompt files, not one | measured | `grep -n "0DTE" skills/` returns the identical sentence at `skills/es/market_macro.md:868` and `skills/es/trader_expert.md:1041`. My own grep. **This corrects what I told the operator**, which named only the first | 2026-09-07 |
+| Our own median 0DTE share of chain VOLUME is 0.751 ES and 0.848 NQ | measured | Leg 5 section 2.1, per-day share on the representative snapshot; hourly control in 2.2 shows 0.741 to 0.779 across the cash session, which rules out poll timing | 2026-09-07 |
+| That the prompt's number is therefore wrong | observed | It understates ES by 15 points on OUR chain. It is not established that our CBOE chain field matches the consolidated tape the published figure is drawn from, so this is a disagreement with our data rather than a proven error. Leg 5 section 8 states the same bound | 2026-09-07 |
+| `skills/es/options_flow.md:86`'s "SPX lists M/W/F + daily expiries" is refuted | measured | Leg 5 section 7.1, expirations by weekday: ES 12/13/13/12/13, NQ 11/12/13/12/13, GC 14/16/14/15/14 over 63 / 61 / 73 distinct expirations. The prompt line itself confirmed present by my own grep | 2026-09-07 |
+| GC carries a same-day expiration on 92.9 percent of weekdays before its 17:30 UTC termination, refuting leg 4 fact 15 | measured | Leg 5 section 5.1, 52 of 56 GC weekdays. The healthy-case control is stated: a Monday-to-Friday weekly family should show close to 100 percent. The 21 to 47 percent that produced the original claim is a post-termination artifact | 2026-09-07 |
+| The two-product rule split that OPEN bullet 1 recorded is therefore reversed | mechanism, from the row above | One rule with per-product thresholds. Near-horizon cadence is 4.07 / 4.07 / 3.66 expirations in the next five days (leg 5 section 5.2), so the shape a calendar rule acts on is shared | 2026-09-07 |
+| The 0DTE share of OPEN INTEREST is unusable as a rule input | measured | Leg 5 section 2.5, paired snapshots joined on the ladder grid: retained-strike OI changes 0.0 percent on both mean and median, so the 6.4 percent at 14:30 against 3.5 percent at 19:00 is vendor strike trimming, not position change | 2026-09-07 |
+| `oi_change_1d` and `vol_change_20m` are NULL on all 12,293,150 strike rows | measured | Leg 5 section 6.4. Consistent with the strike-drift finding in 6.1 rather than a defect to raise, since populating them by joining on `strike` would produce garbage on ES and NQ | 2026-09-07 |
+| Leg 5's report is complete rather than truncated | measured | `git show --stat 5f46490b` gives 983 insertions on the one path, and the file ends with the required `## What a rule may claim` section | 2026-09-07 |
 | Its only time awareness is one rule on the nearest economic event | measured | `mech_directive.py:1062-1072`: a CAUTION line when `calendar_next.minutes_until <= 60`; `mech_inputs.py:299-320` binds the nearest `ctx['calendar']` entry | 2026-09-07 |
 | Its only options awareness is the regime sign and two strikes | measured | `SynthInputs.options_regime`, `call_wall`, `put_wall`; rules at `mech_directive.py:406` (archetype D, MOMENTUM) and `:538-540` (R5, MEAN_REVERSION) | 2026-09-07 |
 | The options engine already computes five overlapping expiry views with a hedging dict each | measured | `engine.py:995-1052`: `0dte`, `1dte`, `weekly`, `monthly`, `all`, each with `snapshot`, `hedging`, `quote_count`; `_bucket_dte` at `:979-988` is a calendar-date diff | 2026-09-07 |
