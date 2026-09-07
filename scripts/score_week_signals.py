@@ -358,6 +358,28 @@ def _live_view(members: list[Event]) -> tuple[bool, dict[int, bool]]:
     return stop, targets
 
 
+def _gave_level_back(item: ScoredSignal, live_targets: dict[int, bool]) -> bool:
+    """A CLOSED winner whose stop touch came after its whole ladder.
+
+    The live record has every rung hit and the status is terminal, so the
+    later stop touch in the bars is level given back once the trade was over
+    rather than a place the two records differ. D526.
+    """
+    if item.row.status != "CLOSED" or not item.score.targets:
+        return False
+    banked = all(
+        live_targets.get(n, False)
+        or (n < len(item.row.target_hit) and item.row.target_hit[n])
+        for n in range(len(item.score.targets))
+    )
+    stop_at = item.score.stop_hit_at
+    return (
+        banked
+        and stop_at is not None
+        and all(at is not None and stop_at > at for at in item.score.target_hit_at)
+    )
+
+
 def disagreements(
     scored: list[ScoredSignal], events: dict[tuple[str, str], list[Event]], tape_end: dict[str, datetime]
 ) -> list[dict[str, str]]:
@@ -370,7 +392,8 @@ def disagreements(
         live_stop, live_targets = _live_view(members)
         ends = tape_end.get(bar_key(item.row.instrument))
         tape_stop = item.score.stop_hit_at is not None
-        if tape_stop != live_stop:
+        expected = _gave_level_back(item, live_targets)
+        if tape_stop != live_stop and not expected:
             out.append(_row(item, "stop", tape_stop, live_stop, members, ends))
         for n, verdict in enumerate(item.score.targets):
             # The comparison is against the RACE, not the plain stamp. A live
@@ -385,7 +408,7 @@ def disagreements(
                     _row(item, f"T{n + 1}", tape_hit, live_hit, members, ends, verdict)
                 )
         invalidated = item.row.status == "INVALIDATED"
-        if invalidated != tape_stop:
+        if invalidated != tape_stop and not expected:
             out.append(
                 _row(item, "status", tape_stop, invalidated, members, ends)
             )
@@ -896,6 +919,11 @@ def _conventions(
             "  negative MAE means the low never reached the entry.",
             "- **The stamps are plain first touches**, independent of the race, so a",
             "  target reached after the stop still carries its stamp.",
+            "- **A CLOSED winner giving level back is not a clash.** Where the live",
+            "  record has every rung hit and the status is terminal, a stop touched",
+            "  after the whole ladder is expected, so the stop and status",
+            "  comparisons are skipped on that signal. A stop touched before the",
+            "  last target still reports both.",
             f"- **Horizons** {', '.join(str(h) for h in horizons)} minutes; the last",
             "  one is capped by the end of the stored tape rather than by the clock.",
             f"- **The tape ends** {ends}. Everything after that is unscorable by",
