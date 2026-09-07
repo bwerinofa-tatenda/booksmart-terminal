@@ -48,15 +48,31 @@ own minutes later.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-**NEXT: the placement-path parse plan is RUNNING on `fable-planner`, dispatched 2026-09-07T19:38Z.**
-Resolve any citation from the 2026-09-06 agents with `git show d284cbac:<path>`.
+**NEXT: the placement-path parse plan is DELIVERED and committed. NOTHING IS RUNNING. The open item
+is a decision, not work: whether the plan is gated by a plan reviewer before implementation.**
+Resolve any citation from the 2026-09-06 agents with `git show d284cbac:<path>`, and any citation
+from the plan with `git show 55619e94:<path>`, which is the revision it read.
 
-- **The dispatch, written for a cold reader.** Call
-  `Agent(subagent_type="fable-planner", description="Plan the placement-path parse repair",
-  prompt=<everything under "The brief" in tasks/placement-path-parse-brief.md>)`. The brief is on
-  disk precisely so this costs one call and no re-derivation.
-- **Report path:** `tasks/placement-path-parse-plan.md`, written by the leg, committed by the
-  caller. The leg is told to commit nothing, because three sessions share this tree.
+- ✅ **The dispatch ran and closed.** `fable-planner` at `xhigh`, 19:38Z to 19:57Z, 119,607 tokens
+  over 90 tool calls. It obeyed the no-commit instruction; the caller committed.
+- ✅ **Report path:** `tasks/placement-path-parse-plan.md`, committed VERBATIM at `18cc52ff` so the
+  record of what the leg said survives, then one caller correction at `6f034eea`. That correction is
+  the plan's only internal contradiction: Step 3's heading said to mutate before the green commit
+  while its own body recommends committing first, and the body is right, because reverting a mutant
+  with `git checkout --` deletes an uncommitted fix along with it.
+- **Four load-bearing claims re-verified by me at the line before committing**, since a leg's finding
+  is a hypothesis: `SignalPathSampler.initialize` has no equality rejection and takes planned risk
+  from entry against stop rather than from zone width, so a point zone still yields real geometry;
+  `placement_path` appears zero times anywhere under `src/booksmart/telegram/`; and
+  `parse_brief_directive` sets `raw=block.group(0)`, so `raw_response` is the matched block alone.
+- ⚠️ **The plan REFUTES a premise I wrote into the brief**, and the refutation is measured: mech
+  `raw_response` is the `<brief_directive>` block alone, 175 stored rows at 304 to 342 characters
+  with no section header, not the block plus the five-section canonical brief. The design does not
+  rest on it. Do not repeat the claim in review.
+- **The two consequences that need reading before implementation.** The dashboard Placement section
+  starts appearing on mech cards, because the WS serializer forwards the key and the frontend renders
+  on its presence; Telegram is unchanged and reads the key nowhere. And on a point zone
+  `ENTRY_NOT_TOUCHED` means price never returned to the emission print, which is how O9 must read it.
 - **The commit the leg reads:** `5dc1f3b0`, named in its prompt. Its citations resolve with
   `git show 5dc1f3b0:<path>`, not against the working copy, which three sessions keep moving.
 - **Scope given:** repair the entry-zone parse so the observer arms on a mech signal. Explicitly NOT
