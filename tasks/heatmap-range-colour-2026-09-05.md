@@ -23,8 +23,9 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         strongest signal the council produced. Twelve mutants across the six
         fixes, twelve killed, and every gate re-run on the final tree at
         `99f9d2e2`, the headless GPU pixel gate among them, which closes the
-        second of Codex's two caveats. Nothing is deployed, and by operator
-        instruction of 2026-09-06 nothing deploys until the package is done.
+        second of Codex's two caveats. **AND IT IS DEPLOYED**, as
+        `a9698f44-dirty` at 2026-09-07 06:28:59Z, on an operator instruction
+        that overruled a recommendation of mine to hold until Tuesday. D527.
         **THE RESEED CAPTURE WORKS: three snapshot images on demand, 61 seconds,
         D524.** Both of D523's open premises are closed favourably and the
         measurement no longer waits on a weekly open. **NQ's width is still not
@@ -35,8 +36,10 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         about its liquidity. That is arithmetic, so the holiday sample does not
         weaken it, and it is direct support for the per-product width at B6.2.
         The absolute number waits on a normal session, **Tuesday 2026-09-08**.
-LAST UPDATED: 2026-09-07 06:10Z, deploy RUNNING on operator instruction, D527; the
-reseed capture ran and O9 is measured on a holiday control, D524
+LAST UPDATED: 2026-09-07 06:40Z, deploy COMPLETE and verified, D527; the reseed
+capture ran and O9 is measured on a holiday control, D524. The one live item is
+the Tuesday 2026-09-08 US-RTH capture that settles NQ's width, filed as **W10**
+in `tasks/post-deploy-measurements-2026-09-01.md`.
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -519,29 +522,40 @@ DONE:
     lower half costs three, which is the sharper result because it says the **upper**
     clamp is what makes it settle.
 NEXT:
-  - 🚀 **DEPLOY RUNNING, started 2026-09-07 06:10Z on operator instruction. D527, and the
-    ruling is in `tasks/operator-rulings.md` under 2026-09-07.** Logged here BEFORE the
-    command, because a deploy is state that changes outside this tree and an interruption
-    mid-run would otherwise be invisible to a cold reader.
-    - **command:** `.\scripts\deploy.ps1 -Force`. `-Force` is required and it does exactly
-      one thing (`deploy.ps1:467`): it bypasses the dirty-tracked-tree gate and tags the
-      image `:<sha>-dirty`. The dirty files are the peer session's
-      `docs/work-inventory.md` and `tasks/signal-q1q2-plan-2026-09-06.md`, **neither under
-      a Dockerfile `COPY` path nor under `frontend/`**, so nothing uncommitted reaches the
-      image.
-    - **what it ships:** 32 commits over the Dockerfile-derived paths against the running
-      image of `2026-09-04T17:47:43Z`, and 28 `frontend/` commits against a `dist` built
-      `2026-09-04T17:46:07Z`. Roughly a quarter is this package; the rest is the peer
-      session's signal-review, research, journal, and de59 work.
-    - **one migration applies:** `0045_signal_attempts_atr_reason.py` from `8adc7df4`,
-      additive, the peer's. `deploy.ps1` migrates from the freshly built image and exits
-      with the live app on the previous image if it fails.
-    - **pre-flight measured, not assumed:** `tsc -b` exit 0 on this tree; 2,155 MB free
-      physical and 11.5 GB of commit headroom; market **closed** (Labor Day), so a build
-      that bounces the engine costs no tape.
-    - **the command that says whether it got far enough to leave anything behind:**
-      `docker image inspect booksmart-booksmart --format '{{.Created}}'` against
-      `2026-09-04T17:47:43Z`, and `ls frontend/dist.next frontend/dist.rollback`.
+  - ✅ **DEPLOY COMPLETE. `a9698f44-dirty` is live, built 2026-09-07 06:28:59Z, on operator
+    instruction. D527, and the ruling is in `tasks/operator-rulings.md` under 2026-09-07.**
+    It shipped 32 commits over the Dockerfile-derived paths and 28 `frontend/` commits,
+    of which roughly a quarter is this package and the rest the peer session's
+    signal-review, research, journal, and de59 work. `.\scripts\deploy.ps1 -Force`, where
+    `-Force` does exactly one thing (`deploy.ps1:467`): it bypasses the dirty-tracked-tree
+    gate and tags the image `:<sha>-dirty`. The dirty files were two `docs/` and `tasks/`
+    files, **neither under a Dockerfile `COPY` path nor under `frontend/`**, and
+    `git status --untracked-files=all` over `src/booksmart`, `frontend` and
+    `services/rithmic-bridge` was empty before the build, so **nothing uncommitted reached
+    the image**.
+    - **verified after the run, not read off the script's success line:** image
+      `2026-09-07T06:28:59Z` against the previous `2026-09-04T17:47:43Z`; alembic **0044
+      to 0045**, with `atr_reason` present on `signal_attempts` and
+      `staging_signal_attempts`; `frontend/dist` swapped to 06:28Z with `dist.rollback`
+      retained at the 09-04 build; health gate passed on all five app containers.
+    - **the band widths this package built are live**, read by importing the product specs
+      inside the running container rather than off the tree: **GC 2048, ES 1024, NQ 2048**.
+      NQ's 2048 is **provisional** and W10 below is what settles it.
+    - 🔑 **the deploy turned out to be a FIX rather than a risk.** Migration 0045 was
+      unapplied and the peer session's `scripts/signal_review_dossiers.py` already selects
+      the column it adds, so their weekly review was failing until this ran. Neither
+      session knew that when the deploy started.
+    - ⚠️ **a defect found mid-run and it is the dangerous kind: the `Bash` tool silently
+      no-opped on this host again**, accepting an infra hash-check, returning nothing, and
+      writing no file when probed with a side effect. The check it swallowed was a
+      preflight whose **pass is also empty output**, so reading the empty return as "both
+      services OK" would have been a false clean on a gate guarding a Postgres recreate.
+      AGENTS.md records this class as cleared on 2026-09-02; it has recurred, and that
+      entry is corrected in the same commit as this line.
+    - **rollback**, if it is ever needed: `.\scripts\deploy.ps1 -Rollback`, which restores
+      the `:rollback` images and `frontend/dist.rollback`. **Do not reverse 0045 to
+      complete it.** Its three columns are nullable and additive, so the previous image
+      ignores them, and the peer's tooling now selects one.
   - ✅ **THE RESEED CAPTURE RAN AND WORKED. BOTH OF D523'S OPEN PREMISES ARE CLOSED
     FAVOURABLY, AND O9 NO LONGER WAITS ON ANY SCHEDULED INSTANT.** D524, measured
     2026-09-07 05:30Z, three `update_type` 3 images about 40 seconds after the
