@@ -18,9 +18,36 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** RESEARCH, leg 1 of 4 running (code map, Sonnet).
-**LAST UPDATED:** 2026-09-07 12:40 local, at the leg-1 dispatch.
+**STATUS:** RESEARCH, leg 1 of 4 LANDED, leg 2 of 4 running (exchange calendars, Sonnet).
+**LAST UPDATED:** 2026-09-07 13:20 local, at the leg-2 dispatch.
 **DONE:**
+- ✅ **Leg 1 LANDED and is committed at `88bccd77`**, 653 lines, ending with its `## Design
+  constraints` marker, read against sha `eb467ec0`. It answers the open question in row 5 of the
+  premises table: **no per-expiration GEX total exists anywhere** (`code-map.md:68-78`), and the
+  bucket's own `total_gex` is the same computation, so "how much gamma expires when" is real work
+  rather than a lookup. It refutes three premise rows, which are struck through and corrected in
+  section 1 rather than edited away.
+- ⚠️ **One correction to leg 1, found by re-measuring its own headline finding rather than taking
+  it.** The leg is right that `resolve_option_expiration`'s third-Friday fallback is wrong for GC,
+  and it recommends reading the wire-discovered expiration "or a corrected calendar rule". It did
+  not find that **the corrected rule already exists**: `core/contract_calendar.py:547`
+  `calculate_option_expiry` implements the real COMEX convention, its docstring measures the
+  fallback as 22 days out for OGV6, `tests/options/test_gc_monthly_candidates.py` pins four real
+  dates including OGV6 2026-09-24, and `products/base.py:298` already selects monthly candidates
+  through it. So this is a helper-choice constraint on the new module, not new work, and it is not
+  yet a claim that live DTE is wrong: `engine._bucket_dte` takes an expiration as an argument, so
+  which value reaches it is a separate open question.
+- **Leg 2 dispatched 2026-09-07 ~13:20 local: the EXCHANGE CALENDARS, on Sonnet, alone.** Brief:
+  `docs/mech-calendar/2026-09-07/briefs/exchange-calendar-brief.md`. Report:
+  `docs/mech-calendar/2026-09-07/exchange-calendars.md`. Commit under review: `88bccd77`. Finished
+  when it ends with `## Rules as code`. Check: `ls docs/mech-calendar/2026-09-07/`. It goes before
+  the tape leg because the tape leg needs expiry DATES to measure an expiry-day effect, which is a
+  real dependency and not just an ordering preference.
+- **The research leg is SPLIT in two, and this is the change that came out of leg 1.** It was one
+  brief because it was one topic, which was the wrong axis: half of it copies exchange rules and
+  half weighs evidence, and those want different models. The halves are now leg 2 (exchange
+  calendars, Sonnet, transcription) and leg 4 (literature and practitioner evidence, Opus,
+  judgement). `research.md` as a single report is superseded.
 - **Leg 1 dispatched 2026-09-07 ~12:40 local: the CODE MAP, on Sonnet, alone.** Brief:
   `docs/mech-calendar/2026-09-07/briefs/code-map-brief.md`, passed by reference rather than
   re-pasted. Report: `docs/mech-calendar/2026-09-07/code-map.md`, written section by section so an
@@ -98,7 +125,12 @@ The `.gitignore` negation `!docs/mech-calendar/` is in, before the legs started.
 | Its only options awareness is the regime sign and two strikes | measured | `SynthInputs.options_regime`, `call_wall`, `put_wall`; rules at `mech_directive.py:406` (archetype D, MOMENTUM) and `:538-540` (R5, MEAN_REVERSION) | 2026-09-07 |
 | The options engine already computes five overlapping expiry views with a hedging dict each | measured | `engine.py:995-1052`: `0dte`, `1dte`, `weekly`, `monthly`, `all`, each with `snapshot`, `hedging`, `quote_count`; `_bucket_dte` at `:979-988` is a calendar-date diff | 2026-09-07 |
 | The engine has per-quote expirations and a DTE weight rule, but no per-expiration GEX total is exposed | observed | `engine.py:461-510` accumulates by strike across expirations; `:437` says GC lists overlapping weekly and monthly. Whether a per-expiration total exists anywhere is for the code-map leg | 2026-09-07 |
-| The LLM prompt renders no date and no weekday | measured | `grep -n "strftime\|weekday\|day_name" prompt_builder.py` → `:671`, `:778`, `:856`, all timestamps on events or the recap; the expiry buckets and a 0DTE sub-block do render (`:1799-1804`, `:2063-2088`) | 2026-09-07 |
+| ~~The LLM prompt renders no date and no weekday~~ **REFUTED 2026-09-07 by the code-map leg.** It renders both | measured | `prompt_builder.py:2007` is `f"- session_now: {session}, {timestamp} UTC, day={day}"` inside `<frame>`; `day` comes from `derived["day_of_week"]` at `:1995`, set by `context_engine.py:460` as `now.strftime("%A")`. My grep missed it because the value is a dict lookup at the render site, not a `strftime` call | 2026-09-07 |
+| So what the LLM lacks is not the weekday but its MEANING, and every derived fact around it | observed | The frame carries weekday plus a UTC timestamp and nothing else temporal: no DTE, no opex proximity, no month or quarter end, no minutes to the RTH close, and no statement of what any of them implies. This narrows part 1 of the scope: the calendar module supplies derived facts and their semantics, not the raw weekday | 2026-09-07 |
+| The correct COMEX gold option termination rule is ALREADY implemented, and it is not the third Friday | measured | `core/contract_calendar.py:547` `calculate_option_expiry`: 4th-to-last business day of the month PRIOR to the contract month, walking back one business day off a Friday. `tests/options/test_gc_monthly_candidates.py:42-102` pins OGQ6 2026-07-28, OGU6 2026-08-26, OGV6 2026-09-24, OGZ6 2026-11-24. Selection calls it at `products/base.py:298` | 2026-09-07 |
+| A separate third-Friday approximation survives beside it and is 22 days out for OGV6 | measured | `options/feeds/config.py:135` `resolve_option_expiration` returns `get_third_friday`; `nats_options_feed.py:1922` `_discover_expirations` calls `get_third_friday` directly. The 22 days is `contract_calendar.py:558-559`'s own measurement against OGV6 | 2026-09-07 |
+| Therefore a calendar module computes GC option DTE from `calculate_option_expiry` and never from `resolve_option_expiration` | mechanism | Follows from the two rows above. **Whether the surviving fallback is still live-reachable is OPEN and is not asserted here in either direction**; `engine._bucket_dte` takes an expiration as an argument rather than deriving one, so which value reaches it is a separate question for the plan | 2026-09-07 |
+| `MarketHoursSpec` does not carry the narrow RTH hours a session rule would need | measured | Reported by the code-map leg against `products/base.py`; it records the RTH window as hardcoded separately in three other files. Not independently re-measured here, so it is the leg's observation carried at its own label | 2026-09-07 |
 | The four brief modes are `llm`, `shadow`, `mech_shadow`, `mech`; none is narrative-only | measured | `config.py:338` | 2026-09-07 |
 | The mech candidate refuses to run under `llm` or `shadow` | mechanism | `config.py:360-370`, `_validate_mech_combination` | 2026-09-07 |
 | Today: brief `mech`, specialists `false`, mech candidate `true`, VALUE_REJECT `true`, all three products | measured | `docker inspect <c> --format '{{range .Config.Env}}{{println .}}{{end}}' \| Select-String` on `booksmart-booksmart-1`, `-es-1`, `-nq-1` after the operator restarted Docker | 2026-09-07 |
