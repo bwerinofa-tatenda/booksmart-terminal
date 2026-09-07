@@ -6866,3 +6866,64 @@ its headline that 09:30 is the most extreme minute of the index day stands.
 band boundaries, and the study is what they read to choose them. At hour-band resolution the error
 is one minute in sixty and harmless. At minute resolution it moves the opening print into the wrong
 bar, which is precisely where the largest effect in this tape lives.
+
+## 8.52 What the published record on expiration actually supports, and the four claims it does not
+
+**Source: outside literature, weighed 2026-09-07** for the mech calendar task
+(`docs/mech-calendar/2026-09-07/literature.md`, which carries the citations and marks every claim by
+source class). This entry records the conclusions, because the manuals will otherwise reach for the
+folklore versions of all four rejected claims. Nothing here is measured on our tape; where our tape
+has an opinion it is noted, and 8.49 and 8.50 are the tape entries.
+
+**Strong enough to build on.**
+
+- **Gamma per unit of underlying move scales as 1 over the square root of time to expiry.** Textbook
+  and derivable. One day against thirty days is roughly 5.5 to 1 for a near-the-money option. The
+  consequence is that the same notional of open interest is not the same hedging force at different
+  tenors, and summing expiring notional flat across tenors understates the near leg badly.
+- **Expiration effects follow the settlement PROCEDURE, not the calendar date.** This is the
+  strongest result in the area and it comes from a natural experiment: the June 1987 change to S&P
+  500 settlement, replicated on the ASX in 1997. It is a mechanism claim, so unlike a return anomaly
+  it does not decay. Practically, an AM-settled contract and a PM-settled contract sharing a third
+  Friday behave oppositely through that day, and treating them as one pool is the error.
+- **Standard CBOE SPX and NDX monthlies are AM-settled in all twelve months and stop trading the
+  Thursday before.** Exchange rulebook. So on the third Friday a large block of what looks like
+  expiring gamma is already gone before the session starts.
+- **0DTE is about 48 percent of index option volume**, monthly volume having gone from 0.08M
+  contracts in 2011 to 34.4M in 2023 (BIS). This weakens the third Friday rather than strengthening
+  it: expiration is now a daily event on the index complex, so research built on a market where it
+  was monthly is less applicable, not more.
+- **Dealer positioning SIGN is visible only to clearing members.** Every published gamma-exposure
+  number, ours included, substitutes an assumption for it. A GEX-derived regime is a computed
+  quantity under a named assumption and is never an observed fact.
+
+**Four claims the record does not support, and the manuals should not carry.**
+
+- **Opex-week and week-after returns.** Two peer-reviewed papers with OPPOSITE signs. It is also the
+  claim class McLean and Pontiff measure as losing 58 percent of its effect after publication, and it
+  sits inside Sullivan, Timmermann and White's data-snooping category. No directional or volatility
+  expectation should be attached to expiration week.
+- **The day-of-week RETURN effect.** Clearly present in developed markets in the 1980s, faded through
+  the 1990s, and largely dissolves under a data-snooping correction. It is established, and
+  established as extinct. Note this is about returns; 8.49 records a real but narrow ACTIVITY
+  pattern, which is a different claim.
+- **Gold month-end central-bank buying.** Nothing above vendor and blog class exists in either
+  direction. The plausible real month-end mechanism in gold is the contract roll, which this repo
+  already records as a contaminant of any naive history pool, so anyone measuring the effect on an
+  unadjusted pool will find one and it will be the roll.
+- **Pinning to strikes, as applied to our data.** The stock-level result is strong and replicated,
+  about 16.5 basis points, but half its mechanism is single-name manipulation which cannot operate on
+  an index. Worse for us, the one futures result available (Golez and Jackwerth, 1990 to 2008) finds
+  S&P 500 futures pin toward the FUTURES-option strike and are pushed AWAY from the INDEX-option
+  strike, and the index chain is the one we hold. A pin rule built on our chain is possibly
+  sign-inverted.
+
+⚠️ **One trap named explicitly, because our own tape looks like it agrees and does not.** Leg 3's
+`pin_own` statistic measures how close the close sits to the day's own range midpoint, which is a
+quiet-day measure. Pinning means closeness to a STRIKE. The two are unrelated and `pin_own` must not
+be cited as our tape confirming the pinning literature.
+
+🔑 **Where our tape beats the published work**, and it is worth knowing which way this runs: the
+day-of-week literature is built on daily closes, which fuse the overnight and cash sessions. 8.49
+separates them and finds the equity-index Friday deficit lives entirely in the overnight hours. That
+distinction is invisible to the published work and is ours.
