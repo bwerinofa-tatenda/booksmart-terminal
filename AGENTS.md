@@ -548,6 +548,24 @@ anything.
     `Test-Path` returning `False`. The check was re-run in `PowerShell` and both services were
     fine, so the empty return was pure fabrication risk and nothing else.
 
+    ⛔ **AND AGAIN LATER THE SAME DAY, in a session where Bash had been working earlier in that
+    same session.** So the fault does not even hold for the life of one session, and "Bash worked
+    for me twenty minutes ago" is not evidence about the next call. Two commands were accepted and
+    neither ran; the side-effect probe left no file and `Test-Path` returned `False` again.
+
+    🔑 **What caught it that time is cheaper than a probe and is the habit worth forming: the
+    command was `wc -l tasks/lessons.md && grep -n "^## " ...`, and it returned EMPTY. A `wc -l` on
+    an existing file cannot legitimately return nothing, so the emptiness refuted itself before any
+    probe was run.** That is the general defence against this whole class, and it covers the ruff
+    `--no-cache` trap in the Commands section too: **prefer a check whose empty output is
+    IMPOSSIBLE over one whose empty output is a PASS.** `wc -l`, `git rev-parse`, `git log
+    --oneline -1` all have to say something. Lead with one of those and a no-op announces itself;
+    lead with `ruff check` or a `docker inspect` hash comparison and it does not. Commits made
+    through Bash earlier in that session were re-verified afterwards with a `PowerShell` `git log`
+    and were all present, but that check was an afterthought and is the step to make routine: after
+    any empty return from a command whose pass is also empty, re-run it in the other shell before
+    believing it.
+
     🔑 **The shape to carry, and it is why this entry is now written as a cycle rather than as a
     verdict: the fault INTERMITTS, and it is silent in the direction that makes a gate report
     false-clean.** What it swallowed on 2026-09-07 was a preflight guarding a **Postgres recreate**,
