@@ -6784,3 +6784,85 @@ leaves 24 at R +13 with zero bursts.
 ⚠️ **Not measured and it matters:** six bursts in one week is the whole sample; whether a burst set
 is net-positive in other weeks is unknown, and the harness `scripts/replay_episode_dedup.py`
 re-runs the measurement over any window.
+
+## 8.49 Friday is quiet overnight and into the close, and is NOT quiet in the cash session, which refutes the course claim we were about to build a rule on
+
+**Measured** 2026-09-07 on `public.minute_bars`, `source='history'`, start-labelled, US Eastern,
+with an hour-of-day control on every claim. Full report and SQL:
+`docs/mech-calendar/2026-09-07/tape-calendar-effects.md` sections 1.2 to 1.6. Usable sample after
+filtering is 89 GC, 37 ES and 39 NQ sessions, which is 17 Fridays on gold and 7 on each index
+product.
+
+**What survives the hour control.** Friday's overnight band (18:00 to 08:59 ET) and Friday's
+closing band (14:00 to 16:00 ET) run 10% to 18% below the all-week level on both volume and range,
+on all three products, and the mean and the median agree. Gold alone is *busier* than usual in the
+first cash hour, at 1.20 on volume and 1.12 on range, where the S&P is 0.91 and the Nasdaq 0.98.
+Gold's within-session tilt on a Friday, morning index minus afternoon index, is +0.34 on volume
+against a flat baseline on other weekdays, t = 2.6, and it holds on a split-half of the 17 Fridays.
+
+⛔ **Refuted, and this is the entry's point.** The course material the operator uses states that
+Friday's ATR runs 60% to 80% of Wednesday's and that Friday afternoon breakouts fail. That is not
+what this tape says. Gold's Friday RTH range is **1.03**, which is no effect at all. The S&P and
+Nasdaq do show a full-session deficit, 0.83 and 0.81, but it is **entirely overnight**: the cash
+session does not carry it. So the claim as written would have produced a mechanical rule that
+suppresses Friday cash-session activity on evidence that describes the Globex hours instead.
+
+⛔ **Two further apparent effects that are artifacts, both worth naming because both look real in a
+mean.** The Wednesday closing-band spike reads 1.27 to 1.42 on the mean and 0.85 to 0.97 on the
+median, and it is one date, 2026-06-17, firing on all three products at once. Gold's Friday midday
+elevation is 1.121 on the mean and 0.961 on the median. **On this tape a mean without its median
+beside it is not a finding**, which is a rule about the instrument rather than about the market.
+
+⚠️ **Not measured and it matters:** 7 Fridays on each index product is a description, not a result,
+and the S&P and Nasdaq draw those 7 from the same calendar dates, so their agreement with each
+other is one sample and not two. Gold's 17 is the only weekday figure here worth treating as a
+measurement.
+
+## 8.50 Gold's option expiry days are QUIETER, not busier, and every other calendar effect we tried to measure was too thin to call
+
+**Measured** 2026-09-07, same sample and same controls as 8.49; report sections 2 to 4.
+
+**Gold expiry days run 0.86 on volume and 0.74 on daily range**, and the effect survives the
+hour-of-day control. The direction is the opposite of the intuition that an expiration day is an
+active day, and it is the kind of negative worth holding, because a rule written from the intuition
+would have raised expected activity on exactly the days the tape lowers it. Price also closes
+nearer the day's midpoint on expiry days, 0.53 on gold and 0.49 on the S&P, which is the pinning
+proxy behaving as expected.
+
+⚠️ **The pinning number rests on 4 gold dates and 3 S&P dates, so it is a description.** Say it as
+one.
+
+⛔ **Gold's month-end range effect was a sample-boundary artifact and does not exist.** It first
+read 1.218 at t = 2.09, which is the shape of a finding. The 2026-03 block is gold's entire March
+sample and carries no ordinary days to compare against, so the month-end days were being measured
+against a different month. Dropping it gives 1.085 at t = 0.85. **Month end is now unmeasured in
+either direction rather than measured as present.**
+
+⚠️ **Not measured at all, for lack of sample:** quarter end (1 complete quarter end per product),
+the day after monthly expiry (1 usable session, because one candidate is Juneteenth and another
+falls in a July data hole), and quad witching as distinguishable from an ordinary expiry (1 date,
+which is also the quarterly roll, so the two cannot be separated). These are absences of sample,
+not absences of effect, and the distinction is the whole of what makes them safe to record.
+
+## 8.51 Minute bars are START-labelled, and the study that is cited as the methodological authority for this tape says the opposite
+
+**Mechanism**, measured 2026-09-07 and re-measured independently before it was written down. A bar
+stamped `m` covers clock minute `m` to `m+1`, not `m-1` to `m`.
+
+The decisive cell is the maintenance break. Under end-labelling the last bar before the 17:00 to
+18:00 ET break would be stamped 17:00, so 17:00 would be present on every trading day; it is absent
+on all of them but one. The bar stamped 18:00 is present, and the control that makes it count is
+the weekday split, because Sunday opens at 18:00 ET under either convention and would otherwise
+confound the test: 18:00 bars appear Monday through Thursday too, and under end-labelling those
+would sit inside the break and could not exist.
+
+`docs/trader-manual/findings/timing-study-2026-08-04.md` control 2 asserted end-labelling and has
+been corrected in place. **Its conclusions are unaffected**, confirmed two ways: an era split
+across its own sample boundary shows the convention stable on both sides, so this was an error in
+the study rather than a change in the data, and its minute table turns out to match raw labels, so
+its headline that 09:30 is the most extreme minute of the index day stands.
+
+**Why this is in the ledger rather than only in that document:** every tape study starts by choosing
+band boundaries, and the study is what they read to choose them. At hour-band resolution the error
+is one minute in sixty and harmless. At minute resolution it moves the opening print into the wrong
+bar, which is precisely where the largest effect in this tape lives.
