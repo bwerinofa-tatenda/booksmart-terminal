@@ -9,13 +9,17 @@ ruled had to run before anything under the construction assessment is touched.
 
 **STATUS:** BUILD, COUNCIL AND FIX LEG ALL CLOSED, AND THE BUILD IS LIVE. The Q1/Q2 build shipped,
 a two-model blind council reviewed it, its FIX-FIRST verdict is implemented and pinned, and a peer
-session deployed on 2026-09-07. One decision is flagged for the operator and blocks nothing.
+session deployed on 2026-09-07. The one decision that was flagged for the operator, the `GAP`
+semantics, came back settled the same day and is registered in `tasks/operator-rulings.md`.
+⛔ **The next task is briefed and BLOCKED ON A SESSION RESTART**, not on anything in the tree. See
+NEXT.
 ⚠️ **Naming, because I collided two schemes in this file for about an hour and the commit message of
 `205ad546` still carries the error.** This file and the adjudication use **Q1 the volatility read
 (O1), Q2 the terminal status (O2), Q3 the `trend_1h` term (O7)**. In conversation I numbered the
 operator's two open questions 1 and 2, and their "question 2" is **Q3**, not Q2. **Q2 is not
 retired; it is one of the two things being built.**
-**LAST UPDATED:** 2026-09-07, after the fix leg's mutation pass and report closed the council cycle.
+**LAST UPDATED:** 2026-09-07T18:55Z, after briefing the placement-path parse leg and finding that
+the agent it is routed to cannot load until the session restarts.
 **DONE:**
 - **Q1 settled.** The operator went with a decision I recommended (D298): the reason column first
   and alone, not Fable's pooling. The column is the instrument that makes the pooling question
@@ -43,9 +47,33 @@ retired; it is one of the two things being built.**
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-**NEXT: NOTHING IN FLIGHT. The council-to-fix cycle is closed and the build is live.** One decision
-is the operator's, at the end of this entry, and it blocks nothing. Resolve any citation from the
-2026-09-06 agents with `git show d284cbac:<path>`.
+**NEXT: dispatch the placement-path parse plan. NOTHING IS RUNNING, and the one thing that is
+pending is blocked on a restart rather than on work.** Resolve any citation from the 2026-09-06
+agents with `git show d284cbac:<path>`.
+
+- **The dispatch, written for a cold reader.** Call
+  `Agent(subagent_type="fable-planner", description="Plan the placement-path parse repair",
+  prompt=<everything under "The brief" in tasks/placement-path-parse-brief.md>)`. The brief is on
+  disk precisely so this costs one call and no re-derivation.
+- **Report path:** `tasks/placement-path-parse-plan.md`, written by the leg, committed by the
+  caller. The leg is told to commit nothing, because three sessions share this tree.
+- **The commit the leg reads:** `022ad724` or later. Its citations resolve with
+  `git show <sha>:<path>` against the revision it names, not against the working copy.
+- **Scope given:** repair the entry-zone parse so the observer arms on a mech signal. Explicitly NOT
+  the deletion, because O9's audit-or-delete question is unanswerable while the instrument is blind.
+  Five decisions must come back locked, listed in the brief.
+- **The one command that shows whether it left anything behind:**
+  `git status --porcelain -- tasks/placement-path-parse-plan.md`. An empty result means it never
+  wrote, which is a loss to report rather than nothing.
+- ⛔ **Why it has not run.** `.claude/agents/fable-planner.md` was created at `f8a219a1` to route
+  this leg to Fable 5.1 at `xhigh`, which is what the operator asked for. Two dispatch attempts
+  several minutes apart both returned `Agent type 'fable-planner' not found`, listing the other
+  three `fable-*` definitions and not this one. **A new agent definition is usable by the NEXT
+  session and never by the one that wrote it**, which is the watcher limitation AGENTS.md records
+  for `.claude/agents/`, holding for a new file and not only for a new directory.
+- ⚠️ **Do not substitute `opus-planner` with the model overridden to `fable`.** The override wins
+  over the definition's model and not over its `effort: max`, so it silently spends max where the
+  operator specified `xhigh`. If the restart did not take, say so rather than routing around it.
 - **FIX LEG CLOSED 2026-09-07, and this session finished it rather than re-dispatching.** Both
   fixers died on the same session rate limit, which resets 12:20 local. Fixer 2 had already
   completed. Fixer 1 died inside its last mutant, having committed more than its own log showed
