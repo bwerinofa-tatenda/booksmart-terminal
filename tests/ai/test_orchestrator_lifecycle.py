@@ -614,3 +614,36 @@ async def test_a_rehydrated_complete_ladder_is_closed_and_persisted(_init_bd):
 
     orch2, _ = _make_orchestrator()
     assert await orch2.rehydrate_active_signals() == 0
+
+
+async def test_a_rehydrated_complete_ladder_never_stops_out(_init_bd):
+    """The same dangling population under a print BEYOND the stop.
+
+    The arm above picks a safe price, so it never sees the branch that runs
+    first: the stop is evaluated ahead of the ladder-closure check, and a row
+    the old code persisted ACTIVE with every rung already hit therefore
+    published STOP_HIT and persisted INVALIDATED on its first tick through the
+    stop. The trader reads that as a trade stopping out after it had made its
+    full ladder. Closing at the rehydration boundary is what forecloses it, so
+    the row is not counted as restored either.
+    """
+    from booksmart.signals import repository
+
+    done = _long_signal(id="050626NY15")
+    for target in done["targets"]:
+        target["hit"] = True
+    await repository.save_signal(done)
+
+    orch, captured = _make_orchestrator()
+    restored = await orch.rehydrate_active_signals()
+
+    # Far through the stop (4447.00), on a ladder with no rung left to reach.
+    await orch.check_signal_levels("GCM6", 4400.00)
+    await _drain()
+
+    assert captured == [], f"published {[e.update_type for e in captured]} on 050626NY15"
+    row = await repository.get_signal_by_code("050626NY15")
+    assert row is not None
+    assert row["payload"]["status"] == "CLOSED"
+    # A row closed at the boundary is not an active one, so it is not counted.
+    assert restored == 0
