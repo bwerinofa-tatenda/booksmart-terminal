@@ -18,9 +18,21 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** BLOCKED on budget. The research phase has NOT started; the first dispatch failed.
-**LAST UPDATED:** 2026-09-07, after the failed dispatch.
+**STATUS:** RESEARCH, leg 1 of 4 running (code map, Sonnet).
+**LAST UPDATED:** 2026-09-07 12:40 local, at the leg-1 dispatch.
 **DONE:**
+- **Leg 1 dispatched 2026-09-07 ~12:40 local: the CODE MAP, on Sonnet, alone.** Brief:
+  `docs/mech-calendar/2026-09-07/briefs/code-map-brief.md`, passed by reference rather than
+  re-pasted. Report: `docs/mech-calendar/2026-09-07/code-map.md`, written section by section so an
+  interruption leaves a recoverable file. Commit under review: `9d8e4d80`. Finished when it ends
+  with `## Design constraints`. Check: `ls docs/mech-calendar/2026-09-07/`. Amendments given at
+  dispatch and not in the brief file: do not re-read `AGENTS.md` (already in context), no nested
+  dispatch, bounded reads on the large files, and deliver items 1 and 3 to 8 even if the database
+  half is blocked.
+- ⚠️ **Operator set session effort to `xhigh` before this dispatch, and the Agent tool has no
+  per-leg effort parameter, so leg 1 runs as Sonnet at xhigh rather than the Sonnet-at-medium in
+  the routing table.** Accepted rather than worked around: the excess is thinking tokens on an
+  extraction task, which is cheap next to the model change that matters.
 - Scoping measured (section 1) from the tree and the running containers, Docker back up.
 - Task file, rulings row, three verbatim leg briefs, `.gitignore` negation, committed at `b94cecf8`.
 - ⚠️ **The three legs were dispatched and all FOUR died on the session rate limit having written
