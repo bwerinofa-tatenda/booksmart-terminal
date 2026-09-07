@@ -194,6 +194,58 @@ class BaseProvider(ABC):
     def is_available(self) -> bool: ...
 
 
+_CLAUDE_EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
+_CLAUDE_EFFORT_ALIASES = {"minimal": "low"}
+_CLAUDE_DEEP_EFFORTS = ("xhigh", "max")
+_CLAUDE_DEEP_EFFORT_MIN_MAX_TOKENS = 64000
+
+
+def _claude_effort(reasoning_effort: str | None, max_tokens: int) -> str | None:
+    """Translate an internal ``reasoning_effort`` into an Anthropic effort tier.
+
+    The configured scale is OpenRouter's (minimal|low|medium|high|xhigh) and
+    Anthropic's is low|medium|high|xhigh|max, so ``minimal`` folds onto ``low``.
+    Anything unrecognised, including the disabling words, omits the param rather
+    than sending a value that 400s.
+
+    Args:
+        reasoning_effort: the configured effort, a disabling word, or None.
+        max_tokens: the output budget, which caps the two deep tiers (D528).
+    """
+    if reasoning_effort is None:
+        return None
+    eff = reasoning_effort.strip().lower()
+    eff = _CLAUDE_EFFORT_ALIASES.get(eff, eff)
+    if eff not in _CLAUDE_EFFORT_LEVELS:
+        return None
+    if eff in _CLAUDE_DEEP_EFFORTS and max_tokens < _CLAUDE_DEEP_EFFORT_MIN_MAX_TOKENS:
+        logger.warning(
+            "Claude effort %s needs max_tokens >= %d, got %d - capping to high",
+            eff,
+            _CLAUDE_DEEP_EFFORT_MIN_MAX_TOKENS,
+            max_tokens,
+        )
+        return "high"
+    return eff
+
+
+def _claude_text(content: list[Any]) -> str:
+    """Return the first text block of a Claude response.
+
+    With thinking enabled ``content[0]`` is a thinking block, so indexing it
+    returns the reasoning or raises. A response with no text block at all is a
+    failure, and raising here is what makes the orchestrator's retry and
+    fallback chain fire, exactly as the empty-completion guard above does.
+    """
+    for block in content:
+        if getattr(block, "type", None) == "text":
+            return block.text
+    raise RuntimeError(
+        "claude API response has no text block "
+        "(model likely exhausted max_tokens on thinking)"
+    )
+
+
 class ClaudeProvider(BaseProvider):
     """Anthropic Claude provider."""
 
@@ -205,7 +257,7 @@ class ClaudeProvider(BaseProvider):
         system_prompt: str,
         user_prompt: str,
         *,
-        model: str = "claude-sonnet-4-20250514",
+        model: str = "claude-opus-5",
         temperature: float = 0.7,
         max_tokens: int = 4096,
         reasoning_effort: str | None = None,
@@ -213,6 +265,10 @@ class ClaudeProvider(BaseProvider):
         frequency_penalty: float | None = None,
         presence_penalty: float | None = None,
     ) -> AIResponse:
+        # Sampling parameters are accepted for the BaseProvider interface and
+        # dropped: temperature with top_p is a 400 on every Claude 4+ model, and
+        # all three are a 400 on Opus 4.7 and later. Effort replaces them (D528).
+        del temperature, top_p, frequency_penalty, presence_penalty
         import time
 
         import anthropic
@@ -220,23 +276,35 @@ class ClaudeProvider(BaseProvider):
         client = anthropic.AsyncAnthropic(api_key=self.api_key)
         start = time.monotonic()
 
-        message = await client.messages.create(
-            model=model,
-            max_tokens=max_tokens,
-            temperature=temperature,
-            system=system_prompt,
-            messages=[{"role": "user", "content": user_prompt}],
-        )
+        request: dict[str, Any] = {
+            "model": model,
+            "max_tokens": max_tokens,
+            "system": [
+                {
+                    "type": "text",
+                    "text": system_prompt,
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ],
+            "messages": [{"role": "user", "content": user_prompt}],
+        }
+        effort = _claude_effort(reasoning_effort, max_tokens)
+        if effort is not None:
+            request["thinking"] = {"type": "adaptive"}
+            request["output_config"] = {"effort": effort}
+
+        message = await client.messages.create(**request)
 
         elapsed = (time.monotonic() - start) * 1000
 
         return AIResponse(
-            text=message.content[0].text,
+            text=_claude_text(message.content),
             provider="claude",
             model=model,
             prompt_tokens=message.usage.input_tokens,
             completion_tokens=message.usage.output_tokens,
             total_tokens=message.usage.input_tokens + message.usage.output_tokens,
+            cached_tokens=getattr(message.usage, "cache_read_input_tokens", 0) or 0,
             latency_ms=elapsed,
         )
 
