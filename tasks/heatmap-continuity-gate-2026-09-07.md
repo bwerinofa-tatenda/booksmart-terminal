@@ -1,5 +1,5 @@
-STATUS: GATE COMPLETE. The plan is sound in structure and is BLOCKED on one finding.
-LAST UPDATED: 2026-09-07, after reading the plan whole and running four measurements of my own.
+STATUS: GATE COMPLETE, AND THE BLIND SECOND LEG IS ADJUDICATED. The plan is sound in structure and is BLOCKED. HC1 is held on a MEASURED attribution, not a suspected one. HC2 is accepted with fixes.
+LAST UPDATED: 2026-09-07, after adjudicating `docs/heatmap-continuity-plan-fable.md` and reproducing its central measurement. Its B1 supersedes G1 and its M1 corrects G1's evidence and D529's.
 SUBJECT: `tasks/heatmap-continuity-2026-09-07.md`, landed at `94de5b51`, written by Codex `gpt-6-astra` against `32a6b839`.
 GATED BY: this session, reading the plan at `94de5b51`.
 VERDICT: ACCEPT HC2. HOLD HC1 pending G1 below.
@@ -116,9 +116,63 @@ All four are reproducible from the repository root and are computations over an 
 
 **Blue-channel mean and population standard deviation per interior column, x 53-1563, y 95-918.** Interior mean blue 89.2, mean per-column stdev 30.3. The dimmest columns are x 452-454 at mean blue 43.7 stdev 22.8, x 714-719 at 47.5-48.9 stdev 23.0-24.3, x 233-240 at 53.8-54.2 stdev 22.6-22.9. The flattest columns in the interior are x 1561-1562 at stdev 4.1-4.5, which is the chrome boundary and is the control for what a flat column reads.
 
+## Adjudication of the blind second leg, 2026-09-07
+
+The `fable-plan-reviewer` leg is at `docs/heatmap-continuity-plan-fable.md`. It read the plan at `3df755fc` and did not open this file. ⚠️ **It died on a session rate limit after writing every finding and before flipping its own STATUS line, which is why that line still reads `in progress`. The file is left byte-exact as it was returned**, per the rule that restyling a returned artifact corrupts it; read the STATUS as an artifact of the death, not as an unfinished review.
+
+⚠️ **Its contamination statement is honest and the discount is real.** It read the plan's own O6 and the D529 row, both of which summarise G1 to G5, so its B1 *hypothesis* is not independent of mine. **Its B1 measurement is**, it says the measurement ran before the D529 read, and I have now reproduced it myself, so the measurement is what I am ruling on.
+
+| Its finding | Ruling | Relation to this gate |
+|---|---|---|
+| **B1** blocker: C1's table omits three more branches, and the screenshot attributes the bands once the chart overlay is modelled | **ACCEPTED, and it SUPERSEDES G1** | Strictly stronger. G1 got as far as "structured, therefore not any flat fill, therefore not a branch HC1 touches" and stopped at "not proof". B1 closes the attribution at branch level. |
+| **M1** major: P05's zero is vacuous, so the refutation rests on P06/P07 alone | **ACCEPTED, and it corrects this gate and D529** | I did not have it. See the correction below. |
+| **M2** major: hover and shader parity at exact interval boundaries is required with no mechanism that can deliver it | **ACCEPTED** | Not in this gate. The best of the findings I did not have. |
+| **M3** major: no acceptance device, and 5% has no noise floor | **ACCEPTED, merges with G3 and is stronger** | G3 named the gap. M3 adds the SwiftShader risk and the baseline-versus-baseline spread that turns the threshold binary. |
+| **M4** major: C2 couples HC2 to HC1's attribution and would re-record D529 | **ACCEPTED** | A consequence of the D529 row I wrote after this gate. Splitting C2 is the fix. |
+| **M5** major: HC1 flips three GPU-gate arms the plan does not name; `engineRingRef.test.ts` is an unlisted `sampleAt` consumer | **ACCEPTED** | Not in this gate. |
+| **m1** to **m6** minor | **ACCEPTED** | None in this gate. |
+| Its "hypothesis 3 has a discriminator and no blocking outcome" | **CONFIRMED** | Identical to G2, reached independently. Two legs agreeing raises it. |
+| **G4**, P39 carries two claims in one row | **STANDS** | Not raised by the leg. It checked P39's citation and found it resolves, which is a different question: G4 is about one row carrying an observation and an inference, not about a bad citation. |
+| **G5**, the Vale vocabulary line | **STANDS, offered not applied** | Not raised by the leg. |
+
+### The correction M1 forces on this gate and on D529
+
+This gate reported, and D529 repeats, that the interior holds **zero pixels of RGB(33,33,41)** and that `uUnseeded` is therefore refuted. **The zero is real and the inference from it is vacuous**, for a reason neither the plan nor I checked: the chart paints a session shade over the whole plot (`ChartEngine.ts:1224-1235`, `fillStyle` mixing `C.mid` at 0.045; `C.mid` is `--ink-mid` `#9BA3AD` at `tokens.css:20`), so **no raw shader triple can appear anywhere inside the plot**. Measured here, and this is the control that settles it:
+
+| Query on the interior crop x 53-1563, y 95-918 | Count |
+|---|---|
+| Raw ground RGB(5,5,8), a colour that is certainly being painted | **0** |
+| Raw unseeded RGB(33,33,41) | 4 |
+| Shaded ground, predicted `0.955*(5,5,8) + 0.045*(155,163,173)` = (12,12,15) | **116,148** |
+| Shaded unseeded, the right-edge control colour RGB(39,38,46) | 1,578 |
+
+The healthy case returns zero for the same query. That is the repository's own rule about an absence, applied to an instrument rather than to a table, and the way to have caught it was free.
+
+🔑 **The conclusion survives, on the other half.** The right-edge control at RGB(39,38,46) is shaded `uUnseeded`, predicted (38.5,38.8,46.9), and it is what unseeded actually looks like inside a shaded plot. ⚠️ **One refinement to the leg as well: its interior count for that colour is not zero on this crop, it is 1,578.** That still refutes the brief, because a single 3 px full-height band would need about 2,469 pixels, so 1,578 scattered pixels cannot form one; but the honest statement is "far too few to form any band", not "zero", and it is crop-dependent.
+
+### The B1 measurement, reproduced here
+
+Undo the shade with `src = (observed - 0.045*mid) / 0.955`, predict the dim partner as `0.955*(0.55*ground + 0.45*src) + 0.045*mid`, and look for it:
+
+- **11 exact bright-to-dim pairs among the 60 commonest interior colours**, every one within **1.8 units per channel** of prediction, the largest errors 1.58 and 1.76. The two commonest interior colours are both dim members.
+- **874 of 1,510 columns are more than 80% dim, in 57 runs**, and the run widths quantise at 3 px: 26 runs of exactly 3, then 4, 6, 7, 9, 12, 15, 18, 21, 22, 27, 33, 49, 61, 64, 67, and one of 231. The leg reports 874 of 1,508 in 57 runs with 26 threes; the two-column difference is crop width.
+- **The seven principal bright members span 167 degrees of hue**: 66.1, 98.5, 153.8, 208.4, 216.6, 227.0 and 232.8. Each keeps its hue and loses the same 0.45 fraction toward ground.
+
+🔑 **That last line is what makes it an attribution rather than a correlation.** A constant mix fraction across seven hues is what `mix(uGround, colour, 0.45)` at `HeatmapEngine.ts:158-160` does. It is not what a lower `t` does, because `t` moves *along* the thermal ramp (`palettes.ts:27-35`, blue to cyan to yellow to red) and so shifts hue; and it is not the A-D5 partial bucket either, which lowers `t` for the same reason. So the bands are the `unconfirmed` treatment, measured, at branch level.
+
+⚠️ **What is still open is the flag-level cause and it is unchanged**: which of `FLAG_SUSPECT`, `FLAG_DIVERGED` or `FLAG_UNCONFIRMED` is set, and whether it arrived through the rollup at `sampler.py:420` or in the source samples. `ring.ts:50-61` keeps `flags` and `scaleRef` and drops `tier` and `source_count`, so that half needs O1's decoded headers and cannot come from a PNG.
+
+### What the adjudication changes
+
+**HC2 is unaffected and stays accepted.** Every finding touching it (M2, M3, M5, m1, m2, m4, m5) is a fix to a step, and none reverses the mechanism. The O5(a) recommendation survives a second reader.
+
+**HC1's hold is upgraded from suspected to measured.** It was held because a fifth branch was likely. It is now held because the bands are measured to be that branch, so HC1 as specified would ship and change nothing the operator can see.
+
 ## What goes to the operator
 
-1. **G1**, because it may mean HC1 is the wrong package entirely and the real defect is a server-side rollup that a previous session measured and left in place.
-2. **O5** from the plan itself: acceptance of the concrete UI tradeoffs and the partial supersession of D500. Specifically HC1's stated cost, which is the loss of the at-a-glance distinction between an unseeded or no-mid interval and a valid interval containing no visible size.
+1. **G1**, because it may mean HC1 is the wrong package entirely and the real defect is a server-side rollup that a previous session measured and left in place. ✅ **ANSWERED 2026-09-07, verbatim *"yes to G1"*, D529.** ⚠️ **And superseded the same day by the second leg's B1, which no longer says "may mean": the bands are measured to be the `unconfirmed` dim, so HC1 as specified would ship and change nothing the operator can see.**
+2. **O5** from the plan itself: acceptance of the concrete UI tradeoffs and the partial supersession of D500. Specifically HC1's stated cost, which is the loss of the at-a-glance distinction between an unseeded or no-mid interval and a valid interval containing no visible size. ✅ **ANSWERED 2026-09-07, D529, and it split**: (a) HC2's partial supersession of D500 accepted now, (b) HC1's information-loss half left open and blocking on O2. Per D298 that split is this session's recommendation and stays so if it proves wrong.
 
 Nothing is built before those two are answered. G5's vocabulary line is offered separately and blocks nothing.
+
+**Both are now answered, so what blocks implementation is no longer an operator decision. It is the fold and the measurements**, in this order: fold B1's three extra hypothesis rows and their blocking outcomes into C1 along with an outcome for hypothesis 3, split C2 per M4, then run C1. O3, O4 and O1 need a browser; **O2 needs a normal session and therefore Tuesday 2026-09-08.**
