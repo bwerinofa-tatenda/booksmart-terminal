@@ -23,9 +23,20 @@ committed byte-exact as returned at `da3408bd`. Both legs are folded in. D529.
 blocking outcome: the operator's grey bands are `FLAG_DIVERGED` reaching the `unconfirmed` dim,
 amplified by the monotone rollup, so HC1 would have shipped and changed nothing they can see.
 Measured on the screenshot's own product and window, NQ at tier 2, against the frame headers in
-`public.heatmap_columns`. **The replacement package needs an operator decision on direction**,
-rollup policy against renderer treatment policy, and until then nothing about the first request
-proceeds. Do not edit `sampler.py`.
+`public.heatmap_columns`.
+
+**The replacement direction is ruled: rollup policy, in `sampler.py`. D531, 2026-09-07.** The
+operator went with the option recommended to them, so per D298 it stays with the recommender.
+Renderer treatment policy is rejected, because it would discard the signal at tier 0 where the
+flag is accurate. Root-cause-first, meaning why NQ's quote stream and book disagree nineteen
+times more often than ES, is deferred and keeps its own life as ledger 8.53.
+
+⛔ **The next action is a plan for that package, in its own file, and not an edit.** It is a
+behaviour change on the heatmap data path with a wider blast radius than the withdrawn one had,
+so it needs a premises table and both plan reviewers. Two design questions open it, and neither
+is settled by the ruling: what threshold replaces the blanket OR, given that the seed-bit
+precedent is a replacement rule and not a drop and that divergence recurs where seeding
+resolves; and what happens to the columns already persisted under the old rule.
 
 **HC2, the pixel-interval rewrite, is unaffected and still accepted.** It answers the second
 request, which this measurement proved genuinely separate from the first. It is blocked on O3 and

@@ -3923,6 +3923,47 @@ table, 3.1 for the definitions, 3.2 for the routing) and its STATUS block; `docs
 D496 (the decision row, with the rejected alternatives); this row (the rulings). The plan spec in
 `tasks/todo.md` follows the mockup, per ruling 9.
 
+## 2026-09-07 - the heatmap band fix goes to ROLLUP policy, on recommendation
+
+Not given as prose. The operator was shown three directions and selected the one marked
+*(Recommended)*, so per **D298** this stays **MINE**: the operator ratified a recommendation I
+made and did not author it. Do not later write this up as *the operator decided*.
+
+**What was ruled.** The replacement for the withdrawn HC1 takes the **rollup policy** direction:
+the fix lands in `src/booksmart/heatmap/sampler.py`, on how `FLAG_DIVERGED` propagates from
+1 s samples into a coarse bucket. Two alternatives were offered and are **rejected**:
+
+1. **Treatment policy** (drop `FLAG_DIVERGED` out of `UNCONFIRMED_FLAGS` in `renderState.ts` so
+   it stops reaching the 0.45 dim). Narrower and reversible in one line, but it discards the
+   signal at every tier including tier 0, where it is accurate.
+2. **Root cause first** (diagnose why NQ's quote stream and book disagree on BBO 19x more often
+   than ES, per ledger 8.53, before fixing anything). Deferred, not killed: 8.53 still carries
+   its *not measured and it matters* label and that stands as its own open question.
+
+**Two consequences that are not the ruling itself and must not be read as ratified by it.**
+
+- ⚠️ **The plan's standing constraint "do not edit `sampler.py`" is LIFTED**, and only for this
+  direction. It was written into `tasks/heatmap-continuity-2026-09-07.md`'s NEXT block on
+  2026-09-07 as a guard while the direction was unmade. The direction is now made.
+- ⚠️ **The implementation shown in the option preview is NOT what ships, and this is a coding
+  decision I took inside the ruled direction rather than a second ruling.** The preview showed
+  `FLAG_DIVERGED` being dropped from `_MONOTONE_FLAGS` at `sampler.py:48`. Reading `_pack_tier`
+  afterwards shows the seed bits' exemption that precedent rests on is **not a drop at all**: at
+  `:459-466` the strong claim `FLAG_UNSEEDED` requires **unanimity** across the bucket's sources,
+  and the mixed case routes to `FLAG_UNCONFIRMED` as an honest middle state. A bare drop would
+  let a coarse bucket whose every sample diverged encode itself as clean, which is a worse error
+  than the present one and a silent one. The replacement rule is specified in the plan, with the
+  disanalogy stated: seeding is a state that resolves monotonically, divergence is a per-sample
+  event that recurs, so unanimity is not automatically the right threshold for it.
+
+**HC2, the price-compression half, is untouched by this and remains accepted**, still blocked on
+O3 and O4.
+
+**Destination:** `tasks/heatmap-continuity-2026-09-07.md`, its STATUS and NEXT blocks and the
+replacement package's spec (the document that owns the surface); `docs/work-inventory.md`
+**D531** (the decision row, carrying both rejected alternatives and the deferral of the root
+cause); this row (the rulings).
+
 ## 2026-09-02 - the ten performance definitions are LOCKED, with HIT on T2, and the mockup starts
 
 Verbatim: *"ill go with your recommentations except, we will define hit as T2 instead of T1,
