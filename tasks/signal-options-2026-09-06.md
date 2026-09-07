@@ -72,6 +72,43 @@ they return with `git show d284cbac:<path>`.
   my brief's file list omitted `scripts/signal_review_dossiers.py` (C26) and Codex reviewed it
   anyway; Codex could NOT run the full suite (its sandbox has no temp dir), so full-suite
   certification rests on the implementer's 7,749 and the heatmap session's independent 7,746.
+- ⚠️ **A DEPLOY BY ANOTHER SESSION CROSSES THIS WORK. `a9698f44`, 2026-09-07 08:25 local, records an
+  operator ruling OVERRULING that session's recommendation to hold until Tuesday.** Its spec is
+  `tasks/heatmap-range-colour-2026-09-05.md` with the post-deploy work order in
+  `tasks/post-deploy-measurements-2026-09-01.md`. **Measured 06:35Z: `booksmart-booksmart` is still
+  the `2026-09-04T17:47:43Z` image, so the rebuild has NOT run yet.** When it does it ships whatever
+  is committed at that moment, which now includes fixer 1's live-path change to
+  `rehydrate_active_signals` and migration `0045`, neither reviewed by the council, which read
+  `7f3908ca`. That is the intended direction, since the adjudication ruled fix-then-deploy and the
+  operator has ruled deploy-today, and the two agree as long as fixer 1 is finished first. **The
+  ordering check before any rebuild: `git log --oneline -1 -- src/booksmart/ai/orchestrator.py` and
+  confirm fixer 1 has reported.**
+- **FIXER 2 RETURNED 2026-09-07 06:2xZ, item D done, three commits.** `d3e82ba6` red (the clash
+  reproduced exactly as the council predicted it, two rows on fields `stop` and `status`, both
+  `unexplained`), `bbca18ed` green, `30393e8a` row **D526**. Predicate `_gave_level_back`, three
+  conjuncts: status `CLOSED`, every rung hit in the live record read the same way the per-target
+  comparison reads it, and the tape's stop stamp strictly later than EVERY target stamp. It rejected
+  four narrower or wider alternatives, including the review's own suggested one, which would have
+  exempted the real clash. Four mutants at the seam, all killed, including the one that widens the
+  exemption to `ACTIVE`. Suite `7754 passed` at `43b96cda`, ruff clean. ⚠️ **Two things it flagged
+  and both are worth carrying.** (1) **Its path-scoped commit of `docs/work-inventory.md` swept in
+  fixer 1's uncommitted D519 and D520 edits**, because `git commit --only -- <path>` commits the
+  whole working-tree file rather than the caller's hunks. Nothing was lost, the newer text is what
+  landed, and the cost is that `30393e8a` carries three row edits under a message naming one. It
+  correctly refused to split it, since that needs a history rewrite on a branch three sessions are
+  committing to. **This is a limitation of the two-sessions protocol nobody had hit before: `--only`
+  isolates PATHS, not HUNKS, so it gives no isolation at all when two agents edit one file.**
+  (2) It added one bullet to the generated report's own conventions section saying what the detector
+  now suppresses, which is prose a human reads. **Kept**: a detector that silently drops rows without
+  disclosing it in the report's conventions is a worse report, and the bullet describes the code
+  rather than deciding any doctrine. Revert that hunk of `bbca18ed` to undo it.
+- **FIXER 1 STILL IN FLIGHT at 06:35Z, and it is well past its own halfway point.** Committed so far,
+  read from the log rather than from its report, which does not exist yet: `cad9b52d` red for item A,
+  `be696087` green for item A, `e2222a31` item B's value-through-the-richer-seam test, `133bf0a3`
+  item C retiring the two claims the record refuted, `43b96cda` an arm on the non-dict guard for item
+  F. Still owed: row **D525**, items G and J, and
+  `docs/signal-review/2026-09-06/build-fix-report.md`. Its D519 and D520 hunks are already committed
+  inside `30393e8a`, so it will find that work done and must not redo it.
 - **TWO FIXERS IN FLIGHT, dispatched 2026-09-07 05:5xZ against `main` at the adjudication commit.**
   Both Opus 5, `model: opus` explicit, effort `max` inherited from this session. They own disjoint
   source files by construction and both append to `docs/work-inventory.md`, so each was given its
