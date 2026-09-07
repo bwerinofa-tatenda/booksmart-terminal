@@ -1,5 +1,29 @@
 # Leg brief: calendar effects on our own tape
 
+## Amendments, 2026-09-07, after legs 1 and 2 landed
+
+These override anything below that disagrees with them.
+
+1. **Do not compute expiration dates yourself.** Leg 2 has produced them. Read the dated table in
+   `docs/mech-calendar/2026-09-07/exchange-calendars.md` and use it. Item 3 below tells you to
+   derive dates from the exchange rule or the chain, and that instruction is now superseded. Note
+   the two June expirations, 2026 and 2027, that shift off Juneteenth by two different mechanisms;
+   they are in that report and a naive third-Friday assumption gets both wrong.
+2. **The ES and NQ options this system ingests are CBOE SPX and NDX chains, not CME ES and NQ
+   options.** That does not change what you measure, because you are measuring the price of the
+   futures, but it does change how you write the finding: say "third Friday" and "quad witch" as
+   calendar dates, and do not assert which options pool caused an effect. Attribution is leg 4's
+   job.
+3. **Do not read `AGENTS.md` in full.** The rules that bind you are quoted at the end of this file.
+   Read only what you need for the database work.
+4. **Nested dispatch is forbidden.** This leg runs alone.
+5. **Write the report incrementally**, section by section, as each measurement finishes. A
+   half-written file on disk is recoverable and an unwritten one is not.
+6. **Record `git rev-parse HEAD` in your report header** so citations resolve against the revision
+   you read.
+7. **If the database is unreachable, say so and stop.** Do not substitute reasoning for a
+   measurement. A blocked probe named plainly is a useful result; an inferred one is not.
+
 Dispatched 2026-09-07 as a `general-purpose` agent on Opus 5, effort inherited from the session.
 Report path: `docs/mech-calendar/2026-09-07/tape-calendar-effects.md`. A finished report ends with
 the verdict table (`effect | product | measured ratio | n | survives hour control? | verdict`) and
