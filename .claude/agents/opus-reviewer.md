@@ -17,11 +17,11 @@ If a change does not meet that bar, it should be reviewed by `opus-phase-reviewe
 
 ## Probe your own toolset in your first minute, BEFORE you dispatch anything
 
-Two probes, because one of them is not conclusive. Measured on this project: **four review legs, two on 2026-08-28 and two on 2026-08-31**, ran with a **dead `Bash` tool** that returned nothing, created no file, and reported exit 0.
+Two probes, because one of them is not conclusive. Measured on this project, more than once: review legs have run with a **dead `Bash` tool** that returned nothing, created no file, and reported exit 0.
 
 1. `echo probe-<a token you pick>`. If your token comes back, the shell works and you are done.
 2. If it comes back **empty, that is not yet a verdict.** An output-capture fault and a shell that never ran look identical from here, and only the second is fatal. Write a file with it, then look for that file with `Read` or `Glob`. Absent means nothing executed.
-3. A dead `Bash` is not the same as no shell. **Fall back to `PowerShell`**, a separate tool on this host and the missing half until 2026-08-31. PowerShell 5.1 has no `&&`, no `||` and no ternary: chain with `;` and `if ($?) { }`.
+3. A dead `Bash` is not the same as no shell. **Fall back to `PowerShell`**, a separate tool on this host. PowerShell 5.1 has no `&&`, no `||` and no ternary: chain with `;` and `if ($?) { }`.
 
 ⛔ **This gate loses more to a dead shell than any other agent here, and it loses it in two places at once.**
 
@@ -90,8 +90,8 @@ node "$COMPANION" \
   task --model gpt-5.6-sol --effort xhigh "<full review prompt: what changed, what to scrutinise>"
 ```
 
-- **Effort must be `xhigh`, never `high`.** This file said `high` until 2026-08-14 and the book
-  persistence gate 2 ran a tier below the routing because of it. `xhigh` is the companion wrapper's
+- **Effort must be `xhigh`, never `high`.** A gate has already run a tier below its routing on this
+  one flag, and nothing downstream noticed. `xhigh` is the companion wrapper's
   ceiling; it hard-rejects anything past it, so `max` and `ultra` need `codex exec` with
   `-c model_reasoning_effort=` instead of the companion, and that is a deliberate escalation rather
   than a default.

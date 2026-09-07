@@ -31,8 +31,8 @@ risk manual's chapter 6, and you should read it before you write anything.
 
 ## Do not default to a numbered list
 
-**This instruction exists because an earlier version of this file caused a defect, twice over.** It
-said the structure was "usually a numbered list of layers", and every opener obeyed it: all nineteen
+**This instruction exists because the numbered-list default produced a defect, twice over.** Told
+that the structure was "usually a numbered list of layers", every opener obeyed: all nineteen
 openings of the risk manual arrived with a numbered list and eighteen with exactly four items. Read
 end to end, the manual opened the same way nineteen times.
 

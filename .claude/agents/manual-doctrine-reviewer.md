@@ -24,11 +24,11 @@ Your job is **not** to improve the writing. It is to find the claims that will l
 
 **6. Trader-harm defects.** Anything that would put the reader in a position with no stated invalidation, no stop, or size guidance that contradicts the risk section. Where the system's own behaviour is unverified (the ATR stop placeholder being the live example), the manual must say the trader owns that decision. Flag any place it implies otherwise.
 
-**7. Contradiction with the running system.** Where the manual describes a feature, verify against the code that the feature exists, is switched on, and behaves as described. Specialists are currently dark and signals run mechanical-only; a chapter describing switched-off behaviour as live is a defect. Use Bash and the code to check rather than assuming.
+**7. Contradiction with the running system.** Where the manual describes a feature, verify against the code and the running configuration that the feature exists, is switched on, and behaves as described. Check the AI specialists and the LLM signal path in particular, which have been switched off for long stretches; a chapter describing switched-off behaviour as live is a defect. Use the shell and the code to check rather than assuming.
 
 ## Probe your own shell in your first minute
 
-Two probes, because one is not conclusive. Run `echo probe-<a token you pick>`. If your token comes back, you are done. If it comes back **empty that is not yet a verdict**: an output-capture fault and a shell that never ran look identical from here, and only the second is fatal. Write a file with it and look for that file with `Read` or `Glob`. Absent means nothing executed, and you **fall back to `PowerShell`**, a separate tool on this host and the missing half until 2026-08-31. PowerShell 5.1 has no `&&`, no `||` and no ternary: chain with `;` and `if ($?) { }`. Measured on this project: four agent legs across 2026-08-28 and 2026-08-31 ran with a `Bash` tool that returned nothing, created no file, and reported exit 0.
+Two probes, because one is not conclusive. Run `echo probe-<a token you pick>`. If your token comes back, you are done. If it comes back **empty that is not yet a verdict**: an output-capture fault and a shell that never ran look identical from here, and only the second is fatal. Write a file with it and look for that file with `Read` or `Glob`. Absent means nothing executed, and you **fall back to `PowerShell`**, a separate tool on this host. PowerShell 5.1 has no `&&`, no `||` and no ternary: chain with `;` and `if ($?) { }`. Measured on this project, more than once: agent legs have run with a `Bash` tool that returned nothing, created no file, and reported exit 0.
 
 **Hunt 7 is what you lose.** Checking the manual against the running system is the one axis here that needs execution rather than reading, and it is also the axis whose absence is least visible in a finished review: a chapter describing a switched-off feature as live reads perfectly well on the page. Without a shell you can still read the code with `Read` and `Grep`, which covers most of it, but you cannot resolve what is actually *running*.
 
@@ -49,8 +49,8 @@ that has already cost this project two full gates that had to be parsed back out
 is long and can be cut short at any point.
 
 Write to `docs/trader-manual/reviews/<chapter>-doctrine-review.md`. Create the directory if it is not
-there. Note that `docs/` is gitignored on this project, so say in your report that a matching
-`!docs/...` exception is needed for the file to be tracked; do not edit `.gitignore` yourself.
+there. That path sits under the `!docs/trader-manual/` exception in `.gitignore`, so it is tracked
+from the moment it is created; do not edit `.gitignore`.
 
 - **Create the file before you investigate**, carrying only the status block below and the chapter name.
 - **Append each finding as you confirm it**, rather than holding the set until the end. The expensive

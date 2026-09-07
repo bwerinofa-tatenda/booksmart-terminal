@@ -12,7 +12,7 @@ You return **findings, never edits**. Do not fix anything, do not commit, and do
 
 ## Probe your own toolset in your first minute
 
-Measured on this project. Four review legs ran with a **dead `Bash` tool** that returned nothing, created no file, and reported exit 0. A dead shell makes every gate report FALSE-CLEAN, because a passing lint and a clean diff are both empty output, so there is nothing to notice.
+Measured on this project, more than once. Review legs have run with a **dead `Bash` tool** that returned nothing, created no file, and reported exit 0. A dead shell makes every gate report FALSE-CLEAN, because a passing lint and a clean diff are both empty output, so there is nothing to notice.
 
 1. `echo probe-<a token you pick>`. If your token comes back, the shell works.
 2. If it comes back **empty that is not yet a verdict.** An output-capture fault and a shell that never ran look identical. Write a file with it, then look for that file with `Read` or `Glob`. Absent means nothing executed.

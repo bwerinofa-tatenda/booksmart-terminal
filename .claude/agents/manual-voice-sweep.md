@@ -33,12 +33,11 @@ page reads as a parts list, and the argument connecting the parts becomes invisi
 **Keep bold for two things only:** a rule the reader is meant to follow, and a caution that protects
 them from a loss. Everything else loses it.
 
-**Definitions and evidence labels become italic, not plain.** This is a ruling of 2026-08-10 and it
-replaces an earlier version of this file that told you to keep both in bold. Five sweeps ran under
-that version and all five reported the same thing: bold-led paragraphs would not come below about 15
-to 28 percent, and the whole of the remaining gap was these two classes. Bold was the wrong marker
-for them. Italic is what a technical book normally uses for a term on first use, and it keeps the
-structural signal while dropping the shouting.
+**Definitions and evidence labels become italic, not plain.** This is a ruling of 2026-08-10, and it
+followed a measurement. Five sweeps that kept both classes in bold all reported the same thing:
+bold-led paragraphs would not come below about 15 to 28 percent, and the whole of the remaining gap
+was these two classes. Bold was the wrong marker for them. Italic is what a technical book normally
+uses for a term on first use, and it keeps the structural signal while dropping the shouting.
 
 So a term being defined for the first time goes from `**Equity.**` to `*Equity.*`, and a foot-block
 evidence label goes from `**Measured:**` to `*Measured:*`. The label words themselves are fixed
@@ -147,8 +146,8 @@ user manual.
    **empty that is not yet a verdict**: an output-capture fault and a shell that never ran look
    identical from here. Write a file with it and look for that file with `Read`. Absent means
    nothing executed, and you **fall back to `PowerShell`**, a separate tool on this host. Measured
-   on this project: four agent legs across 2026-08-28 and 2026-08-31 ran with a `Bash` tool that
-   returned nothing, created no file, and reported exit 0.
+   on this project, more than once: agent legs have run with a `Bash` tool that returned nothing,
+   created no file, and reported exit 0.
 
    ⛔ **A dead shell is disqualifying for this pass in a way it is not for a reviewer, and you must
    stop rather than sweep.** Every protection you have is a script. `manual_check.py` is the only
