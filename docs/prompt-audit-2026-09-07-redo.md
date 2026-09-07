@@ -1,8 +1,8 @@
 # Prompt audit, 2026-09-07, second pass
 
 ```
-STATUS: complete; R1 to R8 APPLIED on operator instruction, R9 to R12 left as flags
-LAST UPDATED: the eight High and Medium hunks applied and verified
+STATUS: complete; R1 to R8 and R10 to R12 APPLIED, R9 closed by R4 with no edit of its own
+LAST UPDATED: the four Low findings applied; R10 raised to a stale claim on measurement
 SCOPE: .claude/agents/*.md (12) + ~/.claude/skills/{design-sync,diagnose,pin-the-defect,trace-to-request}/SKILL.md
 REVISION: audited at 91d59dea; skills are untracked, read as on disk (mtimes 08-07 to 09-06)
 APPLIED: 7 agent files under .claude/agents/ plus ~/.claude/skills/diagnose/SKILL.md
@@ -40,8 +40,8 @@ Ordered by confidence. Groups: 1a pressure, 1b API-replaced scaffolds, 1c over-s
 | R6 | `manual-voice-sweep.md:36-37` | `it replaces an earlier version of this file that told you to keep both in bold` | 1d, file archaeology | The ruling date and the five-sweep measurement are the why and stay. What the file used to say is not something the sweep can act on. | Medium | rewrite |
 | R7 | `manual-opener.md:34-37` | `This instruction exists because an earlier version of this file caused a defect, twice over. It said the structure was "usually a numbered list of layers"` | 1d, file archaeology | The evidence (nineteen identical openings, body duplicated into the opening) is a demonstrated failure of this role and stays. The framing as this file's edit history goes. | Medium | rewrite |
 | R8 | `manual-doctrine-reviewer.md:27` | `Specialists are currently dark and signals run mechanical-only` | 2, time-sensitive system state | The same sentence tells the reviewer to "verify against the code that the feature exists, is switched on" and then supplies the answer. A prompt read at every dispatch cannot carry "currently". Rewrite as the check, so it is right whatever the state is. | Medium | rewrite |
-| R9 | eight agents, the probe block | `Probe your own toolset in your first minute` in 8 of 12 files, three wordings | 1d, patch accretion across files | Drift is already visible (dated in five, undated in three). Six of the eight carry no `Skill` tool, so a shared skill cannot replace the copies. | Low | flag |
-| R10 | `manual-doctrine-reviewer.md:25` | `(the ATR stop placeholder being the live example)` | 2, time-sensitive specific | Whether it is still the live example is not verifiable from the prompt. Not checked this pass. | Low | flag |
+| R9 | eight agents, the probe block | `Probe your own toolset in your first minute` in 8 of 12 files, three wordings | 1d, patch accretion across files | Drift is already visible (dated in five, undated in three). Six of the eight carry no `Skill` tool, so a shared skill cannot replace the copies. **Closed by R4 rather than by an edit of its own; see "Applied".** | Low | no change |
+| R10 | `manual-doctrine-reviewer.md:25` | `(the ATR stop placeholder being the live example)` | 2, time-sensitive specific | **Raised to a stale claim when it was checked at apply time.** The ATR stop is built and calibrated, not a placeholder: `signals/geometry.py:41` sets `ATR_STOP_MULTIPLE = 1.5` and `:46` sets `ATR_STOP_FLOOR_MULTIPLE = 0.5` between a measured 0.42 stopped-out median and a 0.75 winner median under D324, with a nine-reason absence taxonomy at `:56` under D520. The reviewer was being pointed at a settled mechanism as its live example of an unverified one. | Low, raised to High on measurement | rewrite |
 | R11 | `~/.claude/skills/pin-the-defect/SKILL.md:9` | `The two tests that most recently failed to catch a real bug` | 2, time-relative anchor | "Most recently" ages; the two examples still teach the pattern. | Low | flag |
 | R12 | `manual-opener.md:148` | `it has been produced at this effort level four times` | 2, running tally | The count goes stale; "repeatedly" carries the same weight. | Low | flag |
 
@@ -73,9 +73,30 @@ together are the dead-shell block: the procedure is right and stays, and the dat
 
 ## Applied
 
-The operator instructed "apply medium and high fixes" after reading the report, so R1 to R8 are
-applied as the hunks below. R9 to R12 stay as flags. Two departures from the diff as proposed, both
-recorded here rather than made silently:
+The operator instructed "apply medium and high fixes" after reading the report, then "apply the low
+ones too". R1 to R8 and R10 to R12 are applied. **R9 gets no edit of its own, and that is the
+finding's correct close rather than a skipped item.** The drift it names is dated-in-five against
+undated-in-three, which is exactly what R4 removed; the eight blocks now agree on every substantive
+point (two probes, a side effect rather than an `echo` alone, the `PowerShell` fallback, the 5.1
+chaining syntax, and the false-clean rationale). What still differs between them is shape, and the
+shape is fitted to each file: a heading in four, a numbered step inside a longer procedure in
+`manual-voice-sweep.md`, one compact bullet in `fable-designer.md`. Each also carries a
+role-specific consequence that has to differ, since the doctrine reviewer loses hunt 7, the
+harvester must stop its SQL half, and the voice sweep is disqualified outright. Consolidating those
+into one shared text would be churn, and the skill route is unavailable anyway because six of the
+eight carry no `Skill` tool.
+
+**R10 was checked before it was rewritten, and the check changed it.** The finding read it as
+time-sensitive and said so honestly: not verified this pass. It is worse than that. The parenthetical
+calls the ATR stop a placeholder and offers it to the reviewer as the live example of unverified
+system behaviour, and the ATR stop is neither: `signals/geometry.py:41` and `:46` carry a stop
+multiple and a floor, the floor calibrated between a measured 0.42 ATR median for stopped-out signals
+and 0.75 for T3 winners under D324, with a nine-reason taxonomy for why an ATR read produced no
+number under D520. So a doctrine reviewer was being sent to a settled mechanism as its example of an
+unsettled one. The rewrite drops the example and keeps the rule, and adds the instruction that would
+have caught this: read what the code computes before accepting that anything is still a placeholder.
+
+Two departures from the diff as proposed, both recorded here rather than made silently:
 
 - **R4 reached a sixth file.** The diff named `fable-code-reviewer.md:15` as the undated form to
   converge on, and it read `Four review legs ran with a dead Bash tool`. That count is itself a
@@ -207,6 +228,31 @@ High and Medium only, one finding per hunk, against `91d59dea` for the agents.
 +**7. Contradiction with the running system.** Where the manual describes a feature, verify against the code and the running configuration that the feature exists, is switched on, and behaves as described. Check the AI specialists and the LLM signal path in particular, which have been switched off for long stretches; a chapter describing switched-off behaviour as live is a defect. Use the shell and the code to check rather than assuming.
 ```
 
+**R9** no edit. See "Applied" above.
+
+**R10** `.claude/agents/manual-doctrine-reviewer.md:25`
+
+```diff
+-Where the system's own behaviour is unverified (the ATR stop placeholder being the live example), the manual must say the trader owns that decision. Flag any place it implies otherwise.
++Where the system's own behaviour is unverified, the manual must say the trader owns that decision. Read what the code computes before you accept a chapter's account of it, and before you accept that something is still a placeholder. Flag any place the manual implies otherwise.
+```
+
+**R11** `~/.claude/skills/pin-the-defect/SKILL.md:8-9`
+
+```diff
+-**A green test is only evidence that the test and the code agree.** The two tests that most recently
+-failed to catch a real bug were both written *from the implementation*, inherited its mistake, and then
++**A green test is only evidence that the test and the code agree.** Two tests that failed to catch a
++real bug were both written *from the implementation*, inherited its mistake, and then
+```
+
+**R12** `.claude/agents/manual-opener.md:148`
+
+```diff
+-failure this role produces most often, and it has been produced at this effort level four times.
++failure this role produces most often, and it has been produced at this effort level repeatedly.
+```
+
 ## Verification, as run
 
 | check | result |
@@ -215,9 +261,10 @@ High and Medium only, one finding per hunk, against `91d59dea` for the agents.
 | `python scripts/vale_changed.py` | 0 on changed lines, 20 suppressed as pre-existing, across 7 files |
 | residue scan for the seven retired phrases across `.claude/agents/*.md` | no hits |
 | `git check-ignore -v docs/trader-manual/reviews/zzz-doctrine-review.md` | exit 1, no rule named, so R1's new sentence is true |
-| `git diff --stat -- .claude/agents` | 7 files, 21 insertions, 22 deletions |
+| `git diff --stat -- .claude/agents` | High and Medium: 7 files, 21 insertions, 22 deletions. Low: 2 more files touched |
+| R10's premise, `grep -n "ATR" src/booksmart/signals/geometry.py` | `ATR_STOP_MULTIPLE = 1.5` at `:41`, `ATR_STOP_FLOOR_MULTIPLE = 0.5` at `:46`, absence taxonomy at `:56`. Not a placeholder. |
 
 No test, build or deploy is touched, and no product code changed, so the suite and ruff are not
-instruments here. `.claude/agents/` is project-scoped and loads at the next session start;
-`~/.claude/skills/diagnose/SKILL.md` is outside the repo, gated by nothing, and loads at its next
+instruments here. `.claude/agents/` is project-scoped and loads at the next session start; the two
+files under `~/.claude/skills/` are outside the repo, gated by nothing, and load at their next
 invocation.
