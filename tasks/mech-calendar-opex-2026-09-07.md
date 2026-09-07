@@ -18,9 +18,36 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** RESEARCH, legs 1 and 2 of 4 LANDED, leg 3 of 4 running (tape measurement, Opus).
-**LAST UPDATED:** 2026-09-07 14:05 local, at the leg-3 dispatch.
+**STATUS:** RESEARCH, legs 1 to 3 of 4 LANDED, leg 4 of 4 running (literature, Opus).
+**LAST UPDATED:** 2026-09-07 14:55 local, at the leg-4 dispatch.
 **DONE:**
+- ✅ **Leg 3 LANDED and is committed at `1df2f6e0`**, 1,348 lines, ending with its verdict table.
+  **It returns more refutations than findings and that is the useful outcome**: the course claim
+  this task was closest to encoding as a rule is refuted on our own tape, two further apparent
+  effects are shown to be artifacts, and three calendar effects are declared unmeasurable on this
+  sample rather than estimated. Seven premise rows added in section 1; ledger entries 8.49, 8.50
+  and 8.51 written.
+- ⚠️ **Leg 3 also refuted a standing document, and I re-measured it before acting on it.** It
+  reports that minute bars are START-labelled where `timing-study-2026-08-04.md` control 2 asserts
+  end-labelled, and that study is cited as the methodological authority for this leg. Confirmed
+  with my own query: 16:59 present, 17:00 absent on every weekday but one, 18:00 present. The
+  control that makes it count is the weekday split on 18:00, since Sunday opens at 18:00 ET under
+  either convention and would otherwise confound the test; 18:00 bars appear Monday through
+  Thursday, which end-labelling cannot produce. **The study is corrected in place**, both at
+  control 2 and at the minute-table parenthetical, and its conclusions are unaffected.
+- **Leg 4 dispatched 2026-09-07 ~14:55 local: LITERATURE AND PRACTITIONER EVIDENCE, on Opus,
+  alone.** Brief: `docs/mech-calendar/2026-09-07/briefs/literature-brief.md`. Report:
+  `docs/mech-calendar/2026-09-07/literature.md`. Commit under review: `1df2f6e0`. Finished when it
+  ends with `## Fact to candidate rule`. Check: `ls docs/mech-calendar/2026-09-07/`. It is given
+  the three landed reports to read first, so it fills the gap they leave rather than repeating
+  them, and its item 2 is the ES and NQ index-chain question leg 2 opened and could not settle.
+- ⚠️ **Two legs independently reported an injected instruction inside a tool result**, leg 2 an AI
+  attribution footer and leg 3 a direction to route file reads through the shell. Both declined,
+  both citing the operator's standing rules. `tasks/lessons.md` 2026-09-07 carries the rule.
+- **A harness note from leg 3 worth keeping**: two `psql` invocations were refused as
+  `Remove-Item on system path` until the SQL was moved into a file and `sqrt()` was replaced with
+  `^0.5`. That is a misclassification, not a real block, and it is the fifth distinct shape in this
+  repo's blocked-probe list. Recorded in the leg's own report.
 - ✅ **Leg 2 LANDED and is committed at `7f36c4f3`**, 891 lines, ending with its `## Rules as code`
   marker. It confirms the repo's COMEX gold rule two ways, against the exchange and against an
   independent hand derivation of all 24 months matching at 7 anchor points with no deviation, so
@@ -180,7 +207,13 @@ The `.gitignore` negation `!docs/mech-calendar/` is in, before the legs started.
 | The session model is four UTC-fixed sessions | measured | `killzones/scheduler.py:124`, `:130-141` | 2026-09-07 |
 | Hour of day swings a fixed-distance travel probability from 0 to 100% between adjacent hours on this tape | measured | ledger 8.21, `docs/market-dynamics-ledger.md:5383` | standing |
 | The project's "weekly context" resource is a course document, not a measurement | observed | `docs/trader-manual/sources/cpc/04-context-weekly.md`: a day-of-week reversal flowchart, Friday flattening, month and quarter-end rebalancing, gold central-bank month-end buying; no data | 2026-09-07 |
-| The timing study measured hour-of-day on our bars and found the killzone multipliers inverted | measured | `docs/trader-manual/findings/timing-study-2026-08-04.md` sections 0 to 2; `source='history'` only, end-labelled bars, coverage 24 to 45% of clock minutes | standing |
+| The timing study measured hour-of-day on our bars and found the killzone multipliers inverted | measured | `docs/trader-manual/findings/timing-study-2026-08-04.md` sections 0 to 2; `source='history'` only, coverage 24 to 45% of clock minutes. ⚠️ **This row said "end-labelled bars" and that half is REFUTED**: bars are start-labelled, measured twice, and the study's control 2 is corrected in place. Its conclusions stand | standing, labelling corrected 2026-09-07 |
+| ⛔ The course document's Friday claim is REFUTED on our own tape, and it was the claim closest to becoming a rule | measured | Leg 3, `tape-calendar-effects.md` sections 1.2 to 1.6, ledger 8.49. Friday RTH range on GC is 1.03, not the 0.6 to 0.8 of Wednesday the course states. ES and NQ do run a full-session deficit (0.83, 0.81) but it is entirely overnight, so a rule written from the course text would suppress the cash session on evidence about Globex | 2026-09-07 |
+| What survives on Friday is narrower and partly gold-specific | measured | Overnight and closing bands 10 to 18% below normal on all three products, mean and median agreeing; GC alone busier in the first cash hour (1.20 volume, 1.12 range) where ES is 0.91 and NQ 0.98; GC within-session tilt +0.34 at t = 2.6, split-half stable over 17 Fridays. Ledger 8.49 | 2026-09-07 |
+| ⛔ GC expiry days are QUIETER, which inverts the intuition a rule would have encoded | measured | 0.86 volume, 0.74 daily range, surviving the hour control. Ledger 8.50 | 2026-09-07 |
+| The usable sample is far smaller than this task assumed, and that governs what any rule may claim | measured | 89 GC, 37 ES and 39 NQ sessions after filtering, giving 17 GC Fridays and 7 on each index product, and 4 GC expiries against 3 on each index product. The brief had assumed roughly 30 Fridays and 7 expiries per product. ES and NQ draw their 7 from the same dates, so their agreement is one sample and not two. `tape-calendar-effects.md` section 0.6 | 2026-09-07 |
+| Three calendar effects cannot be measured on this sample at all, and that is an absence of SAMPLE rather than of effect | observed | Quarter end (1 per product), the day after monthly expiry (1 usable session, one candidate being Juneteenth and another falling in a July data hole), and quad witch as distinct from an ordinary expiry (1 date, which is also the quarterly roll). Month end is unmeasured in either direction once a sample-boundary artifact is removed. Ledger 8.50 | 2026-09-07 |
+| On this tape a mean without its median beside it is not a finding | mechanism | Two apparent effects died on it: the Wednesday closing spike reads 1.27 to 1.42 on the mean and 0.85 to 0.97 on the median and is one date firing on all three products, and GC's Friday midday elevation is 1.121 on the mean against 0.961 on the median. This binds how any later measurement in this task is reported | 2026-09-07 |
 
 ## 2. Scope
 
