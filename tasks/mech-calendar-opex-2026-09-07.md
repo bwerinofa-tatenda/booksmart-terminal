@@ -18,9 +18,43 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** RESEARCH, legs 1 to 3 of 4 LANDED, leg 4 of 4 running (literature, Opus).
-**LAST UPDATED:** 2026-09-07 14:55 local, at the leg-4 dispatch.
+**STATUS:** RESEARCH COMPLETE, all 4 legs landed. Design phase BLOCKED on one operator decision
+(the council's second model; see NEXT).
+**LAST UPDATED:** 2026-09-07 16:40 local, at the leg-4 landing.
 **DONE:**
+- ✅ **Leg 4 LANDED and is committed at `0513dd9a`**, 1,015 lines, ending with
+  `## Fact to candidate rule`: 26 rows, 16 notes on the inputs column, and a four-rule shortlist.
+  **The research phase is closed.** It takes the position leg 2 deferred (for ES the CBOE index
+  chain is the right pool and not merely a different one, on notional and on the calendar; for NQ
+  it declines to take a position and says why), and it rejects three widely repeated claims as too
+  thinly evidenced to build on: opex-week returns (two peer-reviewed papers with opposite signs),
+  the day-of-week return effect (established, then established as extinct), and the gold month-end
+  central-bank claim (vendor and blog class only, with the contract roll as the plausible real
+  mechanism).
+- 🔑 **Leg 4's most actionable finding, and I verified the whole chain myself rather than at its
+  label: the AM/PM settlement flag is recoverable LIVE with no feed, vendor or schema change.**
+  The root prefix that separates `SPX` from `SPXW` and `NDX` from `NDXP` arrives in the payload and
+  survives into memory on the quote's `symbol` field (`options/types.py:29`, populated at
+  `cboe_feed.py:277` from `leg["symbol"]`). It is then discarded twice, by the gflows regexes at
+  `cboe_feed.py:56-57` which capture only date, type and strike, and by `options_strike_data`,
+  which has no `symbol` column (`booksmart_data_models.py:459` onward; the `symbol` columns at
+  `:420`, `:565` and `:616` belong to three other tables). So a string-prefix test recovers it live.
+  History cannot be recovered without a new column, and is not worth it, since ES and NQ history
+  starts 2026-06-15. ⚠️ **One correction to the report: the class is `OptionQuote`, not
+  `OptionStrike`.** An implementer grepping the reported name finds nothing.
+- ⚠️ **Leg 4 raises two BLOCKERS that gate any calendar rule, and both are verified.** First,
+  `CME_HOLIDAYS_2026` covers 2026 only and is what all three products pass as `holidays=`
+  (`products/{gc,es,nq}.py`, and `base.py:34` says so in a comment), so a date-computing rule
+  silently becomes wrong on 2027-01-01 with no error. A dated failure with no error is the worst
+  shape. Second, `resolve_option_expiration` (`options/feeds/config.py:128-135`) is wrong by about
+  a week and is live-reachable, so a calendar feature would inherit the error and present it as a
+  deterministic fact, which is worse than today's state where nothing states a date at all.
+- ⚠️ **And it found a third thing that blocks the session-scoped half: the two hardcoded RTH
+  windows disagree with each other by fifteen minutes.** Verified: `cboe_feed.py:63-64` closes at
+  16:15, `research/signal_capture.py:34-35` at 16:00, and `prompt_builder.py:134` and `:142` carry
+  a third as English prose. `MarketHoursSpec` has no cash-session field at all. Leg 3's best
+  finding (the equity-index Friday deficit is entirely overnight, not in the cash session) cannot
+  be turned into a rule until one authoritative RTH source exists.
 - ✅ **Leg 3 LANDED and is committed at `1df2f6e0`**, 1,348 lines, ending with its verdict table.
   **It returns more refutations than findings and that is the useful outcome**: the course claim
   this task was closest to encoding as a rule is refuted on our own tape, two further apparent
@@ -35,8 +69,8 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
   either convention and would otherwise confound the test; 18:00 bars appear Monday through
   Thursday, which end-labelling cannot produce. **The study is corrected in place**, both at
   control 2 and at the minute-table parenthetical, and its conclusions are unaffected.
-- **Leg 4 dispatched 2026-09-07 ~14:55 local: LITERATURE AND PRACTITIONER EVIDENCE, on Opus,
-  alone.** Brief: `docs/mech-calendar/2026-09-07/briefs/literature-brief.md`. Report:
+- **Leg 4 dispatched 2026-09-07 ~14:55 local, LANDED ~16:35: LITERATURE AND PRACTITIONER EVIDENCE,
+  on Opus, alone.** 161k tokens, 93 tool calls, 27 minutes. Brief: `docs/mech-calendar/2026-09-07/briefs/literature-brief.md`. Report:
   `docs/mech-calendar/2026-09-07/literature.md`. Commit under review: `1df2f6e0`. Finished when it
   ends with `## Fact to candidate rule`. Check: `ls docs/mech-calendar/2026-09-07/`. It is given
   the three landed reports to read first, so it fills the gap they leave rather than repeating
@@ -145,7 +179,16 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
   review:** each leg records `git rev-parse HEAD` in its header; resolve citations with
   `git show <that sha>:<path>`. **Did a leg leave anything behind:**
   `ls docs/mech-calendar/2026-09-07/`.
-**NEXT:** when the three reports land, read them whole, then run the design phase the
+**NEXT:** ⛔ **BLOCKED on one operator decision, and it is the only thing standing between here and
+the design phase: the 2026-09-06 ruling puts the design council on Opus 5 at max plus Fable 5.1 at
+xhigh, blind, and the Fable budget is exhausted.** Three options were put to the operator, with the
+recommendation to substitute a Codex `gpt-6-astra` leg for the Fable one, on the reasoning that the
+property the ruling exists for is two independent models disagreeing where a design is weak, and a
+single leg gives that up entirely. The alternatives are to wait for the Fable budget or to run one
+Opus leg unblind. **Until that is answered, do not start the council.** A cold reader resuming here
+should surface the decision again rather than picking one.
+
+Once answered, the design phase is as the
 2026-09-06 ruling prescribes: a two-leg blind DESIGN council on the design questions alone (which
 calendar facts, which rules and their effect on the directive, where gamma per expiration is
 computed, how the narrative-only mode is delivered and parsed, what the shadow field records), one
@@ -170,8 +213,24 @@ The `.gitignore` negation `!docs/mech-calendar/` is in, before the legs started.
   is written; `market_macro.md`'s Contract-1 paragraphs are rewritten for narrative-only.
 - Read-only until the plan is reviewed. No edits under `src/`, `skills/` or `config/` by the legs.
 **OPEN:**
-- Whether the CBOE-translated SPX and NDX chains carry every daily expiration, so that ES and NQ
-  have a 0DTE bucket on every weekday. The code-map leg measures it from the persisted snapshots.
+- ✅ **CLOSED by leg 1 and carried into leg 4's table as facts 14 and 15:** ES and NQ do carry a
+  0DTE expiration on every weekday, and GC carries 11 distinct expirations with no same-day expiry
+  every weekday. The consequence is a rule, not a question: for ES and NQ, "options expire today"
+  must be COMPARATIVE (today's expiring notional against a trailing typical day) because the binary
+  form is true every single day and therefore says nothing. For GC the binary form still
+  discriminates. **The two products get separately written calendar rules.**
+- **The one measurement leg 4 could not run, and it gates its own highest-value recommendation:**
+  confirm that a third-Friday payload actually contains BOTH roots (the AM-settled standard monthly
+  as well as the PM-settled weekly), rather than the weeklies alone. Leg 1's every-weekday 0DTE
+  finding proves the `SPXW` class is present; the standard monthly is unconfirmed. Group one
+  third-Friday snapshot's strikes by symbol prefix. **If only one root appears, the settlement-flag
+  rule is moot and most of leg 4 section 4 falls with it.** Not runnable from history, because
+  `options_strike_data` has no `symbol` column; it needs a live or captured payload.
+- **Whether the AM/PM collapse at `cboe_feed.py:372-374` changes an emitted number**, and whether
+  the surviving third-Friday fallback (`resolve_option_expiration`, `_discover_expirations`) is
+  reached on any live path that feeds a brief. Both are measurements for the plan. Leg 4 asserts
+  the fallback IS live-reachable at `config.py:204` and `uoa/adv_fetcher.py:458`; that citation is
+  read but the reachability is not yet traced to an emission.
 - Whether the COMEX gold chain's expirations let the OG monthly expiry date be read off the chain
   rather than computed from the exchange rule. Same leg.
 - How the narrative-only mode is delivered: a new `brief_mode` value, or a flag beside `mech`. The
@@ -214,6 +273,19 @@ The `.gitignore` negation `!docs/mech-calendar/` is in, before the legs started.
 | The usable sample is far smaller than this task assumed, and that governs what any rule may claim | measured | 89 GC, 37 ES and 39 NQ sessions after filtering, giving 17 GC Fridays and 7 on each index product, and 4 GC expiries against 3 on each index product. The brief had assumed roughly 30 Fridays and 7 expiries per product. ES and NQ draw their 7 from the same dates, so their agreement is one sample and not two. `tape-calendar-effects.md` section 0.6 | 2026-09-07 |
 | Three calendar effects cannot be measured on this sample at all, and that is an absence of SAMPLE rather than of effect | observed | Quarter end (1 per product), the day after monthly expiry (1 usable session, one candidate being Juneteenth and another falling in a July data hole), and quad witch as distinct from an ordinary expiry (1 date, which is also the quarterly roll). Month end is unmeasured in either direction once a sample-boundary artifact is removed. Ledger 8.50 | 2026-09-07 |
 | On this tape a mean without its median beside it is not a finding | mechanism | Two apparent effects died on it: the Wednesday closing spike reads 1.27 to 1.42 on the mean and 0.85 to 0.97 on the median and is one date firing on all three products, and GC's Friday midday elevation is 1.121 on the mean against 0.961 on the median. This binds how any later measurement in this task is reported | 2026-09-07 |
+| The AM/PM settlement root arrives in the payload and survives into memory | measured | `OptionQuote.symbol` at `options/types.py:29`, populated at `cboe_feed.py:277` from `leg["symbol"]`, the raw vendor OSI string. ⚠️ Leg 4 calls the class `OptionStrike`; it is `OptionQuote` | 2026-09-07 |
+| It is then discarded twice, so nothing downstream can see it | measured | The gflows regexes at `cboe_feed.py:56-57` capture only date, type and strike; `options_strike_data` (`booksmart_data_models.py:459`) has no `symbol` column, and the three `symbol` columns at `:420`, `:565` and `:616` belong to other tables | 2026-09-07 |
+| Therefore the settlement flag is recoverable LIVE with no feed, vendor or schema change, and is NOT recoverable from history | mechanism | Follows from the two rows above: the string is in memory at the point the regexes run, so a prefix test needs no new input; nothing persists it, so no stored row can be re-read for it | 2026-09-07 |
+| ⛔ BLOCKER: the holiday table covers 2026 only, so a date-computing rule becomes wrong on 2027-01-01 with no error | measured | `CME_HOLIDAYS_2026` is what all three products pass as `holidays=` (`products/gc.py:61`, `es.py:78`, `nq.py:76`); `products/base.py:34` records that it is concrete 2026 dates | 2026-09-07 |
+| ⛔ BLOCKER: the two hardcoded RTH windows disagree by fifteen minutes, and there is no authoritative source to prefer | measured | `cboe_feed.py:63-64` closes 16:15; `research/signal_capture.py:34-35` closes 16:00; `prompt_builder.py:134` and `:142` carry a third as English prose. `MarketHoursSpec` has no cash-session field | 2026-09-07 |
+| Leg 3's best finding cannot become a rule until that is resolved | mechanism | The finding is that the equity-index Friday deficit is entirely overnight rather than in the cash session, which is a claim ABOUT the RTH boundary. A rule scoped to a session the system defines three different ways is not deterministic | 2026-09-07 |
+| For ES and NQ, "options expire today" is true every weekday and therefore carries no information | measured | Leg 1's per-expiration measurement, carried as leg 4 fact 14. GC is the opposite case at 11 distinct expirations with no daily expiry, fact 15 | 2026-09-07 |
+| ⛔ The published opex-week return literature does not support a rule, because two peer-reviewed results disagree on SIGN | observed | Leg 4 section 3 and fact 9. It is also the claim class McLean and Pontiff haircut 58% post-publication, and it sits in Sullivan, Timmermann and White's data-snooping category. This is a SUPPRESSION, not a gap to fill | 2026-09-07 |
+| ⛔ A pin-to-strike rule built on our chain is possibly SIGN-INVERTED | observed | Golez and Jackwerth find S&P 500 futures pin toward the futures-option strike and are pushed AWAY from the index-option strike, and the index chain is the one we hold. One paper, 1990 to 2008. Leg 4 fact 6 | 2026-09-07 |
+| ⚠️ Leg 3's `pin_own` must NOT be read as confirming the pinning literature | mechanism | `pin_own` measures closeness of the close to the day's own range midpoint, which is a quiet-day statistic. Pinning means closeness to a STRIKE. Leg 4 flags this as the one apparent agreement between our tape and the record that is a trap | 2026-09-07 |
+| For ES the CBOE index chain is the right pool and not merely a different one; for NQ this is undetermined | observed | SPX option notional runs 6 to 7x the ES option pool and about 10x on 0DTE, from Cboe's share split cross-checked against CME contract counts and the two multipliers, two sources with opposing incentives landing within 12%. Our contracts are CBOE contracts, which also settles the calendar question leg 2 deferred. No Nasdaq equivalent exists in public after four searches, and leg 4 declines to transfer the S&P ratio | 2026-09-07 |
+| Dealer positioning SIGN is structurally unobservable, so every GEX number substitutes an assumption for it | mechanism | Visible only to clearing members. Leg 4 fact 16. Binding consequence: a GEX-derived regime is stated as a computed quantity under a named assumption, never as an observed fact | 2026-09-07 |
+| GC has no charm at all, and ES and NQ have it only chain-level | measured | The WP7c guard at `options/engine.py:938-944` carries `net_charm`, `net_vanna` and `zero_delta` only when the snapshot produced them; the Rithmic snapshot never does. For ES and NQ the value is call minus put at spot, not per-expiration | 2026-09-07 |
 
 ## 2. Scope
 
