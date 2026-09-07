@@ -11,16 +11,19 @@ ruled had to run before anything under the construction assessment is touched.
 a two-model blind council reviewed it, its FIX-FIRST verdict is implemented and pinned, and a peer
 session deployed on 2026-09-07. The one decision that was flagged for the operator, the `GAP`
 semantics, came back settled the same day and is registered in `tasks/operator-rulings.md`.
-⛔ **The next task is briefed and BLOCKED ON A SESSION RESTART**, not on anything in the tree. See
-NEXT.
+🔄 **A planning leg is RUNNING for O4.** See NEXT for the four facts a resume needs.
+⚠️ **This line read "BLOCKED ON A SESSION RESTART" for about two hours and that was FALSE.** The
+agent registered on its own with nothing done to it. The correction is kept visible rather than
+applied silently, because it was the second time I made this exact claim and the refutation of the
+first was already on disk in this file's own DECIDED list.
 ⚠️ **Naming, because I collided two schemes in this file for about an hour and the commit message of
 `205ad546` still carries the error.** This file and the adjudication use **Q1 the volatility read
 (O1), Q2 the terminal status (O2), Q3 the `trend_1h` term (O7)**. In conversation I numbered the
 operator's two open questions 1 and 2, and their "question 2" is **Q3**, not Q2. **Q2 is not
 retired; it is one of the two things being built.**
-**LAST UPDATED:** 2026-09-07T19:41Z, after dispatching the placement-path parse leg on
-`fable-planner`. My earlier claim that it needed a session restart was wrong; it registered on its
-own minutes later.
+**LAST UPDATED:** 2026-09-07, after dispatching the O4 re-emission split planning leg on
+`fable-planner`. My earlier claim that a new agent needs a session restart was wrong; it registered
+on its own minutes later.
 **DONE:**
 - **Q1 settled.** The operator went with a decision I recommended (D298): the reason column first
   and alone, not Fable's pooling. The column is the instrument that makes the pooling question
@@ -48,10 +51,31 @@ own minutes later.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-**NEXT: the placement-path parse plan is DELIVERED and committed. NOTHING IS RUNNING. The open item
-is a decision, not work: whether the plan is gated by a plan reviewer before implementation.**
-Resolve any citation from the 2026-09-06 agents with `git show d284cbac:<path>`, and any citation
-from the plan with `git show 55619e94:<path>`, which is the revision it read.
+**NEXT: a planning leg for the O4 re-emission split is RUNNING on `fable-planner` at `xhigh`,
+dispatched 2026-09-07. Nothing else is in flight.** The four facts a cold reader cannot re-derive:
+
+- **Report path:** `tasks/o4-reemission-split-plan.md`. The leg writes it and commits nothing.
+- **Commit it reads:** HEAD was `45926575` at dispatch. It is told to record the sha it actually
+  saw, because peers commit continuously; the previous leg was dispatched against `5dc1f3b0` and
+  read `55619e94`. Resolve its citations with `git show <that sha>:<path>`, not against the working
+  copy, which has moved.
+- **Scope:** plan the implementation of D517 (first emission after a directive flip records and does
+  not send). Not a re-decision of the adoption. It must lock which line performs the suppression and
+  why that line cannot skip the `_active_signals` insert, must establish every path a mech signal
+  can reach a trader through, and must resolve how the FIRST-versus-REPEAT call is made in process
+  when the measurement made it after the fact in SQL. Brief at `tasks/o4-reemission-split-brief.md`,
+  committed `95013d81`.
+- **Did it leave anything behind:** `ls tasks/o4-reemission-split-plan.md`, or
+  `git status --short tasks/`.
+
+**When it returns:** verify its load-bearing claims at the line rather than taking them, commit the
+plan verbatim first so the leg's record survives, then any correction on top. Then decide whether it
+needs a plan reviewer. The placement-path plan did not; this one plausibly does, because it changes
+what the trader receives rather than what the harness observes. Decide after reading it.
+
+**Also still open:** the placement-path parse plan is DELIVERED and committed and awaits
+implementation at `xhigh`. Resolve any citation from the 2026-09-06 agents with
+`git show d284cbac:<path>`, and any from that plan with `git show 55619e94:<path>`.
 
 - ✅ **The dispatch ran and closed.** `fable-planner` at `xhigh`, 19:38Z to 19:57Z, 119,607 tokens
   over 90 tool calls. It obeyed the no-commit instruction; the caller committed.

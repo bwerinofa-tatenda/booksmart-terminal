@@ -4859,3 +4859,42 @@ should cost one call whether or not the context that composed it survives.
 `tasks/placement-path-parse-brief.md` (the dispatch brief); `tasks/signal-options-2026-09-06.md`
 NEXT (the resume record, per the rule that a running agent is state a resume cannot rebuild);
 `tasks/lessons.md` (the repeated inference); the routing memory; this row.
+
+---
+
+## 2026-09-07, O4 is planned on fable at xhigh, over my recommendation of opus at max
+
+Verbatim: *"go - write the brief and dispatch., then we will use fable xhigh to plan for 04 as
+well"*.
+
+**Ruled: the planning leg for the O4 re-emission split runs on Fable 5.1 at `xhigh`.** The "go"
+authorised writing the brief to disk and dispatching it; the second clause set the tier.
+
+⚠️ **This one is the OPPOSITE of D298's case and the record has to say so, because the attribution
+runs the other way.** I had recommended `opus-planner` at `max` for O4, on the ground that it changes
+what the system delivers to a trader rather than what the harness observes. The operator did not
+ratify that; they overruled it. So the tier is **their** decision and not mine, and D298's rule
+(*record a ratified recommendation as mine*) does not reach it.
+
+🔑 **Writing this before the outcome is known is the whole point.** D298's tell is that attribution
+flips on contact with failure. Here the honest attribution happens to be the one that would also be
+convenient to me if the plan came back weak, which is exactly the condition under which a record
+written afterwards cannot be trusted. It is written now, at dispatch, with nothing yet known.
+
+**The operator's call has evidence behind it and mine had less than I thought.** `fable-planner`'s
+first delivery, the placement-path parse plan, ran to 37 premises, was self-consistent, and refuted a
+premise I had written into its own brief. Their stated principle when the agent was created was that
+*some tasks dont require max effort for planning, and fable is very capable*, and one delivery is not
+a sample, but it is more evidence than my blast-radius argument carried. The tier that still matters
+most here is the implementer's, which is unchanged at `xhigh`.
+
+**Sequencing, noted because it departs from a written gate.** D517's GATE reads *"ADOPT means worth
+planning, not planned"*, and then *"It enters the next plan after the current two items ship"*. This plan is
+being written before the placement-path implementation lands. That does not cut across D517's
+substance, which is that nothing gets **built** without a plan; the implementation still waits. The
+departure is recorded rather than assumed.
+
+**Destination:** `tasks/o4-reemission-split-brief.md` (the dispatch brief, `95013d81`);
+`tasks/o4-reemission-split-plan.md` (the plan the leg writes); `tasks/signal-options-2026-09-06.md`
+NEXT (the resume record); `docs/work-inventory.md` D517, whose sequencing gate this departs from;
+this row.
