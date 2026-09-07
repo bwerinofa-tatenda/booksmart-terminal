@@ -1,13 +1,15 @@
-STATUS: PROPOSED IMPLEMENTATION PLAN, GATED 2026-09-07. HC2 accepted. HC1 held on O6. No implementation or deployment has been performed. The measurements in OPEN are blocking gates, not assumed results. The gate report is `tasks/heatmap-continuity-gate-2026-09-07.md`.
-LAST UPDATED: 2026-09-07, after source inspection, screenshot pixel counts, and in-memory sampling probes.
+STATUS: PROPOSED IMPLEMENTATION PLAN, GATED AND FOLDED 2026-09-07. HC2 accepted. HC1 held on O6, now on a MEASUREMENT rather than a suspicion. No implementation or deployment has been performed. The measurements in OPEN are blocking gates, not assumed results. Two review reports: `tasks/heatmap-continuity-gate-2026-09-07.md` (this session's gate, and the adjudication of both) and `docs/heatmap-continuity-plan-fable.md` (the blind second leg).
+LAST UPDATED: 2026-09-07, after folding both review legs.
 DONE:
-- No task commits were created by this planning run.
+- No implementation commits were created by this planning run.
 - The implementation baseline was checked against `32a6b839`. HEAD was `04ff8c89`, whose intervening commit records the planning dispatch. The inspected implementation paths had no diff against `32a6b839`.
+- The blind second plan-review leg ran, returned and was adjudicated. Report `docs/heatmap-continuity-plan-fable.md`, committed byte-exact as returned at `da3408bd`. Verdict ACCEPT WITH FIXES for HC2, HC1 stays held. All 12 findings accepted; the adjudication table is in the gate report.
+- **The fold is COMPLETE.** C1's hypothesis table went from four rows to seven with blocking outcomes on ranks 1, 4, 6 and 7; C2 split into C2a and C2b; M2's hover contract, M3's acceptance device and noise floor, M5's blast-radius additions and m1 to m6 are all in the steps they name; premises P05a, P06a, P06b, P45, P46, P47, P47a and P48 added, P37 amended, P39 split.
 NEXT:
-- RETURNED AND ADJUDICATED 2026-09-07. The blind second plan-review leg is at `docs/heatmap-continuity-plan-fable.md`; the adjudication is a section of `tasks/heatmap-continuity-gate-2026-09-07.md`. Verdict ACCEPT WITH FIXES for HC2, HC1 stays held. Its B1 supersedes the gate's G1 and closes the band attribution at BRANCH level, measured: the bands are the `unconfirmed` dim at `HeatmapEngine.ts:158-160`. Its M1 corrects both the gate's and D529's evidence. All 12 findings accepted. The next edit to this plan is the fold: B1's three extra hypothesis rows with blocking outcomes plus an outcome for hypothesis 3 into C1, M4's split of C2, then M2, M3, M5 and m1 to m6 into the steps they name.
-- Superseded dispatch record, kept because a resume may still need it: a blind second plan-review leg on `fable-plan-reviewer`. Report path `docs/heatmap-continuity-plan-fable.md`. It reads this plan at commit `3df755fc`, so its line citations resolve with `git show 3df755fc:tasks/heatmap-continuity-2026-09-07.md` rather than against the working copy. Scope: the Premises table for one-row-one-claim-one-label violations and unrowed load-bearing claims; whether C1's hypothesis table is collectively exhaustive over every renderer path that can paint a full-height vertical region; commit sequencing and the mutation matrix for change-detector shapes; blast radius for a missed `MIN_ROW_PX` consumer; implementer-facing ambiguity. It was told NOT to read `tasks/heatmap-continuity-gate-2026-09-07.md`, so the leg is genuinely blind and the two gates can be adjudicated against each other. Existence check: `ls docs/heatmap-continuity-plan-fable.md`.
-- Then adjudicate that leg against the gate report, and fold both into C1 before any measurement runs.
-- Then begin C1 in an environment that permits the browser measurement: from `frontend/`, run `node scripts/headless-heatmap.mjs` to establish the existing GPU baseline, then capture the actual chart state specified in C1.
+- **Begin C1**, which is the only thing standing between this plan and implementation. Three of its four measurements need a browser and nothing else, so they run now: O3 the real chart geometry, O4 the completed-frame cost, O1 the band attribution at flag level. Capture route is the dev server against the production socket, `VITE_WS_URL` (never a bare `npm run build`, which writes into the live caddy mount). From `frontend/`, `node scripts/headless-heatmap.mjs` first to establish the GPU baseline, and read the backend off `chrome://gpu` before trusting any timing.
+- **O2 needs a normal session and cannot run before Tuesday 2026-09-08.** Today is a Sunday and 2026-09-07 is Labor Day, so a scheduled-session denominator is unobtainable until then. W10's NQ band-width capture is booked for the same session.
+- O1 is now the flag-level half only. The branch is measured (P47, P47a); what a PNG cannot answer is which of `FLAG_SUSPECT`, `FLAG_DIVERGED` or `FLAG_UNCONFIRMED` is set and whether it arrived through the rollup, and the ring cannot answer it either (P48), so the capture must come from the decoded history reply.
+- Superseded dispatch record, kept because a resume may still need the citation anchor: the second leg read this plan at commit `3df755fc`, so its line numbers resolve with `git show 3df755fc:tasks/heatmap-continuity-2026-09-07.md` and not against the working copy, which has since moved. It was told not to read the gate report, which is what makes the two legs independent.
 DECIDED:
 - HC1: Paint confirmed unavailable-time regions as ground. Preserve their flags and the absence of a liquidity readout. Do not carry an observed column into an unobserved interval.
 - HC2: Replace the heatmap’s fixed price bins with MAX over the tick cells intersecting each device pixel’s price interval.
@@ -19,7 +21,9 @@ OPEN:
 - O3: Measure the actual chart canvas, drawing buffer, DPR, price window, and draw regions. No real chart geometry was available in this run.
 - O4: Measure completed-frame cost for the proposed pixel reduction on the target browser/GPU. Arithmetic counts below are not GPU timings.
 - O5: PARTLY CLOSED 2026-09-07, D529, and it splits. **(a) The partial supersession of D500 is ACCEPTED.** HC2 supersedes the mechanism (`binTicks`, `binPhase`, `MAX_BIN_TICKS`, the heatmap's own 4 px floor) and not D500's finding, which was that a wall between two sampled ticks is absent rather than thin; the profile's `MIN_ROW_PX` and the resting band's `REST_MIN_ROW_PX` survive. The trader's cost is that a lone tick with size renders 1 px tall instead of 4. **(b) HC1's information-loss tradeoff stays OPEN and blocking.** Its price is set by how much of a normal session is unseeded or no-mid, which is O2, and O2 needs a normal session. Per D298 the recommendation behind this split is the gating session's own and stays so if it proves wrong.
-- O6: ACCEPTED BY THE OPERATOR 2026-09-07, D529, verbatim *"yes to G1"*. What that buys is a row in C1's ranked table, ranked first, with its discriminator and a blocking outcome; it does NOT authorise a `sampler.py` edit, because if the cause is rollup amplification the fix is server-side and belongs to a different package. HC1 is held. The gate at `tasks/heatmap-continuity-gate-2026-09-07.md` finds a fifth hypothesis that outranks all four in C1 and that neither HC1 branch touches: the `unconfirmed` dim at `HeatmapEngine.ts:158-160`, reached by `FLAG_DIVERGED` through the monotone rollup at `sampler.py:48`, which a prior session measured at 1.8% of columns at tier 0 against 38.1% at tier 4. The bands in the screenshot retain internal structure, so they are not any flat fill. C1's ranked table needs that row, and it needs a blocking outcome for its own hypothesis 3, before the measurement runs. HC2 is unaffected.
+- O6: ACCEPTED BY THE OPERATOR 2026-09-07, D529, verbatim *"yes to G1"*. What that buys is a row in C1's ranked table, ranked first, with its discriminator and a blocking outcome; it does NOT authorise a `sampler.py` edit, because if the cause is rollup amplification the fix is server-side and belongs to a different package. HC1 is held. The gate at `tasks/heatmap-continuity-gate-2026-09-07.md` finds a fifth hypothesis that outranks all four in C1 and that neither HC1 branch touches: the `unconfirmed` dim at `HeatmapEngine.ts:158-160`, reached by `FLAG_DIVERGED` through the monotone rollup at `sampler.py:48`. The bands in the screenshot retain internal structure, so they are not any flat fill. C1's ranked table needs that row, and it needs a blocking outcome for its own hypothesis 3, before the measurement runs. HC2 is unaffected.
+  - ⚠️ **UPGRADED 2026-09-07 by the blind second leg's B1, adjudicated in the gate report. The branch is now MEASURED and not suspected**, P47 and P47a: 11 exact bright-to-dim pairs within 1.8 units per channel of a constant 0.45 mix toward ground, over seven hues spanning 167 degrees, in 874 of 1,510 columns. So HC1 as specified would ship and change nothing the operator can see, and the hold is on a measurement rather than on a doubt. **What is still open is the flag and its origin, P48**, which is O1's remaining job and which no PNG can answer.
+  - ⚠️ **The `1.8% of columns at tier 0 against 38.1% at tier 4` figures this item used to carry are REMOVED from it, second leg's m3.** They are a prior session's measurement of 2026-08-27, carried here from a register rather than re-run, and they were doing load-bearing work in the sentence that named `FLAG_DIVERGED` as the specific bit. Under `AGENTS.md`'s own premise-table rule, evidence is never a citation to another document. **The rollup mechanism stands on its own reading** (`sampler.py:48` `_MONOTONE_FLAGS` includes `FLAG_DIVERGED`, ORed at `:420`, with the seed-bit exemption at `:45-47` not extended to it), and it is a *mechanism* claim; the tier-over-tier rates are an OPEN measurement that O1 takes, against the captured headers, on the columns actually in the screenshot.
 
 # Heatmap continuity and price compression
 
@@ -65,7 +69,10 @@ M1–M4 are the reproducible commands and outputs included later in this documen
 | P03 | The supplied terminal screenshot is 1726 × 947 pixels. | measured | M1: `image (1726, 947)`. | 2026-09-07 |
 | P04 | The terminal screenshot’s displayed time axis identifies 4 September. | observed | Visual inspection of `docs/Screenshots/Screenshot 2026-09-07 154752.png`, bottom axis. | 2026-09-07 |
 | P05 | The inspected interior screenshot crop contains zero pixels equal to RGB(33,33,41). | measured | M1: crop `(53,106,1561,920)`, 1,227,512 pixels, `unseeded 0`. | 2026-09-07 |
+| P05a | ⚠️ **P05 is TRUE and licenses nothing, because under P45 no raw shader triple can appear inside the plot at all. P46 is its control and returns the same zero for a colour that is certainly painted.** Do not argue from P05. | mechanism | P45, P46. Added 2026-09-07 by the second leg's M1. | 2026-09-07 |
 | P06 | The same interior crop contains zero pixels equal to the dominant right-edge grey, RGB(39,38,46). | measured | M1: that crop returned `right_grey 0`. | 2026-09-07 |
+| P06a | **P06 is the load-bearing half of the refutation, because RGB(39,38,46) is `uUnseeded` UNDER the shade** (P45 predicts (38.5,38.8,46.9)), so it is what unseeded actually looks like in the plot. | mechanism | P45 arithmetic against P07's observed colour. | 2026-09-07 |
+| P06b | ⚠️ **P06's zero is CROP-SENSITIVE and is not a property of the interior.** On crop `(53,95,1563,918)` the same colour returns **1,578**, which is still far below the ~2,469 pixels a single 3 px full-height band needs, so the refutation holds either way. | measured | Counter over the PNG on that crop; 1,578. | 2026-09-07 |
 | P07 | The right-edge control crop contains 58,887 pixels equal to RGB(39,38,46). | measured | M1: crop `(1562,110,1640,910)`, 62,400 pixels, `right_grey 58887`. | 2026-09-07 |
 | P08 | A time-window column outside the ring intersection paints `uUnseeded`. | mechanism | `frontend/src/features/heatmap/engine/HeatmapEngine.ts:98-102`. | 2026-09-07 |
 | P09 | A sampled price row outside the texture paints `uUnseeded`. | mechanism | `frontend/src/features/heatmap/engine/HeatmapEngine.ts:112-115`. | 2026-09-07 |
@@ -96,22 +103,32 @@ M1–M4 are the reproducible commands and outputs included later in this documen
 | P34 | The fixed-bin candidate paints the third pixel with a wall outside that pixel’s interval in the six-tick fixture. | measured | M3: pixel `y=2`, `fixedMax 900`, intersecting ticks `[3,4]`, `footprintMax 0`. | 2026-09-07 |
 | P35 | Pixel-interval reduction covers all 4096 rows in the 1703-pixel fixture. | measured | M3: `footprintCovered 4096`. | 2026-09-07 |
 | P36 | A four-pixel-high view of 4096 rows needs 1024 intersecting rows per pixel. | measured | M3: `maxFetch 1024`; the 64-tick candidate covers only 256 rows overall. | 2026-09-07 |
-| P37 | The actual current hover method returns the neighbouring wall in the six-tick fixture. | measured | M4: querying price `103.5` returns price `102`, bid `900`, range `102..107`. | 2026-09-07 |
+| P37 | The actual current hover method returns the neighbouring wall in **M4's** six-tick fixture, which is the CURRENT code at bin 6. | measured | M4: querying price `103.5` returns price `102`, bid `900`, range `102..107`. ⚠️ **Wording corrected 2026-09-07, second leg's m6: "the six-tick fixture" names two fixtures, M3 at bin 2 (the candidate) and M4 at bin 6 (current), and the row read as if M4 had tested the candidate.** | 2026-09-07 |
 | P38 | Changing texture filtering alone would not replace the explicit reduction. | mechanism | Integer texture allocation at `HeatmapEngine.ts:286-288`; explicit `texelFetch` at `:142`. | 2026-09-07 |
-| P39 | Reseeding cycles a market-data subscription. | mechanism | `services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs:248-275`. This method sends unsubscribe/subscribe requests; it does not reconstruct historical columns. | 2026-09-07 |
+| P39 | Reseeding cycles a market-data subscription. | mechanism | `services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs:248-275`, which sends unsubscribe and subscribe requests. | 2026-09-07 |
+| P39a | **Reseeding does NOT reconstruct historical columns**, which is the half that carries the rejection of reading 3. | mechanism | Same method: it sends subscription requests and nothing that writes history. ⚠️ **Split out 2026-09-07, first gate's G4.** Both halves are `mechanism` off the same method, so the label does not change; one row one claim exists precisely so an inference cannot ride in on a measurement's label, and here the second half is what a rejection rests on. | 2026-09-07 |
 | P40 | Docker inspection was unavailable to this sandbox. | measured | `docker ps --format '{{.Names}}\|{{.Ports}}'` returned permission denied connecting to `npipe:////./pipe/docker_engine`. | 2026-09-07 |
 | P41 | No browser surface was connected through the available browser tool. | measured | `await cua.getState()` returned `{"apps":[],"browsers":[]}`. | 2026-09-07 |
 | P42 | The existing GPU gate starts Vite and writes screenshots. | mechanism | `frontend/scripts/headless-heatmap.mjs:111-114`, `:144-145`, `:183`. | 2026-09-07 |
 | P43 | TypeScript build checking can write build metadata. | mechanism | `frontend/tsconfig.app.json:3` and `frontend/tsconfig.node.json:3` declare `tsBuildInfoFile`. | 2026-09-07 |
 | P44 | The deployment configuration mounts `frontend/dist` into caddy. | mechanism | `deploy/docker-compose.caddy.yml:54`. The running mount was not independently inspected because of P40. | 2026-09-07 |
+| P45 | **The chart paints a session shade over the whole plot**, so every plot pixel is `0.955*shader + 0.045*(155,163,173)`. | mechanism | `ChartEngine.ts:1224-1235`: `fillStyle` mixes `C.mid` at 0.045 and `fillRect(ax, 0, bx - ax, H - padB)` covers the plot, one band per session. `C.mid` is `--ink-mid` `#9BA3AD` at `tokens.css:20` and `lib/colors.ts:57`. **Added 2026-09-07, second leg's M1. Any pixel test on a composited screenshot must strip this first.** | 2026-09-07 |
+| P46 | **Raw ground RGB(5,5,8), a colour certainly being painted, returns ZERO on the interior crop, while its shaded form (12,12,15) returns 116,148.** | measured | Counter over the PNG, crop `(53,95,1563,918)`. This is the control for P05: the healthy case returns the same observation, so P05's zero is not evidence. | 2026-09-07 |
+| P47 | **The bands are the `unconfirmed` treatment at branch level.** 11 exact bright-to-dim pairs among the 60 commonest interior colours, all within 1.8 units per channel of a constant 0.45 mix toward ground; 874 of 1,510 columns more than 80% dim in 57 runs quantised at 3 px. | measured | Shade-stripped pair search over the PNG, reproduced from the second leg's B1. | 2026-09-07 |
+| P47a | **A constant mix fraction across seven hues excludes a ramp move and excludes the A-D5 partial bucket**, because both act by lowering `t`, and `t` moves along the thermal ramp so it shifts hue. | mechanism | The seven principal bright members span 167 degrees of hue (66.1, 98.5, 153.8, 208.4, 216.6, 227.0, 232.8) and each keeps its hue. Ramp stops at `palettes.ts:27-35`. **Separate row from P47: P47 is the observation, this is the inference, and the inference is not `measured`.** | 2026-09-07 |
+| P48 | **What P47 does NOT establish**: which of `FLAG_SUSPECT` 0x08, `FLAG_DIVERGED` 0x10 or `FLAG_UNCONFIRMED` 0x20 is set, or whether it arrived through the rollup. | mechanism | `ring.ts:50-61`: `RingSlot` keeps `flags` and `scaleRef` and drops `tier` and `source_count`, so a PNG cannot answer it and neither can the ring. This is O1's remaining half. **Also the row m3 asked for**, since C1's capture instruction depends on it. | 2026-09-07 |
 
 These premises do **not** establish which branch produced the operator’s reported interior bands, their duration, a normal-session gap percentage, actual chart DPR, or GPU performance. Those remain O1–O4.
 
 ## What this run changes about the brief
 
-The source confirms three `uUnseeded` returns and one separate scar return in the four-site table. Their geometry is not sufficient to identify the screenshot’s cause. An out-of-ring edge can occur at the edge of any draw region, not just the whole canvas.
+The source confirms three `uUnseeded` returns and one separate scar return in the four-site table. An out-of-ring edge can occur at the edge of any draw region, not just the whole canvas. ⚠️ **The sentence that stood between those two, "their geometry is not sufficient to identify the screenshot's cause", is now FALSE and is corrected here rather than deleted.** It is true of geometry alone and false of the screenshot, because the four-site table was not the whole set: there are seven branches, and once the chart's session shade is undone the screenshot identifies which one at branch level. See the amended C1 table.
 
-The screenshot is dated 7 September by filename, but its displayed chart time is 4 September. Its interior crop lacks both the shader’s nominal grey and the dominant grey found at the right edge. This is evidence against treating the interior as already identified empty columns. It is not proof that every interior column is healthy: the screenshot is composited output, and neither its columns nor its rendering state were captured with it.
+The screenshot is dated 7 September by filename, but its displayed chart time is 4 September.
+
+⚠️ **The claim that used to follow, "its interior crop lacks both the shader's nominal grey and the dominant grey found at the right edge", is HALF VACUOUS, and the correction matters more than the sentence.** The chart paints a session shade over the whole plot at 0.045 of `#9BA3AD` (`ChartEngine.ts:1224-1235`, `tokens.css:20`), so **no raw shader triple can appear anywhere inside the plot**. 🔑 **The control that settles it costs one query and was never run: raw ground RGB(5,5,8), a colour certainly being painted, also returns ZERO on the interior crop, while its shaded form (12,12,15) returns 116,148.** The healthy case returns exactly the observation that was read as evidence, which is this repository's own rule about an absence applied to an instrument rather than to a table. **The refutation survives on the other half**: the right-edge control RGB(39,38,46) is shaded `uUnseeded`, predicted (38.5,38.8,46.9), and that is what unseeded looks like inside a shaded plot. Its interior count is **1,578** on the crop x 53-1563, y 95-918, not zero; a single 3 px full-height band would need about 2,469 pixels, so 1,578 scattered pixels cannot form one. **Any future pixel test on a composited screenshot must strip the shade first.**
+
+It remains true that the screenshot is composited output and that neither its columns nor its rendering state were captured with it, so what it cannot say is which flag bit is set and whether it arrived through the rollup.
 
 The rollup claim also needs narrower wording. UNSEEDED means all **contributing** seed states were unseeded. A partial bucket can have missing expected samples. That flag alone cannot establish that every instant in the bucket was observed to be unseeded.
 
@@ -228,11 +245,28 @@ Keep the `HeatSample` fields, including `binLo` and `binHi`, to avoid an unrelat
 6. Return the largest contributing level, preserving the current lowest-tick tie behaviour.
 7. Apply the existing hover/filter eligibility rule.
 
-Pointer bounds follow the canvas convention: top-inclusive and bottom-exclusive. A pointer outside the rendered pane produces no readout.
+⚠️ **Amended 2026-09-07 by the second leg's M2, which found that this contract required a test no mechanism could make pass. Three defects, and the third is a plain bug.**
+
+**(a) Do not round-trip through a price.** `useChartHeatmap.ts:391` recovers a price from the pointer's CSS `y` as `price = hi - (y / plotH) * (hi - lo)`, and step 3 above then maps that price back to a row and a device pixel. That is a lossy float64 round trip whose `floor` flips at exact boundaries. **Pass the pointer's device row to `sampleAt` directly**, derived from the CSS `y` with the same rounding the draw uses. `sampleAt(tMs, price)` keeps its signature for existing callers, which `engineRingRef.test.ts` exercises 11 times; the row is what it uses internally.
+
+**(b) CPU float64 and GPU float32 cannot be made to agree at a boundary, so do not write a test that requires it.** The shader computes `a = bottom + y * span / H` in `highp`, a 24-bit mantissa, and GLSL ES permits fma contraction. At `a` of order 4096 the float32 ulp is about 0.0005 of a tick, so the two disagree precisely when the true `a` falls within 0.0005 of an integer, which is exactly the case "parity at exact interval boundaries" selects for. **The test as originally written was flaky by construction.**
+
+🔑 **The fix is to split one impossible test into two possible ones, and it costs nothing:**
+
+1. **GPU-to-CPU parity is asserted at the pixel CENTRE**, `y + 0.5`, where the two agree by a margin of half a pixel against an error of 0.0005 ticks. This is the assertion that matters to a user, because it is where a pointer actually lands.
+2. **Boundary behaviour is asserted against the CPU interval function alone**, as a pure unit test with no GPU in it. Exercise `first = max(0, floor(a))` then `end = min(TEX_ROWS, ceil(b))` at three points each: exactly on an integer, just below it, just above it. This pins the semantics without requiring two arithmetics to agree.
+
+⚖️ **REJECTED: compute `first`/`end` per device row on the CPU once per frame and upload them as an `H`-entry integer texture or UBO that both the shader and `sampleAt` read.** It is parity by construction and it is the right answer if boundary parity ever proves to matter in production. It is rejected **now** because it adds a per-frame upload of order 20 KB, growing with pane height, to a change whose entire purpose is to make the draw cheaper, and nothing has measured that cost. It is available if O4 shows the upload is free.
+
+⚖️ **REJECTED: mirror the shader's float32 step by step with `Math.fround` and state a tolerance.** `Math.fround` cannot model fma contraction, which the driver is permitted to apply and which is not observable from JavaScript, so this buys an agreement that holds on one GPU and is not guaranteed on the next. It is also the "second thing to keep in step" shape whose failure `D473`'s mutation pass already found in this repository, where a constant exported so a test could assert on it went decorative and a mutant survived 149 arms.
+
+**(c) The pointer bound is off by one row and is corrected.** Pointer bounds follow the canvas convention, **bottom-inclusive and top-exclusive in price terms**: `price == hi` maps to device row 0, not to `y == H`. The original wording put `price == hi` outside `[0, H)`, so a literal implementation returns no readout on the top row of the pane. A pointer outside the rendered pane still produces no readout. State the `1e-9` nudge convention once, here, and do not restate it per call site.
 
 Use one shared drawing-buffer-height calculation for drawing and sampling. Do not read a stale `canvas.height` before a resize has been applied. Verify the first draw and hover after resize and DPR changes.
 
-CPU/GPU parity must be tested at fractional viewport origins, tick size `0.1`, and exact interval boundaries. Passing integer-centred fixtures alone is insufficient.
+CPU/GPU parity must be tested at fractional viewport origins and tick size `0.1`. Passing integer-centred fixtures alone is insufficient.
+
+⚠️ **That sentence read "and exact interval boundaries" and the clause is removed, 2026-09-07, because it is the exact requirement (b) above proves cannot be met.** The boundary cases do not go untested; they move to the CPU-only unit test in (b)(2), where they can be asserted deterministically. Fractional origins and `0.1` tick size stay in the parity test, asserted at the pixel centre, because neither of those is a boundary case and both are where a naive implementation actually breaks.
 
 ## Blast radius
 
@@ -247,7 +281,8 @@ CPU/GPU parity must be tested at fractional viewport origins, tick size `0.1`, a
 | `frontend/src/features/heatmap/HeatmapDevPage.tsx` | DEV-only forwarding of existing draw and sample methods for GPU/hover comparison and timing. |
 | `frontend/scripts/headless-heatmap.mjs` | Behavioural pixel tests, revised fixed-bin phases, continuity tests, and opt-in performance measurement. |
 | `frontend/scripts/heatFixture.mjs` | Only fixture support needed for sparse levels and individual metadata flags. |
-| `frontend/src/features/chart/engine/priceBins.ts` | Constants and functions remain unchanged. Correct only consumer comments made inaccurate by removing the heatmap dependency. |
+| `frontend/src/features/chart/engine/priceBins.ts` | Constants and functions remain unchanged. Correct only consumer comments made inaccurate by removing the heatmap dependency. ⚠️ **Its TEST is also a consumer of the claim: `priceBins.test.ts:30` names "which bounds the shader loop", which is false after C5. Rename it in C5** (second leg, m2). |
+| `frontend/src/features/heatmap/engine/engineRingRef.test.ts` | ⚠️ **ADDED 2026-09-07, second leg's M5. Not previously listed and it is a `sampleAt` consumer**: 11 assertions of the form `sampleAt(..., 3400.7)` between `:106` and `:286`. Its fixture is `engineOn(400)` over a 100-tick window at 4 px per tick, so it should survive unchanged. **Re-run, expected unchanged**; if it moves, the hover contract moved with it. |
 | Task, decision, and review records | Plan status, measurements, supersession, mutation results, and review artifacts. |
 
 The shader, hover range, phase mechanism, and loop bound are one coordinated behaviour change. This is not a one-line constant edit.
@@ -301,7 +336,9 @@ python -m ruff check --no-cache src scripts tests
 
 A pre-existing failing test invokes the repository STOP condition.
 
-First establish the running bundle and the working-tree version separately. Capture the actual chart through the existing engine draw path, using a debugger breakpoint in `HeatmapEngine.draw` if necessary. Do not change production behaviour to obtain the measurement.
+First establish the running bundle and the working-tree version separately. Capture the actual chart through the existing engine draw path. Do not change production behaviour to obtain the measurement.
+
+⚠️ **The capture route named here was a debugger breakpoint in `HeatmapEngine.draw`, and it is replaced. Amended 2026-09-07, second leg's m4.** The deployed bundle is minified, so `HeatmapEngine.draw` is not a name a breakpoint can be set on there, and the source map is not shipped to the TLS edge; a breakpoint in the working-tree source is a breakpoint in a bundle nobody is looking at. **Run the Vite dev server against the production socket instead**, which is the route already documented in `tasks/heatmap-zoom-bins-2026-09-04.md`: set `VITE_WS_URL` to the production WebSocket, `npm run dev` in `frontend/`, and the page is unminified and identical in source to the tree under review. Two things that follow and are not optional. **Record the working-tree commit at the moment of capture**, because this route measures the tree and not the deployment, so the two can differ; and **confirm the tree is behaviourally identical to the running bundle for the paths under test before attributing anything**, or the capture answers a question about a chart the operator has never seen. `npm run dev` is safe here and a bare `npm run build` is not: the build writes straight into the caddy bind mount (AGENTS.md, fourth live-from-the-tree path).
 
 Capture:
 
@@ -314,18 +351,25 @@ Capture:
 - Decoded headers for each candidate interval and adjacent controls.
 - Raw pixel samples from the corresponding rendered columns.
 
-The ring does not retain every original header field. Capture `source_count`, tier, and flags from the decoded history reply rather than inventing them from `RingSlot`.
+The ring does not retain every original header field, **P48**. Capture `source_count`, tier, and flags from the decoded history reply rather than inventing them from `RingSlot`. This is load-bearing rather than a note on tidiness: `RingSlot` keeps `flags` and `scaleRef` and drops `tier` and `source_count` (`ring.ts:50-61`), so the ring cannot separate rank 1's three flag bits from each other, and it cannot separate a bit set in the source samples from one the rollup ORed in. Both separations are what O1 exists to make.
 
 Run the following ranked hypotheses against the captured state:
 
+⚠️ **This table was four rows and is now seven, and its ranking is no longer provisional at the top. Amended 2026-09-07 by the blind second leg's B1, adjudicated and reproduced in `tasks/heatmap-continuity-gate-2026-09-07.md`.** Enumerating every path in `HeatmapEngine.ts` that can paint a full-height vertical region gives seven, not four; three were missing, and one of the three is what the screenshot measures.
+
 | Rank | Hypothesis | Discriminator |
 |---|---|---|
-| 1 | A draw window extends past available history. | The affected pixels resolve to `k` outside the region’s ring intersection. Adjacent covered columns resolve inside it. |
-| 2 | Columns are classified empty. | The corresponding headers carry UNSEEDED or NO_MID and enter the empty branch. Separate the two bits and combinations. |
-| 3 | A region boundary or clipping seam is involved. | The pixels fall between regions or at independently mapped region edges; transparent and opaque pixels separate the cases. |
-| 4 | The apparent stripes contain valid book data. | Normal or unconfirmed columns render varying book colours at those x positions. A metadata-background edit leaves them unchanged. |
+| 1 | **The `unconfirmed` dim treatment**, `colour = mix(uGround, colour, 0.45)` at `HeatmapEngine.ts:158-160`, routed by `renderState.ts:44-48`. **Measured at branch level from the screenshot; what remains is the flag-level cause.** | The column keeps its structure and its hue and loses a constant 0.45 fraction toward ground. The header carries one of `FLAG_SUSPECT` 0x08, `FLAG_DIVERGED` 0x10 or `FLAG_UNCONFIRMED` 0x20, and `columnTreatment` returns `unconfirmed`. Separate the three bits, and separate a bit set in the source samples from one that arrived through the rollup at `sampler.py:420`. |
+| 2 | A draw window extends past available history. | The affected pixels resolve to `k` outside the region’s ring intersection. Adjacent covered columns resolve inside it. |
+| 3 | Columns are classified empty. | The corresponding headers carry UNSEEDED or NO_MID and enter the empty branch. Separate the two bits and combinations. |
+| 4 | A region boundary or clipping seam is involved. | The pixels fall between regions or at independently mapped region edges; transparent and opaque pixels separate the cases. |
+| 5 | The apparent stripes contain valid book data. | Normal or unconfirmed columns render varying book colours at those x positions. A metadata-background edit leaves them unchanged. |
+| 6 | **A server-side partial bucket**: sizes divided by the expected sample count, `sampler.py:453-454` (A-D5), flag at `:456-457`. | `FLAG_PARTIAL` is set and the dim ratio equals `source_count / expected`. 🔑 **The separator from rank 1 is HUE, not brightness**: a size division lowers `t`, and `t` moves *along* the thermal ramp (`palettes.ts:27-35`, blue to cyan to yellow to red), so the colour shifts hue. Rank 1 preserves it. |
+| 7 | **The column's band does not cover the visible rows**, so every fetched texel is 0 and `size == 0.0` returns `uGround` at `:157`. Band placement is `uploadRange.ts:93-101`. | Flat ground with **no** internal structure, and `size == 0` across every visible row. Distinguishable from rank 1 by exactly the property that separated the bands from a flat fill in the first place. |
 
-The ordering is provisional; the result decides attribution.
+The ordering below rank 1 is provisional; the captured state decides among them. **Rank 1 is not provisional**: the measurement below closes it at branch level, and O1's remaining job is the flag and its origin.
+
+**What the screenshot already settles, and how.** The chart paints a session shade over the whole plot (`ChartEngine.ts:1224-1235`, mixing `C.mid` at 0.045; `C.mid` is `--ink-mid` `#9BA3AD`, `tokens.css:20`), so a pixel test must undo it first: `src = (observed - 0.045*mid) / 0.955`. Predicting each bright colour's dim partner as `0.955*(0.55*ground + 0.45*src) + 0.045*mid` finds **11 exact pairs among the 60 commonest interior colours, every one within 1.8 units per channel**, with the two commonest interior colours both dim members; **874 of 1,510 columns more than 80% dim, in 57 runs**, widths quantising at 3 px with 26 runs of exactly 3. The seven principal bright members span **167 degrees of hue** and each keeps its hue while losing the same 0.45 fraction. A constant mix fraction across seven hues is what rank 1 does and is what ranks 6 and 5 cannot do.
 
 For each unavailable run, report its start/end, bucket count, period, whole-bucket duration, visible clipped duration, and pixel extent. Convert through the captured region mapping and close-stamped grid. Do not infer the tier from “1m”, use the 50 ms live period for history, or convert the screenshot’s width using an assumed two-hour span.
 
@@ -347,8 +391,12 @@ For GPU timing, add only DEV forwarding and harness instrumentation needed to ti
 
 Measure completed draws with `draw()` followed by GPU completion, excluding screenshot writing and fixture construction. Record browser, GPU/backend, geometry, warm-up, sample count, p50, and p95. If GPU timer queries are available, record them separately; completed-draw wall time must not be labelled pure shader time.
 
-**Blocking outcomes:**
+**Blocking outcomes.** ⚠️ **Every hypothesis in the table now carries one. Three did not, which was the gate's G2 and the second leg's B1 agreeing independently: a hypothesis with a discriminator and no outcome lets an implementer close O1 and ship HC1 anyway against a complaint HC1 does not address.**
 
+- **Rank 1, the `unconfirmed` dim: STOP HC1.** HC1 changes the out-of-range return and the `empty` return; neither is this branch, so HC1 would ship and change nothing the operator can see. The fix is a rollup policy in `sampler.py` or a treatment policy in the renderer, and either is **a different package from HC1 and HC2**. Record the boundary evidence, name which of the three bits is set and whether it arrived through the rollup, and stop.
+- **Rank 4, a region boundary or clipping seam: STOP HC1.** `P13` records that between-region areas are cleared transparently and the HC1 table preserves that, so none of HC1's edits touches a seam. Record the region mapping that produced the seam and stop; the fix is in region placement.
+- **Rank 6, a partial bucket: STOP.** This is A-D5 behaving as designed. Record the `source_count / expected` ratio against the observed dim ratio and stop; changing it is a sampler-policy decision, not a rendering defect.
+- **Rank 7, a band that does not cover the visible rows: STOP HC1.** The fix is band placement in `uploadRange.ts`, not the metadata background.
 - If the pictured issue is valid-book colour variation, stop HC1 and revise its scope at the colour-policy boundary.
 - If the cause is server-side, record the exact input/response evidence and stop at that boundary.
 - If the original scenario cannot be recovered, state that loss. A synthetic empty column does not close O1.
@@ -358,7 +406,11 @@ Commit the measurement record and any necessary DEV measurement support. Do not 
 
 ### C2 — Record the accepted decisions
 
-**Completion criterion:** The operator has accepted HC1’s lost availability cue and HC2’s D500 supersession; the decision record identifies the recommendation’s author and preserved policies.
+⚠️ **C2 WAS ONE STEP AND IS NOW TWO. Amended 2026-09-07 by the second leg's M4, and the defect it closes is a real coupling rather than a tidiness point.** C2's completion criterion required "the verified branch attribution and ruled-out hypotheses", which is O1, which is **HC1's** gate; and C3 to C5, which are **HC2**, follow C2. So HC2 waited on HC1's attribution through the sequencing while this plan's own blocking outcomes say HC2 may proceed independently. ⚠️ **Second half: the acceptance is already recorded. `docs/work-inventory.md` D529 holds the operator's ruling, HC2's acceptance and the D500 partial supersession, so "allocate the next decision number" for that acceptance would record it twice. CITE D529; do not re-allocate for it.**
+
+#### C2a: record the pixel-interval decision, before C3
+
+**Completion criterion:** the design record for HC2 exists, cites D529 for the acceptance rather than re-recording it, and carries the preserved policies and the supersession pointer. It does **not** depend on O1.
 
 **Verification:**
 
@@ -367,21 +419,23 @@ git diff --check
 python scripts/vale_changed.py
 ```
 
-Immediately before editing `docs/work-inventory.md`, read its current allocator and allocate the next decision number there. Do not reserve one earlier.
+Edit D529 in `docs/work-inventory.md` rather than allocating a new number, because D529 already holds this acceptance and a second row for it is the duplication M4 found. Record there:
 
-Record:
-
-- The verified branch attribution and ruled-out hypotheses.
-- The exact unavailable-time treatment.
 - Pixel-interval MAX.
-- Removal of the heatmap floor, fixed bin phase, and 64-tick cap.
-- Unchanged profile/resting policies.
+- Removal of the heatmap floor, the fixed bin phase, and the 64-tick cap.
+- Unchanged profile and resting policies.
 - The measured counterexamples to the fixed one-device-pixel-floor candidate.
-- The trader tradeoffs and remaining blockers.
+- The trader tradeoff, which is that a lone tick carrying size renders one device pixel tall rather than four.
 
-Add an explicit supersession pointer to D500 and the old task. Preserve their historical text rather than rewriting the earlier decision as though it had always chosen this design.
+Add an explicit supersession pointer to D500 and to `tasks/heatmap-zoom-bins-2026-09-04.md`. **Preserve their historical text**; do not rewrite the earlier decision as though it had always chosen this design. Note that what is superseded is the mechanism and not D500's finding, which was that a wall between two sampled ticks is absent rather than thin.
 
-Record the operator’s acceptance as acceptance of this recommendation.
+#### C2b: record the band attribution or its replanning, after C1
+
+**Completion criterion:** O1 has closed, and the record carries the verified branch attribution with the ruled-out hypotheses from the seven-row table, plus either the exact unavailable-time treatment or the statement that HC1 is replanned at the boundary C1's blocking outcome named.
+
+**Verification:** as C2a.
+
+Record the remaining blockers. Per D298, record the operator's acceptance as acceptance of **this recommendation**, never as their own choice.
 
 ### C3 — Prefactor the drawing-buffer calculation
 
@@ -400,6 +454,14 @@ Commit the prefactor alone, with its status record.
 ### C4 — Commit the red pixel and hover contracts
 
 **Completion criterion:** The current implementation fails the new observable pixel contracts for the stated reasons, and the failing tests are committed without the implementation.
+
+⚠️ **This step and C6 leave the SHARED working tree red, and the plan did not say so. Added 2026-09-07, second leg's m5.** Red-before-green is binding here and is not in question; what needs stating is its cost on this repository, because two sessions share one working tree with no branches. Between C4 and C5, and again between C6 and C7, `npx vitest run` and `node scripts/headless-heatmap.mjs` both fail for the other session as well as for this one, and a red suite there is indistinguishable from a regression that session caused. Three consequences.
+
+- **Keep each red window to one commit and close it in the next.** Do not interleave other work, and do not stop for the day inside one.
+- **Say so in the red commit's own body**, naming the step that turns it green, so the other session reads the failure as intended rather than diagnosing it.
+- **The repository STOP condition on a pre-existing failing test still applies in the other direction**: before committing the red, confirm the suite is green apart from the tests being added, or the red window hides someone else's breakage.
+
+**What the red window does NOT block, measured rather than assumed: the other session can still deploy.** `scripts/deploy.ps1` runs neither gate; a grep of the whole script for `vitest`, `headless-heatmap`, `tsc -b` and `check:no-legacy-client` returns nothing, and its only frontend action is the `npm run build -- --outDir dist.next` that the AGENTS.md deploy bullet already describes. So what is blocked is the other session's *verification*, not its deployment, which is the more dangerous half of that pair rather than the safer one: a deploy can proceed while the suite that would have objected is red for an unrelated reason. That is the argument for the one-commit window above, not a reason to relax it.
 
 **Verification:**
 
@@ -450,13 +512,21 @@ Remove the now-superseded heatmap:
 
 Keep `HeatSample.binLo` and `.binHi` as the readout contract. Correct only comments made inaccurate by this removal.
 
+**Rename `priceBins.test.ts:30`** in this step, second leg's m2: its name says "which bounds the shader loop", and after the uniforms and lookups above are removed the shader has no such loop, so the name states a relationship that no longer exists. The test itself still pins a real constant for its remaining consumers and stays; only the name changes. Per D497 this is a name edit and not an assert edit, so it is arithmetic rather than evidence of a change detector.
+
 Test resizing and DPR changes through the actual draw path, then sample pixels and hover in the same browser evaluation so a later animation frame cannot invalidate the comparison.
 
 Performance acceptance budgets for this change, chosen here rather than asserted as measurements:
 
-- On the measured normal chart panes, the median of three p95 completed-draw measurements must not regress by more than 5% against the matched baseline.
-- The compressed stress cases, including the four-pixel-high pane, must complete within a 16.7 ms p95 draw budget on the acceptance device.
+⚠️ **Amended 2026-09-07 by the second leg's M3, which merges with the first gate's G3. Both found that "the acceptance device" is never named; M3 adds the two things that make the gate non-binary in practice.**
+
+- **NAME THE DEVICE BEFORE MEASURING, and record it in C1's capture.** This host, with the GPU and backend read off `chrome://gpu` and recorded verbatim, and with the Playwright launch flags fixed and written down. ⚠️ **`headless-heatmap.mjs:145` calls a bare `chromium.launch()`, which commonly lands on SwiftShader.** The budget below forbids reporting an unmeasured fallback backend but never says which backend is *accepted*, so on a single-operator deployment the gate is otherwise satisfied by whichever backend the implementer happened to get.
+- **ESTABLISH THE NOISE FLOOR FIRST, by running the baseline against itself.** A "median of three p95" compared at a 5% threshold means nothing until the baseline-versus-baseline spread is known. Run it, record it, and **set the regression threshold above that spread**; if the spread exceeds 5%, the threshold moves rather than the measurement being reported as a pass.
+- On the measured normal chart panes, the median of three p95 completed-draw measurements must not regress by more than the threshold so established against the matched baseline.
+- The compressed stress cases, including the four-pixel-high pane, must complete within a 16.7 ms p95 draw budget on the named device.
 - WebGL errors, missing context, or an unmeasured fallback backend cannot be reported as performance passes.
+
+📌 **For the implementer, so the gate is not misread as a likely failure: the common case gets CHEAPER, not more expensive.** At today's bin of 13 the shader does 13 fetches per fragment; the pixel-interval reduction does about 3 to 5 on a normal pane. This budget exists for the stress geometry, and the four-pixel pane is genuinely reachable, because `chart.css:58` sets `#chartwrap { min-height: 0 }` and nothing else floors `plotH`.
 
 A failed budget triggers replanning before the green commit is accepted. Do not hide it with a truncated reduction.
 
@@ -500,6 +570,10 @@ node scripts/headless-heatmap.mjs
 Change only the out-of-ring time return and the empty-metadata return to `uGround`.
 
 Do not change palette definitions globally: `uUnseeded` still serves the unavailable-price branch. Do not change `columnTreatment`, rollup rules, ring contents, or subscription behaviour.
+
+⚠️ **THREE GPU-GATE ARMS ASSERT THE COLOUR HC1 CHANGES, and until 2026-09-07 this plan did not name them while C1 instructed "preserve the existing baseline assertions". Second leg's M5. An implementer following both cannot make C7 green.** They are `headless-heatmap.mjs:354-356` (the left half must be `UNSEEDED` rather than stretched book), `:451` (the future must be `UNSEEDED`), and `:719-722` (a second region must be `UNSEEDED` where its window has no data). **Name all three in the C7 commit as deliberate policy flips**, not as incidental test churn, and say in the message that the colour changed while the classification did not.
+
+🔑 **And note what the flip costs the gate, because it is the reason C6's fixture is load-bearing rather than decorative.** The gate's own comment at `:365` warns that an arm of this shape is satisfied by a shader drawing the asserted colour *everywhere*. That warning applied to `UNSEEDED` and applies to ground the moment these three flip. **C6's seeded-unavailable-seeded fixture is what keeps them meaningful**, because it is two-sided: it fails an everywhere-ground shader where a one-sided arm does not. Do not simplify C6 to a one-sided fixture.
 
 Replay the attributed original scenario. Record what changed in the picture and what remained absent from the underlying observations.
 
@@ -563,7 +637,7 @@ Every new test declares its size. Small tests use a 30-second timeout and only m
 | `clipped_edge_tick_remains_visible` | small + medium | A wall in the fractional last tick cell remains represented. | Replace the upper `ceil` boundary with `floor`. |
 | `minification_keeps_a_wall_between_pixel_centres` | medium | An intersecting wall missed by centre sampling remains visible. | Reduce to the centre tick only. |
 | `pixel_reduction_reports_maximum_not_sum` | small + medium | Winner, size, and colour reflect the largest individual level. | Use SUM in the CPU or shader path, separately. |
-| `hover_matches_pixels_after_dpr_or_resize` | small + medium | The first resulting draw and readout use the rounded physical height. | Use CSS height or the previous buffer height in one path. |
+| `hover_matches_pixels_after_dpr_or_resize` | small + medium | **After `devicePixelRatio` changes and one draw, the hover at price P names the level the pixel at P shows, and a pointer on a half-CSS-pixel boundary returns the interval the formula predicts at DPR 1 and at DPR 2.** | Use CSS height or the previous buffer height in one path. |
 | `absolute_prices_survive_texture_rederivation` | small + medium | The same observed wall remains at the correct displayed price after a base change. | Anchor the interval to a column base instead of the texture/price view. |
 | `pixel_reduction_reads_beyond_sixty_four_rows` | medium | A wall beyond the first 64 intersecting cells is rendered. | Reintroduce the 64-row cap. |
 | `partial_texture_intersection_keeps_in_bounds_levels` | small + medium | A partially intersecting pixel keeps its valid level without reading outside the texture. | Reject by centre row alone or cut the valid interval short. |
@@ -573,6 +647,10 @@ Every new test declares its size. Small tests use a 30-second timeout and only m
 | Preserved scars and unavailable-price regions | medium | The two preserved treatments remain distinguishable from HC1 ground. | Redirect the relevant preserved branch to ground. |
 
 Use existing filter and band-width tests as retained controls; do not rewrite them to mirror the new helper.
+
+⚠️ **One row's observable assertion was a MECHANISM and is corrected, 2026-09-07, second leg's m1.** `hover_matches_pixels_after_dpr_or_resize` read *"The first resulting draw and readout use the rounded physical height"*, which names the implementation the test is supposed to be free of; a test written to it asserts on the height the code chose, so it passes whenever the code is self-consistent and fails on any restructuring that changes nothing observable. That is the change-detector shape `pin-the-defect` and D497 exist to keep out, and it would have survived the mutation column, because the listed mutant changes the height in one path and a mirror-test notices. **The corrected assertion is at the seam the user sees**: after DPR changes and one draw, the hover at price P names the level the pixel at P shows. The mutant is unchanged and still kills it.
+
+**Two more rows in this table share the shape and are left alone deliberately**, so the exception is visible rather than silent. `pixel_reduction_reads_beyond_sixty_four_rows` and `partial_texture_intersection_keeps_in_bounds_levels` both name an internal bound in their assertion. In each the bound *is* the contract under test rather than an incidental choice, and each is still asserted through a rendered pixel and not through private state.
 
 Apply each mutation independently, prove it reached the intended path, record the named test that failed, restore byte-exact source, and confirm green. Compilation failures are not behavioural kills.
 
