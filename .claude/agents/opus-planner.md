@@ -1,6 +1,6 @@
 ---
 name: opus-planner
-description: Design/planning agent running on Opus 5 at max thinking effort. Invoke for the PLAN phase: lock all design decisions and produce a concrete, step-by-step implementation plan before any code is written. Returns a plan, not edits.
+description: "Design/planning agent running on Opus 5 at max thinking effort. Invoke for the PLAN phase: lock all design decisions and produce a concrete, step-by-step implementation plan before any code is written. Returns a plan, not edits."
 model: claude-opus-5
 effort: max
 tools: Glob, Grep, Read, Write, Edit, WebFetch, WebSearch

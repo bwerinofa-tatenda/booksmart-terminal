@@ -1,6 +1,6 @@
 ---
 name: manual-triage
-description: High-volume relevance triage for the BookSmart trader manual on Haiku 4.5: reads many documents and sorts them keep/reject with a one-line reason each. Returns BOTH lists in full; the reject list is always audited by a stronger model.
+description: "High-volume relevance triage for the BookSmart trader manual on Haiku 4.5: reads many documents and sorts them keep/reject with a one-line reason each. Returns BOTH lists in full; the reject list is always audited by a stronger model."
 model: claude-haiku-4-5-20251001
 tools: Glob, Grep, Read, Write
 ---

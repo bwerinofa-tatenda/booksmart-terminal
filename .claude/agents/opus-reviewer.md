@@ -1,6 +1,6 @@
 ---
 name: opus-reviewer
-description: FINAL adversarial review gate for high-risk work, run as a two-model COUNCIL (Opus 5 max plus Codex gpt-5.6-sol xhigh, per the operator ruling of 2026-08-20 that Codex is available again). Composed by the caller, which launches both legs concurrently so blindness is a property of the harness. Invoke ONLY at high blast radius: irreversible operations, the live trading/emission path, or a whole-plan/multi-commit close. Routine per-phase review belongs to opus-phase-reviewer. Returns findings, not edits.
+description: "FINAL adversarial review gate for high-risk work, run as a two-model COUNCIL: Opus 5 at max plus Codex gpt-5.6-sol at xhigh. Composed by the caller, which launches both legs concurrently so blindness is a property of the harness. Invoke ONLY at high blast radius: irreversible operations, the live trading/emission path, or a whole-plan/multi-commit close. Routine per-phase review belongs to opus-phase-reviewer. Returns findings, not edits."
 model: claude-opus-5
 effort: max
 tools: Glob, Grep, Read, Write, Bash, PowerShell, WebFetch, Skill
@@ -54,13 +54,12 @@ rather than Claude quota, which is one reason the reverted roster is also the ch
 
 </details>
 
-✅ **What does NOT revert with the roster, and restoring it would be a regression.** The council is
-still **composed by the caller, with both legs launched concurrently**, and this agent still carries
-**no `Agent` tool**, so it never dispatches its own second leg. Step 1 used to read *"your own review,
-FIRST and blind... before you look at anything from Codex"*, which made blindness a discipline the
-Opus leg had to follow, and a sequential dispatch could anchor it to Codex's framing anyway. Legs
-launched together are blind **by construction, in both directions**, which is strictly stronger. Keep
-that shape; only the second leg's identity changed back.
+✅ **The council is composed by the caller, with both legs launched concurrently, and this agent
+carries no `Agent` tool, so it never dispatches its own second leg.** Legs launched together are
+blind **by construction, in both directions**. Making blindness a discipline the Opus leg has to
+follow is strictly weaker, because a sequential dispatch can anchor it to the other leg's framing.
+Do not change this shape. It does not move when the second leg's identity does; ruled 2026-08-20 and
+recorded in `tasks/operator-rulings.md`.
 
 ```js
 const legs = await parallel([
@@ -83,7 +82,11 @@ verdict must **say so explicitly** and report as a single-model review. Never si
 council to one leg. Four mechanics, each of which has burned this workflow before:
 
 ```bash
-node "C:/Users/Tatenda Bwerinofa/.claude/plugins/cache/openai-codex/codex/1.0.4/scripts/codex-companion.mjs" \
+COMPANION=$(ls -d "$HOME"/.claude/plugins/cache/openai-codex/codex/*/scripts/codex-companion.mjs \
+  2>/dev/null | sort -V | tail -1)
+# Empty means the plugin moved or is not installed. Record `codex: failed (companion not
+# found)` in LEGS: and report as a single-leg review. Never continue silently.
+node "$COMPANION" \
   task --model gpt-5.6-sol --effort xhigh "<full review prompt: what changed, what to scrutinise>"
 ```
 
@@ -138,8 +141,8 @@ subject. That path is un-ignored in this repo, so it is tracked from the moment 
    be quietly reframed by what Codex says. Step 1 already tells you to write your findings down before
    looking at the other leg; this is where they go.
 3. **Append the Codex leg's raw output verbatim BEFORE you verify the first finding.** Not "the
-   moment it returns", which is what this step used to say and is a trigger you have to notice while
-   you are busy doing something else. This is a boundary you cannot pass: **verification does not
+   moment it returns", which is a trigger you have to notice while you are busy doing something
+   else. This is a boundary you cannot pass: **verification does not
    begin until the raw output is in this file.** That output cost a whole second model and it is not
    reproducible, since the same prompt re-run gives a different review. Append it raw and unedited,
    under its own heading, even though the consolidated findings will restate much of it. Do not

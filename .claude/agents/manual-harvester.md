@@ -1,6 +1,6 @@
 ---
 name: manual-harvester
-description: Mechanical extraction for the BookSmart trader manual on Sonnet 5: pulls claims verbatim into the claims register with exact source locations, and writes study SQL. Extraction only. Forbidden from classifying evidence or judging whether a claim is true.
+description: "Mechanical extraction for the BookSmart trader manual on Sonnet 5: pulls claims verbatim into the claims register with exact source locations, and writes study SQL. Extraction only. Forbidden from classifying evidence or judging whether a claim is true."
 model: claude-sonnet-5
 tools: Glob, Grep, Read, Write, Bash, PowerShell
 ---

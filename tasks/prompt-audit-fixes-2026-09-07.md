@@ -5,15 +5,25 @@ Applying the findings of `docs/prompt-audit-2026-09-07.md` (operator: *"fix it a
 
 ```
 STATUS: in progress
-LAST UPDATED: progress log created; baseline suite run and green
+LAST UPDATED: Part A applied to the five agent definitions and verified
 DONE:
   - baseline `PYTHONPATH=src python -m pytest tests -q` -> 7756 passed, 1 skipped, 26 deselected,
     230.33s. STOP condition "a test was already failing before your changes started" is clear.
-NEXT: apply Part A (F1, F2, F3, F4b, F4c, F5) to `.claude/agents/`, then verify with the
-  `yaml.safe_load` loop over `.claude/agents/*.md` expecting twelve `OK`.
+  - `455cf15d` this progress log.
+  - Part A: F1, F2, F3, F4b, F4c, F5 applied across five files under `.claude/agents/`, plus the
+    audit report updated to an applied record carrying the F4(a) reversal. Verified:
+      * `yaml.safe_load` over `.claude/agents/*.md` -> **12 OK, 0 FAIL** (was 7 OK, 5 FAIL).
+      * the F3 companion resolve returns
+        `/c/Users/.../openai-codex/codex/1.0.4/scripts/codex-companion.mjs` and the file exists.
+      * `python scripts/vale_changed.py` -> **0 on changed lines** across 6 files (was 41).
+NEXT: Part B, red before green. Write the failing tests for the four `ClaudeProvider` defects in
+  `src/booksmart/ai/providers.py` and commit them ALONE, then the fix, then the mutation pass.
+  Run: `PYTHONPATH=src python -m pytest tests/ai/test_claude_provider.py -q` and expect red.
 DECIDED:
   - D528 allocated for this work (highest in `docs/work-inventory.md` was D527).
   - **F4(a) is REVERSED and the LAPSED Fable block STAYS.** See "Reversal" below.
+  - Two Vale rules are suppressed inline in the audit report, scoped to the two blocks that quote
+    the file under audit verbatim. Correcting quoted evidence would falsify it.
 OPEN: nothing.
 ```
 
