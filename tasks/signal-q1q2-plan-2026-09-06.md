@@ -513,9 +513,37 @@ From `signals/geometry.py`, read this run:
 
 `:219` is itself compound: `_trailing_contiguous` (`:158-173`) returns `[]` when
 `count <= 0`, when `len(bars) < count` (too few buckets), and when any adjacent
-pair is not `step` apart (a gap). The nightly CME break lands in the third
+pair is not `step` apart (a gap).
+
+⚠️ **This paragraph used to continue "The nightly CME break lands in the third
 branch. Separating the second from the third is what lets the column answer how
-much of the residual is a cold series versus a scheduled break.
+much of the residual is a cold series versus a scheduled break." Both sentences
+are wrong, corrected 2026-09-07 by the build council (D525), and the premise row
+at `:576` below already held the fact that refutes them.** The length test runs
+ahead of the contiguity test, and the window spans only `period + 3` buckets
+against the `period + 1` contiguous it needs, so at most 2 buckets may be
+missing before too-few-buckets fires first. The nightly CME break is 60 minutes,
+which is 4 buckets, so it lands in the SECOND branch and reads `THIN`.
+
+**What each value actually means**, measured by the council's Fable leg against
+the shipped code and confirmed against `geometry.py` independently:
+
+| Condition | Reason recorded |
+|---|---|
+| The break itself, tape not advancing | `STALE`, for its whole 60 minutes |
+| The first 3 h 45 min after the reopen | `THIN` |
+| A cold start, no earlier tape at all | `THIN`, for about 3 h 30 min |
+| A dropout of 30 minutes or less inside an otherwise full window | `GAP` |
+
+So `THIN` is the residual, and it pools a cold series with a scheduled break.
+`STALE` is what separates the break from a cold series, not `GAP`, and it does
+so only while the break is open. `GAP` is the narrow case, not the common one.
+
+The classifier is correct as shipped and is deliberately not changed. Making
+`GAP` mean "the newest run is broken" regardless of bucket count would need
+`_trailing_contiguous` to report which branch returned nothing, which C15 chose
+not to do, and it moves a shipped test to buy a distinction nothing has asked
+for.
 
 ### Ruled out, with reasons, so they are not re-proposed
 
