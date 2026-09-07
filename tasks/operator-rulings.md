@@ -4773,10 +4773,16 @@ already records why the alternative was rejected); this row.
 Given after `/effort` set this session to `max`, verbatim: *"fix the stale STATUS line in the Q1/Q2
 plan, then plan the placement-path parse using fable at xhigh effort"*.
 
-**Ruled: the planning leg for the placement-path parse runs on Fable 5.1 at `xhigh`.** The standing
-routing sends planning to Opus 5 at `max`, so this is an instruction for this task and is recorded
-as one. It is deliberately NOT read as a change to the routing memory, and the next plan goes back
-to Opus at `max` unless the operator says otherwise.
+**Ruled: the planning leg for the placement-path parse runs on Fable 5.1 at `xhigh`.**
+
+⚠️ **And this is a STANDING option, not a one-task exception. Corrected in the same turn it was
+written**, because the first version of this row said the opposite. Asked to choose between a
+restart and two substitutes, the operator answered: *"cant you create a fable at xhigh planner
+agent? it would be like opus max planner but it runs fable at xhigh. some tasks dont require max
+effort for planning, and fable is very capable"*. That is a claim about the routing itself rather
+than about this task, so the routing memory now carries three planning tiers instead of one: Opus at
+`max` where the surface is high risk or the design is genuinely open, Fable at `xhigh` for a bounded
+repair whose shape is already known. The choice is stated per task rather than defaulted.
 
 **No such agent existed, so one was written.** The `fable-*` family held a designer, a plan reviewer
 and a code reviewer, all Fable 5.1 at `xhigh`, and no planner. `.claude/agents/fable-planner.md`,
@@ -4787,6 +4793,14 @@ the definition's model but not over its `effort: max`, so it would have delivere
 which is a larger spend than the one asked for, on the day the operator's budget was already
 exhausted once.
 
+⛔ **The agent is committed and the harness will not load it until the session restarts.** Two
+dispatch attempts, several minutes apart, both returned `Agent type 'fable-planner' not found` with
+a list that holds the other three `fable-*` definitions and not this one. This is the watcher
+limitation AGENTS.md already records for `.claude/agents/`, and it applies to a new FILE in the
+directory and not only to the directory itself. So a new agent definition is usable by the NEXT
+session, never by the one that wrote it. Worth knowing before writing one mid-task.
+
 **Destination:** `.claude/agents/fable-planner.md` (the agent itself); the plan file the leg writes;
-`tasks/signal-options-2026-09-06.md` NEXT (the dispatch record, per the rule that a running agent is
-state a resume cannot rebuild); this row.
+`tasks/placement-path-parse-brief.md` (the dispatch brief, written to disk so the restart costs
+nothing); `tasks/signal-options-2026-09-06.md` NEXT (the resume record, per the rule that a running
+or pending agent is state a resume cannot rebuild); the routing memory; this row.
