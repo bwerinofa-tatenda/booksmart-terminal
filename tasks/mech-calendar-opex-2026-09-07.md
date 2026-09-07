@@ -18,12 +18,23 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** RESEARCH, three legs dispatched.
-**LAST UPDATED:** 2026-09-07, first pass.
+**STATUS:** BLOCKED on budget. The research phase has NOT started; the first dispatch failed.
+**LAST UPDATED:** 2026-09-07, after the failed dispatch.
 **DONE:**
 - Scoping measured (section 1) from the tree and the running containers, Docker back up.
-- Task file written; three research legs dispatched in the same turn, all Opus, each writing ONE
-  report and returning a five-line summary. **Report paths:**
+- Task file, rulings row, three verbatim leg briefs, `.gitignore` negation, committed at `b94cecf8`.
+- ⚠️ **The three legs were dispatched and all FOUR died on the session rate limit having written
+  nothing.** Three went out concurrently on Opus and one of them spawned a fourth. Request ids
+  `req_011CeocMyUD4r8XaeAAQUu6N`, `req_011CeocNBdhXpvLY4K5nyuwR`, `req_011CeocNf4xWfG1mQfBrkSAs`,
+  `req_011CeocNzVFgcwRvrTVB3Ak4`. `ls docs/mech-calendar/2026-09-07/` shows `briefs/` and no report.
+  The correction is `tasks/lessons.md` 2026-09-07: concurrent legs share one quota, so a fan-out is
+  all-or-nothing where a serial run banks the first report before the wall.
+- **The re-dispatch rules, which bind the resumed work:** one leg at a time, its report committed
+  before the next goes out; the code-map and tape legs go to **Sonnet**, not Opus, because
+  extraction and SQL are what the standing routing sends to a cheaper model; every brief states
+  whether nested dispatch is permitted, and it is not; and the fan-out shape is not used again here
+  without the operator's word.
+- Superseded plan, kept because the briefs still name these paths. **Report paths:**
   `docs/mech-calendar/2026-09-07/research.md` (literature and practitioner evidence on gamma
   expiring by DTE, expiration calendars for SPX/NDX/ES/NQ and COMEX gold, day-of-week and
   month-end effects), `docs/mech-calendar/2026-09-07/code-map.md` (what exists in the engine,
