@@ -1,4 +1,4 @@
-STATUS: PROPOSED IMPLEMENTATION PLAN. No implementation or deployment has been performed. The measurements in OPEN are blocking gates, not assumed results.
+STATUS: PROPOSED IMPLEMENTATION PLAN, GATED 2026-09-07. HC2 accepted. HC1 held on O6. No implementation or deployment has been performed. The measurements in OPEN are blocking gates, not assumed results. The gate report is `tasks/heatmap-continuity-gate-2026-09-07.md`.
 LAST UPDATED: 2026-09-07, after source inspection, screenshot pixel counts, and in-memory sampling probes.
 DONE:
 - No task commits were created by this planning run.
@@ -16,6 +16,7 @@ OPEN:
 - O3: Measure the actual chart canvas, drawing buffer, DPR, price window, and draw regions. No real chart geometry was available in this run.
 - O4: Measure completed-frame cost for the proposed pixel reduction on the target browser/GPU. Arithmetic counts below are not GPU timings.
 - O5: Obtain acceptance of the concrete UI tradeoffs and the partial supersession of D500 before feature edits. This is the product-design gate required by `AGENTS.md`, not a request to choose the implementation mechanism.
+- O6: HC1 is held. The gate at `tasks/heatmap-continuity-gate-2026-09-07.md` finds a fifth hypothesis that outranks all four in C1 and that neither HC1 branch touches: the `unconfirmed` dim at `HeatmapEngine.ts:158-160`, reached by `FLAG_DIVERGED` through the monotone rollup at `sampler.py:48`, which a prior session measured at 1.8% of columns at tier 0 against 38.1% at tier 4. The bands in the screenshot retain internal structure, so they are not any flat fill. C1's ranked table needs that row, and it needs a blocking outcome for its own hypothesis 3, before the measurement runs. HC2 is unaffected.
 
 # Heatmap continuity and price compression
 
