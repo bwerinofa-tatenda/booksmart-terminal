@@ -86,6 +86,8 @@ async def audit_telegram() -> dict[str, str]:
 
 SYSTEM_PROMPT = "You are a test assistant. Reply with exactly: AUDIT_OK"
 USER_PROMPT = "Respond with the single word AUDIT_OK and nothing else."
+CLAUDE_MODEL = "claude-opus-5"
+OPENROUTER_MODEL = "deepseek/deepseek-v4-flash"
 
 
 async def test_claude(api_key: str) -> dict:
@@ -94,18 +96,20 @@ async def test_claude(api_key: str) -> dict:
 
     start = time.monotonic()
     client = anthropic.AsyncAnthropic(api_key=api_key)
+    # No temperature: Claude 4+ rejects it alongside top_p and Opus 4.7+ rejects
+    # it outright. Thinking is on by default, which is why the budget is 4096
+    # rather than 64 and why the answer is selected by block type (D528).
     message = await client.messages.create(
-        model="claude-sonnet-4-20250514",
-        max_tokens=64,
-        temperature=0.0,
+        model=CLAUDE_MODEL,
+        max_tokens=4096,
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": USER_PROMPT}],
     )
     elapsed = (time.monotonic() - start) * 1000
-    text = message.content[0].text.strip()
+    text = next((b.text for b in message.content if b.type == "text"), "").strip()
     return {
         "status": "OK" if "AUDIT_OK" in text else f"UNEXPECTED: {text[:100]}",
-        "model": "claude-sonnet-4-20250514",
+        "model": CLAUDE_MODEL,
         "tokens": message.usage.input_tokens + message.usage.output_tokens,
         "latency_ms": round(elapsed),
         "response": text[:200],
@@ -235,7 +239,7 @@ async def test_openrouter(api_key: str) -> dict:
             "https://openrouter.ai/api/v1/chat/completions",
             headers={"Authorization": f"Bearer {api_key}"},
             json={
-                "model": "anthropic/claude-sonnet-4-20250514",
+                "model": OPENROUTER_MODEL,
                 "messages": [
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": USER_PROMPT},
@@ -250,7 +254,7 @@ async def test_openrouter(api_key: str) -> dict:
     if resp.status_code != 200:
         return {
             "status": f"FAIL: HTTP {resp.status_code}",
-            "model": "anthropic/claude-sonnet-4-20250514",
+            "model": OPENROUTER_MODEL,
             "error": str(data),
             "latency_ms": round(elapsed),
         }
@@ -259,7 +263,7 @@ async def test_openrouter(api_key: str) -> dict:
     usage = data.get("usage", {})
     return {
         "status": "OK" if "AUDIT_OK" in text else f"UNEXPECTED: {text[:100]}",
-        "model": "anthropic/claude-sonnet-4-20250514",
+        "model": OPENROUTER_MODEL,
         "tokens": usage.get("total_tokens", 0),
         "latency_ms": round(elapsed),
         "response": text[:200],
