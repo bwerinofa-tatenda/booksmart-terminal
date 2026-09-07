@@ -7,15 +7,15 @@ ruled had to run before anything under the construction assessment is touched.
 
 ## STATUS
 
-**STATUS:** DESIGN SETTLED, ready to plan. Both operator decisions are in: Q1 is the reason column,
-and Q3 is retired by measurement rather than by ruling. Nothing is now waiting on the operator, and
-the next step is the plan run their 2026-09-06 ruling requires before any build.
+**STATUS:** BUILD, COUNCIL AND FIX LEG ALL CLOSED, AND THE BUILD IS LIVE. The Q1/Q2 build shipped,
+a two-model blind council reviewed it, its FIX-FIRST verdict is implemented and pinned, and a peer
+session deployed on 2026-09-07. One decision is flagged for the operator and blocks nothing.
 ⚠️ **Naming, because I collided two schemes in this file for about an hour and the commit message of
 `205ad546` still carries the error.** This file and the adjudication use **Q1 the volatility read
 (O1), Q2 the terminal status (O2), Q3 the `trend_1h` term (O7)**. In conversation I numbered the
 operator's two open questions 1 and 2, and their "question 2" is **Q3**, not Q2. **Q2 is not
 retired; it is one of the two things being built.**
-**LAST UPDATED:** 2026-09-06, after the DE-59/O7 check closed Q3.
+**LAST UPDATED:** 2026-09-07, after the fix leg's mutation pass and report closed the council cycle.
 **DONE:**
 - **Q1 settled.** The operator went with a decision I recommended (D298): the reason column first
   and alone, not Fable's pooling. The column is the instrument that makes the pooling question
@@ -43,8 +43,40 @@ retired; it is one of the two things being built.**
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-**NEXT: TWO AGENTS IN FLIGHT, dispatched 2026-09-06 against `d284cbac`.** Resolve any citation
-they return with `git show d284cbac:<path>`.
+**NEXT: NOTHING IN FLIGHT. The council-to-fix cycle is closed and the build is live.** One decision
+is the operator's, at the end of this entry, and it blocks nothing. Resolve any citation from the
+2026-09-06 agents with `git show d284cbac:<path>`.
+- **FIX LEG CLOSED 2026-09-07, and this session finished it rather than re-dispatching.** Both
+  fixers died on the same session rate limit, which resets 12:20 local. Fixer 2 had already
+  completed. Fixer 1 died inside its last mutant, having committed more than its own log showed
+  when I first read it: `adf4433d` item C and `efe37e36` row **D525**, the latter an amend of
+  `690446e5`, so that sha no longer exists. **Genuinely missing were the mutation pass and the
+  report, and both are done here**, because a re-dispatch replays context into the same limit.
+  **Mutation pass: six mutants at the seam, six killed.** Run in a detached worktree at `eb467ec0`
+  so the shared tree never carried a mutant, with `orchestrator.py` restored and compared
+  byte-identical afterwards. Each kill lands on its own assertion rather than on one wholesale
+  failure, which is the property worth having: A1 and A2 on `captured == []` (`STOP_HIT` published),
+  A3 on the persisted status (`'ACTIVE' == 'CLOSED'`), A4 on `restored == 0`, E1 on the rehydrate
+  count (`0 == 1`). ⚠️ **My first runner mis-attributed these**, reporting the first `assert` in the
+  test source rather than the failing one, so A3 and A4 both read as `captured == []`; re-run with
+  proper extraction. A mutant killed for the wrong reason is not a kill, and the summary line cannot
+  tell you which it was. **B1 is the one to remember**: nulling the ATR on the richer branch does not
+  drop the signal, it moves the stop from 3354.5 to 3372.0, so a test asserting only that a signal
+  exists would have passed it. Suite `7756 passed, 1 skipped, 26 deselected` in 226.10 s at
+  `eb467ec0`, ruff `--no-cache` clean, Vale clean on my file. Report
+  `docs/signal-review/2026-09-06/build-fix-report.md`. Fixer 2's `7754 at 43b96cda` differs because
+  it was read while fixer 1 was still landing test commits, which is the known mislabelling.
+  ⚠️ **THE DEPLOY BEAT THE MUTATION PASS.** The peer session deployed at 06:28:59Z, image
+  `a9698f44-dirty`, recorded D527, carrying `be696087` into production byte-identical. The pass above
+  ran after it, so a live fix was unpinned for that interval. It is pinned now and nothing shipped
+  changed, but the ordering was wrong and is recorded rather than smoothed over.
+  ✅ **Migration 0045 applied at that deploy**, so `atr_reason` exists on `signal_attempts` and
+  `staging_signal_attempts`, and `scripts/signal_review_dossiers.py` runs again. It had been failing,
+  which neither session knew when the deploy started, so the deploy was a fix for this work rather
+  than a risk to it.
+  🔶 **OPERATOR DECISION, non-blocking:** whether to redefine `GAP` in the ATR classifier so that a
+  broken newest run reads `GAP` regardless of window count. Item C corrected the record to match the
+  code, since the code is right as shipped. My recommendation is to leave it alone.
 - **THE BUILD RETURNED 2026-09-06 20:24 local: nine commits, nothing deployed.** `36b1da77` W0,
   `aed11688` P1, `b81655a6` R1, `4af71ce2` G1, `588ccaf7` R2, `1c266c20` G2, `f9920705` R3,
   `8adc7df4` G3, `7f3908ca` W1, all path-scoped, no footer, no residue; verified from this session
