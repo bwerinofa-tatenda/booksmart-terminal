@@ -4,27 +4,51 @@ Applying the findings of `docs/prompt-audit-2026-09-07.md` (operator: *"fix it a
 `ClaudeProvider` defects verified during the audit's discarded first pass.
 
 ```
-STATUS: in progress
-LAST UPDATED: Part A applied to the five agent definitions and verified
+STATUS: complete
+LAST UPDATED: Part B fixed, mutated, gated, and recorded as D528
 DONE:
   - baseline `PYTHONPATH=src python -m pytest tests -q` -> 7756 passed, 1 skipped, 26 deselected,
     230.33s. STOP condition "a test was already failing before your changes started" is clear.
   - `455cf15d` this progress log.
-  - Part A: F1, F2, F3, F4b, F4c, F5 applied across five files under `.claude/agents/`, plus the
-    audit report updated to an applied record carrying the F4(a) reversal. Verified:
+  - `91d59dea` Part A: F1, F2, F3, F4b, F4c, F5 applied across five files under `.claude/agents/`,
+    plus the audit report updated to an applied record carrying the F4(a) reversal. Verified:
       * `yaml.safe_load` over `.claude/agents/*.md` -> **12 OK, 0 FAIL** (was 7 OK, 5 FAIL).
       * the F3 companion resolve returns
-        `/c/Users/.../openai-codex/codex/1.0.4/scripts/codex-companion.mjs` and the file exists.
+        `<cache>/openai-codex/codex/1.0.4/scripts/codex-companion.mjs` and the file exists.
       * `python scripts/vale_changed.py` -> **0 on changed lines** across 6 files (was 41).
-NEXT: Part B, red before green. Write the failing tests for the four `ClaudeProvider` defects in
-  `src/booksmart/ai/providers.py` and commit them ALONE, then the fix, then the mutation pass.
-  Run: `PYTHONPATH=src python -m pytest tests/ai/test_claude_provider.py -q` and expect red.
+  - `97439e82` Part B red, committed alone: 19 arms over `ClaudeProvider`, **13 failed, 6 passed**.
+    The 6 are the `test_no_effort_means_no_thinking_block` arms, vacuous before the fix.
+  - `acd10eb2` Part B green: the four defects plus `cache_control` and `cached_tokens`.
+    19 passed.
+  - `14509d0d` red, committed alone: a repo-wide guard that no file under `src/` or `scripts/`
+    SENDS the retired `claude-sonnet-4-20250514`. Failed naming all five sites in
+    `scripts/audit_pipeline.py`.
+  - `72f29ee8` green: the audit probes stop naming retired ids, stop sending `temperature`, budget
+    4096 rather than 64, and select the answer by block type.
+  - **Mutation pass, 12 mutants at the seam `client.messages.create` sees and `AIResponse`
+    returns. 12 applied, 12 killed, 12 reverted; clean-tree control 20 passed.** M11 (unknown
+    effort passes through) is what makes the six previously-vacuous arms load-bearing.
+  - Gates: `PYTHONPATH=src python -m pytest tests -q` -> **7776 passed, 1 skipped, 26 deselected,
+    207.44s, exit 0**; `python -m ruff check --no-cache src scripts tests` -> **All checks
+    passed!**; `python scripts/vale_changed.py` -> 0 on changed lines.
+  - `7222462b` + `7521f51f` the D528 row in `docs/work-inventory.md`.
+NEXT: nothing. No agent is running and no background job is outstanding.
 DECIDED:
   - D528 allocated for this work (highest in `docs/work-inventory.md` was D527).
   - **F4(a) is REVERSED and the LAPSED Fable block STAYS.** See "Reversal" below.
   - Two Vale rules are suppressed inline in the audit report, scoped to the two blocks that quote
     the file under audit verbatim. Correcting quoted evidence would falsify it.
-OPEN: nothing.
+  - The provider sends NO sampling parameters. It accepts all four for the `BaseProvider`
+    interface and deletes them, following the `AlibabaProvider` precedent at `providers.py:568`.
+  - `_claude_text` RAISES when no text block comes back, rather than returning `""`. Same
+    treatment as the empty-completion guard at `providers.py:86-90`, and for the same reason:
+    it is what fires the orchestrator's retry and fallback chain.
+  - `high` effort is NOT capped. The documented rule is `max_tokens >= 64000` for `xhigh` and
+    `max` only, and a stricter invented rule would silently downgrade the brief path.
+OPEN: nothing here. **One thing to measure after the next deploy, recorded in D528's third
+  column rather than left as an open item**: the claude arm's configured effort stops being
+  inert, so check the first post-deploy brief for truncation at `max_tokens=8192`. It fails
+  loudly rather than silently if it does.
 ```
 
 ## Scope
