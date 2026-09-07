@@ -222,6 +222,69 @@ side of the stamp.
 has, which is the F2 change with one name substituted. If desk-wide, the domain is correct and the
 docstring says so, so the next reviewer stops re-finding it. Recorded in D492.
 
+### W10 - NQ's heatmap band width, the capture a holiday could not settle
+
+**TUESDAY 2026-09-08, DURING US RTH.** Added 2026-09-07 on the operator's instruction to note the
+outstanding work somewhere it survives this session. This is the one row on the list with a **date**
+rather than a sample threshold, because what gates it is a normal session and Monday was Labor Day.
+
+**What is live now, shipped by the 2026-09-07 deploy:** `heatmap_band_rows` is **2048 on GC and NQ**
+and the 1024 default on ES, set at `src/booksmart/products/gc.py` and `products/nq.py` under W5 and
+D514. Those are **field defaults in the image**, not config, so re-fitting NQ costs a rebuild and a
+recreate. That is the accepted cost of deploying today rather than waiting; see the ruling of
+2026-09-07 in `tasks/operator-rulings.md`.
+
+**The measurement, and it is deploy-independent.** Publish a reseed on `rithmic.command` and capture
+the `update_type` 3 snapshot image, which is Rithmic's whole resting book and owes nothing to our
+band. The exact commands, the `delay_ms` trap and the send spacing are written out in
+`tasks/heatmap-range-colour-2026-09-05.md` under NEXT. Proven end to end on 2026-09-07: three images
+about 40 seconds after the command, probe exit 0, 61 seconds in total.
+
+⚠️ **This row's sample does NOT start at the deploy, and it is the one exception on this list.** The
+file's standing rule is that every row starts its sample at the deploy boundary, because our own
+emissions before and after come from different generating processes. A reseed snapshot is the
+exchange's book read directly off the wire, so the boundary does not apply and the 2026-09-07 holiday
+capture is a legitimate control rather than contaminated history. What the deploy **does** move is
+stored-frame coverage, since the producer now writes 2048 rows on GC and NQ; any comparison against
+`heatmap_band_distance.py` output from stored frames is subject to the usual boundary.
+
+**The holiday control, measured 2026-09-07 05:30Z and archived at
+`docs/heatmap-snapshot-2026-09-07-holiday/`.** Coverage as level% / size%:
+
+| | 1024 rows | 2048 rows | 4096 rows |
+|---|---|---|---|
+| ES | 75.9 / 89.5 | 85.8 / 92.6 | 94.6 / 96.1 |
+| GC | 53.2 / 32.1 | 67.7 / 40.3 | 80.1 / 64.7 |
+| NQ | 32.1 / 33.5 | 40.8 / 41.8 | 51.6 / 51.0 |
+
+All eighteen cells come in under the stored-week figures, with no exception, which is the direction
+the stored-frame method predicts: a stored frame holds the band only, so out-of-band mass was never
+written and cannot be counted. **The stored week is an upper bound on coverage, not the coverage.**
+
+🔑 **The finding that decides the SHAPE of the answer, and a holiday cannot weaken it because it is
+arithmetic.** A band is a count of **ticks**, and the three products sit at very different prices on
+near-identical ticks, so a shared row count buys each of them a different slice of the price axis. At
+4096 rows the reach is **ES +/-6.64% of mid, GC +/-4.60%, NQ +/-1.73%**. NQ sees **3.8x less of the
+price axis than ES at the same width**, which accounts for the whole of its coverage gap with no
+claim about how its liquidity is distributed. Matching ES's reach would take about **15,700 rows**.
+
+**So the value is set in PERCENT OF MID and converted to ticks**, not chosen from the same menu as
+ES's. That is direct support for the per-product width at B6.2 and against a single wide shared band.
+
+⚠️ **Exclude the junk tail or the target has no finite answer.** The farthest resting level is ES
+28,862 ticks, GC 24,694, and **NQ 116,442 ticks, an order parked at about 500.0 against a 29,610.50
+mid**. Those are real book entries and no band reaches them, so "cover X% of levels" is unbounded
+until the tail is cut. NQ is the one that matters: its levels do not decay until 32,768 ticks
+(11.7% at 4096-8192, 13.1% at 8192-16384, 8.1% at 16384-32768), where ES falls off a cliff past 4096
+and GC decays steadily.
+
+**The gate:** a normal session with a real near-mid book. A Labor Day book at 01:30 ET is the
+thinnest of the year, so every far-tail percentage in the table above is inflated by a small
+denominator, and a width chosen from it would be chosen on the worst sample available.
+
+**What moves:** NQ's `heatmap_band_rows`, possibly GC's. **W5's width stays unchosen** per D514 until
+this runs. Recorded as **D524**, and the deploy that shipped the provisional 2048 as **D527**.
+
 ## What is NOT on this list
 
 - Anything that could have shipped in the batch. If it belongs in the image or the schema and it is

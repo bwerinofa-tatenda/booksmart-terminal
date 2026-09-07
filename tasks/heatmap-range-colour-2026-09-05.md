@@ -35,8 +35,8 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         about its liquidity. That is arithmetic, so the holiday sample does not
         weaken it, and it is direct support for the per-product width at B6.2.
         The absolute number waits on a normal session, **Tuesday 2026-09-08**.
-LAST UPDATED: 2026-09-07 05:45Z, the reseed capture ran and O9 is measured on a
-holiday control, D524; council closed at `99f9d2e2` and D521
+LAST UPDATED: 2026-09-07 06:10Z, deploy RUNNING on operator instruction, D527; the
+reseed capture ran and O9 is measured on a holiday control, D524
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -519,6 +519,29 @@ DONE:
     lower half costs three, which is the sharper result because it says the **upper**
     clamp is what makes it settle.
 NEXT:
+  - 🚀 **DEPLOY RUNNING, started 2026-09-07 06:10Z on operator instruction. D527, and the
+    ruling is in `tasks/operator-rulings.md` under 2026-09-07.** Logged here BEFORE the
+    command, because a deploy is state that changes outside this tree and an interruption
+    mid-run would otherwise be invisible to a cold reader.
+    - **command:** `.\scripts\deploy.ps1 -Force`. `-Force` is required and it does exactly
+      one thing (`deploy.ps1:467`): it bypasses the dirty-tracked-tree gate and tags the
+      image `:<sha>-dirty`. The dirty files are the peer session's
+      `docs/work-inventory.md` and `tasks/signal-q1q2-plan-2026-09-06.md`, **neither under
+      a Dockerfile `COPY` path nor under `frontend/`**, so nothing uncommitted reaches the
+      image.
+    - **what it ships:** 32 commits over the Dockerfile-derived paths against the running
+      image of `2026-09-04T17:47:43Z`, and 28 `frontend/` commits against a `dist` built
+      `2026-09-04T17:46:07Z`. Roughly a quarter is this package; the rest is the peer
+      session's signal-review, research, journal, and de59 work.
+    - **one migration applies:** `0045_signal_attempts_atr_reason.py` from `8adc7df4`,
+      additive, the peer's. `deploy.ps1` migrates from the freshly built image and exits
+      with the live app on the previous image if it fails.
+    - **pre-flight measured, not assumed:** `tsc -b` exit 0 on this tree; 2,155 MB free
+      physical and 11.5 GB of commit headroom; market **closed** (Labor Day), so a build
+      that bounces the engine costs no tape.
+    - **the command that says whether it got far enough to leave anything behind:**
+      `docker image inspect booksmart-booksmart --format '{{.Created}}'` against
+      `2026-09-04T17:47:43Z`, and `ls frontend/dist.next frontend/dist.rollback`.
   - ✅ **THE RESEED CAPTURE RAN AND WORKED. BOTH OF D523'S OPEN PREMISES ARE CLOSED
     FAVOURABLY, AND O9 NO LONGER WAITS ON ANY SCHEDULED INSTANT.** D524, measured
     2026-09-07 05:30Z, three `update_type` 3 images about 40 seconds after the

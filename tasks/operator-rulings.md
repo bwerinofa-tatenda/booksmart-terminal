@@ -3761,6 +3761,55 @@ alternative was renaming them to say "book" explicitly; renaming loses every doc
 prompt and `src/booksmart/ai/mech_dimensions.py` branch that reads the label as a string, for a
 gain a caption delivers at a fraction of the blast radius.
 
+## 2026-09-07 - deploy now, and the Tuesday capture is a work-order row
+
+<!-- vale off -->
+*"run it, note it somewhere that we go work to do on tuesday"*
+<!-- vale on -->
+
+**This overrules a recommendation of mine, and the recommendation was wrong on both of the things it
+weighed.** I had just reported that the heatmap package needs a deploy to reach production, that a
+deploy would ship 32 image commits and 28 frontend commits across two sessions, and that we should
+**wait for Tuesday** because `heatmap_band_rows` is a Python field default rather than a config
+value, so a width change after Tuesday's capture costs a second rebuild and recreate. The operator
+said run it. Per D298 the recommendation stays mine; this one was rejected rather than ratified, and
+what follows is why it deserved to be.
+
+⚠️ **It contradicted a standing ruling recorded in this very file, eight entries up.** The
+2026-09-01 entry says, verbatim from the operator, *"the longer this work goes on the longer the old
+images run and contaminate our data. so lets finish this"*, and the work order it created opens with
+the rule in one line: **a row here is a measurement, not a hold. Nothing on this list is a reason to
+delay a deploy.** My recommendation was precisely the shape that ruling forbids: hold a finished,
+councilled, green batch so that a future measurement can ride the same window. The cost the ruling
+prices, and I did not, is that every hour the old image runs writes more rows from a generating
+process the deploy is about to replace.
+
+⚠️ **And it got the deploy-window risk backwards.** I treated the second rebuild as the cost and the
+waiting as free. Today is Labor Day and the market is **closed**, which makes it the safest possible
+window: AGENTS.md records a build bouncing the Docker engine mid-RTH on 2026-08-18, and today that
+costs nothing. Tuesday is a live session. So waiting would have moved the risky half of the work
+from a closed market into an open one, in order to save a rebuild that a closed weekend could absorb
+anyway. **The generalisable half: when pricing a wait, price what the wait EXPOSES, not only what it
+saves.**
+
+**What is accepted as a consequence.** `heatmap_band_rows` at 2048 on GC and NQ ships today as a
+**provisional** value. If Tuesday's reseed capture moves NQ's number, and the holiday control
+suggests it will, that is a second rebuild and recreate. That cost is taken knowingly rather than
+discovered.
+
+**The tree was dirty at deploy time and `-Force` was required.** Two tracked files carried the peer
+session's in-progress edits, `docs/work-inventory.md` and `tasks/signal-q1q2-plan-2026-09-06.md`.
+Neither is under any Dockerfile `COPY` path and neither is under `frontend/`, so **no uncommitted
+work reached the image**; the image is tagged `:<sha>-dirty` because the script cannot prove that,
+not because the content differs. Committing those two files was not an option: they are the other
+session's work, and `git commit --only` operates per path rather than per hunk.
+
+**Destination:** `tasks/post-deploy-measurements-2026-09-01.md` section **W10** (the Tuesday capture,
+which is where the operator's "note it somewhere" lands, because that file already exists for
+exactly this and its own rule is that such a row never holds a deploy);
+`tasks/heatmap-range-colour-2026-09-05.md` STATUS and NEXT; `docs/work-inventory.md` **D527** (the
+deploy itself and what it shipped); this row (the ruling).
+
 **Call 2, the chip content, and this one was REVISED BY THE OPERATOR'S PUSHBACK, which is the part
 worth carrying.** My first proposal was to replace the confidence number with the regime's age. The
 operator declined to pick and answered: *"is it really better to replace age with confidence, it
