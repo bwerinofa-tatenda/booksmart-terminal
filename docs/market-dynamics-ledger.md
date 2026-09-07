@@ -6927,3 +6927,49 @@ be cited as our tape confirming the pinning literature.
 day-of-week literature is built on daily closes, which fuse the overnight and cash sessions. 8.49
 separates them and finds the equity-index Friday deficit lives entirely in the overnight hours. That
 distinction is invisible to the published work and is ours.
+
+## 8.53 The quote stream and the book disagree about the best bid and offer far more often on the Nasdaq than on the S&P, and the gap is nineteen to one
+
+**Manual: both. Evidence: measured. Date: 2026-09-07.**
+
+**Source:** `public.heatmap_columns`, the stored frame header's flag byte, over 2026-08-31 to
+2026-09-07. The one-second rate is the fraction of stored one-second columns on which the two
+sources disagreed for long enough to be recorded.
+
+At one-second resolution the two disagree on **0.92% of seconds on the S&P, 3.20% on gold and
+17.24% on the Nasdaq**. The Nasdaq's rate is about nineteen times the S&P's and about five times
+gold's. Anyone reading a depth display should know that the product with the busiest book is also
+the one whose two views of the touch agree least often.
+
+**The disagreement arrives in episodes rather than as scattered seconds, and the episodes run about
+seventy seconds.** That length is derived rather than timed directly: over a two-hour Nasdaq window
+on 4 September the affected seconds group into runs averaging about four sixteen-second buckets.
+Two consequences follow for anyone designing a study. A count of affected seconds is not a count of
+independent events, so the effective sample is far smaller than the nominal one, the same trap 2.x
+records for overlapping forward windows. And an average taken over a long window understates what a
+busy window looks like: that same Nasdaq midday window ran at **32.28%**, roughly twice the
+product's own weekly figure.
+
+**The episodic structure is why a coarser view does not average the disagreement away, and instead
+concentrates it.** *mechanism.* Widening a bucket by four does not give four independent looks at
+the touch, because adjacent seconds usually sit inside the same episode. Solving for how many
+independent looks a fourfold widening actually buys gives about **1.27 at the one-to-four-second
+step, rising to about 2.21 at the sixty-four-to-two-hundred-fifty-six-second step**, never the four
+that independence would give. The rise is the signature of the episode length: at four seconds a
+bucket usually sits inside one episode, and at two hundred and fifty-six seconds it usually spans
+several.
+
+**The strongest evidence that this is a property of how the streams are reconciled rather than a
+property of any one product's tape:** the *rate* differs nineteenfold across the three products
+while the *widening factor* does not. Gold and the S&P both amplify about 8.2 and 8.1 times from
+the one-second view to the two-hundred-fifty-six-second view, agreeing to within a twentieth of one
+percent at the widest step, despite the S&P's underlying rate being three and a half times lower. A
+property of the tape would scale with the tape; this does not. The Nasdaq's smaller 3.2 times is
+saturation, not a third behaviour: at a 42.69% input there is little room left to grow.
+
+⚠️ **Not measured and it matters: why the Nasdaq's rate is nineteen times the S&P's.** 1.8 records
+that the Nasdaq churns its book about four times as fast as the S&P, which points the right way and
+is nowhere near large enough on its own. Whether the remainder is message rate, ordering between
+the two streams, or something in how the depth view is maintained has not been established, and the
+difference is large enough that a study comparing depth quality across products would be measuring
+it without meaning to.
