@@ -416,11 +416,13 @@ def test_atr_points_returns_exactly_the_reading_points():
     assert no_tape.atr_points(now_epoch=NOW) == no_tape.atr_reading(now_epoch=NOW).points
 
 
-def test_every_atr_reason_is_a_distinct_string():
-    """Nine reasons in one home, so a query over the persisted column keeps meaning.
+def test_every_atr_reason_is_a_nonempty_string():
+    """One home for the vocabulary, so a query over the persisted column reads.
 
-    A tenth value appearing, or two constants collapsing onto one string, changes
-    what every count over that column says without changing any caller.
+    An empty or non-string member would persist as a value no query can name.
+    The roster size is deliberately NOT pinned here: it would break on every
+    reason added and pins nothing anyone observes. Two constants collapsing onto
+    one string is caught where it is observable instead, since each of the nine
+    literals is asserted at a behaviour seam somewhere in the suite.
     """
-    assert len(ATR_REASONS) == 9, f"ATR_REASONS holds {sorted(ATR_REASONS)}"
     assert all(isinstance(reason, str) and reason for reason in ATR_REASONS)

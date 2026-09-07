@@ -2062,9 +2062,9 @@ class AIOrchestrator:
                     else None
                 ),
                 suppressed_duplicate=suppressed_duplicate,
-                # D377(1). Stamped here, not at the seven call sites, so EVERY outcome
-                # carries it: emission is conditional on the ATR, so emitted rows
-                # sample exactly the instants where it was present.
+                # D377(1). Stamped here, not at the seven call sites, so every
+                # outcome carries it. Emission does not gate on the ATR: the
+                # volatility floor fails open when it is absent (D520).
                 atr_points=reading.points,
                 atr_reason=reading.reason,
                 # Lineage kwargs are passed ONLY when set, by the specialist shadow

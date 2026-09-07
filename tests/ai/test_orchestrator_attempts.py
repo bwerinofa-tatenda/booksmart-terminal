@@ -899,10 +899,9 @@ async def test_no_signal_attempt_carries_the_atr(_init_bd):
     """A NO_SIGNAL attempt records the ATR, which is the point of D377(1).
 
     The emitted path already carried ``atr_points`` in the signal dict. The gap
-    was that 38 of 2,015 poll instants emitted, so the only rows holding the
-    figure were the ones least representative of the question: emission is
-    itself conditional on the ATR. This is therefore deliberately asserted on
-    the NO_SIGNAL path and not on the emitted one.
+    was that only 38 of 2,015 poll instants emitted, so the rows holding the
+    figure were 1.9% of the population the question is about. This is therefore
+    deliberately asserted on the NO_SIGNAL path and not on the emitted one.
     """
     from booksmart.signals import attempts
 
