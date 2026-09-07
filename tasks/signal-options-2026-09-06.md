@@ -72,6 +72,44 @@ they return with `git show d284cbac:<path>`.
   my brief's file list omitted `scripts/signal_review_dossiers.py` (C26) and Codex reviewed it
   anyway; Codex could NOT run the full suite (its sandbox has no temp dir), so full-suite
   certification rests on the implementer's 7,749 and the heatmap session's independent 7,746.
+- **TWO FIXERS IN FLIGHT, dispatched 2026-09-07 05:5xZ against `main` at the adjudication commit.**
+  Both Opus 5, `model: opus` explicit, effort `max` inherited from this session. They own disjoint
+  source files by construction and both append to `docs/work-inventory.md`, so each was given its
+  number ahead of time and told to commit the row the moment it writes it.
+  **Fixer 1**, brief `scratchpad/fixer1-brief.md`, row **D525**, report
+  `docs/signal-review/2026-09-06/build-fix-report.md`. Scope: close already-complete ladders in
+  `rehydrate_active_signals` (item A, red before green, mutate at the seam); a healthy-value arm on
+  the richer ATR seam (B); correct N9 in the plan and the D520 evidence column on what `atr_reason`
+  can distinguish (C); correct D519's three wrong or understated claims (E, F); one stale comment at
+  `orchestrator.py:2065-2067` (G); drop the `len(ATR_REASONS) == 9` pin (J); record the item I
+  rejection. Files: `src/booksmart/ai/orchestrator.py`, `tests/ai/*`, the plan, `docs/work-inventory.md`.
+  **Fixer 2**, brief `scratchpad/fixer2-brief.md`, row **D526**, no report file, returns in its final
+  message. Scope: item D only, the clash detector in `disagreements()`, plus a new
+  `tests/test_score_week_signals.py` red first with a control that must still fire. Files:
+  `scripts/score_week_signals.py`, that test, `docs/work-inventory.md`.
+  The one command that shows whether either got far enough:
+  `git log --oneline -12 -- src/booksmart/ai/orchestrator.py scripts/score_week_signals.py`.
+- **COUNCIL ADJUDICATED 2026-09-07, `docs/signal-review/2026-09-06/build-council-adjudication.md`:
+  FIX-FIRST then deploy.** The legs split, Codex FIX-FIRST and Fable SHIP, and the split is about
+  the question rather than the code: Fable answered whether the deploy is blocked, which it is not,
+  since every defect already exists in the running image and this build is a strict improvement;
+  Codex answered whether the work is complete, which it is not, since the build ends only the half of
+  the dangling-signal class it creates. Twelve items ruled, ten accepted, one rejected, two deferred.
+  ⚠️ **The disputed item was settled by measuring the population rather than choosing between two
+  arguments**: dangling `ACTIVE` rows with a complete ladder number **7 over 30 days, ALL older than
+  the 24-hour `load_active_signals` bound, NONE inside it**, arriving at about 0.4 a day, so exposure
+  right now is zero and the class is still open because the old image keeps creating them. Fable
+  supplied the 24-hour bound that makes the question answerable; Codex supplied the reproduction.
+  Both legs independently reproduced all 20 of the implementer's claimed mutant kills. Fable ran the
+  full suite at 7,749 passed with ruff clean and one alembic head; Codex could not, so certification
+  rests on Fable's run and the implementer's. **Rejected: Codex's request to reclassify the five new
+  `bd_session` tests as medium**, on Fable's reason that in-memory SQLite in the test's own process
+  touches no socket and no other machine, and that reclassifying would sweep 49 files on no evidence.
+  **Deferred: two findings from the dead leg only**, the `PENDING` placement path on a `CLOSED`
+  signal and the asymmetric failure of a malformed `atr_reading()` return.
+  🔑 **A real deadline sits under the deploy: `scripts/signal_review_dossiers.py:33` selects
+  `atr_reason`, which exists only after migration `0045`, so the next weekly review fails unless the
+  deploy has landed.**
 - **FABLE LEG DIED 2026-09-07 ~00:0xZ on the account's Fable session limit (HTTP 429, reset 12:10am
   Harare), after the static pass and before a single mutant. RE-DISPATCHED FRESH 05:30Z.** The
   partial is kept at `docs/signal-review/2026-09-06/build-review-fable-partial.md` rather than
