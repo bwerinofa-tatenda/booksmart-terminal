@@ -18,11 +18,12 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** RESEARCH CLOSED, all five legs landed. **Leg 5 killed or rewrote three of leg 4's four
-candidate rules**, which is why it was run. Next action is the council brief rewrite, then the blind
-two-leg design council. The council's second model is SETTLED: Fable is back, so the 2026-09-06
-ruling stands as written and the Codex substitution is off.
-**LAST UPDATED:** 2026-09-07, at the leg-5 landing.
+**STATUS:** ⏸️ **PAUSED, awaiting the operator.** Research closed, all five legs landed, and the
+design council brief is written and committed. **The council is NOT launched**, on the operator's
+instruction *"rewrite the council brief and pause"*. Leg 5 killed or rewrote three of leg 4's four
+candidate rules, which is why it was run. The council's second model is SETTLED: Fable is back, so
+the 2026-09-06 ruling stands as written and the Codex substitution is off.
+**LAST UPDATED:** 2026-09-07, at the council-brief commit `d6748fea`.
 **DONE:**
 - ✅ **LEG 5 LANDED, `5f46490b`, 983 lines, `docs/mech-calendar/2026-09-07/options-history.md`.** It
   ends with `## What a rule may claim` as required, so it is complete rather than truncated. It cites
@@ -271,25 +272,37 @@ ruling stands as written and the Codex substitution is off.
   review:** each leg records `git rev-parse HEAD` in its header; resolve citations with
   `git show <that sha>:<path>`. **Did a leg leave anything behind:**
   `ls docs/mech-calendar/2026-09-07/`.
-**NEXT:** rewrite the council brief, at `docs/mech-calendar/2026-09-07/briefs/design-council-brief.md`,
-BEFORE launching anything. The current one was written before any leg landed and would send two
-expensive models to re-derive settled questions. **Leg 5 shrank the council's job further**: whether
-leg 4's four rules are the right four is now largely answered, so drop it as an open question and
-hand the council the surviving set as a premise instead.
+**NEXT:** ⏸️ **PAUSED ON OPERATOR INSTRUCTION 2026-09-07: *"rewrite the council brief and pause"*.
+The brief is written and committed. THE COUNCIL IS NOT LAUNCHED and must not be launched without the
+operator saying so.**
 
-What is genuinely still open and worth two models, after five legs:
-- Where the per-expiration aggregate lives. It does not exist anywhere today and it is a `GROUP BY`
-  over an already-persisted column, about 3.5 seconds over 12.3M rows, so the question is placement
-  and caching rather than feasibility.
-- **Whole chain against front expiration only**, which leg 5 promoted from nothing to the
-  load-bearing choice: it moves the day ranking three to six times as much as any discounting does.
-- What becomes the single authoritative RTH source, given the three-way disagreement at
-  `cboe_feed.py:63-64`, `research/signal_capture.py:34-35` and `prompt_builder.py:134`.
-- How narrative-only mode is delivered and parsed, and what the shadow field records.
-- Whether "is a monthly in the chain and how big" is the right shape for the surviving calendar rule.
-  Leg 5 measures the block at 10 to 23 times a median expiration at settlement and visible 45 days
-  out, so it is stateable every day, unlike "what happens on the third Friday" which is n=1 on ES and
-  n=0 on NQ.
+✅ **The council brief is `docs/mech-calendar/2026-09-07/briefs/design-council-brief.md`, `d6748fea`,
+371 lines.** It replaces the scope sketched in this file before any leg reported. Shape follows
+`tasks/signal-design-brief-2026-09-06.md`, which is the working precedent for a blind two-leg design
+council here.
+
+What it does, so a cold reader does not rewrite it: it moves 18 findings into a settled list the
+council may attack only with a command and its output, states the four blockers separately, gives a
+reading map in place of the five reports (about 340KB, which is why an unguided council would burn
+its context on settled questions), and puts six design questions. **Leg 5 removed the tenor weighting
+from that list and the scope choice it displaced took its place**, whole chain against front
+expiration only, which moves the day ranking three to six times as much as any discounting does.
+
+**To launch it when the operator says so**, both legs in ONE message so blindness is a property of
+the harness rather than a promise:
+- Leg A: `general-purpose`, `model: opus`, effort max. Report
+  `docs/mech-calendar/2026-09-07/design-opus.md`.
+- Leg B: `fable-designer` at xhigh. Report `docs/mech-calendar/2026-09-07/design-fable.md`.
+- Both get the brief BY REFERENCE, identical text, plus their own report path. Neither reads the
+  other's file. Finished when `STATUS: complete` is the last edit.
+- Commit under review at dispatch: record the sha in this block in the same turn, per the
+  dispatch-is-a-step rule.
+- Disagreements go to the operator rather than being averaged, since the rule set is text a trader
+  reads.
+
+Then `opus-planner` at max writes section 4 with a Premises table, then `fable-plan-reviewer` plus a
+Codex `gpt-6-astra` leg review it, then Opus implementers build it red before green at `high`, rising
+to `xhigh` on anything touching the live emission path.
 
 Two things to write once the other session commits its ledger entry 8.53, which is uncommitted in the
 working tree right now and must not be swept into a path-scoped commit of mine: **the gold
