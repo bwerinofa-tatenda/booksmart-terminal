@@ -25,8 +25,18 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         `99f9d2e2`, the headless GPU pixel gate among them, which closes the
         second of Codex's two caveats. Nothing is deployed, and by operator
         instruction of 2026-09-06 nothing deploys until the package is done.
-LAST UPDATED: 2026-09-06 22:23Z, the reopen passed uncaptured and O9 is re-planned onto
-a bridge reseed, D523; council closed at `99f9d2e2` and D521
+        **THE RESEED CAPTURE WORKS: three snapshot images on demand, 61 seconds,
+        D524.** Both of D523's open premises are closed favourably and the
+        measurement no longer waits on a weekly open. **NQ's width is still not
+        chosen, and the reason is now a finding rather than a shortfall.** A band
+        is a count of ticks, so at 4,096 rows ES reaches +/-6.64% of mid, GC
+        +/-4.60% and NQ **+/-1.73%**: NQ sees 3.8x less of the price axis than ES
+        at the same width, which accounts for its coverage gap without any claim
+        about its liquidity. That is arithmetic, so the holiday sample does not
+        weaken it, and it is direct support for the per-product width at B6.2.
+        The absolute number waits on a normal session, **Tuesday 2026-09-08**.
+LAST UPDATED: 2026-09-07 05:45Z, the reseed capture ran and O9 is measured on a
+holiday control, D524; council closed at `99f9d2e2` and D521
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -509,56 +519,84 @@ DONE:
     lower half costs three, which is the sharper result because it says the **upper**
     clamp is what makes it settle.
 NEXT:
-  - 🔴 **THE REOPEN PASSED AT 22:00Z AND NOTHING CAPTURED IT. THE DEADLINE IS GONE,
-    BUT IT WAS THE WRONG DEADLINE, AND O9 IS NOT BLOCKED ON A REOPEN AT ALL.** D523.
-    Measured 2026-09-06 22:23Z, 23 minutes after the open:
-    - `docker version` still fails on `npipe:////./pipe/dockerDesktopLinuxEngine`, so
-      the daemon never came back after the 12:28-local quit. **`docker logs
-      booksmart-probe-snapshot` and `docker rm` cannot run**, because both need the
-      daemon; neither is deferred out of caution, they are unavailable.
-    - `docs/heatmap-snapshot-2026-09-06/` exists and is **empty**.
-    - ⚠️ **This absence needs no interpretation and is not the holiday case.** The
-      rule says a quiet tape is what a holiday looks like too, and that is exactly
-      right for a *listener that ran and heard nothing*. Here the refuting query is
-      *was anything listening?*, and it is answered: there is no daemon, so there was
-      no container, so no process existed that could have written those files whatever
-      the tape did. A holiday-quiet reopen would still have left a running container
-      and its `waiting for snapshots` line in a readable log. There is no log.
-    - **The container itself is presumed gone with the daemon and cannot be confirmed
-      until Docker returns.** `docker rm` is owed and unpaid.
-  - 🔑 **THE FINDING THAT CHANGES THE PLAN: A SNAPSHOT IMAGE CAN BE DEMANDED ON
-    COMMAND, SO THE MEASUREMENT WAS NEVER TIED TO A REOPEN.** *mechanism*, read off
-    the bridge source, not observed on the wire:
-    - `SubscriptionManager.ReseedMarketData` at
-      `services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs:248` drops a
-      market-data stream and immediately re-asks for it, and its docstring at `:221`
-      says the point is that **"Rithmic owes a fresh SNAPSHOT_IMAGE on a symbol this
-      connection is already carrying"**. `:242` records that its `delayMs` exists so
-      "the deciding measurement can be re-run with a gap and no rebuild".
-    - It is reachable from Python: `case "reseed"` at
-      `services/rithmic-bridge/src/Nats/CommandListener.cs:153`, on `rithmic.command`.
-      ⚠️ **AGENTS.md's command list does not name `reseed`** and is stale on this.
-    - **Two premises are NOT established and must not be assumed.** Whether the
-      *deployed* bridge image carries the case, which needs `docker image inspect`
-      against `git log -1 -- services/rithmic-bridge` (last touched `342d568a`,
-      2026-09-01); and whether a reseed actually puts `update_type` 3 on the wire,
-      which is a docstring claim until something observes it. The probe filters on
-      exactly that value at `probe_book_snapshot.py:96`, so if the claim is wrong the
-      probe waits out its 30 h and writes nothing, which is the failure it just had.
-  - ⚠️ **AND THE SESSION THAT JUST OPENED IS A HOLIDAY SESSION, SO IT IS A BAD SAMPLE
-    FOR A PERMANENT WIDTH.** Two independent tables in this repo agree: `date(2026, 9,
-    7)` is in `CME_HOLIDAYS_2026` at `src/booksmart/products/cme_holidays.py:19` and
-    named Labor Day at `:31`, and `src/booksmart/news/calendar.py:159` types Labor Day
-    `CLOSED`. AGENTS.md says the tape is near-empty by design. A resting book measured
-    tonight would answer *how thin is a holiday book* and would be read as *how wide
-    must the band be*, which is the wrong question. **The right capture is a normal
-    session, Tuesday 2026-09-08.** Losing tonight therefore costs close to nothing,
-    and had the probe survived, its image would have needed discarding anyway.
-  - **What is owed, in order, and none of it is mine to start:** Docker up (operator's
-    call, it brings production back with it), then `docker rm
-    booksmart-probe-snapshot`, then confirm the deployed bridge carries `reseed`, then
-    capture on a normal session by reseed rather than by waiting on an open.
-    **W5's width stays unchosen** per D514.
+  - ✅ **THE RESEED CAPTURE RAN AND WORKED. BOTH OF D523'S OPEN PREMISES ARE CLOSED
+    FAVOURABLY, AND O9 NO LONGER WAITS ON ANY SCHEDULED INSTANT.** D524, measured
+    2026-09-07 05:30Z, three `update_type` 3 images about 40 seconds after the
+    command, probe exit 0, whole capture 61 seconds.
+    - the deployed bridge image is `2026-09-04T17:46:20Z`, newer than the last bridge
+      commit `6b94c499` of 2026-09-02, so the running image carries `case "reseed"`
+    - a reseed does put `update_type` 3 on the wire, 3 of 3, which was a docstring
+      claim until this run
+    - `delay_ms` was **500**, not the `?? 0` default at `CommandListener.cs:168`.
+      D279 measured zero-delay failing 2 of 2 and 100 ms and 500 ms passing 3 of 3,
+      and the zero-delay failure is silent: the resubscribe takes effect and no image
+      arrives while the stream looks healthy from anything a caller can see.
+    - **the re-run form**, which is now cheap and repeatable: launch the probe with a
+      bounded `WAIT_SECONDS` and its output on a scratchpad, publish the reseed
+      separately, remove the container. No 30 h gamble.
+    - `docker rm booksmart-probe-snapshot` is paid, so the name is free.
+  - 🔴 **AND THE ROOT CAUSE OF THE LOST CAPTURE WAS NOT WHAT D523 SAID IT WAS.** That
+    row blamed the `--restart=no` policy I had chosen, which made the loss my own
+    doing and read as settled. The probe's log, readable only once the daemon
+    returned, shows it **never connected to NATS at all**: `getaddrinfo` and
+    `TimeoutError` from 05:48Z onward, and it never printed `waiting for snapshots`.
+    The capture was already lost **4 h 40 min before Docker went down**, so the
+    restart policy could not have saved it. ⚠️ **The shape of that error is the part
+    worth keeping: I attributed a loss to the one cause I had personally created,
+    without reading the instrument that names the cause.** The restart policy is
+    still a real defect; it is simply a different one. Corrected in place in D523.
+    🧪 **The control that settles it:** the identical launch form on the same network
+    with the same `NATS_URL` printed `waiting for snapshots` within two seconds
+    today, and `docker inspect booksmart-nats-1` gives `finished=2026-09-06T10:27:29Z`,
+    so NATS was up throughout yesterday's retry window. The fault was host-side name
+    resolution inside Docker Desktop.
+  - 📊 **THE HOLIDAY NUMBERS, AND THEY ARE A CONTROL RATHER THAN THE ANSWER.**
+    Coverage as level% / size%, beside the stored-week figures they were run against:
+
+    | | 1024 rows | 2048 rows | 4096 rows |
+    | --- | --- | --- | --- |
+    | **ES** measured | 75.9 / 89.5 | 85.8 / 92.6 | 94.6 / 96.1 |
+    | ES stored week | 95.1 / 93.5 | 100 / 100 | 100 / 100 |
+    | **GC** measured | 53.2 / 32.1 | 67.7 / 40.3 | 80.1 / 64.7 |
+    | GC stored week | 67.4 / 47.9 | 88.4 / 77.1 | 99.9 / 99.9 |
+    | **NQ** measured | 32.1 / 33.5 | 40.8 / 41.8 | 51.6 / 51.0 |
+    | NQ stored week | 56.8 / 42.0 | 77.2 / 64.9 | 97.6 / 95.3 |
+
+    - 🔑 **All eighteen cells come in lower, with no exception**, which is the
+      direction `heatmap_band_distance.py:6-8` predicts from its own method: a stored
+      frame holds the band only, so out-of-band mass was never written and cannot be
+      counted. **The stored week is an upper bound on coverage, not the coverage.**
+    - **The tail shapes differ qualitatively, and a single percentage hides it.** ES
+      falls off a cliff past 4,096 ticks (1.2%, then 0.1%, then 0.5% of levels). GC
+      decays (5.9%, 1.8%, 0.1%). **NQ does not decay until 32,768 ticks**: 11.7% at
+      4,096-8,192, 13.1% at 8,192-16,384, 8.1% at 16,384-32,768.
+    - ⚠️ **A junk tail exists in all three and must be excluded from any percentile
+      target, or the target has no finite answer.** Farthest level: ES 28,862 ticks (a
+      level near 499.9 against a 7,715.38 mid), GC 24,694, **NQ 116,442 ticks, a level
+      near 500.0 against a 29,610.50 mid**. Parked orders at 500 are real book
+      entries and no band reaches them.
+    - **Why these are not the width.** A Labor Day book at 01:30 ET is the thinnest of
+      the year, the near-mid is empty, and every far-tail percentage is inflated by a
+      small denominator. Two repo tables agree the day is closed:
+      `src/booksmart/products/cme_holidays.py:19` and `:31`, and
+      `src/booksmart/news/calendar.py:159`.
+  - 🔑 **THE FINDING THAT REFRAMES W5, AND THE HOLIDAY CAVEAT DOES NOT REACH IT
+    BECAUSE IT IS ARITHMETIC.** A band is a count of **ticks**, and the three products
+    sit at very different prices on near-identical ticks, so a shared row count buys
+    each of them a different fraction of the price axis. At 4,096 rows (+/-2,048
+    ticks) the reach is **ES +/-6.64%, GC +/-4.60%, NQ +/-1.73%** of mid. **NQ sees
+    3.8x less of the price axis than ES at the same width**, which accounts for the
+    whole of its coverage gap with no claim about how its liquidity is distributed.
+    Buying NQ the reach ES gets at 4,096 rows would take about **15,700 rows**.
+    - ⚠️ **This is not an argument for one very wide shared band; it is the opposite.**
+      It is direct support for the per-product width at B6.2, and it says NQ's number
+      must be set in **percent of mid** and converted to ticks, not picked from the
+      same menu as ES's.
+  - **What is owed, in order:** capture on a normal session by reseed, **Tuesday
+    2026-09-08 during US RTH**, with `docs/heatmap-snapshot-2026-09-07-holiday/` kept
+    as its same-instrument control; then choose NQ's width in percent of mid against
+    that book. **W5's width stays unchosen** per D514, and nothing deploys until the
+    operator says so.
   - **ADJUDICATION IS COMPLETE. Every confirmed finding from both legs is fixed, six
     in all, and every gate has been re-run on the final tree.** Run on `main` at
     `99f9d2e2`, which is the step the W1 report was caught skipping:
