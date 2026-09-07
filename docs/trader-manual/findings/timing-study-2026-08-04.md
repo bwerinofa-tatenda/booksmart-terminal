@@ -16,10 +16,46 @@ Three, all passed or usefully failed:
    ET) must appear as a volume hole. It does: hour 17 holds 0.5% of expected bars and
    0.03–0.04% of volume on all three instruments. Clock handling verified.
 
-2. **Bar-labelling control.** The session resumes at 18:00 ET; the first bar present is labelled
-   **18:01**, not 18:00. Bars are therefore **end-labelled**: a bar stamped `m` covers clock
-   minute `m−1`. This shifted every minute-level reading by one and invalidated a first pass at
-   the reversal test, which was redone.
+2. ⚠️ **Bar-labelling control. THIS CONTROL IS WRONG AND WAS CORRECTED ON 2026-09-07. Bars are
+   START-labelled.** What it said, kept visible because the conclusions below were computed under
+   it: *"The session resumes at 18:00 ET; the first bar present is labelled 18:01, not 18:00. Bars
+   are therefore end-labelled: a bar stamped `m` covers clock minute `m−1`. This shifted every
+   minute-level reading by one and invalidated a first pass at the reversal test, which was
+   redone."*
+
+   **Both halves fail. The observation is false and the inference from it does not hold either.**
+   Measured on `public.minute_bars`, `source='history'`, the same filter this study used:
+
+   ```
+    hhmm  | es | nq | gc          hhmm  |    dow    | bars
+   -------+----+----+-----       -------+-----------+------
+    16:58 | 60 | 56 | 120         16:59 | Monday    |   44
+    16:59 | 64 | 60 | 124         16:59 | Friday    |   50
+    17:00 |  0 |  0 |   1         17:00 | Thursday  |    1
+    18:00 | 80 | 85 | 149         18:00 | Monday    |   59
+    18:01 | 72 | 68 | 131         18:00 | Thursday  |   56
+                                  18:00 | Sunday    |   79
+   ```
+
+   The bar labelled 18:00 is present, so the claim that the first bar after the break is 18:01 is
+   simply not what the table holds. The second query is the control that settles it, because Sunday
+   opens at 18:00 ET under either convention and would otherwise confound the test: 18:00 bars
+   appear Monday through Thursday as well, and under end-labelling those would cover 17:59 to
+   18:00, inside the maintenance break, so they could not exist. The decisive cell is the other
+   one. Under end-labelling the last bar before the break is stamped 17:00, so 17:00 would be
+   present on every trading day; it is absent on all of them but a single Thursday.
+
+   **What this does and does not change.** It does not change any headline below. Confirmed twice:
+   the era split across this study's own 2026-08-03 sample boundary shows the convention stable on
+   both sides, so this is an error in the study rather than a change in the data; and the minute
+   table further down is numerically consistent with RAW labels, so its conclusion that 09:30:00 to
+   09:30:59 is the most extreme minute of the equity index day is correct and only the stated
+   reason for it was wrong. At the hour-band resolution every other reading here uses, the
+   difference is one minute in sixty.
+
+   Full measurement, with two further discriminators: `docs/mech-calendar/2026-09-07/tape-calendar-effects.md`
+   section 0.4. Found by the leg-3 research agent on that task and re-measured independently before
+   this correction was written.
 
 3. **Coverage control.** History bars cover only **24–45% of clock minutes, and coverage rises
    with activity** (24.1% at 00:00 ET, 45.3% at 10:00 ET). This is a backfill artefact, not an
@@ -117,8 +153,10 @@ straight at the worst-value window of the day.
 
 ### The most extreme minute of the day is the one the killzones skip
 
-Minute-resolution around the open (end-label corrected, so the bar labelled 09:31 covers
-09:30:00–09:30:59. The first minute of the cash session):
+Minute-resolution around the open (⚠️ **the parenthetical here said "end-label corrected, so the
+bar labelled 09:31 covers 09:30:00-09:30:59"; bars are start-labelled, see control 2 above, so read
+the clock minutes in this table as the RAW labels, which is what they turn out to match.** The
+conclusion is unaffected: 09:30 is the first minute of the cash session and it is the extreme one):
 
 | Clock minute (ET) | ES vol | ES rng | NQ vol | NQ rng |
 |---|---|---|---|---|
