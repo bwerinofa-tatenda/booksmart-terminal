@@ -9,6 +9,7 @@ is monkeypatched.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import anthropic
 import pytest
@@ -16,6 +17,7 @@ import pytest
 from booksmart.ai.providers import ClaudeProvider
 
 _RETIRED_MODEL = "claude-sonnet-4-20250514"
+_SOURCE_ROOTS = ("src", "scripts")
 
 
 @dataclass
@@ -246,4 +248,24 @@ async def test_cached_tokens_are_read_back_off_the_usage_block(monkeypatch):
     )
     assert resp.total_tokens == 120, (
         f"total_tokens should stay input+output=120; got {resp.total_tokens}"
+    )
+
+
+def test_no_source_file_sends_the_retired_model_id():
+    """The id 400s at Anthropic, and providers.py records that OpenRouter retired
+    its slug too. A probe still naming it reports a healthy API as down, which is
+    the expensive direction for a diagnostic. Comments are exempt: a comment
+    cannot be sent to an API, and one of them is the record of why it moved."""
+    repo = Path(__file__).resolve().parents[2]
+    offenders = []
+    for root in _SOURCE_ROOTS:
+        for path in sorted((repo / root).rglob("*.py")):
+            lines = path.read_text(encoding="utf-8").splitlines()
+            for number, line in enumerate(lines, start=1):
+                if _RETIRED_MODEL in line and not line.lstrip().startswith("#"):
+                    offenders.append(f"{path.relative_to(repo).as_posix()}:{number}")
+
+    assert not offenders, (
+        f"{_RETIRED_MODEL} is retired and 400-rejected, but is still sent from "
+        + ", ".join(offenders)
     )
