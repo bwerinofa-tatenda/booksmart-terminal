@@ -22,7 +22,7 @@ Your job is **not** to improve the writing. It is to find the claims that will l
 
 **5. Clock and calendar errors.** Times anchored to CAT that should be anchored to the exchange; anything that silently shifts by an hour across a DST boundary; contract-roll and expiry statements that assume the front month never changes.
 
-**6. Trader-harm defects.** Anything that would put the reader in a position with no stated invalidation, no stop, or size guidance that contradicts the risk section. Where the system's own behaviour is unverified (the ATR stop placeholder being the live example), the manual must say the trader owns that decision. Flag any place it implies otherwise.
+**6. Trader-harm defects.** Anything that would put the reader in a position with no stated invalidation, no stop, or size guidance that contradicts the risk section. Where the system's own behaviour is unverified, the manual must say the trader owns that decision. Read what the code computes before you accept a chapter's account of it, and before you accept that something is still a placeholder. Flag any place the manual implies otherwise.
 
 **7. Contradiction with the running system.** Where the manual describes a feature, verify against the code and the running configuration that the feature exists, is switched on, and behaves as described. Check the AI specialists and the LLM signal path in particular, which have been switched off for long stretches; a chapter describing switched-off behaviour as live is a defect. Use the shell and the code to check rather than assuming.
 

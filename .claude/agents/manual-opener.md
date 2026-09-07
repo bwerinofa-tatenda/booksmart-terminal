@@ -145,7 +145,7 @@ already reviewed. You may not introduce, alter or remove any of the following, i
 - the direction of an asymmetry
 
 **Every assertion your opening makes about the chapter must be true of the chapter.** This is the
-failure this role produces most often, and it has been produced at this effort level four times.
+failure this role produces most often, and it has been produced at this effort level repeatedly.
 An opening that says "this chapter builds a rule for the fourth layer" is a promise, and if the
 chapter builds something else the reader finds out in two paragraphs. Before you write a word of
 the opening, read the whole chapter. After you write it, go back through your own sentences one at
