@@ -1,0 +1,192 @@
+# Prompt audit, 2026-09-07, second pass
+
+```
+STATUS: complete (report and proposed diff; nothing applied)
+LAST UPDATED: proposed diff written
+SCOPE: .claude/agents/*.md (12) + ~/.claude/skills/{design-sync,diagnose,pin-the-defect,trace-to-request}/SKILL.md
+REVISION: agents at 91d59dea; skills are untracked, read as on disk (mtimes 08-07 to 09-06)
+```
+
+Redo of `docs/prompt-audit-2026-09-07.md` on Fable 5.1, token-efficient: 16 files read whole, no
+subagents, established facts from the first pass reused rather than re-measured (F1 to F5 applied in
+`91d59dea`; F4(a) kept by `tasks/operator-rulings.md:952-959`; YAML 12 of 12 parse).
+
+## Assumptions
+
+| # | assumption | basis |
+|---|---|---|
+| A1 | The prompt surface is Claude's own: project agent definitions and user-scope skills. The product `skills/` tree prompts DeepSeek, Qwen, Grok and Gemini and is a live bind mount; excluded. | operator, this session |
+| A2 | Target model is each agent's own `model:` line (Opus 5, Fable 5.1, Sonnet 5, Haiku 4.5), with Claude Code as the harness. | frontmatter |
+| A3 | `~/.claude/skills/graphify/SKILL.md` (885 lines) is the vendored skill of an installed tool and is overwritten on its update; listed, not audited. | header: `trigger: /graphify`, mtime 2026-08-11 |
+| A4 | Every file was authored 2026-08-05 to 2026-09-07 for the models it names, so the cruft class here is history accretion and time-sensitive state, not model-version drift. | `git log --diff-filter=A` on `.claude/agents/`; skill mtimes |
+| A5 | `AGENTS.md`, `CLAUDE.md` and `tasks/operator-rulings.md` are operator-authored context, not the surface under audit; they are cited as evidence only. | scope |
+
+## Findings
+
+Ordered by confidence. Groups: 1a pressure, 1b API-replaced scaffolds, 1c over-specification,
+1d fossils, 2 brittle skill content, 3 tool descriptions, 4 request config.
+
+| id | location | evidence (quoted) | pattern | why obsolete for the target | conf | action |
+|---|---|---|---|---|---|---|
+| R1 | `.claude/agents/manual-doctrine-reviewer.md:52-53` | `Note that docs/ is gitignored on this project, so say in your report that a matching !docs/... exception is needed for the file to be tracked` | 2, volatile specific that is false | `git check-ignore -v docs/trader-manual/reviews/zzz-doctrine-review.md` returns nothing: `.gitignore:105` is `!docs/trader-manual/`, added `73e1a0c5` on 2026-08-05, nine days before the sentence was written (`d06468ad`, 2026-08-14). False on arrival. Every doctrine review reports a `.gitignore` action nobody needs to take. | High | rewrite |
+| R2 | `opus-reviewer.md:24`, `opus-phase-reviewer.md:58`, `manual-doctrine-reviewer.md:31` | `a separate tool on this host and the missing half until 2026-08-31` | 1d, migration-relative phrasing | Tells the model about a past absence of a tool it now has. Nothing in the clause is actionable; the instruction is "fall back to PowerShell", which the sentence already carries. | High | remove clause |
+| R3 | `~/.claude/skills/diagnose/SKILL.md:89-92` | `Some probes cannot run: production database reads, deploy scripts, and scheduled-task registration are refused by the permission layer.` | 2, volatile specific refuted in the record | `AGENTS.md:412` "Blocked probes, RE-MEASURED 2026-08-13, and this list was two-thirds wrong": `docker compose exec psql` is NOT blocked (`:415`), `scripts/deploy.ps1` is NOT blocked (`:448`), `schtasks /Query` is not blocked. The skill is global and steers every project toward handing over probes it can run. The durable rule is the one `AGENTS.md` carries: a refusal is unstable, so re-test before repeating "blocked". | High | rewrite |
+| R4 | `opus-reviewer.md:20`, `opus-phase-reviewer.md:54`, `manual-doctrine-reviewer.md:31`, `manual-harvester.md:38`, `manual-voice-sweep.md:149-151` | `four review legs, two on 2026-08-28 and two on 2026-08-31` (and the `four agent legs across` variant) | 2, dated measurement in a standing instruction | `AGENTS.md:544` records the fault recurring on 2026-09-07 and rules that "both dated sentences above are records rather than facts and neither may be quoted at anyone". The procedure stays (demonstrated, current failure); the dates are what go. `fable-code-reviewer.md:15` already carries the undated form to converge on. | Medium | rewrite |
+| R5 | `opus-reviewer.md:93-94` | `This file said high until 2026-08-14 and the book persistence gate 2 ran a tier below the routing because of it.` | 1d, file archaeology ("this file said") | Same shape as F4(b)/(c), applied in the first pass. The rule ("xhigh, never high") and the mechanism (companion ceiling) stay; the consequence is worth one clause without the file history. | Medium | rewrite |
+| R6 | `manual-voice-sweep.md:36-37` | `it replaces an earlier version of this file that told you to keep both in bold` | 1d, file archaeology | The ruling date and the five-sweep measurement are the why and stay. What the file used to say is not something the sweep can act on. | Medium | rewrite |
+| R7 | `manual-opener.md:34-37` | `This instruction exists because an earlier version of this file caused a defect, twice over. It said the structure was "usually a numbered list of layers"` | 1d, file archaeology | The evidence (nineteen identical openings, body duplicated into the opening) is a demonstrated failure of this role and stays. The framing as this file's edit history goes. | Medium | rewrite |
+| R8 | `manual-doctrine-reviewer.md:27` | `Specialists are currently dark and signals run mechanical-only` | 2, time-sensitive system state | The same sentence tells the reviewer to "verify against the code that the feature exists, is switched on" and then supplies the answer. A prompt read at every dispatch cannot carry "currently". Rewrite as the check, so it is right whatever the state is. | Medium | rewrite |
+| R9 | eight agents, the probe block | `Probe your own toolset in your first minute` in 8 of 12 files, three wordings | 1d, patch accretion across files | Drift is already visible (dated in five, undated in three). Six of the eight carry no `Skill` tool, so a shared skill cannot replace the copies. | Low | flag |
+| R10 | `manual-doctrine-reviewer.md:25` | `(the ATR stop placeholder being the live example)` | 2, time-sensitive specific | Whether it is still the live example is not verifiable from the prompt. Not checked this pass. | Low | flag |
+| R11 | `~/.claude/skills/pin-the-defect/SKILL.md:9` | `The two tests that most recently failed to catch a real bug` | 2, time-relative anchor | "Most recently" ages; the two examples still teach the pattern. | Low | flag |
+| R12 | `manual-opener.md:148` | `it has been produced at this effort level four times` | 2, running tally | The count goes stale; "repeatedly" carries the same weight. | Low | flag |
+
+Counts: group 1a 0, 1b 0, 1c 0, 1d 5 (R2, R5, R6, R7, R9), group 2 7 (R1, R3, R4, R8, R10, R11,
+R12), group 3 0, group 4 0. High 3, Medium 5, Low 4.
+
+**The three that matter.** R1 is a false instruction: every doctrine review since 2026-08-14 has
+been told to request a `.gitignore` exception for a directory that was already un-ignored. R3 is the
+only finding in a global skill, and it repeats the exact list `AGENTS.md` measured as two-thirds
+wrong, so it sends the diagnosis to the operator with a probe the agent could have run. R4 and R2
+together are the dead-shell block: the procedure is right and stays, and the dates and the
+"missing half until" clause are what `AGENTS.md:544` now says not to quote.
+
+## Checked and kept
+
+| location | what was checked | why it stays |
+|---|---|---|
+| `opus-reviewer.md:38-55` | the ruling box and the LAPSED `<details>` block | `tasks/operator-rulings.md:949` names this file as the ruling's destination and `:952-959` rules the block stays marked LAPSED with its revival condition. F4(a) reversal stands. |
+| `opus-reviewer.md:131-132`, `opus-phase-reviewer.md:32` | "That path is un-ignored in this repo" | true: `.gitignore:164` `!docs/*-review.md`, `:165` `!docs/*-gate-*.md`; `git check-ignore -v` names both globs |
+| `opus-reviewer.md:3, 90, 98` | Codex `gpt-5.6-sol` pin | `tasks/operator-rulings.md:4379-4381` rules this file keeps it; `:4465` names `gpt-6-astra` as the current Codex model. The roster is the operator's call, so this is a question for them, not an edit. |
+| `manual-triage.md:4` | `claude-haiku-4-5-20251001` | the harness lists that id for Haiku 4.5 and the agent loads under it |
+| `manual-triage.md`, `manual-harvester.md` | no `effort:` line | Haiku 4.5 has no effort control; Sonnet 5 on its default is right for mechanical extraction |
+| all eight probe blocks | the procedure itself | prohibition against a demonstrated, current failure (`AGENTS.md:544`, recurred 2026-09-07) |
+| `design-sync`, `manual-voice-sweep`, `manual-opener` | numbered STEP lists | deterministic, script-gated procedures; fragile ops keep exact scripts |
+| `manual-opener.md:118-122` | the single epigraph example | format-pinning example |
+| `manual-triage.md:12-29` | the KEEP/REJECT lists | the classifier's task definition, not a bullet wall |
+| all 12 agents | `MUST|NEVER|ALWAYS|CRITICAL|IMPORTANT` | 0 matches (grep, count mode) |
+| `trace-to-request`, `design-sync` | whole file | nothing found |
+
+## Proposed diff
+
+High and Medium only, one finding per hunk, against `91d59dea` for the agents. Not applied.
+
+**R1** `.claude/agents/manual-doctrine-reviewer.md:51-53`
+
+```diff
+-Write to `docs/trader-manual/reviews/<chapter>-doctrine-review.md`. Create the directory if it is not
+-there. Note that `docs/` is gitignored on this project, so say in your report that a matching
+-`!docs/...` exception is needed for the file to be tracked; do not edit `.gitignore` yourself.
++Write to `docs/trader-manual/reviews/<chapter>-doctrine-review.md`. Create the directory if it is not
++there. That path sits under the `!docs/trader-manual/` exception in `.gitignore`, so it is tracked
++from the moment it is created; do not edit `.gitignore`.
+```
+
+**R2** three files, the same clause
+
+```diff
+ .claude/agents/opus-reviewer.md:24
+-3. A dead `Bash` is not the same as no shell. **Fall back to `PowerShell`**, a separate tool on this host and the missing half until 2026-08-31. PowerShell 5.1 has no `&&`, no `||` and no ternary: chain with `;` and `if ($?) { }`.
++3. A dead `Bash` is not the same as no shell. **Fall back to `PowerShell`**, a separate tool on this host. PowerShell 5.1 has no `&&`, no `||` and no ternary: chain with `;` and `if ($?) { }`.
+
+ .claude/agents/opus-phase-reviewer.md:58
+-3. A dead `Bash` is not the same as no shell. **Fall back to `PowerShell`**, which is a separate tool on this host and was the missing half until 2026-08-31. PowerShell 5.1 has no `&&`, no `||` and no ternary: chain with `;` and `if ($?) { }`.
++3. A dead `Bash` is not the same as no shell. **Fall back to `PowerShell`**, which is a separate tool on this host. PowerShell 5.1 has no `&&`, no `||` and no ternary: chain with `;` and `if ($?) { }`.
+
+ .claude/agents/manual-doctrine-reviewer.md:31 (clause only; the dated sentence in the same line is R4)
+-and you **fall back to `PowerShell`**, a separate tool on this host and the missing half until 2026-08-31. PowerShell 5.1
++and you **fall back to `PowerShell`**, a separate tool on this host. PowerShell 5.1
+```
+
+**R3** `~/.claude/skills/diagnose/SKILL.md:89-92`
+
+```diff
+-Some probes cannot run: production database reads, deploy scripts, and scheduled-task registration are
+-refused by the permission layer. When the natural probe is blocked, **say so and name the blocked
+-command**, then either find a reachable substitute that answers the same question (container logs, an
+-`exec` against the app's own code, stored history rather than live state) or hand the command to the
+-operator.
++Some probes are refused by the permission layer, and which ones is a property of the host and the
++moment rather than of the command: a refusal here has been measured to lift on an identical retry, and
++a wrong database name, a shell path rewrite or a silent no-op shell all look like a refusal from the
++error text alone. Re-test before repeating that a probe is blocked. When it is, **say so and name the
++blocked command**, then either find a reachable substitute that answers the same question (container
++logs, an `exec` against the app's own code, stored history rather than live state) or hand the command
++to the operator.
+```
+
+**R4** five files, converge on the `fable-code-reviewer.md:15` form
+
+```diff
+ .claude/agents/opus-reviewer.md:20
+-Two probes, because one of them is not conclusive. Measured on this project: **four review legs, two on 2026-08-28 and two on 2026-08-31**, ran with a **dead `Bash` tool** that returned nothing, created no file, and reported exit 0.
++Two probes, because one of them is not conclusive. Measured on this project, more than once: review legs have run with a **dead `Bash` tool** that returned nothing, created no file, and reported exit 0.
+
+ .claude/agents/opus-phase-reviewer.md:54
+-**Probe your own toolset in your first minute, and put the result in the status block. TWO probes, because one of them is not conclusive.** Measured on this project: **four review legs, two on 2026-08-28 and two on 2026-08-31**, ran with a **dead `Bash` tool** that returned nothing, created no file and reported exit 0, so not one of them could run a test, a build, a mutation pass or a single `git show`.
++**Probe your own toolset in your first minute, and put the result in the status block. TWO probes, because one of them is not conclusive.** Measured on this project, more than once: review legs have run with a **dead `Bash` tool** that returned nothing, created no file and reported exit 0, so not one of them could run a test, a build, a mutation pass or a single `git show`.
+
+ .claude/agents/manual-doctrine-reviewer.md:31 (sentence at the end of the line)
+-Measured on this project: four agent legs across 2026-08-28 and 2026-08-31 ran with a `Bash` tool that returned nothing, created no file, and reported exit 0.
++Measured on this project, more than once: agent legs have run with a `Bash` tool that returned nothing, created no file, and reported exit 0.
+
+ .claude/agents/manual-harvester.md:38 (sentence at the end of the line)
+-Measured on this project: four agent legs across 2026-08-28 and 2026-08-31 ran with a `Bash` tool that returned nothing, created no file, and reported exit 0.
++Measured on this project, more than once: agent legs have run with a `Bash` tool that returned nothing, created no file, and reported exit 0.
+
+ .claude/agents/manual-voice-sweep.md:149-151
+-   nothing executed, and you **fall back to `PowerShell`**, a separate tool on this host. Measured
+-   on this project: four agent legs across 2026-08-28 and 2026-08-31 ran with a `Bash` tool that
+-   returned nothing, created no file, and reported exit 0.
++   nothing executed, and you **fall back to `PowerShell`**, a separate tool on this host. Measured
++   on this project, more than once: agent legs have run with a `Bash` tool that returned nothing,
++   created no file, and reported exit 0.
+```
+
+**R5** `.claude/agents/opus-reviewer.md:93-94`
+
+```diff
+-- **Effort must be `xhigh`, never `high`.** This file said `high` until 2026-08-14 and the book
+-  persistence gate 2 ran a tier below the routing because of it. `xhigh` is the companion wrapper's
++- **Effort must be `xhigh`, never `high`.** A gate has already run a tier below its routing on this
++  one flag, and nothing downstream noticed. `xhigh` is the companion wrapper's
+```
+
+**R6** `.claude/agents/manual-voice-sweep.md:36-37`
+
+```diff
+-**Definitions and evidence labels become italic, not plain.** This is a ruling of 2026-08-10 and it
+-replaces an earlier version of this file that told you to keep both in bold. Five sweeps ran under
+-that version and all five reported the same thing: bold-led paragraphs would not come below about 15
++**Definitions and evidence labels become italic, not plain.** This is a ruling of 2026-08-10, and it
++followed a measurement. Five sweeps that kept both classes in bold all reported the same thing:
++bold-led paragraphs would not come below about 15
+```
+
+**R7** `.claude/agents/manual-opener.md:34-37`
+
+```diff
+-**This instruction exists because an earlier version of this file caused a defect, twice over.** It
+-said the structure was "usually a numbered list of layers", and every opener obeyed it: all nineteen
+-openings of the risk manual arrived with a numbered list and eighteen with exactly four items. Read
+-end to end, the manual opened the same way nineteen times.
++**This instruction exists because the default produced a defect, twice over.** Told that the
++structure was "usually a numbered list of layers", every opener obeyed: all nineteen openings of the
++risk manual arrived with a numbered list and eighteen with exactly four items. Read end to end, the
++manual opened the same way nineteen times.
+```
+
+**R8** `.claude/agents/manual-doctrine-reviewer.md:27`
+
+```diff
+-**7. Contradiction with the running system.** Where the manual describes a feature, verify against the code that the feature exists, is switched on, and behaves as described. Specialists are currently dark and signals run mechanical-only; a chapter describing switched-off behaviour as live is a defect. Use Bash and the code to check rather than assuming.
++**7. Contradiction with the running system.** Where the manual describes a feature, verify against the code and the running configuration that the feature exists, is switched on, and behaves as described. Check the AI specialists and the LLM signal path in particular, which have been switched off for long stretches; a chapter describing switched-off behaviour as live is a defect. Use the shell and the code to check rather than assuming.
+```
+
+## Verification, if applied
+
+- `python scripts/vale_changed.py` over the six agent files (tier C).
+- YAML: the twelve-file `yaml.safe_load` loop in `tasks/prompt-audit-fixes-2026-09-07.md`.
+- R3 lives outside the repo, so nothing gates it; re-read the file after the edit.
+- No test, build or deploy is touched. `.claude/agents/` is project-scoped and loads on the next
+  session start; `~/.claude/skills/` loads on the next invocation.
