@@ -74,9 +74,12 @@ is the operator's, at the end of this entry, and it blocks nothing. Resolve any 
   `staging_signal_attempts`, and `scripts/signal_review_dossiers.py` runs again. It had been failing,
   which neither session knew when the deploy started, so the deploy was a fix for this work rather
   than a risk to it.
-  🔶 **OPERATOR DECISION, non-blocking:** whether to redefine `GAP` in the ATR classifier so that a
-  broken newest run reads `GAP` regardless of window count. Item C corrected the record to match the
-  code, since the code is right as shipped. My recommendation is to leave it alone.
+  ✅ **SETTLED 2026-09-07: `GAP` is NOT redefined.** The operator went with a recommendation I made
+  (*"i'll go with your recommendation for the decision needed from me"*), so per D298 the call stays
+  mine and is not to be written up as theirs. `GAP` goes on meaning a broken newest run inside a
+  window that holds enough buckets, the nightly break goes on reading `THIN`, and item C's
+  correction of the record stands as the whole of the change. Registered in
+  `tasks/operator-rulings.md` under 2026-09-07.
 - **THE BUILD RETURNED 2026-09-06 20:24 local: nine commits, nothing deployed.** `36b1da77` W0,
   `aed11688` P1, `b81655a6` R1, `4af71ce2` G1, `588ccaf7` R2, `1c266c20` G2, `f9920705` R3,
   `8adc7df4` G3, `7f3908ca` W1, all path-scoped, no footer, no residue; verified from this session

@@ -4742,3 +4742,28 @@ words doing it twice, at the 2026-09-05 and 2026-09-06 rows. **The reconciling f
 "saved as your default": one choice then governed three days of sessions with nothing restating
 it.** That is why both halves of the operator's sentence can be true, and it is why the model in
 use gets stated before a turn spends budget rather than after.
+
+## 2026-09-07, the ATR classifier keeps its GAP semantics, on a recommendation of mine
+
+Given at the close of the build council's fix leg, verbatim: *"i'll go with your recommendation for
+the decision needed from me"*, against a recommendation to leave the classifier alone.
+
+**Ruled: `GAP` is NOT redefined.** It goes on meaning a broken newest run inside a window that holds
+enough buckets, and the nightly CME break goes on reading `THIN`, because the length test in
+`_trailing_contiguous` runs before the contiguity test and the break is four buckets wide against a
+window carrying two spare. The record was corrected to match the code rather than the reverse, since
+the code is right as shipped. The alternative was considered and rejected in the adjudication, so it
+is not reopened without new evidence.
+
+**Per D298 this decision stays MINE.** The operator ratified a recommendation I made. Ratifying is
+not authoring, and it is not review either, because they are agreeing to reasoning I claimed to have
+already done. If it proves wrong, it is my call that was wrong, and it must not be written up as the
+operator's choice.
+
+⚠️ **This is the shape the register exists to catch:** a one-line ratification inside a short
+message. The shorter the reply, the more likely it dies unrecorded.
+
+**Destination:** `tasks/signal-options-2026-09-06.md` (the flag that carried the question, now
+carrying the answer); `docs/signal-review/2026-09-06/build-fix-report.md`, "Left unapplied" (the
+same, inside the council's own report); `docs/work-inventory.md` D525 item C (the decision row that
+already records why the alternative was rejected); this row.

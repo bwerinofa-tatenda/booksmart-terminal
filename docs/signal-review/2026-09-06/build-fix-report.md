@@ -139,12 +139,12 @@ Two things the deploy settled that were open in the adjudication:
   in-memory SQLite in one process, which is what `small` means here; `medium` is localhost, and
   nothing in those five tests opens a socket.
 - **The two deferred items stay deferred**, per the adjudication.
-- **One decision is the operator's and is not mine to take.** Whether `GAP` should be redefined in
-  the ATR classifier so that a broken newest run reads `GAP` regardless of window count. Item C
-  corrected the record to match the code rather than the code to match the record, because the code
-  is right as shipped and the alternative was considered and rejected in the adjudication. My
-  recommendation is to leave it. This is flagged, not blocking, and the product of the decision is
-  text a human reads, which is why it comes back rather than being taken here.
+- **The `GAP` question went to the operator and came back settled on 2026-09-07: it is NOT
+  redefined.** The question was whether a broken newest run should read `GAP` regardless of window
+  count. It does not. Item C corrected the record to match the code rather than the code to match
+  the record, because the code is right as shipped and the alternative was considered and rejected
+  in the adjudication. The operator went with the recommendation, so per D298 the call stays mine.
+  Registered in `tasks/operator-rulings.md` under 2026-09-07.
 
 ## Provenance
 
