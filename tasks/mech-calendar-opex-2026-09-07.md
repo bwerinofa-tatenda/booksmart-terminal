@@ -1,0 +1,139 @@
+# Mech calendar, opex and DTE awareness, and a narrative-only LLM brief
+
+Operator, 2026-09-07, verbatim: *"the advantage I wanted from the AI was the analysis that
+includes things like time of the day, of the week of the month, wrt options markets especially
+(opex is very important here for es and nq especially) - i dont think mech does that or could it
+even do it effectively?"* Then, on the answer that the deterministic half belongs in mech: *"you are
+right that theres a half thats better done by mech - that way its consistent and doesnt rely on the
+variable AI prose - lets make this update to the mech pipeline - it will need your own research as
+well as some resources from this project (weekly context) - theres also the aspect of how much
+gamma is expiring when which influences hedging pressure in options markets so dte matters as
+well. where the AI comes in is stringing together the facts into prose, it doesnt invent numbers
+or facts, just interprets."*
+
+Two rulings taken in the same exchange: **the signal path stays mech** (`trader_expert.md` is
+updated on file so it describes the fallback truthfully, but the mech candidate is primary), and
+**the prompt-refresh change list is approved as recommended** (`docs/ai-prompt-refresh/2026-09-06/
+findings.md` section 5, with the operator's own words *"good ill go with your recommendations"*).
+
+## STATUS
+
+**STATUS:** RESEARCH, three legs dispatched.
+**LAST UPDATED:** 2026-09-07, first pass.
+**DONE:**
+- Scoping measured (section 1) from the tree and the running containers, Docker back up.
+- Task file written; three research legs dispatched in the same turn, all Opus, each writing ONE
+  report and returning a five-line summary. **Report paths:**
+  `docs/mech-calendar/2026-09-07/research.md` (literature and practitioner evidence on gamma
+  expiring by DTE, expiration calendars for SPX/NDX/ES/NQ and COMEX gold, day-of-week and
+  month-end effects), `docs/mech-calendar/2026-09-07/code-map.md` (what exists in the engine,
+  the context, the mech synthesizer and the brief-mode dispatch, plus a DB measurement of what the
+  persisted chains carry per expiration), `docs/mech-calendar/2026-09-07/tape-calendar-effects.md`
+  (day-of-week, month-end and opex-day effects measured on our own bars). **Commit under
+  review:** each leg records `git rev-parse HEAD` in its header; resolve citations with
+  `git show <that sha>:<path>`. **Did a leg leave anything behind:**
+  `ls docs/mech-calendar/2026-09-07/`.
+**NEXT:** when the three reports land, read them whole, then run the design phase the
+2026-09-06 ruling prescribes: a two-leg blind DESIGN council on the design questions alone (which
+calendar facts, which rules and their effect on the directive, where gamma per expiration is
+computed, how the narrative-only mode is delivered and parsed, what the shadow field records), one
+leg Opus 5 at max (`general-purpose`, `model: opus`) writing `docs/mech-calendar/2026-09-07/
+design-opus.md` and one leg `fable-designer` at xhigh writing `design-fable.md`, same brief,
+neither reading the other. Disagreements go to the operator, since the rule set is text a trader
+reads. Then one `opus-planner` run at max writes section 4 of this file with a Premises table, then
+`fable-plan-reviewer` plus a Codex `gpt-6-astra` leg review it, then Opus implementers build it,
+red before green, at `high`, rising to `xhigh` on anything that touches the live emission path.
+The `.gitignore` negation `!docs/mech-calendar/` is in, before the legs started.
+**DECIDED:**
+- The deterministic half is mech's: days to each expiry, opex and quad-witch flags, month and
+  quarter end, weekday, session and minutes to the RTH close, and gamma expiring per tenor. It is
+  computed, not inferred by a model, so it is consistent across briefs.
+- The LLM's half is a narrative-only mode: it receives the mech directive and the calendar facts as
+  fixed inputs and writes prose. It invents no number and changes no directive field. Its proposed
+  adjustments, if any, are recorded as a shadow field from the first day so a bounded-directive mode
+  can be measured later without a second build.
+- `mech_shadow` is not the answer: the trader would read a bias the system does not trade, and it
+  is the bias DE-59 measured as worse than mech.
+- The signal path stays mech. The prompt-refresh batches run as a separate stream after this plan
+  is written; `market_macro.md`'s Contract-1 paragraphs are rewritten for narrative-only.
+- Read-only until the plan is reviewed. No edits under `src/`, `skills/` or `config/` by the legs.
+**OPEN:**
+- Whether the CBOE-translated SPX and NDX chains carry every daily expiration, so that ES and NQ
+  have a 0DTE bucket on every weekday. The code-map leg measures it from the persisted snapshots.
+- Whether the COMEX gold chain's expirations let the OG monthly expiry date be read off the chain
+  rather than computed from the exchange rule. Same leg.
+- How the narrative-only mode is delivered: a new `brief_mode` value, or a flag beside `mech`. The
+  planner decides after the code map shows how `mech` delivers the digest today.
+- What the feed-age item (findings A6) needs, which is a separate plan and is not folded in here.
+
+## 1. Premises
+
+| claim | label | evidence | date |
+|---|---|---|---|
+| The mech synthesizer has no clock input of any kind | measured | `SynthInputs` fields at `mech_directive.py:246-282`: fusion, findings, price and value area, events, options regime with two walls, `value_reject_active`, `calendar_next`, three ladder trends; `grep -in "opex\|expir\|weekday\|day_of_week\|hour_of_day\|dte" src/booksmart/ai/mech_*.py` returns nothing | 2026-09-07 |
+| Its only time awareness is one rule on the nearest economic event | measured | `mech_directive.py:1062-1072`: a CAUTION line when `calendar_next.minutes_until <= 60`; `mech_inputs.py:299-320` binds the nearest `ctx['calendar']` entry | 2026-09-07 |
+| Its only options awareness is the regime sign and two strikes | measured | `SynthInputs.options_regime`, `call_wall`, `put_wall`; rules at `mech_directive.py:406` (archetype D, MOMENTUM) and `:538-540` (R5, MEAN_REVERSION) | 2026-09-07 |
+| The options engine already computes five overlapping expiry views with a hedging dict each | measured | `engine.py:995-1052`: `0dte`, `1dte`, `weekly`, `monthly`, `all`, each with `snapshot`, `hedging`, `quote_count`; `_bucket_dte` at `:979-988` is a calendar-date diff | 2026-09-07 |
+| The engine has per-quote expirations and a DTE weight rule, but no per-expiration GEX total is exposed | observed | `engine.py:461-510` accumulates by strike across expirations; `:437` says GC lists overlapping weekly and monthly. Whether a per-expiration total exists anywhere is for the code-map leg | 2026-09-07 |
+| The LLM prompt renders no date and no weekday | measured | `grep -n "strftime\|weekday\|day_name" prompt_builder.py` → `:671`, `:778`, `:856`, all timestamps on events or the recap; the expiry buckets and a 0DTE sub-block do render (`:1799-1804`, `:2063-2088`) | 2026-09-07 |
+| The four brief modes are `llm`, `shadow`, `mech_shadow`, `mech`; none is narrative-only | measured | `config.py:338` | 2026-09-07 |
+| The mech candidate refuses to run under `llm` or `shadow` | mechanism | `config.py:360-370`, `_validate_mech_combination` | 2026-09-07 |
+| Today: brief `mech`, specialists `false`, mech candidate `true`, VALUE_REJECT `true`, all three products | measured | `docker inspect <c> --format '{{range .Config.Env}}{{println .}}{{end}}' \| Select-String` on `booksmart-booksmart-1`, `-es-1`, `-nq-1` after the operator restarted Docker | 2026-09-07 |
+| The economic calendar is Forex Factory, high-impact, USD/EUR/GBP/JPY, four hours ahead | measured | `news/calendar.py:22-40`; `context_engine.py:244` `get_upcoming(hours=4)` | 2026-09-07 |
+| The session model is four UTC-fixed sessions | measured | `killzones/scheduler.py:124`, `:130-141` | 2026-09-07 |
+| Hour of day swings a fixed-distance travel probability from 0 to 100% between adjacent hours on this tape | measured | ledger 8.21, `docs/market-dynamics-ledger.md:5383` | standing |
+| The project's "weekly context" resource is a course document, not a measurement | observed | `docs/trader-manual/sources/cpc/04-context-weekly.md`: a day-of-week reversal flowchart, Friday flattening, month and quarter-end rebalancing, gold central-bank month-end buying; no data | 2026-09-07 |
+| The timing study measured hour-of-day on our bars and found the killzone multipliers inverted | measured | `docs/trader-manual/findings/timing-study-2026-08-04.md` sections 0 to 2; `source='history'` only, end-labelled bars, coverage 24 to 45% of clock minutes | standing |
+
+## 2. Scope
+
+Three parts, in dependency order.
+
+1. **A calendar module** that produces, per product and per pipeline tick, the deterministic
+   facts: weekday, session, minutes to the RTH open and close, days to the next weekly, monthly and
+   quarterly expiry read off the chain where possible, opex-day and quad-witch-week flags, month-end
+   and quarter-end windows, and the gamma expiring per tenor (GEX by expiration as a share of the
+   total, with DTE). It reads the exchange calendar off `products.MarketHoursSpec` and the chain off
+   the options engine; it carries no second copy of either.
+2. **Mech rules** where a fact is deterministic and the evidence supports one, in the shape of the
+   existing calendar CAUTION: for example an ES or NQ opex-afternoon pin-risk caution, a
+   post-opex un-pinning note, a quarter-end-week pattern caveat. Which rules, and with what effect on
+   the directive, is the planner's call on the research and tape legs' evidence; a rule with no
+   evidence behind it is not written.
+3. **A narrative-only LLM brief mode** that renders the directive and the calendar facts as fixed
+   inputs and asks for interpretation only, with a contract that forbids new numbers and directive
+   changes, a parser that rejects violations, and a shadow field for the model's proposed
+   adjustments.
+
+Out of scope here: the feed-age item (its own plan), the prompt-refresh batches (their own stream,
+after this plan), and any change to signal geometry.
+
+## 3. The legs
+
+| leg | scope | report |
+|---|---|---|
+| research | sourced evidence on gamma expiring by DTE and hedging pressure, the expiration calendars, day-of-week and month-end effects; each claim labelled by source class; a table of fact → candidate rule → inputs → confidence | `research.md` |
+| code-map | what exists and where a calendar module plugs in; brief-mode dispatch; DB measurement of the persisted chains per expiration | `code-map.md` |
+| tape | day-of-week, month-end and opex-day effects on our own bars, with the timing study's controls | `tape-calendar-effects.md` |
+
+### 3.1 Resume procedure, for a cold reader after an interruption
+
+The three legs run in the background of a session and die with it. Nothing about them survives
+except what is on disk, so the record is the three files under
+`docs/mech-calendar/2026-09-07/briefs/`, each holding the prompt verbatim and the marker that says
+the report is finished. To resume:
+
+1. `ls docs/mech-calendar/2026-09-07/` and open each report that exists. A report is finished when
+   it ends with the closing section its brief names: the final source table and a "not found" list
+   for `research.md`, a `## Design constraints` section for `code-map.md`, the verdict table and the
+   what-a-rule-can-say section for `tape-calendar-effects.md`.
+2. A report that is absent or stops short is re-dispatched fresh from its brief file, on Opus,
+   `general-purpose`. Do not resume a dead agent: a resume replays the context that killed it.
+   Delete or rename the partial file first so the new leg does not read its own predecessor.
+3. A finished report is committed path-scoped the moment it is found, before anything else, so a
+   second interruption cannot lose it.
+4. Then continue at NEXT in the STATUS block, which names the design council as the next step.
+
+## 4. Plan
+
+Written by the planner after the legs land.

@@ -426,6 +426,10 @@ docs/archive/*
 !docs/heatmap-council-adjudication-2026-09-06.md
 !docs/de59-brain-vs-mech-2026-09-06.md
 !docs/ai-prompt-refresh/
+# The mech calendar, opex and DTE research legs (tasks/mech-calendar-opex-2026-09-07.md).
+# Un-ignored at dispatch, before the three agents start, so a leg that dies
+# mid-report leaves a visible half-written file rather than an invisible absence.
+!docs/mech-calendar/
 docs/signal-review/**/dossiers/
 docs/signal-review/**/*.json
 !docs/heatmap-council-codex.md

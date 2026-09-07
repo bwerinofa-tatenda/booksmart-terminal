@@ -8716,3 +8716,49 @@ file nobody had reason to reopen. Recorded as D510.
 
 Related: [[telegram-thread-map-lives-in-profiles]], [[feedback-deferred-evaluations-get-a-row]],
 [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]].
+
+## 2026-09-07 - Concurrent legs share one quota, so a fan-out is a single point of failure
+
+I dispatched three research legs in one message, all on Opus, each told to read `AGENTS.md` whole,
+fetch exchange rulebook PDFs and run database sweeps. One of them spawned a fourth. All four died
+inside a few minutes on the same HTTP 429, `You've hit your session limit`, and **not one of them
+wrote a single line of its report**. The operator's 5-hour limit and their Fable budget were both
+gone, and the delivered output was zero.
+
+**The error in my reasoning was that I priced parallelism as free.** Three legs finishing together
+looked strictly better than three legs finishing in sequence, so the fan-out needed no
+justification. That is true only when the legs are independent, and they were not: they draw on one
+shared quota, which makes the fan-out **all-or-nothing**. Run serially, the first leg finishes and
+is committed before the wall is hit, and the interruption costs the two that had not started. Run
+concurrently, every leg is mid-flight when the wall arrives and every one of them is lost. **The
+serial version is not merely cheaper. It is the only one that degrades instead of failing.**
+
+**The second half is the nesting.** Nothing in my three prompts said a leg may not dispatch legs of
+its own, so one did, on the same expensive model, and it was the fourth 429. A brief that fans out
+must say whether its agent is allowed to fan out further.
+
+**And the operator's own instruction had already ruled this and I did not apply it.** The standing
+routing (`no-fable-at-implementation`, and the rulings of 2026-08-31 and 2026-09-04) is that
+mechanical legs go to Sonnet or Haiku and only reasoning goes to a strong model. Of the three legs,
+the code map and the tape measurement are extraction and SQL, which is exactly what that rule sends
+to a cheaper model. I put all three on Opus without weighing it.
+
+**On the model the session itself was running.** The operator said they did not recall asking to
+switch to Fable. I cannot change a session's model and did not; this session's transcript carries
+`Set model to `Fable 5.1` and saved as your default for new sessions with `xhigh` effort` at
+`2026-09-04T09:00:56.839Z`, from a `/model` command, and the rulings register holds two verbatim
+operator messages doing it. **Both of those things are true at once, and the reconciling fact is
+the phrase "saved as your default".** A choice made once for one piece of work then governed three
+days of sessions with nothing restating it. **So a model selection stops being a decision and
+becomes an unexamined condition, and the person paying for it has no reason to remember it.** What
+I should do differently: when a turn is about to spend real budget, say which model is running and
+what the dispatch will cost **before** dispatching, not after the 429.
+
+**What I would do differently, concretely.** Dispatch one leg, let it land, commit its report, then
+dispatch the next. Route the mechanical legs to Sonnet. State in every brief whether nested
+dispatch is permitted. And treat a multi-agent fan-out as an irreversible spend that needs the
+operator's word, in the same class as a deploy, rather than as an ordinary tool call.
+
+Related: [[no-fable-at-implementation]], [[brief-legs-with-the-index-not-the-record]],
+[[resume-a-dead-agent-or-dispatch-fresh]], [[feedback-log-progress-for-resume]],
+[[check-the-model-line-before-claiming-it]].
