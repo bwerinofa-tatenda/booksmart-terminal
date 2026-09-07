@@ -18,10 +18,55 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** RESEARCH COMPLETE, all 4 legs landed. Design phase BLOCKED on one operator decision
-(the council's second model; see NEXT).
-**LAST UPDATED:** 2026-09-07 16:40 local, at the leg-4 landing.
+**STATUS:** RESEARCH REOPENED. Legs 1 to 4 landed; **leg 5 of 5 added and running** (our own ES and
+NQ options history, Opus). The council's second model is SETTLED: Fable is back, so the 2026-09-06
+ruling stands as written and the Codex substitution is off.
+**LAST UPDATED:** 2026-09-07 17:20 local, at the leg-5 dispatch.
 **DONE:**
+- ⛔ **LEG 5 ADDED ON AN OPERATOR CHALLENGE THAT WAS CORRECT, and the gap it names is worse than
+  the one they named.** The operator asked whether the research had only covered gold, since the
+  options complex matters far more on ES and NQ. Checked rather than defended, and the answer splits
+  by leg: leg 4 was index-weighted, leg 1 product-neutral, leg 2 verified gold exhaustively while
+  leaving the equity items OPEN, and leg 3 is gold-heavy by data constraint (89 GC sessions against
+  37 ES and 39 NQ, the latter two drawing from the same dates, so one sample and not two). **Every
+  positive finding that survived leg 3 is GC-only.** 🔑 **The larger miss, found while checking:
+  NO LEG MEASURED OUR OWN OPTIONS HISTORY AT ALL.** Four legs read the options code, the exchange
+  calendars, the minute bars and the literature, and all four went past the one dataset that answers
+  the operator's actual question. Measured 2026-09-07: GC 67 days from 2026-06-04, 83 expirations,
+  1.85M strike rows; **ES 40 days from 2026-07-20, 63 expirations, 8.45M rows**; NQ 34 days from
+  2026-07-20, 61 expirations, 2.00M rows. ES carries 4.5x gold's strike volume.
+- **Leg 5 dispatched 2026-09-07 ~17:20 local: OUR OWN ES AND NQ OPTIONS HISTORY, on Opus, alone.**
+  Brief: `docs/mech-calendar/2026-09-07/briefs/options-history-brief.md`, passed by reference.
+  Report: `docs/mech-calendar/2026-09-07/options-history.md`. **Commit under review: `70538ad7`**;
+  resolve its citations with `git show 70538ad7:<path>`. Finished when it ends with
+  `## What a rule may claim`. Check: `ls docs/mech-calendar/2026-09-07/`. Scope: build the
+  per-expiration aggregate leg 1 found does not exist, compute our own 0DTE share, decide whether
+  tenor weighting changes the RANKING of days or only the numbers, describe third Friday against an
+  ordinary day at n=2, and quantify the GC-against-index structural split the rule split rests on.
+  **Opus rather than Sonnet on purpose**: the leg decides whether an effect is real, and a wrong call
+  becomes a trading rule. Effort at the session setting, as with leg 3.
+- ⚠️ **Two checks written into leg 5's brief that could each collapse a plan item before it is
+  written.** `options_snapshots.total_gex_weighted` already exists and nobody has established what
+  its weighting is; if it is already tenor weighting, leg 4's rule 1 is partly built. And
+  `bucket_metrics` (jsonb) probably already persists the five DTE views from `_compute_buckets`.
+  **An input that already exists beats one we write**, so both are checked before anything is
+  designed.
+- ⚠️ **`options_strike_data.expiration` is TEXT, not a date**, and there is no `symbol` column, which
+  is the second half of why the AM/PM settlement question is unanswerable from history.
+- 🔑 **A separate finding from the same exchange, and it reframes the prompt half of this task: the
+  framing the operator asked about is ALREADY IN THE SKILLS, in more depth than the example they
+  gave.** `skills/es/market_macro.md:866` carries quad-witching with the roll distorting front-month
+  prints in the preceding week, `:865` carries weekly-opex pinning into the close, and
+  `options_flow.md:97` carries OPEX un-pinning explicitly. All of it is present for ES and NQ.
+  **That is the problem rather than the reassurance:** the framing exists as narrative instruction
+  with no deterministic input behind it, so the model is given a rule for a condition it cannot
+  detect, since mech has no calendar and the prompt renders only a weekday string and a timestamp.
+  **So this task is less about writing new framing than about feeding framing that is already
+  written.** Three items in it are for the operator to rule on, since prompt prose is text a human
+  reads: `market_macro.md:868` states the SPX 0DTE share as about 60% where BIS measures 48 and leg 5
+  is now measuring ours; the dealer framing is stated as mechanism throughout where positioning sign
+  is structurally unobservable; and `options_flow.md:85` calls our SPX feed "the real dealer map, no
+  single-root discount", which is the one claim the futures pinning literature directly contradicts.
 - ✅ **Leg 4 LANDED and is committed at `0513dd9a`**, 1,015 lines, ending with
   `## Fact to candidate rule`: 26 rows, 16 notes on the inputs column, and a four-rule shortlist.
   **The research phase is closed.** It takes the position leg 2 deferred (for ES the CBOE index
@@ -179,16 +224,24 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
   review:** each leg records `git rev-parse HEAD` in its header; resolve citations with
   `git show <that sha>:<path>`. **Did a leg leave anything behind:**
   `ls docs/mech-calendar/2026-09-07/`.
-**NEXT:** ⛔ **BLOCKED on one operator decision, and it is the only thing standing between here and
-the design phase: the 2026-09-06 ruling puts the design council on Opus 5 at max plus Fable 5.1 at
-xhigh, blind, and the Fable budget is exhausted.** Three options were put to the operator, with the
-recommendation to substitute a Codex `gpt-6-astra` leg for the Fable one, on the reasoning that the
-property the ruling exists for is two independent models disagreeing where a design is weak, and a
-single leg gives that up entirely. The alternatives are to wait for the Fable budget or to run one
-Opus leg unblind. **Until that is answered, do not start the council.** A cold reader resuming here
-should surface the decision again rather than picking one.
+**NEXT:** wait on leg 5, then commit its report path-scoped the moment it lands, verify its
+load-bearing claims rather than taking them at its label, and update section 1. **Leg 5 may change
+what there is to design**, which is why the council waits on it: if `total_gex_weighted` is already
+a tenor weighting, or if the weighting does not change the ranking of days, leg 4's first rule
+shrinks or disappears.
 
-Once answered, the design phase is as the
+Then rewrite the council brief BEFORE launching it. The current one was written before any leg
+landed and would send two expensive models to re-derive settled questions. What is genuinely still
+open and worth two models: where the per-expiration aggregate lives, what becomes the single
+authoritative RTH source, how narrative-only mode is delivered and parsed, what the shadow field
+records, and whether leg 4's four candidate rules are the right four.
+
+✅ **The council's second model is SETTLED and no longer blocks anything.** Fable is back, so the
+2026-09-06 ruling stands exactly as written, Opus 5 at max plus `fable-designer` at xhigh, blind,
+and the Codex substitution recommended while the budget was exhausted is off. Launch both legs in
+the same message so blindness is a property of the harness rather than a promise.
+
+The design phase is otherwise as the
 2026-09-06 ruling prescribes: a two-leg blind DESIGN council on the design questions alone (which
 calendar facts, which rules and their effect on the directive, where gamma per expiration is
 computed, how the narrative-only mode is delivered and parsed, what the shadow field records), one
