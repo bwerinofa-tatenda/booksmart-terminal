@@ -1,17 +1,30 @@
 # Signal sprint Q1/Q2 implementation plan (2026-09-06)
 
 ```
-STATUS: COMPLETE, NOT DEPLOYED. All nine commits landed on main in the planned
-        order: W0, P1, R1, G1, R2, G2, R3, G3, W1. The PLAN itself was complete
-        and locked before the build started; every section below is on disk:
-        Goal & success criteria, Premises, Working notes (N1-N9 plus the
-        ruled-out list), Decisions (C1-C32), Steps (S0-S10, nine commits) and
-        Risks / escalation. Nothing below this block is a placeholder.
-        ⚠️ S10, the deploy, is deliberately NOT part of this build and is the
-        operator's decision. Until it runs the stale STOP_HIT is still live and
-        atr_reason is written nowhere, so no production read of the column
-        means anything yet.
-LAST UPDATED: 2026-09-06T18:15Z (host clock is UTC+2; this is [DateTime]::UtcNow).
+STATUS: COMPLETE AND DEPLOYED. All nine commits landed on main in the planned
+        order: W0, P1, R1, G1, R2, G2, R3, G3, W1, ending at 7f3908ca. A
+        two-model blind council then reviewed that range and its fix leg
+        landed on top; that record is docs/signal-review/2026-09-06/, and the
+        fix leg's own report is build-fix-report.md in the same directory.
+        The PLAN itself was complete and locked before the build started;
+        every section below is on disk: Goal & success criteria, Premises,
+        Working notes (N1-N9 plus the ruled-out list), Decisions (C1-C32),
+        Steps (S0-S10, nine commits) and Risks / escalation. Nothing below
+        this block is a placeholder.
+        S10, the deploy, RAN and was not this session's to run. A peer session
+        shipped a9698f44-dirty at 2026-09-07T06:28:59Z on operator instruction,
+        recorded as D527, overruling a recommendation of mine to hold until
+        Tuesday. It carried the fix leg's be696087 as well as this build, and
+        alembic moved 0044 to 0045, so atr_reason now exists on both
+        booksmart_data.signal_attempts and staging_signal_attempts.
+LAST UPDATED: 2026-09-07T18:38Z (host clock is UTC+2; this is [DateTime]::UtcNow).
+        This line and the STATUS above were stale for twelve hours: STATUS read
+        "COMPLETE, NOT DEPLOYED" and warned that the stale STOP_HIT was live and
+        atr_reason was written nowhere, and both had been closed by the 06:28:59Z
+        deploy. The correction is dated rather than silent, because a progress
+        log that outlives its own accuracy is the exact failure the log rule
+        exists to prevent, and it went stale here in the direction that reads as
+        work outstanding when the work had shipped.
         ⚠️ A stamp this line carried earlier, 18:20Z, was AHEAD of the clock,
         as was the 18:05Z before it: [DateTime]::UtcNow read 17:50:23Z while
         writing S5, with local time 19:50:23+02:00. Do not order the steps by
