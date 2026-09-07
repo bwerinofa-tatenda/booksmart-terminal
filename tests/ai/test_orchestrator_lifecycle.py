@@ -647,3 +647,24 @@ async def test_a_rehydrated_complete_ladder_never_stops_out(_init_bd):
     assert row["payload"]["status"] == "CLOSED"
     # A row closed at the boundary is not an active one, so it is not counted.
     assert restored == 0
+
+
+async def test_a_malformed_rung_costs_the_rung_and_not_the_signal(_init_bd):
+    """The ladder predicate's non-dict guard, pinned where something reaches it.
+
+    Both council legs found that guard unreachable from ``check_signal_levels``,
+    which raises one line earlier on ``target.get("hit")``, so dropping it
+    survived the whole suite. Rehydration reaches it, and there the guard is
+    load-bearing: without it a single malformed rung raises inside the
+    per-payload ``except`` and a live signal is lost on the restart that was
+    meant to restore it.
+    """
+    from booksmart.signals import repository
+
+    malformed = _long_signal(id="050626NY16")
+    malformed["targets"] = [None, {"label": "T2", "price": 4456.00, "hit": False}]
+    await repository.save_signal(malformed)
+
+    orch, _ = _make_orchestrator()
+
+    assert await orch.rehydrate_active_signals() == 1
