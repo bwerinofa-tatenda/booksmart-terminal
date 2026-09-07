@@ -11,16 +11,26 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
-### Heatmap continuity and price compression (2026-09-07) - PLANNED, gated twice, awaiting C1
+### Heatmap continuity and price compression (2026-09-07) - band fix withdrawn, binning still open
 
 Spec, STATUS block, dispatch log and decisions live in `tasks/heatmap-continuity-2026-09-07.md`.
 Read that file's STATUS block to resume; nothing about this task is tracked here. Two review
 reports: `tasks/heatmap-continuity-gate-2026-09-07.md` is this session's gate and also holds the
 adjudication of both legs, and `docs/heatmap-continuity-plan-fable.md` is the blind second leg,
-committed byte-exact as returned at `da3408bd`. Both legs are folded in. HC2, the pixel-interval
-rewrite, is accepted; HC1, the unavailable-time treatment, is held because the bands the operator
-reported are now measured as a different branch entirely. D529. Nothing may be implemented before
-C1's measurements, and O2 needs a normal session, so 2026-09-08.
+committed byte-exact as returned at `da3408bd`. Both legs are folded in. D529.
+
+**HC1 is withdrawn, not held.** O1 closed at `add560f4` and fired C1's pre-registered rank-1
+blocking outcome: the operator's grey bands are `FLAG_DIVERGED` reaching the `unconfirmed` dim,
+amplified by the monotone rollup, so HC1 would have shipped and changed nothing they can see.
+Measured on the screenshot's own product and window, NQ at tier 2, against the frame headers in
+`public.heatmap_columns`. **The replacement package needs an operator decision on direction**,
+rollup policy against renderer treatment policy, and until then nothing about the first request
+proceeds. Do not edit `sampler.py`.
+
+**HC2, the pixel-interval rewrite, is unaffected and still accepted.** It answers the second
+request, which this measurement proved genuinely separate from the first. It is blocked on O3 and
+O4, both of which need a browser against the production socket and therefore a credential this
+session must not read. O2 needs a normal session, so 2026-09-08.
 
 ### Weekly signal review (2026-09-05) - COMPLETE, options pending a council
 
