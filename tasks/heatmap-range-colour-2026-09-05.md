@@ -597,6 +597,35 @@ NEXT:
     as its same-instrument control; then choose NQ's width in percent of mid against
     that book. **W5's width stays unchosen** per D514, and nothing deploys until the
     operator says so.
+  - 🔑 **THE CAPTURE, WRITTEN OUT SO TUESDAY IS A COPY-PASTE AND NOT A RE-DERIVATION.**
+    Both scripts ran today; the publisher lived in a scratchpad, which is the shape
+    this repo treats as a loss, so it is recorded here instead. Run from the repo root
+    in PowerShell, replacing `<out>` and `<scratch>` with real directories:
+
+    ```powershell
+    docker run -d --name booksmart-probe-snapshot --network booksmart_default `
+      -v "${PWD}\scripts:/probe:ro" -v "<out>:/out" `
+      -e NATS_URL=nats://nats:4222 -e WAIT_SECONDS=300 `
+      booksmart-booksmart python /probe/probe_book_snapshot.py `
+      GCZ6.COMEX ESU6.CME NQU6.CME
+    docker run --rm --network booksmart_default -v "<scratch>:/s:ro" `
+      -e NATS_URL=nats://nats:4222 `
+      booksmart-booksmart python /s/send_reseed.py GCZ6.COMEX ESU6.CME NQU6.CME
+    docker logs --tail 200 booksmart-probe-snapshot
+    docker rm booksmart-probe-snapshot
+    ```
+
+    `send_reseed.py` publishes, per instrument, on `rithmic.command`:
+    `{"action": "reseed", "symbol": s, "exchange": e, "delay_ms": 500}`, and then
+    **sleeps `delay_ms/1000 + 1.0` before the next one**. ⚠️ **That spacing is not
+    politeness.** The bridge awaits the delay **inline**, so it head-of-line blocks
+    every other command on that subject; a roll queued behind it waits. And
+    `delay_ms` must be set: the `?? 0` default at `CommandListener.cs:168` is the
+    case D279 measured failing 2 of 2, silently, with the stream still looking
+    healthy. ⚖️ **REJECTED: folding a `--reseed` flag into
+    `scripts/probe_book_snapshot.py`.** It would make the capture one command, but it
+    is a feature nobody asked for, it needs red-before-green on the emission path,
+    and the only thing it really buys over this block is saving one paste.
   - **ADJUDICATION IS COMPLETE. Every confirmed finding from both legs is fixed, six
     in all, and every gate has been re-run on the final tree.** Run on `main` at
     `99f9d2e2`, which is the step the W1 report was caught skipping:
