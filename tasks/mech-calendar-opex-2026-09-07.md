@@ -18,12 +18,12 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** ⏸️ **PAUSED, awaiting the operator.** Research closed, all five legs landed, and the
-design council brief is written and committed. **The council is NOT launched**, on the operator's
-instruction *"rewrite the council brief and pause"*. Leg 5 killed or rewrote three of leg 4's four
-candidate rules, which is why it was run. The council's second model is SETTLED: Fable is back, so
-the 2026-09-06 ruling stands as written and the Codex substitution is off.
-**LAST UPDATED:** 2026-09-07, at the council-brief commit `d6748fea`.
+**STATUS:** 🚀 **DESIGN COUNCIL RUNNING.** Research closed, all five legs landed, the brief is
+written and committed, and both council legs were dispatched in one message on 2026-09-07 against
+`d1cf776b`. Leg A is Codex `gpt-6-astra` at xhigh and leg B is `fable-designer` at xhigh, on the
+operator's instruction *"replace opus 5 with gpt 6 astra at xhigh and launch the council"*. Leg 5
+killed or rewrote three of leg 4's four candidate rules, which is why it was run.
+**LAST UPDATED:** 2026-09-07, at the council dispatch, `d1cf776b`.
 **DONE:**
 - ✅ **LEG 5 LANDED, `5f46490b`, 983 lines, `docs/mech-calendar/2026-09-07/options-history.md`.** It
   ends with `## What a rule may claim` as required, so it is complete rather than truncated. It cites
@@ -272,9 +272,35 @@ the 2026-09-06 ruling stands as written and the Codex substitution is off.
   review:** each leg records `git rev-parse HEAD` in its header; resolve citations with
   `git show <that sha>:<path>`. **Did a leg leave anything behind:**
   `ls docs/mech-calendar/2026-09-07/`.
-**NEXT:** ⏸️ **PAUSED ON OPERATOR INSTRUCTION 2026-09-07: *"rewrite the council brief and pause"*.
-The brief is written and committed. THE COUNCIL IS NOT LAUNCHED and must not be launched without the
-operator saying so.**
+**NEXT:** 🚀 **THE COUNCIL IS LAUNCHED, 2026-09-07, on operator instruction *"replace opus 5 with
+gpt 6 astra at xhigh and launch the council"*.** Both legs went out in one message so blindness is a
+property of the harness. The four facts a resume cannot re-derive:
+
+| | Leg A | Leg B |
+|---|---|---|
+| Model | Codex `gpt-6-astra`, effort `xhigh` | `fable-designer`, Fable 5.1, effort `xhigh` |
+| Route | `codex-companion.mjs task --model gpt-6-astra --effort xhigh --write`, background Bash | `Agent` tool, `subagent_type: fable-designer` |
+| Report | `docs/mech-calendar/2026-09-07/design-codex.md` | `docs/mech-calendar/2026-09-07/design-fable.md` |
+| Reading | `d1cf776b` | `d1cf776b` |
+
+- **Scope given to both, identical:** the brief at
+  `docs/mech-calendar/2026-09-07/briefs/design-council-brief.md`, passed BY REFERENCE, plus that
+  leg's own report path and nothing else. Neither is told the other exists or where it writes.
+- **The one command that shows whether either left anything behind:**
+  `ls docs/mech-calendar/2026-09-07/design-*.md`. A report is finished when its STATUS block reads
+  `STATUS: complete`; a file that stops earlier is a dead leg, and per
+  `resume-a-dead-agent-or-dispatch-fresh` it is **re-dispatched fresh, never resumed**.
+- **`xhigh` was verified as a real Codex tier before dispatch**, not assumed:
+  `~/.codex/models_cache.json:25-27` lists it for `gpt-6-astra` on a six-rung ladder
+  `low / medium / high / xhigh / max / ultra`. The memory note *"`ultra` IS the ceiling, above
+  `max`"* is consistent with that and does not exclude `xhigh`.
+- **Opus 5 at max is OFF this council**, on the operator's instruction above, which supersedes the
+  2026-09-06 ruling's leg A for this council only. Everything downstream of the council is unchanged.
+
+⚠️ **The two legs report through different harnesses, so they fail differently.** The Fable leg
+returns through a task notification. The Codex leg is a background shell process whose exit is the
+only signal, and its stdout is the transcript rather than the deliverable; the deliverable is the
+file. **Judge the Codex leg by the file, never by its stdout summary.**
 
 ✅ **The council brief is `docs/mech-calendar/2026-09-07/briefs/design-council-brief.md`, `d6748fea`,
 371 lines.** It replaces the scope sketched in this file before any leg reported. Shape follows
@@ -288,17 +314,8 @@ its context on settled questions), and puts six design questions. **Leg 5 remove
 from that list and the scope choice it displaced took its place**, whole chain against front
 expiration only, which moves the day ranking three to six times as much as any discounting does.
 
-**To launch it when the operator says so**, both legs in ONE message so blindness is a property of
-the harness rather than a promise:
-- Leg A: `general-purpose`, `model: opus`, effort max. Report
-  `docs/mech-calendar/2026-09-07/design-opus.md`.
-- Leg B: `fable-designer` at xhigh. Report `docs/mech-calendar/2026-09-07/design-fable.md`.
-- Both get the brief BY REFERENCE, identical text, plus their own report path. Neither reads the
-  other's file. Finished when `STATUS: complete` is the last edit.
-- Commit under review at dispatch: record the sha in this block in the same turn, per the
-  dispatch-is-a-step rule.
-- Disagreements go to the operator rather than being averaged, since the rule set is text a trader
-  reads.
+**Disagreements go to the operator rather than being averaged**, since the rule set is text a trader
+reads. That is the one adjudication rule that survives the model substitution.
 
 Then `opus-planner` at max writes section 4 with a Premises table, then `fable-plan-reviewer` plus a
 Codex `gpt-6-astra` leg review it, then Opus implementers build it red before green at `high`, rising
@@ -313,19 +330,19 @@ weekly. So gold is identified by size or by the COMEX calendar rule, never by we
 finding that gold's expiry days are *quieter* (0.86 volume, 0.74 range) stands beside it and is not
 contradicted.
 
-✅ **The council's second model is SETTLED and no longer blocks anything.** Fable is back, so the
-2026-09-06 ruling stands exactly as written, Opus 5 at max plus `fable-designer` at xhigh, blind,
-and the Codex substitution recommended while the budget was exhausted is off. Launch both legs in
-the same message so blindness is a property of the harness rather than a promise.
+⚠️ **The composition changed twice and the second change is the operator's, so do not "restore" the
+first.** The 2026-09-06 ruling set Opus 5 at max plus `fable-designer` at xhigh. A Codex substitution
+was recommended while the Fable budget was exhausted, then withdrawn when Fable came back, and this
+block said so. **On 2026-09-07 the operator instructed the substitution directly**, so leg A is Codex
+`gpt-6-astra` at xhigh and Opus is off this council. The blindness, the brief and the adjudication
+rule are untouched.
 
 The design phase is otherwise as the
 2026-09-06 ruling prescribes: a two-leg blind DESIGN council on the design questions alone (which
 calendar facts, which rules and their effect on the directive, where gamma per expiration is
-computed, how the narrative-only mode is delivered and parsed, what the shadow field records), one
-leg Opus 5 at max (`general-purpose`, `model: opus`) writing `docs/mech-calendar/2026-09-07/
-design-opus.md` and one leg `fable-designer` at xhigh writing `design-fable.md`, same brief,
-neither reading the other. Disagreements go to the operator, since the rule set is text a trader
-reads. Then one `opus-planner` run at max writes section 4 of this file with a Premises table, then
+computed, how the narrative-only mode is delivered and parsed, what the shadow field records), same
+brief, neither leg reading the other. Disagreements go to the operator, since the rule set is text a
+trader reads. Then one `opus-planner` run at max writes section 4 of this file with a Premises table, then
 `fable-plan-reviewer` plus a Codex `gpt-6-astra` leg review it, then Opus implementers build it,
 red before green, at `high`, rising to `xhigh` on anything that touches the live emission path.
 The `.gitignore` negation `!docs/mech-calendar/` is in, before the legs started.
