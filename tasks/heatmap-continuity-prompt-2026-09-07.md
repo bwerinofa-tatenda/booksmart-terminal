@@ -11,8 +11,30 @@ DONE:
   - Established that the operator's two complaints touch one file each, and that
     the second one reverses part of a decision the operator's own request drove.
 NEXT:
-  - Hand this file to gpt-astra through Codex and have it write the plan to
-    `tasks/heatmap-continuity-2026-09-07.md`.
+  - 🚀 **DISPATCHED 2026-09-07. Codex `gpt-6-astra` at `model_reasoning_effort=max`,
+    read-only sandbox, running in the background.** Logged here before the answer
+    comes back, because an agent that is running is the one kind of state an
+    interruption destroys with no trace in git.
+    - **command:** `codex exec -m gpt-6-astra -c model_reasoning_effort=max
+      -s read-only -o tasks/heatmap-continuity-2026-09-07.md -` with the prompt
+      on stdin from the session scratchpad as `codex_heatmap_plan_prompt.txt`.
+      `max` is the routing rule for a planning leg; `ultra` sits above it and is
+      not used here.
+    - **report path:** `tasks/heatmap-continuity-2026-09-07.md`. The sandbox is
+      read-only, so the file is written by the CLI's `-o` from the final message
+      rather than by the model.
+    - **the commit it reads:** `32a6b839` on `main`. Findings cite lines against
+      that revision, so resolve a citation with `git show 32a6b839:<path>` and
+      not by opening the working copy, which moves.
+    - **scope given:** this brief, `AGENTS.md`, `tasks/heatmap-zoom-bins-2026-09-04.md`
+      and the D500 row, plus free rein to read the rest of the tree. It is told
+      the brief is evidence and not a specification, and that a rejected option
+      carries the same evidence bar as an accepted one.
+    - **the command that says whether it left anything behind:**
+      `ls tasks/heatmap-continuity-2026-09-07.md`, and the background job's own
+      transcript in the session scratchpad.
+  - Read the plan when it lands, gate it, and take it to the operator. Do not
+    start building off it before that.
 DECIDED:
   - The planner decides the fix. This brief does not choose one, and where it
     names a candidate it says so as a candidate.
