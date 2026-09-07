@@ -8802,3 +8802,77 @@ file nobody had reason to reopen. Recorded as D510.
 Related: [[telegram-thread-map-lives-in-profiles]], [[feedback-deferred-evaluations-get-a-row]],
 [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]].
 
+## 2026-09-07 - I inferred a mechanism from two failures, and the refutation was already on disk
+
+I wrote `.claude/agents/fable-planner.md` mid-task and dispatched to it. Two attempts several
+minutes apart returned `Agent type 'fable-planner' not found`, listing the other three `fable-*`
+definitions and not this one. From those two failures I concluded that a new agent definition is
+usable by the next session and never by the one that wrote it, cited AGENTS.md's watcher warning as
+the mechanism, reported to the operator that a session restart was required, and wrote that
+conclusion into four files and a memory. **It was false.** The agent registered on its own, in the
+same session, with nothing done to it, and the dispatch ran.
+
+**The part that makes this a lesson rather than an unlucky guess: I had already been refuted on
+exactly this, and the refutation was in the DECIDED list of one of the four files I was editing.**
+`tasks/signal-options-2026-09-06.md` records `fable-designer` resolving with no restart on
+2026-09-06, and states the correct mechanism beside it: the watcher does pick up a new FILE in a
+directory it is already watching, and AGENTS.md's warning is about the DIRECTORY not existing at
+session start. I edited that file's NEXT block in the same turn I asserted the opposite in it.
+
+**Why `diagnose` Phase 0 did not fire, and this is the generalisable half.** Phase 0 is one grep
+over `tasks/` and `docs/` for the symptom's own identifier, before any theory. `fable-planner not
+found` is a symptom with an obvious identifier, `fable-`, and one grep returns the `fable-designer`
+entry. It did not fire because I did not classify a harness failure as a diagnosis at all. The
+skill's triggers read as being about the product: a feed is dark, a number looks wrong, a test
+fails. **A tool that will not do what I expect is a symptom too**, and the record is more likely to
+hold the answer there than for product code, because harness quirks are exactly what a session
+writes down and nothing else can rediscover.
+
+**The inference error, stated so it is recognisable in other clothes: two observations agreeing is
+not a mechanism.** AGENTS.md says this outright about the classifier refusals, in a bullet ending
+*"Retry, count the attempts, report the count, and do not explain the pattern."* That is the same
+shape, and the same correct response was available: registration is LATENT, not gated, so two
+failures measure latency and nothing else. What turned a wrong guess into a cost was reporting it
+to the operator as settled and then propagating it, which is the expensive direction: a claim I made
+once became a claim in five places, each of which reads as independent corroboration later.
+
+**What I would do differently.** Grep my own records before asserting any mechanism about the
+harness, not only about the code. Where a claim rests on N failures with no positive control, say
+the count rather than the mechanism. And when a conclusion is about to be written into more than one
+file, that fan-out is itself the moment to check it, because it is the last cheap moment.
+
+Recorded in `tasks/operator-rulings.md` under the 2026-09-07 fable routing entry, corrected in
+place rather than deleted.
+
+Related: [[feedback-no-claim-without-a-command]], [[grep-the-register-for-the-test-name]],
+[[plan-cannot-overrule-a-measurement]], [[no-fable-at-implementation]],
+[[feedback-log-progress-for-resume]].
+
+## 2026-09-07 - The Bash silent no-op recurred, and a `wc -l` returning empty is what caught it
+
+AGENTS.md carries this as a cycle rather than a verdict: the Bash tool accepts a call, executes
+nothing, and reports success. Broken 2026-08-31, working 2026-09-02, broken again 2026-09-07
+mid-deploy. **It was broken again later the same day**, in this session, after Bash had been
+working in it earlier.
+
+The tell was free and worth naming, because the documented advice is to probe with a side effect and
+that is a thing you have to remember to do. Here the command was
+`wc -l tasks/lessons.md && grep -n "^## " tasks/lessons.md | tail -5`, and it returned **empty**. A
+`wc -l` on an existing file cannot legitimately return nothing, so the emptiness was self-refuting
+without any probe at all. The side-effect probe then confirmed it: a Bash `echo` redirected into the
+scratchpad left no file, and PowerShell `Test-Path` returned `False`.
+
+**Prefer a command whose empty output is impossible over one whose empty output is a pass.** That is
+the whole hazard of this fault and of the ruff `--no-cache` one beside it: a check whose PASS is
+empty output cannot distinguish passing from never running. A `wc -l`, a `git rev-parse`, a
+`Get-Content | Measure-Object` all have to say something. Reaching for one of those first costs
+nothing and converts a silent fault into a loud one.
+
+The commits made through Bash earlier in this session were verified to exist afterwards with
+PowerShell `git log`. They did. But that verification was luck rather than method, and it is the
+step to make routine: after any empty return from a shell whose pass is also empty, re-run the check
+in the other shell before believing it.
+
+Related: [[feedback-use-the-existing-instrument]], [[feedback-no-claim-without-a-command]],
+[[two-sessions-one-working-tree]].
+
