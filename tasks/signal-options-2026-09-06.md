@@ -72,6 +72,28 @@ they return with `git show d284cbac:<path>`.
   my brief's file list omitted `scripts/signal_review_dossiers.py` (C26) and Codex reviewed it
   anyway; Codex could NOT run the full suite (its sandbox has no temp dir), so full-suite
   certification rests on the implementer's 7,749 and the heatmap session's independent 7,746.
+- **FABLE LEG DIED 2026-09-07 ~00:0xZ on the account's Fable session limit (HTTP 429, reset 12:10am
+  Harare), after the static pass and before a single mutant. RE-DISPATCHED FRESH 05:30Z.** The
+  partial is kept at `docs/signal-review/2026-09-06/build-review-fable-partial.md` rather than
+  overwritten, because it holds five findings the new leg may not re-derive: F1 MAJOR, the
+  `THIN`/`GAP` boundary cannot label the 60-minute CME break `GAP` (a 17-bucket window needing 15
+  contiguous makes any hole of 3+ buckets read `THIN` first), so plan N9 and the D520 vocabulary
+  table are what is wrong, not the code, and the weekly review would read the column by that table;
+  F2 MINOR, a malformed `atr_reading()` return declines the whole signal where the same fault on
+  `atr_points()` only takes the ATR dark; F3 MINOR, the retired "emission is conditional on the ATR"
+  premise survives at `orchestrator.py:2065-2067`, inside G3's own diff context; F4 MINOR, D519
+  describes the scorer discontinuity as a lower invalidated count when
+  `score_week_signals.py:387-391` will emit a spurious `status` disagreement row per completed-then-
+  stopped winner; F5 MINOR PLAUSIBLE, a `CLOSED` signal whose placement path is still `PENDING` is
+  never terminalised, telemetry only. It also refuted seven suspicions, including that the
+  `isinstance` survivor is reachable from `check_signal_levels` (it is not; Codex's route is
+  `_select_active_position`, so the two legs agree and D519's wording is still wrong).
+  The re-dispatch is a fresh `fable-code-reviewer`, `model: claude-fable-5-1` pinned in its own
+  definition so the session being on Opus does not change the leg, same brief plus an instruction to
+  run the mutants EARLY and append to the report as it goes, writing
+  `docs/signal-review/2026-09-06/build-review-fable.md`. Reading `7f3908ca`; `main` has since moved
+  on with documentation commits, so citations resolve with `git show 7f3908ca:<path>`. The one
+  command that shows whether it got far enough: `ls docs/signal-review/2026-09-06/build-review-*.md`.
 - **COUNCIL DISPATCHED 2026-09-06, two blind legs on one brief, both reading `7f3908ca`.** Brief:
   the nine shas, four axes (live-path correctness, both test axes with the mutation table re-derived,
   trace to request, the unapplied items). Fable leg: `fable-code-reviewer` at `xhigh`, report
