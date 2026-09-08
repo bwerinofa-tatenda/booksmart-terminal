@@ -451,6 +451,14 @@ cannot re-derive:
 That stop is the operator's and it is still in force: *"do not move onto implementation before
 pausing"*.
 
+📌 **HELD, to be applied to the plan in the same pass as the review findings, so the reviewed artifact
+stays stable while its reviewer is reading it.** Ledger entry 8.54 (`2a554af0`) supersedes the plan's
+P28 and P29 with a much stronger measurement: evaluating the OG termination rule over 1990 to 2070
+gives **972 contracts and ZERO Fridays**, Tuesday modal at 43.5%, and Friday excluded by the rule's own
+walk-back branch rather than by calendar accident. P28/P29 currently rest on the two terminations in
+view and a listing-size ratio that 8.54 retires. Step 8's `GC FRIDAY` warning gets stronger, not
+weaker, so nothing in the plan's direction changes; only its evidence does.
+
 ⚠️ **CARRY INTO THE PLAN: GC IS CURRENTLY RUNNING ON ZERO OPEN INTEREST, and the cause is
 UNRESOLVED.** Measured 2026-09-08 on the live table. GC's latest snapshot has **0 of 1,312 strikes**
 with `open_interest > 0`, 0 with `volume > 0`, and `oi_coverage = 0`; ES on its latest has 4,499 of
